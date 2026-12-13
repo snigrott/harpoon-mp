@@ -55,6 +55,7 @@ private:
     TacticalPlotWidget* plot_{nullptr};
     QPlainTextEdit* eventLog_{nullptr};
     QLabel* inspectorText_{nullptr};
+    QLabel* connectionLabel_{nullptr};
     QDoubleSpinBox* heading_{nullptr};
     QDoubleSpinBox* speed_{nullptr};
     QCheckBox* radar_{nullptr};
