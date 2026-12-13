@@ -59,6 +59,9 @@ int main() {
     }
     check(sawPerryInventory && sawKrivakInventory);
 
+    // Weapon-release regression is separate from ESM: give each ship a
+    // radar-quality solution so this test exercises the missile systems.
+    for (auto& ship : scenario.entities) ship.radar_range_nm = 100.0;
     scenario.tick(1.0);
     int launched_missiles = 0;
     int harpoons = 0;
