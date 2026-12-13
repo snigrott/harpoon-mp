@@ -199,7 +199,12 @@ void MainWindow::pollNetwork() {
                 std::memcpy(&incoming, event.packet->data, sizeof(incoming));
                 incoming.track_count = std::min<uint8_t>(incoming.track_count, 16);
                 incoming.recent_event[sizeof(incoming.recent_event) - 1] = 0;
-                for (auto& track : incoming.tracks) track.label[sizeof(track.label) - 1] = 0;
+                for (auto& track : incoming.tracks) {
+                    track.label[sizeof(track.label) - 1] = 0;
+                    track.weapon_count = std::min<uint8_t>(track.weapon_count, MAX_TRACK_WEAPONS);
+                    for (auto& weapon : track.weapons)
+                        weapon.name[sizeof(weapon.name) - 1] = 0;
+                }
                 handleSnapshot(incoming);
             }
             enet_packet_destroy(event.packet);
