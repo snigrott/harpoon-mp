@@ -305,11 +305,12 @@ public:
 
         if (ammo_ref <= 0) return false;
         double d = distance(ship, enemy);
-        // ESM currently provides bearing-only information. These weapons
-        // require a range-resolved fire-control solution, so ESM alone cannot
-        // authorize a launch until a bearing-only seeker model is implemented.
-        bool has_solution = ship.radar_active && d <= ship.radar_range_nm;
-        if (!has_solution || d > w_range + 0.01) return false;
+        // A radar track or an active-emitter ESM bearing can cue a launch.
+        // Range remains an internal simulation check; the ESM operator does
+        // not receive the target's range or exact position.
+        const bool radar_solution = ship.radar_active && d <= ship.radar_range_nm;
+        const bool esm_cue = enemy.radar_active && d <= ship.esm_range_nm;
+        if ((!radar_solution && !esm_cue) || d > w_range + 0.01) return false;
 
         ammo_ref--;
         Entity m{};
@@ -367,9 +368,11 @@ public:
 
             const double d = distance(ship, target);
             const bool radar_track = ship.radar_active && d <= ship.radar_range_nm;
-            // Bearing-only ESM contacts are displayed and tracked, but are
-            // not yet valid weapon-quality solutions in this simplified model.
-            const bool track_valid = radar_track;
+            const bool esm_track = target.radar_active && d <= ship.esm_range_nm;
+            // TIGHT requires a radar-quality track. FREE may also engage an
+            // active ESM emitter on a bearing-only cue.
+            const bool track_valid = radar_track ||
+                (ship.offense.wcs == WeaponControlStatus::Free && esm_track);
             if (!track_valid) continue;
 
             bool threatening = false;
@@ -539,9 +542,10 @@ public:
                           side_str(side), cmd.target_id);
             } else {
                 const double d = distance(*ship, *target);
-                const bool has_solution = ship->radar_active && d <= ship->radar_range_nm;
-                if (!has_solution) {
-                    log_event("WEAPON RELEASE REJECTED: [%s] No fire-control solution on target #%u",
+                const bool radar_solution = ship->radar_active && d <= ship->radar_range_nm;
+                const bool esm_cue = target->radar_active && d <= ship->esm_range_nm;
+                if (!radar_solution && !esm_cue) {
+                    log_event("WEAPON RELEASE REJECTED: [%s] No radar track or active ESM cue on target #%u",
                               side_str(side), cmd.target_id);
                 } else if (cmd.weapon_slot == 0) {
                     if (ship->ammo <= 0)
