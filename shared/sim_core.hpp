@@ -739,10 +739,14 @@ public:
                         bearing_only = false;
                         break;
                     }
-                    // ESM reveals an emitter bearing, not its true range.
+                    // ESM detects an active emitter and provides a line of
+                    // bearing, not range. For this prototype, the simulated
+                    // emitter ID is in our simple nationality library: its
+                    // platform side can therefore be classified friendly or
+                    // hostile even though its position remains bearing-only.
                     if (e.radar_active && d <= sensor.esm_range_nm) {
                         detected = true;
-                        if (!classified) {
+                        if (!bearing_only) {
                             bearing_only = true;
                             bearing_deg = std::fmod(
                                 std::atan2(e.x_nm - sensor.x_nm, e.y_nm - sensor.y_nm) *
@@ -750,6 +754,7 @@ public:
                             bearing_origin_x = sensor.x_nm;
                             bearing_origin_y = sensor.y_nm;
                         }
+                        if (e.side != Side::Neutral) classified = true;
                     }
                 }
             }
@@ -777,8 +782,8 @@ public:
                     t.x_nm = static_cast<float>(e.x_nm);
                     t.y_nm = static_cast<float>(e.y_nm);
                 }
-                t.heading_deg = static_cast<float>(classified || friendly ? e.heading_deg : 0.0);
-                t.speed_kts = static_cast<float>(classified || friendly ? e.speed_kts : 0.0);
+                t.heading_deg = static_cast<float>(friendly || !bearing_only ? e.heading_deg : 0.0);
+                t.speed_kts = static_cast<float>(friendly || !bearing_only ? e.speed_kts : 0.0);
                 t.dp = static_cast<int16_t>(friendly ? e.dp : 0);
                 t.max_dp = static_cast<int16_t>(friendly ? e.max_dp : 0);
                 t.chaff_count = static_cast<uint8_t>(friendly ? e.chaff_count : 0);
@@ -818,7 +823,7 @@ public:
                 }
                 t.defense = friendly ? e.defense : DefenseDoctrine{};
                 t.offense = friendly ? e.offense : OffenseDoctrine{};
-                std::snprintf(t.label, sizeof(t.label), "%s", classified ? e.name : "ESM CONTACT");
+                std::snprintf(t.label, sizeof(t.label), "%s", classified ? e.name : "UNKNOWN EMITTER");
             }
         }
         return snap;
