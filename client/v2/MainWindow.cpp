@@ -4,6 +4,7 @@
 #include <enet/enet.h>
 #include <QDockWidget>
 #include <QDialog>
+#include <QAction>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QLabel>
