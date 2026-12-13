@@ -37,7 +37,8 @@ public:
         // position. An ESM bearing may be the latest cue, but it must not
         // erase a position that was established earlier by radar.
         for (auto& [id, record] : records) {
-            if (!record.current && record.has_exact_fix)
+            const bool destroyed = record.track.max_dp > 0 && record.track.dp <= 0;
+            if (!record.current && record.has_exact_fix && !destroyed)
                 record.track = record.last_exact_track;
         }
     }
