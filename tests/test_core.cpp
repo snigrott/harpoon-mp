@@ -104,7 +104,7 @@ int main() {
     const TrackState* esmTrack = hasLongContact(esmSnapshot);
     check(esmTrack != nullptr);
     check(esmTrack->solution == ContactSolution::BearingOnly);
-    check(!esmTrack->classified && esmTrack->side == Side::Neutral);
+    check(esmTrack->classified && esmTrack->side == Side::Red);
     check(esmTrack->uncertainty_major_nm > esmTrack->uncertainty_minor_nm);
     check(std::abs(esmTrack->x_nm) < 40.0f && std::abs(esmTrack->y_nm) < 40.0f);
     emconScenario.tick(8.0);
