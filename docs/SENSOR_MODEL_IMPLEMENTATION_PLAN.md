@@ -7,7 +7,7 @@
 
 ## Project direction
 
-Harpoon MP 2.1 is the continuation of the existing Harpoon-inspired naval simulation. The goal is to retain Harpoon's approachable operational gameplay while improving the simulation where it materially improves fidelity and player decisions. CMO's `DB3000.db3` is the authoritative source database for platform and equipment records. Harpoon MP 2.1 will read the existing CMO schema and map the fields it needs into its runtime model and Harpoon rules; it will not create a parallel replacement schema or attempt to reproduce all CMO functionality.
+Harpoon MP 2.1 is the continuation of the existing Harpoon-inspired naval simulation. The goal is to retain Harpoon's approachable operational gameplay while improving the simulation where it materially improves fidelity and player decisions. The platform and equipment data is being reverse-engineered from online CMO-related sources and assembled by the project owner into the structured format already supplied to this project. There is no local CMO installation or verified `DB3000.db3` file. That supplied format and assembled dataset—not an assumed native DB3000 schema—are the immediate input contract for Harpoon MP 2.1. Preserve source record identifiers and relationships when present, and retain provenance for merged values. Do not claim native DB3000 compatibility or invent undocumented table/column definitions.
 
 Qt 6 is the current desktop UI technology. It is not the project identity or version name. Server, client, shared simulation code, protocol, tests, data, and documentation developed on this branch are all part of Harpoon MP 2.1.
 
@@ -16,7 +16,7 @@ Qt 6 is the current desktop UI technology. It is not the project identity or ver
 1. Work only on the `version-2.1` branch for this development line.
 2. Treat this plan as the source of truth for implementation order, acceptance criteria, and status.
 3. Update this plan and the linked GitHub tracking issue whenever a step changes status or scope.
-4. Treat `DB3000.db3` and its existing CMO schema as the authoritative source for platform/equipment data. Preserve source records; map only the values Harpoon needs. Do not replace source values with invented or generic values.
+4. Treat the owner's supplied structured data format and assembled platform/equipment records as the current data input contract. These records are reverse-engineered/compiled from online sources, not verified extracts from a native CMO database. Preserve original source identifiers, relationships, variants, and per-field provenance where supplied. Do not invent missing values or undocumented schema details.
 5. Distinguish source-derived Harpoon rules, CMO database values, and simulation approximations in both code and documentation.
 6. Preserve the Harpoon-style play experience. Add complexity only where it supports meaningful detection, classification, identification, tracking, command, or engagement decisions.
 7. Do not claim a build or test passed unless it was actually run. Record the exact commands and outcomes.
@@ -26,7 +26,7 @@ Qt 6 is the current desktop UI technology. It is not the project identity or ver
 
 The current branch was forked from the previous Version 2 Qt GUI development line at commit `a2a54ace133bc9b36f54c0ae2dcf732a581727e8`.
 
-The existing simulation still contains simplified sample platform and weapon values. The platform loader does not yet read `DB3000.db3` or its CMO schema. Existing scenario values remain hard-coded sample data. Radar and ESM behavior are still simplified and are not a complete Harpoon V sensor model. In particular, the current scenario includes a deliberately generous ESM test envelope and provisional ESM bearing/ellipse presentation. Current weapon release behavior for ESM cues is an interim approximation and must be reconciled with the planned fire-control model.
+The existing simulation still contains simplified sample platform and weapon values. The platform loader does not yet consume the owner's assembled structured platform/equipment data. Existing scenario values remain hard-coded sample data. The supplied dataset is a merged, reverse-engineered compilation from online sources; it is not a verified native CMO database export. Radar and ESM behavior are still simplified and are not a complete Harpoon V sensor model. In particular, the current scenario includes a deliberately generous ESM test envelope and provisional ESM bearing/ellipse presentation. Current weapon release behavior for ESM cues is an interim approximation and must be reconciled with the planned fire-control model.
 
 The current code has a Qt 6 Widgets client, an authoritative simulation server, ENet networking, SQLite scenario persistence, shared simulation code, and core tests. Qt remains the current GUI toolkit, but the implementation is referred to as 2.1.
 
@@ -44,29 +44,30 @@ The current code has a Qt 6 Widgets client, an authoritative simulation server, 
 
 **Acceptance:** A new contributor can identify the active branch, project scope, build instructions, current limitations, and next implementation step without consulting the old conversation.
 
-### 1. Establish the platform and sensor data model
+### 1. Establish the supplied-data contract and platform/sensor model
 **Status:** Not started.
 
-- [ ] Obtain and inspect the actual `DB3000.db3` file and enumerate its tables, views, indexes, relationships, and relevant schema definitions.
-- [ ] Identify the CMO records for Perry Long Hull (CMO record 2104) and Krivak I / Project 1135 (CMO record 1842) within the database; verify variants and record identities.
-- [ ] Map the existing CMO tables/columns needed for platforms, sensors, emitters, weapons, mounts, magazines, propulsion, and signatures into Harpoon's runtime structures. Do not normalize or redesign the source CMO schema.
-- [ ] Preserve original CMO record IDs, foreign-key relationships, source values, and variant identity when loading data.
+- [ ] Recover and document the exact structured format supplied by the project owner for platform and equipment records; use it as the source/import contract rather than designing a replacement format prematurely.
+- [ ] Inventory the assembled records already provided, including Perry Long Hull (source/CMO record ID 2104) and Krivak I / Project 1135 (source/CMO record ID 1842), and verify variant labels against the supplied source material.
+- [ ] Map the supplied fields and relationships for platforms, sensors/emitters, weapons, mounts, magazines, propulsion, signatures, and other available characteristics into Harpoon runtime structures.
+- [ ] Preserve source record IDs and relationships where supplied. Record the online source/provenance and confidence or conflict notes for merged values wherever available.
 - [ ] Keep equipment inventory distinct from mount capacity and magazine quantity; do not add or merge quantities without a source-supported rule.
-- [ ] Define a thin, repeatable CMO-to-Harpoon mapping and validation layer. It may leave unsupported CMO fields unused until later features need them.
-- [ ] Document missing records/fields as unavailable; do not fabricate substitutes. Add Harpoon-specific derived values only in a separate rules/calculation layer with documented provenance.
+- [ ] Define a repeatable import, validation, and mapping layer from the owner's supplied format. Leave unsupported fields unused until a feature needs them.
+- [ ] Document missing, conflicting, or unverified values as such; do not fabricate substitutes. Add Harpoon-specific derived values only in a separate rules/calculation layer with documented provenance.
+- [ ] Treat native DB3000 table names, columns, and relationships as unknown unless independently established by reliable source material; do not claim the project reads `DB3000.db3`.
 
-**Acceptance:** The two ships can be loaded from `DB3000.db3` using its native schema, with source identities and values preserved. Missing or unsupported data is reported or left unset rather than silently fabricated.
+**Acceptance:** The Perry and Krivak records can be loaded from the supplied structured format with their supplied identifiers, variants, relationships, and source values preserved. Missing or conflicting data remains explicit rather than silently fabricated.
 
-### 2. Import and validate the initial vessel data
+### 2. Import and validate the initial assembled vessel data
 **Status:** Not started.
 
-- [ ] Load the Perry Long Hull and Krivak I records directly from `DB3000.db3`.
-- [ ] Load referenced weapon, sensor, mount, and magazine records through the existing CMO relationships; do not duplicate the catalogue into a second authoritative database.
-- [ ] Validate sensor fits, weapon fits, quantities, propulsion, signatures, and communications against the source records.
-- [ ] Retain the source database identity, CMO record identifiers, and provenance in loaded records/logging.
-- [ ] Add automated validation for missing references, duplicate identifiers, invalid units, and inconsistent quantities.
+- [ ] Load the supplied Perry Long Hull and Krivak I / Project 1135 records from the owner's structured data.
+- [ ] Resolve referenced weapon, sensor, mount, and magazine records using the identifiers and relationships present in that data.
+- [ ] Validate sensor fits, weapon fits, quantities, propulsion, signatures, and communications against the supplied source material and record provenance.
+- [ ] Retain source identifiers, source URLs/references, variant identity, and provenance notes in loaded records or associated metadata.
+- [ ] Add automated validation for missing references, duplicate identifiers, invalid units, conflicting values, and inconsistent quantities.
 
-**Acceptance:** Scenario setup reads platform and equipment values from the CMO database. Tests demonstrate that selected source values reach the runtime model without substitution by legacy sample values.
+**Acceptance:** Scenario setup reads platform and equipment values from the supplied dataset. Tests demonstrate that selected supplied values reach the runtime model without substitution by legacy sample values.
 
 ### 3. Implement target signatures and active radar detection
 **Status:** Not started.
@@ -172,9 +173,9 @@ The current code has a Qt 6 Widgets client, an authoritative simulation server, 
 The implementation must keep three categories separate:
 
 1. **Harpoon rules:** Use the latest accessible Harpoon V rules and official errata as the gameplay reference. Where the full current printing is unavailable, record the exact printing consulted and do not imply the older accessible text is the current complete text.
-2. **CMO platform database:** Use `DB3000.db3` and its native CMO schema as the source for actual platform/equipment records, preserving source IDs, relationships, variant, and provenance. The Harpoon mapping layer selects only fields needed by implemented game systems.
+2. **Assembled CMO-derived data:** Use the project owner's structured dataset, compiled from online sources, as the current source for platform/equipment records. Preserve source IDs, relationships, variant identity, and provenance where available. This is not a verified `DB3000.db3` extract, and native DB3000 schema compatibility must not be claimed without evidence.
 3. **Harpoon MP 2.1 design choices:** Record deliberate simplifications and approximations explicitly. Do not attribute them to Harpoon or CMO.
 
 ## Progress log
 
-- 2026-12-13: Created the `version-2.1` development line from the previous Version 2 branch. Consolidated the root README, removed the separate `README-V2.md`, created this roadmap and tracking issue #2, closed superseded PR #1, and opened draft PR #3. Sensor architecture and rules review completed at planning level. Data-source decision: use `DB3000.db3` and its native CMO schema directly; a thin mapping layer will expose required values to Harpoon rules. The database file itself must be made available before schema inspection.
+- 2026-12-13: Created the `version-2.1` development line from the previous Version 2 branch. Consolidated the root README, removed the separate `README-V2.md`, created this roadmap and tracking issue #2, closed superseded PR #1, and opened draft PR #3. Sensor architecture and rules review completed at planning level. Data-source clarification: the owner does not have CMO installed or a `DB3000.db3` file. Platform/equipment data is reverse-engineered from online sources and merged into the structured format the owner supplied. The implementation will consume that supplied format; native DB3000 schema details remain unverified.
