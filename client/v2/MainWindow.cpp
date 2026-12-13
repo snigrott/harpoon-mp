@@ -70,9 +70,9 @@ void MainWindow::buildInterface() {
     weaponControl_ = new QComboBox(doctrineGroup);
     weaponControl_->addItems({"HOLD", "TIGHT", "FREE"});
     salvoSize_ = new QDoubleSpinBox(doctrineGroup); salvoSize_->setRange(1, 4); salvoSize_->setDecimals(0);
-    maxRange_ = new QDoubleSpinBox(doctrineGroup); maxRange_->setRange(10, 100); maxRange_->setSuffix(" %");
-    chaffReserve_ = new QDoubleSpinBox(doctrineGroup); chaffReserve_->setRange(0, 20); chaffReserve_->setDecimals(0);
-    missileReserve_ = new QDoubleSpinBox(doctrineGroup); missileReserve_->setRange(0, 20); missileReserve_->setDecimals(0);
+    maxRange_ = new QDoubleSpinBox(doctrineGroup); maxRange_->setRange(25, 100); maxRange_->setSuffix(" %");
+    chaffReserve_ = new QDoubleSpinBox(doctrineGroup); chaffReserve_->setRange(0, 5); chaffReserve_->setDecimals(0);
+    missileReserve_ = new QDoubleSpinBox(doctrineGroup); missileReserve_->setRange(0, 3); missileReserve_->setDecimals(0);
     autoChaff_ = new QCheckBox("Automatic chaff", doctrineGroup);
     autoCiws_ = new QCheckBox("Automatic point defense", doctrineGroup);
     autoGuns_ = new QCheckBox("Automatic guns", doctrineGroup);
