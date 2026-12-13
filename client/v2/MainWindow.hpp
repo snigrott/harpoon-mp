@@ -43,6 +43,7 @@ private:
     Side side_;
     ENetHost* client_{nullptr};
     ENetPeer* peer_{nullptr};
+    bool enetInitialized_{false};
     bool connected_{false};
     bool receivedSnapshot_{false};
     bool syncedOrders_{false};
