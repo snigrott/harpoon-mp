@@ -33,7 +33,7 @@ private slots:
 private:
     void buildInterface();
     void connectToServer(const QString& host);
-    void sendCommand(uint8_t action = 0);
+    void sendCommand(uint8_t action = 0, uint8_t weaponSlot = 0);
     void handleSnapshot(const SnapshotPacket& snapshot);
     void refreshInspector();
     void appendEvent(const QString& event);
@@ -61,6 +61,7 @@ private:
     QCheckBox* radar_{nullptr};
     QComboBox* defensePosture_{nullptr};
     QComboBox* weaponControl_{nullptr};
+    QComboBox* missileSelection_{nullptr};
     QDoubleSpinBox* salvoSize_{nullptr};
     QDoubleSpinBox* maxRange_{nullptr};
     QDoubleSpinBox* chaffReserve_{nullptr};
