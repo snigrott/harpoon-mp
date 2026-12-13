@@ -39,6 +39,26 @@ int main() {
     check(krivaks[0]->offense.wcs == WeaponControlStatus::Free);
     check(krivaks[1]->offense.wcs == WeaponControlStatus::Free);
 
+    const auto blueSnapshot = scenario.build_snapshot(Side::Blue);
+    const auto redSnapshot = scenario.build_snapshot(Side::Red);
+    bool sawPerryInventory = false;
+    bool sawKrivakInventory = false;
+    for (uint8_t i = 0; i < blueSnapshot.track_count; ++i) {
+        const auto& track = blueSnapshot.tracks[i];
+        if (track.side == Side::Blue && !track.is_missile) {
+            check(track.weapon_count == 2);
+            sawPerryInventory = true;
+        }
+    }
+    for (uint8_t i = 0; i < redSnapshot.track_count; ++i) {
+        const auto& track = redSnapshot.tracks[i];
+        if (track.side == Side::Red && !track.is_missile) {
+            check(track.weapon_count == 3);
+            sawKrivakInventory = true;
+        }
+    }
+    check(sawPerryInventory && sawKrivakInventory);
+
     scenario.tick(1.0);
     int launched_missiles = 0;
     int harpoons = 0;
