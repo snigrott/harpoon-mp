@@ -42,15 +42,31 @@ struct JoinPacket {
     Side side;
 };
 
+struct WeaponState {
+    uint8_t weapon_id;       // Stable per-platform inventory index
+    uint8_t weapon_type;     // 1 = missile, 2 = gun
+    uint8_t ammo;
+    uint8_t ready;
+    uint16_t max_ammo;
+    uint8_t cooldown_sec;
+    float range_nm;
+    float speed_kts;
+    int16_t damage_dp;
+    char name[32];
+};
+
+constexpr uint8_t MAX_TRACK_WEAPONS = 16;
+
 struct CommandPacket {
     PacketType type = PacketType::CommandOrder;
     float target_heading_deg;
     float target_speed_kts;
+    uint32_t target_id;       // Explicit assigned contact; zero means no target
     uint8_t radar_active;
-    uint8_t fire_missile;
-    uint8_t weapon_slot; // 0 = primary missile, 1 = secondary missile
+    uint8_t fire_missile;     // Generic manual weapon release (legacy field name)
+    uint8_t weapon_slot;      // WeaponState.weapon_id for the firing platform
     uint8_t deploy_chaff;
-    uint8_t fire_gun;
+    uint8_t fire_gun;         // Legacy compatibility field
     DefenseDoctrine defense;
     OffenseDoctrine offense;
 };
@@ -78,6 +94,8 @@ struct TrackState {
     float weapon_range_nm;
     char weapon_name[32];
     char alt_weapon_name[32];
+    uint8_t weapon_count;
+    WeaponState weapons[MAX_TRACK_WEAPONS];
     DefenseDoctrine defense;
     OffenseDoctrine offense;
     char label[32];
