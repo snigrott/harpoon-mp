@@ -1,0 +1,13 @@
+build/
+build-*/
+.DS_Store
+*.o
+*.obj
+*.exe
+*.log
+*.zip
+imgui.ini
+.vscode/
+.idea/
+CMakeCache.txt
+CMakeFiles/

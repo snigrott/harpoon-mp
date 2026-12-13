@@ -1,0 +1,17 @@
+#include "display_history.hpp"
+#include <cassert>
+#include <cstring>
+int main() {
+    DisplayHistory h; SnapshotPacket s{}; s.sim_time_sec=1; s.track_count=1;
+    s.tracks[0].id=7; s.tracks[0].x_nm=4; s.tracks[0].max_dp=100; s.tracks[0].dp=50;
+    h.update(s); assert(!std::strcmp(h.status(h.records.at(7)),"DAMAGED"));
+    s.track_count=0; s.sim_time_sec=2; h.update(s);
+    assert(!h.records.at(7).current && h.records.at(7).track.x_nm==4);
+    assert(!std::strcmp(h.status(h.records.at(7)),"CONTACT LOST"));
+    s.track_count=1; s.sim_time_sec=3; s.tracks[0].x_nm=8; h.update(s);
+    assert(h.records.size()==1 && h.records.at(7).current && h.records.at(7).track.x_nm==8);
+    s.tracks[0].dp=0; h.update(s); s.track_count=0; h.update(s);
+    assert(!std::strcmp(h.status(h.records.at(7)),"DESTROYED"));
+    s.sim_time_sec=0; h.update(s); assert(h.records.empty());
+    h.clear(); assert(h.records.empty());
+}

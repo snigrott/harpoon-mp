@@ -1,0 +1,91 @@
+#pragma once
+#include <cstdint>
+
+enum class Side : uint8_t { Neutral = 0, Blue = 1, Red = 2 };
+
+enum class PacketType : uint8_t {
+    JoinSide = 1,
+    CommandOrder = 2,
+    WorldSnapshot = 3
+};
+
+enum class DoctrinePosture : uint8_t {
+    Hold = 0,       // No automatic defensive expendables or point defense
+    Defensive = 1,  // Engage threats closing inside defensive envelope
+    Free = 2        // Unrestricted / early defensive response
+};
+
+enum class WeaponControlStatus : uint8_t {
+    Hold = 0,   // Manual weapons release only
+    Tight = 1,  // Auto-fire only on positively classified radar tracks
+    Free = 2    // Auto-fire on any valid fire-control track (Radar or ESM)
+};
+
+#pragma pack(push, 1)
+struct DefenseDoctrine {
+    DoctrinePosture posture = DoctrinePosture::Defensive;
+    uint8_t auto_chaff = 1;
+    uint8_t auto_ciws = 1;
+    uint8_t chaff_reserve = 1; // Keep at least this many chaff salvos for manual use
+};
+
+struct OffenseDoctrine {
+    WeaponControlStatus wcs = WeaponControlStatus::Hold; // Default Hold so manual fire stays deliberate
+    uint8_t missile_salvo_size = 2;   // Missiles released per automated salvo (1..4)
+    uint8_t max_range_pct = 85;       // Release missiles within this % of max weapon range
+    uint8_t missile_reserve = 0;      // Keep at least this many primary missiles in reserve
+    uint8_t auto_guns = 1;            // Auto-fire naval gun inside gun range under Tight/Free
+};
+
+struct JoinPacket {
+    PacketType type = PacketType::JoinSide;
+    Side side;
+};
+
+struct CommandPacket {
+    PacketType type = PacketType::CommandOrder;
+    float target_heading_deg;
+    float target_speed_kts;
+    uint8_t radar_active;
+    uint8_t fire_missile;
+    uint8_t weapon_slot; // 0 = primary missile, 1 = secondary missile
+    uint8_t deploy_chaff;
+    uint8_t fire_gun;
+    DefenseDoctrine defense;
+    OffenseDoctrine offense;
+};
+
+struct TrackState {
+    uint32_t id;
+    Side side;
+    uint8_t is_missile;
+    uint8_t radar_active;
+    uint8_t classified;
+    float x_nm;
+    float y_nm;
+    float heading_deg;
+    float speed_kts;
+    int16_t dp;
+    int16_t max_dp;
+    uint8_t chaff_count;
+    uint8_t chaff_active;
+    uint8_t gun_cooldown_sec;
+    float gun_range_nm;
+    uint8_t missile_ammo;
+    uint8_t alt_missile_ammo;
+    uint16_t gun_ammo;
+    uint8_t salvo_cooldown_sec;
+    float weapon_range_nm;
+    DefenseDoctrine defense;
+    OffenseDoctrine offense;
+    char label[32];
+};
+
+struct SnapshotPacket {
+    PacketType type = PacketType::WorldSnapshot;
+    double sim_time_sec;
+    uint8_t track_count;
+    TrackState tracks[16];
+    char recent_event[128];
+};
+#pragma pack(pop)

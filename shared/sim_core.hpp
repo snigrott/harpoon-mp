@@ -1,0 +1,712 @@
+#pragma once
+#include "protocol.hpp"
+#include <sqlite3.h>
+#include <vector>
+#include <deque>
+#include <string>
+#include <cmath>
+#include <cstring>
+#include <cstdio>
+#include <cstdarg>
+#include <random>
+#include <algorithm>
+
+struct Entity {
+    uint32_t id = 0;
+    Side side = Side::Neutral;
+    bool is_missile = false;
+    bool radar_active = false;
+    bool alive = true;
+    char name[32]{};
+
+    double x_nm = 0.0;
+    double y_nm = 0.0;
+    double heading_deg = 0.0;
+    double speed_kts = 0.0;
+    double max_speed_kts = 30.0;
+    double base_max_speed_kts = 30.0;
+    double radar_range_nm = 20.0;
+    double esm_range_nm = 45.0;
+
+    // Harpoon Damage Points (DP) & Critical Degradation
+    int dp = 172;
+    int max_dp = 172;
+    bool radar_damaged = false;
+
+    // Doctrines (Defensive + Offensive WRA)
+    DefenseDoctrine defense{};
+    OffenseDoctrine offense{};
+    double salvo_cooldown_sec = 0.0; // Prevents rippling entire magazine on consecutive ticks
+
+    // Terminal Defenses (Chaff + CIWS)
+    int chaff_count = 6;
+    double chaff_timer_sec = 0.0; // > 0 means chaff bloom active
+
+    // Naval Gun Battery (short-range surface gunfire)
+    char gun_name[32]{};
+    double gun_range_nm = 8.5;
+    int gun_damage_dp = 12;
+    double gun_reload_sec = 6.0;
+    double gun_cooldown_sec = 0.0;
+    int gun_ammo = 120;
+
+    // Primary weapon
+    char weapon_name[32]{};
+    double weapon_range_nm = 50.0;
+    double weapon_speed_kts = 460.0;
+    int weapon_damage_dp = 85;
+    int ammo = 4;
+
+    // Secondary weapon (heavy Russian anti-ship missile for Red)
+    char alt_weapon_name[32]{};
+    double alt_weapon_range_nm = 0.0;
+    double alt_weapon_speed_kts = 0.0;
+    int alt_weapon_damage_dp = 140;
+    int alt_ammo = 0;
+
+    // Missile flight attributes
+    int missile_damage_dp = 85;
+    double fuel_remaining_nm = 75.0;
+    uint32_t target_id = 0;
+
+    bool was_detected_by_blue = false;
+    bool was_detected_by_red = false;
+};
+
+class Simulation {
+public:
+    double sim_time = 0.0;
+    std::deque<Entity> entities; // Appending preserves references to existing entities.
+    std::vector<std::string> event_log;
+    std::string last_event_line;
+    uint32_t next_id = 1;
+
+    void log_event(const char* fmt, ...) {
+        char msg[256];
+        va_list args;
+        va_start(args, fmt);
+        std::vsnprintf(msg, sizeof(msg), fmt, args);
+        va_end(args);
+
+        char full[300];
+        std::snprintf(full, sizeof(full), "[T+%06.1fs] %s", sim_time, msg);
+        event_log.emplace_back(full);
+        last_event_line = full;
+    }
+
+    void apply_hull_damage(Entity& tgt, int dmg_dp, const char* source_name) {
+        tgt.dp -= dmg_dp;
+        if (tgt.dp <= 0) {
+            tgt.dp = 0;
+            tgt.alive = false;
+            log_event("IMPACT: %s hit %s for %d DP — SHIP SUNK!",
+                      source_name, tgt.name, dmg_dp);
+            return;
+        }
+
+        double hp_ratio = static_cast<double>(tgt.dp) / tgt.max_dp;
+        tgt.max_speed_kts = std::max(8.0, std::round(tgt.base_max_speed_kts * hp_ratio));
+        if (tgt.speed_kts > tgt.max_speed_kts) {
+            tgt.speed_kts = tgt.max_speed_kts;
+        }
+        if (hp_ratio <= 0.5 && !tgt.radar_damaged) {
+            tgt.radar_damaged = true;
+            tgt.radar_active = false;
+            log_event("CRITICAL HIT: [%s] %s search radar knocked out! Max speed reduced to %.0f kts.",
+                      side_str(tgt.side), tgt.name, tgt.max_speed_kts);
+        }
+        log_event("IMPACT: %s hit %s for %d DP (Remaining DP: %d/%d, Max SPD: %.0f kts)",
+                  source_name, tgt.name, dmg_dp, tgt.dp, tgt.max_dp, tgt.max_speed_kts);
+    }
+
+    bool load_scenario(const char* db_path) {
+        sqlite3* db = nullptr;
+        if (sqlite3_open(db_path, &db) != SQLITE_OK) { sqlite3_close(db); return false; }
+        const char* init_sql =
+            "CREATE TABLE IF NOT EXISTS platforms ("
+            "id INTEGER PRIMARY KEY, name TEXT NOT NULL, max_speed_kts REAL NOT NULL, "
+            "radar_range_nm REAL NOT NULL, esm_range_nm REAL NOT NULL, "
+            "weapon_name TEXT NOT NULL, weapon_range_nm REAL NOT NULL, weapon_speed_kts REAL NOT NULL, "
+            "max_dp INTEGER NOT NULL DEFAULT 172);"
+            "INSERT OR IGNORE INTO platforms VALUES "
+            "(1, 'FFG-7 Oliver Hazard Perry', 29.0, 22.0, 45.0, 'RGM-84 Harpoon', 60.0, 460.0, 172),"
+            "(2, 'FFG Krivak-I', 32.0, 20.0, 45.0, 'SS-N-14 Silex', 30.0, 500.0, 162);";
+        sqlite3_exec(db, init_sql, nullptr, nullptr, nullptr);
+
+        sqlite3_exec(db, "ALTER TABLE platforms ADD COLUMN max_dp INTEGER NOT NULL DEFAULT 172;", nullptr, nullptr, nullptr);
+        sqlite3_exec(db, "UPDATE platforms SET max_dp = 172 WHERE id = 1 AND max_dp <= 0;", nullptr, nullptr, nullptr);
+        sqlite3_exec(db, "UPDATE platforms SET max_dp = 162 WHERE id = 2 AND max_dp <= 0;", nullptr, nullptr, nullptr);
+
+        sqlite3_stmt* stmt = nullptr;
+        const char* sql = "SELECT id, name, max_speed_kts, radar_range_nm, esm_range_nm, "
+                          "weapon_name, weapon_range_nm, weapon_speed_kts, max_dp FROM platforms;";
+        if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+            sqlite3_close(db);
+            return false;
+        }
+
+        std::mt19937 rng{std::random_device{}()};
+        std::uniform_real_distribution<double> hdg_dist(0.0, 359.0);
+
+        int step_rc;
+        while ((step_rc = sqlite3_step(stmt)) == SQLITE_ROW) {
+            int db_id = sqlite3_column_int(stmt, 0);
+            Entity e{};
+            e.id = next_id++;
+            std::snprintf(e.name, sizeof(e.name), "%s", sqlite3_column_text(stmt, 1));
+            e.max_speed_kts = sqlite3_column_double(stmt, 2);
+            e.base_max_speed_kts = e.max_speed_kts;
+            e.radar_range_nm = sqlite3_column_double(stmt, 3);
+            e.esm_range_nm = sqlite3_column_double(stmt, 4);
+            std::snprintf(e.weapon_name, sizeof(e.weapon_name), "%s", sqlite3_column_text(stmt, 5));
+            e.weapon_range_nm = sqlite3_column_double(stmt, 6);
+            e.weapon_speed_kts = sqlite3_column_double(stmt, 7);
+
+            int db_dp = sqlite3_column_int(stmt, 8);
+            if (db_dp > 0) {
+                e.dp = e.max_dp = db_dp;
+            } else {
+                e.dp = e.max_dp = (db_id == 2) ? 162 : 172;
+            }
+
+            std::uniform_real_distribution<double> spd_dist(5.0, e.max_speed_kts);
+
+            if (db_id == 1) {
+                e.side = Side::Blue;
+                e.x_nm = 0.0; e.y_nm = 0.0;
+                e.heading_deg = std::round(hdg_dist(rng));
+                e.speed_kts = std::round(spd_dist(rng));
+                e.radar_active = true;
+                e.chaff_count = 6;
+                e.weapon_damage_dp = 85;
+
+                std::snprintf(e.gun_name, sizeof(e.gun_name), "76mm Mk 75 Gun");
+                e.gun_range_nm = 9.0;
+                e.gun_damage_dp = 12;
+                e.gun_reload_sec = 6.0;
+                e.gun_ammo = 120;
+            } else if (db_id == 2) {
+                e.side = Side::Red;
+                e.x_nm = 42.0; e.y_nm = 4.0;
+                e.heading_deg = std::round(hdg_dist(rng));
+                e.speed_kts = std::round(spd_dist(rng));
+                e.radar_active = true;
+                e.chaff_count = 6;
+                e.weapon_damage_dp = 75;
+
+                std::snprintf(e.gun_name, sizeof(e.gun_name), "76mm AK-726 Twin Gun");
+                e.gun_range_nm = 8.0;
+                e.gun_damage_dp = 14;
+                e.gun_reload_sec = 6.0;
+                e.gun_ammo = 140;
+
+                std::snprintf(e.alt_weapon_name, sizeof(e.alt_weapon_name), "P-500 Bazalt");
+                e.alt_weapon_range_nm = 75.0;
+                e.alt_weapon_speed_kts = 620.0;
+                e.alt_weapon_damage_dp = 140;
+                e.alt_ammo = 4;
+            }
+            entities.push_back(e);
+            log_event("SPAWN: [%s] %s at (%.1f, %.1f) HDG %03.0f SPD %.0fkts DP %d/%d Gun: %s (%.1f nm)",
+                      side_str(e.side), e.name, e.x_nm, e.y_nm, e.heading_deg, e.speed_kts,
+                      e.dp, e.max_dp, e.gun_name, e.gun_range_nm);
+        }
+        sqlite3_finalize(stmt);
+        sqlite3_close(db);
+        return step_rc == SQLITE_DONE && !entities.empty();
+    }
+
+    bool try_deploy_chaff(Entity& ship, bool respect_reserve, bool auto_triggered) {
+        if (respect_reserve && ship.chaff_count <= static_cast<int>(ship.defense.chaff_reserve)) {
+            return false;
+        }
+        if (ship.chaff_count > 0 && ship.chaff_timer_sec <= 0.0) {
+            ship.chaff_count--;
+            ship.chaff_timer_sec = 25.0;
+            log_event("COUNTERMEASURES%s: [%s] %s deployed CHAFF SALVO (%d remaining)",
+                      auto_triggered ? " [AUTO]" : "",
+                      side_str(ship.side), ship.name, ship.chaff_count);
+            return true;
+        }
+        return false;
+    }
+
+    void fire_gun_salvo(Entity& ship, Entity& enemy, double d, bool auto_triggered) {
+        ship.gun_ammo = std::max(0, ship.gun_ammo - 10);
+        ship.gun_cooldown_sec = ship.gun_reload_sec;
+
+        double range_factor = 1.0 - (d / (ship.gun_range_nm * 1.25));
+        double hit_prob = std::clamp(0.35 + range_factor * 0.50, 0.25, 0.85);
+        static thread_local std::mt19937 gun_rng{std::random_device{}()};
+        std::uniform_real_distribution<double> roll(0.0, 1.0);
+
+        if (roll(gun_rng) <= hit_prob) {
+            log_event("GUNFIRE HIT%s: [%s] %s scored direct hits on %s at %.1f nm (Ammo: %d)",
+                      auto_triggered ? " [AUTO]" : "",
+                      side_str(ship.side), ship.gun_name, enemy.name, d, ship.gun_ammo);
+            apply_hull_damage(enemy, ship.gun_damage_dp, ship.gun_name);
+        } else {
+            log_event("GUNFIRE MISS%s: [%s] %s bracketed %s at %.1f nm (Ammo: %d)",
+                      auto_triggered ? " [AUTO]" : "",
+                      side_str(ship.side), ship.gun_name, enemy.name, d, ship.gun_ammo);
+        }
+    }
+
+    bool launch_single_missile(Entity& ship, Entity& enemy, bool use_alt, bool auto_triggered) {
+        int& ammo_ref = use_alt ? ship.alt_ammo : ship.ammo;
+        const char* w_name = use_alt ? ship.alt_weapon_name : ship.weapon_name;
+        double w_range = use_alt ? ship.alt_weapon_range_nm : ship.weapon_range_nm;
+        double w_speed = use_alt ? ship.alt_weapon_speed_kts : ship.weapon_speed_kts;
+        int w_dmg = use_alt ? ship.alt_weapon_damage_dp : ship.weapon_damage_dp;
+
+        if (ammo_ref <= 0) return false;
+        double d = distance(ship, enemy);
+        bool has_solution = (ship.radar_active && d <= ship.radar_range_nm) ||
+                            (enemy.radar_active && d <= ship.esm_range_nm);
+        if (!has_solution || d > w_range) return false;
+
+        ammo_ref--;
+        Entity m{};
+        m.id = next_id++;
+        m.side = ship.side;
+        m.is_missile = true;
+        m.radar_active = true;
+        std::snprintf(m.name, sizeof(m.name), "%s", w_name);
+        m.x_nm = ship.x_nm;
+        m.y_nm = ship.y_nm;
+        m.speed_kts = w_speed;
+        m.missile_damage_dp = w_dmg;
+        m.fuel_remaining_nm = w_range * 1.15;
+        m.target_id = enemy.id;
+        entities.push_back(m);
+        log_event("LAUNCH%s: [%s] %s fired %s at %s (Range: %.1f nm, Ammo left: %d)",
+                  auto_triggered ? " [AUTO]" : "",
+                  side_str(ship.side), ship.name, m.name, enemy.name, d, ammo_ref);
+        return true;
+    }
+
+    void evaluate_defense_doctrine(Entity& ship) {
+        if (!ship.alive || ship.is_missile) return;
+        if (ship.defense.posture == DoctrinePosture::Hold) return;
+
+        if (ship.defense.auto_chaff && ship.chaff_timer_sec <= 0.0) {
+            const double chaff_trigger_nm =
+                (ship.defense.posture == DoctrinePosture::Free) ? 4.0 : 3.0;
+
+            for (const auto& m : entities) {
+                if (!m.alive || !m.is_missile || m.target_id != ship.id) continue;
+                if (distance(ship, m) <= chaff_trigger_nm) {
+                    if (try_deploy_chaff(ship, true, true)) {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    void evaluate_offense_doctrine(Entity& ship) {
+        if (!ship.alive || ship.is_missile) return;
+        if (ship.offense.wcs == WeaponControlStatus::Hold) return;
+
+        Entity* enemy = find_enemy_ship(ship.side);
+        if (!enemy) return;
+
+        double d = distance(ship, *enemy);
+        bool radar_track = ship.radar_active && d <= ship.radar_range_nm;
+        bool esm_track   = enemy->radar_active && d <= ship.esm_range_nm;
+
+        bool wra_target_ok = (ship.offense.wcs == WeaponControlStatus::Tight)
+            ? radar_track
+            : (radar_track || esm_track);
+
+        if (wra_target_ok && ship.offense.auto_guns &&
+            ship.gun_cooldown_sec <= 0.0 && ship.gun_ammo > 0 && d <= ship.gun_range_nm) {
+            fire_gun_salvo(ship, *enemy, d, true);
+        }
+
+        if (wra_target_ok && ship.salvo_cooldown_sec <= 0.0) {
+            double pct = std::clamp(static_cast<int>(ship.offense.max_range_pct), 20, 100) / 100.0;
+            double release_range = ship.weapon_range_nm * pct;
+            int reserve = static_cast<int>(ship.offense.missile_reserve);
+            int available = std::max(0, ship.ammo - reserve);
+            int salvo_target = std::clamp(static_cast<int>(ship.offense.missile_salvo_size), 1, 4);
+
+            if (available > 0 && d <= release_range) {
+                int to_fire = std::min(salvo_target, available);
+                int fired = 0;
+                for (int i = 0; i < to_fire; ++i) {
+                    if (launch_single_missile(ship, *enemy, false, true)) {
+                        ++fired;
+                    }
+                }
+                if (fired > 0) {
+                    ship.salvo_cooldown_sec = 20.0;
+                }
+            }
+        }
+    }
+
+    void apply_command(Side side, const CommandPacket& cmd) {
+        if (side != Side::Blue && side != Side::Red) return;
+        if (cmd.type != PacketType::CommandOrder || !std::isfinite(cmd.target_heading_deg) ||
+            !std::isfinite(cmd.target_speed_kts) || cmd.target_heading_deg < 0 ||
+            cmd.target_heading_deg >= 360 || cmd.target_speed_kts < 0 ||
+            cmd.radar_active > 1 || cmd.fire_missile > 1 || cmd.weapon_slot > 1 ||
+            cmd.deploy_chaff > 1 || cmd.fire_gun > 1 ||
+            static_cast<unsigned>(cmd.defense.posture) > 2 ||
+            static_cast<unsigned>(cmd.offense.wcs) > 2 ||
+            cmd.defense.auto_chaff > 1 || cmd.defense.auto_ciws > 1 || cmd.offense.auto_guns > 1 ||
+            cmd.defense.chaff_reserve > 5 || cmd.offense.missile_reserve > 3 ||
+            cmd.offense.missile_salvo_size < 1 || cmd.offense.missile_salvo_size > 4 ||
+            cmd.offense.max_range_pct < 25 || cmd.offense.max_range_pct > 100) return;
+        Entity* ship = find_ship(side);
+        if (!ship || !ship->alive) return;
+
+        if (ship->defense.posture != cmd.defense.posture ||
+            ship->defense.auto_chaff != cmd.defense.auto_chaff ||
+            ship->defense.auto_ciws != cmd.defense.auto_ciws ||
+            ship->defense.chaff_reserve != cmd.defense.chaff_reserve) {
+            ship->defense = cmd.defense;
+            log_event("DEFENSE DOCTRINE: [%s] %s Posture=%s AutoChaff=%s AutoCIWS=%s Reserve=%u",
+                      side_str(side), ship->name,
+                      posture_str(ship->defense.posture),
+                      ship->defense.auto_chaff ? "ON" : "OFF",
+                      ship->defense.auto_ciws ? "ON" : "OFF",
+                      ship->defense.chaff_reserve);
+        }
+
+        if (ship->offense.wcs != cmd.offense.wcs ||
+            ship->offense.missile_salvo_size != cmd.offense.missile_salvo_size ||
+            ship->offense.max_range_pct != cmd.offense.max_range_pct ||
+            ship->offense.missile_reserve != cmd.offense.missile_reserve ||
+            ship->offense.auto_guns != cmd.offense.auto_guns) {
+            ship->offense = cmd.offense;
+            log_event("OFFENSE WRA: [%s] %s WCS=%s Salvo=%u Range=%u%% Reserve=%u AutoGuns=%s",
+                      side_str(side), ship->name,
+                      wcs_str(ship->offense.wcs),
+                      ship->offense.missile_salvo_size,
+                      ship->offense.max_range_pct,
+                      ship->offense.missile_reserve,
+                      ship->offense.auto_guns ? "ON" : "OFF");
+        }
+
+        bool req_radar = (cmd.radar_active != 0) && !ship->radar_damaged;
+        if (ship->radar_active != req_radar) {
+            log_event("EMCON: [%s] %s turned radar %s",
+                      side_str(side), ship->name, req_radar ? "ON" : "OFF");
+        } else if (cmd.radar_active != 0 && ship->radar_damaged) {
+            log_event("SYSTEMS: [%s] %s search radar inoperable due to battle damage!",
+                      side_str(side), ship->name);
+        }
+
+        ship->heading_deg = cmd.target_heading_deg;
+        ship->speed_kts = std::fmin(std::fmax(0.0, cmd.target_speed_kts), ship->max_speed_kts);
+        ship->radar_active = req_radar;
+
+        if (cmd.deploy_chaff) {
+            if (!try_deploy_chaff(*ship, false, false) && ship->chaff_count <= 0) {
+                log_event("COUNTERMEASURES: [%s] %s out of chaff!",
+                          side_str(side), ship->name);
+            }
+        }
+
+        if (cmd.fire_gun) {
+            if (ship->gun_cooldown_sec > 0.0) {
+                log_event("GUNFIRE REJECTED: [%s] %s reloading (%.0fs left)",
+                          side_str(side), ship->gun_name, std::ceil(ship->gun_cooldown_sec));
+            } else if (ship->gun_ammo <= 0) {
+                log_event("GUNFIRE REJECTED: [%s] %s out of shells!",
+                          side_str(side), ship->gun_name);
+            } else {
+                Entity* enemy = find_enemy_ship(side);
+                if (!enemy) {
+                    log_event("GUNFIRE REJECTED: [%s] No valid surface target", side_str(side));
+                } else {
+                    double d = distance(*ship, *enemy);
+                    bool can_see = (ship->radar_active && d <= ship->radar_range_nm) ||
+                                   (enemy->radar_active && d <= ship->esm_range_nm) ||
+                                   (d <= 4.0);
+                    if (!can_see) {
+                        log_event("GUNFIRE REJECTED: [%s] Target not acquired at %.1f nm",
+                                  side_str(side), d);
+                    } else if (d > ship->gun_range_nm) {
+                        log_event("GUNFIRE REJECTED: [%s] %s out of range (%.1f > %.1f nm)",
+                                  side_str(side), ship->gun_name, d, ship->gun_range_nm);
+                    } else {
+                        fire_gun_salvo(*ship, *enemy, d, false);
+                    }
+                }
+            }
+        }
+
+        if (cmd.fire_missile) {
+            const bool use_alt = (cmd.weapon_slot == 1 && ship->alt_ammo > 0);
+            int& ammo_ref = use_alt ? ship->alt_ammo : ship->ammo;
+            const char* w_name = use_alt ? ship->alt_weapon_name : ship->weapon_name;
+            double w_range = use_alt ? ship->alt_weapon_range_nm : ship->weapon_range_nm;
+
+            if (ammo_ref > 0) {
+                Entity* enemy = find_enemy_ship(side);
+                if (enemy) {
+                    double d = distance(*ship, *enemy);
+                    bool has_solution = (ship->radar_active && d <= ship->radar_range_nm) ||
+                                        (enemy->radar_active && d <= ship->esm_range_nm);
+                    if (!has_solution) {
+                        log_event("LAUNCH REJECTED: [%s] No fire-control track (Radar/ESM) on target!",
+                                  side_str(side));
+                    } else if (d <= w_range) {
+                        launch_single_missile(*ship, *enemy, use_alt, false);
+                    } else {
+                        log_event("LAUNCH REJECTED: [%s] %s out of range (%.1f > %.1f nm)",
+                                  side_str(side), w_name, d, w_range);
+                    }
+                }
+            }
+        }
+    }
+
+    void tick(double dt_sec) {
+        if (!std::isfinite(dt_sec) || dt_sec <= 0.0) return;
+        sim_time += dt_sec;
+        constexpr double DEG2RAD = 3.14159265358979323846 / 180.0;
+        constexpr double RAD2DEG = 180.0 / 3.14159265358979323846;
+        static thread_local std::mt19937 rng{std::random_device{}()};
+        std::uniform_real_distribution<double> roll(0.0, 1.0);
+
+        for (auto& e : entities) {
+            if (!e.alive || e.is_missile) continue;
+            if (e.chaff_timer_sec > 0.0) {
+                e.chaff_timer_sec = std::max(0.0, e.chaff_timer_sec - dt_sec);
+                if (e.chaff_timer_sec == 0.0) {
+                    log_event("COUNTERMEASURES: [%s] %s chaff bloom dissipated",
+                              side_str(e.side), e.name);
+                }
+            }
+            if (e.gun_cooldown_sec > 0.0) {
+                e.gun_cooldown_sec = std::max(0.0, e.gun_cooldown_sec - dt_sec);
+            }
+            if (e.salvo_cooldown_sec > 0.0) {
+                e.salvo_cooldown_sec = std::max(0.0, e.salvo_cooldown_sec - dt_sec);
+            }
+        }
+
+        const auto initial_count = entities.size();
+        for (size_t i = 0; i < initial_count; ++i) {
+            auto& e = entities[i];
+            if (e.alive && !e.is_missile) {
+                evaluate_defense_doctrine(e);
+                evaluate_offense_doctrine(e);
+            }
+        }
+
+        for (auto& e : entities) {
+            if (!e.alive) continue;
+
+            if (e.is_missile) {
+                Entity* tgt = find_by_id(e.target_id);
+                if (!tgt || !tgt->alive) {
+                    log_event("MISSILE SELF-DESTRUCT: %s lost target", e.name);
+                    e.alive = false;
+                    continue;
+                }
+
+                double dx = tgt->x_nm - e.x_nm;
+                double dy = tgt->y_nm - e.y_nm;
+                double dist = std::hypot(dx, dy);
+
+                if (dist <= 2.5 && tgt->chaff_timer_sec > 0.0) {
+                    if (roll(rng) < 0.25) {
+                        log_event("SOFT-KILL: [%s] %s chaff seduced %s at %.2f nm!",
+                                  side_str(tgt->side), tgt->name, e.name, dist);
+                        e.alive = false;
+                        continue;
+                    }
+                }
+
+                if (dist <= 1.5 &&
+                    tgt->defense.auto_ciws &&
+                    tgt->defense.posture != DoctrinePosture::Hold) {
+                    double ciws_ph = tgt->radar_active ? 0.28 : 0.14;
+                    if (tgt->defense.posture == DoctrinePosture::Free) {
+                        ciws_ph += 0.05;
+                    }
+                    if (roll(rng) < ciws_ph) {
+                        log_event("POINT DEFENSE [AUTO]: [%s] %s CIWS destroyed %s at %.2f nm!",
+                                  side_str(tgt->side), tgt->name, e.name, dist);
+                        e.alive = false;
+                        continue;
+                    }
+                }
+
+                if (dist < 0.25) {
+                    e.alive = false;
+                    apply_hull_damage(*tgt, e.missile_damage_dp, e.name);
+                    continue;
+                }
+
+                e.heading_deg = std::fmod(std::atan2(dx, dy) * RAD2DEG + 360.0, 360.0);
+            }
+
+            double dist_nm = e.speed_kts * (dt_sec / 3600.0);
+            e.x_nm += std::sin(e.heading_deg * DEG2RAD) * dist_nm;
+            e.y_nm += std::cos(e.heading_deg * DEG2RAD) * dist_nm;
+
+            if (e.is_missile) {
+                e.fuel_remaining_nm -= dist_nm;
+                if (e.fuel_remaining_nm <= 0.0) {
+                    log_event("MISSILE SPLASH: %s ran out of fuel", e.name);
+                    e.alive = false;
+                }
+            }
+        }
+
+        evaluate_sensors();
+    }
+
+    void print_debug_telemetry() const {
+        std::printf("\n--- ENGINE TELEMETRY [T+%.1fs] ---\n", sim_time);
+        const Entity* blue = find_ship(Side::Blue);
+        const Entity* red  = find_ship(Side::Red);
+        if (blue && red && blue->alive && red->alive) {
+            std::printf("  Separation: %.2f nm\n", distance(*blue, *red));
+        }
+        for (const auto& e : entities) {
+            if (!e.alive) continue;
+            std::printf("  #%u [%-4s] %-26s Pos:(%6.2f,%6.2f) HDG:%03.0f SPD:%5.1f DP:%d/%d Radar:%s Def:%s WRA:%s\n",
+                        e.id, side_str(e.side), e.name, e.x_nm, e.y_nm,
+                        e.heading_deg, e.speed_kts, e.dp, e.max_dp,
+                        e.radar_active ? "ON " : "OFF",
+                        posture_str(e.defense.posture),
+                        wcs_str(e.offense.wcs));
+        }
+        std::fflush(stdout);
+    }
+
+    SnapshotPacket build_snapshot(Side viewer_side) const {
+        SnapshotPacket snap{};
+        snap.sim_time_sec = sim_time;
+        const Entity* viewer = find_ship(viewer_side);
+
+        if (!last_event_line.empty()) {
+            std::snprintf(snap.recent_event, sizeof(snap.recent_event), "%s", last_event_line.c_str());
+        }
+
+        for (const auto& e : entities) {
+            if (!e.alive || snap.track_count >= 16) continue;
+
+            bool friendly = (e.side == viewer_side);
+            bool detected = friendly;
+            bool classified = friendly;
+
+            if (!friendly && viewer && viewer->alive) {
+                double d = distance(*viewer, e);
+                if (viewer->radar_active && d <= viewer->radar_range_nm) {
+                    detected = true;
+                    classified = true;
+                } else if (e.radar_active && d <= viewer->esm_range_nm) {
+                    detected = true;
+                    classified = false;
+                }
+            }
+
+            if (detected) {
+                TrackState& t = snap.tracks[snap.track_count++];
+                t.id = e.id;
+                t.side = classified ? e.side : Side::Neutral;
+                t.is_missile = e.is_missile ? 1 : 0;
+                t.radar_active = e.radar_active ? 1 : 0;
+                t.classified = classified ? 1 : 0;
+                t.x_nm = static_cast<float>(e.x_nm);
+                t.y_nm = static_cast<float>(e.y_nm);
+                t.heading_deg = static_cast<float>(e.heading_deg);
+                t.speed_kts = static_cast<float>(e.speed_kts);
+                t.dp = static_cast<int16_t>(friendly ? e.dp : 0);
+                t.max_dp = static_cast<int16_t>(friendly ? e.max_dp : 0);
+                t.chaff_count = static_cast<uint8_t>(friendly ? e.chaff_count : 0);
+                t.chaff_active = (friendly && e.chaff_timer_sec > 0.0) ? 1 : 0;
+                t.gun_cooldown_sec = static_cast<uint8_t>(friendly ? std::ceil(e.gun_cooldown_sec) : 0);
+                t.gun_range_nm = static_cast<float>(friendly ? e.gun_range_nm : 0.0);
+                t.missile_ammo = static_cast<uint8_t>(friendly ? e.ammo : 0);
+                t.alt_missile_ammo = static_cast<uint8_t>(friendly ? e.alt_ammo : 0);
+                t.gun_ammo = static_cast<uint16_t>(friendly ? e.gun_ammo : 0);
+                t.salvo_cooldown_sec = static_cast<uint8_t>(friendly ? std::ceil(e.salvo_cooldown_sec) : 0);
+                t.weapon_range_nm = static_cast<float>(friendly ? e.weapon_range_nm : 0.0);
+                t.defense = friendly ? e.defense : DefenseDoctrine{};
+                t.offense = friendly ? e.offense : OffenseDoctrine{};
+                std::snprintf(t.label, sizeof(t.label), "%s", classified ? e.name : "ESM CONTACT");
+            }
+        }
+        return snap;
+    }
+
+private:
+    void evaluate_sensors() {
+        const Entity* blue = find_ship(Side::Blue);
+        const Entity* red  = find_ship(Side::Red);
+
+        for (auto& target : entities) {
+            if (!target.alive) continue;
+
+            if (target.side != Side::Blue && blue && blue->alive) {
+                double d = distance(*blue, target);
+                bool radar_det = blue->radar_active && d <= blue->radar_range_nm;
+                bool esm_det   = target.radar_active && d <= blue->esm_range_nm;
+                bool now_det   = radar_det || esm_det;
+                if (now_det != target.was_detected_by_blue) {
+                    target.was_detected_by_blue = now_det;
+                    log_event("SENSOR [BLUE]: %s %s via %s (Dist: %.2f nm)",
+                              now_det ? "ACQUIRED" : "LOST", target.name,
+                              radar_det ? "ACTIVE RADAR" : (esm_det ? "PASSIVE ESM" : "NONE"), d);
+                }
+            }
+
+            if (target.side != Side::Red && red && red->alive) {
+                double d = distance(*red, target);
+                bool radar_det = red->radar_active && d <= red->radar_range_nm;
+                bool esm_det   = target.radar_active && d <= red->esm_range_nm;
+                bool now_det   = radar_det || esm_det;
+                if (now_det != target.was_detected_by_red) {
+                    target.was_detected_by_red = now_det;
+                    log_event("SENSOR [RED]: %s %s via %s (Dist: %.2f nm)",
+                              now_det ? "ACQUIRED" : "LOST", target.name,
+                              radar_det ? "ACTIVE RADAR" : (esm_det ? "PASSIVE ESM" : "NONE"), d);
+                }
+            }
+        }
+    }
+
+    static const char* posture_str(DoctrinePosture p) {
+        if (p == DoctrinePosture::Hold)      return "HOLD";
+        if (p == DoctrinePosture::Defensive) return "DEFENSIVE";
+        return "FREE";
+    }
+    static const char* wcs_str(WeaponControlStatus w) {
+        if (w == WeaponControlStatus::Hold)  return "HOLD";
+        if (w == WeaponControlStatus::Tight) return "TIGHT";
+        return "FREE";
+    }
+    static const char* side_str(Side s) {
+        if (s == Side::Blue) return "BLUE";
+        if (s == Side::Red)  return "RED";
+        return "NEUT";
+    }
+    static double distance(const Entity& a, const Entity& b) {
+        return std::hypot(a.x_nm - b.x_nm, a.y_nm - b.y_nm);
+    }
+    Entity* find_by_id(uint32_t id) {
+        for (auto& e : entities) if (e.id == id) return &e;
+        return nullptr;
+    }
+    Entity* find_ship(Side s) {
+        for (auto& e : entities) if (!e.is_missile && e.side == s) return &e;
+        return nullptr;
+    }
+    const Entity* find_ship(Side s) const {
+        for (const auto& e : entities) if (!e.is_missile && e.side == s) return &e;
+        return nullptr;
+    }
+    Entity* find_enemy_ship(Side s) {
+        for (auto& e : entities) if (!e.is_missile && e.side != s && e.alive) return &e;
+        return nullptr;
+    }
+};
