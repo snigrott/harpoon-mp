@@ -36,8 +36,8 @@ private:
     SnapshotPacket snapshot_{};
     DisplayHistory history_{};
     uint32_t selectedId_{0};
-    QPointF panNm_{21.0, 2.0};
-    double pixelsPerNm_{10.0};
+    QPointF panNm_{30.0, 0.0};
+    double pixelsPerNm_{6.5};
     bool panning_{false};
     QPointF lastMousePosition_{};
 };
