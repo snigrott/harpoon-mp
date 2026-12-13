@@ -81,11 +81,6 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         p.setPen(QPen(color, 2.0));
     }
 
-    if (t.radar_active && !t.is_missile && !historical) {
-        p.setPen(QPen(QColor(55, 145, 110, 100), 1));
-        p.drawEllipse(pos, 22.0 * pixelsPerNm_, 22.0 * pixelsPerNm_);
-        p.setPen(QPen(color, 2.0));
-    }
     if (t.gun_range_nm > 0.0f && !t.is_missile && !historical)
         p.drawEllipse(pos, t.gun_range_nm * pixelsPerNm_, t.gun_range_nm * pixelsPerNm_);
     if (t.weapon_range_nm > 0.0f && !t.is_missile && !historical &&
@@ -127,10 +122,12 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         p.drawRect(QRectF(pos.x() - radius, pos.y() - radius, radius * 2, radius * 2));
     }
 
-    const double radians = t.heading_deg * Pi / 180.0;
-    const double vectorLength = 12.0 + t.speed_kts * 0.4;
-    p.drawLine(pos, QPointF(pos.x() + std::sin(radians) * vectorLength,
-                            pos.y() - std::cos(radians) * vectorLength));
+    if (t.solution == ContactSolution::Exact || historical) {
+        const double radians = t.heading_deg * Pi / 180.0;
+        const double vectorLength = 12.0 + t.speed_kts * 0.4;
+        p.drawLine(pos, QPointF(pos.x() + std::sin(radians) * vectorLength,
+                                pos.y() - std::cos(radians) * vectorLength));
+    }
     p.setPen(color);
     const QString label = QString::fromUtf8(t.label) +
         (historical ? "  [CONTACT LOST]" : "") +
