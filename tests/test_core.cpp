@@ -80,6 +80,64 @@ int main() {
     check(silex >= 1);
     check(bazalt >= 1);
 
+    // FREE doctrine may launch on an ESM-only bearing cue when the emitter
+    // is active and within the weapon envelope, even beyond search-radar range.
+    Simulation esmFireScenario;
+    check(esmFireScenario.load_scenario(":memory:"));
+    Entity* esmPerry = nullptr;
+    Entity* esmLongKrivak = nullptr;
+    for (auto& ship : esmFireScenario.entities) {
+        if (ship.side == Side::Blue) {
+            esmPerry = &ship;
+            ship.radar_range_nm = 22.0;
+            ship.offense.wcs = WeaponControlStatus::Free;
+            ship.offense.missile_salvo_size = 1;
+        } else {
+            ship.offense.wcs = WeaponControlStatus::Hold;
+        }
+        if (std::string(ship.name).find("(2)") != std::string::npos)
+            esmLongKrivak = &ship;
+    }
+    check(esmPerry != nullptr && esmLongKrivak != nullptr);
+    check(std::hypot(esmPerry->x_nm - esmLongKrivak->x_nm,
+                     esmPerry->y_nm - esmLongKrivak->y_nm) > esmPerry->radar_range_nm);
+    esmFireScenario.tick(112.0);
+    int esmCueLaunches = 0;
+    for (const auto& entity : esmFireScenario.entities)
+        if (entity.is_missile && std::string(entity.name) == "RGM-84 Harpoon")
+            ++esmCueLaunches;
+    check(esmCueLaunches >= 1);
+
+    // Manual release also accepts the currently emitting ESM-only contact.
+    Simulation manualEsmFireScenario;
+    check(manualEsmFireScenario.load_scenario(":memory:"));
+    Entity* manualPerry = nullptr;
+    Entity* manualLongKrivak = nullptr;
+    for (auto& ship : manualEsmFireScenario.entities) {
+        if (ship.side == Side::Blue) {
+            manualPerry = &ship;
+            ship.offense.wcs = WeaponControlStatus::Hold;
+        } else {
+            ship.offense.wcs = WeaponControlStatus::Hold;
+        }
+        if (std::string(ship.name).find("(2)") != std::string::npos)
+            manualLongKrivak = &ship;
+    }
+    check(manualPerry != nullptr && manualLongKrivak != nullptr);
+    const int ammoBeforeEsmShot = manualPerry->ammo;
+    manualEsmFireScenario.tick(112.0);
+    CommandPacket esmFire{};
+    esmFire.target_heading_deg = static_cast<float>(manualPerry->heading_deg);
+    esmFire.target_speed_kts = static_cast<float>(manualPerry->speed_kts);
+    esmFire.radar_active = 1;
+    esmFire.fire_missile = 1;
+    esmFire.weapon_slot = 0;
+    esmFire.target_id = manualLongKrivak->id;
+    esmFire.defense = manualPerry->defense;
+    esmFire.offense = manualPerry->offense;
+    manualEsmFireScenario.apply_command(Side::Blue, esmFire);
+    check(manualPerry->ammo == ammoBeforeEsmShot - 1);
+
     // EMCON/ESM regression: the long-range Krivak starts silent, briefly
     // emits at the end of its first 120-second cycle, then returns to silence.
     Simulation emconScenario;
