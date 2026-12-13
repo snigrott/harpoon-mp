@@ -96,6 +96,22 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         p.setPen(QPen(color, 2.0));
     }
 
+    if (t.solution == ContactSolution::BearingOnly && !historical) {
+        const QPointF origin = worldToScreen(t.bearing_origin_x_nm, t.bearing_origin_y_nm);
+        const double major = std::max(2.0, t.uncertainty_major_nm * pixelsPerNm_);
+        const double minor = std::max(1.0, t.uncertainty_minor_nm * pixelsPerNm_);
+        p.setPen(QPen(QColor(255, 195, 45, 190), 1.5, Qt::DashLine));
+        p.drawLine(origin, pos);
+        p.save();
+        p.translate(pos);
+        // Bearing is measured clockwise from north; the ellipse's major
+        // axis is aligned with that line of bearing.
+        p.rotate(90.0 - t.bearing_deg);
+        p.drawEllipse(QRectF(-major, -minor, major * 2.0, minor * 2.0));
+        p.restore();
+        p.setPen(QPen(color, 2.0));
+    }
+
     if (t.is_missile) {
         QPolygonF tri{QPointF(pos.x(), pos.y() - radius),
                       QPointF(pos.x() - radius, pos.y() + radius),
@@ -118,6 +134,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     p.setPen(color);
     const QString label = QString::fromUtf8(t.label) +
         (historical ? "  [CONTACT LOST]" : "") +
+        (t.solution == ContactSolution::BearingOnly && !historical ? "  [ESM / BEARING]" : "") +
         QString("\n%1T  %2 kt").arg(t.heading_deg, 3, 'f', 0).arg(t.speed_kts, 0, 'f', 0);
     p.drawText(pos + QPointF(12, -8), label);
     p.restore();
