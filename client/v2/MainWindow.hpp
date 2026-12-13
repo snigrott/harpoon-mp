@@ -62,6 +62,8 @@ private:
     QComboBox* defensePosture_{nullptr};
     QComboBox* weaponControl_{nullptr};
     QComboBox* missileSelection_{nullptr};
+    QPushButton* missileButton_{nullptr};
+    QComboBox* missileSelection_{nullptr};
     QDoubleSpinBox* salvoSize_{nullptr};
     QDoubleSpinBox* maxRange_{nullptr};
     QDoubleSpinBox* chaffReserve_{nullptr};
