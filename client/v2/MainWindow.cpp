@@ -89,17 +89,14 @@ void MainWindow::buildInterface() {
     auto* weaponLayout = new QVBoxLayout(weapons);
     missileSelection_ = new QComboBox(weapons);
     missileSelection_->setMinimumContentsLength(24);
-    auto* missileButton = new QPushButton("Launch Selected Missile", weapons);
+    auto* missileButton = new QPushButton("Engage Selected Target", weapons);
     missileButton_ = missileButton;
     auto* chaffButton = new QPushButton("Deploy Chaff", weapons);
-    auto* gunButton = new QPushButton("Fire Naval Gun", weapons);
     weaponLayout->addWidget(missileSelection_);
     weaponLayout->addWidget(missileButton);
     weaponLayout->addWidget(chaffButton);
-    weaponLayout->addWidget(gunButton);
     connect(missileButton, &QPushButton::clicked, this, &MainWindow::launchMissile);
     connect(chaffButton, &QPushButton::clicked, this, &MainWindow::deployChaff);
-    connect(gunButton, &QPushButton::clicked, this, &MainWindow::fireGun);
     layout->addWidget(weapons);
     layout->addStretch(1);
     commandDock->setWidget(panel);
@@ -224,37 +221,40 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     receivedSnapshot_ = true;
     plot_->setWorldState(snapshot_, history_);
 
-    // The server supplies weapon names and ammunition in each friendly snapshot.
+    // The server publishes a per-platform inventory; the selector is rebuilt from it.
     for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
         const auto& own = snapshot_.tracks[i];
         if (own.side != side_ || own.is_missile) continue;
-        const QString primary = QString("%1 (%2 available)")
-            .arg(QString::fromUtf8(own.weapon_name)).arg(own.missile_ammo);
-        const QString secondary = QString("%1 (%2 available)")
-            .arg(QString::fromUtf8(own.alt_weapon_name)).arg(own.alt_missile_ammo);
-        const bool hasPrimary = own.weapon_name[0] != '\0';
-        const bool hasSecondary = own.alt_weapon_name[0] != '\0';
-        const int oldSlot = missileSelection_->currentData().isValid()
+        const int previousId = missileSelection_->currentData().isValid()
             ? missileSelection_->currentData().toInt() : 0;
-        const int expectedCount = (hasPrimary ? 1 : 0) + (hasSecondary ? 1 : 0);
-        bool rebuild = missileSelection_->count() != expectedCount;
-        if (!rebuild && hasPrimary)
-            rebuild = missileSelection_->itemText(0) != primary;
-        if (!rebuild && hasSecondary) {
-            const int secondaryIndex = hasPrimary ? 1 : 0;
-            rebuild = missileSelection_->itemText(secondaryIndex) != secondary;
+        bool rebuild = missileSelection_->count() != own.weapon_count;
+        for (uint8_t w = 0; !rebuild && w < own.weapon_count; ++w) {
+            const auto& weapon = own.weapons[w];
+            const QString label = QString("%1 | %2/%3 | %4 nm")
+                .arg(QString::fromUtf8(weapon.name)).arg(weapon.ammo).arg(weapon.max_ammo)
+                .arg(weapon.range_nm, 0, 'f', 1);
+            rebuild = missileSelection_->itemText(w) != label ||
+                      missileSelection_->itemData(w).toInt() != weapon.weapon_id;
         }
         if (rebuild) {
             const QSignalBlocker blocker(missileSelection_);
             missileSelection_->clear();
-            if (hasPrimary) missileSelection_->addItem(primary, 0);
-            if (hasSecondary) missileSelection_->addItem(secondary, 1);
-            const int restore = missileSelection_->findData(oldSlot);
+            for (uint8_t w = 0; w < own.weapon_count; ++w) {
+                const auto& weapon = own.weapons[w];
+                const QString label = QString("%1 | %2/%3 | %4 nm")
+                    .arg(QString::fromUtf8(weapon.name)).arg(weapon.ammo).arg(weapon.max_ammo)
+                    .arg(weapon.range_nm, 0, 'f', 1);
+                missileSelection_->addItem(label, weapon.weapon_id);
+            }
+            const int restore = missileSelection_->findData(previousId);
             missileSelection_->setCurrentIndex(restore >= 0 ? restore : 0);
         }
-        const int selectedSlot = missileSelection_->currentData().toInt();
-        const int selectedAmmo = selectedSlot == 1 ? own.alt_missile_ammo : own.missile_ammo;
-        missileButton_->setEnabled(missileSelection_->count() > 0 && selectedAmmo > 0);
+        const int selectedIndex = missileSelection_->currentIndex();
+        const bool ready = selectedIndex >= 0 && selectedIndex < own.weapon_count &&
+            own.weapons[selectedIndex].ready && own.weapons[selectedIndex].ammo > 0;
+        const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
+        const bool targetValid = target && target->side != side_ && !target->is_missile;
+        missileButton_->setEnabled(ready && targetValid);
         break;
     }
 
@@ -302,7 +302,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     refreshInspector();
 }
 
-void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot) {
+void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint32_t targetId) {
     if (!connected_ || !peer_) {
         statusBar()->showMessage("No server connection — command not sent", 3000);
         return;
@@ -310,6 +310,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot) {
     CommandPacket command{};
     command.target_heading_deg = static_cast<float>(heading_->value());
     command.target_speed_kts = static_cast<float>(speed_->value());
+    command.target_id = targetId;
     command.radar_active = radar_->isChecked() ? 1 : 0;
     command.fire_missile = action == 1 ? 1 : 0;
     command.weapon_slot = weaponSlot;
@@ -336,14 +337,18 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot) {
 }
 
 void MainWindow::launchMissile() {
-    if (!missileSelection_ || missileSelection_->currentIndex() < 0) return;
-    sendCommand(1, static_cast<uint8_t>(missileSelection_->currentData().toUInt()));
+    if (!missileSelection_ || missileSelection_->currentIndex() < 0 || !selectedId_) {
+        statusBar()->showMessage("Select a target contact before assigning a weapon", 3000);
+        return;
+    }
+    sendCommand(1, static_cast<uint8_t>(missileSelection_->currentData().toUInt()), selectedId_);
 }
 void MainWindow::deployChaff() { sendCommand(2); }
-void MainWindow::fireGun() { sendCommand(3); }
+void MainWindow::fireGun() { sendCommand(3, 2, selectedId_); }
 
 void MainWindow::inspectContact(uint32_t id) {
     selectedId_ = id;
+    plot_->setSelectedId(id);
     refreshInspector();
     for (auto* dock : findChildren<QDockWidget*>()) {
         if (dock->objectName() == "ContactInspectorDock") {
