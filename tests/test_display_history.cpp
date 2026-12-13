@@ -10,7 +10,12 @@ int main() {
     assert(!std::strcmp(h.status(h.records.at(7)),"CONTACT LOST"));
     s.track_count=1; s.sim_time_sec=3; s.tracks[0].x_nm=8; h.update(s);
     assert(h.records.size()==1 && h.records.at(7).current && h.records.at(7).track.x_nm==8);
-    s.tracks[0].dp=0; h.update(s); s.track_count=0; h.update(s);
+    s.tracks[0].solution=ContactSolution::BearingOnly; s.tracks[0].dp=100; s.tracks[0].max_dp=100;
+    s.sim_time_sec=4; h.update(s);
+    assert(!std::strcmp(h.status(h.records.at(7)),"ESM BEARING"));
+    s.track_count=0; s.sim_time_sec=5; h.update(s);
+    assert(!std::strcmp(h.status(h.records.at(7)),"CONTACT LOST"));
+    s.tracks[0].dp=0; s.sim_time_sec=6; s.track_count=1; h.update(s); s.track_count=0; h.update(s);
     assert(!std::strcmp(h.status(h.records.at(7)),"DESTROYED"));
     s.sim_time_sec=0; h.update(s); assert(h.records.empty());
     h.clear(); assert(h.records.empty());
