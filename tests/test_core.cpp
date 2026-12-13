@@ -17,4 +17,31 @@ int main() {
     check(s.sim_time == 0);
     auto snap = s.build_snapshot(Side::Blue);
     check(snap.track_count <= 16);
+
+    // The standard test scenario is a three-ship engagement: Perry and the
+    // first Krivak start 30 nm apart; the second Krivak is 60 nm from Perry.
+    Simulation scenario;
+    check(scenario.load_scenario(":memory:"));
+    Entity* perry = nullptr;
+    std::vector<Entity*> krivaks;
+    for (auto& ship : scenario.entities) {
+        if (ship.is_missile) continue;
+        if (ship.side == Side::Blue) perry = &ship;
+        if (ship.side == Side::Red) krivaks.push_back(&ship);
+    }
+    check(perry != nullptr);
+    check(krivaks.size() == 2);
+    check(std::abs(std::hypot(perry->x_nm - krivaks[0]->x_nm,
+                              perry->y_nm - krivaks[0]->y_nm) - 30.0) < 0.001);
+    check(std::abs(std::hypot(perry->x_nm - krivaks[1]->x_nm,
+                              perry->y_nm - krivaks[1]->y_nm) - 60.0) < 0.001);
+    check(perry->offense.wcs == WeaponControlStatus::Free);
+    check(krivaks[0]->offense.wcs == WeaponControlStatus::Free);
+    check(krivaks[1]->offense.wcs == WeaponControlStatus::Free);
+
+    scenario.tick(1.0);
+    int launched_missiles = 0;
+    for (const auto& entity : scenario.entities)
+        if (entity.is_missile && entity.alive) ++launched_missiles;
+    check(launched_missiles >= 1);
 }
