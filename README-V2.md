@@ -4,14 +4,14 @@ Version 2 introduces a Qt 6 Widgets client while retaining the existing authorit
 
 ## Interface
 
-- **Tactical display:** QPainter-based NTDS-style contact plot, friendly/hostile/unknown symbols, missile markers, heading vectors, range overlays, historical contacts, selection, right-button pan, and wheel zoom. ESM-only contacts use a line of bearing and an elongated uncertainty ellipse rather than displaying the hidden true position.
+- **Tactical display:** QPainter-based NTDS-style contact plot, friendly/hostile/unknown symbols, missile markers, heading vectors, range overlays, historical contacts, selection, right-button pan, and wheel zoom. ESM-only contacts use a line of bearing and an elongated uncertainty ellipse rather than displaying the hidden true position. Recognized emitters are classified by their known simulated platform nationality; unknown emitters remain neutral. The ellipse is drawn whenever its bounds intersect the tactical plot, even if its nominal centre lies outside the viewport.
 - **Ship status and command:** course, speed, radar, defensive posture, weapon control status, salvo size, release range, reserves, and automatic-defense controls.
 - **Weapon inventory:** the complete weapon list published for the controlled platform, shown in a selectable table with weapon name, magazine remaining/maximum, and range. The table scrolls when the platform has more entries than fit in the panel.
 - **Manual weapon employment:** select a weapon row and a contact on the tactical plot, then engage; the authoritative server validates the target, sensor solution, ammunition, and range. Chaff remains a separate manual action.
 - **Gridless tactical plot:** contact symbols, heading vectors, range rings, selection, pan, and zoom remain; map grid lines and coordinate axes are removed.
 - **Autonomous engagement:** Weapons Hold, Tight, and Free control server-side target evaluation. Tight and Free currently require a range-resolved radar track for weapon release; ESM-only bearings are displayed but cannot yet authorize weapons because bearing-only missile seeker/search behavior is not implemented. Free prioritizes platforms currently attacking the ship, then the nearest valid hostile, and evaluates each available missile system plus automatic gunfire. A salvo is allocated to one target before the controller reassesses.
 - **Message and event log:** recent server event messages with local receipt times.
-- **Contact inspector:** opens when a track is selected and shows identification, side, contact solution, last known position or ESM bearing/range uncertainty, radar-emitter state, damage (when available), and ammunition (when available).
+- **Contact inspector:** opens as a separate floating window rather than docking beside the weapons panel, so it cannot consume the magazine table's dock space.
 
 The inspector and event log are dockable Qt panels. Use the View menu to show or hide them.
 
