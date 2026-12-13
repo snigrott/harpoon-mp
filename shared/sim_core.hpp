@@ -295,7 +295,7 @@ public:
         double d = distance(ship, enemy);
         bool has_solution = (ship.radar_active && d <= ship.radar_range_nm) ||
                             (enemy.radar_active && d <= ship.esm_range_nm);
-        if (!has_solution || d > w_range) return false;
+        if (!has_solution || d > w_range + 0.01) return false;
 
         ammo_ref--;
         Entity m{};
@@ -408,7 +408,7 @@ public:
                 const double release_range = weapon_range * range_pct;
                 const int available = std::max(0, ammunition - reserve);
                 const int rounds = std::min(salvo_size, available);
-                if (candidate.range > release_range || rounds <= 0) return;
+                if (candidate.range > release_range + 0.01 || rounds <= 0) return;
                 for (int n = 0; n < rounds; ++n) {
                     if (launch_single_missile(ship, target, alternate, true)) ++fired;
                 }
