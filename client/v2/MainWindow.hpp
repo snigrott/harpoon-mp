@@ -4,6 +4,7 @@
 #include "display_history.hpp"
 
 #include <QMainWindow>
+#include <enet/enet.h>
 #include <QTimer>
 #include <cstdint>
 
