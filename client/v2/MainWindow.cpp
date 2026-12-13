@@ -450,16 +450,21 @@ void MainWindow::refreshInspector() {
     }
     const QString side = track->side == Side::Blue ? "BLUE" :
                          track->side == Side::Red ? "RED" : "UNKNOWN / ESM";
-    const QString state = historical ? "CONTACT LOST (last known position)" :
-                          (track->max_dp > 0 ? QString("HULL %1 / %2").arg(track->dp).arg(track->max_dp)
-                                             : "HULL STATUS UNKNOWN");
+    const bool bearingOnly = track->solution == ContactSolution::BearingOnly;
+    const QString state = historical ? "CONTACT LOST" :
+                          (bearingOnly ? "ACTIVE ESM BEARING" :
+                           (track->max_dp > 0 ? QString("HULL %1 / %2").arg(track->dp).arg(track->max_dp)
+                                              : "HULL STATUS UNKNOWN"));
+    const QString solution = bearingOnly
+        ? QString("Line of bearing: %1° from own ship<br>Range: UNKNOWN<br>Uncertainty: ±%2 nm along bearing")
+              .arg(track->bearing_deg, 0, 'f', 1).arg(track->uncertainty_major_nm, 0, 'f', 1)
+        : QString("Position: %1, %2 nm<br>Course: %3°<br>Speed: %4 kt")
+              .arg(track->x_nm, 0, 'f', 2).arg(track->y_nm, 0, 'f', 2)
+              .arg(track->heading_deg, 0, 'f', 1).arg(track->speed_kts, 0, 'f', 1);
     inspectorText_->setText(QString(
-        "<b>%1</b><br>Track ID: %2<br>Side: %3<br>Status: %4<br>"
-        "Position: %5, %6 nm<br>Course: %7°<br>Speed: %8 kt<br>"
-        "Radar: %9<br>Missile ammunition: %10<br>Secondary ammunition: %11<br>Gun ammunition: %12")
-        .arg(QString::fromUtf8(track->label)).arg(track->id).arg(side).arg(state)
-        .arg(track->x_nm, 0, 'f', 2).arg(track->y_nm, 0, 'f', 2)
-        .arg(track->heading_deg, 0, 'f', 1).arg(track->speed_kts, 0, 'f', 1)
+        "<b>%1</b><br>Track ID: %2<br>Side: %3<br>Status: %4<br>%5<br>"
+        "Emitter: %6<br>Missile ammunition: %7<br>Secondary ammunition: %8<br>Gun ammunition: %9")
+        .arg(QString::fromUtf8(track->label)).arg(track->id).arg(side).arg(state).arg(solution)
         .arg(track->radar_active ? "ACTIVE" : "INACTIVE")
         .arg(track->missile_ammo).arg(track->alt_missile_ammo).arg(track->gun_ammo));
 }
