@@ -302,7 +302,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     refreshInspector();
 }
 
-void MainWindow::sendCommand(uint8_t action) {
+void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot) {
     if (!connected_ || !peer_) {
         statusBar()->showMessage("No server connection — command not sent", 3000);
         return;
