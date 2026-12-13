@@ -669,9 +669,9 @@ public:
                         std::snprintf(w.name, sizeof(w.name), "%s", name);
                     };
                     add_weapon(0, 1, e.weapon_name, e.ammo, 4, e.weapon_range_nm,
-                               e.weapon_speed_kts, e.weapon_damage_dp, e.salvo_cooldown_sec);
+                               e.weapon_speed_kts, e.weapon_damage_dp, 0.0);
                     add_weapon(1, 1, e.alt_weapon_name, e.alt_ammo, 4, e.alt_weapon_range_nm,
-                               e.alt_weapon_speed_kts, e.alt_weapon_damage_dp, e.salvo_cooldown_sec);
+                               e.alt_weapon_speed_kts, e.alt_weapon_damage_dp, 0.0);
                     add_weapon(2, 2, e.gun_name, e.gun_ammo, e.side == Side::Blue ? 120 : 140,
                                e.gun_range_nm, 0.0, e.gun_damage_dp, e.gun_cooldown_sec);
                 }
