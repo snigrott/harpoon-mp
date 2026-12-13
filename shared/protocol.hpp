@@ -2,6 +2,8 @@
 #include <cstdint>
 
 enum class Side : uint8_t { Neutral = 0, Blue = 1, Red = 2 };
+enum class ContactSolution : uint8_t { Exact = 0, BearingOnly = 1 };
+enum class EmconMode : uint8_t { Continuous = 0, Silent = 1, Intermittent = 2 };
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -77,6 +79,12 @@ struct TrackState {
     uint8_t is_missile;
     uint8_t radar_active;
     uint8_t classified;
+    ContactSolution solution;
+    float bearing_deg;
+    float uncertainty_major_nm;
+    float uncertainty_minor_nm;
+    float bearing_origin_x_nm;
+    float bearing_origin_y_nm;
     float x_nm;
     float y_nm;
     float heading_deg;
