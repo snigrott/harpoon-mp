@@ -94,6 +94,8 @@ int main() {
             ship.offense.missile_salvo_size = 1;
         } else {
             ship.offense.wcs = WeaponControlStatus::Hold;
+            if (std::string(ship.name).find("(2)") == std::string::npos)
+                ship.radar_active = false; // Isolate the intermittent ESM emitter.
         }
         if (std::string(ship.name).find("(2)") != std::string::npos)
             esmLongKrivak = &ship;
