@@ -2,8 +2,8 @@
 
 **Project baseline:** Harpoon MP 2.1  
 **Active development branch:** `version-2.1`  
-**Status:** Planning baseline established; implementation steps not yet started.  
-**Authoritative scope:** This document is the technical roadmap for the 2.1 development line. GitHub issue #TBD is the progress tracker.
+**Status:** 2.1 branch and documentation baseline established; sensor implementation steps not yet started.  
+**Authoritative scope:** This document is the technical roadmap for the 2.1 development line. GitHub issue [#2](https://github.com/snigrott/harpoon-mp/issues/2) is the progress tracker.
 
 ## Project direction
 
@@ -33,14 +33,14 @@ The current code has a Qt 6 Widgets client, an authoritative simulation server, 
 ## Implementation sequence
 
 ### 0. Establish the 2.1 project baseline
-**Status:** Complete (branch and roadmap setup); repository documentation consolidation in progress.
+**Status:** Complete.
 
 - [x] Create the `version-2.1` branch from the latest Version 2 development head.
-- [ ] Consolidate the project overview and build instructions into the root README.
-- [ ] Make this plan the canonical technical roadmap.
-- [ ] Create and link the GitHub tracking issue.
-- [ ] Retire the old Qt/GUI-named pull request as the active development path.
-- [ ] Ensure future commits and PRs identify the work as Harpoon MP 2.1.
+- [x] Consolidate the project overview and build instructions into the root README.
+- [x] Make this plan the canonical technical roadmap.
+- [x] Create and link the GitHub tracking issue (#2).
+- [x] Retire the old Qt/GUI-named pull request as the active development path (PR #1 closed; PR #3 is the new 2.1 baseline).
+- [x] Ensure future commits and PRs identify the work as Harpoon MP 2.1.
 
 **Acceptance:** A new contributor can identify the active branch, project scope, build instructions, current limitations, and next implementation step without consulting the old conversation.
 
@@ -176,4 +176,4 @@ The implementation must keep three categories separate:
 
 ## Progress log
 
-- 2026-12-13: Created the 2.1 development line from the previous Version 2 Qt GUI branch. Sensor architecture and rules review completed at planning level; implementation remains outstanding.
+- 2026-12-13: Created the `version-2.1` development line from the previous Version 2 branch. Consolidated the root README, removed the separate `README-V2.md`, created this roadmap and tracking issue #2, closed superseded PR #1, and opened draft PR #3. Sensor architecture and rules review completed at planning level; implementation remains outstanding.
