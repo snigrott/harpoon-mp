@@ -3,6 +3,7 @@
 
 #include <enet/enet.h>
 #include <QDockWidget>
+#include <QDialog>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QLabel>
@@ -128,20 +129,32 @@ void MainWindow::buildInterface() {
     addDockWidget(Qt::BottomDockWidgetArea, logDock);
     resizeDocks({logDock}, {180}, Qt::Vertical);
 
-    auto* inspectorDock = new QDockWidget("Contact Inspector", this);
-    inspectorDock->setObjectName("ContactInspectorDock");
-    inspectorText_ = new QLabel("Select a contact on the tactical display.", inspectorDock);
+    // Keep the contact inspector in a separate top-level window. Docking it
+    // beside the command panel caused Qt to split the same narrow area and
+    // cover/reduce the magazine table on smaller displays.
+    inspectorDialog_ = new QDialog(this, Qt::Window);
+    inspectorDialog_->setWindowTitle("Contact Inspector");
+    inspectorDialog_->setModal(false);
+    inspectorDialog_->setMinimumWidth(340);
+    auto* inspectorLayout = new QVBoxLayout(inspectorDialog_);
+    inspectorText_ = new QLabel("Select a contact on the tactical display.", inspectorDialog_);
     inspectorText_->setWordWrap(true);
     inspectorText_->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    inspectorText_->setMinimumWidth(230);
-    inspectorDock->setWidget(inspectorText_);
-    addDockWidget(Qt::RightDockWidgetArea, inspectorDock);
-    inspectorDock->hide();
+    inspectorLayout->addWidget(inspectorText_);
+    inspectorDialog_->resize(380, 240);
+    inspectorDialog_->hide();
 
     auto* viewMenu = menuBar()->addMenu("&View");
     viewMenu->addAction(commandDock->toggleViewAction());
     viewMenu->addAction(logDock->toggleViewAction());
-    viewMenu->addAction(inspectorDock->toggleViewAction());
+    QAction* inspectorAction = viewMenu->addAction("Contact Inspector");
+    connect(inspectorAction, &QAction::triggered, this, [this]() {
+        refreshInspector();
+        inspectorDialog_->adjustSize();
+        inspectorDialog_->show();
+        inspectorDialog_->raise();
+        inspectorDialog_->activateWindow();
+    });
     connectionLabel_ = new QLabel("Not connected", this);
     statusBar()->addPermanentWidget(connectionLabel_);
     statusBar()->showMessage("Version 2 Qt client — waiting for server");
@@ -390,13 +403,10 @@ void MainWindow::inspectContact(uint32_t id) {
     plot_->setSelectedId(id);
     refreshInspector();
     refreshWeaponControls();
-    for (auto* dock : findChildren<QDockWidget*>()) {
-        if (dock->objectName() == "ContactInspectorDock") {
-            dock->show();
-            dock->raise();
-            break;
-        }
-    }
+    inspectorDialog_->adjustSize();
+    inspectorDialog_->show();
+    inspectorDialog_->raise();
+    inspectorDialog_->activateWindow();
 }
 
 const TrackState* MainWindow::findTrack(uint32_t id) const {
@@ -467,6 +477,7 @@ void MainWindow::refreshInspector() {
         .arg(QString::fromUtf8(track->label)).arg(track->id).arg(side).arg(state).arg(solution)
         .arg(historical ? "LAST HEARD" : (track->radar_active ? "ACTIVE" : "INACTIVE"))
         .arg(track->missile_ammo).arg(track->alt_missile_ammo).arg(track->gun_ammo));
+    inspectorDialog_->adjustSize();
 }
 
 void MainWindow::appendEvent(const QString& event) {
