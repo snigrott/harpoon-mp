@@ -31,7 +31,7 @@ MainWindow::~MainWindow() {
     networkTimer_.stop();
     if (peer_) enet_peer_disconnect_now(peer_, 0);
     if (client_) enet_host_destroy(client_);
-    enet_deinitialize();
+    if (enetInitialized_) enet_deinitialize();
 }
 
 void MainWindow::buildInterface() {
@@ -139,6 +139,7 @@ void MainWindow::connectToServer(const QString& host) {
         connectionLabel_->setText("ENet initialization failed");
         return;
     }
+    enetInitialized_ = true;
     client_ = enet_host_create(nullptr, 1, 2, 0, 0);
     if (!client_) {
         connectionLabel_->setText("Could not create ENet client");
