@@ -1,0 +1,324 @@
+#include "MainWindow.hpp"
+#include "TacticalPlotWidget.hpp"
+
+#include <enet/enet.h>
+#include <QDockWidget>
+#include <QFormLayout>
+#include <QGroupBox>
+#include <QLabel>
+#include <QPlainTextEdit>
+#include <QDoubleSpinBox>
+#include <QComboBox>
+#include <QCheckBox>
+#include <QPushButton>
+#include <QStatusBar>
+#include <QMenuBar>
+#include <QVBoxLayout>
+#include <QWidget>
+#include <QDateTime>
+#include <algorithm>
+#include <cstring>
+
+MainWindow::MainWindow(Side side, const QString& host, QWidget* parent)
+    : QMainWindow(parent), side_(side) {
+    buildInterface();
+    connectToServer(host);
+    connect(&networkTimer_, &QTimer::timeout, this, &MainWindow::pollNetwork);
+    networkTimer_.start(20);
+}
+
+MainWindow::~MainWindow() {
+    networkTimer_.stop();
+    if (peer_) enet_peer_disconnect_now(peer_, 0);
+    if (client_) enet_host_destroy(client_);
+    enet_deinitialize();
+}
+
+void MainWindow::buildInterface() {
+    setWindowTitle(side_ == Side::Blue ? "Harpoon MP — Version 2 — BLUE" : "Harpoon MP — Version 2 — RED");
+    resize(1440, 900);
+    setMinimumSize(1000, 650);
+
+    plot_ = new TacticalPlotWidget(this);
+    setCentralWidget(plot_);
+    connect(plot_, &TacticalPlotWidget::contactSelected, this, &MainWindow::inspectContact);
+
+    auto* commandDock = new QDockWidget("Ship Status & Command", this);
+    commandDock->setObjectName("ShipCommandDock");
+    auto* panel = new QWidget(commandDock);
+    auto* layout = new QVBoxLayout(panel);
+
+    auto* statusGroup = new QGroupBox("Own Ship", panel);
+    auto* statusForm = new QFormLayout(statusGroup);
+    heading_ = new QDoubleSpinBox(statusGroup);
+    heading_->setRange(0.0, 359.9); heading_->setDecimals(1); heading_->setSuffix(" °");
+    speed_ = new QDoubleSpinBox(statusGroup);
+    speed_->setRange(0.0, 60.0); speed_->setDecimals(1); speed_->setSuffix(" kt");
+    radar_ = new QCheckBox("Active radar enabled", statusGroup);
+    statusForm->addRow("Course", heading_);
+    statusForm->addRow("Speed", speed_);
+    statusForm->addRow("", radar_);
+    layout->addWidget(statusGroup);
+
+    auto* doctrineGroup = new QGroupBox("Weapons & Doctrine", panel);
+    auto* doctrineForm = new QFormLayout(doctrineGroup);
+    defensePosture_ = new QComboBox(doctrineGroup);
+    defensePosture_->addItems({"HOLD", "DEFENSIVE", "FREE"});
+    weaponControl_ = new QComboBox(doctrineGroup);
+    weaponControl_->addItems({"HOLD", "TIGHT", "FREE"});
+    salvoSize_ = new QDoubleSpinBox(doctrineGroup); salvoSize_->setRange(1, 4); salvoSize_->setDecimals(0);
+    maxRange_ = new QDoubleSpinBox(doctrineGroup); maxRange_->setRange(10, 100); maxRange_->setSuffix(" %");
+    chaffReserve_ = new QDoubleSpinBox(doctrineGroup); chaffReserve_->setRange(0, 20); chaffReserve_->setDecimals(0);
+    missileReserve_ = new QDoubleSpinBox(doctrineGroup); missileReserve_->setRange(0, 20); missileReserve_->setDecimals(0);
+    autoChaff_ = new QCheckBox("Automatic chaff", doctrineGroup);
+    autoCiws_ = new QCheckBox("Automatic point defense", doctrineGroup);
+    autoGuns_ = new QCheckBox("Automatic guns", doctrineGroup);
+    doctrineForm->addRow("Defense posture", defensePosture_);
+    doctrineForm->addRow("Weapon control", weaponControl_);
+    doctrineForm->addRow("Missile salvo", salvoSize_);
+    doctrineForm->addRow("Max release range", maxRange_);
+    doctrineForm->addRow("Chaff reserve", chaffReserve_);
+    doctrineForm->addRow("Missile reserve", missileReserve_);
+    doctrineForm->addRow("", autoChaff_);
+    doctrineForm->addRow("", autoCiws_);
+    doctrineForm->addRow("", autoGuns_);
+    layout->addWidget(doctrineGroup);
+
+    auto* transmit = new QPushButton("Transmit Orders", panel);
+    transmit->setDefault(true);
+    connect(transmit, &QPushButton::clicked, this, &MainWindow::transmitOrders);
+    layout->addWidget(transmit);
+
+    auto* weapons = new QGroupBox("Manual Actions", panel);
+    auto* weaponLayout = new QVBoxLayout(weapons);
+    auto* missileButton = new QPushButton("Launch Primary Missile", weapons);
+    auto* chaffButton = new QPushButton("Deploy Chaff", weapons);
+    auto* gunButton = new QPushButton("Fire Naval Gun", weapons);
+    weaponLayout->addWidget(missileButton);
+    weaponLayout->addWidget(chaffButton);
+    weaponLayout->addWidget(gunButton);
+    connect(missileButton, &QPushButton::clicked, this, &MainWindow::launchMissile);
+    connect(chaffButton, &QPushButton::clicked, this, &MainWindow::deployChaff);
+    connect(gunButton, &QPushButton::clicked, this, &MainWindow::fireGun);
+    layout->addWidget(weapons);
+    layout->addStretch(1);
+    connectionLabel_ = new QLabel("Not connected", panel);
+    layout->addWidget(connectionLabel_);
+    commandDock->setWidget(panel);
+    addDockWidget(Qt::RightDockWidgetArea, commandDock);
+
+    auto* logDock = new QDockWidget("Message & Event Log", this);
+    logDock->setObjectName("EventLogDock");
+    eventLog_ = new QPlainTextEdit(logDock);
+    eventLog_->setReadOnly(true);
+    eventLog_->setMaximumBlockCount(1000);
+    eventLog_->setStyleSheet("QPlainTextEdit { background: #07131b; color: #b8d5df; font-family: monospace; }");
+    logDock->setWidget(eventLog_);
+    addDockWidget(Qt::BottomDockWidgetArea, logDock);
+    resizeDocks({logDock}, {180}, Qt::Vertical);
+
+    auto* inspectorDock = new QDockWidget("Contact Inspector", this);
+    inspectorDock->setObjectName("ContactInspectorDock");
+    inspectorText_ = new QLabel("Select a contact on the tactical display.", inspectorDock);
+    inspectorText_->setWordWrap(true);
+    inspectorText_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    inspectorText_->setMinimumWidth(230);
+    inspectorDock->setWidget(inspectorText_);
+    addDockWidget(Qt::RightDockWidgetArea, inspectorDock);
+    inspectorDock->hide();
+
+    auto* viewMenu = menuBar()->addMenu("&View");
+    viewMenu->addAction(commandDock->toggleViewAction());
+    viewMenu->addAction(logDock->toggleViewAction());
+    viewMenu->addAction(inspectorDock->toggleViewAction());
+    statusBar()->showMessage("Version 2 Qt client — waiting for server");
+}
+
+void MainWindow::connectToServer(const QString& host) {
+    if (enet_initialize() != 0) {
+        connectionLabel_->setText("ENet initialization failed");
+        return;
+    }
+    client_ = enet_host_create(nullptr, 1, 2, 0, 0);
+    if (!client_) {
+        connectionLabel_->setText("Could not create ENet client");
+        return;
+    }
+    ENetAddress address{};
+    const QByteArray hostBytes = host.toUtf8();
+    if (enet_address_set_host(&address, hostBytes.constData()) != 0) {
+        connectionLabel_->setText("Could not resolve server: " + host);
+        return;
+    }
+    address.port = 7777;
+    peer_ = enet_host_connect(client_, &address, 2, 0);
+    if (!peer_) connectionLabel_->setText("Could not start server connection");
+    else connectionLabel_->setText("Connecting to " + host + ":7777…");
+}
+
+void MainWindow::pollNetwork() {
+    if (!client_) return;
+    ENetEvent event{};
+    while (enet_host_service(client_, &event, 0) > 0) {
+        if (event.type == ENET_EVENT_TYPE_CONNECT) {
+            connected_ = true;
+            connectionLabel_->setText("Connected — " + QString(side_ == Side::Blue ? "BLUE" : "RED"));
+            statusBar()->showMessage("Connected to simulation server");
+            JoinPacket join{PacketType::JoinSide, side_};
+            ENetPacket* packet = enet_packet_create(&join, sizeof(join), ENET_PACKET_FLAG_RELIABLE);
+            if (packet && enet_peer_send(peer_, 0, packet) != 0) enet_packet_destroy(packet);
+            enet_host_flush(client_);
+        } else if (event.type == ENET_EVENT_TYPE_RECEIVE) {
+            if (event.packet->dataLength == sizeof(SnapshotPacket) &&
+                event.packet->data[0] == static_cast<uint8_t>(PacketType::WorldSnapshot)) {
+                SnapshotPacket incoming{};
+                std::memcpy(&incoming, event.packet->data, sizeof(incoming));
+                incoming.track_count = std::min<uint8_t>(incoming.track_count, 16);
+                incoming.recent_event[sizeof(incoming.recent_event) - 1] = 0;
+                for (auto& track : incoming.tracks) track.label[sizeof(track.label) - 1] = 0;
+                handleSnapshot(incoming);
+            }
+            enet_packet_destroy(event.packet);
+        } else if (event.type == ENET_EVENT_TYPE_DISCONNECT) {
+            connected_ = false;
+            receivedSnapshot_ = false;
+            syncedOrders_ = false;
+            snapshot_ = SnapshotPacket{};
+            history_.clear();
+            plot_->setWorldState(snapshot_, history_);
+            connectionLabel_->setText("Disconnected from server");
+            statusBar()->showMessage("Server connection lost");
+        }
+    }
+}
+
+void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
+    snapshot_ = incoming;
+    history_.update(snapshot_);
+    receivedSnapshot_ = true;
+    plot_->setWorldState(snapshot_, history_);
+
+    if (!syncedOrders_) {
+        for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
+            const auto& t = snapshot_.tracks[i];
+            if (t.side == side_ && !t.is_missile) {
+                heading_->setValue(t.heading_deg);
+                speed_->setValue(t.speed_kts);
+                radar_->setChecked(t.radar_active != 0);
+                defensePosture_->setCurrentIndex(static_cast<int>(t.defense.posture));
+                autoChaff_->setChecked(t.defense.auto_chaff != 0);
+                autoCiws_->setChecked(t.defense.auto_ciws != 0);
+                chaffReserve_->setValue(t.defense.chaff_reserve);
+                weaponControl_->setCurrentIndex(static_cast<int>(t.offense.wcs));
+                salvoSize_->setValue(t.offense.missile_salvo_size);
+                maxRange_->setValue(t.offense.max_range_pct);
+                missileReserve_->setValue(t.offense.missile_reserve);
+                autoGuns_->setChecked(t.offense.auto_guns != 0);
+                syncedOrders_ = true;
+                break;
+            }
+        }
+    }
+
+    const QString event = QString::fromUtf8(snapshot_.recent_event);
+    if (!event.isEmpty() && event != lastEvent_) {
+        lastEvent_ = event;
+        appendEvent(event);
+    }
+    statusBar()->showMessage(QString("T+%1 s   |   %2 tracks")
+        .arg(snapshot_.sim_time_sec, 0, 'f', 1).arg(snapshot_.track_count));
+    refreshInspector();
+}
+
+void MainWindow::sendCommand(uint8_t action) {
+    if (!connected_ || !peer_) {
+        statusBar()->showMessage("No server connection — command not sent", 3000);
+        return;
+    }
+    CommandPacket command{};
+    command.target_heading_deg = static_cast<float>(heading_->value());
+    command.target_speed_kts = static_cast<float>(speed_->value());
+    command.radar_active = radar_->isChecked() ? 1 : 0;
+    command.fire_missile = action == 1 ? 1 : 0;
+    command.weapon_slot = 0;
+    command.deploy_chaff = action == 2 ? 1 : 0;
+    command.fire_gun = action == 3 ? 1 : 0;
+    command.defense.posture = static_cast<DoctrinePosture>(defensePosture_->currentIndex());
+    command.defense.auto_chaff = autoChaff_->isChecked() ? 1 : 0;
+    command.defense.auto_ciws = autoCiws_->isChecked() ? 1 : 0;
+    command.defense.chaff_reserve = static_cast<uint8_t>(chaffReserve_->value());
+    command.offense.wcs = static_cast<WeaponControlStatus>(weaponControl_->currentIndex());
+    command.offense.missile_salvo_size = static_cast<uint8_t>(salvoSize_->value());
+    command.offense.max_range_pct = static_cast<uint8_t>(maxRange_->value());
+    command.offense.missile_reserve = static_cast<uint8_t>(missileReserve_->value());
+    command.offense.auto_guns = autoGuns_->isChecked() ? 1 : 0;
+
+    ENetPacket* packet = enet_packet_create(&command, sizeof(command), ENET_PACKET_FLAG_RELIABLE);
+    if (!packet || enet_peer_send(peer_, 0, packet) != 0) {
+        if (packet) enet_packet_destroy(packet);
+        statusBar()->showMessage("Failed to queue command", 3000);
+        return;
+    }
+    enet_host_flush(client_);
+    if (action == 0) statusBar()->showMessage("Orders transmitted", 2000);
+}
+
+void MainWindow::transmitOrders() { sendCommand(); }
+void MainWindow::launchMissile() { sendCommand(1); }
+void MainWindow::deployChaff() { sendCommand(2); }
+void MainWindow::fireGun() { sendCommand(3); }
+
+void MainWindow::inspectContact(uint32_t id) {
+    selectedId_ = id;
+    refreshInspector();
+    for (auto* dock : findChildren<QDockWidget*>()) {
+        if (dock->objectName() == "ContactInspectorDock") {
+            dock->show();
+            dock->raise();
+            break;
+        }
+    }
+}
+
+const TrackState* MainWindow::findTrack(uint32_t id) const {
+    for (uint8_t i = 0; i < snapshot_.track_count; ++i)
+        if (snapshot_.tracks[i].id == id) return &snapshot_.tracks[i];
+    return nullptr;
+}
+
+void MainWindow::refreshInspector() {
+    if (!selectedId_ || !inspectorText_) return;
+    const TrackState* track = findTrack(selectedId_);
+    bool historical = false;
+    TrackState historicTrack{};
+    if (!track) {
+        const auto it = history_.records.find(selectedId_);
+        if (it != history_.records.end()) {
+            historicTrack = it->second.track;
+            track = &historicTrack;
+            historical = true;
+        }
+    }
+    if (!track) {
+        inspectorText_->setText("Contact is no longer available.");
+        return;
+    }
+    const QString side = track->side == Side::Blue ? "BLUE" :
+                         track->side == Side::Red ? "RED" : "UNKNOWN / ESM";
+    const QString state = historical ? "CONTACT LOST (last known position)" :
+                          (track->max_dp > 0 ? QString("HULL %1 / %2").arg(track->dp).arg(track->max_dp)
+                                             : "HULL STATUS UNKNOWN");
+    inspectorText_->setText(QString(
+        "<b>%1</b><br>Track ID: %2<br>Side: %3<br>Status: %4<br>"
+        "Position: %5, %6 nm<br>Course: %7°<br>Speed: %8 kt<br>"
+        "Radar: %9<br>Missile ammunition: %10<br>Secondary ammunition: %11<br>Gun ammunition: %12")
+        .arg(QString::fromUtf8(track->label)).arg(track->id).arg(side).arg(state)
+        .arg(track->x_nm, 0, 'f', 2).arg(track->y_nm, 0, 'f', 2)
+        .arg(track->heading_deg, 0, 'f', 1).arg(track->speed_kts, 0, 'f', 1)
+        .arg(track->radar_active ? "ACTIVE" : "INACTIVE")
+        .arg(track->missile_ammo).arg(track->alt_missile_ammo).arg(track->gun_ammo));
+}
+
+void MainWindow::appendEvent(const QString& event) {
+    eventLog_->appendPlainText(QDateTime::currentDateTime().toString("HH:mm:ss") + "  " + event);
+}
