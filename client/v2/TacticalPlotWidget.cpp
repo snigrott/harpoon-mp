@@ -133,8 +133,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         (historical ? "  [CONTACT LOST]" : "") +
         (t.solution == ContactSolution::BearingOnly ? "  [ESM / BEARING]" : "") +
         (t.solution == ContactSolution::BearingOnly
-            ? QString("\\nLOB %1°").arg(t.bearing_deg, 0, 'f', 0)
-            : QString("\\n%1T  %2 kt").arg(t.heading_deg, 3, 'f', 0).arg(t.speed_kts, 0, 'f', 0));
+            ? QString("\nLOB %1°").arg(t.bearing_deg, 0, 'f', 0)
+            : QString("\n%1T  %2 kt").arg(t.heading_deg, 3, 'f', 0).arg(t.speed_kts, 0, 'f', 0));
     p.drawText(pos + QPointF(12, -8), label);
     p.restore();
 }
