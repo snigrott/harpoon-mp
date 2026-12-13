@@ -683,7 +683,6 @@ public:
     SnapshotPacket build_snapshot(Side viewer_side) const {
         SnapshotPacket snap{};
         snap.sim_time_sec = sim_time;
-        const Entity* viewer = find_ship(viewer_side);
 
         if (!last_event_line.empty()) {
             std::snprintf(snap.recent_event, sizeof(snap.recent_event), "%s", last_event_line.c_str());
