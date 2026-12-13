@@ -197,15 +197,16 @@ Do not collapse multiple source observations into one value without retaining th
 | Sensor type/role/generation enums | Explicit inspector joins | Reference-confirmed; map actual supplied values |
 | Sensor capability/frequency/code relationships | Explicit inspector queries | Reference-confirmed; map actual supplied values |
 | Aircraft core/signature/propulsion relationships | Explicit inspector queries | Reference-confirmed for aircraft family |
-| Ship core schema and ship fit relationships | Candidate DDL supplied by owner; not validated by inspector | Provisional; validate against supplied records and cited sources |
-| Weapon/mount/magazine/warhead schema | Candidate DDL and supplied records; not validated by inspector | Provisional; preserve actual supplied structure |
+| Ship core schema and ship fit relationships | Two supplied ship JSON records inspected | Sample structure documented; broader dataset and semantics still require validation |
+| Weapon/mount/magazine/warhead schema | Supplied weapon lookup and ship fit relationships inspected | 14 weapon definitions resolve; independent mount/magazine catalogs not supplied |
 | Detection range model | Inspector's experimental radar equation plus CMO request-template semantics | Not authoritative; implement only as separately documented approximation or rules-derived behavior |
 | Exact owner JSON/structured input contract | Must be recovered from actual supplied files | Pending; do not finalize importer before inspection |
 
 ## 8. Next validation work
 
-- Inspect the actual supplied structured files and record exact keys, nesting, types, units, identifiers, and relationships.
-- Create a field-by-field mapping matrix for Perry Long Hull (source record ID 2104) and Krivak I / Project 1135 (source record ID 1842), plus each referenced equipment record.
+- [x] Inspect the three supplied sample records/files and document their observed keys, nesting, types, identifiers, and relationships.
+- [x] Create the initial field-by-field mapping matrix for Perry Long Hull (source record ID 2104), Krivak I / Project 1135 (source record ID 1842), and all 14 referenced weapon definitions.
+- [ ] Validate unit conventions and per-field provenance against the complete assembled dataset; the supplied samples do not contain explicit units or per-field citations.
 - Mark each field as source-confirmed, mapped, derived, conflicting, missing, or not used.
 - Add validation for duplicate IDs, unresolved references, variant mismatches, units, and inconsistent mount/magazine quantities.
 - Only then finalize the importer and runtime domain structs.
@@ -218,3 +219,17 @@ Do not collapse multiple source observations into one value without retaining th
 - Inspector selector: https://github.com/yiyuezhuo/cmo_db_inspector/blob/master/cmo_db_inspector/selector.py
 - Inspector radar approximation: https://github.com/yiyuezhuo/cmo_db_inspector/blob/master/cmo_db_inspector/radar_equation.py
 - CMO DB new sensor request template: https://github.com/PygmalionOfCyprus/cmo-db-requests/blob/main/.github/ISSUE_TEMPLATE/21_NEW-SENSOR.yml
+
+
+## 10. Owner-supplied sample mapping
+
+The actual supplied sample structure and the initial field-by-field mapping are documented in [OWNER_DATA_TO_HARPOON_MAPPING.md](OWNER_DATA_TO_HARPOON_MAPPING.md). It covers Perry Long Hull (2104), Krivak I / Project 1135 (1842), and the 14 weapon definitions referenced by those platforms.
+
+Important limits discovered during inspection:
+
+- Platform records contain installed sensor and mount fits, not complete sensor or mount definitions.
+- Magazine records are embedded fits; no separate magazine definition catalog was supplied.
+- All referenced weapon IDs resolve in the supplied weapon lookup.
+- Source units and per-field provenance are not embedded in the supplied sample JSON.
+- Fit `MaxRange` must not be mapped directly to a detection radius; preserve the source value and use the CMO reference semantics that distinguish instrumented range from detection performance.
+- Current Harpoon runtime structs remain a simplified model and do not yet load these records. The mapping document identifies safe candidate mappings and fields that must remain source-only until the rules/runtime model supports them.
