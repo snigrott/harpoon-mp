@@ -465,7 +465,7 @@ void MainWindow::refreshInspector() {
         "<b>%1</b><br>Track ID: %2<br>Side: %3<br>Status: %4<br>%5<br>"
         "Emitter: %6<br>Missile ammunition: %7<br>Secondary ammunition: %8<br>Gun ammunition: %9")
         .arg(QString::fromUtf8(track->label)).arg(track->id).arg(side).arg(state).arg(solution)
-        .arg(track->radar_active ? "ACTIVE" : "INACTIVE")
+        .arg(historical ? "LAST HEARD" : (track->radar_active ? "ACTIVE" : "INACTIVE"))
         .arg(track->missile_ammo).arg(track->alt_missile_ammo).arg(track->gun_ammo));
 }
 
