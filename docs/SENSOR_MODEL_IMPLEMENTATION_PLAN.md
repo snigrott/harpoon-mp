@@ -47,7 +47,7 @@ The current code has a Qt 6 Widgets client, an authoritative simulation server, 
 ### 1. Establish the supplied-data contract and platform/sensor model
 **Status:** Not started.
 
-- [ ] Recover and document the exact structured format supplied by the project owner for platform and equipment records; use it as the source/import contract rather than designing a replacement format prematurely.
+- [ ] Recover and document the exact structured format supplied by the project owner for platform and equipment records; use it as the source/import contract rather than designing a replacement format prematurely. (External reference sources, queried fields, and an abbreviated logical schema are documented in [DATA_SOURCES_AND_SCHEMA.md](DATA_SOURCES_AND_SCHEMA.md); inspection of the actual owner-supplied files remains pending.)
 - [ ] Inventory the assembled records already provided, including Perry Long Hull (source/CMO record ID 2104) and Krivak I / Project 1135 (source/CMO record ID 1842), and verify variant labels against the supplied source material.
 - [ ] Map the supplied fields and relationships for platforms, sensors/emitters, weapons, mounts, magazines, propulsion, signatures, and other available characteristics into Harpoon runtime structures.
 - [ ] Preserve source record IDs and relationships where supplied. Record the online source/provenance and confidence or conflict notes for merged values wherever available.
@@ -167,6 +167,10 @@ The current code has a Qt 6 Widgets client, an authoritative simulation server, 
 - [ ] Tag or otherwise identify a 2.1 milestone only after agreed acceptance criteria are met.
 
 **Acceptance:** Documentation matches implemented behavior; no known legacy shortcut is described as a completed Harpoon rule.
+
+## Data-source and schema reference
+
+The source inventory, inspector-confirmed sensor and aircraft fields/relationships, field semantics, abbreviated logical domain schema, provenance requirements, evidence limits, and next validation work are documented in [docs/DATA_SOURCES_AND_SCHEMA.md](DATA_SOURCES_AND_SCHEMA.md). This is a project-level logical model, not a claim about CMO's complete physical database schema. The actual owner-supplied files must still be inspected before the importer contract is finalized.
 
 ## Source and rules references
 
