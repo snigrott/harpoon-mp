@@ -12,6 +12,7 @@
 #include <QCheckBox>
 #include <QPushButton>
 #include <QStatusBar>
+#include <QSignalBlocker>
 #include <QMenuBar>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -84,11 +85,6 @@ void MainWindow::buildInterface() {
     doctrineForm->addRow("", autoGuns_);
     layout->addWidget(doctrineGroup);
 
-    auto* transmit = new QPushButton("Transmit Orders", panel);
-    transmit->setDefault(true);
-    connect(transmit, &QPushButton::clicked, this, &MainWindow::transmitOrders);
-    layout->addWidget(transmit);
-
     auto* weapons = new QGroupBox("Manual Actions", panel);
     auto* weaponLayout = new QVBoxLayout(weapons);
     auto* missileButton = new QPushButton("Launch Primary Missile", weapons);
@@ -102,8 +98,6 @@ void MainWindow::buildInterface() {
     connect(gunButton, &QPushButton::clicked, this, &MainWindow::fireGun);
     layout->addWidget(weapons);
     layout->addStretch(1);
-    connectionLabel_ = new QLabel("Not connected", panel);
-    layout->addWidget(connectionLabel_);
     commandDock->setWidget(panel);
     addDockWidget(Qt::RightDockWidgetArea, commandDock);
 
@@ -132,29 +126,56 @@ void MainWindow::buildInterface() {
     viewMenu->addAction(logDock->toggleViewAction());
     viewMenu->addAction(inspectorDock->toggleViewAction());
     statusBar()->showMessage("Version 2 Qt client — waiting for server");
+
+    // Real-time control: every user adjustment immediately sends the current
+    // ship settings. Initial values are populated with signals blocked above.
+    connect(heading_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+            [this](double) { if (syncedOrders_) sendCommand(); });
+    connect(speed_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+            [this](double) { if (syncedOrders_) sendCommand(); });
+    connect(radar_, &QCheckBox::toggled, this,
+            [this](bool) { if (syncedOrders_) sendCommand(); });
+    connect(defensePosture_, qOverload<int>(&QComboBox::currentIndexChanged), this,
+            [this](int) { if (syncedOrders_) sendCommand(); });
+    connect(weaponControl_, qOverload<int>(&QComboBox::currentIndexChanged), this,
+            [this](int) { if (syncedOrders_) sendCommand(); });
+    connect(salvoSize_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+            [this](double) { if (syncedOrders_) sendCommand(); });
+    connect(maxRange_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+            [this](double) { if (syncedOrders_) sendCommand(); });
+    connect(chaffReserve_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+            [this](double) { if (syncedOrders_) sendCommand(); });
+    connect(missileReserve_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
+            [this](double) { if (syncedOrders_) sendCommand(); });
+    connect(autoChaff_, &QCheckBox::toggled, this,
+            [this](bool) { if (syncedOrders_) sendCommand(); });
+    connect(autoCiws_, &QCheckBox::toggled, this,
+            [this](bool) { if (syncedOrders_) sendCommand(); });
+    connect(autoGuns_, &QCheckBox::toggled, this,
+            [this](bool) { if (syncedOrders_) sendCommand(); });
 }
 
 void MainWindow::connectToServer(const QString& host) {
     if (enet_initialize() != 0) {
-        connectionLabel_->setText("ENet initialization failed");
+        statusBar()->showMessage("ENet initialization failed");
         return;
     }
     enetInitialized_ = true;
     client_ = enet_host_create(nullptr, 1, 2, 0, 0);
     if (!client_) {
-        connectionLabel_->setText("Could not create ENet client");
+        statusBar()->showMessage("Could not create ENet client");
         return;
     }
     ENetAddress address{};
     const QByteArray hostBytes = host.toUtf8();
     if (enet_address_set_host(&address, hostBytes.constData()) != 0) {
-        connectionLabel_->setText("Could not resolve server: " + host);
+        statusBar()->showMessage("Could not resolve server: " + host);
         return;
     }
     address.port = 7777;
     peer_ = enet_host_connect(client_, &address, 2, 0);
-    if (!peer_) connectionLabel_->setText("Could not start server connection");
-    else connectionLabel_->setText("Connecting to " + host + ":7777…");
+    if (!peer_) statusBar()->showMessage("Could not start server connection");
+    else statusBar()->showMessage("Connecting to " + host + ":7777…");
 }
 
 void MainWindow::pollNetwork() {
@@ -163,8 +184,7 @@ void MainWindow::pollNetwork() {
     while (enet_host_service(client_, &event, 0) > 0) {
         if (event.type == ENET_EVENT_TYPE_CONNECT) {
             connected_ = true;
-            connectionLabel_->setText("Connected — " + QString(side_ == Side::Blue ? "BLUE" : "RED"));
-            statusBar()->showMessage("Connected to simulation server");
+            statusBar()->showMessage("Connected — " + QString(side_ == Side::Blue ? "BLUE" : "RED"));
             JoinPacket join{PacketType::JoinSide, side_};
             ENetPacket* packet = enet_packet_create(&join, sizeof(join), ENET_PACKET_FLAG_RELIABLE);
             if (packet && enet_peer_send(peer_, 0, packet) != 0) enet_packet_destroy(packet);
@@ -187,8 +207,7 @@ void MainWindow::pollNetwork() {
             snapshot_ = SnapshotPacket{};
             history_.clear();
             plot_->setWorldState(snapshot_, history_);
-            connectionLabel_->setText("Disconnected from server");
-            statusBar()->showMessage("Server connection lost");
+            statusBar()->showMessage("Disconnected from server");
         }
     }
 }
@@ -203,6 +222,18 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
             const auto& t = snapshot_.tracks[i];
             if (t.side == side_ && !t.is_missile) {
+                const QSignalBlocker b1(heading_);
+                const QSignalBlocker b2(speed_);
+                const QSignalBlocker b3(radar_);
+                const QSignalBlocker b4(defensePosture_);
+                const QSignalBlocker b5(autoChaff_);
+                const QSignalBlocker b6(autoCiws_);
+                const QSignalBlocker b7(chaffReserve_);
+                const QSignalBlocker b8(weaponControl_);
+                const QSignalBlocker b9(salvoSize_);
+                const QSignalBlocker b10(maxRange_);
+                const QSignalBlocker b11(missileReserve_);
+                const QSignalBlocker b12(autoGuns_);
                 heading_->setValue(t.heading_deg);
                 speed_->setValue(t.speed_kts);
                 radar_->setChecked(t.radar_active != 0);
@@ -261,7 +292,7 @@ void MainWindow::sendCommand(uint8_t action) {
         return;
     }
     enet_host_flush(client_);
-    if (action == 0) statusBar()->showMessage("Orders transmitted", 2000);
+    if (action == 0) statusBar()->showMessage("Ship control updated", 1200);
 }
 
 void MainWindow::transmitOrders() { sendCommand(); }
