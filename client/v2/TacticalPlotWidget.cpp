@@ -11,7 +11,6 @@
 namespace {
 constexpr double Pi = 3.14159265358979323846;
 const QColor Background(5, 15, 22);
-const QColor Grid(24, 53, 62);
 const QColor Friendly(70, 185, 255);
 const QColor Hostile(255, 75, 75);
 const QColor Unknown(255, 195, 45);
@@ -45,29 +44,8 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     p.setRenderHint(QPainter::Antialiasing, true);
     p.fillRect(rect(), Background);
 
-    const QPointF center = rect().center();
-    const double halfW = width() / (2.0 * pixelsPerNm_);
-    const double halfH = height() / (2.0 * pixelsPerNm_);
-    const int minX = static_cast<int>(std::floor(panNm_.x() - halfW));
-    const int maxX = static_cast<int>(std::ceil(panNm_.x() + halfW));
-    const int minY = static_cast<int>(std::floor(panNm_.y() - halfH));
-    const int maxY = static_cast<int>(std::ceil(panNm_.y() + halfH));
-
-    p.setPen(QPen(Grid, 1));
-    for (int x = (minX / 5) * 5; x <= maxX; x += 5) {
-        const QPointF a = worldToScreen(static_cast<float>(x), 0);
-        p.drawLine(QPointF(a.x(), 0), QPointF(a.x(), height()));
-        if (x % 10 == 0) p.drawText(QPointF(a.x() + 3, 16), QString::number(x) + " nm");
-    }
-    for (int y = (minY / 5) * 5; y <= maxY; y += 5) {
-        const QPointF a = worldToScreen(0, static_cast<float>(y));
-        p.drawLine(QPointF(0, a.y()), QPointF(width(), a.y()));
-        if (y % 10 == 0) p.drawText(QPointF(5, a.y() - 3), QString::number(y) + " nm");
-    }
-
-    p.setPen(QPen(QColor(75, 112, 120), 1));
-    p.drawLine(QPointF(center.x(), 0), QPointF(center.x(), height()));
-    p.drawLine(QPointF(0, center.y()), QPointF(width(), center.y()));
+    // Grid and axis overlays are intentionally omitted. The plot remains
+    // free-panning/zooming with contact symbols and weapon/sensor range rings.
 
     for (const auto& [id, record] : history_.records) {
         if (!record.current) drawTrack(p, record.track, true);
