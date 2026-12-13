@@ -10,6 +10,7 @@
 
 class TacticalPlotWidget;
 class QDockWidget;
+class QDialog;
 class QPlainTextEdit;
 class QLabel;
 class QDoubleSpinBox;
@@ -56,6 +57,7 @@ private:
     QTimer networkTimer_;
     TacticalPlotWidget* plot_{nullptr};
     QPlainTextEdit* eventLog_{nullptr};
+    QDialog* inspectorDialog_{nullptr};
     QLabel* inspectorText_{nullptr};
     QLabel* connectionLabel_{nullptr};
     QDoubleSpinBox* heading_{nullptr};
