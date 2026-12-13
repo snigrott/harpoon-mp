@@ -20,7 +20,7 @@ enum class DoctrinePosture : uint8_t {
 enum class WeaponControlStatus : uint8_t {
     Hold = 0,   // Manual weapons release only
     Tight = 1,  // Auto-fire only on positively classified radar tracks
-    Free = 2    // Auto-fire on any valid range-resolved fire-control track
+    Free = 2    // Auto-fire on radar tracks or active-emitter ESM bearing cues
 };
 
 #pragma pack(push, 1)
