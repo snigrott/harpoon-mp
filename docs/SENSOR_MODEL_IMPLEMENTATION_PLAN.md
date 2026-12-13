@@ -45,23 +45,23 @@ The current code has a Qt 6 Widgets client, an authoritative simulation server, 
 **Acceptance:** A new contributor can identify the active branch, project scope, build instructions, current limitations, and next implementation step without consulting the old conversation.
 
 ### 1. Establish the supplied-data contract and platform/sensor model
-**Status:** Not started.
+**Status:** Partially complete — supplied sample structure and initial mapping documented; importer and dataset-wide validation remain.
 
-- [ ] Recover and document the exact structured format supplied by the project owner for platform and equipment records; use it as the source/import contract rather than designing a replacement format prematurely. (External reference sources, queried fields, and an abbreviated logical schema are documented in [DATA_SOURCES_AND_SCHEMA.md](DATA_SOURCES_AND_SCHEMA.md); inspection of the actual owner-supplied files remains pending.)
-- [ ] Inventory the assembled records already provided, including Perry Long Hull (source/CMO record ID 2104) and Krivak I / Project 1135 (source/CMO record ID 1842), and verify variant labels against the supplied source material.
-- [ ] Map the supplied fields and relationships for platforms, sensors/emitters, weapons, mounts, magazines, propulsion, signatures, and other available characteristics into Harpoon runtime structures.
+- [x] Inspect and document the supplied sample structure for platform and weapon records; see [OWNER_DATA_TO_HARPOON_MAPPING.md](OWNER_DATA_TO_HARPOON_MAPPING.md). This documents the observed sample contract, not every record family in the complete dataset.
+- [x] Inventory Perry Long Hull (source record ID 2104), Krivak I / Project 1135 (source record ID 1842), and the 14 weapon definitions referenced by those records.
+- [x] Produce the initial field/relationship mapping and distinguish safe candidate mappings from fields that remain source-only or need unit/rules verification. Mapping into the current runtime is not implemented yet.
 - [ ] Preserve source record IDs and relationships where supplied. Record the online source/provenance and confidence or conflict notes for merged values wherever available.
 - [ ] Keep equipment inventory distinct from mount capacity and magazine quantity; do not add or merge quantities without a source-supported rule.
-- [ ] Define a repeatable import, validation, and mapping layer from the owner's supplied format. Leave unsupported fields unused until a feature needs them.
+- [ ] Define and implement a repeatable import, validation, and mapping layer from the owner's supplied format. Leave unsupported fields unused until a feature needs them.
 - [ ] Document missing, conflicting, or unverified values as such; do not fabricate substitutes. Add Harpoon-specific derived values only in a separate rules/calculation layer with documented provenance.
 - [ ] Treat native DB3000 table names, columns, and relationships as unknown unless independently established by reliable source material; do not claim the project reads `DB3000.db3`.
 
-**Acceptance:** The Perry and Krivak records can be loaded from the supplied structured format with their supplied identifiers, variants, relationships, and source values preserved. Missing or conflicting data remains explicit rather than silently fabricated.
+**Acceptance:** The Perry and Krivak records can be loaded from the supplied structured format with their supplied identifiers, variants, relationships, and source values preserved. Missing or conflicting data remains explicit rather than silently fabricated. This acceptance criterion is not yet met; only the sample structure and mapping have been documented.
 
 ### 2. Import and validate the initial assembled vessel data
 **Status:** Not started.
 
-- [ ] Load the supplied Perry Long Hull and Krivak I / Project 1135 records from the owner's structured data.
+- [ ] Load the supplied Perry Long Hull and Krivak I / Project 1135 records from the owner's structured data. (The current sample records have been inspected and mapped in documentation, but no importer exists yet.)
 - [ ] Resolve referenced weapon, sensor, mount, and magazine records using the identifiers and relationships present in that data.
 - [ ] Validate sensor fits, weapon fits, quantities, propulsion, signatures, and communications against the supplied source material and record provenance.
 - [ ] Retain source identifiers, source URLs/references, variant identity, and provenance notes in loaded records or associated metadata.
@@ -170,7 +170,7 @@ The current code has a Qt 6 Widgets client, an authoritative simulation server, 
 
 ## Data-source and schema reference
 
-The source inventory, inspector-confirmed sensor and aircraft fields/relationships, field semantics, abbreviated logical domain schema, provenance requirements, evidence limits, and next validation work are documented in [docs/DATA_SOURCES_AND_SCHEMA.md](DATA_SOURCES_AND_SCHEMA.md). This is a project-level logical model, not a claim about CMO's complete physical database schema. The actual owner-supplied files must still be inspected before the importer contract is finalized.
+The source inventory, inspector-confirmed sensor and aircraft fields/relationships, field semantics, abbreviated logical domain schema, provenance requirements, evidence limits, and sample inspection are documented in [docs/DATA_SOURCES_AND_SCHEMA.md](DATA_SOURCES_AND_SCHEMA.md). The initial owner-data-to-Harpoon field mapping is in [docs/OWNER_DATA_TO_HARPOON_MAPPING.md](OWNER_DATA_TO_HARPOON_MAPPING.md). This is a project-level logical model, not a claim about CMO's complete physical database schema. The actual owner-supplied files must still be inspected before the importer contract is finalized.
 
 ## Source and rules references
 
@@ -183,3 +183,6 @@ The implementation must keep three categories separate:
 ## Progress log
 
 - 2026-12-13: Created the `version-2.1` development line from the previous Version 2 branch. Consolidated the root README, removed the separate `README-V2.md`, created this roadmap and tracking issue #2, closed superseded PR #1, and opened draft PR #3. Sensor architecture and rules review completed at planning level. Data-source clarification: the owner does not have CMO installed or a `DB3000.db3` file. Platform/equipment data is reverse-engineered from online sources and merged into the structured format the owner supplied. The implementation will consume that supplied format; native DB3000 schema details remain unverified.
+
+
+- 2026-12-13: Inspected the supplied Perry Long Hull (2104) and Krivak I (1842) platform records and the weapon lookup containing all 14 referenced weapon definitions. Added the initial source-to-Harpoon mapping document. Confirmed that installed fits are embedded in platform records, weapon definitions are separate, repeated component IDs represent distinct installations, and mount loads must remain separate from magazine stock. No importer or runtime code was changed; no build or tests were run.
