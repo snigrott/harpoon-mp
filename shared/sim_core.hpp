@@ -351,7 +351,7 @@ public:
         if (cmd.type != PacketType::CommandOrder || !std::isfinite(cmd.target_heading_deg) ||
             !std::isfinite(cmd.target_speed_kts) || cmd.target_heading_deg < 0 ||
             cmd.target_heading_deg >= 360 || cmd.target_speed_kts < 0 ||
-            cmd.radar_active > 1 || cmd.fire_missile > 1 || cmd.weapon_slot > 1 ||
+            cmd.radar_active > 1 || cmd.fire_missile > 1 || cmd.weapon_slot >= MAX_TRACK_WEAPONS ||
             cmd.deploy_chaff > 1 || cmd.fire_gun > 1 ||
             static_cast<unsigned>(cmd.defense.posture) > 2 ||
             static_cast<unsigned>(cmd.offense.wcs) > 2 ||
@@ -440,26 +440,44 @@ public:
         }
 
         if (cmd.fire_missile) {
-            const bool use_alt = (cmd.weapon_slot == 1 && ship->alt_ammo > 0);
-            int& ammo_ref = use_alt ? ship->alt_ammo : ship->ammo;
-            const char* w_name = use_alt ? ship->alt_weapon_name : ship->weapon_name;
-            double w_range = use_alt ? ship->alt_weapon_range_nm : ship->weapon_range_nm;
-
-            if (ammo_ref > 0) {
-                Entity* enemy = find_enemy_ship(side);
-                if (enemy) {
-                    double d = distance(*ship, *enemy);
-                    bool has_solution = (ship->radar_active && d <= ship->radar_range_nm) ||
-                                        (enemy->radar_active && d <= ship->esm_range_nm);
-                    if (!has_solution) {
-                        log_event("LAUNCH REJECTED: [%s] No fire-control track (Radar/ESM) on target!",
-                                  side_str(side));
-                    } else if (d <= w_range) {
-                        launch_single_missile(*ship, *enemy, use_alt, false);
-                    } else {
+            Entity* target = find_by_id(cmd.target_id);
+            if (!target || !target->alive || target->is_missile || target->side == side) {
+                log_event("WEAPON RELEASE REJECTED: [%s] Invalid or unavailable assigned target #%u",
+                          side_str(side), cmd.target_id);
+            } else {
+                const double d = distance(*ship, *target);
+                const bool has_solution = (ship->radar_active && d <= ship->radar_range_nm) ||
+                                          (target->radar_active && d <= ship->esm_range_nm);
+                if (!has_solution) {
+                    log_event("WEAPON RELEASE REJECTED: [%s] No fire-control solution on target #%u",
+                              side_str(side), cmd.target_id);
+                } else if (cmd.weapon_slot == 0) {
+                    if (ship->ammo <= 0)
+                        log_event("LAUNCH REJECTED: [%s] %s out of ammunition", side_str(side), ship->weapon_name);
+                    else if (d > ship->weapon_range_nm)
                         log_event("LAUNCH REJECTED: [%s] %s out of range (%.1f > %.1f nm)",
-                                  side_str(side), w_name, d, w_range);
-                    }
+                                  side_str(side), ship->weapon_name, d, ship->weapon_range_nm);
+                    else
+                        launch_single_missile(*ship, *target, false, false);
+                } else if (cmd.weapon_slot == 1) {
+                    if (ship->alt_weapon_name[0] == '\\0' || ship->alt_ammo <= 0)
+                        log_event("LAUNCH REJECTED: [%s] Secondary weapon unavailable or out of ammunition", side_str(side));
+                    else if (d > ship->alt_weapon_range_nm)
+                        log_event("LAUNCH REJECTED: [%s] %s out of range (%.1f > %.1f nm)",
+                                  side_str(side), ship->alt_weapon_name, d, ship->alt_weapon_range_nm);
+                    else
+                        launch_single_missile(*ship, *target, true, false);
+                } else if (cmd.weapon_slot == 2) {
+                    if (ship->gun_ammo <= 0 || ship->gun_cooldown_sec > 0.0)
+                        log_event("GUNFIRE REJECTED: [%s] %s unavailable or reloading", side_str(side), ship->gun_name);
+                    else if (d > ship->gun_range_nm)
+                        log_event("GUNFIRE REJECTED: [%s] %s out of range (%.1f > %.1f nm)",
+                                  side_str(side), ship->gun_name, d, ship->gun_range_nm);
+                    else
+                        fire_gun_salvo(*ship, *target, d, false);
+                } else {
+                    log_event("WEAPON RELEASE REJECTED: [%s] Unsupported platform weapon index %u",
+                              side_str(side), cmd.weapon_slot);
                 }
             }
         }
@@ -634,6 +652,28 @@ public:
                 if (friendly) {
                     std::snprintf(t.weapon_name, sizeof(t.weapon_name), "%s", e.weapon_name);
                     std::snprintf(t.alt_weapon_name, sizeof(t.alt_weapon_name), "%s", e.alt_weapon_name);
+                    auto add_weapon = [&](uint8_t id, uint8_t type, const char* name, int ammo,
+                                          int max_ammo, double range, double speed, int damage,
+                                          double cooldown) {
+                        if (!name || name[0] == '\\0' || t.weapon_count >= MAX_TRACK_WEAPONS) return;
+                        WeaponState& w = t.weapons[t.weapon_count++];
+                        w.weapon_id = id;
+                        w.weapon_type = type;
+                        w.ammo = static_cast<uint8_t>(std::clamp(ammo, 0, 255));
+                        w.ready = (ammo > 0 && cooldown <= 0.0) ? 1 : 0;
+                        w.max_ammo = static_cast<uint16_t>(std::clamp(max_ammo, 0, 65535));
+                        w.cooldown_sec = static_cast<uint8_t>(std::clamp(static_cast<int>(std::ceil(cooldown)), 0, 255));
+                        w.range_nm = static_cast<float>(range);
+                        w.speed_kts = static_cast<float>(speed);
+                        w.damage_dp = static_cast<int16_t>(damage);
+                        std::snprintf(w.name, sizeof(w.name), "%s", name);
+                    };
+                    add_weapon(0, 1, e.weapon_name, e.ammo, 4, e.weapon_range_nm,
+                               e.weapon_speed_kts, e.weapon_damage_dp, e.salvo_cooldown_sec);
+                    add_weapon(1, 1, e.alt_weapon_name, e.alt_ammo, 4, e.alt_weapon_range_nm,
+                               e.alt_weapon_speed_kts, e.alt_weapon_damage_dp, e.salvo_cooldown_sec);
+                    add_weapon(2, 2, e.gun_name, e.gun_ammo, e.gun_ammo,
+                               e.gun_range_nm, 0.0, e.gun_damage_dp, e.gun_cooldown_sec);
                 }
                 t.defense = friendly ? e.defense : DefenseDoctrine{};
                 t.offense = friendly ? e.offense : OffenseDoctrine{};
