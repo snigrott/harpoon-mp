@@ -295,7 +295,6 @@ void MainWindow::sendCommand(uint8_t action) {
     if (action == 0) statusBar()->showMessage("Ship control updated", 1200);
 }
 
-void MainWindow::transmitOrders() { sendCommand(); }
 void MainWindow::launchMissile() { sendCommand(1); }
 void MainWindow::deployChaff() { sendCommand(2); }
 void MainWindow::fireGun() { sendCommand(3); }
