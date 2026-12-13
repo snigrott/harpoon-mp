@@ -147,6 +147,7 @@ public:
 
         std::mt19937 rng{std::random_device{}()};
         std::uniform_real_distribution<double> hdg_dist(0.0, 359.0);
+        std::uniform_real_distribution<double> bearing_dist(0.0, 2.0 * 3.14159265358979323846);
 
         int step_rc;
         while ((step_rc = sqlite3_step(stmt)) == SQLITE_ROW) {
@@ -187,7 +188,9 @@ public:
                 e.gun_ammo = 120;
             } else if (db_id == 2) {
                 e.side = Side::Red;
-                e.x_nm = 42.0; e.y_nm = 4.0;
+                const double bearing = bearing_dist(rng);
+                e.x_nm = 30.0 * std::sin(bearing);
+                e.y_nm = 30.0 * std::cos(bearing);
                 e.heading_deg = std::round(hdg_dist(rng));
                 e.speed_kts = std::round(spd_dist(rng));
                 e.radar_active = true;
@@ -206,12 +209,41 @@ public:
                 e.alt_weapon_damage_dp = 140;
                 e.alt_ammo = 4;
             }
+
+            // This deliberately generous passive detection envelope is for the
+            // repeatable weapons-range test scenario, not a claim about the
+            // historical sensor fit of either class.
+            e.esm_range_nm = std::max(e.esm_range_nm, 75.0);
+            e.offense.wcs = WeaponControlStatus::Free;
+            e.offense.max_range_pct = 100;
+            e.offense.missile_salvo_size = 2;
+
             entities.push_back(e);
             log_event("SPAWN: [%s] %s at (%.1f, %.1f) HDG %03.0f SPD %.0fkts DP %d/%d Gun: %s (%.1f nm)",
                       side_str(e.side), e.name, e.x_nm, e.y_nm, e.heading_deg, e.speed_kts,
                       e.dp, e.max_dp, e.gun_name, e.gun_range_nm);
         }
         sqlite3_finalize(stmt);
+
+        // Add a second Krivak at a randomized bearing, exactly 60 nm from
+        // the Perry. It inherits the same test-fit weapons and Weapons Free ROE.
+        Entity* blue = find_ship(Side::Blue);
+        Entity* red = find_ship(Side::Red);
+        if (step_rc == SQLITE_DONE && blue && red) {
+            Entity second = *red;
+            second.id = next_id++;
+            std::snprintf(second.name, sizeof(second.name), "FFG Krivak-I (2)");
+            const double bearing = bearing_dist(rng);
+            second.x_nm = blue->x_nm + 60.0 * std::sin(bearing);
+            second.y_nm = blue->y_nm + 60.0 * std::cos(bearing);
+            second.heading_deg = std::round(hdg_dist(rng));
+            second.was_detected_by_blue = false;
+            second.was_detected_by_red = false;
+            entities.push_back(second);
+            log_event("SPAWN: [RED] %s at (%.1f, %.1f), 60.0 nm from %s",
+                      second.name, second.x_nm, second.y_nm, blue->name);
+        }
+
         sqlite3_close(db);
         return step_rc == SQLITE_DONE && !entities.empty();
     }
@@ -305,43 +337,91 @@ public:
     }
 
     void evaluate_offense_doctrine(Entity& ship) {
-        if (!ship.alive || ship.is_missile) return;
-        if (ship.offense.wcs == WeaponControlStatus::Hold) return;
+        if (!ship.alive || ship.is_missile ||
+            ship.offense.wcs == WeaponControlStatus::Hold) return;
 
-        Entity* enemy = find_enemy_ship(ship.side);
-        if (!enemy) return;
+        struct Candidate {
+            Entity* target;
+            double range;
+            bool under_attack;
+        };
+        std::vector<Candidate> candidates;
 
-        double d = distance(ship, *enemy);
-        bool radar_track = ship.radar_active && d <= ship.radar_range_nm;
-        bool esm_track   = enemy->radar_active && d <= ship.esm_range_nm;
+        for (auto& target : entities) {
+            if (!target.alive || target.is_missile || target.side == ship.side ||
+                target.side == Side::Neutral) continue;
 
-        bool wra_target_ok = (ship.offense.wcs == WeaponControlStatus::Tight)
-            ? radar_track
-            : (radar_track || esm_track);
+            const double d = distance(ship, target);
+            const bool radar_track = ship.radar_active && d <= ship.radar_range_nm;
+            const bool esm_track = target.radar_active && d <= ship.esm_range_nm;
+            const bool track_valid = ship.offense.wcs == WeaponControlStatus::Tight
+                ? radar_track : (radar_track || esm_track);
+            if (!track_valid) continue;
 
-        if (wra_target_ok && ship.offense.auto_guns &&
-            ship.gun_cooldown_sec <= 0.0 && ship.gun_ammo > 0 && d <= ship.gun_range_nm) {
-            fire_gun_salvo(ship, *enemy, d, true);
+            bool threatening = false;
+            for (const auto& missile : entities) {
+                if (missile.alive && missile.is_missile &&
+                    missile.side == target.side && missile.target_id == ship.id) {
+                    threatening = true;
+                    break;
+                }
+            }
+            candidates.push_back({&target, d, threatening});
         }
 
-        if (wra_target_ok && ship.salvo_cooldown_sec <= 0.0) {
-            double pct = std::clamp(static_cast<int>(ship.offense.max_range_pct), 20, 100) / 100.0;
-            double release_range = ship.weapon_range_nm * pct;
-            int reserve = static_cast<int>(ship.offense.missile_reserve);
-            int available = std::max(0, ship.ammo - reserve);
-            int salvo_target = std::clamp(static_cast<int>(ship.offense.missile_salvo_size), 1, 4);
+        // Harpoon-style automatic prioritization: deal with the platform
+        // currently attacking us first, then the closest valid hostile.
+        std::sort(candidates.begin(), candidates.end(),
+            [](const Candidate& a, const Candidate& b) {
+                if (a.under_attack != b.under_attack) return a.under_attack > b.under_attack;
+                return a.range < b.range;
+            });
 
-            if (available > 0 && d <= release_range) {
-                int to_fire = std::min(salvo_target, available);
-                int fired = 0;
-                for (int i = 0; i < to_fire; ++i) {
-                    if (launch_single_missile(ship, *enemy, false, true)) {
-                        ++fired;
-                    }
+        if (candidates.empty()) return;
+
+        if (ship.offense.auto_guns && ship.gun_cooldown_sec <= 0.0 &&
+            ship.gun_ammo > 0) {
+            for (const auto& candidate : candidates) {
+                if (candidate.range <= ship.gun_range_nm) {
+                    fire_gun_salvo(ship, *candidate.target, candidate.range, true);
+                    break;
                 }
-                if (fired > 0) {
-                    ship.salvo_cooldown_sec = 20.0;
+            }
+        }
+
+        if (ship.salvo_cooldown_sec > 0.0) return;
+        const double range_pct =
+            std::clamp(static_cast<int>(ship.offense.max_range_pct), 20, 100) / 100.0;
+        const int reserve = static_cast<int>(ship.offense.missile_reserve);
+        const int salvo_size =
+            std::clamp(static_cast<int>(ship.offense.missile_salvo_size), 1, 4);
+
+        // Each target is evaluated against every missile system on the ship.
+        // This lets a Krivak use Silex inside its envelope and Bazalt at longer
+        // range, without hard-wiring doctrine to a single "primary" weapon.
+        for (const auto& candidate : candidates) {
+            Entity& target = *candidate.target;
+            int fired = 0;
+
+            auto employ_missile = [&](bool alternate, double weapon_range) {
+                int& ammunition = alternate ? ship.alt_ammo : ship.ammo;
+                const double release_range = weapon_range * range_pct;
+                const int available = std::max(0, ammunition - reserve);
+                const int rounds = std::min(salvo_size, available);
+                if (candidate.range > release_range || rounds <= 0) return;
+                for (int n = 0; n < rounds; ++n) {
+                    if (launch_single_missile(ship, target, alternate, true)) ++fired;
                 }
+            };
+
+            if (ship.weapon_name[0] != '\0')
+                employ_missile(false, ship.weapon_range_nm);
+            if (ship.alt_weapon_name[0] != '\0')
+                employ_missile(true, ship.alt_weapon_range_nm);
+
+            if (fired > 0) {
+                ship.salvo_cooldown_sec = 20.0;
+                break; // Allocate this salvo to one target; reassess next cycle.
             }
         }
     }
@@ -616,14 +696,19 @@ public:
             bool detected = friendly;
             bool classified = friendly;
 
-            if (!friendly && viewer && viewer->alive) {
-                double d = distance(*viewer, e);
-                if (viewer->radar_active && d <= viewer->radar_range_nm) {
-                    detected = true;
-                    classified = true;
-                } else if (e.radar_active && d <= viewer->esm_range_nm) {
-                    detected = true;
-                    classified = false;
+            if (!friendly) {
+                for (const auto& sensor : entities) {
+                    if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
+                    const double d = distance(sensor, e);
+                    if (sensor.radar_active && d <= sensor.radar_range_nm) {
+                        detected = true;
+                        classified = true;
+                        break;
+                    }
+                    if (e.radar_active && d <= sensor.esm_range_nm) {
+                        detected = true;
+                        classified = false;
+                    }
                 }
             }
 
@@ -685,35 +770,34 @@ public:
 
 private:
     void evaluate_sensors() {
-        const Entity* blue = find_ship(Side::Blue);
-        const Entity* red  = find_ship(Side::Red);
-
         for (auto& target : entities) {
             if (!target.alive) continue;
+            for (Side viewer_side : {Side::Blue, Side::Red}) {
+                if (target.side == viewer_side) continue;
+                bool now_detected = false;
+                bool radar_detected = false;
+                double detected_range = 0.0;
 
-            if (target.side != Side::Blue && blue && blue->alive) {
-                double d = distance(*blue, target);
-                bool radar_det = blue->radar_active && d <= blue->radar_range_nm;
-                bool esm_det   = target.radar_active && d <= blue->esm_range_nm;
-                bool now_det   = radar_det || esm_det;
-                if (now_det != target.was_detected_by_blue) {
-                    target.was_detected_by_blue = now_det;
-                    log_event("SENSOR [BLUE]: %s %s via %s (Dist: %.2f nm)",
-                              now_det ? "ACQUIRED" : "LOST", target.name,
-                              radar_det ? "ACTIVE RADAR" : (esm_det ? "PASSIVE ESM" : "NONE"), d);
+                for (const auto& sensor : entities) {
+                    if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
+                    const double d = distance(sensor, target);
+                    const bool radar = sensor.radar_active && d <= sensor.radar_range_nm;
+                    const bool esm = target.radar_active && d <= sensor.esm_range_nm;
+                    if (radar || esm) {
+                        now_detected = true;
+                        radar_detected = radar_detected || radar;
+                        detected_range = d;
+                    }
                 }
-            }
 
-            if (target.side != Side::Red && red && red->alive) {
-                double d = distance(*red, target);
-                bool radar_det = red->radar_active && d <= red->radar_range_nm;
-                bool esm_det   = target.radar_active && d <= red->esm_range_nm;
-                bool now_det   = radar_det || esm_det;
-                if (now_det != target.was_detected_by_red) {
-                    target.was_detected_by_red = now_det;
-                    log_event("SENSOR [RED]: %s %s via %s (Dist: %.2f nm)",
-                              now_det ? "ACQUIRED" : "LOST", target.name,
-                              radar_det ? "ACTIVE RADAR" : (esm_det ? "PASSIVE ESM" : "NONE"), d);
+                bool& previous = viewer_side == Side::Blue
+                    ? target.was_detected_by_blue : target.was_detected_by_red;
+                if (now_detected != previous) {
+                    previous = now_detected;
+                    log_event("SENSOR [%s]: %s %s via %s (Dist: %.2f nm)",
+                              side_str(viewer_side), now_detected ? "ACQUIRED" : "LOST",
+                              target.name, radar_detected ? "ACTIVE RADAR" : "PASSIVE ESM",
+                              detected_range);
                 }
             }
         }
