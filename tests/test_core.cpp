@@ -103,9 +103,11 @@ int main() {
                      esmPerry->y_nm - esmLongKrivak->y_nm) > esmPerry->radar_range_nm);
     esmFireScenario.tick(112.0);
     int esmCueLaunches = 0;
-    for (const auto& entity : esmFireScenario.entities)
-        if (entity.is_missile && std::string(entity.name) == "RGM-84 Harpoon")
+    for (const auto& entity : esmFireScenario.entities) {
+        if (entity.is_missile && std::string(entity.name) == "RGM-84 Harpoon" &&
+            entity.target_id == esmLongKrivak->id)
             ++esmCueLaunches;
+    }
     check(esmCueLaunches >= 1);
 
     // Manual release also accepts the currently emitting ESM-only contact.
