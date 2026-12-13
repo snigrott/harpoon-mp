@@ -25,7 +25,6 @@ public:
 
 private slots:
     void pollNetwork();
-    void transmitOrders();
     void launchMissile();
     void deployChaff();
     void fireGun();
@@ -55,7 +54,6 @@ private:
     QTimer networkTimer_;
     TacticalPlotWidget* plot_{nullptr};
     QPlainTextEdit* eventLog_{nullptr};
-    QLabel* connectionLabel_{nullptr};
     QLabel* inspectorText_{nullptr};
     QDoubleSpinBox* heading_{nullptr};
     QDoubleSpinBox* speed_{nullptr};
