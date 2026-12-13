@@ -478,7 +478,6 @@ void MainWindow::refreshInspector() {
         .arg(QString::fromUtf8(track->label)).arg(track->id).arg(side).arg(state).arg(solution)
         .arg(historical ? "LAST HEARD" : (track->radar_active ? "ACTIVE" : "INACTIVE"))
         .arg(track->missile_ammo).arg(track->alt_missile_ammo).arg(track->gun_ammo));
-    inspectorDialog_->adjustSize();
 }
 
 void MainWindow::appendEvent(const QString& event) {
