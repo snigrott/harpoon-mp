@@ -307,7 +307,8 @@ public:
         double d = distance(ship, enemy);
         // ESM currently provides bearing-only information. These weapons
         // require a range-resolved fire-control solution, so ESM alone cannot
-        // authorize a launch until a bearing-only seeker model is implemented.\n        bool has_solution = ship.radar_active && d <= ship.radar_range_nm;
+        // authorize a launch until a bearing-only seeker model is implemented.
+        bool has_solution = ship.radar_active && d <= ship.radar_range_nm;
         if (!has_solution || d > w_range + 0.01) return false;
 
         ammo_ref--;
