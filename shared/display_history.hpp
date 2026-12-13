@@ -22,6 +22,7 @@ public:
         if (r.track.max_dp > 0 && r.track.dp <= 0) return "DESTROYED";
         if (!r.current) return "CONTACT LOST";
         if (r.track.max_dp > 0 && r.track.dp < r.track.max_dp) return "DAMAGED";
+        if (r.track.solution == ContactSolution::BearingOnly) return "ESM BEARING";
         return "CURRENT";
     }
 private:
