@@ -77,6 +77,8 @@ struct Entity {
 
     bool was_detected_by_blue = false;
     bool was_detected_by_red = false;
+    double last_detected_range_by_blue_nm = 0.0;
+    double last_detected_range_by_red_nm = 0.0;
 };
 
 class Simulation {
@@ -857,12 +859,16 @@ private:
 
                 bool& previous = viewer_side == Side::Blue
                     ? target.was_detected_by_blue : target.was_detected_by_red;
+                double& last_range = viewer_side == Side::Blue
+                    ? target.last_detected_range_by_blue_nm
+                    : target.last_detected_range_by_red_nm;
+                if (now_detected) last_range = detected_range;
                 if (now_detected != previous) {
                     previous = now_detected;
                     log_event("SENSOR [%s]: %s %s via %s (Dist: %.2f nm)",
                               side_str(viewer_side), now_detected ? "ACQUIRED" : "LOST",
                               target.name, radar_detected ? "ACTIVE RADAR" : "PASSIVE ESM",
-                              detected_range);
+                              now_detected ? detected_range : last_range);
                 }
             }
         }
