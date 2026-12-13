@@ -28,6 +28,12 @@ struct Entity {
     double radar_range_nm = 20.0;
     double esm_range_nm = 45.0;
 
+    // Minimal EMCON scheduler for periodic short radar transmissions.
+    EmconMode emcon_mode = EmconMode::Continuous;
+    double emcon_period_sec = 120.0;
+    double emcon_duration_sec = 8.0;
+    double emcon_elapsed_sec = 0.0;
+
     // Harpoon Damage Points (DP) & Critical Degradation
     int dp = 172;
     int max_dp = 172;
@@ -237,6 +243,12 @@ public:
             second.x_nm = blue->x_nm + 60.0 * std::sin(bearing);
             second.y_nm = blue->y_nm + 60.0 * std::cos(bearing);
             second.heading_deg = std::round(hdg_dist(rng));
+            // Long-range Krivak starts silent, then emits briefly every 120s.
+            second.emcon_mode = EmconMode::Intermittent;
+            second.emcon_period_sec = 120.0;
+            second.emcon_duration_sec = 8.0;
+            second.emcon_elapsed_sec = 0.0;
+            second.radar_active = false;
             second.was_detected_by_blue = false;
             second.was_detected_by_red = false;
             entities.push_back(second);
@@ -566,6 +578,24 @@ public:
     void tick(double dt_sec) {
         if (!std::isfinite(dt_sec) || dt_sec <= 0.0) return;
         sim_time += dt_sec;
+
+        // Intermittent EMCON transmissions occur during the final seconds
+        // of each cycle. This scheduler is independent of player radar orders.
+        for (auto& ship : entities) {
+            if (!ship.alive || ship.is_missile ||
+                ship.emcon_mode != EmconMode::Intermittent ||
+                ship.emcon_period_sec <= 0.0 || ship.emcon_duration_sec <= 0.0) continue;
+            ship.emcon_elapsed_sec += dt_sec;
+            const double phase = std::fmod(ship.emcon_elapsed_sec, ship.emcon_period_sec);
+            const bool emitting = phase >=
+                std::max(0.0, ship.emcon_period_sec - ship.emcon_duration_sec);
+            if (ship.radar_active != emitting) {
+                ship.radar_active = emitting;
+                log_event("EMCON: [%s] %s %s radar emission window",
+                          side_str(ship.side), ship.name, emitting ? "BEGINS" : "ENDS");
+            }
+        }
+
         constexpr double DEG2RAD = 3.14159265358979323846 / 180.0;
         constexpr double RAD2DEG = 180.0 / 3.14159265358979323846;
         static thread_local std::mt19937 rng{std::random_device{}()};
@@ -694,6 +724,10 @@ public:
             bool friendly = (e.side == viewer_side);
             bool detected = friendly;
             bool classified = friendly;
+            bool bearing_only = false;
+            double bearing_deg = 0.0;
+            double bearing_origin_x = 0.0;
+            double bearing_origin_y = 0.0;
 
             if (!friendly) {
                 for (const auto& sensor : entities) {
@@ -702,11 +736,20 @@ public:
                     if (sensor.radar_active && d <= sensor.radar_range_nm) {
                         detected = true;
                         classified = true;
+                        bearing_only = false;
                         break;
                     }
+                    // ESM reveals an emitter bearing, not its true range.
                     if (e.radar_active && d <= sensor.esm_range_nm) {
                         detected = true;
-                        classified = false;
+                        if (!classified) {
+                            bearing_only = true;
+                            bearing_deg = std::fmod(
+                                std::atan2(e.x_nm - sensor.x_nm, e.y_nm - sensor.y_nm) *
+                                180.0 / 3.14159265358979323846 + 360.0, 360.0);
+                            bearing_origin_x = sensor.x_nm;
+                            bearing_origin_y = sensor.y_nm;
+                        }
                     }
                 }
             }
@@ -718,10 +761,24 @@ public:
                 t.is_missile = e.is_missile ? 1 : 0;
                 t.radar_active = e.radar_active ? 1 : 0;
                 t.classified = classified ? 1 : 0;
-                t.x_nm = static_cast<float>(e.x_nm);
-                t.y_nm = static_cast<float>(e.y_nm);
-                t.heading_deg = static_cast<float>(e.heading_deg);
-                t.speed_kts = static_cast<float>(e.speed_kts);
+                t.solution = bearing_only ? ContactSolution::BearingOnly : ContactSolution::Exact;
+                t.bearing_deg = static_cast<float>(bearing_deg);
+                t.uncertainty_major_nm = bearing_only ? 35.0f : 0.0f;
+                t.uncertainty_minor_nm = bearing_only ? 1.5f : 0.0f;
+                t.bearing_origin_x_nm = static_cast<float>(bearing_origin_x);
+                t.bearing_origin_y_nm = static_cast<float>(bearing_origin_y);
+                if (bearing_only) {
+                    // Draw an estimated point 30 nm down the bearing with a
+                    // long uncertainty ellipse; this is not the true position.
+                    const double br = bearing_deg * 3.14159265358979323846 / 180.0;
+                    t.x_nm = static_cast<float>(bearing_origin_x + 30.0 * std::sin(br));
+                    t.y_nm = static_cast<float>(bearing_origin_y + 30.0 * std::cos(br));
+                } else {
+                    t.x_nm = static_cast<float>(e.x_nm);
+                    t.y_nm = static_cast<float>(e.y_nm);
+                }
+                t.heading_deg = static_cast<float>(classified || friendly ? e.heading_deg : 0.0);
+                t.speed_kts = static_cast<float>(classified || friendly ? e.speed_kts : 0.0);
                 t.dp = static_cast<int16_t>(friendly ? e.dp : 0);
                 t.max_dp = static_cast<int16_t>(friendly ? e.max_dp : 0);
                 t.chaff_count = static_cast<uint8_t>(friendly ? e.chaff_count : 0);
