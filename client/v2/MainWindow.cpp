@@ -232,8 +232,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
             .arg(QString::fromUtf8(own.weapon_name)).arg(own.missile_ammo);
         const QString secondary = QString("%1 (%2 available)")
             .arg(QString::fromUtf8(own.alt_weapon_name)).arg(own.alt_missile_ammo);
-        const bool hasPrimary = own.weapon_name[0] != '\\0';
-        const bool hasSecondary = own.alt_weapon_name[0] != '\\0';
+        const bool hasPrimary = own.weapon_name[0] != '\0';
+        const bool hasSecondary = own.alt_weapon_name[0] != '\0';
         const int oldSlot = missileSelection_->currentData().isValid()
             ? missileSelection_->currentData().toInt() : 0;
         const int expectedCount = (hasPrimary ? 1 : 0) + (hasSecondary ? 1 : 0);
