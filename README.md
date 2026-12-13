@@ -1,54 +1,90 @@
-# Harpoon MP — Version 2 development
+# Harpoon MP 2.1
 
-This branch introduces the first Qt 6 Widgets client while preserving the existing headless simulation server, ENet protocol, SQLite scenario loading, and shared simulation code.
+Harpoon MP 2.1 is the active development line for this Harpoon-inspired naval simulation. It retains Harpoon's approachable operational gameplay while adding carefully selected improvements to simulation fidelity, data-driven platform modeling, sensors, contact handling, and weapon employment.
 
-**Version 2 implementation notes:** see [README-V2.md](README-V2.md) for the new interface, build requirements, launch instructions, and current limitations.
+**Active development branch:** `version-2.1`  
+**Technical roadmap:** [docs/SENSOR_MODEL_IMPLEMENTATION_PLAN.md](docs/SENSOR_MODEL_IMPLEMENTATION_PLAN.md)
 
-## Version 2 interface
+Qt 6 is the current desktop client toolkit; it is an implementation choice, not the project or version name. The 2.1 branch contains the complete project: client, authoritative server, shared simulation, networking, persistence, tests, platform/weapon data, and documentation.
 
-- QPainter tactical plot with NTDS-style friendly, hostile, unknown, and missile symbols.
-- Ship status and command panel.
-- Defensive and offensive doctrine controls.
-- Manual missile, chaff, and naval gun actions.
-- Dockable event log.
-- Contextual contact inspector.
-- Existing server and binary protocol retained.
+## Current architecture
+
+- C++20 simulation and shared domain model.
+- Qt 6 Widgets desktop client with a QPainter tactical display.
+- Authoritative simulation server.
+- ENet client/server transport.
+- SQLite scenario persistence.
+- Shared simulation and protocol code.
+- Core regression tests.
+
+## Current development status
+
+The current baseline is an incremental Version 2 desktop-client and simulation foundation. It is not yet a complete Harpoon V rules implementation.
+
+Known limitations include simplified sample platform and weapon values, no complete import path for the supplied CMO vessel JSON records, simplified radar/ESM behavior, provisional ESM uncertainty display, and incomplete passive fire-control and seeker/search behavior. The technical roadmap identifies the implementation sequence and acceptance criteria.
+
+Do not treat the current sensor ranges or sample weapon fits as validated historical data. The 2.1 work will distinguish Harpoon rules, CMO platform data, and deliberate simulation simplifications.
 
 ## Build prerequisites
 
-- CMake 3.20+
+- CMake 3.20 or newer
 - C++20 compiler
-- Qt 6 Widgets development package
+- Qt 6 with the Widgets module
 - Git (for CMake FetchContent dependencies)
 
-On Debian:
+### Debian
 
 ```bash
 sudo apt install build-essential cmake git qt6-base-dev
 ```
 
-## Build and run
+### macOS with Homebrew
+
+```bash
+cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+```
+
+### Debian or macOS build
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
-
-# Terminal 1
-./build/sim_server harpoon.db
-
-# Terminal 2
-./build/sim_client blue
-
-# Terminal 3 (optional second player)
-./build/sim_client red
 ```
 
-The client accepts an optional server hostname/IP as its second argument, for example `./build/sim_client blue 192.168.1.10`. ENet uses UDP port 7777.
+## Run
 
-## Version 1
+Start the server:
 
-The previous SDL2/Dear ImGui client is retained in the repository history on the original `main` branch. This branch is the Version 2 Qt migration baseline.
+```bash
+./build/sim_server harpoon.db
+```
 
-## Validation status
+Start a client in another terminal:
 
-The Qt source has been committed to this branch, but has not yet been compiled or exercised in a two-client session. Treat this as an initial development build, not a verified release. The simulation and protocol have intentionally not been redesigned as part of this GUI step.
+```bash
+./build/sim_client blue
+# or
+./build/sim_client red 192.168.1.10
+```
+
+The optional second argument is the server hostname or IP address. ENet uses UDP port 7777.
+
+## Development workflow
+
+1. Check out and update `version-2.1`.
+2. Read [the implementation plan](docs/SENSOR_MODEL_IMPLEMENTATION_PLAN.md) before starting a new task.
+3. Work in the order defined by the plan unless a dependency or defect requires a documented change.
+4. Update the plan and linked GitHub tracking issue as work is completed.
+5. Record actual build and test results. Never infer successful validation from a source change alone.
+
+```bash
+git checkout version-2.1
+git pull origin version-2.1
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+```
+
+## Version history
+
+The earlier SDL2/Dear ImGui implementation remains on the original `main` branch. The previous Qt client development branch is the starting code baseline for 2.1; its Qt/GUI-specific branch and document naming are retired in favor of the unified Harpoon MP 2.1 project line.
