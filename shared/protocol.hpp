@@ -76,6 +76,8 @@ struct TrackState {
     uint16_t gun_ammo;
     uint8_t salvo_cooldown_sec;
     float weapon_range_nm;
+    char weapon_name[32];
+    char alt_weapon_name[32];
     DefenseDoctrine defense;
     OffenseDoctrine offense;
     char label[32];
