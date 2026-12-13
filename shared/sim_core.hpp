@@ -631,6 +631,10 @@ public:
                 t.gun_ammo = static_cast<uint16_t>(friendly ? e.gun_ammo : 0);
                 t.salvo_cooldown_sec = static_cast<uint8_t>(friendly ? std::ceil(e.salvo_cooldown_sec) : 0);
                 t.weapon_range_nm = static_cast<float>(friendly ? e.weapon_range_nm : 0.0);
+                if (friendly) {
+                    std::snprintf(t.weapon_name, sizeof(t.weapon_name), "%s", e.weapon_name);
+                    std::snprintf(t.alt_weapon_name, sizeof(t.alt_weapon_name), "%s", e.alt_weapon_name);
+                }
                 t.defense = friendly ? e.defense : DefenseDoctrine{};
                 t.offense = friendly ? e.offense : OffenseDoctrine{};
                 std::snprintf(t.label, sizeof(t.label), "%s", classified ? e.name : "ESM CONTACT");
