@@ -41,7 +41,19 @@ int main() {
 
     scenario.tick(1.0);
     int launched_missiles = 0;
-    for (const auto& entity : scenario.entities)
-        if (entity.is_missile && entity.alive) ++launched_missiles;
+    int harpoons = 0;
+    int silex = 0;
+    int bazalt = 0;
+    for (const auto& entity : scenario.entities) {
+        if (!entity.is_missile || !entity.alive) continue;
+        ++launched_missiles;
+        const std::string weapon_name(entity.name);
+        if (weapon_name == "RGM-84 Harpoon") ++harpoons;
+        if (weapon_name == "SS-N-14 Silex") ++silex;
+        if (weapon_name == "P-500 Bazalt") ++bazalt;
+    }
     check(launched_missiles >= 1);
+    check(harpoons >= 1);
+    check(silex >= 1);
+    check(bazalt >= 1);
 }
