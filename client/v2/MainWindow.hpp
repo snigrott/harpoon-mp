@@ -16,6 +16,7 @@ class QDoubleSpinBox;
 class QComboBox;
 class QCheckBox;
 class QPushButton;
+class QTableWidget;
 
 class MainWindow final : public QMainWindow {
     Q_OBJECT
@@ -36,6 +37,7 @@ private:
     void sendCommand(uint8_t action = 0, uint8_t weaponSlot = 0, uint32_t targetId = 0);
     void handleSnapshot(const SnapshotPacket& snapshot);
     void refreshInspector();
+    void refreshWeaponControls();
     void appendEvent(const QString& event);
     const TrackState* findTrack(uint32_t id) const;
 
@@ -61,8 +63,8 @@ private:
     QCheckBox* radar_{nullptr};
     QComboBox* defensePosture_{nullptr};
     QComboBox* weaponControl_{nullptr};
-    QComboBox* missileSelection_{nullptr};
-    QPushButton* missileButton_{nullptr};
+    QTableWidget* weaponTable_{nullptr};
+    QPushButton* engageButton_{nullptr};
     QDoubleSpinBox* salvoSize_{nullptr};
     QDoubleSpinBox* maxRange_{nullptr};
     QDoubleSpinBox* chaffReserve_{nullptr};
