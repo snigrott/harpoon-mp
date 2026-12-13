@@ -460,7 +460,7 @@ public:
                     else
                         launch_single_missile(*ship, *target, false, false);
                 } else if (cmd.weapon_slot == 1) {
-                    if (ship->alt_weapon_name[0] == '\\0' || ship->alt_ammo <= 0)
+                    if (ship->alt_weapon_name[0] == '\0' || ship->alt_ammo <= 0)
                         log_event("LAUNCH REJECTED: [%s] Secondary weapon unavailable or out of ammunition", side_str(side));
                     else if (d > ship->alt_weapon_range_nm)
                         log_event("LAUNCH REJECTED: [%s] %s out of range (%.1f > %.1f nm)",
@@ -655,7 +655,7 @@ public:
                     auto add_weapon = [&](uint8_t id, uint8_t type, const char* name, int ammo,
                                           int max_ammo, double range, double speed, int damage,
                                           double cooldown) {
-                        if (!name || name[0] == '\\0' || t.weapon_count >= MAX_TRACK_WEAPONS) return;
+                        if (!name || name[0] == '\0' || t.weapon_count >= MAX_TRACK_WEAPONS) return;
                         WeaponState& w = t.weapons[t.weapon_count++];
                         w.weapon_id = id;
                         w.weapon_type = type;
@@ -672,7 +672,7 @@ public:
                                e.weapon_speed_kts, e.weapon_damage_dp, e.salvo_cooldown_sec);
                     add_weapon(1, 1, e.alt_weapon_name, e.alt_ammo, 4, e.alt_weapon_range_nm,
                                e.alt_weapon_speed_kts, e.alt_weapon_damage_dp, e.salvo_cooldown_sec);
-                    add_weapon(2, 2, e.gun_name, e.gun_ammo, e.gun_ammo,
+                    add_weapon(2, 2, e.gun_name, e.gun_ammo, e.side == Side::Blue ? 120 : 140,
                                e.gun_range_nm, 0.0, e.gun_damage_dp, e.gun_cooldown_sec);
                 }
                 t.defense = friendly ? e.defense : DefenseDoctrine{};
