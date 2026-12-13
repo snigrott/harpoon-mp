@@ -6,6 +6,7 @@
 #include <QWidget>
 #include <QPointF>
 
+class QPainter;
 class QMouseEvent;
 class QWheelEvent;
 class QPaintEvent;
