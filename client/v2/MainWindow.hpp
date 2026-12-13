@@ -1,0 +1,70 @@
+#pragma once
+
+#include "protocol.hpp"
+#include "display_history.hpp"
+
+#include <QMainWindow>
+#include <QTimer>
+#include <cstdint>
+
+class TacticalPlotWidget;
+class QDockWidget;
+class QPlainTextEdit;
+class QLabel;
+class QDoubleSpinBox;
+class QComboBox;
+class QCheckBox;
+class QPushButton;
+
+class MainWindow final : public QMainWindow {
+    Q_OBJECT
+public:
+    explicit MainWindow(Side side, const QString& host, QWidget* parent = nullptr);
+    ~MainWindow() override;
+
+private slots:
+    void pollNetwork();
+    void transmitOrders();
+    void launchMissile();
+    void deployChaff();
+    void fireGun();
+    void inspectContact(uint32_t id);
+
+private:
+    void buildInterface();
+    void connectToServer(const QString& host);
+    void sendCommand(uint8_t action = 0);
+    void handleSnapshot(const SnapshotPacket& snapshot);
+    void refreshInspector();
+    void appendEvent(const QString& event);
+    const TrackState* findTrack(uint32_t id) const;
+
+    Side side_;
+    ENetHost* client_{nullptr};
+    ENetPeer* peer_{nullptr};
+    bool connected_{false};
+    bool receivedSnapshot_{false};
+    bool syncedOrders_{false};
+    SnapshotPacket snapshot_{};
+    DisplayHistory history_{};
+    uint32_t selectedId_{0};
+    QString lastEvent_;
+
+    QTimer networkTimer_;
+    TacticalPlotWidget* plot_{nullptr};
+    QPlainTextEdit* eventLog_{nullptr};
+    QLabel* connectionLabel_{nullptr};
+    QLabel* inspectorText_{nullptr};
+    QDoubleSpinBox* heading_{nullptr};
+    QDoubleSpinBox* speed_{nullptr};
+    QCheckBox* radar_{nullptr};
+    QComboBox* defensePosture_{nullptr};
+    QComboBox* weaponControl_{nullptr};
+    QDoubleSpinBox* salvoSize_{nullptr};
+    QDoubleSpinBox* maxRange_{nullptr};
+    QDoubleSpinBox* chaffReserve_{nullptr};
+    QDoubleSpinBox* missileReserve_{nullptr};
+    QCheckBox* autoChaff_{nullptr};
+    QCheckBox* autoCiws_{nullptr};
+    QCheckBox* autoGuns_{nullptr};
+};
