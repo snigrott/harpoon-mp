@@ -6,7 +6,13 @@
 // Presentation-only history; never supplies simulation or command inputs.
 class DisplayHistory {
 public:
-    struct Record { TrackState track{}; double time{}; bool current{}; };
+    struct Record {
+        TrackState track{};
+        TrackState last_exact_track{};
+        double time{};
+        bool current{};
+        bool has_exact_fix{};
+    };
     std::map<uint32_t, Record> records;
     void clear() { records.clear(); last_time = -1; }
     void update(const SnapshotPacket& snapshot) {
@@ -15,7 +21,24 @@ public:
         for (auto& [id, record] : records) record.current = false;
         for (unsigned i=0; i<snapshot.track_count && i<16; ++i) {
             const auto& t = snapshot.tracks[i];
-            if (!t.is_missile && t.id) records[t.id] = {t, last_time, true};
+            if (t.is_missile || !t.id) continue;
+
+            auto& record = records[t.id];
+            record.track = t;
+            record.time = last_time;
+            record.current = true;
+            if (t.solution == ContactSolution::Exact) {
+                record.last_exact_track = t;
+                record.has_exact_fix = true;
+            }
+        }
+
+        // When a contact disappears, retain its best previously observed
+        // position. An ESM bearing may be the latest cue, but it must not
+        // erase a position that was established earlier by radar.
+        for (auto& [id, record] : records) {
+            if (!record.current && record.has_exact_fix)
+                record.track = record.last_exact_track;
         }
     }
     static const char* status(const Record& r) {
