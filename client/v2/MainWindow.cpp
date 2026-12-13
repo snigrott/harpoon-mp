@@ -254,9 +254,14 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
             const int restore = missileSelection_->findData(previousId);
             missileSelection_->setCurrentIndex(restore >= 0 ? restore : 0);
         }
-        const int selectedIndex = missileSelection_->currentIndex();
-        const bool ready = selectedIndex >= 0 && selectedIndex < own.weapon_count &&
-            own.weapons[selectedIndex].ready && own.weapons[selectedIndex].ammo > 0;
+        const int selectedWeaponId = missileSelection_->currentData().toInt();
+        bool ready = false;
+        for (uint8_t w = 0; w < own.weapon_count; ++w) {
+            if (own.weapons[w].weapon_id == selectedWeaponId) {
+                ready = own.weapons[w].ready && own.weapons[w].ammo > 0;
+                break;
+            }
+        }
         const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
         const bool targetValid = target && target->side != side_ && !target->is_missile;
         missileButton_->setEnabled(ready && targetValid);
