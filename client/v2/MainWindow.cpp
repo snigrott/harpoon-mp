@@ -10,6 +10,8 @@
 #include <QDoubleSpinBox>
 #include <QComboBox>
 #include <QCheckBox>
+#include <QTableWidget>
+#include <QHeaderView>
 #include <QPushButton>
 #include <QStatusBar>
 #include <QSignalBlocker>
@@ -85,18 +87,32 @@ void MainWindow::buildInterface() {
     doctrineForm->addRow("", autoGuns_);
     layout->addWidget(doctrineGroup);
 
-    auto* weapons = new QGroupBox("Manual Actions", panel);
+    auto* weapons = new QGroupBox("Weapons", panel);
     auto* weaponLayout = new QVBoxLayout(weapons);
-    missileSelection_ = new QComboBox(weapons);
-    missileSelection_->setMinimumContentsLength(24);
-    auto* missileButton = new QPushButton("Engage Selected Target", weapons);
-    missileButton_ = missileButton;
+    weaponTable_ = new QTableWidget(0, 3, weapons);
+    weaponTable_->setHorizontalHeaderLabels({"Weapon", "Magazine", "Range"});
+    weaponTable_->verticalHeader()->setVisible(false);
+    weaponTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    weaponTable_->setSelectionMode(QAbstractItemView::SingleSelection);
+    weaponTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    weaponTable_->setAlternatingRowColors(true);
+    weaponTable_->setMinimumHeight(125);
+    weaponTable_->setMaximumHeight(220);
+    weaponTable_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    weaponTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    weaponTable_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    weaponTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    auto* engageButton = new QPushButton("Engage Selected Target", weapons);
+    engageButton_ = engageButton;
+    engageButton_->setEnabled(false);
     auto* chaffButton = new QPushButton("Deploy Chaff", weapons);
-    weaponLayout->addWidget(missileSelection_);
-    weaponLayout->addWidget(missileButton);
+    weaponLayout->addWidget(weaponTable_);
+    weaponLayout->addWidget(engageButton);
     weaponLayout->addWidget(chaffButton);
-    connect(missileButton, &QPushButton::clicked, this, &MainWindow::launchMissile);
+    connect(engageButton, &QPushButton::clicked, this, &MainWindow::launchMissile);
     connect(chaffButton, &QPushButton::clicked, this, &MainWindow::deployChaff);
+    connect(weaponTable_, &QTableWidget::itemSelectionChanged,
+            this, &MainWindow::refreshWeaponControls);
     layout->addWidget(weapons);
     layout->addStretch(1);
     commandDock->setWidget(panel);
@@ -226,47 +242,57 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     receivedSnapshot_ = true;
     plot_->setWorldState(snapshot_, history_);
 
-    // The server publishes a per-platform inventory; the selector is rebuilt from it.
+    // Reconcile the visible table with the full inventory snapshot. Preserve
+    // the selected weapon by stable inventory ID as magazine counts change.
     for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
         const auto& own = snapshot_.tracks[i];
         if (own.side != side_ || own.is_missile) continue;
-        const int previousId = missileSelection_->currentData().isValid()
-            ? missileSelection_->currentData().toInt() : 0;
-        bool rebuild = missileSelection_->count() != own.weapon_count;
+
+        int previousId = -1;
+        if (weaponTable_->currentRow() >= 0 && weaponTable_->item(weaponTable_->currentRow(), 0))
+            previousId = weaponTable_->item(weaponTable_->currentRow(), 0)->data(Qt::UserRole).toInt();
+
+        bool rebuild = weaponTable_->rowCount() != own.weapon_count;
         for (uint8_t w = 0; !rebuild && w < own.weapon_count; ++w) {
+            const auto* nameItem = weaponTable_->item(w, 0);
+            const auto* magazineItem = weaponTable_->item(w, 1);
+            const auto* rangeItem = weaponTable_->item(w, 2);
             const auto& weapon = own.weapons[w];
-            const QString label = QString("%1 | %2/%3 | %4 nm")
-                .arg(QString::fromUtf8(weapon.name)).arg(weapon.ammo).arg(weapon.max_ammo)
-                .arg(weapon.range_nm, 0, 'f', 1);
-            rebuild = missileSelection_->itemText(w) != label ||
-                      missileSelection_->itemData(w).toInt() != weapon.weapon_id;
+            rebuild = !nameItem || !magazineItem || !rangeItem ||
+                nameItem->data(Qt::UserRole).toUInt() != weapon.weapon_id ||
+                nameItem->text() != QString::fromUtf8(weapon.name) ||
+                magazineItem->text() != QString("%1/%2").arg(weapon.ammo).arg(weapon.max_ammo) ||
+                rangeItem->text() != QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1);
         }
+
         if (rebuild) {
-            const QSignalBlocker blocker(missileSelection_);
-            missileSelection_->clear();
+            const QSignalBlocker blocker(weaponTable_);
+            weaponTable_->setRowCount(own.weapon_count);
             for (uint8_t w = 0; w < own.weapon_count; ++w) {
                 const auto& weapon = own.weapons[w];
-                const QString label = QString("%1 | %2/%3 | %4 nm")
-                    .arg(QString::fromUtf8(weapon.name)).arg(weapon.ammo).arg(weapon.max_ammo)
-                    .arg(weapon.range_nm, 0, 'f', 1);
-                missileSelection_->addItem(label, weapon.weapon_id);
+                auto* nameItem = new QTableWidgetItem(QString::fromUtf8(weapon.name));
+                nameItem->setData(Qt::UserRole, weapon.weapon_id);
+                if (!weapon.ready || weapon.ammo == 0)
+                    nameItem->setToolTip("Unavailable, empty, or reloading");
+                weaponTable_->setItem(w, 0, nameItem);
+                weaponTable_->setItem(w, 1,
+                    new QTableWidgetItem(QString("%1/%2").arg(weapon.ammo).arg(weapon.max_ammo)));
+                weaponTable_->setItem(w, 2,
+                    new QTableWidgetItem(QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1)));
             }
-            const int restore = missileSelection_->findData(previousId);
-            missileSelection_->setCurrentIndex(restore >= 0 ? restore : 0);
-        }
-        const int selectedWeaponId = missileSelection_->currentData().toInt();
-        bool ready = false;
-        for (uint8_t w = 0; w < own.weapon_count; ++w) {
-            if (own.weapons[w].weapon_id == selectedWeaponId) {
-                ready = own.weapons[w].ready && own.weapons[w].ammo > 0;
-                break;
+            int restoreRow = -1;
+            for (int row = 0; row < weaponTable_->rowCount(); ++row) {
+                if (weaponTable_->item(row, 0)->data(Qt::UserRole).toInt() == previousId) {
+                    restoreRow = row;
+                    break;
+                }
             }
+            if (restoreRow >= 0) weaponTable_->selectRow(restoreRow);
+            else if (weaponTable_->rowCount() > 0) weaponTable_->selectRow(0);
         }
-        const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
-        const bool targetValid = target && target->side != side_ && !target->is_missile;
-        missileButton_->setEnabled(ready && targetValid);
         break;
     }
+    refreshWeaponControls();
 
     if (!syncedOrders_) {
         for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
@@ -347,11 +373,14 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint32_t target
 }
 
 void MainWindow::launchMissile() {
-    if (!missileSelection_ || missileSelection_->currentIndex() < 0 || !selectedId_) {
-        statusBar()->showMessage("Select a target contact before assigning a weapon", 3000);
+    const int row = weaponTable_ ? weaponTable_->currentRow() : -1;
+    if (row < 0 || !weaponTable_->item(row, 0) || !selectedId_) {
+        statusBar()->showMessage("Select a weapon and target contact before assigning an engagement", 3000);
         return;
     }
-    sendCommand(1, static_cast<uint8_t>(missileSelection_->currentData().toUInt()), selectedId_);
+    const uint8_t weaponId = static_cast<uint8_t>(
+        weaponTable_->item(row, 0)->data(Qt::UserRole).toUInt());
+    sendCommand(1, weaponId, selectedId_);
 }
 void MainWindow::deployChaff() { sendCommand(2); }
 void MainWindow::fireGun() { sendCommand(3, 2, selectedId_); }
@@ -360,6 +389,7 @@ void MainWindow::inspectContact(uint32_t id) {
     selectedId_ = id;
     plot_->setSelectedId(id);
     refreshInspector();
+    refreshWeaponControls();
     for (auto* dock : findChildren<QDockWidget*>()) {
         if (dock->objectName() == "ContactInspectorDock") {
             dock->show();
@@ -373,6 +403,32 @@ const TrackState* MainWindow::findTrack(uint32_t id) const {
     for (uint8_t i = 0; i < snapshot_.track_count; ++i)
         if (snapshot_.tracks[i].id == id) return &snapshot_.tracks[i];
     return nullptr;
+}
+
+void MainWindow::refreshWeaponControls() {
+    if (!weaponTable_ || !engageButton_) return;
+    const TrackState* own = nullptr;
+    for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
+        if (snapshot_.tracks[i].side == side_ && !snapshot_.tracks[i].is_missile) {
+            own = &snapshot_.tracks[i];
+            break;
+        }
+    }
+    const int row = weaponTable_->currentRow();
+    bool ready = false;
+    if (own && row >= 0 && weaponTable_->item(row, 0)) {
+        const uint32_t weaponId = weaponTable_->item(row, 0)->data(Qt::UserRole).toUInt();
+        for (uint8_t i = 0; i < own->weapon_count; ++i) {
+            const auto& weapon = own->weapons[i];
+            if (weapon.weapon_id == weaponId) {
+                ready = weapon.ready && weapon.ammo > 0;
+                break;
+            }
+        }
+    }
+    const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
+    const bool targetValid = target && target->side != side_ && !target->is_missile;
+    engageButton_->setEnabled(ready && targetValid);
 }
 
 void MainWindow::refreshInspector() {
