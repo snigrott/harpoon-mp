@@ -87,9 +87,13 @@ void MainWindow::buildInterface() {
 
     auto* weapons = new QGroupBox("Manual Actions", panel);
     auto* weaponLayout = new QVBoxLayout(weapons);
-    auto* missileButton = new QPushButton("Launch Primary Missile", weapons);
+    missileSelection_ = new QComboBox(weapons);
+    missileSelection_->setMinimumContentsLength(24);
+    auto* missileButton = new QPushButton("Launch Selected Missile", weapons);
+    missileButton_ = missileButton;
     auto* chaffButton = new QPushButton("Deploy Chaff", weapons);
     auto* gunButton = new QPushButton("Fire Naval Gun", weapons);
+    weaponLayout->addWidget(missileSelection_);
     weaponLayout->addWidget(missileButton);
     weaponLayout->addWidget(chaffButton);
     weaponLayout->addWidget(gunButton);
@@ -220,6 +224,40 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     receivedSnapshot_ = true;
     plot_->setWorldState(snapshot_, history_);
 
+    // The server supplies weapon names and ammunition in each friendly snapshot.
+    for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
+        const auto& own = snapshot_.tracks[i];
+        if (own.side != side_ || own.is_missile) continue;
+        const QString primary = QString("%1 (%2 available)")
+            .arg(QString::fromUtf8(own.weapon_name)).arg(own.missile_ammo);
+        const QString secondary = QString("%1 (%2 available)")
+            .arg(QString::fromUtf8(own.alt_weapon_name)).arg(own.alt_missile_ammo);
+        const bool hasPrimary = own.weapon_name[0] != '\\0';
+        const bool hasSecondary = own.alt_weapon_name[0] != '\\0';
+        const int oldSlot = missileSelection_->currentData().isValid()
+            ? missileSelection_->currentData().toInt() : 0;
+        const int expectedCount = (hasPrimary ? 1 : 0) + (hasSecondary ? 1 : 0);
+        bool rebuild = missileSelection_->count() != expectedCount;
+        if (!rebuild && hasPrimary)
+            rebuild = missileSelection_->itemText(0) != primary;
+        if (!rebuild && hasSecondary) {
+            const int secondaryIndex = hasPrimary ? 1 : 0;
+            rebuild = missileSelection_->itemText(secondaryIndex) != secondary;
+        }
+        if (rebuild) {
+            const QSignalBlocker blocker(missileSelection_);
+            missileSelection_->clear();
+            if (hasPrimary) missileSelection_->addItem(primary, 0);
+            if (hasSecondary) missileSelection_->addItem(secondary, 1);
+            const int restore = missileSelection_->findData(oldSlot);
+            missileSelection_->setCurrentIndex(restore >= 0 ? restore : 0);
+        }
+        const int selectedSlot = missileSelection_->currentData().toInt();
+        const int selectedAmmo = selectedSlot == 1 ? own.alt_missile_ammo : own.missile_ammo;
+        missileButton_->setEnabled(missileSelection_->count() > 0 && selectedAmmo > 0);
+        break;
+    }
+
     if (!syncedOrders_) {
         for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
             const auto& t = snapshot_.tracks[i];
@@ -274,7 +312,7 @@ void MainWindow::sendCommand(uint8_t action) {
     command.target_speed_kts = static_cast<float>(speed_->value());
     command.radar_active = radar_->isChecked() ? 1 : 0;
     command.fire_missile = action == 1 ? 1 : 0;
-    command.weapon_slot = 0;
+    command.weapon_slot = weaponSlot;
     command.deploy_chaff = action == 2 ? 1 : 0;
     command.fire_gun = action == 3 ? 1 : 0;
     command.defense.posture = static_cast<DoctrinePosture>(defensePosture_->currentIndex());
@@ -297,7 +335,10 @@ void MainWindow::sendCommand(uint8_t action) {
     if (action == 0) statusBar()->showMessage("Ship control updated", 1200);
 }
 
-void MainWindow::launchMissile() { sendCommand(1); }
+void MainWindow::launchMissile() {
+    if (!missileSelection_ || missileSelection_->currentIndex() < 0) return;
+    sendCommand(1, static_cast<uint8_t>(missileSelection_->currentData().toUInt()));
+}
 void MainWindow::deployChaff() { sendCommand(2); }
 void MainWindow::fireGun() { sendCommand(3); }
 
