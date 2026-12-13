@@ -97,7 +97,8 @@ int main() {
     };
     check(hasLongContact(emconScenario.build_snapshot(Side::Blue)) == nullptr);
     emconScenario.tick(112.0);
-    const TrackState* esmTrack = hasLongContact(emconScenario.build_snapshot(Side::Blue));
+    const auto esmSnapshot = emconScenario.build_snapshot(Side::Blue);
+    const TrackState* esmTrack = hasLongContact(esmSnapshot);
     check(esmTrack != nullptr);
     check(esmTrack->solution == ContactSolution::BearingOnly);
     check(!esmTrack->classified && esmTrack->side == Side::Neutral);
