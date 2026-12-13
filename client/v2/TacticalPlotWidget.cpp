@@ -63,7 +63,29 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
 
 void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical) const {
     const QPointF pos = worldToScreen(t.x_nm, t.y_nm);
-    if (!rect().adjusted(-40, -40, 40, 40).contains(pos.toPoint())) return;
+    const bool bearingOnly = t.solution == ContactSolution::BearingOnly;
+    const bool symbolVisible = rect().adjusted(-40, -40, 40, 40).contains(pos.toPoint());
+
+    // Test the full rotated ellipse and LOB against the viewport, not only
+    // the nominal centre. The centre can be off-screen while the uncertainty
+    // area still crosses the visible plot.
+    if (bearingOnly) {
+        const double major = std::max(2.0, t.uncertainty_major_nm * pixelsPerNm_);
+        const double minor = std::max(1.0, t.uncertainty_minor_nm * pixelsPerNm_);
+        const double rotation = (90.0 - t.bearing_deg) * Pi / 180.0;
+        const double extentX = std::sqrt(std::pow(major * std::cos(rotation), 2) +
+                                         std::pow(minor * std::sin(rotation), 2));
+        const double extentY = std::sqrt(std::pow(major * std::sin(rotation), 2) +
+                                         std::pow(minor * std::cos(rotation), 2));
+        const QRectF ellipseBounds(pos.x() - extentX, pos.y() - extentY,
+                                   extentX * 2.0, extentY * 2.0);
+        const QPointF origin = worldToScreen(t.bearing_origin_x_nm, t.bearing_origin_y_nm);
+        const QRectF lobBounds(origin, pos);
+        if (!ellipseBounds.intersects(QRectF(rect())) &&
+            !lobBounds.normalized().adjusted(-2, -2, 2, 2).intersects(QRectF(rect()))) return;
+    } else if (!symbolVisible) {
+        return;
+    }
 
     QColor color = Unknown;
     if (t.side == Side::Blue) color = Friendly;
@@ -91,19 +113,23 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         p.setPen(QPen(color, 2.0));
     }
 
-    if (t.solution == ContactSolution::BearingOnly) {
+    if (bearingOnly) {
         const QPointF origin = worldToScreen(t.bearing_origin_x_nm, t.bearing_origin_y_nm);
         const double major = std::max(2.0, t.uncertainty_major_nm * pixelsPerNm_);
         const double minor = std::max(1.0, t.uncertainty_minor_nm * pixelsPerNm_);
-        p.setPen(QPen(QColor(255, 195, 45, historical ? 65 : 190), 1.5, Qt::DashLine));
+        p.setPen(QPen(color, 1.7, Qt::DashLine));
         p.drawLine(origin, pos);
         p.save();
         p.translate(pos);
-        // Bearing is measured clockwise from north; the ellipse's major
-        // axis is aligned with that line of bearing.
+        // Bearing is clockwise from north. The ellipse's long axis follows
+        // the line of bearing; the short axis represents cross-bearing error.
         p.rotate(90.0 - t.bearing_deg);
         p.drawEllipse(QRectF(-major, -minor, major * 2.0, minor * 2.0));
         p.restore();
+        if (!symbolVisible) {
+            p.restore();
+            return;
+        }
         p.setPen(QPen(color, 2.0));
     }
 
