@@ -125,6 +125,8 @@ void MainWindow::buildInterface() {
     viewMenu->addAction(commandDock->toggleViewAction());
     viewMenu->addAction(logDock->toggleViewAction());
     viewMenu->addAction(inspectorDock->toggleViewAction());
+    connectionLabel_ = new QLabel("Not connected", this);
+    statusBar()->addPermanentWidget(connectionLabel_);
     statusBar()->showMessage("Version 2 Qt client — waiting for server");
 
     // Real-time control: every user adjustment immediately sends the current
@@ -157,25 +159,25 @@ void MainWindow::buildInterface() {
 
 void MainWindow::connectToServer(const QString& host) {
     if (enet_initialize() != 0) {
-        statusBar()->showMessage("ENet initialization failed");
+        connectionLabel_->setText("ENet initialization failed");
         return;
     }
     enetInitialized_ = true;
     client_ = enet_host_create(nullptr, 1, 2, 0, 0);
     if (!client_) {
-        statusBar()->showMessage("Could not create ENet client");
+        connectionLabel_->setText("Could not create ENet client");
         return;
     }
     ENetAddress address{};
     const QByteArray hostBytes = host.toUtf8();
     if (enet_address_set_host(&address, hostBytes.constData()) != 0) {
-        statusBar()->showMessage("Could not resolve server: " + host);
+        connectionLabel_->setText("Could not resolve server: " + host);
         return;
     }
     address.port = 7777;
     peer_ = enet_host_connect(client_, &address, 2, 0);
-    if (!peer_) statusBar()->showMessage("Could not start server connection");
-    else statusBar()->showMessage("Connecting to " + host + ":7777…");
+    if (!peer_) connectionLabel_->setText("Could not start server connection");
+    else connectionLabel_->setText("Connecting to " + host + ":7777…");
 }
 
 void MainWindow::pollNetwork() {
@@ -184,7 +186,7 @@ void MainWindow::pollNetwork() {
     while (enet_host_service(client_, &event, 0) > 0) {
         if (event.type == ENET_EVENT_TYPE_CONNECT) {
             connected_ = true;
-            statusBar()->showMessage("Connected — " + QString(side_ == Side::Blue ? "BLUE" : "RED"));
+            connectionLabel_->setText("Connected — " + QString(side_ == Side::Blue ? "BLUE" : "RED"));
             JoinPacket join{PacketType::JoinSide, side_};
             ENetPacket* packet = enet_packet_create(&join, sizeof(join), ENET_PACKET_FLAG_RELIABLE);
             if (packet && enet_peer_send(peer_, 0, packet) != 0) enet_packet_destroy(packet);
@@ -207,7 +209,7 @@ void MainWindow::pollNetwork() {
             snapshot_ = SnapshotPacket{};
             history_.clear();
             plot_->setWorldState(snapshot_, history_);
-            statusBar()->showMessage("Disconnected from server");
+            connectionLabel_->setText("Disconnected from server");
         }
     }
 }
