@@ -76,4 +76,37 @@ int main() {
     check(harpoons >= 1);
     check(silex >= 1);
     check(bazalt >= 1);
+
+    // EMCON/ESM regression: the long-range Krivak starts silent, briefly
+    // emits at the end of its first 120-second cycle, then returns to silence.
+    Simulation emconScenario;
+    check(emconScenario.load_scenario(":memory:"));
+    Entity* longKrivak = nullptr;
+    for (auto& ship : emconScenario.entities) {
+        if (std::string(ship.name).find("(2)") != std::string::npos)
+            longKrivak = &ship;
+        ship.offense.wcs = WeaponControlStatus::Hold;
+    }
+    check(longKrivak != nullptr);
+    const uint32_t longKrivakId = longKrivak->id;
+    check(!longKrivak->radar_active);
+    auto hasLongContact = [&](const SnapshotPacket& packet) {
+        for (uint8_t i = 0; i < packet.track_count; ++i)
+            if (packet.tracks[i].id == longKrivakId) return &packet.tracks[i];
+        return static_cast<const TrackState*>(nullptr);
+    };
+    check(hasLongContact(emconScenario.build_snapshot(Side::Blue)) == nullptr);
+    emconScenario.tick(112.0);
+    const TrackState* esmTrack = hasLongContact(emconScenario.build_snapshot(Side::Blue));
+    check(esmTrack != nullptr);
+    check(esmTrack->solution == ContactSolution::BearingOnly);
+    check(!esmTrack->classified && esmTrack->side == Side::Neutral);
+    check(esmTrack->uncertainty_major_nm > esmTrack->uncertainty_minor_nm);
+    check(std::abs(esmTrack->x_nm) < 40.0f && std::abs(esmTrack->y_nm) < 40.0f);
+    emconScenario.tick(8.0);
+    check(!longKrivak->radar_active);
+    check(hasLongContact(emconScenario.build_snapshot(Side::Blue)) == nullptr);
+    emconScenario.tick(112.0);
+    check(longKrivak->radar_active);
+    check(hasLongContact(emconScenario.build_snapshot(Side::Blue)) != nullptr);
 }
