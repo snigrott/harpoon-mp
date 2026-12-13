@@ -91,11 +91,11 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         p.setPen(QPen(color, 2.0));
     }
 
-    if (t.solution == ContactSolution::BearingOnly && !historical) {
+    if (t.solution == ContactSolution::BearingOnly) {
         const QPointF origin = worldToScreen(t.bearing_origin_x_nm, t.bearing_origin_y_nm);
         const double major = std::max(2.0, t.uncertainty_major_nm * pixelsPerNm_);
         const double minor = std::max(1.0, t.uncertainty_minor_nm * pixelsPerNm_);
-        p.setPen(QPen(QColor(255, 195, 45, 190), 1.5, Qt::DashLine));
+        p.setPen(QPen(QColor(255, 195, 45, historical ? 65 : 190), 1.5, Qt::DashLine));
         p.drawLine(origin, pos);
         p.save();
         p.translate(pos);
