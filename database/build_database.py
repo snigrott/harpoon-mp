@@ -169,6 +169,21 @@ def build_database(ship_paths: list[Path], weapon_path: Path, output: Path):
     db.execute("INSERT INTO scenario_slots VALUES('BLUE',?)", (ship_ids[0],))
     db.execute("INSERT INTO scenario_slots VALUES('RED',?)", (ship_ids[1],))
 
+    # Transitional game-tuning profile. These values preserve the existing
+    # two-ship test engagement and are intentionally separate from source data.
+    db.execute(
+        """INSERT INTO harpoon_runtime_profiles VALUES
+        (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (ship_ids[0], 29.0, 22.0, 45.0, "RGM-84 Harpoon", 60.0, 460.0, 85, 4,
+         "", 0.0, 0.0, 0, 0, "76mm Mk 75 Gun", 9.0, 12, 6.0, 120, 6),
+    )
+    db.execute(
+        """INSERT INTO harpoon_runtime_profiles VALUES
+        (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (ship_ids[1], 32.0, 20.0, 45.0, "SS-N-14 Silex", 30.0, 500.0, 75, 4,
+         "P-500 Bazalt", 75.0, 620.0, 140, 4, "76mm AK-726 Twin Gun", 8.0, 14, 6.0, 140, 6),
+    )
+
     violations = list(db.execute("PRAGMA foreign_key_check"))
     if violations:
         raise ValueError(f"Database foreign-key violations: {violations}")
