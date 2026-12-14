@@ -9,6 +9,10 @@ include(FetchContent)
 
 # SQLite3 (amalgamation)
 FetchContent_Declare(sqlite3 URL https://www.sqlite.org/2024/sqlite-amalgamation-3450200.zip)
+
+# Focused JSON import for the owner's platform and weapon records.
+FetchContent_Declare(nlohmann_json URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
+FetchContent_MakeAvailable(nlohmann_json)
 FetchContent_MakeAvailable(sqlite3)
 add_library(sqlite3_lib STATIC ${sqlite3_SOURCE_DIR}/sqlite3.c)
 target_include_directories(sqlite3_lib PUBLIC ${sqlite3_SOURCE_DIR})
@@ -27,6 +31,7 @@ find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 # Shared simulation and protocol headers
 add_library(sim_core INTERFACE)
 target_include_directories(sim_core INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
+target_link_libraries(sim_core INTERFACE nlohmann_json::nlohmann_json)
 
 # Authoritative headless server (no Qt dependency)
 add_executable(sim_server server/main.cpp)
@@ -52,4 +57,8 @@ if(BUILD_TESTING)
     add_executable(test_display_history tests/test_display_history.cpp)
     target_link_libraries(test_display_history PRIVATE sim_core)
     add_test(NAME display_history COMMAND test_display_history)
+
+    add_executable(test_platform_import tests/test_platform_import.cpp)
+    target_link_libraries(test_platform_import PRIVATE sim_core)
+    add_test(NAME platform_import COMMAND test_platform_import)
 endif()
