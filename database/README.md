@@ -1,6 +1,6 @@
 # Harpoon MP 2.1 database
 
-The starter SQLite database is `database/harpoon.db3`. The schema is a small
+The generated starter SQLite database is written to `database/harpoon.db3` (the binary is provided as a separate generated artifact; regenerate it locally with the command below if it is absent from a checkout). The schema is a small
 Harpoon MP domain model informed by the CMO attribute/relationship concepts
 documented in `docs/DATA_SOURCES_AND_SCHEMA.md`. It is **not** a native CMO
 DB3000 database and does not claim DB3000 physical-schema compatibility.
@@ -66,8 +66,8 @@ file defaults to `database/harpoon.db3`; use `--output` to choose another path.
 
 The Krivak JSON in `database/source` is the focused source fixture assembled
 from the owner-provided record in the project conversation. The Perry and
-weapon lookup are the owner's original files; they are passed to the builder
-rather than duplicated here.
+weapon lookup are the owner's original files; pass their local paths to the
+builder rather than duplicating them in this repository.
 
 ## Program startup
 
