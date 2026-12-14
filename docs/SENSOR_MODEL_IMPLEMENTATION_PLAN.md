@@ -45,18 +45,20 @@ The current code has a Qt 6 Widgets client, an authoritative simulation server, 
 **Acceptance:** A new contributor can identify the active branch, project scope, build instructions, current limitations, and next implementation step without consulting the old conversation.
 
 ### 1. Establish the supplied-data contract and platform/sensor model
-**Status:** Partially complete — supplied sample structure and initial mapping documented; importer and dataset-wide validation remain.
+**Status:** Partially complete — focused JSON importer and tests added; simulation runtime integration and full-data validation remain.
 
 - [x] Inspect and document the supplied sample structure for platform and weapon records; see [OWNER_DATA_TO_HARPOON_MAPPING.md](OWNER_DATA_TO_HARPOON_MAPPING.md). This documents the observed sample contract, not every record family in the complete dataset.
 - [x] Inventory Perry Long Hull (source record ID 2104), Krivak I / Project 1135 (source record ID 1842), and the 14 weapon definitions referenced by those records.
 - [x] Produce the initial field/relationship mapping and distinguish safe candidate mappings from fields that remain source-only or need unit/rules verification. Mapping into the current runtime is not implemented yet.
 - [ ] Preserve source record IDs and relationships where supplied. Record the online source/provenance and confidence or conflict notes for merged values wherever available.
 - [ ] Keep equipment inventory distinct from mount capacity and magazine quantity; do not add or merge quantities without a source-supported rule.
-- [ ] Define and implement a repeatable import, validation, and mapping layer from the owner's supplied format. Leave unsupported fields unused until a feature needs them.
+- [x] Add a focused JSON import layer for the fields currently needed: platform identity, maximum speed, damage points, installed sensor fits, mount instances and their weapon loads, magazine stock, and selected weapon performance/guidance/warhead fields. Unused source attributes are intentionally not imported.
+- [x] Add importer tests for typed weapon references, repeated mount definitions with distinct component IDs, separate mount and magazine quantities, weapon warhead values, and unresolved weapon references.
+- [ ] Integrate imported definitions into scenario/runtime creation and replace hard-coded platform seed values where the imported attributes are validated.
 - [ ] Document missing, conflicting, or unverified values as such; do not fabricate substitutes. Add Harpoon-specific derived values only in a separate rules/calculation layer with documented provenance.
 - [ ] Treat native DB3000 table names, columns, and relationships as unknown unless independently established by reliable source material; do not claim the project reads `DB3000.db3`.
 
-**Acceptance:** The Perry and Krivak records can be loaded from the supplied structured format with their supplied identifiers, variants, relationships, and source values preserved. Missing or conflicting data remains explicit rather than silently fabricated. This acceptance criterion is not yet met; only the sample structure and mapping have been documented.
+**Acceptance:** The focused importer can parse the selected fields and validate referenced weapons. Runtime scenario creation still uses the existing SQLite seed path; full scenario acceptance is not yet met.
 
 ### 2. Import and validate the initial assembled vessel data
 **Status:** Not started.
@@ -186,3 +188,5 @@ The implementation must keep three categories separate:
 
 
 - 2026-12-13: Inspected the supplied Perry Long Hull (2104) and Krivak I (1842) platform records and the weapon lookup containing all 14 referenced weapon definitions. Added the initial source-to-Harpoon mapping document. Confirmed that installed fits are embedded in platform records, weapon definitions are separate, repeated component IDs represent distinct installations, and mount loads must remain separate from magazine stock. No importer or runtime code was changed; no build or tests were run.
+
+- 2026-12-13: Added `shared/platform_import.hpp` with a focused JSON importer and `tests/test_platform_import.cpp`. It imports only the subset needed by the current platform/equipment work, preserves separate installed mount instances and magazine stocks, and reports unresolved weapon IDs. Added nlohmann/json as a CMake FetchContent dependency. Runtime integration and build/test execution remain outstanding.
