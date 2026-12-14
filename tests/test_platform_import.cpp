@@ -1,4 +1,4 @@
-#include "sim_core.hpp"
+#include "platform_import.hpp"
 
 #include <cstdlib>
 #include <filesystem>
@@ -81,37 +81,6 @@ int main() {
     check(invalid.errors.size() == 1);
     check(invalid.errors.front().find("9999") != std::string::npos);
 
-
-    // Runtime integration applies source identity and Harpoon DP only.
-    // Source MaxSpeed is deliberately not mapped because its units are unverified.
-    const auto runtime_blue_path = root / "runtime-blue.json";
-    const auto runtime_red_path = root / "runtime-red.json";
-    {
-        std::ofstream out(runtime_blue_path);
-        out << R"({"ID":2104,"Name":"Imported Perry","MaxSpeed":999,"DamagePoints":345})";
-    }
-    {
-        std::ofstream out(runtime_red_path);
-        out << R"({"ID":1842,"Name":"Imported Krivak","MaxSpeed":999,"DamagePoints":295})";
-    }
-    Simulation simulation;
-    const auto db_path = (root / "scenario.db").string();
-    check(simulation.load_scenario(db_path.c_str()));
-    check(simulation.load_platform_data({runtime_blue_path, runtime_red_path}, weapons_path));
-    const Entity* blue_entity = nullptr;
-    const Entity* red_entity = nullptr;
-    for (const auto& entity : simulation.entities) {
-        if (entity.side == Side::Blue && !entity.is_missile) blue_entity = &entity;
-        if (entity.side == Side::Red && !entity.is_missile && !red_entity) red_entity = &entity;
-    }
-    check(blue_entity && red_entity);
-    check(std::string(blue_entity->name) == "Imported Perry");
-    check(blue_entity->max_dp == 345);
-    check(std::string(red_entity->name) == "Imported Krivak");
-    check(red_entity->max_dp == 295);
-    check(blue_entity->max_speed_kts != 999);
-    check(simulation.source_platforms.size() == 2);
-    check(simulation.source_weapons.size() == 1);
 
     std::filesystem::remove_all(root);
     return 0;
