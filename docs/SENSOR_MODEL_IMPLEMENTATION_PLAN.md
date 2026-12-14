@@ -2,7 +2,7 @@
 
 **Project baseline:** Harpoon MP 2.1  
 **Active development branch:** `version-2.1`  
-**Status:** 2.1 branch and documentation baseline established; sensor implementation steps not yet started.  
+**Status:** SQLite source catalog established for the starter Perry/Krivak scenario; sensor behavior implementation has not yet started.  
 **Authoritative scope:** This document is the technical roadmap for the 2.1 development line. GitHub issue [#2](https://github.com/snigrott/harpoon-mp/issues/2) is the progress tracker.
 
 ## Project direction
@@ -26,7 +26,7 @@ Qt 6 is the current desktop UI technology. It is not the project identity or ver
 
 The current branch was forked from the previous Version 2 Qt GUI development line at commit `a2a54ace133bc9b36f54c0ae2dcf732a581727e8`.
 
-The existing simulation still contains simplified sample platform and weapon values. The platform loader does not yet consume the owner's assembled structured platform/equipment data. Existing scenario values remain hard-coded sample data. The supplied dataset is a merged, reverse-engineered compilation from online sources; it is not a verified native CMO database export. Radar and ESM behavior are still simplified and are not a complete Harpoon V sensor model. In particular, the current scenario includes a deliberately generous ESM test envelope and provisional ESM bearing/ellipse presentation. Current weapon release behavior for ESM cues is an interim approximation and must be reconciled with the planned fire-control model.
+The server now opens `database/harpoon.db3` by default and loads the supplied ship, weapon, and sensor source catalogs. The starter database also contains a separate temporary `harpoon_runtime_profiles` table/view preserving the existing test engagement. The combat engine still uses that temporary profile for its two weapon slots, gun, and generic detection settings; the new mount/sensor catalogs are loaded but are not yet authoritative in combat. The supplied dataset is a merged, reverse-engineered compilation from online sources; it is not a verified native CMO database export. Radar and ESM behavior are still simplified and are not a complete Harpoon V sensor model. In particular, the current scenario includes a deliberately generous ESM test envelope and provisional ESM bearing/ellipse presentation. Current weapon release behavior for ESM cues is an interim approximation and must be reconciled with the planned fire-control model.
 
 The current code has a Qt 6 Widgets client, an authoritative simulation server, ENet networking, SQLite scenario persistence, shared simulation code, and core tests. Qt remains the current GUI toolkit, but the implementation is referred to as 2.1.
 
@@ -45,7 +45,7 @@ The current code has a Qt 6 Widgets client, an authoritative simulation server, 
 **Acceptance:** A new contributor can identify the active branch, project scope, build instructions, current limitations, and next implementation step without consulting the old conversation.
 
 ### 1. Establish the supplied-data contract and platform/sensor model
-**Status:** Partially complete — focused JSON importer and tests added; simulation runtime integration and full-data validation remain.
+**Status:** Partially complete — source mapping, JSON importer, SQLite schema/database, and automatic catalog loading are implemented; build/test execution and broader source validation remain.
 
 - [x] Inspect and document the supplied sample structure for platform and weapon records; see [OWNER_DATA_TO_HARPOON_MAPPING.md](OWNER_DATA_TO_HARPOON_MAPPING.md). This documents the observed sample contract, not every record family in the complete dataset.
 - [x] Inventory Perry Long Hull (source record ID 2104), Krivak I / Project 1135 (source record ID 1842), and the 14 weapon definitions referenced by those records.
@@ -54,22 +54,25 @@ The current code has a Qt 6 Widgets client, an authoritative simulation server, 
 - [ ] Keep equipment inventory distinct from mount capacity and magazine quantity; do not add or merge quantities without a source-supported rule.
 - [x] Add a focused JSON import layer for the fields currently needed: platform identity, maximum speed, damage points, installed sensor fits, mount instances and their weapon loads, magazine stock, and selected weapon performance/guidance/warhead fields. Unused source attributes are intentionally not imported.
 - [x] Add importer tests for typed weapon references, repeated mount definitions with distinct component IDs, separate mount and magazine quantities, weapon warhead values, and unresolved weapon references.
-- [ ] Integrate imported definitions into scenario/runtime creation and replace hard-coded platform seed values where the imported attributes are validated.
+- [x] Integrate the source platform, weapon, and sensor records into automatic SQLite startup loading. Runtime profile values remain separate from source records until their rule mappings are replaced.
 - [ ] Document missing, conflicting, or unverified values as such; do not fabricate substitutes. Add Harpoon-specific derived values only in a separate rules/calculation layer with documented provenance.
 - [ ] Treat native DB3000 table names, columns, and relationships as unknown unless independently established by reliable source material; do not claim the project reads `DB3000.db3`.
 
-**Acceptance:** The focused importer can parse the selected fields and validate referenced weapons. Runtime scenario creation still uses the existing SQLite seed path; full scenario acceptance is not yet met.
+**Acceptance:** The focused importer and SQLite builder preserve selected fields and references. Runtime startup reads the new normalized source catalog. The current combat behavior still uses a separate transitional scenario profile; full scenario acceptance is not yet met.
 
 ### 2. Import and validate the initial assembled vessel data
-**Status:** Not started.
+**Status:** Partially complete — starter SQLite catalog created; build/test and full provenance validation remain.
 
-- [ ] Load the supplied Perry Long Hull and Krivak I / Project 1135 records from the owner's structured data. (The current sample records have been inspected and mapped in documentation, but no importer exists yet.)
-- [ ] Resolve referenced weapon, sensor, mount, and magazine records using the identifiers and relationships present in that data.
-- [ ] Validate sensor fits, weapon fits, quantities, propulsion, signatures, and communications against the supplied source material and record provenance.
-- [ ] Retain source identifiers, source URLs/references, variant identity, and provenance notes in loaded records or associated metadata.
-- [ ] Add automated validation for missing references, duplicate identifiers, invalid units, conflicting values, and inconsistent quantities.
+- [x] Import Perry Long Hull (2104) and Krivak I / Project 1135 (1842) into `ships`.
+- [x] Import all 14 weapon definitions into `weapons`, including their source JSON and normalized range/guidance/warhead fields.
+- [x] Create `sensors` and import 14 unique sensor IDs plus 15 installed sensor fits in `ship_sensors`.
+- [x] Preserve 16 installed mount instances, 19 mount weapon-load rows, 4 magazine records, and 4 magazine stock rows separately.
+- [x] Add foreign-key validation in the database builder and runtime catalog tests.
+- [ ] Run CMake build and CTest against the committed `database/harpoon.db3`.
+- [ ] Validate the reconstructed Krivak source fixture against the owner's original record and confirm the complete Perry/weapon input files are the intended versions.
+- [ ] Add per-field provenance and explicit unit conventions where the assembled dataset supports them.
 
-**Acceptance:** Scenario setup reads platform and equipment values from the supplied dataset. Tests demonstrate that selected supplied values reach the runtime model without substitution by legacy sample values.
+**Acceptance:** Scenario startup reads the starter ship and equipment catalogs from SQLite. Build and tests pass, and the imported source records are reconciled with the owner's source files.
 
 ### 3. Implement target signatures and active radar detection
 **Status:** Not started.
@@ -191,3 +194,5 @@ The implementation must keep three categories separate:
 
 - 2026-12-13: Added `shared/platform_import.hpp` with a focused JSON importer and `tests/test_platform_import.cpp`. It imports only the selected platform/equipment fields, preserves separate installed mount instances and magazine stocks, and reports unresolved weapon IDs. Added nlohmann/json as a CMake FetchContent dependency.
 - 2026-12-14: Added the first runtime integration. The server accepts optional Blue platform JSON, Red platform JSON, and weapon lookup JSON paths after the SQLite scenario path. `Simulation::load_platform_data()` applies source platform names and positive integer Harpoon DamagePoints to the Blue and Red scenario entities (including the second Red hull), while retaining all imported platform and weapon records in source catalogs. Unit-sensitive MaxSpeed/range fields and sensor/mount/weapon behavior remain unmapped. Added a runtime integration assertion to the importer test. Build and CTest have not yet been run.
+- 2026-12-14: Added `database/schema.sql`, `database/build_database.py`, and `database/README.md`. Created a starter `database/harpoon.db3` with two ships, 14 weapons, 14 unique sensors, 15 installed sensor fits, 16 mount instances, 19 mount loads, four magazines, four magazine-stock rows, and ten weapon-warhead rows. Added a separate temporary `harpoon_runtime_profiles` table and `scenario_runtime` view to preserve the existing test engagement while source equipment data is integrated. The server now defaults to this database and loads typed source catalogs automatically. Added a database integration test; CMake/CTest have not yet been run. The Krivak JSON in `database/source` is a focused fixture reconstructed from the owner-provided record details and needs comparison with the original file before treating it as canonical.
+
