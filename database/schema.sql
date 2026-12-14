@@ -38,8 +38,7 @@ CREATE TABLE IF NOT EXISTS weapons (
     max_speed_source REAL,
     max_flight_time_source REAL,
     guidance TEXT,
-    warhead_damage_points REAL NOT NULL DEFAULT 0,
-    source_json TEXT NOT NULL
+    warhead_damage_points REAL NOT NULL DEFAULT 0
 );
 
 -- Only identity/labels are known for these sensor definitions in the supplied files.
