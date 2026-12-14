@@ -233,3 +233,6 @@ Important limits discovered during inspection:
 - Source units and per-field provenance are not embedded in the supplied sample JSON.
 - Fit `MaxRange` must not be mapped directly to a detection radius; preserve the source value and use the CMO reference semantics that distinguish instrumented range from detection performance.
 - Current Harpoon runtime structs remain a simplified model and do not yet load these records. The mapping document identifies safe candidate mappings and fields that must remain source-only until the rules/runtime model supports them.
+
+
+The first code increment is intentionally a focused import subset, not a complete source-schema mirror. See [OWNER_DATA_TO_HARPOON_MAPPING.md](OWNER_DATA_TO_HARPOON_MAPPING.md) section 11 for the exact fields imported and the fields intentionally deferred. The importer is not yet connected to runtime scenario creation.
