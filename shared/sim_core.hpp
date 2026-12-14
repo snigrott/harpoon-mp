@@ -1,5 +1,6 @@
 #pragma once
 #include "protocol.hpp"
+#include "platform_import.hpp"
 #include <sqlite3.h>
 #include <vector>
 #include <deque>
@@ -10,6 +11,9 @@
 #include <cstdarg>
 #include <random>
 #include <algorithm>
+#include <limits>
+#include <filesystem>
+#include <stdexcept>
 
 struct Entity {
     uint32_t id = 0;
@@ -88,6 +92,10 @@ public:
     std::vector<std::string> event_log;
     std::string last_event_line;
     uint32_t next_id = 1;
+
+    // Imported source records remain available to later sensor/mount integration.
+    std::vector<harpoon::data::PlatformDefinition> source_platforms;
+    std::map<int, harpoon::data::WeaponDefinition> source_weapons;
 
     void log_event(const char* fmt, ...) {
         char msg[256];
@@ -260,6 +268,55 @@ public:
 
         sqlite3_close(db);
         return step_rc == SQLITE_DONE && !entities.empty();
+    }
+
+
+    // Apply only fields whose meaning is established for the current Harpoon runtime.
+    // Platform order is explicit: first record = Blue, second record = Red.
+    // MaxSpeed and sensor/mount values remain source metadata until units and
+    // combat semantics are verified; they are deliberately not copied to Entity.
+    bool load_platform_data(const std::vector<std::filesystem::path>& platform_files,
+                           const std::filesystem::path& weapon_lookup_file) {
+        auto imported = harpoon::data::import_files(platform_files, weapon_lookup_file);
+        if (!imported.ok() || imported.platforms.size() < 2) {
+            for (const auto& error : imported.errors) log_event("PLATFORM IMPORT ERROR: %s", error.c_str());
+            if (imported.platforms.size() < 2)
+                log_event("PLATFORM IMPORT ERROR: expected at least two records (Blue then Red)");
+            return false;
+        }
+        Entity* blue = find_ship(Side::Blue);
+        Entity* red = find_ship(Side::Red);
+        if (!blue || !red) {
+            log_event("PLATFORM IMPORT ERROR: scenario must contain Blue and Red ships");
+            return false;
+        }
+        const auto apply_identity_and_dp = [&](Entity& entity,
+                                                const harpoon::data::PlatformDefinition& source) {
+            if (source.name.empty() || source.damage_points <= 0.0 ||
+                std::floor(source.damage_points) != source.damage_points ||
+                source.damage_points > static_cast<double>(std::numeric_limits<int>::max()))
+                throw std::runtime_error("Imported platform requires a name and positive integer DamagePoints");
+            std::snprintf(entity.name, sizeof(entity.name), "%s", source.name.c_str());
+            entity.dp = entity.max_dp = static_cast<int>(source.damage_points);
+        };
+        try {
+            apply_identity_and_dp(*blue, imported.platforms[0]);
+            apply_identity_and_dp(*red, imported.platforms[1]);
+            for (auto& entity : entities) {
+                if (entity.side == Side::Red && !entity.is_missile && entity.id != red->id) {
+                    entity.dp = entity.max_dp = red->max_dp;
+                    std::snprintf(entity.name, sizeof(entity.name), "%s (2)", red->name);
+                }
+            }
+        } catch (const std::exception& error) {
+            log_event("PLATFORM IMPORT ERROR: %s", error.what());
+            return false;
+        }
+        source_platforms = std::move(imported.platforms);
+        source_weapons = std::move(imported.weapons);
+        log_event("PLATFORM DATA: loaded %s (Blue) and %s (Red); imported %zu weapon definitions",
+                  blue->name, red->name, source_weapons.size());
+        return true;
     }
 
     bool try_deploy_chaff(Entity& ship, bool respect_reserve, bool auto_triggered) {
