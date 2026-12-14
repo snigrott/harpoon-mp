@@ -78,11 +78,11 @@ def build_database(ship_paths: list[Path], weapon_path: Path, output: Path):
         dp = require_number(ship.get("DamagePoints"), f"ship {sid} DamagePoints")
         db.execute(
             """INSERT INTO ships VALUES
-            (?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (?,?,?,?,?,?,?,?,?,?,?)""",
             (sid, name, ship.get("Comments"), ship.get("Category"), ship.get("Type"),
              ship.get("OperatorCountry"), ship.get("OperatorService"),
              ship.get("YearCommissioned"), ship.get("YearDecommissioned"),
-             ship.get("MaxSpeed"), dp, json.dumps(ship, ensure_ascii=False, separators=(",", ":"))),
+             ship.get("MaxSpeed"), dp),
         )
 
     # Preserve source weapon fields required for the first runtime data adapter.
@@ -95,14 +95,14 @@ def build_database(ship_paths: list[Path], weapon_path: Path, output: Path):
             total_damage += damage * count
         db.execute(
             """INSERT INTO weapons VALUES
-            (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (wid, weapon.get("Name", ""), weapon.get("Comments"), weapon.get("Type"),
              weapon.get("Generation"), weapon.get("MaxRangeAir"), weapon.get("MinRangeAir"),
              weapon.get("MaxRangeSurface"), weapon.get("MinRangeSurface"),
              weapon.get("MaxRangeLand"), weapon.get("MinRangeLand"),
              weapon.get("MaxRangeSubsurface"), weapon.get("MinRangeSubsurface"),
              weapon.get("MaxSpeed"), weapon.get("MaxFlightTime"), weapon.get("Guidance"),
-             total_damage, json.dumps(weapon, ensure_ascii=False, separators=(",", ":"))),
+             total_damage),
         )
         for warhead in warheads:
             db.execute(
