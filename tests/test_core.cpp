@@ -21,7 +21,7 @@ int main() {
     // The standard test scenario is a three-ship engagement: Perry and the
     // first Krivak start 30 nm apart; the second Krivak is 60 nm from Perry.
     Simulation scenario;
-    check(scenario.load_scenario(":memory:"));
+    check(scenario.load_scenario(HARPOON_TEST_DATABASE));
     Entity* perry = nullptr;
     std::vector<Entity*> krivaks;
     for (auto& ship : scenario.entities) {
@@ -83,7 +83,7 @@ int main() {
     // FREE doctrine may launch on an ESM-only bearing cue when the emitter
     // is active and within the weapon envelope, even beyond search-radar range.
     Simulation esmFireScenario;
-    check(esmFireScenario.load_scenario(":memory:"));
+    check(esmFireScenario.load_scenario(HARPOON_TEST_DATABASE));
     Entity* esmPerry = nullptr;
     Entity* esmLongKrivak = nullptr;
     for (auto& ship : esmFireScenario.entities) {
@@ -114,7 +114,7 @@ int main() {
 
     // Manual release also accepts the currently emitting ESM-only contact.
     Simulation manualEsmFireScenario;
-    check(manualEsmFireScenario.load_scenario(":memory:"));
+    check(manualEsmFireScenario.load_scenario(HARPOON_TEST_DATABASE));
     Entity* manualPerry = nullptr;
     Entity* manualLongKrivak = nullptr;
     for (auto& ship : manualEsmFireScenario.entities) {
@@ -145,7 +145,7 @@ int main() {
     // EMCON/ESM regression: the long-range Krivak starts silent, briefly
     // emits at the end of its first 120-second cycle, then returns to silence.
     Simulation emconScenario;
-    check(emconScenario.load_scenario(":memory:"));
+    check(emconScenario.load_scenario(HARPOON_TEST_DATABASE));
     Entity* longKrivak = nullptr;
     for (auto& ship : emconScenario.entities) {
         if (std::string(ship.name).find("(2)") != std::string::npos)
