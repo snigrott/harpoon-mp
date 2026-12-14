@@ -59,6 +59,6 @@ if(BUILD_TESTING)
     add_test(NAME display_history COMMAND test_display_history)
 
     add_executable(test_platform_import tests/test_platform_import.cpp)
-    target_link_libraries(test_platform_import PRIVATE sim_core)
+    target_link_libraries(test_platform_import PRIVATE sim_core sqlite3_lib)
     add_test(NAME platform_import COMMAND test_platform_import)
 endif()
