@@ -17,8 +17,7 @@ CREATE TABLE IF NOT EXISTS ships (
     year_commissioned INTEGER,
     year_decommissioned INTEGER,
     max_speed_source REAL,
-    damage_points REAL NOT NULL,
-    source_json TEXT NOT NULL
+    damage_points REAL NOT NULL
 );
 
 -- Source weapon definitions. Range and speed values are not converted here.
