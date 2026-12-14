@@ -17,6 +17,7 @@
 
 struct Entity {
     uint32_t id = 0;
+    int platform_source_id = 0;
     Side side = Side::Neutral;
     bool is_missile = false;
     bool radar_active = false;
@@ -95,6 +96,7 @@ public:
 
     // Imported source records remain available to later sensor/mount integration.
     std::vector<harpoon::data::PlatformDefinition> source_platforms;
+    std::map<int, harpoon::data::SensorDefinition> source_sensors;
     std::map<int, harpoon::data::WeaponDefinition> source_weapons;
 
     void log_event(const char* fmt, ...) {
@@ -138,24 +140,69 @@ public:
     bool load_scenario(const char* db_path) {
         sqlite3* db = nullptr;
         if (sqlite3_open(db_path, &db) != SQLITE_OK) { sqlite3_close(db); return false; }
-        const char* init_sql =
-            "CREATE TABLE IF NOT EXISTS platforms ("
-            "id INTEGER PRIMARY KEY, name TEXT NOT NULL, max_speed_kts REAL NOT NULL, "
-            "radar_range_nm REAL NOT NULL, esm_range_nm REAL NOT NULL, "
-            "weapon_name TEXT NOT NULL, weapon_range_nm REAL NOT NULL, weapon_speed_kts REAL NOT NULL, "
-            "max_dp INTEGER NOT NULL DEFAULT 172);"
-            "INSERT OR IGNORE INTO platforms VALUES "
-            "(1, 'FFG-7 Oliver Hazard Perry', 29.0, 22.0, 45.0, 'RGM-84 Harpoon', 60.0, 460.0, 172),"
-            "(2, 'FFG Krivak-I', 32.0, 20.0, 45.0, 'SS-N-14 Silex', 30.0, 500.0, 162);";
-        sqlite3_exec(db, init_sql, nullptr, nullptr, nullptr);
 
-        sqlite3_exec(db, "ALTER TABLE platforms ADD COLUMN max_dp INTEGER NOT NULL DEFAULT 172;", nullptr, nullptr, nullptr);
-        sqlite3_exec(db, "UPDATE platforms SET max_dp = 172 WHERE id = 1 AND max_dp <= 0;", nullptr, nullptr, nullptr);
-        sqlite3_exec(db, "UPDATE platforms SET max_dp = 162 WHERE id = 2 AND max_dp <= 0;", nullptr, nullptr, nullptr);
+        // Load source catalogs from the normalized tables. The JSON payload columns
+        // preserve the supplied records; typed C++ structures are built from them.
+        source_platforms.clear();
+        source_sensors.clear();
+        source_weapons.clear();
+        sqlite3_stmt* stmt = nullptr;
+        if (sqlite3_prepare_v2(db, "SELECT source_json FROM ships ORDER BY ship_id;", -1, &stmt, nullptr) != SQLITE_OK) {
+            sqlite3_close(db); return false;
+        }
+        while (sqlite3_step(stmt) == SQLITE_ROW) {
+            const auto* raw = sqlite3_column_text(stmt, 0);
+            if (!raw) { sqlite3_finalize(stmt); sqlite3_close(db); return false; }
+            try {
+                source_platforms.push_back(harpoon::data::parse_platform(
+                    nlohmann::json::parse(reinterpret_cast<const char*>(raw))));
+            } catch (...) {
+                sqlite3_finalize(stmt); sqlite3_close(db); return false;
+            }
+        }
+        sqlite3_finalize(stmt);
+
+        if (sqlite3_prepare_v2(db, "SELECT weapon_id, source_json FROM weapons ORDER BY weapon_id;", -1, &stmt, nullptr) != SQLITE_OK) {
+            sqlite3_close(db); return false;
+        }
+        while (sqlite3_step(stmt) == SQLITE_ROW) {
+            const int weapon_id = sqlite3_column_int(stmt, 0);
+            const auto* raw = sqlite3_column_text(stmt, 1);
+            if (!raw) { sqlite3_finalize(stmt); sqlite3_close(db); return false; }
+            try {
+                auto weapon = harpoon::data::parse_weapon(weapon_id,
+                    nlohmann::json::parse(reinterpret_cast<const char*>(raw)));
+                source_weapons.emplace(weapon_id, std::move(weapon));
+            } catch (...) {
+                sqlite3_finalize(stmt); sqlite3_close(db); return false;
+            }
+        }
+        sqlite3_finalize(stmt);
+
+        if (sqlite3_prepare_v2(db, "SELECT sensor_id, name, role FROM sensors ORDER BY sensor_id;", -1, &stmt, nullptr) != SQLITE_OK) {
+            sqlite3_close(db); return false;
+        }
+        while (sqlite3_step(stmt) == SQLITE_ROW) {
+            harpoon::data::SensorDefinition sensor;
+            sensor.source_id = sqlite3_column_int(stmt, 0);
+            const auto* name = sqlite3_column_text(stmt, 1);
+            const auto* role = sqlite3_column_text(stmt, 2);
+            sensor.name = name ? reinterpret_cast<const char*>(name) : "";
+            sensor.role = role ? reinterpret_cast<const char*>(role) : "";
+            source_sensors.emplace(sensor.source_id, std::move(sensor));
+        }
+        sqlite3_finalize(stmt);
+        if (source_platforms.size() < 2 || source_weapons.empty() || source_sensors.empty()) {
+            sqlite3_close(db); return false;
+        }
 
         sqlite3_stmt* stmt = nullptr;
-        const char* sql = "SELECT id, name, max_speed_kts, radar_range_nm, esm_range_nm, "
-                          "weapon_name, weapon_range_nm, weapon_speed_kts, max_dp FROM platforms;";
+        const char* sql =
+            "SELECT id, ship_id, name, max_speed_kts, radar_range_nm, esm_range_nm, "
+            "weapon_name, weapon_range_nm, weapon_speed_kts, max_dp, weapon_damage_dp, ammo, "
+            "alt_weapon_name, alt_weapon_range_nm, alt_weapon_speed_kts, alt_weapon_damage_dp, alt_ammo, "
+            "gun_name, gun_range_nm, gun_damage_dp, gun_reload_sec, gun_ammo, chaff_count "
+            "FROM scenario_runtime ORDER BY id;";
         if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
             sqlite3_close(db);
             return false;
@@ -170,21 +217,36 @@ public:
             int db_id = sqlite3_column_int(stmt, 0);
             Entity e{};
             e.id = next_id++;
-            std::snprintf(e.name, sizeof(e.name), "%s", sqlite3_column_text(stmt, 1));
-            e.max_speed_kts = sqlite3_column_double(stmt, 2);
+            e.platform_source_id = sqlite3_column_int(stmt, 1);
+            const auto* platform_name = sqlite3_column_text(stmt, 2);
+            std::snprintf(e.name, sizeof(e.name), "%s",
+                          platform_name ? reinterpret_cast<const char*>(platform_name) : "Unknown ship");
+            e.max_speed_kts = sqlite3_column_double(stmt, 3);
             e.base_max_speed_kts = e.max_speed_kts;
-            e.radar_range_nm = sqlite3_column_double(stmt, 3);
-            e.esm_range_nm = sqlite3_column_double(stmt, 4);
-            std::snprintf(e.weapon_name, sizeof(e.weapon_name), "%s", sqlite3_column_text(stmt, 5));
-            e.weapon_range_nm = sqlite3_column_double(stmt, 6);
-            e.weapon_speed_kts = sqlite3_column_double(stmt, 7);
-
-            int db_dp = sqlite3_column_int(stmt, 8);
-            if (db_dp > 0) {
-                e.dp = e.max_dp = db_dp;
-            } else {
-                e.dp = e.max_dp = (db_id == 2) ? 162 : 172;
-            }
+            e.radar_range_nm = sqlite3_column_double(stmt, 4);
+            e.esm_range_nm = sqlite3_column_double(stmt, 5);
+            const auto copy_column_text = [&](char* destination, size_t capacity, int column) {
+                const auto* value = sqlite3_column_text(stmt, column);
+                std::snprintf(destination, capacity, "%s",
+                              value ? reinterpret_cast<const char*>(value) : "");
+            };
+            copy_column_text(e.weapon_name, sizeof(e.weapon_name), 6);
+            e.weapon_range_nm = sqlite3_column_double(stmt, 7);
+            e.weapon_speed_kts = sqlite3_column_double(stmt, 8);
+            e.dp = e.max_dp = sqlite3_column_int(stmt, 9);
+            e.weapon_damage_dp = sqlite3_column_int(stmt, 10);
+            e.ammo = sqlite3_column_int(stmt, 11);
+            copy_column_text(e.alt_weapon_name, sizeof(e.alt_weapon_name), 12);
+            e.alt_weapon_range_nm = sqlite3_column_double(stmt, 13);
+            e.alt_weapon_speed_kts = sqlite3_column_double(stmt, 14);
+            e.alt_weapon_damage_dp = sqlite3_column_int(stmt, 15);
+            e.alt_ammo = sqlite3_column_int(stmt, 16);
+            copy_column_text(e.gun_name, sizeof(e.gun_name), 17);
+            e.gun_range_nm = sqlite3_column_double(stmt, 18);
+            e.gun_damage_dp = sqlite3_column_int(stmt, 19);
+            e.gun_reload_sec = sqlite3_column_double(stmt, 20);
+            e.gun_ammo = sqlite3_column_int(stmt, 21);
+            e.chaff_count = sqlite3_column_int(stmt, 22);
 
             std::uniform_real_distribution<double> spd_dist(5.0, e.max_speed_kts);
 
@@ -194,14 +256,7 @@ public:
                 e.heading_deg = std::round(hdg_dist(rng));
                 e.speed_kts = std::round(spd_dist(rng));
                 e.radar_active = true;
-                e.chaff_count = 6;
-                e.weapon_damage_dp = 85;
-
-                std::snprintf(e.gun_name, sizeof(e.gun_name), "76mm Mk 75 Gun");
-                e.gun_range_nm = 9.0;
-                e.gun_damage_dp = 12;
-                e.gun_reload_sec = 6.0;
-                e.gun_ammo = 120;
+                // All current scenario weapon/gun values came from scenario_runtime in SQLite.
             } else if (db_id == 2) {
                 e.side = Side::Red;
                 const double bearing = bearing_dist(rng);
@@ -210,20 +265,7 @@ public:
                 e.heading_deg = std::round(hdg_dist(rng));
                 e.speed_kts = std::round(spd_dist(rng));
                 e.radar_active = true;
-                e.chaff_count = 6;
-                e.weapon_damage_dp = 75;
-
-                std::snprintf(e.gun_name, sizeof(e.gun_name), "76mm AK-726 Twin Gun");
-                e.gun_range_nm = 8.0;
-                e.gun_damage_dp = 14;
-                e.gun_reload_sec = 6.0;
-                e.gun_ammo = 140;
-
-                std::snprintf(e.alt_weapon_name, sizeof(e.alt_weapon_name), "P-500 Bazalt");
-                e.alt_weapon_range_nm = 75.0;
-                e.alt_weapon_speed_kts = 620.0;
-                e.alt_weapon_damage_dp = 140;
-                e.alt_ammo = 4;
+                // All current scenario weapon/gun values came from scenario_runtime in SQLite.
             }
 
             // This deliberately generous passive detection envelope is for the
@@ -267,57 +309,11 @@ public:
         }
 
         sqlite3_close(db);
+        log_event("DATABASE: loaded %zu ships, %zu weapons, %zu sensors",
+                  source_platforms.size(), source_weapons.size(), source_sensors.size());
         return step_rc == SQLITE_DONE && !entities.empty();
     }
 
-
-    // Apply only fields whose meaning is established for the current Harpoon runtime.
-    // Platform order is explicit: first record = Blue, second record = Red.
-    // MaxSpeed and sensor/mount values remain source metadata until units and
-    // combat semantics are verified; they are deliberately not copied to Entity.
-    bool load_platform_data(const std::vector<std::filesystem::path>& platform_files,
-                           const std::filesystem::path& weapon_lookup_file) {
-        auto imported = harpoon::data::import_files(platform_files, weapon_lookup_file);
-        if (!imported.ok() || imported.platforms.size() < 2) {
-            for (const auto& error : imported.errors) log_event("PLATFORM IMPORT ERROR: %s", error.c_str());
-            if (imported.platforms.size() < 2)
-                log_event("PLATFORM IMPORT ERROR: expected at least two records (Blue then Red)");
-            return false;
-        }
-        Entity* blue = find_ship(Side::Blue);
-        Entity* red = find_ship(Side::Red);
-        if (!blue || !red) {
-            log_event("PLATFORM IMPORT ERROR: scenario must contain Blue and Red ships");
-            return false;
-        }
-        const auto apply_identity_and_dp = [&](Entity& entity,
-                                                const harpoon::data::PlatformDefinition& source) {
-            if (source.name.empty() || source.damage_points <= 0.0 ||
-                std::floor(source.damage_points) != source.damage_points ||
-                source.damage_points > static_cast<double>(std::numeric_limits<int>::max()))
-                throw std::runtime_error("Imported platform requires a name and positive integer DamagePoints");
-            std::snprintf(entity.name, sizeof(entity.name), "%s", source.name.c_str());
-            entity.dp = entity.max_dp = static_cast<int>(source.damage_points);
-        };
-        try {
-            apply_identity_and_dp(*blue, imported.platforms[0]);
-            apply_identity_and_dp(*red, imported.platforms[1]);
-            for (auto& entity : entities) {
-                if (entity.side == Side::Red && !entity.is_missile && entity.id != red->id) {
-                    entity.dp = entity.max_dp = red->max_dp;
-                    std::snprintf(entity.name, sizeof(entity.name), "%s (2)", red->name);
-                }
-            }
-        } catch (const std::exception& error) {
-            log_event("PLATFORM IMPORT ERROR: %s", error.what());
-            return false;
-        }
-        source_platforms = std::move(imported.platforms);
-        source_weapons = std::move(imported.weapons);
-        log_event("PLATFORM DATA: loaded %s (Blue) and %s (Red); imported %zu weapon definitions",
-                  blue->name, red->name, source_weapons.size());
-        return true;
-    }
 
     bool try_deploy_chaff(Entity& ship, bool respect_reserve, bool auto_triggered) {
         if (respect_reserve && ship.chaff_count <= static_cast<int>(ship.defense.chaff_reserve)) {
