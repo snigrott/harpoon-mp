@@ -247,3 +247,22 @@ Minimum validation:
 
 - [Data sources, reference fields, and abbreviated logical schema](DATA_SOURCES_AND_SCHEMA.md)
 - [Harpoon MP 2.1 development plan](SENSOR_MODEL_IMPLEMENTATION_PLAN.md)
+
+
+## 11. Implemented import subset (Harpoon MP 2.1)
+
+The first importer is intentionally narrower than the full source mapping above. It is implemented in `shared/platform_import.hpp` and exposed through `harpoon::data::import_files()`.
+
+Fields currently imported:
+- Platform: `ID`, `Name`, `MaxSpeed`, `DamagePoints`.
+- Installed sensor fits: `ComponentID`, `SensorID`, `Name`, `Role`, `MaxRange`, `Arc`.
+- Installed mount fits: `ComponentID`, `MountID`, `Name`, `Arc`.
+- Mount weapon loads: `WeaponID`, `Name`, `Quantity`.
+- Magazine stock: `MagazineID`, `Name`, and each stock row's `WeaponID`, `Name`, `Quantity`.
+- Weapon definition: `ID`, `Name`, `Type`, target-domain maximum ranges, `MaxSpeed`, `Guidance`, and aggregate warhead damage from `DamagePoints × NumberOfWarheads`.
+
+The importer deliberately does not import hull dimensions, cost, service dates, armor, OODA cycles, signatures, propulsion, comms, facilities, full sensor definitions, or full mount/magazine definitions. They are not required by the current implementation increment.
+
+The importer preserves mount and magazine quantities in separate structures. It resolves weapon references by typed WeaponID and reports unresolved references. It does not map sensor `MaxRange` to detection radius. It does not convert units or apply Harpoon rules.
+
+The importer is a data-layer component at this stage; the existing scenario loader still uses its SQLite seed path. Runtime integration is the next task. A test target covers the selected field mapping and integrity behavior. Build/test execution has not yet been confirmed.
