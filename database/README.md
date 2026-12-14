@@ -7,10 +7,9 @@ DB3000 database and does not claim DB3000 physical-schema compatibility.
 
 ## Tables
 
-- `ships`: source platform identity, classification/operator IDs, service years,
-  supplied maximum speed, DamagePoints, and the original JSON payload.
+- `ships`: source platform identity, classification/operator IDs, service years, supplied maximum speed, and DamagePoints.
 - `weapons`: 14 supplied weapon definitions, including target-domain range
-  fields, speed, guidance, aggregate warhead damage, and original JSON payload.
+  fields, speed, guidance, aggregate warhead damage.
 - `weapon_warheads`: normalized weapon-to-warhead rows.
 - `sensors`: unique sensor IDs and the names/roles present in the supplied
   platform fit records. The supplied files do not contain full sensor definitions.
