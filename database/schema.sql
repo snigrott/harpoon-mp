@@ -114,6 +114,46 @@ CREATE TABLE IF NOT EXISTS scenario_slots (
     ship_id INTEGER NOT NULL REFERENCES ships(ship_id)
 );
 
+-- Temporary scenario adapter values keep the current Harpoon MP test engagement
+-- playable while the next increment replaces the legacy two-slot weapon runtime.
+-- These are game tuning values, not source platform/equipment attributes.
+CREATE TABLE IF NOT EXISTS harpoon_runtime_profiles (
+    ship_id INTEGER PRIMARY KEY REFERENCES ships(ship_id),
+    max_speed_kts REAL NOT NULL,
+    radar_range_nm REAL NOT NULL,
+    esm_range_nm REAL NOT NULL,
+    weapon_name TEXT NOT NULL,
+    weapon_range_nm REAL NOT NULL,
+    weapon_speed_kts REAL NOT NULL,
+    weapon_damage_dp INTEGER NOT NULL,
+    ammo INTEGER NOT NULL,
+    alt_weapon_name TEXT NOT NULL DEFAULT '',
+    alt_weapon_range_nm REAL NOT NULL DEFAULT 0,
+    alt_weapon_speed_kts REAL NOT NULL DEFAULT 0,
+    alt_weapon_damage_dp INTEGER NOT NULL DEFAULT 0,
+    alt_ammo INTEGER NOT NULL DEFAULT 0,
+    gun_name TEXT NOT NULL,
+    gun_range_nm REAL NOT NULL,
+    gun_damage_dp INTEGER NOT NULL,
+    gun_reload_sec REAL NOT NULL,
+    gun_ammo INTEGER NOT NULL,
+    chaff_count INTEGER NOT NULL
+);
+
+CREATE VIEW IF NOT EXISTS scenario_runtime AS
+SELECT CASE slot.side WHEN 'BLUE' THEN 1 ELSE 2 END AS id,
+       ship.ship_id, ship.name, profile.max_speed_kts, profile.radar_range_nm,
+       profile.esm_range_nm, profile.weapon_name, profile.weapon_range_nm,
+       profile.weapon_speed_kts, ship.damage_points AS max_dp,
+       profile.weapon_damage_dp, profile.ammo,
+       profile.alt_weapon_name, profile.alt_weapon_range_nm,
+       profile.alt_weapon_speed_kts, profile.alt_weapon_damage_dp, profile.alt_ammo,
+       profile.gun_name, profile.gun_range_nm, profile.gun_damage_dp,
+       profile.gun_reload_sec, profile.gun_ammo, profile.chaff_count
+FROM scenario_slots AS slot
+JOIN ships AS ship ON ship.ship_id = slot.ship_id
+JOIN harpoon_runtime_profiles AS profile ON profile.ship_id = ship.ship_id;
+
 CREATE INDEX IF NOT EXISTS idx_ship_sensors_sensor_id ON ship_sensors(sensor_id);
 CREATE INDEX IF NOT EXISTS idx_mount_weapon_loads_weapon_id ON mount_weapon_loads(weapon_id);
 CREATE INDEX IF NOT EXISTS idx_magazine_weapon_stock_weapon_id ON magazine_weapon_stock(weapon_id);
