@@ -6,8 +6,8 @@
 #include <unordered_map>
 
 int main(int argc, char** argv) {
-    std::puts("Harpoon MP Phase 1B.3");
-    const char* db_path = (argc > 1) ? argv[1] : "harpoon.db";
+    std::puts("Harpoon MP 2.1");
+    const char* db_path = (argc > 1) ? argv[1] : "database/harpoon.db3";
 
     Simulation sim;
     if (!sim.load_scenario(db_path)) {
@@ -15,17 +15,8 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    // Optional owner data: DB path, Blue platform JSON, Red platform JSON,
-    // then the weapon lookup JSON. Legacy SQLite-only startup remains supported.
-    if (argc == 5) {
-        if (!sim.load_platform_data({argv[2], argv[3]}, argv[4])) {
-            std::fprintf(stderr, "Failed to load supplied platform data.\n");
-            return 1;
-        }
-    } else if (argc != 1 && argc != 2) {
-        std::fprintf(stderr,
-            "Usage: %s [scenario.db [blue-platform.json red-platform.json weapons.json]]\n",
-            argv[0]);
+    if (argc > 2) {
+        std::fprintf(stderr, "Usage: %s [database/harpoon.db3]\n", argv[0]);
         return 2;
     }
 
