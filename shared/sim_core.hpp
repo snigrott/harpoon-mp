@@ -196,7 +196,6 @@ public:
             sqlite3_close(db); return false;
         }
 
-        sqlite3_stmt* stmt = nullptr;
         const char* sql =
             "SELECT id, ship_id, name, max_speed_kts, radar_range_nm, esm_range_nm, "
             "weapon_name, weapon_range_nm, weapon_speed_kts, max_dp, weapon_damage_dp, ammo, "
