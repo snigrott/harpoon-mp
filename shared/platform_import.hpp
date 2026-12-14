@@ -31,6 +31,12 @@ struct WeaponLoad {
     int quantity = 0;
 };
 
+struct SensorDefinition {
+    int source_id = 0;
+    std::string name;
+    std::string role;
+};
+
 struct SensorFit {
     int component_id = 0;
     int sensor_source_id = 0;
