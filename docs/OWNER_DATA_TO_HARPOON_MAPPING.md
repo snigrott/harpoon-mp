@@ -212,7 +212,7 @@ These are data observations, not automatic corrections:
 
 ## 7. Import contract and validation requirements
 
-The importer should initially accept the supplied JSON structure without changing its source representation, then produce normalized typed records with source IDs and raw source payload retained.
+The builder reads the supplied JSON structure and writes only the selected normalized fields to SQLite. Original JSON files remain external source inputs; the database does not duplicate the full source payload. Source IDs, relationships, and selected raw numeric values are preserved without unit conversion.
 
 Minimum validation:
 - Parse numeric JSON object keys and confirm they match each weapon object's `ID`.
