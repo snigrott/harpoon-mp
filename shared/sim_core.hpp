@@ -142,6 +142,8 @@ public:
     std::deque<Entity> entities; // Appending preserves references to existing entities.
     std::vector<std::string> event_log;
     std::string last_event_line;
+    std::string blue_client_event_line;
+    std::string red_client_event_line;
     uint32_t next_id = 1;
     std::map<uint32_t, SideContact> blue_contacts;
     std::map<uint32_t, SideContact> red_contacts;
@@ -159,6 +161,32 @@ public:
         std::snprintf(full, sizeof(full), "[T+%06.1fs] %s", sim_time, msg);
         event_log.emplace_back(full);
         last_event_line = full;
+    }
+
+    void log_side_sensor_event(Side viewer_side, const Entity& target,
+                               const char* client_fmt, const char* server_fmt, ...) {
+        const std::string nato = nato_unknown_contact_callsign(target.id, target.is_missile);
+        char client_msg[256]{};
+        char server_msg[256]{};
+
+        va_list args;
+        va_start(args, server_fmt);
+        va_list client_args;
+        va_copy(client_args, args);
+        std::vsnprintf(client_msg, sizeof(client_msg), client_fmt, client_args);
+        va_end(client_args);
+        std::vsnprintf(server_msg, sizeof(server_msg), server_fmt, args);
+        va_end(args);
+
+        char client_full[300]{};
+        char server_full[300]{};
+        std::snprintf(client_full, sizeof(client_full), "[T+%06.1fs] %s", sim_time, client_msg);
+        std::snprintf(server_full, sizeof(server_full), "[T+%06.1fs] %s", sim_time, server_msg);
+
+        event_log.emplace_back(server_full);
+        last_event_line = server_full;
+        if (viewer_side == Side::Blue) blue_client_event_line = client_full;
+        else if (viewer_side == Side::Red) red_client_event_line = client_full;
     }
 
     void apply_hull_damage(Entity& tgt, int dmg_dp, const char* source_name) {
@@ -833,8 +861,10 @@ public:
         SnapshotPacket snap{};
         snap.sim_time_sec = sim_time;
 
-        if (!last_event_line.empty()) {
-            std::snprintf(snap.recent_event, sizeof(snap.recent_event), "%s", last_event_line.c_str());
+        const std::string& client_event =
+            viewer_side == Side::Blue ? blue_client_event_line : red_client_event_line;
+        if (!client_event.empty()) {
+            std::snprintf(snap.recent_event, sizeof(snap.recent_event), "%s", client_event.c_str());
         }
 
         for (const auto& e : entities) {
@@ -1014,8 +1044,22 @@ private:
             for (auto it = contacts.begin(); it != contacts.end();) {
                 const double age = sim_time - it->second.last_update_sec;
                 if (age > CONTACT_DROP_SEC) {
-                    log_event("SENSOR [%s]: LOST #%u (track stale %.0fs)",
-                              side_str(viewer_side), it->first, age);
+                    const Entity* lost_target = nullptr;
+                    for (const auto& entity : entities)
+                        if (entity.id == it->first) { lost_target = &entity; break; }
+                    if (lost_target) {
+                        const std::string nato = nato_unknown_contact_callsign(
+                            lost_target->id, lost_target->is_missile);
+                        log_side_sensor_event(
+                            viewer_side, *lost_target,
+                            "SENSOR [%s]: LOST #%u %s (track stale %.0fs)",
+                            "SENSOR [%s]: LOST #%u %s [TRUE: %s] (track stale %.0fs)",
+                            side_str(viewer_side), it->first, nato.c_str(),
+                            lost_target->name, age);
+                    } else {
+                        log_event("SENSOR [%s]: LOST #%u (track stale %.0fs)",
+                                  side_str(viewer_side), it->first, age);
+                    }
                     it = contacts.erase(it);
                 } else {
                     // Grow uncertainty only by elapsed time since the previous
@@ -1161,18 +1205,29 @@ private:
                 }
 
                 if (!existed || old_kind != contact.kind) {
-                    const std::string contact_name = contact.platform_identified
-                        ? std::string(target.name)
-                        : nato_unknown_contact_callsign(target.id, target.is_missile);
+                    const std::string nato = nato_unknown_contact_callsign(target.id, target.is_missile);
+                    const std::string client_name = contact.platform_identified
+                        ? std::string(target.name) : nato;
                     if (contact.kind == ContactKind::ActiveRadar)
-                        log_event("SENSOR [%s]: ACQUIRED #%u %s via ACTIVE RADAR (Dist: %.2f nm)",
-                                  side_str(viewer_side),target.id,contact_name.c_str(),radar_range);
+                        log_side_sensor_event(
+                            viewer_side, target,
+                            "SENSOR [%s]: ACQUIRED #%u %s via ACTIVE RADAR (Dist: %.2f nm)",
+                            "SENSOR [%s]: ACQUIRED #%u %s [TRUE: %s] via ACTIVE RADAR (Dist: %.2f nm)",
+                            side_str(viewer_side), target.id, client_name.c_str(),
+                            target.name, radar_range);
                     else if (contact.kind == ContactKind::PassiveFix)
-                        log_event("SENSOR [%s]: ACQUIRED #%u %s via PASSIVE ESM FIX (2 LOBs)",
-                                  side_str(viewer_side),target.id,contact_name.c_str());
+                        log_side_sensor_event(
+                            viewer_side, target,
+                            "SENSOR [%s]: ACQUIRED #%u %s via PASSIVE ESM FIX (2 LOBs)",
+                            "SENSOR [%s]: ACQUIRED #%u %s [TRUE: %s] via PASSIVE ESM FIX (2 LOBs)",
+                            side_str(viewer_side), target.id, client_name.c_str(), target.name);
                     else
-                        log_event("SENSOR [%s]: ACQUIRED #%u %s via PASSIVE ESM (LOB %.1f deg)",
-                                  side_str(viewer_side),target.id,contact_name.c_str(),br1);
+                        log_side_sensor_event(
+                            viewer_side, target,
+                            "SENSOR [%s]: ACQUIRED #%u %s via PASSIVE ESM (LOB %.1f deg)",
+                            "SENSOR [%s]: ACQUIRED #%u %s [TRUE: %s] via PASSIVE ESM (LOB %.1f deg)",
+                            side_str(viewer_side), target.id, client_name.c_str(),
+                            target.name, br1);
                 }
             }
         }
