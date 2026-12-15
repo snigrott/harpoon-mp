@@ -1,23 +1,22 @@
 cmake_minimum_required(VERSION 3.20)
-project(harpoon_mp LANGUAGES C CXX)
+project(harpoon_mp VERSION 2.2 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_AUTOMOC ON)
 
 include(FetchContent)
 
-# Existing SQLite dependency is retained because the carried-forward engine
-# still contains its 2.1 database-loading code. The 2.2 schema is not defined yet.
+# SQLite is built from the pinned upstream amalgamation so the server has a
+# consistent SQLite version on macOS and Debian. The 2.2 loader will replace
+# the carried-forward 2.1 queries in a later implementation step.
 FetchContent_Declare(sqlite3 URL https://www.sqlite.org/2024/sqlite-amalgamation-3450200.zip)
 FetchContent_Declare(nlohmann_json URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
 FetchContent_MakeAvailable(nlohmann_json)
 FetchContent_MakeAvailable(sqlite3)
 add_library(sqlite3_lib STATIC ${sqlite3_SOURCE_DIR}/sqlite3.c)
 target_include_directories(sqlite3_lib PUBLIC ${sqlite3_SOURCE_DIR})
-if(UNIX AND NOT APPLE)
-    target_link_libraries(sqlite3_lib PUBLIC dl pthread)
-endif()
+find_package(Threads REQUIRED)
+target_link_libraries(sqlite3_lib PUBLIC ${CMAKE_DL_LIBS} Threads::Threads)
 
 FetchContent_Declare(enet GIT_REPOSITORY https://github.com/lsalzman/enet.git GIT_TAG v1.3.18)
 FetchContent_MakeAvailable(enet)
@@ -27,6 +26,7 @@ find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 
 add_library(sim_core INTERFACE)
 target_include_directories(sim_core INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
+target_compile_definitions(sim_core INTERFACE HARPOON_MP_VERSION=\\\"${PROJECT_VERSION}\\\")
 target_link_libraries(sim_core INTERFACE nlohmann_json::nlohmann_json)
 
 add_executable(sim_server server/main.cpp)
@@ -39,6 +39,7 @@ add_executable(sim_client
     client/v2/TacticalPlotWidget.hpp
     client/v2/TacticalPlotWidget.cpp
 )
+set_target_properties(sim_client PROPERTIES AUTOMOC ON)
 target_include_directories(sim_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
 target_link_libraries(sim_client PRIVATE sim_core enet Qt6::Widgets)
 
