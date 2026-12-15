@@ -200,7 +200,8 @@ int main() {
     check(esmTrack->esm_bearing_count == 2);
     // Sensor detection and passive geolocation do not reveal authoritative
     // affiliation or platform type.
-    check(!esmTrack->classified && esmTrack->side == Side::Neutral);
+    check(!esmTrack->classified);
+    check(esmTrack->affiliation == ContactAffiliation::Unknown);
     check(esmTrack->is_missile == 0);
     check(esmTrack->uncertainty_major_nm >= esmTrack->uncertainty_minor_nm);
     const float initialMajor = esmTrack->uncertainty_major_nm;
@@ -250,13 +251,34 @@ int main() {
     const auto initialRadarSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
     const TrackState* initialRadarTrack = findRadarTrack(initialRadarSnapshot);
     check(initialRadarTrack != nullptr);
-    check(initialRadarTrack->side == Side::Neutral);
+    check(initialRadarTrack->side == Side::Neutral); // wire-side carries no hostile truth
+    check(initialRadarTrack->affiliation == ContactAffiliation::Unknown);
     check(initialRadarTrack->classified == 0);
     check(initialRadarTrack->platform_identified == 0);
     check(initialRadarTrack->is_missile == 0);
     check(initialRadarTrack->motion_known == 0);
     check(std::string(initialRadarTrack->label) == "SKUNK-001");
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).track_number == 1);
+    // Operator affiliation overrides are side-owned assessments only.
+    CommandPacket markHostile{};
+    markHostile.controlled_id = radarObserver.id;
+    markHostile.target_heading_deg = 0.0f;
+    markHostile.target_speed_kts = 0.0f;
+    markHostile.target_id = radarTarget.id;
+    markHostile.set_contact_affiliation = 1;
+    markHostile.contact_affiliation = ContactAffiliation::Hostile;
+    markHostile.defense = DefenseDoctrine{};
+    markHostile.offense = OffenseDoctrine{};
+    radarTrackScenario.apply_command(Side::Blue, markHostile);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation == ContactAffiliation::Hostile);
+    check(radarTrackScenario.entities[1].side == Side::Red);
+    const auto manuallyHostileSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
+    const TrackState* manuallyHostileTrack = findRadarTrack(manuallyHostileSnapshot);
+    check(manuallyHostileTrack != nullptr &&
+          manuallyHostileTrack->affiliation == ContactAffiliation::Hostile);
+    markHostile.contact_affiliation = ContactAffiliation::Unknown;
+    radarTrackScenario.apply_command(Side::Blue, markHostile);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation == ContactAffiliation::Unknown);
     // Classification stages 1-3 retain the contact-type designator.
     radarTrackScenario.blue_contacts.at(radarTarget.id).classified = true;
     radarTrackScenario.tick(1.0); // A later sensor update must not erase classification.
