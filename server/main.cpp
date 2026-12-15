@@ -23,6 +23,7 @@
 #include <arpa/inet.h>
 
 static bool terminal_dashboard = false;
+static constexpr int DASHBOARD_ROWS = 5;
 static constexpr double LIVE_LOG_WINDOW_SEC = 600.0; // 10 minutes
 static std::ofstream diagnostic_log;
 static std::filesystem::path diagnostic_log_path;
@@ -101,16 +102,18 @@ static std::string client_label(const ClientConnection& client) {
 }
 
 static void setup_dashboard() {
-    // The terminal's native scrollback is the live scrolling window. We avoid
-    // DEC scroll-region/cursor-save control sequences because they make normal
-    // terminal scrollback unreliable and can overwrite recent diagnostics.
-    terminal_dashboard = false;
-    return;
+    // Keep a fixed operator/status area at the top of an interactive terminal
+    // and reserve the remainder for normal scrolling event output.
+    terminal_dashboard = isatty(STDOUT_FILENO) && terminal_rows() > DASHBOARD_ROWS + 2;
+    if (!terminal_dashboard) return;
     const int rows = terminal_rows();
-    std::printf("\033[2J\033[H\033[1;1HHarpoon MP %s | Starting...\033[K", HARPOON_MP_VERSION);
-    std::printf("\033[2;1HClients: 0\033[K");
-    std::printf("\033[3;1H--------------------------------------------------------------------------------\033[K");
-    std::printf("\033[4;%dr", rows);
+    std::printf("\033[2J\033[H");
+    std::printf("\033[1;1HHarpoon MP %s | SERVER: STARTING | UDP 7777\033[K", HARPOON_MP_VERSION);
+    std::printf("\033[2;1HPlayers: 0\033[K");
+    std::printf("\033[3;1HSimulation: initializing\033[K");
+    std::printf("\033[4;1HEvents: scrolling below | Log: initializing\033[K");
+    std::printf("\033[5;1H--------------------------------------------------------------------------------\033[K");
+    std::printf("\033[6;%dr", rows);
     std::printf("\033[%d;1H", rows);
     std::fflush(stdout);
 }
@@ -128,10 +131,21 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
         clients += " | " + client_label(client);
     }
 
+    size_t alive_units = 0, missiles = 0;
+    for (const auto& entity : sim.entities) {
+        if (!entity.alive) continue;
+        if (entity.is_missile) ++missiles;
+        else ++alive_units;
+    }
+
     std::printf("\0337");
-    std::printf("\033[1;1HHarpoon MP %s | SERVER: RUNNING | UDP 7777 | T+%06.1fs | Units: %zu | Players B:%d R:%d N:%d U:%d\033[K",
-                HARPOON_MP_VERSION, sim.sim_time, sim.entities.size(), blue, red, neutral, unassigned);
+    std::printf("\033[1;1HHarpoon MP %s | SERVER: RUNNING | UDP 7777 | T+%06.1fs\033[K",
+                HARPOON_MP_VERSION, sim.sim_time);
     std::printf("\033[2;1H%s\033[K", clients.c_str());
+    std::printf("\033[3;1HSimulation: Units %zu | Missiles %zu | Players B:%d R:%d N:%d U:%d\033[K",
+                alive_units, missiles, blue, red, neutral, unassigned);
+    std::printf("\033[4;1HEvents: scrolling below | Log: %s\033[K",
+                diagnostic_log_path.empty() ? "initializing" : diagnostic_log_path.string().c_str());
     std::printf("\0338");
     std::fflush(stdout);
 }
@@ -185,11 +199,11 @@ int main(int argc, char** argv) {
 
     init_diagnostic_log();
     setup_dashboard();
-    if (!terminal_dashboard) std::printf("Harpoon MP %s\n", HARPOON_MP_VERSION);
-    std::printf("Server process PID %d | normal simulation rate 1.0x real time\n", static_cast<int>(getpid()));
-    std::printf("Authoritative diagnostic log: %s | live window: %.0f minutes\n",
-                diagnostic_log_path.string().c_str(), LIVE_LOG_WINDOW_SEC / 60.0);
-    std::fflush(stdout);
+    if (!terminal_dashboard) log_line(std::string("Harpoon MP ") + HARPOON_MP_VERSION);
+    log_line("Server process PID " + std::to_string(static_cast<int>(getpid())) +
+             " | normal simulation rate 1.0x real time");
+    log_line("Authoritative diagnostic log: " + diagnostic_log_path.string() +
+             " | live window: " + std::to_string(static_cast<int>(LIVE_LOG_WINDOW_SEC / 60.0)) + " minutes");
     std::filesystem::path scenario_json_path;
     if (!scenario_arg.empty()) {
         scenario_json_path = scenario_arg;
@@ -272,7 +286,6 @@ int main(int argc, char** argv) {
     // sleep/wake, or temporary stall cannot fast-forward the scenario.
     auto last_tick_time = std::chrono::steady_clock::now();
 
-    int last_telemetry_bucket = -1;
     while (true) {
         ENetEvent event;
         while (enet_host_service(server, &event, 10) > 0) {
@@ -315,12 +328,6 @@ int main(int argc, char** argv) {
             log_line(line, sim.sim_time);
         }
         sim.event_log.clear();
-
-        const int telemetry_bucket = static_cast<int>(sim.sim_time / 10.0);
-        if (telemetry_bucket != last_telemetry_bucket) {
-            last_telemetry_bucket = telemetry_bucket;
-            sim.print_debug_telemetry();
-        }
 
         for (auto& [peer, client] : clients) {
             if (!client.joined) continue;
