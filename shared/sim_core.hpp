@@ -61,6 +61,7 @@ struct Entity {
     double gun_reload_sec = 0.0;
     double gun_cooldown_sec = 0.0;
     int gun_ammo = 0;
+    int gun_max_ammo = 0;
 
     // Primary weapon
     char weapon_name[32]{};
@@ -68,6 +69,7 @@ struct Entity {
     double weapon_speed_kts = 0.0;
     int weapon_damage_dp = 0;
     int ammo = 0;
+    int max_ammo = 0;
 
     // Secondary weapon (heavy Russian anti-ship missile for Red)
     char alt_weapon_name[32]{};
@@ -75,6 +77,7 @@ struct Entity {
     double alt_weapon_speed_kts = 0.0;
     int alt_weapon_damage_dp = 0;
     int alt_ammo = 0;
+    int alt_max_ammo = 0;
 
     // Missile flight attributes
     int missile_damage_dp = 0;
@@ -155,17 +158,26 @@ public:
             const auto map = root.value("map", nlohmann::json::object());
             const double center_lat = map.value("center_lat", 0.0), center_lon = map.value("center_lon", 0.0);
             const double lon_nm_per_deg = 60.0 * std::cos(center_lat * 3.14159265358979323846 / 180.0);
-            const auto ships_dir = scenario_path.parent_path().parent_path() / "database" / "ships";
-            std::map<int, nlohmann::json> ships;
-            if (!std::filesystem::is_directory(ships_dir)) throw std::runtime_error("ship JSON directory not found: " + ships_dir.string());
-            for (const auto& entry : std::filesystem::directory_iterator(ships_dir)) {
-                if (!entry.is_regular_file() || entry.path().extension() != ".json") continue;
-                std::ifstream ship_input(entry.path()); nlohmann::json ship; ship_input >> ship;
-                if (!ship.is_object() || !ship.contains("ship_id") || !ship["ship_id"].is_number_integer())
-                    throw std::runtime_error("ship JSON missing integer ship_id: " + entry.path().string());
-                const int ship_id = ship["ship_id"].get<int>();
-                if (!ships.emplace(ship_id, std::move(ship)).second) throw std::runtime_error("duplicate ship_id " + std::to_string(ship_id));
-            }
+            const auto data_root = scenario_path.parent_path().parent_path() / "database";
+            const auto ships_dir = data_root / "ships";
+            const auto sensors_dir = data_root / "sensors";
+            const auto weapons_dir = data_root / "weapons";
+            std::map<int, nlohmann::json> ships, sensors, weapons;
+            auto load_catalog = [](const std::filesystem::path& dir, const char* id_key, std::map<int, nlohmann::json>& out) {
+                if (!std::filesystem::is_directory(dir)) throw std::runtime_error("JSON catalog directory not found: " + dir.string());
+                for (const auto& entry : std::filesystem::directory_iterator(dir)) {
+                    if (!entry.is_regular_file() || entry.path().extension() != ".json") continue;
+                    std::ifstream input(entry.path()); nlohmann::json record; input >> record;
+                    if (!record.is_object() || !record.contains(id_key) || !record[id_key].is_number_integer())
+                        throw std::runtime_error("catalog JSON missing integer " + std::string(id_key) + ": " + entry.path().string());
+                    const int id = record[id_key].get<int>();
+                    if (!out.emplace(id, std::move(record)).second)
+                        throw std::runtime_error("duplicate catalog ID " + std::to_string(id) + " in " + dir.string());
+                }
+            };
+            load_catalog(ships_dir, "ship_id", ships);
+            load_catalog(sensors_dir, "sensor_id", sensors);
+            load_catalog(weapons_dir, "weapon_id", weapons);
             for (const auto& unit : root["units"]) {
                 if (!unit.is_object()) throw std::runtime_error("scenario unit must be an object");
                 const int ship_id = unit.at("ship_id").get<int>();
@@ -186,6 +198,52 @@ public:
                 if (attrs.contains("max_speed_kts") && !attrs["max_speed_kts"].is_null()) ent.base_max_speed_kts = attrs["max_speed_kts"].get<double>();
                 if (attrs.contains("damage_points") && !attrs["damage_points"].is_null()) ent.max_dp = attrs["damage_points"].get<int>();
                 ent.max_speed_kts=ent.base_max_speed_kts; ent.dp=ent.max_dp;
+
+                // Minimal Harpoon V runtime fit: derive usable search/ESM ranges and
+                // surface-combat weapons from the ship's referenced JSON records.
+                for (const auto& ref : ship.value("sensors", nlohmann::json::array())) {
+                    const int sensor_id = ref.at("sensor_id").get<int>();
+                    const auto it = sensors.find(sensor_id);
+                    if (it == sensors.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " references missing sensor_id " + std::to_string(sensor_id));
+                    const auto& sensor = it->second;
+                    const auto ga = sensor.value("game_attributes", nlohmann::json::object());
+                    const double range = ga.value("max_range_nm", 0.0);
+                    const std::string category = sensor.value("category", std::string{});
+                    if (category == "radar" && ga.value("active", false)) ent.radar_range_nm = std::max(ent.radar_range_nm, range);
+                    if (category == "esm" && ga.value("passive", false)) ent.esm_range_nm = std::max(ent.esm_range_nm, range);
+                }
+                int missile_slot = 0;
+                for (const auto& ref : ship.value("weapons", nlohmann::json::array())) {
+                    const int weapon_id = ref.at("weapon_id").get<int>();
+                    const auto it = weapons.find(weapon_id);
+                    if (it == weapons.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " references missing weapon_id " + std::to_string(weapon_id));
+                    const auto& weapon = it->second;
+                    const auto ga = weapon.value("game_attributes", nlohmann::json::object());
+                    const std::string category = weapon.value("category", std::string{});
+                    const int quantity = ref.value("quantity", 0);
+                    const auto domains = ga.value("target_domains", nlohmann::json::array());
+                    const bool surface_capable = std::find(domains.begin(), domains.end(), "surface") != domains.end();
+                    const std::string wname = weapon.value("name", std::string{});
+                    if (category == "countermeasure" && ga.value("countermeasure_type", std::string{}) == "chaff") {
+                        ent.chaff_count += quantity;
+                    } else if (category == "gun" && surface_capable && ga.value("max_range_nm", 0.0) > ent.gun_range_nm) {
+                        std::snprintf(ent.gun_name, sizeof(ent.gun_name), "%s", wname.c_str());
+                        ent.gun_range_nm = ga.value("max_range_nm", 0.0);
+                        ent.gun_damage_dp = static_cast<int>(std::lround(ga.value("damage_dp", 0.0)));
+                        ent.gun_ammo = ent.gun_max_ammo = quantity;
+                    } else if ((category == "missile" || category == "asw_weapon") && surface_capable && missile_slot < 2) {
+                        char* dst_name = missile_slot == 0 ? ent.weapon_name : ent.alt_weapon_name;
+                        std::snprintf(dst_name, 32, "%s", wname.c_str());
+                        if (missile_slot == 0) {
+                            ent.weapon_range_nm=ga.value("max_range_nm",0.0); ent.weapon_speed_kts=ga.value("speed_kts",0.0);
+                            ent.weapon_damage_dp=static_cast<int>(std::lround(ga.value("damage_dp",0.0))); ent.ammo=ent.max_ammo=quantity;
+                        } else {
+                            ent.alt_weapon_range_nm=ga.value("max_range_nm",0.0); ent.alt_weapon_speed_kts=ga.value("speed_kts",0.0);
+                            ent.alt_weapon_damage_dp=static_cast<int>(std::lround(ga.value("damage_dp",0.0))); ent.alt_ammo=ent.alt_max_ammo=quantity;
+                        }
+                        ++missile_slot;
+                    }
+                }
                 const auto emcon = unit.value("emcon", nlohmann::json::object()); const std::string radar=emcon.value("radar",std::string("passive"));
                 if (radar=="active" || radar=="continuous") { ent.emcon_mode=EmconMode::Continuous; ent.radar_active=true; }
                 else if (radar=="intermittent") { ent.emcon_mode=EmconMode::Intermittent; ent.radar_active=false; }
@@ -755,11 +813,11 @@ public:
                         w.damage_dp = static_cast<int16_t>(damage);
                         std::snprintf(w.name, sizeof(w.name), "%s", name);
                     };
-                    add_weapon(0, 1, e.weapon_name, e.ammo, 4, e.weapon_range_nm,
+                    add_weapon(0, 1, e.weapon_name, e.ammo, e.max_ammo, e.weapon_range_nm,
                                e.weapon_speed_kts, e.weapon_damage_dp, 0.0);
-                    add_weapon(1, 1, e.alt_weapon_name, e.alt_ammo, 4, e.alt_weapon_range_nm,
+                    add_weapon(1, 1, e.alt_weapon_name, e.alt_ammo, e.alt_max_ammo, e.alt_weapon_range_nm,
                                e.alt_weapon_speed_kts, e.alt_weapon_damage_dp, 0.0);
-                    add_weapon(2, 2, e.gun_name, e.gun_ammo, e.gun_ammo,
+                    add_weapon(2, 2, e.gun_name, e.gun_ammo, e.gun_max_ammo,
                                e.gun_range_nm, 0.0, e.gun_damage_dp, e.gun_cooldown_sec);
                 }
                 t.defense = friendly ? e.defense : DefenseDoctrine{};
