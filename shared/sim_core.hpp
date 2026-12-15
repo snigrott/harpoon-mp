@@ -1314,6 +1314,10 @@ private:
                             contact.estimated_heading_deg = std::fmod(
                                 std::atan2(mx, my) * 180.0 / 3.14159265358979323846 + 360.0,
                                 360.0);
+                            // Two separated radar observations provide enough
+                            // evidence for a measured course/speed estimate.
+                            // This is independent of classification and FCS quality.
+                            contact.motion_known = true;
                         }
                     }
                     contact.previous_estimated_x_nm = estimate_x;
@@ -1371,13 +1375,10 @@ private:
                     const double track_age = sim_time - contact.radar_track_started_sec;
                     if (track_age >= 360.0) {
                         contact.fcs_quality = FireControlQuality::FireControl;
-                        contact.motion_known = true;
                     } else if (track_age >= 180.0) {
                         contact.fcs_quality = FireControlQuality::Positional;
-                        contact.motion_known = true;
                     } else {
                         contact.fcs_quality = FireControlQuality::BearingOnly;
-                        contact.motion_known = false;
                     }
                 } else {
                     if (preserve_better_fix) {
