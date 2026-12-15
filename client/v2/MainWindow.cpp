@@ -46,7 +46,8 @@ MainWindow::~MainWindow() {
 }
 
 void MainWindow::buildInterface() {
-    setWindowTitle(side_ == Side::Blue ? "Harpoon MP — Version " HARPOON_MP_VERSION " — BLUE" : "Harpoon MP — Version " HARPOON_MP_VERSION " — RED");
+    const char* sideTitle = side_ == Side::Blue ? "BLUE" : side_ == Side::Red ? "RED" : "NEUTRAL";
+    setWindowTitle(QStringLiteral("Harpoon MP — Version " HARPOON_MP_VERSION " — ") + QString::fromLatin1(sideTitle));
     resize(1440, 900);
     setMinimumSize(1000, 650);
 
@@ -333,7 +334,8 @@ void MainWindow::pollNetwork() {
     while (enet_host_service(client_, &event, 0) > 0) {
         if (event.type == ENET_EVENT_TYPE_CONNECT) {
             connected_ = true;
-            connectionLabel_->setText("Connected — " + QString(side_ == Side::Blue ? "BLUE" : "RED"));
+            const char* connectedSide = side_ == Side::Blue ? "BLUE" : side_ == Side::Red ? "RED" : "NEUTRAL";
+            connectionLabel_->setText("Connected — " + QString::fromLatin1(connectedSide));
             JoinPacket join{PacketType::JoinSide, side_};
             ENetPacket* packet = enet_packet_create(&join, sizeof(join), ENET_PACKET_FLAG_RELIABLE);
             if (packet && enet_peer_send(peer_, 0, packet) != 0) enet_packet_destroy(packet);
