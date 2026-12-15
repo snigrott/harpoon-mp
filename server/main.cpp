@@ -272,6 +272,7 @@ int main(int argc, char** argv) {
     // sleep/wake, or temporary stall cannot fast-forward the scenario.
     auto last_tick_time = std::chrono::steady_clock::now();
 
+    int last_telemetry_bucket = -1;
     while (true) {
         ENetEvent event;
         while (enet_host_service(server, &event, 10) > 0) {
@@ -315,7 +316,9 @@ int main(int argc, char** argv) {
         }
         sim.event_log.clear();
 
-        if (static_cast<int>(sim.sim_time) % 10 == 0) {
+        const int telemetry_bucket = static_cast<int>(sim.sim_time / 10.0);
+        if (telemetry_bucket != last_telemetry_bucket) {
+            last_telemetry_bucket = telemetry_bucket;
             sim.print_debug_telemetry();
         }
 
