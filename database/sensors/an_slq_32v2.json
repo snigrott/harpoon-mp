@@ -1,0 +1,23 @@
+{
+  "sensor_id": 3012,
+  "name": "AN/SLQ-32(V)2",
+  "category": "esm",
+  "source": {
+    "system": "CMO",
+    "original_id": 3012
+  },
+  "description": "ESM / ELINT receiver",
+  "notes": "CMO DB/update: UHF through Ku-band passive ESM; no ECM in (V)2 configuration.",
+  "game_attributes": {
+    "min_range_nm": 0,
+    "max_range_nm": 500,
+    "scan_interval_sec": 20,
+    "generation": "Early 1980s",
+    "frequency_band": "UHF through Ku-band",
+    "purpose": [
+      "ESM",
+      "ELINT"
+    ],
+    "ecm_capable": false
+  }
+}
