@@ -386,7 +386,7 @@ public:
         // A surface strike requires a side-owned positional solution.
         // This can come from any friendly radar or from a multi-receiver
         // passive ESM fix; a single LOB is never sufficient.
-        if (!side_fcs_quality(ship.side, enemy) >= FireControlQuality::Positional || d > w_range + 0.01) return false;
+        if (side_fcs_quality(ship.side, enemy) < FireControlQuality::Positional || d > w_range + 0.01) return false;
 
         ammo_ref--;
         Entity m{};
@@ -450,7 +450,7 @@ public:
             // Weapon release requires a side-owned positional solution.
             // A single passive LOB is not enough; two separated ESM receivers
             // may provide a passive fix without the firing ship radiating.
-            if (!side_fcs_quality(ship.side, target) >= FireControlQuality::Positional) continue;
+            if (side_fcs_quality(ship.side, target) < FireControlQuality::Positional) continue;
 
             bool threatening = false;
             for (const auto& missile : entities) {
