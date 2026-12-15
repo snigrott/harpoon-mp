@@ -8,20 +8,8 @@
   },
   "description": "Surface Search & Navigation Radar",
   "game_attributes": {
-    "frequency_band": "X-band (9.05 - 10.0 GHz)",
-    "peak_power_kw": 130,
-    "instrumented_range_nm": 102.6,
-    "prf_hz": [
-      750,
-      2250
-    ],
-    "pulse_width_us": [
-      0.12,
-      1
-    ],
-    "azimuth_beamwidth_deg": 1.5,
-    "scan_rate_rpm": 16,
-    "mount_count": 1,
-    "azimuth_coverage_deg": "0-360 (Full)"
+    "max_range_nm": 50,
+    "active": true,
+    "passive": false
   }
 }
