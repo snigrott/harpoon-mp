@@ -20,7 +20,7 @@ The server listens on **UDP port 7777**.
 Syntax:
 
 ```sh
-./build/sim_server [scenario.json]
+./build/sim_server [--color=auto|always|never] [scenario.json]
 ```
 
 ### Start with the default scenario
@@ -39,7 +39,7 @@ When no scenario is specified, the server looks for `scenarios/default.json` rel
 
 Replace `scenarios/default.json` with another scenario JSON file when required.
 
-The server currently accepts only one optional command-line argument: the scenario JSON path. The listening port is currently fixed at UDP 7777.
+The listening port is currently fixed at UDP 7777. Color defaults to `auto`, which enables ANSI styling when the server is attached to an interactive terminal.
 
 ## Client command line
 
@@ -142,42 +142,28 @@ Multiple clients may join the same affiliation. BLUE, RED, and NEUTRAL are all v
 
 The authoritative server log identifies every connection by affiliation plus reverse-DNS hostname (when available) and IP address. If reverse DNS is unavailable, it falls back to the IP address.
 
-## Stop everything and start server, Blue, and Red
+## Start a complete local test session with the launcher
 
-For a local desktop test where all three programs run on the same machine:
+The recommended local workflow is:
 
 ```sh
 cd ~/harpoon-mp
-
-pkill -x sim_server 2>/dev/null || true
-pkill -x sim_client 2>/dev/null || true
-
-./build/sim_server scenarios/default.json >server.log 2>&1 &
-SERVER_PID=$!
-
-sleep 1
-
-./build/sim_client blue 127.0.0.1 &
-BLUE_PID=$!
-
-./build/sim_client red 127.0.0.1 &
-RED_PID=$!
-
-echo "Server PID: $SERVER_PID"
-echo "Blue client PID: $BLUE_PID"
-echo "Red client PID: $RED_PID"
+./build_and_run.sh
 ```
 
-The server output is written to `server.log`. Follow it with:
+The launcher updates `version-2.2`, configures, builds, runs the regression tests, stops stale Harpoon MP processes, starts the BLUE and RED Qt clients, and then runs `sim_server` **in the foreground**.
 
-```sh
-tail -f server.log
+Keeping the server attached to the terminal is intentional. It enables the fixed status dashboard and automatic ANSI event colors. The top status line identifies the exact build, for example:
+
+```text
+Harpoon MP Release 2.2 | Commit abc1234 | SERVER: RUNNING | UDP 7777 | T+0220.8s
 ```
 
-Stop the entire local session with:
+The commit value is embedded during CMake configuration. The launcher reconfigures on each run after updating the branch, so this value corresponds to the revision being built.
+
+Press Ctrl-C to stop the foreground server. Stop any remaining clients with:
 
 ```sh
-pkill -x sim_server 2>/dev/null || true
 pkill -x sim_client 2>/dev/null || true
 ```
 
@@ -189,6 +175,8 @@ pkill -x sim_server 2>/dev/null || true
 ./build/sim_server scenarios/default.json >server.log 2>&1 &
 echo "Server PID: $!"
 ```
+
+Redirecting stdout makes the server non-interactive, so the fixed dashboard is disabled in this mode. The server still writes its authoritative timestamped diagnostic file under `logs/`.
 
 Check that it is running:
 
@@ -270,7 +258,9 @@ ss -lunp | grep 7777
 
 ## Server terminal color
 
-The authoritative server keeps persistent log files as plain text. ANSI styling is applied only to the interactive terminal:
+The authoritative server keeps persistent log files as plain text. In an interactive terminal, the first five rows form a fixed operator dashboard while events scroll below. The first row includes the Harpoon MP release and embedded Git commit so screenshots/log reviews can identify the running build.
+
+ANSI styling is applied only to the interactive terminal:
 
 - damage, impact, destruction/sinking, and errors: bold red
 - warnings and rejected actions: yellow
