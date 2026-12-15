@@ -49,11 +49,25 @@ static const char* terminal_style_for(const std::string& line) {
     if (line.find("[WARN]") != std::string::npos ||
         line.find("WARNING") != std::string::npos ||
         line.find("REJECTED") != std::string::npos)
-        return "\033[33m";   // yellow
+        return "\033[1;33m"; // bold yellow
     if (line.find("[WEAPON]") != std::string::npos ||
         line.find("LAUNCH") != std::string::npos ||
-        line.find("GUNFIRE:") != std::string::npos)
-        return "\033[1m";    // bold
+        line.find("GUNFIRE:") != std::string::npos ||
+        line.find("MISSILE SPLASH") != std::string::npos)
+        return "\033[1;35m"; // bold magenta
+    if (line.find("CLASSIFIED") != std::string::npos ||
+        line.find("AFFILIATION") != std::string::npos)
+        return "\033[1;36m"; // bold cyan
+    if (line.find("[NET]") != std::string::npos ||
+        line.find("CONNECTED") != std::string::npos ||
+        line.find("JOINED") != std::string::npos ||
+        line.find("DISCONNECTED") != std::string::npos)
+        return "\033[1;32m"; // bold green
+    if (line.find("EMCON:") != std::string::npos ||
+        line.find("SENSOR") != std::string::npos ||
+        line.find("ACQUIRED") != std::string::npos ||
+        line.find("TRACK") != std::string::npos)
+        return "\033[36m"; // cyan
     return "";
 }
 
