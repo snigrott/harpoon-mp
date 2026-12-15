@@ -17,8 +17,14 @@ static bool terminal_dashboard = false;
 
 static int terminal_rows() {
     struct winsize ws{};
-    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_row >= 6) return ws.ws_row;
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_row >= 7) return ws.ws_row;
     return 24;
+}
+
+static const char* side_name(Side side) {
+    if (side == Side::Blue) return "BLUE";
+    if (side == Side::Red) return "RED";
+    return "UNASSIGNED";
 }
 
 static void setup_dashboard() {
@@ -26,8 +32,9 @@ static void setup_dashboard() {
     if (!terminal_dashboard) return;
     const int rows = terminal_rows();
     std::printf("\033[2J\033[H\033[1;1HHarpoon MP %s | Starting...\033[K", HARPOON_MP_VERSION);
-    std::printf("\033[2;1H--------------------------------------------------------------------------------\033[K");
-    std::printf("\033[3;%dr", rows);
+    std::printf("\033[2;1HClients: 0\033[K");
+    std::printf("\033[3;1H--------------------------------------------------------------------------------\033[K");
+    std::printf("\033[4;%dr", rows);
     std::printf("\033[%d;1H", rows);
     std::fflush(stdout);
 }
@@ -35,13 +42,28 @@ static void setup_dashboard() {
 static void update_status(const Simulation& sim, const std::unordered_map<ENetPeer*, Side>& peers) {
     if (!terminal_dashboard) return;
     int blue = 0, red = 0;
+    std::string clients = "Clients: " + std::to_string(peers.size());
     for (const auto& [peer, side] : peers) {
-        (void)peer;
         if (side == Side::Blue) ++blue;
         else if (side == Side::Red) ++red;
+
+        char ip[64] = "unknown";
+        if (enet_address_get_host_ip(&peer->address, ip, sizeof(ip)) != 0) {
+            std::snprintf(ip, sizeof(ip), "unknown");
+        }
+        clients += " | ";
+        clients += ip;
+        clients += ":";
+        clients += std::to_string(peer->address.port);
+        clients += " ";
+        clients += side_name(side);
     }
-    std::printf("\0337\033[1;1HHarpoon MP %s | SERVER: RUNNING | UDP 7777 | T+%06.1fs | Units: %zu | Clients B:%d R:%d\033[K\0338",
+
+    std::printf("\0337");
+    std::printf("\033[1;1HHarpoon MP %s | SERVER: RUNNING | UDP 7777 | T+%06.1fs | Units: %zu | B:%d R:%d\033[K",
                 HARPOON_MP_VERSION, sim.sim_time, sim.entities.size(), blue, red);
+    std::printf("\033[2;1H%s\033[K", clients.c_str());
+    std::printf("\0338");
     std::fflush(stdout);
 }
 
