@@ -4,6 +4,9 @@
 #ifndef HARPOON_MP_VERSION
 #define HARPOON_MP_VERSION "2.2"
 #endif
+#ifndef HARPOON_GIT_COMMIT
+#define HARPOON_GIT_COMMIT "unknown"
+#endif
 #include <enet/enet.h>
 #include <cstdio>
 #include <chrono>
@@ -122,7 +125,8 @@ static void setup_dashboard() {
     if (!terminal_dashboard) return;
     const int rows = terminal_rows();
     std::printf("\033[2J\033[H");
-    std::printf("\033[1;1HHarpoon MP %s | SERVER: STARTING | UDP 7777\033[K", HARPOON_MP_VERSION);
+    std::printf("\033[1;1HHarpoon MP Release %s | Commit %s | SERVER: STARTING | UDP 7777\033[K",
+                HARPOON_MP_VERSION, HARPOON_GIT_COMMIT);
     std::printf("\033[2;1HPlayers: 0\033[K");
     std::printf("\033[3;1HSimulation: initializing\033[K");
     std::printf("\033[4;1HEvents: scrolling below | Log: initializing\033[K");
@@ -153,8 +157,8 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
     }
 
     std::printf("\0337");
-    std::printf("\033[1;1HHarpoon MP %s | SERVER: RUNNING | UDP 7777 | T+%06.1fs\033[K",
-                HARPOON_MP_VERSION, sim.sim_time);
+    std::printf("\033[1;1HHarpoon MP Release %s | Commit %s | SERVER: RUNNING | UDP 7777 | T+%06.1fs\033[K",
+                HARPOON_MP_VERSION, HARPOON_GIT_COMMIT, sim.sim_time);
     std::printf("\033[2;1H%s\033[K", clients.c_str());
     std::printf("\033[3;1HSimulation: Units %zu | Missiles %zu | Players B:%d R:%d N:%d U:%d\033[K",
                 alive_units, missiles, blue, red, neutral, unassigned);
@@ -213,7 +217,9 @@ int main(int argc, char** argv) {
 
     init_diagnostic_log();
     setup_dashboard();
-    if (!terminal_dashboard) log_line(std::string("Harpoon MP ") + HARPOON_MP_VERSION);
+    if (!terminal_dashboard)
+        log_line(std::string("Harpoon MP Release ") + HARPOON_MP_VERSION +
+                 " | Commit " + HARPOON_GIT_COMMIT);
     log_line("Server process PID " + std::to_string(static_cast<int>(getpid())) +
              " | normal simulation rate 1.0x real time");
     log_line("Authoritative diagnostic log: " + diagnostic_log_path.string() +
