@@ -1041,6 +1041,17 @@ private:
                 const bool existed = contacts.find(target.id) != contacts.end();
                 SideContact& contact = contacts[target.id];
                 const ContactKind old_kind = contact.kind;
+
+                // Track fusion must not replace a better persisted positional
+                // solution with a poorer instantaneous observation. If a
+                // passive fix temporarily falls back to one ESM receiver,
+                // retain the fix and let normal track aging/degradation handle
+                // its quality until a new fix/radar update or stale timeout.
+                const bool preserve_better_fix =
+                    existed && !radar_detected && esm_count == 1 &&
+                    (contact.kind == ContactKind::PassiveFix ||
+                     contact.kind == ContactKind::ActiveRadar);
+                const double prior_solution_update_sec = contact.last_update_sec;
                 contact.target_id=target.id; contact.actual_side=target.side;
                 contact.classified=target.side!=Side::Neutral; contact.is_missile=target.is_missile;
                 contact.last_update_sec=sim_time;
@@ -1064,7 +1075,13 @@ private:
                     contact.estimated_x_nm=target.x_nm; contact.estimated_y_nm=target.y_nm;
                     contact.uncertainty_major_nm=0.05; contact.uncertainty_minor_nm=0.05;
                 } else {
-                    if (esm_count >= 2) {
+                    if (preserve_better_fix) {
+                        // Keep the persisted estimate/uncertainty/FCS quality.
+                        // Record the fresh LOB as supporting sensor information
+                        // without resetting last_update_sec for the positional
+                        // solution; its age must continue to increase.
+                        contact.last_update_sec = prior_solution_update_sec;
+                    } else if (esm_count >= 2) {
                         contact.bearing2_deg=br2; contact.bearing2_origin_x_nm=bx2;
                         contact.bearing2_origin_y_nm=by2;
                         const double a1=br1*3.14159265358979323846/180.0;
