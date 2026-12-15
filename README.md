@@ -25,7 +25,7 @@ See [Building Harpoon MP 2.2](docs/BUILDING.md) for the complete dependency list
 Quick build after dependencies are installed:
 
 ```sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
