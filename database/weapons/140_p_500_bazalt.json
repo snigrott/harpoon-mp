@@ -15,6 +15,7 @@
     "max_range_nm": 300,
     "speed_kts": 1650,
     "damage_dp": 500,
-    "guidance": "Command/inertial with terminal radar homing"
+    "guidance": "Command/inertial with terminal radar homing",
+    "role": "anti_ship"
   }
 }
