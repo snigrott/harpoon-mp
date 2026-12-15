@@ -131,8 +131,8 @@ public:
         if (tgt.dp <= 0) {
             tgt.dp = 0;
             tgt.alive = false;
-            log_event("IMPACT: %s hit %s for %d DP — SHIP SUNK!",
-                      source_name, tgt.name, dmg_dp);
+            log_event("IMPACT: %s hit #%u %s for %d DP — SHIP SUNK!",
+                      source_name, tgt.id, tgt.name, dmg_dp);
             return;
         }
 
@@ -147,8 +147,8 @@ public:
             log_event("CRITICAL HIT: [%s] %s search radar knocked out! Max speed reduced to %.0f kts.",
                       side_str(tgt.side), tgt.name, tgt.max_speed_kts);
         }
-        log_event("IMPACT: %s hit %s for %d DP (Remaining DP: %d/%d, Max SPD: %.0f kts)",
-                  source_name, tgt.name, dmg_dp, tgt.dp, tgt.max_dp, tgt.max_speed_kts);
+        log_event("IMPACT: %s hit #%u %s for %d DP (Remaining DP: %d/%d, Max SPD: %.0f kts)",
+                  source_name, tgt.id, tgt.name, dmg_dp, tgt.dp, tgt.max_dp, tgt.max_speed_kts);
     }
 
     // Load scenario-owned state from JSON. Ship definitions are resolved from
@@ -360,9 +360,9 @@ public:
         m.fuel_remaining_nm = w_range * 1.15;
         m.target_id = enemy.id;
         entities.push_back(m);
-        log_event("LAUNCH%s: [%s] %s fired %s at %s (Range: %.1f nm, Ammo left: %d)",
+        log_event("LAUNCH%s: [%s] %s fired #%u %s at #%u %s (Range: %.1f nm, Ammo left: %d)",
                   auto_triggered ? " [AUTO]" : "",
-                  side_str(ship.side), ship.name, m.name, enemy.name, d, ammo_ref);
+                  side_str(ship.side), ship.name, m.id, m.name, enemy.id, enemy.name, d, ammo_ref);
         return true;
     }
 
@@ -680,8 +680,8 @@ public:
 
                 if (dist <= 2.5 && tgt->chaff_timer_sec > 0.0) {
                     if (roll(rng) < 0.25) {
-                        log_event("SOFT-KILL: [%s] %s chaff seduced %s at %.2f nm!",
-                                  side_str(tgt->side), tgt->name, e.name, dist);
+                        log_event("SOFT-KILL: [%s] %s chaff seduced #%u %s at %.2f nm!",
+                                  side_str(tgt->side), tgt->name, e.id, e.name, dist);
                         e.alive = false;
                         continue;
                     }
@@ -695,8 +695,8 @@ public:
                         ciws_ph += 0.05;
                     }
                     if (roll(rng) < ciws_ph) {
-                        log_event("POINT DEFENSE [AUTO]: [%s] %s CIWS destroyed %s at %.2f nm!",
-                                  side_str(tgt->side), tgt->name, e.name, dist);
+                        log_event("POINT DEFENSE [AUTO]: [%s] %s CIWS destroyed #%u %s at %.2f nm!",
+                                  side_str(tgt->side), tgt->name, e.id, e.name, dist);
                         e.alive = false;
                         continue;
                     }
@@ -718,7 +718,7 @@ public:
             if (e.is_missile) {
                 e.fuel_remaining_nm -= dist_nm;
                 if (e.fuel_remaining_nm <= 0.0) {
-                    log_event("MISSILE SPLASH: %s ran out of fuel", e.name);
+                    log_event("MISSILE SPLASH: #%u %s ran out of fuel", e.id, e.name);
                     e.alive = false;
                 }
             }
@@ -906,9 +906,9 @@ private:
                 if (now_detected) last_range = detected_range;
                 if (now_detected != previous) {
                     previous = now_detected;
-                    log_event("SENSOR [%s]: %s %s via %s (Dist: %.2f nm)",
+                    log_event("SENSOR [%s]: %s #%u %s via %s (Dist: %.2f nm)",
                               side_str(viewer_side), now_detected ? "ACQUIRED" : "LOST",
-                              target.name, radar_detected ? "ACTIVE RADAR" : "PASSIVE ESM",
+                              target.id, target.name, radar_detected ? "ACTIVE RADAR" : "PASSIVE ESM",
                               now_detected ? detected_range : last_range);
                 }
             }
