@@ -41,7 +41,7 @@ Known values are stored as values, known zeroes as zero, and unknown required va
 - [x] Store equipment condition and initial/remaining ammunition separately from immutable equipment snapshots; unknown loads remain NULL.
 - [x] Add a repeatable Python/SQLite scenario creator that accepts reference ship IDs and explicit initial conditions.
 - [x] Replace the legacy `scenario_runtime` query and hardcoded row-ID side assignment/randomized spawning with explicit `scenario_ships` records.
-- [x] Add a scenario-creation test covering snapshot isolation, state updates, and foreign-key integrity.
+- [x] Add scenario-creation and C++ scenario-loader tests covering snapshot isolation, state updates, explicit runtime state, and foreign-key integrity.
 
 **Completion gate:** macOS and Debian CI must pass the new `scenario_creation` test and all existing tests before this step is marked complete.
 
