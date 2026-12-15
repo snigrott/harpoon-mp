@@ -4,8 +4,7 @@
   "category": "ammunition",
   "source": {
     "system": "CMO",
-    "original_id": 1490,
-    "reference": "database/source/legacy/weapons/1490_20mm_85_mk15_phalanx_blk_1_burst_300_rnds.json"
+    "original_id": 1490
   },
   "game_attributes": {}
 }
