@@ -4,8 +4,7 @@
   "category": "missile",
   "source": {
     "system": "CMO",
-    "original_id": 1760,
-    "reference": "database/source/legacy/weapons/1760_9m33m_osa_m_sa_n_4b_gecko.json"
+    "original_id": 1760
   },
   "game_attributes": {}
 }
