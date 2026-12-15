@@ -101,7 +101,7 @@ struct Entity {
     int missile_damage_dp = 0;
     double fuel_remaining_nm = 0.0;
     uint32_t target_id = 0;
-    bool point_defense_resolved = false;
+    double next_point_defense_sec = 0.0;
 
     bool was_detected_by_blue = false;
     bool was_detected_by_red = false;
@@ -703,11 +703,14 @@ public:
                 // Harpoon V 8.1.3/8.1.4: resolve AA gun/CIWS fire when the
                 // missile enters the 0-4 nmi Point Defense band. Autonomous
                 // CIWS gets two attacks; conventional AA guns get one.
-                if (dist <= 4.0 && !e.point_defense_resolved &&
+                if (dist <= 4.0 && sim_time + 1e-9 >= e.next_point_defense_sec &&
                     tgt->defense.auto_ciws &&
                     tgt->defense.posture != DoctrinePosture::Hold &&
                     tgt->point_defense_aa_strength > 0.0) {
-                    e.point_defense_resolved = true;
+                    // Harpoon V missile movement is resolved in 30-second
+                    // increments. A missile still inside the band after another
+                    // increment may be engaged again.
+                    e.next_point_defense_sec = sim_time + 30.0;
                     double modified = tgt->point_defense_aa_strength;
                     // Current missiles are VSmall, VLow and non-maneuvering.
                     modified -= 1.0;
