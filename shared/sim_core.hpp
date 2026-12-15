@@ -43,6 +43,7 @@ struct Entity {
     // kept only as a compatibility/display maximum; detection uses radars[].
     double radar_range_nm = 0.0;
     double esm_range_nm = 0.0;
+    double active_sonar_range_nm = 0.0;
     RadarSignature radar_signature = RadarSignature::Medium;
     std::vector<RadarSensorRuntime> radars;
 
@@ -242,6 +243,7 @@ public:
                         ent.radar_range_nm = std::max(ent.radar_range_nm, runtime.surface_detection_nm[0]);
                     }
                     if (category == "esm" && ga.value("passive", false)) ent.esm_range_nm = std::max(ent.esm_range_nm, range);
+                    if (category == "sonar" && ga.value("active", false)) ent.active_sonar_range_nm = std::max(ent.active_sonar_range_nm, range);
                 }
                 int missile_slot = 0;
                 for (const auto& ref : ship.value("weapons", nlohmann::json::array())) {
@@ -826,6 +828,17 @@ public:
                 t.gun_ammo = static_cast<uint16_t>(friendly ? e.gun_ammo : 0);
                 t.salvo_cooldown_sec = static_cast<uint8_t>(friendly ? std::ceil(e.salvo_cooldown_sec) : 0);
                 t.weapon_range_nm = static_cast<float>(friendly ? e.weapon_range_nm : 0.0);
+                if (friendly) {
+                    for (size_t sig = 0; sig < 5; ++sig) {
+                        double best = 0.0;
+                        for (const auto& radar : e.radars)
+                            best = std::max(best, radar.surface_detection_nm[sig]);
+                        t.surface_radar_range_nm[sig] = static_cast<float>(best);
+                    }
+                    t.active_sonar_range_nm = static_cast<float>(e.active_sonar_range_nm);
+                    t.esm_range_nm = static_cast<float>(e.esm_range_nm);
+                    t.radar_emcon = e.emcon_mode;
+                }
                 if (friendly) {
                     std::snprintf(t.weapon_name, sizeof(t.weapon_name), "%s", e.weapon_name);
                     std::snprintf(t.alt_weapon_name, sizeof(t.alt_weapon_name), "%s", e.alt_weapon_name);
