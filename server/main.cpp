@@ -19,6 +19,8 @@
 #include <ctime>
 #include <unistd.h>
 #include <sys/ioctl.h>
+#include <netdb.h>
+#include <arpa/inet.h>
 
 static bool terminal_dashboard = false;
 static constexpr double LIVE_LOG_WINDOW_SEC = 600.0; // 10 minutes
@@ -35,7 +37,39 @@ static int terminal_rows() {
 static const char* side_name(Side side) {
     if (side == Side::Blue) return "BLUE";
     if (side == Side::Red) return "RED";
-    return "UNASSIGNED";
+    return "NEUTRAL";
+}
+
+struct ClientConnection {
+    Side side = Side::Neutral;
+    bool joined = false;
+    std::string endpoint;
+};
+
+static std::string peer_endpoint(const ENetPeer* peer) {
+    char ip[64] = "unknown";
+    if (enet_address_get_host_ip(&peer->address, ip, sizeof(ip)) != 0)
+        std::snprintf(ip, sizeof(ip), "unknown");
+
+    char host[NI_MAXHOST] = {};
+    sockaddr_in sa{};
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(peer->address.port);
+    sa.sin_addr.s_addr = peer->address.host;
+    const int rc = getnameinfo(reinterpret_cast<const sockaddr*>(&sa), sizeof(sa),
+                               host, sizeof(host), nullptr, 0, NI_NAMEREQD);
+    std::ostringstream out;
+    if (rc == 0 && host[0] != '\0' && std::string(host) != ip)
+        out << host << " (" << ip << ")";
+    else
+        out << ip;
+    out << ":" << peer->address.port;
+    return out.str();
+}
+
+static std::string client_label(const ClientConnection& client) {
+    return std::string(client.joined ? side_name(client.side) : "UNASSIGNED") +
+           " " + client.endpoint;
 }
 
 static void setup_dashboard() {
@@ -53,29 +87,22 @@ static void setup_dashboard() {
     std::fflush(stdout);
 }
 
-static void update_status(const Simulation& sim, const std::unordered_map<ENetPeer*, Side>& peers) {
+static void update_status(const Simulation& sim, const std::unordered_map<ENetPeer*, ClientConnection>& peers) {
     if (!terminal_dashboard) return;
-    int blue = 0, red = 0;
-    std::string clients = "Clients: " + std::to_string(peers.size());
-    for (const auto& [peer, side] : peers) {
-        if (side == Side::Blue) ++blue;
-        else if (side == Side::Red) ++red;
-
-        char ip[64] = "unknown";
-        if (enet_address_get_host_ip(&peer->address, ip, sizeof(ip)) != 0) {
-            std::snprintf(ip, sizeof(ip), "unknown");
-        }
-        clients += " | ";
-        clients += ip;
-        clients += ":";
-        clients += std::to_string(peer->address.port);
-        clients += " ";
-        clients += side_name(side);
+    int blue = 0, red = 0, neutral = 0, unassigned = 0;
+    std::string clients = "Players: " + std::to_string(peers.size());
+    for (const auto& [peer, client] : peers) {
+        (void)peer;
+        if (!client.joined) ++unassigned;
+        else if (client.side == Side::Blue) ++blue;
+        else if (client.side == Side::Red) ++red;
+        else ++neutral;
+        clients += " | " + client_label(client);
     }
 
     std::printf("\0337");
-    std::printf("\033[1;1HHarpoon MP %s | SERVER: RUNNING | UDP 7777 | T+%06.1fs | Units: %zu | B:%d R:%d\033[K",
-                HARPOON_MP_VERSION, sim.sim_time, sim.entities.size(), blue, red);
+    std::printf("\033[1;1HHarpoon MP %s | SERVER: RUNNING | UDP 7777 | T+%06.1fs | Units: %zu | Players B:%d R:%d N:%d U:%d\033[K",
+                HARPOON_MP_VERSION, sim.sim_time, sim.entities.size(), blue, red, neutral, unassigned);
     std::printf("\033[2;1H%s\033[K", clients.c_str());
     std::printf("\0338");
     std::fflush(stdout);
@@ -150,7 +177,7 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    std::unordered_map<ENetPeer*, Side> peer_sides;
+    std::unordered_map<ENetPeer*, ClientConnection> clients;
     log_line("Harpoon Server listening on UDP 7777; loading scenario...");
 
     // Pump the listener once before scenario initialization so clients that started
@@ -158,25 +185,21 @@ int main(int argc, char** argv) {
     ENetEvent startup_event;
     while (enet_host_service(server, &startup_event, 0) > 0) {
         if (startup_event.type == ENET_EVENT_TYPE_CONNECT) {
-            peer_sides[startup_event.peer] = Side::Neutral;
-            log_line("Client connected early; waiting for scenario.");
+            clients[startup_event.peer] = ClientConnection{Side::Neutral, false, peer_endpoint(startup_event.peer)};
+            log_line("[NET] UNASSIGNED " + clients[startup_event.peer].endpoint + " CONNECTED early; waiting for scenario.");
         } else if (startup_event.type == ENET_EVENT_TYPE_DISCONNECT) {
-            peer_sides.erase(startup_event.peer);
+            clients.erase(startup_event.peer);
         } else if (startup_event.type == ENET_EVENT_TYPE_RECEIVE) {
             // Side selection is safe before the scenario is ready and must not
             // be discarded: clients send JoinSide immediately after connecting.
             if (startup_event.packet->dataLength == sizeof(JoinPacket) &&
                 startup_event.packet->data[0] == static_cast<uint8_t>(PacketType::JoinSide)) {
                 auto* pkt = reinterpret_cast<JoinPacket*>(startup_event.packet->data);
-                if ((pkt->side == Side::Blue || pkt->side == Side::Red) &&
-                    peer_sides[startup_event.peer] == Side::Neutral) {
-                    bool occupied = false;
-                    for (const auto& entry : peer_sides)
-                        if (entry.first != startup_event.peer && entry.second == pkt->side) occupied = true;
-                    if (!occupied) {
-                        peer_sides[startup_event.peer] = pkt->side;
-                        log_line(std::string("Early client assigned to ") + side_name(pkt->side));
-                    }
+                if ((pkt->side == Side::Blue || pkt->side == Side::Red || pkt->side == Side::Neutral) &&
+                    !clients[startup_event.peer].joined) {
+                    clients[startup_event.peer].side = pkt->side;
+                    clients[startup_event.peer].joined = true;
+                    log_line("[NET] " + client_label(clients[startup_event.peer]) + " JOINED");
                 }
             }
             // Command packets are scenario-dependent and are ignored until ready.
@@ -197,7 +220,7 @@ int main(int argc, char** argv) {
     }
     sim.event_log.clear();
     log_line(std::string("Scenario ready: ") + scenario_json_path.string());
-    update_status(sim, peer_sides);
+    update_status(sim, clients);
 
     // Normal simulation speed is real time. Use the monotonic clock rather
     // than assuming a fixed loop duration; cap a single step so a debugger,
@@ -208,36 +231,31 @@ int main(int argc, char** argv) {
         ENetEvent event;
         while (enet_host_service(server, &event, 10) > 0) {
             if (event.type == ENET_EVENT_TYPE_CONNECT) {
-                peer_sides[event.peer] = Side::Neutral;
-                log_line("Client connected.");
+                clients[event.peer] = ClientConnection{Side::Neutral, false, peer_endpoint(event.peer)};
+                log_line("[NET] UNASSIGNED " + clients[event.peer].endpoint + " CONNECTED");
             } else if (event.type == ENET_EVENT_TYPE_RECEIVE) {
                 if (event.packet->dataLength >= 1) {
                     auto type = static_cast<PacketType>(event.packet->data[0]);
                     if (type == PacketType::JoinSide && event.packet->dataLength == sizeof(JoinPacket)) {
                         auto* pkt = reinterpret_cast<JoinPacket*>(event.packet->data);
-                        if ((pkt->side != Side::Blue && pkt->side != Side::Red) ||
-                            peer_sides.at(event.peer) != Side::Neutral) {
+                        if ((pkt->side != Side::Blue && pkt->side != Side::Red && pkt->side != Side::Neutral) ||
+                            clients.at(event.peer).joined) {
                             enet_packet_destroy(event.packet);
                             continue;
                         }
-                        bool occupied = false;
-                        for (const auto& entry : peer_sides) if (entry.second == pkt->side) occupied = true;
-                        if (occupied) {
-                            enet_peer_disconnect(event.peer, 0);
-                            enet_packet_destroy(event.packet);
-                            continue;
-                        }
-                        peer_sides.at(event.peer) = pkt->side;
-                        log_line(std::string("Client assigned to side ") + std::to_string((int)pkt->side));
+                        clients.at(event.peer).side = pkt->side;
+                        clients.at(event.peer).joined = true;
+                        log_line("[NET] " + client_label(clients.at(event.peer)) + " JOINED");
                     } else if (type == PacketType::CommandOrder && event.packet->dataLength == sizeof(CommandPacket)) {
                         auto* pkt = reinterpret_cast<CommandPacket*>(event.packet->data);
-                        sim.apply_command(peer_sides[event.peer], *pkt);
+                        if (clients[event.peer].joined) sim.apply_command(clients[event.peer].side, *pkt);
                     }
                 }
                 enet_packet_destroy(event.packet);
             } else if (event.type == ENET_EVENT_TYPE_DISCONNECT) {
-                peer_sides.erase(event.peer);
-                log_line("Client disconnected.");
+                const auto it = clients.find(event.peer);
+                if (it != clients.end()) log_line("[NET] " + client_label(it->second) + " DISCONNECTED");
+                clients.erase(event.peer);
             }
         }
 
@@ -256,14 +274,14 @@ int main(int argc, char** argv) {
             sim.print_debug_telemetry();
         }
 
-        for (auto& [peer, side] : peer_sides) {
-            if (side == Side::Neutral) continue;
-            SnapshotPacket snap = sim.build_snapshot(side);
+        for (auto& [peer, client] : clients) {
+            if (!client.joined) continue;
+            SnapshotPacket snap = sim.build_snapshot(client.side);
             ENetPacket* pkt = enet_packet_create(&snap, sizeof(snap), ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT);
             if (pkt && enet_peer_send(peer, 0, pkt) != 0) enet_packet_destroy(pkt);
         }
         enet_host_flush(server);
-        update_status(sim, peer_sides);
+        update_status(sim, clients);
         std::this_thread::sleep_for(std::chrono::milliseconds(90));
     }
 
