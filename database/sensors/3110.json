@@ -1,0 +1,11 @@
+{
+  "sensor_id": 3110,
+  "name": "MRP-15-16 Zaliv [Bell Shroud / Bell Squat]",
+  "category": "esm",
+  "source": {
+    "system": "CMO",
+    "original_id": 3110,
+    "reference": "database/source/legacy/ships/krivak_i_project_1135.json"
+  },
+  "game_attributes": {}
+}
