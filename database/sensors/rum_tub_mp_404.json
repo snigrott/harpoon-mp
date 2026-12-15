@@ -1,0 +1,15 @@
+{
+  "sensor_id": 1111,
+  "name": "Rum Tub [MP-404]",
+  "category": "esm",
+  "source": {
+    "system": "CMO",
+    "original_id": 1111
+  },
+  "description": "ELINT / ESM with over-the-horizon targeting support",
+  "game_attributes": {
+    "max_range_nm": 500,
+    "active": false,
+    "passive": true
+  }
+}
