@@ -212,10 +212,15 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         if (t.esm_bearing_count < 2) {
             const QPointF labelPos = origin + (end1 - origin) * 0.18;
             p.setPen(esmColor);
+            const QString lobPosture =
+                t.affiliation == ContactAffiliation::Hostile ? " [H]" :
+                t.affiliation == ContactAffiliation::Neutral ? " [N]" :
+                t.affiliation == ContactAffiliation::Friendly ? " [F]" : " [U]";
             p.drawText(labelPos + QPointF(8, -6),
-                       QString("%1  [ESM LOB]  %2°")
+                       QString("%1%2\nBRG %3°   RNG ---")
                            .arg(QString::fromUtf8(t.label))
-                           .arg(t.bearing_deg, 0, 'f', 1));
+                           .arg(lobPosture)
+                           .arg(t.bearing_deg, 0, 'f', 0));
             // A bearing-only contact has no symbol at a known range. A radar
             // track with a simultaneous ESM observation continues below so
             // its normal track symbol/vector is also drawn.
