@@ -23,11 +23,11 @@ SQLite, ENet, and nlohmann/json are fetched at pinned versions by CMake. Qt 6 an
 
 ### Debian 13
 
-Install the build dependencies:
+Install the build dependencies (and SQLite CLI if you want to create the reference database locally):
 
 ```sh
 sudo apt update
-sudo apt install -y build-essential cmake git ninja-build qt6-base-dev
+sudo apt install -y build-essential cmake git ninja-build qt6-base-dev sqlite3
 ```
 
 Configure, build, and run the registered tests:
@@ -40,10 +40,10 @@ ctest --test-dir build --output-on-failure
 
 ### macOS
 
-Install Qt 6 and Ninja using Homebrew:
+Install Qt 6 and Ninja using Homebrew (and SQLite CLI for local database creation):
 
 ```sh
-brew install qt ninja
+brew install qt ninja sqlite
 ```
 
 Configure, build, and run the registered tests:
