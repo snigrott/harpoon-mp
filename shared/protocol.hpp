@@ -61,6 +61,7 @@ constexpr uint8_t MAX_TRACK_WEAPONS = 16;
 
 struct CommandPacket {
     PacketType type = PacketType::CommandOrder;
+    uint32_t controlled_id;     // Friendly platform receiving this command
     float target_heading_deg;
     float target_speed_kts;
     uint32_t target_id;       // Explicit assigned contact; zero means no target
