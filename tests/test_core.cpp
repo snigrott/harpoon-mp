@@ -257,7 +257,7 @@ int main() {
     check(initialRadarTrack->platform_identified == 0);
     check(initialRadarTrack->is_missile == 0);
     check(initialRadarTrack->motion_known == 0);
-    check(std::string(initialRadarTrack->label) == "SKUNK-001");
+    check(std::string(initialRadarTrack->label) == "CONTACT-001");
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).track_number == 1);
     // Operator affiliation overrides are side-owned assessments only.
     CommandPacket markHostile{};
@@ -279,13 +279,13 @@ int main() {
     markHostile.contact_affiliation = ContactAffiliation::Unknown;
     radarTrackScenario.apply_command(Side::Blue, markHostile);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation == ContactAffiliation::Unknown);
-    // Classification stages 1-3 retain the contact-type designator.
+    // Classification stages retain the current side-owned designator; no authoritative domain is inferred.
     radarTrackScenario.blue_contacts.at(radarTarget.id).classified = true;
     radarTrackScenario.tick(1.0); // A later sensor update must not erase classification.
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).classified);
     const auto classifiedSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
     const TrackState* classifiedTrack = findRadarTrack(classifiedSnapshot);
-    check(classifiedTrack != nullptr && std::string(classifiedTrack->label) == "SKUNK-001");
+    check(classifiedTrack != nullptr && std::string(classifiedTrack->label) == "CONTACT-001");
     // Only positive platform identification replaces the brevity designation.
     radarTrackScenario.blue_contacts.at(radarTarget.id).platform_identified = true;
     const auto identifiedSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
