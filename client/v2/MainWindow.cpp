@@ -19,6 +19,7 @@
 #include <QStatusBar>
 #include <QSignalBlocker>
 #include <QMenuBar>
+#include <QMenu>
 #include <QVBoxLayout>
 #include <QWidget>
 #include <QDateTime>
@@ -51,6 +52,8 @@ void MainWindow::buildInterface() {
     plot_ = new TacticalPlotWidget(this);
     setCentralWidget(plot_);
     connect(plot_, &TacticalPlotWidget::contactSelected, this, &MainWindow::inspectContact);
+    connect(plot_, &TacticalPlotWidget::contextMenuRequested,
+            this, &MainWindow::showTacticalContextMenu);
 
     auto* commandDock = new QDockWidget("Ship Status & Command", this);
     commandDock->setObjectName("ShipCommandDock");
@@ -618,4 +621,106 @@ void MainWindow::showDatabaseMaintenance() {
         }
     });
     dialog.exec();
+}
+
+void MainWindow::showTacticalContextMenu(uint32_t id, const QPoint& globalPosition) {
+    QMenu menu(this);
+    auto future = [](QMenu* parent, const QString& text) {
+        QAction* action = parent->addAction(text);
+        action->setEnabled(false);
+        return action;
+    };
+
+    const TrackState* track = id ? findTrack(id) : nullptr;
+    if (!track) {
+        future(&menu, "Plot Course Here");
+        menu.addSeparator();
+        future(&menu, "Range / Bearing From Here");
+        menu.addSeparator();
+        future(&menu, "Center Map Here");
+        future(&menu, "Place Reference Point");
+        menu.exec(globalPosition);
+        return;
+    }
+
+    QAction* title = menu.addAction(QString::fromUtf8(track->label));
+    title->setEnabled(false);
+    menu.addSeparator();
+
+    if (track->side == side_ && !track->is_missile) {
+        QMenu* engage = menu.addMenu("Engage Target…");
+        QAction* selectedWeapon = engage->addAction("Engage selected target with selected weapon");
+        const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
+        selectedWeapon->setEnabled(target && target->side != side_ && !target->is_missile &&
+                                   weaponTable_ && weaponTable_->currentRow() >= 0);
+        connect(selectedWeapon, &QAction::triggered, this, &MainWindow::launchMissile);
+        future(&menu, "Cease Engagement");
+        menu.addSeparator();
+
+        QMenu* movement = menu.addMenu("Course & Speed");
+        future(movement, "Plot Course…");
+        future(movement, "Set Course…");
+        future(movement, "Set Speed…");
+        future(movement, "Stop / Hold Position");
+        menu.addSeparator();
+
+        QMenu* sensors = menu.addMenu("Sensors");
+        QMenu* radarMenu = sensors->addMenu("Radar");
+        QAction* active = radarMenu->addAction("Active");
+        active->setCheckable(true);
+        active->setChecked(radar_->isChecked());
+        connect(active, &QAction::toggled, radar_, &QCheckBox::setChecked);
+        future(radarMenu, "Intermittent");
+        future(radarMenu, "Passive");
+        QMenu* sonar = sensors->addMenu("Sonar");
+        future(sonar, "Active");
+        future(sonar, "Intermittent");
+        future(sonar, "Passive");
+        future(sensors, "ESM");
+        future(sensors, "ECM");
+
+        QMenu* doctrine = menu.addMenu("Doctrine");
+        QMenu* wcs = doctrine->addMenu("Weapons Control");
+        future(wcs, "HOLD"); future(wcs, "TIGHT"); future(wcs, "FREE");
+        QMenu* posture = doctrine->addMenu("Defensive Posture");
+        future(posture, "HOLD"); future(posture, "DEFENSIVE"); future(posture, "FREE");
+        doctrine->addSeparator();
+        future(doctrine, "Automatic Chaff");
+        future(doctrine, "Automatic Point Defense");
+        future(doctrine, "Automatic Guns");
+        menu.addSeparator();
+
+        QAction* status = menu.addAction("Ship Status…");
+        connect(status, &QAction::triggered, this, [this, id]() { inspectContact(id); });
+        future(&menu, "Weapons & Magazines…");
+        future(&menu, "Sensor Status…");
+        future(&menu, "Damage Report…");
+    } else {
+        QMenu* engage = menu.addMenu("Engage With…");
+        QAction* selectedWeapon = engage->addAction("Controlled ship / selected weapon");
+        selectedWeapon->setEnabled(weaponTable_ && weaponTable_->currentRow() >= 0 && controlledId_ != 0);
+        connect(selectedWeapon, &QAction::triggered, this, [this, id]() {
+            selectedId_ = id;
+            plot_->setSelectedId(id);
+            launchMissile();
+        });
+        menu.addSeparator();
+
+        QAction* report = menu.addAction("Contact Report…");
+        connect(report, &QAction::triggered, this, [this, id]() { inspectContact(id); });
+        future(&menu, "Sensor / Emitter Information…");
+        menu.addSeparator();
+        future(&menu, "Range / Bearing");
+        future(&menu, "Center on Contact");
+        future(&menu, "Track Contact");
+        menu.addSeparator();
+        QMenu* mark = menu.addMenu("Mark Contact");
+        future(mark, "Hostile"); future(mark, "Unknown"); future(mark, "Neutral"); future(mark, "Friendly");
+    }
+
+    menu.addSeparator();
+    future(&menu, "Range / Bearing Tool");
+    future(&menu, track->side == side_ ? "Center on Ship" : "Center on Contact");
+    future(&menu, track->side == side_ ? "Track Ship" : "Track Contact");
+    menu.exec(globalPosition);
 }
