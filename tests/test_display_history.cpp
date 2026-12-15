@@ -28,5 +28,17 @@ int main() {
     s.tracks[0].dp=0; s.sim_time_sec=6; s.track_count=1; h.update(s); s.track_count=0; h.update(s);
     assert(!std::strcmp(h.status(h.records.at(7)),"DESTROYED"));
     s.sim_time_sec=0; h.update(s); assert(h.records.empty());
+
+    // Lost contacts fade progressively and expire at the configured timeout.
+    DisplayHistory fade(15.0); SnapshotPacket fstate{};
+    fstate.sim_time_sec=10; fstate.track_count=1; fstate.tracks[0].id=8;
+    fstate.tracks[0].solution=ContactSolution::RadarTrack; fade.update(fstate);
+    fstate.track_count=0; fstate.sim_time_sec=11; fade.update(fstate);
+    assert(fade.records.count(8)==1);
+    fstate.sim_time_sec=18.5; fade.update(fstate);
+    assert(fade.fadeAlpha(fade.records.at(8)) > 0.45 && fade.fadeAlpha(fade.records.at(8)) < 0.55);
+    fstate.sim_time_sec=26; fade.update(fstate);
+    assert(fade.records.count(8)==0);
+
     h.clear(); assert(h.records.empty());
 }
