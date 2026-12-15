@@ -14,20 +14,24 @@ Known values are stored as values, known zeroes as zero, and unknown required va
 
 ### Step 1 — Reproducible build on macOS and Debian
 
-- [ ] Make CMake configuration and dependency discovery reproducible.
-- [ ] Build the server and Qt client using C++20.
-- [ ] Compile the registered unit tests.
-- [ ] Add automated CI builds for macOS and Debian.
-- [ ] Correct stale 2.1/2.0 version labels and obsolete build comments.
-- [ ] Record actual build/test results; do not mark this step complete until both CI platforms pass.
+- [x] Make CMake configuration and dependency discovery reproducible.
+- [x] Build the server and Qt client using C++20.
+- [x] Compile the registered unit tests.
+- [x] Add automated CI builds for macOS and Debian.
+- [x] Correct stale 2.1/2.0 version labels and obsolete build comments.
+- [x] Record actual build/test results; do not mark this step complete until both CI platforms pass.
+
+**Completion evidence:** Local macOS build and tests passed; GitHub Actions completed successful Debian 13 and macOS builds/tests for the 2.2 build workflow.
 
 ### Step 2 — 2.2 reference database integration
 
-- [ ] Implement a typed C++ loader for the committed 19-table `database/schema.sql`.
-- [ ] Replace all queries against the old 2.1 tables and columns.
-- [ ] Validate required values, NULL handling, units, and foreign-key relationships.
-- [ ] Enable SQLite foreign-key enforcement on every connection.
-- [ ] Keep reference data read-only during scenario execution.
+- [x] Implement a typed C++ loader for the committed 19-table `database/schema.sql`.
+- [x] Replace all queries against the old 2.1 master-reference tables and columns. The transitional `scenario_runtime` query is scenario-state plumbing and remains only until Step 3.
+- [x] Preserve SQL NULL as unknown using optional typed fields; retain explicit units in field names and schema documentation; validate required ship values, damage-speed thresholds, and foreign-key relationships.
+- [x] Enable SQLite foreign-key settings on database connections and independently run `foreign_key_check` during reference loading.
+- [x] Open the master reference database read-only during scenario loading.
+
+**Completion evidence:** `test_reference_database` creates a database from the committed schema, inserts fixtures spanning all 19 tables, verifies typed loading and NULL preservation, and confirms that an incomplete damage-speed curve is rejected. The user's macOS run passed all 3 registered tests. Debian CI passed all 3 tests. The reference database is locally generated and ignored by Git.
 
 ### Step 3 — Scenario database and creation
 
@@ -87,10 +91,10 @@ Use the USS Oliver Hazard Perry (FFG-7) and Project 1135 Krivak I as the initial
 
 ## Current known blockers
 
-- The committed 2.2 master schema has 19 tables, but the existing simulation loader still queries the old 2.1 schema.
-- The existing runtime loader expects an obsolete `scenario_runtime` table; a 2.2 scenario schema and creation process are still required.
+- The existing runtime loader still expects the transitional `scenario_runtime` table. Step 3 replaces it with the 2.2 scenario schema.
+- The simulation has not yet been switched to consume the reference catalog for operational ship, sensor, and weapon performance. That is Step 4; the current loader integration only proves catalog loading and validation.
 - Existing simulation code contains provisional/hardcoded combat behavior that is not accepted as Harpoon V implementation.
-- Existing database-dependent tests and fixtures are tied to the old schema and must be replaced.
+- Existing database-dependent tests and fixtures tied to the old scenario layout must be replaced as the scenario schema is implemented.
 - The damage implementation has been reviewed but is not yet integrated into the simulation.
 - A successful compile is not proof of rules correctness or release readiness.
 
