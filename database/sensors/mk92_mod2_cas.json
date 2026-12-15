@@ -6,22 +6,10 @@
     "system": "CMO",
     "original_id": 1615
   },
-  "description": "Track-While-Scan & Fire Control Radar",
+  "description": "Fire-control radar",
   "game_attributes": {
-    "frequency_band": "X-band (8.0 - 12.0 GHz)",
-    "peak_power_kw": 190,
-    "instrumented_range_nm": 25,
-    "prf_hz": [
-      1800,
-      3600
-    ],
-    "pulse_width_us": [
-      0.22,
-      0.45
-    ],
-    "scan_rate_rpm": 60,
-    "engagement_channels": 1,
-    "mount_count": 1,
-    "azimuth_coverage_deg": "0-360 (Full, superstructure blind arcs apply at low elevation)"
+    "max_range_nm": 60,
+    "active": true,
+    "passive": false
   }
 }
