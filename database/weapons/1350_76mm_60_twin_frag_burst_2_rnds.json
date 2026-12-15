@@ -4,8 +4,7 @@
   "category": "ammunition",
   "source": {
     "system": "CMO",
-    "original_id": 1350,
-    "reference": "database/source/legacy/weapons/1350_76mm_60_twin_frag_burst_2_rnds.json"
+    "original_id": 1350
   },
   "game_attributes": {}
 }
