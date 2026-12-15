@@ -39,13 +39,13 @@
       "name": "Blue 1",
       "side": "BLUE",
       "position": {
-        "latitude": 61.2847,
-        "longitude": -11.6382
+        "latitude": 61.5847,
+        "longitude": -11.1382
       },
       "navigation": {
-        "course_deg": 0,
-        "heading_deg": 0,
-        "speed_kts": 0
+        "course_deg": 90,
+        "heading_deg": 90,
+        "speed_kts": 20
       },
       "emcon": {
         "_comment": "Inheritance reserved for future side, mission and group-level EMCON controls.",
@@ -61,13 +61,13 @@
       "name": "Blue 2",
       "side": "BLUE",
       "position": {
-        "latitude": 61.2847,
-        "longitude": -11.6382
+        "latitude": 61.6847,
+        "longitude": -11.7382
       },
       "navigation": {
-        "course_deg": 0,
-        "heading_deg": 0,
-        "speed_kts": 0
+        "course_deg": 60,
+        "heading_deg": 60,
+        "speed_kts": 10
       },
       "emcon": {
         "_comment": "Inheritance reserved for future side, mission and group-level EMCON controls.",
