@@ -261,13 +261,15 @@ int main() {
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
           FireControlQuality::BearingOnly);
 
-    radarTrackScenario.tick(180.0);
+    for (int turn_second = 0; turn_second < 180; ++turn_second)
+        radarTrackScenario.tick(1.0);
     const auto positionalRadarSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
     const TrackState* positionalRadarTrack = findRadarTrack(positionalRadarSnapshot);
     check(positionalRadarTrack != nullptr && positionalRadarTrack->motion_known == 1);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
           FireControlQuality::Positional);
-    radarTrackScenario.tick(180.0);
+    for (int turn_second = 0; turn_second < 180; ++turn_second)
+        radarTrackScenario.tick(1.0);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
           FireControlQuality::FireControl);
 }
