@@ -48,12 +48,19 @@ int main(int argc, char** argv) {
     }
     sim.event_log.clear();
 
-    if (enet_initialize() != 0) return 1;
+    if (enet_initialize() != 0) {
+        std::fprintf(stderr, "ENet initialization failed.\n");
+        return 1;
+    }
     ENetAddress address{ENET_HOST_ANY, 7777};
     ENetHost* server = enet_host_create(&address, 8, 2, 0, 0);
-    if (!server) return 1;
+    if (!server) {
+        std::fprintf(stderr, "Failed to create ENet server on UDP port 7777. The port may already be in use or unavailable.\n");
+        enet_deinitialize();
+        return 1;
+    }
 
-    std::printf("Harpoon Server listening on UDP 7777 (scenario: %s)\\n", scenario_json_path.string().c_str());
+    std::printf("Harpoon Server listening on UDP 7777 (scenario: %s)\n", scenario_json_path.string().c_str());
     std::unordered_map<ENetPeer*, Side> peer_sides;
 
     while (true) {
