@@ -64,6 +64,10 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
 void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical) const {
     const QPointF pos = worldToScreen(t.x_nm, t.y_nm);
     const bool bearingOnly = t.solution == ContactSolution::BearingOnly;
+    const bool passiveFix = t.solution == ContactSolution::PassiveFix;
+    const bool positional = t.solution == ContactSolution::Exact ||
+                            t.solution == ContactSolution::PassiveFix ||
+                            t.solution == ContactSolution::RadarTrack;
     const bool symbolVisible = rect().adjusted(-40, -40, 40, 40).contains(pos.toPoint());
 
     // Test the full rotated ellipse and LOB against the viewport, not only
@@ -130,7 +134,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         p.setPen(QPen(color, 2.0));
     }
 
-    if (bearingOnly) {
+    if (t.esm_bearing_count > 0) {
         const QPointF origin = worldToScreen(t.bearing_origin_x_nm, t.bearing_origin_y_nm);
         const double br1 = t.bearing_deg * Pi / 180.0;
         const double lobNm = std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
@@ -164,8 +168,12 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             p.setPen(QPen(esmColor, 1.5, Qt::DashLine));
             p.drawLine(origin2, end2);
 
-            // Preserve the calculated geometry, but enforce a display-only
-            // minimum so a high-quality fix remains visible at wide zoom.
+            // Draw the uncertainty ellipse whenever the persisted contact
+            // has a passive positional solution. A simultaneous radar track
+            // may still show the ESM LOBs, but its radar uncertainty is not
+            // mislabeled as a passive-fix ellipse.
+            const bool drawPassiveEllipse = passiveFix &&
+                t.uncertainty_major_nm > 0.0f && t.uncertainty_minor_nm > 0.0f;
             const double major = std::max(10.0, t.uncertainty_major_nm * pixelsPerNm_);
             const double minor = std::max(5.0, t.uncertainty_minor_nm * pixelsPerNm_);
             // Equal bearing errors produce uncertainty axes along the angle
@@ -174,16 +182,18 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             double xsum = std::sin(br1) + std::sin(br2);
             double ysum = std::cos(br1) + std::cos(br2);
             double majorBearing = std::atan2(xsum, ysum) * 180.0 / Pi;
-            p.save();
-            p.translate(pos);
-            p.rotate(90.0 - majorBearing);
-            p.setPen(QPen(esmColor, 1.7, Qt::DashLine));
-            p.drawEllipse(QRectF(-major, -minor, major * 2.0, minor * 2.0));
-            // Explicit major/minor axes make fix quality visible at a glance.
-            p.setPen(QPen(QColor(0, 220, 220, historical ? 70 : 150), 1.0, Qt::DotLine));
-            p.drawLine(QPointF(-major, 0.0), QPointF(major, 0.0));
-            p.drawLine(QPointF(0.0, -minor), QPointF(0.0, minor));
-            p.restore();
+            if (drawPassiveEllipse) {
+                p.save();
+                p.translate(pos);
+                p.rotate(90.0 - majorBearing);
+                p.setPen(QPen(esmColor, 1.7, Qt::DashLine));
+                p.drawEllipse(QRectF(-major, -minor, major * 2.0, minor * 2.0));
+                // Explicit major/minor axes make fix quality visible at a glance.
+                p.setPen(QPen(QColor(0, 220, 220, historical ? 70 : 150), 1.0, Qt::DotLine));
+                p.drawLine(QPointF(-major, 0.0), QPointF(major, 0.0));
+                p.drawLine(QPointF(0.0, -minor), QPointF(0.0, minor));
+                p.restore();
+            }
         }
 
         if (t.esm_bearing_count < 2) {
@@ -221,7 +231,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
 
     // Do not draw a false north-pointing vector when a hostile contact has
     // position but no measured course/speed solution yet (encoded as 0 kt).
-    if (t.solution == ContactSolution::Exact && t.speed_kts > 0.01f) {
+    if (positional && t.speed_kts > 0.01f) {
         const double radians = t.heading_deg * Pi / 180.0;
         const double vectorLength = 12.0 + t.speed_kts * 0.4;
         p.drawLine(pos, QPointF(pos.x() + std::sin(radians) * vectorLength,
@@ -230,16 +240,16 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     p.setPen(color);
     const QString label = QString::fromUtf8(t.label) +
         (historical ? "  [CONTACT LOST]" : "") +
-        (t.solution == ContactSolution::BearingOnly
-            ? (t.esm_bearing_count >= 2 ? "  [ESM FIX]" : "  [ESM / BEARING]")
-            : "") +
-        (t.solution == ContactSolution::BearingOnly
-            ? (t.esm_bearing_count >= 2
+        (bearingOnly ? "  [ESM / BEARING]" : (passiveFix ? "  [ESM FIX]" : "")) +
+        (bearingOnly
+            ? QString("\nLOB %1°  Range UNKNOWN").arg(t.bearing_deg, 0, 'f', 0)
+            : passiveFix
                 ? QString("\nPassive fix  ±%1/%2 nm")
                     .arg(t.uncertainty_major_nm, 0, 'f', 2)
                     .arg(t.uncertainty_minor_nm, 0, 'f', 2)
-                : QString("\nLOB %1°").arg(t.bearing_deg, 0, 'f', 0))
-            : QString("\n%1T  %2 kt").arg(t.heading_deg, 3, 'f', 0).arg(t.speed_kts, 0, 'f', 0));
+                : (t.speed_kts > 0.01f
+                    ? QString("\n%1T  %2 kt").arg(t.heading_deg, 3, 'f', 0).arg(t.speed_kts, 0, 'f', 0)
+                    : QString("\nMotion UNKNOWN")));
     p.drawText(pos + QPointF(12, -8), label);
     p.restore();
 }
