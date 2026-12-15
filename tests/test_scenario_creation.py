@@ -61,6 +61,7 @@ class ScenarioCreationTest(unittest.TestCase):
 
             scn = sqlite3.connect(scenario)
             scn.row_factory = sqlite3.Row
+            scn.execute("PRAGMA foreign_keys=ON")
             scenario_row = scn.execute("SELECT * FROM scenarios").fetchone()
             self.assertEqual(scenario_row["title"], "Snapshot isolation")
             self.assertEqual(scenario_row["sea_state"], 4)
