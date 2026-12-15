@@ -2,7 +2,12 @@
 #include <cstdint>
 
 enum class Side : uint8_t { Neutral = 0, Blue = 1, Red = 2 };
-enum class ContactSolution : uint8_t { Exact = 0, BearingOnly = 1 };
+enum class ContactSolution : uint8_t {
+    Exact = 0,       // Friendly/authoritative own-side track
+    BearingOnly = 1, // Single ESM line of bearing; range unknown
+    PassiveFix = 2,  // Multi-receiver passive positional estimate
+    RadarTrack = 3   // Active-radar positional track
+};
 enum class EmconMode : uint8_t { Continuous = 0, Silent = 1, Intermittent = 2 };
 
 enum class PacketType : uint8_t {
