@@ -4,8 +4,7 @@
   "category": "gun",
   "source": {
     "system": "CMO",
-    "original_id": 1215,
-    "reference": "database/source/legacy/ships/krivak_i_project_1135.json"
+    "original_id": 1215
   },
   "game_attributes": {}
 }
