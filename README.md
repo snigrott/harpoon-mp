@@ -2,6 +2,8 @@
 
 Harpoon MP is a multiplayer naval combat simulation. Version 2.2 uses JSON files for scenario and reference data.
 
+<img width="1071" height="569" alt="Screenshot 2026-12-15 at 03 14 23" src="https://github.com/user-attachments/assets/d51d371f-4434-4e0d-8e93-c13ed0a081a5" />
+
 ## Data layout
 
 - `scenarios/*.json` contains scenario identity, map/environment data, sides, units, navigation state, and EMCON settings.
