@@ -255,7 +255,19 @@ int main() {
     check(initialRadarTrack->platform_identified == 0);
     check(initialRadarTrack->is_missile == 0);
     check(initialRadarTrack->motion_known == 0);
-    check(std::string(initialRadarTrack->label) != "Hidden Target Name");
+    check(std::string(initialRadarTrack->label) == "SKUNK-001");
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).track_number == 1);
+    // Classification stages 1-3 retain the contact-type designator.
+    radarTrackScenario.blue_contacts.at(radarTarget.id).classified = true;
+    const auto classifiedSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
+    const TrackState* classifiedTrack = findRadarTrack(classifiedSnapshot);
+    check(classifiedTrack != nullptr && std::string(classifiedTrack->label) == "SKUNK-001");
+    // Only positive platform identification replaces the brevity designation.
+    radarTrackScenario.blue_contacts.at(radarTarget.id).platform_identified = true;
+    const auto identifiedSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
+    const TrackState* identifiedTrack = findRadarTrack(identifiedSnapshot);
+    check(identifiedTrack != nullptr && std::string(identifiedTrack->label) == "Hidden Target Name");
+    radarTrackScenario.blue_contacts.at(radarTarget.id).platform_identified = false;
     check(std::hypot(initialRadarTrack->x_nm - radarTarget.x_nm,
                      initialRadarTrack->y_nm - radarTarget.y_nm) > 0.01);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==

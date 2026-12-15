@@ -28,6 +28,8 @@ struct SideContact {
     // platform type here; those require independent identification evidence.
     bool classified = false;
     bool platform_identified = false;
+    uint32_t track_number = 0;
+    std::string contact_type = "unknown";
     double radar_track_started_sec = -1.0;
     double previous_radar_update_sec = -1.0;
     double previous_estimated_x_nm = 0.0;
@@ -67,6 +69,7 @@ struct Entity {
     int platform_source_id = 0;
     Side side = Side::Neutral;
     bool is_missile = false;
+    std::string contact_type = "surface";
     bool radar_active = false;
     bool alive = true;
     char name[32]{};
@@ -153,6 +156,9 @@ public:
     std::string blue_client_event_line;
     std::string red_client_event_line;
     uint32_t next_id = 1;
+    uint32_t next_blue_contact_number = 1;
+    uint32_t next_red_contact_number = 1;
+    ContactDesignationCatalog contact_designators;
     std::map<uint32_t, SideContact> blue_contacts;
     std::map<uint32_t, SideContact> red_contacts;
 
@@ -214,7 +220,8 @@ public:
     // Load scenario-owned state from JSON. Ship definitions are resolved from
     // database/ships by ship_id; runtime data is JSON-only.
     bool load_scenario(const char* scenario_json_path) {
-        load_error.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); next_id = 1; sim_time = 0.0;
+        load_error.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); next_id = 1;
+        next_blue_contact_number = 1; next_red_contact_number = 1; sim_time = 0.0;
         try {
             const std::filesystem::path scenario_path(scenario_json_path);
             std::ifstream input(scenario_path);
@@ -231,7 +238,11 @@ public:
             const auto map = root.value("map", nlohmann::json::object());
             const double center_lat = map.value("center_lat", 0.0), center_lon = map.value("center_lon", 0.0);
             const double lon_nm_per_deg = 60.0 * std::cos(center_lat * 3.14159265358979323846 / 180.0);
-            const auto data_root = scenario_path.parent_path().parent_path() / "database";
+            const auto project_root = scenario_path.parent_path().parent_path();
+            std::string designator_error;
+            if (!contact_designators.load(project_root / "config" / "contact_designators.json", designator_error))
+                throw std::runtime_error("contact designator catalog: " + designator_error);
+            const auto data_root = project_root / "database";
             const auto ships_dir = data_root / "ships";
             const auto sensors_dir = data_root / "sensors";
             const auto weapons_dir = data_root / "weapons";
@@ -258,6 +269,11 @@ public:
                 if (ship_it == ships.end()) throw std::runtime_error("scenario references missing ship_id " + std::to_string(ship_id));
                 const auto& ship = ship_it->second;
                 Entity ent{}; ent.id = unit.value("unit_id", next_id); next_id = std::max(next_id, ent.id + 1); ent.platform_source_id = ship_id;
+                ent.contact_type = ship.value("contact_type",
+                    ship.value("platform_domain", ship.value("domain", std::string("surface"))));
+                if (!contact_designators.contains(ent.contact_type))
+                    throw std::runtime_error("ship " + std::to_string(ship_id) +
+                        " uses unknown contact_type/domain '" + ent.contact_type + "'");
                 const std::string side = unit.value("side", std::string("NEUTRAL"));
                 if (side == "BLUE") ent.side = Side::Blue; else if (side == "RED") ent.side = Side::Red;
                 else if (side == "NEUTRAL") ent.side = Side::Neutral; else throw std::runtime_error("invalid scenario side: " + side);
@@ -434,6 +450,7 @@ public:
         m.id = next_id++;
         m.side = ship.side;
         m.is_missile = true;
+        m.contact_type = "unknown_missile";
         // A missile seeker is not the launching platform's search radar.
         // Until seeker activation/emitter characteristics are modeled from the
         // weapon database, missiles remain RF-silent to ESM.
@@ -1039,7 +1056,9 @@ public:
                 t.offense = friendly ? e.offense : OffenseDoctrine{};
                 const std::string display_name = friendly || t.platform_identified
                     ? std::string(e.name)
-                    : nato_unknown_contact_callsign(e.id, false);
+                    : contact_designators.format(
+                        persisted_contact ? persisted_contact->contact_type : std::string("unknown"),
+                        persisted_contact ? persisted_contact->track_number : 0);
                 std::snprintf(t.label, sizeof(t.label), "%s", display_name.c_str());
             }
         }
@@ -1058,16 +1077,16 @@ private:
                     for (const auto& entity : entities)
                         if (entity.id == it->first) { lost_target = &entity; break; }
                     if (lost_target) {
-                        const std::string nato = nato_unknown_contact_callsign(
-                            lost_target->id, false);
+                        const std::string designation = contact_designators.format(
+                            it->second.contact_type, it->second.track_number);
                         char client_msg[256]{}, server_msg[384]{};
                         std::snprintf(client_msg, sizeof(client_msg),
-                                      "TRACK [%s]: LOST #%u %s (track stale %.0fs)",
-                                      side_str(viewer_side), it->first, nato.c_str(), age);
+                                      "TRACK [%s]: LOST %s (track stale %.0fs)",
+                                      side_str(viewer_side), designation.c_str(), age);
                         std::snprintf(server_msg, sizeof(server_msg),
-                                      "TRACK [%s]: LOST #%u %s [TRUE: %s] (track stale %.0fs)",
-                                      side_str(viewer_side), it->first, nato.c_str(),
-                                      lost_target->name, age);
+                                      "TRACK [%s]: LOST %s [ENTITY #%u TRUE: %s] (track stale %.0fs)",
+                                      side_str(viewer_side), designation.c_str(),
+                                      it->first, lost_target->name, age);
                         log_side_sensor_event(viewer_side, client_msg, server_msg);
                     } else {
                         log_event("SENSOR [%s]: LOST #%u (track stale %.0fs)",
@@ -1177,6 +1196,29 @@ private:
                 const double prior_solution_update_sec = contact.last_update_sec;
                 const double prior_age_update_sec = contact.last_age_update_sec;
                 contact.target_id=target.id;
+                if (contact.track_number == 0) {
+                    uint32_t& next_number = viewer_side == Side::Blue
+                        ? next_blue_contact_number : next_red_contact_number;
+                    contact.track_number = next_number++;
+                }
+                std::string assessed_contact_type = target.contact_type;
+                if (target.is_missile) {
+                    bool inbound_to_viewer = false;
+                    for (const auto& possible_target : entities) {
+                        if (possible_target.id == target.target_id &&
+                            possible_target.side == viewer_side && possible_target.alive) {
+                            inbound_to_viewer = true;
+                            break;
+                        }
+                    }
+                    assessed_contact_type = inbound_to_viewer
+                        ? "hostile_anti_ship_missile" : "unknown_missile";
+                }
+                if (!contact_designators.contains(assessed_contact_type))
+                    assessed_contact_type = "unknown";
+                // Classification stages 1-3 retain this assigned designation.
+                // A domain change is allowed only when sensor assessment improves.
+                contact.contact_type = assessed_contact_type;
                 // Detection does not establish affiliation, platform type,
                 // or positive identification. Keep these unknown until a
                 // separate identification model supplies evidence.
