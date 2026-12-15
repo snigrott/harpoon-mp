@@ -38,6 +38,7 @@ include(CTest)
 if(BUILD_TESTING)
     add_executable(test_core tests/test_core.cpp)
     target_link_libraries(test_core PRIVATE sim_core)
+    target_compile_definitions(test_core PRIVATE HARPOON_TEST_DATABASE=\"${CMAKE_CURRENT_SOURCE_DIR}/scenarios/default.json\")
     add_test(NAME core COMMAND test_core)
 
     add_executable(test_display_history tests/test_display_history.cpp)
