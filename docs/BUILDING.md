@@ -29,6 +29,8 @@ You can also confirm the current revision with:
 git log -1 --oneline
 ```
 
+CMake embeds the current seven-character Git commit in the server/client build alongside the Harpoon MP release version. Re-run the CMake configure step after pulling a new commit so the displayed build identifier is refreshed.
+
 If you already cloned the repository without selecting a branch, use:
 
 ```sh
@@ -167,14 +169,14 @@ git switch version-2.2
 git pull --ff-only origin version-2.2
 ```
 
-Then rebuild:
+Then re-run the platform's CMake configure command, rebuild, and test:
 
 ```sh
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-If the update changes CMake configuration or dependencies, re-run the configure command for your operating system before building.
+Reconfiguring after an update is recommended even when dependencies did not change because the configure step refreshes the embedded Git commit shown in the live server status header.
 
 To see whether your checkout contains local changes before pulling:
 
@@ -201,6 +203,7 @@ The main CMake targets are:
 
 - `sim_server` — multiplayer simulation server.
 - `sim_client` — Qt 6 desktop client.
+- `test_core` — core simulation/contact-model regression tests.
 - `test_display_history` — display-history regression tests.
 - `test_platform_import` — platform/reference-data import tests.
 
