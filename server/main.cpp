@@ -1,4 +1,5 @@
 #include "sim_core.hpp"
+#include "database_maintenance.hpp"
 
 #ifndef HARPOON_MP_VERSION
 #define HARPOON_MP_VERSION "2.2"
