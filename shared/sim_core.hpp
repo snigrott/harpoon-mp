@@ -1230,19 +1230,10 @@ private:
                         ? next_blue_contact_number : next_red_contact_number;
                     contact.track_number = next_number++;
                 }
-                std::string assessed_contact_type = target.contact_type;
-                if (target.is_missile) {
-                    bool inbound_to_viewer = false;
-                    for (const auto& possible_target : entities) {
-                        if (possible_target.id == target.target_id &&
-                            possible_target.side == viewer_side && possible_target.alive) {
-                            inbound_to_viewer = true;
-                            break;
-                        }
-                    }
-                    assessed_contact_type = inbound_to_viewer
-                        ? "hostile_anti_ship_missile" : "unknown_missile";
-                }
+                // A new detection begins as an unknown contact. Do not copy
+                // authoritative Entity domain/type into side-owned knowledge.
+                // Sensor/signature classification may promote this later.
+                std::string assessed_contact_type = existed ? contact.contact_type : "unknown";
                 if (!contact_designators.contains(assessed_contact_type))
                     assessed_contact_type = "unknown";
                 // Classification stages 1-3 retain this assigned designation.
