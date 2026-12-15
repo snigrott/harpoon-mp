@@ -1,0 +1,15 @@
+{
+  "sensor_id": 1552,
+  "name": "Top Pair [MR-800 Flag]",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 1552
+  },
+  "description": "3D long-range air-search radar",
+  "game_attributes": {
+    "max_range_nm": 200,
+    "active": true,
+    "passive": false
+  }
+}
