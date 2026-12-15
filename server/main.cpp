@@ -11,17 +11,17 @@
 
 int main(int argc, char** argv) {
     std::printf("Harpoon MP %s\n", HARPOON_MP_VERSION);
-    const char* db_path = (argc > 1) ? argv[1] : "database/harpoon.db3";
+    if (argc != 3) {
+        std::fprintf(stderr, "Usage: %s <scenario.db3> <reference.db3>\\n", argv[0]);
+        return 2;
+    }
+    const char* scenario_db_path = argv[1];
+    const char* reference_db_path = argv[2];
 
     Simulation sim;
-    if (!sim.load_scenario(db_path)) {
-        std::fprintf(stderr, "Failed to load SQLite DB: %s\n", db_path);
+    if (!sim.load_scenario(scenario_db_path, reference_db_path)) {
+        std::fprintf(stderr, "Failed to load scenario/reference database: %s\\n", sim.load_error.c_str());
         return 1;
-    }
-
-    if (argc > 2) {
-        std::fprintf(stderr, "Usage: %s [database/harpoon.db3]\n", argv[0]);
-        return 2;
     }
 
     for (const auto& line : sim.event_log) {
@@ -34,7 +34,7 @@ int main(int argc, char** argv) {
     ENetHost* server = enet_host_create(&address, 8, 2, 0, 0);
     if (!server) return 1;
 
-    std::printf("Harpoon Server listening on UDP 7777 (DB: %s)\n", db_path);
+    std::printf("Harpoon Server listening on UDP 7777 (DB: %s)\n", scenario_db_path);
     std::unordered_map<ENetPeer*, Side> peer_sides;
 
     while (true) {
