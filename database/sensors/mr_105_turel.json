@@ -1,0 +1,18 @@
+{
+  "sensor_id": 1265,
+  "name": "MR-105 Turel [Owl Screech]",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 1265
+  },
+  "description": "76.2mm AK-726 Gun Fire Control Radar",
+  "game_attributes": {
+    "frequency_band": "X-band (I-band)",
+    "instrumented_range_nm": 30,
+    "max_air_track_nm": 56.7,
+    "max_surface_track_nm": 17.8,
+    "mount_count": 1,
+    "azimuth_coverage_deg": "Aft-mounted (masked forward by superstructure)"
+  }
+}
