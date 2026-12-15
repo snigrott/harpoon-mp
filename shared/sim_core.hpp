@@ -838,47 +838,22 @@ public:
             uint8_t esm_bearing_count = 0;
             double esm_lob_max_range = 0.0;
 
+            const SideContact* persisted_contact = nullptr;
             if (!friendly) {
-                for (const auto& sensor : entities) {
-                    if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
-                    const double d = distance(sensor, e);
-                    const bool radar_here = radar_detects(sensor, e, d);
-                    if (radar_here) {
-                        detected = true;
-                        classified = true;
-                    }
-                    if (e.radar_active && d <= sensor.esm_range_nm) {
-                        detected = true;
-                        const double measured_bearing = std::fmod(
-                            std::atan2(e.x_nm - sensor.x_nm, e.y_nm - sensor.y_nm) *
-                            180.0 / 3.14159265358979323846 + 360.0, 360.0);
-                        if (esm_bearing_count == 0) {
-                            bearing_deg = measured_bearing;
-                            bearing_origin_x = sensor.x_nm;
-                            bearing_origin_y = sensor.y_nm;
-                            esm_bearing_count = 1;
-                            esm_lob_max_range = sensor.esm_range_nm;
-                        } else if (esm_bearing_count == 1 &&
-                                   (std::hypot(sensor.x_nm - bearing_origin_x,
-                                               sensor.y_nm - bearing_origin_y) > 0.05)) {
-                            bearing2_deg = measured_bearing;
-                            bearing2_origin_x = sensor.x_nm;
-                            bearing2_origin_y = sensor.y_nm;
-                            esm_bearing_count = 2;
-                            esm_lob_max_range = std::max(esm_lob_max_range, sensor.esm_range_nm);
-                        }
-                        if (e.side != Side::Neutral) classified = true;
-                    }
+                persisted_contact = contact_for(viewer_side, e.id);
+                detected = persisted_contact != nullptr;
+                if (persisted_contact) {
+                    classified = persisted_contact->classified;
+                    bearing_only = persisted_contact->kind == ContactKind::EsmLob;
+                    bearing_deg = persisted_contact->bearing_deg;
+                    bearing_origin_x = persisted_contact->bearing_origin_x_nm;
+                    bearing_origin_y = persisted_contact->bearing_origin_y_nm;
+                    bearing2_deg = persisted_contact->bearing2_deg;
+                    bearing2_origin_x = persisted_contact->bearing2_origin_x_nm;
+                    bearing2_origin_y = persisted_contact->bearing2_origin_y_nm;
+                    esm_bearing_count = persisted_contact->esm_bearing_count;
+                    esm_lob_max_range = persisted_contact->esm_lob_max_range_nm;
                 }
-                bool any_radar_solution = false;
-                for (const auto& sensor : entities) {
-                    if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
-                    if (radar_detects(sensor, e, distance(sensor, e))) {
-                        any_radar_solution = true;
-                        break;
-                    }
-                }
-                bearing_only = !any_radar_solution && esm_bearing_count > 0;
             }
 
             if (detected) {
@@ -940,12 +915,17 @@ public:
                     t.y_nm = static_cast<float>(estimate_y);
                     t.uncertainty_major_nm = static_cast<float>(major_nm);
                     t.uncertainty_minor_nm = static_cast<float>(minor_nm);
+                } else if (!friendly && persisted_contact) {
+                    t.x_nm = static_cast<float>(persisted_contact->estimated_x_nm);
+                    t.y_nm = static_cast<float>(persisted_contact->estimated_y_nm);
+                    t.uncertainty_major_nm = static_cast<float>(persisted_contact->uncertainty_major_nm);
+                    t.uncertainty_minor_nm = static_cast<float>(persisted_contact->uncertainty_minor_nm);
                 } else {
                     t.x_nm = static_cast<float>(e.x_nm);
                     t.y_nm = static_cast<float>(e.y_nm);
                 }
-                t.heading_deg = static_cast<float>(friendly || !bearing_only ? e.heading_deg : 0.0);
-                t.speed_kts = static_cast<float>(friendly || !bearing_only ? e.speed_kts : 0.0);
+                t.heading_deg = static_cast<float>(friendly ? e.heading_deg : 0.0);
+                t.speed_kts = static_cast<float>(friendly ? e.speed_kts : 0.0);
                 t.dp = static_cast<int16_t>(friendly ? e.dp : 0);
                 t.max_dp = static_cast<int16_t>(friendly ? e.max_dp : 0);
                 t.chaff_count = static_cast<uint8_t>(friendly ? e.chaff_count : 0);
