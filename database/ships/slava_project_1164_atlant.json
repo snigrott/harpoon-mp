@@ -1,0 +1,59 @@
+{
+  "ship_id": 87,
+  "name": "RKR Slava [Pr.1164 Atlant]",
+  "source": {
+    "system": "CMO",
+    "original_id": 87
+  },
+  "notes": "Soviet Navy guided missile cruiser; 1983 configuration. Minimal Harpoon V runtime record populated from CMO DB3000.",
+  "class_name": "Project 1164 Atlant",
+  "hull_number": null,
+  "ship_type": "Guided Missile Cruiser",
+  "operator_country": "Soviet Union",
+  "characteristics": {
+    "year_commissioned": 1983,
+    "year_decommissioned": 1991,
+    "length_m": 186,
+    "beam_m": 20.8,
+    "draft_m": 6.3,
+    "displacement_standard_t": 9500,
+    "displacement_full_t": 11280,
+    "crew": 485
+  },
+  "sensors": [
+    {
+      "sensor_id": 1552,
+      "quantity": 1,
+      "label": "Top Pair [MR-800 Flag]"
+    },
+    {
+      "sensor_id": 1111,
+      "quantity": 4,
+      "label": "Rum Tub [MP-404]"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 140,
+      "quantity": 16,
+      "label": "SS-N-12 Sandbox Mod 1 [P-500 Bazalt]"
+    }
+  ],
+  "mounts": [
+    {
+      "label": "SS-N-12 Sandbox [P-500 Bazalt] Twin Tube Battery",
+      "weapons": [
+        {
+          "weapon_id": 140,
+          "quantity": 16,
+          "label": "SS-N-12 Sandbox Mod 1 [P-500 Bazalt]"
+        }
+      ],
+      "notes": "8 twin launchers; 16 missiles total"
+    }
+  ],
+  "game_attributes": {
+    "max_speed_kts": 32,
+    "damage_points": 1390
+  }
+}
