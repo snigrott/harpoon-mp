@@ -36,6 +36,10 @@ target_link_libraries(sim_client PRIVATE sim_core enet Qt6::Widgets)
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(test_core tests/test_core.cpp)
+    target_link_libraries(test_core PRIVATE sim_core)
+    add_test(NAME core COMMAND test_core)
+
     add_executable(test_display_history tests/test_display_history.cpp)
     target_link_libraries(test_display_history PRIVATE sim_core)
     add_test(NAME display_history COMMAND test_display_history)
