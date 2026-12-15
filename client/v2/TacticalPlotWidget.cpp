@@ -48,7 +48,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     // free-panning/zooming with contact symbols and weapon/sensor range rings.
 
     for (const auto& [id, record] : history_.records) {
-        if (!record.current) drawTrack(p, record.track, true);
+        if (!record.current) drawTrack(p, record.track, true, history_.fadeAlpha(record));
     }
     for (uint8_t i = 0; i < std::min<uint8_t>(snapshot_.track_count, 16); ++i) {
         drawTrack(p, snapshot_.tracks[i], false);
@@ -61,7 +61,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
                    .arg(snapshot_.track_count).arg(pixelsPerNm_, 0, 'f', 1));
 }
 
-void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical) const {
+void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical, double fadeAlpha) const {
     const QPointF pos = worldToScreen(t.x_nm, t.y_nm);
     const bool bearingOnly = t.solution == ContactSolution::BearingOnly;
     const bool passiveFix = t.solution == ContactSolution::PassiveFix;
@@ -92,7 +92,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     QColor color = Unknown;
     if (t.side == Side::Blue) color = Friendly;
     else if (t.side == Side::Red) color = Hostile;
-    if (historical) color.setAlpha(90);
+    if (historical) color.setAlphaF(std::clamp(fadeAlpha, 0.0, 1.0) * 0.65);
 
     const double radius = t.is_missile ? 5.0 : 8.0;
     p.save();
@@ -142,8 +142,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             t.bearing_origin_x_nm + lobNm * std::sin(br1),
             t.bearing_origin_y_nm + lobNm * std::cos(br1));
 
-        const QColor esmColor(0, 220, 220, historical ? 90 : 210);
-        p.setPen(QPen(esmColor, 1.5, Qt::DashLine));
+        QColor esmColor(0, 220, 220, 210);
+        if (historical) esmColor.setAlphaF(std::clamp(fadeAlpha, 0.0, 1.0) * 0.65);
+        p.setPen(QPen(esmColor, 1.0, Qt::DashLine));
         p.drawLine(origin, end1);
 
         // Show a ±1 degree angular uncertainty corridor. It widens with
@@ -165,7 +166,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             const QPointF end2 = worldToScreen(
                 t.esm_bearing2_origin_x_nm + lobNm * std::sin(br2),
                 t.esm_bearing2_origin_y_nm + lobNm * std::cos(br2));
-            p.setPen(QPen(esmColor, 1.5, Qt::DashLine));
+            p.setPen(QPen(esmColor, 1.0, Qt::DashLine));
             p.drawLine(origin2, end2);
 
             // Draw the uncertainty ellipse whenever the persisted contact
@@ -186,10 +187,12 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                 p.save();
                 p.translate(pos);
                 p.rotate(90.0 - majorBearing);
-                p.setPen(QPen(esmColor, 1.7, Qt::DashLine));
+                p.setPen(QPen(esmColor, 1.0, Qt::DashLine));
                 p.drawEllipse(QRectF(-major, -minor, major * 2.0, minor * 2.0));
                 // Explicit major/minor axes make fix quality visible at a glance.
-                p.setPen(QPen(QColor(0, 220, 220, historical ? 70 : 150), 1.0, Qt::DotLine));
+                QColor axisColor(0, 220, 220, 150);
+                if (historical) axisColor.setAlphaF(std::clamp(fadeAlpha, 0.0, 1.0) * 0.45);
+                p.setPen(QPen(axisColor, 0.8, Qt::DotLine));
                 p.drawLine(QPointF(-major, 0.0), QPointF(major, 0.0));
                 p.drawLine(QPointF(0.0, -minor), QPointF(0.0, minor));
                 p.restore();
@@ -231,7 +234,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
 
     // Do not draw a false north-pointing vector when a hostile contact has
     // position but no measured course/speed solution yet (encoded as 0 kt).
-    if (positional && t.speed_kts > 0.01f) {
+    if (positional && t.motion_known && t.speed_kts > 0.01f) {
         const double radians = t.heading_deg * Pi / 180.0;
         const double vectorLength = 12.0 + t.speed_kts * 0.4;
         p.drawLine(pos, QPointF(pos.x() + std::sin(radians) * vectorLength,
@@ -247,7 +250,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                 ? QString("\nPassive fix  ±%1/%2 nm")
                     .arg(t.uncertainty_major_nm, 0, 'f', 2)
                     .arg(t.uncertainty_minor_nm, 0, 'f', 2)
-                : (t.speed_kts > 0.01f
+                : (t.motion_known
                     ? QString("\n%1T  %2 kt").arg(t.heading_deg, 3, 'f', 0).arg(t.speed_kts, 0, 'f', 0)
                     : QString("\nMotion UNKNOWN")));
     p.drawText(pos + QPointF(12, -8), label);
