@@ -1,5 +1,6 @@
 #pragma once
 #include "protocol.hpp"
+#include "contact_designator.hpp"
 #include <nlohmann/json.hpp>
 #include <vector>
 #include <deque>
@@ -998,7 +999,7 @@ public:
                 t.offense = friendly ? e.offense : OffenseDoctrine{};
                 const std::string display_name = friendly || t.platform_identified
                     ? std::string(e.name)
-                    : standard_nato_track_callsign(e.id, e.is_missile);
+                    : nato_unknown_contact_callsign(e.id, e.is_missile);
                 std::snprintf(t.label, sizeof(t.label), "%s", display_name.c_str());
             }
         }
@@ -1091,8 +1092,8 @@ private:
                 contact.target_id=target.id; contact.actual_side=target.side;
                 contact.classified=target.side!=Side::Neutral; contact.is_missile=target.is_missile;
                 // Detection/classification is not positive platform identification.
-                // ESM emitter-to-platform correlation will set this in the future.
-                contact.platform_identified=false;
+                // Preserve any future PID; ESM emitter-to-platform correlation may
+                // promote this contact without later scans erasing that result.
                 contact.last_update_sec=sim_time;
                 contact.last_age_update_sec=sim_time;
 
@@ -1162,7 +1163,7 @@ private:
                 if (!existed || old_kind != contact.kind) {
                     const std::string contact_name = contact.platform_identified
                         ? std::string(target.name)
-                        : standard_nato_track_callsign(target.id, target.is_missile);
+                        : nato_unknown_contact_callsign(target.id, target.is_missile);
                     if (contact.kind == ContactKind::ActiveRadar)
                         log_event("SENSOR [%s]: ACQUIRED #%u %s via ACTIVE RADAR (Dist: %.2f nm)",
                                   side_str(viewer_side),target.id,contact_name.c_str(),radar_range);
@@ -1175,24 +1176,6 @@ private:
                 }
             }
         }
-    }
-
-    // Stable NATO-style unknown-track designator. Keep this independent of
-    // database/platform truth so both the GUI and sensor log can refer to the
-    // same contact without leaking identity before PID.
-    static std::string standard_nato_track_callsign(uint32_t track_id, bool missile) {
-        static constexpr const char* phonetic[] = {
-            "ALFA","BRAVO","CHARLIE","DELTA","ECHO","FOXTROT","GOLF","HOTEL",
-            "INDIA","JULIETT","KILO","LIMA","MIKE","NOVEMBER","OSCAR","PAPA",
-            "QUEBEC","ROMEO","SIERRA","TANGO","UNIFORM","VICTOR","WHISKEY","XRAY",
-            "YANKEE","ZULU"
-        };
-        const uint32_t n = track_id ? track_id - 1 : 0;
-        char out[32];
-        std::snprintf(out, sizeof(out), "%s-%02u%s",
-                      phonetic[n % 26], static_cast<unsigned>((n / 26) % 100 + 1),
-                      missile ? " MSL" : "");
-        return out;
     }
 
     static const char* posture_str(DoctrinePosture p) {
