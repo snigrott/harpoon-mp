@@ -6,9 +6,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 include(FetchContent)
 
-# SQLite is built from the pinned upstream amalgamation so the server has a
-# consistent SQLite version on macOS and Debian. The 2.2 loader will replace
-# the carried-forward 2.1 queries in a later implementation step.
+# SQLite is built from the pinned upstream amalgamation so the server and
+# typed 2.2 reference-data loader use the same version on macOS and Debian.
 FetchContent_Declare(sqlite3 URL https://www.sqlite.org/2024/sqlite-amalgamation-3450200.zip)
 FetchContent_Declare(nlohmann_json URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
 FetchContent_MakeAvailable(nlohmann_json)
