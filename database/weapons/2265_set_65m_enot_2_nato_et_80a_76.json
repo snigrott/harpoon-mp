@@ -4,8 +4,7 @@
   "category": "torpedo",
   "source": {
     "system": "CMO",
-    "original_id": 2265,
-    "reference": "database/source/legacy/weapons/2265_set_65m_enot_2_nato_et_80a_76.json"
+    "original_id": 2265
   },
   "game_attributes": {}
 }
