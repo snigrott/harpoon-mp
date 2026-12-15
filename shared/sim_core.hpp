@@ -690,9 +690,9 @@ public:
                 if (dist <= 1.5 &&
                     tgt->defense.auto_ciws &&
                     tgt->defense.posture != DoctrinePosture::Hold) {
-                    double ciws_ph = tgt->radar_active ? 0.28 : 0.14;
+                    double ciws_ph = tgt->radar_active ? 0.10 : 0.05;
                     if (tgt->defense.posture == DoctrinePosture::Free) {
-                        ciws_ph += 0.05;
+                        ciws_ph += 0.02;
                     }
                     if (roll(rng) < ciws_ph) {
                         log_event("POINT DEFENSE [AUTO]: [%s] %s CIWS destroyed #%u %s at %.2f nm!",
@@ -774,12 +774,10 @@ public:
                 for (const auto& sensor : entities) {
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
                     const double d = distance(sensor, e);
-                    if (radar_detects(sensor, e, d)) {
+                    const bool radar_here = radar_detects(sensor, e, d);
+                    if (radar_here) {
                         detected = true;
                         classified = true;
-                        bearing_only = false;
-                        esm_bearing_count = 0;
-                        break;
                     }
                     if (e.radar_active && d <= sensor.esm_range_nm) {
                         detected = true;
@@ -787,7 +785,6 @@ public:
                             std::atan2(e.x_nm - sensor.x_nm, e.y_nm - sensor.y_nm) *
                             180.0 / 3.14159265358979323846 + 360.0, 360.0);
                         if (esm_bearing_count == 0) {
-                            bearing_only = true;
                             bearing_deg = measured_bearing;
                             bearing_origin_x = sensor.x_nm;
                             bearing_origin_y = sensor.y_nm;
@@ -805,6 +802,15 @@ public:
                         if (e.side != Side::Neutral) classified = true;
                     }
                 }
+                bool any_radar_solution = false;
+                for (const auto& sensor : entities) {
+                    if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
+                    if (radar_detects(sensor, e, distance(sensor, e))) {
+                        any_radar_solution = true;
+                        break;
+                    }
+                }
+                bearing_only = !any_radar_solution && esm_bearing_count > 0;
             }
 
             if (detected) {
