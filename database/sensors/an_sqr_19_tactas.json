@@ -6,15 +6,10 @@
     "system": "CMO",
     "original_id": 2190
   },
-  "description": "Tactical Towed Array Sonar (Passive)",
+  "description": "Towed-array passive surveillance sonar",
   "game_attributes": {
-    "frequency_band": "Low / Very Low Frequency (LF/VLF)",
-    "propagation_paths": [
-      "Direct Path",
-      "Convergence Zone (CZ)",
-      "Bottom Bounce"
-    ],
-    "mount_count": 1,
-    "azimuth_coverage_deg": "360 (Towed astern, forward baffles)"
+    "max_range_nm": 60,
+    "active": false,
+    "passive": true
   }
 }
