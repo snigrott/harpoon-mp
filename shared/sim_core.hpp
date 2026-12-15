@@ -165,26 +165,28 @@ public:
 
         sqlite3_stmt* stmt = nullptr;
         const char* metadata_sql =
-            "SELECT schema_version, scenario_name FROM scenario_metadata WHERE singleton_id=1;";
+            "SELECT schema_version, title FROM scenarios WHERE id=1;";
         if (sqlite3_prepare_v2(db, metadata_sql, -1, &stmt, nullptr) != SQLITE_OK)
             return fail(sqlite3_errmsg(db));
         int rc = sqlite3_step(stmt);
         if (rc != SQLITE_ROW) {
             sqlite3_finalize(stmt);
-            return fail("scenario_metadata is missing its singleton record");
+            return fail("scenario database is missing its scenario record (id=1)");
         }
         const int schema_version = sqlite3_column_int(stmt, 0);
         const auto* scenario_name_text = sqlite3_column_text(stmt, 1);
         const std::string scenario_name = scenario_name_text
             ? reinterpret_cast<const char*>(scenario_name_text) : "";
         sqlite3_finalize(stmt);
-        if (schema_version != 1)
+        if (schema_version != 2)
             return fail("unsupported scenario schema version " + std::to_string(schema_version));
 
         const char* sql =
-            "SELECT instance_id, reference_ship_id, side, name, x_nm, y_nm, heading_deg, "
-            "speed_kts, current_dp, alive, ship_definition_json "
-            "FROM scenario_ships ORDER BY instance_id;";
+            "SELECT ss.instance_id, ss.reference_ship_id, sd.code, ss.name, ss.x_nm, ss.y_nm, "
+            "ss.heading_deg, ss.speed_kts, ss.current_dp, ss.alive, ss.ship_definition_json "
+            "FROM scenario_ships ss JOIN sides sd "
+            "ON sd.scenario_id=ss.scenario_id AND sd.id=ss.side_id "
+            "WHERE ss.scenario_id=1 ORDER BY ss.instance_id;";
         if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK)
             return fail(sqlite3_errmsg(db));
 
@@ -198,9 +200,9 @@ public:
             }
             const std::string side_value(reinterpret_cast<const char*>(side_text));
             Side side = Side::Neutral;
-            if (side_value == "Blue") side = Side::Blue;
-            else if (side_value == "Red") side = Side::Red;
-            else if (side_value != "Neutral") {
+            if (side_value == "BLUE") side = Side::Blue;
+            else if (side_value == "RED") side = Side::Red;
+            else if (side_value != "NEUTRAL") {
                 sqlite3_finalize(stmt);
                 return fail("scenario ship has invalid side: " + side_value);
             }
