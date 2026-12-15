@@ -35,12 +35,15 @@ Known values are stored as values, known zeroes as zero, and unknown required va
 
 ### Step 3 — Scenario database and creation
 
-- [ ] Define scenario tables separately from the reference schema.
-- [ ] Store selected ship instances, sides, initial positions, heading, speed, and runtime state.
-- [ ] Copy reference ship/equipment definitions into scenario-owned records at scenario creation.
-- [ ] Store ammunition, equipment condition, current DP, and other mutable game state in the scenario.
-- [ ] Verify that reference database updates do not alter existing scenarios.
-- [ ] Provide a repeatable scenario creation/import process.
+- [x] Define scenario tables separately from the reference schema in `database/scenario_schema.sql`.
+- [x] Store selected ship instances, sides, initial positions, heading, speed, current DP, and alive state.
+- [x] Copy ship, maneuvering, damage-speed, installed sensor/weapon, launcher compatibility, ammunition-definition, and torpedo-performance snapshots into scenario-owned records.
+- [x] Store equipment condition and initial/remaining ammunition separately from immutable equipment snapshots; unknown loads remain NULL.
+- [x] Add a repeatable Python/SQLite scenario creator that accepts reference ship IDs and explicit initial conditions.
+- [x] Replace the legacy `scenario_runtime` query and hardcoded row-ID side assignment/randomized spawning with explicit `scenario_ships` records.
+- [x] Add a scenario-creation test covering snapshot isolation, state updates, and foreign-key integrity.
+
+**Completion gate:** macOS and Debian CI must pass the new `scenario_creation` test and all existing tests before this step is marked complete.
 
 ### Step 4 — Database-backed simulation engine
 
@@ -91,7 +94,7 @@ Use the USS Oliver Hazard Perry (FFG-7) and Project 1135 Krivak I as the initial
 
 ## Current known blockers
 
-- The existing runtime loader still expects the transitional `scenario_runtime` table. Step 3 replaces it with the 2.2 scenario schema.
+- The scenario loader now reads explicit 2.2 ship instances and no longer depends on the legacy `scenario_runtime` table. Installed-equipment snapshots are stored in scenario-owned JSON records; mapping those snapshots into operational sensor, weapon, and maneuvering behavior is Step 4.
 - The simulation has not yet been switched to consume the reference catalog for operational ship, sensor, and weapon performance. That is Step 4; the current loader integration only proves catalog loading and validation.
 - Existing simulation code contains provisional/hardcoded combat behavior that is not accepted as Harpoon V implementation.
 - Existing database-dependent tests and fixtures tied to the old scenario layout must be replaced as the scenario schema is implemented.
