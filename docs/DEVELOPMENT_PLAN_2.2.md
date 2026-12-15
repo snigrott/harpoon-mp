@@ -34,3 +34,14 @@ Current dependency order:
 - Do not introduce ship-specific special cases for behavior that belongs in reusable sensor, contact, FCS, seeker, countermeasure, weapon, or defense systems.
 - Systems that should operate on observations/tracks must not consume hidden authoritative target coordinates.
 - Each completed workstream requires regression coverage, useful diagnostic logging, issue validation notes, and punch-list status updates.
+
+## Tactical display enhancements
+
+After contact-model stabilization, add selective CMO/Harpoon-style tactical aids without weakening fog of war:
+
+- selected-unit weapon range rings;
+- selected-weapon engagement arcs/envelopes;
+- interactive range/bearing measurement in nautical miles/degrees;
+- selected-contact range/bearing readout based on the viewer's contact solution.
+
+A single ESM LOB must continue to report range as unknown; measurement/display features must never reveal hidden authoritative target position.
