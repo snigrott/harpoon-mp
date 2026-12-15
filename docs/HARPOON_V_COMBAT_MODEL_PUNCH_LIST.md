@@ -11,9 +11,9 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 | P0 | #4 | Persistent side-owned contact and fire-control solution model | — | VALIDATING |
 | P0 | #5 | Missile midcourse and terminal seeker states | #4 | OPEN |
 | P0 | #6 | Seeker/countermeasure soft-kill resolution | #5 | OPEN |
-| P1 | #7 | Radar scan timing, horizon, capability and environmental limits | #4 | OPEN |
-| P1 | #8 | ESM generation, bearing accuracy and emitter-dependent detection | #4 | OPEN |
-| P1 | #9 | Point-defense mount/ammunition/debris completion | — | OPEN |
+| P1 | #7 | Radar scan timing, horizon, capability and environmental limits | #4 | IN PROGRESS |
+| P1 | #8 | ESM generation, bearing accuracy and emitter-dependent detection | #4 | PARTIAL |
+| P1 | #9 | Point-defense mount/ammunition/debris completion | — | PARTIAL |
 
 ## P0 — Contact and fire-control architecture — Issue #4
 
@@ -25,6 +25,11 @@ Implemented / validating:
 - Persisted observed emitter state rather than stale snapshots reading current authoritative emitter state.
 - Protocol distinguishes friendly/exact, bearing-only, passive-fix and radar-track solutions.
 - Tactical plot renders ESM LOBs independently of the primary solution and passive-fix uncertainty ellipses.
+- Detection, classification, affiliation assessment, and positive identification are separate side-owned knowledge states.
+- New non-friendly detections begin as CONTACT-nnn with UNKNOWN affiliation; authoritative entity side/domain/type is not copied into contact knowledge.
+- Contact designators are data-driven and side-local; domain/type designators such as SKUNK, BOGEY, GOBLIN, MISSILE, and VAMPIRE require legitimate classification evidence.
+- Manual context-menu affiliation assessment supports UNKNOWN / FRIENDLY / NEUTRAL / HOSTILE without changing authoritative Entity.side, PID, classification, position quality, or FCS quality.
+- Radar contacts begin with estimated rather than exact authoritative position and build motion/solution quality through later observations.
 
 Remaining validation:
 - Confirm Linux/macOS CI after the protocol/rendering changes.
@@ -32,6 +37,32 @@ Remaining validation:
 
 Regression case:
 Petrov repeatedly alternated LOST → PASSIVE ESM FIX (2 LOBs) → LOST as its intermittent emitter changed state. A valid established fix must instead persist and degrade.
+
+### Contact knowledge architecture
+
+Contact knowledge is side-owned and must never be inferred merely because the authoritative simulation knows the entity's truth. The normal progression is:
+
+```text
+DETECTION
+    ↓
+CONTACT-001 [UNKNOWN]
+    ↓ legitimate domain/type evidence
+SKUNK-001 / BOGEY-001 / GOBLIN-001 / MISSILE-001
+    ↓ affiliation evidence or operator assessment
+[UNKNOWN / FRIENDLY / NEUTRAL / HOSTILE]
+    ↓ positive identification evidence
+identified platform/class/name
+```
+
+These states are independent rather than a mandatory linear sequence. For example, an operator may assess `CONTACT-003 [HOSTILE]` without knowing its domain, while sensors may establish `SKUNK-004 [UNKNOWN]` without knowing affiliation.
+
+Architectural rules:
+- `Entity.side` is authoritative world truth and must not be used as the player's unknown-contact assessment.
+- UNKNOWN is the default affiliation for every newly detected non-friendly contact.
+- NEUTRAL is a positive assessment, not a synonym for unknown.
+- Manual affiliation changes are side-owned assessments only and never modify authoritative world state.
+- Classification/PID logic may change a contact only from evidence available to that observing side.
+- Manual affiliation does not grant classification, PID, positional quality, or fire-control quality.
 
 ## P0 — Missile guidance and terminal seekers — Issue #5
 
@@ -66,6 +97,15 @@ Required:
 
 ## P1 — Radar detection — Issue #7
 
+Status: **IN PROGRESS**
+
+Already implemented:
+- Initial radar detections use estimated rather than exact authoritative position.
+- Radar detection does not reveal authoritative affiliation or platform identity.
+- Detection, classification, and PID are separate.
+- Successive radar observations can develop motion information and improve track/FCS quality.
+- Unknown contacts retain generic designators until legitimate classification evidence exists.
+
 Current problem:
 - Detection is effectively `range <= derived_detection_range`.
 - It is evaluated continuously rather than on sensor scans.
@@ -89,6 +129,16 @@ Required:
 
 ## P1 — ESM/ES detection and passive geolocation — Issue #8
 
+Status: **PARTIAL**
+
+Already implemented:
+- Persistent single-receiver ESM lines of bearing.
+- Multiple-receiver passive-fix representation.
+- Source ESM platform IDs and retained LOB geometry.
+- Passive-fix uncertainty ellipse and aging/degradation.
+- Radar may provide a stronger positional solution without erasing independently observed ESM geometry.
+- ESM observations do not automatically reveal authoritative affiliation or platform identity.
+
 Current problem:
 - ESM uses fixed receiver ranges such as 400/500 nmi.
 - Bearings are calculated perfectly from true target coordinates.
@@ -103,6 +153,7 @@ Required:
 - Noisy measured bearings.
 - Geometry/covariance-derived uncertainty ellipse.
 - Harpoon V generation effects on passive solution quality.
+- Emitter/signature correlation may advance classification or PID only when supported by the modeled evidence; detection alone must not reveal authoritative database/platform identity.
 
 ## P1 — Point defense completion — Issue #9
 
@@ -136,17 +187,22 @@ Do not implement until the current contact/ESM debugging is complete:
 
 ## Tactical display enhancements
 
-Planned after the current contact-model stabilization:
+Implemented / validating:
+- Selected-unit sensor/weapon range rings for quick engagement-envelope awareness.
+- Selected-contact bearing/range information relative to the controlled friendly platform.
+- Range display respects contact quality; a single ESM LOB does not invent target range.
+- Passive fixes display uncertainty information and ESM LOB geometry.
+- Contact information panels filter non-friendly information by contact knowledge/PID while friendly units retain full status/inventory data.
+- Lost-contact presentation uses the current 15-second fade.
+- Stable data-driven contact designators persist until legitimate classification/PID changes them.
+- Context-menu manual affiliation assessment supports UNKNOWN / FRIENDLY / NEUTRAL / HOSTILE.
+- Detection, classification, affiliation assessment, and positive identification remain distinct.
 
-- Selected-unit weapon range rings for quick engagement-envelope awareness.
+Still planned:
 - Selected-weapon engagement envelope/arc display, shown on demand to avoid tactical-plot clutter.
 - Interactive range/bearing measurement tool reporting nautical miles and bearing between map points.
-- Selected-contact range/bearing readout relative to the selected friendly platform.
-- Range displays must respect contact quality: exact/estimated ranges for positional tracks, uncertainty-aware estimates for passive fixes, and no invented range for a single ESM LOB.
-- Selected-contact information panels use a common field layout for both sides; hostile fields are filtered by contact knowledge/PID while friendly units retain full status/inventory data.
-- Lost-contact presentation fade is configurable; current default is 15 seconds.
-- Unknown surface and missile contacts use stable NATO-phonetic track designators until PID. ESM emitter correlation may support future PID but must not reveal database identity merely from detection.
-- Detection, classification, and positive identification remain distinct. Sensor detections must not reveal authoritative side, class, name, or database identity unless the contact has legitimately acquired that information.
+- Fuller APP-6/NATO affiliation symbology, including a visually distinct neutral presentation.
+- Sensor/signature-driven classification progression belongs to the sensor/contact model (#7/#8), not merely the display.
 
 These are presentation aids only. They must not expose authoritative target coordinates or bypass fog-of-war/contact uncertainty.
 
@@ -166,7 +222,9 @@ These fixes should remain covered by regression testing:
 - Stale uncertainty growth uses elapsed aging time rather than repeatedly adding the contact's full age.
 - Stale FCS quality degrades before track deletion instead of remaining fire-control quality for the full persistence window.
 - Legacy manual gunfire now uses the side-owned contact/FCS range rather than authoritative target range/direct radar truth.
-- Do not infer friendly/hostile affiliation from authoritative target side at initial detection; retain unknown affiliation until supported by classification/identification evidence.
+- Do not infer friendly/hostile affiliation from authoritative target side at initial detection; retain UNKNOWN affiliation until supported by modeled evidence or explicit operator assessment.
+- Do not infer contact domain/type from authoritative entity data at initial detection; use CONTACT-nnn until sensor/signature evidence supports a more specific designator.
+- Manual contact affiliation is side-owned and does not modify Entity.side or grant classification/PID/FCS quality.
 
 ## Implementation rule
 
