@@ -1,48 +1,20 @@
 {
-  "ID": 2210,
-  "Name": "Mk46 NEARTIP Mod 5",
-  "Comments": "Lightweight ASW Torpedo",
-  "Type": 2004,
-  "Generation": 4,
-  "Length": 2.59,
-  "Span": 0.32,
-  "Diameter": 0.324,
-  "Weight": 230,
-  "BurnoutWeight": 215,
-  "CruiseAltitude": -300,
-  "CEPSurface": 0,
-  "CEPLand": 0,
-  "AirPoK": 0,
-  "SurfacePoK": 0,
-  "LandPoK": 0,
-  "SubsurfacePoK": 0.8,
-  "MaxRangeAir": 0,
-  "MinRangeAir": 0,
-  "MaxRangeSurface": 0,
-  "MinRangeSurface": 0,
-  "MaxRangeLand": 0,
-  "MinRangeLand": 0,
-  "MaxRangeSubsurface": 6,
-  "MinRangeSubsurface": 0.2,
-  "MaxFlightTime": 480,
-  "MaxSpeed": 45,
-  "Guidance": "Active/Passive Acoustic Homing",
-  "Warheads": [
-    {
-      "WarheadID": 815,
-      "Name": "44kg PBXN-103 High Explosive",
-      "DamagePoints": 88,
-      "NumberOfWarheads": 1,
-      "Type": "High Explosive"
-    }
-  ],
-  "Sensors": [
-    {
-      "SensorID": 4102,
-      "Name": "Mk46 Mod 5 Acoustic Seeker",
-      "Role": "Active/Passive Acoustic Torpedo Seeker",
-      "MaxRange": 1.2
-    }
-  ],
-  "Datalinks": []
+  "weapon_id": 2210,
+  "name": "Mk46 NEARTIP Mod 5",
+  "category": "torpedo",
+  "source": {
+    "system": "CMO",
+    "original_id": 2210
+  },
+  "description": "Lightweight ASW Torpedo",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "min_range_nm": 0.2,
+    "max_range_nm": 6,
+    "speed_kts": 45,
+    "damage_dp": 88,
+    "guidance": "Active/passive acoustic homing"
+  }
 }
