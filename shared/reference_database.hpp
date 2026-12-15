@@ -32,7 +32,7 @@ struct Maneuvering {
     std::optional<int> restricted_turn, single_prop;
     std::optional<std::string> notes;
 };
-struct DamageEffect { int ship_id{}, damage_percent{}; std::optional<double> speed_percent; std::optional<std::string> notes; };
+struct DamageEffect { int ship_id{}, damage_percent{}; std::optional<double> speed_percent; std::optional<std::string> notes, source_system, source_reference; };
 struct Radar {
     int id{}; std::string name;
     std::optional<std::string> function, notes;
@@ -236,9 +236,9 @@ inline Catalog load(const std::filesystem::path& path) {
         x.acceleration_over_75_percent_max_min=real(s,7); x.deceleration_kts_min=real(s,8);
         x.restricted_turn=integer(s,9); x.single_prop=integer(s,10); x.notes=text(s,11); c.maneuvering.push_back(std::move(x));
     });
-    rows(db,"SELECT ship_id,damage_percent,speed_percent,notes FROM ship_damage_effects ORDER BY ship_id,damage_percent;",[&](sqlite3_stmt*s){
+    rows(db,"SELECT ship_id,damage_percent,speed_percent,notes,source_system,source_reference FROM ship_damage_effects ORDER BY ship_id,damage_percent;",[&](sqlite3_stmt*s){
         DamageEffect x; x.ship_id=required_int(s,0,"ship_damage_effects.ship_id"); x.damage_percent=required_int(s,1,"ship_damage_effects.damage_percent");
-        x.speed_percent=real(s,2); x.notes=text(s,3);
+        x.speed_percent=real(s,2); x.notes=text(s,3); x.source_system=text(s,4); x.source_reference=text(s,5);
         if (!x.speed_percent || *x.speed_percent<0 || *x.speed_percent>100) throw std::runtime_error("Missing/invalid speed_percent for ship "+std::to_string(x.ship_id)+" at damage "+std::to_string(x.damage_percent)+"%");
         c.damage_effects.push_back(std::move(x));
     });
