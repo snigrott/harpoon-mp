@@ -124,7 +124,23 @@ int main(int argc, char** argv) {
         } else if (startup_event.type == ENET_EVENT_TYPE_DISCONNECT) {
             peer_sides.erase(startup_event.peer);
         } else if (startup_event.type == ENET_EVENT_TYPE_RECEIVE) {
-            // Scenario-dependent packets are intentionally ignored until ready.
+            // Side selection is safe before the scenario is ready and must not
+            // be discarded: clients send JoinSide immediately after connecting.
+            if (startup_event.packet->dataLength == sizeof(JoinPacket) &&
+                startup_event.packet->data[0] == static_cast<uint8_t>(PacketType::JoinSide)) {
+                auto* pkt = reinterpret_cast<JoinPacket*>(startup_event.packet->data);
+                if ((pkt->side == Side::Blue || pkt->side == Side::Red) &&
+                    peer_sides[startup_event.peer] == Side::Neutral) {
+                    bool occupied = false;
+                    for (const auto& entry : peer_sides)
+                        if (entry.first != startup_event.peer && entry.second == pkt->side) occupied = true;
+                    if (!occupied) {
+                        peer_sides[startup_event.peer] = pkt->side;
+                        log_line(std::string("Early client assigned to ") + side_name(pkt->side));
+                    }
+                }
+            }
+            // Command packets are scenario-dependent and are ignored until ready.
             enet_packet_destroy(startup_event.packet);
         }
     }
