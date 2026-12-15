@@ -134,18 +134,54 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
 
     if (bearingOnly) {
         const QPointF origin = worldToScreen(t.bearing_origin_x_nm, t.bearing_origin_y_nm);
-        const double major = std::max(2.0, t.uncertainty_major_nm * pixelsPerNm_);
-        const double minor = std::max(1.0, t.uncertainty_minor_nm * pixelsPerNm_);
-        p.setPen(QPen(color, 1.7, Qt::DashLine));
-        p.drawLine(origin, pos);
-        p.save();
-        p.translate(pos);
-        // Bearing is clockwise from north. The ellipse's long axis follows
-        // the line of bearing; the short axis represents cross-bearing error.
-        p.rotate(90.0 - t.bearing_deg);
-        p.drawEllipse(QRectF(-major, -minor, major * 2.0, minor * 2.0));
-        p.restore();
-        if (!symbolVisible) {
+        const double br1 = t.bearing_deg * Pi / 180.0;
+        const double lobNm = std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
+        const QPointF end1 = worldToScreen(
+            t.bearing_origin_x_nm + lobNm * std::sin(br1),
+            t.bearing_origin_y_nm + lobNm * std::cos(br1));
+
+        p.setPen(QPen(color, 1.5, Qt::DashLine));
+        p.drawLine(origin, end1);
+
+        // Show a ±1 degree angular uncertainty corridor. It widens with
+        // distance, unlike the old fixed-width LOB rendering.
+        const double err = 1.0 * Pi / 180.0;
+        for (double sign : {-1.0, 1.0}) {
+            const double br = br1 + sign * err;
+            const QPointF edge = worldToScreen(
+                t.bearing_origin_x_nm + lobNm * std::sin(br),
+                t.bearing_origin_y_nm + lobNm * std::cos(br));
+            p.setPen(QPen(QColor(color.red(), color.green(), color.blue(), 80), 0.8, Qt::DotLine));
+            p.drawLine(origin, edge);
+        }
+
+        if (t.esm_bearing_count >= 2) {
+            const QPointF origin2 = worldToScreen(
+                t.esm_bearing2_origin_x_nm, t.esm_bearing2_origin_y_nm);
+            const double br2 = t.esm_bearing2_deg * Pi / 180.0;
+            const QPointF end2 = worldToScreen(
+                t.esm_bearing2_origin_x_nm + lobNm * std::sin(br2),
+                t.esm_bearing2_origin_y_nm + lobNm * std::cos(br2));
+            p.setPen(QPen(color, 1.5, Qt::DashLine));
+            p.drawLine(origin2, end2);
+
+            const double major = std::max(2.0, t.uncertainty_major_nm * pixelsPerNm_);
+            const double minor = std::max(1.0, t.uncertainty_minor_nm * pixelsPerNm_);
+            // Equal bearing errors produce uncertainty axes along the angle
+            // bisectors. The weak/major direction approaches the LOB
+            // direction as the crossing angle becomes shallow.
+            double xsum = std::sin(br1) + std::sin(br2);
+            double ysum = std::cos(br1) + std::cos(br2);
+            double majorBearing = std::atan2(xsum, ysum) * 180.0 / Pi;
+            p.save();
+            p.translate(pos);
+            p.rotate(90.0 - majorBearing);
+            p.setPen(QPen(color, 1.7, Qt::DashLine));
+            p.drawEllipse(QRectF(-major, -minor, major * 2.0, minor * 2.0));
+            p.restore();
+        }
+
+        if (!symbolVisible && t.esm_bearing_count < 2) {
             p.restore();
             return;
         }
