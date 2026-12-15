@@ -1,7 +1,14 @@
 #include "sim_core.hpp"
 #include <limits>
 #include <cstdlib>
-static void check(bool ok) { if (!ok) std::abort(); }
+#include <cstdio>
+static void check_impl(bool ok, const char* expr, int line) {
+    if (!ok) {
+        std::fprintf(stderr, "CHECK FAILED at test_core.cpp:%d: %s\n", line, expr);
+        std::abort();
+    }
+}
+#define check(expr) check_impl(static_cast<bool>(expr), #expr, __LINE__)
 int main() {
     Simulation s;
     Entity e{}; e.side = Side::Blue; e.id = 1;
