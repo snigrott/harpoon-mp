@@ -99,19 +99,6 @@ pkill -x sim_client 2>/dev/null || true
 sleep 1
 
 echo
-echo "== Starting server =="
-: > "$SERVER_LOG"
-"./$BUILD_DIR/sim_server" "$SCENARIO" >"$SERVER_LOG" 2>&1 &
-SERVER_PID=$!
-
-# Catch immediate scenario/bind/startup failures before opening clients.
-sleep 1
-if ! kill -0 "$SERVER_PID" 2>/dev/null; then
-    echo "ERROR: sim_server exited during startup. Last server log lines:" >&2
-    tail -n 40 "$SERVER_LOG" >&2 || true
-    exit 1
-fi
-
 echo "== Starting BLUE client =="
 "./$BUILD_DIR/sim_client" blue "$SERVER_HOST" >/dev/null 2>&1 &
 BLUE_PID=$!
@@ -121,15 +108,17 @@ echo "== Starting RED client =="
 RED_PID=$!
 
 echo
-echo "Harpoon MP is running."
+echo "Harpoon MP clients started."
 echo "  Revision:    $(git rev-parse --short HEAD)"
-echo "  Server PID:  $SERVER_PID"
 echo "  Blue PID:    $BLUE_PID"
 echo "  Red PID:     $RED_PID"
-echo "  Server log:  $SCRIPT_DIR/$SERVER_LOG"
 echo
-echo "Watch server output with:"
-echo "  tail -f $SERVER_LOG"
+echo "== Starting live server console =="
+echo "The server remains attached to this terminal for the fixed dashboard,"
+echo "live events, and ANSI status colors. Press Ctrl-C to stop the server."
 echo
-echo "Stop the local session with:"
-echo "  pkill -x sim_server; pkill -x sim_client"
+
+# Keep sim_server in the foreground. The server writes its authoritative
+# diagnostic logfile itself; redirecting stdout here would make it non-TTY
+# and disable the interactive dashboard and automatic terminal colors.
+exec "./$BUILD_DIR/sim_server" "$SCENARIO"
