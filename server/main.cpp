@@ -11,11 +11,11 @@
 
 int main(int argc, char** argv) {
     std::printf("Harpoon MP %s\n", HARPOON_MP_VERSION);
-    if (argc != 2) {
-        std::fprintf(stderr, "Usage: %s <scenario.json>\n", argv[0]);
+    if (argc > 2) {
+        std::fprintf(stderr, "Usage: %s [scenario.json]\n", argv[0]);
         return 2;
     }
-    const char* scenario_json_path = argv[1];
+    const char* scenario_json_path = (argc == 2) ? argv[1] : "scenarios/default.json";
 
     Simulation sim;
     if (!sim.load_scenario(scenario_json_path)) {
