@@ -4,8 +4,7 @@
   "category": "countermeasure",
   "source": {
     "system": "CMO",
-    "original_id": 2501,
-    "reference": "database/source/legacy/weapons/2501_mk214_sea_gnat_chaff_seduction.json"
+    "original_id": 2501
   },
   "game_attributes": {}
 }
