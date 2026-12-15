@@ -869,7 +869,10 @@ public:
                 t.radar_active = friendly ? (e.radar_active ? 1 : 0)
                                           : (persisted_contact && persisted_contact->observed_radar_active ? 1 : 0);
                 t.classified = classified ? 1 : 0;
-                t.solution = bearing_only ? ContactSolution::BearingOnly : ContactSolution::Exact;
+                t.solution = friendly ? ContactSolution::Exact :
+                    (persisted_contact && persisted_contact->kind == ContactKind::EsmLob ? ContactSolution::BearingOnly :
+                     persisted_contact && persisted_contact->kind == ContactKind::PassiveFix ? ContactSolution::PassiveFix :
+                     ContactSolution::RadarTrack);
                 t.bearing_deg = static_cast<float>(bearing_deg);
                 t.bearing_origin_x_nm = static_cast<float>(bearing_origin_x);
                 t.bearing_origin_y_nm = static_cast<float>(bearing_origin_y);
