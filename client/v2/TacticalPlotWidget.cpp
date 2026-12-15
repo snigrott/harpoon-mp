@@ -90,8 +90,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     }
 
     QColor color = Unknown;
-    if (t.side == Side::Blue) color = Friendly;
-    else if (t.side == Side::Red) color = Hostile;
+    if (t.side == side_) color = Friendly;
+    else if (t.affiliation == ContactAffiliation::Friendly) color = Friendly;
+    else if (t.affiliation == ContactAffiliation::Hostile) color = Hostile;
     if (historical) color.setAlphaF(std::clamp(fadeAlpha, 0.0, 1.0) * 0.65);
 
     const double radius = t.is_missile ? 5.0 : 8.0;
@@ -222,13 +223,15 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                       QPointF(pos.x() - radius, pos.y() + radius),
                       QPointF(pos.x() + radius, pos.y() + radius)};
         p.drawPolygon(tri);
-    } else if (t.side == Side::Blue) {
+    } else if (t.side == side_ || t.affiliation == ContactAffiliation::Friendly) {
         p.drawEllipse(pos, radius, radius);
-    } else if (t.side == Side::Red) {
+    } else if (t.affiliation == ContactAffiliation::Hostile) {
         QPolygonF diamond{QPointF(pos.x(), pos.y() - radius), QPointF(pos.x() + radius, pos.y()),
                           QPointF(pos.x(), pos.y() + radius), QPointF(pos.x() - radius, pos.y())};
         p.drawPolygon(diamond);
     } else {
+        // UNKNOWN and NEUTRAL remain distinct assessments even though both use
+        // non-hostile symbology until a fuller APP-6 symbol set is introduced.
         p.drawRect(QRectF(pos.x() - radius, pos.y() - radius, radius * 2, radius * 2));
     }
 
