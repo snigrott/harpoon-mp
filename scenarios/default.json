@@ -3,7 +3,7 @@
   "scenario": {
     "id": "default",
     "title": "North Atlantic",
-    "description": "Default four-ship Harpoon MP development scenario"
+    "description": "Default six-ship Harpoon MP development scenario with neutral merchant traffic"
   },
   "time": {
     "start_time_utc": null,
@@ -30,6 +30,10 @@
     {
       "id": "RED",
       "name": "Red"
+    },
+    {
+      "id": "NEUTRAL",
+      "name": "Neutral"
     }
   ],
   "units": [
@@ -121,6 +125,50 @@
         "oecm": "passive",
         "radar_period_sec": 60,
         "radar_on_sec": 30
+      }
+    },
+    {
+      "unit_id": 5,
+      "ship_id": 90001,
+      "name": "SS Natasha",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 8.5,
+        "y_nm": 4
+      },
+      "navigation": {
+        "course_deg": 225,
+        "heading_deg": 225,
+        "speed_kts": 13
+      },
+      "emcon": {
+        "_comment": "Civilian navigation radar active for neutral detection/classification testing.",
+        "inherit": false,
+        "radar": "active",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    },
+    {
+      "unit_id": 6,
+      "ship_id": 90002,
+      "name": "SS Ezra",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": -15,
+        "y_nm": 12
+      },
+      "navigation": {
+        "course_deg": 115,
+        "heading_deg": 115,
+        "speed_kts": 19
+      },
+      "emcon": {
+        "_comment": "Civilian navigation radar active for neutral detection/classification testing.",
+        "inherit": false,
+        "radar": "active",
+        "sonar": "passive",
+        "oecm": "passive"
       }
     }
   ]
