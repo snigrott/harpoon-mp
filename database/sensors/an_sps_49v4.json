@@ -8,26 +8,8 @@
   },
   "description": "2D Long-Range Air Search Radar",
   "game_attributes": {
-    "frequency_band": "L-band (850 - 942 MHz)",
-    "peak_power_kw": 360,
-    "average_power_kw": 13,
-    "instrumented_range_nm": 250,
-    "altitude_limit_ft": 150000,
-    "prf_hz": [
-      280,
-      800,
-      1000
-    ],
-    "pulse_width_us": [
-      2,
-      125
-    ],
-    "azimuth_beamwidth_deg": 3.3,
-    "scan_rate_rpm": [
-      6,
-      12
-    ],
-    "mount_count": 1,
-    "azimuth_coverage_deg": "0-360 (Full)"
+    "max_range_nm": 250,
+    "active": true,
+    "passive": false
   }
 }
