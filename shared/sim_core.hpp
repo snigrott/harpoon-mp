@@ -547,7 +547,7 @@ public:
                     log_event("GUNFIRE REJECTED: [%s] No valid surface target", side_str(side));
                 } else {
                     double d = distance(*ship, *enemy);
-                    bool can_see = radar_detects(*ship, *target, d) ||
+                    bool can_see = radar_detects(*ship, *enemy, d) ||
                                    (d <= 4.0);
                     if (!can_see) {
                         log_event("GUNFIRE REJECTED: [%s] Target not acquired at %.1f nm",
