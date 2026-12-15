@@ -16,6 +16,7 @@
     "max_range_nm": 27,
     "speed_kts": 560,
     "damage_dp": 95,
-    "guidance": "Radio Command + terminal acoustic homing torpedo"
+    "guidance": "Radio Command + terminal acoustic homing torpedo",
+    "role": "anti_ship"
   }
 }
