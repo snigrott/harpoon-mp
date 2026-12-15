@@ -6,11 +6,10 @@
     "system": "CMO",
     "original_id": 1622
   },
-  "description": "Long-Range Tracking & CW Illumination Radar",
+  "description": "Target illuminator / CW fire-control radar",
   "game_attributes": {
-    "frequency_band": "X-band (8.0 - 12.0 GHz)",
-    "engagement_channels": 1,
-    "mount_count": 1,
-    "azimuth_coverage_deg": "360 mechanical (aft-starboard/superstructure masked forward-port)"
+    "max_range_nm": 100,
+    "active": true,
+    "passive": false
   }
 }
