@@ -983,34 +983,59 @@ private:
             if (!target.alive) continue;
             for (Side viewer_side : {Side::Blue, Side::Red}) {
                 if (target.side == viewer_side) continue;
-                bool now_detected = false;
                 bool radar_detected = false;
-                double detected_range = 0.0;
+                double radar_range = 0.0;
+                int esm_count = 0;
+                double first_esm_x = 0.0, first_esm_y = 0.0;
+                double first_bearing = 0.0;
 
                 for (const auto& sensor : entities) {
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
                     const double d = distance(sensor, target);
-                    const bool radar = radar_detects(sensor, target, d);
-                    const bool esm = target.radar_active && d <= sensor.esm_range_nm;
-                    if (radar || esm) {
-                        now_detected = true;
-                        radar_detected = radar_detected || radar;
-                        detected_range = d;
+                    if (radar_detects(sensor, target, d)) {
+                        radar_detected = true;
+                        radar_range = d;
+                    }
+                    if (target.radar_active && d <= sensor.esm_range_nm) {
+                        const double bearing = std::fmod(
+                            std::atan2(target.x_nm - sensor.x_nm, target.y_nm - sensor.y_nm) *
+                            180.0 / 3.14159265358979323846 + 360.0, 360.0);
+                        if (esm_count == 0) {
+                            first_esm_x = sensor.x_nm;
+                            first_esm_y = sensor.y_nm;
+                            first_bearing = bearing;
+                            esm_count = 1;
+                        } else if (esm_count == 1 &&
+                                   std::hypot(sensor.x_nm - first_esm_x,
+                                              sensor.y_nm - first_esm_y) > 0.05) {
+                            esm_count = 2;
+                        }
                     }
                 }
 
+                const bool now_detected = radar_detected || esm_count > 0;
                 bool& previous = viewer_side == Side::Blue
                     ? target.was_detected_by_blue : target.was_detected_by_red;
                 double& last_range = viewer_side == Side::Blue
                     ? target.last_detected_range_by_blue_nm
                     : target.last_detected_range_by_red_nm;
-                if (now_detected) last_range = detected_range;
+
                 if (now_detected != previous) {
                     previous = now_detected;
-                    log_event("SENSOR [%s]: %s #%u %s via %s (Dist: %.2f nm)",
-                              side_str(viewer_side), now_detected ? "ACQUIRED" : "LOST",
-                              target.id, target.name, radar_detected ? "ACTIVE RADAR" : "PASSIVE ESM",
-                              now_detected ? detected_range : last_range);
+                    if (!now_detected) {
+                        log_event("SENSOR [%s]: LOST #%u %s",
+                                  side_str(viewer_side), target.id, target.name);
+                    } else if (radar_detected) {
+                        last_range = radar_range;
+                        log_event("SENSOR [%s]: ACQUIRED #%u %s via ACTIVE RADAR (Dist: %.2f nm)",
+                                  side_str(viewer_side), target.id, target.name, radar_range);
+                    } else if (esm_count >= 2) {
+                        log_event("SENSOR [%s]: ACQUIRED #%u %s via PASSIVE ESM FIX (2 LOBs)",
+                                  side_str(viewer_side), target.id, target.name);
+                    } else {
+                        log_event("SENSOR [%s]: ACQUIRED #%u %s via PASSIVE ESM (LOB %.1f deg)",
+                                  side_str(viewer_side), target.id, target.name, first_bearing);
+                    }
                 }
             }
         }
