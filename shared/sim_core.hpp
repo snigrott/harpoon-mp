@@ -1230,13 +1230,9 @@ private:
                 // Classification stages 1-3 retain this assigned designation.
                 // A domain change is allowed only when sensor assessment improves.
                 contact.contact_type = assessed_contact_type;
-                // Detection does not establish affiliation, platform type,
-                // or positive identification. Keep these unknown until a
-                // separate identification model supplies evidence.
-                contact.classified = false;
-                // Detection/classification is not positive platform identification.
-                // Preserve any future PID; ESM emitter-to-platform correlation may
-                // promote this contact without later scans erasing that result.
+                // Detection does not itself advance classification or PID.
+                // Preserve side-owned classification state across later observations;
+                // stages 1-3 retain the original contact designation.
                 contact.last_update_sec=sim_time;
                 contact.last_age_update_sec=sim_time;
 

@@ -259,6 +259,8 @@ int main() {
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).track_number == 1);
     // Classification stages 1-3 retain the contact-type designator.
     radarTrackScenario.blue_contacts.at(radarTarget.id).classified = true;
+    radarTrackScenario.tick(1.0); // A later sensor update must not erase classification.
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).classified);
     const auto classifiedSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
     const TrackState* classifiedTrack = findRadarTrack(classifiedSnapshot);
     check(classifiedTrack != nullptr && std::string(classifiedTrack->label) == "SKUNK-001");
