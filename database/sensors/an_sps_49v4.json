@@ -11,5 +11,41 @@
     "max_range_nm": 250,
     "active": true,
     "passive": false
+  },
+  "source_parameters": {
+    "generation": "Early 1980s",
+    "scan_interval_sec": 5,
+    "min_detection_range_nm": 0.3,
+    "max_detection_range_nm": 250,
+    "radar_peak_power_w": 2800000,
+    "radar_processing_gain_loss_db": -2.5,
+    "radar_system_noise_level_db": 4.5,
+    "range_resolution_nm": 0.13,
+    "angle_resolution_deg": 3.3,
+    "lower_frequency_hz": 850000000,
+    "upper_frequency_hz": 942000000,
+    "frequency_bands": [
+      "C Band (500-1000 MHz)"
+    ],
+    "pulse_width_us": 1.6,
+    "blind_time_us": 2,
+    "horizontal_beamwidth_deg": 3.3,
+    "vertical_beamwidth_deg": 9,
+    "prf_hz": 270,
+    "capabilities": [
+      "air_search",
+      "range_information",
+      "speed_information",
+      "heading_information",
+      "iff",
+      "mti",
+      "pulse_doppler_full_ldsd"
+    ]
+  },
+  "derived_attributes": {
+    "status": "pending",
+    "method": "CMO source parameters -> Harpoon-style signature detection table",
+    "model_version": "harpoon-mp-radar-v1",
+    "notes": "Detection table intentionally pending until the conversion/reference-RCS method is finalized."
   }
 }
