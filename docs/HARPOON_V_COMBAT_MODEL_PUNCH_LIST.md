@@ -77,8 +77,15 @@ Required:
 - Use sensor scan interval.
 - Surface radar horizon.
 - Sensor capability filtering.
-- Hooks for clutter, ducting, weather/environment modifiers.
-- Continue to keep CMO source parameters separate from Harpoon-MP derived values.
+- Apply the correct Harpoon V target-signature definitions and radar-specific detection procedure; do not assume a CMO maximum-range value is automatically the large-surface-target calibration point.
+- Keep the fourth-root RCS relationship only where supported by the Harpoon V radar model, with documented/calibrated reference inputs and model version.
+- Calculate the surface radar horizon from observer and target antenna heights; apply it as a detection cap, not as a replacement for the radar detection procedure.
+- Filter by explicit sensor role/capability (surface search, air search, fire control, etc.); an air-only radar such as AN/SPS-49 must not become a surface-search sensor merely because it is active.
+- Apply the appropriate Harpoon V environmental/clutter conditions, including sea/land/rain clutter and atmospheric ducting where the rules call for them; scenario/environment state belongs outside individual sensor source records.
+- Treat scan interval as a scheduling input and ensure contacts are generated only on eligible scans/detection phases.
+- Radar detection must initially report only what the radar provides (range/bearing); do not expose exact authoritative coordinates or grant immediate fire-control-quality tracking.
+- Implement the Harpoon V tracking progression: an initial detection is not a completed track; tracking over the required Tactical Turn(s) develops approximate course/speed and improved solution quality.
+- Keep CMO source parameters separate from Harpoon-MP derived values, and mark any calibration assumptions as derived rather than source facts.
 
 ## P1 — ESM/ES detection and passive geolocation — Issue #8
 
@@ -139,6 +146,7 @@ Planned after the current contact-model stabilization:
 - Selected-contact information panels use a common field layout for both sides; hostile fields are filtered by contact knowledge/PID while friendly units retain full status/inventory data.
 - Lost-contact presentation fade is configurable; current default is 15 seconds.
 - Unknown surface and missile contacts use stable NATO-phonetic track designators until PID. ESM emitter correlation may support future PID but must not reveal database identity merely from detection.
+- Detection, classification, and positive identification remain distinct. Sensor detections must not reveal authoritative side, class, name, or database identity unless the contact has legitimately acquired that information.
 
 These are presentation aids only. They must not expose authoritative target coordinates or bypass fog-of-war/contact uncertainty.
 
@@ -158,6 +166,7 @@ These fixes should remain covered by regression testing:
 - Stale uncertainty growth uses elapsed aging time rather than repeatedly adding the contact's full age.
 - Stale FCS quality degrades before track deletion instead of remaining fire-control quality for the full persistence window.
 - Legacy manual gunfire now uses the side-owned contact/FCS range rather than authoritative target range/direct radar truth.
+- Do not infer friendly/hostile affiliation from authoritative target side at initial detection; retain unknown affiliation until supported by classification/identification evidence.
 
 ## Implementation rule
 
