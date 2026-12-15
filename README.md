@@ -78,11 +78,14 @@ python3 tools/create_scenario.py \
   --reference database/harpoon_reference.db3 \
   --output scenarios/perry-krivak.db3 \
   --name "Perry versus Krivak" \
+  --briefing "Surface engagement" \
+  --sea-state 3 \
+  --center-lat <SCENARIO_LATITUDE> --center-lon <SCENARIO_LONGITUDE> \
   --ship <PERRY_REFERENCE_ID> Blue 0 0 090 12 \
   --ship <KRIVAK_REFERENCE_ID> Red 30 0 270 12
 ```
 
-The creator refuses to overwrite an existing output file. Remove the old scenario explicitly if you intend to recreate it. Unknown initial ammunition loads remain NULL; launcher compatibility alone is not treated as proof of what is loaded.
+The creator creates the required Blue and Red side records automatically. Sea state defaults to 3; duration, visibility, and geographic origin are optional. Tactical positions are local X/Y nautical miles relative to the optional geographic origin. The default victory rule is elimination of the opposing side. The creator refuses to overwrite an existing output file. Known normal gun and torpedo loads are snapshotted from the reference database. Missile compatibility does not establish a loaded missile type or quantity, so those loads remain explicitly unknown.
 
 Start the server with the scenario database first and the master reference database second:
 
