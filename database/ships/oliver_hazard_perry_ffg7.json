@@ -1,455 +1,54 @@
 {
-  "ships": [
+  "ship_id": 2104,
+  "name": "FFG 7 Oliver Hazard Perry [Long Hull]",
+  "source": {
+    "system": "CMO",
+    "original_id": 2104,
+    "reference": "database/source/legacy/ships/oliver_hazard_perry_ffg7.json"
+  },
+  "class_name": "Oliver Hazard Perry",
+  "hull_number": "FFG 7",
+  "ship_type": null,
+  "operator_country": "2101",
+  "sensors": [
     {
-      "ship_id": 2104,
-      "source_system": "CMO",
-      "name": "FFG 7 Oliver Hazard Perry [Long Hull]",
-      "hull_number": "FFG 7",
-      "class_name": "Oliver Hazard Perry",
-      "ship_type": null,
-      "operator_country": "2101",
-      "commissioned_year": 1995,
-      "decommissioned_year": 2004,
-      "displacement_standard_t": 3650,
-      "displacement_full_t": 4100,
-      "length_m": 138.1,
-      "beam_m": 13.7,
-      "draft_m": 7.5,
-      "propulsion": "2x General Electric LM2500 Gas Turbines (COGAG)",
-      "max_speed_kts": 29.0,
-      "damage_points": null,
-      "source_damage_points": 345.0,
-      "belt_armor": 0,
-      "deck_armor": 0,
-      "radar_target_class": null,
-      "notes": "US Navy Guided Missile Frigate, 1995-2003. Source PhysicalSizeCode=4; Bridge/CIC/Engineering armor=19."
+      "sensor_id": 1410
+    },
+    {
+      "sensor_id": 1488
+    },
+    {
+      "sensor_id": 1622
+    },
+    {
+      "sensor_id": 1615
+    },
+    {
+      "sensor_id": 3012
     }
   ],
-  "ship_maneuvering": [
+  "weapons": [
     {
-      "ship_id": 2104,
-      "standard_turn_rate_deg_min": null,
-      "hard_turn_rate_deg_min": null,
-      "standard_turn_advance_yd": null,
-      "hard_turn_advance_yd": null,
-      "speed_loss_per_45_deg_kts": null,
-      "acceleration_to_75_percent_max_min": null,
-      "acceleration_over_75_percent_max_min": null,
-      "deceleration_kts_min": null,
-      "restricted_turn": null,
-      "single_prop": null,
-      "notes": null
+      "weapon_id": 1820
+    },
+    {
+      "weapon_id": 1912
+    },
+    {
+      "weapon_id": 2210
+    },
+    {
+      "weapon_id": 1240
+    },
+    {
+      "weapon_id": 1302
+    },
+    {
+      "weapon_id": 1410
+    },
+    {
+      "weapon_id": 1490
     }
   ],
-  "ship_damage_effects": [
-    {
-      "ship_id": 2104,
-      "damage_percent": 0,
-      "speed_percent": null,
-      "source_system": "Harpoon V",
-      "source_reference": null,
-      "notes": null
-    },
-    {
-      "ship_id": 2104,
-      "damage_percent": 25,
-      "speed_percent": null,
-      "source_system": "Harpoon V",
-      "source_reference": null,
-      "notes": null
-    },
-    {
-      "ship_id": 2104,
-      "damage_percent": 50,
-      "speed_percent": null,
-      "source_system": "Harpoon V",
-      "source_reference": null,
-      "notes": null
-    },
-    {
-      "ship_id": 2104,
-      "damage_percent": 75,
-      "speed_percent": null,
-      "source_system": "Harpoon V",
-      "source_reference": null,
-      "notes": null
-    },
-    {
-      "ship_id": 2104,
-      "damage_percent": 90,
-      "speed_percent": null,
-      "source_system": "Harpoon V",
-      "source_reference": null,
-      "notes": null
-    },
-    {
-      "ship_id": 2104,
-      "damage_percent": 100,
-      "speed_percent": null,
-      "source_system": "Harpoon V",
-      "source_reference": null,
-      "notes": null
-    }
-  ],
-  "radars": [
-    {
-      "radar_id": 1410,
-      "source_system": "CMO",
-      "name": "AN/SPS-49(V)4",
-      "function": "Radar, Air Search, 2D Long-Range",
-      "generation": null,
-      "range_large_nm": null,
-      "range_medium_nm": null,
-      "range_small_nm": null,
-      "range_very_small_nm": null,
-      "range_stealthy_nm": null,
-      "source_max_range_nm": 250.0,
-      "notes": null
-    },
-    {
-      "radar_id": 1488,
-      "source_system": "CMO",
-      "name": "AN/SPS-55",
-      "function": "Radar, Surface Search & Navigation",
-      "generation": null,
-      "range_large_nm": null,
-      "range_medium_nm": null,
-      "range_small_nm": null,
-      "range_very_small_nm": null,
-      "range_stealthy_nm": null,
-      "source_max_range_nm": 50.0,
-      "notes": null
-    },
-    {
-      "radar_id": 1622,
-      "source_system": "CMO",
-      "name": "AN/STIR (Modified SPG-60)",
-      "function": "Radar, Target Illuminator, CW",
-      "generation": null,
-      "range_large_nm": null,
-      "range_medium_nm": null,
-      "range_small_nm": null,
-      "range_very_small_nm": null,
-      "range_stealthy_nm": null,
-      "source_max_range_nm": 100.0,
-      "notes": null
-    },
-    {
-      "radar_id": 1615,
-      "source_system": "CMO",
-      "name": "Mk92 Mod 2 CAS",
-      "function": "Radar, FCR, Surface-to-Air & Surface-to-Surface",
-      "generation": null,
-      "range_large_nm": null,
-      "range_medium_nm": null,
-      "range_small_nm": null,
-      "range_very_small_nm": null,
-      "range_stealthy_nm": null,
-      "source_max_range_nm": 60.0,
-      "notes": null
-    }
-  ],
-  "ship_radars": [
-    {
-      "ship_radar_id": 1,
-      "ship_id": 2104,
-      "radar_id": 1410,
-      "quantity": 1,
-      "firing_arc": "360",
-      "source_system": "CMO",
-      "source_component_id": "1",
-      "notes": null
-    },
-    {
-      "ship_radar_id": 2,
-      "ship_id": 2104,
-      "radar_id": 1488,
-      "quantity": 1,
-      "firing_arc": "360",
-      "source_system": "CMO",
-      "source_component_id": "2",
-      "notes": null
-    },
-    {
-      "ship_radar_id": 3,
-      "ship_id": 2104,
-      "radar_id": 1622,
-      "quantity": 1,
-      "firing_arc": "PS1, PS2, SB1, SB2",
-      "source_system": "CMO",
-      "source_component_id": "3",
-      "notes": null
-    },
-    {
-      "ship_radar_id": 4,
-      "ship_id": 2104,
-      "radar_id": 1615,
-      "quantity": 1,
-      "firing_arc": "360",
-      "source_system": "CMO",
-      "source_component_id": "4",
-      "notes": null
-    }
-  ],
-  "esm_systems": [
-    {
-      "esm_id": 3012,
-      "source_system": "CMO",
-      "name": "AN/SLQ-32(V)2",
-      "generation": null,
-      "frequency_bands": null,
-      "bearing_accuracy_deg": null,
-      "notes": "Source Role: ESM, RWR; MaxRange: 500.0 NM."
-    }
-  ],
-  "ship_esm": [
-    {
-      "ship_esm_id": 1,
-      "ship_id": 2104,
-      "esm_id": 3012,
-      "quantity": 1,
-      "firing_arc": "360",
-      "source_system": "CMO",
-      "source_component_id": "7",
-      "notes": null
-    }
-  ],
-  "missiles": [
-    {
-      "missile_id": 1820,
-      "source_system": "CMO",
-      "name": "RIM-66M-2 SM-2MR Blk IIIA",
-      "guidance_type": null,
-      "seeker_type": null,
-      "seeker_generation": null,
-      "speed_kts": null,
-      "minimum_range_nm": null,
-      "maximum_range_nm": null,
-      "warhead_damage": null,
-      "armor_penetration": null,
-      "notes": null
-    },
-    {
-      "missile_id": 1912,
-      "source_system": "CMO",
-      "name": "RGM-84D Harpoon IC",
-      "guidance_type": null,
-      "seeker_type": null,
-      "seeker_generation": null,
-      "speed_kts": null,
-      "minimum_range_nm": null,
-      "maximum_range_nm": null,
-      "warhead_damage": null,
-      "armor_penetration": null,
-      "notes": null
-    }
-  ],
-  "launchers": [
-    {
-      "launcher_id": 1105,
-      "source_system": "CMO",
-      "name": "Mk13 Mod 4 GMLS (Single-Arm Launcher)",
-      "launcher_type": "rail",
-      "capacity": 40,
-      "reloadable": 1,
-      "notes": "Carries 32 SM-2MR and 8 Harpoon IC in source mount."
-    },
-    {
-      "launcher_id": 1610,
-      "source_system": "CMO",
-      "name": "Mk32 Mod 5 Triple 324mm Torpedo Tubes",
-      "launcher_type": "torpedo_tube",
-      "capacity": 3,
-      "reloadable": null,
-      "notes": null
-    }
-  ],
-  "launcher_missiles": [
-    {
-      "launcher_id": 1105,
-      "missile_id": 1820
-    },
-    {
-      "launcher_id": 1105,
-      "missile_id": 1912
-    }
-  ],
-  "ship_launchers": [
-    {
-      "ship_launcher_id": 1,
-      "source_system": "CMO",
-      "source_component_id": "1",
-      "ship_id": 2104,
-      "launcher_id": 1105,
-      "mount_count": 1,
-      "firing_arc": "PMA1, PMA2, SMA1, SMA2",
-      "cells_per_mount": 40,
-      "notes": null
-    },
-    {
-      "ship_launcher_id": 2,
-      "source_system": "CMO",
-      "source_component_id": "4",
-      "ship_id": 2104,
-      "launcher_id": 1610,
-      "mount_count": 1,
-      "firing_arc": "PS1, PS2",
-      "cells_per_mount": 3,
-      "notes": null
-    },
-    {
-      "ship_launcher_id": 3,
-      "source_system": "CMO",
-      "source_component_id": "5",
-      "ship_id": 2104,
-      "launcher_id": 1610,
-      "mount_count": 1,
-      "firing_arc": "SB1, SB2",
-      "cells_per_mount": 3,
-      "notes": null
-    }
-  ],
-  "ship_launcher_missiles": [
-    {
-      "ship_launcher_id": 1,
-      "launcher_id": 1105,
-      "missile_id": 1820,
-      "rounds": 32
-    },
-    {
-      "ship_launcher_id": 1,
-      "launcher_id": 1105,
-      "missile_id": 1912,
-      "rounds": 8
-    }
-  ],
-  "guns": [
-    {
-      "gun_id": 1240,
-      "source_system": "CMO",
-      "name": "76mm/62 Compact (Mk75)",
-      "caliber_mm": 76.0,
-      "barrels": 1,
-      "rate_of_fire_rpm": null,
-      "notes": null
-    },
-    {
-      "gun_id": 1302,
-      "source_system": "CMO",
-      "name": "20mm/85 Mk15 Phalanx Blk 1 CIWS",
-      "caliber_mm": 20.0,
-      "barrels": 6,
-      "rate_of_fire_rpm": null,
-      "notes": null
-    }
-  ],
-  "gun_ammunition": [
-    {
-      "ammunition_id": 1410,
-      "source_system": "CMO",
-      "gun_id": 1240,
-      "name": "76mm/62 HE-PD Burst [4 rnds]",
-      "range_short_yd": null,
-      "range_medium_yd": null,
-      "range_long_yd": null,
-      "penetration_short": null,
-      "penetration_medium": null,
-      "penetration_long": null,
-      "damage": null,
-      "notes": null
-    },
-    {
-      "ammunition_id": 1490,
-      "source_system": "CMO",
-      "gun_id": 1302,
-      "name": "20mm/85 Mk15 Phalanx Blk 1 Burst [300 rnds]",
-      "range_short_yd": null,
-      "range_medium_yd": null,
-      "range_long_yd": null,
-      "penetration_short": null,
-      "penetration_medium": null,
-      "penetration_long": null,
-      "damage": null,
-      "notes": null
-    }
-  ],
-  "ship_guns": [
-    {
-      "ship_gun_id": 1,
-      "source_system": "CMO",
-      "source_component_id": "2",
-      "ship_id": 2104,
-      "gun_id": 1240,
-      "mount_count": 1,
-      "firing_arc": "360",
-      "notes": null
-    },
-    {
-      "ship_gun_id": 2,
-      "source_system": "CMO",
-      "source_component_id": "3",
-      "ship_id": 2104,
-      "gun_id": 1302,
-      "mount_count": 1,
-      "firing_arc": "PS1, PS2, SB1, SB2, PMA2, SMA2",
-      "notes": null
-    }
-  ],
-  "ship_gun_ammunition": [
-    {
-      "ship_gun_id": 1,
-      "ammunition_id": 1410,
-      "rounds": 80,
-      "mount_rounds": 80,
-      "ready_service_rounds": null
-    },
-    {
-      "ship_gun_id": 2,
-      "ammunition_id": 1490,
-      "rounds": 5,
-      "mount_rounds": 5,
-      "ready_service_rounds": null
-    }
-  ],
-  "torpedoes": [
-    {
-      "torpedo_id": 2210,
-      "source_system": "CMO",
-      "name": "Mk46 NEARTIP Mod 5",
-      "diameter_mm": 324.0,
-      "guidance_type": null,
-      "generation": null,
-      "damage_vs_surface": null,
-      "armor_penetration": null,
-      "notes": null
-    }
-  ],
-  "torpedo_performance": [
-    {
-      "torpedo_id": 2210,
-      "speed_mode": "single",
-      "speed_kts": null,
-      "range_kyd": null
-    }
-  ],
-  "launcher_torpedoes": [
-    {
-      "launcher_id": 1610,
-      "torpedo_id": 2210
-    }
-  ],
-  "ship_launcher_torpedoes": [
-    {
-      "ship_launcher_id": 2,
-      "launcher_id": 1610,
-      "torpedo_id": 2210,
-      "rounds": 3
-    },
-    {
-      "ship_launcher_id": 3,
-      "launcher_id": 1610,
-      "torpedo_id": 2210,
-      "rounds": 3
-    }
-  ]
+  "game_attributes": {}
 }
