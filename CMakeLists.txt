@@ -59,4 +59,8 @@ if(BUILD_TESTING)
     target_link_libraries(test_reference_database PRIVATE sqlite3_lib)
     target_compile_definitions(test_reference_database PRIVATE HARPOON_SCHEMA_PATH="${CMAKE_CURRENT_SOURCE_DIR}/database/schema.sql")
     add_test(NAME reference_database COMMAND test_reference_database)
+
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME scenario_creation
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_scenario_creation.py)
 endif()
