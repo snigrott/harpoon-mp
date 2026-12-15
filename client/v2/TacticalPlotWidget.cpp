@@ -268,7 +268,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                     .arg(t.uncertainty_minor_nm, 0, 'f', 2)
                 : (t.motion_known
                     ? QString("\n%1T  %2 kt").arg(t.heading_deg, 3, 'f', 0).arg(t.speed_kts, 0, 'f', 0)
-                    : QString("\nMotion UNKNOWN")));
+                    : QString("\nCRS ---   SPD ---")));
     p.drawText(pos + QPointF(12, -8), label);
     p.restore();
 }
