@@ -5,43 +5,328 @@
     "system": "CMO",
     "original_id": 1842
   },
+  "notes": "Soviet Navy Guard Ship / ASW Frigate, 1978-1991",
   "class_name": "Project 1135 Burevestnik",
   "hull_number": null,
-  "ship_type": null,
+  "ship_type": "Guard Ship / ASW Frigate",
   "operator_country": "2201",
+  "characteristics": {
+    "category": 3002,
+    "type": 3102,
+    "operator_service": 2202,
+    "year_commissioned": 1978,
+    "year_decommissioned": 1995,
+    "length_m": 123,
+    "beam_m": 14.2,
+    "draft_m": 4.5,
+    "displacement_empty_t": 2835,
+    "displacement_standard_t": 3190,
+    "displacement_full_t": 3575,
+    "crew": 197,
+    "max_sea_state": 7,
+    "armor": {
+      "belt": 0,
+      "deck": 0,
+      "bridge": 12,
+      "cic": 12,
+      "engineering": 12
+    },
+    "ooda_cycles_sec": {
+      "detection": 15,
+      "targeting": 18,
+      "evasive": 10
+    },
+    "physical_size_code": 4,
+    "hypothetical": false,
+    "cost": 180000000,
+    "propulsion": {
+      "engine_id": 740,
+      "name": "2x M-62 Cruise + 2x M-8E Boost Gas Turbines (COGAG)",
+      "speed_bands": [
+        {
+          "throttle": "Creep",
+          "speed_kts": 5,
+          "fuel_consumption": 5.5
+        },
+        {
+          "throttle": "Cruise",
+          "speed_kts": 14,
+          "fuel_consumption": 16
+        },
+        {
+          "throttle": "Full",
+          "speed_kts": 24,
+          "fuel_consumption": 44.5
+        },
+        {
+          "throttle": "Flank",
+          "speed_kts": 32,
+          "fuel_consumption": 88
+        }
+      ]
+    },
+    "aircraft_facilities": [],
+    "magazines": [
+      {
+        "magazine_id": 604,
+        "name": "RBU-6000 Reload Magazine",
+        "weapons": [
+          {
+            "weapon_id": 2310,
+            "quantity": 6
+          }
+        ]
+      },
+      {
+        "magazine_id": 608,
+        "name": "AK-726 Main Magazine",
+        "weapons": [
+          {
+            "weapon_id": 1350,
+            "quantity": 600
+          }
+        ]
+      }
+    ],
+    "signatures": [
+      {
+        "type": "Visual",
+        "front": 40,
+        "side": 165,
+        "rear": 40
+      },
+      {
+        "type": "Infrared",
+        "front": 65,
+        "side": 140,
+        "rear": 95
+      },
+      {
+        "type": "Radar (X-Band)",
+        "front": 160,
+        "side": 780,
+        "rear": 190
+      },
+      {
+        "type": "Passive Sonar (VLF/LF)",
+        "front": 136,
+        "side": 141,
+        "rear": 145
+      }
+    ],
+    "comms_datalinks": [
+      {
+        "comm_id": 350,
+        "name": "Kristall-BK / Bell Crown"
+      },
+      {
+        "comm_id": 420,
+        "name": "Soviet Fleet HF/VHF/UHF Radio"
+      }
+    ]
+  },
   "sensors": [
     {
-      "sensor_id": 1120
+      "sensor_id": 1120,
+      "quantity": 1,
+      "label": "MR-310U Angara-M [Head Net C]",
+      "notes": "Radar, Air & Surface Search, 3D Medium-Range; 130 nm; 360"
     },
     {
-      "sensor_id": 1185
+      "sensor_id": 1185,
+      "quantity": 1,
+      "label": "Don-2",
+      "notes": "Radar, Surface Search & Navigation; 25 nm; 360"
     },
     {
-      "sensor_id": 1240
+      "sensor_id": 1240,
+      "quantity": 2,
+      "label": "4R33 Pop Group",
+      "notes": "Radar, FCR, Surface-to-Air [SA-N-4 Gecko]; 20 nm; 360"
     },
     {
-      "sensor_id": 1265
+      "sensor_id": 1265,
+      "quantity": 1,
+      "label": "MR-105 Turel [Owl Screech]",
+      "notes": "Radar, FCR, Surface-to-Air & Surface-to-Surface [AK-726]; 30 nm; PMA1, PMA2, SMA1, SMA2"
     },
     {
-      "sensor_id": 3110
+      "sensor_id": 2040,
+      "quantity": 1,
+      "label": "MG-332 Titan-2 [Bull Nose]",
+      "notes": "Hull Sonar, Active/Passive Search & Track; 12 nm; 360"
+    },
+    {
+      "sensor_id": 2075,
+      "quantity": 1,
+      "label": "MG-325 Vega [Mare Tail]",
+      "notes": "VDS, Active/Passive Variable Depth Sonar; 18 nm; 360"
+    },
+    {
+      "sensor_id": 3110,
+      "quantity": 1,
+      "label": "MRP-15-16 Zaliv [Bell Shroud / Bell Squat]",
+      "notes": "ESM, RWR; 400 nm; 360"
     }
   ],
   "weapons": [
     {
-      "weapon_id": 1705
+      "weapon_id": 1705,
+      "quantity": 4,
+      "label": "85RU Metel [SS-N-14 Silex]"
     },
     {
-      "weapon_id": 1760
+      "weapon_id": 1760,
+      "quantity": 40,
+      "label": "9M33M Osa-M [SA-N-4b Gecko]"
     },
     {
-      "weapon_id": 2265
+      "weapon_id": 1350,
+      "quantity": 1100,
+      "label": "76mm/60 Twin Frag Burst [2 rnds]",
+      "notes": "500 ready across two mounts plus 600 magazine"
     },
     {
-      "weapon_id": 1215
+      "weapon_id": 2310,
+      "quantity": 8,
+      "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
+      "notes": "2 ready across two mounts plus 6 magazine"
     },
     {
-      "weapon_id": 1350
+      "weapon_id": 2265,
+      "quantity": 8,
+      "label": "SET-65M Enot-2 [NATO ET-80A[76]]"
+    },
+    {
+      "weapon_id": 2540,
+      "quantity": 16,
+      "label": "TSP-60U Chaff"
+    },
+    {
+      "weapon_id": 2542,
+      "quantity": 16,
+      "label": "TST-60U Flare"
     }
   ],
-  "game_attributes": {}
+  "mounts": [
+    {
+      "label": "KT-100U Metel Quad Box Launcher [SS-N-14 Silex]",
+      "weapons": [
+        {
+          "weapon_id": 1705,
+          "quantity": 4,
+          "label": "85RU Metel [SS-N-14 Silex]"
+        }
+      ],
+      "notes": "MountID 1044; Arc PB1, SB1"
+    },
+    {
+      "label": "ZIF-122 Osa-M Twin Rail Launcher - 1",
+      "weapons": [
+        {
+          "weapon_id": 1760,
+          "quantity": 20,
+          "label": "9M33M Osa-M [SA-N-4b Gecko]"
+        }
+      ],
+      "notes": "MountID 1082; Arc PB1, SB1, PS1, SB1"
+    },
+    {
+      "label": "ZIF-122 Osa-M Twin Rail Launcher - 2",
+      "weapons": [
+        {
+          "weapon_id": 1760,
+          "quantity": 20,
+          "label": "9M33M Osa-M [SA-N-4b Gecko]"
+        }
+      ],
+      "notes": "MountID 1082; Arc PS2, SB2, PMA2, SMA2"
+    },
+    {
+      "label": "AK-726 Twin 76mm/60 - 1",
+      "weapons": [
+        {
+          "weapon_id": 1350,
+          "quantity": 250,
+          "label": "76mm/60 Twin Frag Burst [2 rnds]"
+        }
+      ],
+      "notes": "MountID 1215; Arc PMA1, PMA2, SMA1, SMA2"
+    },
+    {
+      "label": "AK-726 Twin 76mm/60 - 2",
+      "weapons": [
+        {
+          "weapon_id": 1350,
+          "quantity": 250,
+          "label": "76mm/60 Twin Frag Burst [2 rnds]"
+        }
+      ],
+      "notes": "MountID 1215; Arc PMA2, SMA2"
+    },
+    {
+      "label": "RBU-6000 Smerch-2 12-Tube ASW Rocket Launcher - Port",
+      "weapons": [
+        {
+          "weapon_id": 2310,
+          "quantity": 1,
+          "label": "RGB-60 ASW Rocket Salvo [12 rnds]"
+        }
+      ],
+      "notes": "MountID 1520; Arc PB1, PS1"
+    },
+    {
+      "label": "RBU-6000 Smerch-2 12-Tube ASW Rocket Launcher - Starboard",
+      "weapons": [
+        {
+          "weapon_id": 2310,
+          "quantity": 1,
+          "label": "RGB-60 ASW Rocket Salvo [12 rnds]"
+        }
+      ],
+      "notes": "MountID 1520; Arc SB1, SB2"
+    },
+    {
+      "label": "PTA-53-1135 Quad 533mm Torpedo Tubes - Port",
+      "weapons": [
+        {
+          "weapon_id": 2265,
+          "quantity": 4,
+          "label": "SET-65M Enot-2 [NATO ET-80A[76]]"
+        }
+      ],
+      "notes": "MountID 1645; Arc PS1, PS2"
+    },
+    {
+      "label": "PTA-53-1135 Quad 533mm Torpedo Tubes - Starboard",
+      "weapons": [
+        {
+          "weapon_id": 2265,
+          "quantity": 4,
+          "label": "SET-65M Enot-2 [NATO ET-80A[76]]"
+        }
+      ],
+      "notes": "MountID 1645; Arc SB1, SB2"
+    },
+    {
+      "label": "PK-16 Decoy Dispenser",
+      "weapons": [
+        {
+          "weapon_id": 2540,
+          "quantity": 16,
+          "label": "TSP-60U Chaff"
+        },
+        {
+          "weapon_id": 2542,
+          "quantity": 16,
+          "label": "TST-60U Flare"
+        }
+      ],
+      "notes": "MountID 1820; Arc 360"
+    }
+  ],
+  "game_attributes": {
+    "max_speed_kts": 32,
+    "damage_points": 295
+  }
 }
