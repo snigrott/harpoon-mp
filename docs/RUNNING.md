@@ -1,0 +1,260 @@
+# Running Harpoon MP 2.2
+
+This page documents the command-line options for the Harpoon MP server and client and provides copy/paste shell commands for starting a local game.
+
+Run these commands from the Harpoon MP repository root after completing the build instructions in [BUILDING.md](BUILDING.md).
+
+## Executables
+
+After a normal build, the two primary executables are:
+
+```text
+build/sim_server
+build/sim_client
+```
+
+The server listens on **UDP port 7777**.
+
+## Server command line
+
+Syntax:
+
+```sh
+./build/sim_server [scenario.json]
+```
+
+### Start with the default scenario
+
+```sh
+./build/sim_server
+```
+
+When no scenario is specified, the server looks for `scenarios/default.json` relative to the executable/build tree.
+
+### Start with a specific scenario
+
+```sh
+./build/sim_server scenarios/default.json
+```
+
+Replace `scenarios/default.json` with another scenario JSON file when required.
+
+The server currently accepts only one optional command-line argument: the scenario JSON path. The listening port is currently fixed at UDP 7777.
+
+## Client command line
+
+Syntax:
+
+```sh
+./build/sim_client [blue|red] [server-host-or-IP]
+```
+
+The defaults are:
+
+- Side: Blue.
+- Server: `127.0.0.1`.
+
+### Blue client on the server machine
+
+```sh
+./build/sim_client blue 127.0.0.1
+```
+
+Because Blue and localhost are the defaults, this also starts a local Blue client:
+
+```sh
+./build/sim_client
+```
+
+### Red client on the server machine
+
+```sh
+./build/sim_client red 127.0.0.1
+```
+
+### Client connecting to another computer
+
+For a server at `192.168.1.50`:
+
+```sh
+./build/sim_client blue 192.168.1.50
+```
+
+or:
+
+```sh
+./build/sim_client red 192.168.1.50
+```
+
+The server computer/firewall must permit UDP port 7777.
+
+## Stop previous Harpoon MP processes
+
+Before starting a fresh local test session, stop old server and client processes so an old server is not still holding UDP port 7777:
+
+```sh
+pkill -x sim_server 2>/dev/null || true
+pkill -x sim_client 2>/dev/null || true
+```
+
+Confirm that no Harpoon MP processes remain:
+
+```sh
+pgrep -a sim_server || true
+pgrep -a sim_client || true
+```
+
+These commands target processes by the Harpoon executable names rather than killing unrelated CMake, Qt, or shell processes.
+
+## Start a complete local session
+
+For normal interactive testing, use three terminals.
+
+### Terminal 1 — server
+
+```sh
+cd ~/harpoon-mp
+pkill -x sim_server 2>/dev/null || true
+./build/sim_server scenarios/default.json
+```
+
+### Terminal 2 — Blue client
+
+```sh
+cd ~/harpoon-mp
+./build/sim_client blue 127.0.0.1
+```
+
+### Terminal 3 — Red client
+
+```sh
+cd ~/harpoon-mp
+./build/sim_client red 127.0.0.1
+```
+
+Only one connected client can occupy each side at a time.
+
+## Stop everything and start server, Blue, and Red
+
+For a local desktop test where all three programs run on the same machine:
+
+```sh
+cd ~/harpoon-mp
+
+pkill -x sim_server 2>/dev/null || true
+pkill -x sim_client 2>/dev/null || true
+
+./build/sim_server scenarios/default.json >server.log 2>&1 &
+SERVER_PID=$!
+
+sleep 1
+
+./build/sim_client blue 127.0.0.1 &
+BLUE_PID=$!
+
+./build/sim_client red 127.0.0.1 &
+RED_PID=$!
+
+echo "Server PID: $SERVER_PID"
+echo "Blue client PID: $BLUE_PID"
+echo "Red client PID: $RED_PID"
+```
+
+The server output is written to `server.log`. Follow it with:
+
+```sh
+tail -f server.log
+```
+
+Stop the entire local session with:
+
+```sh
+pkill -x sim_server 2>/dev/null || true
+pkill -x sim_client 2>/dev/null || true
+```
+
+## Start only the server in the background
+
+```sh
+cd ~/harpoon-mp
+pkill -x sim_server 2>/dev/null || true
+./build/sim_server scenarios/default.json >server.log 2>&1 &
+echo "Server PID: $!"
+```
+
+Check that it is running:
+
+```sh
+pgrep -a sim_server
+```
+
+Watch the log:
+
+```sh
+tail -f server.log
+```
+
+## Remote multiplayer example
+
+On the server computer:
+
+```sh
+cd ~/harpoon-mp
+./build/sim_server scenarios/default.json
+```
+
+On the Blue player's computer:
+
+```sh
+cd ~/harpoon-mp
+./build/sim_client blue SERVER_IP
+```
+
+On the Red player's computer:
+
+```sh
+cd ~/harpoon-mp
+./build/sim_client red SERVER_IP
+```
+
+Replace `SERVER_IP` with the server computer's reachable hostname or IP address.
+
+## Troubleshooting
+
+### Server says UDP 7777 is already in use
+
+Check for an existing server:
+
+```sh
+pgrep -a sim_server
+```
+
+Stop it:
+
+```sh
+pkill -x sim_server
+```
+
+Then start the server again.
+
+### Client does not connect
+
+Confirm that:
+
+1. The server is running.
+2. The client is using the correct server hostname or IP.
+3. UDP port 7777 is permitted through the server's firewall.
+4. The requested side is not already occupied by another client.
+5. The server and clients are using compatible Harpoon MP builds.
+
+### Verify the server is running
+
+```sh
+pgrep -a sim_server
+```
+
+On Linux, you can also check UDP 7777 with:
+
+```sh
+ss -lunp | grep 7777
+```
