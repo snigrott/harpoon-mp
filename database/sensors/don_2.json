@@ -1,0 +1,42 @@
+{
+  "sensor_id": 1185,
+  "name": "Don-2",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 1185
+  },
+  "description": "Surface Search & Navigation Radar",
+  "notes": "CMO DB sensor parameters.",
+  "game_attributes": {
+    "min_range_nm": 0.2,
+    "max_range_nm": 25,
+    "scan_interval_sec": 4,
+    "generation": "Late 1960s",
+    "peak_power_w": 80000,
+    "processing_gain_loss_db": -10,
+    "system_noise_level": 15,
+    "availability_pct": 100,
+    "range_resolution_nm": 0.08,
+    "angular_resolution_deg": 1,
+    "frequency_min_hz": 9375000000,
+    "frequency_max_hz": 9375000000,
+    "frequency_band": "I Band (8-10 GHz) [Old X Band]",
+    "pulse_width_us": 1,
+    "blind_time": 1,
+    "horizontal_beamwidth_deg": 1,
+    "vertical_beamwidth_deg": 20,
+    "prf_hz": 800,
+    "capabilities": [
+      "Surface Search",
+      "Periscope Search",
+      "Range Information",
+      "Speed Information",
+      "Heading Information"
+    ],
+    "features": [
+      "Periscope Search - Basic Capability",
+      "Pulse-Only Radar"
+    ]
+  }
+}
