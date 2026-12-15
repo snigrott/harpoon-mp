@@ -36,13 +36,15 @@ class ScenarioCreationTest(unittest.TestCase):
                 INSERT INTO launcher_missiles(launcher_id,missile_id) VALUES(71,81);
                 INSERT INTO ship_launchers(ship_launcher_id,ship_id,launcher_id,mount_count,cells_per_mount)
                     VALUES(91,41,71,1,4);
+                INSERT INTO ship_launcher_missiles(ship_launcher_id,launcher_id,missile_id,rounds)
+                    VALUES(91,71,81,3);
                 INSERT INTO guns(gun_id,name,caliber_mm,barrels) VALUES(101,'Snapshot Gun',76,1);
                 INSERT INTO ship_guns(ship_gun_id,ship_id,gun_id,mount_count)
                     VALUES(111,41,101,1);
                 INSERT INTO gun_ammunition(ammunition_id,gun_id,name,damage)
                     VALUES(121,101,'HE',10);
-                INSERT INTO ship_gun_ammunition(ship_gun_id,ammunition_id,rounds)
-                    VALUES(111,121,120);
+                INSERT INTO ship_gun_ammunition(ship_gun_id,ammunition_id,rounds,mount_rounds,ready_service_rounds)
+                    VALUES(111,121,120,40,80);
             """)
             db.commit()
             db.close()
@@ -84,9 +86,12 @@ class ScenarioCreationTest(unittest.TestCase):
             self.assertEqual(len(ship_snapshot["damage_effects"]), 6)
             self.assertEqual(ship_snapshot["normal_loadout"]["radars"][0]["name"], "Snapshot Radar")
             self.assertEqual(ship_snapshot["normal_loadout"]["guns"][0]["ammunition"][0]["normal_rounds"], 120)
+            ammo = ship_snapshot["normal_loadout"]["guns"][0]["ammunition"][0]
+            self.assertEqual((ammo["mount_rounds"], ammo["ready_service_rounds"]), (40, 80))
             launcher = ship_snapshot["normal_loadout"]["launchers"][0]
             self.assertEqual(launcher["compatible_missiles"][0]["name"], "Snapshot Missile")
-            self.assertEqual(launcher["missile_load_status"], "unknown")
+            self.assertEqual(launcher["missile_load_status"], "known")
+            self.assertEqual(launcher["missile_load"], [{"missile_id": 81, "normal_rounds": 3}])
 
             # The simplified scenario has no separate equipment or ammunition tables.
             tables = {r[0] for r in scn.execute(
