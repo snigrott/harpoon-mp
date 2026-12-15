@@ -1,0 +1,103 @@
+{
+  "schema_version": "1.0",
+  "scenario": {
+    "id": "default",
+    "title": "North Atlantic",
+    "description": "Default three-ship Harpoon MP development scenario"
+  },
+  "time": {
+    "start_time_utc": null,
+    "elapsed_sec": 0,
+    "duration_min": null,
+    "tick_sec": null
+  },
+  "environment": {
+    "sea_state": 3,
+    "visibility_nm": null,
+    "weather": null
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 61.2847,
+    "center_lon": -11.6382,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Blue"
+    },
+    {
+      "id": "RED",
+      "name": "Red"
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 2104,
+      "name": "Blue 1",
+      "side": "BLUE",
+      "position": {
+        "latitude": 61.2847,
+        "longitude": -11.6382
+      },
+      "navigation": {
+        "course_deg": 0,
+        "heading_deg": 0,
+        "speed_kts": 0
+      },
+      "emcon": {
+        "_comment": "Inheritance reserved for future side, mission and group-level EMCON controls.",
+        "inherit": false,
+        "radar": "passive",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 2104,
+      "name": "Blue 2",
+      "side": "BLUE",
+      "position": {
+        "latitude": 61.2847,
+        "longitude": -11.6382
+      },
+      "navigation": {
+        "course_deg": 0,
+        "heading_deg": 0,
+        "speed_kts": 0
+      },
+      "emcon": {
+        "_comment": "Inheritance reserved for future side, mission and group-level EMCON controls.",
+        "inherit": false,
+        "radar": "intermittent",
+        "sonar": "intermittent",
+        "oecm": "passive"
+      }
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 1842,
+      "name": "Red 1",
+      "side": "RED",
+      "position": {
+        "latitude": 61.2847,
+        "longitude": -11.6382
+      },
+      "navigation": {
+        "course_deg": 0,
+        "heading_deg": 0,
+        "speed_kts": 0
+      },
+      "emcon": {
+        "_comment": "Inheritance reserved for future side, mission and group-level EMCON controls.",
+        "inherit": false,
+        "radar": "intermittent",
+        "sonar": "intermittent",
+        "oecm": "passive"
+      }
+    }
+  ]
+}
