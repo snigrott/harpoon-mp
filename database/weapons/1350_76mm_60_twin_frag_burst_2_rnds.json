@@ -17,6 +17,11 @@
     "max_range_nm": 8.5,
     "speed_kts": 1850,
     "damage_dp": 2.4,
-    "guidance": "Command / Fire Control Radar"
-  }
+    "guidance": "Command / Fire Control Radar",
+    "harpoon_aa_strength": 3.9,
+    "autonomous_ciws": false,
+    "sea_skimmer_capable": false,
+    "caliber_mm": 76
+  },
+  "notes": "Harpoon V Krivak I example gives the AK-726 system AA strength 3.9; not sea-skimmer capable."
 }
