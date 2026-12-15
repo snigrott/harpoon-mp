@@ -117,6 +117,16 @@ Still required:
 Regression case:
 A single Perry Phalanx successfully serviced a sequence of P-500s with no mount-capacity or ammunition limitation.
 
+## Doctrine / formation-defense TODO
+
+Do not implement until the current contact/ESM debugging is complete:
+
+- Add explicit SELF DEFENSE / FORMATION DEFENSE / AREA DEFENSE behavior.
+- Formation defense should permit an escort to engage a hostile missile threatening another friendly unit when the missile enters the escort's valid weapon engagement envelope.
+- Require a valid side-owned/local or explicitly shared track/FCS; formation membership must never grant hidden authoritative target data.
+- Threat priority should favor missiles inbound on self, then protected/high-value formation units, then other formation members, subject to WCS/WRA, weapon readiness, ammunition reserve and engagement capacity.
+- Apply the doctrine generically to both sides; do not special-case Petrov or Slava.
+
 ## Tactical display enhancements
 
 Planned after the current contact-model stabilization:
@@ -126,6 +136,9 @@ Planned after the current contact-model stabilization:
 - Interactive range/bearing measurement tool reporting nautical miles and bearing between map points.
 - Selected-contact range/bearing readout relative to the selected friendly platform.
 - Range displays must respect contact quality: exact/estimated ranges for positional tracks, uncertainty-aware estimates for passive fixes, and no invented range for a single ESM LOB.
+- Selected-contact information panels use a common field layout for both sides; hostile fields are filtered by contact knowledge/PID while friendly units retain full status/inventory data.
+- Lost-contact presentation fade is configurable; current default is 15 seconds.
+- Unknown surface and missile contacts use stable NATO-phonetic track designators until PID. ESM emitter correlation may support future PID but must not reveal database identity merely from detection.
 
 These are presentation aids only. They must not expose authoritative target coordinates or bypass fog-of-war/contact uncertainty.
 
