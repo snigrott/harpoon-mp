@@ -120,6 +120,32 @@
             "other",
             null
           ]
+        },
+        "harpoon_aa_strength": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "autonomous_ciws": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "sea_skimmer_capable": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "caliber_mm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
         }
       }
     }
