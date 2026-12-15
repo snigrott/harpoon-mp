@@ -1,8 +1,6 @@
 #pragma once
 #include "protocol.hpp"
-#include "reference_database.hpp"
 #include <nlohmann/json.hpp>
-#include <sqlite3.h>
 #include <vector>
 #include <deque>
 #include <string>
@@ -14,6 +12,7 @@
 #include <algorithm>
 #include <limits>
 #include <filesystem>
+#include <fstream>
 #include <stdexcept>
 
 struct Entity {
@@ -95,8 +94,6 @@ public:
     std::string last_event_line;
     uint32_t next_id = 1;
 
-    // Immutable 2.2 master reference catalog; scenario state remains separate.
-    harpoon::reference::Catalog reference_catalog;
     std::string load_error;
 
     void log_event(const char* fmt, ...) {
@@ -137,137 +134,65 @@ public:
                   source_name, tgt.name, dmg_dp, tgt.dp, tgt.max_dp, tgt.max_speed_kts);
     }
 
-    // Load scenario-owned state. The scenario contains creation-time snapshots;
-    // no runtime query depends on the legacy scenario_runtime table.
-    bool load_scenario(const char* scenario_db_path, const char* reference_db_path) {
-        load_error.clear();
-        entities.clear();
-        next_id = 1;
-        sim_time = 0.0;
+    // Load scenario-owned state from JSON. Ship definitions are resolved from
+    // database/ships by ship_id; no SQL database is opened at runtime.
+    bool load_scenario(const char* scenario_json_path) {
+        load_error.clear(); entities.clear(); next_id = 1; sim_time = 0.0;
         try {
-            reference_catalog = harpoon::reference::load(reference_db_path);
-        } catch (const std::exception& error) {
-            load_error = error.what();
-            return false;
-        }
-
-        sqlite3* db = nullptr;
-        if (sqlite3_open_v2(scenario_db_path, &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX, nullptr) != SQLITE_OK) {
-            load_error = db ? sqlite3_errmsg(db) : "unable to allocate SQLite handle";
-            if (db) sqlite3_close(db);
-            return false;
-        }
-        auto fail = [&](const std::string& message) {
-            load_error = message;
-            sqlite3_close(db);
-            return false;
-        };
-
-        sqlite3_stmt* stmt = nullptr;
-        const char* metadata_sql =
-            "SELECT schema_version, title FROM scenarios WHERE id=1;";
-        if (sqlite3_prepare_v2(db, metadata_sql, -1, &stmt, nullptr) != SQLITE_OK)
-            return fail(sqlite3_errmsg(db));
-        int rc = sqlite3_step(stmt);
-        if (rc != SQLITE_ROW) {
-            sqlite3_finalize(stmt);
-            return fail("scenario database is missing its scenario record (id=1)");
-        }
-        const int schema_version = sqlite3_column_int(stmt, 0);
-        const auto* scenario_name_text = sqlite3_column_text(stmt, 1);
-        const std::string scenario_name = scenario_name_text
-            ? reinterpret_cast<const char*>(scenario_name_text) : "";
-        sqlite3_finalize(stmt);
-        if (schema_version != 2)
-            return fail("unsupported scenario schema version " + std::to_string(schema_version));
-
-        const char* sql =
-            "SELECT ss.instance_id, ss.reference_ship_id, sd.code, ss.name, ss.x_nm, ss.y_nm, "
-            "ss.heading_deg, ss.speed_kts, ss.current_dp, ss.alive, ss.ship_definition_json "
-            "FROM scenario_ships ss JOIN sides sd "
-            "ON sd.scenario_id=ss.scenario_id AND sd.id=ss.side_id "
-            "WHERE ss.scenario_id=1 ORDER BY ss.instance_id;";
-        if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK)
-            return fail(sqlite3_errmsg(db));
-
-        while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
-            const auto* side_text = sqlite3_column_text(stmt, 2);
-            const auto* name_text = sqlite3_column_text(stmt, 3);
-            const auto* definition_text = sqlite3_column_text(stmt, 10);
-            if (!side_text || !name_text || !definition_text) {
-                sqlite3_finalize(stmt);
-                return fail("scenario ship contains a NULL required text field");
+            const std::filesystem::path scenario_path(scenario_json_path);
+            std::ifstream input(scenario_path);
+            if (!input) throw std::runtime_error("cannot open scenario JSON: " + scenario_path.string());
+            nlohmann::json root; input >> root;
+            if (!root.is_object()) throw std::runtime_error("scenario JSON root must be an object");
+            if (!root.contains("units") || !root["units"].is_array() || root["units"].empty())
+                throw std::runtime_error("scenario JSON must contain a non-empty units array");
+            const std::string schema_version = root.value("schema_version", std::string{});
+            if (schema_version != "1.0") throw std::runtime_error("unsupported scenario JSON schema version: " + schema_version);
+            std::string scenario_name = "unnamed";
+            if (root.contains("scenario") && root["scenario"].is_object())
+                scenario_name = root["scenario"].value("title", root["scenario"].value("id", scenario_name));
+            const auto map = root.value("map", nlohmann::json::object());
+            const double center_lat = map.value("center_lat", 0.0), center_lon = map.value("center_lon", 0.0);
+            const double lon_nm_per_deg = 60.0 * std::cos(center_lat * 3.14159265358979323846 / 180.0);
+            const auto ships_dir = scenario_path.parent_path().parent_path() / "database" / "ships";
+            std::map<int, nlohmann::json> ships;
+            if (!std::filesystem::is_directory(ships_dir)) throw std::runtime_error("ship JSON directory not found: " + ships_dir.string());
+            for (const auto& entry : std::filesystem::directory_iterator(ships_dir)) {
+                if (!entry.is_regular_file() || entry.path().extension() != ".json") continue;
+                std::ifstream ship_input(entry.path()); nlohmann::json ship; ship_input >> ship;
+                if (!ship.is_object() || !ship.contains("ship_id") || !ship["ship_id"].is_number_integer())
+                    throw std::runtime_error("ship JSON missing integer ship_id: " + entry.path().string());
+                const int ship_id = ship["ship_id"].get<int>();
+                if (!ships.emplace(ship_id, std::move(ship)).second) throw std::runtime_error("duplicate ship_id " + std::to_string(ship_id));
             }
-            const std::string side_value(reinterpret_cast<const char*>(side_text));
-            Side side = Side::Neutral;
-            if (side_value == "BLUE") side = Side::Blue;
-            else if (side_value == "RED") side = Side::Red;
-            else if (side_value != "NEUTRAL") {
-                sqlite3_finalize(stmt);
-                return fail("scenario ship has invalid side: " + side_value);
+            for (const auto& unit : root["units"]) {
+                if (!unit.is_object()) throw std::runtime_error("scenario unit must be an object");
+                const int ship_id = unit.at("ship_id").get<int>();
+                const auto ship_it = ships.find(ship_id);
+                if (ship_it == ships.end()) throw std::runtime_error("scenario references missing ship_id " + std::to_string(ship_id));
+                const auto& ship = ship_it->second;
+                Entity ent{}; ent.id = unit.value("unit_id", next_id); next_id = std::max(next_id, ent.id + 1); ent.platform_source_id = ship_id;
+                const std::string side = unit.value("side", std::string("NEUTRAL"));
+                if (side == "BLUE") ent.side = Side::Blue; else if (side == "RED") ent.side = Side::Red;
+                else if (side == "NEUTRAL") ent.side = Side::Neutral; else throw std::runtime_error("invalid scenario side: " + side);
+                const std::string name = unit.value("name", ship.value("name", std::string("Unit")));
+                std::snprintf(ent.name, sizeof(ent.name), "%s", name.c_str());
+                const auto position = unit.value("position", nlohmann::json::object());
+                if (position.contains("x_nm") && position.contains("y_nm")) { ent.x_nm = position.at("x_nm").get<double>(); ent.y_nm = position.at("y_nm").get<double>(); }
+                else { const double lat = position.at("latitude").get<double>(), lon = position.at("longitude").get<double>(); ent.y_nm = (lat-center_lat)*60.0; ent.x_nm = (lon-center_lon)*lon_nm_per_deg; }
+                const auto nav = unit.value("navigation", nlohmann::json::object()); ent.heading_deg = nav.value("heading_deg", nav.value("course_deg",0.0)); ent.speed_kts = nav.value("speed_kts",0.0);
+                const auto attrs = ship.value("game_attributes", nlohmann::json::object()); ent.base_max_speed_kts = attrs.value("max_speed_kts",ent.base_max_speed_kts); ent.max_speed_kts=ent.base_max_speed_kts; ent.max_dp=attrs.value("damage_points",ent.max_dp); ent.dp=ent.max_dp;
+                const auto emcon = unit.value("emcon", nlohmann::json::object()); const std::string radar=emcon.value("radar",std::string("passive"));
+                if (radar=="active" || radar=="continuous") { ent.emcon_mode=EmconMode::Continuous; ent.radar_active=true; }
+                else if (radar=="intermittent") { ent.emcon_mode=EmconMode::Intermittent; ent.radar_active=false; }
+                else if (radar=="passive" || radar=="off") { ent.emcon_mode=EmconMode::Silent; ent.radar_active=false; }
+                else throw std::runtime_error("invalid radar EMCON mode for unit "+name+": "+radar);
+                if (!std::isfinite(ent.x_nm)||!std::isfinite(ent.y_nm)||!std::isfinite(ent.heading_deg)||!std::isfinite(ent.speed_kts)||ent.heading_deg<0.0||ent.heading_deg>=360.0||ent.speed_kts<0.0) throw std::runtime_error("scenario unit has invalid position or navigation state: "+name);
+                ent.offense.wcs=WeaponControlStatus::Hold; entities.push_back(ent);
+                log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.x_nm,ent.y_nm,ent.heading_deg,ent.speed_kts);
             }
-
-            nlohmann::json definition;
-            try {
-                definition = nlohmann::json::parse(
-                    reinterpret_cast<const char*>(definition_text));
-            } catch (const std::exception& error) {
-                sqlite3_finalize(stmt);
-                return fail(std::string("invalid ship definition snapshot: ") + error.what());
-            }
-            if (!definition.contains("ship") || !definition["ship"].is_object() ||
-                !definition["ship"].contains("max_speed_kts") ||
-                !definition["ship"].contains("damage_points") ||
-                definition["ship"]["max_speed_kts"].is_null() ||
-                definition["ship"]["damage_points"].is_null()) {
-                sqlite3_finalize(stmt);
-                return fail("scenario ship snapshot is missing max_speed_kts or damage_points");
-            }
-
-            Entity e{};
-            e.id = next_id++;
-            e.platform_source_id = sqlite3_column_int(stmt, 1);
-            e.side = side;
-            std::snprintf(e.name, sizeof(e.name), "%s",
-                          reinterpret_cast<const char*>(name_text));
-            e.x_nm = sqlite3_column_double(stmt, 4);
-            e.y_nm = sqlite3_column_double(stmt, 5);
-            e.heading_deg = sqlite3_column_double(stmt, 6);
-            e.speed_kts = sqlite3_column_double(stmt, 7);
-            e.dp = sqlite3_column_int(stmt, 8);
-            e.alive = sqlite3_column_int(stmt, 9) != 0;
-            e.max_dp = definition["ship"]["damage_points"].get<int>();
-            e.base_max_speed_kts = definition["ship"]["max_speed_kts"].get<double>();
-            e.max_speed_kts = e.base_max_speed_kts;
-
-            if (!std::isfinite(e.x_nm) || !std::isfinite(e.y_nm) ||
-                !std::isfinite(e.heading_deg) || !std::isfinite(e.speed_kts) ||
-                !std::isfinite(e.max_speed_kts) || e.max_dp <= 0 ||
-                e.dp < 0 || e.dp > e.max_dp || e.speed_kts < 0.0 ||
-                e.speed_kts > e.max_speed_kts || e.heading_deg < 0.0 ||
-                e.heading_deg >= 360.0) {
-                sqlite3_finalize(stmt);
-                return fail("scenario ship has invalid position, motion, or damage state");
-            }
-            if (e.dp == 0) e.alive = false;
-            if (!e.alive) e.speed_kts = 0.0;
-
-            // Combat system performance is populated from the equipment snapshots
-            // in Step 4. Do not infer a fit from the ship class or reference ID.
-            e.offense.wcs = WeaponControlStatus::Hold;
-            entities.push_back(e);
-            log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts DP %d/%d",
-                      side_str(e.side), e.name, e.x_nm, e.y_nm, e.heading_deg,
-                      e.speed_kts, e.dp, e.max_dp);
-        }
-        sqlite3_finalize(stmt);
-        if (rc != SQLITE_DONE) return fail(sqlite3_errmsg(db));
-        if (entities.empty()) return fail("scenario contains no ship instances");
-
-        sqlite3_close(db);
-        log_event("DATABASE: loaded scenario '%s' with %zu ship instance(s); reference catalog has %zu ships",
-                  scenario_name.c_str(), entities.size(), reference_catalog.ships.size());
-        return true;
+            log_event("JSON: loaded scenario '%s' with %zu ship instance(s)",scenario_name.c_str(),entities.size()); return true;
+        } catch (const std::exception& error) { load_error=error.what(); entities.clear(); return false; }
     }
 
     bool try_deploy_chaff(Entity& ship, bool respect_reserve, bool auto_triggered) {
