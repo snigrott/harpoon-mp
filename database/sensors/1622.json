@@ -1,0 +1,11 @@
+{
+  "sensor_id": 1622,
+  "name": "AN/STIR (Modified SPG-60)",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 1622,
+    "reference": "database/source/legacy/ships/oliver_hazard_perry_ffg7.json"
+  },
+  "game_attributes": {}
+}
