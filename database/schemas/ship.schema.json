@@ -54,7 +54,8 @@
       "additionalProperties": false,
       "required": [
         "max_speed_kts",
-        "damage_points"
+        "damage_points",
+        "radar_signature"
       ],
       "properties": {
         "max_speed_kts": {
@@ -64,6 +65,11 @@
         "damage_points": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "radar_signature": {
+          "type": "string",
+          "enum": ["large", "medium", "small", "very_small", "stealthy"],
+          "description": "Harpoon V radar contact signature category used to select the derived radar detection range."
         }
       },
       "description": "Required simulation attributes used to initialize a ship."
