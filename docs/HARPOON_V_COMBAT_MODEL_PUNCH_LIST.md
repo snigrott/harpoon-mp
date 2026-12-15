@@ -118,6 +118,18 @@ Still required:
 Regression case:
 A single Perry Phalanx successfully serviced a sequence of P-500s with no mount-capacity or ammunition limitation.
 
+## Tactical display enhancements
+
+Planned after the current contact-model stabilization:
+
+- Selected-unit weapon range rings for quick engagement-envelope awareness.
+- Selected-weapon engagement envelope/arc display, shown on demand to avoid tactical-plot clutter.
+- Interactive range/bearing measurement tool reporting nautical miles and bearing between map points.
+- Selected-contact range/bearing readout relative to the selected friendly platform.
+- Range displays must respect contact quality: exact/estimated ranges for positional tracks, uncertainty-aware estimates for passive fixes, and no invented range for a single ESM LOB.
+
+These are presentation aids only. They must not expose authoritative target coordinates or bypass fog-of-war/contact uncertainty.
+
 ## Recently corrected behavior
 
 These fixes should remain covered by regression testing:
@@ -129,6 +141,11 @@ These fixes should remain covered by regression testing:
 - ESM LOB graphics are separate from hostile-track affiliation coloring.
 - Dual-bearing passive fixes display an uncertainty ellipse with explicit major/minor axes.
 - Flat generic CIWS kill probability has been replaced by the initial Harpoon AA-strength model.
+- ESM LOB geometry persists and renders even when radar simultaneously provides the stronger positional solution.
+- A temporary drop from two ESM receivers to one does not overwrite an established passive fix with a weaker instantaneous LOB.
+- Stale uncertainty growth uses elapsed aging time rather than repeatedly adding the contact's full age.
+- Stale FCS quality degrades before track deletion instead of remaining fire-control quality for the full persistence window.
+- Legacy manual gunfire now uses the side-owned contact/FCS range rather than authoritative target range/direct radar truth.
 
 ## Implementation rule
 
