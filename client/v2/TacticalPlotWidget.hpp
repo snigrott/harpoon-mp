@@ -20,6 +20,7 @@ public:
 
 signals:
     void contactSelected(uint32_t id);
+    void contextMenuRequested(uint32_t id, const QPoint& globalPosition);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -40,4 +41,6 @@ private:
     double pixelsPerNm_{6.5};
     bool panning_{false};
     QPointF lastMousePosition_{};
+    QPointF rightPressPosition_{};
+    bool rightDragged_{false};
 };
