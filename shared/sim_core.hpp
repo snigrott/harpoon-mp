@@ -40,6 +40,9 @@ struct SideContact {
     double bearing2_origin_y_nm = 0.0;
     uint8_t esm_bearing_count = 0;
     double esm_lob_max_range_nm = 0.0;
+    uint32_t esm_sensor1_id = 0;
+    uint32_t esm_sensor2_id = 0;
+    bool observed_radar_active = false;
     double last_update_sec = 0.0;
     double last_age_update_sec = 0.0;
 };
@@ -129,11 +132,7 @@ struct Entity {
     uint32_t target_id = 0;
     double next_point_defense_sec = 0.0;
 
-    bool was_detected_by_blue = false;
-    bool was_detected_by_red = false;
-    double last_detected_range_by_blue_nm = 0.0;
-    double last_detected_range_by_red_nm = 0.0;
-};
+ };
 
 class Simulation {
 public:
@@ -867,7 +866,8 @@ public:
                 t.id = e.id;
                 t.side = classified ? e.side : Side::Neutral;
                 t.is_missile = e.is_missile ? 1 : 0;
-                t.radar_active = e.radar_active ? 1 : 0;
+                t.radar_active = friendly ? (e.radar_active ? 1 : 0)
+                                          : (persisted_contact && persisted_contact->observed_radar_active ? 1 : 0);
                 t.classified = classified ? 1 : 0;
                 t.solution = bearing_only ? ContactSolution::BearingOnly : ContactSolution::Exact;
                 t.bearing_deg = static_cast<float>(bearing_deg);
@@ -1030,6 +1030,7 @@ private:
                 uint8_t esm_count = 0;
                 double bx1=0.0, by1=0.0, br1=0.0, max_esm=0.0;
                 double bx2=0.0, by2=0.0, br2=0.0;
+                uint32_t esm_sensor1_id=0, esm_sensor2_id=0;
 
                 for (const auto& sensor : entities) {
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
@@ -1044,9 +1045,11 @@ private:
                             180.0/3.14159265358979323846 + 360.0, 360.0);
                         if (esm_count == 0) {
                             bx1=sensor.x_nm; by1=sensor.y_nm; br1=bearing;
+                            esm_sensor1_id=sensor.id;
                             esm_count=1; max_esm=sensor.esm_range_nm;
                         } else if (esm_count == 1 && std::hypot(sensor.x_nm-bx1,sensor.y_nm-by1)>0.05) {
                             bx2=sensor.x_nm; by2=sensor.y_nm; br2=bearing;
+                            esm_sensor2_id=sensor.id;
                             esm_count=2; max_esm=std::max(max_esm,sensor.esm_range_nm);
                         }
                     }
@@ -1079,6 +1082,9 @@ private:
                     contact.bearing_deg=br1; contact.bearing_origin_x_nm=bx1;
                     contact.bearing_origin_y_nm=by1; contact.esm_bearing_count=esm_count;
                     contact.esm_lob_max_range_nm=max_esm;
+                    contact.esm_sensor1_id=esm_sensor1_id;
+                    contact.esm_sensor2_id=esm_sensor2_id;
+                    contact.observed_radar_active=true;
                     if (esm_count >= 2) {
                         contact.bearing2_deg=br2; contact.bearing2_origin_x_nm=bx2;
                         contact.bearing2_origin_y_nm=by2;
@@ -1088,6 +1094,7 @@ private:
                 if (radar_detected) {
                     contact.kind=ContactKind::ActiveRadar;
                     contact.fcs_quality=FireControlQuality::FireControl;
+                    contact.observed_radar_active=target.radar_active;
                     contact.estimated_x_nm=target.x_nm; contact.estimated_y_nm=target.y_nm;
                     contact.uncertainty_major_nm=0.05; contact.uncertainty_minor_nm=0.05;
                 } else {
