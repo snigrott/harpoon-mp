@@ -24,12 +24,6 @@
         "system": {
           "type": "string"
         },
-        "reference": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "original_id": {
           "type": [
             "integer",
