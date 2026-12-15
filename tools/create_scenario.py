@@ -114,7 +114,7 @@ def load_ship_snapshot(ref, ship_id):
     ship = ship_rows[0]
     if ship["max_speed_kts"] is None or ship["damage_points"] is None:
         raise ValueError(f"{ship['name']}: max_speed_kts and damage_points are required")
-    damage = rows(ref, """SELECT damage_percent,speed_percent,notes
+    damage = rows(ref, """SELECT damage_percent,speed_percent,source_system,source_reference,notes
         FROM ship_damage_effects WHERE ship_id=? ORDER BY damage_percent""", (ship_id,))
     expected = [0, 25, 50, 75, 90, 100]
     if [r["damage_percent"] for r in damage] != expected or any(r["speed_percent"] is None for r in damage):
