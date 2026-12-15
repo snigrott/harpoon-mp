@@ -40,7 +40,7 @@ MainWindow::~MainWindow() {
 }
 
 void MainWindow::buildInterface() {
-    setWindowTitle(side_ == Side::Blue ? "Harpoon MP — Version 2 — BLUE" : "Harpoon MP — Version 2 — RED");
+    setWindowTitle(side_ == Side::Blue ? "Harpoon MP — Version " HARPOON_MP_VERSION " — BLUE" : "Harpoon MP — Version " HARPOON_MP_VERSION " — RED");
     resize(1440, 900);
     setMinimumSize(1000, 650);
 
@@ -158,7 +158,7 @@ void MainWindow::buildInterface() {
     });
     connectionLabel_ = new QLabel("Not connected", this);
     statusBar()->addPermanentWidget(connectionLabel_);
-    statusBar()->showMessage("Version 2 Qt client — waiting for server");
+    statusBar()->showMessage(QStringLiteral("Version ") + QStringLiteral(HARPOON_MP_VERSION) + QStringLiteral(" Qt client — waiting for server"));
 
     // Real-time control: every user adjustment immediately sends the current
     // ship settings. Initial values are populated with signals blocked above.
