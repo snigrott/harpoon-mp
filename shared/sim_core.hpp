@@ -1004,15 +1004,31 @@ public:
 
 private:
     void evaluate_sensors() {
-        for (auto& target : entities) {
-            if (!target.alive) continue;
-            for (Side viewer_side : {Side::Blue, Side::Red}) {
-                if (target.side == viewer_side) continue;
+        constexpr double CONTACT_DROP_SEC = 180.0;
+        for (Side viewer_side : {Side::Blue, Side::Red}) {
+            auto& contacts = viewer_side == Side::Blue ? blue_contacts : red_contacts;
+            for (auto it = contacts.begin(); it != contacts.end();) {
+                const double age = sim_time - it->second.last_update_sec;
+                if (age > CONTACT_DROP_SEC) {
+                    log_event("SENSOR [%s]: LOST #%u (track stale %.0fs)",
+                              side_str(viewer_side), it->first, age);
+                    it = contacts.erase(it);
+                } else {
+                    if (age > 0.0 && it->second.kind != ContactKind::EsmLob) {
+                        it->second.uncertainty_major_nm += age * 0.002;
+                        it->second.uncertainty_minor_nm += age * 0.001;
+                    }
+                    ++it;
+                }
+            }
+
+            for (const auto& target : entities) {
+                if (!target.alive || target.side == viewer_side) continue;
                 bool radar_detected = false;
                 double radar_range = 0.0;
-                int esm_count = 0;
-                double first_esm_x = 0.0, first_esm_y = 0.0;
-                double first_bearing = 0.0;
+                uint8_t esm_count = 0;
+                double bx1=0.0, by1=0.0, br1=0.0, max_esm=0.0;
+                double bx2=0.0, by2=0.0, br2=0.0;
 
                 for (const auto& sensor : entities) {
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
@@ -1023,44 +1039,76 @@ private:
                     }
                     if (target.radar_active && d <= sensor.esm_range_nm) {
                         const double bearing = std::fmod(
-                            std::atan2(target.x_nm - sensor.x_nm, target.y_nm - sensor.y_nm) *
-                            180.0 / 3.14159265358979323846 + 360.0, 360.0);
+                            std::atan2(target.x_nm-sensor.x_nm,target.y_nm-sensor.y_nm) *
+                            180.0/3.14159265358979323846 + 360.0, 360.0);
                         if (esm_count == 0) {
-                            first_esm_x = sensor.x_nm;
-                            first_esm_y = sensor.y_nm;
-                            first_bearing = bearing;
-                            esm_count = 1;
-                        } else if (esm_count == 1 &&
-                                   std::hypot(sensor.x_nm - first_esm_x,
-                                              sensor.y_nm - first_esm_y) > 0.05) {
-                            esm_count = 2;
+                            bx1=sensor.x_nm; by1=sensor.y_nm; br1=bearing;
+                            esm_count=1; max_esm=sensor.esm_range_nm;
+                        } else if (esm_count == 1 && std::hypot(sensor.x_nm-bx1,sensor.y_nm-by1)>0.05) {
+                            bx2=sensor.x_nm; by2=sensor.y_nm; br2=bearing;
+                            esm_count=2; max_esm=std::max(max_esm,sensor.esm_range_nm);
                         }
                     }
                 }
 
-                const bool now_detected = radar_detected || esm_count > 0;
-                bool& previous = viewer_side == Side::Blue
-                    ? target.was_detected_by_blue : target.was_detected_by_red;
-                double& last_range = viewer_side == Side::Blue
-                    ? target.last_detected_range_by_blue_nm
-                    : target.last_detected_range_by_red_nm;
+                if (!radar_detected && esm_count == 0) continue;
+                const bool existed = contacts.find(target.id) != contacts.end();
+                SideContact& contact = contacts[target.id];
+                const ContactKind old_kind = contact.kind;
+                contact.target_id=target.id; contact.actual_side=target.side;
+                contact.classified=target.side!=Side::Neutral; contact.is_missile=target.is_missile;
+                contact.last_update_sec=sim_time;
 
-                if (now_detected != previous) {
-                    previous = now_detected;
-                    if (!now_detected) {
-                        log_event("SENSOR [%s]: LOST #%u %s",
-                                  side_str(viewer_side), target.id, target.name);
-                    } else if (radar_detected) {
-                        last_range = radar_range;
-                        log_event("SENSOR [%s]: ACQUIRED #%u %s via ACTIVE RADAR (Dist: %.2f nm)",
-                                  side_str(viewer_side), target.id, target.name, radar_range);
-                    } else if (esm_count >= 2) {
-                        log_event("SENSOR [%s]: ACQUIRED #%u %s via PASSIVE ESM FIX (2 LOBs)",
-                                  side_str(viewer_side), target.id, target.name);
+                if (radar_detected) {
+                    contact.kind=ContactKind::ActiveRadar;
+                    contact.estimated_x_nm=target.x_nm; contact.estimated_y_nm=target.y_nm;
+                    contact.uncertainty_major_nm=0.05; contact.uncertainty_minor_nm=0.05;
+                    contact.esm_bearing_count=0;
+                } else {
+                    contact.bearing_deg=br1; contact.bearing_origin_x_nm=bx1;
+                    contact.bearing_origin_y_nm=by1; contact.esm_bearing_count=esm_count;
+                    contact.esm_lob_max_range_nm=max_esm;
+                    if (esm_count >= 2) {
+                        contact.bearing2_deg=br2; contact.bearing2_origin_x_nm=bx2;
+                        contact.bearing2_origin_y_nm=by2;
+                        const double a1=br1*3.14159265358979323846/180.0;
+                        const double a2=br2*3.14159265358979323846/180.0;
+                        const double d1x=std::sin(a1), d1y=std::cos(a1);
+                        const double d2x=std::sin(a2), d2y=std::cos(a2);
+                        const double dx=bx2-bx1, dy=by2-by1;
+                        const double cross=d1x*d2y-d1y*d2x;
+                        if (std::abs(cross)>1e-4) {
+                            const double along=(dx*d2y-dy*d2x)/cross;
+                            contact.estimated_x_nm=bx1+along*d1x;
+                            contact.estimated_y_nm=by1+along*d1y;
+                        }
+                        double cut=std::abs(std::fmod(br2-br1+540.0,360.0)-180.0);
+                        if(cut>90.0) cut=180.0-cut;
+                        const double quality=std::max(0.08,std::sin(cut*3.14159265358979323846/180.0));
+                        const double sigma=std::max(0.05,std::hypot(contact.estimated_x_nm-bx1,contact.estimated_y_nm-by1)*
+                                                    std::tan(3.14159265358979323846/180.0));
+                        contact.uncertainty_minor_nm=sigma;
+                        contact.uncertainty_major_nm=std::min(40.0,sigma/quality);
+                        contact.kind=ContactKind::PassiveFix;
                     } else {
-                        log_event("SENSOR [%s]: ACQUIRED #%u %s via PASSIVE ESM (LOB %.1f deg)",
-                                  side_str(viewer_side), target.id, target.name, first_bearing);
+                        contact.kind=ContactKind::EsmLob;
+                        contact.estimated_x_nm=bx1+30.0*std::sin(br1*3.14159265358979323846/180.0);
+                        contact.estimated_y_nm=by1+30.0*std::cos(br1*3.14159265358979323846/180.0);
+                        contact.uncertainty_major_nm=max_esm;
+                        contact.uncertainty_minor_nm=1.0;
                     }
+                }
+
+                if (!existed || old_kind != contact.kind) {
+                    if (contact.kind == ContactKind::ActiveRadar)
+                        log_event("SENSOR [%s]: ACQUIRED #%u %s via ACTIVE RADAR (Dist: %.2f nm)",
+                                  side_str(viewer_side),target.id,target.name,radar_range);
+                    else if (contact.kind == ContactKind::PassiveFix)
+                        log_event("SENSOR [%s]: ACQUIRED #%u %s via PASSIVE ESM FIX (2 LOBs)",
+                                  side_str(viewer_side),target.id,target.name);
+                    else
+                        log_event("SENSOR [%s]: ACQUIRED #%u %s via PASSIVE ESM (LOB %.1f deg)",
+                                  side_str(viewer_side),target.id,target.name,br1);
                 }
             }
         }
