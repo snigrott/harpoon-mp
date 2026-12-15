@@ -6,7 +6,7 @@
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE scenarios (
-    id              INTEGER PRIMARY KEY,
+    id              INTEGER PRIMARY KEY CHECK (id = 1),
     slug            TEXT NOT NULL UNIQUE,
     title           TEXT NOT NULL,
     schema_version  INTEGER NOT NULL DEFAULT 2 CHECK (schema_version = 2),
