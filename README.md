@@ -8,6 +8,8 @@ Harpoon MP is a multiplayer naval combat simulation. Version 2.2 uses JSON files
 
 The `version-2.2` branch is the authoritative development branch. Current combat-model fidelity work is tracked in `docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md` and GitHub issues #4–#9. The former Harpoon MP 2.1 roadmap is superseded and should be treated as historical context only.
 
+As of December 2026, the side-owned contact architecture is in live validation: persistent contacts, ESM/radar fusion, CONTACT/SKUNK/MISSILE designators, independent affiliation assessment, uncertainty display, and radar-derived motion are implemented or being validated. The next radar-model priority is enforcing sensor function (surface search, air search, navigation, 3D, low-altitude search, and fire control) before detection range and classification are evaluated.
+
 ## Data layout
 
 - `scenarios/*.json` contains scenario identity, map/environment data, sides, units, navigation state, and EMCON settings.
@@ -36,4 +38,8 @@ See [Running Harpoon MP 2.2](docs/RUNNING.md) for server/client command-line opt
 
 ## Combat-model development
 
-A successful build or scenario startup does not by itself prove Harpoon V combat-rule correctness. Current implementation priority is: #4 persistent contacts/FCS; #7/#8 radar and ESM modeling; #5 missile seeker states; #6 countermeasures; and #9 point-defense mount capacity, ammunition, saturation, and debris. New combat behavior should be data-driven and reusable across platforms rather than implemented as ship-specific special cases.
+A successful build or scenario startup does not by itself prove Harpoon V combat-rule correctness. Current implementation priority is: finish #4 contact/FCS validation; implement #7 radar role, scan timing, tracking, horizon and clutter; continue #8 ESM fidelity; then #5 missile seeker states, #6 countermeasures, and #9 point-defense mount capacity, ammunition, saturation, and debris.
+
+Radar classification must be evidence driven. A measured speed may support a domain assessment, but speed alone must not convert a CONTACT into a SKUNK or BOGEY. The radar's modeled function and detection geometry must first make the observation legitimate. For example, AN/SPS-49 is an air-search radar and must not be treated as a 250 nmi surface-search set, while AN/SPS-55 is a surface-search/navigation radar.
+
+New combat behavior should be data-driven and reusable across platforms rather than implemented as ship-specific special cases.
