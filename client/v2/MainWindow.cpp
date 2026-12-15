@@ -256,11 +256,24 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     receivedSnapshot_ = true;
     plot_->setWorldState(snapshot_, history_);
 
-    // Reconcile the visible table with the full inventory snapshot. Preserve
-    // the selected weapon by stable inventory ID as magazine counts change.
-    for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
-        const auto& own = snapshot_.tracks[i];
-        if (own.side != side_ || own.is_missile) continue;
+    // Keep a stable controlled platform. Selecting another friendly ship
+    // changes both the command panel and the inventory shown here.
+    const TrackState* controlled = controlledId_ ? findTrack(controlledId_) : nullptr;
+    if (!controlled || controlled->side != side_ || controlled->is_missile) {
+        controlled = nullptr;
+        for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
+            const auto& candidate = snapshot_.tracks[i];
+            if (candidate.side == side_ && !candidate.is_missile) {
+                controlledId_ = candidate.id;
+                controlled = &candidate;
+                break;
+            }
+        }
+    }
+
+    // Reconcile the visible table with the controlled platform inventory.
+    if (controlled) {
+        const auto& own = *controlled;
 
         int previousId = -1;
         if (weaponTable_->currentRow() >= 0 && weaponTable_->item(weaponTable_->currentRow(), 0))
@@ -304,14 +317,13 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
             if (restoreRow >= 0) weaponTable_->selectRow(restoreRow);
             else if (weaponTable_->rowCount() > 0) weaponTable_->selectRow(0);
         }
-        break;
     }
     refreshWeaponControls();
 
     if (!syncedOrders_) {
         for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
             const auto& t = snapshot_.tracks[i];
-            if (t.side == side_ && !t.is_missile) {
+            if (t.id == controlledId_ && t.side == side_ && !t.is_missile) {
                 const QSignalBlocker b1(heading_);
                 const QSignalBlocker b2(speed_);
                 const QSignalBlocker b3(radar_);
@@ -358,6 +370,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint32_t target
         return;
     }
     CommandPacket command{};
+    command.controlled_id = controlledId_;
     command.target_heading_deg = static_cast<float>(heading_->value());
     command.target_speed_kts = static_cast<float>(speed_->value());
     command.target_id = targetId;
@@ -401,6 +414,13 @@ void MainWindow::fireGun() { sendCommand(3, 2, selectedId_); }
 
 void MainWindow::inspectContact(uint32_t id) {
     selectedId_ = id;
+    const TrackState* selected = findTrack(id);
+    if (selected && selected->side == side_ && !selected->is_missile && controlledId_ != id) {
+        controlledId_ = id;
+        syncedOrders_ = false;
+        weaponTable_->setRowCount(0);
+        handleSnapshot(snapshot_);
+    }
     plot_->setSelectedId(id);
     refreshInspector();
     refreshWeaponControls();
@@ -418,13 +438,7 @@ const TrackState* MainWindow::findTrack(uint32_t id) const {
 
 void MainWindow::refreshWeaponControls() {
     if (!weaponTable_ || !engageButton_) return;
-    const TrackState* own = nullptr;
-    for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
-        if (snapshot_.tracks[i].side == side_ && !snapshot_.tracks[i].is_missile) {
-            own = &snapshot_.tracks[i];
-            break;
-        }
-    }
+    const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
     const int row = weaponTable_->currentRow();
     bool ready = false;
     if (own && row >= 0 && weaponTable_->item(row, 0)) {
