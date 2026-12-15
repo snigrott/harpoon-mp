@@ -380,7 +380,7 @@ public:
         int w_dmg = use_alt ? ship.alt_weapon_damage_dp : ship.weapon_damage_dp;
 
         if (ammo_ref <= 0) return false;
-        double d = distance(ship, enemy);
+        double d = contact_range_nm(ship.side, ship, enemy);
         // A surface strike requires a side-owned positional solution.
         // This can come from any friendly radar or from a multi-receiver
         // passive ESM fix; a single LOB is never sufficient.
@@ -444,7 +444,7 @@ public:
             if (!target.alive || target.is_missile || target.side == ship.side ||
                 target.side == Side::Neutral) continue;
 
-            const double d = distance(ship, target);
+            const double d = contact_range_nm(ship.side, ship, target);
             // Weapon release requires a side-owned positional solution.
             // A single passive LOB is not enough; two separated ESM receivers
             // may provide a passive fix without the firing ship radiating.
@@ -614,7 +614,7 @@ public:
                 log_event("WEAPON RELEASE REJECTED: [%s] Invalid or unavailable assigned target #%u",
                           side_str(side), cmd.target_id);
             } else {
-                const double d = distance(*ship, *target);
+                const double d = contact_range_nm(side, *ship, *target);
                 const bool positional_solution = side_has_positional_solution(side, *target);
                 if (!positional_solution) {
                     log_event("WEAPON RELEASE REJECTED: [%s] No positional track (radar or multi-bearing passive fix) on target #%u",
