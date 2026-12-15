@@ -147,19 +147,19 @@
       "sensor_id": 1488,
       "quantity": 1,
       "label": "AN/SPS-55",
-      "notes": "Radar, Surface Search & Navigation; 50 nm; 360"
+      "notes": "Radar, Surface Search & Navigation; 35 nm; 360"
     },
     {
       "sensor_id": 1622,
       "quantity": 1,
       "label": "AN/STIR (Modified SPG-60)",
-      "notes": "Radar, Target Illuminator, CW; 100 nm; PS1, PS2, SB1, SB2"
+      "notes": "Radar, FCR, Surface-to-Air & Surface-to-Surface, Short-Range; 48 nm; PS1, PS2, SB1, SB2"
     },
     {
       "sensor_id": 1615,
       "quantity": 1,
       "label": "Mk92 Mod 2 CAS",
-      "notes": "Radar, FCR, Surface-to-Air & Surface-to-Surface; 60 nm; 360"
+      "notes": "Radar, FCR, Weapon Director; 64 nm; 360"
     },
     {
       "sensor_id": 2105,
