@@ -253,7 +253,11 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                                 pos.y() - std::cos(radians) * vectorLength));
     }
     p.setPen(color);
-    const QString label = QString::fromUtf8(t.label) +
+    const QString posture =
+        t.affiliation == ContactAffiliation::Hostile ? " [H]" :
+        t.affiliation == ContactAffiliation::Neutral ? " [N]" :
+        t.affiliation == ContactAffiliation::Friendly ? " [F]" : " [U]";
+    const QString label = QString::fromUtf8(t.label) + posture +
         (historical ? "  [CONTACT LOST]" : "") +
         (bearingOnly ? "  [ESM / BEARING]" : (passiveFix ? "  [ESM FIX]" : "")) +
         (bearingOnly
