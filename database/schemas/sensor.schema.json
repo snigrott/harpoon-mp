@@ -2,12 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "additionalProperties": false,
-  "title": "Harpoon-MP sensor catalogue record",
+  "title": "Harpoon-MP minimal Harpoon V sensor record",
   "required": [
     "sensor_id",
     "name",
     "category",
-    "source"
+    "source",
+    "game_attributes"
   ],
   "properties": {
     "sensor_id": {
@@ -17,35 +18,6 @@
     "name": {
       "type": "string",
       "minLength": 1
-    },
-    "source": {
-      "type": "object",
-      "properties": {
-        "system": {
-          "type": "string"
-        },
-        "original_id": {
-          "type": [
-            "integer",
-            "string",
-            "null"
-          ]
-        }
-      },
-      "required": [
-        "system"
-      ],
-      "additionalProperties": false
-    },
-    "notes": {
-      "type": [
-        "string",
-        "null"
-      ]
-    },
-    "game_attributes": {
-      "type": "object",
-      "description": "Abstract tabletop game attributes; unknown values may be null."
     },
     "category": {
       "enum": [
@@ -57,11 +29,57 @@
         "other"
       ]
     },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system"
+      ],
+      "properties": {
+        "system": {
+          "type": "string"
+        },
+        "original_id": {
+          "type": [
+            "integer",
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
     "description": {
       "type": [
         "string",
         "null"
       ]
+    },
+    "notes": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "game_attributes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_range_nm",
+        "active",
+        "passive"
+      ],
+      "properties": {
+        "max_range_nm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "passive": {
+          "type": "boolean"
+        }
+      }
     }
   }
 }
