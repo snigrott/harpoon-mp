@@ -4,8 +4,7 @@
   "category": "radar",
   "source": {
     "system": "CMO",
-    "original_id": 1622,
-    "reference": "database/source/legacy/ships/oliver_hazard_perry_ffg7.json"
+    "original_id": 1622
   },
   "game_attributes": {}
 }
