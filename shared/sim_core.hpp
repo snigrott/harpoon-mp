@@ -1243,26 +1243,8 @@ private:
                 // Classification stages 1-3 retain this assigned designation.
                 // A domain change is allowed only when sensor assessment improves.
                 contact.contact_type = assessed_contact_type;
-                // Classification is side-owned sensor assessment, not scenario truth.
-                // Sustained active-radar tracking provides enough kinematic evidence
-                // to distinguish a missile from a surface contact without revealing
-                // the target's authoritative side, class, or name.
-                if (radar_detected && contact.radar_track_started_sec >= 0.0) {
-                    const double classification_age = sim_time - contact.radar_track_started_sec;
-                    if (classification_age >= 30.0) {
-                        contact.classified = true;
-                        contact.contact_type = target.is_missile ? "unknown_missile" : "surface";
-                        // A weapon whose authoritative target is one of this viewer's
-                        // units is behaviorally hostile evidence. This is not inferred
-                        // from the launcher's scenario affiliation. Manual assessments
-                        // remain authoritative until reset to UNKNOWN.
-                        if (target.is_missile && !contact.affiliation_manually_assigned) {
-                            const Entity* weapon_target = find_by_id(target.target_id);
-                            if (weapon_target && weapon_target->side == viewer_side)
-                                contact.affiliation = ContactAffiliation::Hostile;
-                        }
-                    }
-                }
+                const bool was_classified = contact.classified;
+                const ContactAffiliation prior_affiliation = contact.affiliation;
                 contact.last_update_sec=sim_time;
                 contact.last_age_update_sec=sim_time;
 
@@ -1339,6 +1321,45 @@ private:
                     contact.observed_radar_active = target.radar_active;
                     contact.uncertainty_major_nm = std::max(0.25, measured_range * 0.002);
                     contact.uncertainty_minor_nm = std::max(0.15, measured_range * 0.001);
+
+                    // Classification is side-owned sensor assessment, not scenario truth.
+                    // Evaluate it after this radar observation initializes/updates the
+                    // tracking clock. Do not reveal platform class/name or launcher side.
+                    const double classification_age =
+                        contact.radar_track_started_sec >= 0.0
+                            ? sim_time - contact.radar_track_started_sec : 0.0;
+                    if (classification_age >= 30.0) {
+                        contact.classified = true;
+                        contact.contact_type = target.is_missile ? "unknown_missile" : "surface";
+                        if (target.is_missile && !contact.affiliation_manually_assigned) {
+                            const Entity* weapon_target = find_by_id(target.target_id);
+                            if (weapon_target && weapon_target->side == viewer_side)
+                                contact.affiliation = ContactAffiliation::Hostile;
+                        }
+                    }
+                    if (!was_classified && contact.classified) {
+                        const std::string designation =
+                            contact_designators.format(contact.contact_type, contact.track_number);
+                        char client_msg[256]{}, server_msg[384]{};
+                        std::snprintf(client_msg, sizeof(client_msg),
+                                      "CLASSIFIED [%s]: %s", side_str(viewer_side), designation.c_str());
+                        std::snprintf(server_msg, sizeof(server_msg),
+                                      "CLASSIFIED [%s]: %s [ENTITY #%u TRUE: %s]",
+                                      side_str(viewer_side), designation.c_str(), target.id, target.name);
+                        log_side_sensor_event(viewer_side, client_msg, server_msg);
+                    }
+                    if (prior_affiliation != contact.affiliation) {
+                        const std::string designation =
+                            contact_designators.format(contact.contact_type, contact.track_number);
+                        char client_msg[256]{}, server_msg[384]{};
+                        std::snprintf(client_msg, sizeof(client_msg),
+                                      "AFFILIATION [%s]: %s assessed HOSTILE",
+                                      side_str(viewer_side), designation.c_str());
+                        std::snprintf(server_msg, sizeof(server_msg),
+                                      "AFFILIATION [%s]: %s assessed HOSTILE [ENTITY #%u TRUE: %s]",
+                                      side_str(viewer_side), designation.c_str(), target.id, target.name);
+                        log_side_sensor_event(viewer_side, client_msg, server_msg);
+                    }
 
                     // Provisional progression is expressed in elapsed tactical
                     // time so it can be replaced by the exact Harpoon V turn
