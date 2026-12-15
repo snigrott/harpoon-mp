@@ -52,13 +52,15 @@ int main() {
 
     check(sqlite3_open(scenario_path.string().c_str(), &db) == SQLITE_OK);
     execute(db, R"SQL(
-        INSERT INTO scenario_metadata(singleton_id,schema_version,scenario_name)
-            VALUES(1,1,'C++ loader test');
+        INSERT INTO scenarios(id,slug,title) VALUES(1,'cpp-loader-test','C++ loader test');
+        INSERT INTO sides(id,scenario_id,code,name) VALUES
+            (1,1,'BLUE','Blue'),(2,1,'RED','Red');
         INSERT INTO scenario_ships
-            (instance_id,reference_ship_id,side,name,x_nm,y_nm,heading_deg,speed_kts,current_dp,alive,ship_definition_json)
+            (instance_id,scenario_id,side_id,reference_ship_id,name,x_nm,y_nm,
+             heading_deg,speed_kts,current_dp,alive,ship_definition_json)
         VALUES
-            (1,7,'Red','Scenario Frigate',12.5,-4.0,225.0,15.0,73,1,
-             '{"ship":{"ship_id":7,"name":"Loader Test Frigate","max_speed_kts":30,"damage_points":100},"maneuvering":null,"damage_effects":[]}');
+            (1,1,2,7,'Scenario Frigate',12.5,-4.0,225.0,15.0,73,1,
+             '{"ship":{"ship_id":7,"name":"Loader Test Frigate","max_speed_kts":30,"damage_points":100},"maneuvering":null,"damage_effects":[],"normal_loadout":{}}');
     )SQL");
     sqlite3_close(db);
 
