@@ -887,7 +887,11 @@ public:
             }
         }
 
-        evaluate_sensors();
+        // Sensor observations are evaluated once per simulation tick, before
+        // doctrine/FCS decisions. Do not sample again at the same sim_time after
+        // movement: that creates two positions with one timestamp and corrupts
+        // course/speed estimation. Issue #7 will replace this tick-level sampling
+        // with each radar's actual scan interval.
     }
 
     void print_debug_telemetry() const {
