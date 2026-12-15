@@ -6,10 +6,10 @@
     "system": "CMO",
     "original_id": 2075
   },
-  "description": "Variable Depth Sonar (VDS)",
+  "description": "Variable-depth active/passive sonar",
   "game_attributes": {
-    "frequency_band": "Mid Frequency (MF)",
-    "mount_count": 1,
-    "azimuth_coverage_deg": "360 (Deployed from stern)"
+    "max_range_nm": 18,
+    "active": true,
+    "passive": true
   }
 }
