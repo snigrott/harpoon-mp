@@ -149,9 +149,63 @@ void MainWindow::buildInterface() {
     inspectorDialog_->resize(380, 240);
     inspectorDialog_->hide();
 
-    auto* maintenanceMenu = menuBar()->addMenu("&Maintenance");
-    QAction* databaseMaintenanceAction = maintenanceMenu->addAction("Database Maintenance…");
-    connect(databaseMaintenanceAction, &QAction::triggered, this, &MainWindow::showDatabaseMaintenance);
+    // Stable top-level command structure. Future functions are intentionally
+    // visible but disabled so new features have an obvious home as they are built.
+    auto addFutureAction = [](QMenu* menu, const QString& text) {
+        QAction* action = menu->addAction(text);
+        action->setEnabled(false);
+        return action;
+    };
+
+    auto* gameMenu = menuBar()->addMenu("&Game");
+    addFutureAction(gameMenu, "Load Scenario…");
+    addFutureAction(gameMenu, "Connect…");
+    addFutureAction(gameMenu, "Disconnect");
+    gameMenu->addSeparator();
+    QAction* exitAction = gameMenu->addAction("Exit");
+    connect(exitAction, &QAction::triggered, this, &QWidget::close);
+
+    auto* ordersMenu = menuBar()->addMenu("&Orders");
+    addFutureAction(ordersMenu, "Plot Course…");
+    addFutureAction(ordersMenu, "Set Course…");
+    addFutureAction(ordersMenu, "Set Speed…");
+    ordersMenu->addSeparator();
+    QAction* engageMenuAction = ordersMenu->addAction("Engage Selected Contact");
+    engageMenuAction->setEnabled(false);
+    connect(engageMenuAction, &QAction::triggered, this, &MainWindow::launchMissile);
+    connect(engageButton_, &QPushButton::enabledChanged, engageMenuAction, &QAction::setEnabled);
+    addFutureAction(ordersMenu, "Disengage");
+    ordersMenu->addSeparator();
+    addFutureAction(ordersMenu, "Hold Position");
+
+    auto* sensorsMenu = menuBar()->addMenu("&Sensors");
+    auto* radarMenu = sensorsMenu->addMenu("Radar");
+    QAction* radarActiveAction = radarMenu->addAction("Active");
+    radarActiveAction->setCheckable(true);
+    connect(radarActiveAction, &QAction::toggled, radar_, &QCheckBox::setChecked);
+    connect(radar_, &QCheckBox::toggled, radarActiveAction, &QAction::setChecked);
+    addFutureAction(radarMenu, "Intermittent");
+    addFutureAction(radarMenu, "Passive");
+    auto* sonarMenu = sensorsMenu->addMenu("Sonar");
+    addFutureAction(sonarMenu, "Active");
+    addFutureAction(sonarMenu, "Intermittent");
+    addFutureAction(sonarMenu, "Passive");
+    addFutureAction(sensorsMenu, "ESM");
+    addFutureAction(sensorsMenu, "ECM");
+
+    auto* doctrineMenu = menuBar()->addMenu("&Doctrine");
+    auto* wcsMenu = doctrineMenu->addMenu("Weapons Control");
+    addFutureAction(wcsMenu, "HOLD");
+    addFutureAction(wcsMenu, "TIGHT");
+    addFutureAction(wcsMenu, "FREE");
+    auto* postureMenu = doctrineMenu->addMenu("Defensive Posture");
+    addFutureAction(postureMenu, "HOLD");
+    addFutureAction(postureMenu, "DEFENSIVE");
+    addFutureAction(postureMenu, "FREE");
+    doctrineMenu->addSeparator();
+    addFutureAction(doctrineMenu, "Automatic Chaff");
+    addFutureAction(doctrineMenu, "Automatic Point Defense");
+    addFutureAction(doctrineMenu, "Automatic Guns");
 
     auto* viewMenu = menuBar()->addMenu("&View");
     viewMenu->addAction(commandDock->toggleViewAction());
@@ -163,6 +217,37 @@ void MainWindow::buildInterface() {
         inspectorDialog_->show();
         inspectorDialog_->raise();
         inspectorDialog_->activateWindow();
+    });
+
+    viewMenu->addSeparator();
+    addFutureAction(viewMenu, "Range Rings");
+    addFutureAction(viewMenu, "Track History");
+    addFutureAction(viewMenu, "Map Layers");
+
+    auto* reportsMenu = menuBar()->addMenu("&Reports");
+    addFutureAction(reportsMenu, "Own Ship Status");
+    addFutureAction(reportsMenu, "Contact Report");
+    addFutureAction(reportsMenu, "Damage Report");
+    addFutureAction(reportsMenu, "Weapons Expenditure");
+    addFutureAction(reportsMenu, "Detection Report");
+
+    auto* editorMenu = menuBar()->addMenu("&Editor");
+    addFutureAction(editorMenu, "Scenario Properties…");
+    addFutureAction(editorMenu, "Sides…");
+    addFutureAction(editorMenu, "Units…");
+    addFutureAction(editorMenu, "Weather…");
+    addFutureAction(editorMenu, "Events…");
+
+    auto* maintenanceMenu = menuBar()->addMenu("&Maintenance");
+    QAction* databaseMaintenanceAction = maintenanceMenu->addAction("Database Maintenance…");
+    connect(databaseMaintenanceAction, &QAction::triggered, this, &MainWindow::showDatabaseMaintenance);
+
+    auto* helpMenu = menuBar()->addMenu("&Help");
+    addFutureAction(helpMenu, "Keyboard Shortcuts");
+    QAction* aboutAction = helpMenu->addAction("About Harpoon-MP");
+    connect(aboutAction, &QAction::triggered, this, [this]() {
+        QMessageBox::about(this, "About Harpoon-MP",
+            QStringLiteral("Harpoon-MP Version ") + QStringLiteral(HARPOON_MP_VERSION));
     });
     connectionLabel_ = new QLabel("Not connected", this);
     statusBar()->addPermanentWidget(connectionLabel_);
