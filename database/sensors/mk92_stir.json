@@ -1,0 +1,16 @@
+{
+  "sensor_id": 1622,
+  "name": "AN/STIR (Modified SPG-60)",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 1622
+  },
+  "description": "Long-Range Tracking & CW Illumination Radar",
+  "game_attributes": {
+    "frequency_band": "X-band (8.0 - 12.0 GHz)",
+    "engagement_channels": 1,
+    "mount_count": 1,
+    "azimuth_coverage_deg": "360 mechanical (aft-starboard/superstructure masked forward-port)"
+  }
+}
