@@ -5,49 +5,300 @@
     "system": "CMO",
     "original_id": 2104
   },
+  "notes": "US Navy Guided Missile Frigate, 1995-2003",
   "class_name": "Oliver Hazard Perry",
   "hull_number": "FFG 7",
-  "ship_type": null,
+  "ship_type": "Guided Missile Frigate",
   "operator_country": "2101",
+  "characteristics": {
+    "category": 3002,
+    "type": 3102,
+    "operator_service": 2002,
+    "year_commissioned": 1995,
+    "year_decommissioned": 2004,
+    "length_m": 138.1,
+    "beam_m": 13.7,
+    "draft_m": 7.5,
+    "displacement_empty_t": 3200,
+    "displacement_standard_t": 3650,
+    "displacement_full_t": 4100,
+    "crew": 215,
+    "max_sea_state": 7,
+    "armor": {
+      "belt": 0,
+      "deck": 0,
+      "bridge": 19,
+      "cic": 19,
+      "engineering": 19
+    },
+    "ooda_cycles_sec": {
+      "detection": 12,
+      "targeting": 15,
+      "evasive": 8
+    },
+    "physical_size_code": 4,
+    "hypothetical": false,
+    "cost": 280000000,
+    "propulsion": {
+      "engine_id": 812,
+      "name": "2x General Electric LM2500 Gas Turbines (COGAG)",
+      "speed_bands": [
+        {
+          "throttle": "Creep",
+          "speed_kts": 5,
+          "fuel_consumption": 4.8
+        },
+        {
+          "throttle": "Cruise",
+          "speed_kts": 20,
+          "fuel_consumption": 24.5
+        },
+        {
+          "throttle": "Full",
+          "speed_kts": 25,
+          "fuel_consumption": 48
+        },
+        {
+          "throttle": "Flank",
+          "speed_kts": 29,
+          "fuel_consumption": 76.2
+        }
+      ]
+    },
+    "aircraft_facilities": [
+      {
+        "facility_id": 302,
+        "name": "Double Helicopter Hangar + Flight Deck (Medium)",
+        "capacity": 2,
+        "max_aircraft_size": 3
+      }
+    ],
+    "magazines": [
+      {
+        "magazine_id": 412,
+        "name": "76mm Ready Service Magazine",
+        "weapons": [
+          {
+            "weapon_id": 1410,
+            "quantity": 120
+          }
+        ]
+      },
+      {
+        "magazine_id": 415,
+        "name": "ASW Helicopter Torpedo Magazine",
+        "weapons": [
+          {
+            "weapon_id": 2210,
+            "quantity": 18
+          }
+        ]
+      }
+    ],
+    "signatures": [
+      {
+        "type": "Visual",
+        "front": 45,
+        "side": 180,
+        "rear": 45
+      },
+      {
+        "type": "Infrared",
+        "front": 60,
+        "side": 125,
+        "rear": 85
+      },
+      {
+        "type": "Radar (X-Band)",
+        "front": 140,
+        "side": 650,
+        "rear": 160
+      },
+      {
+        "type": "Passive Sonar (VLF/LF)",
+        "front": 128,
+        "side": 132,
+        "rear": 135
+      }
+    ],
+    "comms_datalinks": [
+      {
+        "comm_id": 301,
+        "name": "Link 11 (TADIL-A)"
+      },
+      {
+        "comm_id": 315,
+        "name": "LAMPS III Data Link (AN/SRQ-4)"
+      },
+      {
+        "comm_id": 412,
+        "name": "UHF/VHF/HF Secure Radio"
+      }
+    ]
+  },
   "sensors": [
     {
-      "sensor_id": 1410
+      "sensor_id": 1410,
+      "quantity": 1,
+      "label": "AN/SPS-49(V)4",
+      "notes": "Radar, Air Search, 2D Long-Range; 250 nm; 360"
     },
     {
-      "sensor_id": 1488
+      "sensor_id": 1488,
+      "quantity": 1,
+      "label": "AN/SPS-55",
+      "notes": "Radar, Surface Search & Navigation; 50 nm; 360"
     },
     {
-      "sensor_id": 1622
+      "sensor_id": 1622,
+      "quantity": 1,
+      "label": "AN/STIR (Modified SPG-60)",
+      "notes": "Radar, Target Illuminator, CW; 100 nm; PS1, PS2, SB1, SB2"
     },
     {
-      "sensor_id": 1615
+      "sensor_id": 1615,
+      "quantity": 1,
+      "label": "Mk92 Mod 2 CAS",
+      "notes": "Radar, FCR, Surface-to-Air & Surface-to-Surface; 60 nm; 360"
     },
     {
-      "sensor_id": 3012
+      "sensor_id": 2105,
+      "quantity": 1,
+      "label": "AN/SQS-56",
+      "notes": "Hull Sonar, Active/Passive Search & Track; 10 nm; 360"
+    },
+    {
+      "sensor_id": 2190,
+      "quantity": 1,
+      "label": "AN/SQR-19 TACTAS",
+      "notes": "Towed Array Sonar, Passive Surveillance; 60 nm; 360"
+    },
+    {
+      "sensor_id": 3012,
+      "quantity": 1,
+      "label": "AN/SLQ-32(V)2",
+      "notes": "ESM, RWR; 500 nm; 360"
     }
   ],
   "weapons": [
     {
-      "weapon_id": 1820
+      "weapon_id": 1820,
+      "quantity": 32,
+      "label": "RIM-66M-2 SM-2MR Blk IIIA"
     },
     {
-      "weapon_id": 1912
+      "weapon_id": 1912,
+      "quantity": 8,
+      "label": "RGM-84D Harpoon IC"
     },
     {
-      "weapon_id": 2210
+      "weapon_id": 1410,
+      "quantity": 200,
+      "label": "76mm/62 HE-PD Burst [4 rnds]",
+      "notes": "80 ready on mount plus 120 magazine"
     },
     {
-      "weapon_id": 1240
+      "weapon_id": 1490,
+      "quantity": 5,
+      "label": "20mm/85 Mk15 Phalanx Blk 1 Burst [300 rnds]"
     },
     {
-      "weapon_id": 1302
+      "weapon_id": 2210,
+      "quantity": 24,
+      "label": "Mk46 NEARTIP Mod 5",
+      "notes": "6 in torpedo tubes plus 18 magazine"
     },
     {
-      "weapon_id": 1410
+      "weapon_id": 2501,
+      "quantity": 12,
+      "label": "Mk214 Sea Gnat Chaff [Seduction]"
     },
     {
-      "weapon_id": 1490
+      "weapon_id": 2504,
+      "quantity": 12,
+      "label": "Mk245 GIANT Flare"
     }
   ],
-  "game_attributes": {}
+  "mounts": [
+    {
+      "label": "Mk13 Mod 4 GMLS (Single-Arm Launcher)",
+      "weapons": [
+        {
+          "weapon_id": 1820,
+          "quantity": 32,
+          "label": "RIM-66M-2 SM-2MR Blk IIIA"
+        },
+        {
+          "weapon_id": 1912,
+          "quantity": 8,
+          "label": "RGM-84D Harpoon IC"
+        }
+      ],
+      "notes": "MountID 1105; Arc PMA1, PMA2, SMA1, SMA2"
+    },
+    {
+      "label": "76mm/62 Compact (Mk75)",
+      "weapons": [
+        {
+          "weapon_id": 1410,
+          "quantity": 80,
+          "label": "76mm/62 HE-PD Burst [4 rnds]"
+        }
+      ],
+      "notes": "MountID 1240; Arc 360"
+    },
+    {
+      "label": "20mm/85 Mk15 Phalanx Blk 1 CIWS",
+      "weapons": [
+        {
+          "weapon_id": 1490,
+          "quantity": 5,
+          "label": "20mm/85 Mk15 Phalanx Blk 1 Burst [300 rnds]"
+        }
+      ],
+      "notes": "MountID 1302; Arc PS1, PS2, SB1, SB2, PMA2, SMA2"
+    },
+    {
+      "label": "Mk32 Mod 5 Triple 324mm Torpedo Tubes - Port",
+      "weapons": [
+        {
+          "weapon_id": 2210,
+          "quantity": 3,
+          "label": "Mk46 NEARTIP Mod 5"
+        }
+      ],
+      "notes": "MountID 1610; Arc PS1, PS2"
+    },
+    {
+      "label": "Mk32 Mod 5 Triple 324mm Torpedo Tubes - Starboard",
+      "weapons": [
+        {
+          "weapon_id": 2210,
+          "quantity": 3,
+          "label": "Mk46 NEARTIP Mod 5"
+        }
+      ],
+      "notes": "MountID 1610; Arc SB1, SB2"
+    },
+    {
+      "label": "Mk36 SRBOC",
+      "weapons": [
+        {
+          "weapon_id": 2501,
+          "quantity": 12,
+          "label": "Mk214 Sea Gnat Chaff [Seduction]"
+        },
+        {
+          "weapon_id": 2504,
+          "quantity": 12,
+          "label": "Mk245 GIANT Flare"
+        }
+      ],
+      "notes": "MountID 1805; Arc 360"
+    }
+  ],
+  "game_attributes": {
+    "max_speed_kts": 29,
+    "damage_points": 345
+  }
 }
