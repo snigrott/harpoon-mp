@@ -4,8 +4,7 @@
   "category": "missile",
   "source": {
     "system": "CMO",
-    "original_id": 1705,
-    "reference": "database/source/legacy/weapons/1705_85ru_metel_ss_n_14_silex.json"
+    "original_id": 1705
   },
   "game_attributes": {}
 }
