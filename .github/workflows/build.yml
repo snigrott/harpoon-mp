@@ -1,0 +1,45 @@
+name: Build and test 2.2
+
+on:
+  push:
+    branches: [version-2.2]
+  pull_request:
+    branches: [version-2.2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  debian:
+    name: Debian 13 / C++20
+    runs-on: ubuntu-latest
+    container:
+      image: debian:13
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            ca-certificates cmake g++ git make ninja-build qt6-base-dev
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+      - name: Build server, client, and test targets
+        run: cmake --build build --parallel 2
+      - name: Run registered tests
+        run: ctest --test-dir build --output-on-failure
+
+  macos:
+    name: macOS / C++20
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt 6
+        run: brew install qt ninja
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+      - name: Build server, client, and test targets
+        run: cmake --build build --parallel 3
+      - name: Run registered tests
+        run: ctest --test-dir build --output-on-failure
