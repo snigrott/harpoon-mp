@@ -45,8 +45,8 @@ target_link_libraries(sim_client PRIVATE sim_core enet Qt6::Widgets)
 
 include(CTest)
 if(BUILD_TESTING)
-    # Database-coupled simulation tests are intentionally not registered
-    # until the 2.2 database schema and test fixtures are agreed and built.
+    # The legacy simulation/database tests still target the 2.1 schema.
+    # Replace and register them after the 2.2 scenario loader and fixtures exist.
     add_executable(test_display_history tests/test_display_history.cpp)
     target_link_libraries(test_display_history PRIVATE sim_core)
     add_test(NAME display_history COMMAND test_display_history)
