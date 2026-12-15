@@ -161,6 +161,7 @@ public:
     uint32_t next_id = 1;
     uint32_t next_blue_contact_number = 1;
     uint32_t next_red_contact_number = 1;
+    uint32_t next_neutral_contact_number = 1;
     ContactDesignationCatalog contact_designators;
     std::map<uint32_t, SideContact> blue_contacts;
     std::map<uint32_t, SideContact> red_contacts;
@@ -1102,8 +1103,9 @@ public:
 private:
     void evaluate_sensors() {
         constexpr double CONTACT_DROP_SEC = 180.0;
-        for (Side viewer_side : {Side::Blue, Side::Red}) {
-            auto& contacts = viewer_side == Side::Blue ? blue_contacts : red_contacts;
+        for (Side viewer_side : {Side::Blue, Side::Red, Side::Neutral}) {
+            auto& contacts = viewer_side == Side::Blue ? blue_contacts :
+                viewer_side == Side::Red ? red_contacts : neutral_contacts;
             for (auto it = contacts.begin(); it != contacts.end();) {
                 const double age = sim_time - it->second.last_update_sec;
                 if (age > CONTACT_DROP_SEC) {
@@ -1232,7 +1234,9 @@ private:
                 contact.target_id=target.id;
                 if (contact.track_number == 0) {
                     uint32_t& next_number = viewer_side == Side::Blue
-                        ? next_blue_contact_number : next_red_contact_number;
+                        ? next_blue_contact_number
+                        : viewer_side == Side::Red ? next_red_contact_number
+                                                   : next_neutral_contact_number;
                     contact.track_number = next_number++;
                 }
                 // A new detection begins as an unknown contact. Do not copy
@@ -1380,7 +1384,7 @@ private:
                 }
 
                 if (!existed || old_kind != contact.kind) {
-                    const std::string nato = nato_unknown_contact_callsign(target.id, false);
+                    const std::string nato = contact_designators.format(contact.contact_type, contact.track_number);
                     const std::string client_target = contact.platform_identified
                         ? std::string(target.name) : nato;
                     char client_msg[384]{}, server_msg[512]{};
