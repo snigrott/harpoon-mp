@@ -9,7 +9,9 @@ Version 2.2 is the active implementation line based on the frozen 2.1 baseline.
 
 The agreed 2.2 SQLite reference schema is in `database/schema.sql`. The typed C++ loader reads all 19 reference tables through a read-only SQLite connection, preserves SQL NULL as unknown, checks database integrity and foreign keys, and requires complete ship damage-speed curves. The simulation now receives the reference catalog separately from the scenario database.
 
-**Transitional limitation:** the scenario side still reads the legacy `scenario_runtime` table. Step 3 replaces that temporary 2.1 runtime layout with the 2.2 scenario schema; Step 4 then switches simulation performance values to the loaded reference catalog. This is not yet a complete runnable 2.2 simulation. See [the 2.2 development plan](docs/DEVELOPMENT_PLAN_2.2.md) for the implementation sequence and release acceptance criteria.
+The scenario database is defined separately in `database/scenario_schema.sql`. The `tools/create_scenario.py` utility creates a self-contained scenario from selected reference ship IDs, copying ship, maneuvering, damage-speed, installed equipment, weapon compatibility, ammunition definitions, and torpedo performance snapshots. Mutable ship state, equipment condition, and ammunition expenditure are stored in the scenario database. Existing scenarios do not follow later changes to the master reference database.
+
+The server now reads explicit scenario ship instances and their initial side, position, heading, speed, and damage state. Equipment snapshots are persisted by the scenario creator; connecting those snapshots to operational sensor and weapon performance is Step 4. This is not yet a complete rules-correct 2.2 simulation. See [the 2.2 development plan](docs/DEVELOPMENT_PLAN_2.2.md).
 
 ## Build requirements
 
@@ -64,13 +66,28 @@ sqlite3 database/harpoon_reference.db3 < database/schema.sql
 
 The loader opens this database read-only. Populate it with verified ship and equipment records before using those records in a scenario. Every populated ship must have known maximum speed, damage points, and exactly six known damage-speed entries at 0, 25, 50, 75, 90, and 100 percent damage.
 
-The transitional server invocation accepts the scenario database first and the reference database second:
+### Create a scenario
+
+Use the reference ship IDs present in your populated reference database. Repeat `--ship` for each ship instance. The six values after `--ship` are reference ship ID, side, X (nm), Y (nm), heading (degrees), and initial speed (knots).
 
 ```sh
-./build/sim_server path/to/scenario.db3 database/harpoon_reference.db3
+python3 tools/create_scenario.py \
+  --reference database/harpoon_reference.db3 \
+  --output scenarios/perry-krivak.db3 \
+  --name "Perry versus Krivak" \
+  --ship <PERRY_REFERENCE_ID> Blue 0 0 090 12 \
+  --ship <KRIVAK_REFERENCE_ID> Red 30 0 270 12
 ```
 
-The scenario database must still contain the legacy `scenario_runtime` table until Step 3 is implemented.
+The creator refuses to overwrite an existing output file. Remove the old scenario explicitly if you intend to recreate it. Unknown initial ammunition loads remain NULL; launcher compatibility alone is not treated as proof of what is loaded.
+
+Start the server with the scenario database first and the master reference database second:
+
+```sh
+./build/sim_server scenarios/perry-krivak.db3 database/harpoon_reference.db3
+```
+
+The scenario database contains its own copies of the ship and installed-equipment definitions. The reference database is still opened read-only by the server.
 
 ### Automated builds
 
@@ -78,4 +95,4 @@ The `Build and test 2.2` GitHub Actions workflow builds the server, Qt client, a
 
 ## Current execution limitation
 
-A successful build currently proves only that the carried-forward client/server code compiles. The server still expects the obsolete 2.1 `scenario_runtime` database layout. Do not expect it to load the new 2.2 reference database until the reference loader and scenario database work in the development plan are complete.
+A successful build currently proves only that the carried-forward client/server code compiles. The server now reads the 2.2 scenario ship-instance records. Full sensor, weapon, and maneuvering behavior still awaits Step 4; do not treat a successful startup as proof of combat-rule correctness.
