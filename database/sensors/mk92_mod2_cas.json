@@ -23,9 +23,16 @@
     ]
   },
   "derived_attributes": {
-    "status": "pending",
-    "method": "CMO source parameters -> Harpoon-style signature detection table",
+    "status": "calculated",
+    "method": "Calibrated fourth-root RCS scaling from CMO max_detection_range_nm using Harpoon surface signature standards",
     "model_version": "harpoon-mp-radar-v1",
-    "notes": "Detection table intentionally pending until the conversion/reference-RCS method is finalized."
+    "surface_detection_range_nm": {
+      "large": 64,
+      "medium": 36,
+      "small": 20.2,
+      "very_small": 11.4,
+      "stealthy": 6.4
+    },
+    "notes": "Harpoon surface RCS standards: Large 3,000,000 m^2; Medium 300,000; Small 30,000; Very Small 3,000; Stealthy 300. CMO max_detection_range_nm is treated as the Large-target calibration/reference range. Derived values are Harpoon-MP calculations, not CMO values."
   }
 }
