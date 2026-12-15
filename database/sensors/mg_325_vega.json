@@ -1,0 +1,15 @@
+{
+  "sensor_id": 2075,
+  "name": "MG-325 Vega [Mare Tail]",
+  "category": "sonar",
+  "source": {
+    "system": "CMO",
+    "original_id": 2075
+  },
+  "description": "Variable Depth Sonar (VDS)",
+  "game_attributes": {
+    "frequency_band": "Mid Frequency (MF)",
+    "mount_count": 1,
+    "azimuth_coverage_deg": "360 (Deployed from stern)"
+  }
+}
