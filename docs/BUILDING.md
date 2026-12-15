@@ -49,7 +49,6 @@ Harpoon MP requires:
 | C++ compiler | C++20 capable | Server, client, and tests |
 | Qt | Qt 6 Widgets 6.2+ | Desktop client |
 | Git | Current supported version | Source checkout and CMake dependency retrieval |
-| Ninja | Recommended | Fast, consistent builds |
 | Python | Python 3 | Scenario/integration tooling |
 | ENet | 1.3.18 | Networking; fetched automatically by CMake |
 | nlohmann/json | 3.11.3 | JSON handling; fetched automatically by CMake |
@@ -71,7 +70,6 @@ sudo apt install -y \
   ca-certificates \
   cmake \
   git \
-  ninja-build \
   python3 \
   qt6-base-dev
 ```
@@ -91,7 +89,6 @@ From the repository root:
 
 ```sh
 cmake -S . -B build \
-  -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_TESTING=ON
 ```
@@ -110,7 +107,7 @@ ctest --test-dir build --output-on-failure
 
 ### macOS
 
-The supported macOS build uses Homebrew for Qt 6 and Ninja.
+The supported macOS build uses Homebrew for Qt 6 and the required build tools.
 
 If Homebrew is not already installed, install it from the official Homebrew project before continuing.
 
@@ -118,7 +115,7 @@ Install the required packages:
 
 ```sh
 brew update
-brew install cmake git ninja python qt
+brew install cmake git python qt
 ```
 
 Apple's Command Line Tools provide the C/C++ compiler. Install them if needed:
@@ -143,7 +140,6 @@ From the repository root:
 
 ```sh
 cmake -S . -B build \
-  -G Ninja \
   -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" \
   -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_TESTING=ON
@@ -236,7 +232,7 @@ CI configures with `BUILD_TESTING=ON`, builds the server, client, and registered
 Make sure CMake receives the Homebrew Qt prefix:
 
 ```sh
-cmake -S . -B build -G Ninja \
+cmake -S . -B build \
   -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" \
   -DCMAKE_BUILD_TYPE=Release \
   -DBUILD_TESTING=ON
@@ -248,7 +244,7 @@ ENet and nlohmann/json are fetched during CMake configuration. Confirm that the 
 
 ```sh
 rm -rf build
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 ```
 
 On macOS, include the Qt `CMAKE_PREFIX_PATH` option shown above.
