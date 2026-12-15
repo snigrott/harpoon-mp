@@ -4,8 +4,7 @@
   "category": "countermeasure",
   "source": {
     "system": "CMO",
-    "original_id": 2504,
-    "reference": "database/source/legacy/weapons/2504_mk245_giant_flare.json"
+    "original_id": 2504
   },
   "game_attributes": {}
 }
