@@ -1,0 +1,34 @@
+{
+  "sensor_id": 3110,
+  "name": "MRP-15-16 Zaliv [Bell Shroud / Bell Squat]",
+  "category": "esm",
+  "source": {
+    "system": "CMO",
+    "original_id": 3110
+  },
+  "description": "Zaliv electronic-support / electronic-countermeasure suite represented by Bell Shroud ESM and Bell Squat ECM components",
+  "notes": "CMO separates Warsaw Pact Zaliv-era ESM/ECM into components. Bell Shroud is C/X/Ku-band ESM on Krivak; Bell Squat is C-Ku-band ECM. This record preserves the ship source's combined sensor ID.",
+  "game_attributes": {
+    "esm": {
+      "component": "Bell Shroud",
+      "min_range_nm": 0,
+      "max_range_nm": 500,
+      "scan_interval_sec": 20,
+      "generation": "Early 1970s",
+      "frequency_band": "C, X, Ku bands",
+      "purpose": [
+        "ELINT",
+        "ESM"
+      ]
+    },
+    "ecm": {
+      "component": "Bell Squat",
+      "generation": "Early 1970s",
+      "frequency_band": "C through Ku band",
+      "purpose": [
+        "OECM",
+        "DECM"
+      ]
+    }
+  }
+}
