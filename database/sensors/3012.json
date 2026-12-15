@@ -1,0 +1,11 @@
+{
+  "sensor_id": 3012,
+  "name": "AN/SLQ-32(V)2",
+  "category": "esm",
+  "source": {
+    "system": "CMO",
+    "original_id": 3012,
+    "reference": "database/source/legacy/ships/oliver_hazard_perry_ffg7.json"
+  },
+  "game_attributes": {}
+}
