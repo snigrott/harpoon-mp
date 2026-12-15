@@ -247,8 +247,8 @@ int main() {
             if (packet.tracks[i].id == radarTarget.id) return &packet.tracks[i];
         return static_cast<const TrackState*>(nullptr);
     };
-    const TrackState* initialRadarTrack =
-        findRadarTrack(radarTrackScenario.build_snapshot(Side::Blue));
+    const auto initialRadarSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
+    const TrackState* initialRadarTrack = findRadarTrack(initialRadarSnapshot);
     check(initialRadarTrack != nullptr);
     check(initialRadarTrack->side == Side::Neutral);
     check(initialRadarTrack->classified == 0);
@@ -262,8 +262,8 @@ int main() {
           FireControlQuality::BearingOnly);
 
     radarTrackScenario.tick(180.0);
-    const TrackState* positionalRadarTrack =
-        findRadarTrack(radarTrackScenario.build_snapshot(Side::Blue));
+    const auto positionalRadarSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
+    const TrackState* positionalRadarTrack = findRadarTrack(positionalRadarSnapshot);
     check(positionalRadarTrack != nullptr && positionalRadarTrack->motion_known == 1);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
           FireControlQuality::Positional);
