@@ -85,6 +85,8 @@ struct TrackState {
     uint8_t is_missile;
     uint8_t radar_active;
     uint8_t classified;
+    uint8_t platform_identified;
+    uint8_t motion_known;
     ContactSolution solution;
     float bearing_deg;
     float uncertainty_major_nm;
