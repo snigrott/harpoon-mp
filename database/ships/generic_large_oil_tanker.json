@@ -1,0 +1,28 @@
+{
+  "ship_id": 90001,
+  "name": "Generic Large Oil Tanker",
+  "source": {"system":"REFERENCE","original_id":null},
+  "notes": "Generic civilian crude-oil tanker for neutral/contact detection and classification testing. Scenario controls affiliation, name, position, navigation and EMCON.",
+  "contact_type": "surface",
+  "class_name": "Generic Large Oil Tanker",
+  "hull_number": null,
+  "ship_type": "Crude Oil Tanker",
+  "operator_country": "Civilian / Generic",
+  "characteristics": {
+    "length_m": 250,
+    "beam_m": 44,
+    "draft_m": 15,
+    "displacement_full_t": 100000,
+    "crew": 25
+  },
+  "sensors": [
+    {"sensor_id":90001,"quantity":2,"label":"Generic Merchant X-Band Navigation Radar"}
+  ],
+  "weapons": [],
+  "mounts": [],
+  "game_attributes": {
+    "max_speed_kts": 15,
+    "damage_points": 900,
+    "radar_signature": "large"
+  }
+}
