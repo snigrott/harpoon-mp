@@ -11,5 +11,42 @@
     "max_range_nm": 200,
     "active": true,
     "passive": false
+  },
+  "source_parameters": {
+    "generation": "Late 1970s",
+    "scan_interval_sec": 3,
+    "min_detection_range_nm": 0.4,
+    "max_detection_range_nm": 200,
+    "radar_peak_power_w": 250000,
+    "radar_processing_gain_loss_db": -10,
+    "radar_system_noise_level_db": 15,
+    "range_resolution_nm": 0.28,
+    "angle_resolution_deg": 1,
+    "lower_frequency_hz": null,
+    "upper_frequency_hz": null,
+    "frequency_bands": [
+      "C Band (500-1000 MHz)",
+      "D Band (1-2 GHz)"
+    ],
+    "pulse_width_us": 3.5,
+    "blind_time_us": 3.5,
+    "horizontal_beamwidth_deg": 1,
+    "vertical_beamwidth_deg": 6,
+    "prf_hz": 250,
+    "capabilities": [
+      "air_search",
+      "range_information",
+      "altitude_information",
+      "speed_information",
+      "heading_information",
+      "mti",
+      "pulse_doppler_full_ldsd"
+    ]
+  },
+  "derived_attributes": {
+    "status": "pending",
+    "method": "CMO source parameters -> Harpoon-style signature detection table",
+    "model_version": "harpoon-mp-radar-v1",
+    "notes": "CMO exposes frequency bands for this entry but reports numeric lower/upper frequency fields as zero; stored here as null. Detection table intentionally pending."
   }
 }
