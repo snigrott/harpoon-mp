@@ -198,7 +198,10 @@ int main() {
     check(esmTrack != nullptr);
     check(esmTrack->solution == ContactSolution::Exact);
     check(esmTrack->esm_bearing_count == 2);
-    check(esmTrack->classified && esmTrack->side == Side::Red);
+    // Sensor detection and passive geolocation do not reveal authoritative
+    // affiliation or platform type.
+    check(!esmTrack->classified && esmTrack->side == Side::Neutral);
+    check(esmTrack->is_missile == 0);
     check(esmTrack->uncertainty_major_nm >= esmTrack->uncertainty_minor_nm);
     const float initialMajor = esmTrack->uncertainty_major_nm;
 
