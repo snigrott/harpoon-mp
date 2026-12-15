@@ -72,8 +72,8 @@
       "emcon": {
         "_comment": "Inheritance reserved for future side, mission and group-level EMCON controls.",
         "inherit": false,
-        "radar": "active",
-        "sonar": "intermittent",
+        "radar": "passive",
+        "sonar": "passive",
         "oecm": "passive"
       }
     },
@@ -94,8 +94,8 @@
       "emcon": {
         "_comment": "Inheritance reserved for future side, mission and group-level EMCON controls.",
         "inherit": false,
-        "radar": "intermittent",
-        "sonar": "intermittent",
+        "radar": "passive",
+        "sonar": "passive",
         "oecm": "passive"
       }
     },
@@ -114,11 +114,13 @@
         "speed_kts": 15
       },
       "emcon": {
-        "_comment": "Inheritance reserved for future side, mission and group-level EMCON controls.",
+        "_comment": "LOB debug profile: radar OFF 30s / ON 30s; all other default emitters remain passive.",
         "inherit": false,
-        "radar": "active",
+        "radar": "intermittent",
         "sonar": "passive",
-        "oecm": "active"
+        "oecm": "passive",
+        "radar_period_sec": 60,
+        "radar_on_sec": 30
       }
     }
   ]
