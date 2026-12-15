@@ -136,7 +136,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             t.bearing_origin_x_nm + lobNm * std::sin(br1),
             t.bearing_origin_y_nm + lobNm * std::cos(br1));
 
-        p.setPen(QPen(color, 1.5, Qt::DashLine));
+        const QColor esmColor(0, 220, 220, historical ? 90 : 210);
+        p.setPen(QPen(esmColor, 1.5, Qt::DashLine));
         p.drawLine(origin, end1);
 
         // Show a ±1 degree angular uncertainty corridor. It widens with
@@ -147,7 +148,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             const QPointF edge = worldToScreen(
                 t.bearing_origin_x_nm + lobNm * std::sin(br),
                 t.bearing_origin_y_nm + lobNm * std::cos(br));
-            p.setPen(QPen(QColor(color.red(), color.green(), color.blue(), 80), 0.8, Qt::DotLine));
+            p.setPen(QPen(QColor(0, 220, 220, 80), 0.8, Qt::DotLine));
             p.drawLine(origin, edge);
         }
 
@@ -158,7 +159,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             const QPointF end2 = worldToScreen(
                 t.esm_bearing2_origin_x_nm + lobNm * std::sin(br2),
                 t.esm_bearing2_origin_y_nm + lobNm * std::cos(br2));
-            p.setPen(QPen(color, 1.5, Qt::DashLine));
+            p.setPen(QPen(esmColor, 1.5, Qt::DashLine));
             p.drawLine(origin2, end2);
 
             const double major = std::max(2.0, t.uncertainty_major_nm * pixelsPerNm_);
@@ -172,14 +173,18 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             p.save();
             p.translate(pos);
             p.rotate(90.0 - majorBearing);
-            p.setPen(QPen(color, 1.7, Qt::DashLine));
+            p.setPen(QPen(esmColor, 1.7, Qt::DashLine));
             p.drawEllipse(QRectF(-major, -minor, major * 2.0, minor * 2.0));
+            // Explicit major/minor axes make fix quality visible at a glance.
+            p.setPen(QPen(QColor(0, 220, 220, historical ? 70 : 150), 1.0, Qt::DotLine));
+            p.drawLine(QPointF(-major, 0.0), QPointF(major, 0.0));
+            p.drawLine(QPointF(0.0, -minor), QPointF(0.0, minor));
             p.restore();
         }
 
         if (t.esm_bearing_count < 2) {
             const QPointF labelPos = origin + (end1 - origin) * 0.18;
-            p.setPen(color);
+            p.setPen(esmColor);
             p.drawText(labelPos + QPointF(8, -6),
                        QString("%1  [ESM LOB]  %2°")
                            .arg(QString::fromUtf8(t.label))
