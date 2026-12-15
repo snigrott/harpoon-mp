@@ -24,7 +24,8 @@ enum class FireControlQuality : uint8_t { None = 0, BearingOnly = 1, Positional 
 struct SideContact {
     uint32_t target_id = 0;
     Side actual_side = Side::Neutral;
-    bool classified = false;
+    bool classified = false; // broad contact classification/affiliation, not platform PID
+    bool platform_identified = false;
     bool is_missile = false;
     ContactKind kind = ContactKind::None;
     FireControlQuality fcs_quality = FireControlQuality::None;
@@ -869,6 +870,8 @@ public:
                 t.radar_active = friendly ? (e.radar_active ? 1 : 0)
                                           : (persisted_contact && persisted_contact->observed_radar_active ? 1 : 0);
                 t.classified = classified ? 1 : 0;
+                t.platform_identified = friendly || (persisted_contact && persisted_contact->platform_identified) ? 1 : 0;
+                t.motion_known = friendly ? 1 : 0;
                 t.solution = friendly ? ContactSolution::Exact :
                     (persisted_contact && persisted_contact->kind == ContactKind::EsmLob ? ContactSolution::BearingOnly :
                      persisted_contact && persisted_contact->kind == ContactKind::PassiveFix ? ContactSolution::PassiveFix :
@@ -985,7 +988,10 @@ public:
                 }
                 t.defense = friendly ? e.defense : DefenseDoctrine{};
                 t.offense = friendly ? e.offense : OffenseDoctrine{};
-                std::snprintf(t.label, sizeof(t.label), "%s", classified ? e.name : "UNKNOWN EMITTER");
+                const std::string display_name = friendly || t.platform_identified
+                    ? std::string(e.name)
+                    : standard_nato_track_callsign(e.id, e.is_missile);
+                std::snprintf(t.label, sizeof(t.label), "%s", display_name.c_str());
             }
         }
         return snap;
@@ -1076,6 +1082,9 @@ private:
                 const double prior_age_update_sec = contact.last_age_update_sec;
                 contact.target_id=target.id; contact.actual_side=target.side;
                 contact.classified=target.side!=Side::Neutral; contact.is_missile=target.is_missile;
+                // Detection/classification is not positive platform identification.
+                // ESM emitter-to-platform correlation will set this in the future.
+                contact.platform_identified=false;
                 contact.last_update_sec=sim_time;
                 contact.last_age_update_sec=sim_time;
 
@@ -1143,18 +1152,39 @@ private:
                 }
 
                 if (!existed || old_kind != contact.kind) {
+                    const std::string contact_name = contact.platform_identified
+                        ? std::string(target.name)
+                        : standard_nato_track_callsign(target.id, target.is_missile);
                     if (contact.kind == ContactKind::ActiveRadar)
                         log_event("SENSOR [%s]: ACQUIRED #%u %s via ACTIVE RADAR (Dist: %.2f nm)",
-                                  side_str(viewer_side),target.id,target.name,radar_range);
+                                  side_str(viewer_side),target.id,contact_name.c_str(),radar_range);
                     else if (contact.kind == ContactKind::PassiveFix)
                         log_event("SENSOR [%s]: ACQUIRED #%u %s via PASSIVE ESM FIX (2 LOBs)",
-                                  side_str(viewer_side),target.id,target.name);
+                                  side_str(viewer_side),target.id,contact_name.c_str());
                     else
                         log_event("SENSOR [%s]: ACQUIRED #%u %s via PASSIVE ESM (LOB %.1f deg)",
-                                  side_str(viewer_side),target.id,target.name,br1);
+                                  side_str(viewer_side),target.id,contact_name.c_str(),br1);
                 }
             }
         }
+    }
+
+    // Stable NATO-style unknown-track designator. Keep this independent of
+    // database/platform truth so both the GUI and sensor log can refer to the
+    // same contact without leaking identity before PID.
+    static std::string standard_nato_track_callsign(uint32_t track_id, bool missile) {
+        static constexpr const char* phonetic[] = {
+            "ALFA","BRAVO","CHARLIE","DELTA","ECHO","FOXTROT","GOLF","HOTEL",
+            "INDIA","JULIETT","KILO","LIMA","MIKE","NOVEMBER","OSCAR","PAPA",
+            "QUEBEC","ROMEO","SIERRA","TANGO","UNIFORM","VICTOR","WHISKEY","XRAY",
+            "YANKEE","ZULU"
+        };
+        const uint32_t n = track_id ? track_id - 1 : 0;
+        char out[32];
+        std::snprintf(out, sizeof(out), "%s-%02u%s",
+                      phonetic[n % 26], static_cast<unsigned>((n / 26) % 100 + 1),
+                      missile ? " MSL" : "");
+        return out;
     }
 
     static const char* posture_str(DoctrinePosture p) {
