@@ -8,8 +8,26 @@
   },
   "description": "Target illuminator / CW fire-control radar",
   "game_attributes": {
-    "max_range_nm": 100,
+    "max_range_nm": 48,
     "active": true,
     "passive": false
+  },
+  "source_parameters": {
+    "generation": "Late 1970s",
+    "scan_interval_sec": 1,
+    "min_detection_range_nm": 0.1,
+    "max_detection_range_nm": 48,
+    "capabilities": [
+      "fire_control",
+      "surface_to_air",
+      "surface_to_surface",
+      "short_range"
+    ]
+  },
+  "derived_attributes": {
+    "status": "pending",
+    "method": "CMO source parameters -> Harpoon-style signature detection table",
+    "model_version": "harpoon-mp-radar-v1",
+    "notes": "Detection table intentionally pending until the conversion/reference-RCS method is finalized."
   }
 }
