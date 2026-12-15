@@ -13,7 +13,7 @@
       "surface"
     ],
     "min_range_nm": 1.5,
-    "max_range_nm": 90,
+    "max_range_nm": 25,
     "speed_kts": 2250,
     "damage_dp": 42,
     "guidance": "Inertial mid-course + SARH"
