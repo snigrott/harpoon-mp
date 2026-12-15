@@ -591,16 +591,26 @@ void MainWindow::refreshInspector() {
     const QString side = track->side == Side::Blue ? "BLUE" :
                          track->side == Side::Red ? "RED" : "UNKNOWN / ESM";
     const bool bearingOnly = track->solution == ContactSolution::BearingOnly;
+    const bool passiveFix = track->solution == ContactSolution::PassiveFix;
     const QString state = historical ? "CONTACT LOST" :
                           (bearingOnly ? "ACTIVE ESM BEARING" :
+                           passiveFix ? "PASSIVE ESM FIX" :
                            (track->max_dp > 0 ? QString("HULL %1 / %2").arg(track->dp).arg(track->max_dp)
                                               : "HULL STATUS UNKNOWN"));
     const QString solution = bearingOnly
-        ? QString("Line of bearing: %1° from own ship<br>Range: UNKNOWN<br>Uncertainty: ±%2 nm along bearing")
-              .arg(track->bearing_deg, 0, 'f', 1).arg(track->uncertainty_major_nm, 0, 'f', 1)
-        : QString("Position: %1, %2 nm<br>Course: %3°<br>Speed: %4 kt")
-              .arg(track->x_nm, 0, 'f', 2).arg(track->y_nm, 0, 'f', 2)
-              .arg(track->heading_deg, 0, 'f', 1).arg(track->speed_kts, 0, 'f', 1);
+        ? QString("Line of bearing: %1°<br>Range: UNKNOWN")
+              .arg(track->bearing_deg, 0, 'f', 1)
+        : passiveFix
+            ? QString("Estimated position: %1, %2 nm<br>Uncertainty: ±%3 / %4 nm<br>Motion: UNKNOWN")
+                  .arg(track->x_nm, 0, 'f', 2).arg(track->y_nm, 0, 'f', 2)
+                  .arg(track->uncertainty_major_nm, 0, 'f', 2)
+                  .arg(track->uncertainty_minor_nm, 0, 'f', 2)
+            : QString("Position: %1, %2 nm<br>%3")
+                  .arg(track->x_nm, 0, 'f', 2).arg(track->y_nm, 0, 'f', 2)
+                  .arg(track->speed_kts > 0.01f
+                      ? QString("Course: %1°<br>Speed: %2 kt")
+                            .arg(track->heading_deg, 0, 'f', 1).arg(track->speed_kts, 0, 'f', 1)
+                      : QString("Motion: UNKNOWN"));
     inspectorText_->setText(QString(
         "<b>%1</b><br>Track ID: %2<br>Side: %3<br>Status: %4<br>%5<br>"
         "Emitter: %6<br>Missile ammunition: %7<br>Secondary ammunition: %8<br>Gun ammunition: %9")
