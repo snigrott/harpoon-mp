@@ -8,8 +8,24 @@
   },
   "description": "Fire-control radar",
   "game_attributes": {
-    "max_range_nm": 60,
+    "max_range_nm": 64,
     "active": true,
     "passive": false
+  },
+  "source_parameters": {
+    "generation": "Late 1970s",
+    "scan_interval_sec": 1,
+    "min_detection_range_nm": 0.1,
+    "max_detection_range_nm": 64,
+    "capabilities": [
+      "fire_control",
+      "weapon_director"
+    ]
+  },
+  "derived_attributes": {
+    "status": "pending",
+    "method": "CMO source parameters -> Harpoon-style signature detection table",
+    "model_version": "harpoon-mp-radar-v1",
+    "notes": "Detection table intentionally pending until the conversion/reference-RCS method is finalized."
   }
 }
