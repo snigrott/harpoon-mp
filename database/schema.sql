@@ -81,6 +81,8 @@ CREATE TABLE ship_damage_effects (
                     REFERENCES ships(ship_id) ON DELETE CASCADE,
     damage_percent  INTEGER NOT NULL CHECK (damage_percent IN (0,25,50,75,90,100)),
     speed_percent   REAL CHECK (speed_percent IS NULL OR (speed_percent >= 0 AND speed_percent <= 100)),
+    source_system   TEXT NOT NULL DEFAULT 'Harpoon V',
+    source_reference TEXT,
     notes           TEXT,
     PRIMARY KEY (ship_id, damage_percent)
 );
