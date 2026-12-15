@@ -1,0 +1,11 @@
+{
+  "weapon_id": 1215,
+  "name": "AK-726 Twin 76mm/60",
+  "category": "gun",
+  "source": {
+    "system": "CMO",
+    "original_id": 1215,
+    "reference": "database/source/legacy/ships/krivak_i_project_1135.json"
+  },
+  "game_attributes": {}
+}
