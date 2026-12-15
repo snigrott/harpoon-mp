@@ -1,0 +1,53 @@
+{
+  "ID": 1705,
+  "Name": "85RU Metel [SS-N-14 Silex]",
+  "Comments": "Dual-Role ASW / ASuW Rocket-Torpedo Carrier",
+  "Type": 2001,
+  "Generation": 3,
+  "Length": 7.2,
+  "Span": 1.35,
+  "Diameter": 0.57,
+  "Weight": 4000,
+  "BurnoutWeight": 2650,
+  "CruiseAltitude": 400,
+  "CEPSurface": 15,
+  "CEPLand": 0,
+  "AirPoK": 0,
+  "SurfacePoK": 0.7,
+  "LandPoK": 0,
+  "SubsurfacePoK": 0.75,
+  "MaxRangeAir": 0,
+  "MinRangeAir": 0,
+  "MaxRangeSurface": 27,
+  "MinRangeSurface": 4,
+  "MaxRangeLand": 0,
+  "MinRangeLand": 0,
+  "MaxRangeSubsurface": 27,
+  "MinRangeSubsurface": 4,
+  "MaxFlightTime": 180,
+  "MaxSpeed": 560,
+  "Guidance": "Radio Command + Terminal Active/Passive Homing Torpedo",
+  "Warheads": [
+    {
+      "WarheadID": 890,
+      "Name": "AT-2UM Lightweight ASW Torpedo Payload (100kg HE)",
+      "DamagePoints": 95,
+      "NumberOfWarheads": 1,
+      "Type": "Sub-Munition / Torpedo"
+    }
+  ],
+  "Sensors": [
+    {
+      "SensorID": 4110,
+      "Name": "AT-2UM Active/Passive Acoustic Seeker",
+      "Role": "Acoustic Torpedo Seeker",
+      "MaxRange": 1.5
+    }
+  ],
+  "Datalinks": [
+    {
+      "CommID": 355,
+      "Name": "Metel Radio Command Uplink"
+    }
+  ]
+}
