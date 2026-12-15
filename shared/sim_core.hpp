@@ -328,7 +328,15 @@ public:
                 }
                 const auto emcon = unit.value("emcon", nlohmann::json::object()); const std::string radar=emcon.value("radar",std::string("passive"));
                 if (radar=="active" || radar=="continuous") { ent.emcon_mode=EmconMode::Continuous; ent.radar_active=true; }
-                else if (radar=="intermittent") { ent.emcon_mode=EmconMode::Intermittent; ent.radar_active=false; }
+                else if (radar=="intermittent") {
+                    ent.emcon_mode=EmconMode::Intermittent;
+                    ent.radar_active=false;
+                    ent.emcon_period_sec=emcon.value("radar_period_sec", 60.0);
+                    ent.emcon_duration_sec=emcon.value("radar_on_sec", 30.0);
+                    if (ent.emcon_period_sec <= 0.0 || ent.emcon_duration_sec <= 0.0 ||
+                        ent.emcon_duration_sec > ent.emcon_period_sec)
+                        throw std::runtime_error("invalid intermittent radar timing for unit "+name);
+                }
                 else if (radar=="passive" || radar=="off") { ent.emcon_mode=EmconMode::Silent; ent.radar_active=false; }
                 else throw std::runtime_error("invalid radar EMCON mode for unit "+name+": "+radar);
                 if (!std::isfinite(ent.x_nm)||!std::isfinite(ent.y_nm)||!std::isfinite(ent.heading_deg)||!std::isfinite(ent.speed_kts)||ent.heading_deg<0.0||ent.heading_deg>=360.0||ent.speed_kts<0.0) throw std::runtime_error("scenario unit has invalid position or navigation state: "+name);
