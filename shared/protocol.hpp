@@ -86,6 +86,10 @@ struct TrackState {
     float uncertainty_minor_nm;
     float bearing_origin_x_nm;
     float bearing_origin_y_nm;
+    uint8_t esm_bearing_count;
+    float esm_bearing2_deg;
+    float esm_bearing2_origin_x_nm;
+    float esm_bearing2_origin_y_nm;
     float x_nm;
     float y_nm;
     float heading_deg;
