@@ -1,0 +1,47 @@
+{
+  "ID": 1912,
+  "Name": "RGM-84D Harpoon IC",
+  "Comments": "Sea-Skimming Anti-Ship Cruise Missile",
+  "Type": 2001,
+  "Generation": 4,
+  "Length": 4.63,
+  "Span": 0.91,
+  "Diameter": 0.34,
+  "Weight": 691,
+  "BurnoutWeight": 480,
+  "CruiseAltitude": 15,
+  "CEPSurface": 5,
+  "CEPLand": 0,
+  "AirPoK": 0,
+  "SurfacePoK": 0.85,
+  "LandPoK": 0,
+  "SubsurfacePoK": 0,
+  "MaxRangeAir": 0,
+  "MinRangeAir": 0,
+  "MaxRangeSurface": 75,
+  "MinRangeSurface": 3,
+  "MaxRangeLand": 0,
+  "MinRangeLand": 0,
+  "MaxRangeSubsurface": 0,
+  "MaxFlightTime": 540,
+  "MaxSpeed": 500,
+  "Guidance": "Inertial + Active Radar Homing (Terminal Pop-up or Sea-Skim)",
+  "Warheads": [
+    {
+      "WarheadID": 745,
+      "Name": "WDU-18/B 221kg Penetration Blast-Frag",
+      "DamagePoints": 185,
+      "NumberOfWarheads": 1,
+      "Type": "Semi-Armor Piercing"
+    }
+  ],
+  "Sensors": [
+    {
+      "SensorID": 4055,
+      "Name": "AN/DSQ-28 Active Radar Seeker",
+      "Role": "Active Radar Seeker",
+      "MaxRange": 15
+    }
+  ],
+  "Datalinks": []
+}
