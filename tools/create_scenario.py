@@ -24,7 +24,7 @@ def load_normal_loadout(ref, ship_id):
     fit["radars"] = rows(ref, """SELECT
         sr.ship_radar_id AS installation_id, sr.quantity, sr.firing_arc,
         sr.source_system, sr.source_component_id, sr.notes AS installation_notes,
-        r.source_max_range_nm, r.radar_id, r.name, r.function, r.generation, r.range_large_nm,
+        r.source_system AS definition_source_system, r.source_max_range_nm, r.radar_id, r.name, r.function, r.generation, r.range_large_nm,
         r.range_medium_nm, r.range_small_nm, r.range_very_small_nm,
         r.range_stealthy_nm, r.notes AS definition_notes
         FROM ship_radars sr JOIN radars r ON r.radar_id=sr.radar_id
@@ -33,7 +33,7 @@ def load_normal_loadout(ref, ship_id):
     fit["esm"] = rows(ref, """SELECT
         se.ship_esm_id AS installation_id, se.quantity, se.firing_arc,
         se.source_system, se.source_component_id, se.notes AS installation_notes,
-        e.esm_id, e.name, e.generation, e.frequency_bands,
+        e.source_system AS definition_source_system, e.esm_id, e.name, e.generation, e.frequency_bands,
         e.bearing_accuracy_deg, e.notes AS definition_notes
         FROM ship_esm se JOIN esm_systems e ON e.esm_id=se.esm_id
         WHERE se.ship_id=? ORDER BY se.ship_esm_id""", (ship_id,))
@@ -41,7 +41,7 @@ def load_normal_loadout(ref, ship_id):
     for install in rows(ref, """SELECT
         sl.ship_launcher_id, sl.launcher_id, sl.mount_count, sl.firing_arc,
         sl.source_system, sl.source_component_id, sl.cells_per_mount, sl.notes AS installation_notes,
-        l.name, l.launcher_type, l.capacity, l.reloadable, l.notes AS definition_notes
+        l.source_system AS definition_source_system, l.name, l.launcher_type, l.capacity, l.reloadable, l.notes AS definition_notes
         FROM ship_launchers sl JOIN launchers l ON l.launcher_id=sl.launcher_id
         WHERE sl.ship_id=? ORDER BY sl.ship_launcher_id""", (ship_id,)):
         missiles = rows(ref, """SELECT m.* FROM launcher_missiles lm
@@ -75,7 +75,7 @@ def load_normal_loadout(ref, ship_id):
             "installation": {k: install[k] for k in
                 ("ship_launcher_id","launcher_id","mount_count","firing_arc","source_system","source_component_id","cells_per_mount","installation_notes")},
             "definition": {k: install[k] for k in
-                ("name","launcher_type","capacity","reloadable","definition_notes")},
+                ("definition_source_system","name","launcher_type","capacity","reloadable","definition_notes")},
             "compatible_missiles": missiles,
             "missile_load": missile_load,
             "missile_load_status": "known" if missile_load else "unknown",
@@ -85,7 +85,7 @@ def load_normal_loadout(ref, ship_id):
     for install in rows(ref, """SELECT
         sg.ship_gun_id, sg.gun_id, sg.mount_count, sg.firing_arc,
         sg.source_system, sg.source_component_id, sg.notes AS installation_notes, g.name, g.caliber_mm, g.barrels,
-        g.rate_of_fire_rpm, g.notes AS definition_notes
+        g.rate_of_fire_rpm, g.source_system AS definition_source_system, g.notes AS definition_notes
         FROM ship_guns sg JOIN guns g ON g.gun_id=sg.gun_id
         WHERE sg.ship_id=? ORDER BY sg.ship_gun_id""", (ship_id,)):
         ammunition = rows(ref, """SELECT
@@ -93,7 +93,7 @@ def load_normal_loadout(ref, ship_id):
             a.ammunition_id, a.name,
             a.range_short_yd, a.range_medium_yd, a.range_long_yd,
             a.penetration_short, a.penetration_medium, a.penetration_long,
-            a.damage, a.notes
+            a.damage, a.source_system, a.notes
             FROM ship_gun_ammunition sga
             JOIN gun_ammunition a ON a.ammunition_id=sga.ammunition_id
             WHERE sga.ship_gun_id=? ORDER BY a.ammunition_id""", (install["ship_gun_id"],))
@@ -101,7 +101,7 @@ def load_normal_loadout(ref, ship_id):
             "installation": {k: install[k] for k in
                 ("ship_gun_id","gun_id","mount_count","firing_arc","source_system","source_component_id","installation_notes")},
             "definition": {k: install[k] for k in
-                ("name","caliber_mm","barrels","rate_of_fire_rpm","definition_notes")},
+                ("definition_source_system","name","caliber_mm","barrels","rate_of_fire_rpm","definition_notes")},
             "ammunition": ammunition,
         })
     return fit
