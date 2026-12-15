@@ -99,17 +99,6 @@ int main(int argc, char** argv) {
         }
     }
 
-    Simulation sim;
-    if (!sim.load_scenario(scenario_json_path.string().c_str())) {
-        std::fprintf(stderr, "Failed to load scenario JSON: %s\n", sim.load_error.c_str());
-        return 1;
-    }
-
-    for (const auto& line : sim.event_log) {
-        log_line(line);
-    }
-    sim.event_log.clear();
-
     if (enet_initialize() != 0) {
         std::fprintf(stderr, "ENet initialization failed.\n");
         return 1;
@@ -122,8 +111,38 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    log_line(std::string("Harpoon Server listening on UDP 7777 (scenario: ") + scenario_json_path.string() + ")");
     std::unordered_map<ENetPeer*, Side> peer_sides;
+    log_line("Harpoon Server listening on UDP 7777; loading scenario...");
+
+    // Pump the listener once before scenario initialization so clients that started
+    // just before the server can complete their ENet connection immediately.
+    ENetEvent startup_event;
+    while (enet_host_service(server, &startup_event, 0) > 0) {
+        if (startup_event.type == ENET_EVENT_TYPE_CONNECT) {
+            peer_sides[startup_event.peer] = Side::Neutral;
+            log_line("Client connected early; waiting for scenario.");
+        } else if (startup_event.type == ENET_EVENT_TYPE_DISCONNECT) {
+            peer_sides.erase(startup_event.peer);
+        } else if (startup_event.type == ENET_EVENT_TYPE_RECEIVE) {
+            // Scenario-dependent packets are intentionally ignored until ready.
+            enet_packet_destroy(startup_event.packet);
+        }
+    }
+
+    Simulation sim;
+    if (!sim.load_scenario(scenario_json_path.string().c_str())) {
+        std::fprintf(stderr, "Failed to load scenario JSON: %s\n", sim.load_error.c_str());
+        enet_host_destroy(server);
+        enet_deinitialize();
+        return 1;
+    }
+
+    for (const auto& line : sim.event_log) {
+        log_line(line);
+    }
+    sim.event_log.clear();
+    log_line(std::string("Scenario ready: ") + scenario_json_path.string());
+    update_status(sim, peer_sides);
 
     while (true) {
         ENetEvent event;
