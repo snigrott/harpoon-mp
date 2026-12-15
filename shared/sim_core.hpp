@@ -74,6 +74,7 @@ struct Entity {
     // kept only as a compatibility/display maximum; detection uses radars[].
     double radar_range_nm = 0.0;
     double esm_range_nm = 0.0;
+    char esm_sensor_name[48]{};
     double active_sonar_range_nm = 0.0;
     RadarSignature radar_signature = RadarSignature::Medium;
     std::vector<RadarSensorRuntime> radars;
@@ -163,26 +164,15 @@ public:
         last_event_line = full;
     }
 
-    void log_side_sensor_event(Side viewer_side, const Entity& target,
-                               const char* client_fmt, const char* server_fmt, ...) {
-        const std::string nato = nato_unknown_contact_callsign(target.id, target.is_missile);
-        char client_msg[256]{};
-        char server_msg[256]{};
-
-        va_list args;
-        va_start(args, server_fmt);
-        va_list client_args;
-        va_copy(client_args, args);
-        std::vsnprintf(client_msg, sizeof(client_msg), client_fmt, client_args);
-        va_end(client_args);
-        std::vsnprintf(server_msg, sizeof(server_msg), server_fmt, args);
-        va_end(args);
-
-        char client_full[300]{};
-        char server_full[300]{};
-        std::snprintf(client_full, sizeof(client_full), "[T+%06.1fs] %s", sim_time, client_msg);
-        std::snprintf(server_full, sizeof(server_full), "[T+%06.1fs] %s", sim_time, server_msg);
-
+    void log_side_sensor_event(Side viewer_side,
+                               const std::string& client_message,
+                               const std::string& server_message) {
+        char client_full[384]{};
+        char server_full[512]{};
+        std::snprintf(client_full, sizeof(client_full), "[T+%06.1fs] %s",
+                      sim_time, client_message.c_str());
+        std::snprintf(server_full, sizeof(server_full), "[T+%06.1fs] %s",
+                      sim_time, server_message.c_str());
         event_log.emplace_back(server_full);
         last_event_line = server_full;
         if (viewer_side == Side::Blue) blue_client_event_line = client_full;
@@ -305,7 +295,13 @@ public:
                         ent.radars.push_back(runtime);
                         ent.radar_range_nm = std::max(ent.radar_range_nm, runtime.surface_detection_nm[0]);
                     }
-                    if (category == "esm" && ga.value("passive", false)) ent.esm_range_nm = std::max(ent.esm_range_nm, range);
+                    if (category == "esm" && ga.value("passive", false)) {
+                        if (range >= ent.esm_range_nm) {
+                            ent.esm_range_nm = range;
+                            const std::string esm_name = sensor.value("name", std::string("ESM"));
+                            std::snprintf(ent.esm_sensor_name, sizeof(ent.esm_sensor_name), "%s", esm_name.c_str());
+                        }
+                    }
                     if (category == "sonar" && ga.value("active", false)) ent.active_sonar_range_nm = std::max(ent.active_sonar_range_nm, range);
                 }
                 int missile_slot = 0;
@@ -1050,12 +1046,15 @@ private:
                     if (lost_target) {
                         const std::string nato = nato_unknown_contact_callsign(
                             lost_target->id, lost_target->is_missile);
-                        log_side_sensor_event(
-                            viewer_side, *lost_target,
-                            "SENSOR [%s]: LOST #%u %s (track stale %.0fs)",
-                            "SENSOR [%s]: LOST #%u %s [TRUE: %s] (track stale %.0fs)",
-                            side_str(viewer_side), it->first, nato.c_str(),
-                            lost_target->name, age);
+                        char client_msg[256]{}, server_msg[384]{};
+                        std::snprintf(client_msg, sizeof(client_msg),
+                                      "TRACK [%s]: LOST #%u %s (track stale %.0fs)",
+                                      side_str(viewer_side), it->first, nato.c_str(), age);
+                        std::snprintf(server_msg, sizeof(server_msg),
+                                      "TRACK [%s]: LOST #%u %s [TRUE: %s] (track stale %.0fs)",
+                                      side_str(viewer_side), it->first, nato.c_str(),
+                                      lost_target->name, age);
+                        log_side_sensor_event(viewer_side, client_msg, server_msg);
                     } else {
                         log_event("SENSOR [%s]: LOST #%u (track stale %.0fs)",
                                   side_str(viewer_side), it->first, age);
@@ -1089,6 +1088,8 @@ private:
                 if (!target.alive || target.side == viewer_side) continue;
                 bool radar_detected = false;
                 double radar_range = 0.0;
+                const Entity* radar_reporter = nullptr;
+                const RadarSensorRuntime* reporting_radar = nullptr;
                 uint8_t esm_count = 0;
                 double bx1=0.0, by1=0.0, br1=0.0, max_esm=0.0;
                 double bx2=0.0, by2=0.0, br2=0.0;
@@ -1098,8 +1099,17 @@ private:
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
                     const double d = distance(sensor, target);
                     if (radar_detects(sensor, target, d)) {
-                        radar_detected = true;
-                        radar_range = d;
+                        const size_t signature = static_cast<size_t>(target.radar_signature);
+                        for (const auto& radar : sensor.radars) {
+                            if (d <= radar.surface_detection_nm[signature] + 1e-9 &&
+                                (!reporting_radar || radar.surface_detection_nm[signature] >
+                                                     reporting_radar->surface_detection_nm[signature])) {
+                                radar_detected = true;
+                                radar_range = d;
+                                radar_reporter = &sensor;
+                                reporting_radar = &radar;
+                            }
+                        }
                     }
                     if (target.radar_active && d <= sensor.esm_range_nm) {
                         const double bearing = std::fmod(
@@ -1206,28 +1216,47 @@ private:
 
                 if (!existed || old_kind != contact.kind) {
                     const std::string nato = nato_unknown_contact_callsign(target.id, target.is_missile);
-                    const std::string client_name = contact.platform_identified
+                    const std::string client_target = contact.platform_identified
                         ? std::string(target.name) : nato;
-                    if (contact.kind == ContactKind::ActiveRadar)
-                        log_side_sensor_event(
-                            viewer_side, target,
-                            "SENSOR [%s]: ACQUIRED #%u %s via ACTIVE RADAR (Dist: %.2f nm)",
-                            "SENSOR [%s]: ACQUIRED #%u %s [TRUE: %s] via ACTIVE RADAR (Dist: %.2f nm)",
-                            side_str(viewer_side), target.id, client_name.c_str(),
-                            target.name, radar_range);
-                    else if (contact.kind == ContactKind::PassiveFix)
-                        log_side_sensor_event(
-                            viewer_side, target,
-                            "SENSOR [%s]: ACQUIRED #%u %s via PASSIVE ESM FIX (2 LOBs)",
-                            "SENSOR [%s]: ACQUIRED #%u %s [TRUE: %s] via PASSIVE ESM FIX (2 LOBs)",
-                            side_str(viewer_side), target.id, client_name.c_str(), target.name);
-                    else
-                        log_side_sensor_event(
-                            viewer_side, target,
-                            "SENSOR [%s]: ACQUIRED #%u %s via PASSIVE ESM (LOB %.1f deg)",
-                            "SENSOR [%s]: ACQUIRED #%u %s [TRUE: %s] via PASSIVE ESM (LOB %.1f deg)",
-                            side_str(viewer_side), target.id, client_name.c_str(),
-                            target.name, br1);
+                    char client_msg[384]{}, server_msg[512]{};
+
+                    if (contact.kind == ContactKind::ActiveRadar && radar_reporter && reporting_radar) {
+                        std::snprintf(client_msg, sizeof(client_msg),
+                            "%s / %s: ACQUIRED #%u %s via ACTIVE RADAR (Est Dist: %.2f nm)",
+                            radar_reporter->name, reporting_radar->name, target.id,
+                            client_target.c_str(), radar_range);
+                        std::snprintf(server_msg, sizeof(server_msg),
+                            "%s / %s [SENSOR ID %d]: ACQUIRED #%u %s [TRUE: %s] via ACTIVE RADAR (TRUE Dist: %.2f nm)",
+                            radar_reporter->name, reporting_radar->name, reporting_radar->sensor_id,
+                            target.id, nato.c_str(), target.name, radar_range);
+                    } else {
+                        const Entity* esm1 = nullptr;
+                        const Entity* esm2 = nullptr;
+                        for (const auto& entity : entities) {
+                            if (entity.id == esm_sensor1_id) esm1 = &entity;
+                            if (entity.id == esm_sensor2_id) esm2 = &entity;
+                        }
+                        const char* p1 = esm1 ? esm1->name : "UNKNOWN PLATFORM";
+                        const char* s1 = esm1 && esm1->esm_sensor_name[0] ? esm1->esm_sensor_name : "ESM";
+                        if (contact.kind == ContactKind::PassiveFix && esm2) {
+                            const char* p2 = esm2->name;
+                            const char* s2 = esm2->esm_sensor_name[0] ? esm2->esm_sensor_name : "ESM";
+                            std::snprintf(client_msg, sizeof(client_msg),
+                                "%s / %s + %s / %s: ACQUIRED #%u %s via PASSIVE ESM FIX (2 LOBs)",
+                                p1, s1, p2, s2, target.id, client_target.c_str());
+                            std::snprintf(server_msg, sizeof(server_msg),
+                                "%s / %s + %s / %s: ACQUIRED #%u %s [TRUE: %s] via PASSIVE ESM FIX (2 LOBs)",
+                                p1, s1, p2, s2, target.id, nato.c_str(), target.name);
+                        } else {
+                            std::snprintf(client_msg, sizeof(client_msg),
+                                "%s / %s: ACQUIRED #%u %s via PASSIVE ESM (LOB %.1f deg)",
+                                p1, s1, target.id, client_target.c_str(), br1);
+                            std::snprintf(server_msg, sizeof(server_msg),
+                                "%s / %s: ACQUIRED #%u %s [TRUE: %s] via PASSIVE ESM (LOB %.1f deg)",
+                                p1, s1, target.id, nato.c_str(), target.name, br1);
+                        }
+                    }
+                    log_side_sensor_event(viewer_side, client_msg, server_msg);
                 }
             }
         }
