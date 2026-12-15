@@ -7,7 +7,9 @@ Version 2.2 is the active implementation line based on the frozen 2.1 baseline.
 - **Platform scope:** surface ships only
 - **Initial modeled systems:** ship movement, missiles, guns, radar, ESM, and torpedoes
 
-The agreed 2.2 SQLite reference schema is in `database/schema.sql`. The reference database is intended to be read-only during gameplay; mutable game state belongs in scenario databases. The current engine still contains the old 2.1 database loader and provisional combat behavior. It is not yet compatible with the committed 2.2 schema and is not yet a runnable 2.2 simulation. See [the 2.2 development plan](docs/DEVELOPMENT_PLAN_2.2.md) for the implementation sequence and release acceptance criteria.
+The agreed 2.2 SQLite reference schema is in `database/schema.sql`. The typed C++ loader reads all 19 reference tables through a read-only SQLite connection, preserves SQL NULL as unknown, checks database integrity and foreign keys, and requires complete ship damage-speed curves. The simulation now receives the reference catalog separately from the scenario database.
+
+**Transitional limitation:** the scenario side still reads the legacy `scenario_runtime` table. Step 3 replaces that temporary 2.1 runtime layout with the 2.2 scenario schema; Step 4 then switches simulation performance values to the loaded reference catalog. This is not yet a complete runnable 2.2 simulation. See [the 2.2 development plan](docs/DEVELOPMENT_PLAN_2.2.md) for the implementation sequence and release acceptance criteria.
 
 ## Build requirements
 
@@ -51,6 +53,24 @@ cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DCMAKE_B
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
+
+### Create an empty 2.2 reference database
+
+From the repository root, after installing the SQLite command-line utility:
+
+```sh
+sqlite3 database/harpoon_reference.db3 < database/schema.sql
+```
+
+The loader opens this database read-only. Populate it with verified ship and equipment records before using those records in a scenario. Every populated ship must have known maximum speed, damage points, and exactly six known damage-speed entries at 0, 25, 50, 75, 90, and 100 percent damage.
+
+The transitional server invocation accepts the scenario database first and the reference database second:
+
+```sh
+./build/sim_server path/to/scenario.db3 database/harpoon_reference.db3
+```
+
+The scenario database must still contain the legacy `scenario_runtime` table until Step 3 is implemented.
 
 ### Automated builds
 
