@@ -157,12 +157,14 @@ public:
     std::string last_event_line;
     std::string blue_client_event_line;
     std::string red_client_event_line;
+    std::string neutral_client_event_line;
     uint32_t next_id = 1;
     uint32_t next_blue_contact_number = 1;
     uint32_t next_red_contact_number = 1;
     ContactDesignationCatalog contact_designators;
     std::map<uint32_t, SideContact> blue_contacts;
     std::map<uint32_t, SideContact> red_contacts;
+    std::map<uint32_t, SideContact> neutral_contacts;
 
     std::string load_error;
 
@@ -203,6 +205,7 @@ public:
         last_event_line = server_full;
         if (viewer_side == Side::Blue) blue_client_event_line = client_full;
         else if (viewer_side == Side::Red) red_client_event_line = client_full;
+        else neutral_client_event_line = client_full;
     }
 
     void apply_hull_damage(Entity& tgt, int dmg_dp, const char* source_name) {
@@ -590,7 +593,7 @@ public:
     }
 
     void apply_command(Side side, const CommandPacket& cmd) {
-        if (side != Side::Blue && side != Side::Red) return;
+        if (side != Side::Blue && side != Side::Red && side != Side::Neutral) return;
         if (cmd.type != PacketType::CommandOrder || !std::isfinite(cmd.target_heading_deg) ||
             !std::isfinite(cmd.target_speed_kts) || cmd.target_heading_deg < 0 ||
             cmd.target_heading_deg >= 360 || cmd.target_speed_kts < 0 ||
@@ -609,7 +612,8 @@ public:
         // Manual affiliation is an operator/side assessment only. It changes
         // neither Entity.side nor classification/PID/FCS quality.
         if (cmd.set_contact_affiliation) {
-            auto& contacts = side == Side::Blue ? blue_contacts : red_contacts;
+            auto& contacts = side == Side::Blue ? blue_contacts :
+                side == Side::Red ? red_contacts : neutral_contacts;
             auto it = contacts.find(cmd.target_id);
             if (it != contacts.end()) {
                 it->second.affiliation = cmd.contact_affiliation;
@@ -909,7 +913,8 @@ public:
         snap.sim_time_sec = sim_time;
 
         const std::string& client_event =
-            viewer_side == Side::Blue ? blue_client_event_line : red_client_event_line;
+            viewer_side == Side::Blue ? blue_client_event_line :
+            viewer_side == Side::Red ? red_client_event_line : neutral_client_event_line;
         if (!client_event.empty()) {
             std::snprintf(snap.recent_event, sizeof(snap.recent_event), "%s", client_event.c_str());
         }
@@ -1472,7 +1477,8 @@ private:
     }
 
     const SideContact* contact_for(Side viewer_side, uint32_t target_id) const {
-        const auto& contacts = viewer_side == Side::Blue ? blue_contacts : red_contacts;
+        const auto& contacts = viewer_side == Side::Blue ? blue_contacts :
+            viewer_side == Side::Red ? red_contacts : neutral_contacts;
         const auto it = contacts.find(target_id);
         return it == contacts.end() ? nullptr : &it->second;
     }
