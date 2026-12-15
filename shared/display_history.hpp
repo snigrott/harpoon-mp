@@ -8,10 +8,10 @@ class DisplayHistory {
 public:
     struct Record {
         TrackState track{};
-        TrackState last_exact_track{};
+        TrackState last_positional_track{};
         double time{};
         bool current{};
-        bool has_exact_fix{};
+        bool has_positional_fix{};
     };
     std::map<uint32_t, Record> records;
     void clear() { records.clear(); last_time = -1; }
@@ -27,9 +27,11 @@ public:
             record.track = t;
             record.time = last_time;
             record.current = true;
-            if (t.solution == ContactSolution::Exact) {
-                record.last_exact_track = t;
-                record.has_exact_fix = true;
+            if (t.solution == ContactSolution::Exact ||
+                t.solution == ContactSolution::PassiveFix ||
+                t.solution == ContactSolution::RadarTrack) {
+                record.last_positional_track = t;
+                record.has_positional_fix = true;
             }
         }
 
@@ -38,8 +40,8 @@ public:
         // erase a position that was established earlier by radar.
         for (auto& [id, record] : records) {
             const bool destroyed = record.track.max_dp > 0 && record.track.dp <= 0;
-            if (!record.current && record.has_exact_fix && !destroyed)
-                record.track = record.last_exact_track;
+            if (!record.current && record.has_positional_fix && !destroyed)
+                record.track = record.last_positional_track;
         }
     }
     static const char* status(const Record& r) {
