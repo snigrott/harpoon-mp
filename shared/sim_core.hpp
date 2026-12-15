@@ -1045,16 +1045,25 @@ private:
                 contact.classified=target.side!=Side::Neutral; contact.is_missile=target.is_missile;
                 contact.last_update_sec=sim_time;
 
+                // ESM observations are retained even when radar also has the
+                // target. Radar improves the positional/FCS solution, but it
+                // must not erase the independently observed ESM LOB geometry.
+                if (esm_count > 0) {
+                    contact.bearing_deg=br1; contact.bearing_origin_x_nm=bx1;
+                    contact.bearing_origin_y_nm=by1; contact.esm_bearing_count=esm_count;
+                    contact.esm_lob_max_range_nm=max_esm;
+                    if (esm_count >= 2) {
+                        contact.bearing2_deg=br2; contact.bearing2_origin_x_nm=bx2;
+                        contact.bearing2_origin_y_nm=by2;
+                    }
+                }
+
                 if (radar_detected) {
                     contact.kind=ContactKind::ActiveRadar;
                     contact.fcs_quality=FireControlQuality::FireControl;
                     contact.estimated_x_nm=target.x_nm; contact.estimated_y_nm=target.y_nm;
                     contact.uncertainty_major_nm=0.05; contact.uncertainty_minor_nm=0.05;
-                    contact.esm_bearing_count=0;
                 } else {
-                    contact.bearing_deg=br1; contact.bearing_origin_x_nm=bx1;
-                    contact.bearing_origin_y_nm=by1; contact.esm_bearing_count=esm_count;
-                    contact.esm_lob_max_range_nm=max_esm;
                     if (esm_count >= 2) {
                         contact.bearing2_deg=br2; contact.bearing2_origin_x_nm=bx2;
                         contact.bearing2_origin_y_nm=by2;
