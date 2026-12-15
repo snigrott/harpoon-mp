@@ -1,0 +1,11 @@
+{
+  "weapon_id": 1240,
+  "name": "76mm/62 Compact (Mk75)",
+  "category": "gun",
+  "source": {
+    "system": "CMO",
+    "original_id": 1240,
+    "reference": "database/source/legacy/ships/oliver_hazard_perry_ffg7.json"
+  },
+  "game_attributes": {}
+}
