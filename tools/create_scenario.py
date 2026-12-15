@@ -94,15 +94,15 @@ def copy_installed_equipment(ref, scn, ship_id, instance_id):
             eq = create_equipment(scn, instance_id, "torpedo_launcher", install["launcher_id"],
                                   install["name"], {"installation": mount, "launcher": launcher,
                                   "compatible_torpedoes": torpedoes})
-            loaded = rows(ref, """SELECT slt.rounds,t.* FROM ship_launcher_torpedoes slt
-                JOIN torpedoes t ON t.torpedo_id=slt.torpedo_id
-                WHERE slt.ship_launcher_id=? AND slt.launcher_id=?
-                ORDER BY t.torpedo_id""", (install["ship_launcher_id"], install["launcher_id"]))
-            for torpedo in loaded:
+            loaded = rows(ref, """SELECT torpedo_id,rounds FROM ship_launcher_torpedoes
+                WHERE ship_launcher_id=? AND launcher_id=?""",
+                (install["ship_launcher_id"], install["launcher_id"]))
+            loaded_by_id = {item["torpedo_id"]: item["rounds"] for item in loaded}
+            for torpedo in torpedoes:
                 perf = rows(ref, "SELECT * FROM torpedo_performance WHERE torpedo_id=? ORDER BY speed_mode",
                             (torpedo["torpedo_id"],))
                 add_ammo(scn, eq, torpedo["torpedo_id"], "torpedo", torpedo["name"],
-                         torpedo["rounds"], {"torpedo": torpedo, "performance": perf})
+                         loaded_by_id.get(torpedo["torpedo_id"]), {"torpedo": torpedo, "performance": perf})
 
     for install in rows(ref, """SELECT sg.*,g.* FROM ship_guns sg
         JOIN guns g ON g.gun_id=sg.gun_id WHERE sg.ship_id=? ORDER BY sg.ship_gun_id""", (ship_id,)):
