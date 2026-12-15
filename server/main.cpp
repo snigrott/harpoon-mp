@@ -53,7 +53,7 @@ int main(int argc, char** argv) {
     ENetHost* server = enet_host_create(&address, 8, 2, 0, 0);
     if (!server) return 1;
 
-    std::printf("Harpoon Server listening on UDP 7777 (scenario: %s)\n", scenario_json_path);
+    std::printf("Harpoon Server listening on UDP 7777 (scenario: %s)\\n", scenario_json_path.string().c_str());
     std::unordered_map<ENetPeer*, Side> peer_sides;
 
     while (true) {
