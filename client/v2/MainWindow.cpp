@@ -22,6 +22,7 @@
 #include <QMenu>
 #include <QVBoxLayout>
 #include <QWidget>
+#include <cmath>
 #include <QDateTime>
 #include <QDialogButtonBox>
 #include <QMessageBox>
@@ -588,35 +589,75 @@ void MainWindow::refreshInspector() {
         inspectorText_->setText("Contact is no longer available.");
         return;
     }
-    const QString side = track->side == Side::Blue ? "BLUE" :
-                         track->side == Side::Red ? "RED" : "UNKNOWN / ESM";
+
+    const bool friendly = track->side == side_;
     const bool bearingOnly = track->solution == ContactSolution::BearingOnly;
     const bool passiveFix = track->solution == ContactSolution::PassiveFix;
-    const QString state = historical ? "CONTACT LOST" :
-                          (bearingOnly ? "ACTIVE ESM BEARING" :
-                           passiveFix ? "PASSIVE ESM FIX" :
-                           (track->max_dp > 0 ? QString("HULL %1 / %2").arg(track->dp).arg(track->max_dp)
-                                              : "HULL STATUS UNKNOWN"));
-    const QString solution = bearingOnly
-        ? QString("Line of bearing: %1°<br>Range: UNKNOWN")
-              .arg(track->bearing_deg, 0, 'f', 1)
-        : passiveFix
-            ? QString("Estimated position: %1, %2 nm<br>Uncertainty: ±%3 / %4 nm<br>Motion: UNKNOWN")
-                  .arg(track->x_nm, 0, 'f', 2).arg(track->y_nm, 0, 'f', 2)
-                  .arg(track->uncertainty_major_nm, 0, 'f', 2)
-                  .arg(track->uncertainty_minor_nm, 0, 'f', 2)
-            : QString("Position: %1, %2 nm<br>%3")
-                  .arg(track->x_nm, 0, 'f', 2).arg(track->y_nm, 0, 'f', 2)
-                  .arg(track->speed_kts > 0.01f
-                      ? QString("Course: %1°<br>Speed: %2 kt")
-                            .arg(track->heading_deg, 0, 'f', 1).arg(track->speed_kts, 0, 'f', 1)
-                      : QString("Motion: UNKNOWN"));
-    inspectorText_->setText(QString(
-        "<b>%1</b><br>Track ID: %2<br>Side: %3<br>Status: %4<br>%5<br>"
-        "Emitter: %6<br>Missile ammunition: %7<br>Secondary ammunition: %8<br>Gun ammunition: %9")
-        .arg(QString::fromUtf8(track->label)).arg(track->id).arg(side).arg(state).arg(solution)
-        .arg(historical ? "LAST HEARD" : (track->radar_active ? "ACTIVE" : "INACTIVE"))
-        .arg(track->missile_ammo).arg(track->alt_missile_ammo).arg(track->gun_ammo));
+    const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
+
+    const QString affiliation = track->side == Side::Blue ? "BLUE" :
+                                track->side == Side::Red ? "RED" : "UNKNOWN";
+    const QString solutionName = friendly ? "OWN UNIT" :
+                                 bearingOnly ? "ESM BEARING" :
+                                 passiveFix ? "PASSIVE FIX" :
+                                 track->solution == ContactSolution::RadarTrack ? "RADAR TRACK" :
+                                 "CONTACT";
+
+    QString bearingRange = "Bearing: UNKNOWN<br>Range: UNKNOWN";
+    if (bearingOnly) {
+        // A single ESM observation supplies bearing but no range. Do not
+        // derive distance from the display-only placeholder position.
+        bearingRange = QString("Bearing (LOB): %1°<br>Range: UNKNOWN")
+                           .arg(track->bearing_deg, 0, 'f', 1);
+    } else if (own) {
+        // For positional contacts, x/y is already the viewer-owned contact
+        // estimate. Computing range/bearing from it cannot reveal truth state.
+        const double dx = static_cast<double>(track->x_nm) - own->x_nm;
+        const double dy = static_cast<double>(track->y_nm) - own->y_nm;
+        const double range = std::hypot(dx, dy);
+        double bearing = std::atan2(dx, dy) * 180.0 / 3.14159265358979323846;
+        if (bearing < 0.0) bearing += 360.0;
+        bearingRange = QString("Bearing: %1°<br>%2: %3 nm")
+                           .arg(bearing, 0, 'f', 1)
+                           .arg(friendly ? "Range" : "Estimated range")
+                           .arg(range, 0, 'f', 1);
+    }
+
+    QString details;
+    details += QString("<b>%1</b><br>").arg(QString::fromUtf8(track->label));
+    details += QString("Track ID: %1<br>Affiliation: %2<br>Status: %3<br>Solution: %4<br>")
+                   .arg(track->id).arg(affiliation)
+                   .arg(historical ? "CONTACT LOST" : "CURRENT")
+                   .arg(solutionName);
+    details += bearingRange + "<br>";
+
+    if (passiveFix) {
+        details += QString("Uncertainty: ±%1 / %2 nm<br>")
+                       .arg(track->uncertainty_major_nm, 0, 'f', 2)
+                       .arg(track->uncertainty_minor_nm, 0, 'f', 2);
+    }
+
+    if (track->motion_known) {
+        details += QString("Course: %1°<br>Speed: %2 kt<br>")
+                       .arg(track->heading_deg, 0, 'f', 1)
+                       .arg(track->speed_kts, 0, 'f', 1);
+    } else {
+        details += "Course: UNKNOWN<br>Speed: UNKNOWN<br>";
+    }
+
+    if (friendly) {
+        details += QString("Radar: %1<br>Hull: %2 / %3<br>"
+                           "Missile ammunition: %4<br>Secondary ammunition: %5<br>Gun ammunition: %6")
+                       .arg(track->radar_active ? "ACTIVE" : "PASSIVE")
+                       .arg(track->dp).arg(track->max_dp)
+                       .arg(track->missile_ammo).arg(track->alt_missile_ammo).arg(track->gun_ammo);
+    } else {
+        details += QString("Emitter observed: %1<br>Platform ID: %2")
+                       .arg(track->radar_active ? "ACTIVE" : "NO CURRENT EMISSION")
+                       .arg(track->platform_identified ? "POSITIVE" : "NOT ESTABLISHED");
+    }
+
+    inspectorText_->setText(details);
 }
 
 void MainWindow::appendEvent(const QString& event) {
