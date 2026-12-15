@@ -1,5 +1,6 @@
 #include "MainWindow.hpp"
 #include "TacticalPlotWidget.hpp"
+#include "database_maintenance.hpp"
 
 #include <enet/enet.h>
 #include <QDockWidget>
@@ -21,6 +22,9 @@
 #include <QVBoxLayout>
 #include <QWidget>
 #include <QDateTime>
+#include <QDialogButtonBox>
+#include <QMessageBox>
+#include <QCoreApplication>
 #include <algorithm>
 #include <cstring>
 
@@ -144,6 +148,10 @@ void MainWindow::buildInterface() {
     inspectorLayout->addWidget(inspectorText_);
     inspectorDialog_->resize(380, 240);
     inspectorDialog_->hide();
+
+    auto* maintenanceMenu = menuBar()->addMenu("&Maintenance");
+    QAction* databaseMaintenanceAction = maintenanceMenu->addAction("Database Maintenance…");
+    connect(databaseMaintenanceAction, &QAction::triggered, this, &MainWindow::showDatabaseMaintenance);
 
     auto* viewMenu = menuBar()->addMenu("&View");
     viewMenu->addAction(commandDock->toggleViewAction());
@@ -496,4 +504,33 @@ void MainWindow::refreshInspector() {
 
 void MainWindow::appendEvent(const QString& event) {
     eventLog_->appendPlainText(QDateTime::currentDateTime().toString("HH:mm:ss") + "  " + event);
+}
+
+void MainWindow::showDatabaseMaintenance() {
+    QDialog dialog(this);
+    dialog.setWindowTitle("Database Maintenance");
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* operation = new QComboBox(&dialog);
+    operation->addItem("Recalculate derived radar data", 1);
+    layout->addWidget(new QLabel("Maintenance operation:", &dialog));
+    layout->addWidget(operation);
+
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
+    auto* runButton = buttons->addButton("Run", QDialogButtonBox::AcceptRole);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(runButton, &QPushButton::clicked, &dialog, [&]() {
+        try {
+            const auto databaseRoot = database_maintenance::find_database_root(
+                QCoreApplication::applicationFilePath().toStdString());
+            const auto result = database_maintenance::recalculate_derived_radar_data(databaseRoot / "sensors");
+            QMessageBox::information(&dialog, "Database Maintenance",
+                QString("Recalculated %1 radar record(s).\nScanned: %2  Skipped: %3")
+                    .arg(result.updated).arg(result.scanned).arg(result.skipped));
+            dialog.accept();
+        } catch (const std::exception& ex) {
+            QMessageBox::critical(&dialog, "Database Maintenance Failed", QString::fromUtf8(ex.what()));
+        }
+    });
+    dialog.exec();
 }
