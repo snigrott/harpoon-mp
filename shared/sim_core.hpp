@@ -154,6 +154,12 @@ public:
             return false;
         }
 
+        if (sqlite3_exec(db, "PRAGMA foreign_keys=ON;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+            load_error = sqlite3_errmsg(db);
+            sqlite3_close(db);
+            return false;
+        }
+
         sqlite3_stmt* stmt = nullptr;
         const char* sql =
             "SELECT id, ship_id, name, max_speed_kts, radar_range_nm, esm_range_nm, "
