@@ -3,7 +3,7 @@
   "scenario": {
     "id": "default",
     "title": "North Atlantic",
-    "description": "Default three-ship Harpoon MP development scenario"
+    "description": "Default four-ship Harpoon MP development scenario"
   },
   "time": {
     "start_time_utc": null,
@@ -96,6 +96,28 @@
         "inherit": false,
         "radar": "intermittent",
         "sonar": "intermittent",
+        "oecm": "passive"
+      }
+    },
+    {
+      "unit_id": 4,
+      "ship_id": 87,
+      "name": "Red 2",
+      "side": "RED",
+      "position": {
+        "latitude": 61.4847,
+        "longitude": -11.6382
+      },
+      "navigation": {
+        "course_deg": 0,
+        "heading_deg": 0,
+        "speed_kts": 0
+      },
+      "emcon": {
+        "_comment": "Inheritance reserved for future side, mission and group-level EMCON controls.",
+        "inherit": false,
+        "radar": "active",
+        "sonar": "passive",
         "oecm": "passive"
       }
     }
