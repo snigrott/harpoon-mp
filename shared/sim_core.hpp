@@ -347,7 +347,10 @@ public:
         m.id = next_id++;
         m.side = ship.side;
         m.is_missile = true;
-        m.radar_active = true;
+        // A missile seeker is not the launching platform's search radar.
+        // Until seeker activation/emitter characteristics are modeled from the
+        // weapon database, missiles remain RF-silent to ESM.
+        m.radar_active = false;
         m.radar_signature = RadarSignature::VerySmall;
         std::snprintf(m.name, sizeof(m.name), "%s", w_name);
         m.x_nm = ship.x_nm;
