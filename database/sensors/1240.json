@@ -1,0 +1,11 @@
+{
+  "sensor_id": 1240,
+  "name": "4R33 Pop Group",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 1240,
+    "reference": "database/source/legacy/ships/krivak_i_project_1135.json"
+  },
+  "game_attributes": {}
+}
