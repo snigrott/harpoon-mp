@@ -162,8 +162,10 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             p.setPen(QPen(esmColor, 1.5, Qt::DashLine));
             p.drawLine(origin2, end2);
 
-            const double major = std::max(2.0, t.uncertainty_major_nm * pixelsPerNm_);
-            const double minor = std::max(1.0, t.uncertainty_minor_nm * pixelsPerNm_);
+            // Preserve the calculated geometry, but enforce a display-only
+            // minimum so a high-quality fix remains visible at wide zoom.
+            const double major = std::max(10.0, t.uncertainty_major_nm * pixelsPerNm_);
+            const double minor = std::max(5.0, t.uncertainty_minor_nm * pixelsPerNm_);
             // Equal bearing errors produce uncertainty axes along the angle
             // bisectors. The weak/major direction approaches the LOB
             // direction as the crossing angle becomes shallow.
@@ -219,9 +221,15 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     p.setPen(color);
     const QString label = QString::fromUtf8(t.label) +
         (historical ? "  [CONTACT LOST]" : "") +
-        (t.solution == ContactSolution::BearingOnly ? "  [ESM / BEARING]" : "") +
         (t.solution == ContactSolution::BearingOnly
-            ? QString("\nLOB %1°").arg(t.bearing_deg, 0, 'f', 0)
+            ? (t.esm_bearing_count >= 2 ? "  [ESM FIX]" : "  [ESM / BEARING]")
+            : "") +
+        (t.solution == ContactSolution::BearingOnly
+            ? (t.esm_bearing_count >= 2
+                ? QString("\nPassive fix  ±%1/%2 nm")
+                    .arg(t.uncertainty_major_nm, 0, 'f', 2)
+                    .arg(t.uncertainty_minor_nm, 0, 'f', 2)
+                : QString("\nLOB %1°").arg(t.bearing_deg, 0, 'f', 0))
             : QString("\n%1T  %2 kt").arg(t.heading_deg, 3, 'f', 0).arg(t.speed_kts, 0, 'f', 0));
     p.drawText(pos + QPointF(12, -8), label);
     p.restore();
