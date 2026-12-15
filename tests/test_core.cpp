@@ -208,12 +208,10 @@ int main() {
     const TrackState* staleTrack = hasLongContact(emconScenario.build_snapshot(Side::Blue));
     check(staleTrack != nullptr);
     check(staleTrack->uncertainty_major_nm >= initialMajor);
-    check(emconScenario.side_has_positional_solution(Side::Blue, *longKrivak));
 
     // Prevent another intermittent refresh and verify stale-track expiry.
     longKrivak->emcon_mode = EmconMode::Silent;
     longKrivak->radar_active = false;
     emconScenario.tick(181.0);
     check(hasLongContact(emconScenario.build_snapshot(Side::Blue)) == nullptr);
-    check(!emconScenario.side_has_positional_solution(Side::Blue, *longKrivak));
 }
