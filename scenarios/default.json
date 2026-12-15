@@ -88,7 +88,7 @@
       },
       "navigation": {
         "course_deg": 310,
-        "heading_deg": 0,
+        "heading_deg": 310,
         "speed_kts": 18
       },
       "emcon": {
@@ -110,7 +110,7 @@
       },
       "navigation": {
         "course_deg": 313,
-        "heading_deg": 0,
+        "heading_deg": 313,
         "speed_kts": 15
       },
       "emcon": {
