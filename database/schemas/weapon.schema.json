@@ -2,12 +2,13 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "additionalProperties": false,
-  "title": "Harpoon-MP weapon catalogue record",
+  "title": "Harpoon-MP minimal Harpoon V weapon record",
   "required": [
     "weapon_id",
     "name",
     "category",
-    "source"
+    "source",
+    "game_attributes"
   ],
   "properties": {
     "weapon_id": {
@@ -18,8 +19,22 @@
       "type": "string",
       "minLength": 1
     },
+    "category": {
+      "enum": [
+        "missile",
+        "torpedo",
+        "gun",
+        "asw_weapon",
+        "countermeasure",
+        "other"
+      ]
+    },
     "source": {
       "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system"
+      ],
       "properties": {
         "system": {
           "type": "string"
@@ -31,11 +46,13 @@
             "null"
           ]
         }
-      },
-      "required": [
-        "system"
-      ],
-      "additionalProperties": false
+      }
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
     },
     "notes": {
       "type": [
@@ -45,24 +62,66 @@
     },
     "game_attributes": {
       "type": "object",
-      "description": "Abstract tabletop game attributes; unknown values may be null."
-    },
-    "category": {
-      "enum": [
-        "missile",
-        "torpedo",
-        "gun",
-        "ammunition",
-        "asw_weapon",
-        "countermeasure",
-        "other"
-      ]
-    },
-    "description": {
-      "type": [
-        "string",
-        "null"
-      ]
+      "additionalProperties": false,
+      "required": [
+        "target_domains"
+      ],
+      "properties": {
+        "target_domains": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "air",
+              "surface",
+              "subsurface",
+              "land"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "min_range_nm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "max_range_nm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "speed_kts": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "damage_dp": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "guidance": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "countermeasure_type": {
+          "enum": [
+            "chaff",
+            "flare",
+            "other",
+            null
+          ]
+        }
+      }
     }
   }
 }
