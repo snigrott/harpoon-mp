@@ -74,8 +74,11 @@ CREATE TABLE ship_maneuvering (
     notes                           TEXT
 );
 
--- One row per Harpoon damage threshold. NULL speed_percent means unknown data;
--- the runtime loader must reject an incomplete six-threshold ship record.
+-- One row per Harpoon damage threshold. speed_percent is the remaining fraction
+-- of the ship's undamaged maximum speed. The provisional calculated curve is
+-- 100, 75, 50, 25, 0, 0 at 0, 25, 50, 75, 90, 100 percent damage.
+-- Apply database/seed_doyle_damage.sql to populate missing/unknown curve rows.
+-- The runtime loader rejects an incomplete six-threshold ship record.
 CREATE TABLE ship_damage_effects (
     ship_id         INTEGER NOT NULL
                     REFERENCES ships(ship_id) ON DELETE CASCADE,
