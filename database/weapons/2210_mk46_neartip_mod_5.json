@@ -4,8 +4,7 @@
   "category": "torpedo",
   "source": {
     "system": "CMO",
-    "original_id": 2210,
-    "reference": "database/source/legacy/weapons/2210_mk46_neartip_mod_5.json"
+    "original_id": 2210
   },
   "game_attributes": {}
 }
