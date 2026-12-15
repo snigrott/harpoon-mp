@@ -31,6 +31,7 @@ private slots:
     void deployChaff();
     void fireGun();
     void inspectContact(uint32_t id);
+    void showDatabaseMaintenance();
 
 private:
     void buildInterface();
