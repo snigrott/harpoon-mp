@@ -10,9 +10,49 @@
 #include <unordered_map>
 #include <filesystem>
 #include <string>
+#include <unistd.h>
+#include <sys/ioctl.h>
+
+static bool terminal_dashboard = false;
+
+static int terminal_rows() {
+    struct winsize ws{};
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_row >= 6) return ws.ws_row;
+    return 24;
+}
+
+static void setup_dashboard() {
+    terminal_dashboard = isatty(STDOUT_FILENO);
+    if (!terminal_dashboard) return;
+    const int rows = terminal_rows();
+    std::printf("\033[2J\033[H\033[1;1HHarpoon MP %s | Starting...\033[K", HARPOON_MP_VERSION);
+    std::printf("\033[2;1H--------------------------------------------------------------------------------\033[K");
+    std::printf("\033[3;%dr", rows);
+    std::printf("\033[%d;1H", rows);
+    std::fflush(stdout);
+}
+
+static void update_status(const Simulation& sim, const std::unordered_map<ENetPeer*, Side>& peers) {
+    if (!terminal_dashboard) return;
+    int blue = 0, red = 0;
+    for (const auto& [peer, side] : peers) {
+        (void)peer;
+        if (side == Side::Blue) ++blue;
+        else if (side == Side::Red) ++red;
+    }
+    std::printf("\0337\033[1;1HHarpoon MP %s | SERVER: RUNNING | UDP 7777 | T+%06.1fs | Units: %zu | Clients B:%d R:%d\033[K\0338",
+                HARPOON_MP_VERSION, sim.sim_time, sim.entities.size(), blue, red);
+    std::fflush(stdout);
+}
+
+static void log_line(const std::string& line) {
+    std::printf("%s\n", line.c_str());
+    std::fflush(stdout);
+}
 
 int main(int argc, char** argv) {
-    std::printf("Harpoon MP %s\n", HARPOON_MP_VERSION);
+    setup_dashboard();
+    if (!terminal_dashboard) std::printf("Harpoon MP %s\n", HARPOON_MP_VERSION);
     if (argc > 2) {
         std::fprintf(stderr, "Usage: %s [scenario.json]\n", argv[0]);
         return 2;
@@ -44,7 +84,7 @@ int main(int argc, char** argv) {
     }
 
     for (const auto& line : sim.event_log) {
-        std::printf("%s\n", line.c_str());
+        log_line(line);
     }
     sim.event_log.clear();
 
@@ -60,7 +100,7 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    std::printf("Harpoon Server listening on UDP 7777 (scenario: %s)\n", scenario_json_path.string().c_str());
+    log_line(std::string("Harpoon Server listening on UDP 7777 (scenario: ") + scenario_json_path.string() + ")");
     std::unordered_map<ENetPeer*, Side> peer_sides;
 
     while (true) {
@@ -68,7 +108,7 @@ int main(int argc, char** argv) {
         while (enet_host_service(server, &event, 10) > 0) {
             if (event.type == ENET_EVENT_TYPE_CONNECT) {
                 peer_sides[event.peer] = Side::Neutral;
-                std::printf("Client connected.\n");
+                log_line("Client connected.");
             } else if (event.type == ENET_EVENT_TYPE_RECEIVE) {
                 if (event.packet->dataLength >= 1) {
                     auto type = static_cast<PacketType>(event.packet->data[0]);
@@ -87,7 +127,7 @@ int main(int argc, char** argv) {
                             continue;
                         }
                         peer_sides.at(event.peer) = pkt->side;
-                        std::printf("Client assigned to side %d\n", (int)pkt->side);
+                        log_line(std::string("Client assigned to side ") + std::to_string((int)pkt->side));
                     } else if (type == PacketType::CommandOrder && event.packet->dataLength == sizeof(CommandPacket)) {
                         auto* pkt = reinterpret_cast<CommandPacket*>(event.packet->data);
                         sim.apply_command(peer_sides[event.peer], *pkt);
@@ -96,7 +136,7 @@ int main(int argc, char** argv) {
                 enet_packet_destroy(event.packet);
             } else if (event.type == ENET_EVENT_TYPE_DISCONNECT) {
                 peer_sides.erase(event.peer);
-                std::printf("Client disconnected.\n");
+                log_line("Client disconnected.");
             }
         }
 
@@ -119,6 +159,7 @@ int main(int argc, char** argv) {
             if (pkt && enet_peer_send(peer, 0, pkt) != 0) enet_packet_destroy(pkt);
         }
         enet_host_flush(server);
+        update_status(sim, peer_sides);
         std::this_thread::sleep_for(std::chrono::milliseconds(90));
     }
 
