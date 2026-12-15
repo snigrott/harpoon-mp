@@ -28,6 +28,8 @@ struct SideContact {
     // platform type here; those require independent identification evidence.
     bool classified = false;
     bool platform_identified = false;
+    ContactAffiliation affiliation = ContactAffiliation::Unknown;
+    bool affiliation_manually_assigned = false;
     uint32_t track_number = 0;
     std::string contact_type = "unknown";
     double radar_track_started_sec = -1.0;
@@ -593,7 +595,8 @@ public:
             !std::isfinite(cmd.target_speed_kts) || cmd.target_heading_deg < 0 ||
             cmd.target_heading_deg >= 360 || cmd.target_speed_kts < 0 ||
             cmd.radar_active > 1 || cmd.fire_missile > 1 || cmd.weapon_slot >= MAX_TRACK_WEAPONS ||
-            cmd.deploy_chaff > 1 || cmd.fire_gun > 1 ||
+            cmd.deploy_chaff > 1 || cmd.fire_gun > 1 || cmd.set_contact_affiliation > 1 ||
+            static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
             static_cast<unsigned>(cmd.defense.posture) > 2 ||
             static_cast<unsigned>(cmd.offense.wcs) > 2 ||
             cmd.defense.auto_chaff > 1 || cmd.defense.auto_ciws > 1 || cmd.offense.auto_guns > 1 ||
@@ -602,6 +605,19 @@ public:
             cmd.offense.max_range_pct < 25 || cmd.offense.max_range_pct > 100) return;
         Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
         if (!ship || !ship->alive || ship->is_missile || ship->side != side) return;
+
+        // Manual affiliation is an operator/side assessment only. It changes
+        // neither Entity.side nor classification/PID/FCS quality.
+        if (cmd.set_contact_affiliation) {
+            auto& contacts = side == Side::Blue ? blue_contacts : red_contacts;
+            auto it = contacts.find(cmd.target_id);
+            if (it != contacts.end()) {
+                it->second.affiliation = cmd.contact_affiliation;
+                it->second.affiliation_manually_assigned =
+                    cmd.contact_affiliation != ContactAffiliation::Unknown;
+            }
+            return;
+        }
 
         if (ship->defense.posture != cmd.defense.posture ||
             ship->defense.auto_chaff != cmd.defense.auto_chaff ||
@@ -938,6 +954,8 @@ public:
                 // Hostile-side affiliation and platform type are not known
                 // merely because a sensor has detected an object.
                 t.side = friendly ? e.side : Side::Neutral;
+                t.affiliation = friendly ? ContactAffiliation::Friendly :
+                    (persisted_contact ? persisted_contact->affiliation : ContactAffiliation::Unknown);
                 t.is_missile = friendly ? (e.is_missile ? 1 : 0) : 0;
                 t.radar_active = friendly ? (e.radar_active ? 1 : 0)
                                           : (persisted_contact && persisted_contact->observed_radar_active ? 1 : 0);
