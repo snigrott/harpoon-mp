@@ -19,6 +19,7 @@
 enum class RadarSignature : uint8_t { Large = 0, Medium = 1, Small = 2, VerySmall = 3, Stealthy = 4 };
 
 enum class ContactKind : uint8_t { None = 0, EsmLob = 1, PassiveFix = 2, ActiveRadar = 3 };
+enum class FireControlQuality : uint8_t { None = 0, BearingOnly = 1, Positional = 2, FireControl = 3 };
 
 struct SideContact {
     uint32_t target_id = 0;
@@ -26,6 +27,7 @@ struct SideContact {
     bool classified = false;
     bool is_missile = false;
     ContactKind kind = ContactKind::None;
+    FireControlQuality fcs_quality = FireControlQuality::None;
     double estimated_x_nm = 0.0;
     double estimated_y_nm = 0.0;
     double uncertainty_major_nm = 0.0;
@@ -384,7 +386,7 @@ public:
         // A surface strike requires a side-owned positional solution.
         // This can come from any friendly radar or from a multi-receiver
         // passive ESM fix; a single LOB is never sufficient.
-        if (!side_has_positional_solution(ship.side, enemy) || d > w_range + 0.01) return false;
+        if (!side_fcs_quality(ship.side, enemy) >= FireControlQuality::Positional || d > w_range + 0.01) return false;
 
         ammo_ref--;
         Entity m{};
@@ -448,7 +450,7 @@ public:
             // Weapon release requires a side-owned positional solution.
             // A single passive LOB is not enough; two separated ESM receivers
             // may provide a passive fix without the firing ship radiating.
-            if (!side_has_positional_solution(ship.side, target)) continue;
+            if (!side_fcs_quality(ship.side, target) >= FireControlQuality::Positional) continue;
 
             bool threatening = false;
             for (const auto& missile : entities) {
@@ -615,8 +617,8 @@ public:
                           side_str(side), cmd.target_id);
             } else {
                 const double d = contact_range_nm(side, *ship, *target);
-                const bool positional_solution = side_has_positional_solution(side, *target);
-                if (!positional_solution) {
+                const FireControlQuality fcs_quality = side_fcs_quality(side, *target);
+                if (fcs_quality < FireControlQuality::Positional) {
                     log_event("WEAPON RELEASE REJECTED: [%s] No positional track (radar or multi-bearing passive fix) on target #%u",
                               side_str(side), cmd.target_id);
                 } else if (cmd.weapon_slot == 0) {
@@ -1045,6 +1047,7 @@ private:
 
                 if (radar_detected) {
                     contact.kind=ContactKind::ActiveRadar;
+                    contact.fcs_quality=FireControlQuality::FireControl;
                     contact.estimated_x_nm=target.x_nm; contact.estimated_y_nm=target.y_nm;
                     contact.uncertainty_major_nm=0.05; contact.uncertainty_minor_nm=0.05;
                     contact.esm_bearing_count=0;
@@ -1074,8 +1077,10 @@ private:
                         contact.uncertainty_minor_nm=sigma;
                         contact.uncertainty_major_nm=std::min(40.0,sigma/quality);
                         contact.kind=ContactKind::PassiveFix;
+                        contact.fcs_quality=FireControlQuality::Positional;
                     } else {
                         contact.kind=ContactKind::EsmLob;
+                        contact.fcs_quality=FireControlQuality::BearingOnly;
                         contact.estimated_x_nm=bx1+30.0*std::sin(br1*3.14159265358979323846/180.0);
                         contact.estimated_y_nm=by1+30.0*std::cos(br1*3.14159265358979323846/180.0);
                         contact.uncertainty_major_nm=max_esm;
@@ -1153,10 +1158,9 @@ private:
         return it == contacts.end() ? nullptr : &it->second;
     }
 
-    bool side_has_positional_solution(Side viewer_side, const Entity& target) const {
+    FireControlQuality side_fcs_quality(Side viewer_side, const Entity& target) const {
         const SideContact* contact = contact_for(viewer_side, target.id);
-        return contact && (contact->kind == ContactKind::PassiveFix ||
-                           contact->kind == ContactKind::ActiveRadar);
+        return contact ? contact->fcs_quality : FireControlQuality::None;
     }
 
     double contact_range_nm(Side viewer_side, const Entity& observer, const Entity& target) const {
