@@ -768,6 +768,7 @@ public:
             double bearing2_origin_x = 0.0;
             double bearing2_origin_y = 0.0;
             uint8_t esm_bearing_count = 0;
+            double esm_lob_max_range = 0.0;
 
             if (!friendly) {
                 for (const auto& sensor : entities) {
@@ -791,6 +792,7 @@ public:
                             bearing_origin_x = sensor.x_nm;
                             bearing_origin_y = sensor.y_nm;
                             esm_bearing_count = 1;
+                            esm_lob_max_range = sensor.esm_range_nm;
                         } else if (esm_bearing_count == 1 &&
                                    (std::hypot(sensor.x_nm - bearing_origin_x,
                                                sensor.y_nm - bearing_origin_y) > 0.05)) {
@@ -798,6 +800,7 @@ public:
                             bearing2_origin_x = sensor.x_nm;
                             bearing2_origin_y = sensor.y_nm;
                             esm_bearing_count = 2;
+                            esm_lob_max_range = std::max(esm_lob_max_range, sensor.esm_range_nm);
                         }
                         if (e.side != Side::Neutral) classified = true;
                     }
@@ -816,6 +819,7 @@ public:
                 t.bearing_origin_x_nm = static_cast<float>(bearing_origin_x);
                 t.bearing_origin_y_nm = static_cast<float>(bearing_origin_y);
                 t.esm_bearing_count = esm_bearing_count;
+                t.esm_lob_max_range_nm = static_cast<float>(esm_lob_max_range);
                 t.esm_bearing2_deg = static_cast<float>(bearing2_deg);
                 t.esm_bearing2_origin_x_nm = static_cast<float>(bearing2_origin_x);
                 t.esm_bearing2_origin_y_nm = static_cast<float>(bearing2_origin_y);
