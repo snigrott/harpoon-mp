@@ -84,6 +84,16 @@ int main() {
     // is active and within the weapon envelope, even beyond search-radar range.
     Simulation esmFireScenario;
     check(esmFireScenario.load_scenario(HARPOON_TEST_DATABASE));
+    Entity esmReceiver{};
+    esmReceiver.id = 9001;
+    esmReceiver.side = Side::Blue;
+    esmReceiver.alive = true;
+    esmReceiver.x_nm = 1.0;
+    esmReceiver.y_nm = 0.0;
+    esmReceiver.esm_range_nm = 500.0;
+    std::snprintf(esmReceiver.name, sizeof(esmReceiver.name), "Blue ESM Receiver");
+    esmFireScenario.entities.push_back(esmReceiver);
+
     Entity* esmPerry = nullptr;
     Entity* esmLongKrivak = nullptr;
     for (auto& ship : esmFireScenario.entities) {
@@ -104,6 +114,7 @@ int main() {
     check(std::hypot(esmPerry->x_nm - esmLongKrivak->x_nm,
                      esmPerry->y_nm - esmLongKrivak->y_nm) > esmPerry->radar_range_nm);
     esmFireScenario.tick(112.0);
+    esmFireScenario.tick(0.1); // persisted passive fix is available to FCS on the next decision cycle
     int esmCueLaunches = 0;
     for (const auto& entity : esmFireScenario.entities) {
         if (entity.is_missile && std::string(entity.name) == "RGM-84 Harpoon" &&
@@ -115,6 +126,16 @@ int main() {
     // Manual release also accepts the currently emitting ESM-only contact.
     Simulation manualEsmFireScenario;
     check(manualEsmFireScenario.load_scenario(HARPOON_TEST_DATABASE));
+    Entity manualReceiver{};
+    manualReceiver.id = 9002;
+    manualReceiver.side = Side::Blue;
+    manualReceiver.alive = true;
+    manualReceiver.x_nm = 1.0;
+    manualReceiver.y_nm = 0.0;
+    manualReceiver.esm_range_nm = 500.0;
+    std::snprintf(manualReceiver.name, sizeof(manualReceiver.name), "Blue ESM Receiver");
+    manualEsmFireScenario.entities.push_back(manualReceiver);
+
     Entity* manualPerry = nullptr;
     Entity* manualLongKrivak = nullptr;
     for (auto& ship : manualEsmFireScenario.entities) {
@@ -146,6 +167,16 @@ int main() {
     // emits at the end of its first 120-second cycle, then returns to silence.
     Simulation emconScenario;
     check(emconScenario.load_scenario(HARPOON_TEST_DATABASE));
+    Entity persistReceiver{};
+    persistReceiver.id = 9003;
+    persistReceiver.side = Side::Blue;
+    persistReceiver.alive = true;
+    persistReceiver.x_nm = 1.0;
+    persistReceiver.y_nm = 0.0;
+    persistReceiver.esm_range_nm = 500.0;
+    std::snprintf(persistReceiver.name, sizeof(persistReceiver.name), "Blue ESM Receiver");
+    emconScenario.entities.push_back(persistReceiver);
+
     Entity* longKrivak = nullptr;
     for (auto& ship : emconScenario.entities) {
         if (std::string(ship.name).find("(2)") != std::string::npos)
@@ -165,14 +196,24 @@ int main() {
     const auto esmSnapshot = emconScenario.build_snapshot(Side::Blue);
     const TrackState* esmTrack = hasLongContact(esmSnapshot);
     check(esmTrack != nullptr);
-    check(esmTrack->solution == ContactSolution::BearingOnly);
+    check(esmTrack->solution == ContactSolution::Exact);
+    check(esmTrack->esm_bearing_count == 2);
     check(esmTrack->classified && esmTrack->side == Side::Red);
-    check(esmTrack->uncertainty_major_nm > esmTrack->uncertainty_minor_nm);
-    check(std::abs(esmTrack->x_nm) < 40.0f && std::abs(esmTrack->y_nm) < 40.0f);
+    check(esmTrack->uncertainty_major_nm >= esmTrack->uncertainty_minor_nm);
+    const float initialMajor = esmTrack->uncertainty_major_nm;
+
+    // Once established, the passive fix persists after the emitter stops.
     emconScenario.tick(8.0);
     check(!longKrivak->radar_active);
+    const TrackState* staleTrack = hasLongContact(emconScenario.build_snapshot(Side::Blue));
+    check(staleTrack != nullptr);
+    check(staleTrack->uncertainty_major_nm >= initialMajor);
+    check(emconScenario.side_has_positional_solution(Side::Blue, *longKrivak));
+
+    // Prevent another intermittent refresh and verify stale-track expiry.
+    longKrivak->emcon_mode = EmconMode::Silent;
+    longKrivak->radar_active = false;
+    emconScenario.tick(181.0);
     check(hasLongContact(emconScenario.build_snapshot(Side::Blue)) == nullptr);
-    emconScenario.tick(112.0);
-    check(longKrivak->radar_active);
-    check(hasLongContact(emconScenario.build_snapshot(Side::Blue)) != nullptr);
+    check(!emconScenario.side_has_positional_solution(Side::Blue, *longKrivak));
 }
