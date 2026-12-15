@@ -1,0 +1,11 @@
+{
+  "sensor_id": 1410,
+  "name": "AN/SPS-49(V)4",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 1410,
+    "reference": "database/source/legacy/ships/oliver_hazard_perry_ffg7.json"
+  },
+  "game_attributes": {}
+}
