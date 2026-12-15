@@ -325,8 +325,8 @@ public:
             candidates.push_back({&target, d, threatening});
         }
 
-        // Harpoon-style automatic prioritization: deal with the platform
-        // currently attacking us first, then the closest valid hostile.
+        // Automatic prioritization: deal with the platform currently attacking us first,
+        // then the closest valid hostile.
         std::sort(candidates.begin(), candidates.end(),
             [](const Candidate& a, const Candidate& b) {
                 if (a.under_attack != b.under_attack) return a.under_attack > b.under_attack;
@@ -352,9 +352,7 @@ public:
         const int salvo_size =
             std::clamp(static_cast<int>(ship.offense.missile_salvo_size), 1, 4);
 
-        // Each target is evaluated against every missile system on the ship.
-        // This lets a Krivak use Silex inside its envelope and Bazalt at longer
-        // range, without hard-wiring doctrine to a single "primary" weapon.
+        // Each target is evaluated against the weapon systems loaded for the ship.
         for (const auto& candidate : candidates) {
             Entity& target = *candidate.target;
             int fired = 0;
@@ -761,7 +759,7 @@ public:
                                e.weapon_speed_kts, e.weapon_damage_dp, 0.0);
                     add_weapon(1, 1, e.alt_weapon_name, e.alt_ammo, 4, e.alt_weapon_range_nm,
                                e.alt_weapon_speed_kts, e.alt_weapon_damage_dp, 0.0);
-                    add_weapon(2, 2, e.gun_name, e.gun_ammo, e.side == Side::Blue ? 120 : 140,
+                    add_weapon(2, 2, e.gun_name, e.gun_ammo, e.gun_ammo,
                                e.gun_range_nm, 0.0, e.gun_damage_dp, e.gun_cooldown_sec);
                 }
                 t.defense = friendly ? e.defense : DefenseDoctrine{};
