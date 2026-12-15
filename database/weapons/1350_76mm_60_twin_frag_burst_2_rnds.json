@@ -1,40 +1,11 @@
 {
-  "ID": 1350,
-  "Name": "76mm/60 Twin Frag Burst [2 rnds]",
-  "Comments": "AK-726 HE-Frag",
-  "Type": 2003,
-  "Generation": 2,
-  "Length": 0.6,
-  "Span": 0.08,
-  "Diameter": 0.076,
-  "Weight": 12.4,
-  "BurnoutWeight": 12.4,
-  "CruiseAltitude": 0,
-  "CEPSurface": 45,
-  "CEPLand": 45,
-  "AirPoK": 0.15,
-  "SurfacePoK": 0.45,
-  "LandPoK": 0.45,
-  "SubsurfacePoK": 0,
-  "MaxRangeAir": 6,
-  "MinRangeAir": 0.1,
-  "MaxRangeSurface": 8.5,
-  "MinRangeSurface": 0.1,
-  "MaxRangeLand": 8.5,
-  "MinRangeLand": 0.1,
-  "MaxRangeSubsurface": 0,
-  "MaxFlightTime": 35,
-  "MaxSpeed": 1850,
-  "Guidance": "Command / Fire Control Radar",
-  "Warheads": [
-    {
-      "WarheadID": 412,
-      "Name": "76mm HE-Frag Shell",
-      "DamagePoints": 2.4,
-      "NumberOfWarheads": 2,
-      "Type": "Blast / Fragmentation"
-    }
-  ],
-  "Sensors": [],
-  "Datalinks": []
+  "weapon_id": 1350,
+  "name": "76mm/60 Twin Frag Burst [2 rnds]",
+  "category": "ammunition",
+  "source": {
+    "system": "CMO",
+    "original_id": 1350,
+    "reference": "database/source/legacy/weapons/1350_76mm_60_twin_frag_burst_2_rnds.json"
+  },
+  "game_attributes": {}
 }
