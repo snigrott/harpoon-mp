@@ -299,6 +299,7 @@
   ],
   "game_attributes": {
     "max_speed_kts": 29,
-    "damage_points": 345
+    "damage_points": 345,
+    "radar_signature": "medium"
   }
 }
