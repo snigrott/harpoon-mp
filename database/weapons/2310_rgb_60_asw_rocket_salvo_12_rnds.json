@@ -1,41 +1,20 @@
 {
-  "ID": 2310,
-  "Name": "RGB-60 ASW Rocket Salvo [12 rnds]",
-  "Comments": "Unguided Depth-Charge Rocket Salvo (RBU-6000)",
-  "Type": 2005,
-  "Generation": 2,
-  "Length": 1.83,
-  "Span": 0.21,
-  "Diameter": 0.212,
-  "Weight": 113,
-  "BurnoutWeight": 95,
-  "CruiseAltitude": -450,
-  "CEPSurface": 120,
-  "CEPLand": 120,
-  "AirPoK": 0,
-  "SurfacePoK": 0.25,
-  "LandPoK": 0.25,
-  "SubsurfacePoK": 0.45,
-  "MaxRangeAir": 0,
-  "MinRangeAir": 0,
-  "MaxRangeSurface": 3.1,
-  "MinRangeSurface": 0.2,
-  "MaxRangeLand": 3.1,
-  "MinRangeLand": 0.2,
-  "MaxRangeSubsurface": 3.1,
-  "MinRangeSubsurface": 0.2,
-  "MaxFlightTime": 25,
-  "MaxSpeed": 600,
-  "Guidance": "Unguided Ballistic",
-  "Warheads": [
-    {
-      "WarheadID": 910,
-      "Name": "25kg Depth Charge Warhead",
-      "DamagePoints": 35,
-      "NumberOfWarheads": 12,
-      "Type": "Depth Charge"
-    }
-  ],
-  "Sensors": [],
-  "Datalinks": []
+  "weapon_id": 2310,
+  "name": "RGB-60 ASW Rocket Salvo [12 rnds]",
+  "category": "asw_weapon",
+  "source": {
+    "system": "CMO",
+    "original_id": 2310
+  },
+  "description": "Unguided Depth-Charge Rocket Salvo (RBU-6000)",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "min_range_nm": 0.2,
+    "max_range_nm": 3.1,
+    "speed_kts": 600,
+    "damage_dp": 35,
+    "guidance": "Unguided ballistic"
+  }
 }
