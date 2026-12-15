@@ -451,8 +451,8 @@ public:
             cmd.defense.chaff_reserve > 5 || cmd.offense.missile_reserve > 3 ||
             cmd.offense.missile_salvo_size < 1 || cmd.offense.missile_salvo_size > 4 ||
             cmd.offense.max_range_pct < 25 || cmd.offense.max_range_pct > 100) return;
-        Entity* ship = find_ship(side);
-        if (!ship || !ship->alive) return;
+        Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
+        if (!ship || !ship->alive || ship->is_missile || ship->side != side) return;
 
         if (ship->defense.posture != cmd.defense.posture ||
             ship->defense.auto_chaff != cmd.defense.auto_chaff ||
