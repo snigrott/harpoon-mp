@@ -2,6 +2,16 @@
 #include <cstdint>
 
 enum class Side : uint8_t { Neutral = 0, Blue = 1, Red = 2 };
+
+// Player/side-owned assessment of a detected contact. This is deliberately
+// separate from authoritative Entity.side: UNKNOWN must never be encoded as
+// world-truth NEUTRAL.
+enum class ContactAffiliation : uint8_t {
+    Unknown = 0,
+    Friendly = 1,
+    Neutral = 2,
+    Hostile = 3
+};
 enum class ContactSolution : uint8_t {
     Exact = 0,       // Friendly/authoritative own-side track
     BearingOnly = 1, // Single ESM line of bearing; range unknown
@@ -75,13 +85,16 @@ struct CommandPacket {
     uint8_t weapon_slot;      // WeaponState.weapon_id for the firing platform
     uint8_t deploy_chaff;
     uint8_t fire_gun;         // Legacy compatibility field
+    uint8_t set_contact_affiliation; // 1 when affiliation below is an operator override
+    ContactAffiliation contact_affiliation = ContactAffiliation::Unknown;
     DefenseDoctrine defense;
     OffenseDoctrine offense;
 };
 
 struct TrackState {
     uint32_t id;
-    Side side;
+    Side side; // Authoritative side is populated for own units only; do not infer contact affiliation from this.
+    ContactAffiliation affiliation;
     uint8_t is_missile;
     uint8_t radar_active;
     uint8_t classified;
