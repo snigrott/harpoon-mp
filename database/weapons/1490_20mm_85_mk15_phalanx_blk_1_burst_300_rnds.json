@@ -1,40 +1,11 @@
 {
-  "ID": 1490,
-  "Name": "20mm/85 Mk15 Phalanx Blk 1 Burst [300 rnds]",
-  "Comments": "CIWS",
-  "Type": 2003,
-  "Generation": 4,
-  "Length": 0.17,
-  "Span": 0.02,
-  "Diameter": 0.02,
-  "Weight": 0.26,
-  "BurnoutWeight": 0.26,
-  "CruiseAltitude": 0,
-  "CEPSurface": 15,
-  "CEPLand": 15,
-  "AirPoK": 0.45,
-  "SurfacePoK": 0.35,
-  "LandPoK": 0.35,
-  "SubsurfacePoK": 0,
-  "MaxRangeAir": 1.1,
-  "MinRangeAir": 0.05,
-  "MaxRangeSurface": 1.1,
-  "MinRangeSurface": 0.05,
-  "MaxRangeLand": 1.1,
-  "MinRangeLand": 0.05,
-  "MaxRangeSubsurface": 0,
-  "MaxFlightTime": 4,
-  "MaxSpeed": 2160,
-  "Guidance": "Closed-Loop Radar Tracking",
-  "Warheads": [
-    {
-      "WarheadID": 302,
-      "Name": "20mm APDS Tungsten Burst",
-      "DamagePoints": 1.8,
-      "NumberOfWarheads": 1,
-      "Type": "Kinetic / Armor Piercing"
-    }
-  ],
-  "Sensors": [],
-  "Datalinks": []
+  "weapon_id": 1490,
+  "name": "20mm/85 Mk15 Phalanx Blk 1 Burst [300 rnds]",
+  "category": "ammunition",
+  "source": {
+    "system": "CMO",
+    "original_id": 1490,
+    "reference": "database/source/legacy/weapons/1490_20mm_85_mk15_phalanx_blk_1_burst_300_rnds.json"
+  },
+  "game_attributes": {}
 }
