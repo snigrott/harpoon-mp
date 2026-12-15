@@ -1292,11 +1292,15 @@ private:
                     const double estimate_x = radar_reporter->x_nm + measured_range * std::sin(angle);
                     const double estimate_y = radar_reporter->y_nm + measured_range * std::cos(angle);
 
-                    if (contact.kind != ContactKind::ActiveRadar ||
-                        prior_solution_update_sec < sim_time - 60.0 ||
-                        contact.radar_track_started_sec < 0.0) {
+                    // Radar continuity is independent of the fused contact's
+                    // current solution kind. An intervening ESM observation must
+                    // not restart an otherwise continuous radar track.
+                    constexpr double RADAR_TRACK_CONTINUITY_SEC = 60.0;
+                    const bool radar_track_stale =
+                        contact.previous_radar_update_sec < 0.0 ||
+                        contact.previous_radar_update_sec < sim_time - RADAR_TRACK_CONTINUITY_SEC;
+                    if (contact.radar_track_started_sec < 0.0 || radar_track_stale) {
                         contact.radar_track_started_sec = sim_time;
-                        contact.previous_radar_update_sec = -1.0;
                         contact.motion_known = false;
                     }
                     if (contact.previous_radar_update_sec >= 0.0 &&
@@ -1416,7 +1420,7 @@ private:
                     }
                 }
 
-                if (!existed || old_kind != contact.kind) {
+                if (!existed) {
                     const std::string nato = contact_designators.format(contact.contact_type, contact.track_number);
                     const std::string client_target = contact.platform_identified
                         ? std::string(target.name) : nato;
