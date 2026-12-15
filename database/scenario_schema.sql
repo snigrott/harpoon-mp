@@ -57,7 +57,8 @@ CREATE TABLE scenario_ammunition (
     name TEXT NOT NULL,
     initial_rounds INTEGER CHECK (initial_rounds IS NULL OR initial_rounds >= 0),
     remaining_rounds INTEGER CHECK (remaining_rounds IS NULL OR remaining_rounds >= 0),
-    definition_json TEXT NOT NULL CHECK (json_valid(definition_json))
+    definition_json TEXT NOT NULL CHECK (json_valid(definition_json)),
+    CHECK (initial_rounds IS NULL OR remaining_rounds IS NULL OR remaining_rounds <= initial_rounds)
 );
 CREATE INDEX idx_scenario_ammunition_equipment ON scenario_ammunition(equipment_instance_id);
 
