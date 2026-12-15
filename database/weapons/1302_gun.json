@@ -1,0 +1,11 @@
+{
+  "weapon_id": 1302,
+  "name": "20mm/85 Mk15 Phalanx Blk 1 CIWS",
+  "category": "gun",
+  "source": {
+    "system": "CMO",
+    "original_id": 1302,
+    "reference": "database/source/legacy/ships/oliver_hazard_perry_ffg7.json"
+  },
+  "game_attributes": {}
+}
