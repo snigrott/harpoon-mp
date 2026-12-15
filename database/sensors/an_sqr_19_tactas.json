@@ -1,0 +1,20 @@
+{
+  "sensor_id": 2190,
+  "name": "AN/SQR-19 TACTAS",
+  "category": "sonar",
+  "source": {
+    "system": "CMO",
+    "original_id": 2190
+  },
+  "description": "Tactical Towed Array Sonar (Passive)",
+  "game_attributes": {
+    "frequency_band": "Low / Very Low Frequency (LF/VLF)",
+    "propagation_paths": [
+      "Direct Path",
+      "Convergence Zone (CZ)",
+      "Bottom Bounce"
+    ],
+    "mount_count": 1,
+    "azimuth_coverage_deg": "360 (Towed astern, forward baffles)"
+  }
+}
