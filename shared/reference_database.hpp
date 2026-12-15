@@ -20,6 +20,7 @@ struct Ship {
     int id{}; std::string name;
     std::optional<std::string> hull_number, class_name, ship_type, operator_country, propulsion, radar_target_class, notes;
     std::optional<int> commissioned_year, decommissioned_year, damage_points, belt_armor, deck_armor;
+    std::optional<double> source_damage_points;
     std::optional<int> displacement_standard_t, displacement_full_t;
     std::optional<double> length_m, beam_m, draft_m, max_speed_kts;
 };
@@ -36,16 +37,16 @@ struct Radar {
     int id{}; std::string name;
     std::optional<std::string> function, notes;
     std::optional<int> generation;
-    std::optional<double> range_large_nm, range_medium_nm, range_small_nm, range_very_small_nm, range_stealthy_nm;
+    std::optional<double> range_large_nm, range_medium_nm, range_small_nm, range_very_small_nm, range_stealthy_nm, source_max_range_nm;
 };
-struct ShipRadar { int id{}, ship_id{}, radar_id{}; std::optional<int> quantity; std::optional<std::string> notes; };
+struct ShipRadar { int id{}, ship_id{}, radar_id{}; std::optional<int> quantity; std::optional<std::string> notes, firing_arc; };
 struct ESM {
     int id{}; std::string name;
     std::optional<int> generation;
     std::optional<std::string> frequency_bands, notes;
     std::optional<double> bearing_accuracy_deg;
 };
-struct ShipESM { int id{}, ship_id{}, esm_id{}; std::optional<int> quantity; std::optional<std::string> notes; };
+struct ShipESM { int id{}, ship_id{}, esm_id{}; std::optional<int> quantity; std::optional<std::string> notes, firing_arc; };
 struct Missile {
     int id{}; std::string name;
     std::optional<std::string> guidance_type, seeker_type, notes;
@@ -58,6 +59,7 @@ struct Launcher {
     std::optional<int> capacity, reloadable;
 };
 struct LauncherMissile { int launcher_id{}, missile_id{}; };
+struct ShipLauncherMissile { int ship_launcher_id{}, launcher_id{}, missile_id{}; std::optional<int> rounds; };
 struct ShipLauncher {
     int id{}, ship_id{}, launcher_id{};
     std::optional<int> mount_count, cells_per_mount;
@@ -80,7 +82,7 @@ struct ShipGun {
     std::optional<int> mount_count;
     std::optional<std::string> firing_arc, notes;
 };
-struct ShipGunAmmunition { int ship_gun_id{}, ammunition_id{}; std::optional<int> rounds; };
+struct ShipGunAmmunition { int ship_gun_id{}, ammunition_id{}; std::optional<int> rounds, mount_rounds, ready_service_rounds; };
 struct Torpedo {
     int id{}; std::string name;
     std::optional<double> diameter_mm, damage_vs_surface, armor_penetration;
@@ -105,6 +107,7 @@ struct Catalog {
     std::vector<Missile> missiles;
     std::vector<Launcher> launchers;
     std::vector<LauncherMissile> launcher_missiles;
+    std::vector<ShipLauncherMissile> ship_launcher_missiles;
     std::vector<ShipLauncher> ship_launchers;
     std::vector<Gun> guns;
     std::vector<GunAmmunition> gun_ammunition;
@@ -213,14 +216,14 @@ inline Catalog load(const std::filesystem::path& path) {
     Catalog c;
     using namespace detail;
 
-    rows(db,"SELECT ship_id,name,hull_number,class_name,ship_type,operator_country,commissioned_year,decommissioned_year,displacement_standard_t,displacement_full_t,length_m,beam_m,draft_m,propulsion,max_speed_kts,damage_points,belt_armor,deck_armor,radar_target_class,notes FROM ships ORDER BY ship_id;",[&](sqlite3_stmt*s){
+    rows(db,"SELECT ship_id,name,hull_number,class_name,ship_type,operator_country,commissioned_year,decommissioned_year,displacement_standard_t,displacement_full_t,length_m,beam_m,draft_m,propulsion,max_speed_kts,damage_points,belt_armor,deck_armor,radar_target_class,notes,source_damage_points FROM ships ORDER BY ship_id;",[&](sqlite3_stmt*s){
         Ship x; x.id=required_int(s,0,"ships.ship_id"); x.name=required_text(s,1,"ships.name");
         x.hull_number=text(s,2); x.class_name=text(s,3); x.ship_type=text(s,4); x.operator_country=text(s,5);
         x.commissioned_year=integer(s,6); x.decommissioned_year=integer(s,7);
         x.displacement_standard_t=integer(s,8); x.displacement_full_t=integer(s,9);
         x.length_m=real(s,10); x.beam_m=real(s,11); x.draft_m=real(s,12); x.propulsion=text(s,13);
         x.max_speed_kts=real(s,14); x.damage_points=integer(s,15); x.belt_armor=integer(s,16);
-        x.deck_armor=integer(s,17); x.radar_target_class=text(s,18); x.notes=text(s,19);
+        x.deck_armor=integer(s,17); x.radar_target_class=text(s,18); x.notes=text(s,19); x.source_damage_points=real(s,20);
         if (!x.max_speed_kts || *x.max_speed_kts<0) throw std::runtime_error("Ship "+x.name+" is missing a valid max_speed_kts");
         if (!x.damage_points || *x.damage_points<=0) throw std::runtime_error("Ship "+x.name+" is missing valid damage_points");
         c.ships.push_back(std::move(x));
@@ -239,18 +242,18 @@ inline Catalog load(const std::filesystem::path& path) {
         if (!x.speed_percent || *x.speed_percent<0 || *x.speed_percent>100) throw std::runtime_error("Missing/invalid speed_percent for ship "+std::to_string(x.ship_id)+" at damage "+std::to_string(x.damage_percent)+"%");
         c.damage_effects.push_back(std::move(x));
     });
-    rows(db,"SELECT radar_id,name,function,generation,range_large_nm,range_medium_nm,range_small_nm,range_very_small_nm,range_stealthy_nm,notes FROM radars ORDER BY radar_id;",[&](sqlite3_stmt*s){
+    rows(db,"SELECT radar_id,name,function,generation,range_large_nm,range_medium_nm,range_small_nm,range_very_small_nm,range_stealthy_nm,notes,source_max_range_nm FROM radars ORDER BY radar_id;",[&](sqlite3_stmt*s){
         Radar x; x.id=required_int(s,0,"radars.radar_id"); x.name=required_text(s,1,"radars.name"); x.function=text(s,2); x.generation=integer(s,3);
-        x.range_large_nm=real(s,4); x.range_medium_nm=real(s,5); x.range_small_nm=real(s,6); x.range_very_small_nm=real(s,7); x.range_stealthy_nm=real(s,8); x.notes=text(s,9); c.radars.push_back(std::move(x));
+        x.range_large_nm=real(s,4); x.range_medium_nm=real(s,5); x.range_small_nm=real(s,6); x.range_very_small_nm=real(s,7); x.range_stealthy_nm=real(s,8); x.notes=text(s,9); x.source_max_range_nm=real(s,10); c.radars.push_back(std::move(x));
     });
-    rows(db,"SELECT ship_radar_id,ship_id,radar_id,quantity,notes FROM ship_radars ORDER BY ship_radar_id;",[&](sqlite3_stmt*s){
-        ShipRadar x; x.id=required_int(s,0,"ship_radars.ship_radar_id"); x.ship_id=required_int(s,1,"ship_radars.ship_id"); x.radar_id=required_int(s,2,"ship_radars.radar_id"); x.quantity=integer(s,3); x.notes=text(s,4); c.ship_radars.push_back(std::move(x));
+    rows(db,"SELECT ship_radar_id,ship_id,radar_id,quantity,notes,firing_arc FROM ship_radars ORDER BY ship_radar_id;",[&](sqlite3_stmt*s){
+        ShipRadar x; x.id=required_int(s,0,"ship_radars.ship_radar_id"); x.ship_id=required_int(s,1,"ship_radars.ship_id"); x.radar_id=required_int(s,2,"ship_radars.radar_id"); x.quantity=integer(s,3); x.notes=text(s,4); x.firing_arc=text(s,5); c.ship_radars.push_back(std::move(x));
     });
     rows(db,"SELECT esm_id,name,generation,frequency_bands,bearing_accuracy_deg,notes FROM esm_systems ORDER BY esm_id;",[&](sqlite3_stmt*s){
         ESM x; x.id=required_int(s,0,"esm_systems.esm_id"); x.name=required_text(s,1,"esm_systems.name"); x.generation=integer(s,2); x.frequency_bands=text(s,3); x.bearing_accuracy_deg=real(s,4); x.notes=text(s,5); c.esm_systems.push_back(std::move(x));
     });
-    rows(db,"SELECT ship_esm_id,ship_id,esm_id,quantity,notes FROM ship_esm ORDER BY ship_esm_id;",[&](sqlite3_stmt*s){
-        ShipESM x; x.id=required_int(s,0,"ship_esm.ship_esm_id"); x.ship_id=required_int(s,1,"ship_esm.ship_id"); x.esm_id=required_int(s,2,"ship_esm.esm_id"); x.quantity=integer(s,3); x.notes=text(s,4); c.ship_esm.push_back(std::move(x));
+    rows(db,"SELECT ship_esm_id,ship_id,esm_id,quantity,notes,firing_arc FROM ship_esm ORDER BY ship_esm_id;",[&](sqlite3_stmt*s){
+        ShipESM x; x.id=required_int(s,0,"ship_esm.ship_esm_id"); x.ship_id=required_int(s,1,"ship_esm.ship_id"); x.esm_id=required_int(s,2,"ship_esm.esm_id"); x.quantity=integer(s,3); x.notes=text(s,4); x.firing_arc=text(s,5); c.ship_esm.push_back(std::move(x));
     });
     rows(db,"SELECT missile_id,name,guidance_type,seeker_type,seeker_generation,speed_kts,minimum_range_nm,maximum_range_nm,warhead_damage,armor_penetration,notes FROM missiles ORDER BY missile_id;",[&](sqlite3_stmt*s){
         Missile x; x.id=required_int(s,0,"missiles.missile_id"); x.name=required_text(s,1,"missiles.name"); x.guidance_type=text(s,2); x.seeker_type=text(s,3); x.seeker_generation=integer(s,4);
@@ -261,6 +264,12 @@ inline Catalog load(const std::filesystem::path& path) {
     });
     rows(db,"SELECT launcher_id,missile_id FROM launcher_missiles ORDER BY launcher_id,missile_id;",[&](sqlite3_stmt*s){
         c.launcher_missiles.push_back({required_int(s,0,"launcher_missiles.launcher_id"),required_int(s,1,"launcher_missiles.missile_id")});
+    });
+    rows(db,"SELECT ship_launcher_id,launcher_id,missile_id,rounds FROM ship_launcher_missiles ORDER BY ship_launcher_id,missile_id;",[&](sqlite3_stmt*s){
+        ShipLauncherMissile x; x.ship_launcher_id=required_int(s,0,"ship_launcher_missiles.ship_launcher_id");
+        x.launcher_id=required_int(s,1,"ship_launcher_missiles.launcher_id");
+        x.missile_id=required_int(s,2,"ship_launcher_missiles.missile_id"); x.rounds=integer(s,3);
+        c.ship_launcher_missiles.push_back(std::move(x));
     });
     rows(db,"SELECT ship_launcher_id,ship_id,launcher_id,mount_count,firing_arc,cells_per_mount,notes FROM ship_launchers ORDER BY ship_launcher_id;",[&](sqlite3_stmt*s){
         ShipLauncher x; x.id=required_int(s,0,"ship_launchers.ship_launcher_id"); x.ship_id=required_int(s,1,"ship_launchers.ship_id"); x.launcher_id=required_int(s,2,"ship_launchers.launcher_id");
@@ -276,8 +285,8 @@ inline Catalog load(const std::filesystem::path& path) {
     rows(db,"SELECT ship_gun_id,ship_id,gun_id,mount_count,firing_arc,notes FROM ship_guns ORDER BY ship_gun_id;",[&](sqlite3_stmt*s){
         ShipGun x; x.id=required_int(s,0,"ship_guns.ship_gun_id"); x.ship_id=required_int(s,1,"ship_guns.ship_id"); x.gun_id=required_int(s,2,"ship_guns.gun_id"); x.mount_count=integer(s,3); x.firing_arc=text(s,4); x.notes=text(s,5); c.ship_guns.push_back(std::move(x));
     });
-    rows(db,"SELECT ship_gun_id,ammunition_id,rounds FROM ship_gun_ammunition ORDER BY ship_gun_id,ammunition_id;",[&](sqlite3_stmt*s){
-        ShipGunAmmunition x; x.ship_gun_id=required_int(s,0,"ship_gun_ammunition.ship_gun_id"); x.ammunition_id=required_int(s,1,"ship_gun_ammunition.ammunition_id"); x.rounds=integer(s,2); c.ship_gun_ammunition.push_back(std::move(x));
+    rows(db,"SELECT ship_gun_id,ammunition_id,rounds,mount_rounds,ready_service_rounds FROM ship_gun_ammunition ORDER BY ship_gun_id,ammunition_id;",[&](sqlite3_stmt*s){
+        ShipGunAmmunition x; x.ship_gun_id=required_int(s,0,"ship_gun_ammunition.ship_gun_id"); x.ammunition_id=required_int(s,1,"ship_gun_ammunition.ammunition_id"); x.rounds=integer(s,2); x.mount_rounds=integer(s,3); x.ready_service_rounds=integer(s,4); c.ship_gun_ammunition.push_back(std::move(x));
     });
     rows(db,"SELECT torpedo_id,name,diameter_mm,guidance_type,generation,damage_vs_surface,armor_penetration,notes FROM torpedoes ORDER BY torpedo_id;",[&](sqlite3_stmt*s){
         Torpedo x; x.id=required_int(s,0,"torpedoes.torpedo_id"); x.name=required_text(s,1,"torpedoes.name"); x.diameter_mm=real(s,2); x.guidance_type=text(s,3); x.generation=integer(s,4); x.damage_vs_surface=real(s,5); x.armor_penetration=real(s,6); x.notes=text(s,7); c.torpedoes.push_back(std::move(x));
