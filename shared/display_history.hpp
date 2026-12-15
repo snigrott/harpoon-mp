@@ -1,6 +1,7 @@
 #pragma once
 #include <map>
 #include <cstdint>
+#include <algorithm>
 #include "protocol.hpp"
 
 // Presentation-only history; never supplies simulation or command inputs.
@@ -10,10 +11,16 @@ public:
         TrackState track{};
         TrackState last_positional_track{};
         double time{};
+        double lost_since{-1.0};
         bool current{};
         bool has_positional_fix{};
     };
+    static constexpr double DEFAULT_LOST_CONTACT_FADE_SEC = 15.0;
     std::map<uint32_t, Record> records;
+    explicit DisplayHistory(double lost_contact_fade_sec = DEFAULT_LOST_CONTACT_FADE_SEC)
+        : lost_contact_fade_sec_(lost_contact_fade_sec) {}
+    void setLostContactFadeSeconds(double seconds) { lost_contact_fade_sec_ = seconds > 0.0 ? seconds : DEFAULT_LOST_CONTACT_FADE_SEC; }
+    double lostContactFadeSeconds() const { return lost_contact_fade_sec_; }
     void clear() { records.clear(); last_time = -1; }
     void update(const SnapshotPacket& snapshot) {
         if (snapshot.sim_time_sec < last_time) clear();
@@ -27,6 +34,7 @@ public:
             record.track = t;
             record.time = last_time;
             record.current = true;
+            record.lost_since = -1.0;
             if (t.solution == ContactSolution::Exact ||
                 t.solution == ContactSolution::PassiveFix ||
                 t.solution == ContactSolution::RadarTrack) {
@@ -38,11 +46,25 @@ public:
         // When a contact disappears, retain its best previously observed
         // position. An ESM bearing may be the latest cue, but it must not
         // erase a position that was established earlier by radar.
-        for (auto& [id, record] : records) {
+        for (auto it = records.begin(); it != records.end();) {
+            auto& record = it->second;
             const bool destroyed = record.track.max_dp > 0 && record.track.dp <= 0;
-            if (!record.current && record.has_positional_fix && !destroyed)
-                record.track = record.last_positional_track;
+            if (!record.current) {
+                if (record.lost_since < 0.0) record.lost_since = last_time;
+                if (record.has_positional_fix && !destroyed)
+                    record.track = record.last_positional_track;
+                if (!destroyed && last_time - record.lost_since >= lost_contact_fade_sec_) {
+                    it = records.erase(it);
+                    continue;
+                }
+            }
+            ++it;
         }
+    }
+    double fadeAlpha(const Record& r) const {
+        if (r.current || r.lost_since < 0.0) return 1.0;
+        const double age = std::max(0.0, last_time - r.lost_since);
+        return std::max(0.0, 1.0 - age / lost_contact_fade_sec_);
     }
     static const char* status(const Record& r) {
         if (r.track.max_dp > 0 && r.track.dp <= 0) return "DESTROYED";
@@ -53,4 +75,5 @@ public:
     }
 private:
     double last_time = -1;
+    double lost_contact_fade_sec_ = DEFAULT_LOST_CONTACT_FADE_SEC;
 };
