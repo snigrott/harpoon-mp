@@ -146,6 +146,21 @@
             "null"
           ],
           "minimum": 0
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "anti_ship",
+            "surface_to_air",
+            "dual_role",
+            "asw",
+            "gun",
+            "countermeasure",
+            null
+          ]
         }
       }
     }
