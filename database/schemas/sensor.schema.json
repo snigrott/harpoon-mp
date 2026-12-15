@@ -80,6 +80,205 @@
           "type": "boolean"
         }
       }
+    },
+    "source_parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Parameters transcribed from the source database. These are source data, not Harpoon-MP calculations.",
+      "properties": {
+        "generation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scan_interval_sec": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "min_detection_range_nm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "max_detection_range_nm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "radar_peak_power_w": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "radar_processing_gain_loss_db": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "radar_system_noise_level_db": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "range_resolution_nm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "angle_resolution_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "lower_frequency_hz": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "upper_frequency_hz": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "frequency_bands": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pulse_width_us": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "blind_time_us": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "horizontal_beamwidth_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "vertical_beamwidth_deg": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "prf_hz": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "derived_attributes": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Values calculated by Harpoon-MP from source parameters. Never represents source-database values.",
+      "required": [
+        "status",
+        "method",
+        "model_version"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "calculated"
+          ]
+        },
+        "method": {
+          "type": "string"
+        },
+        "model_version": {
+          "type": "string"
+        },
+        "surface_detection_range_nm": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "large": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "medium": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "small": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "very_small": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "stealthy": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0
+            }
+          }
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
     }
   }
 }
