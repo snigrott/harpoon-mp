@@ -9,9 +9,11 @@ Version 2.2 is the active implementation line based on the frozen 2.1 baseline.
 
 The agreed 2.2 SQLite reference schema is in `database/schema.sql`. The typed C++ loader reads all 19 reference tables through a read-only SQLite connection, preserves SQL NULL as unknown, checks database integrity and foreign keys, and requires complete ship damage-speed curves. The simulation now receives the reference catalog separately from the scenario database.
 
-The scenario database is defined separately in `database/scenario_schema.sql`. The `tools/create_scenario.py` utility creates a self-contained scenario from selected reference ship IDs, copying ship, maneuvering, damage-speed, installed equipment, weapon compatibility, ammunition definitions, and torpedo performance snapshots. Mutable ship state, equipment condition, and ammunition expenditure are stored in the scenario database. Existing scenarios do not follow later changes to the master reference database.
+The scenario database is defined separately in `database/scenario_schema.sql` (schema version 2). It contains scenario identity and environment, side definitions, and ship instances. It intentionally has no AI, orders, installed-equipment state, or separate ammunition tables. Each ship stores a creation-time snapshot of its reference ship, maneuvering, damage-speed curve, and normal reference loadout as JSON. Known gun and torpedo loads are captured; missile load quantities remain unknown until ship-specific missile load data is added to the reference database. Existing scenarios do not follow later changes to the master reference database.
 
-The server now reads explicit scenario ship instances and their initial side, position, heading, speed, and damage state. Equipment snapshots are persisted by the scenario creator; connecting those snapshots to operational sensor and weapon performance is Step 4. This is not yet a complete rules-correct 2.2 simulation. See [the 2.2 development plan](docs/DEVELOPMENT_PLAN_2.2.md).
+The default victory rule is `ELIMINATE_OPPOSING_SIDE`. The scenario schema records this rule; runtime victory evaluation is a later simulation-engine task. Tactical positions use local X/Y nautical miles. Optional latitude/longitude fields define the real-world origin of that local coordinate system.
+
+The server reads explicit scenario ship instances and resolves their side through the scenario's `sides` table. Connecting normal loadout snapshots to operational sensor and weapon performance is Step 4. This is not yet a complete rules-correct 2.2 simulation. See [the 2.2 development plan](docs/DEVELOPMENT_PLAN_2.2.md).
 
 ## Build requirements
 
