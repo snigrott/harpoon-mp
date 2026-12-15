@@ -135,7 +135,7 @@ public:
     }
 
     // Load scenario-owned state from JSON. Ship definitions are resolved from
-    // database/ships by ship_id; no SQL database is opened at runtime.
+    // database/ships by ship_id; runtime data is JSON-only.
     bool load_scenario(const char* scenario_json_path) {
         load_error.clear(); entities.clear(); next_id = 1; sim_time = 0.0;
         try {
