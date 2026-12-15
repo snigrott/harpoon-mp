@@ -8,6 +8,8 @@
 #include <chrono>
 #include <thread>
 #include <unordered_map>
+#include <filesystem>
+#include <string>
 
 int main(int argc, char** argv) {
     std::printf("Harpoon MP %s\n", HARPOON_MP_VERSION);
@@ -15,7 +17,25 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "Usage: %s [scenario.json]\n", argv[0]);
         return 2;
     }
-    const char* scenario_json_path = (argc == 2) ? argv[1] : "scenarios/default.json";
+    std::filesystem::path scenario_json_path;
+    if (argc == 2) {
+        scenario_json_path = argv[1];
+    } else {
+        const auto executable_dir = std::filesystem::absolute(argv[0]).parent_path();
+        const auto beside_executable = executable_dir / "scenarios" / "default.json";
+        const auto beside_build_dir = executable_dir.parent_path() / "scenarios" / "default.json";
+        if (std::filesystem::exists(beside_executable)) {
+            scenario_json_path = beside_executable;
+        } else if (std::filesystem::exists(beside_build_dir)) {
+            scenario_json_path = beside_build_dir;
+        } else {
+            std::fprintf(stderr,
+                         "Cannot locate default scenario. Checked:\n  %s\n  %s\n",
+                         beside_executable.string().c_str(),
+                         beside_build_dir.string().c_str());
+            return 2;
+        }
+    }
 
     Simulation sim;
     if (!sim.load_scenario(scenario_json_path)) {
