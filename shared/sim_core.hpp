@@ -1310,15 +1310,16 @@ private:
                         const double my = estimate_y - contact.previous_estimated_y_nm;
                         const double distance_nm = std::hypot(mx, my);
                         contact.estimated_speed_kts = distance_nm * 3600.0 / elapsed;
-                        if (distance_nm > 0.01) {
+                        // A second valid radar observation establishes measured
+                        // motion even when the displacement over one short scan
+                        // interval is small. 0.01 nm was too coarse: an 18 kt
+                        // ship moves only 0.005 nm in one second.
+                        if (distance_nm > 1.0e-6) {
                             contact.estimated_heading_deg = std::fmod(
                                 std::atan2(mx, my) * 180.0 / 3.14159265358979323846 + 360.0,
                                 360.0);
-                            // Two separated radar observations provide enough
-                            // evidence for a measured course/speed estimate.
-                            // This is independent of classification and FCS quality.
-                            contact.motion_known = true;
                         }
+                        contact.motion_known = true;
                     }
                     contact.previous_estimated_x_nm = estimate_x;
                     contact.previous_estimated_y_nm = estimate_y;
