@@ -154,6 +154,7 @@ public:
             return false;
         }
 
+        sqlite3_stmt* stmt = nullptr;
         const char* sql =
             "SELECT id, ship_id, name, max_speed_kts, radar_range_nm, esm_range_nm, "
             "weapon_name, weapon_range_nm, weapon_speed_kts, max_dp, weapon_damage_dp, ammo, "
@@ -161,6 +162,7 @@ public:
             "gun_name, gun_range_nm, gun_damage_dp, gun_reload_sec, gun_ammo, chaff_count "
             "FROM scenario_runtime ORDER BY id;";
         if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+            load_error = sqlite3_errmsg(db);
             sqlite3_close(db);
             return false;
         }
@@ -239,6 +241,7 @@ public:
                       e.dp, e.max_dp, e.gun_name, e.gun_range_nm);
         }
         sqlite3_finalize(stmt);
+        if (step_rc != SQLITE_DONE) load_error = sqlite3_errmsg(db);
 
         // Add a second Krivak at a randomized bearing, exactly 60 nm from
         // the Perry. It inherits the same test-fit weapons and Weapons Free ROE.
