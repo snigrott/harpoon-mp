@@ -13,7 +13,7 @@
       "surface"
     ],
     "min_range_nm": 0.8,
-    "max_range_nm": 8,
+    "max_range_nm": 6.5,
     "speed_kts": 1400,
     "damage_dp": 14,
     "guidance": "CLOS (Command to Line-of-Sight)"
