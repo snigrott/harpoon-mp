@@ -16,6 +16,14 @@
 #include <stdexcept>
 #include <map>
 
+enum class RadarSignature : uint8_t { Large = 0, Medium = 1, Small = 2, VerySmall = 3, Stealthy = 4 };
+
+struct RadarSensorRuntime {
+    int sensor_id = 0;
+    char name[48]{};
+    double surface_detection_nm[5]{};
+};
+
 struct Entity {
     uint32_t id = 0;
     int platform_source_id = 0;
@@ -31,8 +39,12 @@ struct Entity {
     double speed_kts = 0.0;
     double max_speed_kts = 0.0;
     double base_max_speed_kts = 0.0;
+    // Individual radar performance is retained at runtime. radar_range_nm is
+    // kept only as a compatibility/display maximum; detection uses radars[].
     double radar_range_nm = 0.0;
     double esm_range_nm = 0.0;
+    RadarSignature radar_signature = RadarSignature::Medium;
+    std::vector<RadarSensorRuntime> radars;
 
     // Minimal EMCON scheduler for periodic short radar transmissions.
     EmconMode emcon_mode = EmconMode::Silent;
@@ -198,6 +210,8 @@ public:
                 if (attrs.contains("max_speed_kts") && !attrs["max_speed_kts"].is_null()) ent.base_max_speed_kts = attrs["max_speed_kts"].get<double>();
                 if (attrs.contains("damage_points") && !attrs["damage_points"].is_null()) ent.max_dp = attrs["damage_points"].get<int>();
                 ent.max_speed_kts=ent.base_max_speed_kts; ent.dp=ent.max_dp;
+                ent.radar_signature = radar_signature_from_string(
+                    attrs.value("radar_signature", std::string("medium")));
 
                 // Minimal Harpoon V runtime fit: derive usable search/ESM ranges and
                 // surface-combat weapons from the ship's referenced JSON records.
@@ -209,7 +223,24 @@ public:
                     const auto ga = sensor.value("game_attributes", nlohmann::json::object());
                     const double range = ga.value("max_range_nm", 0.0);
                     const std::string category = sensor.value("category", std::string{});
-                    if (category == "radar" && ga.value("active", false)) ent.radar_range_nm = std::max(ent.radar_range_nm, range);
+                    if (category == "radar" && ga.value("active", false)) {
+                        const auto derived = sensor.value("derived_attributes", nlohmann::json::object());
+                        const auto table = derived.value("surface_detection_range_nm", nlohmann::json::object());
+                        if (derived.value("status", std::string{}) != "calculated" || table.empty())
+                            throw std::runtime_error("radar sensor " + std::to_string(sensor_id) +
+                                " has no calculated Harpoon surface detection table; run database maintenance recalculation");
+                        RadarSensorRuntime runtime{};
+                        runtime.sensor_id = sensor_id;
+                        const std::string sensor_name = sensor.value("name", std::string("Radar"));
+                        std::snprintf(runtime.name, sizeof(runtime.name), "%s", sensor_name.c_str());
+                        runtime.surface_detection_nm[0] = table.at("large").get<double>();
+                        runtime.surface_detection_nm[1] = table.at("medium").get<double>();
+                        runtime.surface_detection_nm[2] = table.at("small").get<double>();
+                        runtime.surface_detection_nm[3] = table.at("very_small").get<double>();
+                        runtime.surface_detection_nm[4] = table.at("stealthy").get<double>();
+                        ent.radars.push_back(runtime);
+                        ent.radar_range_nm = std::max(ent.radar_range_nm, runtime.surface_detection_nm[0]);
+                    }
                     if (category == "esm" && ga.value("passive", false)) ent.esm_range_nm = std::max(ent.esm_range_nm, range);
                 }
                 int missile_slot = 0;
@@ -305,7 +336,7 @@ public:
         // A radar track or an active-emitter ESM bearing can cue a launch.
         // Range remains an internal simulation check; the ESM operator does
         // not receive the target's range or exact position.
-        const bool radar_solution = ship.radar_active && d <= ship.radar_range_nm;
+        const bool radar_solution = radar_detects(ship, enemy, d);
         const bool esm_cue = enemy.radar_active && d <= ship.esm_range_nm;
         if ((!radar_solution && !esm_cue) || d > w_range + 0.01) return false;
 
@@ -315,6 +346,7 @@ public:
         m.side = ship.side;
         m.is_missile = true;
         m.radar_active = true;
+        m.radar_signature = RadarSignature::VerySmall;
         std::snprintf(m.name, sizeof(m.name), "%s", w_name);
         m.x_nm = ship.x_nm;
         m.y_nm = ship.y_nm;
@@ -364,7 +396,7 @@ public:
                 target.side == Side::Neutral) continue;
 
             const double d = distance(ship, target);
-            const bool radar_track = ship.radar_active && d <= ship.radar_range_nm;
+            const bool radar_track = radar_detects(ship, target, d);
             const bool esm_track = target.radar_active && d <= ship.esm_range_nm;
             // TIGHT requires a radar-quality track. FREE may also engage an
             // active ESM emitter on a bearing-only cue.
@@ -515,7 +547,7 @@ public:
                     log_event("GUNFIRE REJECTED: [%s] No valid surface target", side_str(side));
                 } else {
                     double d = distance(*ship, *enemy);
-                    bool can_see = (ship->radar_active && d <= ship->radar_range_nm) ||
+                    bool can_see = radar_detects(*ship, *target, d) ||
                                    (d <= 4.0);
                     if (!can_see) {
                         log_event("GUNFIRE REJECTED: [%s] Target not acquired at %.1f nm",
@@ -537,7 +569,7 @@ public:
                           side_str(side), cmd.target_id);
             } else {
                 const double d = distance(*ship, *target);
-                const bool radar_solution = ship->radar_active && d <= ship->radar_range_nm;
+                const bool radar_solution = radar_detects(*ship, *target, d);
                 const bool esm_cue = target->radar_active && d <= ship->esm_range_nm;
                 if (!radar_solution && !esm_cue) {
                     log_event("WEAPON RELEASE REJECTED: [%s] No radar track or active ESM cue on target #%u",
@@ -732,7 +764,7 @@ public:
                 for (const auto& sensor : entities) {
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
                     const double d = distance(sensor, e);
-                    if (sensor.radar_active && d <= sensor.radar_range_nm) {
+                    if (radar_detects(sensor, e, d)) {
                         detected = true;
                         classified = true;
                         bearing_only = false;
@@ -841,7 +873,7 @@ private:
                 for (const auto& sensor : entities) {
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
                     const double d = distance(sensor, target);
-                    const bool radar = sensor.radar_active && d <= sensor.radar_range_nm;
+                    const bool radar = radar_detects(sensor, target, d);
                     const bool esm = target.radar_active && d <= sensor.esm_range_nm;
                     if (radar || esm) {
                         now_detected = true;
@@ -881,6 +913,25 @@ private:
         if (s == Side::Blue) return "BLUE";
         if (s == Side::Red)  return "RED";
         return "NEUT";
+    }
+    static RadarSignature radar_signature_from_string(const std::string& value) {
+        if (value == "large") return RadarSignature::Large;
+        if (value == "medium") return RadarSignature::Medium;
+        if (value == "small") return RadarSignature::Small;
+        if (value == "very_small") return RadarSignature::VerySmall;
+        if (value == "stealthy") return RadarSignature::Stealthy;
+        throw std::runtime_error("invalid Harpoon radar signature category: " + value);
+    }
+    static double radar_detection_range(const Entity& observer, const Entity& target) {
+        if (!observer.radar_active || observer.radar_damaged) return 0.0;
+        const size_t signature = static_cast<size_t>(target.radar_signature);
+        double best = 0.0;
+        for (const auto& radar : observer.radars)
+            best = std::max(best, radar.surface_detection_nm[signature]);
+        return best;
+    }
+    static bool radar_detects(const Entity& observer, const Entity& target, double range_nm) {
+        return range_nm <= radar_detection_range(observer, target) + 1e-9;
     }
     static double distance(const Entity& a, const Entity& b) {
         return std::hypot(a.x_nm - b.x_nm, a.y_nm - b.y_nm);
