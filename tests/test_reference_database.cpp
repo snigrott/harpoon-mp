@@ -26,8 +26,9 @@ int main() {
         VALUES(1,'Test frigate',30,120,240,0,0);
       INSERT INTO ship_maneuvering(ship_id,standard_turn_rate_deg_min,hard_turn_rate_deg_min)
         VALUES(1,2.0,4.0);
-      INSERT INTO ship_damage_effects(ship_id,damage_percent,speed_percent) VALUES
-        (1,0,100),(1,25,90),(1,50,75),(1,75,50),(1,90,25),(1,100,0);
+      INSERT INTO ship_damage_effects(ship_id,damage_percent,speed_percent,source_reference) VALUES
+        (1,0,100,'test appendix'),(1,25,90,'test appendix'),(1,50,75,'test appendix'),
+        (1,75,50,'test appendix'),(1,90,25,'test appendix'),(1,100,0,'test appendix');
       INSERT INTO radars(radar_id,name,range_large_nm,source_max_range_nm) VALUES(1,'Test radar',100,125);
       INSERT INTO ship_radars(ship_radar_id,ship_id,radar_id,quantity,firing_arc) VALUES(1,1,1,1,'360');
       INSERT INTO esm_systems(esm_id,name) VALUES(1,'Test ESM');
@@ -57,6 +58,8 @@ int main() {
     check(catalog.ships[0].source_damage_points && *catalog.ships[0].source_damage_points==240.0);
     check(!catalog.ships[0].propulsion); // SQL NULL remains unknown, not an invented default.
     check(catalog.maneuvering.size()==1 && catalog.damage_effects.size()==6);
+    check(catalog.damage_effects[0].source_system && *catalog.damage_effects[0].source_system=="Harpoon V");
+    check(catalog.damage_effects[0].source_reference && *catalog.damage_effects[0].source_reference=="test appendix");
     check(catalog.radars.size()==1 && catalog.ship_radars.size()==1);
     check(catalog.radars[0].source_max_range_nm && *catalog.radars[0].source_max_range_nm==125.0);
     check(catalog.ship_radars[0].firing_arc && *catalog.ship_radars[0].firing_arc=="360");
