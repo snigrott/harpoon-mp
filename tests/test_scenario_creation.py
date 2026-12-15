@@ -14,7 +14,7 @@ CREATOR = ROOT / "tools" / "create_scenario.py"
 
 
 class ScenarioCreationTest(unittest.TestCase):
-    def test_creation_snapshots_ship_equipment_and_state(self):
+    def test_creation_snapshots_scenario_sides_ships_and_normal_loadout(self):
         with tempfile.TemporaryDirectory(prefix="harpoon-scenario-test-") as tmp:
             root = Path(tmp)
             reference = root / "reference.db3"
@@ -36,6 +36,13 @@ class ScenarioCreationTest(unittest.TestCase):
                 INSERT INTO launcher_missiles(launcher_id,missile_id) VALUES(71,81);
                 INSERT INTO ship_launchers(ship_launcher_id,ship_id,launcher_id,mount_count,cells_per_mount)
                     VALUES(91,41,71,1,4);
+                INSERT INTO guns(gun_id,name,caliber_mm,barrels) VALUES(101,'Snapshot Gun',76,1);
+                INSERT INTO ship_guns(ship_gun_id,ship_id,gun_id,mount_count)
+                    VALUES(111,41,101,1);
+                INSERT INTO gun_ammunition(ammunition_id,gun_id,name,damage)
+                    VALUES(121,101,'HE',10);
+                INSERT INTO ship_gun_ammunition(ship_gun_id,ammunition_id,rounds)
+                    VALUES(111,121,120);
             """)
             db.commit()
             db.close()
@@ -43,7 +50,10 @@ class ScenarioCreationTest(unittest.TestCase):
             result = subprocess.run(
                 [sys.executable, str(CREATOR), "--reference", str(reference),
                  "--output", str(scenario), "--name", "Snapshot isolation",
-                 "--ship", "41", "Blue", "1.5", "-2.0", "270", "12"],
+                 "--briefing", "Test engagement", "--sea-state", "4",
+                 "--center-lat", "36.0", "--center-lon", "-75.0",
+                 "--ship", "41", "Blue", "1.5", "-2.0", "270", "12",
+                 "--ship", "41", "Red", "10", "2", "90", "12"],
                 text=True, capture_output=True,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
@@ -51,8 +61,19 @@ class ScenarioCreationTest(unittest.TestCase):
 
             scn = sqlite3.connect(scenario)
             scn.row_factory = sqlite3.Row
-            ship = scn.execute("SELECT * FROM scenario_ships").fetchone()
-            self.assertEqual(ship["side"], "Blue")
+            scenario_row = scn.execute("SELECT * FROM scenarios").fetchone()
+            self.assertEqual(scenario_row["title"], "Snapshot isolation")
+            self.assertEqual(scenario_row["sea_state"], 4)
+            self.assertEqual(scenario_row["victory_rule"], "ELIMINATE_OPPOSING_SIDE")
+            self.assertEqual((scenario_row["center_lat"], scenario_row["center_lon"]), (36.0, -75.0))
+            sides = scn.execute("SELECT code,name FROM sides ORDER BY code").fetchall()
+            self.assertEqual([(r["code"],r["name"]) for r in sides], [("BLUE","Blue"),("RED","Red")])
+
+            ships = scn.execute("SELECT * FROM scenario_ships ORDER BY instance_id").fetchall()
+            self.assertEqual(len(ships), 2)
+            ship = ships[0]
+            self.assertEqual(ship["side_id"], scn.execute(
+                "SELECT id FROM sides WHERE code='BLUE'").fetchone()[0])
             self.assertEqual((ship["x_nm"], ship["y_nm"]), (1.5, -2.0))
             self.assertEqual(ship["heading_deg"], 270.0)
             self.assertEqual(ship["speed_kts"], 12.0)
@@ -60,38 +81,36 @@ class ScenarioCreationTest(unittest.TestCase):
             ship_snapshot = json.loads(ship["ship_definition_json"])
             self.assertEqual(ship_snapshot["ship"]["name"], "Snapshot Frigate")
             self.assertEqual(len(ship_snapshot["damage_effects"]), 6)
+            self.assertEqual(ship_snapshot["normal_loadout"]["radars"][0]["name"], "Snapshot Radar")
+            self.assertEqual(ship_snapshot["normal_loadout"]["guns"][0]["ammunition"][0]["normal_rounds"], 120)
+            launcher = ship_snapshot["normal_loadout"]["launchers"][0]
+            self.assertEqual(launcher["compatible_missiles"][0]["name"], "Snapshot Missile")
+            self.assertEqual(launcher["missile_load_status"], "unknown")
 
-            equipment = scn.execute("SELECT * FROM scenario_equipment").fetchall()
-            self.assertEqual(len(equipment), 2)
-            radar = next(row for row in equipment if row["equipment_type"] == "radar")
-            self.assertEqual(json.loads(radar["definition_json"])["radar"]["name"], "Snapshot Radar")
-            launcher = next(row for row in equipment if row["equipment_type"] == "missile_launcher")
-            ammo = scn.execute("SELECT * FROM scenario_ammunition").fetchone()
-            self.assertEqual(ammo["ammunition_type"], "missile")
-            self.assertIsNone(ammo["initial_rounds"])  # Compatibility is not a known load.
-            self.assertEqual(json.loads(ammo["definition_json"])["missile"]["name"], "Snapshot Missile")
+            # The simplified scenario has no separate equipment or ammunition tables.
+            tables = {r[0] for r in scn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+            self.assertFalse({"scenario_equipment","scenario_ammunition"} & tables)
 
-            # Change the master after creation. Scenario snapshots must not follow it.
+            # Changing the master after creation cannot change the scenario snapshot.
             ref = sqlite3.connect(reference)
             ref.execute("UPDATE ships SET name='Changed Master Name' WHERE ship_id=41")
             ref.execute("UPDATE radars SET name='Changed Master Radar' WHERE radar_id=51")
             ref.commit()
             ref.close()
+            unchanged = json.loads(scn.execute(
+                "SELECT ship_definition_json FROM scenario_ships WHERE instance_id=?",
+                (ship["instance_id"],)).fetchone()[0])
+            self.assertEqual(unchanged["ship"]["name"], "Snapshot Frigate")
+            self.assertEqual(unchanged["normal_loadout"]["radars"][0]["name"], "Snapshot Radar")
 
-            unchanged_ship = json.loads(scn.execute(
-                "SELECT ship_definition_json FROM scenario_ships").fetchone()[0])
-            unchanged_radar = json.loads(scn.execute(
-                "SELECT definition_json FROM scenario_equipment WHERE equipment_type='radar'").fetchone()[0])
-            self.assertEqual(unchanged_ship["ship"]["name"], "Snapshot Frigate")
-            self.assertEqual(unchanged_radar["radar"]["name"], "Snapshot Radar")
-
-            # Mutable scenario state is independent of the reference snapshot.
-            scn.execute("UPDATE scenario_ships SET current_dp=90 WHERE instance_id=1")
-            scn.execute("UPDATE scenario_equipment SET condition='damaged' WHERE instance_id=?", (radar["instance_id"],))
-            scn.commit()
-            self.assertEqual(scn.execute("SELECT current_dp FROM scenario_ships").fetchone()[0], 90)
-            self.assertEqual(scn.execute("SELECT condition FROM scenario_equipment WHERE instance_id=?",
-                                         (radar["instance_id"],)).fetchone()[0], "damaged")
+            # A side cannot be referenced from a different scenario.
+            scn.execute("""INSERT INTO scenarios(id,slug,title) VALUES(2,'other','Other')""")
+            with self.assertRaises(sqlite3.IntegrityError):
+                scn.execute("""INSERT INTO scenario_ships
+                    (scenario_id,side_id,reference_ship_id,name,x_nm,y_nm,heading_deg,
+                     speed_kts,current_dp,ship_definition_json)
+                    VALUES(2,1,41,'Invalid cross-scenario ship',0,0,0,0,120,'{}')""")
             self.assertEqual(scn.execute("PRAGMA foreign_key_check").fetchall(), [])
             scn.close()
 
