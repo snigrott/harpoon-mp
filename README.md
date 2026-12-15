@@ -1,42 +1,61 @@
 # Harpoon MP 2.2
 
-Version 2.2 is a clean implementation line based on the existing C++ code from the frozen 2.1 baseline.
+Version 2.2 is the active implementation line based on the frozen 2.1 baseline.
 
 - **Frozen reference:** `version-2.1`
 - **Active implementation:** `version-2.2`
 - **Platform scope:** surface ships only
-- **Initial modeled systems:** ship movement, ship-launched missiles, guns, radar, and electronic support measures (ESM)
+- **Initial modeled systems:** ship movement, missiles, guns, radar, ESM, and torpedoes
 
-## 2.2 starting point
+The agreed 2.2 SQLite reference schema is in `database/schema.sql`. The reference database is intended to be read-only during gameplay; mutable game state belongs in scenario databases. The current engine still contains the old 2.1 database loader and provisional combat behavior. It is not yet compatible with the committed 2.2 schema and is not yet a runnable 2.2 simulation. See [the 2.2 development plan](docs/DEVELOPMENT_PLAN_2.2.md) for the implementation sequence and release acceptance criteria.
 
-The C++ application, client, server, shared simulation code, protocol, and non-database tests are carried forward unchanged from 2.1. The previous database schema, database builder, sample database source records, and database design documents are intentionally not carried forward. The 2.2 database will be designed from scratch around the attributes and calculations required by the Harpoon V rules model.
+## Build requirements
 
-No new database schema or engine behavior is implied by this baseline commit. The existing simulation code still contains its 2.1 database-loading and provisional combat behavior; it is retained as the starting code, not accepted as the 2.2 rules implementation.
-
-## Agreed development sequence
-
-1. Review the Harpoon V turn sequence.
-2. Review the Harpoon V sensor detection model, initially focusing on ship radar and ESM.
-3. Review Harpoon V surface-ship movement.
-4. Propose and agree on a minimal SQLite schema for ships, missiles, guns, radar, and ESM.
-5. Only after the schema is agreed, update the engine so its conditional logic uses database-backed values.
-
-Aircraft, submarines, land targets, sonar, and other platform classes are outside the initial 2.2 database scope.
-
-## Build
-
-Requirements:
-
-- CMake 3.20+
+- CMake 3.20 or newer
 - C++20 compiler
-- Qt 6 Widgets
-- Git (for CMake FetchContent dependencies)
+- Qt 6 Widgets (6.2 or newer)
+- Git
+- Network access during the first configure, for CMake FetchContent dependencies
 
-Configure and build:
+SQLite, ENet, and nlohmann/json are fetched at pinned versions by CMake. Qt 6 and the compiler are supplied by the host operating system.
+
+### Debian 13
+
+Install the build dependencies:
 
 ```sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
+sudo apt update
+sudo apt install -y build-essential cmake git ninja-build qt6-base-dev
 ```
 
-The server is not expected to run against a database until the new 2.2 schema and data loader have been designed and implemented.
+Configure, build, and run the registered tests:
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+### macOS
+
+Install Qt 6 and Ninja using Homebrew:
+
+```sh
+brew install qt ninja
+```
+
+Configure, build, and run the registered tests:
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+### Automated builds
+
+The `Build and test 2.2` GitHub Actions workflow builds the server, Qt client, and registered tests on Debian 13 and macOS for pushes and pull requests targeting `version-2.2`.
+
+## Current execution limitation
+
+A successful build currently proves only that the carried-forward client/server code compiles. The server still expects the obsolete 2.1 `scenario_runtime` database layout. Do not expect it to load the new 2.2 reference database until the reference loader and scenario database work in the development plan are complete.
