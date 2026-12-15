@@ -1,4 +1,8 @@
 #include "sim_core.hpp"
+
+#ifndef HARPOON_MP_VERSION
+#define HARPOON_MP_VERSION "2.2"
+#endif
 #include <enet/enet.h>
 #include <cstdio>
 #include <chrono>
@@ -6,7 +10,7 @@
 #include <unordered_map>
 
 int main(int argc, char** argv) {
-    std::puts("Harpoon MP 2.1");
+    std::printf("Harpoon MP %s\\n", HARPOON_MP_VERSION);
     const char* db_path = (argc > 1) ? argv[1] : "database/harpoon.db3";
 
     Simulation sim;
