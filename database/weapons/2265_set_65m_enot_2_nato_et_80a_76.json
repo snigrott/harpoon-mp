@@ -1,48 +1,11 @@
 {
-  "ID": 2265,
-  "Name": "SET-65M Enot-2 [NATO ET-80A[76]]",
-  "Comments": "533mm Electric ASW Homing Torpedo",
-  "Type": 2004,
-  "Generation": 3,
-  "Length": 7.8,
-  "Span": 0.53,
-  "Diameter": 0.533,
-  "Weight": 1740,
-  "BurnoutWeight": 1740,
-  "CruiseAltitude": -400,
-  "CEPSurface": 0,
-  "CEPLand": 0,
-  "AirPoK": 0,
-  "SurfacePoK": 0,
-  "LandPoK": 0,
-  "SubsurfacePoK": 0.72,
-  "MaxRangeAir": 0,
-  "MinRangeAir": 0,
-  "MaxRangeSurface": 0,
-  "MinRangeSurface": 0,
-  "MaxRangeLand": 0,
-  "MinRangeLand": 0,
-  "MaxRangeSubsurface": 8.5,
-  "MinRangeSubsurface": 0.4,
-  "MaxFlightTime": 750,
-  "MaxSpeed": 40,
-  "Guidance": "Active/Passive Acoustic Homing",
-  "Warheads": [
-    {
-      "WarheadID": 850,
-      "Name": "205kg High Explosive",
-      "DamagePoints": 220,
-      "NumberOfWarheads": 1,
-      "Type": "High Explosive"
-    }
-  ],
-  "Sensors": [
-    {
-      "SensorID": 4130,
-      "Name": "SET-65M Acoustic Seeker",
-      "Role": "Active/Passive Acoustic Torpedo Seeker",
-      "MaxRange": 1
-    }
-  ],
-  "Datalinks": []
+  "weapon_id": 2265,
+  "name": "SET-65M Enot-2 [NATO ET-80A[76]]",
+  "category": "torpedo",
+  "source": {
+    "system": "CMO",
+    "original_id": 2265,
+    "reference": "database/source/legacy/weapons/2265_set_65m_enot_2_nato_et_80a_76.json"
+  },
+  "game_attributes": {}
 }
