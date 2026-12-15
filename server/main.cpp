@@ -77,6 +77,8 @@ static void log_line(const std::string& line) {
 int main(int argc, char** argv) {
     setup_dashboard();
     if (!terminal_dashboard) std::printf("Harpoon MP %s\n", HARPOON_MP_VERSION);
+    std::printf("Server process PID %d | normal simulation rate 1.0x real time\n", static_cast<int>(getpid()));
+    std::fflush(stdout);
     if (argc > 2) {
         std::fprintf(stderr, "Usage: %s [scenario.json]\n", argv[0]);
         return 2;
