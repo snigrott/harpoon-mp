@@ -1210,10 +1210,23 @@ private:
                     // reporting platform's measured polar observation.
                     const double dx = target.x_nm - radar_reporter->x_nm;
                     const double dy = target.y_nm - radar_reporter->y_nm;
-                    const double measured_range = std::hypot(dx, dy);
-                    const double measured_bearing = std::fmod(
+                    const double true_range = std::hypot(dx, dy);
+                    const double true_bearing = std::fmod(
                         std::atan2(dx, dy) * 180.0 / 3.14159265358979323846 + 360.0,
                         360.0);
+                    // Deterministic bounded measurement error avoids transmitting
+                    // a mathematically exact reconstruction of authoritative
+                    // coordinates. Replace these provisional errors with
+                    // sensor-specific Harpoon V accuracy data when available.
+                    const uint32_t noise_key =
+                        target.id * 31u + static_cast<uint32_t>(reporting_radar->sensor_id) * 17u;
+                    const double range_error_nm =
+                        (static_cast<int>(noise_key % 5u) - 2) * 0.1;
+                    const double bearing_error_deg =
+                        (static_cast<int>((noise_key / 5u) % 5u) - 2) * 0.1;
+                    const double measured_range = std::max(0.0, true_range + range_error_nm);
+                    const double measured_bearing = std::fmod(
+                        true_bearing + bearing_error_deg + 360.0, 360.0);
                     const double angle = measured_bearing * 3.14159265358979323846 / 180.0;
                     const double estimate_x = radar_reporter->x_nm + measured_range * std::sin(angle);
                     const double estimate_y = radar_reporter->y_nm + measured_range * std::cos(angle);
