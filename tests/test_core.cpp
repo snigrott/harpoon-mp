@@ -52,6 +52,8 @@ int main() {
     radarTarget.alive = true;
     radarTarget.x_nm = 20.0;
     radarTarget.y_nm = 0.0;
+    radarTarget.heading_deg = 90.0;
+    radarTarget.speed_kts = 18.0;
     std::snprintf(radarTarget.name, sizeof(radarTarget.name), "Hidden Target Name");
     radarTrackScenario.entities.push_back(radarObserver);
     radarTrackScenario.entities.push_back(radarTarget);
@@ -110,11 +112,19 @@ int main() {
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
           FireControlQuality::BearingOnly);
 
-    for (int turn_second = 0; turn_second < 180; ++turn_second)
+    // A second radar observation of a moving target should establish
+    // course/speed immediately; motion knowledge is independent of the slower
+    // FCS-quality progression.
+    radarTrackScenario.tick(1.0);
+    const auto motionRadarSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
+    const TrackState* motionRadarTrack = findRadarTrack(motionRadarSnapshot);
+    check(motionRadarTrack != nullptr && motionRadarTrack->motion_known == 1);
+    check(motionRadarTrack->speed_kts > 17.0f && motionRadarTrack->speed_kts < 19.0f);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
+          FireControlQuality::BearingOnly);
+
+    for (int turn_second = 0; turn_second < 179; ++turn_second)
         radarTrackScenario.tick(1.0);
-    const auto positionalRadarSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
-    const TrackState* positionalRadarTrack = findRadarTrack(positionalRadarSnapshot);
-    check(positionalRadarTrack != nullptr && positionalRadarTrack->motion_known == 1);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
           FireControlQuality::Positional);
     for (int turn_second = 0; turn_second < 180; ++turn_second)
