@@ -3,8 +3,7 @@
   "name": "SKR Project 1135 Burevestnik [Krivak I]",
   "source": {
     "system": "CMO",
-    "original_id": 1842,
-    "reference": "database/source/legacy/ships/krivak_i_project_1135.json"
+    "original_id": 1842
   },
   "class_name": "Project 1135 Burevestnik",
   "hull_number": null,
