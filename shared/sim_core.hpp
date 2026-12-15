@@ -18,6 +18,29 @@
 
 enum class RadarSignature : uint8_t { Large = 0, Medium = 1, Small = 2, VerySmall = 3, Stealthy = 4 };
 
+enum class ContactKind : uint8_t { None = 0, EsmLob = 1, PassiveFix = 2, ActiveRadar = 3 };
+
+struct SideContact {
+    uint32_t target_id = 0;
+    Side actual_side = Side::Neutral;
+    bool classified = false;
+    bool is_missile = false;
+    ContactKind kind = ContactKind::None;
+    double estimated_x_nm = 0.0;
+    double estimated_y_nm = 0.0;
+    double uncertainty_major_nm = 0.0;
+    double uncertainty_minor_nm = 0.0;
+    double bearing_deg = 0.0;
+    double bearing_origin_x_nm = 0.0;
+    double bearing_origin_y_nm = 0.0;
+    double bearing2_deg = 0.0;
+    double bearing2_origin_x_nm = 0.0;
+    double bearing2_origin_y_nm = 0.0;
+    uint8_t esm_bearing_count = 0;
+    double esm_lob_max_range_nm = 0.0;
+    double last_update_sec = 0.0;
+};
+
 struct RadarSensorRuntime {
     int sensor_id = 0;
     char name[48]{};
@@ -116,6 +139,8 @@ public:
     std::vector<std::string> event_log;
     std::string last_event_line;
     uint32_t next_id = 1;
+    std::map<uint32_t, SideContact> blue_contacts;
+    std::map<uint32_t, SideContact> red_contacts;
 
     std::string load_error;
 
@@ -160,7 +185,7 @@ public:
     // Load scenario-owned state from JSON. Ship definitions are resolved from
     // database/ships by ship_id; runtime data is JSON-only.
     bool load_scenario(const char* scenario_json_path) {
-        load_error.clear(); entities.clear(); next_id = 1; sim_time = 0.0;
+        load_error.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); next_id = 1; sim_time = 0.0;
         try {
             const std::filesystem::path scenario_path(scenario_json_path);
             std::ifstream input(scenario_path);
@@ -1090,22 +1115,23 @@ private:
         return ph[tenth - 1];
     }
 
+    const SideContact* contact_for(Side viewer_side, uint32_t target_id) const {
+        const auto& contacts = viewer_side == Side::Blue ? blue_contacts : red_contacts;
+        const auto it = contacts.find(target_id);
+        return it == contacts.end() ? nullptr : &it->second;
+    }
+
     bool side_has_positional_solution(Side viewer_side, const Entity& target) const {
-        double first_x = 0.0, first_y = 0.0;
-        bool have_first_esm = false;
-        for (const auto& sensor : entities) {
-            if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
-            const double d = distance(sensor, target);
-            if (radar_detects(sensor, target, d)) return true;
-            if (target.radar_active && d <= sensor.esm_range_nm) {
-                if (!have_first_esm) {
-                    first_x = sensor.x_nm; first_y = sensor.y_nm; have_first_esm = true;
-                } else if (std::hypot(sensor.x_nm - first_x, sensor.y_nm - first_y) > 0.05) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        const SideContact* contact = contact_for(viewer_side, target.id);
+        return contact && (contact->kind == ContactKind::PassiveFix ||
+                           contact->kind == ContactKind::ActiveRadar);
+    }
+
+    double contact_range_nm(Side viewer_side, const Entity& observer, const Entity& target) const {
+        const SideContact* contact = contact_for(viewer_side, target.id);
+        if (!contact) return std::numeric_limits<double>::infinity();
+        return std::hypot(contact->estimated_x_nm - observer.x_nm,
+                          contact->estimated_y_nm - observer.y_nm);
     }
 
     static double distance(const Entity& a, const Entity& b) {
