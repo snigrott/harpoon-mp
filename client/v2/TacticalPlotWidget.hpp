@@ -32,7 +32,7 @@ protected:
 private:
     QPointF worldToScreen(float xNm, float yNm) const;
     uint32_t hitTest(const QPointF& point) const;
-    void drawTrack(QPainter& painter, const TrackState& track, bool historical) const;
+    void drawTrack(QPainter& painter, const TrackState& track, bool historical, double fadeAlpha = 1.0) const;
 
     SnapshotPacket snapshot_{};
     DisplayHistory history_{};
