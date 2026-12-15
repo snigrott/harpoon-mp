@@ -4,8 +4,7 @@
   "category": "asw_weapon",
   "source": {
     "system": "CMO",
-    "original_id": 2310,
-    "reference": "database/source/legacy/weapons/2310_rgb_60_asw_rocket_salvo_12_rnds.json"
+    "original_id": 2310
   },
   "game_attributes": {}
 }
