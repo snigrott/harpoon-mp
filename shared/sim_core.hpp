@@ -1,6 +1,6 @@
 #pragma once
 #include "protocol.hpp"
-#include "platform_import.hpp"
+#include "reference_database.hpp"
 #include <sqlite3.h>
 #include <vector>
 #include <deque>
@@ -94,10 +94,9 @@ public:
     std::string last_event_line;
     uint32_t next_id = 1;
 
-    // Imported source records remain available to later sensor/mount integration.
-    std::vector<harpoon::data::PlatformDefinition> source_platforms;
-    std::map<int, harpoon::data::SensorDefinition> source_sensors;
-    std::map<int, harpoon::data::WeaponDefinition> source_weapons;
+    // Immutable 2.2 master reference catalog; scenario state remains separate.
+    harpoon::reference::Catalog reference_catalog;
+    std::string load_error;
 
     void log_event(const char* fmt, ...) {
         char msg[256];
@@ -137,158 +136,22 @@ public:
                   source_name, tgt.name, dmg_dp, tgt.dp, tgt.max_dp, tgt.max_speed_kts);
     }
 
-    bool load_scenario(const char* db_path) {
+    // Load the mutable scenario snapshot and the immutable 2.2 master catalog separately.
+    // scenario_runtime is retained temporarily; Step 3 replaces it with the 2.2 scenario schema.
+    bool load_scenario(const char* scenario_db_path, const char* reference_db_path) {
+        load_error.clear();
+        try {
+            reference_catalog = harpoon::reference::load(reference_db_path);
+        } catch (const std::exception& error) {
+            load_error = error.what();
+            return false;
+        }
+
         sqlite3* db = nullptr;
-        if (sqlite3_open(db_path, &db) != SQLITE_OK) { sqlite3_close(db); return false; }
-
-
-        // Load the selected normalized source fields into typed catalogs.
-        source_platforms.clear();
-        source_sensors.clear();
-        source_weapons.clear();
-        std::map<int, size_t> platform_index;
-        sqlite3_stmt* stmt = nullptr;
-        auto column_text = [](sqlite3_stmt* row, int column) -> std::string {
-            const auto* value = sqlite3_column_text(row, column);
-            return value ? reinterpret_cast<const char*>(value) : "";
-        };
-
-        if (sqlite3_prepare_v2(db,
-            "SELECT ship_id, name, max_speed_source, damage_points FROM ships ORDER BY ship_id;",
-            -1, &stmt, nullptr) != SQLITE_OK) { sqlite3_close(db); return false; }
-        while (sqlite3_step(stmt) == SQLITE_ROW) {
-            harpoon::data::PlatformDefinition platform;
-            platform.source_id = sqlite3_column_int(stmt, 0);
-            platform.name = column_text(stmt, 1);
-            platform.max_speed = sqlite3_column_double(stmt, 2);
-            platform.damage_points = sqlite3_column_double(stmt, 3);
-            platform_index[platform.source_id] = source_platforms.size();
-            source_platforms.push_back(std::move(platform));
-        }
-        sqlite3_finalize(stmt);
-
-        if (sqlite3_prepare_v2(db,
-            "SELECT weapon_id, name, type_id, max_range_air, max_range_surface, "
-            "max_range_subsurface, max_speed_source, guidance, warhead_damage_points FROM weapons;",
-            -1, &stmt, nullptr) != SQLITE_OK) { sqlite3_close(db); return false; }
-        while (sqlite3_step(stmt) == SQLITE_ROW) {
-            harpoon::data::WeaponDefinition weapon;
-            weapon.source_id = sqlite3_column_int(stmt, 0);
-            weapon.name = column_text(stmt, 1);
-            weapon.type = sqlite3_column_int(stmt, 2);
-            weapon.max_range_air = sqlite3_column_double(stmt, 3);
-            weapon.max_range_surface = sqlite3_column_double(stmt, 4);
-            weapon.max_range_subsurface = sqlite3_column_double(stmt, 5);
-            weapon.max_speed = sqlite3_column_double(stmt, 6);
-            weapon.guidance = column_text(stmt, 7);
-            weapon.warhead_damage_dp = sqlite3_column_double(stmt, 8);
-            source_weapons.emplace(weapon.source_id, std::move(weapon));
-        }
-        sqlite3_finalize(stmt);
-
-        if (sqlite3_prepare_v2(db, "SELECT sensor_id, name, role FROM sensors ORDER BY sensor_id;",
-                               -1, &stmt, nullptr) != SQLITE_OK) { sqlite3_close(db); return false; }
-        while (sqlite3_step(stmt) == SQLITE_ROW) {
-            harpoon::data::SensorDefinition sensor;
-            sensor.source_id = sqlite3_column_int(stmt, 0);
-            sensor.name = column_text(stmt, 1);
-            sensor.role = column_text(stmt, 2);
-            source_sensors.emplace(sensor.source_id, std::move(sensor));
-        }
-        sqlite3_finalize(stmt);
-
-        if (sqlite3_prepare_v2(db,
-            "SELECT ship_id, component_id, sensor_id, fit_name, fit_role, supplied_max_range, arc "
-            "FROM ship_sensors ORDER BY ship_id, component_id;", -1, &stmt, nullptr) != SQLITE_OK) {
-            sqlite3_close(db); return false;
-        }
-        while (sqlite3_step(stmt) == SQLITE_ROW) {
-            const auto platform = platform_index.find(sqlite3_column_int(stmt, 0));
-            if (platform == platform_index.end()) continue;
-            harpoon::data::SensorFit fit;
-            fit.component_id = sqlite3_column_int(stmt, 1);
-            fit.sensor_source_id = sqlite3_column_int(stmt, 2);
-            fit.name = column_text(stmt, 3);
-            fit.role = column_text(stmt, 4);
-            fit.supplied_max_range = sqlite3_column_double(stmt, 5);
-            fit.arc = column_text(stmt, 6);
-            source_platforms[platform->second].sensors.push_back(std::move(fit));
-        }
-        sqlite3_finalize(stmt);
-
-        if (sqlite3_prepare_v2(db,
-            "SELECT ship_id, component_id, mount_id, name, arc FROM ship_mounts ORDER BY ship_id, component_id;",
-            -1, &stmt, nullptr) != SQLITE_OK) { sqlite3_close(db); return false; }
-        while (sqlite3_step(stmt) == SQLITE_ROW) {
-            const auto platform = platform_index.find(sqlite3_column_int(stmt, 0));
-            if (platform == platform_index.end()) continue;
-            harpoon::data::MountFit fit;
-            fit.component_id = sqlite3_column_int(stmt, 1);
-            fit.mount_source_id = sqlite3_column_int(stmt, 2);
-            fit.name = column_text(stmt, 3);
-            fit.arc = column_text(stmt, 4);
-            source_platforms[platform->second].mounts.push_back(std::move(fit));
-        }
-        sqlite3_finalize(stmt);
-
-        if (sqlite3_prepare_v2(db,
-            "SELECT load.ship_id, load.component_id, load.weapon_id, weapon.name, load.quantity "
-            "FROM mount_weapon_loads AS load JOIN weapons AS weapon ON weapon.weapon_id=load.weapon_id "
-            "ORDER BY load.ship_id, load.component_id, load.weapon_id;", -1, &stmt, nullptr) != SQLITE_OK) {
-            sqlite3_close(db); return false;
-        }
-        while (sqlite3_step(stmt) == SQLITE_ROW) {
-            const auto platform = platform_index.find(sqlite3_column_int(stmt, 0));
-            if (platform == platform_index.end()) continue;
-            auto& mounts = source_platforms[platform->second].mounts;
-            const int component_id = sqlite3_column_int(stmt, 1);
-            const auto mount = std::find_if(mounts.begin(), mounts.end(),
-                [&](const auto& item) { return item.component_id == component_id; });
-            if (mount == mounts.end()) continue;
-            harpoon::data::WeaponLoad load;
-            load.weapon_source_id = sqlite3_column_int(stmt, 2);
-            load.name = column_text(stmt, 3);
-            load.quantity = sqlite3_column_int(stmt, 4);
-            mount->weapons.push_back(std::move(load));
-        }
-        sqlite3_finalize(stmt);
-
-        if (sqlite3_prepare_v2(db,
-            "SELECT ship_id, magazine_id, name FROM ship_magazines ORDER BY ship_id, magazine_id;",
-            -1, &stmt, nullptr) != SQLITE_OK) { sqlite3_close(db); return false; }
-        while (sqlite3_step(stmt) == SQLITE_ROW) {
-            const auto platform = platform_index.find(sqlite3_column_int(stmt, 0));
-            if (platform == platform_index.end()) continue;
-            harpoon::data::MagazineFit magazine;
-            magazine.magazine_source_id = sqlite3_column_int(stmt, 1);
-            magazine.name = column_text(stmt, 2);
-            source_platforms[platform->second].magazines.push_back(std::move(magazine));
-        }
-        sqlite3_finalize(stmt);
-
-        if (sqlite3_prepare_v2(db,
-            "SELECT stock.ship_id, stock.magazine_id, stock.weapon_id, weapon.name, stock.quantity "
-            "FROM magazine_weapon_stock AS stock JOIN weapons AS weapon ON weapon.weapon_id=stock.weapon_id "
-            "ORDER BY stock.ship_id, stock.magazine_id, stock.weapon_id;", -1, &stmt, nullptr) != SQLITE_OK) {
-            sqlite3_close(db); return false;
-        }
-        while (sqlite3_step(stmt) == SQLITE_ROW) {
-            const auto platform = platform_index.find(sqlite3_column_int(stmt, 0));
-            if (platform == platform_index.end()) continue;
-            auto& magazines = source_platforms[platform->second].magazines;
-            const int magazine_id = sqlite3_column_int(stmt, 1);
-            const auto magazine = std::find_if(magazines.begin(), magazines.end(),
-                [&](const auto& item) { return item.magazine_source_id == magazine_id; });
-            if (magazine == magazines.end()) continue;
-            harpoon::data::WeaponLoad load;
-            load.weapon_source_id = sqlite3_column_int(stmt, 2);
-            load.name = column_text(stmt, 3);
-            load.quantity = sqlite3_column_int(stmt, 4);
-            magazine->weapons.push_back(std::move(load));
-        }
-        sqlite3_finalize(stmt);
-        if (source_platforms.size() < 2 || source_weapons.empty() || source_sensors.empty()) {
-            sqlite3_close(db); return false;
+        if (sqlite3_open_v2(scenario_db_path, &db, SQLITE_OPEN_READONLY | SQLITE_OPEN_NOMUTEX, nullptr) != SQLITE_OK) {
+            load_error = db ? sqlite3_errmsg(db) : "unable to allocate SQLite handle";
+            if (db) sqlite3_close(db);
+            return false;
         }
 
         const char* sql =
@@ -403,8 +266,10 @@ public:
         }
 
         sqlite3_close(db);
-        log_event("DATABASE: loaded %zu ships, %zu weapons, %zu sensors",
-                  source_platforms.size(), source_weapons.size(), source_sensors.size());
+        log_event("DATABASE: loaded 2.2 reference catalog (%zu ships, %zu radars, %zu ESM, %zu missiles, %zu guns, %zu torpedoes)",
+                  reference_catalog.ships.size(), reference_catalog.radars.size(),
+                  reference_catalog.esm_systems.size(), reference_catalog.missiles.size(),
+                  reference_catalog.guns.size(), reference_catalog.torpedoes.size());
         return step_rc == SQLITE_DONE && !entities.empty();
     }
 
