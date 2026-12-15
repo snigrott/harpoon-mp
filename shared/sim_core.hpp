@@ -672,6 +672,10 @@ public:
             }
         }
 
+        // Refresh side-owned observations before doctrine/FCS decisions so
+        // weapon release consumes the current persisted contact picture.
+        evaluate_sensors();
+
         constexpr double DEG2RAD = 3.14159265358979323846 / 180.0;
         constexpr double RAD2DEG = 180.0 / 3.14159265358979323846;
         static thread_local std::mt19937 rng{std::random_device{}()};
