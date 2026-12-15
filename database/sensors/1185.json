@@ -1,0 +1,11 @@
+{
+  "sensor_id": 1185,
+  "name": "Don-2",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 1185,
+    "reference": "database/source/legacy/ships/krivak_i_project_1135.json"
+  },
+  "game_attributes": {}
+}
