@@ -217,4 +217,57 @@ int main() {
     longKrivak->radar_active = false;
     emconScenario.tick(181.0);
     check(hasLongContact(emconScenario.build_snapshot(Side::Blue)) == nullptr);
+
+    // Radar contacts begin as uncertain detections. They must not disclose
+    // authoritative coordinates, affiliation, platform type, or motion, and
+    // must not become positional/FCS solutions until track-building time passes.
+    Simulation radarTrackScenario;
+    Entity radarObserver{};
+    radarObserver.id = 1;
+    radarObserver.side = Side::Blue;
+    radarObserver.alive = true;
+    radarObserver.radar_active = true;
+    RadarSensorRuntime testRadar{};
+    testRadar.sensor_id = 17;
+    std::snprintf(testRadar.name, sizeof(testRadar.name), "Test Surface Radar");
+    for (double& range : testRadar.surface_detection_nm) range = 100.0;
+    radarObserver.radars.push_back(testRadar);
+    Entity radarTarget{};
+    radarTarget.id = 2;
+    radarTarget.side = Side::Red;
+    radarTarget.alive = true;
+    radarTarget.x_nm = 20.0;
+    radarTarget.y_nm = 0.0;
+    std::snprintf(radarTarget.name, sizeof(radarTarget.name), "Hidden Target Name");
+    radarTrackScenario.entities.push_back(radarObserver);
+    radarTrackScenario.entities.push_back(radarTarget);
+    radarTrackScenario.tick(1.0);
+    auto findRadarTrack = [&](const SnapshotPacket& packet) {
+        for (uint8_t i = 0; i < packet.track_count; ++i)
+            if (packet.tracks[i].id == radarTarget.id) return &packet.tracks[i];
+        return static_cast<const TrackState*>(nullptr);
+    };
+    const TrackState* initialRadarTrack =
+        findRadarTrack(radarTrackScenario.build_snapshot(Side::Blue));
+    check(initialRadarTrack != nullptr);
+    check(initialRadarTrack->side == Side::Neutral);
+    check(initialRadarTrack->classified == 0);
+    check(initialRadarTrack->platform_identified == 0);
+    check(initialRadarTrack->is_missile == 0);
+    check(initialRadarTrack->motion_known == 0);
+    check(std::string(initialRadarTrack->label) != "Hidden Target Name");
+    check(std::hypot(initialRadarTrack->x_nm - radarTarget.x_nm,
+                     initialRadarTrack->y_nm - radarTarget.y_nm) > 0.01);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
+          FireControlQuality::BearingOnly);
+
+    radarTrackScenario.tick(180.0);
+    const TrackState* positionalRadarTrack =
+        findRadarTrack(radarTrackScenario.build_snapshot(Side::Blue));
+    check(positionalRadarTrack != nullptr && positionalRadarTrack->motion_known == 1);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
+          FireControlQuality::Positional);
+    radarTrackScenario.tick(180.0);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
+          FireControlQuality::FireControl);
 }
