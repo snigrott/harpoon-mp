@@ -6,18 +6,10 @@
     "system": "CMO",
     "original_id": 1120
   },
-  "description": "3D Air & Surface Surveillance Radar",
+  "description": "Air and surface search radar",
   "game_attributes": {
-    "frequency_band": "L-band / E-F band",
-    "peak_power_kw": 1500,
-    "instrumented_range_nm": 108,
-    "effective_air_detection_nm": 81,
-    "effective_surface_detection_nm": 24,
-    "scan_rate_rpm": [
-      6,
-      12
-    ],
-    "mount_count": 1,
-    "azimuth_coverage_deg": "0-360 (Full)"
+    "max_range_nm": 130,
+    "active": true,
+    "passive": false
   }
 }
