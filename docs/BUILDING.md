@@ -1,8 +1,45 @@
 # Building Harpoon MP 2.2
 
-This page contains the complete developer setup, dependency, build, and test instructions for Harpoon MP 2.2.
+This page is a complete start-to-finish guide for obtaining, building, testing, and updating Harpoon MP 2.2 on Linux or macOS. The active development branch is `version-2.2`.
 
-## Dependencies
+## 1. Get the source code
+
+Choose a directory where you want to keep the project, then clone Harpoon MP directly from the active `version-2.2` branch:
+
+```sh
+git clone --branch version-2.2 --single-branch https://github.com/snigrott/harpoon-mp.git
+cd harpoon-mp
+```
+
+Confirm that you are on the correct branch:
+
+```sh
+git branch --show-current
+```
+
+The command should print:
+
+```text
+version-2.2
+```
+
+You can also confirm the current revision with:
+
+```sh
+git log -1 --oneline
+```
+
+If you already cloned the repository without selecting a branch, use:
+
+```sh
+cd harpoon-mp
+git fetch origin
+git switch version-2.2
+git pull --ff-only origin version-2.2
+```
+
+## 2. Install dependencies
+
 
 Harpoon MP requires:
 
@@ -19,11 +56,11 @@ Harpoon MP requires:
 
 The first CMake configure requires network access because ENet and nlohmann/json are downloaded with CMake `FetchContent`.
 
-## Linux
+### Linux
 
 The project CI builds against Debian 13. Debian 13 or a current Ubuntu release is recommended for local Linux development.
 
-### Debian 13 / Debian-based systems
+#### Debian 13 / Debian-based systems
 
 Install the required packages:
 
@@ -48,7 +85,7 @@ python3 --version
 git --version
 ```
 
-### Configure
+##### Configure
 
 From the repository root:
 
@@ -59,19 +96,19 @@ cmake -S . -B build \
   -DBUILD_TESTING=ON
 ```
 
-### Build
+##### Build
 
 ```sh
 cmake --build build --parallel
 ```
 
-### Test
+##### Test
 
 ```sh
 ctest --test-dir build --output-on-failure
 ```
 
-## macOS
+### macOS
 
 The supported macOS build uses Homebrew for Qt 6 and Ninja.
 
@@ -124,7 +161,35 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-## Clean rebuild
+## 3. Update an existing installation
+
+To pull the newest Harpoon MP 2.2 source later, enter the repository and make sure you are on the active branch:
+
+```sh
+cd harpoon-mp
+git switch version-2.2
+git pull --ff-only origin version-2.2
+```
+
+Then rebuild:
+
+```sh
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+If the update changes CMake configuration or dependencies, re-run the configure command for your operating system before building.
+
+To see whether your checkout contains local changes before pulling:
+
+```sh
+git status
+```
+
+The `--ff-only` option intentionally prevents Git from creating an unexpected merge commit in a normal user checkout. If Git refuses to pull because you have local changes or divergent commits, review `git status` rather than deleting or overwriting your work.
+
+## 4. Clean rebuild
+
 
 When CMake configuration, compiler, or Qt changes, a clean rebuild is often useful:
 
@@ -134,7 +199,7 @@ rm -rf build
 
 Then repeat the configure, build, and test commands for your platform.
 
-## Build targets
+## 5. Build targets
 
 The main CMake targets are:
 
@@ -155,7 +220,7 @@ or:
 cmake --build build --target sim_client
 ```
 
-## Continuous integration
+## 6. Continuous integration
 
 The `Build and test 2.2` GitHub Actions workflow performs clean builds on both:
 
@@ -164,7 +229,7 @@ The `Build and test 2.2` GitHub Actions workflow performs clean builds on both:
 
 CI configures with `BUILD_TESTING=ON`, builds the server, client, and registered test targets, then runs CTest.
 
-## Troubleshooting
+## 7. Troubleshooting
 
 ### Qt 6 not found on macOS
 
