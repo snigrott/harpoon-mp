@@ -12,10 +12,19 @@
 #include <filesystem>
 #include <string>
 #include <algorithm>
+#include <deque>
+#include <fstream>
+#include <iomanip>
+#include <sstream>
+#include <ctime>
 #include <unistd.h>
 #include <sys/ioctl.h>
 
 static bool terminal_dashboard = false;
+static constexpr double LIVE_LOG_WINDOW_SEC = 600.0; // 10 minutes
+static std::ofstream diagnostic_log;
+static std::filesystem::path diagnostic_log_path;
+static std::deque<std::pair<double, std::string>> rolling_log;
 
 static int terminal_rows() {
     struct winsize ws{};
@@ -69,15 +78,38 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
     std::fflush(stdout);
 }
 
-static void log_line(const std::string& line) {
+static void init_diagnostic_log() {
+    std::filesystem::create_directories("logs");
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t stamp = std::chrono::system_clock::to_time_t(now);
+    std::tm tm{};
+    localtime_r(&stamp, &tm);
+    std::ostringstream name;
+    name << "harpoon-server-" << std::put_time(&tm, "%Y%m%d-%H%M%S") << ".log";
+    diagnostic_log_path = std::filesystem::path("logs") / name.str();
+    diagnostic_log.open(diagnostic_log_path, std::ios::out | std::ios::app);
+}
+
+static void log_line(const std::string& line, double sim_time = 0.0) {
+    if (diagnostic_log.is_open()) {
+        diagnostic_log << line << '\n';
+        diagnostic_log.flush();
+    }
+    rolling_log.emplace_back(sim_time, line);
+    while (!rolling_log.empty() && sim_time - rolling_log.front().first > LIVE_LOG_WINDOW_SEC)
+        rolling_log.pop_front();
+
     std::printf("%s\n", line.c_str());
     std::fflush(stdout);
 }
 
 int main(int argc, char** argv) {
+    init_diagnostic_log();
     setup_dashboard();
     if (!terminal_dashboard) std::printf("Harpoon MP %s\n", HARPOON_MP_VERSION);
     std::printf("Server process PID %d | normal simulation rate 1.0x real time\n", static_cast<int>(getpid()));
+    std::printf("Authoritative diagnostic log: %s | live window: %.0f minutes\n",
+                diagnostic_log_path.string().c_str(), LIVE_LOG_WINDOW_SEC / 60.0);
     std::fflush(stdout);
     if (argc > 2) {
         std::fprintf(stderr, "Usage: %s [scenario.json]\n", argv[0]);
@@ -158,7 +190,7 @@ int main(int argc, char** argv) {
     }
 
     for (const auto& line : sim.event_log) {
-        log_line(line);
+        log_line(line, sim.sim_time);
     }
     sim.event_log.clear();
     log_line(std::string("Scenario ready: ") + scenario_json_path.string());
@@ -213,7 +245,7 @@ int main(int argc, char** argv) {
         sim.tick(dt_sec);
 
         for (const auto& line : sim.event_log) {
-            std::printf("%s\n", line.c_str());
+            log_line(line, sim.sim_time);
         }
         sim.event_log.clear();
 
