@@ -130,7 +130,7 @@
       "sensor_id": 1120,
       "quantity": 1,
       "label": "MR-310U Angara-M [Head Net C]",
-      "notes": "Radar, Air & Surface Search, 3D Medium-Range; 130 nm; 360"
+      "notes": "Radar, Air Search, 3D Medium-Range; 100 nm; 360"
     },
     {
       "sensor_id": 1185,
@@ -141,14 +141,14 @@
     {
       "sensor_id": 1240,
       "quantity": 2,
-      "label": "4R33 Pop Group",
-      "notes": "Radar, FCR, Surface-to-Air [SA-N-4 Gecko]; 20 nm; 360"
+      "label": "Pop Group [MPZ-301]",
+      "notes": "Radar, FCR, Surface-to-Air, Short-Range; 24 nm; 360"
     },
     {
       "sensor_id": 1265,
       "quantity": 1,
-      "label": "MR-105 Turel [Owl Screech]",
-      "notes": "Radar, FCR, Surface-to-Air & Surface-to-Surface [AK-726]; 30 nm; PMA1, PMA2, SMA1, SMA2"
+      "label": "Owl Screech [MR-114 Yakhond]",
+      "notes": "Radar, FCR, Weapon Director; 18 nm; PMA1, PMA2, SMA1, SMA2"
     },
     {
       "sensor_id": 2040,
