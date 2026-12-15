@@ -4,8 +4,7 @@
   "category": "missile",
   "source": {
     "system": "CMO",
-    "original_id": 1912,
-    "reference": "database/source/legacy/weapons/1912_rgm_84d_harpoon_ic.json"
+    "original_id": 1912
   },
   "game_attributes": {}
 }
