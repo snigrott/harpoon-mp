@@ -2,6 +2,8 @@
 """Create a self-contained Harpoon MP 2.2 scenario from reference ship records."""
 import argparse
 import json
+import math
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -15,6 +17,87 @@ def dump(value):
     return json.dumps(value, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
 
 
+def load_normal_loadout(ref, ship_id):
+    """Snapshot the reference fit without creating mutable equipment/ammo tables."""
+    fit = {"radars": [], "esm": [], "launchers": [], "guns": []}
+
+    fit["radars"] = rows(ref, """SELECT
+        sr.ship_radar_id AS installation_id, sr.quantity, sr.notes AS installation_notes,
+        r.radar_id, r.name, r.function, r.generation, r.range_large_nm,
+        r.range_medium_nm, r.range_small_nm, r.range_very_small_nm,
+        r.range_stealthy_nm, r.notes AS definition_notes
+        FROM ship_radars sr JOIN radars r ON r.radar_id=sr.radar_id
+        WHERE sr.ship_id=? ORDER BY sr.ship_radar_id""", (ship_id,))
+
+    fit["esm"] = rows(ref, """SELECT
+        se.ship_esm_id AS installation_id, se.quantity, se.notes AS installation_notes,
+        e.esm_id, e.name, e.generation, e.frequency_bands,
+        e.bearing_accuracy_deg, e.notes AS definition_notes
+        FROM ship_esm se JOIN esm_systems e ON e.esm_id=se.esm_id
+        WHERE se.ship_id=? ORDER BY se.ship_esm_id""", (ship_id,))
+
+    for install in rows(ref, """SELECT
+        sl.ship_launcher_id, sl.launcher_id, sl.mount_count, sl.firing_arc,
+        sl.cells_per_mount, sl.notes AS installation_notes,
+        l.name, l.launcher_type, l.capacity, l.reloadable, l.notes AS definition_notes
+        FROM ship_launchers sl JOIN launchers l ON l.launcher_id=sl.launcher_id
+        WHERE sl.ship_id=? ORDER BY sl.ship_launcher_id""", (ship_id,)):
+        missiles = rows(ref, """SELECT m.* FROM launcher_missiles lm
+            JOIN missiles m ON m.missile_id=lm.missile_id
+            WHERE lm.launcher_id=? ORDER BY m.missile_id""", (install["launcher_id"],))
+        torpedoes = rows(ref, """SELECT t.* FROM launcher_torpedoes lt
+            JOIN torpedoes t ON t.torpedo_id=lt.torpedo_id
+            WHERE lt.launcher_id=? ORDER BY t.torpedo_id""", (install["launcher_id"],))
+        loaded_torpedoes = rows(ref, """SELECT torpedo_id, rounds
+            FROM ship_launcher_torpedoes
+            WHERE ship_launcher_id=? AND launcher_id=?""",
+            (install["ship_launcher_id"], install["launcher_id"]))
+        loaded_by_id = {r["torpedo_id"]: r["rounds"] for r in loaded_torpedoes}
+        torpedo_load = []
+        for torpedo in torpedoes:
+            torpedo_load.append({
+                "definition": torpedo,
+                "normal_rounds": loaded_by_id.get(torpedo["torpedo_id"]),
+                "performance": rows(ref, """SELECT speed_mode,speed_kts,range_kyd
+                    FROM torpedo_performance WHERE torpedo_id=? ORDER BY speed_mode""",
+                    (torpedo["torpedo_id"],)),
+            })
+        fit["launchers"].append({
+            "installation": {k: install[k] for k in
+                ("ship_launcher_id","launcher_id","mount_count","firing_arc","cells_per_mount","installation_notes")},
+            "definition": {k: install[k] for k in
+                ("name","launcher_type","capacity","reloadable","definition_notes")},
+            "compatible_missiles": missiles,
+            # The reference schema has no ship-specific missile load table.
+            # A compatible missile is not evidence that it is loaded.
+            "missile_load_status": "unknown",
+            "torpedoes": torpedo_load,
+        })
+
+    for install in rows(ref, """SELECT
+        sg.ship_gun_id, sg.gun_id, sg.mount_count, sg.firing_arc,
+        sg.notes AS installation_notes, g.name, g.caliber_mm, g.barrels,
+        g.rate_of_fire_rpm, g.notes AS definition_notes
+        FROM ship_guns sg JOIN guns g ON g.gun_id=sg.gun_id
+        WHERE sg.ship_id=? ORDER BY sg.ship_gun_id""", (ship_id,)):
+        ammunition = rows(ref, """SELECT
+            sga.rounds AS normal_rounds, a.ammunition_id, a.name,
+            a.range_short_yd, a.range_medium_yd, a.range_long_yd,
+            a.penetration_short, a.penetration_medium, a.penetration_long,
+            a.damage, a.notes
+            FROM ship_gun_ammunition sga
+            JOIN gun_ammunition a ON a.ammunition_id=sga.ammunition_id
+            WHERE sga.ship_gun_id=? ORDER BY a.ammunition_id""", (install["ship_gun_id"],))
+        fit["guns"].append({
+            "installation": {k: install[k] for k in
+                ("ship_gun_id","gun_id","mount_count","firing_arc","installation_notes")},
+            "definition": {k: install[k] for k in
+                ("name","caliber_mm","barrels","rate_of_fire_rpm","definition_notes")},
+            "ammunition": ammunition,
+        })
+    return fit
+
+
 def load_ship_snapshot(ref, ship_id):
     ship_rows = rows(ref, "SELECT * FROM ships WHERE ship_id=?", (ship_id,))
     if not ship_rows:
@@ -22,7 +105,8 @@ def load_ship_snapshot(ref, ship_id):
     ship = ship_rows[0]
     if ship["max_speed_kts"] is None or ship["damage_points"] is None:
         raise ValueError(f"{ship['name']}: max_speed_kts and damage_points are required")
-    damage = rows(ref, "SELECT damage_percent,speed_percent,notes FROM ship_damage_effects WHERE ship_id=? ORDER BY damage_percent", (ship_id,))
+    damage = rows(ref, """SELECT damage_percent,speed_percent,notes
+        FROM ship_damage_effects WHERE ship_id=? ORDER BY damage_percent""", (ship_id,))
     expected = [0, 25, 50, 75, 90, 100]
     if [r["damage_percent"] for r in damage] != expected or any(r["speed_percent"] is None for r in damage):
         raise ValueError(f"{ship['name']}: requires known damage-speed rows at {expected}")
@@ -31,91 +115,15 @@ def load_ship_snapshot(ref, ship_id):
         "ship": ship,
         "maneuvering": maneuvering[0] if maneuvering else None,
         "damage_effects": damage,
+        "normal_loadout": load_normal_loadout(ref, ship_id),
     }
 
 
-def create_equipment(scn, ship_instance_id, equipment_type, reference_id, name, definition):
-    cur = scn.execute(
-        """INSERT INTO scenario_equipment
-           (ship_instance_id,equipment_type,reference_equipment_id,name,definition_json)
-           VALUES(?,?,?,?,?)""",
-        (ship_instance_id, equipment_type, reference_id, name, dump(definition)),
-    )
-    return cur.lastrowid
-
-
-def add_ammo(scn, equipment_id, reference_id, ammo_type, name, initial_rounds, definition):
-    scn.execute(
-        """INSERT INTO scenario_ammunition
-           (equipment_instance_id,reference_ammunition_id,ammunition_type,name,
-            initial_rounds,remaining_rounds,definition_json)
-           VALUES(?,?,?,?,?,?,?)""",
-        (equipment_id, reference_id, ammo_type, name, initial_rounds,
-         initial_rounds, dump(definition)),
-    )
-
-
-def copy_installed_equipment(ref, scn, ship_id, instance_id):
-    for install in rows(ref, """SELECT sr.*,r.* FROM ship_radars sr
-        JOIN radars r ON r.radar_id=sr.radar_id WHERE sr.ship_id=? ORDER BY sr.ship_radar_id""", (ship_id,)):
-        create_equipment(scn, instance_id, "radar", install["radar_id"], install["name"],
-                         {"installation": {k: install[k] for k in ("ship_radar_id","quantity","notes")},
-                          "radar": {k: install[k] for k in ("radar_id","name","function","generation",
-                           "range_large_nm","range_medium_nm","range_small_nm","range_very_small_nm",
-                           "range_stealthy_nm","notes")}})
-
-    for install in rows(ref, """SELECT se.*,e.* FROM ship_esm se
-        JOIN esm_systems e ON e.esm_id=se.esm_id WHERE se.ship_id=? ORDER BY se.ship_esm_id""", (ship_id,)):
-        create_equipment(scn, instance_id, "esm", install["esm_id"], install["name"],
-                         {"installation": {k: install[k] for k in ("ship_esm_id","quantity","notes")},
-                          "esm": {k: install[k] for k in ("esm_id","name","generation","frequency_bands",
-                           "bearing_accuracy_deg","notes")}})
-
-    for install in rows(ref, """SELECT sl.*,l.* FROM ship_launchers sl
-        JOIN launchers l ON l.launcher_id=sl.launcher_id
-        WHERE sl.ship_id=? ORDER BY sl.ship_launcher_id""", (ship_id,)):
-        launcher = {k: install[k] for k in ("launcher_id","name","launcher_type","capacity","reloadable","notes")}
-        mount = {k: install[k] for k in ("ship_launcher_id","mount_count","firing_arc","cells_per_mount","notes")}
-        missiles = rows(ref, """SELECT m.* FROM launcher_missiles lm
-            JOIN missiles m ON m.missile_id=lm.missile_id
-            WHERE lm.launcher_id=? ORDER BY m.missile_id""", (install["launcher_id"],))
-        torpedoes = rows(ref, """SELECT t.* FROM launcher_torpedoes lt
-            JOIN torpedoes t ON t.torpedo_id=lt.torpedo_id
-            WHERE lt.launcher_id=? ORDER BY t.torpedo_id""", (install["launcher_id"],))
-        if missiles:
-            eq = create_equipment(scn, instance_id, "missile_launcher", install["launcher_id"],
-                                  install["name"], {"installation": mount, "launcher": launcher,
-                                  "compatible_missiles": missiles})
-            # Compatibility is not proof of the actual loaded weapon or count.
-            for missile in missiles:
-                add_ammo(scn, eq, missile["missile_id"], "missile", missile["name"], None,
-                         {"missile": missile})
-        if torpedoes:
-            eq = create_equipment(scn, instance_id, "torpedo_launcher", install["launcher_id"],
-                                  install["name"], {"installation": mount, "launcher": launcher,
-                                  "compatible_torpedoes": torpedoes})
-            loaded = rows(ref, """SELECT torpedo_id,rounds FROM ship_launcher_torpedoes
-                WHERE ship_launcher_id=? AND launcher_id=?""",
-                (install["ship_launcher_id"], install["launcher_id"]))
-            loaded_by_id = {item["torpedo_id"]: item["rounds"] for item in loaded}
-            for torpedo in torpedoes:
-                perf = rows(ref, "SELECT * FROM torpedo_performance WHERE torpedo_id=? ORDER BY speed_mode",
-                            (torpedo["torpedo_id"],))
-                add_ammo(scn, eq, torpedo["torpedo_id"], "torpedo", torpedo["name"],
-                         loaded_by_id.get(torpedo["torpedo_id"]), {"torpedo": torpedo, "performance": perf})
-
-    for install in rows(ref, """SELECT sg.*,g.* FROM ship_guns sg
-        JOIN guns g ON g.gun_id=sg.gun_id WHERE sg.ship_id=? ORDER BY sg.ship_gun_id""", (ship_id,)):
-        ammunition = rows(ref, """SELECT sga.rounds,a.* FROM ship_gun_ammunition sga
-            JOIN gun_ammunition a ON a.ammunition_id=sga.ammunition_id
-            WHERE sga.ship_gun_id=? ORDER BY a.ammunition_id""", (install["ship_gun_id"],))
-        eq = create_equipment(scn, instance_id, "gun_mount", install["gun_id"], install["name"],
-                              {"installation": {k: install[k] for k in ("ship_gun_id","mount_count","firing_arc","notes")},
-                               "gun": {k: install[k] for k in ("gun_id","name","caliber_mm","barrels",
-                                "rate_of_fire_rpm","notes")}})
-        for ammo in ammunition:
-            add_ammo(scn, eq, ammo["ammunition_id"], "gun_round", ammo["name"],
-                     ammo["rounds"], {"ammunition": ammo})
+def slugify(value):
+    slug = re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
+    if not slug:
+        raise ValueError("scenario name must contain at least one letter or number")
+    return slug
 
 
 def main():
@@ -123,15 +131,43 @@ def main():
     parser.add_argument("--reference", required=True, type=Path, help="2.2 master reference database")
     parser.add_argument("--schema", type=Path, default=Path(__file__).resolve().parents[1] / "database/scenario_schema.sql")
     parser.add_argument("--output", required=True, type=Path, help="new scenario .db3 file")
-    parser.add_argument("--name", required=True, help="scenario name")
-    parser.add_argument("--ship", action="append", nargs=6, required=True, metavar=("REF_ID","SIDE","X_NM","Y_NM","HEADING","SPEED_KTS"),
-                        help="add a ship; repeat for each ship")
+    parser.add_argument("--name", required=True, help="scenario title")
+    parser.add_argument("--briefing", default="")
+    parser.add_argument("--start-time-utc", help="ISO-8601 UTC timestamp; defaults to creation time")
+    parser.add_argument("--duration-min", type=int)
+    parser.add_argument("--sea-state", type=int, default=3)
+    parser.add_argument("--visibility-nm", type=float)
+    parser.add_argument("--center-lat", type=float)
+    parser.add_argument("--center-lon", type=float)
+    parser.add_argument("--ship", action="append", nargs=6, required=True,
+        metavar=("REF_ID","SIDE","X_NM","Y_NM","HEADING","SPEED_KTS"),
+        help="add a ship; repeat for each ship")
     args = parser.parse_args()
 
     if args.output.exists():
         raise ValueError(f"output already exists: {args.output} (remove it explicitly before recreating)")
     if not args.reference.is_file() or not args.schema.is_file():
         raise ValueError("reference database or scenario schema file does not exist")
+    if not 0 <= args.sea_state <= 9:
+        raise ValueError("sea state must be between 0 and 9")
+    if args.duration_min is not None and args.duration_min <= 0:
+        raise ValueError("duration must be positive")
+    if args.visibility_nm is not None and (not math.isfinite(args.visibility_nm) or args.visibility_nm < 0):
+        raise ValueError("visibility must be finite and nonnegative")
+    if args.center_lat is not None and (not math.isfinite(args.center_lat) or not -90 <= args.center_lat <= 90):
+        raise ValueError("center latitude must be between -90 and 90")
+    if args.center_lon is not None and (not math.isfinite(args.center_lon) or not -180 <= args.center_lon <= 180):
+        raise ValueError("center longitude must be between -180 and 180")
+    if (args.center_lat is None) != (args.center_lon is None):
+        raise ValueError("provide both center latitude and center longitude, or neither")
+
+    slug = slugify(args.name)
+    sides = {}
+    for item in args.ship:
+        code = item[1].upper()
+        if code not in ("BLUE", "RED", "NEUTRAL"):
+            raise ValueError(f"invalid side {item[1]!r}; use Blue, Red, or Neutral")
+        sides[code] = {"BLUE": "Blue", "RED": "Red", "NEUTRAL": "Neutral"}[code]
 
     ref_uri = args.reference.resolve().as_uri() + "?mode=ro"
     ref = sqlite3.connect(ref_uri, uri=True)
@@ -150,36 +186,43 @@ def main():
         scn.row_factory = sqlite3.Row
         scn.execute("PRAGMA foreign_keys=ON")
         scn.executescript(args.schema.read_text(encoding="utf-8"))
-        scn.execute("INSERT INTO scenario_metadata(singleton_id,schema_version,scenario_name) VALUES(1,1,?)",
-                    (args.name,))
+        cursor = scn.execute("""INSERT INTO scenarios
+            (slug,title,briefing,start_time_utc,duration_min,sea_state,visibility_nm,center_lat,center_lon)
+            VALUES(?,?,?,?,?,?,?,?,?)""",
+            (slug,args.name,args.briefing,args.start_time_utc or
+             scn.execute("SELECT strftime('%Y-%m-%dT%H:%M:%fZ','now')").fetchone()[0],
+             args.duration_min,args.sea_state,args.visibility_nm,args.center_lat,args.center_lon))
+        scenario_id = cursor.lastrowid
+        side_ids = {}
+        for code, name in sides.items():
+            side_ids[code] = scn.execute(
+                "INSERT INTO sides(scenario_id,code,name) VALUES(?,?,?)",
+                (scenario_id,code,name)).lastrowid
 
         for item in args.ship:
             ref_id = int(item[0])
-            side = item[1].capitalize()
-            if side not in ("Blue", "Red", "Neutral"):
-                raise ValueError(f"invalid side {item[1]!r}; use Blue, Red, or Neutral")
+            side_code = item[1].upper()
             x, y, heading, speed = map(float, item[2:])
-            if not all(map(lambda v: v == v and abs(v) != float("inf"), (x,y,heading,speed))):
+            if not all(map(math.isfinite, (x,y,heading,speed))):
                 raise ValueError("position and motion values must be finite")
             if not 0 <= heading < 360 or speed < 0:
                 raise ValueError("heading must be [0,360) and speed must be nonnegative")
-
             snapshot = load_ship_snapshot(ref, ref_id)
             ship = snapshot["ship"]
             if speed > ship["max_speed_kts"]:
                 raise ValueError(f"{ship['name']}: initial speed exceeds reference maximum")
-            cur = scn.execute("""INSERT INTO scenario_ships
-                (reference_ship_id,side,name,x_nm,y_nm,heading_deg,speed_kts,current_dp,ship_definition_json)
-                VALUES(?,?,?,?,?,?,?,?,?)""",
-                (ref_id, side, ship["name"], x, y, heading, speed,
-                 ship["damage_points"], dump(snapshot)))
-            copy_installed_equipment(ref, scn, ref_id, cur.lastrowid)
+            scn.execute("""INSERT INTO scenario_ships
+                (scenario_id,side_id,reference_ship_id,name,x_nm,y_nm,heading_deg,
+                 speed_kts,current_dp,ship_definition_json)
+                VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                (scenario_id,side_ids[side_code],ref_id,ship["name"],x,y,heading,speed,
+                 ship["damage_points"],dump(snapshot)))
 
         scn.commit()
         check = scn.execute("PRAGMA foreign_key_check").fetchall()
         if check:
             raise ValueError(f"created scenario has foreign-key violations: {len(check)}")
-        print(f"Created {args.output}: {len(args.ship)} ship instance(s)")
+        print(f"Created {args.output}: {len(args.ship)} ship instance(s), {len(sides)} side(s)")
         return 0
     except Exception:
         if scn:
