@@ -12,7 +12,7 @@
 int main(int argc, char** argv) {
     std::printf("Harpoon MP %s\n", HARPOON_MP_VERSION);
     if (argc != 3) {
-        std::fprintf(stderr, "Usage: %s <scenario.db3> <reference.db3>\\n", argv[0]);
+        std::fprintf(stderr, "Usage: %s <scenario.db3> <reference.db3>\n", argv[0]);
         return 2;
     }
     const char* scenario_db_path = argv[1];
@@ -20,7 +20,7 @@ int main(int argc, char** argv) {
 
     Simulation sim;
     if (!sim.load_scenario(scenario_db_path, reference_db_path)) {
-        std::fprintf(stderr, "Failed to load scenario/reference database: %s\\n", sim.load_error.c_str());
+        std::fprintf(stderr, "Failed to load scenario/reference database: %s\n", sim.load_error.c_str());
         return 1;
     }
 
@@ -34,7 +34,7 @@ int main(int argc, char** argv) {
     ENetHost* server = enet_host_create(&address, 8, 2, 0, 0);
     if (!server) return 1;
 
-    std::printf("Harpoon Server listening on UDP 7777 (DB: %s)\n", scenario_db_path);
+    std::printf("Harpoon Server listening on UDP 7777 (scenario: %s; reference: %s)\n", scenario_db_path, reference_db_path);
     std::unordered_map<ENetPeer*, Side> peer_sides;
 
     while (true) {
