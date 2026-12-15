@@ -764,6 +764,10 @@ public:
             double bearing_deg = 0.0;
             double bearing_origin_x = 0.0;
             double bearing_origin_y = 0.0;
+            double bearing2_deg = 0.0;
+            double bearing2_origin_x = 0.0;
+            double bearing2_origin_y = 0.0;
+            uint8_t esm_bearing_count = 0;
 
             if (!friendly) {
                 for (const auto& sensor : entities) {
@@ -773,22 +777,27 @@ public:
                         detected = true;
                         classified = true;
                         bearing_only = false;
+                        esm_bearing_count = 0;
                         break;
                     }
-                    // ESM detects an active emitter and provides a line of
-                    // bearing, not range. For this prototype, the simulated
-                    // emitter ID is in our simple nationality library: its
-                    // platform side can therefore be classified friendly or
-                    // hostile even though its position remains bearing-only.
                     if (e.radar_active && d <= sensor.esm_range_nm) {
                         detected = true;
-                        if (!bearing_only) {
+                        const double measured_bearing = std::fmod(
+                            std::atan2(e.x_nm - sensor.x_nm, e.y_nm - sensor.y_nm) *
+                            180.0 / 3.14159265358979323846 + 360.0, 360.0);
+                        if (esm_bearing_count == 0) {
                             bearing_only = true;
-                            bearing_deg = std::fmod(
-                                std::atan2(e.x_nm - sensor.x_nm, e.y_nm - sensor.y_nm) *
-                                180.0 / 3.14159265358979323846 + 360.0, 360.0);
+                            bearing_deg = measured_bearing;
                             bearing_origin_x = sensor.x_nm;
                             bearing_origin_y = sensor.y_nm;
+                            esm_bearing_count = 1;
+                        } else if (esm_bearing_count == 1 &&
+                                   (std::hypot(sensor.x_nm - bearing_origin_x,
+                                               sensor.y_nm - bearing_origin_y) > 0.05)) {
+                            bearing2_deg = measured_bearing;
+                            bearing2_origin_x = sensor.x_nm;
+                            bearing2_origin_y = sensor.y_nm;
+                            esm_bearing_count = 2;
                         }
                         if (e.side != Side::Neutral) classified = true;
                     }
@@ -804,16 +813,49 @@ public:
                 t.classified = classified ? 1 : 0;
                 t.solution = bearing_only ? ContactSolution::BearingOnly : ContactSolution::Exact;
                 t.bearing_deg = static_cast<float>(bearing_deg);
-                t.uncertainty_major_nm = bearing_only ? 35.0f : 0.0f;
-                t.uncertainty_minor_nm = bearing_only ? 1.5f : 0.0f;
                 t.bearing_origin_x_nm = static_cast<float>(bearing_origin_x);
                 t.bearing_origin_y_nm = static_cast<float>(bearing_origin_y);
+                t.esm_bearing_count = esm_bearing_count;
+                t.esm_bearing2_deg = static_cast<float>(bearing2_deg);
+                t.esm_bearing2_origin_x_nm = static_cast<float>(bearing2_origin_x);
+                t.esm_bearing2_origin_y_nm = static_cast<float>(bearing2_origin_y);
                 if (bearing_only) {
-                    // Draw an estimated point 30 nm down the bearing with a
-                    // long uncertainty ellipse; this is not the true position.
-                    const double br = bearing_deg * 3.14159265358979323846 / 180.0;
-                    t.x_nm = static_cast<float>(bearing_origin_x + 30.0 * std::sin(br));
-                    t.y_nm = static_cast<float>(bearing_origin_y + 30.0 * std::cos(br));
+                    // A single ESM bearing has no range solution. With two
+                    // separated receivers, intersect the two LOBs and derive
+                    // uncertainty from their crossing angle. The client gets
+                    // only the bearings and this estimate, never true range.
+                    const double br1 = bearing_deg * 3.14159265358979323846 / 180.0;
+                    double estimate_x = bearing_origin_x + 30.0 * std::sin(br1);
+                    double estimate_y = bearing_origin_y + 30.0 * std::cos(br1);
+                    double major_nm = 0.0;
+                    double minor_nm = 0.0;
+                    if (esm_bearing_count >= 2) {
+                        const double br2 = bearing2_deg * 3.14159265358979323846 / 180.0;
+                        const double d1x = std::sin(br1), d1y = std::cos(br1);
+                        const double d2x = std::sin(br2), d2y = std::cos(br2);
+                        const double dx = bearing2_origin_x - bearing_origin_x;
+                        const double dy = bearing2_origin_y - bearing_origin_y;
+                        const double cross = d1x * d2y - d1y * d2x;
+                        if (std::abs(cross) > 1e-4) {
+                            const double along1 = (dx * d2y - dy * d2x) / cross;
+                            estimate_x = bearing_origin_x + along1 * d1x;
+                            estimate_y = bearing_origin_y + along1 * d1y;
+                        }
+                        double cut = std::abs(std::fmod(bearing2_deg - bearing_deg + 540.0, 360.0) - 180.0);
+                        if (cut > 90.0) cut = 180.0 - cut;
+                        const double quality = std::max(0.08, std::sin(cut * 3.14159265358979323846 / 180.0));
+                        const double baseline = std::max(0.1, std::hypot(
+                            bearing2_origin_x - bearing_origin_x,
+                            bearing2_origin_y - bearing_origin_y));
+                        // 1 degree nominal bearing uncertainty. Crossing
+                        // geometry stretches the major axis as the cut degrades.
+                        minor_nm = std::max(0.15, baseline * std::tan(1.0 * 3.14159265358979323846 / 180.0));
+                        major_nm = std::min(40.0, minor_nm / quality);
+                    }
+                    t.x_nm = static_cast<float>(estimate_x);
+                    t.y_nm = static_cast<float>(estimate_y);
+                    t.uncertainty_major_nm = static_cast<float>(major_nm);
+                    t.uncertainty_minor_nm = static_cast<float>(minor_nm);
                 } else {
                     t.x_nm = static_cast<float>(e.x_nm);
                     t.y_nm = static_cast<float>(e.y_nm);
