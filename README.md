@@ -67,7 +67,7 @@ From the repository root, after installing the SQLite command-line utility:
 sqlite3 database/harpoon_reference.db3 < database/schema.sql
 ```
 
-The loader opens this database read-only. Populate it with verified ship and equipment records before using those records in a scenario. Every populated ship must have known maximum speed, damage points, and exactly six known damage-speed entries at 0, 25, 50, 75, 90, and 100 percent damage.
+The loader opens this database read-only. Populate it with ship and equipment records before using those records in a scenario. Once ships have known maximum speed and damage points, apply the provisional percentage-based Doyle curve to fill missing damage-speed rows:\n\n```sh\nsqlite3 database/harpoon_reference.db3 < database/seed_doyle_damage.sql\n```\n\nThe provisional remaining-speed percentages at 0, 25, 50, 75, 90, and 100 percent damage are 100, 75, 50, 25, 0, and 0. Existing known curve values are preserved. Replace provisional rows with verified ship-specific appendix values when available. The loader still requires exactly six known damage-speed entries for every ship.
 
 ### Create a scenario
 
