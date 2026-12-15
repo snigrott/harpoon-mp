@@ -4,8 +4,7 @@
   "category": "ammunition",
   "source": {
     "system": "CMO",
-    "original_id": 1410,
-    "reference": "database/source/legacy/weapons/1410_76mm_62_he_pd_burst_4_rnds.json"
+    "original_id": 1410
   },
   "game_attributes": {}
 }
