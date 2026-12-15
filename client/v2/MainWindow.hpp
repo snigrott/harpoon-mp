@@ -32,6 +32,7 @@ private slots:
     void fireGun();
     void inspectContact(uint32_t id);
     void showDatabaseMaintenance();
+    void showTacticalContextMenu(uint32_t id, const QPoint& globalPosition);
 
 private:
     void buildInterface();
