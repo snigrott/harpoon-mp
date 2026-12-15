@@ -895,13 +895,19 @@ public:
                         double cut = std::abs(std::fmod(bearing2_deg - bearing_deg + 540.0, 360.0) - 180.0);
                         if (cut > 90.0) cut = 180.0 - cut;
                         const double quality = std::max(0.08, std::sin(cut * 3.14159265358979323846 / 180.0));
-                        const double baseline = std::max(0.1, std::hypot(
-                            bearing2_origin_x - bearing_origin_x,
-                            bearing2_origin_y - bearing_origin_y));
-                        // 1 degree nominal bearing uncertainty. Crossing
-                        // geometry stretches the major axis as the cut degrades.
-                        minor_nm = std::max(0.15, baseline * std::tan(1.0 * 3.14159265358979323846 / 180.0));
-                        major_nm = std::min(40.0, minor_nm / quality);
+                        // Convert the nominal 1-degree bearing error into
+                        // cross-track error at the actual LOB intersection.
+                        // This makes the ellipse grow with slant range and
+                        // stretch naturally as crossing geometry degrades.
+                        const double sigma_angle = std::tan(1.0 * 3.14159265358979323846 / 180.0);
+                        const double range1 = std::hypot(estimate_x - bearing_origin_x,
+                                                         estimate_y - bearing_origin_y);
+                        const double range2 = std::hypot(estimate_x - bearing2_origin_x,
+                                                         estimate_y - bearing2_origin_y);
+                        const double sigma1 = std::max(0.05, range1 * sigma_angle);
+                        const double sigma2 = std::max(0.05, range2 * sigma_angle);
+                        minor_nm = std::max(0.05, std::min(sigma1, sigma2));
+                        major_nm = std::min(40.0, std::max(sigma1, sigma2) / quality);
                     }
                     t.x_nm = static_cast<float>(estimate_x);
                     t.y_nm = static_cast<float>(estimate_y);
