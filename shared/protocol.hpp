@@ -87,6 +87,7 @@ struct TrackState {
     float bearing_origin_x_nm;
     float bearing_origin_y_nm;
     uint8_t esm_bearing_count;
+    float esm_lob_max_range_nm;
     float esm_bearing2_deg;
     float esm_bearing2_origin_x_nm;
     float esm_bearing2_origin_y_nm;
