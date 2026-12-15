@@ -4,6 +4,17 @@ project(harpoon_mp VERSION 2.2 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+execute_process(
+    COMMAND git rev-parse --short=7 HEAD
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    OUTPUT_VARIABLE HARPOON_GIT_COMMIT
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+)
+if(NOT HARPOON_GIT_COMMIT)
+    set(HARPOON_GIT_COMMIT "unknown")
+endif()
+
 include(FetchContent)
 
 FetchContent_Declare(nlohmann_json URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
@@ -17,7 +28,11 @@ find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 
 add_library(sim_core INTERFACE)
 target_include_directories(sim_core INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
-target_compile_definitions(sim_core INTERFACE HARPOON_MP_VERSION=\"${PROJECT_VERSION}\" HARPOON_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\")
+target_compile_definitions(sim_core INTERFACE
+    HARPOON_MP_VERSION=\"${PROJECT_VERSION}\"
+    HARPOON_GIT_COMMIT=\"${HARPOON_GIT_COMMIT}\"
+    HARPOON_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\"
+)
 target_link_libraries(sim_core INTERFACE nlohmann_json::nlohmann_json)
 
 add_executable(sim_server server/main.cpp)
