@@ -4,8 +4,7 @@
   "category": "countermeasure",
   "source": {
     "system": "CMO",
-    "original_id": 2542,
-    "reference": "database/source/legacy/weapons/2542_tst_60u_flare.json"
+    "original_id": 2542
   },
   "game_attributes": {}
 }
