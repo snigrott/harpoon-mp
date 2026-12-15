@@ -176,7 +176,22 @@ void MainWindow::buildInterface() {
     QAction* engageMenuAction = ordersMenu->addAction("Engage Selected Contact");
     engageMenuAction->setEnabled(false);
     connect(engageMenuAction, &QAction::triggered, this, &MainWindow::launchMissile);
-    connect(engageButton_, &QPushButton::enabledChanged, engageMenuAction, &QAction::setEnabled);
+    connect(ordersMenu, &QMenu::aboutToShow, this, [this, engageMenuAction]() {
+        const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
+        const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
+        bool weaponReady = false;
+        const int row = weaponTable_ ? weaponTable_->currentRow() : -1;
+        if (own && row >= 0 && weaponTable_->item(row, 0)) {
+            const uint32_t weaponId = weaponTable_->item(row, 0)->data(Qt::UserRole).toUInt();
+            for (uint8_t i = 0; i < own->weapon_count; ++i) {
+                if (own->weapons[i].weapon_id == weaponId) {
+                    weaponReady = own->weapons[i].ready && own->weapons[i].ammo > 0;
+                    break;
+                }
+            }
+        }
+        engageMenuAction->setEnabled(weaponReady && target && target->side != side_ && !target->is_missile);
+    });
     addFutureAction(ordersMenu, "Disengage");
     ordersMenu->addSeparator();
     addFutureAction(ordersMenu, "Hold Position");
