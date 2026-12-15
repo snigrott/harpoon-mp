@@ -73,7 +73,7 @@ def load_normal_loadout(ref, ship_id):
             })
         fit["launchers"].append({
             "installation": {k: install[k] for k in
-                ("ship_launcher_id","launcher_id","mount_count","firing_arc","cells_per_mount","installation_notes")},
+                ("ship_launcher_id","launcher_id","mount_count","firing_arc","source_system","source_component_id","cells_per_mount","installation_notes")},
             "definition": {k: install[k] for k in
                 ("name","launcher_type","capacity","reloadable","definition_notes")},
             "compatible_missiles": missiles,
@@ -99,7 +99,7 @@ def load_normal_loadout(ref, ship_id):
             WHERE sga.ship_gun_id=? ORDER BY a.ammunition_id""", (install["ship_gun_id"],))
         fit["guns"].append({
             "installation": {k: install[k] for k in
-                ("ship_gun_id","gun_id","mount_count","firing_arc","installation_notes")},
+                ("ship_gun_id","gun_id","mount_count","firing_arc","source_system","source_component_id","installation_notes")},
             "definition": {k: install[k] for k in
                 ("name","caliber_mm","barrels","rate_of_fire_rpm","definition_notes")},
             "ammunition": ammunition,
