@@ -70,19 +70,15 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     // the nominal centre. The centre can be off-screen while the uncertainty
     // area still crosses the visible plot.
     if (bearingOnly) {
-        const double major = std::max(2.0, t.uncertainty_major_nm * pixelsPerNm_);
-        const double minor = std::max(1.0, t.uncertainty_minor_nm * pixelsPerNm_);
-        const double rotation = (90.0 - t.bearing_deg) * Pi / 180.0;
-        const double extentX = std::sqrt(std::pow(major * std::cos(rotation), 2) +
-                                         std::pow(minor * std::sin(rotation), 2));
-        const double extentY = std::sqrt(std::pow(major * std::sin(rotation), 2) +
-                                         std::pow(minor * std::cos(rotation), 2));
-        const QRectF ellipseBounds(pos.x() - extentX, pos.y() - extentY,
-                                   extentX * 2.0, extentY * 2.0);
         const QPointF origin = worldToScreen(t.bearing_origin_x_nm, t.bearing_origin_y_nm);
-        const QRectF lobBounds(origin, pos);
-        if (!ellipseBounds.intersects(QRectF(rect())) &&
-            !lobBounds.normalized().adjusted(-2, -2, 2, 2).intersects(QRectF(rect()))) return;
+        const double br = t.bearing_deg * Pi / 180.0;
+        const double lobNm = std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
+        const QPointF lobEnd = worldToScreen(
+            t.bearing_origin_x_nm + lobNm * std::sin(br),
+            t.bearing_origin_y_nm + lobNm * std::cos(br));
+        const QRectF lobBounds(origin, lobEnd);
+        if (!lobBounds.normalized().adjusted(-4, -4, 4, 4).intersects(QRectF(rect())) &&
+            !(t.esm_bearing_count >= 2 && symbolVisible)) return;
     } else if (!symbolVisible) {
         return;
     }
@@ -181,7 +177,13 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             p.restore();
         }
 
-        if (!symbolVisible && t.esm_bearing_count < 2) {
+        if (t.esm_bearing_count < 2) {
+            const QPointF labelPos = origin + (end1 - origin) * 0.18;
+            p.setPen(color);
+            p.drawText(labelPos + QPointF(8, -6),
+                       QString("%1  [ESM LOB]  %2°")
+                           .arg(QString::fromUtf8(t.label))
+                           .arg(t.bearing_deg, 0, 'f', 1));
             p.restore();
             return;
         }
