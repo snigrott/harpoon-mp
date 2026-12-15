@@ -11,3 +11,4 @@ imgui.ini
 .idea/
 CMakeCache.txt
 CMakeFiles/
+/database/harpoon_reference.db3
