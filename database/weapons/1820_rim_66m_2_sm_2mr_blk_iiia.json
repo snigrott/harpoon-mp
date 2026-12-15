@@ -4,8 +4,7 @@
   "category": "missile",
   "source": {
     "system": "CMO",
-    "original_id": 1820,
-    "reference": "database/source/legacy/weapons/1820_rim_66m_2_sm_2mr_blk_iiia.json"
+    "original_id": 1820
   },
   "game_attributes": {}
 }
