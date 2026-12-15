@@ -1,0 +1,11 @@
+{
+  "sensor_id": 1615,
+  "name": "Mk92 Mod 2 CAS",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 1615,
+    "reference": "database/source/legacy/ships/oliver_hazard_perry_ffg7.json"
+  },
+  "game_attributes": {}
+}
