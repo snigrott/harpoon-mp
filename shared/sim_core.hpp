@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
+#include <map>
 
 struct Entity {
     uint32_t id = 0;
@@ -28,20 +29,20 @@ struct Entity {
     double y_nm = 0.0;
     double heading_deg = 0.0;
     double speed_kts = 0.0;
-    double max_speed_kts = 30.0;
-    double base_max_speed_kts = 30.0;
-    double radar_range_nm = 20.0;
-    double esm_range_nm = 45.0;
+    double max_speed_kts = 0.0;
+    double base_max_speed_kts = 0.0;
+    double radar_range_nm = 0.0;
+    double esm_range_nm = 0.0;
 
     // Minimal EMCON scheduler for periodic short radar transmissions.
-    EmconMode emcon_mode = EmconMode::Continuous;
-    double emcon_period_sec = 120.0;
-    double emcon_duration_sec = 8.0;
+    EmconMode emcon_mode = EmconMode::Silent;
+    double emcon_period_sec = 0.0;
+    double emcon_duration_sec = 0.0;
     double emcon_elapsed_sec = 0.0;
 
     // Harpoon Damage Points (DP) & Critical Degradation
-    int dp = 172;
-    int max_dp = 172;
+    int dp = 0;
+    int max_dp = 0;
     bool radar_damaged = false;
 
     // Doctrines (Defensive + Offensive WRA)
@@ -50,34 +51,34 @@ struct Entity {
     double salvo_cooldown_sec = 0.0; // Prevents rippling entire magazine on consecutive ticks
 
     // Terminal Defenses (Chaff + CIWS)
-    int chaff_count = 6;
+    int chaff_count = 0;
     double chaff_timer_sec = 0.0; // > 0 means chaff bloom active
 
     // Naval Gun Battery (short-range surface gunfire)
     char gun_name[32]{};
-    double gun_range_nm = 8.5;
-    int gun_damage_dp = 12;
-    double gun_reload_sec = 6.0;
+    double gun_range_nm = 0.0;
+    int gun_damage_dp = 0;
+    double gun_reload_sec = 0.0;
     double gun_cooldown_sec = 0.0;
-    int gun_ammo = 120;
+    int gun_ammo = 0;
 
     // Primary weapon
     char weapon_name[32]{};
-    double weapon_range_nm = 50.0;
-    double weapon_speed_kts = 460.0;
-    int weapon_damage_dp = 85;
-    int ammo = 4;
+    double weapon_range_nm = 0.0;
+    double weapon_speed_kts = 0.0;
+    int weapon_damage_dp = 0;
+    int ammo = 0;
 
     // Secondary weapon (heavy Russian anti-ship missile for Red)
     char alt_weapon_name[32]{};
     double alt_weapon_range_nm = 0.0;
     double alt_weapon_speed_kts = 0.0;
-    int alt_weapon_damage_dp = 140;
+    int alt_weapon_damage_dp = 0;
     int alt_ammo = 0;
 
     // Missile flight attributes
-    int missile_damage_dp = 85;
-    double fuel_remaining_nm = 75.0;
+    int missile_damage_dp = 0;
+    double fuel_remaining_nm = 0.0;
     uint32_t target_id = 0;
 
     bool was_detected_by_blue = false;
@@ -181,7 +182,10 @@ public:
                 if (position.contains("x_nm") && position.contains("y_nm")) { ent.x_nm = position.at("x_nm").get<double>(); ent.y_nm = position.at("y_nm").get<double>(); }
                 else { const double lat = position.at("latitude").get<double>(), lon = position.at("longitude").get<double>(); ent.y_nm = (lat-center_lat)*60.0; ent.x_nm = (lon-center_lon)*lon_nm_per_deg; }
                 const auto nav = unit.value("navigation", nlohmann::json::object()); ent.heading_deg = nav.value("heading_deg", nav.value("course_deg",0.0)); ent.speed_kts = nav.value("speed_kts",0.0);
-                const auto attrs = ship.value("game_attributes", nlohmann::json::object()); ent.base_max_speed_kts = attrs.value("max_speed_kts",ent.base_max_speed_kts); ent.max_speed_kts=ent.base_max_speed_kts; ent.max_dp=attrs.value("damage_points",ent.max_dp); ent.dp=ent.max_dp;
+                const auto attrs = ship.value("game_attributes", nlohmann::json::object());
+                if (attrs.contains("max_speed_kts") && !attrs["max_speed_kts"].is_null()) ent.base_max_speed_kts = attrs["max_speed_kts"].get<double>();
+                if (attrs.contains("damage_points") && !attrs["damage_points"].is_null()) ent.max_dp = attrs["damage_points"].get<int>();
+                ent.max_speed_kts=ent.base_max_speed_kts; ent.dp=ent.max_dp;
                 const auto emcon = unit.value("emcon", nlohmann::json::object()); const std::string radar=emcon.value("radar",std::string("passive"));
                 if (radar=="active" || radar=="continuous") { ent.emcon_mode=EmconMode::Continuous; ent.radar_active=true; }
                 else if (radar=="intermittent") { ent.emcon_mode=EmconMode::Intermittent; ent.radar_active=false; }
