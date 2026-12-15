@@ -30,6 +30,10 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
+## Running
+
+See [Running Harpoon MP 2.2](docs/RUNNING.md) for server/client command-line options, local and remote multiplayer startup examples, process cleanup commands, and a complete server + Blue + Red launch sequence.
+
 ## Combat-model development
 
 A successful build or scenario startup does not by itself prove Harpoon V combat-rule correctness. Current implementation priority is: #4 persistent contacts/FCS; #7/#8 radar and ESM modeling; #5 missile seeker states; #6 countermeasures; and #9 point-defense mount capacity, ammunition, saturation, and debris. New combat behavior should be data-driven and reusable across platforms rather than implemented as ship-specific special cases.
