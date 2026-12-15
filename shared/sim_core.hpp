@@ -237,8 +237,8 @@ public:
     // Load scenario-owned state from JSON. Ship definitions are resolved from
     // database/ships by ship_id; runtime data is JSON-only.
     bool load_scenario(const char* scenario_json_path) {
-        load_error.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); next_id = 1;
-        next_blue_contact_number = 1; next_red_contact_number = 1; sim_time = 0.0;
+        load_error.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); next_id = 1;
+        next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         try {
             const std::filesystem::path scenario_path(scenario_json_path);
             std::ifstream input(scenario_path);
@@ -892,12 +892,7 @@ public:
 
     void print_debug_telemetry() const {
         std::printf("\n--- ENGINE TELEMETRY [T+%.1fs] ---\n", sim_time);
-        const Entity* blue = find_ship(Side::Blue);
-        const Entity* red  = find_ship(Side::Red);
-        if (blue && red && blue->alive && red->alive) {
-            std::printf("  Separation: %.2f nm\n", distance(*blue, *red));
-        }
-        for (const auto& e : entities) {
+         for (const auto& e : entities) {
             if (!e.alive) continue;
             std::printf("  #%u [%-4s] %-26s Pos:(%6.2f,%6.2f) HDG:%03.0f SPD:%5.1f DP:%d/%d Radar:%s Def:%s WRA:%s\n",
                         e.id, side_str(e.side), e.name, e.x_nm, e.y_nm,
