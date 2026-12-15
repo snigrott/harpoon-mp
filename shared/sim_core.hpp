@@ -418,13 +418,10 @@ public:
                 target.side == Side::Neutral) continue;
 
             const double d = distance(ship, target);
-            const bool radar_track = radar_detects(ship, target, d);
-            const bool esm_track = target.radar_active && d <= ship.esm_range_nm;
-            // TIGHT requires a radar-quality track. FREE may also engage an
-            // active ESM emitter on a bearing-only cue.
-            const bool track_valid = radar_track ||
-                (ship.offense.wcs == WeaponControlStatus::Free && esm_track);
-            if (!track_valid) continue;
+            // Weapon release requires a side-owned positional solution.
+            // A single passive LOB is not enough; two separated ESM receivers
+            // may provide a passive fix without the firing ship radiating.
+            if (!side_has_positional_solution(ship.side, target)) continue;
 
             bool threatening = false;
             for (const auto& missile : entities) {
