@@ -6,7 +6,14 @@
   "required": [
     "ship_id",
     "name",
-    "source"
+    "source",
+    "ship_type",
+    "operator_country",
+    "characteristics",
+    "sensors",
+    "weapons",
+    "mounts",
+    "game_attributes"
   ],
   "properties": {
     "ship_id": {
@@ -44,7 +51,22 @@
     },
     "game_attributes": {
       "type": "object",
-      "description": "Abstract tabletop game attributes; unknown values may be null."
+      "additionalProperties": false,
+      "required": [
+        "max_speed_kts",
+        "damage_points"
+      ],
+      "properties": {
+        "max_speed_kts": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "damage_points": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      },
+      "description": "Required simulation attributes used to initialize a ship."
     },
     "class_name": {
       "type": [
