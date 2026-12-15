@@ -103,13 +103,32 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         p.setPen(QPen(color, 2.0));
     }
 
-    if (t.gun_range_nm > 0.0f && !t.is_missile && !historical)
-        p.drawEllipse(pos, t.gun_range_nm * pixelsPerNm_, t.gun_range_nm * pixelsPerNm_);
-    if (t.weapon_range_nm > 0.0f && !t.is_missile && !historical &&
-        t.offense.wcs != WeaponControlStatus::Hold) {
-        p.setPen(QPen(QColor(255, 95, 95, 120), 1));
-        p.drawEllipse(pos, t.weapon_range_nm * (t.offense.max_range_pct / 100.0) * pixelsPerNm_,
-                      t.weapon_range_nm * (t.offense.max_range_pct / 100.0) * pixelsPerNm_);
+    // CMO-style range-ring palette: surface sensors yellow, active sonar
+    // bright green, surface weapons dark red. Only the selected friendly
+    // platform draws rings so the tactical display remains readable.
+    if (selectedId_ == t.id && t.side != Side::Neutral && !t.is_missile && !historical) {
+        const Qt::PenStyle sensorStyle =
+            t.radar_emcon == EmconMode::Intermittent ? Qt::DashLine : Qt::SolidLine;
+        if (t.radar_active && t.surface_radar_range_nm[1] > 0.0f) {
+            p.setPen(QPen(QColor(245, 215, 55, 190), 1.4, sensorStyle));
+            const double r = t.surface_radar_range_nm[1] * pixelsPerNm_;
+            p.drawEllipse(pos, r, r);
+        }
+        if (t.active_sonar_range_nm > 0.0f) {
+            p.setPen(QPen(QColor(80, 255, 120, 170), 1.2));
+            const double r = t.active_sonar_range_nm * pixelsPerNm_;
+            p.drawEllipse(pos, r, r);
+        }
+        if (t.gun_range_nm > 0.0f) {
+            p.setPen(QPen(QColor(150, 45, 45, 180), 1.1));
+            const double r = t.gun_range_nm * pixelsPerNm_;
+            p.drawEllipse(pos, r, r);
+        }
+        if (t.weapon_range_nm > 0.0f && t.offense.wcs != WeaponControlStatus::Hold) {
+            p.setPen(QPen(QColor(150, 45, 45, 150), 1.1));
+            const double r = t.weapon_range_nm * (t.offense.max_range_pct / 100.0) * pixelsPerNm_;
+            p.drawEllipse(pos, r, r);
+        }
         p.setPen(QPen(color, 2.0));
     }
 
