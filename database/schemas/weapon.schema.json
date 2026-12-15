@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "title": "Harpoon-MP weapon catalogue record",
+  "required": [
+    "weapon_id",
+    "name",
+    "category",
+    "source"
+  ],
+  "properties": {
+    "weapon_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "system": {
+          "type": "string"
+        },
+        "reference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "original_id": {
+          "type": [
+            "integer",
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "system"
+      ],
+      "additionalProperties": false
+    },
+    "notes": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "game_attributes": {
+      "type": "object",
+      "description": "Abstract tabletop game attributes; unknown values may be null."
+    },
+    "category": {
+      "enum": [
+        "missile",
+        "torpedo",
+        "gun",
+        "ammunition",
+        "asw_weapon",
+        "countermeasure",
+        "other"
+      ]
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  }
+}
