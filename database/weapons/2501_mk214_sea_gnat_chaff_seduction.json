@@ -1,32 +1,14 @@
 {
-  "ID": 2501,
-  "Name": "Mk214 Sea Gnat Chaff [Seduction]",
-  "Comments": "RF Decoy",
-  "Type": 2006,
-  "Generation": 4,
-  "Length": 1.5,
-  "Span": 0.13,
-  "Diameter": 0.13,
-  "Weight": 18,
-  "BurnoutWeight": 15,
-  "CruiseAltitude": 30,
-  "CEPSurface": 0,
-  "CEPLand": 0,
-  "AirPoK": 0,
-  "SurfacePoK": 0,
-  "LandPoK": 0,
-  "SubsurfacePoK": 0,
-  "MaxRangeAir": 0.5,
-  "MinRangeAir": 0,
-  "MaxRangeSurface": 0.5,
-  "MinRangeSurface": 0,
-  "MaxRangeLand": 0,
-  "MinRangeLand": 0,
-  "MaxRangeSubsurface": 0,
-  "MaxFlightTime": 180,
-  "MaxSpeed": 120,
-  "Guidance": "Decoy / Countermeasure",
-  "Warheads": [],
-  "Sensors": [],
-  "Datalinks": []
+  "weapon_id": 2501,
+  "name": "Mk214 Sea Gnat Chaff [Seduction]",
+  "category": "countermeasure",
+  "source": {
+    "system": "CMO",
+    "original_id": 2501
+  },
+  "description": "RF Decoy",
+  "game_attributes": {
+    "target_domains": [],
+    "countermeasure_type": "chaff"
+  }
 }
