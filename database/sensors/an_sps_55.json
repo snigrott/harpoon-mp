@@ -8,8 +8,44 @@
   },
   "description": "Surface Search & Navigation Radar",
   "game_attributes": {
-    "max_range_nm": 50,
+    "max_range_nm": 35,
     "active": true,
     "passive": false
+  },
+  "source_parameters": {
+    "generation": "Late 1970s",
+    "scan_interval_sec": 4,
+    "min_detection_range_nm": 0.2,
+    "max_detection_range_nm": 35,
+    "radar_peak_power_w": 130000,
+    "radar_processing_gain_loss_db": -5,
+    "radar_system_noise_level_db": 10.5,
+    "range_resolution_nm": 0.08,
+    "angle_resolution_deg": 1.5,
+    "lower_frequency_hz": 9050000000,
+    "upper_frequency_hz": 10000000000,
+    "frequency_bands": [
+      "I Band (8-10 GHz)"
+    ],
+    "pulse_width_us": 1,
+    "blind_time_us": 1,
+    "horizontal_beamwidth_deg": 1.5,
+    "vertical_beamwidth_deg": 20,
+    "prf_hz": 750,
+    "capabilities": [
+      "surface_search",
+      "periscope_search",
+      "range_information",
+      "speed_information",
+      "heading_information",
+      "fine_range_resolution_rapid_scan",
+      "pulse_only"
+    ]
+  },
+  "derived_attributes": {
+    "status": "pending",
+    "method": "CMO source parameters -> Harpoon-style signature detection table",
+    "model_version": "harpoon-mp-radar-v1",
+    "notes": "Detection table intentionally pending until the conversion/reference-RCS method is finalized."
   }
 }
