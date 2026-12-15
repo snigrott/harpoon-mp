@@ -11,6 +11,7 @@
 #include <unordered_map>
 #include <filesystem>
 #include <string>
+#include <algorithm>
 #include <unistd.h>
 #include <sys/ioctl.h>
 
@@ -161,6 +162,11 @@ int main(int argc, char** argv) {
     log_line(std::string("Scenario ready: ") + scenario_json_path.string());
     update_status(sim, peer_sides);
 
+    // Normal simulation speed is real time. Use the monotonic clock rather
+    // than assuming a fixed loop duration; cap a single step so a debugger,
+    // sleep/wake, or temporary stall cannot fast-forward the scenario.
+    auto last_tick_time = std::chrono::steady_clock::now();
+
     while (true) {
         ENetEvent event;
         while (enet_host_service(server, &event, 10) > 0) {
@@ -198,8 +204,11 @@ int main(int argc, char** argv) {
             }
         }
 
-        // Advance simulation (10x time compression: 1.0s sim per 0.1s real tick)
-        sim.tick(1.0);
+        const auto now = std::chrono::steady_clock::now();
+        double dt_sec = std::chrono::duration<double>(now - last_tick_time).count();
+        last_tick_time = now;
+        dt_sec = std::clamp(dt_sec, 0.0, 0.25);
+        sim.tick(dt_sec);
 
         for (const auto& line : sim.event_log) {
             std::printf("%s\n", line.c_str());
