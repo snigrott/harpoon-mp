@@ -28,6 +28,34 @@ static std::ofstream diagnostic_log;
 static std::filesystem::path diagnostic_log_path;
 static std::deque<std::pair<double, std::string>> rolling_log;
 
+enum class ColorMode { Auto, Always, Never };
+static ColorMode color_mode = ColorMode::Auto;
+
+static bool terminal_color_enabled() {
+    return color_mode == ColorMode::Always ||
+           (color_mode == ColorMode::Auto && isatty(STDOUT_FILENO));
+}
+
+static const char* terminal_style_for(const std::string& line) {
+    if (!terminal_color_enabled()) return "";
+    if (line.find("[DAMAGE]") != std::string::npos ||
+        line.find("IMPACT:") != std::string::npos ||
+        line.find("SUNK") != std::string::npos ||
+        line.find("DESTROYED") != std::string::npos ||
+        line.find("[ERROR]") != std::string::npos ||
+        line.find("ERROR:") != std::string::npos)
+        return "\033[1;31m"; // bold red
+    if (line.find("[WARN]") != std::string::npos ||
+        line.find("WARNING") != std::string::npos ||
+        line.find("REJECTED") != std::string::npos)
+        return "\033[33m";   // yellow
+    if (line.find("[WEAPON]") != std::string::npos ||
+        line.find("LAUNCH") != std::string::npos ||
+        line.find("GUNFIRE:") != std::string::npos)
+        return "\033[1m";    // bold
+    return "";
+}
+
 static int terminal_rows() {
     struct winsize ws{};
     if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_row >= 7) return ws.ws_row;
@@ -129,11 +157,32 @@ static void log_line(const std::string& line, double sim_time = 0.0) {
     while (!rolling_log.empty() && sim_time - rolling_log.front().first > LIVE_LOG_WINDOW_SEC)
         rolling_log.pop_front();
 
-    std::printf("%s\n", line.c_str());
+    const char* style = terminal_style_for(line);
+    if (style[0] != '\0')
+        std::printf("%s%s\033[0m\n", style, line.c_str());
+    else
+        std::printf("%s\n", line.c_str());
     std::fflush(stdout);
 }
 
 int main(int argc, char** argv) {
+    std::filesystem::path scenario_arg;
+    for (int i = 1; i < argc; ++i) {
+        const std::string arg = argv[i];
+        if (arg == "--color=auto") color_mode = ColorMode::Auto;
+        else if (arg == "--color=always") color_mode = ColorMode::Always;
+        else if (arg == "--color=never") color_mode = ColorMode::Never;
+        else if (!arg.empty() && arg[0] == '-') {
+            std::fprintf(stderr, "Unknown option: %s\nUsage: %s [--color=auto|always|never] [scenario.json]\n",
+                         arg.c_str(), argv[0]);
+            return 2;
+        } else if (scenario_arg.empty()) scenario_arg = arg;
+        else {
+            std::fprintf(stderr, "Usage: %s [--color=auto|always|never] [scenario.json]\n", argv[0]);
+            return 2;
+        }
+    }
+
     init_diagnostic_log();
     setup_dashboard();
     if (!terminal_dashboard) std::printf("Harpoon MP %s\n", HARPOON_MP_VERSION);
@@ -141,13 +190,9 @@ int main(int argc, char** argv) {
     std::printf("Authoritative diagnostic log: %s | live window: %.0f minutes\n",
                 diagnostic_log_path.string().c_str(), LIVE_LOG_WINDOW_SEC / 60.0);
     std::fflush(stdout);
-    if (argc > 2) {
-        std::fprintf(stderr, "Usage: %s [scenario.json]\n", argv[0]);
-        return 2;
-    }
     std::filesystem::path scenario_json_path;
-    if (argc == 2) {
-        scenario_json_path = argv[1];
+    if (!scenario_arg.empty()) {
+        scenario_json_path = scenario_arg;
     } else {
         const auto executable_dir = std::filesystem::absolute(argv[0]).parent_path();
         const auto beside_executable = executable_dir / "scenarios" / "default.json";
