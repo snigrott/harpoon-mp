@@ -35,15 +35,18 @@ Known values are stored as values, known zeroes as zero, and unknown required va
 
 ### Step 3 — Scenario database and creation
 
-- [x] Define scenario tables separately from the reference schema in `database/scenario_schema.sql`.
-- [x] Store selected ship instances, sides, initial positions, heading, speed, current DP, and alive state.
-- [x] Copy ship, maneuvering, damage-speed, installed sensor/weapon, launcher compatibility, ammunition-definition, and torpedo-performance snapshots into scenario-owned records.
-- [x] Store equipment condition and initial/remaining ammunition separately from immutable equipment snapshots; unknown loads remain NULL.
-- [x] Add a repeatable Python/SQLite scenario creator that accepts reference ship IDs and explicit initial conditions.
-- [x] Replace the legacy `scenario_runtime` query and hardcoded row-ID side assignment/randomized spawning with explicit `scenario_ships` records.
-- [x] Add scenario-creation and C++ scenario-loader tests covering snapshot isolation, state updates, explicit runtime state, and foreign-key integrity.
+- [x] Define version 2 scenario tables separately from the reference schema: scenario identity/environment, sides, and ship instances.
+- [x] Store scenario title, briefing, UTC start time, optional duration and visibility, sea state, and optional geographic origin.
+- [x] Store side identity and enforce that each ship references a side belonging to the same scenario.
+- [x] Store ship instances, local X/Y nautical-mile positions, heading, speed, current DP, alive state, and creation-time reference snapshots.
+- [x] Snapshot each ship's normal reference loadout inside its ship-definition JSON; do not create separate equipment or ammunition runtime tables yet.
+- [x] Preserve known gun and torpedo ammunition loads. Keep missile loads explicitly unknown because the current reference schema does not identify ship-specific loaded missile types and quantities.
+- [x] Set the default victory rule to `ELIMINATE_OPPOSING_SIDE`; runtime victory evaluation remains a simulation-engine task.
+- [x] Add a repeatable Python/SQLite scenario creator with scenario environment options and explicit initial ship conditions.
+- [x] Update the C++ loader for scenario schema version 2 and side-table joins; remove dependency on `scenario_metadata` and text side fields.
+- [x] Add scenario-creation and C++ loader tests for environment, side ownership, normal-loadout snapshots, and reference snapshot isolation.
 
-**Completion gate:** macOS and Debian CI must pass the new `scenario_creation` test and all existing tests before this step is marked complete.
+**Completion gate:** Run all registered tests locally and require Debian 13 and macOS GitHub Actions to pass before treating this schema update as verified.
 
 ### Step 4 — Database-backed simulation engine
 
@@ -94,7 +97,9 @@ Use the USS Oliver Hazard Perry (FFG-7) and Project 1135 Krivak I as the initial
 
 ## Current known blockers
 
-- The scenario loader now reads explicit 2.2 ship instances and no longer depends on the legacy `scenario_runtime` table. Installed-equipment snapshots are stored in scenario-owned JSON records; mapping those snapshots into operational sensor, weapon, and maneuvering behavior is Step 4.
+- The scenario loader reads version 2 scenario, side, and ship records. Normal reference loadouts are captured inside each ship snapshot; mapping those snapshots into operational sensor, weapon, and maneuvering behavior is Step 4.
+- The scenario schema records the default opposing-side elimination victory rule, but runtime victory evaluation is not implemented yet.
+- Ship-specific loaded missile types and quantities are not represented in the current reference schema. The scenario creator therefore preserves missile compatibility but does not invent a loaded missile count.
 - The simulation has not yet been switched to consume the reference catalog for operational ship, sensor, and weapon performance. That is Step 4; the current loader integration only proves catalog loading and validation.
 - Existing simulation code contains provisional/hardcoded combat behavior that is not accepted as Harpoon V implementation.
 - Existing database-dependent tests and fixtures tied to the old scenario layout must be replaced as the scenario schema is implemented.
