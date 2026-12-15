@@ -1243,9 +1243,26 @@ private:
                 // Classification stages 1-3 retain this assigned designation.
                 // A domain change is allowed only when sensor assessment improves.
                 contact.contact_type = assessed_contact_type;
-                // Detection does not itself advance classification or PID.
-                // Preserve side-owned classification state across later observations;
-                // stages 1-3 retain the original contact designation.
+                // Classification is side-owned sensor assessment, not scenario truth.
+                // Sustained active-radar tracking provides enough kinematic evidence
+                // to distinguish a missile from a surface contact without revealing
+                // the target's authoritative side, class, or name.
+                if (radar_detected && contact.radar_track_started_sec >= 0.0) {
+                    const double classification_age = sim_time - contact.radar_track_started_sec;
+                    if (classification_age >= 30.0) {
+                        contact.classified = true;
+                        contact.contact_type = target.is_missile ? "unknown_missile" : "surface";
+                        // A weapon whose authoritative target is one of this viewer's
+                        // units is behaviorally hostile evidence. This is not inferred
+                        // from the launcher's scenario affiliation. Manual assessments
+                        // remain authoritative until reset to UNKNOWN.
+                        if (target.is_missile && !contact.affiliation_manually_assigned) {
+                            const Entity* weapon_target = find_by_id(target.target_id);
+                            if (weapon_target && weapon_target->side == viewer_side)
+                                contact.affiliation = ContactAffiliation::Hostile;
+                        }
+                    }
+                }
                 contact.last_update_sec=sim_time;
                 contact.last_age_update_sec=sim_time;
 
