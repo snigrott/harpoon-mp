@@ -1,6 +1,7 @@
 #pragma once
 #include "protocol.hpp"
 #include "reference_database.hpp"
+#include <nlohmann/json.hpp>
 #include <sqlite3.h>
 #include <vector>
 #include <deque>
@@ -136,10 +137,13 @@ public:
                   source_name, tgt.name, dmg_dp, tgt.dp, tgt.max_dp, tgt.max_speed_kts);
     }
 
-    // Load the mutable scenario snapshot and the immutable 2.2 master catalog separately.
-    // scenario_runtime is retained temporarily; Step 3 replaces it with the 2.2 scenario schema.
+    // Load scenario-owned state. The scenario contains creation-time snapshots;
+    // no runtime query depends on the legacy scenario_runtime table.
     bool load_scenario(const char* scenario_db_path, const char* reference_db_path) {
         load_error.clear();
+        entities.clear();
+        next_id = 1;
+        sim_time = 0.0;
         try {
             reference_catalog = harpoon::reference::load(reference_db_path);
         } catch (const std::exception& error) {
@@ -153,135 +157,116 @@ public:
             if (db) sqlite3_close(db);
             return false;
         }
-
-        if (sqlite3_exec(db, "PRAGMA foreign_keys=ON;", nullptr, nullptr, nullptr) != SQLITE_OK) {
-            load_error = sqlite3_errmsg(db);
+        auto fail = [&](const std::string& message) {
+            load_error = message;
             sqlite3_close(db);
             return false;
-        }
+        };
 
         sqlite3_stmt* stmt = nullptr;
-        const char* sql =
-            "SELECT id, ship_id, name, max_speed_kts, radar_range_nm, esm_range_nm, "
-            "weapon_name, weapon_range_nm, weapon_speed_kts, max_dp, weapon_damage_dp, ammo, "
-            "alt_weapon_name, alt_weapon_range_nm, alt_weapon_speed_kts, alt_weapon_damage_dp, alt_ammo, "
-            "gun_name, gun_range_nm, gun_damage_dp, gun_reload_sec, gun_ammo, chaff_count "
-            "FROM scenario_runtime ORDER BY id;";
-        if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
-            load_error = sqlite3_errmsg(db);
-            sqlite3_close(db);
-            return false;
+        const char* metadata_sql =
+            "SELECT schema_version, scenario_name FROM scenario_metadata WHERE singleton_id=1;";
+        if (sqlite3_prepare_v2(db, metadata_sql, -1, &stmt, nullptr) != SQLITE_OK)
+            return fail(sqlite3_errmsg(db));
+        int rc = sqlite3_step(stmt);
+        if (rc != SQLITE_ROW) {
+            sqlite3_finalize(stmt);
+            return fail("scenario_metadata is missing its singleton record");
         }
+        const int schema_version = sqlite3_column_int(stmt, 0);
+        const auto* scenario_name_text = sqlite3_column_text(stmt, 1);
+        const std::string scenario_name = scenario_name_text
+            ? reinterpret_cast<const char*>(scenario_name_text) : "";
+        sqlite3_finalize(stmt);
+        if (schema_version != 1)
+            return fail("unsupported scenario schema version " + std::to_string(schema_version));
 
-        std::mt19937 rng{std::random_device{}()};
-        std::uniform_real_distribution<double> hdg_dist(0.0, 359.0);
-        std::uniform_real_distribution<double> bearing_dist(0.0, 2.0 * 3.14159265358979323846);
+        const char* sql =
+            "SELECT instance_id, reference_ship_id, side, name, x_nm, y_nm, heading_deg, "
+            "speed_kts, current_dp, alive, ship_definition_json "
+            "FROM scenario_ships ORDER BY instance_id;";
+        if (sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr) != SQLITE_OK)
+            return fail(sqlite3_errmsg(db));
 
-        int step_rc;
-        while ((step_rc = sqlite3_step(stmt)) == SQLITE_ROW) {
-            int db_id = sqlite3_column_int(stmt, 0);
+        while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
+            const auto* side_text = sqlite3_column_text(stmt, 2);
+            const auto* name_text = sqlite3_column_text(stmt, 3);
+            const auto* definition_text = sqlite3_column_text(stmt, 10);
+            if (!side_text || !name_text || !definition_text) {
+                sqlite3_finalize(stmt);
+                return fail("scenario ship contains a NULL required text field");
+            }
+            const std::string side_value(reinterpret_cast<const char*>(side_text));
+            Side side = Side::Neutral;
+            if (side_value == "Blue") side = Side::Blue;
+            else if (side_value == "Red") side = Side::Red;
+            else if (side_value != "Neutral") {
+                sqlite3_finalize(stmt);
+                return fail("scenario ship has invalid side: " + side_value);
+            }
+
+            nlohmann::json definition;
+            try {
+                definition = nlohmann::json::parse(
+                    reinterpret_cast<const char*>(definition_text));
+            } catch (const std::exception& error) {
+                sqlite3_finalize(stmt);
+                return fail(std::string("invalid ship definition snapshot: ") + error.what());
+            }
+            if (!definition.contains("ship") || !definition["ship"].is_object() ||
+                !definition["ship"].contains("max_speed_kts") ||
+                !definition["ship"].contains("damage_points") ||
+                definition["ship"]["max_speed_kts"].is_null() ||
+                definition["ship"]["damage_points"].is_null()) {
+                sqlite3_finalize(stmt);
+                return fail("scenario ship snapshot is missing max_speed_kts or damage_points");
+            }
+
             Entity e{};
             e.id = next_id++;
             e.platform_source_id = sqlite3_column_int(stmt, 1);
-            const auto* platform_name = sqlite3_column_text(stmt, 2);
+            e.side = side;
             std::snprintf(e.name, sizeof(e.name), "%s",
-                          platform_name ? reinterpret_cast<const char*>(platform_name) : "Unknown ship");
-            e.max_speed_kts = sqlite3_column_double(stmt, 3);
-            e.base_max_speed_kts = e.max_speed_kts;
-            e.radar_range_nm = sqlite3_column_double(stmt, 4);
-            e.esm_range_nm = sqlite3_column_double(stmt, 5);
-            const auto copy_column_text = [&](char* destination, size_t capacity, int column) {
-                const auto* value = sqlite3_column_text(stmt, column);
-                std::snprintf(destination, capacity, "%s",
-                              value ? reinterpret_cast<const char*>(value) : "");
-            };
-            copy_column_text(e.weapon_name, sizeof(e.weapon_name), 6);
-            e.weapon_range_nm = sqlite3_column_double(stmt, 7);
-            e.weapon_speed_kts = sqlite3_column_double(stmt, 8);
-            e.dp = e.max_dp = sqlite3_column_int(stmt, 9);
-            e.weapon_damage_dp = sqlite3_column_int(stmt, 10);
-            e.ammo = sqlite3_column_int(stmt, 11);
-            copy_column_text(e.alt_weapon_name, sizeof(e.alt_weapon_name), 12);
-            e.alt_weapon_range_nm = sqlite3_column_double(stmt, 13);
-            e.alt_weapon_speed_kts = sqlite3_column_double(stmt, 14);
-            e.alt_weapon_damage_dp = sqlite3_column_int(stmt, 15);
-            e.alt_ammo = sqlite3_column_int(stmt, 16);
-            copy_column_text(e.gun_name, sizeof(e.gun_name), 17);
-            e.gun_range_nm = sqlite3_column_double(stmt, 18);
-            e.gun_damage_dp = sqlite3_column_int(stmt, 19);
-            e.gun_reload_sec = sqlite3_column_double(stmt, 20);
-            e.gun_ammo = sqlite3_column_int(stmt, 21);
-            e.chaff_count = sqlite3_column_int(stmt, 22);
+                          reinterpret_cast<const char*>(name_text));
+            e.x_nm = sqlite3_column_double(stmt, 4);
+            e.y_nm = sqlite3_column_double(stmt, 5);
+            e.heading_deg = sqlite3_column_double(stmt, 6);
+            e.speed_kts = sqlite3_column_double(stmt, 7);
+            e.dp = sqlite3_column_int(stmt, 8);
+            e.alive = sqlite3_column_int(stmt, 9) != 0;
+            e.max_dp = definition["ship"]["damage_points"].get<int>();
+            e.base_max_speed_kts = definition["ship"]["max_speed_kts"].get<double>();
+            e.max_speed_kts = e.base_max_speed_kts;
 
-            std::uniform_real_distribution<double> spd_dist(5.0, e.max_speed_kts);
-
-            if (db_id == 1) {
-                e.side = Side::Blue;
-                e.x_nm = 0.0; e.y_nm = 0.0;
-                e.heading_deg = std::round(hdg_dist(rng));
-                e.speed_kts = std::round(spd_dist(rng));
-                e.radar_active = true;
-                // All current scenario weapon/gun values came from scenario_runtime in SQLite.
-            } else if (db_id == 2) {
-                e.side = Side::Red;
-                const double bearing = bearing_dist(rng);
-                e.x_nm = 30.0 * std::sin(bearing);
-                e.y_nm = 30.0 * std::cos(bearing);
-                e.heading_deg = std::round(hdg_dist(rng));
-                e.speed_kts = std::round(spd_dist(rng));
-                e.radar_active = true;
-                // All current scenario weapon/gun values came from scenario_runtime in SQLite.
+            if (!std::isfinite(e.x_nm) || !std::isfinite(e.y_nm) ||
+                !std::isfinite(e.heading_deg) || !std::isfinite(e.speed_kts) ||
+                !std::isfinite(e.max_speed_kts) || e.max_dp <= 0 ||
+                e.dp < 0 || e.dp > e.max_dp || e.speed_kts < 0.0 ||
+                e.speed_kts > e.max_speed_kts || e.heading_deg < 0.0 ||
+                e.heading_deg >= 360.0) {
+                sqlite3_finalize(stmt);
+                return fail("scenario ship has invalid position, motion, or damage state");
             }
+            if (e.dp == 0) e.alive = false;
+            if (!e.alive) e.speed_kts = 0.0;
 
-            // This deliberately generous passive detection envelope is for the
-            // repeatable weapons-range test scenario, not a claim about the
-            // historical sensor fit of either class.
-            e.esm_range_nm = std::max(e.esm_range_nm, 75.0);
-            e.offense.wcs = WeaponControlStatus::Free;
-            e.offense.max_range_pct = 100;
-            e.offense.missile_salvo_size = 2;
-
+            // Combat system performance is populated from the equipment snapshots
+            // in Step 4. Do not infer a fit from the ship class or reference ID.
+            e.offense.wcs = WeaponControlStatus::Hold;
             entities.push_back(e);
-            log_event("SPAWN: [%s] %s at (%.1f, %.1f) HDG %03.0f SPD %.0fkts DP %d/%d Gun: %s (%.1f nm)",
-                      side_str(e.side), e.name, e.x_nm, e.y_nm, e.heading_deg, e.speed_kts,
-                      e.dp, e.max_dp, e.gun_name, e.gun_range_nm);
+            log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts DP %d/%d",
+                      side_str(e.side), e.name, e.x_nm, e.y_nm, e.heading_deg,
+                      e.speed_kts, e.dp, e.max_dp);
         }
         sqlite3_finalize(stmt);
-        if (step_rc != SQLITE_DONE) load_error = sqlite3_errmsg(db);
-
-        // Add a second Krivak at a randomized bearing, exactly 60 nm from
-        // the Perry. It inherits the same test-fit weapons and Weapons Free ROE.
-        Entity* blue = find_ship(Side::Blue);
-        Entity* red = find_ship(Side::Red);
-        if (step_rc == SQLITE_DONE && blue && red) {
-            Entity second = *red;
-            second.id = next_id++;
-            std::snprintf(second.name, sizeof(second.name), "FFG Krivak-I (2)");
-            const double bearing = bearing_dist(rng);
-            second.x_nm = blue->x_nm + 60.0 * std::sin(bearing);
-            second.y_nm = blue->y_nm + 60.0 * std::cos(bearing);
-            second.heading_deg = std::round(hdg_dist(rng));
-            // Long-range Krivak starts silent, then emits briefly every 120s.
-            second.emcon_mode = EmconMode::Intermittent;
-            second.emcon_period_sec = 120.0;
-            second.emcon_duration_sec = 8.0;
-            second.emcon_elapsed_sec = 0.0;
-            second.radar_active = false;
-            second.was_detected_by_blue = false;
-            second.was_detected_by_red = false;
-            entities.push_back(second);
-            log_event("SPAWN: [RED] %s at (%.1f, %.1f), 60.0 nm from %s",
-                      second.name, second.x_nm, second.y_nm, blue->name);
-        }
+        if (rc != SQLITE_DONE) return fail(sqlite3_errmsg(db));
+        if (entities.empty()) return fail("scenario contains no ship instances");
 
         sqlite3_close(db);
-        log_event("DATABASE: loaded 2.2 reference catalog (%zu ships, %zu radars, %zu ESM, %zu missiles, %zu guns, %zu torpedoes)",
-                  reference_catalog.ships.size(), reference_catalog.radars.size(),
-                  reference_catalog.esm_systems.size(), reference_catalog.missiles.size(),
-                  reference_catalog.guns.size(), reference_catalog.torpedoes.size());
-        return step_rc == SQLITE_DONE && !entities.empty();
+        log_event("DATABASE: loaded scenario '%s' with %zu ship instance(s); reference catalog has %zu ships",
+                  scenario_name.c_str(), entities.size(), reference_catalog.ships.size());
+        return true;
     }
-
 
     bool try_deploy_chaff(Entity& ship, bool respect_reserve, bool auto_triggered) {
         if (respect_reserve && ship.chaff_count <= static_cast<int>(ship.defense.chaff_reserve)) {
