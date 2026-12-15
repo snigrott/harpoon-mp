@@ -18,6 +18,12 @@ int main() {
     // Loss after a bearing-only update falls back to the last radar-quality
     // position rather than leaving only the estimated ESM point.
     assert(h.records.at(7).track.solution==ContactSolution::Exact);
+    // Passive fixes are positional display contacts and must survive history
+    // without being mistaken for a single bearing-only ESM observation.
+    s.track_count=1; s.sim_time_sec=5.5; s.tracks[0].solution=ContactSolution::PassiveFix;
+    s.tracks[0].esm_bearing_count=2; s.tracks[0].uncertainty_major_nm=1.5f;
+    s.tracks[0].uncertainty_minor_nm=0.4f; h.update(s);
+    assert(h.records.at(7).track.solution==ContactSolution::PassiveFix);
     assert(h.records.at(7).track.x_nm==8);
     s.tracks[0].dp=0; s.sim_time_sec=6; s.track_count=1; h.update(s); s.track_count=0; h.update(s);
     assert(!std::strcmp(h.status(h.records.at(7)),"DESTROYED"));
