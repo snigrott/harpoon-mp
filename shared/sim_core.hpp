@@ -63,9 +63,14 @@ struct Entity {
     OffenseDoctrine offense{};
     double salvo_cooldown_sec = 0.0; // Prevents rippling entire magazine on consecutive ticks
 
-    // Terminal Defenses (Chaff + CIWS)
+    // Terminal Defenses (Harpoon V point-defense + chaff)
     int chaff_count = 0;
     double chaff_timer_sec = 0.0; // > 0 means chaff bloom active
+    char point_defense_name[48]{};
+    double point_defense_aa_strength = 0.0;
+    bool point_defense_autonomous = false;
+    bool point_defense_ssc = false;
+    double point_defense_caliber_mm = 0.0;
 
     // Naval Gun Battery (short-range surface gunfire)
     char gun_name[32]{};
@@ -96,6 +101,7 @@ struct Entity {
     int missile_damage_dp = 0;
     double fuel_remaining_nm = 0.0;
     uint32_t target_id = 0;
+    bool point_defense_resolved = false;
 
     bool was_detected_by_blue = false;
     bool was_detected_by_red = false;
@@ -257,6 +263,17 @@ public:
                     const auto domains = ga.value("target_domains", nlohmann::json::array());
                     const bool surface_capable = std::find(domains.begin(), domains.end(), "surface") != domains.end();
                     const std::string wname = weapon.value("name", std::string{});
+                    const bool air_capable = std::find(domains.begin(), domains.end(), "air") != domains.end();
+                    if (category == "gun" && air_capable) {
+                        const double aa = ga.value("harpoon_aa_strength", 0.0);
+                        if (aa > ent.point_defense_aa_strength) {
+                            std::snprintf(ent.point_defense_name, sizeof(ent.point_defense_name), "%s", wname.c_str());
+                            ent.point_defense_aa_strength = aa;
+                            ent.point_defense_autonomous = ga.value("autonomous_ciws", false);
+                            ent.point_defense_ssc = ga.value("sea_skimmer_capable", false);
+                            ent.point_defense_caliber_mm = ga.value("caliber_mm", 0.0);
+                        }
+                    }
                     if (category == "countermeasure" && ga.value("countermeasure_type", std::string{}) == "chaff") {
                         ent.chaff_count += quantity;
                     } else if (category == "gun" && surface_capable && ga.value("max_range_nm", 0.0) > ent.gun_range_nm) {
@@ -574,10 +591,9 @@ public:
                           side_str(side), cmd.target_id);
             } else {
                 const double d = distance(*ship, *target);
-                const bool radar_solution = radar_detects(*ship, *target, d);
-                const bool esm_cue = target->radar_active && d <= ship->esm_range_nm;
-                if (!radar_solution && !esm_cue) {
-                    log_event("WEAPON RELEASE REJECTED: [%s] No radar track or active ESM cue on target #%u",
+                const bool positional_solution = side_has_positional_solution(side, *target);
+                if (!positional_solution) {
+                    log_event("WEAPON RELEASE REJECTED: [%s] No positional track (radar or multi-bearing passive fix) on target #%u",
                               side_str(side), cmd.target_id);
                 } else if (cmd.weapon_slot == 0) {
                     if (ship->ammo <= 0)
@@ -687,16 +703,41 @@ public:
                     }
                 }
 
-                if (dist <= 1.5 &&
+                // Harpoon V 8.1.3/8.1.4: resolve AA gun/CIWS fire when the
+                // missile enters the 0-4 nmi Point Defense band. Autonomous
+                // CIWS gets two attacks; conventional AA guns get one.
+                if (dist <= 4.0 && !e.point_defense_resolved &&
                     tgt->defense.auto_ciws &&
-                    tgt->defense.posture != DoctrinePosture::Hold) {
-                    double ciws_ph = tgt->radar_active ? 0.10 : 0.05;
-                    if (tgt->defense.posture == DoctrinePosture::Free) {
-                        ciws_ph += 0.02;
+                    tgt->defense.posture != DoctrinePosture::Hold &&
+                    tgt->point_defense_aa_strength > 0.0) {
+                    e.point_defense_resolved = true;
+                    double modified = tgt->point_defense_aa_strength;
+                    // Current missiles are VSmall, VLow and non-maneuvering.
+                    modified -= 1.0;
+                    if (e.speed_kts <= 250.0) modified += 2.0;
+                    else if (e.speed_kts <= 500.0) modified += 1.0;
+                    else if (e.speed_kts <= 750.0) modified += 0.0;
+                    else if (e.speed_kts <= 1525.0) modified -= 1.0;
+                    else if (e.speed_kts <= 2300.0) modified -= 2.0;
+                    else if (e.speed_kts <= 3075.0) modified -= 4.0;
+                    else modified -= 6.0;
+                    if (!tgt->point_defense_ssc) modified -= 3.0;
+                    if (tgt->point_defense_caliber_mm > 0.0 &&
+                        tgt->point_defense_caliber_mm < 65.0) modified += 1.0;
+
+                    const double ph = harpoon_aa_hit_probability(modified);
+                    const int attacks = tgt->point_defense_autonomous ? 2 : 1;
+                    bool killed = false;
+                    for (int attack = 1; attack <= attacks && !killed; ++attack) {
+                        const double die = roll(rng);
+                        log_event("POINT DEFENSE: [%s] %s vs #%u %s | AA %.1f | Ph %.0f%% | attack %d/%d",
+                                  side_str(tgt->side), tgt->point_defense_name, e.id, e.name,
+                                  modified, ph * 100.0, attack, attacks);
+                        if (die < ph) killed = true;
                     }
-                    if (roll(rng) < ciws_ph) {
-                        log_event("POINT DEFENSE [AUTO]: [%s] %s CIWS destroyed #%u %s at %.2f nm!",
-                                  side_str(tgt->side), tgt->name, e.id, e.name, dist);
+                    if (killed) {
+                        log_event("POINT DEFENSE KILL: [%s] %s destroyed #%u %s at %.2f nm",
+                                  side_str(tgt->side), tgt->point_defense_name, e.id, e.name, dist);
                         e.alive = false;
                         continue;
                     }
@@ -1001,6 +1042,39 @@ private:
     static bool radar_detects(const Entity& observer, const Entity& target, double range_nm) {
         return range_nm <= radar_detection_range(observer, target) + 1e-9;
     }
+    static double harpoon_aa_hit_probability(double strength) {
+        // Harpoon V AA Gun Hit Chance table, strengths 0.1 through 10.6.
+        static constexpr double ph[] = {
+            .06,.09,.12,.14,.16,.17,.19,.21,.22,.23,.25,.26,.27,.28,.29,.31,.32,.33,.34,.35,
+            .36,.37,.38,.39,.39,.40,.41,.42,.43,.44,.45,.45,.46,.47,.48,.49,.49,.50,.51,.52,
+            .52,.53,.54,.54,.55,.56,.57,.57,.58,.59,.59,.60,.61,.61,.62,.62,.63,.64,.64,.65,
+            .66,.66,.67,.67,.68,.69,.69,.70,.70,.71,.72,.72,.73,.73,.74,.74,.75,.76,.76,.77,
+            .77,.78,.78,.79,.79,.80,.80,.81,.81,.82,.82,.83,.83,.84,.84,.85,.86,.86,.87,.87,
+            .88,.88,.88,.89,.89,.90
+        };
+        if (strength <= 0.0) return 0.02; // Golden BB
+        const int tenth = std::clamp(static_cast<int>(std::lround(strength * 10.0)), 1, 106);
+        return ph[tenth - 1];
+    }
+
+    bool side_has_positional_solution(Side viewer_side, const Entity& target) const {
+        double first_x = 0.0, first_y = 0.0;
+        bool have_first_esm = false;
+        for (const auto& sensor : entities) {
+            if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
+            const double d = distance(sensor, target);
+            if (radar_detects(sensor, target, d)) return true;
+            if (target.radar_active && d <= sensor.esm_range_nm) {
+                if (!have_first_esm) {
+                    first_x = sensor.x_nm; first_y = sensor.y_nm; have_first_esm = true;
+                } else if (std::hypot(sensor.x_nm - first_x, sensor.y_nm - first_y) > 0.05) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     static double distance(const Entity& a, const Entity& b) {
         return std::hypot(a.x_nm - b.x_nm, a.y_nm - b.y_nm);
     }
