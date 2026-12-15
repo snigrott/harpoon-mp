@@ -39,8 +39,11 @@ static const char* side_name(Side side) {
 }
 
 static void setup_dashboard() {
-    terminal_dashboard = isatty(STDOUT_FILENO);
-    if (!terminal_dashboard) return;
+    // The terminal's native scrollback is the live scrolling window. We avoid
+    // DEC scroll-region/cursor-save control sequences because they make normal
+    // terminal scrollback unreliable and can overwrite recent diagnostics.
+    terminal_dashboard = false;
+    return;
     const int rows = terminal_rows();
     std::printf("\033[2J\033[H\033[1;1HHarpoon MP %s | Starting...\033[K", HARPOON_MP_VERSION);
     std::printf("\033[2;1HClients: 0\033[K");
