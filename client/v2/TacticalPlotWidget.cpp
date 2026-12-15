@@ -219,7 +219,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         p.drawRect(QRectF(pos.x() - radius, pos.y() - radius, radius * 2, radius * 2));
     }
 
-    if (t.solution == ContactSolution::Exact) {
+    // Do not draw a false north-pointing vector when a hostile contact has
+    // position but no measured course/speed solution yet (encoded as 0 kt).
+    if (t.solution == ContactSolution::Exact && t.speed_kts > 0.01f) {
         const double radians = t.heading_deg * Pi / 180.0;
         const double vectorLength = 12.0 + t.speed_kts * 0.4;
         p.drawLine(pos, QPointF(pos.x() + std::sin(radians) * vectorLength,
