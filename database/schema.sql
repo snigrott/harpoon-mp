@@ -41,6 +41,7 @@ CREATE TABLE ships (
     propulsion              TEXT,
     max_speed_kts           REAL CHECK (max_speed_kts IS NULL OR max_speed_kts >= 0),
     damage_points           INTEGER CHECK (damage_points IS NULL OR damage_points > 0),
+    source_damage_points    REAL CHECK (source_damage_points IS NULL OR source_damage_points >= 0),
     belt_armor              INTEGER CHECK (belt_armor IS NULL OR belt_armor >= 0),
     deck_armor              INTEGER CHECK (deck_armor IS NULL OR deck_armor >= 0),
 
