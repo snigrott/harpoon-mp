@@ -69,7 +69,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     // Test the full rotated ellipse and LOB against the viewport, not only
     // the nominal centre. The centre can be off-screen while the uncertainty
     // area still crosses the visible plot.
-    if (bearingOnly) {
+    // Draw every observed ESM LOB, including when an active-radar track
+    // simultaneously provides the better positional solution.
+    if (t.esm_bearing_count > 0) {
         const QPointF origin = worldToScreen(t.bearing_origin_x_nm, t.bearing_origin_y_nm);
         const double br = t.bearing_deg * Pi / 180.0;
         const double lobNm = std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
@@ -191,8 +193,13 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                        QString("%1  [ESM LOB]  %2°")
                            .arg(QString::fromUtf8(t.label))
                            .arg(t.bearing_deg, 0, 'f', 1));
-            p.restore();
-            return;
+            // A bearing-only contact has no symbol at a known range. A radar
+            // track with a simultaneous ESM observation continues below so
+            // its normal track symbol/vector is also drawn.
+            if (bearingOnly) {
+                p.restore();
+                return;
+            }
         }
         p.setPen(QPen(color, 2.0));
     }
