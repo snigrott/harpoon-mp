@@ -186,6 +186,8 @@ uint32_t TacticalPlotWidget::hitTest(const QPointF& point) const {
 void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
     if (e->button() == Qt::RightButton) {
         panning_ = true;
+        rightDragged_ = false;
+        rightPressPosition_ = e->position();
         lastMousePosition_ = e->position();
         setCursor(Qt::ClosedHandCursor);
         e->accept();
@@ -206,6 +208,7 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
 
 void TacticalPlotWidget::mouseMoveEvent(QMouseEvent* e) {
     if (panning_) {
+        if ((e->position() - rightPressPosition_).manhattanLength() > 4.0) rightDragged_ = true;
         const QPointF delta = e->position() - lastMousePosition_;
         panNm_.rx() -= delta.x() / pixelsPerNm_;
         panNm_.ry() += delta.y() / pixelsPerNm_;
@@ -221,6 +224,15 @@ void TacticalPlotWidget::mouseReleaseEvent(QMouseEvent* e) {
     if (e->button() == Qt::RightButton && panning_) {
         panning_ = false;
         unsetCursor();
+        if (!rightDragged_) {
+            const uint32_t id = hitTest(e->position());
+            if (id) {
+                selectedId_ = id;
+                emit contactSelected(id);
+                update();
+            }
+            emit contextMenuRequested(id, e->globalPosition().toPoint());
+        }
         e->accept();
         return;
     }
