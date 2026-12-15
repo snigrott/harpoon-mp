@@ -1,0 +1,15 @@
+{
+  "sensor_id": 2040,
+  "name": "MG-332 Titan-2 [Bull Nose]",
+  "category": "sonar",
+  "source": {
+    "system": "CMO",
+    "original_id": 2040
+  },
+  "description": "Hull-Mounted Active/Passive Sonar",
+  "game_attributes": {
+    "frequency_band": "Low-Mid Frequency (LF/MF)",
+    "mount_count": 1,
+    "azimuth_coverage_deg": "360 (Baffles astern)"
+  }
+}
