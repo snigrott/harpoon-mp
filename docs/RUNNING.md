@@ -46,7 +46,7 @@ The server currently accepts only one optional command-line argument: the scenar
 Syntax:
 
 ```sh
-./build/sim_client [blue|red] [server-host-or-IP]
+./build/sim_client [blue|red|neutral] [server-host-or-IP]
 ```
 
 The defaults are:
@@ -64,6 +64,12 @@ Because Blue and localhost are the defaults, this also starts a local Blue clien
 
 ```sh
 ./build/sim_client
+```
+
+### Neutral client on the server machine
+
+```sh
+./build/sim_client neutral 127.0.0.1
 ```
 
 ### Red client on the server machine
@@ -132,7 +138,9 @@ cd ~/harpoon-mp
 ./build/sim_client red 127.0.0.1
 ```
 
-Only one connected client can occupy each side at a time.
+Multiple clients may join the same affiliation. BLUE, RED, and NEUTRAL are all valid client affiliations. NEUTRAL is a real simulation affiliation, not an omniscient observer mode.
+
+The authoritative server log identifies every connection by affiliation plus reverse-DNS hostname (when available) and IP address. If reverse DNS is unavailable, it falls back to the IP address.
 
 ## Stop everything and start server, Blue, and Red
 
@@ -244,7 +252,7 @@ Confirm that:
 1. The server is running.
 2. The client is using the correct server hostname or IP.
 3. UDP port 7777 is permitted through the server's firewall.
-4. The requested side is not already occupied by another client.
+4. The client requested a valid BLUE, RED, or NEUTRAL affiliation.
 5. The server and clients are using compatible Harpoon MP builds.
 
 ### Verify the server is running
