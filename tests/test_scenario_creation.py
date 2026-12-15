@@ -104,13 +104,15 @@ class ScenarioCreationTest(unittest.TestCase):
             self.assertEqual(unchanged["ship"]["name"], "Snapshot Frigate")
             self.assertEqual(unchanged["normal_loadout"]["radars"][0]["name"], "Snapshot Radar")
 
-            # A side cannot be referenced from a different scenario.
-            scn.execute("""INSERT INTO scenarios(id,slug,title) VALUES(2,'other','Other')""")
+            # One scenario is stored per database; every ship must reference
+            # a side defined in that scenario.
             with self.assertRaises(sqlite3.IntegrityError):
                 scn.execute("""INSERT INTO scenario_ships
                     (scenario_id,side_id,reference_ship_id,name,x_nm,y_nm,heading_deg,
                      speed_kts,current_dp,ship_definition_json)
-                    VALUES(2,1,41,'Invalid cross-scenario ship',0,0,0,0,120,'{}')""")
+                    VALUES(1,999,41,'Invalid side reference',0,0,0,0,120,'{}')""")
+            with self.assertRaises(sqlite3.IntegrityError):
+                scn.execute("""INSERT INTO scenarios(id,slug,title) VALUES(2,'other','Other')""")
             self.assertEqual(scn.execute("PRAGMA foreign_key_check").fetchall(), [])
             scn.close()
 
