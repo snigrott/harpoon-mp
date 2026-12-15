@@ -8,7 +8,7 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 
 | Priority | Issue | Workstream | Depends on | Status |
 |---|---|---|---|---|
-| P0 | #4 | Persistent side-owned contact and fire-control solution model | — | OPEN |
+| P0 | #4 | Persistent side-owned contact and fire-control solution model | — | VALIDATING |
 | P0 | #5 | Missile midcourse and terminal seeker states | #4 | OPEN |
 | P0 | #6 | Seeker/countermeasure soft-kill resolution | #5 | OPEN |
 | P1 | #7 | Radar scan timing, horizon, capability and environmental limits | #4 | OPEN |
@@ -17,19 +17,18 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 
 ## P0 — Contact and fire-control architecture — Issue #4
 
-Current problem:
-- Sensor state is still substantially recomputed from authoritative entities each tick.
-- A passive ESM fix can disappear immediately when an emitter stops transmitting.
-- Weapon release reduces contact quality to a boolean positional-solution test.
-- Tactical uncertainty is not yet a persistent side-owned track property.
+Implemented / validating:
+- Per-side persistent contacts with distinct ESM LOB, passive-fix and active-radar solution states.
+- Estimated position, persisted uncertainty, source ESM platform IDs, timestamps and aging.
+- Fire-control quality with stale-track degradation.
+- Weapon release and manual gunfire based on side-owned contact/FCS range rather than hidden target coordinates.
+- Persisted observed emitter state rather than stale snapshots reading current authoritative emitter state.
+- Protocol distinguishes friendly/exact, bearing-only, passive-fix and radar-track solutions.
+- Tactical plot renders ESM LOBs independently of the primary solution and passive-fix uncertainty ellipses.
 
-Required:
-- Per-side contacts.
-- Solution states: none / ESM LOB / passive fix / active-radar track.
-- Estimated position, uncertainty ellipse, source sensors, timestamp and age.
-- Fire-control solution quality.
-- Track aging/degradation.
-- Weapon release based on the side-owned FCS, not hidden target coordinates.
+Remaining validation:
+- Confirm Linux/macOS CI after the protocol/rendering changes.
+- Live-client verification of LOB and ellipse visibility under single-LOB, passive-fix and radar+ESM cases.
 
 Regression case:
 Petrov repeatedly alternated LOST → PASSIVE ESM FIX (2 LOBs) → LOST as its intermittent emitter changed state. A valid established fix must instead persist and degrade.
