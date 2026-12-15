@@ -11,5 +11,21 @@
     "max_range_nm": 25,
     "active": true,
     "passive": false
+  },
+  "source_parameters": {
+    "generation": "Late 1960s",
+    "scan_interval_sec": 4,
+    "min_detection_range_nm": 0.2,
+    "max_detection_range_nm": 25,
+    "capabilities": [
+      "surface_search",
+      "navigation"
+    ]
+  },
+  "derived_attributes": {
+    "status": "pending",
+    "method": "CMO source parameters -> Harpoon-style signature detection table",
+    "model_version": "harpoon-mp-radar-v1",
+    "notes": "Detection table intentionally pending until the conversion/reference-RCS method is finalized."
   }
 }
