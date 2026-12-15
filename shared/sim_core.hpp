@@ -1059,7 +1059,7 @@ private:
                         if (entity.id == it->first) { lost_target = &entity; break; }
                     if (lost_target) {
                         const std::string nato = nato_unknown_contact_callsign(
-                            lost_target->id, lost_target->is_missile);
+                            lost_target->id, false);
                         char client_msg[256]{}, server_msg[384]{};
                         std::snprintf(client_msg, sizeof(client_msg),
                                       "TRACK [%s]: LOST #%u %s (track stale %.0fs)",
@@ -1232,7 +1232,7 @@ private:
                     const double estimate_y = radar_reporter->y_nm + measured_range * std::cos(angle);
 
                     if (contact.kind != ContactKind::ActiveRadar ||
-                        contact.last_update_sec < sim_time - 60.0 ||
+                        prior_solution_update_sec < sim_time - 60.0 ||
                         contact.radar_track_started_sec < 0.0) {
                         contact.radar_track_started_sec = sim_time;
                         contact.previous_radar_update_sec = -1.0;
@@ -1317,7 +1317,7 @@ private:
                 }
 
                 if (!existed || old_kind != contact.kind) {
-                    const std::string nato = nato_unknown_contact_callsign(target.id, target.is_missile);
+                    const std::string nato = nato_unknown_contact_callsign(target.id, false);
                     const std::string client_target = contact.platform_identified
                         ? std::string(target.name) : nato;
                     char client_msg[384]{}, server_msg[512]{};
