@@ -30,10 +30,16 @@ Implemented / validating:
 - Contact designators are data-driven and side-local; domain/type designators such as SKUNK, BOGEY, GOBLIN, MISSILE, and VAMPIRE require legitimate classification evidence.
 - Manual context-menu affiliation assessment supports UNKNOWN / FRIENDLY / NEUTRAL / HOSTILE without changing authoritative Entity.side, PID, classification, position quality, or FCS quality.
 - Radar contacts begin with estimated rather than exact authoritative position and build motion/solution quality through later observations.
+- Radar/ESM fusion preserves radar-track continuity across intervening passive observations; a contact is logged as ACQUIRED only on first establishment, not every time the strongest solution source changes.
+- Successive radar observations can populate side-owned course/speed independently of classification or affiliation. Sensor evaluation is now limited to one observation pass per simulation timestamp so same-time pre/post-movement samples cannot corrupt motion estimates.
+- Live December 2026 validation demonstrated CONTACT -> SKUNK and CONTACT -> MISSILE classification transitions and UNKNOWN -> HOSTILE missile affiliation transitions without copying authoritative scenario affiliation.
 
 Remaining validation:
-- Confirm Linux/macOS CI after the protocol/rendering changes.
+- Confirm Linux/macOS CI after the protocol/rendering and motion-estimation changes.
+- Re-run live macOS validation of radar-derived course/speed after the single-sample-per-timestamp fix.
 - Live-client verification of LOB and ellipse visibility under single-LOB, passive-fix and radar+ESM cases.
+- Verify manual affiliation changes immediately propagate to tactical-plot label/symbology.
+- Replace remaining classification shortcuts that consult authoritative entity truth (for example target.is_missile/target.target_id) with observed evidence before closing Issue #4.
 
 Regression case:
 Petrov repeatedly alternated LOST → PASSIVE ESM FIX (2 LOBs) → LOST as its intermittent emitter changed state. A valid established fix must instead persist and degrade.
@@ -46,7 +52,8 @@ Contact knowledge is side-owned and must never be inferred merely because the au
 DETECTION
     ↓
 CONTACT-001 [UNKNOWN]
-    ↓ legitimate domain/type evidence
+    ↓ legitimate domain/type evidence from sensor role,
+      geometry/altitude, track behavior and other observations
 SKUNK-001 / BOGEY-001 / GOBLIN-001 / MISSILE-001
     ↓ affiliation evidence or operator assessment
 [UNKNOWN / FRIENDLY / NEUTRAL / HOSTILE]
@@ -62,6 +69,8 @@ Architectural rules:
 - NEUTRAL is a positive assessment, not a synonym for unknown.
 - Manual affiliation changes are side-owned assessments only and never modify authoritative world state.
 - Classification/PID logic may change a contact only from evidence available to that observing side.
+- Kinematics are supporting evidence, not identity truth. A slow measured speed by itself must not automatically promote a CONTACT to SKUNK; helicopters, UAVs, hovering/slow aircraft and measurement error can overlap surface-vessel speeds.
+- Radar function is classification evidence only to the extent that the modeled radar could legitimately detect that domain. Sensor role and detection geometry must be evaluated before domain promotion.
 - Manual affiliation does not grant classification, PID, positional quality, or fire-control quality.
 
 ## P0 — Missile guidance and terminal seekers — Issue #5
@@ -97,35 +106,83 @@ Required:
 
 ## P1 — Radar detection — Issue #7
 
-Status: **IN PROGRESS**
+Status: **IN PROGRESS — NEXT SENSOR-MODEL IMPLEMENTATION PRIORITY**
 
 Already implemented:
 - Initial radar detections use estimated rather than exact authoritative position.
 - Radar detection does not reveal authoritative affiliation or platform identity.
-- Detection, classification, and PID are separate.
-- Successive radar observations can develop motion information and improve track/FCS quality.
-- Unknown contacts retain generic designators until legitimate classification evidence exists.
+- Detection, classification, affiliation and PID are separate.
+- Successive radar observations can develop measured course/speed independently of classification/FCS quality.
+- Radar-track continuity survives intervening ESM observations.
+- Sensor JSON already carries useful CMO-derived capability tags such as `air_search` on AN/SPS-49(V)4 and `surface_search` on AN/SPS-55, but runtime detection does not yet enforce those roles.
+- Unknown contacts retain generic designators until classification logic promotes them.
 
 Current problem:
 - Detection is effectively `range <= derived_detection_range`.
-- It is evaluated continuously rather than on sensor scans.
+- Every active radar is currently given a `surface_detection_nm[]` envelope and the runtime selects the best range without enforcing radar function. This makes an air-search set such as AN/SPS-49 behave like a long-range surface-search radar.
+- The existing AN/SPS-49(V)4 `derived_attributes.surface_detection_range_nm` calculation is therefore not suitable as an operational surface-search envelope and must not drive detection.
+- Detection is still evaluated once per simulation tick rather than on each sensor's scan interval.
 - No radar horizon is applied.
-- Runtime chooses the best active radar without adequate capability filtering.
 - Environmental modifiers are not represented.
+- Current automatic CONTACT -> SKUNK/MISSILE classification still contains transitional authoritative-truth shortcuts and is not yet sensor-evidence driven.
 
-Required:
-- Use sensor scan interval.
-- Surface radar horizon.
-- Sensor capability filtering.
-- Apply the correct Harpoon V target-signature definitions and radar-specific detection procedure; do not assume a CMO maximum-range value is automatically the large-surface-target calibration point.
-- Keep the fourth-root RCS relationship only where supported by the Harpoon V radar model, with documented/calibrated reference inputs and model version.
-- Calculate the surface radar horizon from observer and target antenna heights; apply it as a detection cap, not as a replacement for the radar detection procedure.
-- Filter by explicit sensor role/capability (surface search, air search, fire control, etc.); an air-only radar such as AN/SPS-49 must not become a surface-search sensor merely because it is active.
-- Apply the appropriate Harpoon V environmental/clutter conditions, including sea/land/rain clutter and atmospheric ducting where the rules call for them; scenario/environment state belongs outside individual sensor source records.
-- Treat scan interval as a scheduling input and ensure contacts are generated only on eligible scans/detection phases.
-- Radar detection must initially report only what the radar provides (range/bearing); do not expose exact authoritative coordinates or grant immediate fire-control-quality tracking.
-- Implement the Harpoon V tracking progression: an initial detection is not a completed track; tracking over the required Tactical Turn(s) develops approximate course/speed and improved solution quality.
-- Keep CMO source parameters separate from Harpoon-MP derived values, and mark any calibration assumptions as derived rather than source facts.
+### Harpoon V / CMO findings
+
+Harpoon V sections 5.2.1, 5.2.3 and 5.2.4 establish the model we should implement:
+- A radar detection initially provides range and bearing. Tracking a contact for one Tactical Turn provides course and speed.
+- A radar blip alone does not identify the target; size may sometimes be inferred from detection circumstances, but classification must not be treated as automatic identity.
+- Shipboard Surface Search (SS) radar is intended for ships/land. It can detect VLow air contacts only at one-tenth normal range.
+- Navigation (Nav) radar is a specialized surface-search set with limited tactical integration.
+- Air Search (AS) radar is intended for air contacts in Low altitude and above and suffers additional difficulty against VLow contacts because of surface clutter.
+- 3D radar is an air-search function with altitude information.
+- Fire-control radars (GFC/MFC) have no independent search capability.
+- Radar detection is capped by the appropriate radar horizon; clutter and ducting modify performance where applicable.
+
+Reference-data cross-check:
+- The U.S. Navy describes AN/SPS-49 as a long-range two-dimensional air-surveillance radar.
+- CMO identifies AN/SPS-49(V)4 as `Air Search, 2D Long-Range`.
+- The project's AN/SPS-49(V)4 source data already contains `air_search`.
+- AN/SPS-55 is a Surface Search & Navigation radar and the project source data contains `surface_search`.
+
+### Classification recommendation
+
+Do **not** implement `slow speed => SKUNK`.
+
+For software fog-of-war, domain classification should accumulate evidence:
+1. **Detection eligibility first.** The radar function determines which domains it can search.
+2. **Detection geometry/range.** Example: an SS radar can detect VLow air only at one-tenth range. An SS return well beyond that VLow envelope is strong surface-domain evidence without consulting authoritative target type.
+3. **Track information.** After the required tracking interval, measured course/speed can strengthen or contradict a domain hypothesis, but speed alone does not prove surface/air identity.
+4. **Special sensor evidence.** 3D altitude, NCTR/ISAR, IFF, ESM emitter correlation, visual/EO, data link, etc. may advance classification/PID when modeled.
+5. **No hidden truth.** `Entity.side`, `target.is_missile`, platform class/name or assigned weapon target must not be used merely because the simulation engine knows them.
+
+Practical example: an 18-knot contact tracked by SPS-55 is strongly consistent with a surface vessel, but 18 knots alone is not sufficient. If the contact was detected at a range where SPS-55 could not have detected a VLow air contact under the Harpoon V one-tenth rule, the radar-role/range evidence can legitimately promote the contact to SKUNK. SPS-49 should not create the surface detection in the first place under the normal shipboard AS model.
+
+### Recommended implementation order
+
+1. **Normalize radar function in runtime data.** Extend `RadarSensorRuntime` with explicit function/role flags loaded from sensor data: SS, Nav, AS, 3D, LAS, GFC, MFC (and later special modes such as SS-T/NCTR/ISAR).
+2. **Enforce domain eligibility before range.** Do not allow an AS-only SPS-49 to enter the surface-search candidate set. SS/Nav should search surface; SS may search VLow air only under the Harpoon V reduced-range rule. GFC/MFC do not independently search.
+3. **Replace the single surface-range array with domain-specific envelopes.** Do not derive a 250 nmi ship-detection envelope from SPS-49's 250 nmi air-search maximum.
+4. **Implement per-sensor scan scheduling.** Use `scan_interval_sec`; each physical scan produces at most one observation for that sensor/target at that timestamp.
+5. **Implement Harpoon V radar-information progression.** First detection = range/bearing; retained track for one Tactical Turn = course/speed. Keep FCS quality separate.
+6. **Make classification evidence driven.** Promote CONTACT -> SKUNK/BOGEY/etc. from eligible sensor role + geometry/altitude + track evidence, not elapsed time or authoritative entity type.
+7. **Apply radar horizon.** Use observer antenna/target height and cap the sensor's applicable detection range.
+8. **Apply clutter/ducting/environment.** Sea state, land, rain and atmospheric propagation belong in scenario/environment state; radar generation provides clutter resistance.
+9. **Implement combat-system reaction for air contacts** where Harpoon V calls for it, rather than treating an air-search hit as immediately actionable.
+10. **Recalculate/retire provisional derived ranges.** Preserve CMO/source values verbatim and clearly mark Harpoon-MP model outputs; only calculate a domain range when the radar function supports that domain.
+
+Issue mapping:
+- Steps 1-5 and 7-10 are primarily **Issue #7**.
+- Step 6 is the **Issue #4/#7 boundary**: #4 owns side-owned knowledge state; #7 supplies legitimate radar evidence.
+- ESM-based classification evidence remains **Issue #8**.
+
+Required regression coverage:
+- SPS-49 AS-only cannot acquire a normal surface ship through the surface-search path.
+- SPS-55 SS acquires eligible surface contacts and does not receive SPS-49's air-search range.
+- SS VLow-air eligibility obeys the reduced-range rule.
+- GFC/MFC cannot create a new search contact without cueing.
+- Two scans of a moving target produce a stable course/speed estimate; duplicate same-timestamp samples cannot create a false zero-speed track.
+- Sensor role/range evidence may promote domain without reading authoritative target type.
+- Speed alone never promotes CONTACT to SKUNK/BOGEY.
 
 ## P1 — ESM/ES detection and passive geolocation — Issue #8
 
@@ -209,6 +266,12 @@ These are presentation aids only. They must not expose authoritative target coor
 ## Recently corrected behavior
 
 These fixes should remain covered by regression testing:
+- Sensor evaluation no longer occurs twice at the same simulation timestamp; duplicate pre/post-movement observations had been corrupting radar course/speed estimates.
+- Radar motion becomes available from successive valid observations and is not artificially hidden until the FCS timer reaches 180 seconds.
+- Radar continuity is tracked independently of whether the fused contact's latest/strongest observation is ESM or active radar.
+- Bearing-only tactical labels use the same compact two-line convention as positional contacts.
+- The live server console remains attached to a TTY so the fixed dashboard and ANSI status colors operate normally.
+- The server status header displays the Harpoon MP release and embedded Git commit for build identification.
 
 - Surface strike weapon selection distinguishes anti-ship weapons from SAMs; SM-2 must not be automatically used as an anti-ship missile.
 - Manual and automatic surface weapon release require a side-owned positional solution; a single ESM LOB is insufficient.
