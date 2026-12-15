@@ -63,4 +63,11 @@ if(BUILD_TESTING)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_test(NAME scenario_creation
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_scenario_creation.py)
+
+    add_executable(test_scenario_loader tests/test_scenario_loader.cpp)
+    target_link_libraries(test_scenario_loader PRIVATE sim_core sqlite3_lib)
+    target_compile_definitions(test_scenario_loader PRIVATE
+        HARPOON_REFERENCE_SCHEMA_PATH="${CMAKE_CURRENT_SOURCE_DIR}/database/schema.sql"
+        HARPOON_SCENARIO_SCHEMA_PATH="${CMAKE_CURRENT_SOURCE_DIR}/database/scenario_schema.sql")
+    add_test(NAME scenario_loader COMMAND test_scenario_loader)
 endif()
