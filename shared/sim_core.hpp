@@ -281,7 +281,11 @@ public:
                         ent.gun_range_nm = ga.value("max_range_nm", 0.0);
                         ent.gun_damage_dp = static_cast<int>(std::lround(ga.value("damage_dp", 0.0)));
                         ent.gun_ammo = ent.gun_max_ammo = quantity;
-                    } else if ((category == "missile" || category == "asw_weapon") && surface_capable && missile_slot < 2) {
+                    } else if ((category == "missile" || category == "asw_weapon") &&
+                               surface_capable &&
+                               (ga.value("role", std::string{}) == "anti_ship" ||
+                                ga.value("role", std::string{}) == "dual_role") &&
+                               missile_slot < 2) {
                         char* dst_name = missile_slot == 0 ? ent.weapon_name : ent.alt_weapon_name;
                         std::snprintf(dst_name, 32, "%s", wname.c_str());
                         if (missile_slot == 0) {
@@ -352,12 +356,10 @@ public:
 
         if (ammo_ref <= 0) return false;
         double d = distance(ship, enemy);
-        // A radar track or an active-emitter ESM bearing can cue a launch.
-        // Range remains an internal simulation check; the ESM operator does
-        // not receive the target's range or exact position.
-        const bool radar_solution = radar_detects(ship, enemy, d);
-        const bool esm_cue = enemy.radar_active && d <= ship.esm_range_nm;
-        if ((!radar_solution && !esm_cue) || d > w_range + 0.01) return false;
+        // A surface strike requires a side-owned positional solution.
+        // This can come from any friendly radar or from a multi-receiver
+        // passive ESM fix; a single LOB is never sufficient.
+        if (!side_has_positional_solution(ship.side, enemy) || d > w_range + 0.01) return false;
 
         ammo_ref--;
         Entity m{};
