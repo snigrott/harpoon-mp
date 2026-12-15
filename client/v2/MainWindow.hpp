@@ -38,6 +38,7 @@ private:
     void buildInterface();
     void connectToServer(const QString& host);
     void sendCommand(uint8_t action = 0, uint8_t weaponSlot = 0, uint32_t targetId = 0);
+    void setContactAffiliation(uint32_t targetId, ContactAffiliation affiliation);
     void handleSnapshot(const SnapshotPacket& snapshot);
     void refreshInspector();
     void refreshWeaponControls();
