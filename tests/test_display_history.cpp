@@ -15,8 +15,8 @@ int main() {
     assert(!std::strcmp(h.status(h.records.at(7)),"ESM BEARING"));
     s.track_count=0; s.sim_time_sec=5; h.update(s);
     assert(!std::strcmp(h.status(h.records.at(7)),"CONTACT LOST"));
-    // Loss after a bearing-only update falls back to the last radar-quality
-    // position rather than leaving only the estimated ESM point.
+    // Loss after a bearing-only update falls back to the last positional
+    // track rather than leaving only the estimated ESM point.
     assert(h.records.at(7).track.solution==ContactSolution::Exact);
     // Passive fixes are positional display contacts and must survive history
     // without being mistaken for a single bearing-only ESM observation.
