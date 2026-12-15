@@ -1,0 +1,52 @@
+{
+  "ID": 1820,
+  "Name": "RIM-66M-2 SM-2MR Blk IIIA",
+  "Comments": "Medium-Range Area Defense SAM",
+  "Type": 2001,
+  "Generation": 4,
+  "Length": 4.72,
+  "Span": 1.08,
+  "Diameter": 0.34,
+  "Weight": 708,
+  "BurnoutWeight": 410,
+  "CruiseAltitude": 0,
+  "CEPSurface": 0,
+  "CEPLand": 0,
+  "AirPoK": 0.85,
+  "SurfacePoK": 0.55,
+  "LandPoK": 0,
+  "SubsurfacePoK": 0,
+  "MaxRangeAir": 90,
+  "MinRangeAir": 1.5,
+  "MaxRangeSurface": 25,
+  "MinRangeSurface": 1.5,
+  "MaxRangeLand": 0,
+  "MinRangeLand": 0,
+  "MaxRangeSubsurface": 0,
+  "MaxFlightTime": 145,
+  "MaxSpeed": 2250,
+  "Guidance": "Inertial Mid-Course + Semi-Active Radar Homing (SARH)",
+  "Warheads": [
+    {
+      "WarheadID": 610,
+      "Name": "Mk115 98kg Blast-Fragmentation",
+      "DamagePoints": 42,
+      "NumberOfWarheads": 1,
+      "Type": "Blast / Fragmentation"
+    }
+  ],
+  "Sensors": [
+    {
+      "SensorID": 4020,
+      "Name": "SM-2 SARH Seeker",
+      "Role": "Semi-Active Radar Seeker",
+      "MaxRange": 25
+    }
+  ],
+  "Datalinks": [
+    {
+      "CommID": 320,
+      "Name": "SM-2 Mid-Course Command Uplink"
+    }
+  ]
+}
