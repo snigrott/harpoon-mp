@@ -133,7 +133,7 @@ def main():
     if not args.reference.is_file() or not args.schema.is_file():
         raise ValueError("reference database or scenario schema file does not exist")
 
-    ref_uri = f"file:{args.reference.resolve()}?mode=ro"
+    ref_uri = args.reference.resolve().as_uri() + "?mode=ro"
     ref = sqlite3.connect(ref_uri, uri=True)
     ref.row_factory = sqlite3.Row
     scn = None
