@@ -266,3 +266,22 @@ On Linux, you can also check UDP 7777 with:
 ```sh
 ss -lunp | grep 7777
 ```
+
+
+## Server terminal color
+
+The authoritative server keeps persistent log files as plain text. ANSI styling is applied only to the interactive terminal:
+
+- damage, impact, destruction/sinking, and errors: bold red
+- warnings and rejected actions: yellow
+- weapon launches/engagements: bold
+- routine system, network, sensor, and contact events: normal terminal text
+
+Color defaults to `auto`, which enables ANSI styling only when stdout is an interactive terminal. Override it when needed:
+
+```sh
+./build/sim_server --color=always scenarios/default.json
+./build/sim_server --color=never scenarios/default.json
+```
+
+The plain category text remains authoritative so a future Qt server console can style structured events without parsing ANSI escape sequences from the log file.
