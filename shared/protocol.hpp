@@ -101,6 +101,12 @@ struct TrackState {
     uint16_t gun_ammo;
     uint8_t salvo_cooldown_sec;
     float weapon_range_nm;
+    // Harpoon surface radar detection envelopes for this platform, ordered:
+    // Large, Medium, Small, Very Small, Stealthy. Friendly tracks only.
+    float surface_radar_range_nm[5];
+    float active_sonar_range_nm;
+    float esm_range_nm;
+    EmconMode radar_emcon;
     char weapon_name[32];
     char alt_weapon_name[32];
     uint8_t weapon_count;
