@@ -152,6 +152,10 @@ void MainWindow::buildInterface() {
     inspectorDialog_->resize(380, 240);
     inspectorDialog_->hide();
 
+    // Keep the game menu inside the Harpoon-MP window on every platform.
+    // Qt otherwise exports it to the global macOS menu bar.
+    menuBar()->setNativeMenuBar(false);
+
     // Stable top-level command structure. Future functions are intentionally
     // visible but disabled so new features have an obvious home as they are built.
     auto addFutureAction = [](QMenu* menu, const QString& text) {
