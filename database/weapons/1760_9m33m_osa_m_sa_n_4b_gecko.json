@@ -1,45 +1,21 @@
 {
-  "ID": 1760,
-  "Name": "9M33M Osa-M [SA-N-4b Gecko]",
-  "Comments": "Short-Range Naval SAM",
-  "Type": 2001,
-  "Generation": 3,
-  "Length": 3.16,
-  "Span": 0.65,
-  "Diameter": 0.21,
-  "Weight": 128,
-  "BurnoutWeight": 85,
-  "CruiseAltitude": 0,
-  "CEPSurface": 0,
-  "CEPLand": 0,
-  "AirPoK": 0.65,
-  "SurfacePoK": 0.3,
-  "LandPoK": 0,
-  "SubsurfacePoK": 0,
-  "MaxRangeAir": 8,
-  "MinRangeAir": 0.8,
-  "MaxRangeSurface": 6.5,
-  "MinRangeSurface": 0.8,
-  "MaxRangeLand": 0,
-  "MinRangeLand": 0,
-  "MaxRangeSubsurface": 0,
-  "MaxFlightTime": 28,
-  "MaxSpeed": 1400,
-  "Guidance": "CLOS (Command to Line-of-Sight)",
-  "Warheads": [
-    {
-      "WarheadID": 522,
-      "Name": "15kg Continuous Rod / HE-Frag",
-      "DamagePoints": 14,
-      "NumberOfWarheads": 1,
-      "Type": "Continuous Rod"
-    }
-  ],
-  "Sensors": [],
-  "Datalinks": [
-    {
-      "CommID": 360,
-      "Name": "4R33 Pop Group Command Link"
-    }
-  ]
+  "weapon_id": 1760,
+  "name": "9M33M Osa-M [SA-N-4b Gecko]",
+  "category": "missile",
+  "source": {
+    "system": "CMO",
+    "original_id": 1760
+  },
+  "description": "Short-Range Naval SAM",
+  "game_attributes": {
+    "target_domains": [
+      "air",
+      "surface"
+    ],
+    "min_range_nm": 0.8,
+    "max_range_nm": 8,
+    "speed_kts": 1400,
+    "damage_dp": 14,
+    "guidance": "CLOS (Command to Line-of-Sight)"
+  }
 }
