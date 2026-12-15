@@ -19,6 +19,7 @@ The server now reads explicit scenario ship instances and their initial side, po
 - C++20 compiler
 - Qt 6 Widgets (6.2 or newer)
 - Git
+- Python 3 (scenario creation and integration tests)
 - Network access during the first configure, for CMake FetchContent dependencies
 
 SQLite, ENet, and nlohmann/json are fetched at pinned versions by CMake. Qt 6 and the compiler are supplied by the host operating system.
@@ -29,7 +30,7 @@ Install the build dependencies (and SQLite CLI if you want to create the referen
 
 ```sh
 sudo apt update
-sudo apt install -y build-essential cmake git ninja-build qt6-base-dev sqlite3
+sudo apt install -y build-essential cmake git ninja-build python3 qt6-base-dev sqlite3
 ```
 
 Configure, build, and run the registered tests:
@@ -45,7 +46,7 @@ ctest --test-dir build --output-on-failure
 Install Qt 6 and Ninja using Homebrew (and SQLite CLI for local database creation):
 
 ```sh
-brew install qt ninja sqlite
+brew install qt ninja sqlite python
 ```
 
 Configure, build, and run the registered tests:
