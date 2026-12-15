@@ -38,7 +38,7 @@ int main(int argc, char** argv) {
     }
 
     Simulation sim;
-    if (!sim.load_scenario(scenario_json_path)) {
+    if (!sim.load_scenario(scenario_json_path.string().c_str())) {
         std::fprintf(stderr, "Failed to load scenario JSON: %s\n", sim.load_error.c_str());
         return 1;
     }
