@@ -1,0 +1,16 @@
+{
+  "sensor_id": 1240,
+  "name": "4R33 Pop Group",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 1240
+  },
+  "description": "SA-N-4 Gecko SAM Fire Control Radar",
+  "game_attributes": {
+    "frequency_band": "F/H/I-band",
+    "engagement_channels": 1,
+    "mount_count": 2,
+    "azimuth_coverage_deg": "1 forward mount (~270 fwd arc), 1 aft mount (~270 aft arc)"
+  }
+}
