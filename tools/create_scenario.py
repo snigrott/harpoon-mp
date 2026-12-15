@@ -22,15 +22,17 @@ def load_normal_loadout(ref, ship_id):
     fit = {"radars": [], "esm": [], "launchers": [], "guns": []}
 
     fit["radars"] = rows(ref, """SELECT
-        sr.ship_radar_id AS installation_id, sr.quantity, sr.notes AS installation_notes,
-        r.radar_id, r.name, r.function, r.generation, r.range_large_nm,
+        sr.ship_radar_id AS installation_id, sr.quantity, sr.firing_arc,
+        sr.source_system, sr.source_component_id, sr.notes AS installation_notes,
+        r.source_max_range_nm, r.radar_id, r.name, r.function, r.generation, r.range_large_nm,
         r.range_medium_nm, r.range_small_nm, r.range_very_small_nm,
         r.range_stealthy_nm, r.notes AS definition_notes
         FROM ship_radars sr JOIN radars r ON r.radar_id=sr.radar_id
         WHERE sr.ship_id=? ORDER BY sr.ship_radar_id""", (ship_id,))
 
     fit["esm"] = rows(ref, """SELECT
-        se.ship_esm_id AS installation_id, se.quantity, se.notes AS installation_notes,
+        se.ship_esm_id AS installation_id, se.quantity, se.firing_arc,
+        se.source_system, se.source_component_id, se.notes AS installation_notes,
         e.esm_id, e.name, e.generation, e.frequency_bands,
         e.bearing_accuracy_deg, e.notes AS definition_notes
         FROM ship_esm se JOIN esm_systems e ON e.esm_id=se.esm_id
@@ -38,7 +40,7 @@ def load_normal_loadout(ref, ship_id):
 
     for install in rows(ref, """SELECT
         sl.ship_launcher_id, sl.launcher_id, sl.mount_count, sl.firing_arc,
-        sl.cells_per_mount, sl.notes AS installation_notes,
+        sl.source_system, sl.source_component_id, sl.cells_per_mount, sl.notes AS installation_notes,
         l.name, l.launcher_type, l.capacity, l.reloadable, l.notes AS definition_notes
         FROM ship_launchers sl JOIN launchers l ON l.launcher_id=sl.launcher_id
         WHERE sl.ship_id=? ORDER BY sl.ship_launcher_id""", (ship_id,)):
@@ -48,6 +50,13 @@ def load_normal_loadout(ref, ship_id):
         torpedoes = rows(ref, """SELECT t.* FROM launcher_torpedoes lt
             JOIN torpedoes t ON t.torpedo_id=lt.torpedo_id
             WHERE lt.launcher_id=? ORDER BY t.torpedo_id""", (install["launcher_id"],))
+        loaded_missiles = rows(ref, """SELECT missile_id, rounds
+            FROM ship_launcher_missiles
+            WHERE ship_launcher_id=? AND launcher_id=? ORDER BY missile_id""",
+            (install["ship_launcher_id"], install["launcher_id"]))
+        loaded_missile_by_id = {r["missile_id"]: r["rounds"] for r in loaded_missiles}
+        missile_load = [{"missile_id": m["missile_id"], "normal_rounds": loaded_missile_by_id[m["missile_id"]]}
+                        for m in missiles if m["missile_id"] in loaded_missile_by_id]
         loaded_torpedoes = rows(ref, """SELECT torpedo_id, rounds
             FROM ship_launcher_torpedoes
             WHERE ship_launcher_id=? AND launcher_id=?""",
@@ -68,20 +77,20 @@ def load_normal_loadout(ref, ship_id):
             "definition": {k: install[k] for k in
                 ("name","launcher_type","capacity","reloadable","definition_notes")},
             "compatible_missiles": missiles,
-            # The reference schema has no ship-specific missile load table.
-            # A compatible missile is not evidence that it is loaded.
-            "missile_load_status": "unknown",
+            "missile_load": missile_load,
+            "missile_load_status": "known" if missile_load else "unknown",
             "torpedoes": torpedo_load,
         })
 
     for install in rows(ref, """SELECT
         sg.ship_gun_id, sg.gun_id, sg.mount_count, sg.firing_arc,
-        sg.notes AS installation_notes, g.name, g.caliber_mm, g.barrels,
+        sg.source_system, sg.source_component_id, sg.notes AS installation_notes, g.name, g.caliber_mm, g.barrels,
         g.rate_of_fire_rpm, g.notes AS definition_notes
         FROM ship_guns sg JOIN guns g ON g.gun_id=sg.gun_id
         WHERE sg.ship_id=? ORDER BY sg.ship_gun_id""", (ship_id,)):
         ammunition = rows(ref, """SELECT
-            sga.rounds AS normal_rounds, a.ammunition_id, a.name,
+            sga.rounds AS normal_rounds, sga.mount_rounds, sga.ready_service_rounds,
+            a.ammunition_id, a.name,
             a.range_short_yd, a.range_medium_yd, a.range_long_yd,
             a.penetration_short, a.penetration_medium, a.penetration_long,
             a.damage, a.notes
