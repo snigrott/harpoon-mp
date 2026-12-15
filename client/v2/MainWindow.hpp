@@ -52,6 +52,7 @@ private:
     SnapshotPacket snapshot_{};
     DisplayHistory history_{};
     uint32_t selectedId_{0};
+    uint32_t controlledId_{0};
     QString lastEvent_;
 
     QTimer networkTimer_;
