@@ -24,10 +24,17 @@ enum class FireControlQuality : uint8_t { None = 0, BearingOnly = 1, Positional 
 
 struct SideContact {
     uint32_t target_id = 0;
-    Side actual_side = Side::Neutral;
-    bool classified = false; // broad contact classification/affiliation, not platform PID
+    // Knowledge is side-owned. Never cache authoritative target affiliation or
+    // platform type here; those require independent identification evidence.
+    bool classified = false;
     bool platform_identified = false;
-    bool is_missile = false;
+    double radar_track_started_sec = -1.0;
+    double previous_radar_update_sec = -1.0;
+    double previous_estimated_x_nm = 0.0;
+    double previous_estimated_y_nm = 0.0;
+    double estimated_heading_deg = 0.0;
+    double estimated_speed_kts = 0.0;
+    bool motion_known = false;
     ContactKind kind = ContactKind::None;
     FireControlQuality fcs_quality = FireControlQuality::None;
     double estimated_x_nm = 0.0;
@@ -900,13 +907,16 @@ public:
             if (detected) {
                 TrackState& t = snap.tracks[snap.track_count++];
                 t.id = e.id;
-                t.side = classified ? e.side : Side::Neutral;
-                t.is_missile = e.is_missile ? 1 : 0;
+                // Hostile-side affiliation and platform type are not known
+                // merely because a sensor has detected an object.
+                t.side = friendly ? e.side : Side::Neutral;
+                t.is_missile = friendly ? (e.is_missile ? 1 : 0) : 0;
                 t.radar_active = friendly ? (e.radar_active ? 1 : 0)
                                           : (persisted_contact && persisted_contact->observed_radar_active ? 1 : 0);
                 t.classified = classified ? 1 : 0;
                 t.platform_identified = friendly || (persisted_contact && persisted_contact->platform_identified) ? 1 : 0;
-                t.motion_known = friendly ? 1 : 0;
+                t.motion_known = friendly ? 1 :
+                    (persisted_contact && persisted_contact->motion_known ? 1 : 0);
                 t.solution = friendly ? ContactSolution::Exact :
                     (persisted_contact && persisted_contact->kind == ContactKind::EsmLob ? ContactSolution::BearingOnly :
                      persisted_contact && persisted_contact->kind == ContactKind::PassiveFix ? ContactSolution::PassiveFix :
@@ -971,8 +981,12 @@ public:
                     t.x_nm = static_cast<float>(e.x_nm);
                     t.y_nm = static_cast<float>(e.y_nm);
                 }
-                t.heading_deg = static_cast<float>(friendly ? e.heading_deg : 0.0);
-                t.speed_kts = static_cast<float>(friendly ? e.speed_kts : 0.0);
+                t.heading_deg = static_cast<float>(friendly ? e.heading_deg :
+                    (persisted_contact && persisted_contact->motion_known
+                        ? persisted_contact->estimated_heading_deg : 0.0));
+                t.speed_kts = static_cast<float>(friendly ? e.speed_kts :
+                    (persisted_contact && persisted_contact->motion_known
+                        ? persisted_contact->estimated_speed_kts : 0.0));
                 t.dp = static_cast<int16_t>(friendly ? e.dp : 0);
                 t.max_dp = static_cast<int16_t>(friendly ? e.max_dp : 0);
                 t.chaff_count = static_cast<uint8_t>(friendly ? e.chaff_count : 0);
@@ -1025,7 +1039,7 @@ public:
                 t.offense = friendly ? e.offense : OffenseDoctrine{};
                 const std::string display_name = friendly || t.platform_identified
                     ? std::string(e.name)
-                    : nato_unknown_contact_callsign(e.id, e.is_missile);
+                    : nato_unknown_contact_callsign(e.id, false);
                 std::snprintf(t.label, sizeof(t.label), "%s", display_name.c_str());
             }
         }
@@ -1127,6 +1141,25 @@ private:
                     }
                 }
 
+                // Reject degenerate passive fixes. Two nearly parallel LOBs,
+                // or an intersection behind either receiver, are not a fix.
+                if (esm_count >= 2) {
+                    const double a1 = br1 * 3.14159265358979323846 / 180.0;
+                    const double a2 = br2 * 3.14159265358979323846 / 180.0;
+                    const double d1x = std::sin(a1), d1y = std::cos(a1);
+                    const double d2x = std::sin(a2), d2y = std::cos(a2);
+                    const double dx = bx2 - bx1, dy = by2 - by1;
+                    const double cross = d1x * d2y - d1y * d2x;
+                    if (std::abs(cross) < 0.1736481777) { // < 10 degree crossing
+                        esm_count = 1;
+                    } else {
+                        const double along1 = (dx * d2y - dy * d2x) / cross;
+                        const double along2 = (dx * d1y - dy * d1x) / cross;
+                        if (along1 <= 0.0 || along2 <= 0.0 ||
+                            along1 > max_esm || along2 > max_esm)
+                            esm_count = 1;
+                    }
+                }
                 if (!radar_detected && esm_count == 0) continue;
                 const bool existed = contacts.find(target.id) != contacts.end();
                 SideContact& contact = contacts[target.id];
@@ -1143,8 +1176,11 @@ private:
                      contact.kind == ContactKind::ActiveRadar);
                 const double prior_solution_update_sec = contact.last_update_sec;
                 const double prior_age_update_sec = contact.last_age_update_sec;
-                contact.target_id=target.id; contact.actual_side=target.side;
-                contact.classified=target.side!=Side::Neutral; contact.is_missile=target.is_missile;
+                contact.target_id=target.id;
+                // Detection does not establish affiliation, platform type,
+                // or positive identification. Keep these unknown until a
+                // separate identification model supplies evidence.
+                contact.classified = false;
                 // Detection/classification is not positive platform identification.
                 // Preserve any future PID; ESM emitter-to-platform correlation may
                 // promote this contact without later scans erasing that result.
@@ -1167,12 +1203,65 @@ private:
                     }
                 }
 
-                if (radar_detected) {
-                    contact.kind=ContactKind::ActiveRadar;
-                    contact.fcs_quality=FireControlQuality::FireControl;
-                    contact.observed_radar_active=target.radar_active;
-                    contact.estimated_x_nm=target.x_nm; contact.estimated_y_nm=target.y_nm;
-                    contact.uncertainty_major_nm=0.05; contact.uncertainty_minor_nm=0.05;
+                if (radar_detected && radar_reporter) {
+                    // A first radar hit is a measured range/bearing observation,
+                    // not an exact target-coordinate disclosure or an immediate
+                    // fire-control solution. Build the estimate from the
+                    // reporting platform's measured polar observation.
+                    const double dx = target.x_nm - radar_reporter->x_nm;
+                    const double dy = target.y_nm - radar_reporter->y_nm;
+                    const double measured_range = std::hypot(dx, dy);
+                    const double measured_bearing = std::fmod(
+                        std::atan2(dx, dy) * 180.0 / 3.14159265358979323846 + 360.0,
+                        360.0);
+                    const double angle = measured_bearing * 3.14159265358979323846 / 180.0;
+                    const double estimate_x = radar_reporter->x_nm + measured_range * std::sin(angle);
+                    const double estimate_y = radar_reporter->y_nm + measured_range * std::cos(angle);
+
+                    if (contact.kind != ContactKind::ActiveRadar ||
+                        contact.last_update_sec < sim_time - 60.0 ||
+                        contact.radar_track_started_sec < 0.0) {
+                        contact.radar_track_started_sec = sim_time;
+                        contact.previous_radar_update_sec = -1.0;
+                        contact.motion_known = false;
+                    }
+                    if (contact.previous_radar_update_sec >= 0.0 &&
+                        sim_time > contact.previous_radar_update_sec + 0.1) {
+                        const double elapsed = sim_time - contact.previous_radar_update_sec;
+                        const double mx = estimate_x - contact.previous_estimated_x_nm;
+                        const double my = estimate_y - contact.previous_estimated_y_nm;
+                        const double distance_nm = std::hypot(mx, my);
+                        contact.estimated_speed_kts = distance_nm * 3600.0 / elapsed;
+                        if (distance_nm > 0.01) {
+                            contact.estimated_heading_deg = std::fmod(
+                                std::atan2(mx, my) * 180.0 / 3.14159265358979323846 + 360.0,
+                                360.0);
+                        }
+                    }
+                    contact.previous_estimated_x_nm = estimate_x;
+                    contact.previous_estimated_y_nm = estimate_y;
+                    contact.previous_radar_update_sec = sim_time;
+                    contact.estimated_x_nm = estimate_x;
+                    contact.estimated_y_nm = estimate_y;
+                    contact.kind = ContactKind::ActiveRadar;
+                    contact.observed_radar_active = target.radar_active;
+                    contact.uncertainty_major_nm = std::max(0.25, measured_range * 0.002);
+                    contact.uncertainty_minor_nm = std::max(0.15, measured_range * 0.001);
+
+                    // Provisional progression is expressed in elapsed tactical
+                    // time so it can be replaced by the exact Harpoon V turn
+                    // schedule without changing the contact data model.
+                    const double track_age = sim_time - contact.radar_track_started_sec;
+                    if (track_age >= 360.0) {
+                        contact.fcs_quality = FireControlQuality::FireControl;
+                        contact.motion_known = true;
+                    } else if (track_age >= 180.0) {
+                        contact.fcs_quality = FireControlQuality::Positional;
+                        contact.motion_known = true;
+                    } else {
+                        contact.fcs_quality = FireControlQuality::BearingOnly;
+                        contact.motion_known = false;
+                    }
                 } else {
                     if (preserve_better_fix) {
                         // Keep the persisted estimate/uncertainty/FCS quality.
