@@ -1,103 +1,42 @@
-# Harpoon MP 2.1
+# Harpoon MP 2.2
 
-Harpoon MP 2.1 is the active development line for this Harpoon-inspired naval simulation. It retains Harpoon's approachable operational gameplay while adding carefully selected improvements to simulation fidelity, data-driven platform modeling, sensors, contact handling, and weapon employment.
+Version 2.2 is a clean implementation line based on the existing C++ code from the frozen 2.1 baseline.
 
-**Active development branch:** `version-2.1`  
-**Technical roadmap:** [docs/SENSOR_MODEL_IMPLEMENTATION_PLAN.md](docs/SENSOR_MODEL_IMPLEMENTATION_PLAN.md)
+- **Frozen reference:** `version-2.1`
+- **Active implementation:** `version-2.2`
+- **Platform scope:** surface ships only
+- **Initial modeled systems:** ship movement, ship-launched missiles, guns, radar, and electronic support measures (ESM)
 
-Qt 6 is the current desktop client toolkit; it is an implementation choice, not the project or version name. The 2.1 branch contains the complete project: client, authoritative server, shared simulation, networking, persistence, tests, platform/weapon data, and documentation.
+## 2.2 starting point
 
-## Current architecture
+The C++ application, client, server, shared simulation code, protocol, and non-database tests are carried forward unchanged from 2.1. The previous database schema, database builder, sample database source records, and database design documents are intentionally not carried forward. The 2.2 database will be designed from scratch around the attributes and calculations required by the Harpoon V rules model.
 
-- C++20 simulation and shared domain model.
-- Qt 6 Widgets desktop client with a QPainter tactical display.
-- Authoritative simulation server.
-- ENet client/server transport.
-- SQLite scenario persistence.
-- Shared simulation and protocol code.
-- Core regression tests.
+No new database schema or engine behavior is implied by this baseline commit. The existing simulation code still contains its 2.1 database-loading and provisional combat behavior; it is retained as the starting code, not accepted as the 2.2 rules implementation.
 
-## Current development status
+## Agreed development sequence
 
-The current baseline is an incremental Version 2 desktop-client and simulation foundation. It is not yet a complete Harpoon V rules implementation.
+1. Review the Harpoon V turn sequence.
+2. Review the Harpoon V sensor detection model, initially focusing on ship radar and ESM.
+3. Review Harpoon V surface-ship movement.
+4. Propose and agree on a minimal SQLite schema for ships, missiles, guns, radar, and ESM.
+5. Only after the schema is agreed, update the engine so its conditional logic uses database-backed values.
 
-The starter SQLite source catalog now includes the Perry and Krivak platforms, 14 weapon definitions, and their installed sensor/mount/magazine relationships. The combat engine still uses a separate transitional two-ship runtime profile; sensor-specific detection and mount-aware weapon selection are not implemented yet. Radar/ESM behavior, passive fire-control, and seeker/search behavior remain simplified. The technical roadmap identifies the implementation sequence and acceptance criteria.
+Aircraft, submarines, land targets, sonar, and other platform classes are outside the initial 2.2 database scope.
 
-Do not treat the current sensor ranges or sample weapon fits as validated historical data. The 2.1 work will distinguish Harpoon rules, CMO platform data, and deliberate simulation simplifications.
+## Build
 
-## Build prerequisites
+Requirements:
 
-- CMake 3.20 or newer
+- CMake 3.20+
 - C++20 compiler
-- Qt 6 with the Widgets module
+- Qt 6 Widgets
 - Git (for CMake FetchContent dependencies)
 
-### Debian
-
-```bash
-sudo apt install build-essential cmake git qt6-base-dev
-```
-
-### macOS with Homebrew
-
-```bash
-cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-```
-
-### Debian or macOS build
-
-```bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-```
-
-## Starter database
-
-The schema, importer, and starter database instructions are in [database/README.md](database/README.md). The starter database is generated from the owner's Perry and weapon JSON files plus the Krivak fixture. If `database/harpoon.db3` is not present in your checkout, generate it with:
+Configure and build:
 
 ```sh
-python3 database/build_database.py \
-  --ships /path/to/oliver_hazard_perry_ffg7.json \
-          database/source/krivak_i_project_1135.json \
-  --weapons /path/to/ship_weapons_lookup.json
-```
-
-## Run
-
-Start the server from the repository root. It opens `database/harpoon.db3` automatically:
-
-```bash
-./build/sim_server
-```
-
-An alternate database path can be supplied as the only argument.
-
-Start a client in another terminal:
-
-```bash
-./build/sim_client blue
-# or
-./build/sim_client red 192.168.1.10
-```
-
-The optional second argument is the server hostname or IP address. ENet uses UDP port 7777.
-
-## Development workflow
-
-1. Check out and update `version-2.1`.
-2. Read [the implementation plan](docs/SENSOR_MODEL_IMPLEMENTATION_PLAN.md) before starting a new task.
-3. Work in the order defined by the plan unless a dependency or defect requires a documented change.
-4. Update the plan and linked GitHub tracking issue as work is completed.
-5. Record actual build and test results. Never infer successful validation from a source change alone.
-
-```bash
-git checkout version-2.1
-git pull origin version-2.1
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 ```
 
-## Version history
-
-The earlier SDL2/Dear ImGui implementation remains on the original `main` branch. The previous Qt client development branch is the starting code baseline for 2.1; its Qt/GUI-specific branch and document naming are retired in favor of the unified Harpoon MP 2.1 project line.
+The server is not expected to run against a database until the new 2.2 schema and data loader have been designed and implemented.
