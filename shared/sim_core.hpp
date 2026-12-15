@@ -41,6 +41,7 @@ struct SideContact {
     uint8_t esm_bearing_count = 0;
     double esm_lob_max_range_nm = 0.0;
     double last_update_sec = 0.0;
+    double last_age_update_sec = 0.0;
 };
 
 struct RadarSensorRuntime {
@@ -594,12 +595,11 @@ public:
                 if (!enemy) {
                     log_event("GUNFIRE REJECTED: [%s] No valid surface target", side_str(side));
                 } else {
-                    double d = distance(*ship, *enemy);
-                    bool can_see = radar_detects(*ship, *enemy, d) ||
-                                   (d <= 4.0);
-                    if (!can_see) {
-                        log_event("GUNFIRE REJECTED: [%s] Target not acquired at %.1f nm",
-                                  side_str(side), d);
+                    const FireControlQuality quality = side_fcs_quality(side, *enemy);
+                    const double d = contact_range_nm(side, *ship, *enemy);
+                    if (quality < FireControlQuality::Positional) {
+                        log_event("GUNFIRE REJECTED: [%s] No positional track on target #%u",
+                                  side_str(side), enemy->id);
                     } else if (d > ship->gun_range_nm) {
                         log_event("GUNFIRE REJECTED: [%s] %s out of range (%.1f > %.1f nm)",
                                   side_str(side), ship->gun_name, d, ship->gun_range_nm);
@@ -1000,10 +1000,25 @@ private:
                               side_str(viewer_side), it->first, age);
                     it = contacts.erase(it);
                 } else {
-                    if (age > 0.0 && it->second.kind != ContactKind::EsmLob) {
-                        it->second.uncertainty_major_nm += age * 0.002;
-                        it->second.uncertainty_minor_nm += age * 0.001;
+                    // Grow uncertainty only by elapsed time since the previous
+                    // aging pass. evaluate_sensors() may run more than once per
+                    // tick, so adding the contact's total age here compounds
+                    // error and makes stale tracks expand far too quickly.
+                    const double age_dt = std::max(0.0, sim_time - it->second.last_age_update_sec);
+                    if (age > 0.0 && age_dt > 0.0 && it->second.kind != ContactKind::EsmLob) {
+                        it->second.uncertainty_major_nm += age_dt * 0.002;
+                        it->second.uncertainty_minor_nm += age_dt * 0.001;
                     }
+                    it->second.last_age_update_sec = sim_time;
+
+                    // A stale radar observation remains a positional track but
+                    // is no longer a fire-control-quality solution. Older
+                    // positional tracks eventually fall back to bearing-level
+                    // quality before the normal stale-track timeout.
+                    if (age > 60.0 && it->second.fcs_quality == FireControlQuality::FireControl)
+                        it->second.fcs_quality = FireControlQuality::Positional;
+                    if (age > 120.0 && it->second.fcs_quality == FireControlQuality::Positional)
+                        it->second.fcs_quality = FireControlQuality::BearingOnly;
                     ++it;
                 }
             }
@@ -1055,6 +1070,7 @@ private:
                 contact.target_id=target.id; contact.actual_side=target.side;
                 contact.classified=target.side!=Side::Neutral; contact.is_missile=target.is_missile;
                 contact.last_update_sec=sim_time;
+                contact.last_age_update_sec=sim_time;
 
                 // ESM observations are retained even when radar also has the
                 // target. Radar improves the positional/FCS solution, but it
