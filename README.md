@@ -18,53 +18,17 @@ The `version-2.2` branch is the authoritative development branch. Current combat
 
 The server loads the scenario JSON directly and resolves each scenario unit's `ship_id` against `database/ships`.
 
-## Build requirements
+## Building
 
-- CMake 3.20 or newer
-- C++20 compiler
-- Qt 6 Widgets (6.2 or newer)
-- Git
-- Python 3 (scenario creation and integration tests)
-- Network access during the first configure, for CMake FetchContent dependencies
+See [Building Harpoon MP 2.2](docs/BUILDING.md) for the complete dependency list, Linux and macOS installation commands, build/test instructions, and troubleshooting.
 
-ENet and nlohmann/json are fetched by CMake. Qt 6 and the compiler are supplied by the host operating system.
-
-### Debian 13
-
-Install the build dependencies (and SQLite CLI if you want to create the reference database locally):
-
-```sh
-sudo apt update
-sudo apt install -y build-essential cmake git ninja-build python3 qt6-base-dev
-```
-
-Configure, build, and run the registered tests:
+Quick build after dependencies are installed:
 
 ```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
-
-### macOS
-
-Install Qt 6 and Ninja using Homebrew (and SQLite CLI for local database creation):
-
-```sh
-brew install qt ninja python
-```
-
-Configure, build, and run the registered tests:
-
-```sh
-cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
-```
-
-### Automated builds
-
-The `Build and test 2.2` GitHub Actions workflow builds the server, Qt client, and registered tests on Debian 13 and macOS for pushes and pull requests targeting `version-2.2`.
 
 ## Combat-model development
 
