@@ -13,7 +13,7 @@ constexpr double Pi = 3.14159265358979323846;
 const QColor Background(5, 15, 22);
 const QColor Friendly(70, 185, 255);
 const QColor Hostile(255, 75, 75);
-const QColor Unknown(255, 195, 45);
+const QColor Unknown(0, 255, 0);
 }
 
 TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
