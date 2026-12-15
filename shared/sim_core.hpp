@@ -1073,6 +1073,7 @@ private:
                     (contact.kind == ContactKind::PassiveFix ||
                      contact.kind == ContactKind::ActiveRadar);
                 const double prior_solution_update_sec = contact.last_update_sec;
+                const double prior_age_update_sec = contact.last_age_update_sec;
                 contact.target_id=target.id; contact.actual_side=target.side;
                 contact.classified=target.side!=Side::Neutral; contact.is_missile=target.is_missile;
                 contact.last_update_sec=sim_time;
@@ -1107,6 +1108,7 @@ private:
                         // without resetting last_update_sec for the positional
                         // solution; its age must continue to increase.
                         contact.last_update_sec = prior_solution_update_sec;
+                        contact.last_age_update_sec = prior_age_update_sec;
                     } else if (esm_count >= 2) {
                         contact.bearing2_deg=br2; contact.bearing2_origin_x_nm=bx2;
                         contact.bearing2_origin_y_nm=by2;
