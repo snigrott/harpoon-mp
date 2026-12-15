@@ -164,6 +164,17 @@ public:
 
     std::string load_error;
 
+    Simulation() {
+        std::string ignored_error;
+#ifdef HARPOON_SOURCE_DIR
+        contact_designators.load(
+            std::filesystem::path(HARPOON_SOURCE_DIR) / "config" / "contact_designators.json",
+            ignored_error);
+#else
+        contact_designators.load("config/contact_designators.json", ignored_error);
+#endif
+    }
+
     void log_event(const char* fmt, ...) {
         char msg[256];
         va_list args;
