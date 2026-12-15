@@ -515,6 +515,35 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint32_t target
     if (action == 0) statusBar()->showMessage("Ship control updated", 1200);
 }
 
+void MainWindow::setContactAffiliation(uint32_t targetId, ContactAffiliation affiliation) {
+    if (!connected_ || !peer_ || !targetId || !controlledId_) return;
+    CommandPacket command{};
+    command.controlled_id = controlledId_;
+    command.target_heading_deg = static_cast<float>(heading_->value());
+    command.target_speed_kts = static_cast<float>(speed_->value());
+    command.target_id = targetId;
+    command.radar_active = radar_->isChecked() ? 1 : 0;
+    command.set_contact_affiliation = 1;
+    command.contact_affiliation = affiliation;
+    command.defense.posture = static_cast<DoctrinePosture>(defensePosture_->currentIndex());
+    command.defense.auto_chaff = autoChaff_->isChecked() ? 1 : 0;
+    command.defense.auto_ciws = autoCiws_->isChecked() ? 1 : 0;
+    command.defense.chaff_reserve = static_cast<uint8_t>(chaffReserve_->value());
+    command.offense.wcs = static_cast<WeaponControlStatus>(weaponControl_->currentIndex());
+    command.offense.missile_salvo_size = static_cast<uint8_t>(salvoSize_->value());
+    command.offense.max_range_pct = static_cast<uint8_t>(maxRange_->value());
+    command.offense.missile_reserve = static_cast<uint8_t>(missileReserve_->value());
+    command.offense.auto_guns = autoGuns_->isChecked() ? 1 : 0;
+    ENetPacket* packet = enet_packet_create(&command, sizeof(command), ENET_PACKET_FLAG_RELIABLE);
+    if (!packet || enet_peer_send(peer_, 0, packet) != 0) {
+        if (packet) enet_packet_destroy(packet);
+        statusBar()->showMessage("Failed to update contact assessment", 3000);
+        return;
+    }
+    enet_host_flush(client_);
+    statusBar()->showMessage("Contact affiliation assessment updated", 1500);
+}
+
 void MainWindow::launchMissile() {
     const int row = weaponTable_ ? weaponTable_->currentRow() : -1;
     if (row < 0 || !weaponTable_->item(row, 0) || !selectedId_) {
@@ -595,8 +624,10 @@ void MainWindow::refreshInspector() {
     const bool passiveFix = track->solution == ContactSolution::PassiveFix;
     const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
 
-    const QString affiliation = track->side == Side::Blue ? "BLUE" :
-                                track->side == Side::Red ? "RED" : "UNKNOWN";
+    const QString affiliation = friendly ? "FRIENDLY" :
+        track->affiliation == ContactAffiliation::Friendly ? "FRIENDLY" :
+        track->affiliation == ContactAffiliation::Neutral ? "NEUTRAL" :
+        track->affiliation == ContactAffiliation::Hostile ? "HOSTILE" : "UNKNOWN";
     const QString solutionName = friendly ? "OWN UNIT" :
                                  bearingOnly ? "ESM BEARING" :
                                  passiveFix ? "PASSIVE FIX" :
@@ -785,7 +816,18 @@ void MainWindow::showTacticalContextMenu(uint32_t id, const QPoint& globalPositi
         future(&menu, "Track Contact");
         menu.addSeparator();
         QMenu* mark = menu.addMenu("Mark Contact");
-        future(mark, "Hostile"); future(mark, "Unknown"); future(mark, "Neutral"); future(mark, "Friendly");
+        auto addAffiliation = [this, mark, id, track](const QString& text, ContactAffiliation affiliation) {
+            QAction* action = mark->addAction(text);
+            action->setCheckable(true);
+            action->setChecked(track->affiliation == affiliation);
+            connect(action, &QAction::triggered, this, [this, id, affiliation]() {
+                setContactAffiliation(id, affiliation);
+            });
+        };
+        addAffiliation("Unknown", ContactAffiliation::Unknown);
+        addAffiliation("Friendly", ContactAffiliation::Friendly);
+        addAffiliation("Neutral", ContactAffiliation::Neutral);
+        addAffiliation("Hostile", ContactAffiliation::Hostile);
     }
 
     menu.addSeparator();
