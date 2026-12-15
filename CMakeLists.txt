@@ -26,7 +26,7 @@ find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 
 add_library(sim_core INTERFACE)
 target_include_directories(sim_core INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
-target_compile_definitions(sim_core INTERFACE HARPOON_MP_VERSION=\\\"${PROJECT_VERSION}\\\")
+target_compile_definitions(sim_core INTERFACE HARPOON_MP_VERSION=\"${PROJECT_VERSION}\")
 target_link_libraries(sim_core INTERFACE nlohmann_json::nlohmann_json)
 
 add_executable(sim_server server/main.cpp)
