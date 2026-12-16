@@ -4,6 +4,35 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 15, 2026 — live test findings and latest action plan
+
+**Status: #4 VALIDATING (not closed).** The latest server log was captured on commit `9edd0eb` at T+284.7s. Code changes after that log add visual fixes and regression coverage; visual correctness still requires a new client session.
+
+### Evidence confirmed in the supplied BLUE/RED/server logs
+
+- Side-specific ESM ACQUIRED, PASSIVE FIX ESTABLISHED, EMISSION LOST events are delivered reliably with matched simulation timestamps; emitter on/off transitions persist contact numbers.
+- Server-only `[TRUE: ...]` identities do not appear in either client's event stream.
+- BLUE/R​​ED own launches and RED impact confirmations are present in client streams; no missing events are evident from the supplied excerpt.
+- Manual affiliation changes to HOSTILE updated tactical shape/color in live use; changing to NEUTRAL updated the shape but incorrectly retained green (fixed in the Qt palette).
+- The log shows Slava fired **nine separately initiated missiles** between T+226.6 and T+229.7, each formatted `LAUNCH:` rather than `LAUNCH [AUTO]:`. These are not proven to be a violation of `OffenseDoctrine::missile_salvo_size`, which controls automatic salvos. Rapid manual-release pacing/cooldown deserves separate validation.
+- At T+266.2 SS Natasha stopped emitting and at T+267.0 was sunk. ESM-loss timing is consistent; sinking/terminal seeker behavior is outside #4 and is tracked under #5.
+- BLUE's AN/SPS-49(V)4 detects surface contacts and several incoming SS-N-12 missiles at approximately 23.4 nmi. Sensor-role eligibility remains **open in #7**; these detections do not demonstrate radar-rule fidelity.
+
+### Fixes made after the log
+
+- Qt contact colors: NEUTRAL is yellow; UNKNOWN remains green, HOSTILE red and FRIENDLY blue.
+- A radar+ESM-fused track now displays `[ESM FIX LIVE]` or `[ESM FIX HELD]` **after the contact name/affiliation on the first line**, independently of whether its strongest solution is RADAR or PASSIVE FIX. Motion/fix details remain below the name.
+- A pure presentation-state helper (`shared/contact_presentation.hpp`) and core regression tests cover radar-fused LIVE -> HELD, passive-fix HELD, bearing live/lost and no ESM evidence.
+- Standard missiles from the FFG-7 data are displayed in the own-ship inventory as `32/32` with `AA / unavailable`, without exposing unsupported surface-engagement actions (inventory work, not #4; implementation validated by earlier successful CI).
+
+### Remaining gates and ownership
+
+1. Run CI for the final branch head and verify macOS/Debian build/test status.
+2. Perform one last macOS Qt visual inspection of yellow NEUTRAL and radar+ESM LIVE/HELD, including dual-LOB ellipse and stacked two-line labels.
+3. Record #4 acceptance evidence: manual contact affiliation, no hidden truth, positional-only surface release and single-bearing rejection; retain provenance from the passed regression tests.
+4. Defer detailed radar functions/scan interval/horizon and turn-based FCS timing to #7 only if its issue explicitly retains them; keep ESM geometry, receiver eligibility and emitter identification under #8. Do not call the Harpoon V rules complete before those are implemented.
+5. After all #4-specific checks, update Issue #4 to DONE; then perform the planned v2.3.0 release gate. Do not tag or archive early.
+
 ## Priority / dependency order
 
 | Priority | Issue | Workstream | Depends on | Status |
@@ -32,14 +61,15 @@ Implemented / validating:
 - Radar contacts begin with estimated rather than exact authoritative position and build motion/solution quality through later observations.
 - Radar/ESM fusion preserves radar-track continuity across intervening passive observations; a contact is logged as ACQUIRED only on first establishment, not every time the strongest solution source changes.
 - Successive radar observations can populate side-owned course/speed independently of classification or affiliation. Sensor evaluation is now limited to one observation pass per simulation timestamp so same-time pre/post-movement samples cannot corrupt motion estimates.
-- Live December 2026 validation demonstrated CONTACT -> SKUNK and CONTACT -> MISSILE classification transitions and UNKNOWN -> HOSTILE missile affiliation transitions without copying authoritative scenario affiliation.
+- Live December 15 validation confirms side-owned CONTACT-nnn designators, manual UNKNOWN/NEUTRAL/HOSTILE affiliation changes and reliable side-private sensor events without copying authoritative target affiliation or identity. Sensor-driven domain classification remains a future #7/#8 capability; do not claim automated SKUNK/MISSILE transitions have been validated.
 
 Remaining validation:
-- Confirm Linux/macOS CI after the protocol/rendering and motion-estimation changes.
-- Re-run live macOS validation of radar-derived course/speed after the single-sample-per-timestamp fix.
-- Live-client verification of LOB and ellipse visibility under single-LOB, passive-fix and radar+ESM cases.
-- Verify manual affiliation changes immediately propagate to tactical-plot label/symbology.
-- Replace remaining classification shortcuts that consult authoritative entity truth (for example target.is_missile/target.target_id) with observed evidence before closing Issue #4.
+- Confirm final Linux/macOS CI and live-client checks on the exact same commit, including the new neutral-yellow and radar-fused ESM LIVE/HELD label.
+- Verify on-screen contact color after UNKNOWN -> NEUTRAL (yellow), UNKNOWN -> HOSTILE (red), and FRIENDLY (blue). Prior live test verified HOSTILE updates but found NEUTRAL incorrectly remained green; code fix is committed, not yet visually reverified.
+- Verify the ESM suffix appears *after the contact name/affiliation on the first line*, with CRS/SPD or fix details on the second line. The initial UI implementation omitted HELD for radar-fused tracks; corrected and regression-tested.
+- Verify 2-LOB uncertainty ellipse and single-LOB drawing in live Qt display, including when radar is simultaneously providing a positional solution.
+- Reconcile provisional radar tracking time thresholds (180/360s) with Harpoon V Tactical Turn rules or explicitly defer to #7 with precise limitations. Cross-fix timing, geometry and datalink eligibility remain under #8.
+- Inspect manual-launch pacing and any WRA interaction separately; multiple manually selected releases are not automatically constrained by the configured automatic salvo size.
 
 Regression case:
 Petrov repeatedly alternated LOST → PASSIVE ESM FIX (2 LOBs) → LOST as its intermittent emitter changed state. A valid established fix must instead persist and degrade.
@@ -258,7 +288,7 @@ Implemented / validating:
 Still planned:
 - Selected-weapon engagement envelope/arc display, shown on demand to avoid tactical-plot clutter.
 - Interactive range/bearing measurement tool reporting nautical miles and bearing between map points.
-- Fuller APP-6/NATO affiliation symbology, including a visually distinct neutral presentation.
+- Fuller APP-6/NATO affiliation symbology beyond the current color/shape basics. Neutral yellow now exists; live visual confirmation remains pending.
 - Sensor/signature-driven classification progression belongs to the sensor/contact model (#7/#8), not merely the display.
 
 These are presentation aids only. They must not expose authoritative target coordinates or bypass fog-of-war/contact uncertainty.
