@@ -131,7 +131,7 @@ int main(int argc, char** argv) {
     bool connected = false;
     bool show_wra_ring = true;
     bool show_distance_rings = true;
-    uint32_t selected_id = 0;
+    uint64_t selected_id = 0;
     bool unit_window = false;
     bool focus_unit_window = false;
     bool enable_inspector = true;
@@ -251,7 +251,7 @@ int main(int argc, char** argv) {
         const TrackState* selected = nullptr;
         if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
             float best = 15.0f * 15.0f;
-            uint32_t hit_id = 0;
+            uint64_t hit_id = 0;
             for (uint8_t i = 0; i < latest_snap.track_count; ++i) {
                 const auto& t = latest_snap.tracks[i];
                 if (t.is_missile) continue;
