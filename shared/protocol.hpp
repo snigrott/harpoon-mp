@@ -23,7 +23,8 @@ enum class EmconMode : uint8_t { Continuous = 0, Silent = 1, Intermittent = 2 };
 enum class PacketType : uint8_t {
     JoinSide = 1,
     CommandOrder = 2,
-    WorldSnapshot = 3
+    WorldSnapshot = 3,
+    SideEvent = 4 // Reliable, ordered side-scoped event stream on ENet channel 1
 };
 
 enum class DoctrinePosture : uint8_t {
@@ -139,6 +140,14 @@ struct TrackState {
     DefenseDoctrine defense;
     OffenseDoctrine offense;
     char label[32];
+};
+
+// Reliable message stream independent from the lossy, high-frequency world
+// snapshots. Sequence numbers are scoped to the receiving side.
+struct SideEventPacket {
+    PacketType type = PacketType::SideEvent;
+    uint64_t sequence = 0;
+    char text[384]{};
 };
 
 struct SnapshotPacket {
