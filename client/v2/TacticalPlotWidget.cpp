@@ -216,11 +216,12 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                 t.affiliation == ContactAffiliation::Hostile ? " [H]" :
                 t.affiliation == ContactAffiliation::Neutral ? " [N]" :
                 t.affiliation == ContactAffiliation::Friendly ? " [F]" : " [U]";
+            // QPointF drawText does not lay out embedded newlines reliably.
+            // Draw the two baselines explicitly, including for ESM-only tracks.
             p.drawText(labelPos + QPointF(8, -6),
-                       QString("%1%2\nBRG %3°   RNG ---")
-                           .arg(QString::fromUtf8(t.label))
-                           .arg(lobPosture)
-                           .arg(t.bearing_deg, 0, 'f', 0));
+                       QString::fromUtf8(t.label) + lobPosture);
+            p.drawText(labelPos + QPointF(8, 10),
+                       QString("BRG %1°   RNG ---").arg(t.bearing_deg, 0, 'f', 0));
             // A bearing-only contact has no symbol at a known range. A radar
             // track with a simultaneous ESM observation continues below so
             // its normal track symbol/vector is also drawn.
@@ -262,19 +263,22 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         t.affiliation == ContactAffiliation::Hostile ? " [H]" :
         t.affiliation == ContactAffiliation::Neutral ? " [N]" :
         t.affiliation == ContactAffiliation::Friendly ? " [F]" : " [U]";
-    const QString label = QString::fromUtf8(t.label) + posture +
+    const QString nameLine = QString::fromUtf8(t.label) + posture +
         (historical ? "  [CONTACT LOST]" : "") +
-        (bearingOnly ? "  [ESM / BEARING]" : (passiveFix ? "  [ESM FIX]" : "")) +
-        (bearingOnly
-            ? QString("\nLOB %1°  Range UNKNOWN").arg(t.bearing_deg, 0, 'f', 0)
-            : passiveFix
-                ? QString("\nPassive fix  ±%1/%2 nm")
-                    .arg(t.uncertainty_major_nm, 0, 'f', 2)
-                    .arg(t.uncertainty_minor_nm, 0, 'f', 2)
-                : (t.motion_known
-                    ? QString("\n%1T  %2 kt").arg(t.heading_deg, 3, 'f', 0).arg(t.speed_kts, 0, 'f', 0)
-                    : QString("\nCRS ---   SPD ---")));
-    p.drawText(pos + QPointF(12, -8), label);
+        (bearingOnly ? "  [ESM / BEARING]" : (passiveFix ? "  [ESM FIX]" : ""));
+    const QString detailLine = bearingOnly
+        ? QString("LOB %1°  Range UNKNOWN").arg(t.bearing_deg, 0, 'f', 0)
+        : passiveFix
+            ? QString("Passive fix  ±%1/%2 nm")
+                .arg(t.uncertainty_major_nm, 0, 'f', 2)
+                .arg(t.uncertainty_minor_nm, 0, 'f', 2)
+            : (t.motion_known
+                ? QString("%1T  %2 kt").arg(t.heading_deg, 3, 'f', 0).arg(t.speed_kts, 0, 'f', 0)
+                : QString("CRS ---   SPD ---"));
+    // Use two explicit text baselines: QPainter::drawText(QPointF, text)
+    // cannot be relied upon to render embedded newlines as separate rows.
+    p.drawText(pos + QPointF(12, -8), nameLine);
+    p.drawText(pos + QPointF(12, 8), detailLine);
     p.restore();
 }
 
