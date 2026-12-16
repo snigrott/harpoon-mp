@@ -572,6 +572,18 @@ void MainWindow::launchMissile() {
     }
     const uint8_t weaponId = static_cast<uint8_t>(
         weaponTable_->item(row, 0)->data(Qt::UserRole).toUInt());
+    const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
+    if (!own) return;
+    bool selectable = false;
+    for (uint8_t i = 0; i < own->weapon_count; ++i) {
+        const auto& weapon = own->weapons[i];
+        if (weapon.weapon_id == weaponId)
+            selectable = weapon.weapon_type != 3 && weapon.ready && weapon.ammo > 0;
+    }
+    if (!selectable) {
+        statusBar()->showMessage("Selected weapon is carried but is not available for this engagement", 4000);
+        return;
+    }
     sendCommand(1, weaponId, selectedId_);
 }
 void MainWindow::deployChaff() { sendCommand(2); }
@@ -611,7 +623,7 @@ void MainWindow::refreshWeaponControls() {
         for (uint8_t i = 0; i < own->weapon_count; ++i) {
             const auto& weapon = own->weapons[i];
             if (weapon.weapon_id == weaponId) {
-                ready = weapon.ready && weapon.ammo > 0;
+                ready = weapon.weapon_type != 3 && weapon.ready && weapon.ammo > 0;
                 break;
             }
         }
@@ -819,7 +831,19 @@ void MainWindow::showTacticalContextMenu(uint32_t id, const QPoint& globalPositi
     } else {
         QMenu* engage = menu.addMenu("Engage With…");
         QAction* selectedWeapon = engage->addAction("Controlled ship / selected weapon");
-        selectedWeapon->setEnabled(weaponTable_ && weaponTable_->currentRow() >= 0 && controlledId_ != 0);
+        bool weaponAvailable = false;
+        const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
+        if (own && weaponTable_ && weaponTable_->currentRow() >= 0 &&
+            weaponTable_->item(weaponTable_->currentRow(), 0)) {
+            const uint32_t slot = weaponTable_->item(weaponTable_->currentRow(), 0)
+                ->data(Qt::UserRole).toUInt();
+            for (uint8_t i = 0; i < own->weapon_count; ++i) {
+                const auto& weapon = own->weapons[i];
+                if (weapon.weapon_id == slot)
+                    weaponAvailable = weapon.weapon_type != 3 && weapon.ready && weapon.ammo > 0;
+            }
+        }
+        selectedWeapon->setEnabled(weaponAvailable);
         connect(selectedWeapon, &QAction::triggered, this, [this, id]() {
             selectedId_ = id;
             plot_->setSelectedId(id);
