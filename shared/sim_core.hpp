@@ -730,7 +730,9 @@ public:
         // neither Entity.side nor classification/PID/FCS quality.
         if (cmd.set_contact_affiliation) {
             SideContact* observed = contact_for_handle(side, cmd.target_contact_handle);
-            if (observed) {
+            Entity* observed_target = observed ? find_by_id(observed->target_id) : nullptr;
+            if (observed && observed_target && observed_target->alive &&
+                observed_target->side != side) {
                 observed->affiliation = cmd.contact_affiliation;
                 observed->affiliation_manually_assigned =
                     cmd.contact_affiliation != ContactAffiliation::Unknown;
