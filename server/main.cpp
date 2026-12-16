@@ -90,6 +90,7 @@ struct ClientConnection {
     Side side = Side::Neutral;
     bool joined = false;
     std::string endpoint;
+    uint64_t last_side_event_sequence = 0;
 };
 
 static std::string peer_endpoint(const ENetPeer* peer) {
@@ -351,6 +352,25 @@ int main(int argc, char** argv) {
 
         for (auto& [peer, client] : clients) {
             if (!client.joined) continue;
+
+            // Events use ENet's reliable ordered channel 1. Snapshots on
+            // channel 0 are intentionally lossy, so they cannot deliver an
+            // event stream without skipping messages during busy combat.
+            for (const auto& entry : sim.events_for_side(client.side)) {
+                if (entry.sequence <= client.last_side_event_sequence) continue;
+                SideEventPacket event_packet{};
+                event_packet.sequence = entry.sequence;
+                std::snprintf(event_packet.text, sizeof(event_packet.text), "%s", entry.text.c_str());
+                ENetPacket* reliable = enet_packet_create(
+                    &event_packet, sizeof(event_packet), ENET_PACKET_FLAG_RELIABLE);
+                if (!reliable) break;
+                if (enet_peer_send(peer, 1, reliable) != 0) {
+                    enet_packet_destroy(reliable);
+                    break;
+                }
+                client.last_side_event_sequence = entry.sequence;
+            }
+
             SnapshotPacket snap = sim.build_snapshot(client.side);
             ENetPacket* pkt = enet_packet_create(&snap, sizeof(snap), ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT);
             if (pkt && enet_peer_send(peer, 0, pkt) != 0) enet_packet_destroy(pkt);
