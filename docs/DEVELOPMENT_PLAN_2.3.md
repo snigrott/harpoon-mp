@@ -18,13 +18,49 @@ Items deferred from 2.2 closure into 2.3:
 
 ## 2.3 priorities and order
 
-1. **#10 — Side-private contact handles:** eliminate hidden entity-id leakage from all client snapshots, inspector, and command selection; regression-test two separate viewpoints and stale contact references.
-2. **#7 — Radar model:** enforce air-vs-surface radar eligibility, individual scan interval, radar horizon, target signatures/geometry, clutter and measured Harpoon V track progression. In particular, AN/SPS-49(V)4 must not function as an unconstrained surface-search radar.
-3. **#8 — ESM/ES:** emitter characteristics and receiver generation, realistic bearing error/cross-fix timing, platform eligibility and datalink constraints.
-4. **#5 — Missile seekers:** independent launch solution and midcourse guidance; seeker activation/search, reacquisition after target loss, and observable seeker emissions.
-5. **#6 and #9 — Countermeasure and point defense:** terminal engagement modeling, mount/ammunition limits, saturation and debris effects.
+This sequence supersedes earlier implementation orders. Harpoon V is the game-rule authority; CMO catalog data is reference metadata, not proof of rule compliance.
 
-Additional backlog: manual missile firing rate/cooldown and automatic WRA interaction (nine closely spaced manual launches seen in the December 15 run); expand defensive AA Standard Missile engagement support, using the already visible database inventory rather than making unsupported SAMs surface-attack weapons.
+| Step | Workstream | Status |
+|---|---|---|
+| 0 | Build and regression baseline | VALIDATING |
+| 1 | #10 — Side-private contact handles | NEXT |
+| 2 | Harpoon V detection-rule verification | PENDING |
+| 3 | #7 — Radar model | PARTIAL |
+| 4 | #8 — ESM model | PARTIAL |
+| 5 | Contact classification and information disclosure | PARTIAL |
+| 6 | Integrated detection acceptance | PENDING |
+| 7 | Remaining combat-model backlog (#5/#6/#9) | DEFERRED |
+
+### Step 0 — Regression baseline
+- Verify Debian and macOS CI for the current branch.
+- Retain display-history regression cases from commits 417959b and 2212e03; confirm current records replace historical records without rolling back contact knowledge.
+- Preserve outstanding Qt checks for stacked labels, neutral color, and ESM LIVE/HELD. Issue #4 remains closed for the 2.2 milestone.
+
+### Step 1 — Protocol privacy (#10)
+- Replace client-visible authoritative entity identifiers with side-scoped opaque handles.
+- Validate handle resolution and authorization on the server.
+- Test independent viewpoints, invalid/stale references, and event/inspector disclosure.
+
+### Step 2 — Rules verification
+- Review the actual Harpoon V detection and tracking sections and relevant tables using the applicable edition.
+- Record section/page references, interpretation, and testable acceptance criteria for the game abstractions.
+- Distinguish source rules, CMO catalog fields, provisional software assumptions, and unsupported features.
+- Do not treat prior summaries as independently verified rule text.
+
+### Steps 3–5 — Detection and contact knowledge
+- Review radar and ESM data contracts and observation processing against verified rule references.
+- Track detection, position, motion, classification, affiliation and identification independently.
+- Preserve uncertainty and avoid disclosing authoritative identity through contact updates.
+- Use synthetic game fixtures and document deviations; do not hardcode the default scenario.
+- Keep detailed implementation choices subject to the source-verification gate.
+
+### Step 6 — Integrated acceptance
+- Verify contact persistence, classification/affiliation independence, display history, event ordering and privacy.
+- Require passing Release regression tests on Debian and macOS, and live Qt checks for visual changes.
+- Record evidence in the relevant issues before closing them.
+
+### Step 7 — Deferred backlog
+- Retain #5, #6 and #9 as separate future workstreams. Do not mark them complete as part of detection acceptance.
 
 ## Acceptance and release policy
 
