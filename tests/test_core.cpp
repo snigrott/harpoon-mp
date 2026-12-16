@@ -221,4 +221,32 @@ int main() {
     check(passiveScenario.blue_contacts.at(emitter.id).kind == ContactKind::PassiveFix);
     check(passiveScenario.blue_contacts.at(emitter.id).fcs_quality ==
           FireControlQuality::BearingOnly);
+
+    // Regression: two current, valid ESM LOBs remain a positional solution
+    // even when an active radar also observes the same contact. A stale
+    // stored pair of LOBs must not grant the same quality.
+    Simulation fusionScenario;
+    Entity fusionRadar = esmOne;
+    RadarSensorRuntime fusionSensor{};
+    fusionSensor.sensor_id = 21;
+    for (double& range : fusionSensor.surface_detection_nm) range = 100.0;
+    fusionRadar.radars.push_back(fusionSensor);
+    fusionRadar.radar_active = true;
+    fusionScenario.entities.push_back(fusionRadar);
+    fusionScenario.entities.push_back(esmTwo);
+    fusionScenario.entities.push_back(emitter);
+    fusionScenario.tick(1.0);
+    const auto& fused = fusionScenario.blue_contacts.at(emitter.id);
+    check(fused.kind == ContactKind::ActiveRadar);
+    check(fused.esm_bearing_count == 2);
+    check(fused.fcs_quality == FireControlQuality::Positional);
+
+    // The radar is still young: once the emitter goes silent, the cached
+    // ESM bearings must not authorize positional FCS.
+    fusionScenario.entities[2].radar_active = false;
+    fusionScenario.tick(1.0);
+    const auto& radarOnly = fusionScenario.blue_contacts.at(emitter.id);
+    check(radarOnly.kind == ContactKind::ActiveRadar);
+    check(radarOnly.esm_bearing_count == 2); // Retained for plot/history.
+    check(radarOnly.fcs_quality == FireControlQuality::BearingOnly);
 }
