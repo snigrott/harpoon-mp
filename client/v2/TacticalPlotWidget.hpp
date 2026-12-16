@@ -16,11 +16,11 @@ class TacticalPlotWidget final : public QWidget {
 public:
     explicit TacticalPlotWidget(QWidget* parent = nullptr);
     void setWorldState(const SnapshotPacket& snapshot, const DisplayHistory& history);
-    void setSelectedId(uint32_t id);
+    void setSelectedId(uint64_t id);
 
 signals:
-    void contactSelected(uint32_t id);
-    void contextMenuRequested(uint32_t id, const QPoint& globalPosition);
+    void contactSelected(uint64_t id);
+    void contextMenuRequested(uint64_t id, const QPoint& globalPosition);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -31,12 +31,12 @@ protected:
 
 private:
     QPointF worldToScreen(float xNm, float yNm) const;
-    uint32_t hitTest(const QPointF& point) const;
+    uint64_t hitTest(const QPointF& point) const;
     void drawTrack(QPainter& painter, const TrackState& track, bool historical, double fadeAlpha = 1.0) const;
 
     SnapshotPacket snapshot_{};
     DisplayHistory history_{};
-    uint32_t selectedId_{0};
+    uint64_t selectedId_{0};
     QPointF panNm_{30.0, 0.0};
     double pixelsPerNm_{6.5};
     bool panning_{false};
