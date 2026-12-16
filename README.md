@@ -8,7 +8,7 @@ Harpoon MP is a multiplayer naval combat simulation. Version 2.2 uses JSON files
 
 The `version-2.2` branch is the authoritative development branch. Current combat-model fidelity work is tracked in `docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md` and GitHub issues #4–#9. The former Harpoon MP 2.1 roadmap is superseded and should be treated as historical context only.
 
-As of December 2026, the side-owned contact architecture is in live validation: persistent contacts, ESM/radar fusion, CONTACT/SKUNK/MISSILE designators, independent affiliation assessment, uncertainty display, and radar-derived motion are implemented or being validated. The next radar-model priority is enforcing sensor function (surface search, air search, navigation, 3D, low-altitude search, and fire control) before detection range and classification are evaluated.
+As of December 15, 2026, the side-owned contact architecture is in final live validation for Issue #4. BLUE/RED ESM acquisition/loss, two-receiver fixes, launch events, safe contact designators and reliable event delivery have been verified in client/server logs. Qt fixes for radar+ESM `LIVE`/`HELD` labels (after the contact name) and yellow NEUTRAL contacts are committed but await a final macOS visual check. The Standard Missile is now shown in the FFG-7 inventory as carried but unavailable for surface combat. See the [combat-model punch list](docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md) for exact acceptance gates and remaining work. Sensor functions, scan timing and Harpoon V tracking-turn fidelity remain #7/#8 work and must not be treated as completed.
 
 ## Data layout
 
