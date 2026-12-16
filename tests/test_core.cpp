@@ -211,6 +211,11 @@ int main() {
     radarTrackScenario.apply_command(Side::Blue, rawIdSpoof);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation ==
           ContactAffiliation::Unknown);
+    CommandPacket oldProtocolSpoof = markHostile;
+    oldProtocolSpoof.protocol_version = NETWORK_PROTOCOL_VERSION - 1;
+    radarTrackScenario.apply_command(Side::Blue, oldProtocolSpoof);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation ==
+          ContactAffiliation::Unknown);
     rawIdSpoof.set_contact_affiliation = 0;
     rawIdSpoof.fire_missile = 1;
     rawIdSpoof.weapon_slot = 0;
