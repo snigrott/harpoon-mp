@@ -107,7 +107,8 @@ struct TrackState {
     float uncertainty_minor_nm;
     float bearing_origin_x_nm;
     float bearing_origin_y_nm;
-    uint8_t esm_bearing_count;
+    uint8_t esm_bearing_count;       // Persisted geometry for plotting/history
+    uint8_t esm_live_bearing_count;  // Current valid observations (0, 1 or 2)
     float esm_lob_max_range_nm;
     float esm_bearing2_deg;
     float esm_bearing2_origin_x_nm;
