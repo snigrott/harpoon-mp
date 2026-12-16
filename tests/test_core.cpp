@@ -131,4 +131,34 @@ int main() {
         radarTrackScenario.tick(1.0);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
           FireControlQuality::FireControl);
+
+    // Regression for Issue #4: elapsed tracking time, server-side target type,
+    // assigned missile target, and true affiliation cannot classify a contact
+    // or silently promote it to HOSTILE without side-owned sensor evidence.
+    // The same radar observation must not expose an enemy ship or missile.
+    for (bool actualMissile : {false, true}) {
+        Simulation classificationScenario;
+        Entity observer = radarObserver;
+        Entity unknown = radarTarget;
+        unknown.is_missile = actualMissile;
+        unknown.target_id = observer.id; // Hidden server truth: inbound on Blue.
+        unknown.speed_kts = 0.0; // Stay safely beyond point-defense range.
+        classificationScenario.entities.push_back(observer);
+        classificationScenario.entities.push_back(unknown);
+        for (int second = 0; second < 35; ++second)
+            classificationScenario.tick(1.0);
+        const auto observed = classificationScenario.build_snapshot(Side::Blue);
+        const TrackState* unknownTrack = nullptr;
+        for (uint8_t i = 0; i < observed.track_count; ++i) {
+            if (observed.tracks[i].id == unknown.id)
+                unknownTrack = &observed.tracks[i];
+        }
+        check(unknownTrack != nullptr);
+        check(unknownTrack->affiliation == ContactAffiliation::Unknown);
+        check(unknownTrack->classified == 0);
+        check(unknownTrack->platform_identified == 0);
+        check(unknownTrack->is_missile == 0);
+        check(std::string(unknownTrack->label) == "CONTACT-001");
+        check(classificationScenario.blue_contacts.at(unknown.id).contact_type == "unknown");
+    }
 }
