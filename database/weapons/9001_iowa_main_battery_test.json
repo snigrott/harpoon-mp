@@ -1,0 +1,21 @@
+{
+  "weapon_id": 9001,
+  "name": "Iowa 16-inch main battery (test)",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Original Harpoon-MP gunnery test fixture for the historical Iowa-class gun battery.",
+  "notes": "Range, damage and ammunition units are deliberately simplified gameplay test values, not CMO or real-world performance data.",
+  "game_attributes": {
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 10,
+    "damage_dp": 40,
+    "caliber_mm": 406,
+    "role": "gun"
+  }
+}

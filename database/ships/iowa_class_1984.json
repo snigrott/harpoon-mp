@@ -1,0 +1,72 @@
+{
+  "ship_id": 701,
+  "name": "BB 61 Iowa [1984 modernization]",
+  "source": {
+    "system": "CMO DB3000 reference only",
+    "original_id": 701
+  },
+  "notes": "1984 USS Iowa historical configuration, adapted as an original Harpoon-MP gun-only test platform. CMO public index reference: https://cmo-db.com/en/cmo/ship/701 (partial indexed record, not a complete CMO export). Historical service dates: https://www.history.navy.mil/our-collections/photography/us-navy-ships/battleships/iowa-bb-61.html . Historical dimensions and speed: https://www.navsource.net/archives/01/61a.htm . Runtime damage points, quantities, sensor and weapon performance are original test values. Missile, defensive and exact sensor loadouts are not modeled in this test record.",
+  "class_name": "Iowa",
+  "hull_number": "BB 61",
+  "ship_type": "Battleship",
+  "operator_country": "United States",
+  "characteristics": {
+    "year_commissioned": 1984,
+    "year_decommissioned": 1990,
+    "length_m": 270.4,
+    "beam_m": 33,
+    "draft_m": 11.5,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "historical_configuration": "1980s modernized battleship with main and secondary gun batteries, missile launchers and close-in defense systems; runtime uses only abstract gun batteries.",
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 9001,
+      "quantity": 1,
+      "label": "Iowa surface search (test)"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 9001,
+      "quantity": 90,
+      "label": "Iowa 16-inch main battery (test)"
+    },
+    {
+      "weapon_id": 9002,
+      "quantity": 120,
+      "label": "Iowa 5-inch secondary battery (test)"
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery (aggregated test mount)",
+      "weapons": [
+        {
+          "weapon_id": 9001,
+          "quantity": 90,
+          "label": "Iowa 16-inch main battery (test)"
+        }
+      ]
+    },
+    {
+      "label": "Secondary battery (aggregated test mount)",
+      "weapons": [
+        {
+          "weapon_id": 9002,
+          "quantity": 120,
+          "label": "Iowa 5-inch secondary battery (test)"
+        }
+      ]
+    }
+  ],
+  "game_attributes": {
+    "max_speed_kts": 33,
+    "damage_points": 3200,
+    "radar_signature": "large"
+  }
+}

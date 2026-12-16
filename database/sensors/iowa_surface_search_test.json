@@ -1,0 +1,24 @@
+{
+  "sensor_id": 9001,
+  "name": "Iowa surface search (test)",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Generic radar fixture for acquiring ship contacts during gunnery tests; not a historical equipment model.",
+  "notes": "Intentionally abstract test range; no CMO sensor data imported.",
+  "game_attributes": {
+    "max_range_nm": 15,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "capabilities": [
+      "surface_search",
+      "range_information",
+      "speed_information",
+      "heading_information"
+    ]
+  }
+}

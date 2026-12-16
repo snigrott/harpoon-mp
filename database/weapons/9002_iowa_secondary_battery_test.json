@@ -1,0 +1,21 @@
+{
+  "weapon_id": 9002,
+  "name": "Iowa 5-inch secondary battery (test)",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Original Harpoon-MP gunnery test fixture for the historical Iowa-class gun battery.",
+  "notes": "Range, damage and ammunition units are deliberately simplified gameplay test values, not CMO or real-world performance data.",
+  "game_attributes": {
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 5,
+    "damage_dp": 8,
+    "caliber_mm": 127,
+    "role": "gun"
+  }
+}
