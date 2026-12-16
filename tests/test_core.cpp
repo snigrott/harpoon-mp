@@ -197,6 +197,16 @@ int main() {
     check(passiveScenario.blue_contacts.at(emitter.id).fcs_quality ==
           FireControlQuality::BearingOnly);
     check(passiveScenario.blue_contacts.at(emitter.id).esm_bearing_count == 1);
+    check(passiveScenario.blue_contacts.at(emitter.id).esm_live_bearing_count == 1);
+    const auto& initialPassiveSnap = passiveScenario.build_snapshot(Side::Blue);
+    bool foundInitial = false;
+    for (unsigned i = 0; i < initialPassiveSnap.track_count; ++i) {
+        if (initialPassiveSnap.tracks[i].id == emitter.id) {
+            check(initialPassiveSnap.tracks[i].esm_live_bearing_count == 1);
+            foundInitial = true;
+        }
+    }
+    check(foundInitial);
 
     // Reintroducing the second, geometrically independent observer gives a fix.
     passiveScenario.entities[1].alive = true;
@@ -205,6 +215,10 @@ int main() {
     check(passiveScenario.blue_contacts.at(emitter.id).fcs_quality ==
           FireControlQuality::Positional);
     check(passiveScenario.blue_contacts.at(emitter.id).esm_bearing_count == 2);
+    check(passiveScenario.blue_contacts.at(emitter.id).esm_live_bearing_count == 2);
+    const auto& establishedEvents = passiveScenario.events_for_side(Side::Blue);
+    check(establishedEvents.size() == 2);
+    check(establishedEvents.back().text.find("PASSIVE FIX ESTABLISHED") != std::string::npos);
     const double fixTime = passiveScenario.blue_contacts.at(emitter.id).last_update_sec;
 
     // A single remaining LOB must not replace a better persisted position.
@@ -214,6 +228,15 @@ int main() {
     check(passiveScenario.blue_contacts.at(emitter.id).last_update_sec == fixTime);
     check(passiveScenario.blue_contacts.at(emitter.id).fcs_quality ==
           FireControlQuality::Positional);
+    check(passiveScenario.blue_contacts.at(emitter.id).esm_live_bearing_count == 1);
+    check(passiveScenario.blue_contacts.at(emitter.id).esm_bearing_count == 1);
+    check(passiveScenario.events_for_side(Side::Blue).back().text.find("FIX NO LONGER VALID") !=
+          std::string::npos);
+    passiveScenario.entities[2].radar_active = false;
+    passiveScenario.tick(1.0);
+    check(passiveScenario.blue_contacts.at(emitter.id).esm_live_bearing_count == 0);
+    check(passiveScenario.events_for_side(Side::Blue).back().text.find("EMISSION LOST") !=
+          std::string::npos);
 
     // Stale positional information loses firing eligibility as it ages.
     for (int second = 0; second < 121; ++second)
@@ -239,6 +262,7 @@ int main() {
     const auto& fused = fusionScenario.blue_contacts.at(emitter.id);
     check(fused.kind == ContactKind::ActiveRadar);
     check(fused.esm_bearing_count == 2);
+    check(fused.esm_live_bearing_count == 2);
     check(fused.fcs_quality == FireControlQuality::Positional);
 
     // The radar is still young: once the emitter goes silent, the cached
@@ -248,7 +272,18 @@ int main() {
     const auto& radarOnly = fusionScenario.blue_contacts.at(emitter.id);
     check(radarOnly.kind == ContactKind::ActiveRadar);
     check(radarOnly.esm_bearing_count == 2); // Retained for plot/history.
+    check(radarOnly.esm_live_bearing_count == 0);
     check(radarOnly.fcs_quality == FireControlQuality::BearingOnly);
+    const auto fusedSnap = fusionScenario.build_snapshot(Side::Blue);
+    bool foundFused = false;
+    for (unsigned i = 0; i < fusedSnap.track_count; ++i) {
+        if (fusedSnap.tracks[i].id == emitter.id) {
+            check(fusedSnap.tracks[i].esm_bearing_count == 2);
+            check(fusedSnap.tracks[i].esm_live_bearing_count == 0);
+            foundFused = true;
+        }
+    }
+    check(foundFused);
 
     // The client event stream must be complete, ordered, side-isolated and
     // bounded. The server diagnostic stream remains authoritative and may
