@@ -354,7 +354,7 @@ void TacticalPlotWidget::mouseReleaseEvent(QMouseEvent* e) {
         panning_ = false;
         unsetCursor();
         if (!rightDragged_) {
-            const uint32_t id = hitTest(e->position());
+            const uint64_t id = hitTest(e->position());
             if (id) {
                 selectedId_ = id;
                 emit contactSelected(id);
