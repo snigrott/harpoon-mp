@@ -14,6 +14,7 @@ const QColor Background(5, 15, 22);
 const QColor Friendly(70, 185, 255);
 const QColor Hostile(255, 75, 75);
 const QColor Unknown(0, 255, 0);
+const QColor Neutral(245, 215, 55);
 }
 
 TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
@@ -102,6 +103,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     if (t.side == viewerSide && viewerSide != Side::Neutral) color = Friendly;
     else if (t.affiliation == ContactAffiliation::Friendly) color = Friendly;
     else if (t.affiliation == ContactAffiliation::Hostile) color = Hostile;
+    else if (t.affiliation == ContactAffiliation::Neutral) color = Neutral;
     if (historical) color.setAlphaF(std::clamp(fadeAlpha, 0.0, 1.0) * 0.65);
 
     const double radius = t.is_missile ? 5.0 : 8.0;
@@ -265,11 +267,15 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         t.affiliation == ContactAffiliation::Friendly ? " [F]" : " [U]";
     // Explicitly distinguish current emitter evidence from retained LOBs.
     // A held passive fix must not look like a live two-bearing solution.
-    const QString esmStatus = passiveFix
-        ? (t.esm_live_bearing_count == 2 ? " [ESM FIX LIVE]" : " [ESM FIX HELD]")
-        : (bearingOnly
-            ? (t.esm_live_bearing_count > 0 ? " [ESM / BEARING]" : " [ESM LOST]")
-            : (t.esm_live_bearing_count == 2 ? " [ESM FIX LIVE]" : ""));
+    // Fused radar contacts retain ESM geometry. Base the status on the
+    // retained evidence, NOT only the selected solution kind: otherwise a
+    // radar+ESM contact hides its HELD transition when the emitter goes off.
+    const bool hasEsmHistory = t.esm_bearing_count > 0;
+    const QString esmStatus = hasEsmHistory
+        ? (t.esm_live_bearing_count == 2 ? " [ESM FIX LIVE]" :
+           t.esm_bearing_count >= 2 ? " [ESM FIX HELD]" :
+           t.esm_live_bearing_count == 1 ? " [ESM / BEARING]" : " [ESM LOST]")
+        : QString();
     const QString nameLine = QString::fromUtf8(t.label) + posture +
         (historical ? "  [CONTACT LOST]" : "") + esmStatus;
     const QString detailLine = bearingOnly
