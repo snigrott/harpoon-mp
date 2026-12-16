@@ -100,8 +100,8 @@ void MainWindow::buildInterface() {
 
     auto* weapons = new QGroupBox("Weapons", panel);
     auto* weaponLayout = new QVBoxLayout(weapons);
-    weaponTable_ = new QTableWidget(0, 3, weapons);
-    weaponTable_->setHorizontalHeaderLabels({"Weapon", "Magazine", "Range"});
+    weaponTable_ = new QTableWidget(0, 4, weapons);
+    weaponTable_->setHorizontalHeaderLabels({"Weapon", "Magazine", "Range", "Status"});
     weaponTable_->verticalHeader()->setVisible(false);
     weaponTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
     weaponTable_->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -113,6 +113,7 @@ void MainWindow::buildInterface() {
     weaponTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     weaponTable_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     weaponTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    weaponTable_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
     auto* engageButton = new QPushButton("Engage Selected Target", weapons);
     engageButton_ = engageButton;
     engageButton_->setEnabled(false);
@@ -191,7 +192,8 @@ void MainWindow::buildInterface() {
             const uint32_t weaponId = weaponTable_->item(row, 0)->data(Qt::UserRole).toUInt();
             for (uint8_t i = 0; i < own->weapon_count; ++i) {
                 if (own->weapons[i].weapon_id == weaponId) {
-                    weaponReady = own->weapons[i].ready && own->weapons[i].ammo > 0;
+                    weaponReady = own->weapons[i].weapon_type != 3 &&
+                                  own->weapons[i].ready && own->weapons[i].ammo > 0;
                     break;
                 }
             }
@@ -412,12 +414,16 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
             const auto* nameItem = weaponTable_->item(w, 0);
             const auto* magazineItem = weaponTable_->item(w, 1);
             const auto* rangeItem = weaponTable_->item(w, 2);
+            const auto* statusItem = weaponTable_->item(w, 3);
             const auto& weapon = own.weapons[w];
-            rebuild = !nameItem || !magazineItem || !rangeItem ||
+            const QString status = weapon.weapon_type == 3 ? "AA / unavailable" :
+                (weapon.ready && weapon.ammo ? "Ready" : "Unavailable");
+            rebuild = !nameItem || !magazineItem || !rangeItem || !statusItem ||
                 nameItem->data(Qt::UserRole).toUInt() != weapon.weapon_id ||
                 nameItem->text() != QString::fromUtf8(weapon.name) ||
                 magazineItem->text() != QString("%1/%2").arg(weapon.ammo).arg(weapon.max_ammo) ||
-                rangeItem->text() != QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1);
+                rangeItem->text() != QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1) ||
+                statusItem->text() != status;
         }
 
         if (rebuild) {
@@ -427,13 +433,18 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 const auto& weapon = own.weapons[w];
                 auto* nameItem = new QTableWidgetItem(QString::fromUtf8(weapon.name));
                 nameItem->setData(Qt::UserRole, weapon.weapon_id);
-                if (!weapon.ready || weapon.ammo == 0)
+                if (weapon.weapon_type == 3)
+                    nameItem->setToolTip("Carried aboard; air-defense missile engagement is not yet implemented.");
+                else if (!weapon.ready || weapon.ammo == 0)
                     nameItem->setToolTip("Unavailable, empty, or reloading");
                 weaponTable_->setItem(w, 0, nameItem);
                 weaponTable_->setItem(w, 1,
                     new QTableWidgetItem(QString("%1/%2").arg(weapon.ammo).arg(weapon.max_ammo)));
                 weaponTable_->setItem(w, 2,
                     new QTableWidgetItem(QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1)));
+                const QString status = weapon.weapon_type == 3 ? "AA / unavailable" :
+                    (weapon.ready && weapon.ammo ? "Ready" : "Unavailable");
+                weaponTable_->setItem(w, 3, new QTableWidgetItem(status));
             }
             int restoreRow = -1;
             for (int row = 0; row < weaponTable_->rowCount(); ++row) {
