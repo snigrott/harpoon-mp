@@ -54,11 +54,11 @@ The side-facing startup message must be `ACQUIRED CONTACT-001`, **not** `ACQUIRE
 | Priority | Issue | Workstream | Depends on | Status |
 |---|---|---|---|---|
 | P0 | #4 | Persistent side-owned contact and fire-control solution model | — | DONE (2.2 baseline) |
-| P0 | #5 | Missile midcourse and terminal seeker states | #4 | OPEN |
-| P0 | #6 | Seeker/countermeasure soft-kill resolution | #5 | OPEN |
-| P1 | #7 | Radar scan timing, horizon, capability and environmental limits | #4 | IN PROGRESS |
-| P1 | #8 | ESM generation, bearing accuracy and emitter-dependent detection | #4 | PARTIAL |
-| P1 | #9 | Point-defense mount/ammunition/debris completion | — | PARTIAL |
+| P1 / execution 6 | #5 | Missile midcourse and terminal seeker states | #13 phase pipeline; #4 contact/FCS | OPEN |
+| P1 / execution 6 | #6 | Seeker/countermeasure soft-kill resolution | #5 and #13 | OPEN |
+| P0 / execution 3 | #7 | Radar scan timing, horizon, capability and environmental limits | #10 privacy; #13 phase pipeline; #4 contact/FCS | OPEN |
+| P1 / execution 4 | #8 | ESM generation, bearing accuracy and emitter-dependent detection | #13 phase pipeline; #4 contact/FCS | OPEN |
+| P1 / execution 6 | #9 | Point-defense mount/ammunition/debris completion | #13 phase pipeline | OPEN |
 
 ## P0 — Contact and fire-control architecture — Issue #4
 
@@ -348,18 +348,23 @@ When a workstream is completed:
 
 ## 2.3 ordered real-time processing architecture
 
-The overarching architecture and execution sequence are now specified in [REALTIME_PROCESSING_ARCHITECTURE_2.3.md](REALTIME_PROCESSING_ARCHITECTURE_2.3.md), tracked by [epic #11](https://github.com/snigrott/harpoon-mp/issues/11). Harpoon V defines event order; the server's continuous real-time scheduler determines when due events execute. Live and asynchronous/play-by-email modes must share the same combat engine.
+The authoritative execution order is maintained in [IMPLEMENTATION_ROADMAP_2.3.md](IMPLEMENTATION_ROADMAP_2.3.md). The detailed scheduler design is in [REALTIME_PROCESSING_ARCHITECTURE_2.3.md](REALTIME_PROCESSING_ARCHITECTURE_2.3.md), and the umbrella is [issue #11](https://github.com/snigrott/harpoon-mp/issues/11).
 
-The required software sequence separates order intake, platform movement, planned fire, scheduled detection, observation/track fusion, classification/PID, reaction fire, weapon movement/guidance/resolution and side-private publication. In particular, planned fire uses the pre-detection contact picture; reaction fire may use contacts updated during detection. Weapon release is not weapon resolution.
+**Completed design task:** the Harpoon V event-sequence review and its mapping to continuous-time processing are complete and recorded in [closed issue #12](https://github.com/snigrott/harpoon-mp/issues/12). Do not treat #12 as pending work or as a blocker for implementation. Harpoon V's sequence is ordered; the real-time scheduler executes eligible events in that order when due. It does not repeat a complete tabletop turn every second.
 
-Critical gates and issue sequence:
-- #10 — opaque side-scoped contact handles (P0 privacy prerequisite).
-- #12 — verify Harpoon V phase order/timing against the actual rules edition.
-- #13 — deterministic phase dispatcher and staged order processing.
-- #7 — scheduled radar scans, role/domain eligibility, horizon and tracking progression.
-- #8 — ESM generation, emitter eligibility, bearing accuracy and fix geometry.
-- #14 — evidence-driven classification and positive identification.
-- #15 — durable asynchronous orders, decision windows and side-private notifications.
-- #16 — integrated ordering, privacy, replay and live/asynchronous parity acceptance.
+### Execution order and issue links
 
-Do not interpret this architecture section as a claim that the work is implemented. Current `Simulation::tick()` still samples sensors before platform movement and does not yet separate planned fire from reaction fire. Use the architecture document and issues above as the implementation and validation authority.
+1. **#10 — Protocol privacy (P0):** opaque side-scoped contact handles.
+2. **#13 — Phase/event framework (P0):** deterministic scheduler, phase ordering and staged orders.
+3. **#7 — Radar (P0):** per-sensor scan scheduling, function/domain eligibility, horizon and track progression.
+4. **#8 — ESM (P1):** emitter eligibility, generation, noisy bearings, timing and fix geometry.
+5. **#14 — Classification (P1):** evidence-driven domain/type, affiliation and PID; depends on #7 and #8 evidence.
+6. **#5, #6, #9 — Weapons/defence (P1):** seeker guidance, countermeasures, point-defense mounts/ammunition/debris; integrate with #13 rather than per-tick shortcuts.
+7. **#15 — Asynchronous operations (P1):** durable order queue, decision windows, persistence and side-private notifications.
+8. **#16 — Integrated acceptance:** phase ordering, privacy, replay, restart/reconnect and live/async parity.
+
+Issue numbers are immutable identifiers, not execution priority. Follow the execution order above and in the roadmap. #11 is the umbrella; #12 is completed.
+
+The required software sequence separates order intake, platform movement, planned fire, scheduled detection, observation/track fusion, classification/PID, reaction fire, weapon movement/guidance/resolution and side-private publication. Planned fire uses the pre-detection contact picture; reaction fire may use contacts updated during detection. Weapon release is not weapon resolution.
+
+Do not interpret this architecture section as a claim that the work is implemented. Current code still requires the work tracked by #10, #13, #7, #8, #14, #5/#6/#9, #15 and #16.
