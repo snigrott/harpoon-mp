@@ -1,6 +1,6 @@
 # Harpoon MP 2.3 (development)
 
-Harpoon MP is a multiplayer naval combat simulation. Version 2.3 builds on the JSON-driven 2.2 architecture and is the next development line; it is not yet a tagged release.
+Harpoon MP is a multiplayer naval combat simulation.
 
 <img width="803" height="427" alt="Screenshot 2026-12-15 at 03 14 23" src="https://github.com/user-attachments/assets/d51d371f-4434-4e0d-8e93-c13ed0a081a5" />
 
