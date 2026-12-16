@@ -710,7 +710,8 @@ public:
 
     void apply_command(Side side, const CommandPacket& cmd) {
         if (side != Side::Blue && side != Side::Red && side != Side::Neutral) return;
-        if (cmd.type != PacketType::CommandOrder || !std::isfinite(cmd.target_heading_deg) ||
+        if (cmd.type != PacketType::CommandOrder || cmd.protocol_version != NETWORK_PROTOCOL_VERSION ||
+            !std::isfinite(cmd.target_heading_deg) ||
             !std::isfinite(cmd.target_speed_kts) || cmd.target_heading_deg < 0 ||
             cmd.target_heading_deg >= 360 || cmd.target_speed_kts < 0 ||
             cmd.radar_active > 1 || cmd.fire_missile > 1 || cmd.weapon_slot >= MAX_TRACK_WEAPONS ||
