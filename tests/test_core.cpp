@@ -211,6 +211,12 @@ int main() {
     radarTrackScenario.apply_command(Side::Blue, rawIdSpoof);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation ==
           ContactAffiliation::Unknown);
+    rawIdSpoof.set_contact_affiliation = 0;
+    rawIdSpoof.fire_missile = 1;
+    rawIdSpoof.weapon_slot = 0;
+    const size_t entityCountBeforeSpoofedFire = radarTrackScenario.entities.size();
+    radarTrackScenario.apply_command(Side::Blue, rawIdSpoof);
+    check(radarTrackScenario.entities.size() == entityCountBeforeSpoofedFire);
 
     radarTrackScenario.apply_command(Side::Blue, markHostile);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation == ContactAffiliation::Hostile);
@@ -259,6 +265,24 @@ int main() {
         radarTrackScenario.tick(1.0);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
           FireControlQuality::FireControl);
+
+    // Contact expiry invalidates the old handle. Reacquisition receives
+    // a fresh value, and the old handle cannot mutate the replacement track.
+    radarTrackScenario.blue_contacts.erase(radarTarget.id);
+    radarTrackScenario.tick(1.0);
+    const uint64_t reacquiredHandle =
+        radarTrackScenario.blue_contacts.at(radarTarget.id).public_handle;
+    check(reacquiredHandle != originalContactHandle);
+    markHostile.target_contact_handle = originalContactHandle;
+    markHostile.contact_affiliation = ContactAffiliation::Hostile;
+    radarTrackScenario.apply_command(Side::Blue, markHostile);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation ==
+          ContactAffiliation::Unknown);
+    markHostile.target_contact_handle = reacquiredHandle;
+    radarTrackScenario.apply_command(Side::Blue, markHostile);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation ==
+          ContactAffiliation::Hostile);
+
 
     // Regression for Issue #4: elapsed tracking time, server-side target type,
     // assigned missile target, and true affiliation cannot classify a contact
