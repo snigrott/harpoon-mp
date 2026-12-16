@@ -476,7 +476,8 @@ int main(int argc, char** argv) {
             if (ImGui::Begin("Unit Information###unit_inspector", &unit_window, ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings)) {
                 const auto& t = selected ? *selected : last_selected;
                 ImGui::TextUnformatted(t.label);
-                ImGui::Text("ID: %u", (unsigned)t.id);
+                if (t.solution == ContactSolution::Exact)
+                    ImGui::Text("Own-unit ID: %u", (unsigned)t.id);
                 if (!selected) {
                     ImGui::TextUnformatted("Historical - not live");
                     if (historical != history.records.end()) {
@@ -486,7 +487,7 @@ int main(int argc, char** argv) {
                 }
                 ImGui::Text("Position: %.2f, %.2f nm",t.x_nm,t.y_nm);
                 ImGui::Text("Heading: %.0f | Speed: %.1f kt",t.heading_deg,t.speed_kts);
-                if (t.side == my_side && selected) {
+                if (t.solution == ContactSolution::Exact && selected) {
                     ImGui::Text("Hull: %d / %d DP",t.dp,t.max_dp);
                     ImGui::Text("Radar: %s",t.radar_active ? "ON" : "OFF / unavailable");
                     ImGui::Text("Primary: %u | Secondary: %u",(unsigned)t.missile_ammo,(unsigned)t.alt_missile_ammo);
