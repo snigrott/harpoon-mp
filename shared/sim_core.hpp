@@ -255,6 +255,15 @@ public:
 
     void apply_hull_damage(Entity& tgt, int dmg_dp, const char* source_name) {
         tgt.dp -= dmg_dp;
+        // Own ship's measured damage is known to its side. The attacker
+        // identity is not: use a generic weapons-impact description.
+        char own_hit[384]{};
+        std::snprintf(own_hit, sizeof(own_hit),
+                      "[T+%06.1fs] IMPACT: [%s] %s took %d DP (Remaining DP: %d/%d)%s",
+                      sim_time, side_str(tgt.side), tgt.name, dmg_dp,
+                      std::max(0, tgt.dp), tgt.max_dp,
+                      tgt.dp <= 0 ? " — SHIP SUNK!" : "");
+        queue_side_event(tgt.side, own_hit);
         if (tgt.dp <= 0) {
             tgt.dp = 0;
             tgt.alive = false;
@@ -921,6 +930,18 @@ public:
                 }
 
                 if (dist < 0.25) {
+                    // Own missile telemetry can confirm impact, but does not
+                    // reveal the enemy's true name or internal damage state.
+                    const SideContact* target_contact = contact_for(e.side, tgt->id);
+                    const std::string designation = target_contact
+                        ? contact_designators.format(target_contact->contact_type,
+                                                     target_contact->track_number)
+                        : "CONTACT-UNKNOWN";
+                    char impact_report[384]{};
+                    std::snprintf(impact_report, sizeof(impact_report),
+                                  "[T+%06.1fs] WEAPON IMPACT: [%s] Missile #%u struck #%u %s (damage unconfirmed)",
+                                  sim_time, side_str(e.side), e.id, tgt->id, designation.c_str());
+                    queue_side_event(e.side, impact_report);
                     e.alive = false;
                     apply_hull_damage(*tgt, e.missile_damage_dp, e.name);
                     continue;
