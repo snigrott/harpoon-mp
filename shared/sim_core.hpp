@@ -566,9 +566,9 @@ public:
             : "CONTACT-UNKNOWN";
         char safe_launch[384]{};
         std::snprintf(safe_launch, sizeof(safe_launch),
-                      "[T+%06.1fs] LAUNCH%s: [%s] %s fired #%u %s at #%u %s (Est Range: %.1f nm, Ammo left: %d)",
+                      "[T+%06.1fs] LAUNCH%s: [%s] %s fired %s at %s (Est Range: %.1f nm, Ammo left: %d)",
                       sim_time, auto_triggered ? " [AUTO]" : "",
-                      side_str(ship.side), ship.name, m.id, m.name, enemy.id,
+                      side_str(ship.side), ship.name, m.name,
                       target_designation.c_str(), d, ammo_ref);
         queue_side_event(ship.side, safe_launch);
         return true;
@@ -960,8 +960,8 @@ public:
                         : "CONTACT-UNKNOWN";
                     char impact_report[384]{};
                     std::snprintf(impact_report, sizeof(impact_report),
-                                  "[T+%06.1fs] WEAPON IMPACT: [%s] Missile #%u struck #%u %s (damage unconfirmed)",
-                                  sim_time, side_str(e.side), e.id, tgt->id, designation.c_str());
+                                  "[T+%06.1fs] WEAPON IMPACT: [%s] Missile struck %s (damage unconfirmed)",
+                                  sim_time, side_str(e.side), designation.c_str());
                     queue_side_event(e.side, impact_report);
                     e.alive = false;
                     apply_hull_damage(*tgt, e.missile_damage_dp, e.name);
@@ -1213,20 +1213,20 @@ private:
         char client_msg[384]{}, server_msg[512]{};
         if (current_count == 2) {
             std::snprintf(client_msg, sizeof(client_msg),
-                          "ESM [%s]: #%u %s PASSIVE FIX ESTABLISHED (2 current LOBs)",
-                          side_str(viewer_side), target.id, designation.c_str());
+                          "ESM [%s]: %s PASSIVE FIX ESTABLISHED (2 current LOBs)",
+                          side_str(viewer_side), designation.c_str());
         } else if (current_count == 1 && previous_count == 2) {
             std::snprintf(client_msg, sizeof(client_msg),
-                          "ESM [%s]: #%u %s FIX NO LONGER VALID (1 current LOB; retained position aging)",
-                          side_str(viewer_side), target.id, designation.c_str());
+                          "ESM [%s]: %s FIX NO LONGER VALID (1 current LOB; retained position aging)",
+                          side_str(viewer_side), designation.c_str());
         } else if (current_count == 1) {
             std::snprintf(client_msg, sizeof(client_msg),
-                          "ESM [%s]: #%u %s EMITTER DETECTED (1 LOB; no passive range fix)",
-                          side_str(viewer_side), target.id, designation.c_str());
+                          "ESM [%s]: %s EMITTER DETECTED (1 LOB; no passive range fix)",
+                          side_str(viewer_side), designation.c_str());
         } else {
             std::snprintf(client_msg, sizeof(client_msg),
-                          "ESM [%s]: #%u %s EMISSION LOST (0 current LOBs; retained track aging)",
-                          side_str(viewer_side), target.id, designation.c_str());
+                          "ESM [%s]: %s EMISSION LOST (0 current LOBs; retained track aging)",
+                          side_str(viewer_side), designation.c_str());
         }
         std::snprintf(server_msg, sizeof(server_msg), "%s [TRUE: %s]",
                       client_msg, target.name);
@@ -1579,8 +1579,8 @@ private:
                             ? " + PASSIVE ESM FIX (2 current LOBs)"
                             : esm_count == 1 ? " + PASSIVE ESM (1 LOB)" : "";
                         std::snprintf(client_msg, sizeof(client_msg),
-                            "%s / %s: ACQUIRED #%u %s via ACTIVE RADAR%s (Est Dist: %.2f nm)",
-                            radar_reporter->name, reporting_radar->name, target.id,
+                            "%s / %s: ACQUIRED %s via ACTIVE RADAR%s (Est Dist: %.2f nm)",
+                            radar_reporter->name, reporting_radar->name,
                             client_target.c_str(), esm_suffix, radar_range);
                         std::snprintf(server_msg, sizeof(server_msg),
                             "%s / %s [SENSOR ID %d]: ACQUIRED #%u %s [TRUE: %s] via ACTIVE RADAR (TRUE Dist: %.2f nm)",
@@ -1599,15 +1599,15 @@ private:
                             const char* p2 = esm2->name;
                             const char* s2 = esm2->esm_sensor_name[0] ? esm2->esm_sensor_name : "ESM";
                             std::snprintf(client_msg, sizeof(client_msg),
-                                "%s / %s + %s / %s: ACQUIRED #%u %s via PASSIVE ESM FIX (2 LOBs)",
-                                p1, s1, p2, s2, target.id, client_target.c_str());
+                                "%s / %s + %s / %s: ACQUIRED %s via PASSIVE ESM FIX (2 LOBs)",
+                                p1, s1, p2, s2, client_target.c_str());
                             std::snprintf(server_msg, sizeof(server_msg),
                                 "%s / %s + %s / %s: ACQUIRED #%u %s [TRUE: %s] via PASSIVE ESM FIX (2 LOBs)",
                                 p1, s1, p2, s2, target.id, nato.c_str(), target.name);
                         } else {
                             std::snprintf(client_msg, sizeof(client_msg),
-                                "%s / %s: ACQUIRED #%u %s via PASSIVE ESM (LOB %.1f deg)",
-                                p1, s1, target.id, client_target.c_str(), br1);
+                                "%s / %s: ACQUIRED %s via PASSIVE ESM (LOB %.1f deg)",
+                                p1, s1, client_target.c_str(), br1);
                             std::snprintf(server_msg, sizeof(server_msg),
                                 "%s / %s: ACQUIRED #%u %s [TRUE: %s] via PASSIVE ESM (LOB %.1f deg)",
                                 p1, s1, target.id, nato.c_str(), target.name, br1);
