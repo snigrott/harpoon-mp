@@ -198,7 +198,7 @@ void MainWindow::buildInterface() {
                 }
             }
         }
-        engageMenuAction->setEnabled(weaponReady && target && target->side != side_ && !target->is_missile);
+        engageMenuAction->setEnabled(weaponReady && target && target->solution != ContactSolution::Exact && !target->is_missile);
     });
     addFutureAction(ordersMenu, "Disengage");
     ordersMenu->addSeparator();
@@ -399,7 +399,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         controlled = nullptr;
         for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
             const auto& candidate = snapshot_.tracks[i];
-            if (candidate.side == side_ && !candidate.is_missile) {
+            if (candidate.solution == ContactSolution::Exact && !candidate.is_missile) {
                 controlledId_ = candidate.id;
                 controlled = &candidate;
                 break;
@@ -468,7 +468,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     if (!syncedOrders_) {
         for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
             const auto& t = snapshot_.tracks[i];
-            if (t.id == controlledId_ && t.side == side_ && !t.is_missile) {
+            if (t.id == controlledId_ && t.solution == ContactSolution::Exact && !t.is_missile) {
                 const QSignalBlocker b1(heading_);
                 const QSignalBlocker b2(speed_);
                 const QSignalBlocker b3(radar_);
@@ -598,7 +598,7 @@ void MainWindow::fireGun() { sendCommand(3, 2, selectedId_); }
 void MainWindow::inspectContact(uint64_t id) {
     selectedId_ = id;
     const TrackState* selected = findTrack(id);
-    if (selected && selected->side == side_ && !selected->is_missile && controlledId_ != id) {
+    if (selected && selected->solution == ContactSolution::Exact && !selected->is_missile && controlledId_ != id) {
         controlledId_ = id;
         syncedOrders_ = false;
         weaponTable_->setRowCount(0);
@@ -635,7 +635,7 @@ void MainWindow::refreshWeaponControls() {
         }
     }
     const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
-    const bool targetValid = target && target->side != side_ && !target->is_missile;
+    const bool targetValid = target && target->solution != ContactSolution::Exact && !target->is_missile;
     engageButton_->setEnabled(ready && targetValid);
 }
 
@@ -657,7 +657,7 @@ void MainWindow::refreshInspector() {
         return;
     }
 
-    const bool friendly = track->side == side_;
+    const bool friendly = track->solution == ContactSolution::Exact;
     const bool bearingOnly = track->solution == ContactSolution::BearingOnly;
     const bool passiveFix = track->solution == ContactSolution::PassiveFix;
     const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
@@ -790,7 +790,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
     title->setEnabled(false);
     menu.addSeparator();
 
-    if (track->side == side_ && !track->is_missile) {
+    if (track->solution == ContactSolution::Exact && !track->is_missile {
         QMenu* engage = menu.addMenu("Engage Target…");
         QAction* selectedWeapon = engage->addAction("Engage selected target with selected weapon");
         const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
