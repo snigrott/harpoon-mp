@@ -1,4 +1,5 @@
 #include "sim_core.hpp"
+#include "contact_presentation.hpp"
 #include <limits>
 #include <cstdlib>
 #include <cstdio>
@@ -31,6 +32,31 @@ int main() {
     Simulation scenario;
     check(scenario.load_scenario(HARPOON_TEST_DATABASE));
     check(!scenario.entities.empty());
+
+    // ESM labels follow current evidence, not the primary radar/ESM
+    // solution kind. Radar-fused contacts must display LIVE -> HELD when
+    // an emitter stops; a neutrality assessment must remain independent.
+    TrackState rendered{};
+    rendered.solution = ContactSolution::RadarTrack;
+    rendered.affiliation = ContactAffiliation::Neutral;
+    rendered.esm_bearing_count = 2;
+    rendered.esm_live_bearing_count = 2;
+    check(esm_presentation_state(rendered) == EsmPresentationState::FixLive);
+    check(std::string(esm_presentation_suffix(esm_presentation_state(rendered))) ==
+          " [ESM FIX LIVE]");
+    rendered.esm_live_bearing_count = 0;
+    check(esm_presentation_state(rendered) == EsmPresentationState::FixHeld);
+    check(std::string(esm_presentation_suffix(esm_presentation_state(rendered))) ==
+          " [ESM FIX HELD]");
+    rendered.solution = ContactSolution::PassiveFix;
+    check(esm_presentation_state(rendered) == EsmPresentationState::FixHeld);
+    rendered.esm_bearing_count = 1;
+    rendered.esm_live_bearing_count = 1;
+    check(esm_presentation_state(rendered) == EsmPresentationState::BearingLive);
+    rendered.esm_live_bearing_count = 0;
+    check(esm_presentation_state(rendered) == EsmPresentationState::BearingLost);
+    rendered.esm_bearing_count = 0;
+    check(esm_presentation_state(rendered) == EsmPresentationState::None);
 
     // Own-ship database inventory must include carried weapons even when the
     // current surface-combat engine cannot employ them. The default FFG-7
