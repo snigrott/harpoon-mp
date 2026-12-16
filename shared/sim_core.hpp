@@ -236,7 +236,32 @@ public:
             for (Side side : {Side::Blue, Side::Red, Side::Neutral}) {
                 const std::string tag = std::string("[") + side_str(side) + "]";
                 if (body.find(tag) != std::string::npos)
-                    queue_side_event(side, full);
+                    // Rejection diagnostics may mention an authoritative
+                    // "target #<entity-id>". Replace it with the viewer's
+                    // side-local designation before forwarding.
+                    std::string client_line(full);
+                    const std::string marker = "target #";
+                    const auto at = client_line.find(marker);
+                    if (at != std::string::npos) {
+                        const size_t first = at + marker.size();
+                        size_t end = first;
+                        while (end < client_line.size() &&
+                               client_line[end] >= '0' && client_line[end] <= '9')
+                            ++end;
+                        if (end > first) {
+                            uint32_t entity_id = 0;
+                            try { entity_id = static_cast<uint32_t>(
+                                std::stoul(client_line.substr(first, end - first)));
+                            } catch (...) { entity_id = 0; }
+                            const SideContact* observed = contact_for(side, entity_id);
+                            const std::string replacement = observed
+                                ? contact_designators.format(observed->contact_type,
+                                                             observed->track_number)
+                                : "unavailable contact";
+                            client_line.replace(at, end - at, replacement);
+                        }
+                    }
+                    queue_side_event(side, client_line);
             }
         }
     }
