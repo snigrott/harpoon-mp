@@ -165,4 +165,60 @@ int main() {
         check(std::string(unknownTrack->label) == "CONTACT-001");
         check(classificationScenario.blue_contacts.at(unknown.id).contact_type == "unknown");
     }
+
+    // Issue #4: passive-only information must never create a firing range from
+    // one bearing. A valid two-receiver fix may establish positional FCS, but
+    // losing the second receiver must not instantly erase the prior fix.
+    Simulation passiveScenario;
+    Entity esmOne{};
+    esmOne.id = 11;
+    esmOne.side = Side::Blue;
+    esmOne.alive = true;
+    esmOne.esm_range_nm = 100.0;
+    Entity esmTwo = esmOne;
+    esmTwo.id = 12;
+    esmTwo.y_nm = 10.0;
+    Entity emitter{};
+    emitter.id = 13;
+    emitter.side = Side::Red;
+    emitter.alive = true;
+    emitter.radar_active = true;
+    emitter.x_nm = 20.0;
+    emitter.y_nm = 5.0;
+    emitter.speed_kts = 0.0;
+    passiveScenario.entities.push_back(esmOne);
+    passiveScenario.entities.push_back(esmTwo);
+    passiveScenario.entities.push_back(emitter);
+
+    // A single observed LOB is bearing-only, with no positional FCS.
+    passiveScenario.entities[1].alive = false;
+    passiveScenario.tick(1.0);
+    check(passiveScenario.blue_contacts.at(emitter.id).kind == ContactKind::EsmLob);
+    check(passiveScenario.blue_contacts.at(emitter.id).fcs_quality ==
+          FireControlQuality::BearingOnly);
+    check(passiveScenario.blue_contacts.at(emitter.id).esm_bearing_count == 1);
+
+    // Reintroducing the second, geometrically independent observer gives a fix.
+    passiveScenario.entities[1].alive = true;
+    passiveScenario.tick(1.0);
+    check(passiveScenario.blue_contacts.at(emitter.id).kind == ContactKind::PassiveFix);
+    check(passiveScenario.blue_contacts.at(emitter.id).fcs_quality ==
+          FireControlQuality::Positional);
+    check(passiveScenario.blue_contacts.at(emitter.id).esm_bearing_count == 2);
+    const double fixTime = passiveScenario.blue_contacts.at(emitter.id).last_update_sec;
+
+    // A single remaining LOB must not replace a better persisted position.
+    passiveScenario.entities[1].alive = false;
+    passiveScenario.tick(1.0);
+    check(passiveScenario.blue_contacts.at(emitter.id).kind == ContactKind::PassiveFix);
+    check(passiveScenario.blue_contacts.at(emitter.id).last_update_sec == fixTime);
+    check(passiveScenario.blue_contacts.at(emitter.id).fcs_quality ==
+          FireControlQuality::Positional);
+
+    // Stale positional information loses firing eligibility as it ages.
+    for (int second = 0; second < 121; ++second)
+        passiveScenario.tick(1.0);
+    check(passiveScenario.blue_contacts.at(emitter.id).kind == ContactKind::PassiveFix);
+    check(passiveScenario.blue_contacts.at(emitter.id).fcs_quality ==
+          FireControlQuality::BearingOnly);
 }
