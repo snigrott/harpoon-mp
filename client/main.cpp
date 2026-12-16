@@ -164,7 +164,7 @@ int main(int argc, char** argv) {
                     if (!synced_initial_orders) {
                         for (uint8_t i = 0; i < latest_snap.track_count; ++i) {
                             const auto& t = latest_snap.tracks[i];
-                            if (t.side == my_side && !t.is_missile) {
+                            if (t.solution == ContactSolution::Exact && !t.is_missile) {
                                 cmd_heading = t.heading_deg;
                                 cmd_speed = t.speed_kts;
                                 cmd_radar = (t.radar_active != 0);
@@ -210,7 +210,7 @@ int main(int argc, char** argv) {
 
         const TrackState* own_ship = nullptr;
         for (uint8_t i = 0; i < latest_snap.track_count; ++i) {
-            if (latest_snap.tracks[i].side == my_side && !latest_snap.tracks[i].is_missile) {
+            if (latest_snap.tracks[i].solution == ContactSolution::Exact && !latest_snap.tracks[i].is_missile) {
                 own_ship = &latest_snap.tracks[i];
                 break;
             }
@@ -433,25 +433,25 @@ int main(int argc, char** argv) {
                 static_cast<uint8_t>(missile_reserve),
                 auto_guns ? (uint8_t)1 : (uint8_t)0
             };
-            CommandPacket cp{
-                PacketType::CommandOrder,
-                cmd_heading,
-                cmd_speed,
-                cmd_radar ? (uint8_t)1 : (uint8_t)0,
-                fire_flag,
-                weapon_slot,
-                deploy_chaff ? (uint8_t)1 : (uint8_t)0,
-                fire_gun ? (uint8_t)1 : (uint8_t)0,
-                def_doc,
-                off_doc
-            };
+            CommandPacket cp{};
+            cp.controlled_id = own_ship->id;
+            cp.target_heading_deg = cmd_heading;
+            cp.target_speed_kts = cmd_speed;
+            cp.target_contact_handle = selected_id;
+            cp.radar_active = cmd_radar ? 1 : 0;
+            cp.fire_missile = fire_flag;
+            cp.weapon_slot = weapon_slot;
+            cp.deploy_chaff = deploy_chaff ? 1 : 0;
+            cp.fire_gun = fire_gun ? 1 : 0;
+            cp.defense = def_doc;
+            cp.offense = off_doc;
             ENetPacket* pkt = enet_packet_create(&cp, sizeof(cp), ENET_PACKET_FLAG_RELIABLE);
             if (pkt && enet_peer_send(peer, 0, pkt) != 0) enet_packet_destroy(pkt);
         }
 
         ImGui::Separator();
         int contacts=0;
-        for (uint8_t i=0;i<latest_snap.track_count;++i) if (latest_snap.tracks[i].side != my_side) ++contacts;
+        for (uint8_t i=0;i<latest_snap.track_count;++i) if (latest_snap.tracks[i].solution != ContactSolution::Exact) ++contacts;
         ImGui::Text("Detected Contacts (%d):", contacts);
         ImGui::Text("Snapshot tracks: %u | In plot: %u", (unsigned)latest_snap.track_count, visible_tracks);
         ImGui::Checkbox("Enable unit inspector", &enable_inspector);
@@ -461,7 +461,7 @@ int main(int argc, char** argv) {
         }
         for (uint8_t i = 0; i < latest_snap.track_count; ++i) {
             const auto& t = latest_snap.tracks[i];
-            if (t.side != my_side) ImGui::BulletText("%s (%.1f, %.1f nm)", t.label, t.x_nm, t.y_nm);
+            if (t.solution != ContactSolution::Exact) ImGui::BulletText("%s (%.1f, %.1f nm)", t.label, t.x_nm, t.y_nm);
         }
         ImGui::End();
 
