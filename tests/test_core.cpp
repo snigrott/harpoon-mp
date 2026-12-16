@@ -143,6 +143,10 @@ int main() {
         unknown.is_missile = actualMissile;
         unknown.target_id = observer.id; // Hidden server truth: inbound on Blue.
         unknown.speed_kts = 0.0; // Stay safely beyond point-defense range.
+        // Missiles consume fuel on every simulation tick, even at zero speed.
+        // Give the synthetic missile fuel so it survives the observation window;
+        // the classification test must not accidentally become a fuel test.
+        unknown.fuel_remaining_nm = 1000.0;
         classificationScenario.entities.push_back(observer);
         classificationScenario.entities.push_back(unknown);
         for (int second = 0; second < 35; ++second)
