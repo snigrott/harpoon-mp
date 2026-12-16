@@ -249,4 +249,36 @@ int main() {
     check(radarOnly.kind == ContactKind::ActiveRadar);
     check(radarOnly.esm_bearing_count == 2); // Retained for plot/history.
     check(radarOnly.fcs_quality == FireControlQuality::BearingOnly);
+
+    // The client event stream must be complete, ordered, side-isolated and
+    // bounded. The server diagnostic stream remains authoritative and may
+    // include hidden truth; no such text is forwarded to opponents.
+    Simulation eventScenario;
+    eventScenario.log_side_sensor_event(
+        Side::Blue, "BLUE: CONTACT-001 acquired", "TRUE: hidden red name");
+    eventScenario.log_side_sensor_event(
+        Side::Red, "RED: CONTACT-001 acquired", "TRUE: hidden blue name");
+    eventScenario.log_side_sensor_event(
+        Side::Blue, "BLUE: CONTACT-002 acquired", "TRUE: second hidden name");
+    const auto& blueEvents = eventScenario.events_for_side(Side::Blue);
+    const auto& redEvents = eventScenario.events_for_side(Side::Red);
+    check(blueEvents.size() == 2);
+    check(redEvents.size() == 1);
+    check(blueEvents[0].sequence == 1 && blueEvents[1].sequence == 2);
+    check(redEvents[0].sequence == 1);
+    check(blueEvents[0].text.find("CONTACT-001") != std::string::npos);
+    check(blueEvents[1].text.find("CONTACT-002") != std::string::npos);
+    check(blueEvents[0].text.find("hidden red name") == std::string::npos);
+    check(redEvents[0].text.find("hidden blue name") == std::string::npos);
+    eventScenario.log_event("EMCON: [BLUE] Own ship turned radar ON");
+    check(eventScenario.events_for_side(Side::Blue).size() == 3);
+    check(eventScenario.events_for_side(Side::Red).size() == 1);
+    eventScenario.log_event("LAUNCH: [RED] True attacker fired at hidden ship name");
+    check(eventScenario.events_for_side(Side::Red).size() == 1);
+    for (size_t i = 0; i < Simulation::CLIENT_EVENT_HISTORY_LIMIT + 10; ++i)
+        eventScenario.queue_side_event(Side::Blue, "safe event");
+    const auto& bounded = eventScenario.events_for_side(Side::Blue);
+    check(bounded.size() == Simulation::CLIENT_EVENT_HISTORY_LIMIT);
+    for (size_t i = 1; i < bounded.size(); ++i)
+        check(bounded[i].sequence == bounded[i - 1].sequence + 1);
 }
