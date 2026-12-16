@@ -271,9 +271,14 @@ int main() {
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
           FireControlQuality::FireControl);
 
-    // Contact expiry invalidates the old handle. Reacquisition receives
-    // a fresh value, and the old handle cannot mutate the replacement track.
-    radarTrackScenario.blue_contacts.erase(radarTarget.id);
+    // Natural contact expiry invalidates the old handle. Reacquisition
+    // receives a fresh value, and the old handle cannot mutate the new track.
+    radarTrackScenario.entities[0].radar_active = false;
+    for (int second = 0; second < 181; ++second)
+        radarTrackScenario.tick(1.0);
+    check(radarTrackScenario.blue_contacts.find(radarTarget.id) ==
+          radarTrackScenario.blue_contacts.end());
+    radarTrackScenario.entities[0].radar_active = true;
     radarTrackScenario.tick(1.0);
     const uint64_t reacquiredHandle =
         radarTrackScenario.blue_contacts.at(radarTarget.id).public_handle;
