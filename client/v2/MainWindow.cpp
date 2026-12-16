@@ -500,7 +500,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     refreshInspector();
 }
 
-void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint32_t targetId) {
+void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t targetHandle) {
     if (!connected_ || !peer_) {
         statusBar()->showMessage("No server connection — command not sent", 3000);
         return;
@@ -509,7 +509,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint32_t target
     command.controlled_id = controlledId_;
     command.target_heading_deg = static_cast<float>(heading_->value());
     command.target_speed_kts = static_cast<float>(speed_->value());
-    command.target_id = targetId;
+    command.target_contact_handle = targetHandle;
     command.radar_active = radar_->isChecked() ? 1 : 0;
     command.fire_missile = action == 1 ? 1 : 0;
     command.weapon_slot = weaponSlot;
@@ -535,13 +535,13 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint32_t target
     if (action == 0) statusBar()->showMessage("Ship control updated", 1200);
 }
 
-void MainWindow::setContactAffiliation(uint32_t targetId, ContactAffiliation affiliation) {
+void MainWindow::setContactAffiliation(uint64_t targetHandle, ContactAffiliation affiliation) {
     if (!connected_ || !peer_ || !targetId || !controlledId_) return;
     CommandPacket command{};
     command.controlled_id = controlledId_;
     command.target_heading_deg = static_cast<float>(heading_->value());
     command.target_speed_kts = static_cast<float>(speed_->value());
-    command.target_id = targetId;
+    command.target_contact_handle = targetHandle;
     command.radar_active = radar_->isChecked() ? 1 : 0;
     command.set_contact_affiliation = 1;
     command.contact_affiliation = affiliation;
@@ -589,7 +589,7 @@ void MainWindow::launchMissile() {
 void MainWindow::deployChaff() { sendCommand(2); }
 void MainWindow::fireGun() { sendCommand(3, 2, selectedId_); }
 
-void MainWindow::inspectContact(uint32_t id) {
+void MainWindow::inspectContact(uint64_t id) {
     selectedId_ = id;
     const TrackState* selected = findTrack(id);
     if (selected && selected->side == side_ && !selected->is_missile && controlledId_ != id) {
@@ -607,7 +607,7 @@ void MainWindow::inspectContact(uint32_t id) {
     inspectorDialog_->activateWindow();
 }
 
-const TrackState* MainWindow::findTrack(uint32_t id) const {
+const TrackState* MainWindow::findTrack(uint64_t id) const {
     for (uint8_t i = 0; i < snapshot_.track_count; ++i)
         if (snapshot_.tracks[i].id == id) return &snapshot_.tracks[i];
     return nullptr;
@@ -688,11 +688,10 @@ void MainWindow::refreshInspector() {
 
     QString details;
     details += QString("<b>%1</b><br>").arg(QString::fromUtf8(track->label));
-    // Non-friendly TrackState.id remains an internal transport handle until
-    // issue #10 introduces side-scoped opaque IDs. Never display its
-    // authoritative numeric value to the player.
+    // Non-friendly TrackState.id is a random side-scoped public handle.
+    // Never display it; own-unit IDs remain authoritative to their owner.
     if (friendly)
-        details += QString("Own-unit ID: %1<br>").arg(track->id);
+        details += QString("Own-unit ID: %1<br>").arg(static_cast<qulonglong>(track->id));
     details += QString("Affiliation: %1<br>Status: %2<br>Solution: %3<br>")
                    .arg(affiliation)
                    .arg(historical ? "CONTACT LOST" : "CURRENT")
@@ -761,7 +760,7 @@ void MainWindow::showDatabaseMaintenance() {
     dialog.exec();
 }
 
-void MainWindow::showTacticalContextMenu(uint32_t id, const QPoint& globalPosition) {
+void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPosition) {
     QMenu menu(this);
     auto future = [](QMenu* parent, const QString& text) {
         QAction* action = parent->addAction(text);
