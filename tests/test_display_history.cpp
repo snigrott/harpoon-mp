@@ -42,5 +42,56 @@ int main() {
     fstate.sim_time_sec=26; fade.update(fstate);
     assert(fade.records.count(8)==0);
 
+    // A later bearing-only update may change knowledge without supplying
+    // a new position. Loss must preserve the new knowledge and old geometry.
+    for (const auto affiliation : {ContactAffiliation::Hostile, ContactAffiliation::Neutral}) {
+        DisplayHistory history;
+        SnapshotPacket packet{};
+        packet.sim_time_sec = 10;
+        packet.track_count = 1;
+        auto& t = packet.tracks[0];
+        t.id = 42;
+        t.solution = ContactSolution::RadarTrack;
+        t.affiliation = ContactAffiliation::Unknown;
+        t.x_nm = 12; t.y_nm = 7;
+        t.uncertainty_major_nm = 2;
+        std::strcpy(t.label, "CONTACT-001");
+        history.update(packet);
+        packet.sim_time_sec = 11;
+        t.solution = ContactSolution::BearingOnly;
+        t.x_nm = 99; t.y_nm = 99;
+        t.affiliation = affiliation;
+        t.classified = 1;
+        t.esm_live_bearing_count = 1;
+        std::strcpy(t.label, "SKUNK-001");
+        history.update(packet);
+        packet.track_count = 0;
+        packet.sim_time_sec = 12;
+        history.update(packet);
+        const auto& lost = history.records.at(42);
+        assert(!lost.current);
+        assert(lost.track.x_nm == 12 && lost.track.y_nm == 7);
+        assert(lost.track.solution == ContactSolution::RadarTrack);
+        assert(lost.track.uncertainty_major_nm == 2);
+        assert(lost.track.affiliation == affiliation);
+        assert(lost.track.classified == 1);
+        assert(std::strcmp(lost.track.label, "SKUNK-001") == 0);
+        assert(lost.track.esm_live_bearing_count == 0);
+        packet.sim_time_sec = 13;
+        history.update(packet);
+        assert(history.records.at(42).track.affiliation == affiliation);
+        packet.track_count = 1;
+        packet.sim_time_sec = 14;
+        t.solution = ContactSolution::PassiveFix;
+        t.x_nm = 20; t.y_nm = 9;
+        t.affiliation = ContactAffiliation::Unknown;
+        history.update(packet);
+        assert(history.records.size() == 1);
+        assert(history.records.at(42).current);
+        assert(history.records.at(42).track.x_nm == 20);
+        assert(history.records.at(42).track.affiliation == ContactAffiliation::Unknown);
+        assert(history.fadeAlpha(history.records.at(42)) == 1.0);
+    }
+
     h.clear(); assert(h.records.empty());
 }
