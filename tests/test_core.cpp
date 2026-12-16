@@ -257,6 +257,21 @@ int main() {
     radarTrackScenario.tick(1.0);
     const auto motionRadarSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
     const TrackState* motionRadarTrack = findRadarTrack(motionRadarSnapshot);
+    if (!motionRadarTrack || motionRadarTrack->motion_known != 1) {
+        const auto& debugContact = radarTrackScenario.blue_contacts.at(radarTarget.id);
+        std::fprintf(stderr,
+            "PRIVACY DEBUG: found=%d track_count=%u handle=%llu contact_motion=%d prev_radar=%.3f sim=%.3f estimated_speed=%.3f target_x=%.6f\n",
+            motionRadarTrack != nullptr, motionRadarSnapshot.track_count,
+            static_cast<unsigned long long>(debugContact.public_handle),
+            debugContact.motion_known, debugContact.previous_radar_update_sec,
+            radarTrackScenario.sim_time, debugContact.estimated_speed_kts,
+            radarTrackScenario.entities[1].x_nm);
+        for (uint8_t debug_i = 0; debug_i < motionRadarSnapshot.track_count; ++debug_i)
+            std::fprintf(stderr, "  track[%u] id=%llu motion=%u label=%s\n",
+                debug_i, static_cast<unsigned long long>(motionRadarSnapshot.tracks[debug_i].id),
+                motionRadarSnapshot.tracks[debug_i].motion_known,
+                motionRadarSnapshot.tracks[debug_i].label);
+    }
     check(motionRadarTrack != nullptr && motionRadarTrack->motion_known == 1);
     check(motionRadarTrack->speed_kts > 17.0f && motionRadarTrack->speed_kts < 19.0f);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
