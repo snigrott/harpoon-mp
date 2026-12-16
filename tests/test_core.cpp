@@ -119,12 +119,15 @@ int main() {
     radarTrackScenario.tick(1.0);
     auto findRadarTrack = [&](const SnapshotPacket& packet) {
         for (uint8_t i = 0; i < packet.track_count; ++i)
-            if (packet.tracks[i].id == radarTarget.id) return &packet.tracks[i];
+            if (packet.tracks[i].id == radarTrackScenario.blue_contacts.at(radarTarget.id).public_handle) return &packet.tracks[i];
         return static_cast<const TrackState*>(nullptr);
     };
     const auto initialRadarSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
     const TrackState* initialRadarTrack = findRadarTrack(initialRadarSnapshot);
     check(initialRadarTrack != nullptr);
+    const uint64_t originalContactHandle = initialRadarTrack->id;
+    check(originalContactHandle > std::numeric_limits<uint32_t>::max());
+    check(originalContactHandle != radarTarget.id);
     check(initialRadarTrack->side == Side::Neutral); // wire-side carries no hostile truth
     check(initialRadarTrack->affiliation == ContactAffiliation::Unknown);
     check(initialRadarTrack->classified == 0);
@@ -133,12 +136,15 @@ int main() {
     check(initialRadarTrack->motion_known == 0);
     check(std::string(initialRadarTrack->label) == "CONTACT-001");
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).track_number == 1);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).public_handle == originalContactHandle);
+    check(radarTrackScenario.build_snapshot(Side::Blue).tracks[1].id == originalContactHandle ||
+          radarTrackScenario.build_snapshot(Side::Blue).tracks[0].id == originalContactHandle);
     // Operator affiliation overrides are side-owned assessments only.
     CommandPacket markHostile{};
     markHostile.controlled_id = radarObserver.id;
     markHostile.target_heading_deg = 0.0f;
     markHostile.target_speed_kts = 0.0f;
-    markHostile.target_id = radarTarget.id;
+    markHostile.target_contact_handle = originalContactHandle;
     markHostile.set_contact_affiliation = 1;
     markHostile.contact_affiliation = ContactAffiliation::Hostile;
     markHostile.defense = DefenseDoctrine{};
