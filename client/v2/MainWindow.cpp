@@ -688,8 +688,13 @@ void MainWindow::refreshInspector() {
 
     QString details;
     details += QString("<b>%1</b><br>").arg(QString::fromUtf8(track->label));
-    details += QString("Track ID: %1<br>Affiliation: %2<br>Status: %3<br>Solution: %4<br>")
-                   .arg(track->id).arg(affiliation)
+    // Non-friendly TrackState.id remains an internal transport handle until
+    // issue #10 introduces side-scoped opaque IDs. Never display its
+    // authoritative numeric value to the player.
+    if (friendly)
+        details += QString("Own-unit ID: %1<br>").arg(track->id);
+    details += QString("Affiliation: %1<br>Status: %2<br>Solution: %3<br>")
+                   .arg(affiliation)
                    .arg(historical ? "CONTACT LOST" : "CURRENT")
                    .arg(solutionName);
     details += bearingRange + "<br>";
