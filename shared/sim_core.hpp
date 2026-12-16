@@ -142,6 +142,10 @@ struct Entity {
     int alt_ammo = 0;
     int alt_max_ammo = 0;
 
+    // Database-declared weapons not yet supported by the surface engagement
+    // engine. Keep them visible in the own-ship inventory, but non-fireable.
+    std::vector<WeaponState> inventory_only_weapons;
+
     // Missile flight attributes
     int missile_damage_dp = 0;
     double fuel_remaining_nm = 0.0;
@@ -443,6 +447,22 @@ public:
                             ent.alt_weapon_damage_dp=static_cast<int>(std::lround(ga.value("damage_dp",0.0))); ent.alt_ammo=ent.alt_max_ammo=quantity;
                         }
                         ++missile_slot;
+                    } else if (category == "missile" && !wname.empty() &&
+                               ent.inventory_only_weapons.size() + 3 < MAX_TRACK_WEAPONS) {
+                        // Standard surface-to-air missiles (and other missile
+                        // roles without an implemented engagement model) are
+                        // still physically aboard. Do not silently drop them
+                        // from the client inventory or map them onto anti-ship
+                        // firing slots. weapon_type=3 means inventory-only.
+                        WeaponState info{};
+                        info.weapon_id = static_cast<uint8_t>(3 + ent.inventory_only_weapons.size());
+                        info.weapon_type = 3;
+                        info.ammo = static_cast<uint8_t>(std::clamp(quantity, 0, 255));
+                        info.max_ammo = static_cast<uint16_t>(std::clamp(quantity, 0, 65535));
+                        info.ready = 0;
+                        info.range_nm = static_cast<float>(ga.value("max_range_nm", 0.0));
+                        std::snprintf(info.name, sizeof(info.name), "%s", wname.c_str());
+                        ent.inventory_only_weapons.push_back(info);
                     }
                 }
                 const auto emcon = unit.value("emcon", nlohmann::json::object()); const std::string radar=emcon.value("radar",std::string("passive"));
@@ -1164,6 +1184,10 @@ public:
                                e.alt_weapon_speed_kts, e.alt_weapon_damage_dp, 0.0);
                     add_weapon(2, 2, e.gun_name, e.gun_ammo, e.gun_max_ammo,
                                e.gun_range_nm, 0.0, e.gun_damage_dp, e.gun_cooldown_sec);
+                    for (const auto& inventory : e.inventory_only_weapons) {
+                        if (t.weapon_count >= MAX_TRACK_WEAPONS) break;
+                        t.weapons[t.weapon_count++] = inventory;
+                    }
                 }
                 t.defense = friendly ? e.defense : DefenseDoctrine{};
                 t.offense = friendly ? e.offense : OffenseDoctrine{};
