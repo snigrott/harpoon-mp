@@ -1,10 +1,10 @@
-name: Build and test 2.2
+name: Build and test 2.3
 
 on:
   push:
-    branches: [version-2.2]
+    branches: [version-2.2, version-2.3]
   pull_request:
-    branches: [version-2.2]
+    branches: [version-2.2, version-2.3]
   workflow_dispatch:
 
 permissions:
