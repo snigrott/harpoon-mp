@@ -37,6 +37,12 @@ The subsequent startup excerpt at 23:06:52 contains two **different** side-owned
 4. Defer detailed radar functions/scan interval/horizon and turn-based FCS timing to #7 only if its issue explicitly retains them; keep ESM geometry, receiver eligibility and emitter identification under #8. Do not call the Harpoon V rules complete before those are implemented.
 5. After all #4-specific checks, update Issue #4 to DONE; then perform the planned v2.3.0 release gate. Do not tag or archive early.
 
+## December 15, 2026 — client event-log entity-ID redaction
+
+The side-facing startup message must be `ACQUIRED CONTACT-001`, **not** `ACQUIRED #5 CONTACT-001`. `#5` and `#6` are authoritative scenario entity IDs and can reveal scenario ordering; `CONTACT-001`/`CONTACT-002` are side-local track designations and are appropriate to show. Separate contacts acquired at the same timestamp remain valid distinct events. Sensor/ESM transitions, launch and missile-impact client messages now omit authoritative entity numbers; target IDs in forwarded rejection diagnostics are replaced with a side-owned contact designation or `unavailable contact`. The authoritative server diagnostic log intentionally retains true IDs. Test commit `1acf423` covers these log privacy rules; final live and CI checks remain pending.
+
+**Open protocol-level leak — [Issue #10](https://github.com/snigrott/harpoon-mp/issues/10):** hidden-contact `TrackState.id` and `CommandPacket.target_id` still carry authoritative IDs in the wire format and inspector. A text log fix is **not** equivalent to complete client metadata isolation. Replace these with independent side-scoped opaque contact handles and a validated server-side resolution path before claiming protocol-level fog-of-war privacy.
+
 ## Priority / dependency order
 
 | Priority | Issue | Workstream | Depends on | Status |
