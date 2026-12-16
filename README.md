@@ -1,14 +1,16 @@
-# Harpoon MP 2.2
+# Harpoon MP 2.3 (development)
 
-Harpoon MP is a multiplayer naval combat simulation. Version 2.2 uses JSON files for scenario and reference data and is the active development baseline.
+Harpoon MP is a multiplayer naval combat simulation. Version 2.3 builds on the JSON-driven 2.2 architecture and is the next development line; it is not yet a tagged release.
 
 <img width="803" height="427" alt="Screenshot 2026-12-15 at 03 14 23" src="https://github.com/user-attachments/assets/d51d371f-4434-4e0d-8e93-c13ed0a081a5" />
 
 ## Project status
 
-The `version-2.2` branch is the authoritative development branch. Current combat-model fidelity work is tracked in `docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md` and GitHub issues #4–#9. The former Harpoon MP 2.1 roadmap is superseded and should be treated as historical context only.
+The `version-2.3` branch is the active next-development branch. `version-2.2` is retained for final closure validation and historical reference. Current combat-model fidelity work is tracked in `docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md` and GitHub issues #4–#9. The former Harpoon MP 2.1 roadmap is superseded and should be treated as historical context only.
 
 As of December 15, 2026, the side-owned contact architecture is in final live validation for Issue #4. BLUE/RED ESM acquisition/loss, two-receiver fixes, launch events, safe contact designators and reliable event delivery have been verified in client/server logs. Qt fixes for radar+ESM `LIVE`/`HELD` labels (after the contact name) and yellow NEUTRAL contacts are committed but await a final macOS visual check. The Standard Missile is now shown in the FFG-7 inventory as carried but unavailable for surface combat. See the [combat-model punch list](docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md) for exact acceptance gates and remaining work. Sensor functions, scan timing and Harpoon V tracking-turn fidelity remain #7/#8 work and must not be treated as completed.
+
+For the detailed transition scope see [Development Plan 2.3](docs/DEVELOPMENT_PLAN_2.3.md). Do not close Issue #4 or tag a 2.2/2.3 release before the agreed CI and live-validation gates.
 
 ## Data layout
 
@@ -22,7 +24,7 @@ The server loads the scenario JSON directly and resolves each scenario unit's `s
 
 ## Building
 
-See [Building Harpoon MP 2.2](docs/BUILDING.md) for the complete dependency list, Linux and macOS installation commands, build/test instructions, and troubleshooting.
+See [Building Harpoon MP](docs/BUILDING.md) for the complete dependency list, Linux and macOS installation commands, build/test instructions, and troubleshooting.
 
 Quick build after dependencies are installed:
 
@@ -34,11 +36,11 @@ ctest --test-dir build --output-on-failure
 
 ## Running
 
-See [Running Harpoon MP 2.2](docs/RUNNING.md) for server/client command-line options, local and remote multiplayer startup examples, process cleanup commands, and a complete server + Blue + Red launch sequence.
+See [Running Harpoon MP](docs/RUNNING.md) for server/client command-line options, local and remote multiplayer startup examples, process cleanup commands, and a complete server + Blue + Red launch sequence.
 
 ## Combat-model development
 
-A successful build or scenario startup does not by itself prove Harpoon V combat-rule correctness. Current implementation priority is: finish #4 contact/FCS validation; implement #7 radar role, scan timing, tracking, horizon and clutter; continue #8 ESM fidelity; then #5 missile seeker states, #6 countermeasures, and #9 point-defense mount capacity, ammunition, saturation, and debris.
+A successful build or scenario startup does not by itself prove Harpoon V combat-rule correctness. Current implementation priority is: finish the outstanding #4 visual/release checks; address #10 opaque contact handles; implement #7 radar function/scan timing/geometry and #8 ESM fidelity; then #5 missile seekers, #6 countermeasures, and #9 point defense. The current branch is a development line, not a released 2.3.0.
 
 Radar classification must be evidence driven. A measured speed may support a domain assessment, but speed alone must not convert a CONTACT into a SKUNK or BOGEY. The radar's modeled function and detection geometry must first make the observation legitimate. For example, AN/SPS-49 is an air-search radar and must not be treated as a 250 nmi surface-search set, while AN/SPS-55 is a surface-search/navigation radar.
 
