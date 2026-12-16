@@ -395,7 +395,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     // Keep a stable controlled platform. Selecting another friendly ship
     // changes both the command panel and the inventory shown here.
     const TrackState* controlled = controlledId_ ? findTrack(controlledId_) : nullptr;
-    if (!controlled || controlled->side != side_ || controlled->is_missile) {
+    if (!controlled || controlled->solution != ContactSolution::Exact || controlled->is_missile) {
         controlled = nullptr;
         for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
             const auto& candidate = snapshot_.tracks[i];
@@ -794,7 +794,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         QMenu* engage = menu.addMenu("Engage Target…");
         QAction* selectedWeapon = engage->addAction("Engage selected target with selected weapon");
         const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
-        selectedWeapon->setEnabled(target && target->side != side_ && !target->is_missile &&
+        selectedWeapon->setEnabled(target && target->solution != ContactSolution::Exact && !target->is_missile &&
                                    weaponTable_ && weaponTable_->currentRow() >= 0);
         connect(selectedWeapon, &QAction::triggered, this, &MainWindow::launchMissile);
         future(&menu, "Cease Engagement");
@@ -886,7 +886,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
 
     menu.addSeparator();
     future(&menu, "Range / Bearing Tool");
-    future(&menu, track->side == side_ ? "Center on Ship" : "Center on Contact");
-    future(&menu, track->side == side_ ? "Track Ship" : "Track Contact");
+    future(&menu, track->solution == ContactSolution::Exact ? "Center on Ship" : "Center on Contact");
+    future(&menu, track->solution == ContactSolution::Exact ? "Track Ship" : "Track Contact");
     menu.exec(globalPosition);
 }
