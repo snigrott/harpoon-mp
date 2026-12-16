@@ -1,4 +1,5 @@
 #include "TacticalPlotWidget.hpp"
+#include "contact_presentation.hpp"
 
 #include <QPainter>
 #include <QMouseEvent>
@@ -270,12 +271,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     // Fused radar contacts retain ESM geometry. Base the status on the
     // retained evidence, NOT only the selected solution kind: otherwise a
     // radar+ESM contact hides its HELD transition when the emitter goes off.
-    const bool hasEsmHistory = t.esm_bearing_count > 0;
-    const QString esmStatus = hasEsmHistory
-        ? (t.esm_live_bearing_count == 2 ? " [ESM FIX LIVE]" :
-           t.esm_bearing_count >= 2 ? " [ESM FIX HELD]" :
-           t.esm_live_bearing_count == 1 ? " [ESM / BEARING]" : " [ESM LOST]")
-        : QString();
+    const QString esmStatus = QString::fromLatin1(
+        esm_presentation_suffix(esm_presentation_state(t)));
     const QString nameLine = QString::fromUtf8(t.label) + posture +
         (historical ? "  [CONTACT LOST]" : "") + esmStatus;
     const QString detailLine = bearingOnly
