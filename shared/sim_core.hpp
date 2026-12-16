@@ -687,8 +687,7 @@ public:
                     const FireControlQuality quality = side_fcs_quality(side, *enemy);
                     const double d = contact_range_nm(side, *ship, *enemy);
                     if (quality < FireControlQuality::Positional) {
-                        log_event("GUNFIRE REJECTED: [%s] No positional track on target #%u",
-                                  side_str(side), enemy->id);
+                        log_contact_solution_rejection("GUNFIRE REJECTED", side, enemy->id);
                     } else if (d > ship->gun_range_nm) {
                         log_event("GUNFIRE REJECTED: [%s] %s out of range (%.1f > %.1f nm)",
                                   side_str(side), ship->gun_name, d, ship->gun_range_nm);
@@ -708,8 +707,7 @@ public:
                 const double d = contact_range_nm(side, *ship, *target);
                 const FireControlQuality fcs_quality = side_fcs_quality(side, *target);
                 if (fcs_quality < FireControlQuality::Positional) {
-                    log_event("WEAPON RELEASE REJECTED: [%s] No positional track (radar or multi-bearing passive fix) on target #%u",
-                              side_str(side), cmd.target_id);
+                    log_contact_solution_rejection("WEAPON RELEASE REJECTED", side, cmd.target_id);
                 } else if (cmd.weapon_slot == 0) {
                     if (ship->ammo <= 0)
                         log_event("LAUNCH REJECTED: [%s] %s out of ammunition", side_str(side), ship->weapon_name);
@@ -1521,6 +1519,28 @@ private:
             viewer_side == Side::Red ? red_contacts : neutral_contacts;
         const auto it = contacts.find(target_id);
         return it == contacts.end() ? nullptr : &it->second;
+    }
+
+    // Diagnostic output uses only observing-side contact knowledge. Never
+    // include authoritative target position or hidden platform identity.
+    void log_contact_solution_rejection(const char* action, Side viewer_side,
+                                        uint32_t target_id) {
+        const SideContact* contact = contact_for(viewer_side, target_id);
+        if (!contact) {
+            log_event("%s: [%s] No positional track on target #%u | Solution=NONE FCS=NONE ESM_LOBs=0 Age=UNKNOWN",
+                      action, side_str(viewer_side), target_id);
+            return;
+        }
+        const char* solution = contact->kind == ContactKind::ActiveRadar ? "RADAR" :
+                               contact->kind == ContactKind::PassiveFix ? "PASSIVE_FIX" :
+                               contact->kind == ContactKind::EsmLob ? "ESM_LOB" : "NONE";
+        const char* quality = contact->fcs_quality == FireControlQuality::FireControl ? "FIRE_CONTROL" :
+                              contact->fcs_quality == FireControlQuality::Positional ? "POSITIONAL" :
+                              contact->fcs_quality == FireControlQuality::BearingOnly ? "BEARING_ONLY" : "NONE";
+        log_event("%s: [%s] No positional track on target #%u | Solution=%s FCS=%s ESM_LOBs=%u Age=%.1fs",
+                  action, side_str(viewer_side), target_id, solution, quality,
+                  static_cast<unsigned>(contact->esm_bearing_count),
+                  std::max(0.0, sim_time - contact->last_update_sec));
     }
 
     FireControlQuality side_fcs_quality(Side viewer_side, const Entity& target) const {
