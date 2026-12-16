@@ -1,6 +1,6 @@
 # Harpoon MP 2.3 Development Plan
 
-Status: **Development branch established; not an official release.** The branch `version-2.3` was created from `version-2.2` at commit `771f8c3` after fixing a C++ compile error in side-private event redaction. Version 2.3 is now the active **next-development line**, but the existing 2.2 release gate still needs final CI and live Qt visual evidence before it is marked complete or tagged.
+Status: **2.3 active development. 2.2 baseline closed after successful cross-platform CI and user-confirmed macOS launch.** The branch `version-2.3` was created from `version-2.2` code commit `771f8c3` after fixing a C++ compile error in side-private event redaction. Both Debian 13 and macOS CI for that code passed, and the user confirmed a successful local macOS build and launch. Issue #4 is closed for the 2.2 implementation milestone, with future fidelity and specific Qt visual checks explicitly deferred. Version 2.3 remains an active development branch, not a published release.
 
 ## 2.2 handoff
 
@@ -12,8 +12,8 @@ Implemented in 2.2:
 - Own-ship Standard Missile inventory shown while unsupported anti-air engagements remain disabled.
 - Client event text no longer includes authoritative scenario entity numbers or enemy truth IDs; the server still retains detailed diagnostics.
 
-Unresolved release/validation gates:
-- **Issue #4:** Confirm final 2.2 patch passes both Debian/macOS CI; visually verify in Qt that Neutral becomes yellow and radar+ESM tracks go LIVE -> HELD with two-line labels. Record Harpoon V turn-timing and ESM cross-fix limits explicitly under #7/#8. Do not close #4 without the evidence.
+Items deferred from 2.2 closure into 2.3:
+- **Closed Issue #4 / UI follow-up:** CI passed on both supported platforms and macOS startup was confirmed. User has not individually confirmed yellow Neutral and radar+ESM LIVE -> HELD after the patch; preserve these as UI regression checks. Detailed Harpoon V turn timing and ESM cross-fix rules belong to #7/#8.
 - **Issue #10:** Client snapshot and command protocol still carry authoritative enemy IDs; replace them with opaque side-scoped handles and validated server-side resolution. UI/log text redaction does not solve the wire-level metadata leak.
 
 ## 2.3 priorities and order
