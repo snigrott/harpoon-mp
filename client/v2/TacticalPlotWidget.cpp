@@ -91,14 +91,6 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         return;
     }
 
-    Side viewerSide = Side::Neutral;
-    for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
-        if (snapshot_.tracks[i].solution == ContactSolution::Exact) {
-            viewerSide = snapshot_.tracks[i].side;
-            break;
-        }
-    }
-
     QColor color = Unknown;
     if (t.solution == ContactSolution::Exact) color = Friendly;
     else if (t.affiliation == ContactAffiliation::Friendly) color = Friendly;
@@ -240,7 +232,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                       QPointF(pos.x() - radius, pos.y() + radius),
                       QPointF(pos.x() + radius, pos.y() + radius)};
         p.drawPolygon(tri);
-    } else if ((t.side == viewerSide && viewerSide != Side::Neutral) || t.affiliation == ContactAffiliation::Friendly) {
+    } else if (t.solution == ContactSolution::Exact || t.affiliation == ContactAffiliation::Friendly) {
         p.drawEllipse(pos, radius, radius);
     } else if (t.affiliation == ContactAffiliation::Hostile) {
         QPolygonF diamond{QPointF(pos.x(), pos.y() - radius), QPointF(pos.x() + radius, pos.y()),
