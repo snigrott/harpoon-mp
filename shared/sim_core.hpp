@@ -1551,10 +1551,13 @@ private:
                     char client_msg[384]{}, server_msg[512]{};
 
                     if (contact.kind == ContactKind::ActiveRadar && radar_reporter && reporting_radar) {
+                        const char* esm_suffix = esm_count == 2
+                            ? " + PASSIVE ESM FIX (2 current LOBs)"
+                            : esm_count == 1 ? " + PASSIVE ESM (1 LOB)" : "";
                         std::snprintf(client_msg, sizeof(client_msg),
-                            "%s / %s: ACQUIRED #%u %s via ACTIVE RADAR (Est Dist: %.2f nm)",
+                            "%s / %s: ACQUIRED #%u %s via ACTIVE RADAR%s (Est Dist: %.2f nm)",
                             radar_reporter->name, reporting_radar->name, target.id,
-                            client_target.c_str(), radar_range);
+                            client_target.c_str(), esm_suffix, radar_range);
                         std::snprintf(server_msg, sizeof(server_msg),
                             "%s / %s [SENSOR ID %d]: ACQUIRED #%u %s [TRUE: %s] via ACTIVE RADAR (TRUE Dist: %.2f nm)",
                             radar_reporter->name, reporting_radar->name, reporting_radar->sensor_id,
