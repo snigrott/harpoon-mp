@@ -320,6 +320,8 @@ int main() {
                 unknownTrack = &observed.tracks[i];
         }
         check(unknownTrack != nullptr);
+        check(unknownTrack->id > std::numeric_limits<uint32_t>::max());
+        check(unknownTrack->id != unknown.id);
         check(unknownTrack->affiliation == ContactAffiliation::Unknown);
         check(unknownTrack->classified == 0);
         check(unknownTrack->platform_identified == 0);
