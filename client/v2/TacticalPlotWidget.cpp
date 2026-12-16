@@ -30,7 +30,7 @@ void TacticalPlotWidget::setWorldState(const SnapshotPacket& snapshot, const Dis
     update();
 }
 
-void TacticalPlotWidget::setSelectedId(uint32_t id) {
+void TacticalPlotWidget::setSelectedId(uint64_t id) {
     selectedId_ = id;
     update();
 }
@@ -91,17 +91,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         return;
     }
 
-    Side viewerSide = Side::Neutral;
-    for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
-        if (snapshot_.tracks[i].affiliation == ContactAffiliation::Friendly &&
-            snapshot_.tracks[i].side != Side::Neutral) {
-            viewerSide = snapshot_.tracks[i].side;
-            break;
-        }
-    }
-
     QColor color = Unknown;
-    if (t.side == viewerSide && viewerSide != Side::Neutral) color = Friendly;
+    if (t.solution == ContactSolution::Exact) color = Friendly;
     else if (t.affiliation == ContactAffiliation::Friendly) color = Friendly;
     else if (t.affiliation == ContactAffiliation::Hostile) color = Hostile;
     else if (t.affiliation == ContactAffiliation::Neutral) color = Neutral;
@@ -121,7 +112,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     // CMO-style range-ring palette: surface sensors yellow, active sonar
     // bright green, surface weapons dark red. Only the selected friendly
     // platform draws rings so the tactical display remains readable.
-    if (selectedId_ == t.id && t.side != Side::Neutral && !t.is_missile && !historical) {
+    if (selectedId_ == t.id && t.solution == ContactSolution::Exact && !t.is_missile && !historical) {
         const Qt::PenStyle sensorStyle =
             t.radar_emcon == EmconMode::Intermittent ? Qt::DashLine : Qt::SolidLine;
         if (t.radar_active && t.surface_radar_range_nm[1] > 0.0f) {
@@ -241,7 +232,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                       QPointF(pos.x() - radius, pos.y() + radius),
                       QPointF(pos.x() + radius, pos.y() + radius)};
         p.drawPolygon(tri);
-    } else if ((t.side == viewerSide && viewerSide != Side::Neutral) || t.affiliation == ContactAffiliation::Friendly) {
+    } else if (t.solution == ContactSolution::Exact || t.affiliation == ContactAffiliation::Friendly) {
         p.drawEllipse(pos, radius, radius);
     } else if (t.affiliation == ContactAffiliation::Hostile) {
         QPolygonF diamond{QPointF(pos.x(), pos.y() - radius), QPointF(pos.x() + radius, pos.y()),
@@ -294,9 +285,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     p.restore();
 }
 
-uint32_t TacticalPlotWidget::hitTest(const QPointF& point) const {
+uint64_t TacticalPlotWidget::hitTest(const QPointF& point) const {
     double best = 18.0 * 18.0;
-    uint32_t found = 0;
+    uint64_t found = 0;
     for (uint8_t i = 0; i < std::min<uint8_t>(snapshot_.track_count, 16); ++i) {
         const auto& t = snapshot_.tracks[i];
         const QPointF d = worldToScreen(t.x_nm, t.y_nm) - point;
@@ -323,7 +314,7 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
         return;
     }
     if (e->button() == Qt::LeftButton) {
-        const uint32_t id = hitTest(e->position());
+        const uint64_t id = hitTest(e->position());
         if (id) {
             selectedId_ = id;
             emit contactSelected(id);
@@ -354,7 +345,7 @@ void TacticalPlotWidget::mouseReleaseEvent(QMouseEvent* e) {
         panning_ = false;
         unsetCursor();
         if (!rightDragged_) {
-            const uint32_t id = hitTest(e->position());
+            const uint64_t id = hitTest(e->position());
             if (id) {
                 selectedId_ = id;
                 emit contactSelected(id);

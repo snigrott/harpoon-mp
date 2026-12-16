@@ -20,6 +20,8 @@ enum class ContactSolution : uint8_t {
 };
 enum class EmconMode : uint8_t { Continuous = 0, Silent = 1, Intermittent = 2 };
 
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 3;
+
 enum class PacketType : uint8_t {
     JoinSide = 1,
     CommandOrder = 2,
@@ -58,6 +60,7 @@ struct OffenseDoctrine {
 struct JoinPacket {
     PacketType type = PacketType::JoinSide;
     Side side;
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
 struct WeaponState {
@@ -80,7 +83,7 @@ struct CommandPacket {
     uint32_t controlled_id;     // Friendly platform receiving this command
     float target_heading_deg;
     float target_speed_kts;
-    uint32_t target_id;       // Explicit assigned contact; zero means no target
+    uint64_t target_contact_handle; // Opaque side-scoped handle; zero means no target
     uint8_t radar_active;
     uint8_t fire_missile;     // Generic manual weapon release (legacy field name)
     uint8_t weapon_slot;      // WeaponState.weapon_id for the firing platform
@@ -90,10 +93,11 @@ struct CommandPacket {
     ContactAffiliation contact_affiliation = ContactAffiliation::Unknown;
     DefenseDoctrine defense;
     OffenseDoctrine offense;
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
 struct TrackState {
-    uint32_t id;
+    uint64_t id; // Own units: Entity.id. Non-friendly contacts: opaque side-scoped handle.
     Side side; // Authoritative side is populated for own units only; do not infer contact affiliation from this.
     ContactAffiliation affiliation;
     uint8_t is_missile;
@@ -149,6 +153,7 @@ struct SideEventPacket {
     PacketType type = PacketType::SideEvent;
     uint64_t sequence = 0;
     char text[384]{};
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
 struct SnapshotPacket {
@@ -157,5 +162,6 @@ struct SnapshotPacket {
     uint8_t track_count;
     TrackState tracks[16];
     char recent_event[128];
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 #pragma pack(pop)

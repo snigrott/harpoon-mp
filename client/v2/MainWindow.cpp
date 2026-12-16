@@ -198,7 +198,7 @@ void MainWindow::buildInterface() {
                 }
             }
         }
-        engageMenuAction->setEnabled(weaponReady && target && target->side != side_ && !target->is_missile);
+        engageMenuAction->setEnabled(weaponReady && target && target->solution != ContactSolution::Exact && !target->is_missile);
     });
     addFutureAction(ordersMenu, "Disengage");
     ordersMenu->addSeparator();
@@ -347,6 +347,11 @@ void MainWindow::pollNetwork() {
                 event.packet->data[0] == static_cast<uint8_t>(PacketType::WorldSnapshot)) {
                 SnapshotPacket incoming{};
                 std::memcpy(&incoming, event.packet->data, sizeof(incoming));
+                if (incoming.protocol_version != NETWORK_PROTOCOL_VERSION) {
+                    enet_packet_destroy(event.packet);
+                    connectionLabel_->setText("Server protocol version mismatch");
+                    continue;
+                }
                 incoming.track_count = std::min<uint8_t>(incoming.track_count, 16);
                 incoming.recent_event[sizeof(incoming.recent_event) - 1] = 0;
                 for (auto& track : incoming.tracks) {
@@ -361,7 +366,8 @@ void MainWindow::pollNetwork() {
                 SideEventPacket incoming{};
                 std::memcpy(&incoming, event.packet->data, sizeof(incoming));
                 incoming.text[sizeof(incoming.text) - 1] = '\0';
-                if (incoming.sequence > lastEventSequence_) {
+                if (incoming.protocol_version == NETWORK_PROTOCOL_VERSION &&
+                    incoming.sequence > lastEventSequence_) {
                     lastEventSequence_ = incoming.sequence;
                     appendEvent(QString::fromUtf8(incoming.text));
                 }
@@ -389,11 +395,11 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     // Keep a stable controlled platform. Selecting another friendly ship
     // changes both the command panel and the inventory shown here.
     const TrackState* controlled = controlledId_ ? findTrack(controlledId_) : nullptr;
-    if (!controlled || controlled->side != side_ || controlled->is_missile) {
+    if (!controlled || controlled->solution != ContactSolution::Exact || controlled->is_missile) {
         controlled = nullptr;
         for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
             const auto& candidate = snapshot_.tracks[i];
-            if (candidate.side == side_ && !candidate.is_missile) {
+            if (candidate.solution == ContactSolution::Exact && !candidate.is_missile) {
                 controlledId_ = candidate.id;
                 controlled = &candidate;
                 break;
@@ -462,7 +468,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     if (!syncedOrders_) {
         for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
             const auto& t = snapshot_.tracks[i];
-            if (t.id == controlledId_ && t.side == side_ && !t.is_missile) {
+            if (t.id == controlledId_ && t.solution == ContactSolution::Exact && !t.is_missile) {
                 const QSignalBlocker b1(heading_);
                 const QSignalBlocker b2(speed_);
                 const QSignalBlocker b3(radar_);
@@ -500,7 +506,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     refreshInspector();
 }
 
-void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint32_t targetId) {
+void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t targetHandle) {
     if (!connected_ || !peer_) {
         statusBar()->showMessage("No server connection — command not sent", 3000);
         return;
@@ -509,7 +515,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint32_t target
     command.controlled_id = controlledId_;
     command.target_heading_deg = static_cast<float>(heading_->value());
     command.target_speed_kts = static_cast<float>(speed_->value());
-    command.target_id = targetId;
+    command.target_contact_handle = targetHandle;
     command.radar_active = radar_->isChecked() ? 1 : 0;
     command.fire_missile = action == 1 ? 1 : 0;
     command.weapon_slot = weaponSlot;
@@ -535,13 +541,13 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint32_t target
     if (action == 0) statusBar()->showMessage("Ship control updated", 1200);
 }
 
-void MainWindow::setContactAffiliation(uint32_t targetId, ContactAffiliation affiliation) {
-    if (!connected_ || !peer_ || !targetId || !controlledId_) return;
+void MainWindow::setContactAffiliation(uint64_t targetHandle, ContactAffiliation affiliation) {
+    if (!connected_ || !peer_ || !targetHandle || !controlledId_) return;
     CommandPacket command{};
     command.controlled_id = controlledId_;
     command.target_heading_deg = static_cast<float>(heading_->value());
     command.target_speed_kts = static_cast<float>(speed_->value());
-    command.target_id = targetId;
+    command.target_contact_handle = targetHandle;
     command.radar_active = radar_->isChecked() ? 1 : 0;
     command.set_contact_affiliation = 1;
     command.contact_affiliation = affiliation;
@@ -589,10 +595,10 @@ void MainWindow::launchMissile() {
 void MainWindow::deployChaff() { sendCommand(2); }
 void MainWindow::fireGun() { sendCommand(3, 2, selectedId_); }
 
-void MainWindow::inspectContact(uint32_t id) {
+void MainWindow::inspectContact(uint64_t id) {
     selectedId_ = id;
     const TrackState* selected = findTrack(id);
-    if (selected && selected->side == side_ && !selected->is_missile && controlledId_ != id) {
+    if (selected && selected->solution == ContactSolution::Exact && !selected->is_missile && controlledId_ != id) {
         controlledId_ = id;
         syncedOrders_ = false;
         weaponTable_->setRowCount(0);
@@ -607,7 +613,7 @@ void MainWindow::inspectContact(uint32_t id) {
     inspectorDialog_->activateWindow();
 }
 
-const TrackState* MainWindow::findTrack(uint32_t id) const {
+const TrackState* MainWindow::findTrack(uint64_t id) const {
     for (uint8_t i = 0; i < snapshot_.track_count; ++i)
         if (snapshot_.tracks[i].id == id) return &snapshot_.tracks[i];
     return nullptr;
@@ -629,7 +635,7 @@ void MainWindow::refreshWeaponControls() {
         }
     }
     const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
-    const bool targetValid = target && target->side != side_ && !target->is_missile;
+    const bool targetValid = target && target->solution != ContactSolution::Exact && !target->is_missile;
     engageButton_->setEnabled(ready && targetValid);
 }
 
@@ -651,7 +657,7 @@ void MainWindow::refreshInspector() {
         return;
     }
 
-    const bool friendly = track->side == side_;
+    const bool friendly = track->solution == ContactSolution::Exact;
     const bool bearingOnly = track->solution == ContactSolution::BearingOnly;
     const bool passiveFix = track->solution == ContactSolution::PassiveFix;
     const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
@@ -688,11 +694,10 @@ void MainWindow::refreshInspector() {
 
     QString details;
     details += QString("<b>%1</b><br>").arg(QString::fromUtf8(track->label));
-    // Non-friendly TrackState.id remains an internal transport handle until
-    // issue #10 introduces side-scoped opaque IDs. Never display its
-    // authoritative numeric value to the player.
+    // Non-friendly TrackState.id is a random side-scoped public handle.
+    // Never display it; own-unit IDs remain authoritative to their owner.
     if (friendly)
-        details += QString("Own-unit ID: %1<br>").arg(track->id);
+        details += QString("Own-unit ID: %1<br>").arg(static_cast<qulonglong>(track->id));
     details += QString("Affiliation: %1<br>Status: %2<br>Solution: %3<br>")
                    .arg(affiliation)
                    .arg(historical ? "CONTACT LOST" : "CURRENT")
@@ -761,7 +766,7 @@ void MainWindow::showDatabaseMaintenance() {
     dialog.exec();
 }
 
-void MainWindow::showTacticalContextMenu(uint32_t id, const QPoint& globalPosition) {
+void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPosition) {
     QMenu menu(this);
     auto future = [](QMenu* parent, const QString& text) {
         QAction* action = parent->addAction(text);
@@ -785,11 +790,11 @@ void MainWindow::showTacticalContextMenu(uint32_t id, const QPoint& globalPositi
     title->setEnabled(false);
     menu.addSeparator();
 
-    if (track->side == side_ && !track->is_missile) {
+    if (track->solution == ContactSolution::Exact && !track->is_missile) {
         QMenu* engage = menu.addMenu("Engage Target…");
         QAction* selectedWeapon = engage->addAction("Engage selected target with selected weapon");
         const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
-        selectedWeapon->setEnabled(target && target->side != side_ && !target->is_missile &&
+        selectedWeapon->setEnabled(target && target->solution != ContactSolution::Exact && !target->is_missile &&
                                    weaponTable_ && weaponTable_->currentRow() >= 0);
         connect(selectedWeapon, &QAction::triggered, this, &MainWindow::launchMissile);
         future(&menu, "Cease Engagement");
@@ -881,7 +886,7 @@ void MainWindow::showTacticalContextMenu(uint32_t id, const QPoint& globalPositi
 
     menu.addSeparator();
     future(&menu, "Range / Bearing Tool");
-    future(&menu, track->side == side_ ? "Center on Ship" : "Center on Contact");
-    future(&menu, track->side == side_ ? "Track Ship" : "Track Contact");
+    future(&menu, track->solution == ContactSolution::Exact ? "Center on Ship" : "Center on Contact");
+    future(&menu, track->solution == ContactSolution::Exact ? "Track Ship" : "Track Contact");
     menu.exec(globalPosition);
 }

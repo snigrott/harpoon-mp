@@ -125,7 +125,9 @@ Examples: a contact may be SKUNK with unknown affiliation; it may be assessed HO
 ### Phase 10 — Publish side-specific state and notifications
 
 - Build snapshots and event notifications independently for each side.
-- Use side-scoped opaque contact handles for non-friendly contacts; never transmit authoritative enemy entity IDs in track IDs, command targets, logs or inspector metadata.
+- Use independent random 64-bit public handles for non-friendly contacts; never transmit authoritative enemy entity IDs in track IDs, command targets, logs or inspector metadata. Handles are allocated per observed contact, globally collision-checked within the simulation, retained through same-simulation reconnects, invalidated on contact expiry and never reused during that simulation.
+- Resolve a client-supplied handle only through the requesting side's contact map, then validate that the referenced entity still exists, is alive and is not owned by that side before applying a targeting or affiliation order. Raw entity IDs and handles from another side must fail closed.
+- Network protocol version 3 covers join, command, snapshot and side-event packets so incompatible packet layouts are rejected rather than misinterpreted.
 - Publish only information the side is entitled to know, including uncertainty and stale/held state.
 - Emit notifications for meaningful events: contact acquired/lost, classification or affiliation change, weapon launch warning, incoming threat, order accepted/rejected/expired, decision required, damage report and phase/decision-window transitions.
 - Persist the event sequence and delivery/acknowledgement state so reconnecting clients can resume without duplicate or missing notifications.
@@ -247,7 +249,9 @@ Do not begin dependent implementation until the current issue's acceptance crite
 - Initial detection does not reveal exact coordinates, platform identity or affiliation unless the applicable sensor/rule supports it.
 - Classification, affiliation, PID and FCS quality can progress independently.
 - ESM cross-fixes require valid bearings, time window, receiver eligibility and useful geometry.
-- A non-friendly contact's network identifier is opaque and cannot be correlated with authoritative entity IDs or another side's handle.
+- A non-friendly contact's network identifier is a random 64-bit opaque handle and cannot be correlated with authoritative entity IDs or another side's handle.
+- Handles remain stable across reconnects within the running simulation, expire with the contact, and are not reassigned to another contact during that simulation.
+- Raw entity IDs, stale handles, wrong-side handles and obsolete protocol-version commands are rejected.
 - An invalid, stale or other-side contact handle cannot be used to target/inspect a hidden entity.
 - Replaying the same accepted orders and random seed reproduces the same authoritative event order and state.
 - Live and asynchronous policies use the same combat phase logic; only clock pacing and decision-window policy differ.

@@ -119,12 +119,15 @@ int main() {
     radarTrackScenario.tick(1.0);
     auto findRadarTrack = [&](const SnapshotPacket& packet) {
         for (uint8_t i = 0; i < packet.track_count; ++i)
-            if (packet.tracks[i].id == radarTarget.id) return &packet.tracks[i];
+            if (packet.tracks[i].id == radarTrackScenario.blue_contacts.at(radarTarget.id).public_handle) return &packet.tracks[i];
         return static_cast<const TrackState*>(nullptr);
     };
     const auto initialRadarSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
     const TrackState* initialRadarTrack = findRadarTrack(initialRadarSnapshot);
     check(initialRadarTrack != nullptr);
+    const uint64_t originalContactHandle = initialRadarTrack->id;
+    check(originalContactHandle > std::numeric_limits<uint32_t>::max());
+    check(originalContactHandle != radarTarget.id);
     check(initialRadarTrack->side == Side::Neutral); // wire-side carries no hostile truth
     check(initialRadarTrack->affiliation == ContactAffiliation::Unknown);
     check(initialRadarTrack->classified == 0);
@@ -133,16 +136,94 @@ int main() {
     check(initialRadarTrack->motion_known == 0);
     check(std::string(initialRadarTrack->label) == "CONTACT-001");
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).track_number == 1);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).public_handle == originalContactHandle);
+    const auto reconnectSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
+    check(findRadarTrack(reconnectSnapshot)->id == originalContactHandle);
+    // The same neutral entity receives independent random public handles
+    // for BLUE and RED. Neither handle is an Entity.id, and reconnecting to
+    // the same side reuses that side's existing handle.
+    Simulation crossSidePrivacy;
+    Entity blueObserver = radarObserver;
+    blueObserver.id = 31;
+    Entity redObserver = radarObserver;
+    redObserver.id = 32;
+    redObserver.side = Side::Red;
+    redObserver.y_nm = 10.0;
+    Entity neutralContact = radarTarget;
+    neutralContact.id = 33;
+    neutralContact.side = Side::Neutral;
+    neutralContact.x_nm = 20.0;
+    neutralContact.y_nm = 5.0;
+    crossSidePrivacy.entities.push_back(blueObserver);
+    crossSidePrivacy.entities.push_back(redObserver);
+    crossSidePrivacy.entities.push_back(neutralContact);
+    crossSidePrivacy.tick(1.0);
+    const auto bluePrivacySnapshot = crossSidePrivacy.build_snapshot(Side::Blue);
+    const auto redPrivacySnapshot = crossSidePrivacy.build_snapshot(Side::Red);
+    const uint64_t bluePublicHandle =
+        crossSidePrivacy.blue_contacts.at(neutralContact.id).public_handle;
+    const uint64_t redPublicHandle =
+        crossSidePrivacy.red_contacts.at(neutralContact.id).public_handle;
+    check(bluePublicHandle > std::numeric_limits<uint32_t>::max());
+    check(redPublicHandle > std::numeric_limits<uint32_t>::max());
+    check(bluePublicHandle != redPublicHandle);
+    check(bluePublicHandle != neutralContact.id && redPublicHandle != neutralContact.id);
+    bool blueHasOpaque = false, redHasOpaque = false;
+    for (uint8_t i = 0; i < bluePrivacySnapshot.track_count; ++i)
+        if (bluePrivacySnapshot.tracks[i].id == bluePublicHandle) blueHasOpaque = true;
+    for (uint8_t i = 0; i < redPrivacySnapshot.track_count; ++i)
+        if (redPrivacySnapshot.tracks[i].id == redPublicHandle) redHasOpaque = true;
+    check(blueHasOpaque && redHasOpaque);
+
+    // A handle from BLUE is not valid in RED's namespace, even for the same
+    // neutral contact. The RED assessment remains unchanged.
+    CommandPacket crossSideSpoof{};
+    crossSideSpoof.controlled_id = redObserver.id;
+    crossSideSpoof.target_heading_deg = 0.0f;
+    crossSideSpoof.target_speed_kts = 0.0f;
+    crossSideSpoof.target_contact_handle = bluePublicHandle;
+    crossSideSpoof.set_contact_affiliation = 1;
+    crossSideSpoof.contact_affiliation = ContactAffiliation::Hostile;
+    crossSideSpoof.defense = DefenseDoctrine{};
+    crossSideSpoof.offense = OffenseDoctrine{};
+    crossSidePrivacy.apply_command(Side::Red, crossSideSpoof);
+    check(crossSidePrivacy.red_contacts.at(neutralContact.id).affiliation ==
+          ContactAffiliation::Unknown);
+    crossSideSpoof.target_contact_handle = redPublicHandle;
+    crossSidePrivacy.apply_command(Side::Red, crossSideSpoof);
+    check(crossSidePrivacy.red_contacts.at(neutralContact.id).affiliation ==
+          ContactAffiliation::Hostile);
+
     // Operator affiliation overrides are side-owned assessments only.
     CommandPacket markHostile{};
     markHostile.controlled_id = radarObserver.id;
     markHostile.target_heading_deg = 0.0f;
     markHostile.target_speed_kts = 0.0f;
-    markHostile.target_id = radarTarget.id;
+    markHostile.target_contact_handle = originalContactHandle;
     markHostile.set_contact_affiliation = 1;
     markHostile.contact_affiliation = ContactAffiliation::Hostile;
     markHostile.defense = DefenseDoctrine{};
     markHostile.offense = OffenseDoctrine{};
+    // A client cannot substitute a raw Entity.id for a public contact handle.
+    CommandPacket rawIdSpoof = markHostile;
+    rawIdSpoof.target_contact_handle = radarTarget.id;
+    rawIdSpoof.contact_affiliation = ContactAffiliation::Hostile;
+    radarTrackScenario.apply_command(Side::Blue, rawIdSpoof);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation ==
+          ContactAffiliation::Unknown);
+    CommandPacket oldProtocolSpoof = markHostile;
+    oldProtocolSpoof.protocol_version = NETWORK_PROTOCOL_VERSION - 1;
+    radarTrackScenario.apply_command(Side::Blue, oldProtocolSpoof);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation ==
+          ContactAffiliation::Unknown);
+    rawIdSpoof.set_contact_affiliation = 0;
+    rawIdSpoof.fire_missile = 1;
+    rawIdSpoof.weapon_slot = 0;
+    rawIdSpoof.radar_active = 1;
+    const size_t entityCountBeforeSpoofedFire = radarTrackScenario.entities.size();
+    radarTrackScenario.apply_command(Side::Blue, rawIdSpoof);
+    check(radarTrackScenario.entities.size() == entityCountBeforeSpoofedFire);
+
     radarTrackScenario.apply_command(Side::Blue, markHostile);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation == ContactAffiliation::Hostile);
     check(radarTrackScenario.entities[1].side == Side::Red);
@@ -191,6 +272,29 @@ int main() {
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
           FireControlQuality::FireControl);
 
+    // Natural contact expiry invalidates the old handle. Reacquisition
+    // receives a fresh value, and the old handle cannot mutate the new track.
+    radarTrackScenario.entities[0].radar_active = false;
+    for (int second = 0; second < 181; ++second)
+        radarTrackScenario.tick(1.0);
+    check(radarTrackScenario.blue_contacts.find(radarTarget.id) ==
+          radarTrackScenario.blue_contacts.end());
+    radarTrackScenario.entities[0].radar_active = true;
+    radarTrackScenario.tick(1.0);
+    const uint64_t reacquiredHandle =
+        radarTrackScenario.blue_contacts.at(radarTarget.id).public_handle;
+    check(reacquiredHandle != originalContactHandle);
+    markHostile.target_contact_handle = originalContactHandle;
+    markHostile.contact_affiliation = ContactAffiliation::Hostile;
+    radarTrackScenario.apply_command(Side::Blue, markHostile);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation ==
+          ContactAffiliation::Unknown);
+    markHostile.target_contact_handle = reacquiredHandle;
+    radarTrackScenario.apply_command(Side::Blue, markHostile);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation ==
+          ContactAffiliation::Hostile);
+
+
     // Regression for Issue #4: elapsed tracking time, server-side target type,
     // assigned missile target, and true affiliation cannot classify a contact
     // or silently promote it to HOSTILE without side-owned sensor evidence.
@@ -213,10 +317,12 @@ int main() {
         const auto observed = classificationScenario.build_snapshot(Side::Blue);
         const TrackState* unknownTrack = nullptr;
         for (uint8_t i = 0; i < observed.track_count; ++i) {
-            if (observed.tracks[i].id == unknown.id)
+            if (observed.tracks[i].id == classificationScenario.blue_contacts.at(unknown.id).public_handle)
                 unknownTrack = &observed.tracks[i];
         }
         check(unknownTrack != nullptr);
+        check(unknownTrack->id > std::numeric_limits<uint32_t>::max());
+        check(unknownTrack->id != unknown.id);
         check(unknownTrack->affiliation == ContactAffiliation::Unknown);
         check(unknownTrack->classified == 0);
         check(unknownTrack->platform_identified == 0);
@@ -260,7 +366,7 @@ int main() {
     const auto& initialPassiveSnap = passiveScenario.build_snapshot(Side::Blue);
     bool foundInitial = false;
     for (unsigned i = 0; i < initialPassiveSnap.track_count; ++i) {
-        if (initialPassiveSnap.tracks[i].id == emitter.id) {
+        if (initialPassiveSnap.tracks[i].id == passiveScenario.blue_contacts.at(emitter.id).public_handle) {
             check(initialPassiveSnap.tracks[i].esm_live_bearing_count == 1);
             foundInitial = true;
         }
@@ -336,7 +442,7 @@ int main() {
     const auto fusedSnap = fusionScenario.build_snapshot(Side::Blue);
     bool foundFused = false;
     for (unsigned i = 0; i < fusedSnap.track_count; ++i) {
-        if (fusedSnap.tracks[i].id == emitter.id) {
+        if (fusedSnap.tracks[i].id == fusionScenario.blue_contacts.at(emitter.id).public_handle) {
             check(fusedSnap.tracks[i].esm_bearing_count == 2);
             check(fusedSnap.tracks[i].esm_live_bearing_count == 0);
             foundFused = true;

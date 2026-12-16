@@ -30,20 +30,20 @@ private slots:
     void launchMissile();
     void deployChaff();
     void fireGun();
-    void inspectContact(uint32_t id);
+    void inspectContact(uint64_t id);
     void showDatabaseMaintenance();
-    void showTacticalContextMenu(uint32_t id, const QPoint& globalPosition);
+    void showTacticalContextMenu(uint64_t id, const QPoint& globalPosition);
 
 private:
     void buildInterface();
     void connectToServer(const QString& host);
-    void sendCommand(uint8_t action = 0, uint8_t weaponSlot = 0, uint32_t targetId = 0);
-    void setContactAffiliation(uint32_t targetId, ContactAffiliation affiliation);
+    void sendCommand(uint8_t action = 0, uint8_t weaponSlot = 0, uint64_t targetHandle = 0);
+    void setContactAffiliation(uint64_t targetHandle, ContactAffiliation affiliation);
     void handleSnapshot(const SnapshotPacket& snapshot);
     void refreshInspector();
     void refreshWeaponControls();
     void appendEvent(const QString& event);
-    const TrackState* findTrack(uint32_t id) const;
+    const TrackState* findTrack(uint64_t id) const;
 
     Side side_;
     ENetHost* client_{nullptr};
@@ -54,7 +54,7 @@ private:
     bool syncedOrders_{false};
     SnapshotPacket snapshot_{};
     DisplayHistory history_{};
-    uint32_t selectedId_{0};
+    uint64_t selectedId_{0};
     uint32_t controlledId_{0};
     uint64_t lastEventSequence_{0};
 

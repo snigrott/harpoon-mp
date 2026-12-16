@@ -16,7 +16,7 @@ public:
         bool has_positional_fix{};
     };
     static constexpr double DEFAULT_LOST_CONTACT_FADE_SEC = 15.0;
-    std::map<uint32_t, Record> records;
+    std::map<uint64_t, Record> records;
     explicit DisplayHistory(double lost_contact_fade_sec = DEFAULT_LOST_CONTACT_FADE_SEC)
         : lost_contact_fade_sec_(lost_contact_fade_sec) {}
     void setLostContactFadeSeconds(double seconds) { lost_contact_fade_sec_ = seconds > 0.0 ? seconds : DEFAULT_LOST_CONTACT_FADE_SEC; }
