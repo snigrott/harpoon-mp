@@ -729,8 +729,6 @@ public:
         // Manual affiliation is an operator/side assessment only. It changes
         // neither Entity.side nor classification/PID/FCS quality.
         if (cmd.set_contact_affiliation) {
-            auto& contacts = side == Side::Blue ? blue_contacts :
-                side == Side::Red ? red_contacts : neutral_contacts;
             SideContact* observed = contact_for_handle(side, cmd.target_contact_handle);
             if (observed) {
                 observed->affiliation = cmd.contact_affiliation;
