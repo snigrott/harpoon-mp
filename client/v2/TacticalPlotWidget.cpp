@@ -93,15 +93,14 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
 
     Side viewerSide = Side::Neutral;
     for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
-        if (snapshot_.tracks[i].affiliation == ContactAffiliation::Friendly &&
-            snapshot_.tracks[i].side != Side::Neutral) {
+        if (snapshot_.tracks[i].solution == ContactSolution::Exact) {
             viewerSide = snapshot_.tracks[i].side;
             break;
         }
     }
 
     QColor color = Unknown;
-    if (t.side == viewerSide && viewerSide != Side::Neutral) color = Friendly;
+    if (t.solution == ContactSolution::Exact) color = Friendly;
     else if (t.affiliation == ContactAffiliation::Friendly) color = Friendly;
     else if (t.affiliation == ContactAffiliation::Hostile) color = Hostile;
     else if (t.affiliation == ContactAffiliation::Neutral) color = Neutral;
@@ -121,7 +120,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     // CMO-style range-ring palette: surface sensors yellow, active sonar
     // bright green, surface weapons dark red. Only the selected friendly
     // platform draws rings so the tactical display remains readable.
-    if (selectedId_ == t.id && t.side != Side::Neutral && !t.is_missile && !historical) {
+    if (selectedId_ == t.id && t.solution == ContactSolution::Exact && !t.is_missile && !historical) {
         const Qt::PenStyle sensorStyle =
             t.radar_emcon == EmconMode::Intermittent ? Qt::DashLine : Qt::SolidLine;
         if (t.radar_active && t.surface_radar_range_nm[1] > 0.0f) {
