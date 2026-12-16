@@ -1,5 +1,7 @@
 #include "display_history.hpp"
-#include <cassert>
+#include <cstdlib>
+#include <cstdio>
+#define assert(expr) do { if (!(expr)) { std::fprintf(stderr, "CHECK FAILED: %s at line %d\n", #expr, __LINE__); std::abort(); } } while (false)
 #include <cstring>
 int main() {
     DisplayHistory h; SnapshotPacket s{}; s.sim_time_sec=1; s.track_count=1;
