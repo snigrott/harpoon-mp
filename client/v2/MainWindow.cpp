@@ -347,6 +347,11 @@ void MainWindow::pollNetwork() {
                 event.packet->data[0] == static_cast<uint8_t>(PacketType::WorldSnapshot)) {
                 SnapshotPacket incoming{};
                 std::memcpy(&incoming, event.packet->data, sizeof(incoming));
+                if (incoming.protocol_version != NETWORK_PROTOCOL_VERSION) {
+                    enet_packet_destroy(event.packet);
+                    connectionLabel_->setText("Server protocol version mismatch");
+                    continue;
+                }
                 incoming.track_count = std::min<uint8_t>(incoming.track_count, 16);
                 incoming.recent_event[sizeof(incoming.recent_event) - 1] = 0;
                 for (auto& track : incoming.tracks) {
@@ -361,7 +366,8 @@ void MainWindow::pollNetwork() {
                 SideEventPacket incoming{};
                 std::memcpy(&incoming, event.packet->data, sizeof(incoming));
                 incoming.text[sizeof(incoming.text) - 1] = '\0';
-                if (incoming.sequence > lastEventSequence_) {
+                if (incoming.protocol_version == NETWORK_PROTOCOL_VERSION &&
+                    incoming.sequence > lastEventSequence_) {
                     lastEventSequence_ = incoming.sequence;
                     appendEvent(QString::fromUtf8(incoming.text));
                 }
