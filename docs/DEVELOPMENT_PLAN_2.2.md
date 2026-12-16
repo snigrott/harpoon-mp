@@ -27,6 +27,18 @@ Current dependency order:
 4. **#6 — Countermeasure resolution.** Replace flat chaff probability with seeker/ECCM/countermeasure interactions.
 5. **#9 — Point-defense completion.** Model individual mounts, engagement capacity, ammunition, saturation, and Harpoon V close-in debris effects.
 
+## Current validation checkpoint — December 15, 2026
+
+The 2.2 side-owned contact/FCS implementation (#4) has passed repeated live sensor-event and reliable client-log checks. Both sides receive passive-fix acquisition/loss on changing radar emissions; own launch/impact messages carry side-safe contact designators. The latest supplied complete server/client comparison was from `9edd0eb` at T+284.7s.
+
+**Two Qt presentation defects found in that run:** radio/ESM-fused tracks did not show the transition to `[ESM FIX HELD]` after emission loss, and a contact manually assigned NEUTRAL stayed green rather than becoming yellow. Both have code corrections and a testable contact-status helper on `version-2.2`; visual confirmation and latest-head CI are still pending. The name/affiliation/ESM status belong on one line, with course/speed or fix details on a second line.
+
+**Remaining before #4 can close:** run CI for current head, verify live Qt coloring and ESM label/ellipse behavior, document Harpoon V FCS turn-time limitations deferred to #7 and passive-fix eligibility deferred to #8, then record acceptance evidence in GitHub #4.
+
+**Additional log findings:** nine separate manual Slava launches within a few seconds are not evidence that automatic salvo-size=2 failed; manual launch pacing needs its own investigation. AN/SPS-49(V)4 continues to detect surface vessels and approaching missiles through the generic surface range table; enforce radar roles and scan cadence under #7. Standard missiles are now included in the own-ship equipment table but are intentionally unavailable for surface engagement until AA combat support exists.
+
+Do not tag v2.3.0, close #4, or archive branches until the remaining closure gates are verified.
+
 ## Validation and design rules
 
 - Harpoon V is the game-rule authority; external reference data supplies parameters where appropriate.
