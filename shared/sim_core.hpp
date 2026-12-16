@@ -158,6 +158,27 @@ public:
     std::string blue_client_event_line;
     std::string red_client_event_line;
     std::string neutral_client_event_line;
+    struct SideEvent {
+        uint64_t sequence = 0;
+        std::string text;
+    };
+    std::map<Side, std::deque<SideEvent>> client_event_history;
+    std::map<Side, uint64_t> next_client_event_sequence;
+    static constexpr size_t CLIENT_EVENT_HISTORY_LIMIT = 256;
+
+    const std::deque<SideEvent>& events_for_side(Side side) const {
+        const auto it = client_event_history.find(side);
+        if (it != client_event_history.end()) return it->second;
+        static const std::deque<SideEvent> empty;
+        return empty;
+    }
+
+    void queue_side_event(Side side, const std::string& text) {
+        auto& backlog = client_event_history[side];
+        backlog.push_back({++next_client_event_sequence[side], text});
+        while (backlog.size() > CLIENT_EVENT_HISTORY_LIMIT) backlog.pop_front();
+    }
+
     uint32_t next_id = 1;
     uint32_t next_blue_contact_number = 1;
     uint32_t next_red_contact_number = 1;
@@ -191,6 +212,28 @@ public:
         std::snprintf(full, sizeof(full), "[T+%06.1fs] %s", sim_time, msg);
         event_log.emplace_back(full);
         last_event_line = full;
+
+        // Only side-owned, non-target-disclosing system messages may be
+        // forwarded verbatim. Enemy launches, impacts, seeker identities and
+        // authoritative target names stay on the server. Explicitly authored
+        // side-safe events carry those observations separately.
+        const std::string body(msg);
+        const bool safe_own_event =
+            body.rfind("DEFENSE DOCTRINE:", 0) == 0 ||
+            body.rfind("OFFENSE WRA:", 0) == 0 ||
+            body.rfind("EMCON:", 0) == 0 ||
+            body.rfind("SYSTEMS:", 0) == 0 ||
+            body.rfind("COUNTERMEASURES:", 0) == 0 ||
+            body.rfind("GUNFIRE REJECTED:", 0) == 0 ||
+            body.rfind("WEAPON RELEASE REJECTED:", 0) == 0 ||
+            body.rfind("LAUNCH REJECTED:", 0) == 0;
+        if (safe_own_event) {
+            for (Side side : {Side::Blue, Side::Red, Side::Neutral}) {
+                const std::string tag = std::string("[") + side_str(side) + "]";
+                if (body.find(tag) != std::string::npos)
+                    queue_side_event(side, full);
+            }
+        }
     }
 
     void log_side_sensor_event(Side viewer_side,
@@ -207,6 +250,7 @@ public:
         if (viewer_side == Side::Blue) blue_client_event_line = client_full;
         else if (viewer_side == Side::Red) red_client_event_line = client_full;
         else neutral_client_event_line = client_full;
+        queue_side_event(viewer_side, client_full);
     }
 
     void apply_hull_damage(Entity& tgt, int dmg_dp, const char* source_name) {
@@ -484,6 +528,19 @@ public:
         log_event("LAUNCH%s: [%s] %s fired #%u %s at #%u %s (Range: %.1f nm, Ammo left: %d)",
                   auto_triggered ? " [AUTO]" : "",
                   side_str(ship.side), ship.name, m.id, m.name, enemy.id, enemy.name, d, ammo_ref);
+        // The launcher knows its own weapon and measured solution, but not
+        // necessarily the enemy's authoritative identity.
+        const SideContact* observed_target = contact_for(ship.side, enemy.id);
+        const std::string target_designation = observed_target
+            ? contact_designators.format(observed_target->contact_type, observed_target->track_number)
+            : "CONTACT-UNKNOWN";
+        char safe_launch[384]{};
+        std::snprintf(safe_launch, sizeof(safe_launch),
+                      "[T+%06.1fs] LAUNCH%s: [%s] %s fired #%u %s at #%u %s (Est Range: %.1f nm, Ammo left: %d)",
+                      sim_time, auto_triggered ? " [AUTO]" : "",
+                      side_str(ship.side), ship.name, m.id, m.name, enemy.id,
+                      target_designation.c_str(), d, ammo_ref);
+        queue_side_event(ship.side, safe_launch);
         return true;
     }
 
