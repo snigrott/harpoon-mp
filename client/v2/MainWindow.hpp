@@ -56,7 +56,7 @@ private:
     DisplayHistory history_{};
     uint32_t selectedId_{0};
     uint32_t controlledId_{0};
-    QString lastEvent_;
+    uint64_t lastEventSequence_{0};
 
     QTimer networkTimer_;
     TacticalPlotWidget* plot_{nullptr};
