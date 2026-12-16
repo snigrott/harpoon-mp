@@ -30,7 +30,7 @@ void TacticalPlotWidget::setWorldState(const SnapshotPacket& snapshot, const Dis
     update();
 }
 
-void TacticalPlotWidget::setSelectedId(uint32_t id) {
+void TacticalPlotWidget::setSelectedId(uint64_t id) {
     selectedId_ = id;
     update();
 }
@@ -294,9 +294,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     p.restore();
 }
 
-uint32_t TacticalPlotWidget::hitTest(const QPointF& point) const {
+uint64_t TacticalPlotWidget::hitTest(const QPointF& point) const {
     double best = 18.0 * 18.0;
-    uint32_t found = 0;
+    uint64_t found = 0;
     for (uint8_t i = 0; i < std::min<uint8_t>(snapshot_.track_count, 16); ++i) {
         const auto& t = snapshot_.tracks[i];
         const QPointF d = worldToScreen(t.x_nm, t.y_nm) - point;
@@ -323,7 +323,7 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
         return;
     }
     if (e->button() == Qt::LeftButton) {
-        const uint32_t id = hitTest(e->position());
+        const uint64_t id = hitTest(e->position());
         if (id) {
             selectedId_ = id;
             emit contactSelected(id);
