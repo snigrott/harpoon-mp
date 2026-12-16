@@ -369,6 +369,37 @@ int main() {
     check(eventScenario.events_for_side(Side::Red).size() == 1);
     eventScenario.log_event("LAUNCH: [RED] True attacker fired at hidden ship name");
     check(eventScenario.events_for_side(Side::Red).size() == 1);
+
+    // Authoritative entity IDs must not be displayed as target numbers in
+    // client-facing rejection diagnostics. Use side-local track designators.
+    SideContact identified{};
+    identified.target_id = 5;
+    identified.track_number = 3;
+    identified.contact_type = "unknown";
+    eventScenario.blue_contacts[5] = identified;
+    eventScenario.log_event(
+        "WEAPON RELEASE REJECTED: [BLUE] No positional track on target #5");
+    check(eventScenario.events_for_side(Side::Blue).back().text.find("CONTACT-003") !=
+          std::string::npos);
+    check(eventScenario.events_for_side(Side::Blue).back().text.find("target #5") ==
+          std::string::npos);
+    eventScenario.log_event(
+        "WEAPON RELEASE REJECTED: [BLUE] Invalid or unavailable assigned target #99");
+    check(eventScenario.events_for_side(Side::Blue).back().text.find("unavailable contact") !=
+          std::string::npos);
+    check(eventScenario.events_for_side(Side::Blue).back().text.find("target #99") ==
+          std::string::npos);
+
+    // Actual scenario sensor acquisition messages must not publish the
+    // authoritative scenario entity ID before the contact designation.
+    for (const auto& event : scenario.events_for_side(Side::Blue)) {
+        check(event.text.find("ACQUIRED #") == std::string::npos);
+        check(event.text.find("ESM [BLUE]: #") == std::string::npos);
+    }
+    for (const auto& event : scenario.events_for_side(Side::Red)) {
+        check(event.text.find("ACQUIRED #") == std::string::npos);
+        check(event.text.find("ESM [RED]: #") == std::string::npos);
+    }
     for (size_t i = 0; i < Simulation::CLIENT_EVENT_HISTORY_LIMIT + 10; ++i)
         eventScenario.queue_side_event(Side::Blue, "safe event");
     const auto& bounded = eventScenario.events_for_side(Side::Blue);
