@@ -68,3 +68,49 @@ This sequence supersedes earlier implementation orders. Harpoon V is the game-ru
 - Preserve `version-2.2` as a historical development baseline; do **not** delete existing branches or tag any official release before the agreed release gate.
 - Update `docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md` and GitHub issues with progress and the remaining Harpoon V shortcuts.
 - Do not confuse starting the 2.3 development branch with claiming 2.2 was formally released.
+
+
+## Real-time Harpoon V processing architecture (supersedes prior sequence)
+
+**Design principle:** follow Harpoon V's ordered sequence of events while executing it on a continuous server-authoritative real-time clock, in the style of CMO. Live and asynchronous/play-by-email modes use the same combat engine; only clock pacing and decision-window policy differ.
+
+- **Architecture specification:** [docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md](REALTIME_PROCESSING_ARCHITECTURE_2.3.md)
+- **Umbrella tracking issue:** [#11 — Implement Harpoon V ordered processing on a real-time simulation clock](https://github.com/snigrott/harpoon-mp/issues/11)
+- **Rules verification:** #12 (prerequisite for final phase/timing decisions)
+- **Phase scheduler and staged orders:** #13
+- **Evidence-driven classification/PID:** #14
+- **Asynchronous order queue, decision windows and notifications:** #15
+- **Integrated phase-order/privacy/replay/mode-parity acceptance:** #16
+
+### Required sequence
+
+1. Advance clock and establish deterministic processing boundary.
+2. Accept and apply eligible player orders.
+3. Update platform state and movement, preserving applicable Harpoon V movement subdivisions.
+4. Resolve planned fire using the pre-detection contact picture.
+5. Execute due sensor scans and detection.
+6. Process observations, fuse tracks and update contact state.
+7. Update classification, affiliation and positive identification independently.
+8. Resolve reaction fire using the updated contact picture.
+9. Advance weapons, guidance, seekers, countermeasures, point defence and impacts.
+10. Update remaining timers/persistence.
+11. Publish side-specific state and notifications.
+
+### Critical implementation order
+
+| Order | Work | Tracking | Gate |
+|---|---|---|---|
+| 1 | Replace authoritative enemy IDs with opaque side-scoped handles | #10 | P0 protocol privacy |
+| 2 | Verify Harpoon V phase/timing rules | #12 | Rule references recorded |
+| 3 | Implement deterministic phase pipeline and staged orders | #13 | Planned/reaction fire separation and stable same-time ordering |
+| 4 | Implement radar scan scheduling, role/domain eligibility and track progression | #7 | Only due/eligible scans create observations |
+| 5 | Complete ESM generation, emitter eligibility, bearing/fix geometry | #8 | No perfect bearings or invalid cross-fixes |
+| 6 | Implement evidence-driven classification and PID | #14 | No hidden-truth promotion |
+| 7 | Implement durable asynchronous orders/decision windows/notifications | #15 | Same combat engine; restart/reconnect safe |
+| 8 | Integrated acceptance | #16 | Ordering, privacy, replay and live/async parity proven |
+
+Issues #5, #6 and #9 remain separate weapon fidelity workstreams. Weapon release must be separated from weapon movement, seeker behavior, countermeasure resolution and impact; integrate these with the phase pipeline without silently marking their existing work complete.
+
+**Current-code finding:** `Simulation::tick()` presently evaluates sensors before doctrine and platform movement, then advances missile interactions and ship movement. It does not yet expose distinct planned-fire and reaction-fire phases, and radar scans are still tick-driven. The new architecture document defines the target, not a claim that these changes are implemented.
+
+Do not advance a dependent implementation item until its acceptance criteria and regression tests pass. See #11 for the end-to-end completion gate.
