@@ -16,6 +16,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <map>
+#include <set>
 
 enum class RadarSignature : uint8_t { Large = 0, Medium = 1, Small = 2, VerySmall = 3, Stealthy = 4 };
 
@@ -23,7 +24,8 @@ enum class ContactKind : uint8_t { None = 0, EsmLob = 1, PassiveFix = 2, ActiveR
 enum class FireControlQuality : uint8_t { None = 0, BearingOnly = 1, Positional = 2, FireControl = 3 };
 
 struct SideContact {
-    uint32_t target_id = 0;
+    uint32_t target_id = 0; // Server-only authoritative Entity.id; never serialized.
+    uint64_t public_handle = 0; // Random, side-scoped protocol handle; never derived from target_id.
     // Knowledge is side-owned. Never cache authoritative target affiliation or
     // platform type here; those require independent identification evidence.
     bool classified = false;
@@ -728,10 +730,10 @@ public:
         if (cmd.set_contact_affiliation) {
             auto& contacts = side == Side::Blue ? blue_contacts :
                 side == Side::Red ? red_contacts : neutral_contacts;
-            auto it = contacts.find(cmd.target_id);
-            if (it != contacts.end()) {
-                it->second.affiliation = cmd.contact_affiliation;
-                it->second.affiliation_manually_assigned =
+            SideContact* observed = contact_for_handle(side, cmd.target_contact_handle);
+            if (observed) {
+                observed->affiliation = cmd.contact_affiliation;
+                observed->affiliation_manually_assigned =
                     cmd.contact_affiliation != ContactAffiliation::Unknown;
             }
             return;
@@ -793,9 +795,9 @@ public:
                 log_event("GUNFIRE REJECTED: [%s] %s out of shells!",
                           side_str(side), ship->gun_name);
             } else {
-                Entity* enemy = find_enemy_ship(side);
+                Entity* enemy = resolve_contact_target(side, cmd.target_contact_handle);
                 if (!enemy) {
-                    log_event("GUNFIRE REJECTED: [%s] No valid surface target", side_str(side));
+                    log_event("GUNFIRE REJECTED: [%s] unavailable contact", side_str(side));
                 } else {
                     const FireControlQuality quality = side_fcs_quality(side, *enemy);
                     const double d = contact_range_nm(side, *ship, *enemy);
@@ -812,15 +814,14 @@ public:
         }
 
         if (cmd.fire_missile) {
-            Entity* target = find_by_id(cmd.target_id);
-            if (!target || !target->alive || target->is_missile || target->side == side) {
-                log_event("WEAPON RELEASE REJECTED: [%s] Invalid or unavailable assigned target #%u",
-                          side_str(side), cmd.target_id);
+            Entity* target = resolve_contact_target(side, cmd.target_contact_handle);
+            if (!target) {
+                log_event("WEAPON RELEASE REJECTED: [%s] unavailable contact", side_str(side));
             } else {
                 const double d = contact_range_nm(side, *ship, *target);
                 const FireControlQuality fcs_quality = side_fcs_quality(side, *target);
                 if (fcs_quality < FireControlQuality::Positional) {
-                    log_contact_solution_rejection("WEAPON RELEASE REJECTED", side, cmd.target_id);
+                    log_contact_solution_rejection("WEAPON RELEASE REJECTED", side, target->id);
                 } else if (cmd.weapon_slot == 0) {
                     if (ship->ammo <= 0)
                         log_event("LAUNCH REJECTED: [%s] %s out of ammunition", side_str(side), ship->weapon_name);
@@ -1078,7 +1079,7 @@ public:
 
             if (detected) {
                 TrackState& t = snap.tracks[snap.track_count++];
-                t.id = e.id;
+                t.id = friendly ? static_cast<uint64_t>(e.id) : persisted_contact->public_handle;
                 // Hostile-side affiliation and platform type are not known
                 // merely because a sensor has detected an object.
                 t.side = friendly ? e.side : Side::Neutral;
@@ -1229,6 +1230,10 @@ public:
     }
 
 private:
+    // Retain issued handles after contact expiry so a stale client reference
+    // can never be reassigned to a different contact during this simulation.
+    std::set<uint64_t> issued_contact_handles;
+
     void update_esm_state(Side viewer_side, SideContact& contact,
                           const Entity& target, uint8_t current_count) {
         const uint8_t previous_count = contact.esm_live_bearing_count;
@@ -1396,6 +1401,8 @@ private:
                 const double prior_solution_update_sec = contact.last_update_sec;
                 const double prior_age_update_sec = contact.last_age_update_sec;
                 contact.target_id=target.id;
+                if (contact.public_handle == 0)
+                    contact.public_handle = allocate_public_handle();
                 if (contact.track_number == 0) {
                     uint32_t& next_number = viewer_side == Side::Blue
                         ? next_blue_contact_number
@@ -1692,6 +1699,42 @@ private:
         if (strength <= 0.0) return 0.02; // Golden BB
         const int tenth = std::clamp(static_cast<int>(std::lround(strength * 10.0)), 1, 106);
         return ph[tenth - 1];
+    }
+
+    SideContact* contact_for_handle(Side viewer_side, uint64_t public_handle) {
+        if (public_handle == 0) return nullptr;
+        auto& contacts = viewer_side == Side::Blue ? blue_contacts :
+            viewer_side == Side::Red ? red_contacts : neutral_contacts;
+        for (auto& [entity_id, contact] : contacts) {
+            (void)entity_id;
+            if (contact.public_handle == public_handle) return &contact;
+        }
+        return nullptr;
+    }
+
+    Entity* resolve_contact_target(Side viewer_side, uint64_t public_handle) {
+        SideContact* contact = contact_for_handle(viewer_side, public_handle);
+        if (!contact) return nullptr;
+        Entity* target = find_by_id(contact->target_id);
+        if (!target || !target->alive || target->is_missile || target->side == viewer_side)
+            return nullptr;
+        return target;
+    }
+
+    uint64_t allocate_public_handle() {
+        // 64-bit random handles are independent of entity IDs and contact
+        // sequence numbers. The high word must be nonzero, so no 32-bit
+        // authoritative Entity.id can ever alias a public handle.
+        std::random_device entropy;
+        for (;;) {
+            const uint64_t handle =
+                (static_cast<uint64_t>(entropy()) << 32) |
+                static_cast<uint64_t>(entropy());
+            if ((handle >> 32) == 0 || issued_contact_handles.count(handle))
+                continue;
+            issued_contact_handles.insert(handle);
+            return handle;
+        }
     }
 
     const SideContact* contact_for(Side viewer_side, uint32_t target_id) const {
