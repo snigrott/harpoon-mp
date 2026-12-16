@@ -51,7 +51,8 @@ struct SideContact {
     double bearing2_deg = 0.0;
     double bearing2_origin_x_nm = 0.0;
     double bearing2_origin_y_nm = 0.0;
-    uint8_t esm_bearing_count = 0;
+    uint8_t esm_bearing_count = 0; // Retained bearings for display
+    uint8_t esm_live_bearing_count = 0; // Current eligible LOBs
     double esm_lob_max_range_nm = 0.0;
     uint32_t esm_sensor1_id = 0;
     uint32_t esm_sensor2_id = 0;
@@ -1052,6 +1053,8 @@ public:
                 t.bearing_origin_x_nm = static_cast<float>(bearing_origin_x);
                 t.bearing_origin_y_nm = static_cast<float>(bearing_origin_y);
                 t.esm_bearing_count = esm_bearing_count;
+                t.esm_live_bearing_count = persisted_contact
+                    ? persisted_contact->esm_live_bearing_count : 0;
                 t.esm_lob_max_range_nm = static_cast<float>(esm_lob_max_range);
                 t.esm_bearing2_deg = static_cast<float>(bearing2_deg);
                 t.esm_bearing2_origin_x_nm = static_cast<float>(bearing2_origin_x);
@@ -1176,6 +1179,36 @@ public:
     }
 
 private:
+    void update_esm_state(Side viewer_side, SideContact& contact,
+                          const Entity& target, uint8_t current_count) {
+        const uint8_t previous_count = contact.esm_live_bearing_count;
+        if (previous_count == current_count) return;
+        contact.esm_live_bearing_count = current_count;
+        const std::string designation = contact_designators.format(
+            contact.contact_type, contact.track_number);
+        char client_msg[384]{}, server_msg[512]{};
+        if (current_count == 2) {
+            std::snprintf(client_msg, sizeof(client_msg),
+                          "ESM [%s]: #%u %s PASSIVE FIX ESTABLISHED (2 current LOBs)",
+                          side_str(viewer_side), target.id, designation.c_str());
+        } else if (current_count == 1 && previous_count == 2) {
+            std::snprintf(client_msg, sizeof(client_msg),
+                          "ESM [%s]: #%u %s FIX NO LONGER VALID (1 current LOB; retained position aging)",
+                          side_str(viewer_side), target.id, designation.c_str());
+        } else if (current_count == 1) {
+            std::snprintf(client_msg, sizeof(client_msg),
+                          "ESM [%s]: #%u %s EMITTER DETECTED (1 LOB; no passive range fix)",
+                          side_str(viewer_side), target.id, designation.c_str());
+        } else {
+            std::snprintf(client_msg, sizeof(client_msg),
+                          "ESM [%s]: #%u %s EMISSION LOST (0 current LOBs; retained track aging)",
+                          side_str(viewer_side), target.id, designation.c_str());
+        }
+        std::snprintf(server_msg, sizeof(server_msg), "%s [TRUE: %s]",
+                      client_msg, target.name);
+        log_side_sensor_event(viewer_side, client_msg, server_msg);
+    }
+
     void evaluate_sensors() {
         constexpr double CONTACT_DROP_SEC = 180.0;
         for (Side viewer_side : {Side::Blue, Side::Red, Side::Neutral}) {
@@ -1290,7 +1323,13 @@ private:
                             esm_count = 1;
                     }
                 }
-                if (!radar_detected && esm_count == 0) continue;
+                if (!radar_detected && esm_count == 0) {
+                    const auto existing = contacts.find(target.id);
+                    if (existing != contacts.end() &&
+                        existing->second.esm_live_bearing_count != 0)
+                        update_esm_state(viewer_side, existing->second, target, 0);
+                    continue;
+                }
                 const bool existed = contacts.find(target.id) != contacts.end();
                 SideContact& contact = contacts[target.id];
                 const ContactKind old_kind = contact.kind;
@@ -1323,6 +1362,11 @@ private:
                 // Classification stages 1-3 retain this assigned designation.
                 // A domain change is allowed only when sensor assessment improves.
                 contact.contact_type = assessed_contact_type;
+                // Transition events describe new sensor evidence, not a new
+                // authoritative entity. Initial ACQUIRED events already cover
+                // newly created contacts; later changes get their own message.
+                if (existed) update_esm_state(viewer_side, contact, target, esm_count);
+                else contact.esm_live_bearing_count = esm_count;
                 const bool was_classified = contact.classified;
                 const ContactAffiliation prior_affiliation = contact.affiliation;
                 contact.last_update_sec=sim_time;
