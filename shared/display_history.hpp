@@ -51,8 +51,17 @@ public:
             const bool destroyed = record.track.max_dp > 0 && record.track.dp <= 0;
             if (!record.current) {
                 if (record.lost_since < 0.0) record.lost_since = last_time;
-                if (record.has_positional_fix && !destroyed)
-                    record.track = record.last_positional_track;
+                if (record.has_positional_fix && !destroyed) {
+                    // Restore only the historical positional geometry. Preserve
+                    // the latest label, affiliation and classification.
+                    const auto& position = record.last_positional_track;
+                    record.track.x_nm = position.x_nm;
+                    record.track.y_nm = position.y_nm;
+                    record.track.solution = position.solution;
+                    record.track.uncertainty_major_nm = position.uncertainty_major_nm;
+                    record.track.uncertainty_minor_nm = position.uncertainty_minor_nm;
+                    record.track.esm_live_bearing_count = 0;
+                }
                 if (!destroyed && last_time - record.lost_since >= lost_contact_fade_sec_) {
                     it = records.erase(it);
                     continue;
