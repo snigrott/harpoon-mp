@@ -1371,7 +1371,12 @@ private:
                     const double track_age = sim_time - contact.radar_track_started_sec;
                     if (track_age >= 360.0) {
                         contact.fcs_quality = FireControlQuality::FireControl;
-                    } else if (track_age >= 180.0) {
+                    } else if (track_age >= 180.0 || esm_count >= 2) {
+                        // A currently validated two-receiver passive fix can
+                        // supply positional quality while radar tracking is
+                        // still developing. Do not use the persisted ESM count:
+                        // historical LOBs are retained for display even when
+                        // they are no longer an eligible fresh fix.
                         contact.fcs_quality = FireControlQuality::Positional;
                     } else {
                         contact.fcs_quality = FireControlQuality::BearingOnly;
