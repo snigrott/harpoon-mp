@@ -1,0 +1,75 @@
+# Harpoon MP 2.3 — Authoritative Implementation Roadmap
+
+Branch: `version-2.3`  
+Umbrella: [Issue #11](https://github.com/snigrott/harpoon-mp/issues/11)  
+Architecture specification: [REALTIME_PROCESSING_ARCHITECTURE_2.3.md](REALTIME_PROCESSING_ARCHITECTURE_2.3.md)  
+Detailed combat fidelity backlog: [HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md](HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md)
+
+## Design objective
+
+Follow Harpoon V's ordered sequence of events and decision logic, but execute eligible events against a continuous, server-authoritative real-time simulation clock. The sequence is ordered; it is not a requirement to wait for a complete tabletop turn between processing boundaries, nor to execute every phase as a full operation every second.
+
+The scheduler advances simulation time to the next processing boundary, identifies events due at that timestamp, and executes them in the prescribed phase order with deterministic tie-breaking. Sensor scans, weapon events, timers and player orders each have their own due times and legal phase boundaries. Live and asynchronous/play-by-email modes use the same combat engine; only clock pacing and decision-window policy differ.
+
+## Completed design work
+
+- **Harpoon V sequence review completed.** The ordered event sequence and its relationship to continuous-time execution have been reviewed and adopted as the design baseline. See the sequence discussion in the architecture specification. This is recorded by closed [#12](https://github.com/snigrott/harpoon-mp/issues/12); it is not a remaining implementation step.
+- **Architecture defined.** Named processing phases, same-timestamp ordering, order staging, fog-of-war invariants, live/async policy and acceptance requirements are documented.
+- **Important scope distinction:** closing #12 records completion of the sequence review and its software mapping. It does not claim that every Harpoon V combat rule, sensor model or weapon interaction has already been implemented or independently validated.
+
+## Execution order
+
+Work in this order. Issue numbers are permanent GitHub identifiers and do not represent priority.
+
+| Execution | Priority | Issue(s) | Work | Completion gate |
+|---:|---|---|---|---|
+| 1 | P0 | [#10](https://github.com/snigrott/harpoon-mp/issues/10) | Replace enemy entity IDs with opaque, side-scoped contact handles | No hidden entity IDs or cross-side correlation through snapshots, commands, events, inspector or reconnect data |
+| 2 | P0 | [#13](https://github.com/snigrott/harpoon-mp/issues/13) | Implement deterministic phase dispatcher, event ordering and staged orders | Trace proves legal phase order, stable same-time ordering, and planned-fire/reaction-fire separation |
+| 3 | P0 | [#7](https://github.com/snigrott/harpoon-mp/issues/7) | Implement scheduled radar scans, radar role/domain eligibility, horizon and tracking progression | Only due and eligible scans produce observations; initial detection and track progression preserve uncertainty |
+| 4 | P1 | [#8](https://github.com/snigrott/harpoon-mp/issues/8) | Implement ESM emitter-dependent detection, generation, noisy bearings and valid passive fixes | Silent emitters do not generate detections; poor geometry/timing cannot produce false-quality fixes |
+| 5 | P1 | [#14](https://github.com/snigrott/harpoon-mp/issues/14) | Implement evidence-driven classification, affiliation and positive identification | Contact designators and identity change only from side-available evidence; knowledge dimensions remain independent |
+| 6 | P1 | [#5](https://github.com/snigrott/harpoon-mp/issues/5), [#6](https://github.com/snigrott/harpoon-mp/issues/6), [#9](https://github.com/snigrott/harpoon-mp/issues/9) | Complete missile seeker/guidance, countermeasure and point-defense behavior within the phase pipeline | Release, flight, seeker, soft-kill, point-defense, impact, ammunition and debris events are distinct and tested |
+| 7 | P1 | [#15](https://github.com/snigrott/harpoon-mp/issues/15) | Implement durable asynchronous order queue, decision windows, persistence and notifications | Offline orders, restart/reconnect and side-private notifications work without a second combat engine |
+| 8 | P0 final gate | [#16](https://github.com/snigrott/harpoon-mp/issues/16) | Integrated ordering, privacy, replay and live/async parity tests | Debian/macOS CI and all end-to-end acceptance criteria pass |
+
+[Issue #11](https://github.com/snigrott/harpoon-mp/issues/11) is the umbrella and is closed only after every linked workstream and final acceptance gate is complete.
+
+## Execution rules
+
+1. Complete an issue's acceptance criteria and regression tests before treating its dependent work as unblocked.
+2. Parallelize only independent work. #10 can proceed independently of #13; #7 and #8 can be developed in parallel after the phase/event foundation is available, provided their interfaces are agreed.
+3. #14 consumes evidence from #7 and #8. Do not implement classification by reading authoritative entity truth.
+4. #5, #6 and #9 remain separate workstreams. Their behavior must be integrated with #13's scheduler, not implemented as an unrelated per-tick shortcut.
+5. #15 may be designed earlier, but implementation depends on secure contact handles (#10) and deterministic staged orders (#13); complete core sensor/combat correctness before declaring it ready.
+6. #16 is the final integrated proof, not a substitute for tests attached to individual issues.
+7. Keep source/catalog values distinct from Harpoon-MP-derived values and from provisional assumptions. Record unresolved rules/model limitations explicitly.
+8. Require Debian and macOS CI. Include live Qt inspection whenever contact presentation or interaction changes.
+
+## Processing sequence implemented by the scheduler
+
+At each due simulation timestamp, process eligible work in deterministic phase order:
+
+1. Advance clock and establish the processing boundary.
+2. Accept and apply eligible player orders.
+3. Update platform state and movement, preserving applicable movement subdivisions.
+4. Resolve planned fire using the pre-detection contact picture.
+5. Execute due sensor scans and detection.
+6. Process observations, fuse tracks and update contact state.
+7. Update evidence-driven classification, affiliation and positive identification independently.
+8. Resolve reaction fire using the updated contact picture.
+9. Advance weapons, guidance, seekers, countermeasures, point defence and impacts.
+10. Update remaining timers and persistence.
+11. Publish side-specific state and notifications.
+
+This is an ordered event-processing pipeline, not a command to run every sensor scan, weapon action or timer every second. Each event executes when due, in its legal phase. See the architecture specification for timestamp and tie-break semantics.
+
+## Current implementation status
+
+The roadmap describes target behavior, not completed code. At the time this roadmap was written, #10 and #13 remained implementation work; radar/ESM and weapon fidelity work remained open; and asynchronous order persistence and integrated parity testing had not been completed. Verify the current branch and CI before changing status.
+
+## Tracking conventions
+
+- GitHub issue numbers are immutable identifiers, not execution sequence numbers.
+- Use the execution number in this document as the priority reference.
+- #11 is the umbrella; #12 is completed design/rule-sequence review; #10, #13, #7, #8, #14, #5/#6/#9, #15 and #16 are actionable implementation issues.
+- Update the corresponding issue, this roadmap, the development plan and the combat punch list when a workstream changes status.
