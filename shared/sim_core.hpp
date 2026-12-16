@@ -235,7 +235,7 @@ public:
         if (safe_own_event) {
             for (Side side : {Side::Blue, Side::Red, Side::Neutral}) {
                 const std::string tag = std::string("[") + side_str(side) + "]";
-                if (body.find(tag) != std::string::npos)
+                if (body.find(tag) != std::string::npos) {
                     // Rejection diagnostics may mention an authoritative
                     // "target #<entity-id>". Replace it with the viewer's
                     // side-local designation before forwarding.
@@ -262,6 +262,7 @@ public:
                         }
                     }
                     queue_side_event(side, client_line);
+                }
             }
         }
     }
