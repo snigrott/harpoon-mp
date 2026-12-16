@@ -1335,21 +1335,14 @@ private:
                     contact.uncertainty_major_nm = std::max(0.25, measured_range * 0.002);
                     contact.uncertainty_minor_nm = std::max(0.15, measured_range * 0.001);
 
-                    // Classification is side-owned sensor assessment, not scenario truth.
-                    // Evaluate it after this radar observation initializes/updates the
-                    // tracking clock. Do not reveal platform class/name or launcher side.
-                    const double classification_age =
-                        contact.radar_track_started_sec >= 0.0
-                            ? sim_time - contact.radar_track_started_sec : 0.0;
-                    if (classification_age >= 30.0) {
-                        contact.classified = true;
-                        contact.contact_type = target.is_missile ? "unknown_missile" : "surface";
-                        if (target.is_missile && !contact.affiliation_manually_assigned) {
-                            const Entity* weapon_target = find_by_id(target.target_id);
-                            if (weapon_target && weapon_target->side == viewer_side)
-                                contact.affiliation = ContactAffiliation::Hostile;
-                        }
-                    }
+                    // Track age and radar motion are not domain, missile, or affiliation
+                    // evidence. In particular, do not read target.is_missile,
+                    // target.target_id or authoritative Entity.side to turn an
+                    // unknown detection into SKUNK/MISSILE/HOSTILE. Preserve any
+                    // side-owned classification/operator assessment already made.
+                    // Issue #7 will supply eligible radar-role/geometry evidence;
+                    // Issue #8 will supply emitter recognition. Until then a
+                    // radar-only detection remains CONTACT-nnn [UNKNOWN].
                     if (!was_classified && contact.classified) {
                         const std::string designation =
                             contact_designators.format(contact.contact_type, contact.track_number);
