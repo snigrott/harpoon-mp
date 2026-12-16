@@ -25,6 +25,10 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 - A pure presentation-state helper (`shared/contact_presentation.hpp`) and core regression tests cover radar-fused LIVE -> HELD, passive-fix HELD, bearing live/lost and no ESM evidence.
 - Standard missiles from the FFG-7 data are displayed in the own-ship inventory as `32/32` with `AA / unavailable`, without exposing unsupported surface-engagement actions (inventory work, not #4; implementation validated by earlier successful CI).
 
+### Startup log observation
+
+The subsequent startup excerpt at 23:06:52 contains two **different** side-owned ACQUIRED records, one for entity **#5 CONTACT-001** and another for **#6 CONTACT-002**, both at T+0.0. These are distinct neutral merchant vessels emitting navigation radar, not a duplicate line. It is expected that each side can independently detect both ships and display a similar pair; contact designators are side-local. Client receipt uses sequence-numbered reliable events and discards retransmissions with the same sequence. If an *identical* contact ID/message appears twice within a **single** client's log, capture that client excerpt and investigate before claiming a deduplication defect. Do not suppress legitimate same-timestamp detections.
+
 ### Remaining gates and ownership
 
 1. Run CI for the final branch head and verify macOS/Debian build/test status.
