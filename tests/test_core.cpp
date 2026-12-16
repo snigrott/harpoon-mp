@@ -32,6 +32,39 @@ int main() {
     check(scenario.load_scenario(HARPOON_TEST_DATABASE));
     check(!scenario.entities.empty());
 
+    // Own-ship database inventory must include carried weapons even when the
+    // current surface-combat engine cannot employ them. The default FFG-7
+    // carries 32 SM-2MR Standard missiles in its Mk 13 launcher.
+    const auto blueInventory = scenario.build_snapshot(Side::Blue);
+    const TrackState* frigate = nullptr;
+    for (uint8_t i = 0; i < blueInventory.track_count; ++i) {
+        if (blueInventory.tracks[i].side == Side::Blue &&
+            !blueInventory.tracks[i].is_missile) {
+            frigate = &blueInventory.tracks[i];
+            break;
+        }
+    }
+    check(frigate != nullptr);
+    bool foundStandard = false, foundHarpoon = false;
+    for (uint8_t i = 0; i < frigate->weapon_count; ++i) {
+        const WeaponState& weapon = frigate->weapons[i];
+        if (std::string(weapon.name).find("SM-2MR") != std::string::npos) {
+            foundStandard = true;
+            check(weapon.ammo == 32);
+            check(weapon.max_ammo == 32);
+            check(weapon.weapon_type == 3); // Inventory-only missile.
+            check(weapon.ready == 0); // No surface engagement permitted.
+            check(weapon.weapon_id >= 3);
+        }
+        if (std::string(weapon.name).find("Harpoon") != std::string::npos) {
+            foundHarpoon = true;
+            check(weapon.weapon_type == 1);
+            check(weapon.ammo == 8);
+            check(weapon.ready == 1);
+        }
+    }
+    check(foundStandard && foundHarpoon);
+
     // Radar contacts begin as uncertain detections. They must not disclose
     // authoritative coordinates, affiliation, platform type, or motion, and
     // must not become positional/FCS solutions until track-building time passes.
