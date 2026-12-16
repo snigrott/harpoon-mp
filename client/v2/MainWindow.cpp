@@ -790,7 +790,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
     title->setEnabled(false);
     menu.addSeparator();
 
-    if (track->solution == ContactSolution::Exact && !track->is_missile {
+    if (track->solution == ContactSolution::Exact && !track->is_missile) {
         QMenu* engage = menu.addMenu("Engage Target…");
         QAction* selectedWeapon = engage->addAction("Engage selected target with selected weapon");
         const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
