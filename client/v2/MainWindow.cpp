@@ -542,7 +542,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
 }
 
 void MainWindow::setContactAffiliation(uint64_t targetHandle, ContactAffiliation affiliation) {
-    if (!connected_ || !peer_ || !targetId || !controlledId_) return;
+    if (!connected_ || !peer_ || !targetHandle || !controlledId_) return;
     CommandPacket command{};
     command.controlled_id = controlledId_;
     command.target_heading_deg = static_cast<float>(heading_->value());
