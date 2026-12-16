@@ -141,7 +141,7 @@ Harpoon V's tactical sequence is not to be represented as one indivisible tick. 
 5. reaction fire;
 6. resolution.
 
-The precise placement of platform-specific actions, weapon movement, and resolution must be checked against the applicable Harpoon V edition and recorded with section/page references in the rules-verification work item. The phase names above are the software pipeline; they do not claim that every Harpoon V rule is a one-to-one software callback.
+The Harpoon V event-sequence review and its mapping to continuous-time processing have been completed and recorded in closed issue #12. The phase names above are the software pipeline; they do not claim that every Harpoon V rule is a one-to-one software callback. Remaining subsystem-specific timing/model questions are tracked in #7, #8 and the weapon issues rather than reopening the completed sequence-review task.
 
 In continuous time, these phases are processed at scheduled event boundaries without requiring players to wait for a fixed three-minute tactical turn. The scheduler must not reorder events merely because they fall inside the same integration interval.
 
@@ -209,7 +209,7 @@ Critical fixes, in implementation order:
 | Priority | Work item | Reason / gate |
 |---|---|---|
 | P0 | Side-scoped opaque contact handles (#10) | Prevent authoritative enemy IDs leaking through snapshots and commands. |
-| P0 | Verify Harpoon V phase/order rules | Establish exact ordering and timing references before encoding disputed details. |
+| DONE | Harpoon V sequence review (#12) | The ordered event sequence and its continuous-time scheduler mapping are documented; this is completed design work. |
 | P0 | Introduce explicit ordered phase/event pipeline | Separate order intake, movement, planned fire, detection, reaction fire and weapon resolution. |
 | P0 | Sensor scan scheduler and radar role/domain eligibility (#7) | Prevent continuous/instant detection and invalid sensor-domain detections. |
 | P0 | Observation/track pipeline and radar progression (#7) | Preserve measurement uncertainty and Harpoon V tracking development. |
@@ -222,7 +222,7 @@ Critical fixes, in implementation order:
 
 ## 8. Work sequence and dependencies
 
-1. **Rules verification:** record Harpoon V edition, section/page, exact phase order and relevant sensor/tracking rules. Separate confirmed rules from software abstractions and provisional assumptions.
+1. **Completed design baseline:** the Harpoon V event sequence and its continuous-time scheduler mapping were reviewed and recorded in #12. Do not repeat this as a pending implementation task. Record any newly discovered subsystem-specific rule ambiguity in the owning subsystem issue.
 2. **Protocol privacy (#10):** replace non-friendly authoritative IDs with side-scoped opaque handles and validate all server-side resolution.
 3. **Phase/event framework:** introduce explicit named phases and deterministic ordering while preserving existing behavior behind tests. Do not simultaneously rewrite every combat subsystem.
 4. **Order staging and movement boundary:** queue/validate orders and move platforms at defined phase timestamps.
@@ -234,7 +234,7 @@ Critical fixes, in implementation order:
 10. **Persistence and asynchronous policy:** durable scheduler, order queue, pause/decision windows, notifications and restart/reconnect.
 11. **Integrated acceptance:** prove exact phase ordering, no same-timestamp duplicate scans, no hidden-data leaks, deterministic replay, and equivalent combat outcomes in live/asynchronous clock policies.
 
-Do not begin the next dependent work item until the current issue's acceptance criteria and regression tests pass. Parallel work is acceptable only for independent items (for example, documentation/rule verification can proceed alongside protocol privacy).
+Do not begin dependent implementation until the current issue's acceptance criteria and regression tests pass. Parallel work is acceptable only for independent items (for example, #10 protocol privacy can proceed alongside #13 scheduler work). The sequence review #12 is complete and is not a blocker.
 
 ## 9. Required acceptance tests
 
