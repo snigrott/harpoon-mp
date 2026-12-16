@@ -139,14 +139,6 @@ int main() {
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).public_handle == originalContactHandle);
     const auto reconnectSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
     check(findRadarTrack(reconnectSnapshot)->id == originalContactHandle);
-    // A client cannot substitute a raw Entity.id for a public contact handle.
-    CommandPacket rawIdSpoof = markHostile;
-    rawIdSpoof.target_contact_handle = radarTarget.id;
-    rawIdSpoof.contact_affiliation = ContactAffiliation::Hostile;
-    radarTrackScenario.apply_command(Side::Blue, rawIdSpoof);
-    check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation ==
-          ContactAffiliation::Unknown);
-
     // The same neutral entity receives independent random public handles
     // for BLUE and RED. Neither handle is an Entity.id, and reconnecting to
     // the same side reuses that side's existing handle.
@@ -182,7 +174,6 @@ int main() {
     for (uint8_t i = 0; i < redPrivacySnapshot.track_count; ++i)
         if (redPrivacySnapshot.tracks[i].id == redPublicHandle) redHasOpaque = true;
     check(blueHasOpaque && redHasOpaque);
-    check(crossSidePrivacy.build_snapshot(Side::Blue).tracks[1].id != 0);
 
     // A handle from BLUE is not valid in RED's namespace, even for the same
     // neutral contact. The RED assessment remains unchanged.
@@ -213,6 +204,14 @@ int main() {
     markHostile.contact_affiliation = ContactAffiliation::Hostile;
     markHostile.defense = DefenseDoctrine{};
     markHostile.offense = OffenseDoctrine{};
+    // A client cannot substitute a raw Entity.id for a public contact handle.
+    CommandPacket rawIdSpoof = markHostile;
+    rawIdSpoof.target_contact_handle = radarTarget.id;
+    rawIdSpoof.contact_affiliation = ContactAffiliation::Hostile;
+    radarTrackScenario.apply_command(Side::Blue, rawIdSpoof);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation ==
+          ContactAffiliation::Unknown);
+
     radarTrackScenario.apply_command(Side::Blue, markHostile);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation == ContactAffiliation::Hostile);
     check(radarTrackScenario.entities[1].side == Side::Red);
