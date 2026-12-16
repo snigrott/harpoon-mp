@@ -80,7 +80,7 @@ struct CommandPacket {
     uint32_t controlled_id;     // Friendly platform receiving this command
     float target_heading_deg;
     float target_speed_kts;
-    uint32_t target_id;       // Explicit assigned contact; zero means no target
+    uint64_t target_contact_handle; // Opaque side-scoped handle; zero means no target
     uint8_t radar_active;
     uint8_t fire_missile;     // Generic manual weapon release (legacy field name)
     uint8_t weapon_slot;      // WeaponState.weapon_id for the firing platform
@@ -93,7 +93,7 @@ struct CommandPacket {
 };
 
 struct TrackState {
-    uint32_t id;
+    uint64_t id; // Own units: Entity.id. Non-friendly contacts: opaque side-scoped handle.
     Side side; // Authoritative side is populated for own units only; do not infer contact affiliation from this.
     ContactAffiliation affiliation;
     uint8_t is_missile;
