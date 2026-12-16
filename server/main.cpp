@@ -275,7 +275,8 @@ int main(int argc, char** argv) {
             if (startup_event.packet->dataLength == sizeof(JoinPacket) &&
                 startup_event.packet->data[0] == static_cast<uint8_t>(PacketType::JoinSide)) {
                 auto* pkt = reinterpret_cast<JoinPacket*>(startup_event.packet->data);
-                if ((pkt->side == Side::Blue || pkt->side == Side::Red || pkt->side == Side::Neutral) &&
+                if (pkt->protocol_version == NETWORK_PROTOCOL_VERSION &&
+                    (pkt->side == Side::Blue || pkt->side == Side::Red || pkt->side == Side::Neutral) &&
                     !clients[startup_event.peer].joined) {
                     clients[startup_event.peer].side = pkt->side;
                     clients[startup_event.peer].joined = true;
@@ -318,7 +319,8 @@ int main(int argc, char** argv) {
                     auto type = static_cast<PacketType>(event.packet->data[0]);
                     if (type == PacketType::JoinSide && event.packet->dataLength == sizeof(JoinPacket)) {
                         auto* pkt = reinterpret_cast<JoinPacket*>(event.packet->data);
-                        if ((pkt->side != Side::Blue && pkt->side != Side::Red && pkt->side != Side::Neutral) ||
+                        if (pkt->protocol_version != NETWORK_PROTOCOL_VERSION ||
+                            (pkt->side != Side::Blue && pkt->side != Side::Red && pkt->side != Side::Neutral) ||
                             clients.at(event.peer).joined) {
                             enet_packet_destroy(event.packet);
                             continue;
