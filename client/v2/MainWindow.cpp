@@ -354,12 +354,22 @@ void MainWindow::pollNetwork() {
                         weapon.name[sizeof(weapon.name) - 1] = 0;
                 }
                 handleSnapshot(incoming);
+            } else if (event.packet->dataLength == sizeof(SideEventPacket) &&
+                       event.packet->data[0] == static_cast<uint8_t>(PacketType::SideEvent)) {
+                SideEventPacket incoming{};
+                std::memcpy(&incoming, event.packet->data, sizeof(incoming));
+                incoming.text[sizeof(incoming.text) - 1] = '\0';
+                if (incoming.sequence > lastEventSequence_) {
+                    lastEventSequence_ = incoming.sequence;
+                    appendEvent(QString::fromUtf8(incoming.text));
+                }
             }
             enet_packet_destroy(event.packet);
         } else if (event.type == ENET_EVENT_TYPE_DISCONNECT) {
             connected_ = false;
             receivedSnapshot_ = false;
             syncedOrders_ = false;
+            lastEventSequence_ = 0;
             snapshot_ = SnapshotPacket{};
             history_.clear();
             plot_->setWorldState(snapshot_, history_);
@@ -472,11 +482,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         }
     }
 
-    const QString event = QString::fromUtf8(snapshot_.recent_event);
-    if (!event.isEmpty() && event != lastEvent_) {
-        lastEvent_ = event;
-        appendEvent(event);
-    }
+    // Event history is delivered independently as ordered, reliable packets.
+    // Snapshot.recent_event is legacy-only and intentionally ignored here.
     statusBar()->showMessage(QString("T+%1 s   |   %2 tracks")
         .arg(snapshot_.sim_time_sec, 0, 'f', 1).arg(snapshot_.track_count));
     refreshInspector();
