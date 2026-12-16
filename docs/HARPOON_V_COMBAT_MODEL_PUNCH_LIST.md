@@ -344,3 +344,22 @@ When a workstream is completed:
 2. add or update regression tests;
 3. mark the row above DONE;
 4. record any remaining simplifications in the issue and this punch list.
+
+
+## 2.3 ordered real-time processing architecture
+
+The overarching architecture and execution sequence are now specified in [REALTIME_PROCESSING_ARCHITECTURE_2.3.md](REALTIME_PROCESSING_ARCHITECTURE_2.3.md), tracked by [epic #11](https://github.com/snigrott/harpoon-mp/issues/11). Harpoon V defines event order; the server's continuous real-time scheduler determines when due events execute. Live and asynchronous/play-by-email modes must share the same combat engine.
+
+The required software sequence separates order intake, platform movement, planned fire, scheduled detection, observation/track fusion, classification/PID, reaction fire, weapon movement/guidance/resolution and side-private publication. In particular, planned fire uses the pre-detection contact picture; reaction fire may use contacts updated during detection. Weapon release is not weapon resolution.
+
+Critical gates and issue sequence:
+- #10 — opaque side-scoped contact handles (P0 privacy prerequisite).
+- #12 — verify Harpoon V phase order/timing against the actual rules edition.
+- #13 — deterministic phase dispatcher and staged order processing.
+- #7 — scheduled radar scans, role/domain eligibility, horizon and tracking progression.
+- #8 — ESM generation, emitter eligibility, bearing accuracy and fix geometry.
+- #14 — evidence-driven classification and positive identification.
+- #15 — durable asynchronous orders, decision windows and side-private notifications.
+- #16 — integrated ordering, privacy, replay and live/asynchronous parity acceptance.
+
+Do not interpret this architecture section as a claim that the work is implemented. Current `Simulation::tick()` still samples sensors before platform movement and does not yet separate planned fire from reaction fire. Use the architecture document and issues above as the implementation and validation authority.
