@@ -1,0 +1,35 @@
+{
+  "sensor_id": 1606,
+  "name": "AN/SPS-67(V)1",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP; CMO DB3000 reference only",
+    "original_id": 1606
+  },
+  "description": "Surface-search and navigation radar",
+  "notes": "Public reference: https://cmano-db.com/sensor/1606/. Original Harpoon-MP game fixture, not a full CMO sensor export. 1980s class-fit reference; exact BB-61 changeover date uncertain. Test range replaces the generic Iowa radar.",
+  "game_attributes": {
+    "max_range_nm": 15,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "capabilities": [
+      "surface_search",
+      "navigation"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Original gunnery fixture detection bands; not based on CMO or real-world performance",
+    "model_version": "harpoon-mp-iowa-test-v1",
+    "surface_detection_range_nm": {
+      "large": 15,
+      "medium": 9.8,
+      "small": 6,
+      "very_small": 3,
+      "stealthy": 1.5
+    },
+    "notes": "Synthetic test bands supplied to satisfy the current engine loader; intended only for gameplay regression."
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "sensor_id": 1633,
+  "name": "Mk 13 (Mk 38 GFCS)",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP; CMO DB3000 reference only",
+    "original_id": 1633
+  },
+  "description": "Main-battery fire-control radar",
+  "notes": "Public reference: https://www.cmano-db.com/sensor/1633/. Original Harpoon-MP game fixture, not a full CMO sensor export. Catalogued but excluded from runtime acquisition until radar-role filtering and directed fire control are implemented.",
+  "game_attributes": {
+    "max_range_nm": 0,
+    "active": false,
+    "passive": false
+  },
+  "source_parameters": {
+    "capabilities": [
+      "fire_control",
+      "weapon_director"
+    ]
+  }
+}

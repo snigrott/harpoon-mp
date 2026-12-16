@@ -5,7 +5,7 @@
     "system": "CMO DB3000 reference only",
     "original_id": 701
   },
-  "notes": "1984 USS Iowa historical configuration, adapted as an original Harpoon-MP gun-only test platform. CMO public index reference: https://cmo-db.com/en/cmo/ship/701 (partial indexed record, not a complete CMO export). Historical service dates: https://www.history.navy.mil/our-collections/photography/us-navy-ships/battleships/iowa-bb-61.html . Historical dimensions and speed: https://www.navsource.net/archives/01/61a.htm . Runtime damage points, quantities, sensor and weapon performance are original test values. Missile, defensive and exact sensor loadouts are not modeled in this test record.",
+  "notes": "1984 USS Iowa historical configuration, adapted as an original Harpoon-MP gun-only test platform. CMO public index reference: https://cmo-db.com/en/cmo/ship/701 (partial indexed record, not a complete CMO export). Historical service dates: https://www.history.navy.mil/our-collections/photography/us-navy-ships/battleships/iowa-bb-61.html . Historical dimensions and speed: https://www.navsource.net/archives/01/61a.htm . Runtime damage points, quantities, sensor and weapon performance are original test values. Missile and defensive weapon loadouts are not modeled. Sensor fit is a partial CMO-referenced and historical catalogue, with independent runtime test values. CMO record 701 is labeled 1983; the historical ship recommissioned in 1984. See https://www.cmano-db.com/ship/701/ .",
   "class_name": "Iowa",
   "hull_number": "BB 61",
   "ship_type": "Battleship",
@@ -21,13 +21,70 @@
       "shaft_count": 4
     },
     "historical_configuration": "1980s modernized battleship with main and secondary gun batteries, missile launchers and close-in defense systems; runtime uses only abstract gun batteries.",
-    "hypothetical": false
+    "hypothetical": false,
+    "sensor_fit_notes": "CMO 701 index lists LN-66LP, SLQ-32(V)3 components, Mk25, SPG-53E radar/visual and SPQ-9. Additional systems are from historical Iowa-class references. Exact fit date, component variants and unspecified quantities remain unverified. SPS-49 and directed radar acquisition are intentionally disabled in current runtime; no engine change. Existing SPS-49(V)4 record is retained unchanged. Sources: https://iiif.library.cmu.edu/file/Heinz_box00342_fld00024_bdl0001_doc0019/Heinz_box00342_fld00024_bdl0001_doc0019.pdf ; https://nara.getarchive.net/media/a-view-of-the-roof-of-the-armored-citadel-of-the-battleship-uss-iowa-bb-61-af7d0c ; https://www.projectorlan.com/articles/iowa-class.html"
   },
   "sensors": [
     {
-      "sensor_id": 9001,
+      "sensor_id": 9101,
       "quantity": 1,
-      "label": "Iowa surface search (test)"
+      "label": "AN/SPS-49 (Iowa; variant unverified)",
+      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
+    },
+    {
+      "sensor_id": 1606,
+      "quantity": 1,
+      "label": "AN/SPS-67(V)1",
+      "notes": "Active gameplay fixture; range is synthetic."
+    },
+    {
+      "sensor_id": 3473,
+      "quantity": 1,
+      "label": "LN-66LP (AN/SPS-59)",
+      "notes": "Active gameplay fixture; range is synthetic."
+    },
+    {
+      "sensor_id": 1633,
+      "quantity": 2,
+      "label": "Mk 13 (Mk 38 GFCS)",
+      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
+    },
+    {
+      "sensor_id": 9102,
+      "quantity": 4,
+      "label": "Mk 25 (Mk 37 GFCS)",
+      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
+    },
+    {
+      "sensor_id": 9103,
+      "label": "AN/SPQ-9 (Mk 86 GFCS, Iowa)",
+      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
+    },
+    {
+      "sensor_id": 3874,
+      "label": "AN/SLQ-32(V)3 ESM",
+      "notes": "Active gameplay fixture; range is synthetic."
+    },
+    {
+      "sensor_id": 9104,
+      "label": "AN/SLQ-32(V)3 ECM",
+      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
+    },
+    {
+      "sensor_id": 9105,
+      "quantity": 4,
+      "label": "Mk 15 Phalanx Block 0 radar",
+      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
+    },
+    {
+      "sensor_id": 5307,
+      "label": "AN/SPG-53E (Mk 68 GFCS radar)",
+      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
+    },
+    {
+      "sensor_id": 5308,
+      "label": "AN/SPG-53E (Mk 68 GFCS visual)",
+      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
     }
   ],
   "weapons": [

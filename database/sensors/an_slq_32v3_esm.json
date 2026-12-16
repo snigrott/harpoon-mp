@@ -1,0 +1,21 @@
+{
+  "sensor_id": 3874,
+  "name": "AN/SLQ-32(V)3 ESM",
+  "category": "esm",
+  "source": {
+    "system": "Harpoon-MP; CMO DB3000 reference only",
+    "original_id": 3874
+  },
+  "description": "Passive electronic support",
+  "notes": "Public reference: https://www.cmano-db.com/sensor/3874/. Original Harpoon-MP game fixture, not a full CMO sensor export. CMO group 1575. Synthetic test range; not a real-world receiver range.",
+  "game_attributes": {
+    "max_range_nm": 20,
+    "active": false,
+    "passive": true
+  },
+  "source_parameters": {
+    "capabilities": [
+      "direction_finding"
+    ]
+  }
+}
