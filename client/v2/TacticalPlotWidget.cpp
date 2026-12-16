@@ -263,13 +263,22 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         t.affiliation == ContactAffiliation::Hostile ? " [H]" :
         t.affiliation == ContactAffiliation::Neutral ? " [N]" :
         t.affiliation == ContactAffiliation::Friendly ? " [F]" : " [U]";
+    // Explicitly distinguish current emitter evidence from retained LOBs.
+    // A held passive fix must not look like a live two-bearing solution.
+    const QString esmStatus = passiveFix
+        ? (t.esm_live_bearing_count == 2 ? " [ESM FIX LIVE]" : " [ESM FIX HELD]")
+        : (bearingOnly
+            ? (t.esm_live_bearing_count > 0 ? " [ESM / BEARING]" : " [ESM LOST]")
+            : (t.esm_live_bearing_count == 2 ? " [ESM FIX LIVE]" : ""));
     const QString nameLine = QString::fromUtf8(t.label) + posture +
-        (historical ? "  [CONTACT LOST]" : "") +
-        (bearingOnly ? "  [ESM / BEARING]" : (passiveFix ? "  [ESM FIX]" : ""));
+        (historical ? "  [CONTACT LOST]" : "") + esmStatus;
     const QString detailLine = bearingOnly
-        ? QString("LOB %1°  Range UNKNOWN").arg(t.bearing_deg, 0, 'f', 0)
+        ? (t.esm_live_bearing_count > 0
+            ? QString("LOB %1°  Range UNKNOWN").arg(t.bearing_deg, 0, 'f', 0)
+            : QString("Last LOB %1°  NO EMISSION").arg(t.bearing_deg, 0, 'f', 0))
         : passiveFix
-            ? QString("Passive fix  ±%1/%2 nm")
+            ? QString("%1 ±%2/%3 nm")
+                .arg(t.esm_live_bearing_count == 2 ? "Fix" : "Held fix")
                 .arg(t.uncertainty_major_nm, 0, 'f', 2)
                 .arg(t.uncertainty_minor_nm, 0, 'f', 2)
             : (t.motion_known
