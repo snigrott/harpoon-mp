@@ -43,11 +43,17 @@ The side-facing startup message must be `ACQUIRED CONTACT-001`, **not** `ACQUIRE
 
 **Open protocol-level leak — [Issue #10](https://github.com/snigrott/harpoon-mp/issues/10):** hidden-contact `TrackState.id` and `CommandPacket.target_id` still carry authoritative IDs in the wire format and inspector. A text log fix is **not** equivalent to complete client metadata isolation. Replace these with independent side-scoped opaque contact handles and a validated server-side resolution path before claiming protocol-level fog-of-war privacy.
 
+## 2.2 closeout / 2.3 handoff
+
+2.2 contact/FCS implementation was accepted for closeout on December 15, 2026 after [Debian/macOS CI passed](https://github.com/snigrott/harpoon-mp/actions/runs/49717887935) on source commit `771f8c3` and the user confirmed successful local macOS compilation and launch. Issue #4 is now closed; the 2.2 development branch and history are preserved.
+
+**Deferred to 2.3:** #7 radar scan/function and Harpoon V tracking-turn fidelity; #8 passive ESM physics; #10 opaque contact handles in client network data; #5 missile seekers; #6 countermeasures; #9 point-defense fidelity. Explicitly verify the patched yellow NEUTRAL contact color and ESM FIX LIVE/HELD presentation during the next client visual run (not yet separately confirmed).
+
 ## Priority / dependency order
 
 | Priority | Issue | Workstream | Depends on | Status |
 |---|---|---|---|---|
-| P0 | #4 | Persistent side-owned contact and fire-control solution model | — | VALIDATING |
+| P0 | #4 | Persistent side-owned contact and fire-control solution model | — | DONE (2.2 baseline) |
 | P0 | #5 | Missile midcourse and terminal seeker states | #4 | OPEN |
 | P0 | #6 | Seeker/countermeasure soft-kill resolution | #5 | OPEN |
 | P1 | #7 | Radar scan timing, horizon, capability and environmental limits | #4 | IN PROGRESS |
