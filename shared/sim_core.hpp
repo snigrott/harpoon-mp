@@ -1756,6 +1756,12 @@ private:
                 const ContactAffiliation prior_affiliation = contact.affiliation;
                 contact.last_update_sec=sim_time;
                 contact.last_age_update_sec=sim_time;
+                if (hold_prior_fix) {
+                    // Fresh bearings are evidence, but the held position is not
+                    // a new solution. Preserve its observation/aging clocks.
+                    contact.last_update_sec = prior_solution_update_sec;
+                    contact.last_age_update_sec = prior_age_update_sec;
+                }
 
                 // ESM observations are retained even when radar also has the
                 // target. Radar improves the positional/FCS solution, but it
