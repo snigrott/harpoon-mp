@@ -4,15 +4,49 @@
 #include <cstdint>
 #include <numbers>
 #include <vector>
+#include <string>
+#include <stdexcept>
 
 // GR-011. Side-local game observations. Only selected measurements go on the wire.
 namespace game_esm {
 constexpr double rad = std::numbers::pi / 180.0;
+enum class Generation { Basic, Standard, Enhanced };
+enum class Emission { Reduced, Navigation, Standard };
+
+inline Generation generation(const std::string& key) {
+    if (key == "basic") return Generation::Basic;
+    if (key == "standard") return Generation::Standard;
+    if (key == "enhanced") return Generation::Enhanced;
+    throw std::runtime_error("invalid esm_generation: " + key);
+}
+
+inline Emission emission(const std::string& key) {
+    if (key == "reduced") return Emission::Reduced;
+    if (key == "navigation") return Emission::Navigation;
+    if (key == "standard") return Emission::Standard;
+    throw std::runtime_error("invalid esm_emission: " + key);
+}
+
+// Fictional game modifiers applied to the smaller of range and visibility.
+inline double reach_factor(Generation receiver, Emission emitter) {
+    const double scale = receiver == Generation::Basic ? 0.75 : 1.0;
+    if (emitter == Emission::Reduced)
+        return scale * (receiver == Generation::Enhanced ? 0.75 : 0.5);
+    return scale * (emitter == Emission::Navigation ? 0.85 : 1.0);
+}
+
+// Axial mean modulo 180 degrees. Screen x is east and screen y is south.
+inline double screen_angle(double a, double b) {
+    return 0.5 * std::atan2(std::sin(2*a*rad) + std::sin(2*b*rad),
+                            std::cos(2*a*rad) + std::cos(2*b*rad)) / rad - 90.0;
+}
+
 struct Bearing {
     uint32_t observer = 0;
     double x = 0, y = 0, degrees = 0, error = 0;
     double nominal = 0, limit = 0;
     bool share = true;
+    double time_sec = 0;
 };
 
 inline double measure(double degrees, double error, uint32_t observer, double time) {
@@ -30,7 +64,8 @@ struct Solution {
 
 // All inputs are from one side, one target and one observation phase.
 // Protocol v6 carries at most two contributors. Prefer the smallest major axis.
-inline Solution select(std::vector<Bearing>& observations) {
+inline Solution select(std::vector<Bearing>& observations, double now = 0) {
+    std::erase_if(observations, [now](const Bearing& b) { return b.time_sec != now; });
     if (observations.empty()) return {};
     std::sort(observations.begin(), observations.end(), [](const Bearing& a, const Bearing& b) {
         return a.error != b.error ? a.error < b.error : a.observer < b.observer;
@@ -52,9 +87,15 @@ inline Solution select(std::vector<Bearing>& observations) {
             if (da <= 0 || db <= 0 || da > a.limit || db > b.limit) continue;
             const double ea = std::max(0.05, da * std::tan(a.error * rad));
             const double eb = std::max(0.05, db * std::tan(b.error * rad));
-            const double major = std::max(ea, eb) / std::abs(cross);
+            // Pool both cross-track errors so v6 can recover the orientation
+            // from the two bearings alone. Eigenvalues of the normal matrix
+            // are 1 +/- |cos(cut)| before dividing by pooled variance.
+            const double sigma = std::hypot(ea, eb) / std::sqrt(2.0);
+            const double alignment = std::abs(ax * bx + ay * by);
+            const double major = sigma / std::sqrt(1.0 - alignment);
+            const double minor = sigma / std::sqrt(1.0 + alignment);
             if (best.count == 2 && best.major <= major) continue;
-            best = {a, b, 2, a.x + da * ax, a.y + da * ay, major, std::min(ea, eb)};
+            best = {a, b, 2, a.x + da * ax, a.y + da * ay, major, minor};
         }
     }
     return best;

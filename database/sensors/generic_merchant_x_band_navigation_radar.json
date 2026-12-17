@@ -8,6 +8,7 @@
   },
   "description": "Generic civilian 9 GHz X-band surface-search and navigation radar for large merchant vessels.",
   "game_attributes": {
+    "esm_emission": "navigation",
     "max_range_nm": 24,
     "active": true,
     "passive": false

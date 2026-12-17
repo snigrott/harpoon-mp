@@ -1,7 +1,9 @@
 # Harpoon MP 2.3 Development Plan
 
-Status: **2.3 active development**  
+Status: **2.3 preserved baseline**  
 Branch: `version-2.3`
+
+Active work continues on [2.4](IMPLEMENTATION_ROADMAP_2.4.md). See [GR-011](../rules/GR-011-passive-esm.md) for #8 acceptance. Coastline work waits for sensor completion.
 
 ## 2.2 handoff
 
@@ -29,9 +31,9 @@ The Harpoon V event-sequence review and its mapping to continuous-time processin
 | Execution | Priority | Issue(s) | Work |
 |---:|---|---|---|
 | 1 | DONE | [#10](https://github.com/snigrott/harpoon-mp/issues/10) | Opaque side-scoped contact handles and protocol privacy |
-| 2 | P0 | [#13](https://github.com/snigrott/harpoon-mp/issues/13) | Ordered real-time game loop and staged orders |
-| 3 | P0 | [#7](https://github.com/snigrott/harpoon-mp/issues/7) | Radar scan scheduling, role/domain eligibility, horizon and track progression |
-| 4 | P1 | [#8](https://github.com/snigrott/harpoon-mp/issues/8) | ESM generation, emitter-dependent detection, bearing accuracy and passive-fix geometry |
+| 2 | DONE | [#13](https://github.com/snigrott/harpoon-mp/issues/13) | Ordered real-time game loop and staged orders |
+| 3 | DONE (game baseline) | [#7](https://github.com/snigrott/harpoon-mp/issues/7) | Radar scan scheduling, role/domain eligibility, horizon and track progression |
+| 4 | VERIFY IN 2.4 | [#8](https://github.com/snigrott/harpoon-mp/issues/8) | ESM generation, emitter-dependent detection, bearing accuracy and passive-fix geometry |
 | 5 | P1 | [#14](https://github.com/snigrott/harpoon-mp/issues/14) | Evidence-driven classification, affiliation and positive identification |
 | 6 | P1 | [#5](https://github.com/snigrott/harpoon-mp/issues/5), [#6](https://github.com/snigrott/harpoon-mp/issues/6), [#9](https://github.com/snigrott/harpoon-mp/issues/9) | Missile guidance/seeker, countermeasure and point-defense fidelity |
 | 7 | P1 | [#15](https://github.com/snigrott/harpoon-mp/issues/15) | Durable asynchronous orders, decision windows, persistence and notifications |
@@ -45,7 +47,7 @@ The game loop enforces the order of the existing activities at each real-time up
 
 ## Current #7 milestone
 
-Scheduled observations, independent contact/observation ages, and mixed-source display/expiry bookkeeping have regression coverage. Contact-processing and presentation milestone complete (December 17, 2026, build 6a01b62): both CI builds, extended server smoke test, and all six user-confirmed Qt checks passed. Live track-expiration notification was not exercised; synthetic regression passed. A categorical surface gameplay horizon cap now limits existing eligible observations, without physical calibration ([GR-001](../rules/GR-001-surface-horizon.md)); physical model requirements and full #7 acceptance remain open. #13 remains closed and the event order is unchanged.
+Scheduled observations, independent contact/observation ages, and mixed-source display/expiry bookkeeping have regression coverage. Contact-processing and presentation milestone complete (December 17, 2026, build 6a01b62): both CI builds, extended server smoke test, and all six user-confirmed Qt checks passed. Live track-expiration notification was not exercised; synthetic regression passed. A categorical surface gameplay horizon cap now limits existing eligible observations, without physical calibration ([GR-001](../rules/GR-001-surface-horizon.md)); #7 closed for this game baseline. #13 remains closed and the event order is unchanged.
 
 ## Game rules and design decisions
 

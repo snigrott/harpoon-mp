@@ -9,6 +9,8 @@
   "description": "Passive electronic support",
   "notes": "Public reference: https://www.cmano-db.com/sensor/3874/. Original Harpoon-MP game fixture, not a full CMO sensor export. CMO group 1575. Synthetic test range; not a real-world receiver range.",
   "game_attributes": {
+    "esm_generation": "standard",
+    "bearing_error_deg": 1.0,
     "max_range_nm": 20,
     "active": false,
     "passive": true

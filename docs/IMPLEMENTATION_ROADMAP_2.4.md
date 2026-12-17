@@ -3,6 +3,10 @@
 Baseline: preserve version-2.3 at its existing branch. 2.4 is a development
 branch, not an accepted release. The five-event architecture remains unchanged.
 
+## Sensor carryover from 2.3
+
+#4, #10, #13 and the #7 radar baseline are complete. Verify [#8 passive ESM](../rules/GR-011-passive-esm.md) next, then implement #14 evidence-based classification. Coastline work waits for completion of all remaining sensor and contact work. See the [master punch list](HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md) for tests and later combat work.
+
 | Work package | Status |
 |---|---|
 | GR-009 unit standard and conversion helpers | Implemented |
@@ -15,7 +19,7 @@ branch, not an accepted release. The five-event architecture remains unchanged.
 | Custom scenario project root | Implemented |
 | Equivalent scenario and full platform CI acceptance | In progress |
 | WGS 84 authoritative coordinates and spherical geometry | Pending |
-| Coastline and land polygon rendering | Pending |
+| Coastline and land polygon rendering | Deferred until sensors complete |
 | Elevation and bathymetry rendering | Pending |
 | Geographic game integration | Pending |
 

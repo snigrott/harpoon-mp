@@ -1,9 +1,11 @@
-# Harpoon MP 2.3 — Authoritative Implementation Roadmap
+# Harpoon MP 2.3 — Baseline Implementation Roadmap
 
 Branch: `version-2.3`  
 Umbrella: [Issue #11](https://github.com/snigrott/harpoon-mp/issues/11)  
 Architecture specification: [REALTIME_PROCESSING_ARCHITECTURE_2.3.md](REALTIME_PROCESSING_ARCHITECTURE_2.3.md)  
 Detailed combat fidelity backlog: [HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md](HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md)
+
+Active work continues on [2.4](IMPLEMENTATION_ROADMAP_2.4.md). See [GR-011](../rules/GR-011-passive-esm.md) for #8 acceptance. Coastline work waits for sensor completion.
 
 ## Design objective
 
@@ -25,8 +27,8 @@ Work in this order. Issue numbers are permanent GitHub identifiers and do not re
 |---:|---|---|---|---|
 | 1 | DONE | [#10](https://github.com/snigrott/harpoon-mp/issues/10) | Replace enemy entity IDs with opaque, side-scoped contact handles | No hidden entity IDs or cross-side correlation through snapshots, commands, events, inspector or reconnect data |
 | 2 | DONE | [#13](https://github.com/snigrott/harpoon-mp/issues/13) | Implement the ordered real-time game loop with staged orders | Trace and regression tests prove phase order, stable FIFO orders, and planned-action/reaction separation |
-| 3 | P0 | [#7](https://github.com/snigrott/harpoon-mp/issues/7) | Implement scheduled radar scans, radar role/domain eligibility, horizon and tracking progression | Only due and eligible scans produce observations; initial detection and track progression preserve uncertainty |
-| 4 | P1 | [#8](https://github.com/snigrott/harpoon-mp/issues/8) | Implement ESM emitter-dependent detection, generation, noisy bearings and valid passive fixes | Silent emitters do not generate detections; poor geometry/timing cannot produce false-quality fixes |
+| 3 | DONE (game baseline) | [#7](https://github.com/snigrott/harpoon-mp/issues/7) | Implement scheduled radar scans, radar role/domain eligibility, horizon and tracking progression | Only due and eligible scans produce observations; initial detection and track progression preserve uncertainty |
+| 4 | VERIFY IN 2.4 | [#8](https://github.com/snigrott/harpoon-mp/issues/8) | Implement ESM emitter-dependent detection, generation, noisy bearings and valid passive fixes | Silent emitters do not generate detections; poor geometry/timing cannot produce false-quality fixes |
 | 5 | P1 | [#14](https://github.com/snigrott/harpoon-mp/issues/14) | Implement evidence-driven classification, affiliation and positive identification | Contact designators and identity change only from side-available evidence; knowledge dimensions remain independent |
 | 6 | P1 | [#5](https://github.com/snigrott/harpoon-mp/issues/5), [#6](https://github.com/snigrott/harpoon-mp/issues/6), [#9](https://github.com/snigrott/harpoon-mp/issues/9) | Complete missile seeker/guidance, countermeasure and point-defense behavior within the phase pipeline | Release, flight, seeker, soft-kill, point-defense, impact, ammunition and debris events are distinct and tested |
 | 7 | P1 | [#15](https://github.com/snigrott/harpoon-mp/issues/15) | Implement durable asynchronous order queue, decision windows, persistence and notifications | Offline orders, restart/reconnect and side-private notifications work without a second combat engine |
@@ -65,7 +67,7 @@ This is an ordered event-processing pipeline, not a command to run every sensor 
 
 ## Current implementation status
 
-#10 was implemented in PR #17 and is closed. #13 is scoped to the real-time game loop's logical sequence, not a replacement clock or a full independent event scheduler. The implementation stages incoming commands at the next valid tick; applies state orders, advances platform state and movement, processes planned actions, evaluates observations/contacts once, evaluates reactions, and resolves weapon activity before publication. Phase ordering is covered by a regression trace and a synthetic movement/observation case. #13 was closed after CI and the local 2.3 launch passed. #7 has a partial scheduled observation and capability-gating implementation; independent observation lifetime and mixed-source presentation/expiry bookkeeping have follow-up regressions; a categorical surface gameplay horizon cap is implemented (see [GR-001](../rules/GR-001-surface-horizon.md)); remaining physical horizon/calibration and environment-model requirements are explicitly open. The contact-processing and presentation milestone passed local regression, Debian/macOS CI, an extended 31-minute server test, and all six user-confirmed live Qt acceptance checks on December 17, 2026 (build 6a01b62). Live track-expiration notification was not exercised; synthetic regression passed. #7 remains open for model requirements and full issue acceptance. Detailed per-activity timing, models, persistence and replay remain with their corresponding lower-priority workstreams.
+#10 was implemented in PR #17 and is closed. #13 is scoped to the real-time game loop's logical sequence, not a replacement clock or a full independent event scheduler. The implementation stages incoming commands at the next valid tick; applies state orders, advances platform state and movement, processes planned actions, evaluates observations/contacts once, evaluates reactions, and resolves weapon activity before publication. Phase ordering is covered by a regression trace and a synthetic movement/observation case. #13 was closed after CI and the local 2.3 launch passed. #7 has a partial scheduled observation and capability-gating implementation; independent observation lifetime and mixed-source presentation/expiry bookkeeping have follow-up regressions; a categorical surface gameplay horizon cap is implemented (see [GR-001](../rules/GR-001-surface-horizon.md)); remaining physical horizon/calibration and environment-model requirements are explicitly open. The contact-processing and presentation milestone passed local regression, Debian/macOS CI, an extended 31-minute server test, and all six user-confirmed live Qt acceptance checks on December 17, 2026 (build 6a01b62). Live track-expiration notification was not exercised; synthetic regression passed. #7 subsequently closed for the gameplay baseline. Detailed per-activity timing, models, persistence and replay remain with their corresponding lower-priority workstreams.
 
 ## Gameplay rules reference
 

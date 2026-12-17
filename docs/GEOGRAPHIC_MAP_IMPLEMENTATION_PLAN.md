@@ -1,6 +1,6 @@
 # Harpoon MP 2.3 — Geographic map implementation plan
 
-Status: proposed independent workstream, 2026-12-17. Pause new combat punch-list implementation while this map workstream is underway; retain all existing issue statuses. No simulation or network changes are made by this document.
+Status: Deferred until all remaining sensor and contact work is complete. See the [2.4 roadmap](IMPLEMENTATION_ROADMAP_2.4.md).
 
 ## Objective
 

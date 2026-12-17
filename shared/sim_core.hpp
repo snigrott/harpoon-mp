@@ -83,6 +83,7 @@ struct RadarSensorRuntime {
     double scan_interval_sec = 1.0; // Generic game default when unspecified.
     double next_scan_sec = -1.0;
     bool scan_due = false;
+    game_esm::Emission emission = game_esm::Emission::Standard;
     double surface_detection_nm[5]{};
     double air_detection_nm[5]{}; // Explicit game envelope only; never copied from surface data.
 };
@@ -109,6 +110,7 @@ struct Entity {
     double esm_range_nm = 0.0;
     double esm_error_deg = 1.0;
     bool esm_share = true;
+    game_esm::Generation esm_generation = game_esm::Generation::Standard;
     char esm_sensor_name[48]{};
     double active_sonar_range_nm = 0.0;
     RadarSignature radar_signature = RadarSignature::Medium;
@@ -495,6 +497,8 @@ public:
                         runtime.sensor_id = sensor_id;
                         runtime.surface_search = has("surface_search") || has("navigation");
                         runtime.air_search = has("air_search");
+                        runtime.emission = game_esm::emission(ga.value("esm_emission",
+                            std::string(has("navigation") ? "navigation" : "standard")));
                         const auto interval = source.find("scan_interval_sec");
                         if (interval != source.end() && !interval->is_null())
                             runtime.scan_interval_sec = interval->get<double>();
@@ -529,12 +533,15 @@ public:
                         ent.radars.push_back(runtime);
                     }
                     if (category == "esm" && ga.value("passive", false)) {
+                        const auto generation = game_esm::generation(
+                            ga.value("esm_generation", std::string("standard")));
                         const double error = ga.value("bearing_error_deg", 1.0);
                         if (!std::isfinite(error) || error <= 0 || error >= 90 ||
                             !std::isfinite(range) || range < 0)
                             throw std::runtime_error("invalid ESM range or bearing_error_deg for sensor " + std::to_string(sensor_id));
                         if (range >= ent.esm_range_nm) {
                             ent.esm_error_deg = error;
+                            ent.esm_generation = generation;
                             ent.esm_range_nm = range;
                             const std::string esm_name = sensor.value("name", std::string("ESM"));
                             std::snprintf(ent.esm_sensor_name, sizeof(ent.esm_sensor_name), "%s", esm_name.c_str());
@@ -1638,17 +1645,32 @@ private:
                     // Store only the weather-adjusted nominal LOB display reach.
                     // The path-specific map restriction is server-private.
                     const double nominal_esm = game_esm_range(sensor.esm_range_nm);
-                    const double eligible_esm = nominal_esm * terrain.esm;
-                    if (target.radar_active && !target.radar_damaged && d > 0 && d <= eligible_esm) {
+                    if (!target.radar_active || target.radar_damaged || nominal_esm <= 0 || d <= 0)
+                        continue;
+                    // EMCON governs all fitted emitters. scan_due is for radar
+                    // observations, not the duration of an emission window.
+                    double factor = 0;
+                    for (const auto& transmitter : target.radars)
+                        factor = std::max(factor, game_esm::reach_factor(sensor.esm_generation, transmitter.emission));
+                    // Legacy synthetic entities can specify just an emission flag.
+                    if (target.radars.empty() && target.platform_source_id == 0)
+                        factor = game_esm::reach_factor(sensor.esm_generation, game_esm::Emission::Standard);
+                    const double cap = surface_pair
+                        ? std::min(sensor.esm_range_nm, game_surface_horizon_nm(sensor, target))
+                        : sensor.esm_range_nm;
+                    const double eligible_esm = game_esm_range(cap) * terrain.esm * factor;
+                    if (d <= eligible_esm) {
                         const double angle = std::atan2(target.x_nm - sensor.x_nm,
                             target.y_nm - sensor.y_nm) / game_esm::rad;
                         observations.push_back({sensor.id, sensor.x_nm, sensor.y_nm,
                             game_esm::measure(angle, sensor.esm_error_deg, sensor.id, sim_time),
-                            sensor.esm_error_deg, nominal_esm, eligible_esm, sensor.esm_share});
+                            sensor.esm_error_deg, nominal_esm, eligible_esm,
+                            sensor.esm_share && sensor.esm_generation != game_esm::Generation::Basic,
+                            sim_time});
                     }
                 }
 
-                const auto fix = game_esm::select(observations);
+                const auto fix = game_esm::select(observations, sim_time);
                 const auto esm_count = fix.count;
                 const double bx1 = fix.first.x, by1 = fix.first.y, br1 = fix.first.degrees;
                 const double bx2 = fix.second.x, by2 = fix.second.y, br2 = fix.second.degrees;

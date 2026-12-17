@@ -1,5 +1,6 @@
 #include "TacticalPlotWidget.hpp"
 #include "contact_presentation.hpp"
+#include "game_esm.hpp"
 
 #include <QPainter>
 #include <QDebug>
@@ -316,11 +317,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         p.setPen(QPen(outline, 2.0, Qt::SolidLine));
         p.setBrush(fill);
         if (passiveFix && t.esm_bearing_count >= 2) {
-            const double br1 = t.bearing_deg * Pi / 180.0;
-            const double br2 = t.esm_bearing2_deg * Pi / 180.0;
-            const double majorBearing = std::atan2(std::sin(br1) + std::sin(br2),
-                std::cos(br1) + std::cos(br2)) * 180.0 / Pi;
-            p.rotate(90.0 - majorBearing);
+            p.rotate(game_esm::screen_angle(t.bearing_deg, t.esm_bearing2_deg));
             const double major = std::max(10.0, t.uncertainty_major_nm * pixelsPerNm_);
             const double minor = std::max(5.0, t.uncertainty_minor_nm * pixelsPerNm_);
             p.drawEllipse(QRectF(-major, -minor, major * 2, minor * 2));

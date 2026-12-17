@@ -1,0 +1,31 @@
+# GR-011 — Passive ESM and contact fusion
+
+Adopted 2026-12-17 for version-2.4, [issue #8](https://github.com/snigrott/harpoon-mp/issues/8). These are original game settings. No equipment performance or edition-specific rule tables are assumed.
+
+## Inputs and tuning
+
+Use sensor JSON `game_attributes`. All four existing passive sets start with `"esm_generation": "standard"` and `"bearing_error_deg": 1.0`. Both are defaults. Error is a finite positive half-width below 90 degrees. The platform uses the passive set with the greatest nominal reach. Scenario units may set `"esm_share": false` to exclude their bearing from cross-fixes while retaining single-bearing reporting.
+
+Active radar records use `esm_emission`. Navigation capability defaults to navigation, other radars to standard. The generic merchant radar explicitly uses navigation. Reduced is an optional low-intercept game profile. No catalog equipment was assigned a speculative reduced profile.
+
+| Receiver generation | Standard | Navigation | Reduced | Can contribute to fixes |
+|---|---:|---:|---:|---|
+| basic | 0.75 | 0.6375 | 0.375 | No |
+| standard | 1 | 0.85 | 0.50 | Yes |
+| enhanced | 1 | 0.85 | 0.75 | Yes |
+
+These are balancing factors. The strongest fitted emitting profile wins under platform EMCON. A silent or radar-damaged unit produces no new evidence. A scenario ship must have a fitted transmitter. Synthetic entities without a catalog ID can use an emission flag alone.
+
+## Observation and fusion
+
+1. In each observation phase cap receiver range at the [surface horizon](GR-001-surface-horizon.md) for surface pairs when enabled. Apply the table factor and [rain and game screens](GR-004-sensor-environment.md). A radar scan interval does not switch off the transmitter. The nominal weather-adjusted display reach omits target-specific limits.
+2. Add a deterministic bounded offset per observer and whole simulation second. Preserve each observation's time and error. Use same-side samples for the same target from this phase only.
+3. Test all distinct sharing pairs. Require separation above 0.05 nm, a crossing at least 10 degrees from parallel or reciprocal, and a forward intersection within each individual limit. Prefer the smallest major axis, with stable precision and ID ordering. Protocol v6 carries two contributors. A third ship can improve pair selection.
+4. Pool the two cross-track widths by root mean square, with a 0.05 nm floor on each width. Divide by the square roots of 1 minus and 1 plus the absolute cosine of the crossing angle for major and minor axes. This equal-weight covariance approximation lets the client recover the long axis from the axial mean of both bearings. The optional dotted guide remains fixed at one degree in v6.
+5. A single bearing has a plot anchor only. A valid pair supports positional quality at most. Neither identifies the platform or assigns affiliation. Keep the reporting radar primary between scans without refreshing its timestamps. A missed scan or shutdown allows a current pair to take over. A single bearing can preserve identity while a better held solution ages independently. Retire old geometry or positions after 180 seconds without corresponding evidence.
+
+## Verification
+
+See [core regressions](../tests/test_core.cpp), [selector](../shared/game_esm.hpp) and [simulation](../shared/sim_core.hpp). Test on both clients with a target inside both observers' horizons. Check one bearing, a two-ship fix, radar precedence between scans, return to passive tracking, then silence and expiry. Verify the same contact number through handoffs, no identity disclosure, and correct ellipse tilt at acute and obtuse crossings. For a third observer, vary unit order and disable sharing on one unit.
+
+Pending validation includes live Qt checks and tuning the default scenario. The model uses instantaneous sharing, one receiver per platform, pooled error and the existing surface horizon. Delayed links, multi-receiver joint estimation, ducting and equipment-specific calibration remain outside this increment.

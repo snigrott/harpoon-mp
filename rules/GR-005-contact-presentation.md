@@ -121,7 +121,6 @@ The circle circumference is tested against the viewport, including when the
 selected ship is off-screen. Missing or nonpositive fields are not invented.
 Server startup diagnostics list unavailable categories for scenario units;
 absence can mean intentionally unmodeled or not carried, not necessarily
-a catalog error. In the current default scenario Slava has no surface radar,
-sonar, or gun overlay values in its snapshot. The existing weapon-limit
-overlay can now be displayed independently of WCS. Catalog completion
-remains separate; no platform values were changed.
+a catalog error.
+
+The user confirmed Slava's rings appeared after the 2.4 catalog update at baf8731. This confirms visibility only. See [GR-011](GR-011-passive-esm.md) for passive ellipse orientation, nominal LOB reach and radar precedence.

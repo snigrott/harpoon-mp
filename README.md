@@ -8,7 +8,7 @@ Harpoon MP is a multiplayer naval combat simulation.
 
 The `version-2.4` branch is the active geographic and SI development branch. `version-2.3` remains the preserved baseline; its release acceptance is tracked separately. `version-2.2` is retained for final closure validation and historical reference. Current combat-model fidelity work is tracked in `docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md` and GitHub issues #4–#9. The former Harpoon MP 2.1 roadmap is superseded and should be treated as historical context only.
 
-As of December 15, 2026, the side-owned contact architecture is in final live validation for Issue #4. BLUE/RED ESM acquisition/loss, two-receiver fixes, launch events, safe contact designators and reliable event delivery have been verified in client/server logs. The December 17 GR-005 follow-up supersedes the earlier mixed-source label and palette behavior: primary radar tracks suppress ESM geometry on the map, while the inspector retains ESM status. Protocol v4 requires rebuilding the server and client together; live visual acceptance remains pending. The Standard Missile is now shown in the FFG-7 inventory as carried but unavailable for surface combat. See the [combat-model punch list](docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md) for exact acceptance gates and remaining work. Sensor functions, scan timing and Harpoon V tracking-turn fidelity remain #7/#8 work and must not be treated as completed.
+The side-owned contact model, opaque handles, ordered game loop and radar baseline are complete. [Passive ESM rules](rules/GR-011-passive-esm.md) cover receiver tiers, emission profiles, horizon limits, measured bearings and radar handoffs. Protocol v6 remains in use. The FFG-7 Standard Missile remains unavailable for surface combat.
 
 See the [scenario JSON reference](docs/SCENARIO_JSON_REFERENCE.md) for accepted fields and units.
 
@@ -53,7 +53,7 @@ See [Running Harpoon MP](docs/RUNNING.md) for server/client command-line options
 
 ## Combat-model development
 
-A successful build or scenario startup does not by itself prove Harpoon V combat-rule correctness. Current implementation priority is: finish the outstanding #4 visual/release checks; address #10 opaque contact handles; implement #7 radar function/scan timing/geometry and #8 ESM fidelity; then #5 missile seekers, #6 countermeasures, and #9 point defense. The current branch is a development line, not a released 2.3.0.
+Current priority is live #8 sensor verification followed by #14 classification. Coastline work is deferred until the sensor backlog is complete. See the [master punch list](docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md).
 
 Radar classification must be evidence driven. A measured speed may support a domain assessment, but speed alone must not convert a CONTACT into a SKUNK or BOGEY. The radar's modeled function and detection geometry must first make the observation legitimate. For example, AN/SPS-49 is an air-search radar and must not be treated as a 250 nmi surface-search set, while AN/SPS-55 is a surface-search/navigation radar.
 

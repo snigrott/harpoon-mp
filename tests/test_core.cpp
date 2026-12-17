@@ -1238,6 +1238,69 @@ int main() {
     check(game_esm::select(rays).count == 1);
     check(game_esm::measure(0, 1, 11, 1.1) == game_esm::measure(0, 1, 11, 1.9));
 
+    // Eligibility is phase-local. A retained ray cannot supply a new cut.
+    rays[1].degrees = 0;
+    rays[1].time_sec = 1;
+    check(game_esm::select(rays, 1).count == 1);
+    check(std::abs(game_esm::screen_angle(30, 150) + 90) < 1e-8);
+    check(std::abs(game_esm::screen_angle(60, 120)) < 1e-8);
+    using game_esm::Emission;
+    using game_esm::Generation;
+    check(game_esm::generation("basic") == Generation::Basic);
+    check(game_esm::emission("reduced") == Emission::Reduced);
+    bool invalidProfile = false;
+    try { (void)game_esm::emission("guess"); }
+    catch (const std::runtime_error&) { invalidProfile = true; }
+    check(invalidProfile);
+    bool invalidReceiver = false;
+    try { (void)game_esm::generation("guess"); }
+    catch (const std::runtime_error&) { invalidReceiver = true; }
+    check(invalidReceiver);
+    Simulation intercept;
+    intercept.game_surface_horizon_scale_nm = 10;
+    intercept.entities = {esmOne, emitter};
+    auto& listener = intercept.entities[0];
+    auto& source = intercept.entities[1];
+    source.platform_source_id = 123;
+    source.y_nm = 0;
+    source.x_nm = 12;
+    intercept.tick(1.0);
+    check(intercept.blue_contacts.empty()); // no fitted transmitter
+    source.radars.emplace_back();
+    source.radars.front().emission = Emission::Reduced;
+    intercept.tick(1.0);
+    check(intercept.blue_contacts.empty());
+    listener.esm_generation = Generation::Enhanced;
+    intercept.tick(1.0);
+    const auto& report = intercept.blue_contacts.at(source.id);
+    check(report.esm_live_bearing_count == 1 && report.kind == ContactKind::EsmLob);
+    listener.esm_generation = Generation::Standard;
+    source.radars.emplace_back(); // strongest emitting profile wins
+    source.x_nm = 20;
+    intercept.tick(1.0);
+    check(report.esm_live_bearing_count == 1);
+    source.x_nm = 20.01;
+    intercept.tick(1.0);
+    check(report.esm_live_bearing_count == 0);
+    source.x_nm = 18;
+    source.radars.back().emission = Emission::Navigation;
+    intercept.tick(1.0);
+    check(report.esm_live_bearing_count == 0);
+    source.x_nm = 17;
+    intercept.tick(1.0);
+    check(report.esm_live_bearing_count == 1);
+    source.radar_damaged = true;
+    intercept.tick(1.0);
+    check(report.esm_live_bearing_count == 0);
+    Simulation basic;
+    basic.entities = {esmOne, esmTwo, emitter};
+    basic.entities[0].esm_generation = Generation::Basic;
+    basic.tick(1.0);
+    check(basic.blue_contacts.at(emitter.id).kind == ContactKind::EsmLob);
+    basic.entities[0].esm_generation = Generation::Standard;
+    basic.tick(1.0);
+    check(basic.blue_contacts.at(emitter.id).kind == ContactKind::PassiveFix);
+
     Simulation cadence;
     cadence.entities = {fusionRadar, esmTwo, emitter};
     cadence.tick(1.0);

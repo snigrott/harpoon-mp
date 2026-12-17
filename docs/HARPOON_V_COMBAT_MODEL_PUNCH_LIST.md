@@ -4,7 +4,15 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
-## December 17, 2026 — Tactical plot label cleanup
+## Current 2.4 handoff — December 17, 2026
+
+This status supersedes the dated implementation notes below. #4 and #10 are complete. #13 is closed for logical event order. #7 is closed for the game radar baseline. The six earlier Qt checks passed on 6a01b62 and Slava ring visibility was confirmed after baf8731. Neither result validates the new ESM model.
+
+**Current gate** — #8 live verification and tuning under [GR-011](../rules/GR-011-passive-esm.md). Then #14 evidence-based classification, followed by #5, #6 and #9. Defer coastline work until all sensor and contact work is complete. Keep #15 and #16 on the wider #11 roadmap.
+
+## Historical notes
+
+### December 17, 2026 — Tactical plot label cleanup
 
 - User confirmed graphical affiliation presentation is working. Remove redundant map affiliation letters while retaining the contact inspector assessment and context menu.
 - Existing selected-unit circles now carry compact category/radius labels in nautical miles; avoid overlapping ring annotations and clip to the visible plot. No change to radius or visibility calculation, protocol, or simulation.
@@ -175,8 +183,8 @@ The side-facing startup message must be `ACQUIRED CONTACT-001`, **not** `ACQUIRE
 | P0 | #4 | Persistent side-owned contact and fire-control solution model | — | DONE (2.2 baseline) |
 | P1 / execution 6 | #5 | Missile midcourse and terminal seeker states | #13 phase pipeline; #4 contact/FCS | OPEN |
 | P1 / execution 6 | #6 | Seeker/countermeasure soft-kill resolution | #5 and #13 | OPEN |
-| P0 / execution 3 | #7 | Radar scan timing, horizon, capability and environmental limits | #10 privacy; #13 phase pipeline; #4 contact/FCS | OPEN |
-| P1 / execution 4 | #8 | ESM generation, bearing accuracy and emitter-dependent detection | #13 phase pipeline; #4 contact/FCS | OPEN |
+| P0 / execution 3 | #7 | Radar scan timing, horizon, capability and environmental limits | #10 privacy; #13 phase pipeline; #4 contact/FCS | DONE (game baseline) |
+| P1 / execution 4 | #8 | ESM generation, bearing accuracy and emitter-dependent detection | #13 phase pipeline; #4 contact/FCS | IMPLEMENTED / VERIFY |
 | P1 / execution 6 | #9 | Point-defense mount/ammunition/debris completion | #13 phase pipeline | OPEN |
 
 ## P0 — Contact and fire-control architecture — Issue #4
@@ -271,7 +279,7 @@ Required:
 
 ## P1 — Radar detection — Issue #7
 
-Status: **IN PROGRESS — NEXT SENSOR-MODEL IMPLEMENTATION PRIORITY**
+Status: **CLOSED for the radar game baseline. Detailed fidelity targets below are follow-ups.**
 
 Already implemented:
 - Initial radar detections use estimated rather than exact authoritative position.
@@ -351,31 +359,13 @@ Required regression coverage:
 
 ## P1 — ESM/ES detection and passive geolocation — Issue #8
 
-Status: **PARTIAL**
+Status: **Game model implemented, live acceptance pending**. See [GR-011](../rules/GR-011-passive-esm.md).
 
-Already implemented:
-- Persistent single-receiver ESM lines of bearing.
-- Multiple-receiver passive-fix representation.
-- Source ESM platform IDs and retained LOB geometry.
-- Passive-fix uncertainty ellipse and aging/degradation.
-- Radar may provide a stronger positional solution without erasing independently observed ESM geometry.
-- ESM observations do not automatically reveal authoritative affiliation or platform identity.
-
-Current problem:
-- ESM uses fixed receiver ranges such as 400/500 nmi.
-- Bearings are calculated perfectly from true target coordinates.
-- Two receivers separated by >0.05 nmi can qualify as a fix regardless of crossing geometry, generation, timing, or data link.
-- Current uncertainty ellipse is an approximation.
-
-Required:
-- ES/ESM generation.
-- Bearing accuracy.
-- Emitter-dependent detection.
-- Cross-fix timing/data-link eligibility.
-- Noisy measured bearings.
-- Geometry/covariance-derived uncertainty ellipse.
-- Harpoon V generation effects on passive solution quality.
-- Emitter/signature correlation may advance classification or PID only when supported by the modeled evidence; detection alone must not reveal authoritative database/platform identity.
+- [x] Receiver generation, radar emission profile, surface horizon, rain and terrain eligibility. Catalog range is an upper bound.
+- [x] Time-stamped measured bearings, sharing and capability gates, all-pair selection, independent reach checks and geometry-based ellipse.
+- [x] Radar precedence between scans, independent evidence expiry and positional-only passive fixes. Six local test programs passed.
+- [ ] Verify both clients through single bearing, cross-fix, radar takeover, missed scan, silence and expiry. Check displayed geometry and whether the default scenario still provides useful encounters.
+- [ ] Review the game factors and assumptions before closing #8. Ducting, link delay and equipment-specific calibration remain unmodeled. Track identification separately under #14.
 
 ## P1 — Point defense completion — Issue #9
 

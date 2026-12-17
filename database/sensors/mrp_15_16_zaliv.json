@@ -8,6 +8,8 @@
   },
   "description": "ESM / RWR",
   "game_attributes": {
+    "esm_generation": "standard",
+    "bearing_error_deg": 1.0,
     "max_range_nm": 400,
     "active": false,
     "passive": true
