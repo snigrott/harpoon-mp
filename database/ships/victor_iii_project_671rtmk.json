@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/240"
   },
-  "notes": "Victor III / Project 671RTMK submarine, based on CMO DB3000 record 240 (1988 Soviet configuration). The sonar fit includes Shark Tail, Shark Gill, and Mouse Roar. Park Lamp is HF/DF, not sonar, and is not included in the sonar inventory. Other sensor and weapon fits are intentionally not fabricated in this initial import.",
+  "notes": "Victor III / Project 671RTMK submarine, based on CMO DB3000 record 240 (1988 Soviet configuration). The sonar fit includes Shark Tail, Shark Gill, and Mouse Roar. Park Lamp is HF/DF, not sonar, and is not included in the sonar inventory. Other sensor and weapon fits are intentionally not fabricated in this initial import. Full sensor fit reconciled to the CMO DB3000 platform record, including radar, ESM/HF-DF, acoustic intercept and periscope models in addition to sonar.",
   "class_name": "Project 671RTMK",
   "hull_number": null,
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -68,19 +68,55 @@
       "sensor_id": 29,
       "label": "Shark Tail [MG-541 Skat-1]",
       "quantity": 1,
-      "notes": "CMO: passive-only towed array sonar; 70 nm; 15 sec."
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
     },
     {
       "sensor_id": 458,
       "label": "Shark Gill [MGK-500 Skat-1]",
       "quantity": 1,
-      "notes": "CMO: active/passive hull sonar; 40 nm; 15 sec."
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 1502,
+      "label": "Park Lamp",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
     },
     {
       "sensor_id": 4541,
       "label": "Mouse Roar [MG-519 Arfa-M]",
       "quantity": 1,
-      "notes": "CMO: active-only hull sonar for mine/obstacle avoidance; 0.5 nm; 15 sec."
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 2394,
+      "label": "Brick Pulp [MRP-21 Zaliv-P]",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 3432,
+      "label": "Snoop Tray 2 [MRK-50 Kaskad]",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 4402,
+      "label": "Generic Acoustic Intercept",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 5843,
+      "label": "Generic Submarine Periscope, Optical",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 5851,
+      "label": "Generic Submarine Periscope, LLTV",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
     }
   ],
   "weapons": [],
