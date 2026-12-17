@@ -251,6 +251,72 @@ int main() {
           game_radar_detection_roll(212, 211, 31, 1.0));
     check(game_radar_detection_roll(212, 211, 31, 1.0) !=
           game_radar_detection_roll(212, 211, 32, 1.0));
+    check(multiRadarContact.radar_sensor_tracks.size() == 2);
+    check(multiRadarContact.uncertainty_major_nm < 0.25); // Independent co-timed measurements improve the fused estimate.
+
+    // Statistical sanity check of the deterministic per-sensor roll. The
+    // larger envelope must produce a higher observed detection fraction.
+    int short_envelope_hits = 0, long_envelope_hits = 0;
+    constexpr int RADAR_MONTE_CARLO_SAMPLES = 50000;
+    for (uint32_t target_id = 1; target_id <= RADAR_MONTE_CARLO_SAMPLES; ++target_id) {
+        const double roll = game_radar_detection_roll(target_id, 991, 77, 12.0);
+        short_envelope_hits += roll < game_radar_detection_probability(5.0, 10.0);
+        long_envelope_hits += roll < game_radar_detection_probability(5.0, 20.0);
+    }
+    check(long_envelope_hits > short_envelope_hits);
+    check(std::abs(static_cast<double>(short_envelope_hits) / RADAR_MONTE_CARLO_SAMPLES - 0.9375) < 0.01);
+    check(std::abs(static_cast<double>(long_envelope_hits) / RADAR_MONTE_CARLO_SAMPLES - 0.984375) < 0.01);
+
+    // Independent scan cadences retain each sensor's own track history. When
+    // one radar is removed, the other continues the same side-owned contact.
+    Simulation staggeredRadars;
+    Entity staggeredObserver = multiRadarObserver;
+    RadarSensorRuntime slowA = surfaceA;
+    slowA.sensor_id = 41;
+    slowA.scan_interval_sec = 2.0;
+    RadarSensorRuntime slowB = surfaceB;
+    slowB.sensor_id = 42;
+    slowB.scan_interval_sec = 3.0;
+    staggeredObserver.radars = {slowA, slowB};
+    Entity staggeredTarget = multiRadarTarget;
+    staggeredTarget.id = 213;
+    staggeredTarget.x_nm = 2.0;
+    staggeredRadars.entities = {staggeredObserver, staggeredTarget};
+    staggeredRadars.tick(1.0);
+    staggeredRadars.entities[1].x_nm += 0.02;
+    staggeredRadars.tick(2.0);
+    check(staggeredRadars.blue_contacts.at(213).radar_sensor_tracks.size() == 2);
+    staggeredRadars.entities[0].radars.erase(staggeredRadars.entities[0].radars.begin());
+    staggeredRadars.entities[1].x_nm += 0.02;
+    staggeredRadars.tick(1.0);
+    check(staggeredRadars.blue_contacts.size() == 1);
+    check(staggeredRadars.blue_contacts.at(213).radar_sensor_tracks.size() == 2);
+    check(staggeredRadars.blue_contacts.at(213).previous_radar_sensor_id == 42);
+    check(staggeredRadars.blue_contacts.at(213).motion_known);
+
+    // Mixed search fits use only the matching domain envelope. A very long
+    // surface-search envelope cannot leak into an air-search detection.
+    Simulation mixedSearch;
+    Entity mixedObserver = multiRadarObserver;
+    RadarSensorRuntime surfaceOnly = surfaceA;
+    surfaceOnly.sensor_id = 51;
+    for (auto& value : surfaceOnly.surface_detection_nm) value = 200.0;
+    surfaceOnly.air_search = false;
+    RadarSensorRuntime airOnly = surfaceA;
+    airOnly.sensor_id = 52;
+    airOnly.surface_search = false;
+    airOnly.air_search = true;
+    for (auto& value : airOnly.air_detection_nm) value = 20.0;
+    mixedObserver.radars = {surfaceOnly, airOnly};
+    Entity airTarget = multiRadarTarget;
+    airTarget.id = 214;
+    airTarget.contact_type = "air";
+    airTarget.x_nm = 2.0;
+    mixedSearch.entities = {mixedObserver, airTarget};
+    mixedSearch.tick(1.0);
+    check(mixedSearch.blue_contacts.count(214) == 1);
+    check(mixedSearch.blue_contacts.at(214).radar_observations.size() == 1);
+    check(mixedSearch.blue_contacts.at(214).radar_observations.front().sensor_id == 52);
 
     Simulation multiTarget;
     scanObserver.radars.clear();
