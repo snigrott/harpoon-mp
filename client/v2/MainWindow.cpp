@@ -71,8 +71,8 @@ void MainWindow::buildInterface() {
     speed_ = new QDoubleSpinBox(statusGroup);
     speed_->setRange(0.0, 60.0); speed_->setDecimals(1); speed_->setSuffix(" kt");
     radar_ = new QComboBox(statusGroup);
-    radar_->addItems({"Continuous", "Silent", "Intermittent"});
-    radar_->setCurrentIndex(static_cast<int>(EmconMode::Silent));
+    radar_->addItems({"Active", "Passive", "Intermittent"});
+    radar_->setCurrentIndex(static_cast<int>(EmconMode::Passive));
     radar_->setEnabled(false);
     radarEmission_ = new QLabel("No controlled ship", statusGroup);
     statusForm->addRow("Course", heading_);
@@ -593,7 +593,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         const QSignalBlocker blocker(radar_);
         radar_->setCurrentIndex(static_cast<int>(controlled->radar_emcon));
         radarEmission_->setText(controlled->radar_damaged ? "Unavailable (damaged)" :
-                                controlled->radar_active ? "Emitting" : "Not emitting");
+                                controlled->radar_active ? "Transmitting" : "Not transmitting");
     } else {
         radarEmission_->setText("No controlled ship");
     }
@@ -835,7 +835,7 @@ void MainWindow::refreshInspector() {
                            "Missile ammunition: %5<br>Secondary ammunition: %6<br>Gun ammunition: %7")
                        .arg(emcon_mode_name(track->radar_emcon))
                        .arg(track->radar_damaged ? "Unavailable (damaged)" :
-                            track->radar_active ? "Emitting" : "Not emitting")
+                            track->radar_active ? "Transmitting" : "Not transmitting")
                        .arg(track->dp).arg(track->max_dp)
                        .arg(track->missile_ammo).arg(track->alt_missile_ammo).arg(track->gun_ammo);
     } else {
