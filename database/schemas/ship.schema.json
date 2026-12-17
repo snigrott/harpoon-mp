@@ -85,6 +85,40 @@
             "stealthy"
           ],
           "description": "Harpoon V radar contact signature category used to select the derived radar detection range."
+        },
+        "game_horizon_category": {
+          "type": "string",
+          "enum": [
+            "waterline",
+            "low",
+            "standard",
+            "high",
+            "patrol_craft",
+            "corvette",
+            "frigate",
+            "destroyer",
+            "cruiser",
+            "battleship",
+            "amphibious_assault",
+            "aircraft_carrier",
+            "fishing_craft",
+            "small_merchant",
+            "general_cargo",
+            "reefer",
+            "bulk_carrier",
+            "product_tanker",
+            "crude_tanker",
+            "lpg_carrier",
+            "lng_carrier",
+            "roro",
+            "vehicle_carrier",
+            "container_ship",
+            "large_container_ship",
+            "cruise_ship",
+            "ferry",
+            "submarine"
+          ],
+          "description": "Game Horizon height profile category used by the simulation."
         }
       },
       "description": "Required simulation attributes used to initialize a ship."
