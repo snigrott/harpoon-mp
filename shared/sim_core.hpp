@@ -529,9 +529,12 @@ public:
                             if (!std::isfinite(range) || range < 0.0) throw std::runtime_error("invalid fixture radar range");
                             for (double& value : runtime.surface_detection_nm) value = range;
                         }
-                        if (runtime.air_search && ga.contains("air_detection_range_nm") &&
-                            ga["air_detection_range_nm"].is_object())
-                            read_envelope(ga["air_detection_range_nm"], runtime.air_detection_nm);
+                        // Air and surface detection envelopes are both calculated
+                        // performance data. Keep them together under derived_attributes;
+                        // game_attributes contains operational settings only.
+                        if (runtime.air_search && derived.contains("air_detection_range_nm") &&
+                            derived["air_detection_range_nm"].is_object())
+                            read_envelope(derived["air_detection_range_nm"], runtime.air_detection_nm);
                         if (runtime.surface_search)
                             ent.radar_range_nm = std::max(ent.radar_range_nm, runtime.surface_detection_nm[0]);
                         ent.radars.push_back(runtime);
