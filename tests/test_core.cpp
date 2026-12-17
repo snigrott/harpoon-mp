@@ -1312,10 +1312,18 @@ int main() {
     // positional solution must age and eventually fall back normally.
     trio.entities[3].radar_active = false;
     for (int i = 0; i < 180; ++i) trio.tick(1.0);
-    const auto& heldLob = trio.blue_contacts.at(emitter.id);
-    check(heldLob.kind == ContactKind::EsmLob &&
-          heldLob.last_update_sec == trioLastValidUpdate);
-    check(heldLob.esm_live_bearing_count == 0 && heldLob.public_handle == selected.public_handle);
+    const auto& staleFix = trio.blue_contacts.at(emitter.id);
+    // With no fresh emitter evidence there is no current single LOB from which
+    // to fabricate an EsmLob. Retain the last passive position through the
+    // stale boundary, keep its original solution timestamp, and mark live
+    // contributors gone.
+    check(staleFix.kind == ContactKind::PassiveFix);
+    check(staleFix.last_update_sec == trioLastValidUpdate);
+    check(staleFix.esm_live_bearing_count == 0 &&
+          staleFix.public_handle == selected.public_handle);
+    // Once evidence age exceeds CONTACT_DROP_SEC the stale contact is removed.
+    trio.tick(1.0);
+    check(!trio.blue_contacts.contains(emitter.id));
 
     std::vector<game_esm::Bearing> rays{
         {1, 0, 0, 90, 1, 100, 4}, {2, 5, -5, 0, 1, 100, 100}};
