@@ -1,0 +1,33 @@
+{
+  "sensor_id": 3432,
+  "name": "Snoop Tray 2 [MRK-50 Kaskad]",
+  "category": "radar",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 3432,
+    "platform_record_ids": [
+      240
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/3432"
+  },
+  "description": "Short-range surface-search radar.",
+  "game_attributes": {
+    "max_range_nm": 20,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "generation": "Early 1970s",
+    "scan_interval_sec": 5,
+    "min_detection_range_nm": 0.3,
+    "max_detection_range_nm": 20,
+    "capabilities": [
+      "surface_search",
+      "range_information",
+      "speed_information",
+      "heading_information"
+    ],
+    "notes": "CMO DB3000 platform sensor listing. Source maximum range and scan interval are preserved; Harpoon-MP detection behavior remains separately modeled."
+  }
+}
