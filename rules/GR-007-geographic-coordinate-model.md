@@ -14,3 +14,5 @@ Earth curvature is an explicit requirement of the original game's radar visibili
 
 ## Acceptance
 Synthetic geometry tests: same-point distance zero; symmetry; equatorial great-circle reference; antimeridian shortest arc; pole-adjacent finite results; distance unit conversion; forward/inverse position consistency and deterministic replay. Verify that the view's projection and pan/zoom cannot change computed distances, and that old scenarios migrate without unexplained displacement. Validate join/rejoin metadata and side isolation. Retain the existing game horizon regressions and test compatibility of curvature abstraction, not real system performance. Aircraft and other new subsystem rules remain separately scoped.
+
+The authoritative unit conventions and migration gates are defined in [GR-009](GR-009-measurement-units.md). The current SI scenario adapter does not implement geographic movement.

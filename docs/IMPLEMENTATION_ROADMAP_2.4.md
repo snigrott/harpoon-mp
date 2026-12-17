@@ -1,0 +1,28 @@
+# Harpoon MP 2.4 — SI and geographic architecture roadmap
+
+Baseline: preserve version-2.3 at its existing branch. 2.4 is a development
+branch, not an accepted release. The five-event architecture remains unchanged.
+
+| Work package | Status |
+|---|---|
+| GR-009 unit standard and conversion helpers | Implemented |
+| SI scenario authoring and explicit legacy adapter | Implemented |
+| Ordinary platform movement SI helper | Implemented; legacy state boundary retained |
+| Database catalog mapping with source provenance | Pending |
+| Full runtime position/distance/speed and angle migration | Pending |
+| Coordinated protocol and client conversion | Pending |
+| Equivalent scenario and full platform CI acceptance | In progress |
+| WGS 84 authoritative coordinates and spherical geometry | Pending |
+| Coastline and land polygon rendering | Pending |
+| Elevation and bathymetry rendering | Pending |
+| Geographic game integration | Pending |
+
+Do not combine raw unit conversion and geographic projection changes in the
+same acceptance gate. Do not alter existing authored game rules to compensate
+for conversion problems. New generic geometry code uses SI; the explicitly
+named legacy state and packet fields remain temporary until the complete coupled
+runtime conversion is verified. No geographic data are added in this increment.
+
+See [GR-009](../rules/GR-009-measurement-units.md),
+[GR-007](../rules/GR-007-geographic-coordinate-model.md), and the
+[geographic map implementation plan](GEOGRAPHIC_MAP_IMPLEMENTATION_PLAN.md).

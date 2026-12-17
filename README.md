@@ -1,4 +1,4 @@
-# Harpoon MP 2.3 (development)
+# Harpoon MP 2.4 (development)
 
 Harpoon MP is a multiplayer naval combat simulation.
 
@@ -6,11 +6,15 @@ Harpoon MP is a multiplayer naval combat simulation.
 
 ## Project status
 
-The `version-2.3` branch is the active next-development branch. `version-2.2` is retained for final closure validation and historical reference. Current combat-model fidelity work is tracked in `docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md` and GitHub issues #4–#9. The former Harpoon MP 2.1 roadmap is superseded and should be treated as historical context only.
+The `version-2.4` branch is the active geographic and SI development branch. `version-2.3` remains the preserved baseline; its release acceptance is tracked separately. `version-2.2` is retained for final closure validation and historical reference. Current combat-model fidelity work is tracked in `docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md` and GitHub issues #4–#9. The former Harpoon MP 2.1 roadmap is superseded and should be treated as historical context only.
 
 As of December 15, 2026, the side-owned contact architecture is in final live validation for Issue #4. BLUE/RED ESM acquisition/loss, two-receiver fixes, launch events, safe contact designators and reliable event delivery have been verified in client/server logs. The December 17 GR-005 follow-up supersedes the earlier mixed-source label and palette behavior: primary radar tracks suppress ESM geometry on the map, while the inspector retains ESM status. Protocol v4 requires rebuilding the server and client together; live visual acceptance remains pending. The Standard Missile is now shown in the FFG-7 inventory as carried but unavailable for surface combat. See the [combat-model punch list](docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md) for exact acceptance gates and remaining work. Sensor functions, scan timing and Harpoon V tracking-turn fidelity remain #7/#8 work and must not be treated as completed.
 
 For the detailed transition scope see [Development Plan 2.3](docs/DEVELOPMENT_PLAN_2.3.md). Do not close Issue #4 or tag a 2.2/2.3 release before the agreed CI and live-validation gates.
+
+## 2.4 migration
+
+[GR-009 — Measurement standards](rules/GR-009-measurement-units.md) defines SI as the target internal standard. Scenario schema 1.1 supports SI authoring with an explicit compatibility adapter to the existing version-5 wire format and legacy runtime. Platform movement calculations now use a shared SI helper. This is the first increment, not yet full runtime conversion. See [2.4 migration plan](docs/IMPLEMENTATION_ROADMAP_2.4.md).
 
 ## Data layout
 

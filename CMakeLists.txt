@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(harpoon_mp VERSION 2.3 LANGUAGES C CXX)
+project(harpoon_mp VERSION 2.4 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -51,6 +51,10 @@ target_link_libraries(sim_client PRIVATE sim_core enet Qt6::Widgets)
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(test_units tests/test_units.cpp)
+    target_link_libraries(test_units PRIVATE sim_core)
+    add_test(NAME units COMMAND test_units)
+
     add_executable(test_core tests/test_core.cpp)
     target_link_libraries(test_core PRIVATE sim_core)
     target_compile_definitions(test_core PRIVATE HARPOON_TEST_DATABASE=\"${CMAKE_CURRENT_SOURCE_DIR}/scenarios/default.json\")

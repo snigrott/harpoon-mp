@@ -1,5 +1,6 @@
 #pragma once
 #include "protocol.hpp"
+#include "scenario_units.hpp"
 #include "contact_designator.hpp"
 #include "game_horizon.hpp"
 #include "game_sensor_environment.hpp"
@@ -367,6 +368,7 @@ public:
             if (!input) throw std::runtime_error("cannot open scenario JSON: " + scenario_path.string());
             nlohmann::json root; input >> root;
             if (!root.is_object()) throw std::runtime_error("scenario JSON root must be an object");
+            scenario_units::adapt_scenario(root);
             if (!root.contains("units") || !root["units"].is_array() || root["units"].empty())
                 throw std::runtime_error("scenario JSON must contain a non-empty units array");
             const auto environment = root.value("environment", nlohmann::json::object());
@@ -1034,9 +1036,14 @@ public:
         // Move all existing platforms before taking observations at sim_time.
         for (auto& e : entities) {
             if (!e.alive || e.is_missile) continue;
-            const double dist_nm = e.speed_kts * (dt_sec / 3600.0);
-            e.x_nm += std::sin(e.heading_deg * DEG2RAD) * dist_nm;
-            e.y_nm += std::cos(e.heading_deg * DEG2RAD) * dist_nm;
+            // Transitional boundary: ordinary platform movement executes in SI
+            // while the existing flat-map state and packet fields remain legacy.
+            const auto next = units::advance_planar(
+                {units::nm_to_m(e.x_nm), units::nm_to_m(e.y_nm)},
+                units::degrees_to_rad(e.heading_deg),
+                units::knots_to_mps(e.speed_kts), dt_sec);
+            e.x_nm = units::m_to_nm(next.x_m);
+            e.y_nm = units::m_to_nm(next.y_m);
         }
 
         last_tick_phases.push_back(TickPhase::PlannedActions);

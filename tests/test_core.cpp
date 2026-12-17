@@ -483,6 +483,7 @@ int main() {
     std::ifstream scenarioInput(HARPOON_TEST_DATABASE);
     nlohmann::json scenarioConfig;
     scenarioInput >> scenarioConfig;
+    scenario_units::adapt_scenario(scenarioConfig);
     const auto environmentConfig = scenarioConfig.value("environment", nlohmann::json::object());
     const auto expectedEnvironment = GameSensorEnvironment::parse(
         environmentConfig.value("game_sensor_environment", nlohmann::json::object()));
@@ -501,6 +502,20 @@ int main() {
 
     Simulation categoryFixture;
     const auto projectRoot = std::filesystem::path(HARPOON_TEST_DATABASE).parent_path().parent_path();
+    // Compare the converted scenario against the exact previous authored
+    // baseline. The unit migration must not change position, speed or phase order.
+    Simulation legacyUnits;
+    check(legacyUnits.load_scenario((projectRoot / "tests" / "legacy_default_scenario.json").string().c_str()));
+    check(legacyUnits.entities.size() == scenario.entities.size());
+    for (size_t i = 0; i < scenario.entities.size(); ++i) {
+        const auto& a = scenario.entities[i];
+        const auto& b = legacyUnits.entities[i];
+        check(a.id == b.id);
+        check(std::abs(a.x_nm - b.x_nm) < 1e-10);
+        check(std::abs(a.y_nm - b.y_nm) < 1e-10);
+        check(std::abs(a.speed_kts - b.speed_kts) < 1e-10);
+    }
+    check(scenario.game_surface_horizon_scale_nm == legacyUnits.game_surface_horizon_scale_nm);
     const auto categoryFixturePath = projectRoot / "tests" / "horizon_categories.json";
     check(categoryFixture.load_scenario(categoryFixturePath.string().c_str()));
     check(categoryFixture.entities.size() == 3);

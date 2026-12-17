@@ -14,6 +14,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-006](GR-006-map-palette.md) | Standards hierarchy, selectable geographic palettes and JOG-inspired elevation bands | Style selection, palette loader and water backgrounds implemented; geographic layers pending |
 | [GR-007](GR-007-geographic-coordinate-model.md) | WGS 84 geographic coordinates and spherical game Earth | Adopted design; implementation pending |
 | [GR-008](GR-008-radar-emcon-control.md) | Commanded radar mode and live emission status | Implemented; live acceptance pending |
+| [GR-009](GR-009-measurement-units.md) | SI measurement standard and explicit unit conversion | Adopted; first increment implemented |
 
 The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.3.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
 
