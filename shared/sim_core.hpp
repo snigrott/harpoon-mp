@@ -165,6 +165,18 @@ struct ActiveEmitter {
     double detectability_factor = 1.0;
 };
 
+// A platform's private sensor custody for one target. These records are the
+// source observations from which the side-level contact picture is fused.
+// They deliberately contain no authoritative target state.
+struct PlatformContactRecord {
+    uint32_t target_id = 0;
+    uint32_t observer_id = 0;
+    double created_sec = 0.0;
+    double last_evidence_sec = 0.0;
+    std::vector<RadarObservation> radar_observations;
+    std::vector<game_esm::Bearing> esm_observations;
+};
+
 struct Entity {
     uint32_t id = 0;
     int platform_source_id = 0;
@@ -319,6 +331,9 @@ public:
     std::map<uint32_t, SideContact> blue_contacts;
     std::map<uint32_t, SideContact> red_contacts;
     std::map<uint32_t, SideContact> neutral_contacts;
+    // Side -> observing platform -> target. Each platform owns its own sensor
+    // log; SideContact remains the fused side-level picture published to clients.
+    std::map<Side, std::map<uint32_t, std::map<uint32_t, PlatformContactRecord>>> platform_contacts;
 
     std::string load_error;
 
@@ -448,7 +463,7 @@ public:
     // Load scenario-owned state from JSON. Ship definitions are resolved from
     // database/ships by ship_id; runtime data is JSON-only.
     bool load_scenario(const char* scenario_json_path, const std::filesystem::path& data_project_root = {}) {
-        load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); next_id = 1;
+        load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); next_id = 1;
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         event_log.clear(); last_event_line.clear();
         blue_client_event_line.clear(); red_client_event_line.clear(); neutral_client_event_line.clear();
@@ -1697,6 +1712,22 @@ private:
                         c.fcs_quality = std::min(c.fcs_quality, c.radar_only_quality);
                 }
             }
+            // Expire only the individual platform's own stale custody. The
+            // fused side contact has its own lifecycle below and remains valid
+            // while any platform continues to provide fresh evidence.
+            auto side_logs = platform_contacts.find(viewer_side);
+            if (side_logs != platform_contacts.end()) {
+                for (auto platform = side_logs->second.begin(); platform != side_logs->second.end();) {
+                    for (auto local = platform->second.begin(); local != platform->second.end();) {
+                        if (sim_time - local->second.last_evidence_sec > CONTACT_DROP_SEC)
+                            local = platform->second.erase(local);
+                        else
+                            ++local;
+                    }
+                    if (platform->second.empty()) platform = side_logs->second.erase(platform);
+                    else ++platform;
+                }
+            }
             // Snapshot the actual transmitting radar emitters for this detection
             // phase. ESM receivers consume this phase-local signal list rather
             // than treating every scenario entity as a possible emitter.
@@ -1868,6 +1899,52 @@ private:
                             receiver.bearing_error_deg, nominal_esm, eligible_esm,
                             sensor.esm_share && receiver.generation != game_esm::Generation::Basic,
                             sim_time, receiver.sensor_id});
+                    }
+                }
+
+                // Persist every successful observation in the detecting
+                // platform's own custody log before fusing the current phase.
+                // A platform that did not detect this target receives no update
+                // merely because another friendly platform did.
+                auto& platform_logs = platform_contacts[viewer_side];
+                for (const auto& observation : successful_radar_observations) {
+                    auto& local = platform_logs[observation.observer_id][target.id];
+                    local.target_id = target.id;
+                    local.observer_id = observation.observer_id;
+                    if (local.created_sec == 0.0) local.created_sec = sim_time;
+                    local.last_evidence_sec = sim_time;
+                    local.radar_observations.erase(std::remove_if(
+                        local.radar_observations.begin(), local.radar_observations.end(),
+                        [&](const RadarObservation& old) {
+                            return old.sensor_id == observation.sensor_id;
+                        }), local.radar_observations.end());
+                    local.radar_observations.push_back(observation);
+                    if (local.radar_observations.size() > 32) {
+                        std::sort(local.radar_observations.begin(), local.radar_observations.end(),
+                            [](const RadarObservation& a, const RadarObservation& b) {
+                                return a.time_sec > b.time_sec;
+                            });
+                        local.radar_observations.resize(32);
+                    }
+                }
+                for (const auto& observation : observations) {
+                    auto& local = platform_logs[observation.observer][target.id];
+                    local.target_id = target.id;
+                    local.observer_id = observation.observer;
+                    if (local.created_sec == 0.0) local.created_sec = sim_time;
+                    local.last_evidence_sec = sim_time;
+                    local.esm_observations.erase(std::remove_if(
+                        local.esm_observations.begin(), local.esm_observations.end(),
+                        [&](const game_esm::Bearing& old) {
+                            return old.receiver_sensor_id == observation.receiver_sensor_id;
+                        }), local.esm_observations.end());
+                    local.esm_observations.push_back(observation);
+                    if (local.esm_observations.size() > 32) {
+                        std::sort(local.esm_observations.begin(), local.esm_observations.end(),
+                            [](const game_esm::Bearing& a, const game_esm::Bearing& b) {
+                                return a.time_sec > b.time_sec;
+                            });
+                        local.esm_observations.resize(32);
                     }
                 }
 
