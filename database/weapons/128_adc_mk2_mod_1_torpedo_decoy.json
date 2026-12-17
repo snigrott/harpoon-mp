@@ -1,0 +1,25 @@
+{
+  "weapon_id": 128,
+  "name": "ADC Mk2 Mod 1 Torpedo Decoy",
+  "category": "countermeasure",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 128,
+    "platform_record_ids": [
+      549
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/weapon/128"
+  },
+  "description": "Expendable submarine-launched acoustic torpedo decoy.",
+  "notes": "CMO's carried/used-by list associates this weapon record with SSN 771 Columbia (2005) and its CSA Mk2 Mod 4 [Mk151] launcher. The platform launcher comments separately name ADC Mk4 Mod 0; retain the source discrepancy rather than treating the designations as interchangeable.",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 1,
+    "countermeasure_type": "other",
+    "role": "countermeasure"
+  }
+}
