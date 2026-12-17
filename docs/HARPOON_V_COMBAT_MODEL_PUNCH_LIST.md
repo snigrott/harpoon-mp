@@ -522,3 +522,12 @@ Do not interpret this architecture section as a claim that the work is implement
 - Emitter-profile factors remain separate Harpoon-MP balancing values (standard 1.00, navigation 0.85, reduced 0.50). Receiver generation no longer changes emitter detectability. Active-radar horizon and detection are unchanged.
 - Radar damage is resolved in the pre-detection EMCON phase. A damaged transmitter's current emission state is cleared before radar/ESM evaluation; ESM consumes only current emission state and does not independently test damage. Regression coverage checks damage suppression and generation-specific ESM horizon boundaries.
 - Atmospheric ducting and physical propagation remain deferred. Core CI and live client/server acceptance are still required; this is not calibrated physical performance.
+
+
+### December 17, 2026 — #8 per-receiver ESM processing
+
+- Runtime now retains every fitted passive ESM receiver independently, including its own sensor ID, nominal range, generation and bearing error.
+- Each detection phase snapshots only currently transmitting radar emitters. Active and currently-on Intermittent transmitters enter the list; Passive, Intermittent-off and damaged transmitters do not.
+- Every receiving ESM system evaluates the phase-local emitter list independently. Multiple active radar signals on one emitting platform may affect reach, but one receiver contributes at most one bearing for that platform/target/phase.
+- Same-platform receivers remain distinct observations but do not count as independent geolocation baselines; passive-fix fusion still requires distinct observer platforms.
+- Regression coverage added for per-receiver range selection and suppression of ESM evidence while an emitter is off. Build/CTest and live client acceptance remain pending.
