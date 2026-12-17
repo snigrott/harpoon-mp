@@ -6,9 +6,9 @@
 
 ## Decision
 
-Use platform-level, explicitly authored game horizon categories instead of individual measured antenna installation heights. Categories are independent of radar signature and physical size. Both surface participants contribute to a target-specific game visibility cap during eligible radar scans. The existing envelope, visibility modifiers and capability gates still apply. The horizon does not grant detection by itself.
+Use platform-level, explicitly authored game horizon categories instead of individual measured antenna installation heights. Class-level categories approximate vessel profiles for gameplay; they remain independent of radar signature. Both surface participants contribute to a target-specific game visibility cap during eligible radar scans. The existing envelope, visibility modifiers and capability gates still apply. The horizon does not grant detection by itself.
 
-The four original game categories use representative synthetic heights, in game metres, defined in [game_horizon.hpp](../shared/game_horizon.hpp).
+The four legacy game categories remain available for backwards compatibility. All class defaults are defined in [game_horizon.hpp](../shared/game_horizon.hpp) and documented in [GR-003](GR-003-ship-class-heights.md).
 
 | Category | Representative game height (m) | Normalized contribution |
 |---|---:|---:|
@@ -21,10 +21,10 @@ Each contribution is now calculated as the square root of its representative hei
 
 ## Data ownership and compatibility
 
-- Ship JSON: `game_attributes.game_horizon_category`. Existing six records explicitly use `standard` initially to preserve gameplay behavior; no actual installation-height inference has been made. The designer can assign other categories for game balance.
+- Ship JSON: `game_attributes.game_horizon_category`. Existing six records now explicitly select their class-level game category (GR-003); the designer may override these for game balance.
 - Scenario unit override: `game_horizon_category`. An explicit override wins over ship data; absent ship data defaults to `standard`. Invalid categories are rejected. The previous optional numeric `game_horizon_elevation` is retired; scenarios using it must select an explicit category before loading. This avoids silently changing custom values.
 - Scenario environment retains `game_surface_horizon_scale_nm` as a game-distance tuning scalar. Zero, null, or omission disables this optional cap. Default scenario retains its previous setting.
-- Sensor source records remain unchanged. No per-sensor installation height is inferred. Own-platform display rings remain nominal game envelopes.
+- Sensor source records remain unchanged. Every attached radar reads the owning platform’s effective category at evaluation time; no per-sensor height is stored or copied. Own-platform display rings remain nominal game envelopes.
 
 ## Rationale and references
 

@@ -298,7 +298,7 @@
     }
   ],
   "game_attributes": {
-    "game_horizon_category": "standard",
+    "game_horizon_category": "frigate",
     "max_speed_kts": 29,
     "damage_points": 345,
     "radar_signature": "medium"

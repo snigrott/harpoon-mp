@@ -201,6 +201,15 @@ int main() {
     check(game_horizon_height_m(GameHorizonCategory::Low) == 9.0);
     check(game_horizon_height_m(GameHorizonCategory::Standard) == 16.0);
     check(game_horizon_height_m(GameHorizonCategory::High) == 25.0);
+    for (const auto& entry : GAME_HORIZON_CLASSES) {
+        check(parse_game_horizon_category(entry.name) == entry.category);
+        check(game_horizon_height_m(entry.category) == entry.height_m);
+    }
+    check(game_horizon_height_m(GameHorizonCategory::PatrolCraft) == 9.0);
+    check(game_horizon_height_m(GameHorizonCategory::Frigate) == 16.0);
+    check(game_horizon_height_m(GameHorizonCategory::Cruiser) ==
+          game_horizon_height_m(GameHorizonCategory::Destroyer));
+    check(game_horizon_height_m(GameHorizonCategory::LargeContainerShip) == 36.0);
     // Preserve the previous game contribution at each category while deriving
     // it from representative height rather than storing a separate multiplier.
     check(game_horizon_contribution(GameHorizonCategory::Low) == 0.75);
@@ -291,8 +300,11 @@ int main() {
     check(categoryFixture.entities.size() == 3);
     check(categoryFixture.entities[0].game_horizon_category == GameHorizonCategory::Low);
     check(categoryFixture.entities[1].game_horizon_category == GameHorizonCategory::High);
-    // The third unit inherits its ship record, whatever category the game
-    // designer assigns in the future.
+    // The third unit inherits its owning ship's class category; both earlier
+    // units use their explicit overrides despite sharing the same sensor fit.
+    check(categoryFixture.entities[2].game_horizon_category == GameHorizonCategory::LargeContainerShip);
+    for (const auto& entity : categoryFixture.entities)
+        check(!entity.radars.empty());
     std::ifstream categoryShip(projectRoot / "database" / "ships" / "generic_large_container_ship.json");
     nlohmann::json categoryShipConfig;
     categoryShip >> categoryShipConfig;

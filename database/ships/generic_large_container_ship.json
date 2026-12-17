@@ -21,7 +21,7 @@
   "weapons": [],
   "mounts": [],
   "game_attributes": {
-    "game_horizon_category": "standard",
+    "game_horizon_category": "large_container_ship",
     "max_speed_kts": 22,
     "damage_points": 800,
     "radar_signature": "large"

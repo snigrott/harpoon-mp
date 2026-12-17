@@ -7,27 +7,64 @@
 #include <nlohmann/json.hpp>
 
 // GR-001: original game categories, not measured antenna heights.
-enum class GameHorizonCategory : uint8_t { Waterline, Low, Standard, High };
+enum class GameHorizonCategory : uint8_t {
+    Waterline, Low, Standard, High,
+    PatrolCraft, Corvette, Frigate, Destroyer, Cruiser, Battleship,
+    AmphibiousAssault, AircraftCarrier, FishingCraft, SmallMerchant,
+    GeneralCargo, Reefer, BulkCarrier, ProductTanker, CrudeTanker,
+    LpgCarrier, LngCarrier, Roro, VehicleCarrier, ContainerShip,
+    LargeContainerShip, CruiseShip, Ferry
+};
+
+struct GameHorizonClass {
+    GameHorizonCategory category;
+    const char* name;
+    double height_m;
+};
+
+// Original, provisional game values; not real installation measurements.
+inline constexpr GameHorizonClass GAME_HORIZON_CLASSES[] = {
+    {GameHorizonCategory::Waterline, "waterline", 0},
+    {GameHorizonCategory::Low, "low", 9},
+    {GameHorizonCategory::Standard, "standard", 16},
+    {GameHorizonCategory::High, "high", 25},
+    {GameHorizonCategory::PatrolCraft, "patrol_craft", 9},
+    {GameHorizonCategory::Corvette, "corvette", 12},
+    {GameHorizonCategory::Frigate, "frigate", 16},
+    {GameHorizonCategory::Destroyer, "destroyer", 20},
+    {GameHorizonCategory::Cruiser, "cruiser", 20},
+    {GameHorizonCategory::Battleship, "battleship", 25},
+    {GameHorizonCategory::AmphibiousAssault, "amphibious_assault", 30},
+    {GameHorizonCategory::AircraftCarrier, "aircraft_carrier", 36},
+    {GameHorizonCategory::FishingCraft, "fishing_craft", 9},
+    {GameHorizonCategory::SmallMerchant, "small_merchant", 12},
+    {GameHorizonCategory::GeneralCargo, "general_cargo", 20},
+    {GameHorizonCategory::Reefer, "reefer", 20},
+    {GameHorizonCategory::BulkCarrier, "bulk_carrier", 25},
+    {GameHorizonCategory::ProductTanker, "product_tanker", 20},
+    {GameHorizonCategory::CrudeTanker, "crude_tanker", 25},
+    {GameHorizonCategory::LpgCarrier, "lpg_carrier", 20},
+    {GameHorizonCategory::LngCarrier, "lng_carrier", 25},
+    {GameHorizonCategory::Roro, "roro", 25},
+    {GameHorizonCategory::VehicleCarrier, "vehicle_carrier", 25},
+    {GameHorizonCategory::ContainerShip, "container_ship", 25},
+    {GameHorizonCategory::LargeContainerShip, "large_container_ship", 36},
+    {GameHorizonCategory::CruiseShip, "cruise_ship", 36},
+    {GameHorizonCategory::Ferry, "ferry", 16}
+};
 
 inline GameHorizonCategory parse_game_horizon_category(const std::string& name) {
-    if (name == "waterline") return GameHorizonCategory::Waterline;
-    if (name == "low") return GameHorizonCategory::Low;
-    if (name == "standard") return GameHorizonCategory::Standard;
-    if (name == "high") return GameHorizonCategory::High;
+    for (const auto& entry : GAME_HORIZON_CLASSES)
+        if (name == entry.name) return entry.category;
     throw std::runtime_error("unknown game horizon category: " + name);
 }
 
-// Representative heights in game metres. These are synthetic defaults,
-// chosen as squares to preserve the original category contributions.
+// Reference height preserves the legacy game-distance scale.
 inline constexpr double GAME_HORIZON_REFERENCE_HEIGHT_M = 16.0;
 
 inline double game_horizon_height_m(GameHorizonCategory category) {
-    switch (category) {
-        case GameHorizonCategory::Waterline: return 0.0;
-        case GameHorizonCategory::Low: return 9.0;
-        case GameHorizonCategory::Standard: return GAME_HORIZON_REFERENCE_HEIGHT_M;
-        case GameHorizonCategory::High: return 25.0;
-    }
+    for (const auto& entry : GAME_HORIZON_CLASSES)
+        if (category == entry.category) return entry.height_m;
     throw std::runtime_error("invalid game horizon category");
 }
 
