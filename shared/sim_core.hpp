@@ -121,8 +121,10 @@ struct SideContact {
     uint8_t esm_bearing_count = 0; // Retained bearings for display
     uint8_t esm_live_bearing_count = 0; // Current eligible LOBs
     double esm_lob_max_range_nm = 0.0;
-    uint32_t esm_sensor1_id = 0;
+    uint32_t esm_sensor1_id = 0; // Observer platform IDs.
     uint32_t esm_sensor2_id = 0;
+    int esm_receiver1_id = 0;
+    int esm_receiver2_id = 0;
     bool observed_radar_active = false;
     double created_sec = 0.0;
     double last_evidence_sec = 0.0; // Any current observation, including bearing-only.
@@ -148,6 +150,21 @@ struct RadarSensorRuntime {
     double air_detection_nm[5]{}; // Explicit game envelope only; never copied from surface data.
 };
 
+struct ESMReceiverRuntime {
+    int sensor_id = 0;
+    char name[48]{};
+    double nominal_range_nm = 0.0;
+    double bearing_error_deg = 1.0;
+    game_esm::Generation generation = game_esm::Generation::Standard;
+};
+
+struct ActiveEmitter {
+    uint32_t target_id = 0;
+    int transmitter_sensor_id = 0;
+    game_esm::Emission profile = game_esm::Emission::Standard;
+    double detectability_factor = 1.0;
+};
+
 struct Entity {
     uint32_t id = 0;
     int platform_source_id = 0;
@@ -167,11 +184,13 @@ struct Entity {
     // Individual radar performance is retained at runtime. radar_range_nm is
     // kept only as a compatibility/display maximum; detection uses radars[].
     double radar_range_nm = 0.0;
+    // Compatibility/display maximum; detection uses each physical receiver.
     double esm_range_nm = 0.0;
     double esm_error_deg = 1.0;
     bool esm_share = true;
     game_esm::Generation esm_generation = game_esm::Generation::Standard;
     char esm_sensor_name[48]{};
+    std::vector<ESMReceiverRuntime> esm_receivers;
     double active_sonar_range_nm = 0.0;
     RadarSignature radar_signature = RadarSignature::Medium;
     std::vector<RadarSensorRuntime> radars;
@@ -604,17 +623,24 @@ public:
                         ent.radars.push_back(runtime);
                     }
                     if (category == "esm" && ga.value("passive", false)) {
-                        const auto generation = game_esm::generation(
+                        ESMReceiverRuntime receiver{};
+                        receiver.sensor_id = sensor_id;
+                        receiver.generation = game_esm::generation(
                             ga.value("esm_generation", std::string("standard")));
-                        const double error = ga.value("bearing_error_deg", 1.0);
-                        if (!std::isfinite(error) || error <= 0 || error >= 90 ||
+                        receiver.bearing_error_deg = ga.value("bearing_error_deg", 1.0);
+                        receiver.nominal_range_nm = range;
+                        if (!std::isfinite(receiver.bearing_error_deg) ||
+                            receiver.bearing_error_deg <= 0 || receiver.bearing_error_deg >= 90 ||
                             !std::isfinite(range) || range < 0)
                             throw std::runtime_error("invalid ESM range or bearing_error_deg for sensor " + std::to_string(sensor_id));
+                        const std::string esm_name = sensor.value("name", std::string("ESM"));
+                        std::snprintf(receiver.name, sizeof(receiver.name), "%s", esm_name.c_str());
+                        ent.esm_receivers.push_back(receiver);
+                        // Retain the maximum only for legacy status/display fields.
                         if (range >= ent.esm_range_nm) {
-                            ent.esm_error_deg = error;
-                            ent.esm_generation = generation;
+                            ent.esm_error_deg = receiver.bearing_error_deg;
+                            ent.esm_generation = receiver.generation;
                             ent.esm_range_nm = range;
-                            const std::string esm_name = sensor.value("name", std::string("ESM"));
                             std::snprintf(ent.esm_sensor_name, sizeof(ent.esm_sensor_name), "%s", esm_name.c_str());
                         }
                     }
@@ -1670,6 +1696,26 @@ private:
                         c.fcs_quality = std::min(c.fcs_quality, c.radar_only_quality);
                 }
             }
+            // Snapshot the actual transmitting radar emitters for this detection
+            // phase. ESM receivers consume this phase-local signal list rather
+            // than treating every scenario entity as a possible emitter.
+            std::map<uint32_t, std::vector<ActiveEmitter>> active_emissions;
+            for (const auto& emitter : entities) {
+                if (!emitter.has_current_radar_emission()) continue;
+                if (emitter.radars.empty() && emitter.platform_source_id == 0) {
+                    active_emissions[emitter.id].push_back({emitter.id, 0,
+                        game_esm::Emission::Standard,
+                        game_esm::emission_factor(game_esm::Emission::Standard)});
+                    continue;
+                }
+                for (const auto& transmitter : emitter.radars) {
+                    const double factor = game_esm::emission_factor(transmitter.emission);
+                    if (factor <= 0.0) continue;
+                    active_emissions[emitter.id].push_back({emitter.id,
+                        transmitter.sensor_id, transmitter.emission, factor});
+                }
+            }
+
             for (const auto& target : entities) {
                 if (!target.alive || target.side == viewer_side) continue;
                 bool radar_detected = false;
@@ -1775,37 +1821,35 @@ private:
                             best_radar_probability = detection_probability;
                         }
                     }
-                    // Store only the weather-adjusted nominal LOB display reach.
-                    // The path-specific map restriction is server-private.
-                    const double nominal_esm = game_esm_range(sensor.esm_range_nm);
-                    if (!target.has_current_radar_emission() || nominal_esm <= 0 || d <= 0)
+                    // ESM consumes only this phase's actual transmitting-emitter
+                    // list. Each physical receiver independently evaluates each
+                    // active signal; the receiver's own radar mode is irrelevant.
+                    const auto signals = active_emissions.find(target.id);
+                    if (signals == active_emissions.end() || d <= 0 || sensor.esm_receivers.empty())
                         continue;
-                    // ESM is passive and independent of the receiving ship's
-                    // radar mode. The target's emission state was resolved before
-                    // detection: damaged, Passive and Intermittent-off radars have
-                    // no emission for ESM to evaluate. Radar scan cadence controls
-                    // active observations, not ESM reception.
-                    double emitter_factor = 0;
-                    for (const auto& transmitter : target.radars)
-                        emitter_factor = std::max(emitter_factor,
-                            game_esm::emission_factor(transmitter.emission));
-                    // Legacy synthetic entities can specify just an emission flag.
-                    if (target.radars.empty() && target.platform_source_id == 0)
-                        emitter_factor = game_esm::emission_factor(game_esm::Emission::Standard);
-                    const double esm_horizon = surface_pair
-                        ? game_surface_horizon_nm(sensor, target) *
-                            game_esm::horizon_factor(sensor.esm_generation)
-                        : std::numeric_limits<double>::infinity();
-                    const double cap = std::min(sensor.esm_range_nm, esm_horizon);
-                    const double eligible_esm = game_esm_range(cap) * terrain.esm * emitter_factor;
-                    if (d <= eligible_esm) {
-                        const double angle = std::atan2(target.x_nm - sensor.x_nm,
-                            target.y_nm - sensor.y_nm) / game_esm::rad;
-                        observations.push_back({sensor.id, sensor.x_nm, sensor.y_nm,
-                            game_esm::measure(angle, sensor.esm_error_deg, sensor.id, sim_time),
-                            sensor.esm_error_deg, nominal_esm, eligible_esm,
-                            sensor.esm_share && sensor.esm_generation != game_esm::Generation::Basic,
-                            sim_time});
+                    for (const auto& receiver : sensor.esm_receivers) {
+                        const double nominal_esm = game_esm_range(receiver.nominal_range_nm);
+                        if (nominal_esm <= 0.0) continue;
+                        const double esm_horizon = surface_pair
+                            ? game_surface_horizon_nm(sensor, target) *
+                                game_esm::horizon_factor(receiver.generation)
+                            : std::numeric_limits<double>::infinity();
+                        const double cap = std::min(receiver.nominal_range_nm, esm_horizon);
+                        for (const auto& signal : signals->second) {
+                            const double eligible_esm = game_esm_range(cap) * terrain.esm *
+                                signal.detectability_factor;
+                            if (d > eligible_esm) continue;
+                            const double angle = std::atan2(target.x_nm - sensor.x_nm,
+                                target.y_nm - sensor.y_nm) / game_esm::rad;
+                            const uint32_t measurement_key = sensor.id * 65537u ^
+                                static_cast<uint32_t>(receiver.sensor_id);
+                            observations.push_back({sensor.id, sensor.x_nm, sensor.y_nm,
+                                game_esm::measure(angle, receiver.bearing_error_deg,
+                                    measurement_key, sim_time),
+                                receiver.bearing_error_deg, nominal_esm, eligible_esm,
+                                sensor.esm_share && receiver.generation != game_esm::Generation::Basic,
+                                sim_time, receiver.sensor_id});
+                        }
                     }
                 }
 
@@ -1906,6 +1950,8 @@ private:
                     contact.esm_lob_max_range_nm=max_esm;
                     contact.esm_sensor1_id=esm_sensor1_id;
                     contact.esm_sensor2_id=esm_sensor2_id;
+                    contact.esm_receiver1_id=hold_prior_fix ? prior->second.esm_receiver1_id : fix.first.receiver_sensor_id;
+                    contact.esm_receiver2_id=hold_prior_fix ? prior->second.esm_receiver2_id : fix.second.receiver_sensor_id;
                     contact.observed_radar_active=true;
                     if (esm_count >= 2) {
                         contact.bearing2_deg=br2; contact.bearing2_origin_x_nm=bx2;
