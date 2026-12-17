@@ -71,6 +71,10 @@ struct SideContact {
     double created_sec = 0.0;
     double last_evidence_sec = 0.0; // Any current observation, including bearing-only.
     double last_esm_observation_sec = -1.0;
+    // Last instant at which two current LOBs produced an accepted geometric fix.
+    // A short hold prevents measurement jitter at a geometry boundary from
+    // toggling a valid fix on/off every observation phase.
+    double last_valid_esm_fix_sec = -1.0;
     double last_update_sec = 0.0; // Selected solution's observation time.
     double last_age_update_sec = 0.0;
 };
@@ -1501,6 +1505,10 @@ private:
     void evaluate_sensors() {
         schedule_radar_scans();
         constexpr double CONTACT_DROP_SEC = 180.0;
+        // GR-011: debounce marginal cross-fix geometry. This does not create a
+        // new position; it only holds the last accepted fix while two fresh
+        // LOBs continue to be observed. Persistent bad geometry still demotes.
+        constexpr double ESM_FIX_HOLD_SEC = 6.0;
         for (Side viewer_side : {Side::Blue, Side::Red, Side::Neutral}) {
             auto& contacts = viewer_side == Side::Blue ? blue_contacts :
                 viewer_side == Side::Red ? red_contacts : neutral_contacts;
@@ -1671,11 +1679,27 @@ private:
                 }
 
                 const auto fix = game_esm::select(observations, sim_time);
-                const auto esm_count = fix.count;
-                const double bx1 = fix.first.x, by1 = fix.first.y, br1 = fix.first.degrees;
-                const double bx2 = fix.second.x, by2 = fix.second.y, br2 = fix.second.degrees;
-                const double max_esm = std::max(fix.first.nominal, fix.second.nominal);
-                const auto esm_sensor1_id = fix.first.observer, esm_sensor2_id = fix.second.observer;
+                const auto raw_esm_count = fix.count;
+                const bool hold_prior_fix =
+                    raw_esm_count < 2 && observations.size() >= 2 &&
+                    prior != contacts.end() &&
+                    prior->second.esm_live_bearing_count == 2 &&
+                    prior->second.last_valid_esm_fix_sec >= 0.0 &&
+                    sim_time - prior->second.last_valid_esm_fix_sec <= ESM_FIX_HOLD_SEC;
+                // A held fix reuses the last accepted geometry/position. Fresh
+                // LOBs keep the emitter observed, but rejected noisy geometry
+                // is never promoted into a new fix.
+                const uint8_t esm_count = hold_prior_fix ? 2 : raw_esm_count;
+                const double bx1 = hold_prior_fix ? prior->second.bearing_origin_x_nm : fix.first.x;
+                const double by1 = hold_prior_fix ? prior->second.bearing_origin_y_nm : fix.first.y;
+                const double br1 = hold_prior_fix ? prior->second.bearing_deg : fix.first.degrees;
+                const double bx2 = hold_prior_fix ? prior->second.bearing2_origin_x_nm : fix.second.x;
+                const double by2 = hold_prior_fix ? prior->second.bearing2_origin_y_nm : fix.second.y;
+                const double br2 = hold_prior_fix ? prior->second.bearing2_deg : fix.second.degrees;
+                const double max_esm = hold_prior_fix ? prior->second.esm_lob_max_range_nm
+                    : std::max(fix.first.nominal, fix.second.nominal);
+                const auto esm_sensor1_id = hold_prior_fix ? prior->second.esm_sensor1_id : fix.first.observer;
+                const auto esm_sensor2_id = hold_prior_fix ? prior->second.esm_sensor2_id : fix.second.observer;
                 if (!radar_detected && esm_count == 0) {
                     const auto existing = contacts.find(target.id);
                     if (existing != contacts.end() &&
@@ -1704,6 +1728,7 @@ private:
                 if (!existed) contact.created_sec = sim_time;
                 contact.last_evidence_sec = sim_time;
                 if (esm_count > 0) contact.last_esm_observation_sec = sim_time;
+                if (raw_esm_count == 2) contact.last_valid_esm_fix_sec = sim_time;
                 if (contact.public_handle == 0)
                     contact.public_handle = allocate_public_handle();
                 if (contact.track_number == 0) {
@@ -1886,10 +1911,12 @@ private:
                         if (esm_count == 2)
                             contact.fcs_quality = std::max(contact.radar_only_quality, FireControlQuality::Positional);
                     } else if (esm_count == 2) {
-                        contact.estimated_x_nm = fix.x;
-                        contact.estimated_y_nm = fix.y;
-                        contact.uncertainty_major_nm = fix.major;
-                        contact.uncertainty_minor_nm = fix.minor;
+                        if (!hold_prior_fix) {
+                            contact.estimated_x_nm = fix.x;
+                            contact.estimated_y_nm = fix.y;
+                            contact.uncertainty_major_nm = fix.major;
+                            contact.uncertainty_minor_nm = fix.minor;
+                        }
                         contact.kind=ContactKind::PassiveFix;
                         contact.fcs_quality=FireControlQuality::Positional;
                     } else {

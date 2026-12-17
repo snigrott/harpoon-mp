@@ -1082,6 +1082,31 @@ int main() {
     check(establishedEvents.back().text.find("PASSIVE FIX ESTABLISHED") != std::string::npos);
     const double fixTime = passiveScenario.blue_contacts.at(emitter.id).last_update_sec;
 
+    // Regression for build 8c5d8d2: two fresh LOBs with a transient
+    // geometry rejection must not flap PASSIVE FIX ESTABLISHED / FIX NO
+    // LONGER VALID every observation phase. Hold the last accepted fix for
+    // six seconds; persistent invalid geometry then demotes normally.
+    Simulation jitterHold;
+    jitterHold.entities = {esmOne, esmTwo, emitter};
+    jitterHold.tick(1.0);
+    const auto& jitterContact = jitterHold.blue_contacts.at(emitter.id);
+    check(jitterContact.kind == ContactKind::PassiveFix);
+    const double jitterX = jitterContact.estimated_x_nm;
+    const size_t jitterEvents = jitterHold.events_for_side(Side::Blue).size();
+    jitterHold.entities[1].x_nm = 0.1;
+    jitterHold.entities[1].y_nm = 0.0; // two current LOBs, unusably shallow cut
+    for (int second = 0; second < 6; ++second) {
+        jitterHold.tick(1.0);
+        check(jitterContact.kind == ContactKind::PassiveFix);
+        check(jitterContact.esm_live_bearing_count == 2);
+        check(jitterContact.estimated_x_nm == jitterX);
+        check(jitterHold.events_for_side(Side::Blue).size() == jitterEvents);
+    }
+    jitterHold.tick(1.0);
+    check(jitterContact.esm_live_bearing_count == 1);
+    check(jitterHold.events_for_side(Side::Blue).back().text.find("FIX NO LONGER VALID") !=
+          std::string::npos);
+
     // A single remaining LOB must not replace a better persisted position.
     passiveScenario.entities[1].alive = false;
     passiveScenario.tick(1.0);
