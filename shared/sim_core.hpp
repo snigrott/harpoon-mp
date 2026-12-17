@@ -155,6 +155,9 @@ struct ESMReceiverRuntime {
     char name[48]{};
     double nominal_range_nm = 0.0;
     double bearing_error_deg = 1.0;
+    double scan_interval_sec = 1.0; // Generic passive observation cadence when unspecified.
+    double next_scan_sec = -1.0;
+    bool scan_due = false;
     game_esm::Generation generation = game_esm::Generation::Standard;
 };
 
@@ -682,10 +685,14 @@ public:
                             ga.value("esm_generation", std::string("standard")));
                         receiver.bearing_error_deg = ga.value("bearing_error_deg", 1.0);
                         receiver.nominal_range_nm = range;
+                        const auto source = sensor.value("source_parameters", nlohmann::json::object());
+                        receiver.scan_interval_sec = source.value("scan_interval_sec", 1.0);
                         if (!std::isfinite(receiver.bearing_error_deg) ||
                             receiver.bearing_error_deg <= 0 || receiver.bearing_error_deg >= 90 ||
-                            !std::isfinite(range) || range < 0)
-                            throw std::runtime_error("invalid ESM range or bearing_error_deg for sensor " + std::to_string(sensor_id));
+                            !std::isfinite(range) || range < 0 ||
+                            !std::isfinite(receiver.scan_interval_sec) ||
+                            receiver.scan_interval_sec <= 0.0)
+                            throw std::runtime_error("invalid ESM range, bearing_error_deg, or scan interval for sensor " + std::to_string(sensor_id));
                         const std::string esm_name = sensor.value("name", std::string("ESM"));
                         std::snprintf(receiver.name, sizeof(receiver.name), "%s", esm_name.c_str());
                         ent.esm_receivers.push_back(receiver);
@@ -1674,6 +1681,55 @@ private:
         }
     }
 
+    // Passive receivers and sonars own cadence independently of the
+    // simulation tick. Missed boundaries coalesce into one current observation
+    // phase; we never fabricate historical sensor observations.
+    void schedule_esm_scans() {
+        for (auto& observer : entities) {
+            for (auto& receiver : observer.esm_receivers) {
+                receiver.scan_due = false;
+                if (!observer.alive || observer.is_missile ||
+                    !(receiver.scan_interval_sec > 0.0) ||
+                    !std::isfinite(receiver.scan_interval_sec)) {
+                    receiver.next_scan_sec = -1.0;
+                    continue;
+                }
+                if (receiver.next_scan_sec < 0.0) receiver.next_scan_sec = sim_time;
+                if (sim_time + 1e-9 < receiver.next_scan_sec) continue;
+                receiver.scan_due = true;
+                const double skipped = std::max(0.0, sim_time - receiver.next_scan_sec);
+                receiver.next_scan_sec +=
+                    (std::floor(skipped / receiver.scan_interval_sec) + 1.0) *
+                    receiver.scan_interval_sec;
+                if (receiver.next_scan_sec <= sim_time + 1e-9)
+                    receiver.next_scan_sec = sim_time + receiver.scan_interval_sec;
+            }
+        }
+    }
+
+    void schedule_sonar_scans() {
+        for (auto& observer : entities) {
+            for (auto& sonar : observer.sonars) {
+                sonar.scan_due = false;
+                if (!observer.alive || observer.is_missile ||
+                    !(sonar.scan_interval_sec > 0.0) ||
+                    !std::isfinite(sonar.scan_interval_sec)) {
+                    sonar.next_scan_sec = -1.0;
+                    continue;
+                }
+                if (sonar.next_scan_sec < 0.0) sonar.next_scan_sec = sim_time;
+                if (sim_time + 1e-9 < sonar.next_scan_sec) continue;
+                sonar.scan_due = true;
+                const double skipped = std::max(0.0, sim_time - sonar.next_scan_sec);
+                sonar.next_scan_sec +=
+                    (std::floor(skipped / sonar.scan_interval_sec) + 1.0) *
+                    sonar.scan_interval_sec;
+                if (sonar.next_scan_sec <= sim_time + 1e-9)
+                    sonar.next_scan_sec = sim_time + sonar.scan_interval_sec;
+            }
+        }
+    }
+
     static void select_bearing_only(SideContact& c) {
         c.kind = ContactKind::EsmLob;
         c.motion_known = false;
@@ -1687,6 +1743,8 @@ private:
 
     void evaluate_sensors() {
         schedule_radar_scans();
+        schedule_esm_scans();
+        schedule_sonar_scans();
         constexpr double CONTACT_DROP_SEC = 180.0;
         // GR-011: debounce marginal cross-fix geometry. This does not create a
         // new position; it only holds the last accepted fix while two fresh
@@ -1938,12 +1996,14 @@ private:
                         fallback.nominal_range_nm = sensor.esm_range_nm;
                         fallback.bearing_error_deg = sensor.esm_error_deg;
                         fallback.generation = sensor.esm_generation;
+                        fallback.scan_due = true; // Legacy fixtures observe every phase.
                         std::snprintf(fallback.name, sizeof(fallback.name), "%s",
                             sensor.esm_sensor_name[0] ? sensor.esm_sensor_name : "ESM");
                         legacy_receiver.push_back(fallback);
                         receiver_list = &legacy_receiver;
                     }
                     for (const auto& receiver : *receiver_list) {
+                        if (!receiver.scan_due) continue;
                         const double nominal_esm = game_esm_range(receiver.nominal_range_nm);
                         if (nominal_esm <= 0.0) continue;
                         const double esm_horizon = surface_pair
