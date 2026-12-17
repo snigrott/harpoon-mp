@@ -1,15 +1,31 @@
 {
-  "sensor_id": 2190,
-  "name": "AN/SQR-19 TACTAS",
+  "sensor_id": 4578,
+  "name": "AN/SQR-19A(V)2 TACTAS",
   "category": "sonar",
   "source": {
-    "system": "CMO",
-    "original_id": 2190
+    "system": "CMO DB3000 public viewer",
+    "original_id": 4578,
+    "platform_record_id": 1769,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/4578"
   },
-  "description": "Towed-array passive surveillance sonar",
+  "description": "Passive-only towed-array sonar system (TASS).",
   "game_attributes": {
-    "max_range_nm": 60,
+    "max_range_nm": 70,
     "active": false,
     "passive": true
+  },
+  "source_parameters": {
+    "generation": "Late 1980s",
+    "scan_interval_sec": 15,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 70,
+    "frequency_bands": [
+      "VLF Sonar (0-1000 Hz, 200 Hz Center Frequency)"
+    ],
+    "capabilities": [
+      "submarine_search"
+    ],
+    "notes": "CMO DB3000 sensor record 4578. Towed-array system; passive-only. No active capability is modeled."
   }
 }
