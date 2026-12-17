@@ -219,6 +219,39 @@ int main() {
     directedOnly.tick(1.0);
     check(directedOnly.blue_contacts.empty());
 
+    // Multiple radars on one platform make independent detection attempts.
+    // Successful observations remain sensor-specific while the target still
+    // owns exactly one fused side contact.
+    Simulation multiRadar;
+    Entity multiRadarObserver = scanObserver;
+    multiRadarObserver.id = 211;
+    multiRadarObserver.radar_active = true;
+    multiRadarObserver.radars.clear();
+    RadarSensorRuntime surfaceA{};
+    surfaceA.sensor_id = 31;
+    surfaceA.surface_search = true;
+    for (auto& value : surfaceA.surface_detection_nm) value = 20.0;
+    RadarSensorRuntime surfaceB = surfaceA;
+    surfaceB.sensor_id = 32;
+    for (auto& value : surfaceB.surface_detection_nm) value = 10.0;
+    multiRadarObserver.radars = {surfaceA, surfaceB};
+    Entity multiRadarTarget = scanObject;
+    multiRadarTarget.id = 212;
+    multiRadarTarget.x_nm = 2.0;
+    multiRadar.entities = {multiRadarObserver, multiRadarTarget};
+    multiRadar.tick(1.0);
+    check(multiRadar.blue_contacts.size() == 1);
+    const auto& multiRadarContact = multiRadar.blue_contacts.at(multiRadarTarget.id);
+    check(multiRadarContact.radar_observations.size() == 2);
+    check(multiRadarContact.radar_observations[0].sensor_id !=
+          multiRadarContact.radar_observations[1].sensor_id);
+    check(game_radar_detection_probability(2.0, 20.0) >
+          game_radar_detection_probability(2.0, 10.0));
+    check(game_radar_detection_roll(212, 211, 31, 1.0) ==
+          game_radar_detection_roll(212, 211, 31, 1.0));
+    check(game_radar_detection_roll(212, 211, 31, 1.0) !=
+          game_radar_detection_roll(212, 211, 32, 1.0));
+
     Simulation multiTarget;
     scanObserver.radars.clear();
     scan.surface_search = true;
