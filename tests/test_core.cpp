@@ -1664,6 +1664,46 @@ int main() {
     individualReceivers.tick(1.0);
     check(individualReceivers.blue_contacts.at(activeEmitter.id).esm_live_bearing_count == 1);
     check(individualReceivers.blue_contacts.at(activeEmitter.id).esm_receiver1_id == 302);
+    check(individualReceivers.platform_contacts.at(Side::Blue).at(multiReceiver.id)
+        .at(activeEmitter.id).esm_observations.size() == 1);
+    check(individualReceivers.platform_contacts.at(Side::Blue).at(multiReceiver.id)
+        .at(activeEmitter.id).esm_observations.front().receiver_sensor_id == 302);
+
+    // Each observing platform owns a separate custody log. Detection by the
+    // second ship contributes to the fused side picture without fabricating a
+    // local detection record for the first ship (or vice versa).
+    Simulation platformCustody;
+    Entity custodyA = multiReceiver;
+    custodyA.id = 41;
+    custodyA.x_nm = -10.0;
+    Entity custodyB = multiReceiver;
+    custodyB.id = 42;
+    custodyB.x_nm = 10.0;
+    Entity custodyTarget = activeEmitter;
+    custodyTarget.id = 43;
+    custodyTarget.x_nm = 20.0;
+    custodyTarget.radar_active = true;
+    platformCustody.entities = {custodyA, custodyB, custodyTarget};
+    platformCustody.tick(1.0);
+    const auto& blueLogs = platformCustody.platform_contacts.at(Side::Blue);
+    check(blueLogs.count(custodyA.id) == 1);
+    check(blueLogs.count(custodyB.id) == 1);
+    check(blueLogs.at(custodyA.id).count(custodyTarget.id) == 1);
+    check(blueLogs.at(custodyB.id).count(custodyTarget.id) == 1);
+    check(platformCustody.blue_contacts.count(custodyTarget.id) == 1);
+    // Silence ship A's receiver. Ship B continues to refresh the shared side
+    // contact; ship A's own evidence timestamp is not falsely refreshed.
+    const double custodyAEvidence =
+        blueLogs.at(custodyA.id).at(custodyTarget.id).last_evidence_sec;
+    platformCustody.entities[0].esm_receivers.clear();
+    platformCustody.entities[0].esm_range_nm = 0.0;
+    platformCustody.tick(1.0);
+    check(platformCustody.blue_contacts.count(custodyTarget.id) == 1);
+    check(platformCustody.platform_contacts.at(Side::Blue).at(custodyA.id)
+        .at(custodyTarget.id).last_evidence_sec == custodyAEvidence);
+    check(platformCustody.platform_contacts.at(Side::Blue).at(custodyB.id)
+        .at(custodyTarget.id).last_evidence_sec == platformCustody.sim_time);
+
     // An intermittent transmitter in its off interval is absent from the
     // phase-local emission list, so no ESM receiver is evaluated against it.
     individualReceivers.entities[1].radar_active = false;
