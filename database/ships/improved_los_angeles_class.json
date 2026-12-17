@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/549"
   },
-  "notes": "Improved Los Angeles / 688i submarine reference configuration, based on CMO DB3000 submarine record 549 (SSN 771 Columbia). The CMO record includes the listed five sonar/acoustic systems. Platform fit is a source-based initial import; non-sonar sensors, weapons, and detailed propulsion performance are intentionally not fabricated. CMO database values are reference maxima, not guaranteed gameplay detection ranges. Full sensor fit reconciled to the CMO DB3000 platform record, including radar, ESM/HF-DF, acoustic intercept and periscope models in addition to sonar.",
+  "notes": "Improved Los Angeles / 688i submarine reference configuration based on CMO DB3000 record 549 (SSN 771 Columbia, 2005). Public U.S. Navy class information is used for general class context; CMO platform and linked records supply the modeled fit. CMO launcher rows are retained as source loadout entries and are not interpreted as physical tube counts. Speed is a 32 kt reference value from the public legacy CMO platform record; it is not stated on current CMO record 549.",
   "class_name": "Improved Los Angeles",
   "hull_number": "SSN 771",
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -62,7 +62,8 @@
         "side": 200,
         "rear": 30
       }
-    ]
+    ],
+    "max_speed_kts_source": "Legacy public CMO record for SSN 771 Columbia (2008 configuration)"
   },
   "sensors": [
     {
@@ -138,11 +139,143 @@
       "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
     }
   ],
-  "weapons": [],
+  "weapons": [
+    {
+      "weapon_id": 128,
+      "quantity": null,
+      "label": "ADC Mk2 Mod 1 Torpedo Decoy",
+      "notes": "CMO weapon record 128 lists SSN 771 Columbia (2005) as using the CSA Mk2 Mod 4 [Mk151] launcher; the platform launcher comments specify ADC Mk4 Mod 0, so exact mod relationship is not fully consistent in CMO data."
+    }
+  ],
   "mounts": [],
   "game_attributes": {
     "game_horizon_category": "submarine",
     "damage_points": 390,
-    "radar_signature": "small"
+    "radar_signature": "small",
+    "max_speed_kts": 32
+  },
+  "equipment_fit": {
+    "source": {
+      "system": "CMO DB3000 public viewer",
+      "original_id": 549,
+      "database_version": 519,
+      "url": "https://cmo-db.com/en/cmo/submarine/549"
+    },
+    "launchers": [
+      {
+        "model": "533mm Mk67 TT",
+        "capacity": 1,
+        "fire_interval_sec": 5,
+        "comments": "2005, SSN, Mk48",
+        "payloads": [
+          {
+            "model": "Mk48 (variant not stated in CMO platform comment)",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "CMO platform record comment identifies Mk48 but no exact linked CMO weapon record ID was verified."
+          }
+        ]
+      },
+      {
+        "model": "Mk45 VLS [12 Cells]",
+        "capacity": 12,
+        "fire_interval_sec": 5,
+        "comments": "2005",
+        "payloads": [
+          {
+            "model": "VLS payload not specified in the CMO platform record",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "Do not infer a Tomahawk variant from the presence of the Tomahawk command datalink."
+          }
+        ]
+      },
+      {
+        "model": "3-inch Signal Ejector",
+        "capacity": 2,
+        "fire_interval_sec": 1,
+        "comments": "1979, ADC Mk2 Mod 0, 2x Tubes",
+        "payloads": [
+          {
+            "model": "ADC Mk2 Mod 0 Torpedo Decoy",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "The platform comment identifies the Mod 0 family; an exact linked weapon record was not verified."
+          }
+        ]
+      },
+      {
+        "model": "CSA Mk2 Mod 4 [Mk151]",
+        "capacity": 7,
+        "fire_interval_sec": 1,
+        "comments": "2005, Los Angeles, ADC Mk4 Mod 0, 7x Tubes",
+        "payloads": [
+          {
+            "model": "ADC Mk4 Mod 0",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "Exact CMO weapon record ID not verified. CMO weapon 128 is separately listed as used by SSN 771 Columbia in 2005, but is titled ADC Mk2 Mod 1."
+          }
+        ]
+      }
+    ],
+    "magazines": [
+      {
+        "model": "CSA Mk1 Signal Ejector",
+        "capacity": 20,
+        "comments": "1979, ADC Mk2 Mod 0",
+        "contents": [
+          {
+            "model": "ADC Mk2 Mod 0 Torpedo Decoy",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "Exact CMO weapon record ID not verified."
+          }
+        ]
+      },
+      {
+        "model": "Los Angeles",
+        "capacity": 24,
+        "comments": "2005",
+        "contents": []
+      }
+    ],
+    "datalinks": [
+      {
+        "id": 8002,
+        "type": "Two-Way Wire Guidance",
+        "model": "Torpedo Wire Control [4 Wires]",
+        "range_nm": 30,
+        "channels": 4
+      },
+      {
+        "id": 10062,
+        "type": "TacTom Weapon Link",
+        "model": "Tomahawk Command Datalink",
+        "range_nm": 1600,
+        "channels": 160
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "VHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      },
+      {
+        "id": 2003,
+        "type": "MILSTAR SATCOM",
+        "model": "MILSTAR SATCOM",
+        "range_nm": 0,
+        "channels": 0
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "UHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      }
+    ]
   }
 }
