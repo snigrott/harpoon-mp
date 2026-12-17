@@ -46,6 +46,22 @@
             "string",
             "null"
           ]
+        },
+        "platform_record_ids": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "uniqueItems": true
+        },
+        "database_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
         }
       }
     },
