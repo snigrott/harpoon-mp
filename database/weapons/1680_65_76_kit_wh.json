@@ -1,0 +1,26 @@
+{
+  "weapon_id": 1680,
+  "name": "65-76 Kit WH",
+  "category": "torpedo",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 1680,
+    "platform_record_ids": [
+      240
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/weapon/1680"
+  },
+  "description": "650mm wake-homing torpedo.",
+  "notes": "CMO weapon record 1680. The Victor III 1988 platform record associates the 65-76 with its 650mm TT. Source record lists a surface engagement role and wake-homing seeker.",
+  "game_attributes": {
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 7,
+    "guidance": "Wake homing",
+    "role": "anti_ship",
+    "caliber_mm": 650
+  }
+}
