@@ -478,3 +478,11 @@ Issue numbers are immutable identifiers, not execution priority. Follow the exec
 The required software sequence separates order intake, platform movement, planned fire, scheduled detection, observation/track fusion, classification/PID, reaction fire, weapon movement/guidance/resolution and side-private publication. Planned fire uses the pre-detection contact picture; reaction fire may use contacts updated during detection. Weapon release is not weapon resolution.
 
 Do not interpret this architecture section as a claim that the work is implemented. Current code still requires the work tracked by #10, #13, #7, #8, #14, #5/#6/#9, #15 and #16.
+
+
+### December 17, 2026 — #8 ESM horizon and emission-phase correction
+
+- ESM surface reach uses Harpoon V 4.3 receiver-generation multipliers: Basic 1.20, Standard 1.35 and Enhanced 1.50 applied to the existing game surface horizon. The receiver's nominal equipment range remains an independent cap.
+- Emitter-profile factors remain separate Harpoon-MP balancing values (standard 1.00, navigation 0.85, reduced 0.50). Receiver generation no longer changes emitter detectability. Active-radar horizon and detection are unchanged.
+- Radar damage is resolved in the pre-detection EMCON phase. A damaged transmitter's current emission state is cleared before radar/ESM evaluation; ESM consumes only current emission state and does not independently test damage. Regression coverage checks damage suppression and generation-specific ESM horizon boundaries.
+- Atmospheric ducting and physical propagation remain deferred. Core CI and live client/server acceptance are still required; this is not calibrated physical performance.
