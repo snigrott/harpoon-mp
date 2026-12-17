@@ -2032,8 +2032,13 @@ private:
                             return track.last_update_sec >= 0.0 &&
                                 sim_time - track.last_update_sec > RADAR_TRACK_CONTINUITY_SEC;
                         }), contact.radar_sensor_tracks.end());
-                    if (contact.radar_sensor_tracks.size() > 32)
-                        contact.radar_sensor_tracks.erase(contact.radar_sensor_tracks.begin());
+                    if (contact.radar_sensor_tracks.size() > 32) {
+                        std::sort(contact.radar_sensor_tracks.begin(), contact.radar_sensor_tracks.end(),
+                            [](const RadarSensorTrack& a, const RadarSensorTrack& b) {
+                                return a.last_update_sec > b.last_update_sec;
+                            });
+                        contact.radar_sensor_tracks.resize(32);
+                    }
 
                     contact.previous_radar_observer_id = radar_reporter->id;
                     contact.previous_radar_sensor_id = reporting_radar->sensor_id;
