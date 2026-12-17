@@ -54,6 +54,63 @@ This status supersedes the dated implementation notes below. #4 and #10 are comp
 - Sonar is planned as another sensor-specific observation history within the same platform-owned record. Do not build a separate sonar contact system.
 - Regression coverage verifies independent ship records and continued side-level contact while one ship loses its ESM evidence. Debian/macOS CI and live acceptance remain pending.
 
+
+## December 17, 2026 — GR-013 sonar detection and contact fusion (DESIGN ADOPTED; IMPLEMENTATION IN PROGRESS)
+
+**Work package GR-013 — Independent sonar sensors, acoustic observations and fused contacts.** Sonar extends the existing platform-owned sensor custody model. It does not create a parallel contact architecture.
+
+### Governing contact rule
+
+**Every successful sonar observation is retained in the detecting platform's custody and is eligible to create or refresh the side-level contact, even if it provides only presence or a line of bearing. A position fix is an improvement to a contact, not a prerequisite for contact existence.** Presence-only evidence must not fabricate geometry. Bearing-only observations remain LOBs. Independent, fresh observations from distinct platforms may support a fix.
+
+Keep three acoustic evidence families distinct:
+- Passive sonar detects target radiated noise (normally bearing-only; range only when explicitly supported).
+- Active sonar detects an echo and may provide bearing plus range; the transmission is separately detectable by AIR.
+- AIR detects an enemy active-sonar emission. It is an emission intercept, not a passive echo and not evidence of the target's radiated-noise signature.
+
+### Execution punch list
+
+1. **Independent sonar runtime and catalogue mapping — IN PROGRESS.**
+   - [x] Add one runtime record per fitted sonar; retain sensor ID/name, active/passive capabilities, independent scan interval, ranges, array type, bearing error and passive-ranging capability.
+   - [x] Map sonar catalogue records without collapsing them into only the platform's maximum active range.
+   - [ ] Add per-sonar operating mode and scan scheduler, independent of radar EMCON.
+   - [ ] Add validation and fixture coverage for passive-only, active-only and dual-mode sensors, including arrays with missing/unknown metadata.
+2. **Target acoustic properties — NOT STARTED.**
+   - [ ] Add radiated-noise signature, separate from radar signature.
+   - [ ] Add active-sonar target-strength property, separate from radiated noise.
+   - [ ] Establish documented provisional game scales and defaults; do not invent source-calibrated values.
+3. **Passive sonar search — NOT STARTED.**
+   - [ ] Evaluate every due passive sonar independently against target acoustic signatures and open-water game range.
+   - [ ] Produce explicit presence-only or bearing-only observations; allow passive range only when catalogued.
+   - [ ] Record each successful observation in the detecting platform's custody.
+   - [ ] Ensure presence/LOB observations create or refresh the side-level contact without fabricating a position.
+4. **Passive geometry and contact fusion — NOT STARTED.**
+   - [ ] Retain per-sensor observations and freshness independently.
+   - [ ] Permit cross-fix only from suitable fresh bearings from distinct observer platforms.
+   - [ ] Prevent two arrays on one platform from creating false triangulation.
+   - [ ] Preserve radar/ESM/other-sonar evidence when one source becomes silent.
+5. **Active sonar — NOT STARTED.**
+   - [ ] Model active transmission and echo detection as separate from passive listening.
+   - [ ] Produce bearing/range echo observations with explicit provisional errors.
+   - [ ] Snapshot actual active sonar emissions for the detection phase.
+   - [ ] Keep active sonar EMCON independent from radar EMCON.
+6. **Acoustic intercept receiver (AIR) — NOT STARTED.**
+   - [ ] Evaluate each AIR receiver against actual current active-sonar emissions.
+   - [ ] Store intercept bearings as emission evidence, distinct from passive target-noise and active echo records.
+   - [ ] Ensure the receiving platform's own active-sonar/radar mode does not disable passive AIR listening.
+7. **Characterization interface — NOT STARTED.**
+   - [ ] Feed acoustic evidence into the common evidence model without reading target truth into side-owned contact state.
+   - [ ] Keep detection, classification, affiliation and positive identification separate.
+8. **Advanced acoustic propagation and array behavior — DEFERRED.**
+   - [ ] Add thermal layers, depth bands, baffles, convergence zones and bottom bounce behind a sonar-specific propagation interface.
+   - [ ] Add towed/flank/variable-depth/dipping/sonobuoy constraints, speed restrictions and array geometry.
+   - [ ] Add target motion analysis only after baseline observations and track continuity are stable.
+9. **Acceptance — REQUIRED.**
+   - [ ] Unit/regression coverage for independent scans, deterministic results, contact creation/refresh, LOB retention, cross-platform fixes, active echoes, AIR, sensor loss and expiry.
+   - [ ] Debian/macOS CI pass.
+   - [ ] Live two-client acceptance, including side privacy and stable contact designation.
+   - [ ] Calibrate only when validated Harpoon V/CMO data is available; document all game placeholders.
+
 ## Historical notes
 
 ### December 17, 2026 — Tactical plot label cleanup
