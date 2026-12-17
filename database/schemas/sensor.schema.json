@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Harpoon-MP minimal Harpoon V sensor record",
   "type": "object",
   "additionalProperties": false,
-  "title": "Harpoon-MP minimal Harpoon V sensor record",
   "required": [
     "sensor_id",
     "name",
@@ -37,7 +37,8 @@
       ],
       "properties": {
         "system": {
-          "type": "string"
+          "type": "string",
+          "minLength": 1
         },
         "original_id": {
           "type": [
@@ -78,12 +79,30 @@
         },
         "passive": {
           "type": "boolean"
+        },
+        "esm_generation": {
+          "enum": [
+            "basic",
+            "standard",
+            "enhanced"
+          ]
+        },
+        "bearing_error_deg": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 90
+        },
+        "esm_emission": {
+          "enum": [
+            "reduced",
+            "navigation",
+            "standard"
+          ]
         }
       }
     },
     "source_parameters": {
       "type": "object",
-      "additionalProperties": false,
       "description": "Parameters transcribed from the source database. These are source data, not Harpoon-MP calculations.",
       "properties": {
         "generation": {
@@ -97,7 +116,7 @@
             "number",
             "null"
           ],
-          "minimum": 0
+          "exclusiveMinimum": 0
         },
         "min_detection_range_nm": {
           "type": [
@@ -206,6 +225,12 @@
           "items": {
             "type": "string"
           }
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },
@@ -232,51 +257,51 @@
           "type": "string"
         },
         "surface_detection_range_nm": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "large": {
-              "type": [
-                "number",
-                "null"
-              ],
-              "minimum": 0
-            },
-            "medium": {
-              "type": [
-                "number",
-                "null"
-              ],
-              "minimum": 0
-            },
-            "small": {
-              "type": [
-                "number",
-                "null"
-              ],
-              "minimum": 0
-            },
-            "very_small": {
-              "type": [
-                "number",
-                "null"
-              ],
-              "minimum": 0
-            },
-            "stealthy": {
-              "type": [
-                "number",
-                "null"
-              ],
-              "minimum": 0
-            }
-          }
+          "$ref": "#/$defs/detectionEnvelope"
+        },
+        "air_detection_range_nm": {
+          "$ref": "#/$defs/detectionEnvelope"
         },
         "notes": {
           "type": [
             "string",
             "null"
           ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "detectionEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "large",
+        "medium",
+        "small",
+        "very_small",
+        "stealthy"
+      ],
+      "properties": {
+        "large": {
+          "type": "number",
+          "minimum": 0
+        },
+        "medium": {
+          "type": "number",
+          "minimum": 0
+        },
+        "small": {
+          "type": "number",
+          "minimum": 0
+        },
+        "very_small": {
+          "type": "number",
+          "minimum": 0
+        },
+        "stealthy": {
+          "type": "number",
+          "minimum": 0
         }
       }
     }
