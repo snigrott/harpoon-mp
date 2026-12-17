@@ -39,6 +39,8 @@ ctest --test-dir build --output-on-failure
 
 The Qt client uses `config/map_palette.json` for map colors. Select **View > Map Style** (Tactical, Topographic or Bathymetric); edit the JSON and choose **View > Reload Map Palette** or restart the client. The open-ocean plot uses the selected style’s water color; actual land, elevation and depth layers are pending geographic data. See [GR-006](rules/GR-006-map-palette.md) for the adopted JOG/DTED/CADRG, IHO and symbology design references, defaults and validation.
 
+The separate [geographic map implementation plan](docs/GEOGRAPHIC_MAP_IMPLEMENTATION_PLAN.md) stages the global vector basemap, optional elevation/depth display packs and future fictional environmental gameplay without changing the combat punch list.
+
 ## Running
 
 See [Running Harpoon MP](docs/RUNNING.md) for server/client command-line options, local and remote multiplayer startup examples, process cleanup commands, and a complete server + Blue + Red launch sequence.
