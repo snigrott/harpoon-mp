@@ -72,24 +72,22 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                             t.solution == ContactSolution::RadarTrack;
     const bool symbolVisible = rect().adjusted(-40, -40, 40, 40).contains(pos.toPoint());
 
-    // Test the full rotated ellipse and LOB against the viewport, not only
-    // the nominal centre. The centre can be off-screen while the uncertainty
-    // area still crosses the visible plot.
-    // Draw every observed ESM LOB, including when an active-radar track
-    // simultaneously provides the better positional solution.
-    if (t.esm_bearing_count > 0) {
-        const QPointF origin = worldToScreen(t.bearing_origin_x_nm, t.bearing_origin_y_nm);
-        const double br = t.bearing_deg * Pi / 180.0;
-        const double lobNm = std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
-        const QPointF lobEnd = worldToScreen(
-            t.bearing_origin_x_nm + lobNm * std::sin(br),
-            t.bearing_origin_y_nm + lobNm * std::cos(br));
-        const QRectF lobBounds(origin, lobEnd);
-        if (!lobBounds.normalized().adjusted(-4, -4, 4, 4).intersects(QRectF(rect())) &&
-            !(t.esm_bearing_count >= 2 && symbolVisible)) return;
-    } else if (!symbolVisible) {
-        return;
-    }
+    // A contact's positional symbol and retained bearings can be visible
+    // independently. Never cull a visible symbol because a LOB is off-screen.
+    auto bearingVisible = [&](double x, double y, double degrees) {
+        const QPointF origin = worldToScreen(x, y);
+        const double br = degrees * Pi / 180.0;
+        const double length = std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
+        const QPointF end = worldToScreen(x + length * std::sin(br),
+                                         y + length * std::cos(br));
+        return QRectF(origin, end).normalized().adjusted(-4, -4, 4, 4)
+            .intersects(QRectF(rect()));
+    };
+    const bool firstVisible = t.esm_bearing_count >= 1 &&
+        bearingVisible(t.bearing_origin_x_nm, t.bearing_origin_y_nm, t.bearing_deg);
+    const bool secondVisible = t.esm_bearing_count >= 2 &&
+        bearingVisible(t.esm_bearing2_origin_x_nm, t.esm_bearing2_origin_y_nm, t.esm_bearing2_deg);
+    if (!contact_visible(t, symbolVisible, firstVisible, secondVisible)) return;
 
     QColor color = Unknown;
     if (t.solution == ContactSolution::Exact) color = Friendly;
@@ -203,7 +201,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             }
         }
 
-        if (t.esm_bearing_count < 2) {
+        if (bearingOnly) {
             const QPointF labelPos = origin + (end1 - origin) * 0.18;
             p.setPen(esmColor);
             const QString lobPosture =
@@ -213,16 +211,20 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             // QPointF drawText does not lay out embedded newlines reliably.
             // Draw the two baselines explicitly, including for ESM-only tracks.
             p.drawText(labelPos + QPointF(8, -6),
-                       QString::fromUtf8(t.label) + lobPosture);
+                       QString::fromUtf8(t.label) + lobPosture +
+                       (historical ? "  [CONTACT LOST]" : "") +
+                       QString::fromLatin1(esm_presentation_suffix(esm_presentation_state(t))));
             p.drawText(labelPos + QPointF(8, 10),
                        QString("BRG %1°   RNG ---").arg(t.bearing_deg, 0, 'f', 0));
-            // A bearing-only contact has no symbol at a known range. A radar
-            // track with a simultaneous ESM observation continues below so
-            // its normal track symbol/vector is also drawn.
-            if (bearingOnly) {
-                p.restore();
-                return;
-            }
+            // A bearing-only track never gets a positional symbol.
+            p.restore();
+            return;
+        }
+        if (passiveFix && t.esm_bearing_count < 2 &&
+            t.uncertainty_major_nm > 0.0f && t.uncertainty_minor_nm > 0.0f) {
+            const double radius = std::max(10.0, t.uncertainty_major_nm * pixelsPerNm_);
+            p.setPen(QPen(esmColor, 1.0, Qt::DashLine));
+            p.drawEllipse(pos, radius, radius);
         }
         p.setPen(QPen(color, 2.0));
     }

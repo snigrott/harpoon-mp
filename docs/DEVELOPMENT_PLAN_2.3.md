@@ -43,6 +43,10 @@ Issue numbers are permanent GitHub identifiers, not priority numbers. Follow the
 
 The game loop enforces the order of the existing activities at each real-time update. This does not require an independent event scheduler or a fixed tabletop turn. Existing observation/contact fusion remains one phase for now; the individual activities, finer timing, rule models, and durable replay are implemented under their respective roadmap issues. CI is the closeout gate for the loop change.
 
+## Current #7 milestone
+
+Scheduled observations, independent contact/observation ages, and mixed-source display/expiry bookkeeping have regression coverage. Physical model calibration and full #7 acceptance remain open; live Qt inspection is required for the latest presentation changes. #13 remains closed and the event order is unchanged.
+
 ## Required scheduler sequence
 
 1. Advance clock and establish deterministic processing boundary.

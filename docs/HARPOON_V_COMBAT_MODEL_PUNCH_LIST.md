@@ -4,6 +4,14 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 16, 2026 — #7 mixed-source presentation follow-up
+
+- Keep visible positional symbols independent of the viewport intersection of retained bearings; check each bearing independently. Bearing-only placeholders never become positional symbols.
+- Preserve the held-fix label when the latest observation set contains only one bearing. Clear obsolete second-bearing fields from that set, without changing the retained position or game quality.
+- Display a conservative unoriented outline for a held fix with no current two-bearing geometry, and label bearing-only history explicitly. Avoid duplicate labels on mixed-source contacts.
+- Emit side-private contact expiry even if the backing entity has already been removed.
+- Synthetic state/visibility regressions cover these cases. Detection, combat parameters and phase order remain unchanged. Qt live inspection and full #7 model acceptance remain open.
+
 ## December 16, 2026 — #7 observation lifetime follow-up
 
 - The identity, latest evidence and selected solution now have separate timestamps. A fresh bearing keeps the contact identity alive, but does not refresh a held position; after the existing hold interval the same contact falls back to bearing-only.

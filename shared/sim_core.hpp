@@ -1437,8 +1437,15 @@ private:
                                       it->first, lost_target->name, evidence_age);
                         log_side_sensor_event(viewer_side, client_msg, server_msg);
                     } else {
-                        log_event("SENSOR [%s]: LOST #%u (track stale %.0fs)",
-                                  side_str(viewer_side), it->first, evidence_age);
+                        const std::string designation = contact_designators.format(
+                            it->second.contact_type, it->second.track_number);
+                        char client_msg[256]{}, server_msg[384]{};
+                        std::snprintf(client_msg, sizeof(client_msg),
+                                      "TRACK [%s]: LOST %s (track stale %.0fs)",
+                                      side_str(viewer_side), designation.c_str(), evidence_age);
+                        std::snprintf(server_msg, sizeof(server_msg),
+                                      "%s [ENTITY #%u]", client_msg, it->first);
+                        log_side_sensor_event(viewer_side, client_msg, server_msg);
                     }
                     it = contacts.erase(it);
                 } else {
@@ -1617,6 +1624,13 @@ private:
                     if (esm_count >= 2) {
                         contact.bearing2_deg=br2; contact.bearing2_origin_x_nm=bx2;
                         contact.bearing2_origin_y_nm=by2;
+                    } else {
+                        // The previous second bearing belongs to an older
+                        // observation set; never publish it as part of this one.
+                        contact.bearing2_deg = 0.0;
+                        contact.bearing2_origin_x_nm = 0.0;
+                        contact.bearing2_origin_y_nm = 0.0;
+                        contact.esm_sensor2_id = 0;
                     }
                 }
 

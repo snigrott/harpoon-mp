@@ -208,6 +208,7 @@ int main() {
           " [ESM FIX HELD]");
     rendered.solution = ContactSolution::PassiveFix;
     check(esm_presentation_state(rendered) == EsmPresentationState::FixHeld);
+    rendered.solution = ContactSolution::BearingOnly;
     rendered.esm_bearing_count = 1;
     rendered.esm_live_bearing_count = 1;
     check(esm_presentation_state(rendered) == EsmPresentationState::BearingLive);
@@ -215,6 +216,22 @@ int main() {
     check(esm_presentation_state(rendered) == EsmPresentationState::BearingLost);
     rendered.esm_bearing_count = 0;
     check(esm_presentation_state(rendered) == EsmPresentationState::None);
+    // Mixed observations must not hide a held positional contact or make
+    // the bearing placeholder appear to be a positional symbol.
+    rendered.solution = ContactSolution::PassiveFix;
+    rendered.esm_bearing_count = 1;
+    rendered.esm_live_bearing_count = 1;
+    check(esm_presentation_state(rendered) == EsmPresentationState::FixHeld);
+    check(contact_visible(rendered, true, false, false));
+    check(!contact_visible(rendered, false, false, true));
+    rendered.solution = ContactSolution::RadarTrack;
+    check(contact_visible(rendered, true, false, false));
+    rendered.esm_bearing_count = 2;
+    check(contact_visible(rendered, false, false, true));
+    rendered.solution = ContactSolution::BearingOnly;
+    rendered.esm_bearing_count = 1;
+    check(!contact_visible(rendered, true, false, false));
+    check(contact_visible(rendered, false, true, false));
 
     // Own-ship database inventory must include carried weapons even when the
     // current surface-combat engine cannot employ them. The default FFG-7
@@ -566,6 +583,19 @@ int main() {
           FireControlQuality::Positional);
     check(passiveScenario.blue_contacts.at(emitter.id).esm_live_bearing_count == 1);
     check(passiveScenario.blue_contacts.at(emitter.id).esm_bearing_count == 1);
+    const auto heldSnapshot = passiveScenario.build_snapshot(Side::Blue);
+    bool foundHeld = false;
+    for (unsigned i = 0; i < heldSnapshot.track_count; ++i) {
+        const auto& track = heldSnapshot.tracks[i];
+        if (track.id != passiveScenario.blue_contacts.at(emitter.id).public_handle) continue;
+        check(esm_presentation_state(track) == EsmPresentationState::FixHeld);
+        check(track.esm_bearing2_deg == 0.0f);
+        check(track.esm_bearing2_origin_x_nm == 0.0f);
+        check(track.esm_bearing2_origin_y_nm == 0.0f);
+        check(contact_visible(track, true, false, false));
+        foundHeld = true;
+    }
+    check(foundHeld);
     check(passiveScenario.events_for_side(Side::Blue).back().text.find("FIX NO LONGER VALID") !=
           std::string::npos);
     passiveScenario.entities[2].radar_active = false;
@@ -659,6 +689,20 @@ int main() {
         }
     }
     check(foundFused);
+
+    // Expiry still emits a side-local loss event if the underlying entity
+    // has been removed. No authoritative identity is sent to the client.
+    Simulation removedContact;
+    removedContact.entities.push_back(esmOne);
+    removedContact.entities.push_back(emitter);
+    removedContact.tick(1.0);
+    check(removedContact.blue_contacts.count(emitter.id) == 1);
+    removedContact.entities.pop_back();
+    removedContact.tick(181.0);
+    check(removedContact.blue_contacts.empty());
+    const auto& removedEvents = removedContact.events_for_side(Side::Blue);
+    check(removedEvents.back().text.find("LOST CONTACT-001") != std::string::npos);
+    check(removedEvents.back().text.find("ENTITY #") == std::string::npos);
 
     // The client event stream must be complete, ordered, side-isolated and
     // bounded. The server diagnostic stream remains authoritative and may
