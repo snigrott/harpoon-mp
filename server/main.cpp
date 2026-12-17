@@ -330,7 +330,7 @@ int main(int argc, char** argv) {
                         log_line("[NET] " + client_label(clients.at(event.peer)) + " JOINED");
                     } else if (type == PacketType::CommandOrder && event.packet->dataLength == sizeof(CommandPacket)) {
                         auto* pkt = reinterpret_cast<CommandPacket*>(event.packet->data);
-                        if (clients[event.peer].joined) sim.apply_command(clients[event.peer].side, *pkt);
+                        if (clients[event.peer].joined) sim.queue_command(clients[event.peer].side, *pkt);
                     }
                 }
                 enet_packet_destroy(event.packet);

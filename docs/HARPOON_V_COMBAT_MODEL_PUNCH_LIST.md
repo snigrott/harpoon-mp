@@ -4,6 +4,10 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 16, 2026 — 2.3 loop sequence update
+
+Issue #4 and #10 are closed; earlier entries below are historical. Issue #13 is narrowed to enforcing the logical order of the existing activities in the real-time update loop. Orders are staged, platform state/movement precedes planned actions and one detection/contact pass, reactions follow, and resolution completes before server publication. Close #13 after the sequence regression and CI pass; leave independent activity changes with their assigned roadmap issues. No sensor or weapon data/model changes are part of this correction.
+
 ## December 15, 2026 — live test findings and latest action plan
 
 **Status: #4 VALIDATING (not closed).** The latest server log was captured on commit `9edd0eb` at T+284.7s. Code changes after that log add visual fixes and regression coverage; visual correctness still requires a new client session.

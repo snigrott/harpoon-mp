@@ -193,9 +193,9 @@ The combat engine remains identical. The operating policy controls how simulatio
 
 Do not implement asynchronous play by simply making every player order an immediate database write to live entity state. Orders are commands in a queue, not direct state mutations.
 
-## 7. Current 2.3 baseline and critical gaps
+## 7. Original 2.3 baseline and critical gaps
 
-The inspected `Simulation::tick()` currently:
+Before the #13 loop correction, the inspected `Simulation::tick()`:
 - advances `sim_time`;
 - updates intermittent EMCON;
 - calls `evaluate_sensors()`;
@@ -204,13 +204,15 @@ The inspected `Simulation::tick()` currently:
 - moves missiles and resolves missile interactions;
 - moves surface ships.
 
-This means sensor observations currently precede platform movement, planned fire is not represented as a distinct pre-detection phase, reaction fire is not separated from planned fire, and sensor scans are evaluated at tick cadence rather than sensor cadence.
+This meant sensor observations preceded platform movement and planned actions were not separated from reaction actions.
+
+**#13 implementation scope:** The current loop now advances time, drains a FIFO batch of staged orders, updates platform state and movement, performs planned actions, updates observations/contacts once, performs reaction actions, and resolves weapon activity before server publication. The existing activity algorithms and update cadence are intentionally retained. A phase trace and synthetic regression validate ordering; CI is required before issue closure. The independently scheduled activities, additional knowledge stages, deterministic replay and persistence remain follow-on work in the corresponding priority issues. Aircraft movement subdivisions remain future work when aircraft are modeled.
 
 Critical fixes, in implementation order:
 
 | Priority | Work item | Reason / gate |
 |---|---|---|
-| P0 | Side-scoped opaque contact handles (#10) | Prevent authoritative enemy IDs leaking through snapshots and commands. |
+| DONE | Side-scoped opaque contact handles (#10) | Prevent authoritative enemy IDs leaking through snapshots and commands. |
 | DONE | Harpoon V sequence review (#12) | The ordered event sequence and its continuous-time scheduler mapping are documented; this is completed design work. |
 | P0 | Introduce explicit ordered phase/event pipeline | Separate order intake, movement, planned fire, detection, reaction fire and weapon resolution. |
 | P0 | Sensor scan scheduler and radar role/domain eligibility (#7) | Prevent continuous/instant detection and invalid sensor-domain detections. |

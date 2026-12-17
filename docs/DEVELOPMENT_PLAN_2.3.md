@@ -28,8 +28,8 @@ The Harpoon V event-sequence review and its mapping to continuous-time processin
 
 | Execution | Priority | Issue(s) | Work |
 |---:|---|---|---|
-| 1 | P0 | [#10](https://github.com/snigrott/harpoon-mp/issues/10) | Opaque side-scoped contact handles and protocol privacy |
-| 2 | P0 | [#13](https://github.com/snigrott/harpoon-mp/issues/13) | Deterministic phase/event pipeline and staged orders |
+| 1 | DONE | [#10](https://github.com/snigrott/harpoon-mp/issues/10) | Opaque side-scoped contact handles and protocol privacy |
+| 2 | P0 | [#13](https://github.com/snigrott/harpoon-mp/issues/13) | Ordered real-time game loop and staged orders |
 | 3 | P0 | [#7](https://github.com/snigrott/harpoon-mp/issues/7) | Radar scan scheduling, role/domain eligibility, horizon and track progression |
 | 4 | P1 | [#8](https://github.com/snigrott/harpoon-mp/issues/8) | ESM generation, emitter-dependent detection, bearing accuracy and passive-fix geometry |
 | 5 | P1 | [#14](https://github.com/snigrott/harpoon-mp/issues/14) | Evidence-driven classification, affiliation and positive identification |
@@ -38,6 +38,10 @@ The Harpoon V event-sequence review and its mapping to continuous-time processin
 | 8 | Final gate | [#16](https://github.com/snigrott/harpoon-mp/issues/16) | Integrated ordering, privacy, replay and live/async parity acceptance |
 
 Issue numbers are permanent GitHub identifiers, not priority numbers. Follow the execution column, not numeric issue order. #11 is the umbrella; #12 is completed and closed.
+
+## #13 implementation scope
+
+The game loop enforces the order of the existing activities at each real-time update. This does not require an independent event scheduler or a fixed tabletop turn. Existing observation/contact fusion remains one phase for now; the individual activities, finer timing, rule models, and durable replay are implemented under their respective roadmap issues. CI is the closeout gate for the loop change.
 
 ## Required scheduler sequence
 

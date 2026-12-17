@@ -156,8 +156,16 @@ struct Entity {
 
  };
 
+enum class TickPhase : uint8_t {
+    Clock, Orders, PlatformMovement, PlannedActions, DetectionAndContacts,
+    ReactionActions, WeaponResolution
+};
+
 class Simulation {
 public:
+    // The most recent completed tick's phase order, for regression diagnostics.
+    std::vector<TickPhase> last_tick_phases;
+
     double sim_time = 0.0;
     std::deque<Entity> entities; // Appending preserves references to existing entities.
     std::vector<std::string> event_log;
@@ -323,7 +331,7 @@ public:
     // Load scenario-owned state from JSON. Ship definitions are resolved from
     // database/ships by ship_id; runtime data is JSON-only.
     bool load_scenario(const char* scenario_json_path) {
-        load_error.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); next_id = 1;
+        load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); next_id = 1;
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         try {
             const std::filesystem::path scenario_path(scenario_json_path);
@@ -708,8 +716,17 @@ public:
         }
     }
 
-    void apply_command(Side side, const CommandPacket& cmd) {
-        if (side != Side::Blue && side != Side::Red && side != Side::Neutral) return;
+    // Network receipt only stages a copy. State is changed at the next valid tick.
+    void queue_command(Side side, const CommandPacket& cmd) {
+        pending_orders.push_back({side, cmd});
+    }
+
+private:
+    struct PendingOrder { Side side; CommandPacket command; };
+    std::deque<PendingOrder> pending_orders;
+
+    Entity* apply_order_state(Side side, const CommandPacket& cmd) {
+        if (side != Side::Blue && side != Side::Red && side != Side::Neutral) return nullptr;
         if (cmd.type != PacketType::CommandOrder || cmd.protocol_version != NETWORK_PROTOCOL_VERSION ||
             !std::isfinite(cmd.target_heading_deg) ||
             !std::isfinite(cmd.target_speed_kts) || cmd.target_heading_deg < 0 ||
@@ -722,9 +739,9 @@ public:
             cmd.defense.auto_chaff > 1 || cmd.defense.auto_ciws > 1 || cmd.offense.auto_guns > 1 ||
             cmd.defense.chaff_reserve > 5 || cmd.offense.missile_reserve > 3 ||
             cmd.offense.missile_salvo_size < 1 || cmd.offense.missile_salvo_size > 4 ||
-            cmd.offense.max_range_pct < 25 || cmd.offense.max_range_pct > 100) return;
+            cmd.offense.max_range_pct < 25 || cmd.offense.max_range_pct > 100) return nullptr;
         Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
-        if (!ship || !ship->alive || ship->is_missile || ship->side != side) return;
+        if (!ship || !ship->alive || ship->is_missile || ship->side != side) return nullptr;
 
         // Manual affiliation is an operator/side assessment only. It changes
         // neither Entity.side nor classification/PID/FCS quality.
@@ -737,7 +754,7 @@ public:
                 observed->affiliation_manually_assigned =
                     cmd.contact_affiliation != ContactAffiliation::Unknown;
             }
-            return;
+            return nullptr;
         }
 
         if (ship->defense.posture != cmd.defense.posture ||
@@ -780,6 +797,15 @@ public:
         ship->heading_deg = cmd.target_heading_deg;
         ship->speed_kts = std::fmin(std::fmax(0.0, cmd.target_speed_kts), ship->max_speed_kts);
         ship->radar_active = req_radar;
+
+        return ship;
+    }
+
+    // Manual actions use the already-persisted contact picture, before this
+    // tick's detection pass. The issuing platform is revalidated here.
+    void apply_planned_actions(Side side, const CommandPacket& cmd) {
+        Entity* ship = find_by_id(cmd.controlled_id);
+        if (!ship || !ship->alive || ship->is_missile || ship->side != side) return;
 
         if (cmd.deploy_chaff) {
             if (!try_deploy_chaff(*ship, false, false) && ship->chaff_count <= 0) {
@@ -855,10 +881,28 @@ public:
         }
     }
 
+public:
     void tick(double dt_sec) {
         if (!std::isfinite(dt_sec) || dt_sec <= 0.0) return;
+        last_tick_phases.clear();
+        last_tick_phases.push_back(TickPhase::Clock);
         sim_time += dt_sec;
 
+        // Drain a stable FIFO batch; later arrivals belong to a later tick.
+        last_tick_phases.push_back(TickPhase::Orders);
+        std::deque<PendingOrder> orders;
+        orders.swap(pending_orders);
+        std::vector<PendingOrder> planned;
+        for (auto& order : orders) {
+            Entity* ship = apply_order_state(order.side, order.command);
+            if (ship && (order.command.fire_missile || order.command.fire_gun ||
+                         order.command.deploy_chaff)) {
+                order.command.controlled_id = ship->id;
+                planned.push_back(order);
+            }
+        }
+
+        last_tick_phases.push_back(TickPhase::PlatformMovement);
         // Intermittent EMCON transmissions occur during the final seconds
         // of each cycle. This scheduler is independent of player radar orders.
         for (auto& ship : entities) {
@@ -876,14 +920,8 @@ public:
             }
         }
 
-        // Refresh side-owned observations before doctrine/FCS decisions so
-        // weapon release consumes the current persisted contact picture.
-        evaluate_sensors();
-
         constexpr double DEG2RAD = 3.14159265358979323846 / 180.0;
         constexpr double RAD2DEG = 180.0 / 3.14159265358979323846;
-        static thread_local std::mt19937 rng{std::random_device{}()};
-        std::uniform_real_distribution<double> roll(0.0, 1.0);
 
         for (auto& e : entities) {
             if (!e.alive || e.is_missile) continue;
@@ -902,6 +940,24 @@ public:
             }
         }
 
+        // Move all existing platforms before taking observations at sim_time.
+        for (auto& e : entities) {
+            if (!e.alive || e.is_missile) continue;
+            const double dist_nm = e.speed_kts * (dt_sec / 3600.0);
+            e.x_nm += std::sin(e.heading_deg * DEG2RAD) * dist_nm;
+            e.y_nm += std::cos(e.heading_deg * DEG2RAD) * dist_nm;
+        }
+
+        last_tick_phases.push_back(TickPhase::PlannedActions);
+        for (const auto& order : planned)
+            apply_planned_actions(order.side, order.command);
+
+        // One observation/contact update at the new timestamp, after platform
+        // movement and manual actions. Sensor cadence remains Issue #7/#8.
+        last_tick_phases.push_back(TickPhase::DetectionAndContacts);
+        evaluate_sensors();
+
+        last_tick_phases.push_back(TickPhase::ReactionActions);
         const auto initial_count = entities.size();
         for (size_t i = 0; i < initial_count; ++i) {
             auto& e = entities[i];
@@ -911,8 +967,11 @@ public:
             }
         }
 
+        last_tick_phases.push_back(TickPhase::WeaponResolution);
+        static thread_local std::mt19937 rng{std::random_device{}()};
+        std::uniform_real_distribution<double> roll(0.0, 1.0);
         for (auto& e : entities) {
-            if (!e.alive) continue;
+            if (!e.alive || !e.is_missile) continue;
 
             if (e.is_missile) {
                 Entity* tgt = find_by_id(e.target_id);
@@ -1012,11 +1071,10 @@ public:
             }
         }
 
-        // Sensor observations are evaluated once per simulation tick, before
-        // doctrine/FCS decisions. Do not sample again at the same sim_time after
-        // movement: that creates two positions with one timestamp and corrupts
-        // course/speed estimation. Issue #7 will replace this tick-level sampling
-        // with each radar's actual scan interval.
+        // Publication remains in the server loop after tick returns. Timers
+        // are aged once in the platform phase; newly initiated effects are
+        // not aged before their own application. Individual activity timing
+        // and mechanics remain with their existing roadmap issues.
     }
 
     void print_debug_telemetry() const {

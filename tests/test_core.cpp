@@ -18,13 +18,75 @@ int main() {
     for (int i=0;i<10000;++i) s.entities.push_back(Entity{});
     check(original == &s.entities.front());
     check(original->id == 1);
-    CommandPacket c{}; c.target_heading_deg = std::numeric_limits<float>::quiet_NaN();
-    s.apply_command(Side::Blue,c);
-    check(std::isfinite(original->heading_deg));
     s.tick(-1); s.tick(std::numeric_limits<double>::quiet_NaN());
     check(s.sim_time == 0);
     auto snap = s.build_snapshot(Side::Blue);
     check(snap.track_count <= 16);
+
+    // #13: a real-time tick is an ordered sequence, not immediate network
+    // mutation. Use a synthetic moving observer and range boundary so this
+    // test proves movement-before-observation without catalog dependencies.
+    Simulation ordered;
+    Entity moving{};
+    moving.id = 101;
+    moving.side = Side::Blue;
+    moving.max_speed_kts = 36.0;
+    RadarSensorRuntime syntheticRadar{};
+    for (auto& range : syntheticRadar.surface_detection_nm) range = 1.0;
+    moving.radars.push_back(syntheticRadar);
+    Entity object{};
+    object.id = 102;
+    object.side = Side::Red;
+    object.x_nm = 1.005;
+    ordered.entities.push_back(moving);
+    ordered.entities.push_back(object);
+
+    CommandPacket first{};
+    first.controlled_id = moving.id;
+    first.target_heading_deg = 180.0f;
+    first.radar_active = 1;
+    CommandPacket next = first;
+    next.target_heading_deg = 90.0f;
+    next.target_speed_kts = 36.0f;
+    // Exercise the existing rejection path, not any weapon model: the order
+    // refers to an unavailable contact and must be processed before detection.
+    next.fire_missile = 1;
+    next.target_contact_handle = 0;
+    ordered.queue_command(Side::Blue, first);
+    ordered.queue_command(Side::Blue, next);
+    CommandPacket invalid = next;
+    invalid.target_heading_deg = std::numeric_limits<float>::quiet_NaN();
+    ordered.queue_command(Side::Blue, invalid);
+    check(ordered.entities.front().heading_deg == 0.0);
+    check(!ordered.entities.front().radar_active);
+    ordered.tick(0.0);
+    check(ordered.last_tick_phases.empty());
+    check(ordered.blue_contacts.empty());
+    ordered.tick(1.0);
+    const std::vector<TickPhase> expectedPhases{
+        TickPhase::Clock, TickPhase::Orders, TickPhase::PlatformMovement,
+        TickPhase::PlannedActions, TickPhase::DetectionAndContacts,
+        TickPhase::ReactionActions, TickPhase::WeaponResolution
+    };
+    check(ordered.last_tick_phases == expectedPhases);
+    check(ordered.entities.front().heading_deg == 90.0);
+    check(std::abs(ordered.entities.front().x_nm - 0.01) < 1e-9);
+    check(ordered.blue_contacts.count(object.id) == 1);
+    check(ordered.blue_contacts.at(object.id).last_update_sec == 1.0);
+    size_t rejected = ordered.event_log.size(), acquired = ordered.event_log.size();
+    for (size_t i = 0; i < ordered.event_log.size(); ++i) {
+        if (ordered.event_log[i].find("WEAPON RELEASE REJECTED: [BLUE] unavailable contact") != std::string::npos)
+            rejected = i;
+        if (ordered.event_log[i].find("ACQUIRED") != std::string::npos)
+            acquired = i;
+    }
+    check(rejected < acquired && acquired < ordered.event_log.size());
+    const size_t oldEventCount = ordered.event_log.size();
+    ordered.tick(1.0);
+    check(std::abs(ordered.entities.front().x_nm - 0.02) < 1e-9);
+    check(ordered.last_tick_phases == expectedPhases);
+    for (size_t i = oldEventCount; i < ordered.event_log.size(); ++i)
+        check(ordered.event_log[i].find("WEAPON RELEASE REJECTED") == std::string::npos);
 
     // Scenario loading is data-driven. Tests must not require particular
     // coordinates, affiliations, platform names, force counts, or doctrine
@@ -186,11 +248,13 @@ int main() {
     crossSideSpoof.contact_affiliation = ContactAffiliation::Hostile;
     crossSideSpoof.defense = DefenseDoctrine{};
     crossSideSpoof.offense = OffenseDoctrine{};
-    crossSidePrivacy.apply_command(Side::Red, crossSideSpoof);
+    crossSidePrivacy.queue_command(Side::Red, crossSideSpoof);
+    crossSidePrivacy.tick(1.0);
     check(crossSidePrivacy.red_contacts.at(neutralContact.id).affiliation ==
           ContactAffiliation::Unknown);
     crossSideSpoof.target_contact_handle = redPublicHandle;
-    crossSidePrivacy.apply_command(Side::Red, crossSideSpoof);
+    crossSidePrivacy.queue_command(Side::Red, crossSideSpoof);
+    crossSidePrivacy.tick(1.0);
     check(crossSidePrivacy.red_contacts.at(neutralContact.id).affiliation ==
           ContactAffiliation::Hostile);
 
@@ -208,12 +272,14 @@ int main() {
     CommandPacket rawIdSpoof = markHostile;
     rawIdSpoof.target_contact_handle = radarTarget.id;
     rawIdSpoof.contact_affiliation = ContactAffiliation::Hostile;
-    radarTrackScenario.apply_command(Side::Blue, rawIdSpoof);
+    radarTrackScenario.queue_command(Side::Blue, rawIdSpoof);
+    radarTrackScenario.tick(1.0);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation ==
           ContactAffiliation::Unknown);
     CommandPacket oldProtocolSpoof = markHostile;
     oldProtocolSpoof.protocol_version = NETWORK_PROTOCOL_VERSION - 1;
-    radarTrackScenario.apply_command(Side::Blue, oldProtocolSpoof);
+    radarTrackScenario.queue_command(Side::Blue, oldProtocolSpoof);
+    radarTrackScenario.tick(1.0);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation ==
           ContactAffiliation::Unknown);
     rawIdSpoof.set_contact_affiliation = 0;
@@ -221,10 +287,12 @@ int main() {
     rawIdSpoof.weapon_slot = 0;
     rawIdSpoof.radar_active = 1;
     const size_t entityCountBeforeSpoofedFire = radarTrackScenario.entities.size();
-    radarTrackScenario.apply_command(Side::Blue, rawIdSpoof);
+    radarTrackScenario.queue_command(Side::Blue, rawIdSpoof);
+    radarTrackScenario.tick(1.0);
     check(radarTrackScenario.entities.size() == entityCountBeforeSpoofedFire);
 
-    radarTrackScenario.apply_command(Side::Blue, markHostile);
+    radarTrackScenario.queue_command(Side::Blue, markHostile);
+    radarTrackScenario.tick(1.0);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation == ContactAffiliation::Hostile);
     check(radarTrackScenario.entities[1].side == Side::Red);
     const auto manuallyHostileSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
@@ -232,7 +300,8 @@ int main() {
     check(manuallyHostileTrack != nullptr &&
           manuallyHostileTrack->affiliation == ContactAffiliation::Hostile);
     markHostile.contact_affiliation = ContactAffiliation::Unknown;
-    radarTrackScenario.apply_command(Side::Blue, markHostile);
+    radarTrackScenario.queue_command(Side::Blue, markHostile);
+    radarTrackScenario.tick(1.0);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation == ContactAffiliation::Unknown);
     // Classification stages retain the current side-owned designator; no authoritative domain is inferred.
     radarTrackScenario.blue_contacts.at(radarTarget.id).classified = true;
@@ -286,11 +355,13 @@ int main() {
     check(reacquiredHandle != originalContactHandle);
     markHostile.target_contact_handle = originalContactHandle;
     markHostile.contact_affiliation = ContactAffiliation::Hostile;
-    radarTrackScenario.apply_command(Side::Blue, markHostile);
+    radarTrackScenario.queue_command(Side::Blue, markHostile);
+    radarTrackScenario.tick(1.0);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation ==
           ContactAffiliation::Unknown);
     markHostile.target_contact_handle = reacquiredHandle;
-    radarTrackScenario.apply_command(Side::Blue, markHostile);
+    radarTrackScenario.queue_command(Side::Blue, markHostile);
+    radarTrackScenario.tick(1.0);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation ==
           ContactAffiliation::Hostile);
 
