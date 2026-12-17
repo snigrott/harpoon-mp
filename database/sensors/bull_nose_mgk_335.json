@@ -11,19 +11,27 @@
   },
   "description": "Active/passive hull sonar fitted to the 1983 RKR Slava record.",
   "game_attributes": {
-    "max_range_nm": 15.0,
+    "max_range_nm": 15,
     "active": true,
     "passive": true
   },
   "source_parameters": {
     "generation": "Late 1970s",
-    "scan_interval_sec": 15.0,
-    "max_detection_range_nm": 15.0,
+    "scan_interval_sec": 15,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 15,
+    "lower_frequency_hz": 4500,
+    "upper_frequency_hz": 5500,
+    "frequency_bands": [
+      "LF Sonar (1-5 KHz, 3 KHz Center Frequency)"
+    ],
     "capabilities": [
-      "active_search",
-      "passive_search",
+      "submarine_search",
+      "range_information",
+      "speed_information",
+      "heading_information",
       "hull_mounted"
     ],
-    "notes": "Identifier, generation, scan interval and 15 nm maximum are transcribed from the public CMO DB3000 viewer. Harpoon-MP currently exposes this maximum as a simplified active-sonar ring."
+    "notes": "CMO DB3000 sensor record 1362. Associated in the 1983 Slava record with the Mare Tail and Steer Hide systems. The 15 nm value is the CMO maximum detection range; runtime use is currently simplified."
   }
 }
