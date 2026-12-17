@@ -253,6 +253,34 @@ int main() {
           game_radar_detection_roll(212, 211, 32, 1.0));
     check(multiRadarContact.radar_sensor_tracks.size() == 2);
     check(multiRadarContact.uncertainty_major_nm < 0.25); // Independent co-timed measurements improve the fused estimate.
+    check(game_radar_detection_probability(0.0, 20.0) == 1.0);
+    check(game_radar_detection_probability(20.0, 20.0) == 0.75);
+    check(game_radar_detection_probability(20.01, 20.0) == 0.0);
+
+    // One radar can fail while another succeeds on the same target. Reversing
+    // iteration order must not change either sensor's independent result.
+    Simulation partialSuccess;
+    Entity partialObserver = multiRadarObserver;
+    RadarSensorRuntime marginalRadar = surfaceA;
+    marginalRadar.sensor_id = 62;
+    for (auto& value : marginalRadar.surface_detection_nm) value = 2.0;
+    RadarSensorRuntime strongRadar = surfaceB;
+    strongRadar.sensor_id = 61;
+    for (auto& value : strongRadar.surface_detection_nm) value = 20.0;
+    partialObserver.radars = {marginalRadar, strongRadar};
+    Entity partialTarget = multiRadarTarget;
+    partialTarget.id = 215;
+    partialTarget.x_nm = 2.0;
+    partialSuccess.entities = {partialObserver, partialTarget};
+    partialSuccess.tick(1.0);
+    check(partialSuccess.blue_contacts.at(215).radar_observations.size() == 1);
+    check(partialSuccess.blue_contacts.at(215).radar_observations.front().sensor_id == 61);
+    Simulation reverseOrder;
+    std::reverse(partialObserver.radars.begin(), partialObserver.radars.end());
+    reverseOrder.entities = {partialObserver, partialTarget};
+    reverseOrder.tick(1.0);
+    check(reverseOrder.blue_contacts.at(215).radar_observations.size() == 1);
+    check(reverseOrder.blue_contacts.at(215).radar_observations.front().sensor_id == 61);
 
     // Statistical sanity check of the deterministic per-sensor roll. The
     // larger envelope must produce a higher observed detection fraction.
