@@ -8,7 +8,9 @@
 #include <nlohmann/json.hpp>
 
 // GR-004: authored game conditions and abstract map screens. These are
-// gameplay multipliers, not physical RF, meteorological or terrain data.
+// gameplay modifiers, not physical RF, meteorological or terrain data.
+ // Weather radar is a detection-probability factor; terrain radar is a
+ // path-specific envelope factor (zero means a hard obstruction).
 struct GameSensorFactors {
     double radar = 1.0;
     double esm = 1.0;
