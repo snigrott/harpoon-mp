@@ -1826,9 +1826,22 @@ private:
                     // list. Each physical receiver independently evaluates each
                     // active signal; the receiver's own radar mode is irrelevant.
                     const auto signals = active_emissions.find(target.id);
-                    if (signals == active_emissions.end() || d <= 0 || sensor.esm_receivers.empty())
-                        continue;
-                    for (const auto& receiver : sensor.esm_receivers) {
+                    if (signals == active_emissions.end() || d <= 0) continue;
+                    // Compatibility for older in-memory test fixtures and
+                    // synthetic entities that predate per-receiver catalog data.
+                    std::vector<ESMReceiverRuntime> legacy_receiver;
+                    const std::vector<ESMReceiverRuntime>* receiver_list = &sensor.esm_receivers;
+                    if (receiver_list->empty() && sensor.esm_range_nm > 0.0) {
+                        ESMReceiverRuntime fallback{};
+                        fallback.nominal_range_nm = sensor.esm_range_nm;
+                        fallback.bearing_error_deg = sensor.esm_error_deg;
+                        fallback.generation = sensor.esm_generation;
+                        std::snprintf(fallback.name, sizeof(fallback.name), "%s",
+                            sensor.esm_sensor_name[0] ? sensor.esm_sensor_name : "ESM");
+                        legacy_receiver.push_back(fallback);
+                        receiver_list = &legacy_receiver;
+                    }
+                    for (const auto& receiver : *receiver_list) {
                         const double nominal_esm = game_esm_range(receiver.nominal_range_nm);
                         if (nominal_esm <= 0.0) continue;
                         const double esm_horizon = surface_pair
