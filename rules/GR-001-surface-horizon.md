@@ -8,14 +8,16 @@
 
 Use platform-level, explicitly authored game horizon categories instead of individual measured antenna installation heights. Categories are independent of radar signature and physical size. Both surface participants contribute to a target-specific game visibility cap during eligible radar scans. The existing envelope, visibility modifiers and capability gates still apply. The horizon does not grant detection by itself.
 
-The four original game categories and dimensionless contributions are defined in [game_horizon.hpp](../shared/game_horizon.hpp). The standard category reproduces the previous default game elevation contribution. Values are independently chosen for gameplay, not physical height, measured propagation, imported CMO attributes, or a reproduction of the Harpoon V radar line-of-sight table.
+The four original game categories use representative synthetic heights, in game metres, defined in [game_horizon.hpp](../shared/game_horizon.hpp).
 
-| Category | Meaning in MP |
-|---|---|
-| waterline | Minimal game contribution; synthetic edge-case option |
-| low | Reduced contribution |
-| standard | Baseline contribution |
-| high | Increased contribution |
+| Category | Representative game height (m) | Normalized contribution |
+|---|---:|---:|
+| waterline | 0 | 0.00 |
+| low | 9 | 0.75 |
+| standard | 16 | 1.00 |
+| high | 25 | 1.25 |
+
+Each contribution is now calculated as the square root of its representative height divided by the 16 m reference height (inside the square root). The existing scenario game-distance scalar and combination of both participants are unchanged. The representative heights were selected to reproduce the previous contributions exactly, not to model physical Earth propagation or the mounting height of any real ship. This provides one height table for tuning without duplicating hard-coded multipliers. No CMO attributes or proprietary radar line-of-sight table are imported.
 
 ## Data ownership and compatibility
 
@@ -35,4 +37,4 @@ Individual measured heights are not required for this original gameplay abstract
 
 ## Acceptance
 
-[Core tests](../tests/test_core.cpp) cover parsing, default and override precedence, invalid/retired inputs, ordering of categories, scheduled scan boundary, both participants, existing visibility limit, opt-out and domain separation. Live verification remains outstanding. Air altitude behavior is explicitly deferred to [GR-002](GR-002-aircraft-altitude.md).
+[Core tests](../tests/test_core.cpp) cover parsing, default and override precedence, invalid/retired inputs, representative height mapping, exact backward-compatible contributions, ordering of categories, scheduled scan boundary, both participants, existing visibility limit, opt-out and domain separation. Live verification remains outstanding. Air altitude behavior is explicitly deferred to [GR-002](GR-002-aircraft-altitude.md).

@@ -197,6 +197,15 @@ int main() {
     try { (void)resolve_game_horizon_category(gameAttrs, {{"game_horizon_elevation", 1.0}}); }
     catch (const std::runtime_error&) { oldElevationRejected = true; }
     check(badHorizonCategory && oldElevationRejected);
+    check(game_horizon_height_m(GameHorizonCategory::Waterline) == 0.0);
+    check(game_horizon_height_m(GameHorizonCategory::Low) == 9.0);
+    check(game_horizon_height_m(GameHorizonCategory::Standard) == 16.0);
+    check(game_horizon_height_m(GameHorizonCategory::High) == 25.0);
+    // Preserve the previous game contribution at each category while deriving
+    // it from representative height rather than storing a separate multiplier.
+    check(game_horizon_contribution(GameHorizonCategory::Low) == 0.75);
+    check(game_horizon_contribution(GameHorizonCategory::Standard) == 1.0);
+    check(game_horizon_contribution(GameHorizonCategory::High) == 1.25);
     check(game_horizon_contribution(GameHorizonCategory::Waterline) == 0.0);
     check(game_horizon_contribution(GameHorizonCategory::Low) <
           game_horizon_contribution(GameHorizonCategory::Standard));

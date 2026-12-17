@@ -4,6 +4,11 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 17, 2026 — #7 representative game height follow-up
+
+- GR-001 category contributions now derive from a single table of representative game heights and a normalized square-root height term. All four previous contributions are retained exactly; this is a data/implementation clarification, not an operational or physical calibration. Scenario scalar, existing ship categories and all detection behavior remain unchanged.
+- Regression tests assert the height mapping and all four previous contributions.
+
 ## December 17, 2026 — #7 categorical horizon follow-up
 
 - [GR-001](../rules/GR-001-surface-horizon.md) replaces optional numeric game elevations with four original game categories. Existing ship records explicitly use the standard baseline. Scenario category overrides, legacy elevation rejection, and missing-field defaults are tested.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cmath>
 #include <stdexcept>
 #include <string>
 #include <nlohmann/json.hpp>
@@ -16,14 +17,24 @@ inline GameHorizonCategory parse_game_horizon_category(const std::string& name) 
     throw std::runtime_error("unknown game horizon category: " + name);
 }
 
-inline double game_horizon_contribution(GameHorizonCategory category) {
+// Representative heights in game metres. These are synthetic defaults,
+// chosen as squares to preserve the original category contributions.
+inline constexpr double GAME_HORIZON_REFERENCE_HEIGHT_M = 16.0;
+
+inline double game_horizon_height_m(GameHorizonCategory category) {
     switch (category) {
         case GameHorizonCategory::Waterline: return 0.0;
-        case GameHorizonCategory::Low: return 0.75;
-        case GameHorizonCategory::Standard: return 1.0;
-        case GameHorizonCategory::High: return 1.25;
+        case GameHorizonCategory::Low: return 9.0;
+        case GameHorizonCategory::Standard: return GAME_HORIZON_REFERENCE_HEIGHT_M;
+        case GameHorizonCategory::High: return 25.0;
     }
     throw std::runtime_error("invalid game horizon category");
+}
+
+inline double game_horizon_contribution(GameHorizonCategory category) {
+    // Normalize the square-root height term to the standard category.
+    // The scenario's existing scale stays in game nautical miles.
+    return std::sqrt(game_horizon_height_m(category) / GAME_HORIZON_REFERENCE_HEIGHT_M);
 }
 
 // Scenario overrides are explicit; source parameters and radar signature
