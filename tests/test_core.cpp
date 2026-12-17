@@ -1300,9 +1300,11 @@ int main() {
     // close/parallel pair, so there is no valid alternate cut. The geometry
     // debounce must retain the prior fix briefly rather than fabricate a new
     // pair. Alternate-pair takeover is covered independently by 'multi' above.
+    const double trioLastValidUpdate = trio.blue_contacts.at(emitter.id).last_update_sec;
     trio.entities[2].esm_share = false;
     trio.tick(1.0);
     check(trio.blue_contacts.at(emitter.id).esm_live_bearing_count == 2);
+    check(trio.blue_contacts.at(emitter.id).last_update_sec == trioLastValidUpdate);
     check(trio.blue_contacts.at(emitter.id).esm_sensor1_id == esmTwo.id ||
           trio.blue_contacts.at(emitter.id).esm_sensor2_id == esmTwo.id);
     check(trio.blue_contacts.at(emitter.id).last_valid_esm_fix_sec < trio.sim_time);
@@ -1311,7 +1313,8 @@ int main() {
     trio.entities[3].radar_active = false;
     for (int i = 0; i < 180; ++i) trio.tick(1.0);
     const auto& heldLob = trio.blue_contacts.at(emitter.id);
-    check(heldLob.kind == ContactKind::EsmLob && heldLob.last_update_sec == 2.0);
+    check(heldLob.kind == ContactKind::EsmLob &&
+          heldLob.last_update_sec == trioLastValidUpdate);
     check(heldLob.esm_live_bearing_count == 0 && heldLob.public_handle == selected.public_handle);
 
     std::vector<game_esm::Bearing> rays{
