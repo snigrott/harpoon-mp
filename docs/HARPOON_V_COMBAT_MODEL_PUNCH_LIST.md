@@ -4,6 +4,29 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 17, 2026 — Map data and regional weather follow-up (OPEN)
+
+Add two separate work items following acceptance of the initial GR-004 environment implementation. Do not block the current open-ocean scenario test on them.
+
+| Item | Proposed order | Acceptance |
+|---|---|---|
+| Coastline vector-data foundation | Next map-data increment | Load standard geographic latitude/longitude polylines; render coastlines and islands in the Qt tactical plot; correct alignment under pan/zoom and map recentering; malformed-data rejection, documented coordinate order/CRS and dataset attribution |
+| Static regional weather areas | Next environment increment after global-weather acceptance | Scenario-wide fallback plus optional closed geographic polygons, each with an existing rain category; clearly defined overlap and boundary behavior; outside areas retains fallback; public weather overlay and regression coverage for large maps |
+
+### Coastline and terrain scope
+
+- Use standard vector geographic data (WGS84 latitude/longitude) for coastlines and islands, preferably an attributed/licensed GeoJSON LineString/MultiLineString dataset. Document GeoJSON's longitude-first coordinate order explicitly. Keep the geographic dataset separate from scenario unit, equipment and game-height data.
+- Load/clip the map extent, use the same map transform as units, and support pan/zoom without coastline drift. Verify islands and disconnected lines; handle longitude wrapping for wide maps.
+- A polyline is a coastline boundary, not a filled land area or terrain elevation model. Do not infer land containment or sensor terrain masking from arbitrary open lines. Land polygons, elevation, surface movement constraints and terrain rules are separate future decisions.
+- Existing GR-004 abstract gameplay screens remain independent of real geographic coastline data.
+
+### Weather staging
+
+- Current baseline: retain the scenario-wide rain preset already implemented by GR-004, defaulting to clear. Use the global preset for compact scenarios and controlled tests.
+- Proposed next step: add optional stationary geographic polygons with a rain category. For the first regional game rule, select the observer's local polygon category (receiver for ESM), or the global default outside all areas. If multiple areas cover the location, use the strongest category rather than stacking; define polygon edges as included. No physical storm or RF model implied.
+- Allow weather overlays to be shown or hidden in the client; the server owns scenario conditions. No live feeds, storm advection, strength evolution or physical propagation calculations in this increment.
+- Later: consider time-scheduled or moving weather areas and additional game condition types. Keep weather independent of coastline dataset and game-event scheduler.
+
 ## December 17, 2026 — #7/#8 game sensor environment
 
 - [GR-004](../rules/GR-004-sensor-environment.md) adds scenario-defined rain categories and abstract terrain screens for radar and ESM eligibility. Defaults preserve existing behavior. These are fictional game factors, not calibrated physical propagation.

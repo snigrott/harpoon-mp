@@ -57,6 +57,12 @@ Omitted or null game_sensor_environment, or a missing rain or terrain_screens fi
 - Public own-platform rings and LOB display lengths reflect the weather-adjusted nominal ranges, not a hidden target's specific terrain-screen restriction. No target-specific environmental debug values are published to clients. Server startup reports the configured rain and screen count.
 - Default North Atlantic scenario explicitly uses no rain and no screens, preserving previous gameplay. Alternative scenarios may opt in. No scenario map rendering or live weather feed is added.
 
+## Planned regional weather and map data (not implemented)
+
+For the initial acceptance milestone, keep the existing global rain category as the scenario-wide default. Small scenarios can use a uniform preset; a large ocean scenario should normally use clear global conditions and optional static regional weather areas once supported. The proposed next iteration adds closed latitude/longitude polygons with a rain category. For simplicity, use the observing unit's local region (receiver for ESM), with the global default outside areas, strongest overlapping category, and inclusive edges. This is a proposed game rule, not atmospheric propagation. Weather overlays may be visible on the tactical map; moving or live weather is deferred.
+
+Coastline vector polylines are a separate map-data work item: use standard geographic coordinates, explicit axis order and CRS, attributed data, and the same map transform as the tactical plot. Open polylines do not establish filled land areas or terrain elevations and must not be automatically substituted for the existing abstract game screens. See the [punch list](../docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md) for scope and acceptance.
+
 ## Acceptance
 
 Core regressions cover valid/invalid config, reload reset, game-screen boundaries and overlap, both sensor channels, weather-adjusted nominal display, new observation restrictions, retained contact identity, ESM live/held state and air-domain separation. Full client/server build and live scenario acceptance remain pending. Physical environmental-model validation, real terrain/elevation, moving weather cells, clutter and aircraft-altitude rules remain out of scope for this original gameplay implementation.
