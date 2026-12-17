@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <numbers>
 #include <vector>
+#include <set>
 #include <string>
 #include <stdexcept>
 
@@ -92,9 +93,13 @@ inline Solution select(std::vector<Bearing>& observations, double now = 0) {
         if (a.observer != b.observer) return a.observer < b.observer;
         return a.receiver_sensor_id < b.receiver_sensor_id;
     });
-    const size_t eligible_count = static_cast<size_t>(std::count_if(
-        observations.begin(), observations.end(),
-        [](const Bearing& b) { return b.share; }));
+    // Multiple receivers on one platform are independent detections, but
+    // they do not provide independent geolocation baselines. Count distinct
+    // observer platforms for fix-hold/fusion eligibility.
+    std::set<uint32_t> eligible_observers;
+    for (const auto& observation : observations)
+        if (observation.share) eligible_observers.insert(observation.observer);
+    const size_t eligible_count = eligible_observers.size();
     const auto first_eligible = std::find_if(observations.begin(), observations.end(),
         [](const Bearing& b) { return b.share; });
     // A non-shareable local observation may still be displayed as a local LOB
