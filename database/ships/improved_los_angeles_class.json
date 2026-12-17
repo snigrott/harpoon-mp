@@ -1,0 +1,106 @@
+{
+  "ship_id": 549,
+  "name": "SSN 771 Columbia [Improved Los Angeles Class]",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 549,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/submarine/549"
+  },
+  "notes": "Improved Los Angeles / 688i submarine reference configuration, based on CMO DB3000 submarine record 549 (SSN 771 Columbia). The CMO record includes the listed five sonar/acoustic systems. Platform fit is a source-based initial import; non-sonar sensors, weapons, and detailed propulsion performance are intentionally not fabricated. CMO database values are reference maxima, not guaranteed gameplay detection ranges.",
+  "class_name": "Improved Los Angeles",
+  "hull_number": "SSN 771",
+  "ship_type": "Nuclear Powered Attack Submarine",
+  "operator_country": "United States",
+  "characteristics": {
+    "year_commissioned": 2005,
+    "year_decommissioned": null,
+    "length_m": 109.7,
+    "beam_m": 10.1,
+    "draft_m": 9.75,
+    "displacement_standard_t": 6330,
+    "displacement_full_t": 7177,
+    "crew": 129,
+    "propulsion": {
+      "name": "S6G nuclear reactor",
+      "shaft_count": 1
+    },
+    "hypothetical": false,
+    "submarine_capabilities": [
+      "Nonmagnetic Hull",
+      "Shrouded Propulsor",
+      "Shock Resistant"
+    ],
+    "signatures": [
+      {
+        "type": "Passive Sonar VLF",
+        "front": 100,
+        "side": 101,
+        "rear": 102
+      },
+      {
+        "type": "Passive Sonar LF",
+        "front": 70.5,
+        "side": 71,
+        "rear": 72
+      },
+      {
+        "type": "Passive Sonar MF",
+        "front": 62.5,
+        "side": 63,
+        "rear": 64
+      },
+      {
+        "type": "Passive Sonar HF",
+        "front": 54,
+        "side": 55,
+        "rear": 56
+      },
+      {
+        "type": "Active Sonar VLF-HF",
+        "front": 30,
+        "side": 200,
+        "rear": 30
+      }
+    ]
+  },
+  "sensors": [
+    {
+      "sensor_id": 105,
+      "label": "AN/TB-29A",
+      "quantity": 1,
+      "notes": "CMO: passive-only thin-line towed array; 100 nm; 15 sec."
+    },
+    {
+      "sensor_id": 271,
+      "label": "AN/WLR-9A",
+      "quantity": 1,
+      "notes": "CMO: acoustic intercept / active-sonar warning; 15 nm; 5 sec."
+    },
+    {
+      "sensor_id": 4572,
+      "label": "AN/TB-16D",
+      "quantity": 1,
+      "notes": "CMO: passive-only fat-line towed array; 70 nm; 15 sec."
+    },
+    {
+      "sensor_id": 1663,
+      "label": "AN/BQS-15",
+      "quantity": 1,
+      "notes": "CMO: active-only hull sonar for under-ice navigation and mine/obstacle avoidance; 0.4 nm; 15 sec."
+    },
+    {
+      "sensor_id": 2401,
+      "label": "AN/BQQ-10 A-RCI",
+      "quantity": 1,
+      "notes": "CMO: active/passive hull search and track sonar; 70 nm; 15 sec."
+    }
+  ],
+  "weapons": [],
+  "mounts": [],
+  "game_attributes": {
+    "game_horizon_category": "submarine",
+    "damage_points": 390,
+    "radar_signature": "small"
+  }
+}
