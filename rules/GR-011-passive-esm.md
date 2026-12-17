@@ -52,16 +52,54 @@ generated for a receiver to evaluate.
 
 ## Observation and fusion
 
-1. In each observation phase, cap surface-pair ESM reach at the receiver's
-   generation-adjusted surface horizon and its nominal equipment range. Apply
-   the emitter-profile factor and [rain and game screens](GR-004-sensor-environment.md).
-   The receiver's own radar mode does not affect ESM. A radar scan interval
-   does not switch off the transmitter.
-3. Add a deterministic bounded offset keyed to the receiving platform and physical receiver, per whole simulation second. Preserve receiver identity, observation time and error. Use same-side samples for the same target from this phase only.
-4. Collect **all current eligible ESM observations** for the side and target, regardless of platform type (ship, aircraft, ground site, or other future receiver). Test all distinct sharing pairs from that N-receiver set. Require separation above 0.05 nm, a crossing at least 10 degrees from parallel or reciprocal, and a forward intersection within each individual limit. Prefer the smallest major axis, with stable precision and ID ordering. Protocol v6 carries only the two contributors used by the selected display solution; that wire-format limit is not a fusion-engine receiver limit. If a selected contributor disappears but another valid pair exists, switch to the best remaining pair without losing the fix.
-5. Pool the two cross-track widths by root mean square, with a 0.05 nm floor on each width. Divide by the square roots of 1 minus and 1 plus the absolute cosine of the crossing angle for major and minor axes. This equal-weight covariance approximation lets the client recover the long axis from the axial mean of both bearings. The optional dotted guide remains fixed at one degree in v6.
-6. A single bearing has a plot anchor only. A valid pair supports positional quality at most. Neither identifies the platform or assigns affiliation. Keep the reporting radar primary between scans without refreshing its timestamps. A missed scan or shutdown allows a current pair to take over. A single bearing can preserve identity while a better held solution ages independently. Retire old geometry or positions after 180 seconds without corresponding evidence.
-7. **Fix stability:** after an accepted two-LOB fix, if two fresh LOBs are still present but a noisy sample temporarily fails the geometric cut, retain the last accepted fix for up to 6 seconds. Do not recompute position from the rejected sample and do not emit a loss/reacquisition transition during the hold. If valid geometry returns, refresh normally; if the geometry remains invalid beyond the hold, demote once to the current single-LOB solution. A true loss of a receiver or emitter is not debounced.
+1. At the start of each detection phase, snapshot the active radar emitters that
+   are actually transmitting. A damaged, Passive, or Intermittent-off radar is
+   absent from this phase-local signal list; an Active or currently-on
+   Intermittent radar is present. ESM does not evaluate non-emitting scenario
+   entities. The receiving platform's radar mode and scan interval do not affect
+   passive listening.
+2. For each emitting target, evaluate every fitted ESM receiver independently.
+   Apply that receiver's own nominal range, generation-adjusted surface horizon,
+   emitter-profile factor and [rain and game screens](GR-004-sensor-environment.md).
+   A receiver outside its own effective reach contributes no observation; another
+   receiver on the same platform may still detect the signal. When multiple
+   transmitters on one target platform are active, evaluate their signals but
+   contribute at most one bearing per receiving receiver/platform/target/phase.
+3. Add a deterministic bounded offset keyed to the receiving platform and
+   physical receiver, per whole simulation second. Preserve receiver identity,
+   observation time and error. Use same-side samples for the same target from
+   this phase only.
+4. Collect **all current eligible ESM observations** for the side and target,
+   regardless of platform type (ship, aircraft, ground site, or other future
+   receiver). Test all distinct sharing pairs from that N-observer set. Receivers
+   on the same platform do not create independent geolocation geometry. Require
+   separation above 0.05 nm, a crossing at least 10 degrees from parallel or
+   reciprocal, and a forward intersection within each individual limit. Prefer
+   the smallest major axis, with stable precision and ID ordering. Protocol v6
+   carries only the two contributors used by the selected display solution;
+   that wire-format limit is not a fusion-engine receiver limit. If a selected
+   contributor disappears but another valid pair exists, switch to the best
+   remaining pair without losing the fix.
+5. Pool the two cross-track widths by root mean square, with a 0.05 nm floor on
+   each width. Divide by the square roots of 1 minus and 1 plus the absolute
+   cosine of the crossing angle for major and minor axes. This equal-weight
+   covariance approximation lets the client recover the long axis from the
+   axial mean of both bearings. The optional dotted guide remains fixed at one
+   degree in v6.
+6. A single bearing has a plot anchor only. A valid pair supports positional
+   quality at most. Neither identifies the platform or assigns affiliation.
+   Keep the reporting radar primary between scans without refreshing its
+   timestamps. A missed scan or shutdown allows a current pair to take over. A
+   single bearing can preserve identity while a better held solution ages
+   independently. Retire old geometry or positions after 180 seconds without
+   corresponding evidence.
+7. **Fix stability:** after an accepted two-LOB fix, if two fresh LOBs are still
+   present but a noisy sample temporarily fails the geometric cut, retain the
+   last accepted fix for up to 6 seconds. Do not recompute position from the
+   rejected sample and do not emit a loss/reacquisition transition during the
+   hold. If valid geometry returns, refresh normally; if the geometry remains
+   invalid beyond the hold, demote once to the current single-LOB solution. A
+   true loss of a receiver or emitter is not debounced.
 
 ## Verification
 
