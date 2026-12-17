@@ -1,3 +1,5 @@
+> **Branch policy:** All current work and updates must use `version-2.4` only. Follow the [Development Workflow](DEVELOPMENT_WORKFLOW.md).
+
 # Harpoon V Combat Model Punch List
 
 This document tracks the immediate Harpoon V fidelity work identified during the December 2026 sensor, ESM, weapons-release, missile-defense, and saturation testing.
