@@ -1,15 +1,37 @@
 {
-  "sensor_id": 2040,
-  "name": "MG-332 Titan-2 [Bull Nose]",
+  "sensor_id": 1363,
+  "name": "Bull Nose [MG-332 Titan-2]",
   "category": "sonar",
   "source": {
-    "system": "CMO",
-    "original_id": 2040
+    "system": "CMO DB3000 public viewer",
+    "original_id": 1363,
+    "platform_record_id": 203,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/1363"
   },
-  "description": "Hull sonar, active/passive search and track",
+  "description": "Late-1960s active/passive hull sonar fitted to Krivak I / Project 1135 variants.",
   "game_attributes": {
-    "max_range_nm": 12,
+    "max_range_nm": 3,
     "active": true,
     "passive": true
+  },
+  "source_parameters": {
+    "generation": "Late 1960s",
+    "scan_interval_sec": 15,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 3,
+    "lower_frequency_hz": 7500,
+    "upper_frequency_hz": 7500,
+    "frequency_bands": [
+      "MF Sonar (5-10 KHz, 7.5 KHz Center Frequency)"
+    ],
+    "capabilities": [
+      "submarine_search",
+      "range_information",
+      "speed_information",
+      "heading_information",
+      "hull_mounted"
+    ],
+    "notes": "CMO DB3000 sensor record 1363. Do not confuse with the later MGK-335 Platina Bull Nose (sensor 1362), whose maximum range is 15 nm."
   }
 }
