@@ -1645,6 +1645,7 @@ private:
                     if (c.esm_bearing_count && sim_time - c.last_esm_observation_sec > CONTACT_DROP_SEC) {
                         c.esm_bearing_count = 0;
                         c.esm_sensor1_id = c.esm_sensor2_id = 0;
+                        c.esm_receiver1_id = c.esm_receiver2_id = 0;
                         c.bearing_deg = c.bearing_origin_x_nm = c.bearing_origin_y_nm = 0;
                         c.bearing2_deg = c.bearing2_origin_x_nm = c.bearing2_origin_y_nm = 0;
                         c.esm_lob_max_range_nm = 0;
@@ -2212,10 +2213,18 @@ private:
                             if (entity.id == esm_sensor2_id) esm2 = &entity;
                         }
                         const char* p1 = esm1 ? esm1->name : "UNKNOWN PLATFORM";
-                        const char* s1 = esm1 && esm1->esm_sensor_name[0] ? esm1->esm_sensor_name : "ESM";
+                        auto receiver_name = [](const Entity* platform, int receiver_id) -> const char* {
+                            if (platform && receiver_id != 0) {
+                                for (const auto& receiver : platform->esm_receivers)
+                                    if (receiver.sensor_id == receiver_id) return receiver.name;
+                            }
+                            return platform && platform->esm_sensor_name[0]
+                                ? platform->esm_sensor_name : "ESM";
+                        };
+                        const char* s1 = receiver_name(esm1, contact.esm_receiver1_id);
                         if (contact.kind == ContactKind::PassiveFix && esm2) {
                             const char* p2 = esm2->name;
-                            const char* s2 = esm2->esm_sensor_name[0] ? esm2->esm_sensor_name : "ESM";
+                            const char* s2 = receiver_name(esm2, contact.esm_receiver2_id);
                             std::snprintf(client_msg, sizeof(client_msg),
                                 "%s / %s + %s / %s: ACQUIRED %s via PASSIVE ESM FIX (2 LOBs)",
                                 p1, s1, p2, s2, client_target.c_str());
