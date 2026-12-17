@@ -1680,11 +1680,11 @@ private:
 
                 const auto fix = game_esm::select(observations, sim_time);
                 const auto raw_esm_count = fix.count;
-                const auto current_shareable_lobs = static_cast<uint8_t>(std::count_if(
-                    observations.begin(), observations.end(),
-                    [](const game_esm::Bearing& b) { return b.share; }));
+                // Fusion considers the complete current observation set. The
+                // v6 wire/display format publishes only the selected best pair.
+                const size_t current_fusion_sources = fix.eligible_observation_count;
                 const bool hold_prior_fix =
-                    raw_esm_count < 2 && current_shareable_lobs >= 2 &&
+                    raw_esm_count < 2 && current_fusion_sources >= 2 &&
                     prior != contacts.end() &&
                     prior->second.esm_live_bearing_count == 2 &&
                     prior->second.last_valid_esm_fix_sec >= 0.0 &&
