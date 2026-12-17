@@ -6,7 +6,7 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
-## December 17, 2026 — GR-012 independent radar observations and fused contacts (IMPLEMENTED; LIVE ACCEPTANCE PENDING)
+## December 17, 2026 — GR-012 independent radar observations and fused contacts (IMPLEMENTED; CI/LIVE ACCEPTANCE PENDING)
 
 **Work package GR-012 — Independent radar observations and fused contacts.** This follows the radar/EMCON baseline and precedes evidence-based classification (#14). Preserve one side-owned contact per target while treating each installed radar as an independent sensor.
 
