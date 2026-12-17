@@ -1388,7 +1388,7 @@ int main() {
     auto& source = intercept.entities[1];
     source.platform_source_id = 123;
     source.y_nm = 0;
-    source.x_nm = 12;
+    source.x_nm = 14.5;
     intercept.tick(1.0);
     check(intercept.blue_contacts.empty()); // no fitted transmitter
     source.radars.emplace_back();
@@ -1401,22 +1401,57 @@ int main() {
     check(report.esm_live_bearing_count == 1 && report.kind == ContactKind::EsmLob);
     listener.esm_generation = Generation::Standard;
     source.radars.emplace_back(); // strongest emitting profile wins
-    source.x_nm = 20;
+    source.x_nm = 27.0; // 1.35 x 20 nm surface horizon
     intercept.tick(1.0);
     check(report.esm_live_bearing_count == 1);
-    source.x_nm = 20.01;
+    source.x_nm = 27.01;
     intercept.tick(1.0);
     check(report.esm_live_bearing_count == 0);
-    source.x_nm = 18;
+    source.x_nm = 23.0;
     source.radars.back().emission = Emission::Navigation;
     intercept.tick(1.0);
     check(report.esm_live_bearing_count == 0);
-    source.x_nm = 17;
+    source.x_nm = 22.0;
     intercept.tick(1.0);
     check(report.esm_live_bearing_count == 1);
     source.radar_damaged = true;
     intercept.tick(1.0);
+    check(!source.radar_active); // damage suppresses emission before detection
+    check(!source.radars.front().scan_due);
     check(report.esm_live_bearing_count == 0);
+
+    // Receiver generation extends only the surface ESM horizon. It does not
+    // change the active-radar horizon or the receiver's nominal equipment range.
+    check(std::abs(game_esm::horizon_factor(Generation::Basic) - 1.20) < 1e-9);
+    check(std::abs(game_esm::horizon_factor(Generation::Standard) - 1.35) < 1e-9);
+    check(std::abs(game_esm::horizon_factor(Generation::Enhanced) - 1.50) < 1e-9);
+    Simulation generationRange;
+    generationRange.game_surface_horizon_scale_nm = 10.0;
+    Entity generationListener = esmOne;
+    generationListener.id = 21;
+    generationListener.esm_range_nm = 100.0;
+    generationListener.esm_generation = Generation::Basic;
+    Entity generationEmitter = emitter;
+    generationEmitter.id = 22;
+    generationEmitter.platform_source_id = 123;
+    generationEmitter.radar_active = true;
+    generationEmitter.x_nm = 25.0;
+    generationEmitter.y_nm = 0.0;
+    generationEmitter.radars.emplace_back();
+    generationEmitter.radars.back().emission = Emission::Standard;
+    generationRange.entities = {generationListener, generationEmitter};
+    generationRange.tick(1.0);
+    check(generationRange.blue_contacts.empty()); // Basic: 1.20 x 20 = 24 nm
+    generationRange.entities[0].esm_generation = Generation::Standard;
+    generationRange.tick(1.0);
+    check(generationRange.blue_contacts.at(generationEmitter.id).esm_live_bearing_count == 1);
+    generationRange.entities[1].x_nm = 28.0;
+    generationRange.entities[0].esm_generation = Generation::Enhanced;
+    generationRange.tick(1.0);
+    check(generationRange.blue_contacts.at(generationEmitter.id).esm_live_bearing_count == 1);
+    generationRange.entities[0].esm_generation = Generation::Standard;
+    generationRange.tick(1.0);
+    check(generationRange.blue_contacts.at(generationEmitter.id).esm_live_bearing_count == 0);
     Simulation basic;
     basic.entities = {esmOne, esmTwo, emitter};
     basic.entities[0].esm_generation = Generation::Basic;
