@@ -1,0 +1,9 @@
+{
+  "schema_version": "1.1",
+  "scenario": {"title": "Synthetic scenario identity fixture"},
+  "units": [
+    {"ship_id": 90002, "side": "BLUE", "position": {"x_m": 0, "y_m": 0}},
+    {"unit_id": 1, "ship_id": 90002, "side": "BLUE", "position": {"x_m": 1852, "y_m": 0}},
+    {"ship_id": 90002, "side": "BLUE", "position": {"x_nm": 2, "y_nm": 0}}
+  ]
+}

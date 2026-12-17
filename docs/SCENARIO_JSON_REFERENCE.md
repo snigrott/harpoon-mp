@@ -1,0 +1,63 @@
+# Scenario JSON reference — 2.4
+
+Prefer the units familiar to a scenario author. The field suffix defines the
+unit, not the map display setting. Schema 1.0 remains supported, and schema 1.1
+accepts both explicitly named SI and nautical inputs. Do not specify both
+aliases of a quantity. The loader creates an in-memory compatibility copy;
+it never rewrites the authored file. Until the runtime migration is complete,
+this copy uses the existing nautical-mile/knots runtime contract; ordinary
+platform movement calls the SI helper. The eventual authoritative runtime is SI.
+
+## Structure and supported fields
+
+| Location | Field(s) | Accepted values/default |
+|---|---|---|
+| root | `schema_version` | String `"1.0"` or `"1.1"`, required |
+| scenario | `id`, `title`, `description` | Descriptive metadata; optional |
+| map | `coordinate_system` | WGS84 if supplied |
+| map | `center_lat`, `center_lon` | Decimal degrees; default 0; latitude [-90,90], longitude [-180,180) |
+| map | `distance_unit` | `nm` or `m`; metadata, not a conversion of explicitly named fields |
+| units | array | At least one entry |
+| unit | `unit_id` | Unique positive integer, optional; auto-assigned when omitted |
+| unit | `ship_id` | Required existing platform catalog integer ID |
+| unit | `name` | Optional display name; otherwise platform name |
+| unit | `side` | BLUE, RED, NEUTRAL; default NEUTRAL |
+| unit.position | `latitude`, `longitude` | Decimal degrees; both required if geographic |
+| unit.position | `x_nm`, `y_nm` | Preferred flat-map local offsets, signed, both required |
+| unit.position | `x_m`, `y_m` | Alternative signed local offsets in metres, both required |
+| unit.navigation | `heading_deg`, `course_deg` | [0,360); heading takes precedence; default 0 |
+| unit.navigation | `speed_kts` or `speed_mps` | Nonnegative; default 0 |
+| unit.emcon | `radar` | active/continuous, passive/off/silent, intermittent; default passive |
+| unit.emcon | `radar_period_sec`, `radar_on_sec` | Positive seconds; defaults 60/30; on <= period |
+| unit | `game_horizon_category` | Optional supported game class key; otherwise ship category |
+| environment | `game_radar_visibility_scale` | 0–1, default 1; null uses default |
+| environment | `game_radar_visibility_limit_nm` or `_m` | Nonnegative or null; absent/null means no additional cap |
+| environment | `game_surface_horizon_scale_nm` or `_m` | Nonnegative or null; absent/null disables game horizon |
+| environment.game_sensor_environment | `rain` | none/light/moderate/heavy; default none |
+| environment.game_sensor_environment | `terrain_screens` | Optional array of authored abstract game screens |
+| terrain screen | `min_x_nm`, `max_x_nm`, `min_y_nm`, `max_y_nm` (or corresponding `_m`) | Each bound specified once, finite, min < max |
+| terrain screen | `radar_scale`, `esm_scale` | Required factors 0–1 |
+
+Only one complete position representation is allowed per unit. Geographic
+positions currently project onto the existing local flat map; this is not
+spherical navigation. Negative local coordinates are valid.
+`visibility_nm` / `visibility_m`, `sea_state`, time metadata, side lists,
+sonar, OECM and EMCON inheritance are reserved or descriptive in the present
+runtime; accepting them does not mean they affect simulation. Aircraft altitude,
+submarine depth and other future fields must not be treated as implemented.
+
+Example of alternative navigation inputs (use one):
+
+```json
+{"heading_deg": 90, "speed_kts": 20}
+```
+
+```json
+{"heading_deg": 90, "speed_mps": 10.28888888888889}
+```
+
+The authoring schema is [scenario.schema.json](../scenarios/schema/scenario.schema.json).
+It rejects structural and unit-alias errors; the executable additionally
+enforces cross-field limits, unique IDs and catalog references. Use
+[GR-009](../rules/GR-009-measurement-units.md) for authoritative conversion policy.
+Original catalog/source fields remain unchanged pending the full catalog migration.

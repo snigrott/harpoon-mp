@@ -1,7 +1,7 @@
 #!/bin/sh
 #
 # build_and_run.sh
-# Update, build, test, and launch a complete local Harpoon MP 2.3 session.
+# Update, build, test, and launch a complete local Harpoon MP 2.4 session.
 #
 # Run from anywhere inside the checkout:
 #   ./build_and_run.sh
@@ -11,7 +11,7 @@
 
 set -eu
 
-BRANCH="version-2.3"
+BRANCH="version-2.4"
 BUILD_DIR="build"
 SCENARIO="scenarios/default.json"
 SERVER_HOST="127.0.0.1"
@@ -21,7 +21,7 @@ SERVER_LOG="server.log"
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$SCRIPT_DIR"
 
-echo "== Harpoon MP 2.3 update/build/run =="
+echo "== Harpoon MP 2.4 update/build/run =="
 echo "Repository: $SCRIPT_DIR"
 
 if ! command -v git >/dev/null 2>&1; then
@@ -42,8 +42,11 @@ fi
 
 echo
 echo "== Updating $BRANCH =="
+if [ "$(git branch --show-current)" != "$BRANCH" ]; then
+    echo "ERROR: Expected $BRANCH. Switch explicitly before running this launcher." >&2
+    exit 1
+fi
 git fetch origin
-git switch "$BRANCH"
 git pull --ff-only origin "$BRANCH"
 
 echo

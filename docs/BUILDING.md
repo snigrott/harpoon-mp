@@ -1,13 +1,13 @@
-# Building Harpoon MP 2.2
+# Building Harpoon MP 2.4
 
-This page is a complete start-to-finish guide for obtaining, building, testing, and updating Harpoon MP 2.2 on Linux or macOS. The active development branch is `version-2.2`.
+This page is a complete start-to-finish guide for obtaining, building, testing, and updating Harpoon MP 2.4 on Linux or macOS. The active development branch is `version-2.4`.
 
 ## 1. Get the source code
 
-Choose a directory where you want to keep the project, then clone Harpoon MP directly from the active `version-2.2` branch:
+Choose a directory where you want to keep the project, then clone Harpoon MP directly from the active `version-2.4` branch:
 
 ```sh
-git clone --branch version-2.2 --single-branch https://github.com/snigrott/harpoon-mp.git
+git clone --branch version-2.4 --single-branch https://github.com/snigrott/harpoon-mp.git
 cd harpoon-mp
 ```
 
@@ -20,7 +20,7 @@ git branch --show-current
 The command should print:
 
 ```text
-version-2.2
+version-2.4
 ```
 
 You can also confirm the current revision with:
@@ -36,8 +36,8 @@ If you already cloned the repository without selecting a branch, use:
 ```sh
 cd harpoon-mp
 git fetch origin
-git switch version-2.2
-git pull --ff-only origin version-2.2
+git switch version-2.4
+git pull --ff-only origin version-2.4
 ```
 
 ## 2. Install dependencies
@@ -161,12 +161,12 @@ ctest --test-dir build --output-on-failure
 
 ## 3. Update an existing installation
 
-To pull the newest Harpoon MP 2.2 source later, enter the repository and make sure you are on the active branch:
+To pull the newest Harpoon MP 2.4 source later, enter the repository and make sure you are on the active branch:
 
 ```sh
 cd harpoon-mp
-git switch version-2.2
-git pull --ff-only origin version-2.2
+git switch version-2.4
+git pull --ff-only origin version-2.4
 ```
 
 Then re-run the platform's CMake configure command, rebuild, and test:
@@ -203,6 +203,8 @@ The main CMake targets are:
 
 - `sim_server` — multiplayer simulation server.
 - `sim_client` — Qt 6 desktop client.
+- `test_units` — scenario unit conversion and validation tests.
+- `test_map_palette` — palette parsing and presentation configuration tests.
 - `test_core` — core simulation/contact-model regression tests.
 - `test_display_history` — display-history regression tests.
 - `test_platform_import` — platform/reference-data import tests.
@@ -221,7 +223,7 @@ cmake --build build --target sim_client
 
 ## 6. Continuous integration
 
-The `Build and test 2.2` GitHub Actions workflow performs clean builds on both:
+The `Build and test 2.4` GitHub Actions workflow performs clean builds on both:
 
 - Debian 13 with GCC/C++20.
 - macOS 15 with Apple Clang/C++20 and Homebrew Qt 6.

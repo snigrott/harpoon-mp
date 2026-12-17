@@ -13,18 +13,18 @@
   },
   "environment": {
     "sea_state": 3,
+    "visibility_nm": null,
     "game_sensor_environment": {
       "rain": "moderate",
       "terrain_screens": []
     },
-    "visibility_m": null,
-    "game_surface_horizon_scale_m": 18520.0
+    "game_surface_horizon_scale_nm": 10.0
   },
   "map": {
     "coordinate_system": "WGS84",
     "center_lat": 61.2847,
     "center_lon": -11.6382,
-    "distance_unit": "m"
+    "distance_unit": "nm"
   },
   "sides": [
     {
@@ -53,7 +53,7 @@
       "navigation": {
         "course_deg": 90,
         "heading_deg": 90,
-        "speed_mps": 10.28888888888889
+        "speed_kts": 20
       },
       "emcon": {
         "_comment": "Inheritance reserved for future side, mission and group-level EMCON controls.",
@@ -75,7 +75,7 @@
       "navigation": {
         "course_deg": 60,
         "heading_deg": 60,
-        "speed_mps": 5.144444444444445
+        "speed_kts": 10
       },
       "emcon": {
         "_comment": "Inheritance reserved for future side, mission and group-level EMCON controls.",
@@ -97,7 +97,7 @@
       "navigation": {
         "course_deg": 310,
         "heading_deg": 310,
-        "speed_mps": 9.260000000000002
+        "speed_kts": 18
       },
       "emcon": {
         "_comment": "Inheritance reserved for future side, mission and group-level EMCON controls.",
@@ -119,7 +119,7 @@
       "navigation": {
         "course_deg": 313,
         "heading_deg": 313,
-        "speed_mps": 7.716666666666667
+        "speed_kts": 15
       },
       "emcon": {
         "_comment": "LOB debug profile: radar OFF 30s / ON 30s; all other default emitters remain passive.",
@@ -137,13 +137,13 @@
       "name": "SS Natasha",
       "side": "NEUTRAL",
       "position": {
-        "x_m": 15742.0,
-        "y_m": 7408
+        "x_nm": 8.5,
+        "y_nm": 4
       },
       "navigation": {
         "course_deg": 225,
         "heading_deg": 225,
-        "speed_mps": 6.687777777777779
+        "speed_kts": 13
       },
       "emcon": {
         "_comment": "Civilian navigation radar active for neutral detection/classification testing.",
@@ -159,13 +159,13 @@
       "name": "SS Ezra",
       "side": "NEUTRAL",
       "position": {
-        "x_m": -27780,
-        "y_m": 22224
+        "x_nm": -15,
+        "y_nm": 12
       },
       "navigation": {
         "course_deg": 115,
         "heading_deg": 115,
-        "speed_mps": 9.774444444444445
+        "speed_kts": 19
       },
       "emcon": {
         "_comment": "Civilian navigation radar active for neutral detection/classification testing.",

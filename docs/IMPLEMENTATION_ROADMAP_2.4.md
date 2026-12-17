@@ -6,7 +6,7 @@ branch, not an accepted release. The five-event architecture remains unchanged.
 | Work package | Status |
 |---|---|
 | GR-009 unit standard and conversion helpers | Implemented |
-| SI scenario authoring and explicit legacy adapter | Implemented |
+| Dual-unit scenario authoring and explicit legacy adapter | Implemented |
 | Ordinary platform movement SI helper | Implemented; legacy state boundary retained |
 | Database catalog mapping with source provenance | Pending |
 | Full runtime position/distance/speed and angle migration | Pending |
@@ -26,3 +26,5 @@ runtime conversion is verified. No geographic data are added in this increment.
 See [GR-009](../rules/GR-009-measurement-units.md),
 [GR-007](../rules/GR-007-geographic-coordinate-model.md), and the
 [geographic map implementation plan](GEOGRAPHIC_MAP_IMPLEMENTATION_PLAN.md).
+
+See [2.4 codebase audit](CODEBASE_AUDIT_2.4.md) for software correctness, scalability and multiplayer acceptance work.

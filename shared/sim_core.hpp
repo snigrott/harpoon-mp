@@ -421,13 +421,29 @@ public:
             load_catalog(ships_dir, "ship_id", ships);
             load_catalog(sensors_dir, "sensor_id", sensors);
             load_catalog(weapons_dir, "weapon_id", weapons);
+            std::set<uint32_t> reserved_ids;
+            for (const auto& unit : root["units"])
+                if (unit.contains("unit_id")) reserved_ids.insert(unit.at("unit_id").get<uint32_t>());
             for (const auto& unit : root["units"]) {
                 if (!unit.is_object()) throw std::runtime_error("scenario unit must be an object");
-                const int ship_id = unit.at("ship_id").get<int>();
+                const auto& ship_key = unit.at("ship_id");
+                if (!ship_key.is_number_integer() || ship_key.get<double>() < 1 ||
+                    ship_key.get<double>() > std::numeric_limits<int>::max())
+                    throw std::runtime_error("ship_id must be a positive integer");
+                const int ship_id = ship_key.get<int>();
                 const auto ship_it = ships.find(ship_id);
                 if (ship_it == ships.end()) throw std::runtime_error("scenario references missing ship_id " + std::to_string(ship_id));
                 const auto& ship = ship_it->second;
-                Entity ent{}; ent.id = unit.value("unit_id", next_id); next_id = std::max(next_id, ent.id + 1); ent.platform_source_id = ship_id;
+                Entity ent{};
+                if (unit.contains("unit_id")) ent.id = unit.at("unit_id").get<uint32_t>();
+                else {
+                    while (next_id < std::numeric_limits<uint32_t>::max() && reserved_ids.count(next_id)) ++next_id;
+                    if (next_id == std::numeric_limits<uint32_t>::max())
+                        throw std::runtime_error("scenario unit ID space exhausted");
+                    ent.id = next_id++;
+                    reserved_ids.insert(ent.id);
+                }
+                ent.platform_source_id = ship_id;
                 ent.contact_type = ship.value("contact_type",
                     ship.value("platform_domain", ship.value("domain", std::string("surface"))));
                 if (!contact_designators.contains(ent.contact_type))
@@ -593,6 +609,7 @@ public:
                 ent.offense.wcs=WeaponControlStatus::Hold; entities.push_back(ent);
                 log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.x_nm,ent.y_nm,ent.heading_deg,ent.speed_kts);
             }
+            if (!reserved_ids.empty()) next_id = std::max(next_id, *reserved_ids.rbegin() + 1);
             log_event("ENVIRONMENT: scenario-wide game rain=%s | Radar=%.0f%% ESM=%.0f%% | terrain screens=%zu",
                       game_sensor_environment.rain.c_str(),
                       100.0 * game_sensor_environment.weather.radar,

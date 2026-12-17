@@ -66,4 +66,13 @@ int main() {
     bad = si; bad["units"][0]["navigation"]["speed_mps"] = "bad"; CHECK(reject(bad));
     bad = si; bad["units"][0]["navigation"]["speed_mps"] = std::numeric_limits<double>::infinity(); CHECK(reject(bad));
     bad = si; bad["schema_version"] = "99"; CHECK(reject(bad));
+    bad = si; bad["units"][0]["navigation"]["speed_mps"] = -1; CHECK(reject(bad));
+    bad = si; bad["units"][0]["position"]["x_m"] = nullptr; CHECK(reject(bad));
+    bad = si; bad["units"][1]["position"]["latitude"] = 91; CHECK(reject(bad));
+    bad = si; bad["units"][1]["position"].erase("longitude"); CHECK(reject(bad));
+    bad = si; bad["units"][0]["unit_id"] = 4; bad["units"][1]["unit_id"] = 4; CHECK(reject(bad));
+    bad = si; bad["units"][0]["unit_id"] = 0; CHECK(reject(bad));
+    bad = si; bad["map"]["distance_unit"] = "km"; CHECK(reject(bad));
+    bad = once; bad["units"][0]["navigation"]["speed_kts"] = "bad"; CHECK(reject(bad));
+    bad = once; bad["units"][0]["navigation"]["course_deg"] = 360; CHECK(reject(bad));
 }

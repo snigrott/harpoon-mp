@@ -1,4 +1,4 @@
-# Running Harpoon MP 2.2
+# Running Harpoon MP 2.4
 
 This page documents the command-line options for the Harpoon MP server and client and provides copy/paste shell commands for starting a local game.
 
@@ -151,12 +151,12 @@ cd ~/harpoon-mp
 ./build_and_run.sh
 ```
 
-The launcher updates `version-2.2`, configures, builds, runs the regression tests, stops stale Harpoon MP processes, starts the BLUE and RED Qt clients, and then runs `sim_server` **in the foreground**.
+The launcher updates `version-2.4`, configures, builds, runs the regression tests, stops stale Harpoon MP processes, starts the BLUE and RED Qt clients, and then runs `sim_server` **in the foreground**.
 
 Keeping the server attached to the terminal is intentional. It enables the fixed status dashboard and automatic ANSI event colors. The top status line identifies the exact build, for example:
 
 ```text
-Harpoon MP Release 2.2 | Commit abc1234 | SERVER: RUNNING | UDP 7777 | T+0220.8s
+Harpoon MP Release 2.4 | Commit abc1234 | SERVER: RUNNING | UDP 7777 | T+0220.8s
 ```
 
 The commit value is embedded during CMake configuration. The launcher reconfigures on each run after updating the branch, so this value corresponds to the revision being built.

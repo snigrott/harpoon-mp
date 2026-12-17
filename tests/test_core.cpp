@@ -502,20 +502,29 @@ int main() {
 
     Simulation categoryFixture;
     const auto projectRoot = std::filesystem::path(HARPOON_TEST_DATABASE).parent_path().parent_path();
-    // Compare the converted scenario against the exact previous authored
-    // baseline. The unit migration must not change position, speed or phase order.
+    // Fixed legacy and SI fixtures are equivalent independently of edits to
+    // the playable default scenario.
     Simulation legacyUnits;
     check(legacyUnits.load_scenario((projectRoot / "tests" / "legacy_default_scenario.json").string().c_str()));
-    check(legacyUnits.entities.size() == scenario.entities.size());
-    for (size_t i = 0; i < scenario.entities.size(); ++i) {
-        const auto& a = scenario.entities[i];
-        const auto& b = legacyUnits.entities[i];
+    Simulation metricUnits;
+    check(metricUnits.load_scenario((projectRoot / "tests" / "si_default_scenario.json").string().c_str()));
+    check(metricUnits.entities.size() == legacyUnits.entities.size());
+    for (size_t i = 0; i < legacyUnits.entities.size(); ++i) {
+        const auto& a = legacyUnits.entities[i];
+        const auto& b = metricUnits.entities[i];
         check(a.id == b.id);
         check(std::abs(a.x_nm - b.x_nm) < 1e-10);
         check(std::abs(a.y_nm - b.y_nm) < 1e-10);
         check(std::abs(a.speed_kts - b.speed_kts) < 1e-10);
     }
-    check(scenario.game_surface_horizon_scale_nm == legacyUnits.game_surface_horizon_scale_nm);
+    check(metricUnits.game_surface_horizon_scale_nm == legacyUnits.game_surface_horizon_scale_nm);
+    Simulation identityFixture;
+    check(identityFixture.load_scenario((projectRoot / "tests" / "scenario_ids.json").string().c_str()));
+    check(identityFixture.entities.size() == 3);
+    check(identityFixture.entities[0].id == 2);
+    check(identityFixture.entities[1].id == 1);
+    check(identityFixture.entities[2].id == 3);
+    check(identityFixture.next_id == 4);
     const auto categoryFixturePath = projectRoot / "tests" / "horizon_categories.json";
     check(categoryFixture.load_scenario(categoryFixturePath.string().c_str()));
     check(categoryFixture.entities.size() == 3);

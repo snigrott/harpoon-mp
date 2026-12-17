@@ -30,19 +30,21 @@ for display. Names identify units; never silently reinterpret values.
 ## 2.4 first implementation
 
 - `shared/units.hpp` owns conversions and a generic SI flat-map position update.
-- `shared/scenario_units.hpp` supports scenario schema 1.1 fields `x_m`,
+- `shared/scenario_units.hpp` supports schema 1.1 with preferred maritime authoring fields or alternative SI fields `x_m`,
   `y_m`, `speed_mps`, `visibility_m`, `game_surface_horizon_scale_m`,
   `game_radar_visibility_limit_m`, and terrain screen bounds
   `min_x_m`, `max_x_m`, `min_y_m`, `max_y_m`. Schema 1.0 remains supported.
   Geographic positions remain latitude/longitude. Mixing coordinate
   representations or duplicate SI/legacy aliases is rejected.
-- Default scenario is authored in SI; the original unmodified 2.3 scenario is
-  retained as a regression fixture. Only an in-memory compatibility copy is
+- Default scenario prefers conventional authoring units; equivalent SI and original 2.3
+  scenarios are retained as regression fixtures. Only an in-memory compatibility copy is
   translated to the old runtime representation; source JSON is not rewritten.
 - Ordinary platform movement now calls a metres/radians/m/s/seconds helper,
   adapting to the existing flat-map storage at the boundary.
 - Retain protocol v5, existing client displays and source catalog values during
   this increment. This is not an assertion that all runtime state is SI.
+
+See [scenario JSON reference](../docs/SCENARIO_JSON_REFERENCE.md) for field-level authoring and validation.
 
 ## Remaining migration and acceptance
 
