@@ -12,8 +12,8 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 
 ### Execution sequence
 
-1. **Sensor-level scan eligibility** — verify each ship's current emission state, each radar's own scan schedule, search role/domain, sensor-specific signature envelope, horizon, weather and terrain. No event is generated for a radar that is not transmitting, is damaged, is not due, or cannot search the target domain.
-2. **Independent detection outcome** — calculate a per-radar detection probability and a stable per-target/platform/sensor/scan outcome. A sensor's result must not depend on iteration order or another sensor's success. The larger effective envelope must yield a higher probability at the same target range, all else equal.
+1. **Sensor-level scan eligibility** — verify each ship's current emission state, each radar's own scan schedule, search role/domain, sensor-specific signature envelope, scenario visibility, path-specific terrain obstruction and radar horizon. A zero terrain factor is a hard block; partial terrain factors reduce the effective envelope. No event is generated for a radar that is not transmitting, is damaged, is not due, or cannot search the target domain.
+2. **Independent detection outcome** — after eligibility succeeds, calculate a per-radar detection probability using range and weather degradation, then make a stable per-target/platform/sensor/scan determination. Weather changes the chance of a return, not the nominal range boundary. A sensor's result must not depend on iteration order or another sensor's success.
 3. **Independent observation records** — retain sensor identity, observation time, probability/outcome and sensor-specific measured data for every successful radar. Bound retention and replace only that sensor's previous sample.
 4. **Single-contact fusion** — DONE for co-temporal observations. One side-owned contact retains independent sensor records and fuses their measured positions by provisional inverse-variance weighting. Different-time observations are not treated as simultaneous.
 5. **Track continuity and sensor loss** — DONE in the automated model. Per-observer/per-sensor histories prevent a primary-sensor switch from fabricating motion; removing one radar leaves the contact and remaining radar continuity intact.
@@ -29,11 +29,12 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 - [x] Fuse co-temporal sensor positions using inverse-variance weighting; publish the reduced provisional uncertainty.
 - [x] Maintain per-sensor continuity and preserve the contact when one radar is removed or becomes unavailable.
 - [x] Apply the same pipeline to air-search and mixed surface/air fits without cross-domain envelope borrowing.
-- [x] Run a 50,000-sample deterministic probability-rate sanity check and verify that the larger effective envelope produces the higher observed detection rate.
+- [x] Separate hard/partial terrain eligibility from weather-based per-sweep probability degradation; add regressions for island blocking and rain-reduced detection probability.
+- [x] Run a 50,000-sample deterministic base-probability sanity check and verify that the larger effective envelope produces the higher observed detection rate.
 - [ ] Debian/macOS CI pass and live multiplayer acceptance (two clients, EMCON/damage, staggered scans, sensor loss and movement).
 - [ ] Replace provisional game probability curve and measurement errors with validated rules/data.
 
-**Provisional probability rule:** the configured effective detection envelope currently corresponds to 75% detection probability, increasing quadratically toward 100% at zero range. This is an explicit gameplay placeholder, not a Harpoon V probability table or equipment calibration. The deterministic roll is keyed independently by target, observing platform, radar sensor and scan time. Common environmental modifiers remain shared inputs; the per-sensor result is independently sampled.
+**Provisional probability rule:** in clear weather, the configured eligible envelope corresponds to 75% detection probability, increasing quadratically toward 100% at zero range. Rain multiplies that per-sweep probability without shrinking the nominal envelope. Terrain is a separate eligibility modifier: a zero factor blocks the path (for example, an island), while a partial factor reduces the effective envelope. These are explicit gameplay placeholders, not Harpoon V probability tables or equipment calibration. The deterministic roll is keyed independently by target, observing platform, radar sensor and scan time.
 
 **Fusion limitation:** current fusion is a co-temporal, scalar inverse-variance Cartesian approximation. It does not yet model correlated navigation error, anisotropic covariance, outlier gating or asynchronous motion-compensated fusion. These are explicit limitations, not hidden assumptions. See [GR-012](../rules/GR-012-independent-radar-observations.md).
 
