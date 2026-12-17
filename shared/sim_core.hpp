@@ -704,7 +704,7 @@ public:
                 log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.x_nm,ent.y_nm,ent.heading_deg,ent.speed_kts);
             }
             if (!reserved_ids.empty()) next_id = std::max(next_id, *reserved_ids.rbegin() + 1);
-            log_event("ENVIRONMENT: scenario-wide game rain=%s | Radar=%.0f%% ESM=%.0f%% | terrain screens=%zu",
+            log_event("ENVIRONMENT: scenario-wide game rain=%s | Radar detection factor=%.0f%% ESM reach factor=%.0f%% | terrain screens=%zu",
                       game_sensor_environment.rain.c_str(),
                       100.0 * game_sensor_environment.weather.radar,
                       100.0 * game_sensor_environment.weather.esm,
@@ -1514,9 +1514,13 @@ private:
         log_side_sensor_event(viewer_side, client_msg, server_msg);
     }
 
+    // Nominal/eligibility range: scenario visibility and authored terrain
+    // restrictions apply here. Weather is deliberately excluded; rain degrades
+    // the probability of a successful return without silently moving the range
+    // boundary. ESM retains its separate weather-adjusted reach.
     double game_radar_range(double envelope) const {
-        return std::min(envelope * game_radar_visibility_scale *
-                        game_sensor_environment.weather.radar, game_radar_visibility_limit_nm);
+        return std::min(envelope * game_radar_visibility_scale,
+                        game_radar_visibility_limit_nm);
     }
 
     double game_esm_range(double envelope) const {
@@ -1705,13 +1709,27 @@ private:
                             envelope = radar.air_detection_nm[signature];
                         else if (!airborne && target.contact_type == "surface" && radar.surface_search)
                             envelope = radar.surface_detection_nm[signature];
+                        // Terrain is an eligibility condition, not a weather
+                        // probability modifier. A zero factor is a hard block
+                        // (for example, an island); partial factors reduce the
+                        // path's effective envelope.
+                        if (terrain.radar <= 0.0) continue;
                         envelope = game_radar_range(envelope * terrain.radar);
                         const double eligible_range = !airborne && target.contact_type == "surface"
                             ? std::min(envelope, game_surface_horizon_nm(sensor, target))
                             : envelope;
                         if (eligible_range <= 0.0 || d > eligible_range + 1e-9) continue;
-                        const double detection_probability =
-                            game_radar_detection_probability(d, eligible_range);
+
+                        // Weather is evaluated only after geometric/range
+                        // eligibility. It degrades the chance of a return but
+                        // does not make an otherwise in-envelope target vanish
+                        // from the nominal detection envelope.
+                        const double weather_detection_factor =
+                            std::clamp(game_sensor_environment.weather.radar, 0.0, 1.0);
+                        const double detection_probability = std::clamp(
+                            game_radar_detection_probability(d, eligible_range) *
+                                weather_detection_factor,
+                            0.0, 1.0);
                         const double detection_roll = game_radar_detection_roll(
                             target.id, sensor.id, radar.sensor_id, sim_time);
                         if (detection_roll >= detection_probability) continue;
