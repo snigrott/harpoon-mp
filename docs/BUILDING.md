@@ -1,3 +1,5 @@
+> **Branch policy:** All current work and updates must use `version-2.4` only. Follow the [Development Workflow](DEVELOPMENT_WORKFLOW.md).
+
 # Building Harpoon MP 2.4
 
 This page is a complete start-to-finish guide for obtaining, building, testing, and updating Harpoon MP 2.4 on Linux or macOS. The active development branch is `version-2.4`.
