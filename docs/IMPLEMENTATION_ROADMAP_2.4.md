@@ -37,3 +37,8 @@ See [GR-009](../rules/GR-009-measurement-units.md),
 [geographic map implementation plan](GEOGRAPHIC_MAP_IMPLEMENTATION_PLAN.md).
 
 See [2.4 codebase audit](CODEBASE_AUDIT_2.4.md) for software correctness, scalability and multiplayer acceptance work.
+
+
+### December 17, 2026 — #8 per-receiver ESM increment
+
+The runtime now retains every fitted ESM receiver and evaluates each against a phase-local snapshot of currently transmitting radar emitters. Intermittent-off, Passive and damaged transmitters are absent from that list. Multiple receivers on one ship can independently report the same emitter, but their shared platform position cannot create a false two-platform passive fix. Regression coverage and GR-011 documentation were updated; CI and live acceptance remain pending.
