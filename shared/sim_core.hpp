@@ -590,8 +590,11 @@ public:
                 ent.offense.wcs=WeaponControlStatus::Hold; entities.push_back(ent);
                 log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.x_nm,ent.y_nm,ent.heading_deg,ent.speed_kts);
             }
-            log_event("ENVIRONMENT: game rain=%s; terrain screens=%zu",
-                      game_sensor_environment.rain.c_str(), game_sensor_environment.terrain_screens.size());
+            log_event("ENVIRONMENT: scenario-wide game rain=%s | Radar=%.0f%% ESM=%.0f%% | terrain screens=%zu",
+                      game_sensor_environment.rain.c_str(),
+                      100.0 * game_sensor_environment.weather.radar,
+                      100.0 * game_sensor_environment.weather.esm,
+                      game_sensor_environment.terrain_screens.size());
             log_event("JSON: loaded scenario '%s' with %zu ship instance(s)",scenario_name.c_str(),entities.size()); return true;
         } catch (const std::exception& error) { load_error=error.what(); entities.clear(); return false; }
     }

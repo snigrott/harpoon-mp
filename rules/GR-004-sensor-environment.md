@@ -54,8 +54,8 @@ Omitted or null game_sensor_environment, or a missing rain or terrain_screens fi
 - [game_sensor_environment.hpp](../shared/game_sensor_environment.hpp) defines the rules and parser. The existing Simulation loads them on startup and resets them on scenario reload.
 - For radar, condition factors only reduce the existing eligible game envelope; existing scenario ceiling and surface horizon still apply. No observation is created by environment settings alone.
 - For ESM, emission eligibility is still required; game conditions filter existing nominal detection eligibility. Previously observed tracks are retained or age per the existing logic. Bearing/fix geometry and classification rules are unchanged.
-- Public own-platform rings and LOB display lengths reflect the weather-adjusted nominal ranges, not a hidden target's specific terrain-screen restriction. No target-specific environmental debug values are published to clients. Server startup reports the configured rain and screen count.
-- Default North Atlantic scenario explicitly uses no rain and no screens, preserving previous gameplay. Alternative scenarios may opt in. No scenario map rendering or live weather feed is added.
+- Public own-platform rings and LOB display lengths reflect the weather-adjusted nominal ranges, not a hidden target's specific terrain-screen restriction. No target-specific environmental debug values are published to clients. Server startup reports the configured scenario-wide rain, radar and ESM gameplay percentages, and screen count.
+- Default North Atlantic scenario explicitly uses moderate rain and no screens for live acceptance testing. Set `rain` to `none` to restore the clear-weather baseline. Scenarios without the game sensor environment setting continue to default to clear. No scenario map rendering or live weather feed is added.
 
 ## Planned regional weather and map data (not implemented)
 

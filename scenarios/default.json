@@ -14,9 +14,8 @@
   "environment": {
     "sea_state": 3,
     "visibility_nm": null,
-    "weather": null,
     "game_sensor_environment": {
-      "rain": "none",
+      "rain": "moderate",
       "terrain_screens": []
     },
     "game_surface_horizon_scale_nm": 10.0

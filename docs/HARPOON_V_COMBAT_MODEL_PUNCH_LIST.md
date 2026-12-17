@@ -4,6 +4,11 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 17, 2026 — #7/#8 scenario-wide weather acceptance setup
+
+- The default North Atlantic scenario now explicitly sets `environment.game_sensor_environment.rain` to `moderate` with no terrain screens for the initial live weather test. Change the rain preset to `none` for a clear-weather comparison. Scenarios omitting this object still use clear conditions.
+- Server startup logs the selected rain category and both existing nominal game factors. Added configuration and diagnostics regressions. No regional polygons or physical weather modeling are added in this increment.
+
 ## December 17, 2026 — Map data and regional weather follow-up (OPEN)
 
 Add two separate work items following acceptance of the initial GR-004 environment implementation. Do not block the current open-ocean scenario test on them.

@@ -322,6 +322,17 @@ int main() {
         return nlohmann::json{{"rain", rain}, {"terrain_screens", screens}};
     };
     auto screens = nlohmann::json::array({screenJson});
+    struct RainExpectation { const char* key; double radar; double esm; };
+    const RainExpectation rainExpectations[] = {
+        {"none", 1.0, 1.0}, {"light", 0.90, 0.95},
+        {"moderate", 0.75, 0.85}, {"heavy", 0.50, 0.70}
+    };
+    for (const auto& expected : rainExpectations) {
+        const auto condition = GameSensorEnvironment::parse({{"rain", expected.key}});
+        check(condition.rain == expected.key);
+        check(condition.weather.radar == expected.radar);
+        check(condition.weather.esm == expected.esm);
+    }
     const auto screened = GameSensorEnvironment::parse(environmentConfigFor("none", screens));
     check(screened.terrain_factors(0, 0, 3, 0, true).radar == 0.0);
     check(screened.terrain_factors(3, 0, 0, 0, true).esm == 0.0);
@@ -418,6 +429,17 @@ int main() {
     nlohmann::json scenarioConfig;
     scenarioInput >> scenarioConfig;
     const auto environmentConfig = scenarioConfig.value("environment", nlohmann::json::object());
+    const auto expectedEnvironment = GameSensorEnvironment::parse(
+        environmentConfig.value("game_sensor_environment", nlohmann::json::object()));
+    check(scenario.game_sensor_environment.rain == expectedEnvironment.rain);
+    check(scenario.game_sensor_environment.weather.radar == expectedEnvironment.weather.radar);
+    check(scenario.game_sensor_environment.weather.esm == expectedEnvironment.weather.esm);
+    bool sawWeatherDiagnostic = false;
+    for (const auto& event : scenario.event_log)
+        if (event.find("ENVIRONMENT: scenario-wide game rain=" +
+                       expectedEnvironment.rain) != std::string::npos)
+            sawWeatherDiagnostic = true;
+    check(sawWeatherDiagnostic);
     const auto scale = environmentConfig.find("game_surface_horizon_scale_nm");
     check(scenario.game_surface_horizon_scale_nm ==
           (scale == environmentConfig.end() || scale->is_null() ? 0.0 : scale->get<double>()));
