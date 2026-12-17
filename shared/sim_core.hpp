@@ -133,6 +133,12 @@ struct Entity {
     int max_dp = 0;
     bool radar_damaged = false;
 
+    // radar_active is the current emission state, not merely a requested mode.
+    // The tick's pre-detection EMCON/damage phase clears it before sensors run.
+    bool has_current_radar_emission() const {
+        return alive && !is_missile && radar_active;
+    }
+
     // Doctrines (Defensive + Offensive WRA)
     DefenseDoctrine defense{};
     OffenseDoctrine offense{};
@@ -1658,22 +1664,26 @@ private:
                     // Store only the weather-adjusted nominal LOB display reach.
                     // The path-specific map restriction is server-private.
                     const double nominal_esm = game_esm_range(sensor.esm_range_nm);
-                    if (!target.radar_active || target.radar_damaged || nominal_esm <= 0 || d <= 0)
+                    if (!target.has_current_radar_emission() || nominal_esm <= 0 || d <= 0)
                         continue;
-                    // ESM is a passive receiver and remains available regardless
-                    // of this observer's own radar mode. The target's current radar
-                    // emission state alone gates whether there is a signal to receive.
-                    // scan_due controls radar observations, not ESM reception.
-                    double factor = 0;
+                    // ESM is passive and independent of the receiving ship's
+                    // radar mode. The target's emission state was resolved before
+                    // detection: damaged, Passive and Intermittent-off radars have
+                    // no emission for ESM to evaluate. Radar scan cadence controls
+                    // active observations, not ESM reception.
+                    double emitter_factor = 0;
                     for (const auto& transmitter : target.radars)
-                        factor = std::max(factor, game_esm::reach_factor(sensor.esm_generation, transmitter.emission));
+                        emitter_factor = std::max(emitter_factor,
+                            game_esm::emission_factor(transmitter.emission));
                     // Legacy synthetic entities can specify just an emission flag.
                     if (target.radars.empty() && target.platform_source_id == 0)
-                        factor = game_esm::reach_factor(sensor.esm_generation, game_esm::Emission::Standard);
-                    const double cap = surface_pair
-                        ? std::min(sensor.esm_range_nm, game_surface_horizon_nm(sensor, target))
-                        : sensor.esm_range_nm;
-                    const double eligible_esm = game_esm_range(cap) * terrain.esm * factor;
+                        emitter_factor = game_esm::emission_factor(game_esm::Emission::Standard);
+                    const double esm_horizon = surface_pair
+                        ? game_surface_horizon_nm(sensor, target) *
+                            game_esm::horizon_factor(sensor.esm_generation)
+                        : std::numeric_limits<double>::infinity();
+                    const double cap = std::min(sensor.esm_range_nm, esm_horizon);
+                    const double eligible_esm = game_esm_range(cap) * terrain.esm * emitter_factor;
                     if (d <= eligible_esm) {
                         const double angle = std::atan2(target.x_nm - sensor.x_nm,
                             target.y_nm - sensor.y_nm) / game_esm::rad;
