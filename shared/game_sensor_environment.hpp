@@ -9,8 +9,9 @@
 
 // GR-004: authored game conditions and abstract map screens. These are
 // gameplay modifiers, not physical RF, meteorological or terrain data.
- // Weather radar is a detection-probability factor; terrain radar is a
- // path-specific envelope factor (zero means a hard obstruction).
+// The radar factor is interpreted by context: weather uses it as a detection-
+// probability multiplier; terrain uses it as a path-specific envelope factor
+// (zero means a hard obstruction). ESM factors continue to restrict ESM reach.
 struct GameSensorFactors {
     double radar = 1.0;
     double esm = 1.0;
