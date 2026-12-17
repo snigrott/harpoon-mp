@@ -364,7 +364,7 @@ Status: **Game model implemented, live acceptance pending**. See [GR-011](../rul
 - [x] Receiver generation, radar emission profile, surface horizon, rain and terrain eligibility. Catalog range is an upper bound.
 - [x] Time-stamped measured bearings, sharing and capability gates, all-pair selection, independent reach checks and geometry-based ellipse.
 - [x] Radar precedence between scans, independent evidence expiry and positional-only passive fixes. Six local test programs passed.
-- [x] Correct build 8c5d8d2 passive-fix flapping: retain the last accepted fix for a 6-second geometry debounce while two fresh LOBs remain; rejected noisy geometry cannot overwrite the held position. Regression added.
+- [x] Correct build 8c5d8d2 passive-fix flapping: retain the last accepted fix for a 6-second geometry debounce while at least two current eligible fusion sources remain; rejected noisy geometry cannot overwrite the held position. Fusion accepts N receivers and evaluates all valid pairs; protocol v6 exposes only the selected pair. 3+/4-receiver alternate-pair regressions added.
 - [ ] Re-run both clients through single bearing, stable cross-fix, radar takeover, missed scan, silence and expiry. Confirm the server log no longer alternates `PASSIVE FIX ESTABLISHED` / `FIX NO LONGER VALID` under steady geometry, and check displayed ellipse stability.
 - [ ] Review the game factors and assumptions before closing #8. Ducting, link delay and equipment-specific calibration remain unmodeled. Track identification separately under #14.
 
