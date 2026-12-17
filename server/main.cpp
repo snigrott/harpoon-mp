@@ -1,5 +1,6 @@
 #include "sim_core.hpp"
 #include "database_maintenance.hpp"
+#include "range_presentation.hpp"
 
 #ifndef HARPOON_MP_VERSION
 #define HARPOON_MP_VERSION "2.2"
@@ -274,6 +275,18 @@ int main(int argc, char** argv) {
         log_line(line, sim.sim_time);
     }
     sim.event_log.clear();
+    // Authoritative startup diagnostics only: report display-data coverage
+    // without interpreting an absent field as proof of a platform defect.
+    for (const auto side : {Side::Blue, Side::Red, Side::Neutral}) {
+        const auto snapshot = sim.build_snapshot(side);
+        for (size_t i = 0; i < snapshot.track_count; ++i) {
+            const auto& t = snapshot.tracks[i];
+            const auto missing = unavailable_range_categories(t);
+            if (!missing.empty())
+                log_line(std::string("[WARN] Range overlay data unavailable for ") +
+                    t.label + ": " + missing + " (missing or not modeled)");
+        }
+    }
     log_line(std::string("Scenario ready: ") + scenario_json_path.string());
     update_status(sim, clients);
 

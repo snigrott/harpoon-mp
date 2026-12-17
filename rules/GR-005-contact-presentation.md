@@ -106,3 +106,22 @@ restore the optional graphics; radar tracks remain bearing-free irrespective
 of switches; course vectors and areas toggle independently. The inspector
 data and event history must be unchanged. Headless presentation-rule tests
 cover these conditions; live Qt validation is still required.
+
+## 2.4 range overlay availability
+
+View > Range Rings independently enables or disables each existing overlay
+(radar, sonar, gun, weapon limit); all switches default on. Only the selected
+own ship is eligible. The weapon-limit circle is still the existing
+doctrine-scaled illustrative circle; its visibility no longer depends on
+Weapons Control Status. This does not alter release permission, weapons,
+sensors, or any underlying values. The radar ring retains its emission gate.
+
+A status strip distinguishes shown, off-screen, inactive, hidden and no data.
+The circle circumference is tested against the viewport, including when the
+selected ship is off-screen. Missing or nonpositive fields are not invented.
+Server startup diagnostics list unavailable categories for scenario units;
+absence can mean intentionally unmodeled or not carried, not necessarily
+a catalog error. In the current default scenario Slava has no surface radar,
+sonar, or gun overlay values in its snapshot. The existing weapon-limit
+overlay can now be displayed independently of WCS. Catalog completion
+remains separate; no platform values were changed.

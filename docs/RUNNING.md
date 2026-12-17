@@ -277,3 +277,11 @@ Color defaults to `auto`, which enables ANSI styling only when stdout is an inte
 ```
 
 The plain category text remains authoritative so a future Qt server console can style structured events without parsing ANSI escape sequences from the log file.
+
+### Range overlays
+
+Select an own ship and use View > Range Rings to switch individual overlays
+on/off. The map status strip reports missing/inactive data, hidden overlays,
+and circles outside the viewport. Zoom out if a circle is off-screen.
+Server startup warnings identify unavailable overlay categories for review;
+these warnings do not prevent a scenario from starting.

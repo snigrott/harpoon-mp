@@ -263,7 +263,21 @@ void MainWindow::buildInterface() {
     });
 
     viewMenu->addSeparator();
-    addFutureAction(viewMenu, "Range Rings");
+    auto* rangeMenu = viewMenu->addMenu("Range Rings");
+    auto rangeToggle = [this, rangeMenu](const QString& text, bool RangeDisplayOptions::*field) {
+        auto* action = rangeMenu->addAction(text);
+        action->setCheckable(true);
+        action->setChecked(plot_->rangeDisplayOptions().*field);
+        connect(action, &QAction::toggled, this, [this, field](bool enabled) {
+            auto options = plot_->rangeDisplayOptions();
+            options.*field = enabled;
+            plot_->setRangeDisplayOptions(options);
+        });
+    };
+    rangeToggle("Show Radar Ring", &RangeDisplayOptions::radar);
+    rangeToggle("Show Sonar Ring", &RangeDisplayOptions::sonar);
+    rangeToggle("Show Gun Ring", &RangeDisplayOptions::gun);
+    rangeToggle("Show Weapon-limit Ring", &RangeDisplayOptions::weapon_limit);
     addFutureAction(viewMenu, "Track History");
     addFutureAction(viewMenu, "Map Layers");
     auto* contactDisplayMenu = viewMenu->addMenu("Contact Display");

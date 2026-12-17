@@ -8,6 +8,7 @@
 #include <QPaintEvent>
 #include <QPainterPath>
 #include <QFontMetricsF>
+#include <QStringList>
 #include <vector>
 #include <algorithm>
 #include <cmath>
@@ -56,6 +57,11 @@ void TacticalPlotWidget::setContactDisplayOptions(const ContactDisplayOptions& o
     update();
 }
 
+void TacticalPlotWidget::setRangeDisplayOptions(const RangeDisplayOptions& options) {
+    rangeDisplayOptions_ = options;
+    update();
+}
+
 void TacticalPlotWidget::setWorldState(const SnapshotPacket& snapshot, const DisplayHistory& history) {
     snapshot_ = snapshot;
     history_ = history;
@@ -86,6 +92,28 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     }
     for (size_t i = 0; i < snapshot_.track_count; ++i) {
         drawTrack(p, snapshot_.tracks[i], false);
+    }
+
+    // A fixed status strip explains hidden, inactive or off-screen rings
+    // even when the selected symbol itself is out of view.
+    for (size_t i = 0; i < snapshot_.track_count; ++i) {
+        const auto& t = snapshot_.tracks[i];
+        if (t.id != selectedId_ || t.solution != ContactSolution::Exact || t.is_missile) continue;
+        const QPointF center = worldToScreen(t.x_nm, t.y_nm);
+        QStringList statuses;
+        for (const auto& ring : selected_range_rings(t, rangeDisplayOptions_)) {
+            const bool onScreen = ring_intersects_viewport(center.x(), center.y(),
+                ring.radius_nm * pixelsPerNm_, 0, 0, width(), height());
+            const char* state = ring.state == RangeRingState::Available
+                ? (onScreen ? "shown" : "off-screen") : ring_state_name(ring.state);
+            statuses << QString("%1: %2").arg(QString::fromLatin1(ring.label), QString::fromLatin1(state));
+        }
+        const QRect bounds(10, 8, width() - 20, 48);
+        p.fillRect(bounds, QColor(12, 19, 25, 210));
+        p.setPen(QColor(185, 211, 220));
+        p.drawText(bounds.adjusted(6, 3, -6, -3), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap,
+                   QString::fromUtf8(t.label) + " rings | " + statuses.join("  |  "));
+        break;
     }
 
     p.setPen(QColor(135, 165, 175));
@@ -129,7 +157,17 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         bearingVisible(t.bearing_origin_x_nm, t.bearing_origin_y_nm, t.bearing_deg);
     const bool secondVisible = showLobs && t.esm_bearing_count >= 2 &&
         bearingVisible(t.esm_bearing2_origin_x_nm, t.esm_bearing2_origin_y_nm, t.esm_bearing2_deg);
-    if (!contact_visible(t, symbolVisible || areaVisible, firstVisible, secondVisible, contactDisplayOptions_)) return;
+    const bool selectedOwn = selectedId_ == t.id && t.solution == ContactSolution::Exact &&
+                             !t.is_missile && !historical;
+    bool ringVisible = false;
+    if (selectedOwn) {
+        for (const auto& ring : selected_range_rings(t, rangeDisplayOptions_))
+            ringVisible |= ring.state == RangeRingState::Available &&
+                ring_intersects_viewport(pos.x(), pos.y(), ring.radius_nm * pixelsPerNm_,
+                                         0, 0, width(), height());
+    }
+    if (!ringVisible &&
+        !contact_visible(t, symbolVisible || areaVisible, firstVisible, secondVisible, contactDisplayOptions_)) return;
 
     QColor color = Unknown;
     if (t.solution == ContactSolution::Exact) color = Friendly;
@@ -159,7 +197,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     // CMO-style range-ring palette: surface sensors yellow, active sonar
     // bright green, surface weapons dark red. Only the selected friendly
     // platform draws rings so the tactical display remains readable.
-    if (selectedId_ == t.id && t.solution == ContactSolution::Exact && !t.is_missile && !historical) {
+    if (selectedOwn) {
         const Qt::PenStyle sensorStyle =
             t.radar_emcon == EmconMode::Intermittent ? Qt::DashLine : Qt::SolidLine;
         struct RingAnnotation { QRectF bounds; QString text; QColor color; };
@@ -192,15 +230,21 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                 break;
             }
         };
-        if (t.radar_active && t.surface_radar_range_nm[1] > 0.0f)
-            drawRing(t.surface_radar_range_nm[1], "RADAR (MED)", QPen(QColor(245, 215, 55, 190), 1.4, sensorStyle));
-        if (t.active_sonar_range_nm > 0.0f)
-            drawRing(t.active_sonar_range_nm, "SONAR", QPen(QColor(80, 255, 120, 170), 1.2));
-        if (t.gun_range_nm > 0.0f)
-            drawRing(t.gun_range_nm, "GUN", QPen(QColor(150, 45, 45, 180), 1.1));
-        if (t.weapon_range_nm > 0.0f && t.offense.wcs != WeaponControlStatus::Hold)
-            drawRing(t.weapon_range_nm * (t.offense.max_range_pct / 100.0),
-                     "WEAPON LIMIT", QPen(QColor(150, 45, 45, 150), 1.1));
+        for (const auto& ring : selected_range_rings(t, rangeDisplayOptions_)) {
+            if (ring.state != RangeRingState::Available ||
+                !ring_intersects_viewport(pos.x(), pos.y(), ring.radius_nm * pixelsPerNm_,
+                                          0, 0, width(), height())) continue;
+            switch (ring.kind) {
+                case RangeRingKind::Radar:
+                    drawRing(ring.radius_nm, ring.label, QPen(QColor(245, 215, 55, 190), 1.4, sensorStyle)); break;
+                case RangeRingKind::Sonar:
+                    drawRing(ring.radius_nm, ring.label, QPen(QColor(80, 255, 120, 170), 1.2)); break;
+                case RangeRingKind::Gun:
+                    drawRing(ring.radius_nm, ring.label, QPen(QColor(150, 45, 45, 180), 1.1)); break;
+                case RangeRingKind::WeaponLimit:
+                    drawRing(ring.radius_nm, ring.label, QPen(QColor(150, 45, 45, 150), 1.1)); break;
+            }
+        }
         // Paint the text last so another concentric ring cannot cross it.
         for (const auto& annotation : annotations) {
             p.save();

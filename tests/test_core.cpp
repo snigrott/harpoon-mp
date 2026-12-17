@@ -1,5 +1,6 @@
 #include "sim_core.hpp"
 #include "contact_presentation.hpp"
+#include "range_presentation.hpp"
 #include <limits>
 #include <cstdlib>
 #include <cstdio>
@@ -663,6 +664,39 @@ int main() {
     displayOptions.bearing_only_contacts = false;
     check(!show_esm_geometry(rendered, displayOptions));
     check(!contact_visible(rendered, false, true, true, displayOptions));
+
+    // Generic range-overlay tests use synthetic display records only.
+    TrackState ringTrack{};
+    ringTrack.solution = ContactSolution::Exact;
+    ringTrack.surface_radar_range_nm[1] = 10;
+    ringTrack.active_sonar_range_nm = 0;
+    ringTrack.gun_range_nm = 0;
+    ringTrack.weapon_range_nm = 20;
+    ringTrack.offense.max_range_pct = 50;
+    ringTrack.offense.wcs = WeaponControlStatus::Hold;
+    auto rings = selected_range_rings(ringTrack);
+    check(rings[0].state == RangeRingState::Inactive);
+    check(rings[1].state == RangeRingState::Unavailable);
+    check(rings[2].state == RangeRingState::Unavailable);
+    check(rings[3].state == RangeRingState::Available);
+    check(rings[3].radius_nm == 10);
+    check(unavailable_range_categories(ringTrack) == "SONAR, GUN");
+    ringTrack.radar_active = 1;
+    check(selected_range_rings(ringTrack)[0].state == RangeRingState::Available);
+    ringTrack.radar_damaged = 1;
+    check(selected_range_rings(ringTrack)[0].state == RangeRingState::Inactive);
+    RangeDisplayOptions ringOptions;
+    ringOptions.weapon_limit = false;
+    check(selected_range_rings(ringTrack, ringOptions)[3].state == RangeRingState::Hidden);
+    ringTrack.solution = ContactSolution::RadarTrack;
+    check(selected_range_rings(ringTrack)[3].state == RangeRingState::Unavailable);
+    check(selected_range_rings(ringTrack)[3].radius_nm == 0);
+    check(unavailable_range_categories(ringTrack).empty());
+    check(ring_intersects_viewport(50, 50, 10, 0, 0, 100, 100));
+    check(!ring_intersects_viewport(50, 50, 100, 0, 0, 100, 100));
+    check(ring_intersects_viewport(-10, 50, 20, 0, 0, 100, 100));
+    check(!ring_intersects_viewport(-10, 50, 2, 0, 0, 100, 100));
+    check(!ring_intersects_viewport(50, 50, 0, 0, 0, 100, 100));
 
     // Own-ship database inventory must include carried weapons even when the
     // current surface-combat engine cannot employ them. The default FFG-7

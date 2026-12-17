@@ -4,6 +4,7 @@
 #include "display_history.hpp"
 #include "map_palette.hpp"
 #include "contact_presentation.hpp"
+#include "range_presentation.hpp"
 
 #include <QWidget>
 #include <QPointF>
@@ -23,6 +24,8 @@ public:
     void setMapStyle(MapStyle style);
     void setContactDisplayOptions(const ContactDisplayOptions& options);
     ContactDisplayOptions contactDisplayOptions() const { return contactDisplayOptions_; }
+    void setRangeDisplayOptions(const RangeDisplayOptions& options);
+    RangeDisplayOptions rangeDisplayOptions() const { return rangeDisplayOptions_; }
 
 signals:
     void contactSelected(uint64_t id);
@@ -41,6 +44,7 @@ private:
     void drawTrack(QPainter& painter, const TrackState& track, bool historical, double fadeAlpha = 1.0) const;
 
     ContactDisplayOptions contactDisplayOptions_{};
+    RangeDisplayOptions rangeDisplayOptions_{};
     MapPalette palette_{};
     MapStyle mapStyle_{MapStyle::Tactical};
     SnapshotPacket snapshot_{};
