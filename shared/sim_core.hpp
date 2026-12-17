@@ -45,6 +45,8 @@ struct SideContact {
     bool motion_known = false;
     ContactKind kind = ContactKind::None;
     FireControlQuality fcs_quality = FireControlQuality::None;
+    // Keep radar-only quality separate from temporary supporting ESM evidence.
+    FireControlQuality radar_only_quality = FireControlQuality::None;
     double estimated_x_nm = 0.0;
     double estimated_y_nm = 0.0;
     double uncertainty_major_nm = 0.0;
@@ -61,7 +63,10 @@ struct SideContact {
     uint32_t esm_sensor1_id = 0;
     uint32_t esm_sensor2_id = 0;
     bool observed_radar_active = false;
-    double last_update_sec = 0.0;
+    double created_sec = 0.0;
+    double last_evidence_sec = 0.0; // Any current observation, including bearing-only.
+    double last_esm_observation_sec = -1.0;
+    double last_update_sec = 0.0; // Selected solution's observation time.
     double last_age_update_sec = 0.0;
 };
 
@@ -1347,6 +1352,11 @@ private:
         contact.observed_radar_active = current_count != 0;
         if (previous_count == current_count) return;
         contact.esm_live_bearing_count = current_count;
+        // A held radar solution must not retain a temporary quality uplift
+        // from a passive fix that is no longer supported. No new radar sample
+        // is implied by the loss of passive evidence.
+        if (current_count < 2 && contact.kind == ContactKind::ActiveRadar)
+            contact.fcs_quality = std::min(contact.fcs_quality, contact.radar_only_quality);
         const std::string designation = contact_designators.format(
             contact.contact_type, contact.track_number);
         char client_msg[384]{}, server_msg[512]{};
@@ -1409,7 +1419,8 @@ private:
                 viewer_side == Side::Red ? red_contacts : neutral_contacts;
             for (auto it = contacts.begin(); it != contacts.end();) {
                 const double age = sim_time - it->second.last_update_sec;
-                if (age > CONTACT_DROP_SEC) {
+                const double evidence_age = sim_time - it->second.last_evidence_sec;
+                if (evidence_age > CONTACT_DROP_SEC) {
                     const Entity* lost_target = nullptr;
                     for (const auto& entity : entities)
                         if (entity.id == it->first) { lost_target = &entity; break; }
@@ -1419,15 +1430,15 @@ private:
                         char client_msg[256]{}, server_msg[384]{};
                         std::snprintf(client_msg, sizeof(client_msg),
                                       "TRACK [%s]: LOST %s (track stale %.0fs)",
-                                      side_str(viewer_side), designation.c_str(), age);
+                                      side_str(viewer_side), designation.c_str(), evidence_age);
                         std::snprintf(server_msg, sizeof(server_msg),
                                       "TRACK [%s]: LOST %s [ENTITY #%u TRUE: %s] (track stale %.0fs)",
                                       side_str(viewer_side), designation.c_str(),
-                                      it->first, lost_target->name, age);
+                                      it->first, lost_target->name, evidence_age);
                         log_side_sensor_event(viewer_side, client_msg, server_msg);
                     } else {
                         log_event("SENSOR [%s]: LOST #%u (track stale %.0fs)",
-                                  side_str(viewer_side), it->first, age);
+                                  side_str(viewer_side), it->first, evidence_age);
                     }
                     it = contacts.erase(it);
                 } else {
@@ -1450,6 +1461,17 @@ private:
                         it->second.fcs_quality = FireControlQuality::Positional;
                     if (age > 120.0 && it->second.fcs_quality == FireControlQuality::Positional)
                         it->second.fcs_quality = FireControlQuality::BearingOnly;
+                    const double radar_age = sim_time - it->second.previous_radar_update_sec;
+                    if (it->second.previous_radar_update_sec >= 0.0) {
+                        if (radar_age > 60.0) {
+                            it->second.motion_known = false;
+                            if (it->second.radar_only_quality == FireControlQuality::FireControl)
+                                it->second.radar_only_quality = FireControlQuality::Positional;
+                        }
+                        if (radar_age > 120.0 &&
+                            it->second.radar_only_quality == FireControlQuality::Positional)
+                            it->second.radar_only_quality = FireControlQuality::BearingOnly;
+                    }
                     ++it;
                 }
             }
@@ -1545,11 +1567,15 @@ private:
                 // its quality until a new fix/radar update or stale timeout.
                 const bool preserve_better_fix =
                     existed && !radar_detected && esm_count == 1 &&
+                    sim_time - contact.last_update_sec <= CONTACT_DROP_SEC &&
                     (contact.kind == ContactKind::PassiveFix ||
                      contact.kind == ContactKind::ActiveRadar);
                 const double prior_solution_update_sec = contact.last_update_sec;
                 const double prior_age_update_sec = contact.last_age_update_sec;
                 contact.target_id=target.id;
+                if (!existed) contact.created_sec = sim_time;
+                contact.last_evidence_sec = sim_time;
+                if (esm_count > 0) contact.last_esm_observation_sec = sim_time;
                 if (contact.public_handle == 0)
                     contact.public_handle = allocate_public_handle();
                 if (contact.track_number == 0) {
@@ -1704,18 +1730,15 @@ private:
                     // time so it can be replaced by the exact Harpoon V turn
                     // schedule without changing the contact data model.
                     const double track_age = sim_time - contact.radar_track_started_sec;
-                    if (track_age >= 360.0) {
-                        contact.fcs_quality = FireControlQuality::FireControl;
-                    } else if (track_age >= 180.0 || esm_count >= 2) {
-                        // A currently validated two-receiver passive fix can
-                        // supply positional quality while radar tracking is
-                        // still developing. Do not use the persisted ESM count:
-                        // historical LOBs are retained for display even when
-                        // they are no longer an eligible fresh fix.
-                        contact.fcs_quality = FireControlQuality::Positional;
-                    } else {
-                        contact.fcs_quality = FireControlQuality::BearingOnly;
-                    }
+                    // Keep the existing provisional game progression; do not
+                    // substitute continuous frame time for a new observation.
+                    contact.radar_only_quality = track_age >= 360.0
+                        ? FireControlQuality::FireControl
+                        : track_age >= 180.0 ? FireControlQuality::Positional
+                                            : FireControlQuality::BearingOnly;
+                    contact.fcs_quality = contact.radar_only_quality;
+                    if (esm_count >= 2)
+                        contact.fcs_quality = std::max(contact.fcs_quality, FireControlQuality::Positional);
                 } else {
                     if (preserve_better_fix) {
                         // Keep the persisted estimate/uncertainty/FCS quality.
@@ -1749,6 +1772,7 @@ private:
                         contact.fcs_quality=FireControlQuality::Positional;
                     } else {
                         contact.kind=ContactKind::EsmLob;
+                        contact.motion_known = false;
                         contact.fcs_quality=FireControlQuality::BearingOnly;
                         contact.estimated_x_nm=bx1+30.0*std::sin(br1*3.14159265358979323846/180.0);
                         contact.estimated_y_nm=by1+30.0*std::cos(br1*3.14159265358979323846/180.0);
@@ -1895,7 +1919,7 @@ private:
                                         uint32_t target_id) {
         const SideContact* contact = contact_for(viewer_side, target_id);
         if (!contact) {
-            log_event("%s: [%s] No positional track on target #%u | Solution=NONE FCS=NONE ESM_LOBs=0 Age=UNKNOWN",
+            log_event("%s: [%s] No positional track on target #%u | Solution=NONE FCS=NONE ESM_LOBs=0 SolutionAge=UNKNOWN",
                       action, side_str(viewer_side), target_id);
             return;
         }
@@ -1905,10 +1929,12 @@ private:
         const char* quality = contact->fcs_quality == FireControlQuality::FireControl ? "FIRE_CONTROL" :
                               contact->fcs_quality == FireControlQuality::Positional ? "POSITIONAL" :
                               contact->fcs_quality == FireControlQuality::BearingOnly ? "BEARING_ONLY" : "NONE";
-        log_event("%s: [%s] No positional track on target #%u | Solution=%s FCS=%s ESM_LOBs=%u Age=%.1fs",
+        log_event("%s: [%s] No positional track on target #%u | Solution=%s FCS=%s ESM_LOBs=%u SolutionAge=%.1fs EvidenceAge=%.1fs TrackAge=%.1fs",
                   action, side_str(viewer_side), target_id, solution, quality,
-                  static_cast<unsigned>(contact->esm_bearing_count),
-                  std::max(0.0, sim_time - contact->last_update_sec));
+                  static_cast<unsigned>(contact->esm_live_bearing_count),
+                  std::max(0.0, sim_time - contact->last_update_sec),
+                  std::max(0.0, sim_time - contact->last_evidence_sec),
+                  std::max(0.0, sim_time - contact->created_sec));
     }
 
     FireControlQuality side_fcs_quality(Side viewer_side, const Entity& target) const {

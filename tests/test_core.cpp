@@ -581,6 +581,39 @@ int main() {
     check(passiveScenario.blue_contacts.at(emitter.id).fcs_quality ==
           FireControlQuality::BearingOnly);
 
+    // A fresh bearing keeps contact identity alive but cannot refresh an old
+    // positional estimate. After the existing hold window, fall back to the
+    // current bearing without issuing a new contact number or handle.
+    Simulation heldIdentity;
+    heldIdentity.entities.push_back(esmOne);
+    heldIdentity.entities.push_back(esmTwo);
+    heldIdentity.entities.push_back(emitter);
+    heldIdentity.tick(1.0);
+    const auto handle = heldIdentity.blue_contacts.at(emitter.id).public_handle;
+    const auto trackNumber = heldIdentity.blue_contacts.at(emitter.id).track_number;
+    check(heldIdentity.blue_contacts.at(emitter.id).kind == ContactKind::PassiveFix);
+    heldIdentity.entities[1].alive = false;
+    for (int second = 0; second < 180; ++second) heldIdentity.tick(1.0);
+    const auto& held = heldIdentity.blue_contacts.at(emitter.id);
+    check(held.last_update_sec == 1.0);
+    check(held.last_evidence_sec == 181.0);
+    check(held.last_esm_observation_sec == 181.0);
+    check(held.created_sec == 1.0);
+    check(held.public_handle == handle);
+    check(held.fcs_quality == FireControlQuality::BearingOnly);
+    heldIdentity.tick(1.0);
+    const auto& downgraded = heldIdentity.blue_contacts.at(emitter.id);
+    check(downgraded.kind == ContactKind::EsmLob);
+    check(downgraded.public_handle == handle);
+    check(downgraded.track_number == trackNumber);
+    check(downgraded.last_evidence_sec == 182.0);
+    check(downgraded.last_update_sec == 182.0);
+    for (const auto& event : heldIdentity.events_for_side(Side::Blue))
+        check(event.text.find("TRACK [BLUE]: LOST") == std::string::npos);
+    heldIdentity.entities[2].radar_active = false;
+    for (int second = 0; second < 181; ++second) heldIdentity.tick(1.0);
+    check(heldIdentity.blue_contacts.count(emitter.id) == 0);
+
     // Regression: two current, valid ESM LOBs remain a positional solution
     // even when an active radar also observes the same contact. A stale
     // stored pair of LOBs must not grant the same quality.
@@ -589,6 +622,7 @@ int main() {
     RadarSensorRuntime fusionSensor{};
     fusionSensor.surface_search = true;
     fusionSensor.sensor_id = 21;
+    fusionSensor.scan_interval_sec = 5.0;
     for (double& range : fusionSensor.surface_detection_nm) range = 100.0;
     fusionRadar.radars.push_back(fusionSensor);
     fusionRadar.radar_active = true;
@@ -611,6 +645,10 @@ int main() {
     check(radarOnly.esm_bearing_count == 2); // Retained for plot/history.
     check(radarOnly.esm_live_bearing_count == 0);
     check(radarOnly.fcs_quality == FireControlQuality::BearingOnly);
+    check(radarOnly.previous_radar_update_sec == 1.0);
+    check(radarOnly.last_update_sec == 1.0);
+    check(radarOnly.last_evidence_sec == 1.0);
+    check(!radarOnly.observed_radar_active);
     const auto fusedSnap = fusionScenario.build_snapshot(Side::Blue);
     bool foundFused = false;
     for (unsigned i = 0; i < fusedSnap.track_count; ++i) {

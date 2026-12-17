@@ -4,6 +4,14 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 16, 2026 — #7 observation lifetime follow-up
+
+- The identity, latest evidence and selected solution now have separate timestamps. A fresh bearing keeps the contact identity alive, but does not refresh a held position; after the existing hold interval the same contact falls back to bearing-only.
+- Radar-only quality is recorded independently of temporary passive supporting evidence. Loss of that evidence cannot preserve its temporary quality uplift until another radar scan. Existing provisional game quality thresholds are unchanged.
+- Stale radar motion is cleared independently of recent passive observations. Rejection diagnostics distinguish solution age, evidence age and track age, and report current bearing count.
+- Synthetic regressions cover a long-lived bearing retaining the same handle, held position expiration, contact loss after all evidence stops, and loss of passive supporting evidence between scheduled scans.
+- No calibrated sensor, propagation, or combat-effectiveness data/models are added. Height-based horizon/calibration and environment validation remain open in #7.
+
 ## December 16, 2026 — #7 radar runtime foundation (partial)
 
 - Runtime schedules one due observation pass per sensor, independent of game-loop frequency; long steps coalesce missed intervals rather than create historical samples. Re-enabling a sensor permits its first scan at the next observation phase.
