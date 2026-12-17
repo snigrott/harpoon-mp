@@ -5,7 +5,7 @@
     "system": "CMO",
     "original_id": 87
   },
-  "notes": "Soviet Navy guided missile cruiser; 1983 configuration. Minimal Harpoon V runtime record populated from CMO DB3000.",
+  "notes": "Soviet Navy guided missile cruiser; 1983 configuration. Minimal Harpoon V runtime record populated from CMO DB3000. CMO DB3000 ship 87 (database version 519) also lists Steer Hide [MGK-335M Platina], a passive-only towed-array sonar with 40 nm maximum range and 15 sec scan. It is documented here but not yet associated as a runtime sensor because its current CMO sensor record ID has not been independently verified.",
   "class_name": "Project 1164 Atlant",
   "hull_number": null,
   "ship_type": "Guided Missile Cruiser",
@@ -124,7 +124,7 @@
           "cmano"
         ],
         "runtime_status": "modeled",
-        "range_nm": 25.0
+        "range_nm": 25
       },
       {
         "category": "sonar",
@@ -135,7 +135,7 @@
           "cmano"
         ],
         "runtime_status": "modeled_simplified",
-        "range_nm": 15.0
+        "range_nm": 15
       },
       {
         "category": "gun",
@@ -147,7 +147,16 @@
           "cmano"
         ],
         "runtime_status": "modeled",
-        "range_nm": 11.0
+        "range_nm": 11
+      },
+      {
+        "category": "sonar",
+        "description": "Steer Hide [MGK-335M Platina], passive-only TASS, 40 nm maximum, 15 sec scan; listed on CMO ship 87.",
+        "source_ids": [
+          "cmano"
+        ],
+        "runtime_status": "source_verified_id_pending",
+        "range_nm": 40
       }
     ],
     "limitations": "The three range-ring systems now load from public CMO DB3000 identifiers and values. Radar signature bands and gun damage remain explicit Harpoon-MP gameplay derivations. Sonar uses a single maximum ring until acoustic propagation, depth and environmental modeling are implemented. Other Slava systems remain outside this focused runtime fit."
