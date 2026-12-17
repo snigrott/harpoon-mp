@@ -20,11 +20,17 @@ Natural Earth is [public domain](https://www.naturalearthdata.com/about/terms-of
 
 Store map vectors using [GeoJSON RFC 7946](https://www.rfc-editor.org/rfc/rfc7946), WGS84 longitude-first coordinates. Separate closed land polygons from display coastline lines, validate multipart geometry and interior rings, split across longitude wrap where necessary, and retain explicit unknown/no-data. Use documented vertical datums for numerical source relief. Signed land elevation and positive-down ocean depth are separate; negative land heights do not imply water. For polygons keep lower-inclusive upper-exclusive bounds in metres, independent of RGB colors. Generate banded polygons offline (e.g. [GDAL polygonize](https://gdal.org/en/stable/programs/gdal_polygonize.html)), mask with land/water extent and clip to tiles; preserve source grids separately, never estimate relief from the color rendered on screen. Ship only the compact global vector overview initially; add display relief tiles as optional downloadable/local packs. No internet request in the simulation tick.
 
+## Adopted geographic coordinate standard
+
+[GR-007](../rules/GR-007-geographic-coordinate-model.md) is authoritative for WGS 84 (EPSG:4326) latitude/longitude positions in decimal degrees; GeoJSON arrays remain longitude-first. Use a spherical Earth approximation with a fixed shared mean radius of 6,371,008 m, great-circle GIS geometry and metres internally (nautical miles for game display). WGS 84 itself is ellipsoidal; the spherical model is an intentional game approximation. Map projections serve display only, not distance or state authority. Integrate this migration into GEO-01, ahead of coastline alignment; preserve compatibility for old local-coordinate scenarios. Handle antimeridian and polar behavior explicitly and test before claiming global simulation support.
+
+Earth curvature remains an explicit requirement of the game's RADAR visibility abstraction, coordinated with GR-001 and GR-003. The current class-based cap is an abstract game tuning rule, not a real propagation model. Preserve it during geographic migration and stage any revised fictional curvature rule separately under GEO-07, without counting curvature twice or changing the ordered event loop.
+
 ## Current code dependencies
 
 - `shared/sim_core.hpp` scenario loading reduces geographic coordinates to local east/north nautical-mile positions using `map.center_lat` and `map.center_lon`; local approximation is not a worldwide projection.
 - `shared/protocol.hpp` SnapshotPacket contains track coordinates and time but no geographic map origin. The server must publish scenario map metadata in a reliable, versioned message at join/rejoin before the client aligns the map. Do not send hidden entity data. Validate compatible map pack versions when game rules use geographic data.
-- `client/v2/TacticalPlotWidget.cpp` maps local coordinates to pixels, supports pan/zoom, and currently paints flat water. Use the same public map reference for coastlines and tracks; avoid maintaining two independent map transforms. Global basemap coverage does not itself enable a continuous global simulation. Keep current regional scenarios unchanged; explicitly bound or defer polar and large-area simulation behavior until coordinate model migration is independently validated.
+- `client/v2/TacticalPlotWidget.cpp` maps local coordinates to pixels, supports pan/zoom, and currently paints flat water. Use the same public map reference for coastlines and tracks; avoid maintaining two independent map transforms. Global basemap coverage does not itself enable a continuous global simulation. Migrate authoritative local positions to geographic latitude/longitude under GR-007, with explicitly tested compatibility for regional scenarios; defer unsupported polar/large-area display or simulation behavior until independently validated.
 - `shared/map_palette.hpp`, `config/map_palette.json` and GR-006 already define style choices and band colors. Geometry and data are independent of client style; selecting a color cannot change game behavior.
 - Existing ordered real-time phase pipeline remains authoritative. Public map data is not a contact evidence source and must not reveal hostile unit positions.
 
@@ -42,17 +48,17 @@ Store map vectors using [GeoJSON RFC 7946](https://www.rfc-editor.org/rfc/rfc794
 
 | Step | Work | Acceptance gate |
 |---|---|---|
-| GEO-01 | Dataset manifest, offline import and map origin contract | Valid attributed vectors; malformed/unknown data reported; compatibility with existing local scenario coordinates and reliable join/rejoin metadata |
+| GEO-01 | Dataset manifest, offline import, spherical GIS geometry and geographic coordinate migration | Valid attributed vectors; malformed/unknown data reported; spherical distance and position regressions; compatibility with existing local scenario coordinates and reliable join/rejoin metadata |
 | GEO-02 | Coastline outline in the Qt plot | Outline visible at the appropriate zoom; correct alignment with scenario markers, pan, zoom, resize and rejoin; no spurious longitude-wrap segments; no gameplay changes |
 | GEO-03 | Land polygons and global detail levels | Correct island fill, holes and multipart regions; no false land inferred from open lines; matching coastline and land display |
 | GEO-04 | Elevation band polygons and contour overlay | GR-006 palette intervals, labelled metre/optional feet legend, below-sea-level land and missing-data distinction; no physical terrain behavior yet |
 | GEO-05 | Bathymetric band polygons and contour overlay | Positive-down depths, clear shallow/deep display, independent water mask, no-data state; no actual navigation or acoustic use of chart data |
 | GEO-06 | Fictional vessel environmental interaction | Scenario-authored game land/obstacle and shallow/deep zones, deterministic movement-phase grounding, damage notification and stop; test using fictional fixtures |
-| GEO-07 | Fictional terrain visibility modifier | Optional abstract terrain zone effects applied only during existing scheduled observation activities; no calibrated terrain propagation model or real-world performance claims |
+| GEO-07 | Fictional terrain visibility modifier | Reconcile abstract radar curvature with spherical geometry; optional abstract terrain zone effects in existing scheduled observation activities; no calibrated propagation model or real-world performance claims |
 | GEO-08 | Fictional submarine operating environment | Scenario-authored depth categories, operating restrictions, grounding state and abstract acoustic categories; define rules when submarine and sonar game subsystems exist |
 | GEO-09 | Integrated acceptance | Source attribution, caching, responsiveness, fog-of-war, live/replay parity, and both existing default and dedicated synthetic test scenarios |
 
-Stages GEO-01–05 are presentation only. GEO-06–08 require explicit game-rule decisions and scenario-defined fictional geography/operating categories, isolated from actual chart values and platform performance; do not couple generalized public cartographic display datasets directly to real-world navigation, weapons, RF or acoustic modeling. Do not silently switch gameplay on merely because a map is loaded.
+GEO-01 includes the coordinate-engine migration and may change geometry-derived values; validate that change explicitly before additional gameplay effects are enabled. GEO-02–05 add presentation only. GEO-06–08 require explicit game-rule decisions and scenario-defined fictional geography/operating categories, isolated from actual chart values and platform performance; do not couple generalized public cartographic display datasets directly to real-world navigation, weapons, RF or acoustic modeling. Do not silently switch gameplay on merely because a map is loaded.
 
 ## Rendering
 
@@ -67,4 +73,4 @@ Draw in layer order: water background, optional depth fill, land fill, optional 
 
 ## First delivery
 
-Start with GEO-01 and GEO-02 only: global coastline vector files plus public scenario map metadata and a Qt outline layer. Test with a coastal cartographic fixture and existing open-water scenario, including pan/zoom and reconnection. No land collision, elevation physics, depth effects, sonar changes, or broader combat work in the first delivery. Confirm scope before advancing to additional stages. GR-006 remains the style reference; create additional rule records when game-zone rules are agreed.
+Start with GEO-01 and GEO-02 only: global coastline vector files plus shared spherical geographic geometry, tested coordinate migration, public scenario map metadata and a Qt outline layer. Test with a coastal cartographic fixture and existing open-water scenario, including pan/zoom and reconnection. No new land collision, elevation physics, depth effects, sonar modifiers, or broader combat work in the first delivery; coordinate-derived differences must be separately measured. Confirm scope before advancing to additional stages. GR-006 remains the style reference; create additional rule records when game-zone rules are agreed.

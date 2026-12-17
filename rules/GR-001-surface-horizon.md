@@ -35,6 +35,10 @@ The tabletop Harpoon V section 4.2.2.2 uses a categorical line-of-sight abstract
 
 Individual measured heights are not required for this original gameplay abstraction. It keeps the scope manageable and avoids conflating source data with game tuning. Exact physical and proprietary rule model validation is not claimed.
 
+## Geographic migration follow-up (design pending)
+
+[GR-007](GR-007-geographic-coordinate-model.md) adopts WGS 84 geographic coordinates and a shared spherical Earth approximation. Preserve the existing abstract horizon behavior during that migration, then reconcile the fictional curvature rule with the new geometry as a separate acceptance step. Do not double-count curvature or change scheduled observation order. The current code retains the documented game scalar; no real propagation calculation or radar tuning change was made.
+
 ## Acceptance
 
 [Core tests](../tests/test_core.cpp) cover parsing, default and override precedence, invalid/retired inputs, representative height mapping, exact backward-compatible contributions, ordering of categories, scheduled scan boundary, both participants, existing visibility limit, opt-out and domain separation. Live verification remains outstanding. Air altitude behavior is explicitly deferred to [GR-002](GR-002-aircraft-altitude.md).
