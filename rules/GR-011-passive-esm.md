@@ -1,6 +1,6 @@
 # GR-011 — Passive ESM and contact fusion
 
-Adopted 2026-12-17 for version-2.4, [issue #8](https://github.com/snigrott/harpoon-mp/issues/8). These are original game settings. No equipment performance or edition-specific rule tables are assumed.
+Adopted 2026-12-17 for version-2.4, [issue #8](https://github.com/snigrott/harpoon-mp/issues/8). Receiver-generation horizon multipliers follow Harpoon V section 4.3; the Basic/Standard/Enhanced mapping and emitter-profile factors are explicit Harpoon-MP design choices, not equipment calibration.
 
 ## Operating relationship
 
@@ -22,8 +22,8 @@ uses the passive set with the greatest nominal reach. Scenario units may set
 single-bearing reporting.
 
 Receiver generation extends the effective surface horizon using the Harpoon V
-4.3 generation multipliers: Basic (first generation) 1.20, Standard (second
-generation) 1.35, and Enhanced (third generation) 1.50. The effective ESM
+4.3 generation multipliers: Basic is mapped to first generation (1.20),
+Standard to second generation (1.35), and Enhanced to third generation (1.50). The effective ESM
 distance is the lesser of the receiver's nominal equipment range and its
 generation-adjusted surface horizon. This extension affects ESM only; it does
 not extend active-radar detection range or grant a positional fix.
