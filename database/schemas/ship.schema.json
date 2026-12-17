@@ -36,6 +36,14 @@
             "string",
             "null"
           ]
+        },
+        "database_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
         }
       },
       "required": [
@@ -60,7 +68,8 @@
       "properties": {
         "max_speed_kts": {
           "type": "number",
-          "exclusiveMinimum": 0
+          "exclusiveMinimum": 0,
+          "description": "Simulation maximum speed in knots; record the source and confidence in characteristics."
         },
         "damage_points": {
           "type": "number",
@@ -68,7 +77,13 @@
         },
         "radar_signature": {
           "type": "string",
-          "enum": ["large", "medium", "small", "very_small", "stealthy"],
+          "enum": [
+            "large",
+            "medium",
+            "small",
+            "very_small",
+            "stealthy"
+          ],
           "description": "Harpoon V radar contact signature category used to select the derived radar detection range."
         }
       },
@@ -263,6 +278,206 @@
           "label"
         ],
         "additionalProperties": false
+      }
+    },
+    "equipment_fit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "launchers",
+        "magazines",
+        "datalinks"
+      ],
+      "properties": {
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "system",
+            "original_id"
+          ],
+          "properties": {
+            "system": {
+              "type": "string"
+            },
+            "original_id": {
+              "type": "integer"
+            },
+            "database_version": {
+              "type": "integer"
+            },
+            "url": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        },
+        "launchers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "model",
+              "capacity",
+              "fire_interval_sec",
+              "payloads"
+            ],
+            "properties": {
+              "model": {
+                "type": "string"
+              },
+              "capacity": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "fire_interval_sec": {
+                "type": "number",
+                "minimum": 0
+              },
+              "comments": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "payloads": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "model",
+                    "original_id",
+                    "status"
+                  ],
+                  "properties": {
+                    "model": {
+                      "type": "string"
+                    },
+                    "original_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "status": {
+                      "enum": [
+                        "verified",
+                        "unresolved"
+                      ]
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "magazines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "model",
+              "capacity",
+              "contents"
+            ],
+            "properties": {
+              "model": {
+                "type": "string"
+              },
+              "capacity": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "comments": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "contents": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "model",
+                    "original_id",
+                    "status"
+                  ],
+                  "properties": {
+                    "model": {
+                      "type": "string"
+                    },
+                    "original_id": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "minimum": 1
+                    },
+                    "status": {
+                      "enum": [
+                        "verified",
+                        "unresolved"
+                      ]
+                    },
+                    "notes": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "datalinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "type",
+              "model",
+              "range_nm",
+              "channels"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "type": {
+                "type": "string"
+              },
+              "model": {
+                "type": "string"
+              },
+              "range_nm": {
+                "type": "number",
+                "minimum": 0
+              },
+              "channels": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
       }
     }
   }
