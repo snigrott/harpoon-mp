@@ -12,6 +12,7 @@ branch, not an accepted release. The five-event architecture remains unchanged.
 | Work package | Status |
 |---|---|
 | GR-009 unit standard and conversion helpers | Implemented |
+| GR-012 independent radar observations and co-temporal fusion | Implemented; Debian/macOS CI and live acceptance pending |
 | Dual-unit scenario authoring and explicit legacy adapter | Implemented |
 | Ordinary platform movement SI helper | Implemented; legacy state boundary retained |
 | Database catalog mapping with source provenance | Pending |
