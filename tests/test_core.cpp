@@ -1092,6 +1092,7 @@ int main() {
     const auto& jitterContact = jitterHold.blue_contacts.at(emitter.id);
     check(jitterContact.kind == ContactKind::PassiveFix);
     const double jitterX = jitterContact.estimated_x_nm;
+    const double jitterFixTime = jitterContact.last_update_sec;
     const size_t jitterEvents = jitterHold.events_for_side(Side::Blue).size();
     jitterHold.entities[1].x_nm = 0.1;
     jitterHold.entities[1].y_nm = 0.0; // two current LOBs, unusably shallow cut
@@ -1100,6 +1101,8 @@ int main() {
         check(jitterContact.kind == ContactKind::PassiveFix);
         check(jitterContact.esm_live_bearing_count == 2);
         check(jitterContact.estimated_x_nm == jitterX);
+        check(jitterContact.last_update_sec == jitterFixTime);
+        check(jitterContact.last_evidence_sec == jitterHold.sim_time);
         check(jitterHold.events_for_side(Side::Blue).size() == jitterEvents);
     }
     jitterHold.tick(1.0);
