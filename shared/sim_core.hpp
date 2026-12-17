@@ -33,10 +33,23 @@ struct RadarObservation {
     uint32_t observer_id = 0;
     int sensor_id = 0;
     double time_sec = 0.0;
+    double observer_x_nm = 0.0;
+    double observer_y_nm = 0.0;
     double measured_range_nm = 0.0;
     double measured_bearing_deg = 0.0;
+    // Provisional one-sigma measurement errors; replace only with validated data.
+    double range_sigma_nm = 0.20;
+    double bearing_sigma_deg = 0.20;
     double detection_probability = 0.0;
     double detection_roll = 0.0;
+};
+
+struct RadarSensorTrack {
+    uint32_t observer_id = 0;
+    int sensor_id = 0;
+    double last_update_sec = -1.0;
+    double estimated_x_nm = 0.0;
+    double estimated_y_nm = 0.0;
 };
 
 // Provisional gameplay probability curve: the configured detection envelope
@@ -81,6 +94,10 @@ struct SideContact {
     double previous_radar_update_sec = -1.0;
     uint32_t previous_radar_observer_id = 0;
     int previous_radar_sensor_id = 0;
+    // Latest independent evidence and continuity state for each contributing
+    // radar. Both collections are server-side and bounded.
+    std::vector<RadarObservation> radar_observations;
+    std::vector<RadarSensorTrack> radar_sensor_tracks;
     double previous_estimated_x_nm = 0.0;
     double previous_estimated_y_nm = 0.0;
     double estimated_heading_deg = 0.0;
@@ -1716,6 +1733,8 @@ private:
                         observation.observer_id = sensor.id;
                         observation.sensor_id = radar.sensor_id;
                         observation.time_sec = sim_time;
+                        observation.observer_x_nm = sensor.x_nm;
+                        observation.observer_y_nm = sensor.y_nm;
                         observation.measured_range_nm = std::max(0.0, d + range_error_nm);
                         observation.measured_bearing_deg = std::fmod(
                             true_bearing + bearing_error_deg + 360.0, 360.0);
@@ -1904,75 +1923,113 @@ private:
                         contact.radar_observations.resize(MAX_RADAR_OBSERVATION_SENSORS);
                     }
 
-                    // The primary fused position uses the best successful
-                    // sensor observation. All other successful sensor events
-                    // remain available to later multi-sensor fusion work.
-                    const double dx = target.x_nm - radar_reporter->x_nm;
-                    const double dy = target.y_nm - radar_reporter->y_nm;
-                    const double true_range = std::hypot(dx, dy);
-                    const double true_bearing = std::fmod(
-                        std::atan2(dx, dy) * 180.0 / 3.14159265358979323846 + 360.0,
-                        360.0);
-                    const uint32_t noise_key = target.id * 31u +
-                        static_cast<uint32_t>(reporting_radar->sensor_id) * 17u +
-                        radar_reporter->id * 13u;
-                    const double range_error_nm =
-                        (static_cast<int>(noise_key % 5u) - 2) * 0.1;
-                    const double bearing_error_deg =
-                        (static_cast<int>((noise_key / 5u) % 5u) - 2) * 0.1;
-                    const double measured_range = std::max(0.0, true_range + range_error_nm);
-                    measured_radar_range = measured_range;
-                    const double measured_bearing = std::fmod(
-                        true_bearing + bearing_error_deg + 360.0, 360.0);
-                    const double angle = measured_bearing * 3.14159265358979323846 / 180.0;
-                    const double estimate_x = radar_reporter->x_nm + measured_range * std::sin(angle);
-                    const double estimate_y = radar_reporter->y_nm + measured_range * std::cos(angle);
-
-                    // Radar continuity is independent of the fused contact's
-                    // current solution kind. An intervening ESM observation must
-                    // not restart an otherwise continuous radar track.
-                    constexpr double RADAR_TRACK_CONTINUITY_SEC = 60.0;
-                    const bool radar_track_stale =
-                        contact.previous_radar_update_sec < 0.0 ||
-                        contact.previous_radar_update_sec < sim_time - RADAR_TRACK_CONTINUITY_SEC;
-                    if (contact.radar_track_started_sec < 0.0 || radar_track_stale) {
-                        contact.radar_track_started_sec = sim_time;
-                        contact.motion_known = false;
+                    // Convert every successful, co-timed radar measurement to
+                    // the common game coordinate frame and fuse by inverse
+                    // measurement variance. Range/bearing noise is independent
+                    // per sensor; platform navigation error/correlation is not
+                    // yet modeled, so this is a provisional scalar-weighted
+                    // Cartesian fusion rather than a full covariance filter.
+                    double weighted_x = 0.0, weighted_y = 0.0, total_weight = 0.0;
+                    double primary_x = 0.0, primary_y = 0.0;
+                    double primary_range = 0.0;
+                    double primary_variance = std::numeric_limits<double>::infinity();
+                    for (const auto& observation : successful_radar_observations) {
+                        const double angle = observation.measured_bearing_deg *
+                            3.14159265358979323846 / 180.0;
+                        const double estimate_x = observation.observer_x_nm +
+                            observation.measured_range_nm * std::sin(angle);
+                        const double estimate_y = observation.observer_y_nm +
+                            observation.measured_range_nm * std::cos(angle);
+                        const double bearing_sigma_rad = observation.bearing_sigma_deg *
+                            3.14159265358979323846 / 180.0;
+                        const double cross_track_sigma =
+                            observation.measured_range_nm * bearing_sigma_rad;
+                        const double variance = std::max(1.0e-6,
+                            observation.range_sigma_nm * observation.range_sigma_nm +
+                            cross_track_sigma * cross_track_sigma);
+                        const double weight = 1.0 / variance;
+                        weighted_x += estimate_x * weight;
+                        weighted_y += estimate_y * weight;
+                        total_weight += weight;
+                        if (observation.observer_id == radar_reporter->id &&
+                            observation.sensor_id == reporting_radar->sensor_id) {
+                            primary_x = estimate_x;
+                            primary_y = estimate_y;
+                            primary_range = observation.measured_range_nm;
+                            primary_variance = variance;
+                        }
                     }
-                    const bool same_reporter = contact.previous_radar_observer_id == radar_reporter->id &&
-                                               contact.previous_radar_sensor_id == reporting_radar->sensor_id;
-                    if (!radar_track_stale && same_reporter &&
-                        sim_time > contact.previous_radar_update_sec + 1e-9) {
-                        const double elapsed = sim_time - contact.previous_radar_update_sec;
-                        const double mx = estimate_x - contact.previous_estimated_x_nm;
-                        const double my = estimate_y - contact.previous_estimated_y_nm;
+                    if (total_weight <= 0.0) continue;
+                    const double estimate_x = weighted_x / total_weight;
+                    const double estimate_y = weighted_y / total_weight;
+                    measured_radar_range = primary_range;
+
+                    // Maintain a separate motion history for every radar. A
+                    // primary-sensor change therefore cannot fabricate motion
+                    // or destroy another sensor's continuity.
+                    constexpr double RADAR_TRACK_CONTINUITY_SEC = 60.0;
+                    RadarSensorTrack* primary_track = nullptr;
+                    for (auto& track : contact.radar_sensor_tracks) {
+                        if (track.observer_id == radar_reporter->id &&
+                            track.sensor_id == reporting_radar->sensor_id) {
+                            primary_track = &track;
+                            break;
+                        }
+                    }
+                    if (!primary_track) {
+                        contact.radar_sensor_tracks.push_back(
+                            {radar_reporter->id, reporting_radar->sensor_id, -1.0, 0.0, 0.0});
+                        primary_track = &contact.radar_sensor_tracks.back();
+                    }
+                    const bool primary_track_continuous =
+                        primary_track->last_update_sec >= 0.0 &&
+                        primary_track->last_update_sec < sim_time - 1e-9 &&
+                        primary_track->last_update_sec >= sim_time - RADAR_TRACK_CONTINUITY_SEC;
+                    if (contact.radar_track_started_sec < 0.0 ||
+                        (!contact.motion_known && !primary_track_continuous))
+                        contact.radar_track_started_sec = sim_time;
+                    if (primary_track_continuous) {
+                        const double elapsed = sim_time - primary_track->last_update_sec;
+                        const double mx = primary_x - primary_track->estimated_x_nm;
+                        const double my = primary_y - primary_track->estimated_y_nm;
                         const double distance_nm = std::hypot(mx, my);
                         contact.estimated_speed_kts = distance_nm * 3600.0 / elapsed;
-                        // A second valid radar observation establishes measured
-                        // motion even when the displacement over one short scan
-                        // interval is small. 0.01 nm was too coarse: an 18 kt
-                        // ship moves only 0.005 nm in one second.
                         if (distance_nm > 1.0e-6) {
                             contact.estimated_heading_deg = std::fmod(
                                 std::atan2(mx, my) * 180.0 / 3.14159265358979323846 + 360.0,
                                 360.0);
                         }
                         contact.motion_known = true;
-                    } else if (!same_reporter) {
+                    } else {
                         contact.motion_known = false;
                     }
+                    primary_track->last_update_sec = sim_time;
+                    primary_track->estimated_x_nm = primary_x;
+                    primary_track->estimated_y_nm = primary_y;
+
+                    // Bound per-sensor history. Expired sensors are retained
+                    // briefly for diagnostics but cannot contribute motion.
+                    contact.radar_sensor_tracks.erase(std::remove_if(
+                        contact.radar_sensor_tracks.begin(), contact.radar_sensor_tracks.end(),
+                        [&](const RadarSensorTrack& track) {
+                            return track.last_update_sec >= 0.0 &&
+                                sim_time - track.last_update_sec > RADAR_TRACK_CONTINUITY_SEC;
+                        }), contact.radar_sensor_tracks.end());
+                    if (contact.radar_sensor_tracks.size() > 32)
+                        contact.radar_sensor_tracks.erase(contact.radar_sensor_tracks.begin());
+
                     contact.previous_radar_observer_id = radar_reporter->id;
                     contact.previous_radar_sensor_id = reporting_radar->sensor_id;
-                    contact.previous_estimated_x_nm = estimate_x;
-                    contact.previous_estimated_y_nm = estimate_y;
+                    contact.previous_estimated_x_nm = primary_x;
+                    contact.previous_estimated_y_nm = primary_y;
                     contact.previous_radar_update_sec = sim_time;
                     contact.radar_valid_until_sec = reporting_radar->next_scan_sec;
                     contact.estimated_x_nm = estimate_x;
                     contact.estimated_y_nm = estimate_y;
                     contact.kind = ContactKind::ActiveRadar;
-                    // Emitter state is supplied by ESM evidence, not radar world truth.
-                    contact.uncertainty_major_nm = std::max(0.25, measured_range * 0.002);
-                    contact.uncertainty_minor_nm = std::max(0.15, measured_range * 0.001);
+                    const double fused_sigma = std::sqrt(1.0 / total_weight);
+                    contact.uncertainty_major_nm = std::max(0.05, fused_sigma);
+                    contact.uncertainty_minor_nm = std::max(0.05, fused_sigma);
 
                     // Track age and radar motion are not domain, missile, or affiliation
                     // evidence. In particular, do not read target.is_missile,
