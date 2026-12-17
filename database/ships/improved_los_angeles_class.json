@@ -7,13 +7,13 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/549"
   },
-  "notes": "Improved Los Angeles / 688i submarine reference configuration based on CMO DB3000 record 549 (SSN 771 Columbia, 2005). Public U.S. Navy class information is used for general class context; CMO platform and linked records supply the modeled fit. CMO launcher rows are retained as source loadout entries and are not interpreted as physical tube counts. Speed is a 32 kt reference value from the public legacy CMO platform record; it is not stated on current CMO record 549.",
+  "notes": "Improved Los Angeles / 688i submarine reference configuration based on CMO DB3000 record 549 (SSN 771 Columbia, 2005). Public U.S. Navy class information is used for general class context; CMO platform and linked records supply the modeled fit. CMO launcher rows are retained as source loadout entries and are not interpreted as physical tube counts. Speed is a 32 kt reference value from the public legacy CMO platform record; it is not stated on current CMO record 549. Historical commissioning year reconciled against the U.S. Navy: USS Columbia commissioned in 1995; CMO's 2005 field is retained separately as its reference/configuration year.",
   "class_name": "Improved Los Angeles",
   "hull_number": "SSN 771",
   "ship_type": "Nuclear Powered Attack Submarine",
   "operator_country": "United States",
   "characteristics": {
-    "year_commissioned": 2005,
+    "year_commissioned": 1995,
     "year_decommissioned": null,
     "length_m": 109.7,
     "beam_m": 10.1,
@@ -63,7 +63,26 @@
         "rear": 30
       }
     ],
-    "max_speed_kts_source": "Legacy public CMO record for SSN 771 Columbia (2008 configuration)"
+    "max_speed_kts_source": "Legacy public CMO record for SSN 771 Columbia (2008 configuration)",
+    "cmo_configuration_year": 2005,
+    "public_class_context": {
+      "class_entry_service_year": 1976,
+      "physical_torpedo_tubes": 4,
+      "vls_cells": 12,
+      "sources": [
+        {
+          "name": "U.S. Navy Attack Submarines fact file",
+          "url": "https://www.navy.mil/Resources/Fact-Files/Display-FactFiles/article/2169558/attack-submarines-ssn/",
+          "supports": "Los Angeles class characteristics, propulsion, 12 VLS cells on Los Angeles-class boats."
+        },
+        {
+          "name": "COMSUBPAC USS Columbia (SSN 771) official page",
+          "url": "https://www.csp.navy.mil/columbia/About/",
+          "supports": "USS Columbia was commissioned in 1995; 688i platform context."
+        }
+      ],
+      "reconciliation_note": "The current CMO record 549 lists 2005 as Year Commissioned, while the U.S. Navy page states USS Columbia was commissioned in 1995. The ship record retains the historical commissioning year and records 2005 separately as the CMO configuration/reference year."
+    }
   },
   "sensors": [
     {
