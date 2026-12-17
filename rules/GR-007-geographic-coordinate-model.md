@@ -1,3 +1,5 @@
+> **Branch policy:** This document is maintained on the `version-2.4` branch only. All code, rules, tests, and documentation changes must target `version-2.4`. Follow [Development Workflow](../docs/DEVELOPMENT_WORKFLOW.md).
+
 # GR-007 — WGS 84 geographic coordinates and spherical game Earth
 
 Decision: 2026-12-17. Status: approved design; implementation and acceptance pending. Workstream: [GEO-01](../docs/GEOGRAPHIC_MAP_IMPLEMENTATION_PLAN.md).
