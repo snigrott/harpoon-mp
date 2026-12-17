@@ -19,6 +19,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-009](GR-009-measurement-units.md) | SI measurement standard and explicit unit conversion | Adopted; first increment implemented |
 | [GR-010](GR-010-multiplayer-state.md) | Multiplayer state and protocol v6 | Implemented |
 | [GR-011](GR-011-passive-esm.md) | Passive ESM eligibility, measurements and fusion | Implemented, live checks pending |
+| [GR-012](GR-012-independent-radar-observations.md) | Independent radar observations, co-temporal fusion and sensor-specific continuity | Implemented; CI and live acceptance pending |
 
 The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.4.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
 
