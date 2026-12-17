@@ -725,6 +725,16 @@ int main() {
     check(std::abs(palmFrond->surface_detection_nm[0] - 25.0) < 1e-9);
     check(std::abs(palmFrond->surface_detection_nm[1] - 14.1) < 1e-9);
     check(std::abs(slava.active_sonar_range_nm - 15.0) < 1e-9);
+    check(!slava.sonars.empty());
+    const SonarSensorRuntime* slavaActivePassiveSonar = nullptr;
+    for (const auto& sonar : slava.sonars)
+        if (sonar.sensor_id == 1362) slavaActivePassiveSonar = &sonar;
+    check(slavaActivePassiveSonar != nullptr);
+    check(slavaActivePassiveSonar->active_capable);
+    check(slavaActivePassiveSonar->passive_capable);
+    check(slavaActivePassiveSonar->array_type == SonarArrayType::Hull);
+    check(std::abs(slavaActivePassiveSonar->active_range_nm - 15.0) < 1e-9);
+    check(std::abs(slavaActivePassiveSonar->passive_range_nm - 15.0) < 1e-9);
     check(std::abs(slava.gun_range_nm - 11.0) < 1e-9);
     check(std::abs(slava.gun_reload_sec - 2.0) < 1e-9);
     check(slava.gun_rounds_per_salvo == 2);
