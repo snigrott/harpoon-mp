@@ -1,3 +1,5 @@
+> **Branch policy:** All current work and updates must use `version-2.4` only. Follow the [Development Workflow](DEVELOPMENT_WORKFLOW.md).
+
 # Harpoon MP 2.4 — SI and geographic architecture roadmap
 
 Baseline: preserve version-2.3 at its existing branch. 2.4 is a development
