@@ -46,7 +46,7 @@ int main() {
     CommandPacket first{};
     first.controlled_id = moving.id;
     first.target_heading_deg = 180.0f;
-    first.radar_order = RadarModeOrder::Continuous;
+    first.radar_order = RadarModeOrder::Active;
     CommandPacket next = first;
     next.target_heading_deg = 90.0f;
     next.target_speed_kts = 36.0f;
@@ -116,15 +116,15 @@ int main() {
         check(unit.radar_active && unit.emcon_elapsed_sec == 8.0);
         stepOrder(RadarModeOrder::Preserve, 2.0);
         check(!unit.radar_active && unit.emcon_elapsed_sec == 10.0);
-        stepOrder(RadarModeOrder::Continuous, 1.0);
-        check(unit.radar_active && unit.emcon_mode == EmconMode::Continuous);
+        stepOrder(RadarModeOrder::Active, 1.0);
+        check(unit.radar_active && unit.emcon_mode == EmconMode::Active);
         stepOrder(RadarModeOrder::Preserve, 10.0);
         check(unit.radar_active);
-        stepOrder(RadarModeOrder::Silent, 10.0);
-        check(!unit.radar_active && unit.emcon_mode == EmconMode::Silent);
+        stepOrder(RadarModeOrder::Passive, 10.0);
+        check(!unit.radar_active && unit.emcon_mode == EmconMode::Passive);
         stepOrder(RadarModeOrder::Intermittent, 1.0);
         check(!unit.radar_active && unit.emcon_elapsed_sec == 1.0);
-        order.radar_order = RadarModeOrder::Continuous;
+        order.radar_order = RadarModeOrder::Active;
         emcon.queue_command(Side::Red, order);
         order.radar_order = static_cast<RadarModeOrder>(255);
         emcon.queue_command(Side::Blue, order);
@@ -134,13 +134,13 @@ int main() {
         unit.radar_active = false;
         stepOrder(RadarModeOrder::Preserve, 1.0);
         check(!unit.radar_active);
-        stepOrder(RadarModeOrder::Continuous, 1.0);
-        check(!unit.radar_active && unit.emcon_mode == EmconMode::Continuous);
+        stepOrder(RadarModeOrder::Active, 1.0);
+        check(!unit.radar_active && unit.emcon_mode == EmconMode::Active);
         const auto damagedSnapshot = emcon.build_snapshot(Side::Blue);
         check(damagedSnapshot.track_count == 1);
         check(damagedSnapshot.tracks[0].radar_damaged == 1);
         check(damagedSnapshot.tracks[0].radar_active == 0);
-        check(damagedSnapshot.tracks[0].radar_emcon == EmconMode::Continuous);
+        check(damagedSnapshot.tracks[0].radar_emcon == EmconMode::Active);
         stepOrder(RadarModeOrder::Intermittent, 8.0);
         check(!unit.radar_active && unit.emcon_mode == EmconMode::Intermittent);
     }
@@ -415,6 +415,33 @@ int main() {
     badScreen["max_x_nm"] = 0;
     check(rejectsEnvironment(environmentConfigFor("none", nlohmann::json::array({badScreen}))));
     check(rejectsEnvironment(environmentConfigFor("none", nlohmann::json::object())));
+
+    // ESM reception is independent of the receiving ship's own radar mode.
+    // A passive receiver can detect an emitting target; it cannot detect one
+    // after that target stops transmitting.
+    {
+        Simulation passiveReceiver;
+        Entity receiver{};
+        receiver.id = 399;
+        receiver.side = Side::Blue;
+        receiver.emcon_mode = EmconMode::Passive;
+        receiver.radar_active = false;
+        receiver.esm_range_nm = 5.0;
+        receiver.esm_error_deg = 1.0;
+        Entity emitter{};
+        emitter.id = 400;
+        emitter.side = Side::Red;
+        emitter.x_nm = 2.0;
+        emitter.radar_active = true;
+        passiveReceiver.entities.push_back(receiver);
+        passiveReceiver.entities.push_back(emitter);
+        passiveReceiver.tick(1.0);
+        check(passiveReceiver.blue_contacts.count(emitter.id) == 1);
+        check(passiveReceiver.blue_contacts.at(emitter.id).kind == ContactKind::EsmLob);
+        passiveReceiver.entities[1].radar_active = false;
+        passiveReceiver.tick(1.0);
+        check(passiveReceiver.blue_contacts.at(emitter.id).esm_live_bearing_count == 0);
+    }
 
     Simulation gameWeather;
     Entity weatherObserver{};
@@ -900,7 +927,7 @@ int main() {
     rawIdSpoof.set_contact_affiliation = 0;
     rawIdSpoof.fire_missile = 1;
     rawIdSpoof.weapon_slot = 0;
-    rawIdSpoof.radar_order = RadarModeOrder::Continuous;
+    rawIdSpoof.radar_order = RadarModeOrder::Active;
     const size_t entityCountBeforeSpoofedFire = radarTrackScenario.entities.size();
     radarTrackScenario.queue_command(Side::Blue, rawIdSpoof);
     radarTrackScenario.tick(1.0);
