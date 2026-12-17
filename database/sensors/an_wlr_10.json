@@ -1,0 +1,31 @@
+{
+  "sensor_id": 1658,
+  "name": "AN/WLR-10",
+  "category": "esm",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 1658,
+    "platform_record_ids": [
+      549
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/1658"
+  },
+  "description": "Radar warning receiver.",
+  "game_attributes": {
+    "max_range_nm": 120,
+    "active": false,
+    "passive": true
+  },
+  "source_parameters": {
+    "generation": "Late 1970s",
+    "scan_interval_sec": 5,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 120,
+    "capabilities": [
+      "radar_warning",
+      "emitter_detection"
+    ],
+    "notes": "CMO DB3000 platform sensor listing. Source maximum range and scan interval are preserved; Harpoon-MP detection behavior remains separately modeled."
+  }
+}
