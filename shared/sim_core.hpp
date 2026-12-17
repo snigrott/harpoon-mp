@@ -123,7 +123,7 @@ struct Entity {
     GameHorizonCategory game_horizon_category = GameHorizonCategory::Standard;
 
     // Minimal EMCON scheduler for periodic short radar transmissions.
-    EmconMode emcon_mode = EmconMode::Silent;
+    EmconMode emcon_mode = EmconMode::Passive;
     double emcon_period_sec = 60.0;
     double emcon_duration_sec = 30.0;
     double emcon_elapsed_sec = 0.0;
@@ -630,12 +630,12 @@ public:
                     ent.emcon_period_sec <= 0.0 || ent.emcon_duration_sec <= 0.0 ||
                     ent.emcon_duration_sec > ent.emcon_period_sec)
                     throw std::runtime_error("invalid intermittent radar timing for unit "+name);
-                if (radar=="active" || radar=="continuous") { ent.emcon_mode=EmconMode::Continuous; ent.radar_active=true; }
+                if (radar=="active" || radar=="continuous") { ent.emcon_mode=EmconMode::Active; ent.radar_active=true; }
                 else if (radar=="intermittent") {
                     ent.emcon_mode=EmconMode::Intermittent;
                     ent.radar_active=ent.emcon_duration_sec == ent.emcon_period_sec;
                 }
-                else if (radar=="passive" || radar=="off" || radar=="silent") { ent.emcon_mode=EmconMode::Silent; ent.radar_active=false; }
+                else if (radar=="passive" || radar=="off" || radar=="silent") { ent.emcon_mode=EmconMode::Passive; ent.radar_active=false; }
                 else throw std::runtime_error("invalid radar EMCON mode for unit "+name+": "+radar);
                 if (!std::isfinite(ent.x_nm)||!std::isfinite(ent.y_nm)||!std::isfinite(ent.heading_deg)||!std::isfinite(ent.speed_kts)||ent.heading_deg<0.0||ent.heading_deg>=360.0||ent.speed_kts<0.0) throw std::runtime_error("scenario unit has invalid position or navigation state: "+name);
                 ent.offense.wcs=WeaponControlStatus::Hold; entities.push_back(ent);
@@ -927,11 +927,11 @@ private:
                           side_str(side), ship->name, emcon_mode_name(mode));
             }
             if (mode != EmconMode::Intermittent) {
-                ship->radar_active = mode == EmconMode::Continuous && !ship->radar_damaged;
+                ship->radar_active = mode == EmconMode::Active && !ship->radar_damaged;
             }
             if (ship->radar_damaged) {
                 ship->radar_active = false;
-                if (mode != EmconMode::Silent)
+                if (mode != EmconMode::Passive)
                     log_event("SYSTEMS: [%s] %s search radar inoperable due to battle damage!",
                               side_str(side), ship->name);
             }
@@ -1303,7 +1303,7 @@ public:
                 t.radar_active = friendly ? (e.radar_active ? 1 : 0)
                                           : (persisted_contact && persisted_contact->observed_radar_active ? 1 : 0);
                 t.radar_damaged = friendly && e.radar_damaged ? 1 : 0;
-                t.radar_emcon = EmconMode::Silent; // No commanded mode for foreign contacts.
+                t.radar_emcon = EmconMode::Passive; // No commanded mode for foreign contacts.
                 t.classified = classified ? 1 : 0;
                 t.platform_identified = friendly || (persisted_contact && persisted_contact->platform_identified) ? 1 : 0;
                 t.motion_known = friendly ? 1 :
@@ -1660,8 +1660,10 @@ private:
                     const double nominal_esm = game_esm_range(sensor.esm_range_nm);
                     if (!target.radar_active || target.radar_damaged || nominal_esm <= 0 || d <= 0)
                         continue;
-                    // EMCON governs all fitted emitters. scan_due is for radar
-                    // observations, not the duration of an emission window.
+                    // ESM is a passive receiver and remains available regardless
+                    // of this observer's own radar mode. The target's current radar
+                    // emission state alone gates whether there is a signal to receive.
+                    // scan_due controls radar observations, not ESM reception.
                     double factor = 0;
                     for (const auto& transmitter : target.radars)
                         factor = std::max(factor, game_esm::reach_factor(sensor.esm_generation, transmitter.emission));
