@@ -1286,13 +1286,17 @@ int main() {
     check(manySolution.eligible_observation_count == 4);
     check(manySolution.count == 2);
 
+    // In this three-receiver scenario, disabling one contributor must not
+    // force a one-LOB state when the remaining two receivers can still form a
+    // valid pair. This is the expected N-receiver behavior.
     trio.entities[2].esm_share = false;
     trio.tick(1.0);
-    check(trio.blue_contacts.at(emitter.id).esm_live_bearing_count == 1);
-    check(trio.blue_contacts.at(emitter.id).esm_sensor2_id == 0);
-    // Losing sharing eligibility is a real contributor loss, not noisy
-    // geometry, so the six-second geometry debounce must not mask it.
-    check(trio.blue_contacts.at(emitter.id).last_valid_esm_fix_sec < trio.sim_time);
+    check(trio.blue_contacts.at(emitter.id).esm_live_bearing_count == 2);
+    check(trio.blue_contacts.at(emitter.id).esm_sensor1_id != esmTwo.id &&
+          trio.blue_contacts.at(emitter.id).esm_sensor2_id != esmTwo.id);
+    check(trio.blue_contacts.at(emitter.id).last_valid_esm_fix_sec == trio.sim_time);
+    // Remove the emitter next; with no fresh observations the retained
+    // positional solution must age and eventually fall back normally.
     trio.entities[3].radar_active = false;
     for (int i = 0; i < 180; ++i) trio.tick(1.0);
     const auto& heldLob = trio.blue_contacts.at(emitter.id);
