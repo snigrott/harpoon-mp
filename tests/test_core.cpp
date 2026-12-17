@@ -1286,6 +1286,16 @@ int main() {
     check(manySolution.eligible_observation_count == 4);
     check(manySolution.count == 2);
 
+    // A high-quality but non-shareable observation can remain locally visible,
+    // but must never be published as a contributor to a shared two-LOB fix.
+    manyRays[0].share = false;
+    manyRays[0].error = 0.01;
+    const auto sharedSolution = game_esm::select(manyRays, 5);
+    check(sharedSolution.eligible_observation_count == 3);
+    check(sharedSolution.count == 2);
+    check(sharedSolution.first.observer != manyRays[0].observer &&
+          sharedSolution.second.observer != manyRays[0].observer);
+
     // In this three-receiver scenario, disabling one contributor must not
     // force a one-LOB state when the remaining two receivers can still form a
     // valid pair. This is the expected N-receiver behavior.
