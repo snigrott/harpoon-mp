@@ -1245,6 +1245,44 @@ int main() {
     const auto& repeat = reversed.blue_contacts.at(emitter.id);
     check(repeat.estimated_x_nm == selected.estimated_x_nm && repeat.estimated_y_nm == selected.estimated_y_nm);
     check(repeat.esm_sensor1_id == selected.esm_sensor1_id && repeat.esm_sensor2_id == selected.esm_sensor2_id);
+    // N-receiver fusion: the engine must evaluate every eligible source,
+    // while protocol v6 publishes only the best selected pair. Removing a
+    // selected receiver must immediately allow an alternate pair to take over.
+    Entity fourth = esmOne;
+    fourth.id = 15;
+    fourth.x_nm = -8.0;
+    fourth.y_nm = -4.0;
+    Simulation multi;
+    multi.entities = {esmOne, parallel, esmTwo, fourth, emitter};
+    multi.tick(1.0);
+    const auto& multiContact = multi.blue_contacts.at(emitter.id);
+    check(multiContact.kind == ContactKind::PassiveFix);
+    const auto initialSensor1 = multiContact.esm_sensor1_id;
+    const auto initialSensor2 = multiContact.esm_sensor2_id;
+    check(initialSensor1 != 0 && initialSensor2 != 0 && initialSensor1 != initialSensor2);
+    for (auto& entity : multi.entities) {
+        if (entity.id == initialSensor1) {
+            entity.esm_share = false;
+            break;
+        }
+    }
+    multi.tick(1.0);
+    check(multiContact.kind == ContactKind::PassiveFix);
+    check(multiContact.esm_live_bearing_count == 2);
+    check(multiContact.esm_sensor1_id != initialSensor1 &&
+          multiContact.esm_sensor2_id != initialSensor1);
+
+    // Selector metadata reports all eligible fusion sources, not merely the
+    // two contributors carried by protocol v6.
+    std::vector<game_esm::Bearing> manyRays{
+        {21, 0, 0, 45, 1, 100, 100, true, 5},
+        {22, 0, 10, 135, 1, 100, 100, true, 5},
+        {23, -10, 0, 60, 1, 100, 100, true, 5},
+        {24, 10, 0, 300, 1, 100, 100, true, 5}};
+    const auto manySolution = game_esm::select(manyRays, 5);
+    check(manySolution.eligible_observation_count == 4);
+    check(manySolution.count == 2);
+
     trio.entities[2].esm_share = false;
     trio.tick(1.0);
     check(trio.blue_contacts.at(emitter.id).esm_live_bearing_count == 1);
