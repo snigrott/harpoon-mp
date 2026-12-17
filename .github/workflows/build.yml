@@ -7,6 +7,10 @@ on:
     branches: [version-2.2, version-2.3, version-2.4]
   workflow_dispatch:
 
+concurrency:
+  group: harpoon-mp-2.4-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
