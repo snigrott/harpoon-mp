@@ -1,0 +1,78 @@
+> **Branch policy:** This rule is maintained on `version-2.4` only. Follow the [Development Workflow](../docs/DEVELOPMENT_WORKFLOW.md).
+
+# GR-012 — Independent radar observations and fused contacts
+
+**Decision date:** December 17, 2026  
+**Status:** Implemented; live multiplayer acceptance and model calibration pending  
+**Implementation:** `shared/sim_core.hpp`  
+**Regression coverage:** `tests/test_core.cpp`
+
+## Decision
+
+Every installed search radar is an independent sensor. During a detection phase, each radar is evaluated against its own scan schedule, search role, target-domain envelope, signature envelope, current platform emission state, and applicable game environment/horizon limits. A successful radar produces its own observation event. Multiple radars may independently observe the same target during one phase.
+
+A side maintains **one contact per target**, not one contact per radar. Sensor observations remain separate supporting evidence and are fused into that side-owned contact only when their observation times are co-temporal in the current detection phase.
+
+## Sensor eligibility and detection
+
+- The observing platform must be alive, not a missile, and currently transmitting. Radar damage and EMCON are resolved before the sensor phase.
+- Each radar must independently be due according to its own scan interval.
+- Surface-search and air-search capabilities are distinct. A surface-only envelope must never be used for an air target, or vice versa. Fire-control-only sensors do not initiate search contacts.
+- Each sensor uses its own effective range after applicable game visibility, weather, terrain and horizon restrictions.
+- The deterministic detection roll is keyed by target ID, observer platform ID, sensor ID and scan time. Another radar's presence, success, or iteration order cannot change this sensor's outcome.
+- A radar that is not due, not transmitting, damaged, outside its role/domain, or outside its effective envelope creates no radar observation.
+
+## Provisional probability and measurement model
+
+The current gameplay probability curve is:
+
+`P_d = 1 - 0.25 (R / R_{max})^2`
+
+for (0 le R le R_{max}), and zero outside the effective envelope. Thus the envelope boundary is 75% and probability rises toward 100% at zero range. This is a provisional game-balance curve, **not** a Harpoon V probability table or equipment calibration.
+
+Range and bearing measurement perturbations are deterministic per target/platform/sensor to preserve reproducible tests. The current one-sigma values used for fusion are 0.20 nmi range and 0.20 degrees bearing. They are provisional model assumptions, not sourced equipment specifications.
+
+## Observation retention and contact fusion
+
+Each successful observation records:
+- observer platform and sensor identity;
+- observation time and observer position;
+- measured range and bearing;
+- detection probability and deterministic roll;
+- provisional range and bearing uncertainty.
+
+The side-owned contact retains the latest successful observation per observer/sensor pair, bounded to 32 contributors. Replacing one sensor's sample does not delete another sensor's sample.
+
+Co-temporal observations are converted to the common game coordinate frame and combined using inverse-variance weighted Cartesian position estimates. The reported uncertainty contracts as independent observations contribute. This is a provisional scalar-weighted fusion approximation; correlated platform navigation error, anisotropic covariance propagation, gating/outlier rejection and a full Kalman/covariance-intersection tracker are not implemented.
+
+Observations from different scan times are **not** silently treated as simultaneous. A scan that occurs alone updates the contact from that measurement alone; older sensor records remain evidence/history but do not pull a moving target's current position toward a stale measurement.
+
+## Sensor-specific continuity and loss
+
+Motion continuity is retained separately for each observer/sensor pair. The selected primary observation is the successful observation with the highest detection probability (stable ID tie-break). A change of primary sensor does not compare unrelated measurement histories: motion is unavailable until that sensor supplies a second observation within the 60-second continuity window.
+
+Loss, removal or temporary ineligibility of one radar does not delete the contact or erase another radar's observation/continuity. Old per-sensor motion state expires after 60 seconds. The side contact continues to age under the existing contact persistence rules.
+
+## Privacy and classification boundary
+
+Radar observation records and authoritative target IDs remain server-side. Clients receive side-scoped contact handles and side-private observation event text; no authoritative target ID, true position, affiliation or platform classification is added to the radar event. Sensor role/domain eligibility may use authoritative target domain internally, but it is not itself classification evidence.
+
+## Acceptance
+
+Automated regression coverage includes:
+- independent detections from two radars on one platform, retained as two observations but one contact;
+- deterministic per-sensor rolls and a 50,000-sample probability-rate sanity check;
+- co-temporal multi-radar position/uncertainty fusion;
+- staggered scan schedules, sensor removal and continuity through the remaining radar;
+- mixed surface/air search fits with no cross-domain range borrowing.
+
+The Debian and macOS CI matrix builds the server, client and test targets and runs the registered CTest suite. Live multiplayer acceptance remains required for two surface radars, mixed search roles, staggered scans, EMCON/damage transitions, sensor loss, target movement and side-private event presentation.
+
+## Deferred model work
+
+Do not mark these as calibrated or implemented by GR-012:
+- Harpoon V/equipment-specific probability tables and measurement accuracy;
+- correlated navigation uncertainty and full covariance fusion;
+- asynchronous multi-sensor fusion with motion compensation;
+- statistical false-alarm/clutter modelling and scan/dwell physics;
+- physical propagation, ducting and equipment-specific radar horizon validation.
