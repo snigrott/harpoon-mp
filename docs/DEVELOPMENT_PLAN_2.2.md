@@ -1,3 +1,5 @@
+> **Branch policy:** Current development occurs only on `version-2.4`. This document is retained as historical/design context; do not treat any older branch reference or version-specific plan here as authorization to work outside `version-2.4`. Follow [Development Workflow](DEVELOPMENT_WORKFLOW.md).
+
 # Harpoon MP 2.2 Development Plan
 
 ## Goal
