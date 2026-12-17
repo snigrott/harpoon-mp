@@ -5,7 +5,7 @@
     "system": "CMO",
     "original_id": 1842
   },
-  "notes": "Soviet Navy Guard Ship / ASW Frigate, 1978-1991",
+  "notes": "Soviet Navy Guard Ship / ASW Frigate, 1978-1991 Sonar fit and source attributes reconciled to CMO DB3000 public record for Krivak I (ship 203), database version 519. The previous local sonar IDs/ranges were stale and have been corrected.",
   "class_name": "Project 1135 Burevestnik",
   "hull_number": null,
   "ship_type": "Guard Ship / ASW Frigate",
@@ -151,16 +151,16 @@
       "notes": "Radar, FCR, Weapon Director; 18 nm; PMA1, PMA2, SMA1, SMA2"
     },
     {
-      "sensor_id": 2040,
+      "sensor_id": 1363,
       "quantity": 1,
-      "label": "MG-332 Titan-2 [Bull Nose]",
-      "notes": "Hull Sonar, Active/Passive Search & Track; 12 nm; 360"
+      "label": "Bull Nose [MG-332 Titan-2]",
+      "notes": "CMO DB3000 sensor 1363; active/passive hull sonar; 3 nm maximum; 15 sec scan."
     },
     {
-      "sensor_id": 2075,
+      "sensor_id": 4544,
       "quantity": 1,
-      "label": "MG-325 Vega [Mare Tail]",
-      "notes": "VDS, Active/Passive Variable Depth Sonar; 18 nm; 360"
+      "label": "Mare Tail [MG-325 Vega]",
+      "notes": "CMO DB3000 sensor 4544; active/passive variable-depth sonar; 3 nm maximum; 15 sec scan."
     },
     {
       "sensor_id": 3110,
