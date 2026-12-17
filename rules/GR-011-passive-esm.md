@@ -1,3 +1,5 @@
+> **Branch policy:** This document is maintained on the `version-2.4` branch only. All code, rules, tests, and documentation changes must target `version-2.4`. Follow [Development Workflow](../docs/DEVELOPMENT_WORKFLOW.md).
+
 # GR-011 — Passive ESM and contact fusion
 
 Adopted 2026-12-17 for version-2.4, [issue #8](https://github.com/snigrott/harpoon-mp/issues/8). Receiver-generation horizon multipliers follow Harpoon V section 4.3; the Basic/Standard/Enhanced mapping and emitter-profile factors are explicit Harpoon-MP design choices, not equipment calibration.
