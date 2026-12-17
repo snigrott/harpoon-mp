@@ -1248,10 +1248,13 @@ int main() {
     // N-receiver fusion: the engine must evaluate every eligible source,
     // while protocol v6 publishes only the best selected pair. Removing a
     // selected receiver must immediately allow an alternate pair to take over.
-    Entity fourth = esmOne;
+    Entity fourth = esmTwo;
     fourth.id = 15;
-    fourth.x_nm = -8.0;
-    fourth.y_nm = -4.0;
+    // Deliberately place a second independent north/south baseline receiver.
+    // Whichever member of the initially selected pair is removed, at least
+    // one alternate pair remains geometrically usable.
+    fourth.x_nm = 10.0;
+    fourth.y_nm = -10.0;
     Simulation multi;
     multi.entities = {esmOne, parallel, esmTwo, fourth, emitter};
     multi.tick(1.0);
