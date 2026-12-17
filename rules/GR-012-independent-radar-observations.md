@@ -3,7 +3,7 @@
 # GR-012 — Independent radar observations and fused contacts
 
 **Decision date:** December 17, 2026  
-**Status:** Implemented; live multiplayer acceptance and model calibration pending  
+**Status:** Implemented; Debian/macOS CI, live multiplayer acceptance and model calibration pending  
 **Implementation:** `shared/sim_core.hpp`  
 **Regression coverage:** `tests/test_core.cpp`
 
@@ -28,7 +28,7 @@ The current gameplay probability curve is:
 
 `P_d = 1 - 0.25 (R / R_{max})^2`
 
-for (0 le R le R_{max}), and zero outside the effective envelope. Thus the envelope boundary is 75% and probability rises toward 100% at zero range. This is a provisional game-balance curve, **not** a Harpoon V probability table or equipment calibration.
+for \(0 \le R \le R_{max}\), and zero outside the effective envelope. Thus the envelope boundary is 75% and probability rises toward 100% at zero range. This is a provisional game-balance curve, **not** a Harpoon V probability table or equipment calibration.
 
 Range and bearing measurement perturbations are deterministic per target/platform/sensor to preserve reproducible tests. The current one-sigma values used for fusion are 0.20 nmi range and 0.20 degrees bearing. They are provisional model assumptions, not sourced equipment specifications.
 
@@ -49,7 +49,7 @@ Observations from different scan times are **not** silently treated as simultane
 
 ## Sensor-specific continuity and loss
 
-Motion continuity is retained separately for each observer/sensor pair. The selected primary observation is the successful observation with the highest detection probability (stable ID tie-break). A change of primary sensor does not compare unrelated measurement histories: motion is unavailable until that sensor supplies a second observation within the 60-second continuity window.
+Motion continuity and track-start time are retained separately for each observer/sensor pair. The selected primary observation is the successful observation with the highest detection probability (stable ID tie-break). A change of primary sensor does not compare unrelated measurement histories: motion is unavailable until that sensor supplies a second observation within the 60-second continuity window.
 
 Loss, removal or temporary ineligibility of one radar does not delete the contact or erase another radar's observation/continuity. Old per-sensor motion state expires after 60 seconds. The side contact continues to age under the existing contact persistence rules.
 
@@ -61,7 +61,7 @@ Radar observation records and authoritative target IDs remain server-side. Clien
 
 Automated regression coverage includes:
 - independent detections from two radars on one platform, retained as two observations but one contact;
-- deterministic per-sensor rolls and a 50,000-sample probability-rate sanity check;
+- deterministic per-sensor rolls, sensor-failure independence, iteration-order invariance and a 50,000-sample probability-rate sanity check;
 - co-temporal multi-radar position/uncertainty fusion;
 - staggered scan schedules, sensor removal and continuity through the remaining radar;
 - mixed surface/air search fits with no cross-domain range borrowing.
