@@ -21,27 +21,40 @@ uses the passive set with the greatest nominal reach. Scenario units may set
 `"esm_share": false` to exclude their bearing from cross-fixes while retaining
 single-bearing reporting.
 
+Receiver generation extends the effective surface horizon using the Harpoon V
+4.3 generation multipliers: Basic (first generation) 1.20, Standard (second
+generation) 1.35, and Enhanced (third generation) 1.50. The effective ESM
+distance is the lesser of the receiver's nominal equipment range and its
+generation-adjusted surface horizon. This extension affects ESM only; it does
+not extend active-radar detection range or grant a positional fix.
+
 Active radar records use `esm_emission`. Navigation capability defaults to
 navigation, other radars to standard. The generic merchant radar explicitly
 uses navigation. Reduced is an optional low-intercept game profile. No catalog
 equipment was assigned a speculative reduced profile.
 
-| Receiver generation | Standard | Navigation | Reduced | Can contribute to fixes |
-|---|---:|---:|---:|---|
-| basic | 0.75 | 0.6375 | 0.375 | No |
-| standard | 1 | 0.85 | 0.50 | Yes |
-| enhanced | 1 | 0.85 | 0.75 | Yes |
+| Emitter profile | Harpoon-MP emission factor |
+|---|---:|
+| standard | 1.00 |
+| navigation | 0.85 |
+| reduced | 0.50 |
 
-These are balancing factors. The strongest fitted emitting profile wins for
-the target platform. Receiver generation, target radar emission state, and
-the configured emission profile determine the game reach. A passive or
-radar-damaged target produces no new evidence. A scenario ship must have a
-fitted transmitter. Synthetic entities without a catalog ID can use an
-emission flag alone.
+These emitter-profile factors remain original Harpoon-MP balancing values;
+they are separate from the Harpoon V receiver-generation horizon multipliers.
+The strongest fitted emitting profile wins for the target platform. A scenario
+ship must have a fitted transmitter. Synthetic entities without a catalog ID
+can use an emission flag alone. A Passive, Intermittent-off, or radar-damaged
+target produces no new evidence. Damage is resolved before detection: it
+suppresses the transmitter's current emission state, so no ESM event is
+generated for a receiver to evaluate.
 
 ## Observation and fusion
 
-1. In each observation phase cap receiver range at the [surface horizon](GR-001-surface-horizon.md) for surface pairs when enabled. Apply the table factor and [rain and game screens](GR-004-sensor-environment.md). A radar scan interval does not switch off the transmitter. The nominal weather-adjusted display reach omits target-specific limits.
+1. In each observation phase, cap surface-pair ESM reach at the receiver's
+   generation-adjusted surface horizon and its nominal equipment range. Apply
+   the emitter-profile factor and [rain and game screens](GR-004-sensor-environment.md).
+   The receiver's own radar mode does not affect ESM. A radar scan interval
+   does not switch off the transmitter.
 2. Add a deterministic bounded offset per observer and whole simulation second. Preserve each observation's time and error. Use same-side samples for the same target from this phase only.
 3. Collect **all current eligible ESM observations** for the side and target, regardless of platform type (ship, aircraft, ground site, or other future receiver). Test all distinct sharing pairs from that N-receiver set. Require separation above 0.05 nm, a crossing at least 10 degrees from parallel or reciprocal, and a forward intersection within each individual limit. Prefer the smallest major axis, with stable precision and ID ordering. Protocol v6 carries only the two contributors used by the selected display solution; that wire-format limit is not a fusion-engine receiver limit. If a selected contributor disappears but another valid pair exists, switch to the best remaining pair without losing the fix.
 4. Pool the two cross-track widths by root mean square, with a 0.05 nm floor on each width. Divide by the square roots of 1 minus and 1 plus the absolute cosine of the crossing angle for major and minor axes. This equal-weight covariance approximation lets the client recover the long axis from the axial mean of both bearings. The optional dotted guide remains fixed at one degree in v6.
@@ -52,4 +65,8 @@ emission flag alone.
 
 See [core regressions](../tests/test_core.cpp), [selector](../shared/game_esm.hpp) and [simulation](../shared/sim_core.hpp). Test ESM with the receiving ship's radar Active and Passive while the target emitter is Active, Passive and Intermittent. Confirm ESM remains available in all receiver radar modes and only receives new evidence while the target emits. Also test on both clients with a target inside both observers' horizons. Check one bearing, a two-ship fix, radar precedence between scans, return to passive tracking, then silence and expiry. Verify the same contact number through handoffs, no identity disclosure, and correct ellipse tilt at acute and obtuse crossings. For a third observer, vary unit order and disable sharing on one unit.
 
-Build 8c5d8d2 live testing exposed repeated passive-fix flapping on marginal geometry. The follow-up fix adds the six-second geometry debounce above plus a regression reproducing the failure. Live Qt/server-log revalidation remains pending. Pending validation also includes tuning the default scenario. The model uses instantaneous sharing, one receiver per platform, pooled error and the existing surface horizon. Delayed links, multi-receiver joint estimation, ducting and equipment-specific calibration remain outside this increment.
+Build 8c5d8d2 live testing exposed repeated passive-fix flapping on marginal geometry. The follow-up fix adds the six-second geometry debounce above plus a regression reproducing the failure. Live Qt/server-log revalidation remains pending. Pending validation also includes tuning the default scenario. The model uses instantaneous sharing, one receiver per platform and pooled
+error. Harpoon V's generation-based ESM horizon extension is implemented;
+anomalous atmospheric ducting, physical propagation, delayed links,
+multi-receiver joint estimation and equipment-specific calibration remain
+outside this increment.
