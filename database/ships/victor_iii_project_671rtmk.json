@@ -150,6 +150,12 @@
       "quantity": null,
       "label": "65-76 Kit WH",
       "notes": "CMO weapon 1680; platform record 240 associates 65-76 with the 650mm TT."
+    },
+    {
+      "weapon_id": 1115,
+      "quantity": null,
+      "label": "SS-N-21a Sampson [S-10 Granat, 200kT Nuclear]",
+      "notes": "CMO weapon 1115 explicitly lists the 1988 Victor III (platform record 240) as a user via its 533mm TT and Victor III magazine. This is the nuclear a-variant; do not conflate with conventional SS-N-21b."
     }
   ],
   "mounts": [],
@@ -258,10 +264,10 @@
         "comments": "1988, SS-N-21",
         "contents": [
           {
-            "model": "SS-N-21",
-            "original_id": null,
-            "status": "unresolved",
-            "notes": "Magazine comment names SS-N-21 but no exact current CMO weapon record ID was verified."
+            "model": "SS-N-21a Sampson [S-10 Granat, 200kT Nuclear]",
+            "original_id": 1115,
+            "status": "verified",
+            "notes": "CMO weapon record 1115 explicitly lists platform record 240 and the Victor III magazine."
           }
         ]
       }
