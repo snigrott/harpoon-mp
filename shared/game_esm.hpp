@@ -79,9 +79,13 @@ inline Solution select(std::vector<Bearing>& observations, double now = 0) {
         [](const Bearing& b) { return b.share; }));
     const auto first_eligible = std::find_if(observations.begin(), observations.end(),
         [](const Bearing& b) { return b.share; });
-    // A non-shareable local observation may still be displayed as a local LOB,
-    // but it cannot participate in multi-platform fusion.
-    Solution best{observations.front(), {}, 1, eligible_count};
+    // A non-shareable local observation may still be displayed as a local LOB
+    // when no fusion-eligible observation exists. Once fusion is possible,
+    // however, the candidate/selected contributors must come only from the
+    // shareable observation set.
+    const Bearing& initial = first_eligible != observations.end()
+        ? *first_eligible : observations.front();
+    Solution best{initial, {}, 1, eligible_count};
     for (size_t i = 0; i < observations.size(); ++i) {
         const auto& a = observations[i];
         if (!a.share) continue;
