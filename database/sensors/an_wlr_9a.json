@@ -1,0 +1,29 @@
+{
+  "sensor_id": 271,
+  "name": "AN/WLR-9A",
+  "category": "sonar",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 271,
+    "platform_record_id": 549,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/271"
+  },
+  "description": "Acoustic intercept and active-sonar warning receiver.",
+  "game_attributes": {
+    "max_range_nm": 15,
+    "active": false,
+    "passive": true
+  },
+  "source_parameters": {
+    "generation": "Early 1980s",
+    "scan_interval_sec": 5,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 15,
+    "capabilities": [
+      "torpedo_warning",
+      "acoustic_intercept"
+    ],
+    "notes": "CMO source maximum range and scan interval; maximum range is reference data, not a guaranteed detection distance. Runtime sonar fidelity is implemented separately."
+  }
+}
