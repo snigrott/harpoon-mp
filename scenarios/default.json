@@ -14,7 +14,8 @@
   "environment": {
     "sea_state": 3,
     "visibility_nm": null,
-    "weather": null
+    "weather": null,
+    "game_surface_horizon_scale_nm": 10.0
   },
   "map": {
     "coordinate_system": "WGS84",

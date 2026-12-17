@@ -4,6 +4,14 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 17, 2026 — #7 game surface horizon
+
+- Apply a scenario-owned, fictional curved-map surface visibility cap during the existing due radar scan. The cap combines the game elevations of both participants; it can only limit an existing eligible search envelope and cannot create a detection. The surface cap does not alter air eligibility, ESM, classification, weapon logic, or scan timing.
+- Configuration: `environment.game_surface_horizon_scale_nm` is a nonnegative game-distance scalar; absent, null, or zero disables the cap for legacy scenarios. The default development scenario enables it with a deliberately provisional value. Each unit may optionally declare a nonnegative dimensionless `game_horizon_elevation` (default 1). These are game tuning values, not measured heights or physical radar parameters.
+- The server combines the cap with existing scenario visibility limits; contact aging and identity are unchanged. Own-platform range rings still represent nominal game visibility envelopes, not target-specific horizon contours.
+- Synthetic tests cover the boundary, scan cadence, contributions from both participants, composition with existing limits, zero elevation, opt-out, domain isolation, and scenario parsing. No equipment/source data was changed.
+- This implements a generic game horizon, not a physically calibrated radar horizon or exact Harpoon V model. Physical height/calibration requirements and live validation remain outstanding.
+
 ## December 17, 2026 — #7 contact-processing and presentation milestone accepted
 
 - Build 6a01b62: Debian/macOS CI and all three local regressions passed. Extended server test reached 31 minutes with stable contact designations; no explicit errors/warnings.

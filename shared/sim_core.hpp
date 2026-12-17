@@ -106,6 +106,9 @@ struct Entity {
     double active_sonar_range_nm = 0.0;
     RadarSignature radar_signature = RadarSignature::Medium;
     std::vector<RadarSensorRuntime> radars;
+    // Scenario-authored, dimensionless game elevation; not a catalog height
+    // or a measured antenna mounting height.
+    double game_horizon_elevation = 1.0;
 
     // Minimal EMCON scheduler for periodic short radar transmissions.
     EmconMode emcon_mode = EmconMode::Silent;
@@ -183,6 +186,8 @@ public:
     // Optional scenario game modifiers. No real-world propagation inference.
     double game_radar_visibility_scale = 1.0;
     double game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
+    // Zero disables the optional surface-only gameplay horizon.
+    double game_surface_horizon_scale_nm = 0.0;
     std::deque<Entity> entities; // Appending preserves references to existing entities.
     std::vector<std::string> event_log;
     std::string last_event_line;
@@ -351,6 +356,7 @@ public:
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         game_radar_visibility_scale = 1.0;
         game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
+        game_surface_horizon_scale_nm = 0.0;
         try {
             const std::filesystem::path scenario_path(scenario_json_path);
             std::ifstream input(scenario_path);
@@ -364,6 +370,11 @@ public:
                 game_radar_visibility_scale = environment["game_radar_visibility_scale"].get<double>();
             if (environment.contains("game_radar_visibility_limit_nm") && !environment["game_radar_visibility_limit_nm"].is_null())
                 game_radar_visibility_limit_nm = environment["game_radar_visibility_limit_nm"].get<double>();
+            if (environment.contains("game_surface_horizon_scale_nm") &&
+                !environment["game_surface_horizon_scale_nm"].is_null())
+                game_surface_horizon_scale_nm = environment.at("game_surface_horizon_scale_nm").get<double>();
+            if (!std::isfinite(game_surface_horizon_scale_nm) || game_surface_horizon_scale_nm < 0.0)
+                throw std::runtime_error("invalid game surface horizon scale");
             if (!std::isfinite(game_radar_visibility_scale) || game_radar_visibility_scale < 0.0 ||
                 game_radar_visibility_scale > 1.0 || std::isnan(game_radar_visibility_limit_nm) ||
                 game_radar_visibility_limit_nm < 0.0)
@@ -407,6 +418,9 @@ public:
                 if (ship_it == ships.end()) throw std::runtime_error("scenario references missing ship_id " + std::to_string(ship_id));
                 const auto& ship = ship_it->second;
                 Entity ent{}; ent.id = unit.value("unit_id", next_id); next_id = std::max(next_id, ent.id + 1); ent.platform_source_id = ship_id;
+                ent.game_horizon_elevation = unit.value("game_horizon_elevation", 1.0);
+                if (!std::isfinite(ent.game_horizon_elevation) || ent.game_horizon_elevation < 0.0)
+                    throw std::runtime_error("invalid game horizon elevation for unit " + std::to_string(ent.id));
                 ent.contact_type = ship.value("contact_type",
                     ship.value("platform_domain", ship.value("domain", std::string("surface"))));
                 if (!contact_designators.contains(ent.contact_type))
@@ -1386,6 +1400,17 @@ private:
         return std::min(envelope * game_radar_visibility_scale, game_radar_visibility_limit_nm);
     }
 
+    // A fictional curved-map visibility cap: each participant contributes a
+    // diminishing-return game horizon from its scenario elevation. This is
+    // intentionally not a calibrated terrestrial propagation calculation.
+    double game_surface_horizon_nm(const Entity& observer, const Entity& target) const {
+        if (game_surface_horizon_scale_nm == 0.0)
+            return std::numeric_limits<double>::infinity();
+        return game_surface_horizon_scale_nm *
+            (std::sqrt(observer.game_horizon_elevation) +
+             std::sqrt(target.game_horizon_elevation));
+    }
+
     // Mark a scan once per physical sensor per observation phase, not once
     // per target or viewer. Missed boundaries coalesce to the current phase;
     // no fabricated historical observations are generated.
@@ -1512,7 +1537,10 @@ private:
                         else if (!airborne && target.contact_type == "surface" && radar.surface_search)
                             envelope = radar.surface_detection_nm[signature];
                         envelope = game_radar_range(envelope);
-                        if (envelope <= 0.0 || d > envelope + 1e-9) continue;
+                        const double eligible_range = !airborne && target.contact_type == "surface"
+                            ? std::min(envelope, game_surface_horizon_nm(sensor, target))
+                            : envelope;
+                        if (eligible_range <= 0.0 || d > eligible_range + 1e-9) continue;
                         if (!reporting_radar || envelope > best_radar_envelope) {
                             radar_detected = true;
                             radar_range = d;

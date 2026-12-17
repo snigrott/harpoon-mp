@@ -184,12 +184,77 @@ int main() {
     multiTarget.tick(1.0);
     check(multiTarget.blue_contacts.at(202).last_update_sec == 21.0);
 
+    // #7: fictional surface horizon. Use only synthetic game elevations,
+    // not equipment measurements. Detection must still obey scan cadence.
+    Simulation horizon;
+    horizon.game_surface_horizon_scale_nm = 1.0;
+    Entity horizonObserver = scanObserver;
+    horizonObserver.game_horizon_elevation = 1.0;
+    for (auto& value : horizonObserver.radars.front().surface_detection_nm) value = 10.0;
+    Entity horizonObject = scanObject;
+    horizonObject.game_horizon_elevation = 1.0;
+    horizonObject.x_nm = 2.1;
+    horizon.entities.push_back(horizonObserver);
+    horizon.entities.push_back(horizonObject);
+    horizon.tick(1.0);
+    check(horizon.blue_contacts.empty());
+    horizon.entities[1].x_nm = 2.0; // Exactly at the synthetic boundary.
+    horizon.tick(1.0);
+    check(horizon.blue_contacts.empty());
+    horizon.tick(4.0);
+    check(horizon.blue_contacts.count(horizonObject.id) == 1);
+    const auto horizonHandle = horizon.blue_contacts.at(horizonObject.id).public_handle;
+    horizon.entities[1].x_nm = 2.1;
+    horizon.tick(5.0);
+    check(horizon.blue_contacts.at(horizonObject.id).last_update_sec == 6.0);
+    // Both scenario elevations contribute; the other gates still apply.
+    horizon.entities[1].game_horizon_elevation = 4.0;
+    horizon.tick(5.0);
+    check(horizon.blue_contacts.at(horizonObject.id).last_update_sec == 16.0);
+    horizon.entities[1].game_horizon_elevation = 1.0;
+    horizon.entities[0].game_horizon_elevation = 4.0;
+    horizon.tick(5.0);
+    check(horizon.blue_contacts.at(horizonObject.id).last_update_sec == 21.0);
+    horizon.game_radar_visibility_limit_nm = 1.0;
+    horizon.tick(5.0);
+    check(horizon.blue_contacts.at(horizonObject.id).last_update_sec == 21.0);
+    horizon.game_radar_visibility_limit_nm = 10.0;
+    horizon.entities[0].game_horizon_elevation = 0.0;
+    horizon.entities[1].game_horizon_elevation = 0.0;
+    horizon.tick(5.0);
+    check(horizon.blue_contacts.at(horizonObject.id).last_update_sec == 21.0);
+    horizon.game_surface_horizon_scale_nm = 0.0; // Legacy scenario opt-out.
+    horizon.tick(5.0);
+    check(horizon.blue_contacts.at(horizonObject.id).last_update_sec == 36.0);
+    check(horizon.blue_contacts.at(horizonObject.id).public_handle == horizonHandle);
+
+    // Surface-only cap does not silently replace existing air-domain rules.
+    Simulation horizonAir;
+    horizonAir.game_surface_horizon_scale_nm = 1.0;
+    horizonObserver.radars.front().surface_search = false;
+    horizonObserver.radars.front().air_search = true;
+    for (auto& value : horizonObserver.radars.front().air_detection_nm) value = 10.0;
+    horizonObject.contact_type = "air";
+    horizonObject.x_nm = 3.0;
+    horizonAir.entities.push_back(horizonObserver);
+    horizonAir.entities.push_back(horizonObject);
+    horizonAir.tick(1.0);
+    check(horizonAir.blue_contacts.count(horizonObject.id) == 1);
+
     // Scenario loading is data-driven. Tests must not require particular
     // coordinates, affiliations, platform names, force counts, or doctrine
     // from the repository's default scenario.
     Simulation scenario;
     check(scenario.load_scenario(HARPOON_TEST_DATABASE));
     check(!scenario.entities.empty());
+    // Verify scenario-owned settings reach the runtime without catalog data.
+    std::ifstream scenarioInput(HARPOON_TEST_DATABASE);
+    nlohmann::json scenarioConfig;
+    scenarioInput >> scenarioConfig;
+    const auto environmentConfig = scenarioConfig.value("environment", nlohmann::json::object());
+    const auto scale = environmentConfig.find("game_surface_horizon_scale_nm");
+    check(scenario.game_surface_horizon_scale_nm ==
+          (scale == environmentConfig.end() || scale->is_null() ? 0.0 : scale->get<double>()));
 
     // ESM labels follow current evidence, not the primary radar/ESM
     // solution kind. Radar-fused contacts must display LIVE -> HELD when
