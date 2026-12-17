@@ -7,12 +7,12 @@ branch, not an accepted release. The five-event architecture remains unchanged.
 
 ## Sensor carryover from 2.3
 
-#4, #10, #13 and the #7 radar baseline are complete. **GR-012 independent radar observations, co-temporal multi-radar fusion, per-sensor continuity and mixed surface/air regression coverage are implemented**; Debian/macOS CI and live multiplayer acceptance remain. Complete [#8 passive ESM](../rules/GR-011-passive-esm.md) verification next, then implement #14 evidence-based classification. Coastline work waits for completion of all remaining sensor and contact work. See the [master punch list](HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md) and [GR-012 rule](../rules/GR-012-independent-radar-observations.md).
+#4, #10, #13 and the #7 radar baseline are complete. **GR-012 independent radar observations, co-temporal multi-radar fusion, per-sensor continuity, mixed surface/air coverage, and the separation of terrain eligibility from weather-based detection degradation are implemented**; Debian/macOS CI and live multiplayer acceptance remain. Complete [#8 passive ESM](../rules/GR-011-passive-esm.md) verification next, then implement #14 evidence-based classification. Coastline work waits for completion of all remaining sensor and contact work. See the [master punch list](HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md) and [GR-012 rule](../rules/GR-012-independent-radar-observations.md).
 
 | Work package | Status |
 |---|---|
 | GR-009 unit standard and conversion helpers | Implemented |
-| GR-012 independent radar observations and co-temporal fusion | Implemented; Debian/macOS CI and live acceptance pending |
+| GR-012 independent radar observations, co-temporal fusion and environmental detection checks | Implemented; Debian/macOS CI and live acceptance pending |
 | Dual-unit scenario authoring and explicit legacy adapter | Implemented |
 | Ordinary platform movement SI helper | Implemented; legacy state boundary retained |
 | Database catalog mapping with source provenance | Pending |
