@@ -1,0 +1,32 @@
+{
+  "sensor_id": 3857,
+  "name": "AN/BLD-1",
+  "category": "esm",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 3857,
+    "platform_record_ids": [
+      549
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/3857"
+  },
+  "description": "HF/DF receiver with over-the-horizon targeting.",
+  "game_attributes": {
+    "max_range_nm": 500,
+    "active": false,
+    "passive": true
+  },
+  "source_parameters": {
+    "generation": "Early 1980s",
+    "scan_interval_sec": 20,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 500,
+    "capabilities": [
+      "direction_finding",
+      "hf_df",
+      "over_the_horizon_targeting"
+    ],
+    "notes": "CMO DB3000 platform sensor listing. Source maximum range and scan interval are preserved; Harpoon-MP detection behavior remains separately modeled."
+  }
+}
