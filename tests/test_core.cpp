@@ -531,6 +531,37 @@ int main() {
         environmentConfigFor("light", nlohmann::json::array({partial, partial})));
     check(overlapping.weather.radar == 0.90);
     check(overlapping.terrain_factors(0, 0, 3, 0, true).radar == 0.5);
+
+    // A partial terrain screen reduces the eligible envelope; clearing that
+    // path restores the radar's opportunity without changing its scan model.
+    Simulation terrainEligibility;
+    Entity terrainObserver{};
+    terrainObserver.id = 411;
+    terrainObserver.side = Side::Blue;
+    terrainObserver.radar_active = true;
+    RadarSensorRuntime terrainRadar{};
+    terrainRadar.sensor_id = 2;
+    terrainRadar.surface_search = true;
+    for (auto& value : terrainRadar.surface_detection_nm) value = 4.0;
+    terrainObserver.radars.push_back(terrainRadar);
+    Entity terrainTarget{};
+    terrainTarget.id = 412;
+    terrainTarget.side = Side::Red;
+    terrainTarget.x_nm = 3.0;
+    terrainEligibility.entities = {terrainObserver, terrainTarget};
+    auto partialTerrainScreen = screenJson;
+    partialTerrainScreen["radar_scale"] = 0.5;
+    partialTerrainScreen["esm_scale"] = 1.0;
+    terrainEligibility.game_sensor_environment = GameSensorEnvironment::parse(
+        environmentConfigFor("none", nlohmann::json::array({partialTerrainScreen})));
+    terrainEligibility.tick(1.0);
+    check(terrainEligibility.blue_contacts.empty()); // 3 nm target is beyond the terrain-reduced 2 nm envelope.
+    partialTerrainScreen["radar_scale"] = 1.0;
+    terrainEligibility.game_sensor_environment = GameSensorEnvironment::parse(
+        environmentConfigFor("none", nlohmann::json::array({partialTerrainScreen})));
+    terrainEligibility.tick(1.0);
+    check(terrainEligibility.blue_contacts.count(412) == 1);
+
     auto rejectsEnvironment = [](const nlohmann::json& invalid) {
         try { (void)GameSensorEnvironment::parse(invalid); }
         catch (const std::exception&) { return true; }
