@@ -43,16 +43,9 @@
     ]
   },
   "derived_attributes": {
-    "status": "calculated",
-    "method": "Calibrated fourth-root RCS scaling from CMO max_detection_range_nm using Harpoon surface signature standards",
+    "status": "pending",
+    "method": "Air-target-specific detection envelope not yet calibrated. The source maximum detection range is retained as source data and is not treated as a universal air-target range.",
     "model_version": "harpoon-mp-radar-v1",
-    "surface_detection_range_nm": {
-      "large": 250,
-      "medium": 140.6,
-      "small": 79.1,
-      "very_small": 44.5,
-      "stealthy": 25
-    },
-    "notes": "Harpoon surface RCS standards: Large 3,000,000 m^2; Medium 300,000; Small 30,000; Very Small 3,000; Stealthy 300. CMO max_detection_range_nm is treated as the Large-target calibration/reference range. Derived values are Harpoon-MP calculations, not CMO values."
+    "notes": "AN/SPS-49(V)4 is an air-search radar. The previous surface_detection_range_nm table incorrectly applied surface RCS classes to this air-search-only sensor and has been removed. Populate air_detection_range_nm only after an air-target-specific model is established."
   }
 }
