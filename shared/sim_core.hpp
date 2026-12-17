@@ -48,6 +48,7 @@ struct RadarSensorTrack {
     uint32_t observer_id = 0;
     int sensor_id = 0;
     double last_update_sec = -1.0;
+    double track_started_sec = -1.0;
     double estimated_x_nm = 0.0;
     double estimated_y_nm = 0.0;
 };
@@ -1992,7 +1993,7 @@ private:
                     }
                     if (!primary_track) {
                         contact.radar_sensor_tracks.push_back(
-                            {radar_reporter->id, reporting_radar->sensor_id, -1.0, 0.0, 0.0});
+                            {radar_reporter->id, reporting_radar->sensor_id, -1.0, -1.0, 0.0, 0.0});
                         primary_track = &contact.radar_sensor_tracks.back();
                     }
                     const bool primary_track_continuous =
@@ -2000,9 +2001,10 @@ private:
                         primary_track->last_update_sec < sim_time - 1e-9 &&
                         primary_track->last_update_sec >= sim_time - RADAR_TRACK_CONTINUITY_SEC;
                     if (!primary_track_continuous) {
-                        contact.radar_track_started_sec = sim_time;
+                        primary_track->track_started_sec = sim_time;
                         contact.motion_known = false;
                     }
+                    contact.radar_track_started_sec = primary_track->track_started_sec;
                     if (primary_track_continuous) {
                         const double elapsed = sim_time - primary_track->last_update_sec;
                         const double mx = primary_x - primary_track->estimated_x_nm;
