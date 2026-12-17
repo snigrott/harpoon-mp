@@ -1,0 +1,25 @@
+{
+  "weapon_id": 2459,
+  "name": "ADC Mk4 Mod 0 Sonar Jammer",
+  "category": "countermeasure",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 2459,
+    "platform_record_ids": [
+      549
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/weapon/2459"
+  },
+  "description": "Expendable submarine-launched acoustic sonar jammer / decoy.",
+  "notes": "Exact model named in the SSN 771 Columbia (CMO platform record 549) CSA Mk2 Mod 4 [Mk151] launcher comment: ADC Mk4 Mod 0. CMO classifies the weapon as an expendable decoy and gives a 0–1 nm subsurface range.",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 1,
+    "countermeasure_type": "other",
+    "role": "countermeasure"
+  }
+}
