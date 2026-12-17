@@ -2209,50 +2209,87 @@ private:
                     const double estimate_y = weighted_y / total_weight;
                     measured_radar_range = primary_range;
 
-                    // Maintain a separate motion history for every radar. A
-                    // primary-sensor change therefore cannot fabricate motion
-                    // or destroy another sensor's continuity.
+                    // Maintain a separate continuity history for every radar
+                    // that produced a successful observation this phase. The
+                    // selected primary radar drives the published motion
+                    // estimate, but it must not be the only sensor whose
+                    // history is retained.
                     constexpr double RADAR_TRACK_CONTINUITY_SEC = 60.0;
                     RadarSensorTrack* primary_track = nullptr;
-                    for (auto& track : contact.radar_sensor_tracks) {
-                        if (track.observer_id == radar_reporter->id &&
-                            track.sensor_id == reporting_radar->sensor_id) {
-                            primary_track = &track;
-                            break;
+                    bool primary_track_continuous = false;
+                    double primary_previous_update_sec = -1.0;
+                    double primary_previous_x_nm = 0.0;
+                    double primary_previous_y_nm = 0.0;
+
+                    for (const auto& observation : successful_radar_observations) {
+                        RadarSensorTrack* sensor_track = nullptr;
+                        for (auto& track : contact.radar_sensor_tracks) {
+                            if (track.observer_id == observation.observer_id &&
+                                track.sensor_id == observation.sensor_id) {
+                                sensor_track = &track;
+                                break;
+                            }
+                        }
+                        if (!sensor_track) {
+                            contact.radar_sensor_tracks.push_back(
+                                {observation.observer_id, observation.sensor_id,
+                                 -1.0, -1.0, 0.0, 0.0});
+                            sensor_track = &contact.radar_sensor_tracks.back();
+                        }
+
+                        const bool continuous =
+                            sensor_track->last_update_sec >= 0.0 &&
+                            sensor_track->last_update_sec < sim_time - 1e-9 &&
+                            sensor_track->last_update_sec >=
+                                sim_time - RADAR_TRACK_CONTINUITY_SEC;
+                        if (!continuous)
+                            sensor_track->track_started_sec = sim_time;
+
+                        const double bearing_rad =
+                            observation.measured_bearing_deg *
+                            3.14159265358979323846 / 180.0;
+                        const double sensor_x =
+                            observation.observer_x_nm +
+                            observation.measured_range_nm * std::sin(bearing_rad);
+                        const double sensor_y =
+                            observation.observer_y_nm +
+                            observation.measured_range_nm * std::cos(bearing_rad);
+
+                        if (observation.observer_id == radar_reporter->id &&
+                            observation.sensor_id == reporting_radar->sensor_id) {
+                            primary_track = sensor_track;
+                            primary_track_continuous = continuous;
+                            primary_previous_update_sec = sensor_track->last_update_sec;
+                            primary_previous_x_nm = sensor_track->estimated_x_nm;
+                            primary_previous_y_nm = sensor_track->estimated_y_nm;
+                        }
+
+                        sensor_track->last_update_sec = sim_time;
+                        sensor_track->estimated_x_nm = sensor_x;
+                        sensor_track->estimated_y_nm = sensor_y;
+                    }
+
+                    if (primary_track) {
+                        contact.radar_track_started_sec = primary_track->track_started_sec;
+                        if (primary_track_continuous) {
+                            const double elapsed =
+                                sim_time - primary_previous_update_sec;
+                            const double mx = primary_x - primary_previous_x_nm;
+                            const double my = primary_y - primary_previous_y_nm;
+                            const double distance_nm = std::hypot(mx, my);
+                            contact.estimated_speed_kts =
+                                distance_nm * 3600.0 / elapsed;
+                            if (distance_nm > 1.0e-6) {
+                                contact.estimated_heading_deg = std::fmod(
+                                    std::atan2(mx, my) * 180.0 /
+                                        3.14159265358979323846 + 360.0,
+                                    360.0);
+                            }
+                            contact.motion_known = true;
+                        } else {
+                            contact.motion_known = false;
                         }
                     }
-                    if (!primary_track) {
-                        contact.radar_sensor_tracks.push_back(
-                            {radar_reporter->id, reporting_radar->sensor_id, -1.0, -1.0, 0.0, 0.0});
-                        primary_track = &contact.radar_sensor_tracks.back();
-                    }
-                    const bool primary_track_continuous =
-                        primary_track->last_update_sec >= 0.0 &&
-                        primary_track->last_update_sec < sim_time - 1e-9 &&
-                        primary_track->last_update_sec >= sim_time - RADAR_TRACK_CONTINUITY_SEC;
-                    if (!primary_track_continuous) {
-                        primary_track->track_started_sec = sim_time;
-                        contact.motion_known = false;
-                    }
-                    contact.radar_track_started_sec = primary_track->track_started_sec;
-                    if (primary_track_continuous) {
-                        const double elapsed = sim_time - primary_track->last_update_sec;
-                        const double mx = primary_x - primary_track->estimated_x_nm;
-                        const double my = primary_y - primary_track->estimated_y_nm;
-                        const double distance_nm = std::hypot(mx, my);
-                        contact.estimated_speed_kts = distance_nm * 3600.0 / elapsed;
-                        if (distance_nm > 1.0e-6) {
-                            contact.estimated_heading_deg = std::fmod(
-                                std::atan2(mx, my) * 180.0 / 3.14159265358979323846 + 360.0,
-                                360.0);
-                        }
-                        contact.motion_known = true;
-                    } else {
-                        contact.motion_known = false;
-                    }
-                    primary_track->last_update_sec = sim_time;
-                    primary_track->estimated_x_nm = primary_x;
-                    primary_track->estimated_y_nm = primary_y;
 
                     // Bound per-sensor history. Expired sensors are retained
                     // briefly for diagnostics but cannot contribute motion.
