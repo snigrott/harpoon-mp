@@ -1,0 +1,24 @@
+{
+  "weapon_id": 1115,
+  "name": "SS-N-21a Sampson [S-10 Granat, 200kT Nuclear]",
+  "category": "missile",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 1115,
+    "platform_record_ids": [
+      240
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/weapon/1115"
+  },
+  "description": "Submarine-launched land-attack cruise missile with nuclear warhead.",
+  "notes": "CMO weapon record 1115 explicitly lists the 1988 PLA-671RTMK Victor III (platform record 240) as a user, through its 533mm TT mount and Victor III magazine. This is the nuclear SS-N-21a variant; do not conflate it with the conventional SS-N-21b record.",
+  "game_attributes": {
+    "target_domains": [
+      "land"
+    ],
+    "min_range_nm": 50,
+    "max_range_nm": 1600,
+    "guidance": "INS navigation"
+  }
+}
