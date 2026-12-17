@@ -1,18 +1,20 @@
 # Harpoon MP 2.4 (development)
 
+> **ACTIVE DEVELOPMENT — `version-2.4` ONLY.** All code, tests, rules, issues, and documentation changes must be based on and committed to `version-2.4`. Do not use `version-2.3` or any other branch as a development baseline. See [Development Workflow](docs/DEVELOPMENT_WORKFLOW.md).
+
 Harpoon MP is a multiplayer naval combat simulation.
 
 <img width="803" height="427" alt="Screenshot 2026-12-15 at 03 14 23" src="https://github.com/user-attachments/assets/d51d371f-4434-4e0d-8e93-c13ed0a081a5" />
 
 ## Project status
 
-The `version-2.4` branch is the active geographic and SI development branch. `version-2.3` remains the preserved baseline; its release acceptance is tracked separately. `version-2.2` is retained for final closure validation and historical reference. Current combat-model fidelity work is tracked in `docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md` and GitHub issues #4–#9. The former Harpoon MP 2.1 roadmap is superseded and should be treated as historical context only.
+The `version-2.4` branch is the **sole active development branch and authoritative project baseline**. The prior `version-2.3` work is preserved for historical reference only; do not make changes there or use it as a source for current implementation decisions. Other versioned branches and documents are historical unless explicitly designated otherwise in the 2.4 roadmap. Current combat-model fidelity work is tracked in `docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md` and GitHub issues #4–#9. The former Harpoon MP 2.1 roadmap is superseded and should be treated as historical context only.
 
 The side-owned contact model, opaque handles, ordered game loop and radar baseline are complete. [Passive ESM rules](rules/GR-011-passive-esm.md) cover receiver tiers, emission profiles, horizon limits, measured bearings and radar handoffs. Protocol v6 remains in use. The FFG-7 Standard Missile remains unavailable for surface combat.
 
 See the [scenario JSON reference](docs/SCENARIO_JSON_REFERENCE.md) for accepted fields and units.
 
-For the detailed transition scope see [Development Plan 2.3](docs/DEVELOPMENT_PLAN_2.3.md). Do not close Issue #4 or tag a 2.2/2.3 release before the agreed CI and live-validation gates.
+For current work sequencing, use the [2.4 implementation roadmap](docs/IMPLEMENTATION_ROADMAP_2.4.md), the [master combat-model punch list](docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md), and the [development workflow](docs/DEVELOPMENT_WORKFLOW.md). Documents labeled 2.2 or 2.3 are historical context only.
 
 ## 2.4 migration
 
