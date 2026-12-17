@@ -57,5 +57,68 @@
     "max_speed_kts": 32,
     "damage_points": 1390,
     "radar_signature": "large"
+  },
+  "reference_inventory": {
+    "scope": "Historical class-level descriptive reference; not part of the executable game fit.",
+    "configuration": "Early Project 1164; later refits and sister ships may differ.",
+    "reviewed_date": "2026-12-17",
+    "sources": [
+      {
+        "id": "ws",
+        "title": "Weaponsystems.net — Project 1164 Atlant class",
+        "url": "https://weaponsystems.net/system/663-Project%2B1164%2BAtlant%2Bclass"
+      },
+      {
+        "id": "gs",
+        "title": "GlobalSecurity — Project 1164 specifications",
+        "url": "https://www.globalsecurity.org/military/world/russia/1164-specs.htm"
+      },
+      {
+        "id": "at",
+        "title": "Admiralty Trilogy — historical Project 1164 class illustration",
+        "url": "https://admiraltytrilogy.com/pdf/His2022_Sinking_of_Moskva.pdf"
+      },
+      {
+        "id": "cmano",
+        "title": "Unofficial CMANO database viewer — ship 87, 1983",
+        "url": "https://cmano-db.com/ship/87/"
+      }
+    ],
+    "items": [
+      {
+        "category": "radar",
+        "description": "Additional general surveillance and navigation equipment is described in class-level references; the early and later ships are not identical.",
+        "source_ids": [
+          "ws",
+          "gs",
+          "at"
+        ],
+        "runtime_status": "unmodeled",
+        "range_nm": null
+      },
+      {
+        "category": "sonar",
+        "description": "Historical references describe hull-mounted and towed acoustic equipment.",
+        "source_ids": [
+          "ws",
+          "gs",
+          "cmano"
+        ],
+        "runtime_status": "unmodeled",
+        "range_nm": null
+      },
+      {
+        "category": "gun",
+        "description": "Historical references describe conventional deck artillery and close-in equipment.",
+        "source_ids": [
+          "ws",
+          "gs",
+          "at"
+        ],
+        "runtime_status": "unmodeled",
+        "range_nm": null
+      }
+    ],
+    "limitations": "Class-level references establish equipment categories, not verified game-envelope values for this configuration. Null means unavailable, not zero. No referenced inventory item is automatically loaded into sensor or weapon runtime state."
   }
 }
