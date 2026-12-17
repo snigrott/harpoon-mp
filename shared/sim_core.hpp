@@ -1914,6 +1914,22 @@ private:
                             }), retained.end());
                         retained.push_back(observation);
                     }
+                    // Publish one side-private event per successful sensor. The
+                    // fused contact remains singular; these records explain which
+                    // physical radars contributed to the observation update.
+                    for (const auto& observation : successful_radar_observations) {
+                        const std::string designation = contact_designators.format(
+                            contact.contact_type, contact.track_number);
+                        char client_msg[256]{}, server_msg[384]{};
+                        std::snprintf(client_msg, sizeof(client_msg),
+                            "RADAR OBSERVATION [%s]: %s — sensor %d",
+                            side_str(viewer_side), designation.c_str(), observation.sensor_id);
+                        std::snprintf(server_msg, sizeof(server_msg),
+                            "RADAR OBSERVATION [%s]: %s — observer #%u sensor %d [ENTITY #%u TRUE: %s]",
+                            side_str(viewer_side), designation.c_str(), observation.observer_id,
+                            observation.sensor_id, target.id, target.name);
+                        log_side_sensor_event(viewer_side, client_msg, server_msg);
+                    }
                     constexpr size_t MAX_RADAR_OBSERVATION_SENSORS = 32;
                     if (contact.radar_observations.size() > MAX_RADAR_OBSERVATION_SENSORS) {
                         std::sort(contact.radar_observations.begin(), contact.radar_observations.end(),
@@ -1932,7 +1948,6 @@ private:
                     double weighted_x = 0.0, weighted_y = 0.0, total_weight = 0.0;
                     double primary_x = 0.0, primary_y = 0.0;
                     double primary_range = 0.0;
-                    double primary_variance = std::numeric_limits<double>::infinity();
                     for (const auto& observation : successful_radar_observations) {
                         const double angle = observation.measured_bearing_deg *
                             3.14159265358979323846 / 180.0;
@@ -1956,7 +1971,6 @@ private:
                             primary_x = estimate_x;
                             primary_y = estimate_y;
                             primary_range = observation.measured_range_nm;
-                            primary_variance = variance;
                         }
                     }
                     if (total_weight <= 0.0) continue;
@@ -1985,9 +1999,10 @@ private:
                         primary_track->last_update_sec >= 0.0 &&
                         primary_track->last_update_sec < sim_time - 1e-9 &&
                         primary_track->last_update_sec >= sim_time - RADAR_TRACK_CONTINUITY_SEC;
-                    if (contact.radar_track_started_sec < 0.0 ||
-                        (!contact.motion_known && !primary_track_continuous))
+                    if (!primary_track_continuous) {
                         contact.radar_track_started_sec = sim_time;
+                        contact.motion_known = false;
+                    }
                     if (primary_track_continuous) {
                         const double elapsed = sim_time - primary_track->last_update_sec;
                         const double mx = primary_x - primary_track->estimated_x_nm;
