@@ -455,11 +455,11 @@
               "radar": {
                 "enum": [
                   "active",
-                  "continuous",
                   "passive",
+                  "intermittent",
+                  "continuous",
                   "off",
-                  "silent",
-                  "intermittent"
+                  "silent"
                 ]
               },
               "radar_period_sec": {
