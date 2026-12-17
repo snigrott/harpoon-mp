@@ -7,7 +7,7 @@ branch, not an accepted release. The five-event architecture remains unchanged.
 
 ## Sensor carryover from 2.3
 
-#4, #10, #13 and the #7 radar baseline are complete. **GR-012 independent radar observations, co-temporal multi-radar fusion, per-sensor continuity, mixed surface/air coverage, and the separation of terrain eligibility from weather-based detection degradation are implemented**; Debian/macOS CI and live multiplayer acceptance remain. Complete [#8 passive ESM](../rules/GR-011-passive-esm.md) verification next, then implement #14 evidence-based classification. Coastline work waits for completion of all remaining sensor and contact work. See the [master punch list](HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md) and [GR-012 rule](../rules/GR-012-independent-radar-observations.md).
+#4, #10, #13 and the #7 radar baseline are complete. **GR-012 independent radar observations, per-platform sensor custody, co-temporal multi-radar fusion, per-sensor continuity, mixed surface/air coverage, and the separation of terrain eligibility from weather-based detection degradation are implemented**; Debian/macOS CI and live multiplayer acceptance remain. Complete [#8 passive ESM](../rules/GR-011-passive-esm.md) verification next. The platform-owned custody model now provides the sensor-evidence foundation; implement #14 evidence-based classification only after radar/ESM CI and live acceptance. Coastline work waits for completion of all remaining sensor and contact work. See the [master punch list](HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md) and [GR-012 rule](../rules/GR-012-independent-radar-observations.md).
 
 | Work package | Status |
 |---|---|
@@ -42,3 +42,8 @@ See [2.4 codebase audit](CODEBASE_AUDIT_2.4.md) for software correctness, scalab
 ### December 17, 2026 — #8 per-receiver ESM increment
 
 The runtime now retains every fitted ESM receiver and evaluates each against a phase-local snapshot of currently transmitting radar emitters. Intermittent-off, Passive and damaged transmitters are absent from that list. Multiple receivers on one ship can independently report the same emitter, but their shared platform position cannot create a false two-platform passive fix. Regression coverage and GR-011 documentation were updated; CI and live acceptance remain pending.
+
+
+### December 17, 2026 — platform-owned sensor custody
+
+Each observing platform now retains a server-side contact log per target, with independent radar-observation and ESM-bearing histories. The simulation engine fuses current observations from all friendly platforms into one side-level contact per target. This explicitly assumes perfect, instantaneous sharing for now; datalink delay, outages, routing and capacity remain deferred. Sonar will add its own observation history to the same platform-owned contact model rather than creating a separate contact architecture. Regression coverage verifies that two platforms retain distinct local custody and that one platform's silence does not refresh its local record while another continues to refresh the side picture. CI and live multiplayer acceptance remain pending.
