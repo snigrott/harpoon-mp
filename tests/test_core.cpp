@@ -1683,6 +1683,47 @@ int main() {
     check(individualReceivers.platform_contacts.at(Side::Blue).at(multiReceiver.id)
         .at(activeEmitter.id).esm_observations.front().receiver_sensor_id == 302);
 
+    // ESM cadence is receiver-owned rather than tick-owned. A receiver that
+    // is between observation boundaries must not refresh its evidence time.
+    Simulation esmCadence;
+    Entity cadenceReceiver = multiReceiver;
+    cadenceReceiver.id = 33;
+    cadenceReceiver.esm_receivers = {longReceiver};
+    cadenceReceiver.esm_receivers.front().scan_interval_sec = 3.0;
+    Entity cadenceEmitter = activeEmitter;
+    cadenceEmitter.id = 34;
+    esmCadence.entities = {cadenceReceiver, cadenceEmitter};
+    esmCadence.tick(1.0);
+    check(esmCadence.blue_contacts.at(cadenceEmitter.id).last_evidence_sec == 1.0);
+    check(esmCadence.entities[0].esm_receivers.front().scan_due);
+    esmCadence.tick(1.0);
+    check(!esmCadence.entities[0].esm_receivers.front().scan_due);
+    check(esmCadence.blue_contacts.at(cadenceEmitter.id).last_evidence_sec == 1.0);
+    esmCadence.tick(2.0);
+    check(esmCadence.entities[0].esm_receivers.front().scan_due);
+    check(esmCadence.blue_contacts.at(cadenceEmitter.id).last_evidence_sec == 4.0);
+
+    // SONAR uses the same independent scheduling architecture even before
+    // detailed acoustic detection/fusion is enabled.
+    Simulation sonarCadence;
+    Entity sonarObserver{};
+    sonarObserver.id = 35;
+    sonarObserver.side = Side::Blue;
+    SonarSensorRuntime cadenceSonar{};
+    cadenceSonar.sensor_id = 401;
+    cadenceSonar.passive_capable = true;
+    cadenceSonar.scan_interval_sec = 4.0;
+    sonarObserver.sonars.push_back(cadenceSonar);
+    sonarCadence.entities.push_back(sonarObserver);
+    sonarCadence.tick(1.0);
+    check(sonarCadence.entities[0].sonars.front().scan_due);
+    check(std::abs(sonarCadence.entities[0].sonars.front().next_scan_sec - 5.0) < 1e-9);
+    sonarCadence.tick(1.0);
+    check(!sonarCadence.entities[0].sonars.front().scan_due);
+    sonarCadence.tick(3.0);
+    check(sonarCadence.entities[0].sonars.front().scan_due);
+    check(std::abs(sonarCadence.entities[0].sonars.front().next_scan_sec - 9.0) < 1e-9);
+
     // Each observing platform owns a separate custody log. Detection by the
     // second ship contributes to the fused side picture without fabricating a
     // local detection record for the first ship (or vice versa).
