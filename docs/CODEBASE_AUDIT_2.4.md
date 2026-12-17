@@ -1,3 +1,5 @@
+> **Branch policy:** All current work and updates must use `version-2.4` only. Follow the [Development Workflow](DEVELOPMENT_WORKFLOW.md).
+
 # Harpoon MP 2.4 — codebase review
 
 **Date:** 2026-12-17  
