@@ -23,17 +23,18 @@ enum class ContactSolution : uint8_t {
     PassiveFix = 2,  // Multi-receiver passive positional estimate
     RadarTrack = 3   // Active-radar positional track
 };
-enum class EmconMode : uint8_t { Continuous = 0, Silent = 1, Intermittent = 2 };
+// Preserve protocol-v6 numeric values; use operator-facing radar terminology.
+enum class EmconMode : uint8_t { Active = 0, Passive = 1, Intermittent = 2 };
 
 // A normal order must not change the commanded radar mode.
-enum class RadarModeOrder : uint8_t { Preserve = 0, Continuous = 1, Silent = 2, Intermittent = 3 };
+enum class RadarModeOrder : uint8_t { Preserve = 0, Active = 1, Passive = 2, Intermittent = 3 };
 constexpr RadarModeOrder radar_order_for_mode(EmconMode mode) {
     return static_cast<RadarModeOrder>(static_cast<uint8_t>(mode) + 1);
 }
 inline const char* emcon_mode_name(EmconMode mode) {
     switch (mode) {
-        case EmconMode::Continuous: return "Continuous";
-        case EmconMode::Silent: return "Silent";
+        case EmconMode::Active: return "Active";
+        case EmconMode::Passive: return "Passive";
         case EmconMode::Intermittent: return "Intermittent";
     }
     return "Unknown";
