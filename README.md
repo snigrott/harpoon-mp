@@ -35,6 +35,10 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
+## Map palette
+
+The Qt client uses `config/map_palette.json` for map colors. Edit the file and choose **View > Reload Map Palette** or restart the client. The open-ocean plot uses its water color; land, elevation and depth styles are reserved for future geographic layers. See [GR-006](rules/GR-006-map-palette.md) for defaults, validation and cartographic references.
+
 ## Running
 
 See [Running Harpoon MP](docs/RUNNING.md) for server/client command-line options, local and remote multiplayer startup examples, process cleanup commands, and a complete server + Blue + Red launch sequence.

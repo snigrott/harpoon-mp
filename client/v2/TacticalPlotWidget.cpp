@@ -2,6 +2,7 @@
 #include "contact_presentation.hpp"
 
 #include <QPainter>
+#include <QDebug>
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <QPaintEvent>
@@ -11,7 +12,6 @@
 
 namespace {
 constexpr double Pi = 3.14159265358979323846;
-const QColor Background(5, 15, 22);
 const QColor Friendly(70, 185, 255);
 const QColor Hostile(255, 75, 75);
 const QColor Unknown(255, 226, 103);
@@ -27,6 +27,26 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     setMinimumSize(480, 360);
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
+    QString error;
+    if (!reloadMapPalette(error)) qWarning() << "Map palette: using built-in defaults:" << error;
+}
+
+bool TacticalPlotWidget::reloadMapPalette(QString& error) {
+    std::filesystem::path path = "config/map_palette.json";
+#ifdef HARPOON_SOURCE_DIR
+    std::error_code ec;
+    if (!std::filesystem::exists(path, ec) && !ec)
+        path = std::filesystem::path(HARPOON_SOURCE_DIR) / "config" / "map_palette.json";
+#endif
+    std::string detail;
+    if (!palette_.load(path, detail)) {
+        error = QString::fromStdString(path.string() + ": " + detail);
+        return false;
+    }
+    error.clear();
+    qInfo() << "Map palette loaded:" << QString::fromStdString(path.string());
+    update();
+    return true;
 }
 
 void TacticalPlotWidget::setWorldState(const SnapshotPacket& snapshot, const DisplayHistory& history) {
@@ -49,7 +69,7 @@ QPointF TacticalPlotWidget::worldToScreen(float xNm, float yNm) const {
 void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
-    p.fillRect(rect(), Background);
+    p.fillRect(rect(), QColor(QString::fromStdString(palette_.water)));
 
     // Grid and axis overlays are intentionally omitted. The plot remains
     // free-panning/zooming with contact symbols and weapon/sensor range rings.

@@ -250,6 +250,12 @@ void MainWindow::buildInterface() {
     addFutureAction(viewMenu, "Range Rings");
     addFutureAction(viewMenu, "Track History");
     addFutureAction(viewMenu, "Map Layers");
+    QAction* reloadPalette = viewMenu->addAction("Reload Map Palette");
+    connect(reloadPalette, &QAction::triggered, this, [this]() {
+        QString error;
+        if (!plot_->reloadMapPalette(error))
+            QMessageBox::warning(this, "Map Palette", "Keeping the previous palette.\n" + error);
+    });
 
     auto* reportsMenu = menuBar()->addMenu("&Reports");
     addFutureAction(reportsMenu, "Own Ship Status");

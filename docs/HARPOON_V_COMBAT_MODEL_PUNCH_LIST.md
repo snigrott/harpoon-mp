@@ -4,6 +4,13 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 17, 2026 — Client presentation / geographic palette follow-up (OPEN)
+
+- GR-006 adds client-local JSON palette loading, open-water color and View > Reload Map Palette. Land/coastline and elevation/depth styles are validated configuration pending geographic datasets. Public chart conventions informed the original defaults; exact GCCS RGB and military compliance are unverified.
+- Client acceptance: verify palette loading/reload and fallback; verify GR-005 active/passive transitions, contact labels, lost tracks, affiliation colors and inspector with screenshots or player observations. Server logs do not certify rendering.
+- Latest supplied diagnostic log (020846) confirms moderate scenario rain at startup, intermittent ESM acquisition/loss and connections/disconnections. Repeated manual radar ON/OFF messages followed by emission-window changes (e.g. T+75.7, T+216.2) require investigation of intermittent-mode indication and client control synchronization. Track requested mode separately from current emission state in the display; do not treat this as a map palette or confirmed detection failure.
+- Complete geographic map rendering in order: coastline vectors, valid land polygons, then elevation and bathymetry layers with datum metadata, no-data display, legends, contour labels and scale-aware toggles. Verify applicable cartographic standard before claiming compliance; keep map display separate from sensor simulation.
+
 ## December 17, 2026 — Contact presentation follow-up (GR-005)
 
 - Selected radar-derived positional tracks suppress supporting ESM bearings and labels. Passive-only tracks retain their evidence; live/held geometry and higher-contrast uncertainty areas are distinguished. Standard affiliation hues correct the previous unknown/neutral palette.

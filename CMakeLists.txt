@@ -60,6 +60,11 @@ if(BUILD_TESTING)
     target_link_libraries(test_display_history PRIVATE sim_core)
     add_test(NAME display_history COMMAND test_display_history)
 
+    add_executable(test_map_palette tests/test_map_palette.cpp)
+    target_link_libraries(test_map_palette PRIVATE sim_core)
+    target_compile_definitions(test_map_palette PRIVATE HARPOON_TEST_PALETTE=\"${CMAKE_CURRENT_SOURCE_DIR}/config/map_palette.json\")
+    add_test(NAME map_palette COMMAND test_map_palette)
+
     add_executable(test_platform_import tests/test_platform_import.cpp)
     target_link_libraries(test_platform_import PRIVATE sim_core)
     add_test(NAME platform_import COMMAND test_platform_import)

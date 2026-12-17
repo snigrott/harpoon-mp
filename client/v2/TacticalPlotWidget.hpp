@@ -2,6 +2,7 @@
 
 #include "protocol.hpp"
 #include "display_history.hpp"
+#include "map_palette.hpp"
 
 #include <QWidget>
 #include <QPointF>
@@ -17,6 +18,7 @@ public:
     explicit TacticalPlotWidget(QWidget* parent = nullptr);
     void setWorldState(const SnapshotPacket& snapshot, const DisplayHistory& history);
     void setSelectedId(uint64_t id);
+    bool reloadMapPalette(QString& error);
 
 signals:
     void contactSelected(uint64_t id);
@@ -34,6 +36,7 @@ private:
     uint64_t hitTest(const QPointF& point) const;
     void drawTrack(QPainter& painter, const TrackState& track, bool historical, double fadeAlpha = 1.0) const;
 
+    MapPalette palette_{};
     SnapshotPacket snapshot_{};
     DisplayHistory history_{};
     uint64_t selectedId_{0};
