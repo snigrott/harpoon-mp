@@ -50,6 +50,10 @@ target produces no new evidence. Damage is resolved before detection: it
 suppresses the transmitter's current emission state, so no ESM event is
 generated for a receiver to evaluate.
 
+## Platform custody and side fusion
+
+Each observing platform maintains its own contact custody record for every target it detects. Its record retains that platform's physical ESM receiver observations and radar observations independently; a different friendly platform detecting the same target does not refresh the first platform's local record. The game engine fuses current observations from all friendly platforms into one side-level contact per target. For now, sharing is assumed perfect and instantaneous. Datalink delay, outages, range, capacity and routing are deferred and can later govern propagation of platform records without changing sensor ownership.
+
 ## Observation and fusion
 
 1. At the start of each detection phase, snapshot the active radar emitters that
@@ -105,7 +109,7 @@ generated for a receiver to evaluate.
 
 See [core regressions](../tests/test_core.cpp), [selector](../shared/game_esm.hpp) and [simulation](../shared/sim_core.hpp). Test ESM with the receiving ship's radar Active and Passive while the target emitter is Active, Passive and Intermittent. Confirm ESM remains available in all receiver radar modes and only receives new evidence while the target emits. Also test on both clients with a target inside both observers' horizons. Check one bearing, a two-ship fix, radar precedence between scans, return to passive tracking, then silence and expiry. Verify the same contact number through handoffs, no identity disclosure, and correct ellipse tilt at acute and obtuse crossings. For a third observer, vary unit order and disable sharing on one unit.
 
-Build 8c5d8d2 live testing exposed repeated passive-fix flapping on marginal geometry. The follow-up fix adds the six-second geometry debounce above plus a regression reproducing the failure. Live Qt/server-log revalidation remains pending. Pending validation also includes tuning the default scenario. The model uses instantaneous sharing, multiple independent receivers per platform, one geometric observation per receiver/target/phase, and pooled
+Build 8c5d8d2 live testing exposed repeated passive-fix flapping on marginal geometry. The follow-up fix adds the six-second geometry debounce above plus a regression reproducing the failure. Live Qt/server-log revalidation remains pending. Pending validation also includes tuning the default scenario. The model uses instantaneous sharing, platform-owned custody logs, multiple independent receivers per platform, one geometric observation per receiver/target/phase, and pooled
 error. Harpoon V's generation-based ESM horizon extension is implemented;
 anomalous atmospheric ducting, physical propagation, delayed links,
 multi-receiver joint estimation and equipment-specific calibration remain
