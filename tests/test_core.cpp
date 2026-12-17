@@ -1198,6 +1198,66 @@ int main() {
     }
     check(foundFused);
 
+    // GR-011. A close, parallel pair must not hide a usable third observer.
+    Entity parallel = esmOne;
+    parallel.id = 14;
+    parallel.x_nm = 0.5;
+    Simulation trio;
+    trio.entities = {esmOne, parallel, esmTwo, emitter};
+    trio.tick(1.0);
+    const auto selected = trio.blue_contacts.at(emitter.id);
+    check(selected.kind == ContactKind::PassiveFix);
+    check(selected.esm_sensor1_id == esmTwo.id || selected.esm_sensor2_id == esmTwo.id);
+    check(std::hypot(selected.estimated_x_nm - emitter.x_nm, selected.estimated_y_nm - emitter.y_nm) > 1e-6);
+    check(selected.uncertainty_major_nm >= selected.uncertainty_minor_nm);
+    check(!selected.platform_identified && selected.affiliation == ContactAffiliation::Unknown);
+    Simulation reversed;
+    reversed.entities = {emitter, esmTwo, parallel, esmOne};
+    reversed.tick(1.0);
+    const auto& repeat = reversed.blue_contacts.at(emitter.id);
+    check(repeat.estimated_x_nm == selected.estimated_x_nm && repeat.estimated_y_nm == selected.estimated_y_nm);
+    check(repeat.esm_sensor1_id == selected.esm_sensor1_id && repeat.esm_sensor2_id == selected.esm_sensor2_id);
+    trio.entities[2].esm_share = false;
+    trio.tick(1.0);
+    check(trio.blue_contacts.at(emitter.id).esm_live_bearing_count == 1);
+    check(trio.blue_contacts.at(emitter.id).esm_sensor2_id == 0);
+    trio.entities[3].radar_active = false;
+    for (int i = 0; i < 180; ++i) trio.tick(1.0);
+    const auto& heldLob = trio.blue_contacts.at(emitter.id);
+    check(heldLob.kind == ContactKind::EsmLob && heldLob.last_update_sec == 2.0);
+    check(heldLob.esm_live_bearing_count == 0 && heldLob.public_handle == selected.public_handle);
+
+    std::vector<game_esm::Bearing> rays{
+        {1, 0, 0, 90, 1, 100, 4}, {2, 5, -5, 0, 1, 100, 100}};
+    check(game_esm::select(rays).count == 1); // Short receiver cannot borrow reach.
+    rays[0].limit = 5;
+    check(game_esm::select(rays).count == 2);
+    rays[1].degrees = 180;
+    check(game_esm::select(rays).count == 1); // Behind receiver.
+    rays[1].degrees = 90;
+    check(game_esm::select(rays).count == 1);
+    check(game_esm::measure(0, 1, 11, 1.1) == game_esm::measure(0, 1, 11, 1.9));
+
+    Simulation cadence;
+    cadence.entities = {fusionRadar, esmTwo, emitter};
+    cadence.tick(1.0);
+    const auto& primary = cadence.blue_contacts.at(emitter.id);
+    const double firstX = primary.estimated_x_nm;
+    for (int i = 0; i < 4; ++i) {
+        cadence.tick(1.0);
+        check(primary.kind == ContactKind::ActiveRadar && primary.last_update_sec == 1.0);
+        check(primary.estimated_x_nm == firstX && primary.esm_live_bearing_count == 2);
+        check(primary.last_evidence_sec == cadence.sim_time);
+    }
+    for (double& r : cadence.entities[0].radars[0].surface_detection_nm) r = 0;
+    cadence.tick(1.0);
+    check(primary.kind == ContactKind::PassiveFix && primary.last_update_sec == 6.0);
+    cadence.tick(1.0);
+    check(primary.kind == ContactKind::PassiveFix);
+    for (int i = 0; i < 181; ++i) fusionScenario.tick(1.0);
+    check(radarOnly.kind == ContactKind::ActiveRadar && radarOnly.esm_bearing_count == 0);
+    check(radarOnly.esm_sensor1_id == 0 && radarOnly.esm_lob_max_range_nm == 0);
+
     // Expiry still emits a side-local loss event if the underlying entity
     // has been removed. No authoritative identity is sent to the client.
     Simulation removedContact;
@@ -1206,7 +1266,9 @@ int main() {
     removedContact.tick(1.0);
     check(removedContact.blue_contacts.count(emitter.id) == 1);
     removedContact.entities.pop_back();
-    removedContact.tick(181.0);
+    removedContact.tick(1.0);
+    check(removedContact.blue_contacts.at(emitter.id).esm_live_bearing_count == 0);
+    removedContact.tick(180.0);
     check(removedContact.blue_contacts.empty());
     const auto& removedEvents = removedContact.events_for_side(Side::Blue);
     check(removedEvents.back().text.find("LOST CONTACT-001") != std::string::npos);

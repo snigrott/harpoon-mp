@@ -1,0 +1,62 @@
+#pragma once
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <numbers>
+#include <vector>
+
+// GR-011. Side-local game observations. Only selected measurements go on the wire.
+namespace game_esm {
+constexpr double rad = std::numbers::pi / 180.0;
+struct Bearing {
+    uint32_t observer = 0;
+    double x = 0, y = 0, degrees = 0, error = 0;
+    double nominal = 0, limit = 0;
+    bool share = true;
+};
+
+inline double measure(double degrees, double error, uint32_t observer, double time) {
+    // Stable within a game second, independent of frame rate and entity order.
+    // Do not encode the hidden target ID in the measurement.
+    const double offset = std::sin(observer * 2.4 + std::floor(time) * 1.7);
+    return std::fmod(degrees + error * offset + 360.0, 360.0);
+}
+
+struct Solution {
+    Bearing first, second;
+    uint8_t count = 0;
+    double x = 0, y = 0, major = 0, minor = 0;
+};
+
+// All inputs are from one side, one target and one observation phase.
+// Protocol v6 carries at most two contributors. Prefer the smallest major axis.
+inline Solution select(std::vector<Bearing>& observations) {
+    if (observations.empty()) return {};
+    std::sort(observations.begin(), observations.end(), [](const Bearing& a, const Bearing& b) {
+        return a.error != b.error ? a.error < b.error : a.observer < b.observer;
+    });
+    Solution best{observations.front(), {}, 1};
+    for (size_t i = 0; i < observations.size(); ++i) {
+        const auto& a = observations[i];
+        if (!a.share) continue;
+        const double ax = std::sin(a.degrees * rad), ay = std::cos(a.degrees * rad);
+        for (size_t j = i + 1; j < observations.size(); ++j) {
+            const auto& b = observations[j];
+            const double dx = b.x - a.x, dy = b.y - a.y;
+            if (!b.share || a.observer == b.observer || std::hypot(dx, dy) <= 0.05) continue;
+            const double bx = std::sin(b.degrees * rad), by = std::cos(b.degrees * rad);
+            const double cross = ax * by - ay * bx;
+            if (std::abs(cross) < std::sin(10.0 * rad)) continue;
+            const double da = (dx * by - dy * bx) / cross;
+            const double db = (dx * ay - dy * ax) / cross;
+            if (da <= 0 || db <= 0 || da > a.limit || db > b.limit) continue;
+            const double ea = std::max(0.05, da * std::tan(a.error * rad));
+            const double eb = std::max(0.05, db * std::tan(b.error * rad));
+            const double major = std::max(ea, eb) / std::abs(cross);
+            if (best.count == 2 && best.major <= major) continue;
+            best = {a, b, 2, a.x + da * ax, a.y + da * ay, major, std::min(ea, eb)};
+        }
+    }
+    return best;
+}
+} // namespace game_esm

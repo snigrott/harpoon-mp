@@ -3,6 +3,7 @@
 #include "scenario_units.hpp"
 #include "contact_designator.hpp"
 #include "game_horizon.hpp"
+#include "game_esm.hpp"
 #include "game_sensor_environment.hpp"
 #include <nlohmann/json.hpp>
 #include <vector>
@@ -38,6 +39,7 @@ struct SideContact {
     uint32_t track_number = 0;
     std::string contact_type = "unknown";
     double radar_track_started_sec = -1.0;
+    double radar_valid_until_sec = -1.0;
     double previous_radar_update_sec = -1.0;
     uint32_t previous_radar_observer_id = 0;
     int previous_radar_sensor_id = 0;
@@ -105,6 +107,8 @@ struct Entity {
     // kept only as a compatibility/display maximum; detection uses radars[].
     double radar_range_nm = 0.0;
     double esm_range_nm = 0.0;
+    double esm_error_deg = 1.0;
+    bool esm_share = true;
     char esm_sensor_name[48]{};
     double active_sonar_range_nm = 0.0;
     RadarSignature radar_signature = RadarSignature::Medium;
@@ -463,6 +467,7 @@ public:
                 else { const double lat = position.at("latitude").get<double>(), lon = position.at("longitude").get<double>(); ent.y_nm = (lat-center_lat)*60.0; ent.x_nm = (lon-center_lon)*lon_nm_per_deg; }
                 const auto nav = unit.value("navigation", nlohmann::json::object()); ent.heading_deg = nav.value("heading_deg", nav.value("course_deg",0.0)); ent.speed_kts = nav.value("speed_kts",0.0);
                 const auto attrs = ship.value("game_attributes", nlohmann::json::object());
+                ent.esm_share = unit.value("esm_share", true);
                 ent.game_horizon_category = resolve_game_horizon_category(attrs, unit);
                 if (attrs.contains("max_speed_kts") && !attrs["max_speed_kts"].is_null()) ent.base_max_speed_kts = attrs["max_speed_kts"].get<double>();
                 if (attrs.contains("damage_points") && !attrs["damage_points"].is_null()) ent.max_dp = attrs["damage_points"].get<int>();
@@ -524,7 +529,12 @@ public:
                         ent.radars.push_back(runtime);
                     }
                     if (category == "esm" && ga.value("passive", false)) {
+                        const double error = ga.value("bearing_error_deg", 1.0);
+                        if (!std::isfinite(error) || error <= 0 || error >= 90 ||
+                            !std::isfinite(range) || range < 0)
+                            throw std::runtime_error("invalid ESM range or bearing_error_deg for sensor " + std::to_string(sensor_id));
                         if (range >= ent.esm_range_nm) {
+                            ent.esm_error_deg = error;
                             ent.esm_range_nm = range;
                             const std::string esm_name = sensor.value("name", std::string("ESM"));
                             std::snprintf(ent.esm_sensor_name, sizeof(ent.esm_sensor_name), "%s", esm_name.c_str());
@@ -1300,48 +1310,10 @@ public:
                 t.esm_bearing2_origin_x_nm = static_cast<float>(bearing2_origin_x);
                 t.esm_bearing2_origin_y_nm = static_cast<float>(bearing2_origin_y);
                 if (bearing_only) {
-                    // A single ESM bearing has no range solution. With two
-                    // separated receivers, intersect the two LOBs and derive
-                    // uncertainty from their crossing angle. The client gets
-                    // only the bearings and this estimate, never true range.
-                    const double br1 = bearing_deg * 3.14159265358979323846 / 180.0;
-                    double estimate_x = bearing_origin_x + 30.0 * std::sin(br1);
-                    double estimate_y = bearing_origin_y + 30.0 * std::cos(br1);
-                    double major_nm = 0.0;
-                    double minor_nm = 0.0;
-                    if (esm_bearing_count >= 2) {
-                        const double br2 = bearing2_deg * 3.14159265358979323846 / 180.0;
-                        const double d1x = std::sin(br1), d1y = std::cos(br1);
-                        const double d2x = std::sin(br2), d2y = std::cos(br2);
-                        const double dx = bearing2_origin_x - bearing_origin_x;
-                        const double dy = bearing2_origin_y - bearing_origin_y;
-                        const double cross = d1x * d2y - d1y * d2x;
-                        if (std::abs(cross) > 1e-4) {
-                            const double along1 = (dx * d2y - dy * d2x) / cross;
-                            estimate_x = bearing_origin_x + along1 * d1x;
-                            estimate_y = bearing_origin_y + along1 * d1y;
-                        }
-                        double cut = std::abs(std::fmod(bearing2_deg - bearing_deg + 540.0, 360.0) - 180.0);
-                        if (cut > 90.0) cut = 180.0 - cut;
-                        const double quality = std::max(0.08, std::sin(cut * 3.14159265358979323846 / 180.0));
-                        // Convert the nominal 1-degree bearing error into
-                        // cross-track error at the actual LOB intersection.
-                        // This makes the ellipse grow with slant range and
-                        // stretch naturally as crossing geometry degrades.
-                        const double sigma_angle = std::tan(1.0 * 3.14159265358979323846 / 180.0);
-                        const double range1 = std::hypot(estimate_x - bearing_origin_x,
-                                                         estimate_y - bearing_origin_y);
-                        const double range2 = std::hypot(estimate_x - bearing2_origin_x,
-                                                         estimate_y - bearing2_origin_y);
-                        const double sigma1 = std::max(0.05, range1 * sigma_angle);
-                        const double sigma2 = std::max(0.05, range2 * sigma_angle);
-                        minor_nm = std::max(0.05, std::min(sigma1, sigma2));
-                        major_nm = std::min(40.0, std::max(sigma1, sigma2) / quality);
-                    }
-                    t.x_nm = static_cast<float>(estimate_x);
-                    t.y_nm = static_cast<float>(estimate_y);
-                    t.uncertainty_major_nm = static_cast<float>(major_nm);
-                    t.uncertainty_minor_nm = static_cast<float>(minor_nm);
+                    // A LOB has a plot anchor only. Never reconstruct a fix from history.
+                    t.x_nm = static_cast<float>(persisted_contact->estimated_x_nm);
+                    t.y_nm = static_cast<float>(persisted_contact->estimated_y_nm);
+                    t.uncertainty_major_nm = t.uncertainty_minor_nm = 0;
                 } else if (!friendly && persisted_contact) {
                     t.x_nm = static_cast<float>(persisted_contact->estimated_x_nm);
                     t.y_nm = static_cast<float>(persisted_contact->estimated_y_nm);
@@ -1508,6 +1480,17 @@ private:
         }
     }
 
+    static void select_bearing_only(SideContact& c) {
+        c.kind = ContactKind::EsmLob;
+        c.motion_known = false;
+        c.fcs_quality = FireControlQuality::BearingOnly;
+        c.last_update_sec = c.last_esm_observation_sec;
+        const double anchor = std::min(30.0, c.esm_lob_max_range_nm);
+        c.estimated_x_nm = c.bearing_origin_x_nm + anchor * std::sin(c.bearing_deg * game_esm::rad);
+        c.estimated_y_nm = c.bearing_origin_y_nm + anchor * std::cos(c.bearing_deg * game_esm::rad);
+        c.uncertainty_major_nm = c.uncertainty_minor_nm = 0;
+    }
+
     void evaluate_sensors() {
         schedule_radar_scans();
         constexpr double CONTACT_DROP_SEC = 180.0;
@@ -1546,6 +1529,16 @@ private:
                     }
                     it = contacts.erase(it);
                 } else {
+                    auto& c = it->second;
+                    if (c.esm_bearing_count && sim_time - c.last_esm_observation_sec > CONTACT_DROP_SEC) {
+                        c.esm_bearing_count = 0;
+                        c.esm_sensor1_id = c.esm_sensor2_id = 0;
+                        c.bearing_deg = c.bearing_origin_x_nm = c.bearing_origin_y_nm = 0;
+                        c.bearing2_deg = c.bearing2_origin_x_nm = c.bearing2_origin_y_nm = 0;
+                        c.esm_lob_max_range_nm = 0;
+                    }
+                    if (age > CONTACT_DROP_SEC && c.esm_bearing_count == 1 && c.kind != ContactKind::EsmLob)
+                        select_bearing_only(c);
                     // Grow uncertainty only by elapsed time since the previous
                     // aging pass. evaluate_sensors() may run more than once per
                     // tick, so adding the contact's total age here compounds
@@ -1580,6 +1573,17 @@ private:
                 }
             }
 
+            for (auto& [id, c] : contacts) {
+                if (!c.esm_live_bearing_count) continue;
+                const auto present = std::find_if(entities.begin(), entities.end(),
+                    [id](const Entity& e) { return e.id == id; });
+                if (present == entities.end() || !present->alive || present->side == viewer_side) {
+                    c.esm_live_bearing_count = 0;
+                    c.observed_radar_active = false;
+                    if (c.kind == ContactKind::ActiveRadar)
+                        c.fcs_quality = std::min(c.fcs_quality, c.radar_only_quality);
+                }
+            }
             for (const auto& target : entities) {
                 if (!target.alive || target.side == viewer_side) continue;
                 bool radar_detected = false;
@@ -1588,10 +1592,9 @@ private:
                 double measured_radar_range = 0.0;
                 const Entity* radar_reporter = nullptr;
                 const RadarSensorRuntime* reporting_radar = nullptr;
-                uint8_t esm_count = 0;
-                double bx1=0.0, by1=0.0, br1=0.0, max_esm=0.0;
-                double bx2=0.0, by2=0.0, br2=0.0;
-                uint32_t esm_sensor1_id=0, esm_sensor2_id=0;
+                std::vector<game_esm::Bearing> observations;
+                const auto prior = contacts.find(target.id);
+                bool between_scans = false;
 
                 for (const auto& sensor : entities) {
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
@@ -1602,7 +1605,14 @@ private:
                     const auto terrain = game_sensor_environment.terrain_factors(
                         sensor.x_nm, sensor.y_nm, target.x_nm, target.y_nm, surface_pair);
                     for (const auto& radar : sensor.radars) {
-                        if (!radar.scan_due) continue;
+                        if (!radar.scan_due) {
+                            if (prior != contacts.end() && radar.next_scan_sec > sim_time &&
+                                prior->second.radar_valid_until_sec > sim_time + 1e-9 &&
+                                prior->second.previous_radar_observer_id == sensor.id &&
+                                prior->second.previous_radar_sensor_id == radar.sensor_id)
+                                between_scans = true;
+                            continue;
+                        }
                         const bool airborne = target.is_missile || target.contact_type == "air" ||
                                               target.contact_type == "unknown_missile" ||
                                               target.contact_type == "hostile_anti_ship_missile";
@@ -1629,41 +1639,21 @@ private:
                     // The path-specific map restriction is server-private.
                     const double nominal_esm = game_esm_range(sensor.esm_range_nm);
                     const double eligible_esm = nominal_esm * terrain.esm;
-                    if (target.radar_active && eligible_esm > 0.0 && d <= eligible_esm) {
-                        const double bearing = std::fmod(
-                            std::atan2(target.x_nm-sensor.x_nm,target.y_nm-sensor.y_nm) *
-                            180.0/3.14159265358979323846 + 360.0, 360.0);
-                        if (esm_count == 0) {
-                            bx1=sensor.x_nm; by1=sensor.y_nm; br1=bearing;
-                            esm_sensor1_id=sensor.id;
-                            esm_count=1; max_esm=nominal_esm;
-                        } else if (esm_count == 1 && std::hypot(sensor.x_nm-bx1,sensor.y_nm-by1)>0.05) {
-                            bx2=sensor.x_nm; by2=sensor.y_nm; br2=bearing;
-                            esm_sensor2_id=sensor.id;
-                            esm_count=2; max_esm=std::max(max_esm,nominal_esm);
-                        }
+                    if (target.radar_active && !target.radar_damaged && d > 0 && d <= eligible_esm) {
+                        const double angle = std::atan2(target.x_nm - sensor.x_nm,
+                            target.y_nm - sensor.y_nm) / game_esm::rad;
+                        observations.push_back({sensor.id, sensor.x_nm, sensor.y_nm,
+                            game_esm::measure(angle, sensor.esm_error_deg, sensor.id, sim_time),
+                            sensor.esm_error_deg, nominal_esm, eligible_esm, sensor.esm_share});
                     }
                 }
 
-                // Reject degenerate passive fixes. Two nearly parallel LOBs,
-                // or an intersection behind either receiver, are not a fix.
-                if (esm_count >= 2) {
-                    const double a1 = br1 * 3.14159265358979323846 / 180.0;
-                    const double a2 = br2 * 3.14159265358979323846 / 180.0;
-                    const double d1x = std::sin(a1), d1y = std::cos(a1);
-                    const double d2x = std::sin(a2), d2y = std::cos(a2);
-                    const double dx = bx2 - bx1, dy = by2 - by1;
-                    const double cross = d1x * d2y - d1y * d2x;
-                    if (std::abs(cross) < 0.1736481777) { // < 10 degree crossing
-                        esm_count = 1;
-                    } else {
-                        const double along1 = (dx * d2y - dy * d2x) / cross;
-                        const double along2 = (dx * d1y - dy * d1x) / cross;
-                        if (along1 <= 0.0 || along2 <= 0.0 ||
-                            along1 > max_esm || along2 > max_esm)
-                            esm_count = 1;
-                    }
-                }
+                const auto fix = game_esm::select(observations);
+                const auto esm_count = fix.count;
+                const double bx1 = fix.first.x, by1 = fix.first.y, br1 = fix.first.degrees;
+                const double bx2 = fix.second.x, by2 = fix.second.y, br2 = fix.second.degrees;
+                const double max_esm = std::max(fix.first.nominal, fix.second.nominal);
+                const auto esm_sensor1_id = fix.first.observer, esm_sensor2_id = fix.second.observer;
                 if (!radar_detected && esm_count == 0) {
                     const auto existing = contacts.find(target.id);
                     if (existing != contacts.end() &&
@@ -1681,7 +1671,8 @@ private:
                 // retain the fix and let normal track aging/degradation handle
                 // its quality until a new fix/radar update or stale timeout.
                 const bool preserve_better_fix =
-                    existed && !radar_detected && esm_count == 1 &&
+                    existed && !radar_detected &&
+                    (esm_count == 1 || (between_scans && old_kind == ContactKind::ActiveRadar)) &&
                     sim_time - contact.last_update_sec <= CONTACT_DROP_SEC &&
                     (contact.kind == ContactKind::PassiveFix ||
                      contact.kind == ContactKind::ActiveRadar);
@@ -1809,6 +1800,7 @@ private:
                     contact.previous_estimated_x_nm = estimate_x;
                     contact.previous_estimated_y_nm = estimate_y;
                     contact.previous_radar_update_sec = sim_time;
+                    contact.radar_valid_until_sec = reporting_radar->next_scan_sec;
                     contact.estimated_x_nm = estimate_x;
                     contact.estimated_y_nm = estimate_y;
                     contact.kind = ContactKind::ActiveRadar;
@@ -1869,37 +1861,17 @@ private:
                         // solution; its age must continue to increase.
                         contact.last_update_sec = prior_solution_update_sec;
                         contact.last_age_update_sec = prior_age_update_sec;
-                    } else if (esm_count >= 2) {
-                        contact.bearing2_deg=br2; contact.bearing2_origin_x_nm=bx2;
-                        contact.bearing2_origin_y_nm=by2;
-                        const double a1=br1*3.14159265358979323846/180.0;
-                        const double a2=br2*3.14159265358979323846/180.0;
-                        const double d1x=std::sin(a1), d1y=std::cos(a1);
-                        const double d2x=std::sin(a2), d2y=std::cos(a2);
-                        const double dx=bx2-bx1, dy=by2-by1;
-                        const double cross=d1x*d2y-d1y*d2x;
-                        if (std::abs(cross)>1e-4) {
-                            const double along=(dx*d2y-dy*d2x)/cross;
-                            contact.estimated_x_nm=bx1+along*d1x;
-                            contact.estimated_y_nm=by1+along*d1y;
-                        }
-                        double cut=std::abs(std::fmod(br2-br1+540.0,360.0)-180.0);
-                        if(cut>90.0) cut=180.0-cut;
-                        const double quality=std::max(0.08,std::sin(cut*3.14159265358979323846/180.0));
-                        const double sigma=std::max(0.05,std::hypot(contact.estimated_x_nm-bx1,contact.estimated_y_nm-by1)*
-                                                    std::tan(3.14159265358979323846/180.0));
-                        contact.uncertainty_minor_nm=sigma;
-                        contact.uncertainty_major_nm=std::min(40.0,sigma/quality);
+                        if (esm_count == 2)
+                            contact.fcs_quality = std::max(contact.radar_only_quality, FireControlQuality::Positional);
+                    } else if (esm_count == 2) {
+                        contact.estimated_x_nm = fix.x;
+                        contact.estimated_y_nm = fix.y;
+                        contact.uncertainty_major_nm = fix.major;
+                        contact.uncertainty_minor_nm = fix.minor;
                         contact.kind=ContactKind::PassiveFix;
                         contact.fcs_quality=FireControlQuality::Positional;
                     } else {
-                        contact.kind=ContactKind::EsmLob;
-                        contact.motion_known = false;
-                        contact.fcs_quality=FireControlQuality::BearingOnly;
-                        contact.estimated_x_nm=bx1+30.0*std::sin(br1*3.14159265358979323846/180.0);
-                        contact.estimated_y_nm=by1+30.0*std::cos(br1*3.14159265358979323846/180.0);
-                        contact.uncertainty_major_nm=max_esm;
-                        contact.uncertainty_minor_nm=1.0;
+                        select_bearing_only(contact);
                     }
                 }
 
