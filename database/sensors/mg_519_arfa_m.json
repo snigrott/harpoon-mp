@@ -1,0 +1,33 @@
+{
+  "sensor_id": 4541,
+  "name": "Mouse Roar [MG-519 Arfa-M]",
+  "category": "sonar",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 4541,
+    "platform_record_id": 240,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/4541"
+  },
+  "description": "Hull sonar, active-only mine and obstacle avoidance.",
+  "game_attributes": {
+    "max_range_nm": 0.5,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "generation": "Late 1970s",
+    "scan_interval_sec": 15,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 0.5,
+    "capabilities": [
+      "submarine_search",
+      "mine_obstacle_search",
+      "range_information",
+      "speed_information",
+      "heading_information",
+      "hull_mounted"
+    ],
+    "notes": "CMO source maximum range and scan interval; maximum range is reference data, not a guaranteed detection distance. Runtime sonar fidelity is implemented separately."
+  }
+}
