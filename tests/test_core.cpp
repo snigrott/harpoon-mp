@@ -598,8 +598,17 @@ int main() {
     check(std::string(esm_inspector_status(esm_presentation_state(rendered))) == "HELD PASSIVE FIX");
     rendered.solution = ContactSolution::PassiveFix;
     check(esm_presentation_state(rendered) == EsmPresentationState::FixHeld);
-    check(show_esm_geometry(rendered));
+    ContactDisplayOptions displayOptions;
+    check(!show_esm_geometry(rendered));
     check(show_position_uncertainty(rendered));
+    displayOptions.contributing_bearings = true;
+    check(show_esm_geometry(rendered, displayOptions));
+    check(!show_bearing_error_boundaries(rendered, displayOptions));
+    displayOptions.bearing_error_boundaries = true;
+    check(show_bearing_error_boundaries(rendered, displayOptions));
+    displayOptions.uncertainty_areas = false;
+    check(!show_position_uncertainty(rendered, false, displayOptions));
+    displayOptions.uncertainty_areas = true;
     check(std::string(map_esm_suffix(rendered)) == " [ESM FIX HELD]");
     check(map_contact_name(rendered) == "CONTACT-TEST [ESM FIX HELD]");
     rendered.solution = ContactSolution::BearingOnly;
@@ -628,11 +637,32 @@ int main() {
     check(!show_esm_geometry(rendered));
     check(!show_position_uncertainty(rendered));
     rendered.solution = ContactSolution::PassiveFix;
-    check(contact_visible(rendered, false, false, true));
+    check(!contact_visible(rendered, false, false, true));
+    check(contact_visible(rendered, false, false, true, displayOptions));
+    rendered.esm_live_bearing_count = 2;
+    check(!show_esm_geometry(rendered)); // even live passive fixes are decluttered
+    check(show_esm_geometry(rendered, displayOptions));
+    check(map_contact_name(rendered) == "CONTACT-TEST [ESM FIX LIVE]");
+    rendered.motion_known = 1;
+    rendered.speed_kts = 12;
+    check(show_course_vector(rendered));
+    displayOptions.course_vectors = false;
+    check(!show_course_vector(rendered, displayOptions));
+    rendered.solution = ContactSolution::RadarTrack;
+    check(!show_esm_geometry(rendered, displayOptions));
+    check(!show_bearing_error_boundaries(rendered, displayOptions));
+    rendered.solution = ContactSolution::Exact;
+    check(!show_esm_geometry(rendered, displayOptions));
     rendered.solution = ContactSolution::BearingOnly;
     rendered.esm_bearing_count = 1;
     check(!contact_visible(rendered, true, false, false));
     check(contact_visible(rendered, false, true, false));
+    check(show_esm_geometry(rendered));
+    check(!show_bearing_error_boundaries(rendered));
+    check(!show_course_vector(rendered));
+    displayOptions.bearing_only_contacts = false;
+    check(!show_esm_geometry(rendered, displayOptions));
+    check(!contact_visible(rendered, false, true, true, displayOptions));
 
     // Own-ship database inventory must include carried weapons even when the
     // current surface-combat engine cannot employ them. The default FFG-7

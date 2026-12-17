@@ -266,6 +266,22 @@ void MainWindow::buildInterface() {
     addFutureAction(viewMenu, "Range Rings");
     addFutureAction(viewMenu, "Track History");
     addFutureAction(viewMenu, "Map Layers");
+    auto* contactDisplayMenu = viewMenu->addMenu("Contact Display");
+    auto displayToggle = [this, contactDisplayMenu](const QString& text, bool ContactDisplayOptions::*field) {
+        auto* action = contactDisplayMenu->addAction(text);
+        action->setCheckable(true);
+        action->setChecked(plot_->contactDisplayOptions().*field);
+        connect(action, &QAction::toggled, this, [this, field](bool enabled) {
+            auto options = plot_->contactDisplayOptions();
+            options.*field = enabled;
+            plot_->setContactDisplayOptions(options);
+        });
+    };
+    displayToggle("Show Uncertainty Areas", &ContactDisplayOptions::uncertainty_areas);
+    displayToggle("Show Bearing-only Contacts", &ContactDisplayOptions::bearing_only_contacts);
+    displayToggle("Show Contributing ESM Bearings", &ContactDisplayOptions::contributing_bearings);
+    displayToggle("Show Bearing-error Boundaries", &ContactDisplayOptions::bearing_error_boundaries);
+    displayToggle("Show Course and Speed Vectors", &ContactDisplayOptions::course_vectors);
     auto* styleMenu = viewMenu->addMenu("Map Style");
     auto* styleGroup = new QActionGroup(styleMenu);
     styleGroup->setExclusive(true);

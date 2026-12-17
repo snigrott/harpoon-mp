@@ -3,6 +3,7 @@
 #include "protocol.hpp"
 #include "display_history.hpp"
 #include "map_palette.hpp"
+#include "contact_presentation.hpp"
 
 #include <QWidget>
 #include <QPointF>
@@ -20,6 +21,8 @@ public:
     void setSelectedId(uint64_t id);
     bool reloadMapPalette(QString& error);
     void setMapStyle(MapStyle style);
+    void setContactDisplayOptions(const ContactDisplayOptions& options);
+    ContactDisplayOptions contactDisplayOptions() const { return contactDisplayOptions_; }
 
 signals:
     void contactSelected(uint64_t id);
@@ -37,6 +40,7 @@ private:
     uint64_t hitTest(const QPointF& point) const;
     void drawTrack(QPainter& painter, const TrackState& track, bool historical, double fadeAlpha = 1.0) const;
 
+    ContactDisplayOptions contactDisplayOptions_{};
     MapPalette palette_{};
     MapStyle mapStyle_{MapStyle::Tactical};
     SnapshotPacket snapshot_{};

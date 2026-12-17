@@ -18,11 +18,6 @@ const QColor Friendly(70, 185, 255);
 const QColor Hostile(255, 75, 75);
 const QColor Unknown(255, 226, 103);
 const QColor Neutral(80, 220, 128);
-const QColor LobLive(120, 220, 232);
-const QColor LobHeld(108, 138, 148);
-const QColor LobCorridor(69, 108, 120);
-const QColor AreaLive(241, 245, 249);
-const QColor AreaHeld(132, 151, 163);
 }
 
 TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
@@ -53,6 +48,11 @@ bool TacticalPlotWidget::reloadMapPalette(QString& error) {
 
 void TacticalPlotWidget::setMapStyle(MapStyle style) {
     mapStyle_ = style;
+    update();
+}
+
+void TacticalPlotWidget::setContactDisplayOptions(const ContactDisplayOptions& options) {
+    contactDisplayOptions_ = options;
     update();
 }
 
@@ -104,8 +104,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     const bool positional = t.solution == ContactSolution::Exact ||
                             t.solution == ContactSolution::PassiveFix ||
                             t.solution == ContactSolution::RadarTrack;
-    const bool showLobs = show_esm_geometry(t);
-    const bool showArea = show_position_uncertainty(t, historical);
+    const bool showLobs = show_esm_geometry(t, contactDisplayOptions_);
+    const bool showArea = show_position_uncertainty(t, historical, contactDisplayOptions_);
     const bool symbolVisible = rect().adjusted(-40, -40, 40, 40).contains(pos.toPoint());
     // An uncertainty area can remain visible even with its center off screen.
     const double areaRadius = std::max(10.0, static_cast<double>(
@@ -129,7 +129,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         bearingVisible(t.bearing_origin_x_nm, t.bearing_origin_y_nm, t.bearing_deg);
     const bool secondVisible = showLobs && t.esm_bearing_count >= 2 &&
         bearingVisible(t.esm_bearing2_origin_x_nm, t.esm_bearing2_origin_y_nm, t.esm_bearing2_deg);
-    if (!contact_visible(t, symbolVisible || areaVisible, firstVisible, secondVisible)) return;
+    if (!contact_visible(t, symbolVisible || areaVisible, firstVisible, secondVisible, contactDisplayOptions_)) return;
 
     QColor color = Unknown;
     if (t.solution == ContactSolution::Exact) color = Friendly;
@@ -214,8 +214,11 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         p.setPen(QPen(color, 2.0));
     }
 
-    auto faded = [&](QColor c) {
-        if (historical) c.setAlphaF(c.alphaF() * std::clamp(fadeAlpha, 0.0, 1.0) * 0.65);
+    // Geometry inherits contact affiliation; retained evidence is dimmed.
+    // color already incorporates historical fading.
+    auto geometryColor = [&](double opacity) {
+        QColor c = color;
+        c.setAlphaF(c.alphaF() * opacity);
         return c;
     };
     if (showLobs && t.esm_bearing_count > 0) {
@@ -224,15 +227,16 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             const QPointF origin = worldToScreen(x, y);
             const double br = degrees * Pi / 180.0;
             const QPointF end = worldToScreen(x + lobNm * std::sin(br), y + lobNm * std::cos(br));
-            p.setPen(QPen(faded(live ? LobLive : LobHeld), live ? 1.8 : 1.3, Qt::DashLine));
+            p.setPen(QPen(geometryColor(live ? 1.0 : 0.55), live ? 1.8 : 1.3, Qt::SolidLine));
             p.drawLine(origin, end);
             // Keep the existing game-only angular uncertainty guide, distinct
             // from the center line and the positional uncertainty area.
+            if (show_bearing_error_boundaries(t, contactDisplayOptions_))
             for (double sign : {-1.0, 1.0}) {
                 const double edgeAngle = br + sign * Pi / 180.0;
                 const QPointF edge = worldToScreen(x + lobNm * std::sin(edgeAngle),
                                                   y + lobNm * std::cos(edgeAngle));
-                p.setPen(QPen(faded(LobCorridor), 1.0, Qt::DotLine));
+                p.setPen(QPen(geometryColor(live ? 0.55 : 0.30), 1.0, Qt::DotLine));
                 p.drawLine(origin, edge);
             }
             return origin + (end - origin) * 0.18;
@@ -260,12 +264,12 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
 
     if (showArea) {
         const bool livePassive = passiveFix && !historical && t.esm_live_bearing_count >= 2;
-        const QColor outline = faded(livePassive ? AreaLive : AreaHeld);
+        const QColor outline = geometryColor(livePassive ? 1.0 : 0.65);
         QColor fill = outline;
         fill.setAlphaF(outline.alphaF() * 0.07);
         p.save();
         p.translate(pos);
-        p.setPen(QPen(outline, 2.0, Qt::DashLine));
+        p.setPen(QPen(outline, 2.0, Qt::SolidLine));
         p.setBrush(fill);
         if (passiveFix && t.esm_bearing_count >= 2) {
             const double br1 = t.bearing_deg * Pi / 180.0;
@@ -305,7 +309,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
 
     // Do not draw a false north-pointing vector when a hostile contact has
     // position but no measured course/speed solution yet (encoded as 0 kt).
-    if (positional && t.motion_known && t.speed_kts > 0.01f) {
+    if (show_course_vector(t, contactDisplayOptions_)) {
         const double radians = t.heading_deg * Pi / 180.0;
         const double vectorLength = 12.0 + t.speed_kts * 0.4;
         p.drawLine(pos, QPointF(pos.x() + std::sin(radians) * vectorLength,
@@ -336,17 +340,27 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
 uint64_t TacticalPlotWidget::hitTest(const QPointF& point) const {
     double best = 18.0 * 18.0;
     uint64_t found = 0;
-    for (size_t i = 0; i < snapshot_.track_count; ++i) {
-        const auto& t = snapshot_.tracks[i];
-        const QPointF d = worldToScreen(t.x_nm, t.y_nm) - point;
-        const double distance = d.x() * d.x() + d.y() * d.y();
-        if (distance < best) { best = distance; found = t.id; }
-    }
-    for (const auto& [id, record] : history_.records) {
-        if (record.current) continue;
-        const QPointF d = worldToScreen(record.track.x_nm, record.track.y_nm) - point;
+    auto consider = [&](const TrackState& t, uint64_t id) {
+        QPointF anchor;
+        if (t.solution == ContactSolution::BearingOnly) {
+            if (!show_esm_geometry(t, contactDisplayOptions_) || t.esm_bearing_count == 0) return;
+            const double br = t.bearing_deg * Pi / 180.0;
+            const double length = std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
+            const QPointF origin = worldToScreen(t.bearing_origin_x_nm, t.bearing_origin_y_nm);
+            const QPointF end = worldToScreen(t.bearing_origin_x_nm + length * std::sin(br),
+                                             t.bearing_origin_y_nm + length * std::cos(br));
+            anchor = origin + (end - origin) * 0.18 + QPointF(8, 0);
+        } else {
+            anchor = worldToScreen(t.x_nm, t.y_nm);
+        }
+        const QPointF d = anchor - point;
         const double distance = d.x() * d.x() + d.y() * d.y();
         if (distance < best) { best = distance; found = id; }
+    };
+    for (size_t i = 0; i < snapshot_.track_count; ++i)
+        consider(snapshot_.tracks[i], snapshot_.tracks[i].id);
+    for (const auto& [id, record] : history_.records) {
+        if (!record.current) consider(record.track, id);
     }
     return found;
 }

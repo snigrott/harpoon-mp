@@ -10,11 +10,11 @@ Draw the selected side-owned contact solution, not every contributing sensor rep
 
 | Selected solution | Map symbol | ESM LOBs / labels | Uncertainty presentation |
 |---|---|---|---|
-| Bearing only | No position symbol; label along LOB | Live or retained evidence | Bearing guides |
-| Passive fix | Estimated position | Live/held ESM label and available LOBs | High-contrast passive uncertainty area |
+| Bearing only | No position symbol; label along LOB | Solid live or retained bearing; optional error boundaries | No ellipse |
+| Passive fix | Estimated position | Live/held ESM label; contributing LOBs hidden by default | High-contrast passive uncertainty area |
 | Radar track | Estimated position | Suppressed even if ESM evidence is retained | No passive ellipse |
 | Stale radar position | Estimated position + RADAR STALE | Suppressed while radar remains selected | Unoriented conservative area |
-| Historical lost position | Faded saved position + CONTACT LOST | Only if passive solution remains selected | Faded area when available |
+| Historical lost position | Faded saved position + CONTACT LOST | Bearing-only if selected; contributing passive LOBs optional | Faded area when available |
 | Own exact position | Own-unit symbol | None | None |
 
 Radar merely being switched on does not change contact presentation. A new observation must actually change the selected solution. The map no longer shows an ESM suffix on radar-derived tracks; the selected contact inspector shows primary source, ESM status and live/retained LOB counts, uncertainty and solution age. The side-event log remains unchanged.
@@ -29,11 +29,11 @@ The symbol and text encode the player's affiliation assessment, independent of t
 | Hostile | #FF4B4B | Existing symbol |
 | Neutral | #50DC80 | Existing symbol |
 | Unknown | #FFE267 | Existing symbol |
-| Live LOB | #78DCE8 | 1.8 px dashed |
-| Retained LOB | #6C8A94 | 1.3 px dashed |
-| Bearing guide | #456C78 | 1 px dotted |
-| Live passive area | #F1F5F9 | 2 px dashed, 7% fill |
-| Held/stale area | #8497A3 | 2 px dashed, 7% fill |
+| Live LOB | Contact affiliation | 1.8 px solid |
+| Retained LOB | Contact affiliation, 55% opacity | 1.3 px solid |
+| Bearing guide | Contact affiliation, reduced opacity | 1 px dotted, optional |
+| Live passive area | Contact affiliation | 2 px solid, 7% fill |
+| Held/stale area | Contact affiliation, 65% opacity | 2 px solid, 7% fill |
 
 Historical elements fade by the existing client history policy. A passive fix with insufficient retained orientation is drawn as an unoriented conservative area. Selection uses corner brackets on positional contacts rather than a circle that could be mistaken for uncertainty. Unknown/neutral colors are corrected to the general affiliation hue convention. The display is not represented as a certified MIL-STD-2525 or GCCS implementation.
 
@@ -66,8 +66,43 @@ Harpoon MP uses its own compact category + radius annotation in nautical miles.
 
 The snapshot includes the age of the already side-owned selected observation. Radar positions are marked stale after the existing 60-second continuity/aging threshold; this is not a claim of continuous live radar tracking between scans. A historical record must never claim a current ESM bearing. The underlying uncertainty is retained and shown in the inspector even when the normal map has no passive ellipse.
 
-Network protocol version advances to 4 because the packed snapshot layout changes. Server and all clients must be rebuilt together; older clients are incompatible. No simulation outcomes or event sequencing are altered.
+The original observation-age change advanced the network protocol to 4. Protocol 6 is current on 2.4; the decluttering follow-up does not modify packet layout. Server and all clients must be rebuilt together; older clients are incompatible. No simulation outcomes or event sequencing are altered.
 
 ## Acceptance
 
 Core tests exercise mixed radar/ESM suppression, off-screen hidden geometry, passive fallback, stale threshold, snapshot observation age, retained uncertainty, and historical ESM status. Display history tests exercise lost single-bearing contacts. Full Qt rendering/build and manual two-client acceptance remain pending.
+
+## 2.4 default contact display and controls
+
+Follow-up after the two-client screenshot: passive position fixes no longer
+draw their contributing bearing lines by default. Preserve each existing fix
+label and uncertainty ellipse; never treat a bearing-only report as a plotted
+position. Use solid affiliation-colored outlines and bearing center lines,
+with optional dotted bearing-error boundaries. Held geometry is dimmed.
+This is an original game display choice inspired by the public
+[MIL-STD-2525D §5.3.6.12.1 description](https://www.jcs.mil/portals/36/documents/doctrine/other_pubs/ms_2525d.pdf);
+it is not a representation of a certified GCCS display or a copy of CMO.
+
+View > Contact Display (local client, defaults on each launch):
+
+| Option | Default |
+|---|---|
+| Show Uncertainty Areas | On |
+| Show Bearing-only Contacts | On |
+| Show Contributing ESM Bearings | Off |
+| Show Bearing-error Boundaries | Off |
+| Show Course and Speed Vectors | On |
+
+Turning on contributing bearings shows available live/held passive geometry;
+it never re-enables ESM graphics on a radar or own-unit solution. Toggling
+bearing-only contacts does not hide positional tracks. Turning off vectors
+leaves textual course/speed unchanged. The inspector remains available for
+retained observation evidence. No simulation, server, database, or protocol
+changes. Options are session-local and do not persist across launches.
+
+Manual acceptance: default passive fixes have ellipses and no LOBs; single
+bearing reports retain their line; contributing-bearing and boundary switches
+restore the optional graphics; radar tracks remain bearing-free irrespective
+of switches; course vectors and areas toggle independently. The inspector
+data and event history must be unchanged. Headless presentation-rule tests
+cover these conditions; live Qt validation is still required.

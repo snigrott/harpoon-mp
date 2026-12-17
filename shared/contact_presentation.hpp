@@ -32,13 +32,30 @@ inline const char* esm_presentation_suffix(EsmPresentationState state) {
     }
 }
 
-// The map depicts the selected solution, not every contributing observation.
-inline bool show_esm_geometry(const TrackState& track) {
-    return track.solution == ContactSolution::BearingOnly ||
-           track.solution == ContactSolution::PassiveFix;
+// Local map preferences do not affect the selected solution or sensor records.
+struct ContactDisplayOptions {
+    bool uncertainty_areas = true;
+    bool bearing_only_contacts = true;
+    bool contributing_bearings = false;
+    bool bearing_error_boundaries = false;
+    bool course_vectors = true;
+};
+
+// The default map draws only geometry needed to represent the selected solution.
+inline bool show_esm_geometry(const TrackState& track, const ContactDisplayOptions& options = {}) {
+    return (track.solution == ContactSolution::BearingOnly && options.bearing_only_contacts) ||
+           (track.solution == ContactSolution::PassiveFix && options.contributing_bearings);
+}
+inline bool show_bearing_error_boundaries(const TrackState& track, const ContactDisplayOptions& options = {}) {
+    return options.bearing_error_boundaries && show_esm_geometry(track, options);
+}
+inline bool show_course_vector(const TrackState& track, const ContactDisplayOptions& options = {}) {
+    return options.course_vectors && track.solution != ContactSolution::BearingOnly &&
+        track.motion_known && track.speed_kts > 0.01f;
 }
 inline const char* map_esm_suffix(const TrackState& track) {
-    return show_esm_geometry(track) ? esm_presentation_suffix(esm_presentation_state(track)) : "";
+    return (track.solution == ContactSolution::BearingOnly || track.solution == ContactSolution::PassiveFix)
+        ? esm_presentation_suffix(esm_presentation_state(track)) : "";
 }
 inline bool radar_position_stale(const TrackState& track) {
     // Match the existing 60 s radar continuity/aging threshold. No live
@@ -67,8 +84,9 @@ inline std::string map_range_ring_label(const char* category, double range_nm) {
     return std::string(category) + " " + distance + " nm";
 }
 
-inline bool show_position_uncertainty(const TrackState& track, bool historical = false) {
-    return track.uncertainty_major_nm > 0.0f && track.uncertainty_minor_nm > 0.0f &&
+inline bool show_position_uncertainty(const TrackState& track, bool historical = false,
+                                     const ContactDisplayOptions& options = {}) {
+    return options.uncertainty_areas && track.uncertainty_major_nm > 0.0f && track.uncertainty_minor_nm > 0.0f &&
         (track.solution == ContactSolution::PassiveFix ||
          (track.solution == ContactSolution::RadarTrack &&
           (historical || radar_position_stale(track))));
@@ -86,9 +104,10 @@ inline const char* esm_inspector_status(EsmPresentationState state) {
 // Treat the symbol and each independently visible bearing as separate
 // presentation elements. A bearing placeholder is not a positional symbol.
 inline bool contact_visible(const TrackState& track, bool symbol_visible,
-                            bool first_bearing_visible, bool second_bearing_visible) {
+                            bool first_bearing_visible, bool second_bearing_visible,
+                            const ContactDisplayOptions& options = {}) {
     return (track.solution != ContactSolution::BearingOnly && symbol_visible) ||
-           (show_esm_geometry(track) &&
+           (show_esm_geometry(track, options) &&
             ((track.esm_bearing_count >= 1 && first_bearing_visible) ||
              (track.esm_bearing_count >= 2 && second_bearing_visible)));
 }
