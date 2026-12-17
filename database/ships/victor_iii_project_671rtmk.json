@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/240"
   },
-  "notes": "Victor III / Project 671RTMK submarine, based on CMO DB3000 record 240 (1988 Soviet configuration). The sonar fit includes Shark Tail, Shark Gill, and Mouse Roar. Park Lamp is HF/DF, not sonar, and is not included in the sonar inventory. Other sensor and weapon fits are intentionally not fabricated in this initial import. Full sensor fit reconciled to the CMO DB3000 platform record, including radar, ESM/HF-DF, acoustic intercept and periscope models in addition to sonar.",
+  "notes": "Victor III / Project 671RTMK reference configuration based on CMO DB3000 record 240 (1988 Soviet configuration). Public ODIN reference supplies class-level tube and weapons context; CMO platform and linked records supply the modeled fit. CMO launcher rows are preserved as source loadout entries and are not interpreted as physical tube counts. Speed is a 30 kt reference value from the public legacy CMO record.",
   "class_name": "Project 671RTMK",
   "hull_number": null,
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -61,7 +61,8 @@
         "side": 100,
         "rear": 18
       }
-    ]
+    ],
+    "max_speed_kts_source": "Public legacy CMO record for PLA-671RTMK Victor III"
   },
   "sensors": [
     {
@@ -119,11 +120,170 @@
       "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
     }
   ],
-  "weapons": [],
+  "weapons": [
+    {
+      "weapon_id": 114,
+      "quantity": null,
+      "label": "MG-74",
+      "notes": "CMO weapon 114 is explicitly identified as a decoy (expendable), despite being assigned to a 533mm TT in the Victor III platform fit."
+    },
+    {
+      "weapon_id": 1680,
+      "quantity": null,
+      "label": "65-76 Kit WH",
+      "notes": "CMO weapon 1680; platform record 240 associates 65-76 with the 650mm TT."
+    }
+  ],
   "mounts": [],
   "game_attributes": {
     "game_horizon_category": "submarine",
     "damage_points": 390,
-    "radar_signature": "small"
+    "radar_signature": "small",
+    "max_speed_kts": 30
+  },
+  "equipment_fit": {
+    "source": {
+      "system": "CMO DB3000 public viewer",
+      "original_id": 240,
+      "database_version": 519,
+      "url": "https://cmo-db.com/en/cmo/submarine/240"
+    },
+    "launchers": [
+      {
+        "model": "Signal Ejector",
+        "capacity": 2,
+        "fire_interval_sec": 5,
+        "comments": "1980s",
+        "payloads": [
+          {
+            "model": "Torpedo Decoys (specific model not stated)",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "The platform fit does not identify an exact weapon model for the signal ejector."
+          }
+        ]
+      },
+      {
+        "model": "SA-N-8 Gremlin [9K34 Strela-3] Mast Launcher",
+        "capacity": 12,
+        "fire_interval_sec": 5,
+        "comments": null,
+        "payloads": [
+          {
+            "model": "SA-N-8 Gremlin [9K34 Strela-3]",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "A related SA-14/9M36 CMO record exists, but exact SA-N-8 weapon association to this submarine record was not verified."
+          }
+        ]
+      },
+      {
+        "model": "533mm TT",
+        "capacity": 1,
+        "fire_interval_sec": 5,
+        "comments": "1987, SSN, Victor III, MG-74",
+        "payloads": [
+          {
+            "model": "MG-74",
+            "original_id": 114,
+            "status": "verified",
+            "notes": "CMO weapon record identifies MG-74 as an expendable decoy."
+          }
+        ]
+      },
+      {
+        "model": "533mm TT",
+        "capacity": 1,
+        "fire_interval_sec": 5,
+        "comments": "1987, SSN, Victor III, USET-80",
+        "payloads": [
+          {
+            "model": "USET-80",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "The exact current CMO DB3000 weapon record ID was not verified; legacy cmano-db ID is not substituted."
+          }
+        ]
+      },
+      {
+        "model": "650mm TT",
+        "capacity": 1,
+        "fire_interval_sec": 5,
+        "comments": "1985, SSN, Victor III, 65-76",
+        "payloads": [
+          {
+            "model": "65-76 Kit WH",
+            "original_id": 1680,
+            "status": "verified",
+            "notes": "CMO weapon record 1680."
+          }
+        ]
+      }
+    ],
+    "magazines": [
+      {
+        "model": "Torpedo Decoys",
+        "capacity": 20,
+        "comments": "1980s",
+        "contents": [
+          {
+            "model": "Torpedo decoy (specific model not stated)",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "The platform magazine row does not identify an exact weapon model."
+          }
+        ]
+      },
+      {
+        "model": "Victor III",
+        "capacity": 18,
+        "comments": "1988, SS-N-21",
+        "contents": [
+          {
+            "model": "SS-N-21",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "Magazine comment names SS-N-21 but no exact current CMO weapon record ID was verified."
+          }
+        ]
+      }
+    ],
+    "datalinks": [
+      {
+        "id": 8002,
+        "type": "Two-Way Wire Guidance",
+        "model": "Torpedo Wire Control [2 Wires]",
+        "range_nm": 30,
+        "channels": 2
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "HF Radio [Secure]",
+        "range_nm": 300,
+        "channels": 10
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "LF Radio [Unsecure]",
+        "range_nm": 100,
+        "channels": 10
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "VHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "UHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      }
+    ]
   }
 }
