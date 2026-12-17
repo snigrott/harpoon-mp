@@ -1296,15 +1296,16 @@ int main() {
     check(sharedSolution.first.observer != manyRays[0].observer &&
           sharedSolution.second.observer != manyRays[0].observer);
 
-    // In this three-receiver scenario, disabling one contributor must not
-    // force a one-LOB state when the remaining two receivers can still form a
-    // valid pair. This is the expected N-receiver behavior.
+    // Here the only two remaining shareable receivers are the deliberately
+    // close/parallel pair, so there is no valid alternate cut. The geometry
+    // debounce must retain the prior fix briefly rather than fabricate a new
+    // pair. Alternate-pair takeover is covered independently by 'multi' above.
     trio.entities[2].esm_share = false;
     trio.tick(1.0);
     check(trio.blue_contacts.at(emitter.id).esm_live_bearing_count == 2);
-    check(trio.blue_contacts.at(emitter.id).esm_sensor1_id != esmTwo.id &&
-          trio.blue_contacts.at(emitter.id).esm_sensor2_id != esmTwo.id);
-    check(trio.blue_contacts.at(emitter.id).last_valid_esm_fix_sec == trio.sim_time);
+    check(trio.blue_contacts.at(emitter.id).esm_sensor1_id == esmTwo.id ||
+          trio.blue_contacts.at(emitter.id).esm_sensor2_id == esmTwo.id);
+    check(trio.blue_contacts.at(emitter.id).last_valid_esm_fix_sec < trio.sim_time);
     // Remove the emitter next; with no fresh observations the retained
     // positional solution must age and eventually fall back normally.
     trio.entities[3].radar_active = false;
