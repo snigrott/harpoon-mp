@@ -22,8 +22,8 @@ AN/TB-29A (105); AN/WLR-9A (271); AN/BPS-15A (1043); AN/BRD-7 (1146); AN/TB-16D 
 - Launchers: 533mm Mk67 TT (capacity 1; comment Mk48); Mk45 VLS [12 Cells] (12); 3-inch Signal Ejector (2; comment ADC Mk2 Mod 0); CSA Mk2 Mod 4 [Mk151] (7; comment ADC Mk4 Mod 0).
 - Magazines: CSA Mk1 Signal Ejector (20); Los Angeles (24).
 - Datalinks: Torpedo Wire Control [4 Wires] (30 nm, 4 channels); Tomahawk Command Datalink (1600 nm, 160 channels); VHF secure; MILSTAR; UHF secure.
-- Weapon association verified in CMO: [ADC Mk2 Mod 1 Torpedo Decoy, weapon 128](https://cmo-db.com/en/cmo/weapon/128) lists SSN 771 Columbia (2005) and the CSA Mk2 Mod 4 [Mk151] launcher. The platform's launcher comment separately says ADC Mk4 Mod 0; this designation discrepancy is preserved.
-- Mk48 variant, VLS payload, ADC Mk2 Mod 0, and ADC Mk4 Mod 0 exact CMO weapon IDs remain unresolved. No guessed weapon IDs are assigned.
+- Weapon records verified in CMO: [ADC Mk4 Mod 0 Sonar Jammer, weapon 2459](https://cmo-db.com/en/cmo/weapon/2459) exactly matches the platform comment for the CSA Mk2 Mod 4 [Mk151] launcher. [ADC Mk2 Mod 1 Torpedo Decoy, weapon 128](https://cmo-db.com/en/cmo/weapon/128) is also separately listed as used by SSN 771 Columbia (2005) with that launcher; both source associations are retained without conflating the models.
+- Mk48 variant, VLS payload, and ADC Mk2 Mod 0 exact CMO weapon IDs remain unresolved. No guessed weapon IDs are assigned.
 
 ## Victor III / Project 671RTMK
 
