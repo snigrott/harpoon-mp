@@ -27,6 +27,44 @@ enum class RadarSignature : uint8_t { Large = 0, Medium = 1, Small = 2, VerySmal
 enum class ContactKind : uint8_t { None = 0, EsmLob = 1, PassiveFix = 2, ActiveRadar = 3 };
 enum class FireControlQuality : uint8_t { None = 0, BearingOnly = 1, Positional = 2, FireControl = 3 };
 
+// One successful, sensor-specific radar observation. Server-side only; the
+// contact protocol continues to publish one fused contact per target.
+struct RadarObservation {
+    uint32_t observer_id = 0;
+    int sensor_id = 0;
+    double time_sec = 0.0;
+    double measured_range_nm = 0.0;
+    double measured_bearing_deg = 0.0;
+    double detection_probability = 0.0;
+    double detection_roll = 0.0;
+};
+
+// Provisional gameplay probability curve: the configured detection envelope
+// is the 75% probability boundary; probability rises smoothly toward 100%
+// at zero range. This is not a Harpoon V calibrated probability table.
+inline double game_radar_detection_probability(double range_nm, double envelope_nm) {
+    if (!std::isfinite(range_nm) || !std::isfinite(envelope_nm) ||
+        range_nm < 0.0 || envelope_nm <= 0.0 || range_nm > envelope_nm)
+        return 0.0;
+    const double ratio = std::clamp(range_nm / envelope_nm, 0.0, 1.0);
+    return 1.0 - 0.25 * ratio * ratio;
+}
+
+// Stable per-target/per-platform/per-sensor/per-scan roll. This prevents loop
+// ordering or another sensor's presence from changing a sensor's outcome.
+inline double game_radar_detection_roll(uint32_t target_id, uint32_t observer_id,
+                                        int sensor_id, double time_sec) {
+    const uint64_t scan_millis = static_cast<uint64_t>(std::max(0.0, std::floor(time_sec * 1000.0 + 0.5)));
+    uint64_t x = (static_cast<uint64_t>(target_id) << 32) ^ observer_id;
+    x ^= static_cast<uint64_t>(static_cast<uint32_t>(sensor_id)) * 0x9e3779b97f4a7c15ULL;
+    x ^= scan_millis + 0x9e3779b97f4a7c15ULL;
+    x += 0x9e3779b97f4a7c15ULL;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+    x ^= x >> 31;
+    return static_cast<double>(x >> 11) * (1.0 / 9007199254740992.0);
+}
+
 struct SideContact {
     uint32_t target_id = 0; // Server-only authoritative Entity.id; never serialized.
     uint64_t public_handle = 0; // Random, side-scoped protocol handle; never derived from target_id.
@@ -1614,10 +1652,11 @@ private:
                 if (!target.alive || target.side == viewer_side) continue;
                 bool radar_detected = false;
                 double radar_range = 0.0;
-                double best_radar_envelope = 0.0;
+                double best_radar_probability = -1.0;
                 double measured_radar_range = 0.0;
                 const Entity* radar_reporter = nullptr;
                 const RadarSensorRuntime* reporting_radar = nullptr;
+                std::vector<RadarObservation> successful_radar_observations;
                 std::vector<game_esm::Bearing> observations;
                 const auto prior = contacts.find(target.id);
                 bool between_scans = false;
@@ -1653,12 +1692,49 @@ private:
                             ? std::min(envelope, game_surface_horizon_nm(sensor, target))
                             : envelope;
                         if (eligible_range <= 0.0 || d > eligible_range + 1e-9) continue;
-                        if (!reporting_radar || envelope > best_radar_envelope) {
+                        const double detection_probability =
+                            game_radar_detection_probability(d, eligible_range);
+                        const double detection_roll = game_radar_detection_roll(
+                            target.id, sensor.id, radar.sensor_id, sim_time);
+                        if (detection_roll >= detection_probability) continue;
+
+                        // Every radar that succeeds contributes its own event.
+                        // Measurement noise is keyed to this sensor, not to the
+                        // selected fused-track reporter.
+                        const double dx = target.x_nm - sensor.x_nm;
+                        const double dy = target.y_nm - sensor.y_nm;
+                        const double true_bearing = std::fmod(
+                            std::atan2(dx, dy) * 180.0 / 3.14159265358979323846 + 360.0,
+                            360.0);
+                        const uint32_t noise_key = target.id * 31u +
+                            static_cast<uint32_t>(radar.sensor_id) * 17u + sensor.id * 13u;
+                        const double range_error_nm =
+                            (static_cast<int>(noise_key % 5u) - 2) * 0.1;
+                        const double bearing_error_deg =
+                            (static_cast<int>((noise_key / 5u) % 5u) - 2) * 0.1;
+                        RadarObservation observation{};
+                        observation.observer_id = sensor.id;
+                        observation.sensor_id = radar.sensor_id;
+                        observation.time_sec = sim_time;
+                        observation.measured_range_nm = std::max(0.0, d + range_error_nm);
+                        observation.measured_bearing_deg = std::fmod(
+                            true_bearing + bearing_error_deg + 360.0, 360.0);
+                        observation.detection_probability = detection_probability;
+                        observation.detection_roll = detection_roll;
+                        successful_radar_observations.push_back(observation);
+
+                        // Select the strongest successful observation as the
+                        // current primary solution. Other successes remain
+                        // independently recorded and do not create duplicate tracks.
+                        if (!reporting_radar || detection_probability > best_radar_probability ||
+                            (detection_probability == best_radar_probability &&
+                             std::tie(sensor.id, radar.sensor_id) <
+                             std::tie(radar_reporter->id, reporting_radar->sensor_id))) {
                             radar_detected = true;
                             radar_range = d;
                             radar_reporter = &sensor;
                             reporting_radar = &radar;
-                            best_radar_envelope = envelope;
+                            best_radar_probability = detection_probability;
                         }
                     }
                     // Store only the weather-adjusted nominal LOB display reach.
@@ -1807,22 +1883,39 @@ private:
                 }
 
                 if (radar_detected && radar_reporter) {
-                    // A first radar hit is a measured range/bearing observation,
-                    // not an exact target-coordinate disclosure or an immediate
-                    // fire-control solution. Build the estimate from the
-                    // reporting platform's measured polar observation.
+                    // Retain the latest successful observation from every radar
+                    // independently. Replace only that sensor's prior sample;
+                    // keep the record set bounded for long-running sessions.
+                    for (const auto& observation : successful_radar_observations) {
+                        auto& retained = contact.radar_observations;
+                        retained.erase(std::remove_if(retained.begin(), retained.end(),
+                            [&](const RadarObservation& old) {
+                                return old.observer_id == observation.observer_id &&
+                                       old.sensor_id == observation.sensor_id;
+                            }), retained.end());
+                        retained.push_back(observation);
+                    }
+                    constexpr size_t MAX_RADAR_OBSERVATION_SENSORS = 32;
+                    if (contact.radar_observations.size() > MAX_RADAR_OBSERVATION_SENSORS) {
+                        std::sort(contact.radar_observations.begin(), contact.radar_observations.end(),
+                            [](const RadarObservation& a, const RadarObservation& b) {
+                                return a.time_sec > b.time_sec;
+                            });
+                        contact.radar_observations.resize(MAX_RADAR_OBSERVATION_SENSORS);
+                    }
+
+                    // The primary fused position uses the best successful
+                    // sensor observation. All other successful sensor events
+                    // remain available to later multi-sensor fusion work.
                     const double dx = target.x_nm - radar_reporter->x_nm;
                     const double dy = target.y_nm - radar_reporter->y_nm;
                     const double true_range = std::hypot(dx, dy);
                     const double true_bearing = std::fmod(
                         std::atan2(dx, dy) * 180.0 / 3.14159265358979323846 + 360.0,
                         360.0);
-                    // Deterministic bounded measurement error avoids transmitting
-                    // a mathematically exact reconstruction of authoritative
-                    // coordinates. Replace these provisional errors with
-                    // sensor-specific Harpoon V accuracy data when available.
-                    const uint32_t noise_key =
-                        target.id * 31u + static_cast<uint32_t>(reporting_radar->sensor_id) * 17u;
+                    const uint32_t noise_key = target.id * 31u +
+                        static_cast<uint32_t>(reporting_radar->sensor_id) * 17u +
+                        radar_reporter->id * 13u;
                     const double range_error_nm =
                         (static_cast<int>(noise_key % 5u) - 2) * 0.1;
                     const double bearing_error_deg =
