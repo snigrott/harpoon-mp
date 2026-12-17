@@ -1,0 +1,32 @@
+{
+  "sensor_id": 5851,
+  "name": "Generic Submarine Periscope, LLTV",
+  "category": "electro_optical",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 5851,
+    "platform_record_ids": [
+      549
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/5851"
+  },
+  "description": "Low-light television surveillance and navigation camera.",
+  "game_attributes": {
+    "max_range_nm": 22.5,
+    "active": false,
+    "passive": false
+  },
+  "source_parameters": {
+    "generation": "LLTV, 2nd Generation (1980s/1990s)",
+    "scan_interval_sec": 10,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 22.5,
+    "capabilities": [
+      "visual_search",
+      "lltv",
+      "navigation"
+    ],
+    "notes": "CMO DB3000 platform sensor listing. Source maximum range and scan interval are preserved; Harpoon-MP detection behavior remains separately modeled."
+  }
+}
