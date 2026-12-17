@@ -1,3 +1,5 @@
+> **Branch policy:** All current work and updates must use `version-2.4` only. Follow the [Development Workflow](DEVELOPMENT_WORKFLOW.md).
+
 # Running Harpoon MP 2.4
 
 This page documents the command-line options for the Harpoon MP server and client and provides copy/paste shell commands for starting a local game.
