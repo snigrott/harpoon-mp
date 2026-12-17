@@ -2,7 +2,7 @@ name: Build and test 2.4
 
 on:
   push:
-    branches: [version-2.2, version-2.3, version-2.4]
+    branches: [version-2.4]
   pull_request:
     branches: [version-2.2, version-2.3, version-2.4]
   workflow_dispatch:
