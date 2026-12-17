@@ -45,7 +45,7 @@ The game loop enforces the order of the existing activities at each real-time up
 
 ## Current #7 milestone
 
-Scheduled observations, independent contact/observation ages, and mixed-source display/expiry bookkeeping have regression coverage. Physical model calibration and full #7 acceptance remain open; live Qt inspection is required for the latest presentation changes. #13 remains closed and the event order is unchanged.
+Scheduled observations, independent contact/observation ages, and mixed-source display/expiry bookkeeping have regression coverage. Contact-processing and presentation milestone complete (December 17, 2026, build 6a01b62): both CI builds, extended server smoke test, and all six user-confirmed Qt checks passed. Live track-expiration notification was not exercised; synthetic regression passed. Physical model requirements and full #7 acceptance remain open. #13 remains closed and the event order is unchanged.
 
 ## Required scheduler sequence
 
