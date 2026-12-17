@@ -18,17 +18,18 @@ A side maintains **one contact per target**, not one contact per radar. Sensor o
 - The observing platform must be alive, not a missile, and currently transmitting. Radar damage and EMCON are resolved before the sensor phase.
 - Each radar must independently be due according to its own scan interval.
 - Surface-search and air-search capabilities are distinct. A surface-only envelope must never be used for an air target, or vice versa. Fire-control-only sensors do not initiate search contacts.
-- Each sensor uses its own effective range after applicable game visibility, weather, terrain and horizon restrictions.
+- Eligibility is resolved before detection probability: sensor/domain capability, nominal signature envelope, scenario visibility, path-specific terrain restriction and applicable radar horizon. A zero terrain factor is a hard obstruction; partial terrain factors reduce the effective envelope.
+- Weather is a separate degradation check. Its radar factor multiplies the per-sweep probability after eligibility succeeds; it does not shrink the nominal radar envelope. Thus an in-range target may be blocked by an island, or remain eligible but have a reduced chance of detection in rain.
 - The deterministic detection roll is keyed by target ID, observer platform ID, sensor ID and scan time. Another radar's presence, success, or iteration order cannot change this sensor's outcome.
 - A radar that is not due, not transmitting, damaged, outside its role/domain, or outside its effective envelope creates no radar observation.
 
 ## Provisional probability and measurement model
 
-The current gameplay probability curve is:
+The current provisional gameplay probability curve is:
 
-`P_d = 1 - 0.25 (R / R_{max})^2`
+`P_{base} = 1 - 0.25 (R / R_{max})^2`
 
-for \(0 \le R \le R_{max}\), and zero outside the effective envelope. Thus the envelope boundary is 75% and probability rises toward 100% at zero range. This is a provisional game-balance curve, **not** a Harpoon V probability table or equipment calibration.
+for \(0 \le R \le R_{max}\), and zero outside the eligible envelope. The final per-sweep probability is `P_d = P_base × weather_factor`. Thus the clear-weather envelope boundary is 75%; rain degrades the chance of a successful return without silently moving the range boundary. Terrain remains a separate eligibility modifier: zero blocks the path, while a partial terrain factor reduces \(R_{max}\). This is a provisional game-balance model, **not** a Harpoon V probability table or equipment calibration.
 
 Range and bearing measurement perturbations are deterministic per target/platform/sensor to preserve reproducible tests. The current one-sigma values used for fusion are 0.20 nmi range and 0.20 degrees bearing. They are provisional model assumptions, not sourced equipment specifications.
 
@@ -38,7 +39,7 @@ Each successful observation records:
 - observer platform and sensor identity;
 - observation time and observer position;
 - measured range and bearing;
-- detection probability and deterministic roll;
+- final per-sweep detection probability and deterministic roll;
 - provisional range and bearing uncertainty.
 
 The side-owned contact retains the latest successful observation per observer/sensor pair, bounded to 32 contributors. Replacing one sensor's sample does not delete another sensor's sample.
@@ -61,7 +62,8 @@ Radar observation records and authoritative target IDs remain server-side. Clien
 
 Automated regression coverage includes:
 - independent detections from two radars on one platform, retained as two observations but one contact;
-- deterministic per-sensor rolls, sensor-failure independence, iteration-order invariance and a 50,000-sample probability-rate sanity check;
+- deterministic per-sensor rolls, sensor-failure independence, iteration-order invariance, weather probability degradation and a 50,000-sample base-probability sanity check;
+- hard terrain obstruction and partial terrain-envelope reduction, independently of weather degradation;
 - co-temporal multi-radar position/uncertainty fusion;
 - staggered scan schedules, sensor removal and continuity through the remaining radar;
 - mixed surface/air search fits with no cross-domain range borrowing.
