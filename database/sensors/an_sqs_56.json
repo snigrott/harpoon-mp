@@ -1,15 +1,36 @@
 {
-  "sensor_id": 2105,
+  "sensor_id": 1380,
   "name": "AN/SQS-56",
   "category": "sonar",
   "source": {
-    "system": "CMO",
-    "original_id": 2105
+    "system": "CMO DB3000 public viewer",
+    "original_id": 1380,
+    "platform_record_id": 1769,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/1380"
   },
-  "description": "Hull sonar, active/passive search and track",
+  "description": "Hull sonar, active/passive search and track.",
   "game_attributes": {
-    "max_range_nm": 10,
+    "max_range_nm": 5,
     "active": true,
     "passive": true
+  },
+  "source_parameters": {
+    "generation": "Late 1970s",
+    "scan_interval_sec": 15,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 5,
+    "lower_frequency_hz": 6700,
+    "upper_frequency_hz": 8400,
+    "frequency_bands": [
+      "MF Sonar (5-10 KHz, 7.5 KHz Center Frequency)"
+    ],
+    "capabilities": [
+      "submarine_search",
+      "range_information",
+      "speed_information",
+      "heading_information"
+    ],
+    "notes": "CMO DB3000 sensor record 1380. The public Perry ship record uses this system with 5 nm maximum range; range retained as source maximum, not a promise of detection."
   }
 }
