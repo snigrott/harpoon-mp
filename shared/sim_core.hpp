@@ -171,7 +171,7 @@ struct ActiveEmitter {
 struct PlatformContactRecord {
     uint32_t target_id = 0;
     uint32_t observer_id = 0;
-    double created_sec = 0.0;
+    double created_sec = -1.0;
     double last_evidence_sec = 0.0;
     std::vector<RadarObservation> radar_observations;
     std::vector<game_esm::Bearing> esm_observations;
@@ -1911,7 +1911,7 @@ private:
                     auto& local = platform_logs[observation.observer_id][target.id];
                     local.target_id = target.id;
                     local.observer_id = observation.observer_id;
-                    if (local.created_sec == 0.0) local.created_sec = sim_time;
+                    if (local.created_sec < 0.0) local.created_sec = sim_time;
                     local.last_evidence_sec = sim_time;
                     local.radar_observations.erase(std::remove_if(
                         local.radar_observations.begin(), local.radar_observations.end(),
