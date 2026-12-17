@@ -37,7 +37,7 @@ ctest --test-dir build --output-on-failure
 
 ## Map palette
 
-The Qt client uses `config/map_palette.json` for map colors. Edit the file and choose **View > Reload Map Palette** or restart the client. The open-ocean plot uses its water color; land, elevation and depth styles are reserved for future geographic layers. See [GR-006](rules/GR-006-map-palette.md) for defaults, validation and cartographic references.
+The Qt client uses `config/map_palette.json` for map colors. Select **View > Map Style** (Tactical, Topographic or Bathymetric); edit the JSON and choose **View > Reload Map Palette** or restart the client. The open-ocean plot uses the selected style’s water color; actual land, elevation and depth layers are pending geographic data. See [GR-006](rules/GR-006-map-palette.md) for the adopted JOG/DTED/CADRG, IHO and symbology design references, defaults and validation.
 
 ## Running
 

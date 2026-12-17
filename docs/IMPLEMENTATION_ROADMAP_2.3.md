@@ -69,7 +69,7 @@ This is an ordered event-processing pipeline, not a command to run every sensor 
 
 ## Gameplay rules reference
 
-Design decisions and rationale are recorded under [rules/](../rules/README.md); aircraft altitude design is [GR-002](../rules/GR-002-aircraft-altitude.md).
+Design decisions and rationale are recorded under [rules/](../rules/README.md); aircraft altitude design is [GR-002](../rules/GR-002-aircraft-altitude.md). The adopted cartographic, geographic data and track symbology reference hierarchy is in [GR-006](../rules/GR-006-map-palette.md). Map style selection and configurable bands are implemented; source-data import, geographic layers and full visual acceptance remain open.
 
 ## Tracking conventions
 

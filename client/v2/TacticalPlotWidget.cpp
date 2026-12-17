@@ -49,6 +49,11 @@ bool TacticalPlotWidget::reloadMapPalette(QString& error) {
     return true;
 }
 
+void TacticalPlotWidget::setMapStyle(MapStyle style) {
+    mapStyle_ = style;
+    update();
+}
+
 void TacticalPlotWidget::setWorldState(const SnapshotPacket& snapshot, const DisplayHistory& history) {
     snapshot_ = snapshot;
     history_ = history;
@@ -69,7 +74,7 @@ QPointF TacticalPlotWidget::worldToScreen(float xNm, float yNm) const {
 void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
-    p.fillRect(rect(), QColor(QString::fromStdString(palette_.water)));
+    p.fillRect(rect(), QColor(QString::fromStdString(palette_.base_colors(mapStyle_).water)));
 
     // Grid and axis overlays are intentionally omitted. The plot remains
     // free-panning/zooming with contact symbols and weapon/sensor range rings.
@@ -84,8 +89,10 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     p.setPen(QColor(135, 165, 175));
     p.drawText(QRect(12, height() - 28, width() - 24, 18),
                Qt::AlignLeft | Qt::AlignVCenter,
-               QString("TACTICAL DISPLAY   |   %1 contacts   |   %2 px/nm")
-                   .arg(snapshot_.track_count).arg(pixelsPerNm_, 0, 'f', 1));
+               QString("%1 MAP   |   %2 contacts   |   %3 px/nm%4")
+                   .arg(QString::fromLatin1(MapPalette::style_name(mapStyle_)).toUpper())
+                   .arg(snapshot_.track_count).arg(pixelsPerNm_, 0, 'f', 1)
+                   .arg(mapStyle_ == MapStyle::Tactical ? QString{} : QStringLiteral("   |   Geographic data not loaded")));
 }
 
 void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical, double fadeAlpha) const {

@@ -7,6 +7,7 @@
 #include <QDockWidget>
 #include <QDialog>
 #include <QAction>
+#include <QActionGroup>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QLabel>
@@ -250,6 +251,16 @@ void MainWindow::buildInterface() {
     addFutureAction(viewMenu, "Range Rings");
     addFutureAction(viewMenu, "Track History");
     addFutureAction(viewMenu, "Map Layers");
+    auto* styleMenu = viewMenu->addMenu("Map Style");
+    auto* styleGroup = new QActionGroup(styleMenu);
+    styleGroup->setExclusive(true);
+    for (const auto style : {MapStyle::Tactical, MapStyle::Topographic, MapStyle::Bathymetric}) {
+        QAction* action = styleMenu->addAction(QString::fromLatin1(MapPalette::style_name(style)));
+        action->setCheckable(true);
+        styleGroup->addAction(action);
+        action->setChecked(style == MapStyle::Tactical);
+        connect(action, &QAction::triggered, this, [this, style]() { plot_->setMapStyle(style); });
+    }
     QAction* reloadPalette = viewMenu->addAction("Reload Map Palette");
     connect(reloadPalette, &QAction::triggered, this, [this]() {
         QString error;

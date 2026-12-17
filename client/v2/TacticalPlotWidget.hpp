@@ -19,6 +19,7 @@ public:
     void setWorldState(const SnapshotPacket& snapshot, const DisplayHistory& history);
     void setSelectedId(uint64_t id);
     bool reloadMapPalette(QString& error);
+    void setMapStyle(MapStyle style);
 
 signals:
     void contactSelected(uint64_t id);
@@ -37,6 +38,7 @@ private:
     void drawTrack(QPainter& painter, const TrackState& track, bool historical, double fadeAlpha = 1.0) const;
 
     MapPalette palette_{};
+    MapStyle mapStyle_{MapStyle::Tactical};
     SnapshotPacket snapshot_{};
     DisplayHistory history_{};
     uint64_t selectedId_{0};

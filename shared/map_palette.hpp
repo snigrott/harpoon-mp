@@ -9,11 +9,17 @@
 #include <vector>
 #include <utility>
 
+enum class MapStyle { Tactical, Topographic, Bathymetric };
+
 // Client presentation only. Values are not terrain data or navigation limits.
 struct MapPalette {
     struct Band {
         double from_m;
         std::string color;
+    };
+    struct BaseColors {
+        std::string water;
+        std::string land;
     };
     std::string water = "#0B2233";
     std::string land = "#514735";
@@ -21,8 +27,12 @@ struct MapPalette {
     std::string elevation_contour = "#B18A60";
     std::string depth_contour = "#6489A3";
     std::string no_data = "#454B50";
-    std::vector<Band> elevation{{0,"#514735"},{100,"#665339"},{300,"#806348"},
-        {600,"#947C61"},{1000,"#AB967E"},{2000,"#C5B9A6"},{4000,"#DFDAD0"}};
+    BaseColors topographic{"#132C3E", "#405A3D"};
+    BaseColors bathymetric{"#0B2233", "#514735"};
+    std::string below_sea_level = "#344E43";
+    std::vector<Band> elevation{{0,"#405A3D"},{100,"#596E45"},{200,"#747B4D"},
+        {300,"#8B8857"},{600,"#A28E65"},{1200,"#927957"},{1800,"#82644B"},
+        {2700,"#967A64"},{3600,"#AD9D91"},{5000,"#D7D7D7"}};
     std::vector<Band> depth{{0,"#527E9C"},{10,"#416B88"},{50,"#305570"},
         {200,"#23425A"},{1000,"#183247"},{3000,"#102739"},{6000,"#0B2233"}};
 
@@ -32,6 +42,27 @@ struct MapPalette {
             color.find_first_not_of("0123456789abcdefABCDEF",1) != std::string::npos)
             throw std::runtime_error("expected an opaque #RRGGBB color");
         return color;
+    }
+
+    static BaseColors read_base_colors(const nlohmann::json& v) {
+        return {read_color(v.at("water")), read_color(v.at("land"))};
+    }
+
+    BaseColors base_colors(MapStyle style) const {
+        switch (style) {
+            case MapStyle::Topographic: return topographic;
+            case MapStyle::Bathymetric: return bathymetric;
+            case MapStyle::Tactical: return {water, land};
+        }
+        return {water, land};
+    }
+
+    static const char* style_name(MapStyle style) {
+        switch (style) {
+            case MapStyle::Topographic: return "Topographic";
+            case MapStyle::Bathymetric: return "Bathymetric";
+            default: return "Tactical";
+        }
     }
 
     static std::vector<Band> read_bands(const nlohmann::json& v) {
@@ -53,7 +84,7 @@ struct MapPalette {
             if (!input) throw std::runtime_error("cannot open " + file.string());
             nlohmann::json root;
             input >> root;
-            if (!root.is_object() || root.at("schema_version") != 1)
+            if (!root.is_object() || (root.at("schema_version") != 1 && root.at("schema_version") != 2))
                 throw std::runtime_error("unsupported map palette schema");
             MapPalette next;
             next.water = read_color(root.at("water"));
@@ -64,6 +95,15 @@ struct MapPalette {
             next.no_data = read_color(root.at("no_data"));
             next.elevation = read_bands(root.at("elevation_bands"));
             next.depth = read_bands(root.at("depth_bands"));
+            if (root.at("schema_version") == 2) {
+                const auto& styles = root.at("styles");
+                next.topographic = read_base_colors(styles.at("topographic"));
+                next.bathymetric = read_base_colors(styles.at("bathymetric"));
+                next.below_sea_level = read_color(root.at("below_sea_level"));
+            } else {
+                // Preserve edited v1 base colors across all modes.
+                next.topographic = next.bathymetric = {next.water, next.land};
+            }
             *this = std::move(next);
             error.clear();
             return true;
@@ -71,6 +111,17 @@ struct MapPalette {
             error = ex.what();
             return false; // keep last valid palette
         }
+    }
+
+    // Land classification is supplied by geometry, never the sign of height.
+    const std::string& elevation_color(double metres) const {
+        if (!std::isfinite(metres)) return no_data;
+        if (metres < 0) return below_sea_level;
+        return band_color(elevation, metres);
+    }
+
+    const std::string& depth_color(double metres) const {
+        return band_color(depth, metres);
     }
 
     // Lower bound inclusive; no data is explicit, never converted to zero.

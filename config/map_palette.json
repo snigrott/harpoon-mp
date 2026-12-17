@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "water": "#0B2233",
   "land": "#514735",
   "coastline": "#A69A82",
@@ -9,31 +9,43 @@
   "elevation_bands": [
     {
       "from_m": 0,
-      "color": "#514735"
+      "color": "#405A3D"
     },
     {
       "from_m": 100,
-      "color": "#665339"
+      "color": "#596E45"
+    },
+    {
+      "from_m": 200,
+      "color": "#747B4D"
     },
     {
       "from_m": 300,
-      "color": "#806348"
+      "color": "#8B8857"
     },
     {
       "from_m": 600,
-      "color": "#947C61"
+      "color": "#A28E65"
     },
     {
-      "from_m": 1000,
-      "color": "#AB967E"
+      "from_m": 1200,
+      "color": "#927957"
     },
     {
-      "from_m": 2000,
-      "color": "#C5B9A6"
+      "from_m": 1800,
+      "color": "#82644B"
     },
     {
-      "from_m": 4000,
-      "color": "#DFDAD0"
+      "from_m": 2700,
+      "color": "#967A64"
+    },
+    {
+      "from_m": 3600,
+      "color": "#AD9D91"
+    },
+    {
+      "from_m": 5000,
+      "color": "#D7D7D7"
     }
   ],
   "depth_bands": [
@@ -65,5 +77,16 @@
       "from_m": 6000,
       "color": "#0B2233"
     }
-  ]
+  ],
+  "styles": {
+    "topographic": {
+      "water": "#132C3E",
+      "land": "#405A3D"
+    },
+    "bathymetric": {
+      "water": "#0B2233",
+      "land": "#514735"
+    }
+  },
+  "below_sea_level": "#344E43"
 }

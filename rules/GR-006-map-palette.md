@@ -1,6 +1,24 @@
 # GR-006 — Configurable geographic map palette
 
-Decision: 2026-12-17. Status: palette loader, open-water background and live reload implemented; geographic rendering pending.
+Decision: 2026-12-17. Status: palette loader, selectable map styles, open-water background and live reload implemented; geographic rendering pending.
+
+## Project standards hierarchy (adopted 2026-12-17)
+
+Use these references consistently; conflicting guidance is resolved by the applicable product/domain, not by applying one standard to everything.
+
+| Scope | Design reference |
+|---|---|
+| Game logic | Harpoon V (original game implementation) |
+| Land map portrayal, contours and elevation tints | [MIL-J-89100 (JOG)](https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=72144), historical Appendix F |
+| Numeric terrain elevation data | [MIL-PRF-89020 (DTED)](https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=110830) |
+| Raster map compatibility | [MIL-PRF-89038 (CADRG)](https://quicksearch.dla.mil/qsDocDetails.aspx?ident_number=114823) |
+| Geographic coordinates and vector coastline | WGS84 / GeoJSON (RFC 7946, longitude first) |
+| Bathymetric data | IHO S-102 |
+| Maritime cartography and depth shading | IHO S-52 |
+| Tactical contact symbology | MIL-STD-2525, see GR-005 |
+| Tactical interface | Original Harpoon MP interface informed by public GCCS-M concepts |
+
+JOG is a historical/inactive specification, not a universal CADRG color requirement. Reference [NGA-reprinted JOG sheet NE 19-1](https://store.usgs.gov/assets/MOD/StoreFiles/NGA/1501ANE1901_geo.pdf) for nominal metric tint boundaries 0, 100, 200, 300, 600, 1200, 1800, 2700 m. Higher bands at 3600 and 5000 m are original global-coverage additions. [Other JOG sheets](https://store.usgs.gov/assets/MOD/StoreFiles/NGA/1501ANE1403_geo.pdf) use different intervals; the game deliberately uses one uniform baseline. Elevation RGB values are illustrative dark-display adaptations, not official NGA print color specifications. None of these references implies formal compliance/certification or current support for importing these formats.
 
 ## Basis
 - The [US Navy GCCS-M public description](https://www.secnav.navy.mil/rda/Pages/Programs/GCCSM.aspx) describes geographic and environmental overlays but gives no normative RGB table.
@@ -12,31 +30,38 @@ These references inform the original game's dark cartographic palette; exact GCC
 
 ## User configuration
 
+The default style is Tactical. Select **View > Map Style > Tactical / Topographic / Bathymetric**. The style is client-local, persists across reloads within the current session, and resets to Tactical on restart. Tactical uses muted flat geography; Topographic is intended for land elevation shading; Bathymetric is intended for water depth shading. All preserve the same tactical symbols and affiliation colors. The open-water background responds to the selected style now; the last two styles explicitly report that geographic data is not loaded.
+
 Edit [config/map_palette.json](../config/map_palette.json) on each client; loaded at client startup or use View > Reload Map Palette. Client first looks in the process working directory's config folder, then the build-time source folder if not found. Malformed or missing files retain the last good values (built-ins at startup). Reload errors display a warning. No server restart, network changes, or game behavior changes. Use opaque #RRGGBB strings; palettes should retain adequate contrast for existing plot labels and tracks.
 
-| Feature | Default |
-|---|---|
-| Water | #0B2233 |
-| Land | #514735 |
-| Coastline | #A69A82 |
-| Elevation contour | #B18A60 |
-| Depth contour | #6489A3 |
-| No data | #454B50 |
+Schema version 2 keeps the top-level water and land values for Tactical, adds independent base water/land colors for Topographic and Bathymetric under `styles`, and an explicit `below_sea_level` land color. Coastline, contour and no-data colors are shared. Schema version 1 still loads without losing user-defined bands or base colors; all three styles use the v1 base colors until upgraded. Reload is transactional.
+
+| Style | Water | Land |
+|---|---|---|
+| Tactical | #0B2233 | #514735 |
+| Topographic | #132C3E | #405A3D |
+| Bathymetric | #0B2233 | #514735 |
+
+Shared: coastline #A69A82, elevation contour #B18A60, depth contour #6489A3, no data #454B50.
 
 | Land elevation lower bound (m) | Color | Water depth lower bound (m) | Color |
 |---:|---|---:|---|
-| 0 | #514735 | 0 | #527E9C |
-| 100 | #665339 | 10 | #416B88 |
-| 300 | #806348 | 50 | #305570 |
-| 600 | #947C61 | 200 | #23425A |
-| 1000 | #AB967E | 1000 | #183247 |
-| 2000 | #C5B9A6 | 3000 | #102739 |
-| 4000 | #DFDAD0 | 6000 | #0B2233 |
+| Below sea level | #344E43 | — | — |
+| 0 | #405A3D | 0 | #527E9C |
+| 100 | #596E45 | 10 | #416B88 |
+| 200 | #747B4D | 50 | #305570 |
+| 300 | #8B8857 | 200 | #23425A |
+| 600 | #A28E65 | 1000 | #183247 |
+| 1200 | #927957 | 3000 | #102739 |
+| 1800 | #82644B | 6000 | #0B2233 |
+| 2700 | #967A64 | — | — |
+| 3600 | #AD9D91 | — | — |
+| 5000 | #D7D7D7 | — | — |
 
-Intervals are lower-inclusive and upper-exclusive; final band has no upper bound. Elevation and depth are distinct positive metre measurements for this palette; actual dataset import must preserve its horizontal CRS, vertical datum, sign convention, resolution, no-data flags, and attribution. Negative land elevation below the reference datum requires explicit handling at import, not automatic classification as ocean. With no geometry/depth data today, the open-ocean scenario uses the flat water color; land, contours and bands are loaded/validated but not yet rendered.
+Intervals are lower-inclusive and upper-exclusive; final band has no upper bound. Land elevation uses signed metres relative to a declared vertical datum; depth is positive-down metres. A known land polygon with negative elevation uses its separate below-sea-level tint; unknown/no-data must not be turned into zero, and land/water cannot be inferred from sign alone. Import must preserve source CRS, vertical datum, sign convention, resolution, no-data flags and attribution. Future legends and labels default to metres with optional feet display. With no geometry/depth data today, the open-ocean scenario uses the chosen flat water color; land, contours and bands are loaded/validated but not yet rendered.
 
 ## Follow-up / acceptance
 - Geographic coastline polylines and independently valid land polygons, aligned under pan/zoom.
 - Source-attributed elevation and bathymetry layers with datum normalization, labelled units, legend, contours, and a no-data treatment. Display toggles and scale-aware detail; do not infer elevation from coastline.
 - Verify palette reload, fallback and visibility over future land and depth colors; labels must remain legible. Verify exact applicable specifications and any required product-specific contour/color tables before claiming compliance.
-- Regression: [test_map_palette.cpp](../tests/test_map_palette.cpp) tests defaults, editable values, transactional rejection and band boundaries. Full Qt/live test pending.
+- Regression: [test_map_palette.cpp](../tests/test_map_palette.cpp) tests default thresholds, editable profiles, legacy v1 compatibility, transactional rejection, below-sea-level/no-data handling and band boundaries. Full Qt/live test pending.
