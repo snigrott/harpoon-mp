@@ -1,0 +1,31 @@
+{
+  "sensor_id": 5888,
+  "name": "Type 18 Periscope Optical Component",
+  "category": "electro_optical",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 5888,
+    "platform_record_ids": [
+      549
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/5888"
+  },
+  "description": "Optical surveillance periscope component of the Type 18 periscope group.",
+  "game_attributes": {
+    "max_range_nm": 22.5,
+    "active": false,
+    "passive": false
+  },
+  "source_parameters": {
+    "generation": "Visual",
+    "scan_interval_sec": 10,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 22.5,
+    "capabilities": [
+      "visual_search",
+      "surveillance_periscope"
+    ],
+    "notes": "CMO DB3000 platform sensor listing. Source maximum range and scan interval are preserved; Harpoon-MP detection behavior remains separately modeled."
+  }
+}
