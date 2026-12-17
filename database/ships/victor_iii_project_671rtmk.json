@@ -1,0 +1,93 @@
+{
+  "ship_id": 240,
+  "name": "PLA-671RTMK Victor III [Shchuka]",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 240,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/submarine/240"
+  },
+  "notes": "Victor III / Project 671RTMK submarine, based on CMO DB3000 record 240 (1988 Soviet configuration). The sonar fit includes Shark Tail, Shark Gill, and Mouse Roar. Park Lamp is HF/DF, not sonar, and is not included in the sonar inventory. Other sensor and weapon fits are intentionally not fabricated in this initial import.",
+  "class_name": "Project 671RTMK",
+  "hull_number": null,
+  "ship_type": "Nuclear Powered Attack Submarine",
+  "operator_country": "Soviet Union",
+  "characteristics": {
+    "year_commissioned": 1988,
+    "year_decommissioned": 1991,
+    "length_m": 107.2,
+    "beam_m": 10.8,
+    "draft_m": 7.2,
+    "displacement_standard_t": 5000,
+    "displacement_full_t": 7000,
+    "crew": 115,
+    "propulsion": {
+      "name": "2x VM-4T nuclear reactors, 22.7 MW",
+      "shaft_count": 2
+    },
+    "hypothetical": false,
+    "submarine_capabilities": [
+      "Shock Resistant",
+      "Double Hull"
+    ],
+    "signatures": [
+      {
+        "type": "Passive Sonar VLF",
+        "front": 110,
+        "side": 111,
+        "rear": 112
+      },
+      {
+        "type": "Passive Sonar LF",
+        "front": 80.5,
+        "side": 81,
+        "rear": 82
+      },
+      {
+        "type": "Passive Sonar MF",
+        "front": 72.5,
+        "side": 73,
+        "rear": 74
+      },
+      {
+        "type": "Passive Sonar HF",
+        "front": 64,
+        "side": 65,
+        "rear": 66
+      },
+      {
+        "type": "Active Sonar VLF-HF",
+        "front": 18,
+        "side": 100,
+        "rear": 18
+      }
+    ]
+  },
+  "sensors": [
+    {
+      "sensor_id": 29,
+      "label": "Shark Tail [MG-541 Skat-1]",
+      "quantity": 1,
+      "notes": "CMO: passive-only towed array sonar; 70 nm; 15 sec."
+    },
+    {
+      "sensor_id": 458,
+      "label": "Shark Gill [MGK-500 Skat-1]",
+      "quantity": 1,
+      "notes": "CMO: active/passive hull sonar; 40 nm; 15 sec."
+    },
+    {
+      "sensor_id": 4541,
+      "label": "Mouse Roar [MG-519 Arfa-M]",
+      "quantity": 1,
+      "notes": "CMO: active-only hull sonar for mine/obstacle avoidance; 0.5 nm; 15 sec."
+    }
+  ],
+  "weapons": [],
+  "mounts": [],
+  "game_attributes": {
+    "game_horizon_category": "submarine",
+    "damage_points": 390,
+    "radar_signature": "small"
+  }
+}
