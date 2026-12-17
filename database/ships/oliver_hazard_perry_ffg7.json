@@ -5,7 +5,7 @@
     "system": "CMO",
     "original_id": 2104
   },
-  "notes": "US Navy Guided Missile Frigate, 1995-2003",
+  "notes": "US Navy Guided Missile Frigate, 1995-2003 Sonar attributes reconciled against CMO DB3000 public record FFG 7 Oliver Hazard Perry (ship 1769), database version 519. The project ship identifier 2104 is retained; CMO sensor identifiers are updated to current matching sensor records.",
   "class_name": "Oliver Hazard Perry",
   "hull_number": "FFG 7",
   "ship_type": "Guided Missile Frigate",
@@ -162,16 +162,16 @@
       "notes": "Radar, FCR, Weapon Director; 64 nm; 360"
     },
     {
-      "sensor_id": 2105,
+      "sensor_id": 1380,
       "quantity": 1,
       "label": "AN/SQS-56",
-      "notes": "Hull Sonar, Active/Passive Search & Track; 10 nm; 360"
+      "notes": "CMO DB3000 sensor 1380; active/passive hull sonar; 5 nm maximum; 15 sec scan."
     },
     {
-      "sensor_id": 2190,
+      "sensor_id": 4578,
       "quantity": 1,
-      "label": "AN/SQR-19 TACTAS",
-      "notes": "Towed Array Sonar, Passive Surveillance; 60 nm; 360"
+      "label": "AN/SQR-19A(V)2 TACTAS",
+      "notes": "CMO DB3000 sensor 4578; passive-only towed array; 70 nm maximum; 15 sec scan."
     },
     {
       "sensor_id": 3012,
