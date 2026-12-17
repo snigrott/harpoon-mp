@@ -165,6 +165,41 @@ struct ActiveEmitter {
     double detectability_factor = 1.0;
 };
 
+enum class SonarArrayType : uint8_t { Unknown = 0, Hull = 1, Towed = 2, Flank = 3, VariableDepth = 4, Dipping = 5, Sonobuoy = 6 };
+enum class SonarObservationKind : uint8_t { Presence = 0, Bearing = 1, BearingRange = 2, ActiveEcho = 3, AcousticIntercept = 4 };
+
+// One successful sonar observation, retained as evidence rather than truth.
+// A presence-only observation deliberately carries no fabricated bearing or
+// position. Acoustic intercepts describe an emission, not an echo from a target.
+struct SonarObservation {
+    uint32_t observer_id = 0;
+    int sensor_id = 0;
+    double time_sec = 0.0;
+    SonarObservationKind kind = SonarObservationKind::Presence;
+    double observer_x_nm = 0.0;
+    double observer_y_nm = 0.0;
+    double measured_bearing_deg = 0.0;
+    double measured_range_nm = 0.0;
+    double bearing_sigma_deg = 0.0;
+    double range_sigma_nm = 0.0;
+    bool sharing_eligible = true;
+};
+
+struct SonarSensorRuntime {
+    int sensor_id = 0;
+    char name[48]{};
+    bool active_capable = false;
+    bool passive_capable = false;
+    double scan_interval_sec = 1.0; // Provisional game scheduling default.
+    double next_scan_sec = -1.0;
+    bool scan_due = false;
+    double active_range_nm = 0.0;
+    double passive_range_nm = 0.0;
+    SonarArrayType array_type = SonarArrayType::Unknown;
+    double bearing_error_deg = 1.0; // Provisional until equipment data is validated.
+    bool can_range_passively = false;
+};
+
 // A platform's private sensor custody for one target. These records are the
 // source observations from which the side-level contact picture is fused.
 // They deliberately contain no authoritative target state.
@@ -175,6 +210,7 @@ struct PlatformContactRecord {
     double last_evidence_sec = 0.0;
     std::vector<RadarObservation> radar_observations;
     std::vector<game_esm::Bearing> esm_observations;
+    std::vector<SonarObservation> sonar_observations;
 };
 
 struct Entity {
@@ -203,7 +239,9 @@ struct Entity {
     game_esm::Generation esm_generation = game_esm::Generation::Standard;
     char esm_sensor_name[48]{};
     std::vector<ESMReceiverRuntime> esm_receivers;
+    // Compatibility/display maximum; actual detection will use independent sonars[].
     double active_sonar_range_nm = 0.0;
+    std::vector<SonarSensorRuntime> sonars;
     RadarSignature radar_signature = RadarSignature::Medium;
     std::vector<RadarSensorRuntime> radars;
     // GR-001: independent game category, never inferred from signature.
@@ -659,7 +697,40 @@ public:
                             std::snprintf(ent.esm_sensor_name, sizeof(ent.esm_sensor_name), "%s", esm_name.c_str());
                         }
                     }
-                    if (category == "sonar" && ga.value("active", false)) ent.active_sonar_range_nm = std::max(ent.active_sonar_range_nm, range);
+                    if (category == "sonar") {
+                        SonarSensorRuntime runtime{};
+                        runtime.sensor_id = sensor_id;
+                        runtime.active_capable = ga.value("active", false);
+                        runtime.passive_capable = ga.value("passive", false);
+                        runtime.active_range_nm = runtime.active_capable ? range : 0.0;
+                        runtime.passive_range_nm = runtime.passive_capable ? range : 0.0;
+                        const auto source = sensor.value("source_parameters", nlohmann::json::object());
+                        const double interval = source.value("scan_interval_sec", 1.0);
+                        if (!std::isfinite(interval) || interval <= 0.0 ||
+                            !std::isfinite(range) || range < 0.0)
+                            throw std::runtime_error("invalid sonar range or scan interval for sensor " + std::to_string(sensor_id));
+                        runtime.scan_interval_sec = interval;
+                        runtime.bearing_error_deg = ga.value("bearing_error_deg", 1.0);
+                        if (!std::isfinite(runtime.bearing_error_deg) ||
+                            runtime.bearing_error_deg <= 0.0 || runtime.bearing_error_deg >= 90.0)
+                            throw std::runtime_error("invalid sonar bearing_error_deg for sensor " + std::to_string(sensor_id));
+                        const auto capabilities = source.value("capabilities", nlohmann::json::array());
+                        auto has_capability = [&](const char* value) {
+                            return std::find(capabilities.begin(), capabilities.end(), value) != capabilities.end();
+                        };
+                        if (has_capability("hull_mounted")) runtime.array_type = SonarArrayType::Hull;
+                        else if (has_capability("towed_array")) runtime.array_type = SonarArrayType::Towed;
+                        else if (has_capability("flank_array")) runtime.array_type = SonarArrayType::Flank;
+                        else if (has_capability("variable_depth")) runtime.array_type = SonarArrayType::VariableDepth;
+                        else if (has_capability("dipping")) runtime.array_type = SonarArrayType::Dipping;
+                        else if (has_capability("sonobuoy")) runtime.array_type = SonarArrayType::Sonobuoy;
+                        runtime.can_range_passively = ga.value("passive_ranging", false);
+                        const std::string sonar_name = sensor.value("name", std::string("Sonar"));
+                        std::snprintf(runtime.name, sizeof(runtime.name), "%s", sonar_name.c_str());
+                        ent.sonars.push_back(runtime);
+                        if (runtime.active_capable)
+                            ent.active_sonar_range_nm = std::max(ent.active_sonar_range_nm, runtime.active_range_nm);
+                    }
                 }
                 int missile_slot = 0;
                 for (const auto& ref : ship.value("weapons", nlohmann::json::array())) {
