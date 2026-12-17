@@ -1,4 +1,4 @@
-# GR-008 — Commanded radar mode and current emission
+# GR-008 — Radar operating mode and current emission
 
 **Date:** 2026-12-17  
 **Status:** Implemented; live client acceptance pending  
@@ -6,46 +6,67 @@
 
 ## Decision
 
-Radar mode is an operator setting; emission is an authoritative, time-dependent
-game state. Continuous, Silent and Intermittent are selectable modes. Ordinary
-navigation, doctrine and other commands preserve the selected mode. A mode
-change is applied in the Orders phase, and the existing intermittent schedule
-is evaluated in Platform Movement before Detection and Contacts.
+The ship-wide radar operating mode is an operator setting. Current radar
+emission is a separate authoritative, time-dependent game state. The selected
+mode applies to the ship's radar systems as a group in this increment.
 
-| Mode | Game emission state |
-|---|---|
-| Continuous | Emitting unless the radar is damaged |
-| Silent | Not emitting |
-| Intermittent | Existing scenario-defined off/on cycle unless damaged |
+| Mode | Meaning | Current emission behavior |
+|---|---|---|
+| **Active** | Radar is enabled and capable of transmitting/searching. | Transmitting unless damaged. |
+| **Passive** | Radar is not transmitting. | No radar emission. Passive ESM reception remains available. |
+| **Intermittent** | Radar alternates between transmitting and not transmitting. | Uses the scenario-defined off/on cycle unless damaged. |
 
-Entering Intermittent starts a new cycle; reselecting it does not restart the
-cycle. The existing scenario timing is retained across mode changes. A ship
-without explicit interval settings uses the existing 60-second period and
-30-second on-window defaults. These are game settings, not equipment parameters.
+The mode is applied in the Orders phase. The intermittent schedule is evaluated
+in Platform Movement before Detection and Contacts. Entering Intermittent
+starts a new cycle; reselecting it does not restart the cycle. Existing
+scenario timing is retained across mode changes. A ship without explicit
+interval settings uses the existing 60-second period and 30-second on-window
+defaults. These are game settings, not equipment parameters.
 
 Damage prevents emission irrespective of the requested mode. The friendly
-snapshot reports requested mode, emission and damage independently. Foreign
-contacts report only the existing observed emission evidence; they do not
-receive the underlying mode or damage state.
+snapshot reports requested mode, current emission and damage independently.
+Foreign contacts report only observed emission evidence; they do not receive
+the target's commanded mode or damage state.
+
+## Passive ESM
+
+ESM is a passive receiving function and is normally available continuously.
+The receiving ship's radar mode does not turn ESM off: a ship in Passive radar
+mode can still detect another platform's active radar. Conversely, ESM receives
+no new radar-emission evidence from a target whose radar is Passive, damaged,
+or currently in the off portion of its Intermittent cycle.
+
+Data-link, communications and other emitter controls are outside this rule's
+current scope. This increment models ship-wide radar mode only. The data model
+should remain extensible to future per-sensor operating states, but individual
+sensor overrides are not exposed or implemented now.
 
 ## Client and compatibility
 
-Own Ship, the Sensors menu and the friendly inspector show the mode separately
-from emission. The context menu only changes the currently controlled ship.
-Snapshot updates block UI signals, so simulation transitions are not retransmitted
-as operator orders. Protocol v5 replaces the command Boolean with an explicit
-mode order (including Preserve) and adds the friendly damage indicator.
-Server and clients must be rebuilt together.
+Own Ship, the Sensors menu and the friendly inspector show the commanded mode
+separately from current transmission status. The context menu changes only the
+currently controlled ship. Snapshot updates block UI signals, so simulation
+transitions are not retransmitted as operator orders.
+
+Protocol v6 enum numeric values are unchanged: Active=0, Passive=1 and
+Intermittent=2; Preserve remains the zero command sentinel and the three mode
+orders retain their existing numeric positions. This is a source-level
+terminology correction, not a packet-layout or wire-value change. Older
+scenario spellings Continuous, Silent and off remain accepted as compatibility
+aliases; new scenarios should use Active, Passive and Intermittent.
 
 ## Acceptance
 
-- Repeated intermittent windows change emission, not the selected mode.
-- Heading/speed and other unrelated orders preserve mode.
-- Continuous and Silent override the intermittent scheduler; switching back
-  starts a fresh cycle.
+- Active transmits unless the radar is damaged.
+- Passive never transmits, while the ship's ESM receiver remains available.
+- Intermittent windows change current emission, not the selected mode.
+- Unrelated orders preserve the selected mode.
+- Switching into Intermittent starts a fresh cycle; selecting it again does not.
 - A damaged radar does not resume emissions.
-- Confirm mode and emission labels agree with the server events, and switching
+- A passive ESM receiver detects an emitting target and stops receiving new
+  evidence when that target stops transmitting.
+- Confirm mode and transmission labels agree with server events and switching
   controlled ships displays the correct mode. Verify with two live Qt clients.
 
 No detection envelopes, combat values, sensor performance calibration or
-geographic rules change. The existing phase order is unchanged.
+geographic rules change.
