@@ -1483,6 +1483,15 @@ int main() {
         {23, -10, 0, 60, 1, 100, 100, true, 5},
         {24, 10, 0, 300, 1, 100, 100, true, 5}};
     const auto manySolution = game_esm::select(manyRays, 5);
+    auto samePlatformReceivers = manyRays;
+    for (auto& bearing : samePlatformReceivers) {
+        bearing.observer = 77;
+        bearing.receiver_sensor_id = bearing.receiver_sensor_id == 0
+            ? 700 : bearing.receiver_sensor_id + 700;
+    }
+    const auto samePlatformSolution = game_esm::select(samePlatformReceivers, 5);
+    check(samePlatformSolution.count == 1);
+    check(samePlatformSolution.eligible_observation_count == 1);
     check(manySolution.eligible_observation_count == 4);
     check(manySolution.count == 2);
 
