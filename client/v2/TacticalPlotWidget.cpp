@@ -7,6 +7,8 @@
 #include <QWheelEvent>
 #include <QPaintEvent>
 #include <QPainterPath>
+#include <QFontMetricsF>
+#include <vector>
 #include <algorithm>
 #include <cmath>
 
@@ -160,25 +162,54 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     if (selectedId_ == t.id && t.solution == ContactSolution::Exact && !t.is_missile && !historical) {
         const Qt::PenStyle sensorStyle =
             t.radar_emcon == EmconMode::Intermittent ? Qt::DashLine : Qt::SolidLine;
-        if (t.radar_active && t.surface_radar_range_nm[1] > 0.0f) {
-            p.setPen(QPen(QColor(245, 215, 55, 190), 1.4, sensorStyle));
-            const double r = t.surface_radar_range_nm[1] * pixelsPerNm_;
+        struct RingAnnotation { QRectF bounds; QString text; QColor color; };
+        std::vector<RingAnnotation> annotations;
+        const QRectF labelViewport = QRectF(rect()).adjusted(6, 6, -6, -32);
+        const QFontMetricsF metrics(p.font());
+        auto drawRing = [&](double rangeNm, const char* category, const QPen& pen) {
+            if (!std::isfinite(rangeNm) || rangeNm <= 0.0) return;
+            const double r = rangeNm * pixelsPerNm_;
+            p.setPen(pen);
             p.drawEllipse(pos, r, r);
-        }
-        if (t.active_sonar_range_nm > 0.0f) {
-            p.setPen(QPen(QColor(80, 255, 120, 170), 1.2));
-            const double r = t.active_sonar_range_nm * pixelsPerNm_;
-            p.drawEllipse(pos, r, r);
-        }
-        if (t.gun_range_nm > 0.0f) {
-            p.setPen(QPen(QColor(150, 45, 45, 180), 1.1));
-            const double r = t.gun_range_nm * pixelsPerNm_;
-            p.drawEllipse(pos, r, r);
-        }
-        if (t.weapon_range_nm > 0.0f && t.offense.wcs != WeaponControlStatus::Hold) {
-            p.setPen(QPen(QColor(150, 45, 45, 150), 1.1));
-            const double r = t.weapon_range_nm * (t.offense.max_range_pct / 100.0) * pixelsPerNm_;
-            p.drawEllipse(pos, r, r);
+
+            const QString label = QString::fromStdString(map_range_ring_label(category, rangeNm));
+            const QSizeF size(metrics.horizontalAdvance(label) + 8, metrics.height() + 4);
+            // Try several edges of the actual ring instead of placing every
+            // annotation at the same bearing. Keep labels on screen and
+            // avoid overlap with the selected unit's other ring annotations.
+            for (double deg : {-90.0, -135.0, 135.0, 90.0, -45.0, 45.0, 180.0, 0.0}) {
+                const double angle = deg * Pi / 180.0;
+                const QPointF anchor = pos + QPointF(std::cos(angle) * r, std::sin(angle) * r);
+                const QRectF bounds(anchor - QPointF(size.width() / 2, size.height() / 2), size);
+                if (!labelViewport.contains(bounds) ||
+                    bounds.intersects(QRectF(pos.x() - 18, pos.y() - 18, 36, 36)) ||
+                    std::any_of(annotations.begin(), annotations.end(),
+                        [&](const RingAnnotation& used) { return used.bounds.adjusted(-3, -3, 3, 3).intersects(bounds); }))
+                    continue;
+                QColor labelColor = pen.color().lighter(145);
+                labelColor.setAlpha(255);
+                annotations.push_back({bounds, label, labelColor});
+                break;
+            }
+        };
+        if (t.radar_active && t.surface_radar_range_nm[1] > 0.0f)
+            drawRing(t.surface_radar_range_nm[1], "RADAR (MED)", QPen(QColor(245, 215, 55, 190), 1.4, sensorStyle));
+        if (t.active_sonar_range_nm > 0.0f)
+            drawRing(t.active_sonar_range_nm, "SONAR", QPen(QColor(80, 255, 120, 170), 1.2));
+        if (t.gun_range_nm > 0.0f)
+            drawRing(t.gun_range_nm, "GUN", QPen(QColor(150, 45, 45, 180), 1.1));
+        if (t.weapon_range_nm > 0.0f && t.offense.wcs != WeaponControlStatus::Hold)
+            drawRing(t.weapon_range_nm * (t.offense.max_range_pct / 100.0),
+                     "WEAPON LIMIT", QPen(QColor(150, 45, 45, 150), 1.1));
+        // Paint the text last so another concentric ring cannot cross it.
+        for (const auto& annotation : annotations) {
+            p.save();
+            p.setPen(Qt::NoPen);
+            p.setBrush(QColor(12, 19, 25, 225));
+            p.drawRoundedRect(annotation.bounds, 3, 3);
+            p.setPen(annotation.color);
+            p.drawText(annotation.bounds, Qt::AlignCenter, annotation.text);
+            p.restore();
         }
         p.setPen(QPen(color, 2.0));
     }
@@ -214,14 +245,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                 t.esm_bearing2_deg, !historical && t.esm_live_bearing_count >= 2);
         if (bearingOnly) {
             p.setPen(color); // Affiliation remains independent of sensor geometry.
-            const QString lobPosture =
-                t.affiliation == ContactAffiliation::Hostile ? " [H]" :
-                t.affiliation == ContactAffiliation::Neutral ? " [N]" :
-                t.affiliation == ContactAffiliation::Friendly ? " [F]" : " [U]";
             p.drawText(labelPos + QPointF(8, -6),
-                       QString::fromUtf8(t.label) + lobPosture +
-                       (historical ? "  [CONTACT LOST]" : "") +
-                       QString::fromLatin1(map_esm_suffix(t)));
+                       QString::fromStdString(map_contact_name(t, historical)));
             p.drawText(labelPos + QPointF(8, 10),
                        QString("BRG %1°   RNG ---").arg(t.bearing_deg, 0, 'f', 0));
             p.restore();
@@ -287,15 +312,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                                 pos.y() - std::cos(radians) * vectorLength));
     }
     p.setPen(color);
-    const QString posture =
-        t.affiliation == ContactAffiliation::Hostile ? " [H]" :
-        t.affiliation == ContactAffiliation::Neutral ? " [N]" :
-        t.affiliation == ContactAffiliation::Friendly ? " [F]" : " [U]";
     // Only the primary positional solution controls the map label.
-    const QString esmStatus = QString::fromLatin1(map_esm_suffix(t));
-    const QString nameLine = QString::fromUtf8(t.label) + posture +
-        (historical ? "  [CONTACT LOST]" : radar_position_stale(t) ? "  [RADAR STALE]" : "") +
-        esmStatus;
+    const QString nameLine = QString::fromStdString(map_contact_name(t, historical));
     const QString detailLine = bearingOnly
         ? (t.esm_live_bearing_count > 0
             ? QString("LOB %1°  Range UNKNOWN").arg(t.bearing_deg, 0, 'f', 0)

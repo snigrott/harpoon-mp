@@ -540,6 +540,18 @@ int main() {
     rendered.uncertainty_minor_nm = 0.5f;
     check(esm_presentation_state(rendered) == EsmPresentationState::FixLive);
     check(!show_esm_geometry(rendered));
+    // Map names do not repeat affiliation encoded by the graphic.
+    std::snprintf(rendered.label, sizeof(rendered.label), "CONTACT-TEST");
+    for (const auto affiliation : {ContactAffiliation::Unknown, ContactAffiliation::Friendly,
+                                  ContactAffiliation::Neutral, ContactAffiliation::Hostile}) {
+        rendered.affiliation = affiliation;
+        check(map_contact_name(rendered) == "CONTACT-TEST");
+        check(map_contact_name(rendered, true) == "CONTACT-TEST  [CONTACT LOST]");
+    }
+    check(map_range_ring_label("RING", 12.0) == "RING 12 nm");
+    check(map_range_ring_label("RING", 3.5) == "RING 3.5 nm");
+    check(map_range_ring_label("RING", 0.0).empty());
+    check(map_range_ring_label("RING", std::numeric_limits<double>::quiet_NaN()).empty());
     check(std::string(map_esm_suffix(rendered)).empty());
     check(!show_position_uncertainty(rendered));
     check(std::string(esm_inspector_status(esm_presentation_state(rendered))) == "LIVE PASSIVE FIX");
@@ -547,6 +559,7 @@ int main() {
     check(!radar_position_stale(rendered));
     rendered.solution_age_sec = 61;
     check(radar_position_stale(rendered));
+    check(map_contact_name(rendered) == "CONTACT-TEST  [RADAR STALE]");
     check(show_position_uncertainty(rendered));
     check(!show_esm_geometry(rendered));
     rendered.solution_age_sec = 0;
@@ -564,10 +577,12 @@ int main() {
     check(show_esm_geometry(rendered));
     check(show_position_uncertainty(rendered));
     check(std::string(map_esm_suffix(rendered)) == " [ESM FIX HELD]");
+    check(map_contact_name(rendered) == "CONTACT-TEST [ESM FIX HELD]");
     rendered.solution = ContactSolution::BearingOnly;
     rendered.esm_bearing_count = 1;
     rendered.esm_live_bearing_count = 1;
     check(esm_presentation_state(rendered) == EsmPresentationState::BearingLive);
+    check(map_contact_name(rendered) == "CONTACT-TEST [ESM / BEARING]");
     rendered.esm_live_bearing_count = 0;
     check(esm_presentation_state(rendered) == EsmPresentationState::BearingLost);
     rendered.esm_bearing_count = 0;

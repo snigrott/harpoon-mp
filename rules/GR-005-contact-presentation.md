@@ -39,6 +39,29 @@ Historical elements fade by the existing client history policy. A passive fix wi
 
 Reference context: [public MIL-STD-2525C section 5.7.2](https://www.jcs.mil/Portals/36/Documents/Doctrine/Other_Pubs/ms_2525c.pdf), [CMO user manual](https://www.matrixgames.com/amazon/PDF/CMO/CMO_manual_EBOOK.pdf), [Admiralty Trilogy SimPlot](https://admiraltytrilogy.com/simplot.php), and [Navy GCCS-M overview](https://www.secnav.navy.mil/rda/Pages/Programs/GCCSM.aspx).
 
+## Tactical plot range annotations and affiliation decluttering
+
+December 17 follow-up: affiliation is encoded by the existing symbol and color.
+Remove the redundant F/H/N/U suffixes from both positional and bearing-only map
+labels. Keep affiliation in the contact inspector and operator assessment menu;
+retain source/status and course/speed labels.
+
+[Harpoon Classic 97 Operations Manual, pp. 1-8 and 4-17](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/3086120/manuals/OPMANUAL.PDF)
+describes selectable, color-coded circles. The
+[CMO manual, pp. 185–186](https://ftp.matrixgames.com/pub/CommandModernOperations/CMO%20manual%20EBOOK.pdf)
+describes color-coded arcs/circles and visibility/merge controls. Neither
+reference establishes a requirement for numerical text on every ring.
+Harpoon MP uses its own compact category + radius annotation in nautical miles.
+
+- The existing selected friendly unit's radar, sonar, gun and weapon-limit rings
+  retain their colors, visibility conditions and radius calculations.
+- Radar annotation identifies the existing medium-category display envelope.
+  Weapon-limit annotation identifies the already-displayed doctrine-scaled
+  circle, not a new maximum range or assurance of effectiveness.
+- Place a label near the circle edge using alternate bearings to avoid
+  overlapping other ring labels; omit it if there is no suitable visible spot.
+- No new range data, detection logic, game mechanics or network fields are added.
+
 ## Presentation metadata and compatibility
 
 The snapshot includes the age of the already side-owned selected observation. Radar positions are marked stale after the existing 60-second continuity/aging threshold; this is not a claim of continuous live radar tracking between scans. A historical record must never claim a current ESM bearing. The underlying uncertainty is retained and shown in the inspector even when the normal map has no passive ellipse.

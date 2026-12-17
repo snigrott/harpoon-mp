@@ -4,6 +4,12 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 17, 2026 — Tactical plot label cleanup
+
+- User confirmed graphical affiliation presentation is working. Remove redundant map affiliation letters while retaining the contact inspector assessment and context menu.
+- Existing selected-unit circles now carry compact category/radius labels in nautical miles; avoid overlapping ring annotations and clip to the visible plot. No change to radius or visibility calculation, protocol, or simulation.
+- See [GR-005](../rules/GR-005-contact-presentation.md). Live visual acceptance of the new annotations remains pending.
+
 ## December 17, 2026 — #7 EMCON command and display correction
 
 - [GR-008](../rules/GR-008-radar-emcon-control.md) separates requested radar mode from emission. Ordinary orders preserve EMCON; explicit mode changes override the intermittent schedule, and radar damage suppresses all emissions.

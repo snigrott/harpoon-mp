@@ -1,5 +1,10 @@
 #pragma once
 #include "protocol.hpp"
+#include <cmath>
+#include <iomanip>
+#include <locale>
+#include <sstream>
+#include <string>
 
 // Pure presentation rules, separate from the Qt paint path so tactical
 // labels can be regression-tested without a graphical display.
@@ -40,6 +45,28 @@ inline bool radar_position_stale(const TrackState& track) {
     // status is inferred from emitter state or from between-scan snapshots.
     return track.solution == ContactSolution::RadarTrack && track.solution_age_sec > 60.0f;
 }
+// Affiliation is expressed by the symbol and color, not a redundant suffix.
+inline std::string map_contact_name(const TrackState& track, bool historical = false) {
+    std::string name(track.label);
+    if (historical) name += "  [CONTACT LOST]";
+    else if (radar_position_stale(track)) name += "  [RADAR STALE]";
+    name += map_esm_suffix(track);
+    return name;
+}
+
+// Format only the already displayed game's circle radius, in nautical miles.
+inline std::string map_range_ring_label(const char* category, double range_nm) {
+    if (!std::isfinite(range_nm) || range_nm <= 0.0) return {};
+    std::ostringstream value;
+    value.imbue(std::locale::classic());
+    value << std::fixed << std::setprecision(1) << range_nm;
+    std::string distance = value.str();
+    if (distance.size() >= 2 && distance.substr(distance.size() - 2) == ".0")
+        distance.resize(distance.size() - 2);
+    if (distance == "0") distance = "<0.1";
+    return std::string(category) + " " + distance + " nm";
+}
+
 inline bool show_position_uncertainty(const TrackState& track, bool historical = false) {
     return track.uncertainty_major_nm > 0.0f && track.uncertainty_minor_nm > 0.0f &&
         (track.solution == ContactSolution::PassiveFix ||
