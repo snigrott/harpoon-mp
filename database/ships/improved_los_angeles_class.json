@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/549"
   },
-  "notes": "Improved Los Angeles / 688i submarine reference configuration, based on CMO DB3000 submarine record 549 (SSN 771 Columbia). The CMO record includes the listed five sonar/acoustic systems. Platform fit is a source-based initial import; non-sonar sensors, weapons, and detailed propulsion performance are intentionally not fabricated. CMO database values are reference maxima, not guaranteed gameplay detection ranges.",
+  "notes": "Improved Los Angeles / 688i submarine reference configuration, based on CMO DB3000 submarine record 549 (SSN 771 Columbia). The CMO record includes the listed five sonar/acoustic systems. Platform fit is a source-based initial import; non-sonar sensors, weapons, and detailed propulsion performance are intentionally not fabricated. CMO database values are reference maxima, not guaranteed gameplay detection ranges. Full sensor fit reconciled to the CMO DB3000 platform record, including radar, ESM/HF-DF, acoustic intercept and periscope models in addition to sonar.",
   "class_name": "Improved Los Angeles",
   "hull_number": "SSN 771",
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -69,31 +69,73 @@
       "sensor_id": 105,
       "label": "AN/TB-29A",
       "quantity": 1,
-      "notes": "CMO: passive-only thin-line towed array; 100 nm; 15 sec."
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
     },
     {
       "sensor_id": 271,
       "label": "AN/WLR-9A",
       "quantity": 1,
-      "notes": "CMO: acoustic intercept / active-sonar warning; 15 nm; 5 sec."
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 1043,
+      "label": "AN/BPS-15A",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 1146,
+      "label": "AN/BRD-7",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
     },
     {
       "sensor_id": 4572,
       "label": "AN/TB-16D",
       "quantity": 1,
-      "notes": "CMO: passive-only fat-line towed array; 70 nm; 15 sec."
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 1658,
+      "label": "AN/WLR-10",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
     },
     {
       "sensor_id": 1663,
       "label": "AN/BQS-15",
       "quantity": 1,
-      "notes": "CMO: active-only hull sonar for under-ice navigation and mine/obstacle avoidance; 0.4 nm; 15 sec."
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
     },
     {
       "sensor_id": 2401,
       "label": "AN/BQQ-10 A-RCI",
       "quantity": 1,
-      "notes": "CMO: active/passive hull search and track sonar; 70 nm; 15 sec."
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 3857,
+      "label": "AN/BLD-1",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 3870,
+      "label": "AN/WLR-8(V)6",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 5888,
+      "label": "Type 18 Periscope Optical Component",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+    },
+    {
+      "sensor_id": 5851,
+      "label": "Generic Submarine Periscope, LLTV",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
     }
   ],
   "weapons": [],
