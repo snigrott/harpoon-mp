@@ -627,6 +627,18 @@ int main() {
     gameWeather.game_sensor_environment = GameSensorEnvironment::parse({{"rain", "heavy"}});
     gameWeather.tick(1.0);
     check(gameWeather.blue_contacts.empty());
+
+    // The same in-envelope target can still be detected in heavy rain when
+    // this radar's independent roll falls below the weather-degraded Pd.
+    Simulation rainDegradedButDetected;
+    Entity rainObserver = weatherObserver;
+    rainObserver.radars.front().sensor_id = 0;
+    rainDegradedButDetected.entities = {rainObserver, weatherTarget};
+    rainDegradedButDetected.game_sensor_environment =
+        GameSensorEnvironment::parse({{"rain", "heavy"}});
+    rainDegradedButDetected.tick(1.0);
+    check(rainDegradedButDetected.blue_contacts.count(402) == 1);
+
     const auto weatherSnapshot = gameWeather.build_snapshot(Side::Blue);
     check(weatherSnapshot.track_count == 1);
     check(std::abs(weatherSnapshot.tracks[0].esm_range_nm - 2.8) < 1e-5);
