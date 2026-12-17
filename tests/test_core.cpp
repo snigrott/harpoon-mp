@@ -1249,6 +1249,9 @@ int main() {
     trio.tick(1.0);
     check(trio.blue_contacts.at(emitter.id).esm_live_bearing_count == 1);
     check(trio.blue_contacts.at(emitter.id).esm_sensor2_id == 0);
+    // Losing sharing eligibility is a real contributor loss, not noisy
+    // geometry, so the six-second geometry debounce must not mask it.
+    check(trio.blue_contacts.at(emitter.id).last_valid_esm_fix_sec < trio.sim_time);
     trio.entities[3].radar_active = false;
     for (int i = 0; i < 180; ++i) trio.tick(1.0);
     const auto& heldLob = trio.blue_contacts.at(emitter.id);
