@@ -62,6 +62,10 @@
         "url": {
           "type": "string",
           "format": "uri"
+        },
+        "platform_record_id": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
