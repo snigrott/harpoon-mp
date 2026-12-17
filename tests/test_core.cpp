@@ -32,6 +32,7 @@ int main() {
     moving.side = Side::Blue;
     moving.max_speed_kts = 36.0;
     RadarSensorRuntime syntheticRadar{};
+    syntheticRadar.surface_search = true;
     for (auto& range : syntheticRadar.surface_detection_nm) range = 1.0;
     moving.radars.push_back(syntheticRadar);
     Entity object{};
@@ -87,6 +88,101 @@ int main() {
     check(ordered.last_tick_phases == expectedPhases);
     for (size_t i = oldEventCount; i < ordered.event_log.size(); ++i)
         check(ordered.event_log[i].find("WEAPON RELEASE REJECTED") == std::string::npos);
+
+    // #7: generic observation cadence, capability gating, and independently
+    // configured gameplay limits. No real equipment characteristics are used.
+    Simulation scheduled;
+    Entity scanObserver{};
+    scanObserver.id = 201;
+    scanObserver.side = Side::Blue;
+    scanObserver.radar_active = true;
+    RadarSensorRuntime scan{};
+    scan.surface_search = true;
+    scan.scan_interval_sec = 5.0;
+    for (auto& value : scan.surface_detection_nm) value = 2.0;
+    scanObserver.radars.push_back(scan);
+    RadarSensorRuntime unrelated = scan;
+    unrelated.sensor_id = 12;
+    unrelated.surface_search = false;
+    unrelated.air_search = true;
+    for (auto& value : unrelated.surface_detection_nm) value = 100.0;
+    scanObserver.radars.push_back(unrelated);
+    Entity scanObject{};
+    scanObject.id = 202;
+    scanObject.side = Side::Red;
+    scanObject.x_nm = 3.0;
+    scheduled.entities.push_back(scanObserver);
+    scheduled.entities.push_back(scanObject);
+    scheduled.tick(1.0);
+    check(scheduled.blue_contacts.empty()); // Wrong-domain radar cannot acquire.
+    scheduled.entities[1].x_nm = 1.0;
+    scheduled.tick(1.0);
+    check(scheduled.blue_contacts.empty()); // Between scans.
+    scheduled.tick(4.0);
+    check(scheduled.blue_contacts.count(202) == 1);
+    const auto& initialScan = scheduled.blue_contacts.at(202);
+    check(initialScan.previous_radar_update_sec == 6.0);
+    check(!initialScan.motion_known);
+    check(initialScan.fcs_quality == FireControlQuality::BearingOnly);
+    check(initialScan.affiliation == ContactAffiliation::Unknown);
+    scheduled.tick(1.0);
+    check(initialScan.previous_radar_update_sec == 6.0);
+    check(initialScan.last_update_sec == 6.0);
+    check(!initialScan.motion_known);
+    scheduled.tick(4.0);
+    check(initialScan.previous_radar_update_sec == 11.0);
+    check(initialScan.motion_known);
+    scheduled.entities[0].radar_active = false;
+    scheduled.tick(1.0);
+    check(initialScan.previous_radar_update_sec == 11.0);
+    scheduled.entities[0].radar_active = true;
+    scheduled.tick(1.0);
+    check(initialScan.previous_radar_update_sec == 13.0);
+
+    Simulation visibility;
+    visibility.game_radar_visibility_limit_nm = 0.5;
+    visibility.entities.push_back(scanObserver);
+    scanObject.x_nm = 1.0;
+    visibility.entities.push_back(scanObject);
+    visibility.tick(1.0);
+    check(visibility.blue_contacts.empty());
+    visibility.game_radar_visibility_limit_nm = 10.0;
+    visibility.game_radar_visibility_scale = 0.25;
+    visibility.tick(5.0);
+    check(visibility.blue_contacts.empty());
+    visibility.game_radar_visibility_scale = 1.0;
+    visibility.tick(5.0);
+    check(visibility.blue_contacts.count(202) == 1);
+    // A fire-control-only or unspecified-role sensor cannot initiate searches.
+    Simulation directedOnly;
+    scanObserver.radars.clear();
+    scan.surface_search = false;
+    scanObserver.radars.push_back(scan);
+    directedOnly.entities.push_back(scanObserver);
+    directedOnly.entities.push_back(scanObject);
+    directedOnly.tick(1.0);
+    check(directedOnly.blue_contacts.empty());
+
+    Simulation multiTarget;
+    scanObserver.radars.clear();
+    scan.surface_search = true;
+    scanObserver.radars.push_back(scan);
+    scanObject.x_nm = 1.0;
+    Entity secondObject = scanObject;
+    secondObject.id = 203;
+    secondObject.y_nm = 0.5;
+    multiTarget.entities.push_back(scanObserver);
+    multiTarget.entities.push_back(scanObject);
+    multiTarget.entities.push_back(secondObject);
+    multiTarget.tick(1.0);
+    check(multiTarget.blue_contacts.size() == 2); // Same due scan sees both.
+    check(multiTarget.blue_contacts.at(202).last_update_sec == 1.0);
+    check(multiTarget.blue_contacts.at(203).last_update_sec == 1.0);
+    multiTarget.tick(20.0); // Coalesce skipped intervals: no historical observations.
+    check(multiTarget.blue_contacts.at(202).last_update_sec == 21.0);
+    check(multiTarget.entities.front().radars.front().next_scan_sec == 26.0);
+    multiTarget.tick(1.0);
+    check(multiTarget.blue_contacts.at(202).last_update_sec == 21.0);
 
     // Scenario loading is data-driven. Tests must not require particular
     // coordinates, affiliations, platform names, force counts, or doctrine
@@ -163,6 +259,7 @@ int main() {
     radarObserver.alive = true;
     radarObserver.radar_active = true;
     RadarSensorRuntime testRadar{};
+    testRadar.surface_search = true;
     testRadar.sensor_id = 17;
     std::snprintf(testRadar.name, sizeof(testRadar.name), "Test Surface Radar");
     for (double& range : testRadar.surface_detection_nm) range = 100.0;
@@ -373,6 +470,9 @@ int main() {
     for (bool actualMissile : {false, true}) {
         Simulation classificationScenario;
         Entity observer = radarObserver;
+        // Synthetic air envelope tests privacy independently of catalog data.
+        observer.radars.front().air_search = true;
+        for (auto& value : observer.radars.front().air_detection_nm) value = 100.0;
         Entity unknown = radarTarget;
         unknown.is_missile = actualMissile;
         unknown.target_id = observer.id; // Hidden server truth: inbound on Blue.
@@ -487,6 +587,7 @@ int main() {
     Simulation fusionScenario;
     Entity fusionRadar = esmOne;
     RadarSensorRuntime fusionSensor{};
+    fusionSensor.surface_search = true;
     fusionSensor.sensor_id = 21;
     for (double& range : fusionSensor.surface_detection_nm) range = 100.0;
     fusionRadar.radars.push_back(fusionSensor);

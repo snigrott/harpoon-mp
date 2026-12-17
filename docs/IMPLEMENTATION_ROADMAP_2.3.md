@@ -24,7 +24,7 @@ Work in this order. Issue numbers are permanent GitHub identifiers and do not re
 | Execution | Priority | Issue(s) | Work | Completion gate |
 |---:|---|---|---|---|
 | 1 | DONE | [#10](https://github.com/snigrott/harpoon-mp/issues/10) | Replace enemy entity IDs with opaque, side-scoped contact handles | No hidden entity IDs or cross-side correlation through snapshots, commands, events, inspector or reconnect data |
-| 2 | P0 | [#13](https://github.com/snigrott/harpoon-mp/issues/13) | Implement the ordered real-time game loop with staged orders | Trace and regression tests prove phase order, stable FIFO orders, and planned-action/reaction separation |
+| 2 | DONE | [#13](https://github.com/snigrott/harpoon-mp/issues/13) | Implement the ordered real-time game loop with staged orders | Trace and regression tests prove phase order, stable FIFO orders, and planned-action/reaction separation |
 | 3 | P0 | [#7](https://github.com/snigrott/harpoon-mp/issues/7) | Implement scheduled radar scans, radar role/domain eligibility, horizon and tracking progression | Only due and eligible scans produce observations; initial detection and track progression preserve uncertainty |
 | 4 | P1 | [#8](https://github.com/snigrott/harpoon-mp/issues/8) | Implement ESM emitter-dependent detection, generation, noisy bearings and valid passive fixes | Silent emitters do not generate detections; poor geometry/timing cannot produce false-quality fixes |
 | 5 | P1 | [#14](https://github.com/snigrott/harpoon-mp/issues/14) | Implement evidence-driven classification, affiliation and positive identification | Contact designators and identity change only from side-available evidence; knowledge dimensions remain independent |
@@ -65,7 +65,7 @@ This is an ordered event-processing pipeline, not a command to run every sensor 
 
 ## Current implementation status
 
-#10 was implemented in PR #17 and is closed. #13 is scoped to the real-time game loop's logical sequence, not a replacement clock or a full independent event scheduler. The implementation stages incoming commands at the next valid tick; applies state orders, advances platform state and movement, processes planned actions, evaluates observations/contacts once, evaluates reactions, and resolves weapon activity before publication. Phase ordering is covered by a regression trace and a synthetic movement/observation case. Close #13 after CI validates the implementation. Detailed per-activity timing, models, persistence and replay remain with their corresponding lower-priority workstreams.
+#10 was implemented in PR #17 and is closed. #13 is scoped to the real-time game loop's logical sequence, not a replacement clock or a full independent event scheduler. The implementation stages incoming commands at the next valid tick; applies state orders, advances platform state and movement, processes planned actions, evaluates observations/contacts once, evaluates reactions, and resolves weapon activity before publication. Phase ordering is covered by a regression trace and a synthetic movement/observation case. #13 was closed after CI and the local 2.3 launch passed. #7 has a partial scheduled observation and capability-gating implementation; remaining calibration, horizon and environment-model requirements are explicitly open. Detailed per-activity timing, models, persistence and replay remain with their corresponding lower-priority workstreams.
 
 ## Tracking conventions
 

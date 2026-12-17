@@ -36,6 +36,8 @@ struct SideContact {
     std::string contact_type = "unknown";
     double radar_track_started_sec = -1.0;
     double previous_radar_update_sec = -1.0;
+    uint32_t previous_radar_observer_id = 0;
+    int previous_radar_sensor_id = 0;
     double previous_estimated_x_nm = 0.0;
     double previous_estimated_y_nm = 0.0;
     double estimated_heading_deg = 0.0;
@@ -66,7 +68,13 @@ struct SideContact {
 struct RadarSensorRuntime {
     int sensor_id = 0;
     char name[48]{};
+    bool surface_search = false;
+    bool air_search = false;
+    double scan_interval_sec = 1.0; // Generic game default when unspecified.
+    double next_scan_sec = -1.0;
+    bool scan_due = false;
     double surface_detection_nm[5]{};
+    double air_detection_nm[5]{}; // Explicit game envelope only; never copied from surface data.
 };
 
 struct Entity {
@@ -167,6 +175,9 @@ public:
     std::vector<TickPhase> last_tick_phases;
 
     double sim_time = 0.0;
+    // Optional scenario game modifiers. No real-world propagation inference.
+    double game_radar_visibility_scale = 1.0;
+    double game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
     std::deque<Entity> entities; // Appending preserves references to existing entities.
     std::vector<std::string> event_log;
     std::string last_event_line;
@@ -333,6 +344,8 @@ public:
     bool load_scenario(const char* scenario_json_path) {
         load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); next_id = 1;
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
+        game_radar_visibility_scale = 1.0;
+        game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
         try {
             const std::filesystem::path scenario_path(scenario_json_path);
             std::ifstream input(scenario_path);
@@ -341,6 +354,15 @@ public:
             if (!root.is_object()) throw std::runtime_error("scenario JSON root must be an object");
             if (!root.contains("units") || !root["units"].is_array() || root["units"].empty())
                 throw std::runtime_error("scenario JSON must contain a non-empty units array");
+            const auto environment = root.value("environment", nlohmann::json::object());
+            if (environment.contains("game_radar_visibility_scale") && !environment["game_radar_visibility_scale"].is_null())
+                game_radar_visibility_scale = environment["game_radar_visibility_scale"].get<double>();
+            if (environment.contains("game_radar_visibility_limit_nm") && !environment["game_radar_visibility_limit_nm"].is_null())
+                game_radar_visibility_limit_nm = environment["game_radar_visibility_limit_nm"].get<double>();
+            if (!std::isfinite(game_radar_visibility_scale) || game_radar_visibility_scale < 0.0 ||
+                game_radar_visibility_scale > 1.0 || std::isnan(game_radar_visibility_limit_nm) ||
+                game_radar_visibility_limit_nm < 0.0)
+                throw std::runtime_error("invalid scenario radar visibility modifier");
             const std::string schema_version = root.value("schema_version", std::string{});
             if (schema_version != "1.0") throw std::runtime_error("unsupported scenario JSON schema version: " + schema_version);
             std::string scenario_name = "unnamed";
@@ -412,22 +434,47 @@ public:
                     const double range = ga.value("max_range_nm", 0.0);
                     const std::string category = sensor.value("category", std::string{});
                     if (category == "radar" && ga.value("active", false)) {
-                        const auto derived = sensor.value("derived_attributes", nlohmann::json::object());
-                        const auto table = derived.value("surface_detection_range_nm", nlohmann::json::object());
-                        if (derived.value("status", std::string{}) != "calculated" || table.empty())
-                            throw std::runtime_error("radar sensor " + std::to_string(sensor_id) +
-                                " has no calculated Harpoon surface detection table; run database maintenance recalculation");
+                        const auto source = sensor.value("source_parameters", nlohmann::json::object());
+                        const auto capabilities = source.value("capabilities", nlohmann::json::array());
+                        auto has = [&](const char* value) {
+                            return std::find(capabilities.begin(), capabilities.end(), value) != capabilities.end();
+                        };
                         RadarSensorRuntime runtime{};
                         runtime.sensor_id = sensor_id;
+                        runtime.surface_search = has("surface_search") || has("navigation");
+                        runtime.air_search = has("air_search");
+                        const auto interval = source.find("scan_interval_sec");
+                        if (interval != source.end() && !interval->is_null())
+                            runtime.scan_interval_sec = interval->get<double>();
+                        if (!std::isfinite(runtime.scan_interval_sec) || runtime.scan_interval_sec <= 0.0)
+                            throw std::runtime_error("invalid radar scan interval for sensor " + std::to_string(sensor_id));
                         const std::string sensor_name = sensor.value("name", std::string("Radar"));
                         std::snprintf(runtime.name, sizeof(runtime.name), "%s", sensor_name.c_str());
-                        runtime.surface_detection_nm[0] = table.at("large").get<double>();
-                        runtime.surface_detection_nm[1] = table.at("medium").get<double>();
-                        runtime.surface_detection_nm[2] = table.at("small").get<double>();
-                        runtime.surface_detection_nm[3] = table.at("very_small").get<double>();
-                        runtime.surface_detection_nm[4] = table.at("stealthy").get<double>();
+                        const auto derived = sensor.value("derived_attributes", nlohmann::json::object());
+                        const auto table = derived.value("surface_detection_range_nm", nlohmann::json::object());
+                        auto read_envelope = [&](const nlohmann::json& envelope, double (&ranges)[5]) {
+                            const char* names[] = {"large", "medium", "small", "very_small", "stealthy"};
+                            for (size_t k = 0; k < 5; ++k) {
+                                ranges[k] = envelope.at(names[k]).get<double>();
+                                if (!std::isfinite(ranges[k]) || ranges[k] < 0.0)
+                                    throw std::runtime_error("invalid game radar envelope for sensor " + std::to_string(sensor_id));
+                            }
+                        };
+                        if (runtime.surface_search && derived.value("status", std::string{}) == "calculated" && !table.empty()) {
+                            // Preserve the existing provisional gameplay envelope; do not recalibrate source data.
+                            read_envelope(table, runtime.surface_detection_nm);
+                        } else if (runtime.surface_search &&
+                                   sensor.value("source", nlohmann::json::object()).value("system", std::string{}) == "Harpoon-MP") {
+                            // Explicitly fictional test fixture: use its declared game range without deriving equipment performance.
+                            if (!std::isfinite(range) || range < 0.0) throw std::runtime_error("invalid fixture radar range");
+                            for (double& value : runtime.surface_detection_nm) value = range;
+                        }
+                        if (runtime.air_search && ga.contains("air_detection_range_nm") &&
+                            ga["air_detection_range_nm"].is_object())
+                            read_envelope(ga["air_detection_range_nm"], runtime.air_detection_nm);
+                        if (runtime.surface_search)
+                            ent.radar_range_nm = std::max(ent.radar_range_nm, runtime.surface_detection_nm[0]);
                         ent.radars.push_back(runtime);
-                        ent.radar_range_nm = std::max(ent.radar_range_nm, runtime.surface_detection_nm[0]);
                     }
                     if (category == "esm" && ga.value("passive", false)) {
                         if (range >= ent.esm_range_nm) {
@@ -1238,7 +1285,8 @@ public:
                     for (size_t sig = 0; sig < 5; ++sig) {
                         double best = 0.0;
                         for (const auto& radar : e.radars)
-                            best = std::max(best, radar.surface_detection_nm[sig]);
+                            if (radar.surface_search)
+                                best = std::max(best, game_radar_range(radar.surface_detection_nm[sig]));
                         t.surface_radar_range_nm[sig] = static_cast<float>(best);
                     }
                     t.active_sonar_range_nm = static_cast<float>(e.active_sonar_range_nm);
@@ -1296,6 +1344,7 @@ private:
     void update_esm_state(Side viewer_side, SideContact& contact,
                           const Entity& target, uint8_t current_count) {
         const uint8_t previous_count = contact.esm_live_bearing_count;
+        contact.observed_radar_active = current_count != 0;
         if (previous_count == current_count) return;
         contact.esm_live_bearing_count = current_count;
         const std::string designation = contact_designators.format(
@@ -1323,7 +1372,37 @@ private:
         log_side_sensor_event(viewer_side, client_msg, server_msg);
     }
 
+    double game_radar_range(double envelope) const {
+        return std::min(envelope * game_radar_visibility_scale, game_radar_visibility_limit_nm);
+    }
+
+    // Mark a scan once per physical sensor per observation phase, not once
+    // per target or viewer. Missed boundaries coalesce to the current phase;
+    // no fabricated historical observations are generated.
+    void schedule_radar_scans() {
+        for (auto& observer : entities) {
+            for (auto& radar : observer.radars) {
+                radar.scan_due = false;
+                if (!observer.alive || observer.is_missile || !observer.radar_active ||
+                    observer.radar_damaged || !(radar.scan_interval_sec > 0.0) ||
+                    !std::isfinite(radar.scan_interval_sec)) {
+                    radar.next_scan_sec = -1.0;
+                    continue;
+                }
+                if (radar.next_scan_sec < 0.0) radar.next_scan_sec = sim_time;
+                if (sim_time + 1e-9 < radar.next_scan_sec) continue;
+                radar.scan_due = true;
+                const double skipped = std::max(0.0, sim_time - radar.next_scan_sec);
+                radar.next_scan_sec += (std::floor(skipped / radar.scan_interval_sec) + 1.0) * radar.scan_interval_sec;
+                // Protect against floating-point near-boundary and overflow.
+                if (radar.next_scan_sec <= sim_time + 1e-9)
+                    radar.next_scan_sec = sim_time + radar.scan_interval_sec;
+            }
+        }
+    }
+
     void evaluate_sensors() {
+        schedule_radar_scans();
         constexpr double CONTACT_DROP_SEC = 180.0;
         for (Side viewer_side : {Side::Blue, Side::Red, Side::Neutral}) {
             auto& contacts = viewer_side == Side::Blue ? blue_contacts :
@@ -1379,6 +1458,8 @@ private:
                 if (!target.alive || target.side == viewer_side) continue;
                 bool radar_detected = false;
                 double radar_range = 0.0;
+                double best_radar_envelope = 0.0;
+                double measured_radar_range = 0.0;
                 const Entity* radar_reporter = nullptr;
                 const RadarSensorRuntime* reporting_radar = nullptr;
                 uint8_t esm_count = 0;
@@ -1389,17 +1470,26 @@ private:
                 for (const auto& sensor : entities) {
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
                     const double d = distance(sensor, target);
-                    if (radar_detects(sensor, target, d)) {
-                        const size_t signature = static_cast<size_t>(target.radar_signature);
-                        for (const auto& radar : sensor.radars) {
-                            if (d <= radar.surface_detection_nm[signature] + 1e-9 &&
-                                (!reporting_radar || radar.surface_detection_nm[signature] >
-                                                     reporting_radar->surface_detection_nm[signature])) {
-                                radar_detected = true;
-                                radar_range = d;
-                                radar_reporter = &sensor;
-                                reporting_radar = &radar;
-                            }
+                    const size_t signature = static_cast<size_t>(target.radar_signature);
+                    for (const auto& radar : sensor.radars) {
+                        if (!radar.scan_due) continue;
+                        const bool airborne = target.is_missile || target.contact_type == "air" ||
+                                              target.contact_type == "unknown_missile" ||
+                                              target.contact_type == "hostile_anti_ship_missile";
+                        // Domain eligibility is internal game truth, never classification evidence.
+                        double envelope = 0.0;
+                        if (airborne && radar.air_search)
+                            envelope = radar.air_detection_nm[signature];
+                        else if (!airborne && target.contact_type == "surface" && radar.surface_search)
+                            envelope = radar.surface_detection_nm[signature];
+                        envelope = game_radar_range(envelope);
+                        if (envelope <= 0.0 || d > envelope + 1e-9) continue;
+                        if (!reporting_radar || envelope > best_radar_envelope) {
+                            radar_detected = true;
+                            radar_range = d;
+                            radar_reporter = &sensor;
+                            reporting_radar = &radar;
+                            best_radar_envelope = envelope;
                         }
                     }
                     if (target.radar_active && d <= sensor.esm_range_nm) {
@@ -1526,6 +1616,7 @@ private:
                     const double bearing_error_deg =
                         (static_cast<int>((noise_key / 5u) % 5u) - 2) * 0.1;
                     const double measured_range = std::max(0.0, true_range + range_error_nm);
+                    measured_radar_range = measured_range;
                     const double measured_bearing = std::fmod(
                         true_bearing + bearing_error_deg + 360.0, 360.0);
                     const double angle = measured_bearing * 3.14159265358979323846 / 180.0;
@@ -1543,8 +1634,10 @@ private:
                         contact.radar_track_started_sec = sim_time;
                         contact.motion_known = false;
                     }
-                    if (contact.previous_radar_update_sec >= 0.0 &&
-                        sim_time > contact.previous_radar_update_sec + 0.1) {
+                    const bool same_reporter = contact.previous_radar_observer_id == radar_reporter->id &&
+                                               contact.previous_radar_sensor_id == reporting_radar->sensor_id;
+                    if (!radar_track_stale && same_reporter &&
+                        sim_time > contact.previous_radar_update_sec + 1e-9) {
                         const double elapsed = sim_time - contact.previous_radar_update_sec;
                         const double mx = estimate_x - contact.previous_estimated_x_nm;
                         const double my = estimate_y - contact.previous_estimated_y_nm;
@@ -1560,14 +1653,18 @@ private:
                                 360.0);
                         }
                         contact.motion_known = true;
+                    } else if (!same_reporter) {
+                        contact.motion_known = false;
                     }
+                    contact.previous_radar_observer_id = radar_reporter->id;
+                    contact.previous_radar_sensor_id = reporting_radar->sensor_id;
                     contact.previous_estimated_x_nm = estimate_x;
                     contact.previous_estimated_y_nm = estimate_y;
                     contact.previous_radar_update_sec = sim_time;
                     contact.estimated_x_nm = estimate_x;
                     contact.estimated_y_nm = estimate_y;
                     contact.kind = ContactKind::ActiveRadar;
-                    contact.observed_radar_active = target.radar_active;
+                    // Emitter state is supplied by ESM evidence, not radar world truth.
                     contact.uncertainty_major_nm = std::max(0.25, measured_range * 0.002);
                     contact.uncertainty_minor_nm = std::max(0.15, measured_range * 0.001);
 
@@ -1673,7 +1770,7 @@ private:
                         std::snprintf(client_msg, sizeof(client_msg),
                             "%s / %s: ACQUIRED %s via ACTIVE RADAR%s (Est Dist: %.2f nm)",
                             radar_reporter->name, reporting_radar->name,
-                            client_target.c_str(), esm_suffix, radar_range);
+                            client_target.c_str(), esm_suffix, measured_radar_range);
                         std::snprintf(server_msg, sizeof(server_msg),
                             "%s / %s [SENSOR ID %d]: ACQUIRED #%u %s [TRUE: %s] via ACTIVE RADAR (TRUE Dist: %.2f nm)",
                             radar_reporter->name, reporting_radar->name, reporting_radar->sensor_id,
@@ -1733,17 +1830,6 @@ private:
         if (value == "very_small") return RadarSignature::VerySmall;
         if (value == "stealthy") return RadarSignature::Stealthy;
         throw std::runtime_error("invalid Harpoon radar signature category: " + value);
-    }
-    static double radar_detection_range(const Entity& observer, const Entity& target) {
-        if (!observer.radar_active || observer.radar_damaged) return 0.0;
-        const size_t signature = static_cast<size_t>(target.radar_signature);
-        double best = 0.0;
-        for (const auto& radar : observer.radars)
-            best = std::max(best, radar.surface_detection_nm[signature]);
-        return best;
-    }
-    static bool radar_detects(const Entity& observer, const Entity& target, double range_nm) {
-        return range_nm <= radar_detection_range(observer, target) + 1e-9;
     }
     static double harpoon_aa_hit_probability(double strength) {
         // Harpoon V AA Gun Hit Chance table, strengths 0.1 through 10.6.

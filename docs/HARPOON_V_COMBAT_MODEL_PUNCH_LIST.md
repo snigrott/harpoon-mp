@@ -4,6 +4,15 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 16, 2026 — #7 radar runtime foundation (partial)
+
+- Runtime schedules one due observation pass per sensor, independent of game-loop frequency; long steps coalesce missed intervals rather than create historical samples. Re-enabling a sensor permits its first scan at the next observation phase.
+- Runtime roles are read from explicit catalogue capabilities; surface search/navigation is separate from air search and directed control. Missing roles or missing domain envelopes do not grant acquisition. Air search requires a separate explicit game-only envelope; existing surface tables are not repurposed for air tracks. Conflicting descriptions/capabilities remain unverified.
+- Missing intervals use a provisional one-second **game** default. Original test-fixture surface range may be used as a flat game envelope. Existing calculated source-derived surface tables remain provisional and are not recalibrated.
+- Optional scenario environment fields `game_radar_visibility_scale` (0–1) and `game_radar_visibility_limit_nm` (nonnegative) are generic game modifiers and are not a physical propagation model. Default values retain the existing eligible surface envelopes.
+- Initial observations retain uncertainty. Held observations are not refreshed by a non-due radar. Motion estimates require successive observations from the same reporter; initial acquisition or stale reacquisition does not establish motion. Client acquisition events report measured range; emitter state requires ESM evidence.
+- #7 remains open: actual height-based horizon, calibrated signature model, physical clutter/ducting, validated tracking/FCS rules, separate air envelopes and full fusion behavior remain unverified. No real equipment performance values were added and no original Harpoon rule tables were reproduced.
+
 ## December 16, 2026 — 2.3 loop sequence update
 
 Issue #4 and #10 are closed; earlier entries below are historical. Issue #13 is narrowed to enforcing the logical order of the existing activities in the real-time update loop. Orders are staged, platform state/movement precedes planned actions and one detection/contact pass, reactions follow, and resolution completes before server publication. Close #13 after the sequence regression and CI pass; leave independent activity changes with their assigned roadmap issues. No sensor or weapon data/model changes are part of this correction.
