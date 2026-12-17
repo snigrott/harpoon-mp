@@ -14,18 +14,18 @@ Add optional scenario-authored visibility modifiers to the existing observation 
 
 The scenario-wide rain setting has four initial game categories:
 
-| Rain | Radar game envelope factor | ESM game envelope factor |
+| Rain | Radar detection-probability factor | ESM game envelope factor |
 |---|---:|---:|
 | none | 1.00 | 1.00 |
 | light | 0.90 | 0.95 |
 | moderate | 0.75 | 0.85 |
 | heavy | 0.50 | 0.70 |
 
-These are explicitly provisional balancing choices. They are not frequency-specific loss measurements or nominal real-world detection ranges. Existing weather, visibility_nm and sea_state metadata are not interpreted as sensor-performance inputs.
+The radar factor multiplies the per-sweep detection probability after the target passes radar eligibility checks; it does not shrink the nominal radar envelope. The ESM factor continues to scale ESM reach. These are explicitly provisional balancing choices, not frequency-specific loss measurements or real-world propagation data. Existing weather, visibility_nm and sea_state metadata are not interpreted as sensor-performance inputs.
 
 ### Terrain
 
-Optional rectangular **game screens** are scenario-authored in local flat-map nautical-mile coordinates. An intersecting surface-to-surface observation path uses the screen's separately authored radar and ESM visibility factors. Boundary touches count, and if multiple screens intersect, the strongest restriction per channel is used rather than stacking all factors. A factor of zero suppresses that channel's observation. These are abstract playable map obstructions, not imported topography or height-based terrain masking. Air altitude is not yet implemented, so screens do not apply to airborne interactions. The game weather factor still applies to otherwise eligible observations.
+Optional rectangular **game screens** are scenario-authored in local flat-map nautical-mile coordinates. An intersecting surface-to-surface observation path uses the screen's separately authored radar and ESM factors. Boundary touches count, and if multiple screens intersect, the strongest restriction per channel is used rather than stacking all factors. For radar, zero is a hard line-of-sight block (for example, an island); a partial factor reduces the path's effective detection envelope. For ESM, the factor continues to restrict receiver reach. These are abstract playable map obstructions, not imported topography or height-based terrain masking. Air altitude is not yet implemented, so screens do not apply to airborne interactions. Weather is evaluated separately: rain reduces radar detection probability after range/terrain/horizon eligibility, and continues to reduce ESM reach.
 
 ### Configuration
 
@@ -54,9 +54,9 @@ Omitted or null game_sensor_environment, or a missing rain or terrain_screens fi
 ## Integration and privacy
 
 - [game_sensor_environment.hpp](../shared/game_sensor_environment.hpp) defines the rules and parser. The existing Simulation loads them on startup and resets them on scenario reload.
-- For radar, condition factors only reduce the existing eligible game envelope; existing scenario ceiling and surface horizon still apply. No observation is created by environment settings alone.
-- For ESM, emission eligibility is still required; game conditions filter existing nominal detection eligibility. Previously observed tracks are retained or age per the existing logic. Bearing/fix geometry and classification rules are unchanged.
-- Public own-platform rings and LOB display lengths reflect the weather-adjusted nominal ranges, not a hidden target's specific terrain-screen restriction. No target-specific environmental debug values are published to clients. Server startup reports the configured scenario-wide rain, radar and ESM gameplay percentages, and screen count.
+- For radar, scenario visibility, partial terrain screens and the existing surface horizon determine eligibility. A zero terrain factor rejects the radar-target pair before a detection result is rolled. Rain multiplies the per-sweep detection probability only after eligibility succeeds. A missed return creates no observation and does not refresh contact evidence.
+- For ESM, emission eligibility is still required; rain and terrain continue to filter receiver reach. Previously observed tracks are retained or age per the existing logic. Bearing/fix geometry and classification rules are unchanged.
+- Public own-platform radar rings show the nominal weather-independent sensor envelope; ESM LOB display lengths continue to reflect weather-adjusted reach. Target-specific terrain restrictions remain server-private. No target-specific environmental debug values are published to clients. Server startup reports the configured scenario-wide rain factors and terrain-screen count.
 - Default North Atlantic scenario explicitly uses moderate rain and no screens for live acceptance testing. Set `rain` to `none` to restore the clear-weather baseline. Scenarios without the game sensor environment setting continue to default to clear. No scenario map rendering or live weather feed is added.
 
 ## Planned regional weather and map data (not implemented)
