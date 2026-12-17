@@ -532,7 +532,9 @@ public:
                         // Air and surface detection envelopes are both calculated
                         // performance data. Keep them together under derived_attributes;
                         // game_attributes contains operational settings only.
-                        if (runtime.air_search && derived.contains("air_detection_range_nm") &&
+                        if (runtime.air_search &&
+                            derived.value("status", std::string{}) == "calculated" &&
+                            derived.contains("air_detection_range_nm") &&
                             derived["air_detection_range_nm"].is_object())
                             read_envelope(derived["air_detection_range_nm"], runtime.air_detection_nm);
                         if (runtime.surface_search)
