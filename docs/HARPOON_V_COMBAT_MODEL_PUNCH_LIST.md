@@ -44,7 +44,15 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 
 This status supersedes the dated implementation notes below. #4 and #10 are complete. #13 is closed for logical event order. #7 is closed for the game radar baseline. The six earlier Qt checks passed on 6a01b62 and Slava ring visibility was confirmed after baf8731. Neither result validates the new ESM model.
 
-**Current gate** — GR-012 implementation and automated regressions are complete; finish its Debian/macOS CI and live multiplayer acceptance. Then #8 live verification and tuning under [GR-011](../rules/GR-011-passive-esm.md), followed by #14 evidence-based classification, then #5, #6 and #9. Defer coastline work until all sensor and contact work is complete. Keep #15 and #16 on the wider #11 roadmap.
+**Current gate** — GR-012 implementation and automated regressions are complete; finish its Debian/macOS CI and live multiplayer acceptance. Then #8 live verification and tuning under [GR-011](../rules/GR-011-passive-esm.md), including independent platform custody and side fusion, followed by #14 evidence-based classification, then #5, #6 and #9. Defer coastline work until all sensor and contact work is complete. Keep #15 and #16 on the wider #11 roadmap.
+
+
+### December 17, 2026 — platform-owned sensor custody
+
+- Implemented a separate server-side contact custody log for each observing platform and target. Each log retains its own radar observations and ESM receiver bearings; one platform's detection does not refresh another platform's local evidence timestamp.
+- The game engine continues to publish one fused side-level contact per target, combining current evidence from all friendly platforms. This deliberately assumes perfect, instantaneous datalink sharing; actual communications behavior is deferred.
+- Sonar is planned as another sensor-specific observation history within the same platform-owned record. Do not build a separate sonar contact system.
+- Regression coverage verifies independent ship records and continued side-level contact while one ship loses its ESM evidence. Debian/macOS CI and live acceptance remain pending.
 
 ## Historical notes
 
