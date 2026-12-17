@@ -70,10 +70,15 @@ void MainWindow::buildInterface() {
     heading_->setRange(0.0, 359.9); heading_->setDecimals(1); heading_->setSuffix(" °");
     speed_ = new QDoubleSpinBox(statusGroup);
     speed_->setRange(0.0, 60.0); speed_->setDecimals(1); speed_->setSuffix(" kt");
-    radar_ = new QCheckBox("Active radar enabled", statusGroup);
+    radar_ = new QComboBox(statusGroup);
+    radar_->addItems({"Continuous", "Silent", "Intermittent"});
+    radar_->setCurrentIndex(static_cast<int>(EmconMode::Silent));
+    radar_->setEnabled(false);
+    radarEmission_ = new QLabel("No controlled ship", statusGroup);
     statusForm->addRow("Course", heading_);
     statusForm->addRow("Speed", speed_);
-    statusForm->addRow("", radar_);
+    statusForm->addRow("Radar mode", radar_);
+    statusForm->addRow("Emission", radarEmission_);
     layout->addWidget(statusGroup);
 
     auto* doctrineGroup = new QGroupBox("Weapons & Doctrine", panel);
@@ -208,12 +213,22 @@ void MainWindow::buildInterface() {
 
     auto* sensorsMenu = menuBar()->addMenu("&Sensors");
     auto* radarMenu = sensorsMenu->addMenu("Radar");
-    QAction* radarActiveAction = radarMenu->addAction("Active");
-    radarActiveAction->setCheckable(true);
-    connect(radarActiveAction, &QAction::toggled, radar_, &QCheckBox::setChecked);
-    connect(radar_, &QCheckBox::toggled, radarActiveAction, &QAction::setChecked);
-    addFutureAction(radarMenu, "Intermittent");
-    addFutureAction(radarMenu, "Passive");
+    auto* radarActions = new QActionGroup(radarMenu);
+    for (int i = 0; i < radar_->count(); ++i) {
+        auto* action = radarMenu->addAction(radar_->itemText(i));
+        radarActions->addAction(action);
+        action->setCheckable(true);
+        connect(action, &QAction::triggered, this, [this, i] {
+            if (syncedOrders_) radar_->setCurrentIndex(i);
+        });
+    }
+    connect(radarMenu, &QMenu::aboutToShow, this, [this, radarActions] {
+        const auto actions = radarActions->actions();
+        for (int i = 0; i < actions.size(); ++i) {
+            actions[i]->setEnabled(connected_ && syncedOrders_ && radar_->isEnabled());
+            actions[i]->setChecked(i == radar_->currentIndex());
+        }
+    });
     auto* sonarMenu = sensorsMenu->addMenu("Sonar");
     addFutureAction(sonarMenu, "Active");
     addFutureAction(sonarMenu, "Intermittent");
@@ -303,8 +318,11 @@ void MainWindow::buildInterface() {
             [this](double) { if (syncedOrders_) sendCommand(); });
     connect(speed_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             [this](double) { if (syncedOrders_) sendCommand(); });
-    connect(radar_, &QCheckBox::toggled, this,
-            [this](bool) { if (syncedOrders_) sendCommand(); });
+    connect(radar_, qOverload<int>(&QComboBox::currentIndexChanged), this,
+            [this](int i) {
+                if (syncedOrders_ && i >= 0 && i <= 2)
+                    sendCommand(0, 0, 0, radar_order_for_mode(static_cast<EmconMode>(i)));
+            });
     connect(defensePosture_, qOverload<int>(&QComboBox::currentIndexChanged), this,
             [this](int) { if (syncedOrders_) sendCommand(); });
     connect(weaponControl_, qOverload<int>(&QComboBox::currentIndexChanged), this,
@@ -395,6 +413,8 @@ void MainWindow::pollNetwork() {
             connected_ = false;
             receivedSnapshot_ = false;
             syncedOrders_ = false;
+            radar_->setEnabled(false);
+            radarEmission_->setText("Disconnected");
             lastEventSequence_ = 0;
             snapshot_ = SnapshotPacket{};
             history_.clear();
@@ -412,6 +432,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
 
     // Keep a stable controlled platform. Selecting another friendly ship
     // changes both the command panel and the inventory shown here.
+    const auto previousControlledId = controlledId_;
     const TrackState* controlled = controlledId_ ? findTrack(controlledId_) : nullptr;
     if (!controlled || controlled->solution != ContactSolution::Exact || controlled->is_missile) {
         controlled = nullptr;
@@ -425,6 +446,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         }
     }
 
+    if (!controlled) controlledId_ = 0;
+    if (!controlled || controlledId_ != previousControlledId) syncedOrders_ = false;
     // Reconcile the visible table with the controlled platform inventory.
     if (controlled) {
         const auto& own = *controlled;
@@ -501,7 +524,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 const QSignalBlocker b12(autoGuns_);
                 heading_->setValue(t.heading_deg);
                 speed_->setValue(t.speed_kts);
-                radar_->setChecked(t.radar_active != 0);
+                radar_->setCurrentIndex(static_cast<int>(t.radar_emcon));
                 defensePosture_->setCurrentIndex(static_cast<int>(t.defense.posture));
                 autoChaff_->setChecked(t.defense.auto_chaff != 0);
                 autoCiws_->setChecked(t.defense.auto_ciws != 0);
@@ -517,6 +540,16 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         }
     }
 
+    radar_->setEnabled(connected_ && controlled && syncedOrders_);
+    if (controlled) {
+        const QSignalBlocker blocker(radar_);
+        radar_->setCurrentIndex(static_cast<int>(controlled->radar_emcon));
+        radarEmission_->setText(controlled->radar_damaged ? "Unavailable (damaged)" :
+                                controlled->radar_active ? "Emitting" : "Not emitting");
+    } else {
+        radarEmission_->setText("No controlled ship");
+    }
+
     // Event history is delivered independently as ordered, reliable packets.
     // Snapshot.recent_event is legacy-only and intentionally ignored here.
     statusBar()->showMessage(QString("T+%1 s   |   %2 tracks")
@@ -524,17 +557,18 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     refreshInspector();
 }
 
-void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t targetHandle) {
+void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t targetHandle, RadarModeOrder radarOrder) {
     if (!connected_ || !peer_) {
         statusBar()->showMessage("No server connection — command not sent", 3000);
         return;
     }
+    if (!syncedOrders_ || !controlledId_) return;
     CommandPacket command{};
     command.controlled_id = controlledId_;
     command.target_heading_deg = static_cast<float>(heading_->value());
     command.target_speed_kts = static_cast<float>(speed_->value());
     command.target_contact_handle = targetHandle;
-    command.radar_active = radar_->isChecked() ? 1 : 0;
+    command.radar_order = radarOrder;
     command.fire_missile = action == 1 ? 1 : 0;
     command.weapon_slot = weaponSlot;
     command.deploy_chaff = action == 2 ? 1 : 0;
@@ -566,7 +600,6 @@ void MainWindow::setContactAffiliation(uint64_t targetHandle, ContactAffiliation
     command.target_heading_deg = static_cast<float>(heading_->value());
     command.target_speed_kts = static_cast<float>(speed_->value());
     command.target_contact_handle = targetHandle;
-    command.radar_active = radar_->isChecked() ? 1 : 0;
     command.set_contact_affiliation = 1;
     command.contact_affiliation = affiliation;
     command.defense.posture = static_cast<DoctrinePosture>(defensePosture_->currentIndex());
@@ -749,9 +782,11 @@ void MainWindow::refreshInspector() {
     }
 
     if (friendly) {
-        details += QString("Radar: %1<br>Hull: %2 / %3<br>"
-                           "Missile ammunition: %4<br>Secondary ammunition: %5<br>Gun ammunition: %6")
-                       .arg(track->radar_active ? "ACTIVE" : "PASSIVE")
+        details += QString("Radar mode: %1<br>Emission: %2<br>Hull: %3 / %4<br>"
+                           "Missile ammunition: %5<br>Secondary ammunition: %6<br>Gun ammunition: %7")
+                       .arg(emcon_mode_name(track->radar_emcon))
+                       .arg(track->radar_damaged ? "Unavailable (damaged)" :
+                            track->radar_active ? "Emitting" : "Not emitting")
                        .arg(track->dp).arg(track->max_dp)
                        .arg(track->missile_ammo).arg(track->alt_missile_ammo).arg(track->gun_ammo);
     } else {
@@ -839,12 +874,17 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
 
         QMenu* sensors = menu.addMenu("Sensors");
         QMenu* radarMenu = sensors->addMenu("Radar");
-        QAction* active = radarMenu->addAction("Active");
-        active->setCheckable(true);
-        active->setChecked(radar_->isChecked());
-        connect(active, &QAction::toggled, radar_, &QCheckBox::setChecked);
-        future(radarMenu, "Intermittent");
-        future(radarMenu, "Passive");
+        auto* radarActions = new QActionGroup(radarMenu);
+        for (int i = 0; i < radar_->count(); ++i) {
+            auto* action = radarMenu->addAction(radar_->itemText(i));
+            radarActions->addAction(action);
+            action->setCheckable(true);
+            action->setChecked(i == static_cast<int>(track->radar_emcon));
+            action->setEnabled(id == controlledId_ && syncedOrders_ && radar_->isEnabled());
+            connect(action, &QAction::triggered, this, [this, id, i] {
+                if (id == controlledId_ && syncedOrders_) radar_->setCurrentIndex(i);
+            });
+        }
         QMenu* sonar = sensors->addMenu("Sonar");
         future(sonar, "Active");
         future(sonar, "Intermittent");

@@ -113,8 +113,8 @@ struct Entity {
 
     // Minimal EMCON scheduler for periodic short radar transmissions.
     EmconMode emcon_mode = EmconMode::Silent;
-    double emcon_period_sec = 0.0;
-    double emcon_duration_sec = 0.0;
+    double emcon_period_sec = 60.0;
+    double emcon_duration_sec = 30.0;
     double emcon_elapsed_sec = 0.0;
 
     // Harpoon Damage Points (DP) & Critical Degradation
@@ -574,17 +574,18 @@ public:
                     }
                 }
                 const auto emcon = unit.value("emcon", nlohmann::json::object()); const std::string radar=emcon.value("radar",std::string("passive"));
+                ent.emcon_period_sec=emcon.value("radar_period_sec", 60.0);
+                ent.emcon_duration_sec=emcon.value("radar_on_sec", 30.0);
+                if (!std::isfinite(ent.emcon_period_sec) || !std::isfinite(ent.emcon_duration_sec) ||
+                    ent.emcon_period_sec <= 0.0 || ent.emcon_duration_sec <= 0.0 ||
+                    ent.emcon_duration_sec > ent.emcon_period_sec)
+                    throw std::runtime_error("invalid intermittent radar timing for unit "+name);
                 if (radar=="active" || radar=="continuous") { ent.emcon_mode=EmconMode::Continuous; ent.radar_active=true; }
                 else if (radar=="intermittent") {
                     ent.emcon_mode=EmconMode::Intermittent;
-                    ent.radar_active=false;
-                    ent.emcon_period_sec=emcon.value("radar_period_sec", 60.0);
-                    ent.emcon_duration_sec=emcon.value("radar_on_sec", 30.0);
-                    if (ent.emcon_period_sec <= 0.0 || ent.emcon_duration_sec <= 0.0 ||
-                        ent.emcon_duration_sec > ent.emcon_period_sec)
-                        throw std::runtime_error("invalid intermittent radar timing for unit "+name);
+                    ent.radar_active=ent.emcon_duration_sec == ent.emcon_period_sec;
                 }
-                else if (radar=="passive" || radar=="off") { ent.emcon_mode=EmconMode::Silent; ent.radar_active=false; }
+                else if (radar=="passive" || radar=="off" || radar=="silent") { ent.emcon_mode=EmconMode::Silent; ent.radar_active=false; }
                 else throw std::runtime_error("invalid radar EMCON mode for unit "+name+": "+radar);
                 if (!std::isfinite(ent.x_nm)||!std::isfinite(ent.y_nm)||!std::isfinite(ent.heading_deg)||!std::isfinite(ent.speed_kts)||ent.heading_deg<0.0||ent.heading_deg>=360.0||ent.speed_kts<0.0) throw std::runtime_error("scenario unit has invalid position or navigation state: "+name);
                 ent.offense.wcs=WeaponControlStatus::Hold; entities.push_back(ent);
@@ -808,7 +809,7 @@ private:
             !std::isfinite(cmd.target_heading_deg) ||
             !std::isfinite(cmd.target_speed_kts) || cmd.target_heading_deg < 0 ||
             cmd.target_heading_deg >= 360 || cmd.target_speed_kts < 0 ||
-            cmd.radar_active > 1 || cmd.fire_missile > 1 || cmd.weapon_slot >= MAX_TRACK_WEAPONS ||
+            static_cast<unsigned>(cmd.radar_order) > 3 || cmd.fire_missile > 1 || cmd.weapon_slot >= MAX_TRACK_WEAPONS ||
             cmd.deploy_chaff > 1 || cmd.fire_gun > 1 || cmd.set_contact_affiliation > 1 ||
             static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
             static_cast<unsigned>(cmd.defense.posture) > 2 ||
@@ -862,18 +863,27 @@ private:
                       ship->offense.auto_guns ? "ON" : "OFF");
         }
 
-        bool req_radar = (cmd.radar_active != 0) && !ship->radar_damaged;
-        if (ship->radar_active != req_radar) {
-            log_event("EMCON: [%s] %s turned radar %s",
-                      side_str(side), ship->name, req_radar ? "ON" : "OFF");
-        } else if (cmd.radar_active != 0 && ship->radar_damaged) {
-            log_event("SYSTEMS: [%s] %s search radar inoperable due to battle damage!",
-                      side_str(side), ship->name);
+        if (cmd.radar_order != RadarModeOrder::Preserve) {
+            const auto mode = static_cast<EmconMode>(static_cast<uint8_t>(cmd.radar_order) - 1);
+            if (mode != ship->emcon_mode) {
+                ship->emcon_mode = mode;
+                if (mode == EmconMode::Intermittent) ship->emcon_elapsed_sec = 0.0;
+                log_event("EMCON: [%s] %s radar mode set to %s",
+                          side_str(side), ship->name, emcon_mode_name(mode));
+            }
+            if (mode != EmconMode::Intermittent) {
+                ship->radar_active = mode == EmconMode::Continuous && !ship->radar_damaged;
+            }
+            if (ship->radar_damaged) {
+                ship->radar_active = false;
+                if (mode != EmconMode::Silent)
+                    log_event("SYSTEMS: [%s] %s search radar inoperable due to battle damage!",
+                              side_str(side), ship->name);
+            }
         }
 
         ship->heading_deg = cmd.target_heading_deg;
         ship->speed_kts = std::fmin(std::fmax(0.0, cmd.target_speed_kts), ship->max_speed_kts);
-        ship->radar_active = req_radar;
 
         return ship;
     }
@@ -981,10 +991,14 @@ public:
 
         last_tick_phases.push_back(TickPhase::PlatformMovement);
         // Intermittent EMCON transmissions occur during the final seconds
-        // of each cycle. This scheduler is independent of player radar orders.
+        // of each cycle, only while the commanded mode remains intermittent.
         for (auto& ship : entities) {
-            if (!ship.alive || ship.is_missile ||
-                ship.emcon_mode != EmconMode::Intermittent ||
+            if (!ship.alive || ship.is_missile) continue;
+            if (ship.radar_damaged) {
+                ship.radar_active = false;
+                continue;
+            }
+            if (ship.emcon_mode != EmconMode::Intermittent ||
                 ship.emcon_period_sec <= 0.0 || ship.emcon_duration_sec <= 0.0) continue;
             ship.emcon_elapsed_sec += dt_sec;
             const double phase = std::fmod(ship.emcon_elapsed_sec, ship.emcon_period_sec);
@@ -1224,6 +1238,8 @@ public:
                 t.is_missile = friendly ? (e.is_missile ? 1 : 0) : 0;
                 t.radar_active = friendly ? (e.radar_active ? 1 : 0)
                                           : (persisted_contact && persisted_contact->observed_radar_active ? 1 : 0);
+                t.radar_damaged = friendly && e.radar_damaged ? 1 : 0;
+                t.radar_emcon = EmconMode::Silent; // No commanded mode for foreign contacts.
                 t.classified = classified ? 1 : 0;
                 t.platform_identified = friendly || (persisted_contact && persisted_contact->platform_identified) ? 1 : 0;
                 t.motion_known = friendly ? 1 :

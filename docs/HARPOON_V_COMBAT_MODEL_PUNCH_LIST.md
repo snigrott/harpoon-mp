@@ -4,6 +4,13 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 17, 2026 — #7 EMCON command and display correction
+
+- [GR-008](../rules/GR-008-radar-emcon-control.md) separates requested radar mode from emission. Ordinary orders preserve EMCON; explicit mode changes override the intermittent schedule, and radar damage suppresses all emissions.
+- Protocol v5 requires rebuilding server and both clients together. Qt Own Ship and Sensors menus offer Continuous, Silent and Intermittent; friendly inspector reports emission and damage separately. The context menu cannot change another friendly ship accidentally.
+- Synthetic regression covers schedule boundaries, unaffected orders, mode transitions, invalid/foreign orders and damage. Two-client visual verification and full build CI remain acceptance gates.
+- This corrects the EMCON behavior flagged in the client log below; geographic migration and calibrated physical modeling are not part of this fix. #7 remains open pending acceptance and resolution of its broader model criteria.
+
 ## December 17, 2026 — Client presentation / geographic palette follow-up (OPEN)
 
 - GR-006 adds client-local JSON palette loading, open-water color and View > Reload Map Palette. Adopted the project standards hierarchy and JOG-inspired elevation thresholds, plus View > Map Style (Tactical, Topographic, Bathymetric). JSON v2 supports independent base colors and below-sea-level land; v1 remains compatible. Land/coastline and elevation/depth styles are validated configuration pending geographic datasets. Exact GCCS RGB and military compliance remain unverified.

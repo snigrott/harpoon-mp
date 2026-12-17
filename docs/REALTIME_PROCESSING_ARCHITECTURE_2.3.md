@@ -56,7 +56,7 @@ The following is the logical order for each scheduled processing cycle. A cycle 
 
 - Update navigation and platform movement for the interval.
 - Update aircraft movement using the Harpoon V movement subdivisions where applicable. Preserve the distinction between the first and second air-movement portions of a tactical sequence; do not collapse them if doing so changes detection or reaction opportunities.
-- Update EMCON schedules and emission state at the correct simulation time.
+- Update EMCON schedules and emission state at the correct simulation time. Commands preserve EMCON unless explicitly changing mode in Orders; the scheduler updates current emission in Platform Movement, and damaged radar cannot emit. See [GR-008](../rules/GR-008-radar-emcon-control.md) (protocol v5).
 - Update platform readiness, damage effects, sensor availability, countermeasure state and other time-dependent platform systems.
 - Movement and state changes must be complete before observations scheduled after that movement phase.
 

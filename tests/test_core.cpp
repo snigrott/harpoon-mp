@@ -45,7 +45,7 @@ int main() {
     CommandPacket first{};
     first.controlled_id = moving.id;
     first.target_heading_deg = 180.0f;
-    first.radar_active = 1;
+    first.radar_order = RadarModeOrder::Continuous;
     CommandPacket next = first;
     next.target_heading_deg = 90.0f;
     next.target_speed_kts = 36.0f;
@@ -88,6 +88,61 @@ int main() {
     check(ordered.last_tick_phases == expectedPhases);
     for (size_t i = oldEventCount; i < ordered.event_log.size(); ++i)
         check(ordered.event_log[i].find("WEAPON RELEASE REJECTED") == std::string::npos);
+
+    // #7: commanded mode and actual emission are independent game state.
+    {
+        Simulation emcon;
+        Entity emitter{};
+        emitter.id = 150;
+        emitter.side = Side::Blue;
+        emitter.emcon_mode = EmconMode::Intermittent;
+        emitter.emcon_period_sec = 10.0;
+        emitter.emcon_duration_sec = 3.0;
+        emcon.entities.push_back(emitter);
+        auto& unit = emcon.entities.front();
+        CommandPacket order{};
+        order.controlled_id = unit.id;
+        auto stepOrder = [&](RadarModeOrder mode, double dt) {
+            order.radar_order = mode;
+            emcon.queue_command(Side::Blue, order);
+            emcon.tick(dt);
+        };
+        stepOrder(RadarModeOrder::Preserve, 6.0);
+        check(!unit.radar_active && unit.emcon_mode == EmconMode::Intermittent);
+        stepOrder(RadarModeOrder::Preserve, 1.0);
+        check(unit.radar_active && unit.emcon_elapsed_sec == 7.0);
+        stepOrder(RadarModeOrder::Intermittent, 1.0);
+        check(unit.radar_active && unit.emcon_elapsed_sec == 8.0);
+        stepOrder(RadarModeOrder::Preserve, 2.0);
+        check(!unit.radar_active && unit.emcon_elapsed_sec == 10.0);
+        stepOrder(RadarModeOrder::Continuous, 1.0);
+        check(unit.radar_active && unit.emcon_mode == EmconMode::Continuous);
+        stepOrder(RadarModeOrder::Preserve, 10.0);
+        check(unit.radar_active);
+        stepOrder(RadarModeOrder::Silent, 10.0);
+        check(!unit.radar_active && unit.emcon_mode == EmconMode::Silent);
+        stepOrder(RadarModeOrder::Intermittent, 1.0);
+        check(!unit.radar_active && unit.emcon_elapsed_sec == 1.0);
+        order.radar_order = RadarModeOrder::Continuous;
+        emcon.queue_command(Side::Red, order);
+        order.radar_order = static_cast<RadarModeOrder>(255);
+        emcon.queue_command(Side::Blue, order);
+        emcon.tick(6.0);
+        check(unit.radar_active && unit.emcon_mode == EmconMode::Intermittent);
+        unit.radar_damaged = true;
+        unit.radar_active = false;
+        stepOrder(RadarModeOrder::Preserve, 1.0);
+        check(!unit.radar_active);
+        stepOrder(RadarModeOrder::Continuous, 1.0);
+        check(!unit.radar_active && unit.emcon_mode == EmconMode::Continuous);
+        const auto damagedSnapshot = emcon.build_snapshot(Side::Blue);
+        check(damagedSnapshot.track_count == 1);
+        check(damagedSnapshot.tracks[0].radar_damaged == 1);
+        check(damagedSnapshot.tracks[0].radar_active == 0);
+        check(damagedSnapshot.tracks[0].radar_emcon == EmconMode::Continuous);
+        stepOrder(RadarModeOrder::Intermittent, 8.0);
+        check(!unit.radar_active && unit.emcon_mode == EmconMode::Intermittent);
+    }
 
     // #7: generic observation cadence, capability gating, and independently
     // configured gameplay limits. No real equipment characteristics are used.
@@ -708,7 +763,7 @@ int main() {
     rawIdSpoof.set_contact_affiliation = 0;
     rawIdSpoof.fire_missile = 1;
     rawIdSpoof.weapon_slot = 0;
-    rawIdSpoof.radar_active = 1;
+    rawIdSpoof.radar_order = RadarModeOrder::Continuous;
     const size_t entityCountBeforeSpoofedFire = radarTrackScenario.entities.size();
     radarTrackScenario.queue_command(Side::Blue, rawIdSpoof);
     radarTrackScenario.tick(1.0);

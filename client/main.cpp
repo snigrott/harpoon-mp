@@ -111,7 +111,7 @@ int main(int argc, char** argv) {
     DisplayHistory history;
     float cmd_heading = (my_side == Side::Blue) ? 90.0f : 270.0f;
     float cmd_speed = 20.0f;
-    bool cmd_radar = true;
+    int cmd_radar_mode = static_cast<int>(EmconMode::Silent);
 
     // Defense Doctrine state
     int posture_idx = 1; // 0 = Hold, 1 = Defensive, 2 = Free
@@ -167,7 +167,7 @@ int main(int argc, char** argv) {
                             if (t.solution == ContactSolution::Exact && !t.is_missile) {
                                 cmd_heading = t.heading_deg;
                                 cmd_speed = t.speed_kts;
-                                cmd_radar = (t.radar_active != 0);
+                                cmd_radar_mode = static_cast<int>(t.radar_emcon);
                                 posture_idx = static_cast<int>(t.defense.posture);
                                 auto_chaff = (t.defense.auto_chaff != 0);
                                 auto_ciws = (t.defense.auto_ciws != 0);
@@ -356,7 +356,9 @@ int main(int argc, char** argv) {
         bool order_changed = false;
         order_changed |= ImGui::SliderFloat("Heading", &cmd_heading, 0.0f, 359.0f);
         order_changed |= ImGui::SliderFloat("Speed (kts)", &cmd_speed, 0.0f, 32.0f);
-        order_changed |= ImGui::Checkbox("Active Surface Radar", &cmd_radar);
+        const char* radar_modes[] = { "Continuous", "Silent", "Intermittent" };
+        const bool radar_changed = ImGui::Combo("Radar mode", &cmd_radar_mode, radar_modes, IM_ARRAYSIZE(radar_modes));
+        order_changed |= radar_changed;
 
         ImGui::Separator();
         ImGui::Text("Defense Doctrine");
@@ -438,7 +440,7 @@ int main(int argc, char** argv) {
             cp.target_heading_deg = cmd_heading;
             cp.target_speed_kts = cmd_speed;
             cp.target_contact_handle = selected_id;
-            cp.radar_active = cmd_radar ? 1 : 0;
+            cp.radar_order = radar_changed ? radar_order_for_mode(static_cast<EmconMode>(cmd_radar_mode)) : RadarModeOrder::Preserve;
             cp.fire_missile = fire_flag;
             cp.weapon_slot = weapon_slot;
             cp.deploy_chaff = deploy_chaff ? 1 : 0;

@@ -56,3 +56,5 @@ New combat behavior should be data-driven and reusable across platforms rather t
 ## Game logic and rules reference
 
 See [rules/](rules/README.md) for versioned gameplay decisions, data ownership, rationale and acceptance status. [GR-004](rules/GR-004-sensor-environment.md) documents optional scenario-authored game rain and terrain effects on radar and ESM.
+
+**Network compatibility:** Release 2.3 protocol v5 requires rebuilding server and clients together; radar mode orders are separate from live emission state (see [GR-008](rules/GR-008-radar-emcon-control.md)).

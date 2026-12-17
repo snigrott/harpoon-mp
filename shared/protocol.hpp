@@ -20,7 +20,21 @@ enum class ContactSolution : uint8_t {
 };
 enum class EmconMode : uint8_t { Continuous = 0, Silent = 1, Intermittent = 2 };
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 4;
+// A normal order must not change the commanded radar mode.
+enum class RadarModeOrder : uint8_t { Preserve = 0, Continuous = 1, Silent = 2, Intermittent = 3 };
+constexpr RadarModeOrder radar_order_for_mode(EmconMode mode) {
+    return static_cast<RadarModeOrder>(static_cast<uint8_t>(mode) + 1);
+}
+inline const char* emcon_mode_name(EmconMode mode) {
+    switch (mode) {
+        case EmconMode::Continuous: return "Continuous";
+        case EmconMode::Silent: return "Silent";
+        case EmconMode::Intermittent: return "Intermittent";
+    }
+    return "Unknown";
+}
+
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 5;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -84,7 +98,7 @@ struct CommandPacket {
     float target_heading_deg;
     float target_speed_kts;
     uint64_t target_contact_handle; // Opaque side-scoped handle; zero means no target
-    uint8_t radar_active;
+    RadarModeOrder radar_order = RadarModeOrder::Preserve;
     uint8_t fire_missile;     // Generic manual weapon release (legacy field name)
     uint8_t weapon_slot;      // WeaponState.weapon_id for the firing platform
     uint8_t deploy_chaff;
@@ -138,7 +152,8 @@ struct TrackState {
     float surface_radar_range_nm[5];
     float active_sonar_range_nm;
     float esm_range_nm;
-    EmconMode radar_emcon;
+    EmconMode radar_emcon; // Friendly commanded mode only
+    uint8_t radar_damaged; // Friendly system status only
     char weapon_name[32];
     char alt_weapon_name[32];
     uint8_t weapon_count;
