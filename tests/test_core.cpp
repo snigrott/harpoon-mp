@@ -1625,6 +1625,41 @@ int main() {
     generationRange.entities[0].esm_generation = Generation::Standard;
     generationRange.tick(1.0);
     check(generationRange.blue_contacts.at(generationEmitter.id).esm_live_bearing_count == 0);
+
+    // Every fitted receiver is evaluated independently against the phase's
+    // active-emitter list. The short receiver is out of range; the long one
+    // contributes the single platform bearing with its own sensor identity.
+    Simulation individualReceivers;
+    Entity multiReceiver = esmOne;
+    multiReceiver.id = 31;
+    multiReceiver.esm_receivers.clear();
+    ESMReceiverRuntime shortReceiver{};
+    shortReceiver.sensor_id = 301;
+    shortReceiver.nominal_range_nm = 10.0;
+    shortReceiver.bearing_error_deg = 0.5;
+    ESMReceiverRuntime longReceiver{};
+    longReceiver.sensor_id = 302;
+    longReceiver.nominal_range_nm = 100.0;
+    longReceiver.bearing_error_deg = 1.0;
+    multiReceiver.esm_receivers = {shortReceiver, longReceiver};
+    Entity activeEmitter = emitter;
+    activeEmitter.id = 32;
+    activeEmitter.radar_active = true;
+    activeEmitter.platform_source_id = 123;
+    activeEmitter.radars.clear();
+    activeEmitter.radars.emplace_back();
+    activeEmitter.radars.back().emission = Emission::Standard;
+    activeEmitter.x_nm = 20.0;
+    activeEmitter.y_nm = 0.0;
+    individualReceivers.entities = {multiReceiver, activeEmitter};
+    individualReceivers.tick(1.0);
+    check(individualReceivers.blue_contacts.at(activeEmitter.id).esm_live_bearing_count == 1);
+    check(individualReceivers.blue_contacts.at(activeEmitter.id).esm_receiver1_id == 302);
+    // An intermittent transmitter in its off interval is absent from the
+    // phase-local emission list, so no ESM receiver is evaluated against it.
+    individualReceivers.entities[1].radar_active = false;
+    individualReceivers.tick(1.0);
+    check(individualReceivers.blue_contacts.at(activeEmitter.id).last_evidence_sec == 1.0);
     Simulation basic;
     basic.entities = {esmOne, esmTwo, emitter};
     basic.entities[0].esm_generation = Generation::Basic;
