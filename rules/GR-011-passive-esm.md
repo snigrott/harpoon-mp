@@ -2,11 +2,29 @@
 
 Adopted 2026-12-17 for version-2.4, [issue #8](https://github.com/snigrott/harpoon-mp/issues/8). These are original game settings. No equipment performance or edition-specific rule tables are assumed.
 
+## Operating relationship
+
+ESM receivers operate passively and remain available independently of the
+receiving platform's ship-wide radar mode. A receiver can therefore detect an
+emitting target while its own ship's radar is Passive. The target must have a
+current radar emission: Active permits transmission, Passive does not transmit,
+and Intermittent transmits only during its configured on-window. A damaged
+target radar cannot emit. Data-link and communications emission controls are
+outside the current scope.
+
 ## Inputs and tuning
 
-Use sensor JSON `game_attributes`. All four existing passive sets start with `"esm_generation": "standard"` and `"bearing_error_deg": 1.0`. Both are defaults. Error is a finite positive half-width below 90 degrees. The platform uses the passive set with the greatest nominal reach. Scenario units may set `"esm_share": false` to exclude their bearing from cross-fixes while retaining single-bearing reporting.
+Use sensor JSON `game_attributes`. All four existing passive sets start with
+`"esm_generation": "standard"` and `"bearing_error_deg": 1.0`. Both are
+defaults. Error is a finite positive half-width below 90 degrees. The platform
+uses the passive set with the greatest nominal reach. Scenario units may set
+`"esm_share": false` to exclude their bearing from cross-fixes while retaining
+single-bearing reporting.
 
-Active radar records use `esm_emission`. Navigation capability defaults to navigation, other radars to standard. The generic merchant radar explicitly uses navigation. Reduced is an optional low-intercept game profile. No catalog equipment was assigned a speculative reduced profile.
+Active radar records use `esm_emission`. Navigation capability defaults to
+navigation, other radars to standard. The generic merchant radar explicitly
+uses navigation. Reduced is an optional low-intercept game profile. No catalog
+equipment was assigned a speculative reduced profile.
 
 | Receiver generation | Standard | Navigation | Reduced | Can contribute to fixes |
 |---|---:|---:|---:|---|
@@ -14,7 +32,12 @@ Active radar records use `esm_emission`. Navigation capability defaults to navig
 | standard | 1 | 0.85 | 0.50 | Yes |
 | enhanced | 1 | 0.85 | 0.75 | Yes |
 
-These are balancing factors. The strongest fitted emitting profile wins under platform EMCON. A silent or radar-damaged unit produces no new evidence. A scenario ship must have a fitted transmitter. Synthetic entities without a catalog ID can use an emission flag alone.
+These are balancing factors. The strongest fitted emitting profile wins for
+the target platform. Receiver generation, target radar emission state, and
+the configured emission profile determine the game reach. A passive or
+radar-damaged target produces no new evidence. A scenario ship must have a
+fitted transmitter. Synthetic entities without a catalog ID can use an
+emission flag alone.
 
 ## Observation and fusion
 
@@ -27,6 +50,6 @@ These are balancing factors. The strongest fitted emitting profile wins under pl
 
 ## Verification
 
-See [core regressions](../tests/test_core.cpp), [selector](../shared/game_esm.hpp) and [simulation](../shared/sim_core.hpp). Test on both clients with a target inside both observers' horizons. Check one bearing, a two-ship fix, radar precedence between scans, return to passive tracking, then silence and expiry. Verify the same contact number through handoffs, no identity disclosure, and correct ellipse tilt at acute and obtuse crossings. For a third observer, vary unit order and disable sharing on one unit.
+See [core regressions](../tests/test_core.cpp), [selector](../shared/game_esm.hpp) and [simulation](../shared/sim_core.hpp). Test ESM with the receiving ship's radar Active and Passive while the target emitter is Active, Passive and Intermittent. Confirm ESM remains available in all receiver radar modes and only receives new evidence while the target emits. Also test on both clients with a target inside both observers' horizons. Check one bearing, a two-ship fix, radar precedence between scans, return to passive tracking, then silence and expiry. Verify the same contact number through handoffs, no identity disclosure, and correct ellipse tilt at acute and obtuse crossings. For a third observer, vary unit order and disable sharing on one unit.
 
 Build 8c5d8d2 live testing exposed repeated passive-fix flapping on marginal geometry. The follow-up fix adds the six-second geometry debounce above plus a regression reproducing the failure. Live Qt/server-log revalidation remains pending. Pending validation also includes tuning the default scenario. The model uses instantaneous sharing, one receiver per platform, pooled error and the existing surface horizon. Delayed links, multi-receiver joint estimation, ducting and equipment-specific calibration remain outside this increment.
