@@ -58,7 +58,11 @@ inline double measure(double degrees, double error, uint32_t observer, double ti
 
 struct Solution {
     Bearing first, second;
+    // Number of contributors used by the v6 displayed solution (0, 1, or 2).
     uint8_t count = 0;
+    // Number of current eligible/shareable observations considered by fusion.
+    // This is intentionally not capped at two.
+    size_t eligible_observation_count = 0;
     double x = 0, y = 0, major = 0, minor = 0;
 };
 
@@ -70,7 +74,14 @@ inline Solution select(std::vector<Bearing>& observations, double now = 0) {
     std::sort(observations.begin(), observations.end(), [](const Bearing& a, const Bearing& b) {
         return a.error != b.error ? a.error < b.error : a.observer < b.observer;
     });
-    Solution best{observations.front(), {}, 1};
+    const size_t eligible_count = static_cast<size_t>(std::count_if(
+        observations.begin(), observations.end(),
+        [](const Bearing& b) { return b.share; }));
+    const auto first_eligible = std::find_if(observations.begin(), observations.end(),
+        [](const Bearing& b) { return b.share; });
+    // A non-shareable local observation may still be displayed as a local LOB,
+    // but it cannot participate in multi-platform fusion.
+    Solution best{observations.front(), {}, 1, eligible_count};
     for (size_t i = 0; i < observations.size(); ++i) {
         const auto& a = observations[i];
         if (!a.share) continue;
@@ -95,7 +106,7 @@ inline Solution select(std::vector<Bearing>& observations, double now = 0) {
             const double major = sigma / std::sqrt(1.0 - alignment);
             const double minor = sigma / std::sqrt(1.0 + alignment);
             if (best.count == 2 && best.major <= major) continue;
-            best = {a, b, 2, a.x + da * ax, a.y + da * ay, major, minor};
+            best = {a, b, 2, eligible_count, a.x + da * ax, a.y + da * ay, major, minor};
         }
     }
     return best;
