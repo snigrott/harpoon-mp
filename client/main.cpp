@@ -111,7 +111,7 @@ int main(int argc, char** argv) {
     DisplayHistory history;
     float cmd_heading = (my_side == Side::Blue) ? 90.0f : 270.0f;
     float cmd_speed = 20.0f;
-    int cmd_radar_mode = static_cast<int>(EmconMode::Silent);
+    int cmd_radar_mode = static_cast<int>(EmconMode::Passive);
 
     // Defense Doctrine state
     int posture_idx = 1; // 0 = Hold, 1 = Defensive, 2 = Free
@@ -359,7 +359,7 @@ int main(int argc, char** argv) {
         bool order_changed = false;
         order_changed |= ImGui::SliderFloat("Heading", &cmd_heading, 0.0f, 359.0f);
         order_changed |= ImGui::SliderFloat("Speed (kts)", &cmd_speed, 0.0f, 32.0f);
-        const char* radar_modes[] = { "Continuous", "Silent", "Intermittent" };
+        const char* radar_modes[] = { "Active", "Passive", "Intermittent" };
         const bool radar_changed = ImGui::Combo("Radar mode", &cmd_radar_mode, radar_modes, IM_ARRAYSIZE(radar_modes));
         order_changed |= radar_changed;
 
