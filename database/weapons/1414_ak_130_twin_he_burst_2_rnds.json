@@ -1,0 +1,40 @@
+{
+  "weapon_id": 1414,
+  "name": "AK-130 130mm/54 Twin HE Burst [2 rnds]",
+  "category": "gun",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 1414,
+    "platform_record_id": 87,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/weapon/1414"
+  },
+  "description": "Twin 130 mm surface/land gun carried by the 1983 RKR Slava record.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0.0,
+    "max_range_nm": 11.0,
+    "reload_sec": 2.0,
+    "rounds_per_salvo": 2,
+    "damage_dp": 8.0,
+    "caliber_mm": 130,
+    "role": "gun"
+  },
+  "source_parameters": {
+    "cmo_surface_max_km": 20.4,
+    "cmo_surface_max_nm_rounded": 11.0,
+    "mount_capacity_rounds": 90,
+    "mount_fire_interval_sec": 2.0,
+    "burst_rounds": 2,
+    "notes": "Range, mount capacity, fire interval and burst size are transcribed from the public CMO/CMANO DB3000 platform and weapon records."
+  },
+  "derived_attributes": {
+    "status": "provisional_gameplay",
+    "damage_dp": 8.0,
+    "method": "Harpoon-MP provisional damage value aligned with the existing 127 mm-class game fixture; it is not a CMO value.",
+    "notes": "CMO projectile effects are not reproduced by this simplified damage-point engine."
+  }
+}

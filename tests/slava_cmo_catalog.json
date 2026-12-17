@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "title": "Slava CMO catalog integration fixture"
+  },
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 87,
+      "name": "Slava catalog fixture",
+      "side": "RED",
+      "position": {
+        "x_nm": 0.0,
+        "y_nm": 0.0
+      },
+      "navigation": {
+        "heading_deg": 0.0,
+        "speed_kts": 0.0
+      },
+      "emcon": {
+        "radar": "continuous"
+      }
+    }
+  ]
+}

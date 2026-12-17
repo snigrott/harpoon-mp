@@ -27,6 +27,18 @@
       "label": "Top Pair [MR-800 Flag]"
     },
     {
+      "sensor_id": 1581,
+      "quantity": 1,
+      "label": "Palm Frond [MR-212/201 Nayada]",
+      "notes": "CMO surface-search/navigation radar; 0.2-25 nm; 3 sec scan"
+    },
+    {
+      "sensor_id": 1362,
+      "quantity": 1,
+      "label": "Bull Nose [MGK-335 Platina]",
+      "notes": "CMO active/passive hull sonar; 15 nm; 15 sec scan"
+    },
+    {
       "sensor_id": 1111,
       "quantity": 4,
       "label": "Rum Tub [MP-404]"
@@ -37,6 +49,12 @@
       "weapon_id": 140,
       "quantity": 16,
       "label": "SS-N-12 Sandbox Mod 1 [P-500 Bazalt]"
+    },
+    {
+      "weapon_id": 1414,
+      "quantity": 90,
+      "label": "AK-130 130mm/54 Twin HE Burst [2 rnds]",
+      "notes": "CMO default mount capacity; 2 sec firing interval"
     }
   ],
   "mounts": [
@@ -50,6 +68,17 @@
         }
       ],
       "notes": "8 twin launchers; 16 missiles total"
+    },
+    {
+      "label": "AK-130 130mm/54 Twin",
+      "weapons": [
+        {
+          "weapon_id": 1414,
+          "quantity": 90,
+          "label": "AK-130 130mm/54 Twin HE Burst [2 rnds]"
+        }
+      ],
+      "notes": "CMO default configuration: capacity 90; fire interval 2 sec"
     }
   ],
   "game_attributes": {
@@ -59,7 +88,7 @@
     "radar_signature": "large"
   },
   "reference_inventory": {
-    "scope": "Historical class-level descriptive reference; not part of the executable game fit.",
+    "scope": "Source traceability for the focused executable fit plus descriptive references for systems not yet modeled.",
     "configuration": "Early Project 1164; later refits and sister ships may differ.",
     "reviewed_date": "2026-12-17",
     "sources": [
@@ -80,45 +109,47 @@
       },
       {
         "id": "cmano",
-        "title": "Unofficial CMANO database viewer — ship 87, 1983",
-        "url": "https://cmano-db.com/ship/87/"
+        "title": "Public CMO DB3000 viewer — ship 87, 1983",
+        "url": "https://cmo-db.com/en/cmo/ship/87"
       }
     ],
     "items": [
       {
         "category": "radar",
-        "description": "Additional general surveillance and navigation equipment is described in class-level references; the early and later ships are not identical.",
+        "description": "Palm Frond [MR-212/201 Nayada] surface-search/navigation radar from CMO sensor 1581.",
         "source_ids": [
           "ws",
           "gs",
-          "at"
+          "at",
+          "cmano"
         ],
-        "runtime_status": "unmodeled",
-        "range_nm": null
+        "runtime_status": "modeled",
+        "range_nm": 25.0
       },
       {
         "category": "sonar",
-        "description": "Historical references describe hull-mounted and towed acoustic equipment.",
+        "description": "Bull Nose [MGK-335 Platina] active/passive hull sonar from CMO sensor 1362.",
         "source_ids": [
           "ws",
           "gs",
           "cmano"
         ],
-        "runtime_status": "unmodeled",
-        "range_nm": null
+        "runtime_status": "modeled_simplified",
+        "range_nm": 15.0
       },
       {
         "category": "gun",
-        "description": "Historical references describe conventional deck artillery and close-in equipment.",
+        "description": "AK-130 130mm/54 Twin HE Burst [2 rnds] from CMO weapon 1414 and Slava mount record.",
         "source_ids": [
           "ws",
           "gs",
-          "at"
+          "at",
+          "cmano"
         ],
-        "runtime_status": "unmodeled",
-        "range_nm": null
+        "runtime_status": "modeled",
+        "range_nm": 11.0
       }
     ],
-    "limitations": "Class-level references establish equipment categories, not verified game-envelope values for this configuration. Null means unavailable, not zero. No referenced inventory item is automatically loaded into sensor or weapon runtime state."
+    "limitations": "The three range-ring systems now load from public CMO DB3000 identifiers and values. Radar signature bands and gun damage remain explicit Harpoon-MP gameplay derivations. Sonar uses a single maximum ring until acoustic propagation, depth and environmental modeling are implemented. Other Slava systems remain outside this focused runtime fit."
   }
 }

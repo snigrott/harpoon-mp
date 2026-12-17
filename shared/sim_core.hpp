@@ -143,6 +143,7 @@ struct Entity {
     int gun_damage_dp = 0;
     double gun_reload_sec = 0.0;
     double gun_cooldown_sec = 0.0;
+    int gun_rounds_per_salvo = 10;
     int gun_ammo = 0;
     int gun_max_ammo = 0;
 
@@ -560,6 +561,8 @@ public:
                         std::snprintf(ent.gun_name, sizeof(ent.gun_name), "%s", wname.c_str());
                         ent.gun_range_nm = ga.value("max_range_nm", 0.0);
                         ent.gun_damage_dp = static_cast<int>(std::lround(ga.value("damage_dp", 0.0)));
+                        ent.gun_reload_sec = ga.value("reload_sec", 0.0);
+                        ent.gun_rounds_per_salvo = std::max(1, ga.value("rounds_per_salvo", 10));
                         ent.gun_ammo = ent.gun_max_ammo = quantity;
                     } else if ((category == "missile" || category == "asw_weapon") &&
                                surface_capable &&
@@ -638,7 +641,7 @@ public:
     }
 
     void fire_gun_salvo(Entity& ship, Entity& enemy, double d, bool auto_triggered) {
-        ship.gun_ammo = std::max(0, ship.gun_ammo - 10);
+        ship.gun_ammo = std::max(0, ship.gun_ammo - ship.gun_rounds_per_salvo);
         ship.gun_cooldown_sec = ship.gun_reload_sec;
 
         double range_factor = 1.0 - (d / (ship.gun_range_nm * 1.25));

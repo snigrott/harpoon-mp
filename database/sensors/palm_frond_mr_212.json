@@ -1,0 +1,44 @@
+{
+  "sensor_id": 1581,
+  "name": "Palm Frond [MR-212/201 Nayada]",
+  "category": "radar",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 1581,
+    "platform_record_id": 87,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/1581"
+  },
+  "description": "Surface-search and navigation radar fitted to the 1983 RKR Slava record.",
+  "game_attributes": {
+    "max_range_nm": 25.0,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "generation": "Early 1970s",
+    "scan_interval_sec": 3.0,
+    "min_detection_range_nm": 0.2,
+    "max_detection_range_nm": 25.0,
+    "capabilities": [
+      "surface_search",
+      "navigation",
+      "range_information",
+      "bearing_information"
+    ],
+    "notes": "Identifiers, generation, scan interval and 0.2-25 nm envelope are transcribed from the public CMO DB3000 viewer."
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Fourth-root RCS scaling from the CMO 25 nm maximum using Harpoon-MP surface signature categories",
+    "model_version": "harpoon-mp-radar-v1",
+    "surface_detection_range_nm": {
+      "large": 25.0,
+      "medium": 14.1,
+      "small": 7.9,
+      "very_small": 4.4,
+      "stealthy": 2.5
+    },
+    "notes": "Only the 25 nm reference is CMO data. Signature-specific ranges are Harpoon-MP calculations and are deliberately identified as derived values."
+  }
+}

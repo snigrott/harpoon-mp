@@ -503,6 +503,40 @@ int main() {
 
     Simulation categoryFixture;
     const auto projectRoot = std::filesystem::path(HARPOON_TEST_DATABASE).parent_path().parent_path();
+    // Public CMO DB3000 values in Slava's catalog record must flow through
+    // the ordinary loader and snapshot path. This dedicated fixture keeps the
+    // playable default scenario free to change independently of the test.
+    Simulation slavaCatalog;
+    check(slavaCatalog.load_scenario((projectRoot / "tests" / "slava_cmo_catalog.json").string().c_str()));
+    check(slavaCatalog.entities.size() == 1);
+    const auto& slava = slavaCatalog.entities.front();
+    check(slava.platform_source_id == 87);
+    check(slava.radars.size() == 2); // Top Pair plus Palm Frond.
+    const RadarSensorRuntime* palmFrond = nullptr;
+    for (const auto& radar : slava.radars)
+        if (radar.sensor_id == 1581) palmFrond = &radar;
+    check(palmFrond != nullptr);
+    check(palmFrond->surface_search);
+    check(std::abs(palmFrond->scan_interval_sec - 3.0) < 1e-9);
+    check(std::abs(palmFrond->surface_detection_nm[0] - 25.0) < 1e-9);
+    check(std::abs(palmFrond->surface_detection_nm[1] - 14.1) < 1e-9);
+    check(std::abs(slava.active_sonar_range_nm - 15.0) < 1e-9);
+    check(std::abs(slava.gun_range_nm - 11.0) < 1e-9);
+    check(std::abs(slava.gun_reload_sec - 2.0) < 1e-9);
+    check(slava.gun_rounds_per_salvo == 2);
+    check(slava.gun_ammo == 90 && slava.gun_max_ammo == 90);
+    const auto slavaSnapshot = slavaCatalog.build_snapshot(Side::Red);
+    check(slavaSnapshot.track_count == 1);
+    const auto& slavaTrack = slavaSnapshot.tracks[0];
+    check(std::abs(slavaTrack.surface_radar_range_nm[1] - 14.1f) < 1e-5f);
+    check(std::abs(slavaTrack.active_sonar_range_nm - 15.0f) < 1e-5f);
+    check(std::abs(slavaTrack.gun_range_nm - 11.0f) < 1e-5f);
+    const auto slavaRings = selected_range_rings(slavaTrack);
+    check(slavaRings[0].state == RangeRingState::Available);
+    check(slavaRings[1].state == RangeRingState::Available);
+    check(slavaRings[2].state == RangeRingState::Available);
+    check(unavailable_range_categories(slavaTrack).empty());
+
     // Fixed legacy and SI fixtures are equivalent independently of edits to
     // the playable default scenario.
     Simulation legacyUnits;
