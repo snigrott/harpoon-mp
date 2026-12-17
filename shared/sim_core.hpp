@@ -1232,6 +1232,9 @@ public:
                     (persisted_contact && persisted_contact->kind == ContactKind::EsmLob ? ContactSolution::BearingOnly :
                      persisted_contact && persisted_contact->kind == ContactKind::PassiveFix ? ContactSolution::PassiveFix :
                      ContactSolution::RadarTrack);
+                t.solution_age_sec = persisted_contact
+                    ? static_cast<float>(std::max(0.0, sim_time - persisted_contact->last_update_sec))
+                    : 0.0f;
                 t.bearing_deg = static_cast<float>(bearing_deg);
                 t.bearing_origin_x_nm = static_cast<float>(bearing_origin_x);
                 t.bearing_origin_y_nm = static_cast<float>(bearing_origin_y);

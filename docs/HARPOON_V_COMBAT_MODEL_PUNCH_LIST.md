@@ -4,6 +4,12 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 17, 2026 — Contact presentation follow-up (GR-005)
+
+- Selected radar-derived positional tracks suppress supporting ESM bearings and labels. Passive-only tracks retain their evidence; live/held geometry and higher-contrast uncertainty areas are distinguished. Standard affiliation hues correct the previous unknown/neutral palette.
+- The inspector reports ESM evidence independently of the primary solution and exposes existing side-owned uncertainty/solution age. Stale radar positions use an unoriented uncertainty area; historical records cannot advertise live LOBs. Selection brackets no longer resemble an uncertainty circle.
+- Snapshot protocol v4 adds display-only selected-observation age; rebuild both server and clients together. No detection, classification, fusion, or release rules changed. Local regressions and a two-client visual test are the acceptance gates. See [GR-005](../rules/GR-005-contact-presentation.md).
+
 ## December 17, 2026 — #7/#8 scenario-wide weather acceptance setup
 
 - The default North Atlantic scenario now explicitly sets `environment.game_sensor_environment.rain` to `moderate` with no terrain screens for the initial live weather test. Change the rain preset to `none` for a clear-weather comparison. Scenarios omitting this object still use clear conditions.

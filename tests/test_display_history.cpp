@@ -93,5 +93,22 @@ int main() {
         assert(history.fadeAlpha(history.records.at(42)) == 1.0);
     }
 
+    // A pure bearing-only contact has no positional fallback; loss still
+    // clears its live ESM evidence so the map cannot advertise a live LOB.
+    DisplayHistory lobHistory;
+    SnapshotPacket lob{};
+    lob.track_count = 1;
+    lob.sim_time_sec = 1;
+    lob.tracks[0].id = 101;
+    lob.tracks[0].solution = ContactSolution::BearingOnly;
+    lob.tracks[0].esm_bearing_count = 1;
+    lob.tracks[0].esm_live_bearing_count = 1;
+    lobHistory.update(lob);
+    lob.track_count = 0;
+    lob.sim_time_sec = 2;
+    lobHistory.update(lob);
+    assert(lobHistory.records.at(101).track.esm_live_bearing_count == 0);
+    assert(lobHistory.records.at(101).track.esm_bearing_count == 1);
+    assert(lobHistory.records.at(101).track.solution == ContactSolution::BearingOnly);
     h.clear(); assert(h.records.empty());
 }

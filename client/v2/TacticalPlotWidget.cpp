@@ -14,8 +14,13 @@ constexpr double Pi = 3.14159265358979323846;
 const QColor Background(5, 15, 22);
 const QColor Friendly(70, 185, 255);
 const QColor Hostile(255, 75, 75);
-const QColor Unknown(0, 255, 0);
-const QColor Neutral(245, 215, 55);
+const QColor Unknown(255, 226, 103);
+const QColor Neutral(80, 220, 128);
+const QColor LobLive(120, 220, 232);
+const QColor LobHeld(108, 138, 148);
+const QColor LobCorridor(69, 108, 120);
+const QColor AreaLive(241, 245, 249);
+const QColor AreaHeld(132, 151, 163);
 }
 
 TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
@@ -70,7 +75,15 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     const bool positional = t.solution == ContactSolution::Exact ||
                             t.solution == ContactSolution::PassiveFix ||
                             t.solution == ContactSolution::RadarTrack;
+    const bool showLobs = show_esm_geometry(t);
+    const bool showArea = show_position_uncertainty(t, historical);
     const bool symbolVisible = rect().adjusted(-40, -40, 40, 40).contains(pos.toPoint());
+    // An uncertainty area can remain visible even with its center off screen.
+    const double areaRadius = std::max(10.0, static_cast<double>(
+        std::max(t.uncertainty_major_nm, t.uncertainty_minor_nm)) * pixelsPerNm_);
+    const bool areaVisible = showArea &&
+        QRectF(pos.x() - areaRadius, pos.y() - areaRadius, 2 * areaRadius, 2 * areaRadius)
+            .intersects(QRectF(rect()));
 
     // A contact's positional symbol and retained bearings can be visible
     // independently. Never cull a visible symbol because a LOB is off-screen.
@@ -83,11 +96,11 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         return QRectF(origin, end).normalized().adjusted(-4, -4, 4, 4)
             .intersects(QRectF(rect()));
     };
-    const bool firstVisible = t.esm_bearing_count >= 1 &&
+    const bool firstVisible = showLobs && t.esm_bearing_count >= 1 &&
         bearingVisible(t.bearing_origin_x_nm, t.bearing_origin_y_nm, t.bearing_deg);
-    const bool secondVisible = t.esm_bearing_count >= 2 &&
+    const bool secondVisible = showLobs && t.esm_bearing_count >= 2 &&
         bearingVisible(t.esm_bearing2_origin_x_nm, t.esm_bearing2_origin_y_nm, t.esm_bearing2_deg);
-    if (!contact_visible(t, symbolVisible, firstVisible, secondVisible)) return;
+    if (!contact_visible(t, symbolVisible || areaVisible, firstVisible, secondVisible)) return;
 
     QColor color = Unknown;
     if (t.solution == ContactSolution::Exact) color = Friendly;
@@ -101,9 +114,16 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     p.setPen(QPen(color, historical ? 1.3 : 2.0));
     p.setBrush(Qt::NoBrush);
 
-    if (selectedId_ == t.id && !historical) {
-        p.setPen(QPen(QColor(245, 245, 245), 1.2, Qt::DashLine));
-        p.drawEllipse(pos, 15, 15);
+    if (selectedId_ == t.id && !historical && positional) {
+        // Corner brackets are distinct from a contact uncertainty ellipse.
+        p.setPen(QPen(QColor(245, 245, 245), 1.3));
+        for (double sx : {-1.0, 1.0}) {
+            for (double sy : {-1.0, 1.0}) {
+                const QPointF corner = pos + QPointF(sx * 14, sy * 14);
+                p.drawLine(corner, corner + QPointF(-sx * 5, 0));
+                p.drawLine(corner, corner + QPointF(0, -sy * 5));
+            }
+        }
         p.setPen(QPen(color, 2.0));
     }
 
@@ -136,98 +156,83 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         p.setPen(QPen(color, 2.0));
     }
 
-    if (t.esm_bearing_count > 0) {
-        const QPointF origin = worldToScreen(t.bearing_origin_x_nm, t.bearing_origin_y_nm);
-        const double br1 = t.bearing_deg * Pi / 180.0;
+    auto faded = [&](QColor c) {
+        if (historical) c.setAlphaF(c.alphaF() * std::clamp(fadeAlpha, 0.0, 1.0) * 0.65);
+        return c;
+    };
+    if (showLobs && t.esm_bearing_count > 0) {
         const double lobNm = std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
-        const QPointF end1 = worldToScreen(
-            t.bearing_origin_x_nm + lobNm * std::sin(br1),
-            t.bearing_origin_y_nm + lobNm * std::cos(br1));
-
-        QColor esmColor(0, 220, 220, 210);
-        if (historical) esmColor.setAlphaF(std::clamp(fadeAlpha, 0.0, 1.0) * 0.65);
-        p.setPen(QPen(esmColor, 1.0, Qt::DashLine));
-        p.drawLine(origin, end1);
-
-        // Show a ±1 degree angular uncertainty corridor. It widens with
-        // distance, unlike the old fixed-width LOB rendering.
-        const double err = 1.0 * Pi / 180.0;
-        for (double sign : {-1.0, 1.0}) {
-            const double br = br1 + sign * err;
-            const QPointF edge = worldToScreen(
-                t.bearing_origin_x_nm + lobNm * std::sin(br),
-                t.bearing_origin_y_nm + lobNm * std::cos(br));
-            p.setPen(QPen(QColor(0, 220, 220, 80), 0.8, Qt::DotLine));
-            p.drawLine(origin, edge);
-        }
-
-        if (t.esm_bearing_count >= 2) {
-            const QPointF origin2 = worldToScreen(
-                t.esm_bearing2_origin_x_nm, t.esm_bearing2_origin_y_nm);
-            const double br2 = t.esm_bearing2_deg * Pi / 180.0;
-            const QPointF end2 = worldToScreen(
-                t.esm_bearing2_origin_x_nm + lobNm * std::sin(br2),
-                t.esm_bearing2_origin_y_nm + lobNm * std::cos(br2));
-            p.setPen(QPen(esmColor, 1.0, Qt::DashLine));
-            p.drawLine(origin2, end2);
-
-            // Draw the uncertainty ellipse whenever the persisted contact
-            // has a passive positional solution. A simultaneous radar track
-            // may still show the ESM LOBs, but its radar uncertainty is not
-            // mislabeled as a passive-fix ellipse.
-            const bool drawPassiveEllipse = passiveFix &&
-                t.uncertainty_major_nm > 0.0f && t.uncertainty_minor_nm > 0.0f;
-            const double major = std::max(10.0, t.uncertainty_major_nm * pixelsPerNm_);
-            const double minor = std::max(5.0, t.uncertainty_minor_nm * pixelsPerNm_);
-            // Equal bearing errors produce uncertainty axes along the angle
-            // bisectors. The weak/major direction approaches the LOB
-            // direction as the crossing angle becomes shallow.
-            double xsum = std::sin(br1) + std::sin(br2);
-            double ysum = std::cos(br1) + std::cos(br2);
-            double majorBearing = std::atan2(xsum, ysum) * 180.0 / Pi;
-            if (drawPassiveEllipse) {
-                p.save();
-                p.translate(pos);
-                p.rotate(90.0 - majorBearing);
-                p.setPen(QPen(esmColor, 1.0, Qt::DashLine));
-                p.drawEllipse(QRectF(-major, -minor, major * 2.0, minor * 2.0));
-                // Explicit major/minor axes make fix quality visible at a glance.
-                QColor axisColor(0, 220, 220, 150);
-                if (historical) axisColor.setAlphaF(std::clamp(fadeAlpha, 0.0, 1.0) * 0.45);
-                p.setPen(QPen(axisColor, 0.8, Qt::DotLine));
-                p.drawLine(QPointF(-major, 0.0), QPointF(major, 0.0));
-                p.drawLine(QPointF(0.0, -minor), QPointF(0.0, minor));
-                p.restore();
+        auto drawBearing = [&](double x, double y, double degrees, bool live) {
+            const QPointF origin = worldToScreen(x, y);
+            const double br = degrees * Pi / 180.0;
+            const QPointF end = worldToScreen(x + lobNm * std::sin(br), y + lobNm * std::cos(br));
+            p.setPen(QPen(faded(live ? LobLive : LobHeld), live ? 1.8 : 1.3, Qt::DashLine));
+            p.drawLine(origin, end);
+            // Keep the existing game-only angular uncertainty guide, distinct
+            // from the center line and the positional uncertainty area.
+            for (double sign : {-1.0, 1.0}) {
+                const double edgeAngle = br + sign * Pi / 180.0;
+                const QPointF edge = worldToScreen(x + lobNm * std::sin(edgeAngle),
+                                                  y + lobNm * std::cos(edgeAngle));
+                p.setPen(QPen(faded(LobCorridor), 1.0, Qt::DotLine));
+                p.drawLine(origin, edge);
             }
-        }
-
+            return origin + (end - origin) * 0.18;
+        };
+        // A remaining live first LOB may coexist with a retained passive fix.
+        const QPointF labelPos = drawBearing(t.bearing_origin_x_nm, t.bearing_origin_y_nm,
+            t.bearing_deg, !historical && t.esm_live_bearing_count >= 1);
+        if (t.esm_bearing_count >= 2)
+            drawBearing(t.esm_bearing2_origin_x_nm, t.esm_bearing2_origin_y_nm,
+                t.esm_bearing2_deg, !historical && t.esm_live_bearing_count >= 2);
         if (bearingOnly) {
-            const QPointF labelPos = origin + (end1 - origin) * 0.18;
-            p.setPen(esmColor);
+            p.setPen(color); // Affiliation remains independent of sensor geometry.
             const QString lobPosture =
                 t.affiliation == ContactAffiliation::Hostile ? " [H]" :
                 t.affiliation == ContactAffiliation::Neutral ? " [N]" :
                 t.affiliation == ContactAffiliation::Friendly ? " [F]" : " [U]";
-            // QPointF drawText does not lay out embedded newlines reliably.
-            // Draw the two baselines explicitly, including for ESM-only tracks.
             p.drawText(labelPos + QPointF(8, -6),
                        QString::fromUtf8(t.label) + lobPosture +
                        (historical ? "  [CONTACT LOST]" : "") +
-                       QString::fromLatin1(esm_presentation_suffix(esm_presentation_state(t))));
+                       QString::fromLatin1(map_esm_suffix(t)));
             p.drawText(labelPos + QPointF(8, 10),
                        QString("BRG %1°   RNG ---").arg(t.bearing_deg, 0, 'f', 0));
-            // A bearing-only track never gets a positional symbol.
             p.restore();
             return;
         }
-        if (passiveFix && t.esm_bearing_count < 2 &&
-            t.uncertainty_major_nm > 0.0f && t.uncertainty_minor_nm > 0.0f) {
-            const double radius = std::max(10.0, t.uncertainty_major_nm * pixelsPerNm_);
-            p.setPen(QPen(esmColor, 1.0, Qt::DashLine));
-            p.drawEllipse(pos, radius, radius);
-        }
-        p.setPen(QPen(color, 2.0));
     }
+    if (bearingOnly) { // Never draw a positional placeholder.
+        p.restore();
+        return;
+    }
+
+    if (showArea) {
+        const bool livePassive = passiveFix && !historical && t.esm_live_bearing_count >= 2;
+        const QColor outline = faded(livePassive ? AreaLive : AreaHeld);
+        QColor fill = outline;
+        fill.setAlphaF(outline.alphaF() * 0.07);
+        p.save();
+        p.translate(pos);
+        p.setPen(QPen(outline, 2.0, Qt::DashLine));
+        p.setBrush(fill);
+        if (passiveFix && t.esm_bearing_count >= 2) {
+            const double br1 = t.bearing_deg * Pi / 180.0;
+            const double br2 = t.esm_bearing2_deg * Pi / 180.0;
+            const double majorBearing = std::atan2(std::sin(br1) + std::sin(br2),
+                std::cos(br1) + std::cos(br2)) * 180.0 / Pi;
+            p.rotate(90.0 - majorBearing);
+            const double major = std::max(10.0, t.uncertainty_major_nm * pixelsPerNm_);
+            const double minor = std::max(5.0, t.uncertainty_minor_nm * pixelsPerNm_);
+            p.drawEllipse(QRectF(-major, -minor, major * 2, minor * 2));
+        } else {
+            // No valid two-bearing orientation (or stale radar estimate).
+            // Draw an unoriented conservative area rather than inventing an axis.
+            p.drawEllipse(QPointF(0, 0), areaRadius, areaRadius);
+        }
+        p.restore();
+    }
+    p.setPen(QPen(color, 2.0));
+    p.setBrush(Qt::NoBrush);
 
     if (t.is_missile) {
         QPolygonF tri{QPointF(pos.x(), pos.y() - radius),
@@ -259,15 +264,11 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         t.affiliation == ContactAffiliation::Hostile ? " [H]" :
         t.affiliation == ContactAffiliation::Neutral ? " [N]" :
         t.affiliation == ContactAffiliation::Friendly ? " [F]" : " [U]";
-    // Explicitly distinguish current emitter evidence from retained LOBs.
-    // A held passive fix must not look like a live two-bearing solution.
-    // Fused radar contacts retain ESM geometry. Base the status on the
-    // retained evidence, NOT only the selected solution kind: otherwise a
-    // radar+ESM contact hides its HELD transition when the emitter goes off.
-    const QString esmStatus = QString::fromLatin1(
-        esm_presentation_suffix(esm_presentation_state(t)));
+    // Only the primary positional solution controls the map label.
+    const QString esmStatus = QString::fromLatin1(map_esm_suffix(t));
     const QString nameLine = QString::fromUtf8(t.label) + posture +
-        (historical ? "  [CONTACT LOST]" : "") + esmStatus;
+        (historical ? "  [CONTACT LOST]" : radar_position_stale(t) ? "  [RADAR STALE]" : "") +
+        esmStatus;
     const QString detailLine = bearingOnly
         ? (t.esm_live_bearing_count > 0
             ? QString("LOB %1°  Range UNKNOWN").arg(t.bearing_deg, 0, 'f', 0)

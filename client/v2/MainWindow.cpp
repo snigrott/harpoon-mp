@@ -1,6 +1,7 @@
 #include "MainWindow.hpp"
 #include "TacticalPlotWidget.hpp"
 #include "database_maintenance.hpp"
+#include "contact_presentation.hpp"
 
 #include <enet/enet.h>
 #include <QDockWidget>
@@ -669,7 +670,8 @@ void MainWindow::refreshInspector() {
     const QString solutionName = friendly ? "OWN UNIT" :
                                  bearingOnly ? "ESM BEARING" :
                                  passiveFix ? "PASSIVE FIX" :
-                                 track->solution == ContactSolution::RadarTrack ? "RADAR TRACK" :
+                                 track->solution == ContactSolution::RadarTrack ?
+                                     (radar_position_stale(*track) ? "RADAR TRACK (STALE)" : "RADAR TRACK") :
                                  "CONTACT";
 
     QString bearingRange = "Bearing: UNKNOWN<br>Range: UNKNOWN";
@@ -700,11 +702,22 @@ void MainWindow::refreshInspector() {
         details += QString("Own-unit ID: %1<br>").arg(static_cast<qulonglong>(track->id));
     details += QString("Affiliation: %1<br>Status: %2<br>Solution: %3<br>")
                    .arg(affiliation)
-                   .arg(historical ? "CONTACT LOST" : "CURRENT")
+                   .arg(historical ? "CONTACT LOST" : radar_position_stale(*track) ? "STALE POSITION" : "CURRENT")
                    .arg(solutionName);
     details += bearingRange + "<br>";
 
-    if (passiveFix) {
+    if (!friendly) {
+        details += QString("%1: %2 s<br>")
+                       .arg(historical ? "Solution age at last report" : "Solution age")
+                       .arg(track->solution_age_sec, 0, 'f', 1);
+        const auto esmState = esm_presentation_state(*track);
+        details += QString("ESM evidence: %1 (%2 live / %3 retained LOBs)<br>")
+                       .arg(QString::fromLatin1(esm_inspector_status(esmState)))
+                       .arg(static_cast<int>(track->esm_live_bearing_count))
+                       .arg(static_cast<int>(track->esm_bearing_count));
+    }
+
+    if (passiveFix || track->solution == ContactSolution::RadarTrack) {
         details += QString("Uncertainty: ±%1 / %2 nm<br>")
                        .arg(track->uncertainty_major_nm, 0, 'f', 2)
                        .arg(track->uncertainty_minor_nm, 0, 'f', 2);
@@ -726,7 +739,7 @@ void MainWindow::refreshInspector() {
                        .arg(track->missile_ammo).arg(track->alt_missile_ammo).arg(track->gun_ammo);
     } else {
         details += QString("Emitter observed: %1<br>Platform ID: %2")
-                       .arg(track->radar_active ? "ACTIVE" : "NO CURRENT EMISSION")
+                       .arg(historical ? "HISTORICAL ONLY" : track->radar_active ? "ACTIVE" : "NO CURRENT EMISSION")
                        .arg(track->platform_identified ? "POSITIVE" : "NOT ESTABLISHED");
     }
 

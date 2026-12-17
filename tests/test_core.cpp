@@ -474,23 +474,41 @@ int main() {
     check(environmentFixture.game_sensor_environment.rain == "none");
     check(environmentFixture.game_sensor_environment.terrain_screens.empty());
 
-    // ESM labels follow current evidence, not the primary radar/ESM
-    // solution kind. Radar-fused contacts must display LIVE -> HELD when
-    // an emitter stops; a neutrality assessment must remain independent.
+    // ESM inspector status follows evidence, while the primary selected
+    // solution controls map geometry and labeling.
     TrackState rendered{};
     rendered.solution = ContactSolution::RadarTrack;
     rendered.affiliation = ContactAffiliation::Neutral;
     rendered.esm_bearing_count = 2;
     rendered.esm_live_bearing_count = 2;
+    rendered.uncertainty_major_nm = 1;
+    rendered.uncertainty_minor_nm = 0.5f;
     check(esm_presentation_state(rendered) == EsmPresentationState::FixLive);
+    check(!show_esm_geometry(rendered));
+    check(std::string(map_esm_suffix(rendered)).empty());
+    check(!show_position_uncertainty(rendered));
+    check(std::string(esm_inspector_status(esm_presentation_state(rendered))) == "LIVE PASSIVE FIX");
+    rendered.solution_age_sec = 60;
+    check(!radar_position_stale(rendered));
+    rendered.solution_age_sec = 61;
+    check(radar_position_stale(rendered));
+    check(show_position_uncertainty(rendered));
+    check(!show_esm_geometry(rendered));
+    rendered.solution_age_sec = 0;
+    check(show_position_uncertainty(rendered, true));
     check(std::string(esm_presentation_suffix(esm_presentation_state(rendered))) ==
           " [ESM FIX LIVE]");
     rendered.esm_live_bearing_count = 0;
     check(esm_presentation_state(rendered) == EsmPresentationState::FixHeld);
     check(std::string(esm_presentation_suffix(esm_presentation_state(rendered))) ==
           " [ESM FIX HELD]");
+    check(std::string(map_esm_suffix(rendered)).empty());
+    check(std::string(esm_inspector_status(esm_presentation_state(rendered))) == "HELD PASSIVE FIX");
     rendered.solution = ContactSolution::PassiveFix;
     check(esm_presentation_state(rendered) == EsmPresentationState::FixHeld);
+    check(show_esm_geometry(rendered));
+    check(show_position_uncertainty(rendered));
+    check(std::string(map_esm_suffix(rendered)) == " [ESM FIX HELD]");
     rendered.solution = ContactSolution::BearingOnly;
     rendered.esm_bearing_count = 1;
     rendered.esm_live_bearing_count = 1;
@@ -510,6 +528,12 @@ int main() {
     rendered.solution = ContactSolution::RadarTrack;
     check(contact_visible(rendered, true, false, false));
     rendered.esm_bearing_count = 2;
+    check(!contact_visible(rendered, false, false, true));
+    rendered.solution = ContactSolution::Exact;
+    check(!contact_visible(rendered, false, true, true));
+    check(!show_esm_geometry(rendered));
+    check(!show_position_uncertainty(rendered));
+    rendered.solution = ContactSolution::PassiveFix;
     check(contact_visible(rendered, false, false, true));
     rendered.solution = ContactSolution::BearingOnly;
     rendered.esm_bearing_count = 1;
@@ -593,6 +617,8 @@ int main() {
     check(initialRadarTrack->platform_identified == 0);
     check(initialRadarTrack->is_missile == 0);
     check(initialRadarTrack->motion_known == 0);
+    check(initialRadarTrack->solution_age_sec == 0.0f);
+    check(!radar_position_stale(*initialRadarTrack));
     check(std::string(initialRadarTrack->label) == "CONTACT-001");
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).track_number == 1);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).public_handle == originalContactHandle);
@@ -741,7 +767,14 @@ int main() {
     // Natural contact expiry invalidates the old handle. Reacquisition
     // receives a fresh value, and the old handle cannot mutate the new track.
     radarTrackScenario.entities[0].radar_active = false;
-    for (int second = 0; second < 181; ++second)
+    for (int second = 0; second < 61; ++second)
+        radarTrackScenario.tick(1.0);
+    const auto heldRadarSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
+    const auto* heldRadarTrack = findRadarTrack(heldRadarSnapshot);
+    check(heldRadarTrack && heldRadarTrack->solution_age_sec == 61.0f);
+    check(radar_position_stale(*heldRadarTrack));
+    check(show_position_uncertainty(*heldRadarTrack));
+    for (int second = 61; second < 181; ++second)
         radarTrackScenario.tick(1.0);
     check(radarTrackScenario.blue_contacts.find(radarTarget.id) ==
           radarTrackScenario.blue_contacts.end());

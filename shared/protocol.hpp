@@ -20,7 +20,7 @@ enum class ContactSolution : uint8_t {
 };
 enum class EmconMode : uint8_t { Continuous = 0, Silent = 1, Intermittent = 2 };
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 3;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 4;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -106,6 +106,7 @@ struct TrackState {
     uint8_t platform_identified;
     uint8_t motion_known;
     ContactSolution solution;
+    float solution_age_sec; // Age of side-owned selected observation; presentation only
     float bearing_deg;
     float uncertainty_major_nm;
     float uncertainty_minor_nm;

@@ -127,7 +127,7 @@ Examples: a contact may be SKUNK with unknown affiliation; it may be assessed HO
 - Build snapshots and event notifications independently for each side.
 - Use independent random 64-bit public handles for non-friendly contacts; never transmit authoritative enemy entity IDs in track IDs, command targets, logs or inspector metadata. Handles are allocated per observed contact, globally collision-checked within the simulation, retained through same-simulation reconnects, invalidated on contact expiry and never reused during that simulation.
 - Resolve a client-supplied handle only through the requesting side's contact map, then validate that the referenced entity still exists, is alive and is not owned by that side before applying a targeting or affiliation order. Raw entity IDs and handles from another side must fail closed.
-- Network protocol version 3 covers join, command, snapshot and side-event packets so incompatible packet layouts are rejected rather than misinterpreted.
+- Network protocol version 4 covers join, command, snapshot (including side-owned solution age for presentation) and side-event packets so incompatible packet layouts are rejected rather than misinterpreted.
 - Publish only information the side is entitled to know, including uncertainty and stale/held state.
 - Emit notifications for meaningful events: contact acquired/lost, classification or affiliation change, weapon launch warning, incoming threat, order accepted/rejected/expired, decision required, damage report and phase/decision-window transitions.
 - Persist the event sequence and delivery/acknowledgement state so reconnecting clients can resume without duplicate or missing notifications.
