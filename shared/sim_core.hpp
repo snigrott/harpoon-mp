@@ -2,6 +2,7 @@
 #include "protocol.hpp"
 #include "contact_designator.hpp"
 #include "game_horizon.hpp"
+#include "game_sensor_environment.hpp"
 #include <nlohmann/json.hpp>
 #include <vector>
 #include <deque>
@@ -189,6 +190,7 @@ public:
     // Zero disables the optional surface-only gameplay horizon.
     double game_surface_horizon_scale_nm = 0.0;
     GameHorizonCatalog game_horizon_catalog;
+    GameSensorEnvironment game_sensor_environment;
     std::deque<Entity> entities; // Appending preserves references to existing entities.
     std::vector<std::string> event_log;
     std::string last_event_line;
@@ -358,6 +360,7 @@ public:
         game_radar_visibility_scale = 1.0;
         game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
         game_surface_horizon_scale_nm = 0.0;
+        game_sensor_environment = {};
         try {
             const std::filesystem::path scenario_path(scenario_json_path);
             std::ifstream input(scenario_path);
@@ -367,6 +370,9 @@ public:
             if (!root.contains("units") || !root["units"].is_array() || root["units"].empty())
                 throw std::runtime_error("scenario JSON must contain a non-empty units array");
             const auto environment = root.value("environment", nlohmann::json::object());
+            if (environment.contains("game_sensor_environment"))
+                game_sensor_environment = GameSensorEnvironment::parse(
+                    environment.at("game_sensor_environment"));
             if (environment.contains("game_radar_visibility_scale") && !environment["game_radar_visibility_scale"].is_null())
                 game_radar_visibility_scale = environment["game_radar_visibility_scale"].get<double>();
             if (environment.contains("game_radar_visibility_limit_nm") && !environment["game_radar_visibility_limit_nm"].is_null())
@@ -584,6 +590,8 @@ public:
                 ent.offense.wcs=WeaponControlStatus::Hold; entities.push_back(ent);
                 log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.x_nm,ent.y_nm,ent.heading_deg,ent.speed_kts);
             }
+            log_event("ENVIRONMENT: game rain=%s; terrain screens=%zu",
+                      game_sensor_environment.rain.c_str(), game_sensor_environment.terrain_screens.size());
             log_event("JSON: loaded scenario '%s' with %zu ship instance(s)",scenario_name.c_str(),entities.size()); return true;
         } catch (const std::exception& error) { load_error=error.what(); entities.clear(); return false; }
     }
@@ -1309,7 +1317,7 @@ public:
                         t.surface_radar_range_nm[sig] = static_cast<float>(best);
                     }
                     t.active_sonar_range_nm = static_cast<float>(e.active_sonar_range_nm);
-                    t.esm_range_nm = static_cast<float>(e.esm_range_nm);
+                    t.esm_range_nm = static_cast<float>(game_esm_range(e.esm_range_nm));
                     t.radar_emcon = e.emcon_mode;
                 }
                 if (friendly) {
@@ -1397,7 +1405,12 @@ private:
     }
 
     double game_radar_range(double envelope) const {
-        return std::min(envelope * game_radar_visibility_scale, game_radar_visibility_limit_nm);
+        return std::min(envelope * game_radar_visibility_scale *
+                        game_sensor_environment.weather.radar, game_radar_visibility_limit_nm);
+    }
+
+    double game_esm_range(double envelope) const {
+        return envelope * game_sensor_environment.weather.esm;
     }
 
     // GR-001: each participant contributes an original gameplay amount.
@@ -1524,6 +1537,10 @@ private:
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
                     const double d = distance(sensor, target);
                     const size_t signature = static_cast<size_t>(target.radar_signature);
+                    const bool surface_pair = !target.is_missile &&
+                        target.contact_type == "surface" && sensor.contact_type == "surface";
+                    const auto terrain = game_sensor_environment.terrain_factors(
+                        sensor.x_nm, sensor.y_nm, target.x_nm, target.y_nm, surface_pair);
                     for (const auto& radar : sensor.radars) {
                         if (!radar.scan_due) continue;
                         const bool airborne = target.is_missile || target.contact_type == "air" ||
@@ -1535,7 +1552,7 @@ private:
                             envelope = radar.air_detection_nm[signature];
                         else if (!airborne && target.contact_type == "surface" && radar.surface_search)
                             envelope = radar.surface_detection_nm[signature];
-                        envelope = game_radar_range(envelope);
+                        envelope = game_radar_range(envelope * terrain.radar);
                         const double eligible_range = !airborne && target.contact_type == "surface"
                             ? std::min(envelope, game_surface_horizon_nm(sensor, target))
                             : envelope;
@@ -1548,18 +1565,22 @@ private:
                             best_radar_envelope = envelope;
                         }
                     }
-                    if (target.radar_active && d <= sensor.esm_range_nm) {
+                    // Store only the weather-adjusted nominal LOB display reach.
+                    // The path-specific map restriction is server-private.
+                    const double nominal_esm = game_esm_range(sensor.esm_range_nm);
+                    const double eligible_esm = nominal_esm * terrain.esm;
+                    if (target.radar_active && eligible_esm > 0.0 && d <= eligible_esm) {
                         const double bearing = std::fmod(
                             std::atan2(target.x_nm-sensor.x_nm,target.y_nm-sensor.y_nm) *
                             180.0/3.14159265358979323846 + 360.0, 360.0);
                         if (esm_count == 0) {
                             bx1=sensor.x_nm; by1=sensor.y_nm; br1=bearing;
                             esm_sensor1_id=sensor.id;
-                            esm_count=1; max_esm=sensor.esm_range_nm;
+                            esm_count=1; max_esm=nominal_esm;
                         } else if (esm_count == 1 && std::hypot(sensor.x_nm-bx1,sensor.y_nm-by1)>0.05) {
                             bx2=sensor.x_nm; by2=sensor.y_nm; br2=bearing;
                             esm_sensor2_id=sensor.id;
-                            esm_count=2; max_esm=std::max(max_esm,sensor.esm_range_nm);
+                            esm_count=2; max_esm=std::max(max_esm,nominal_esm);
                         }
                     }
                 }

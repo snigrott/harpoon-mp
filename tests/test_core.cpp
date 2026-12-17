@@ -311,6 +311,100 @@ int main() {
     horizonAir.tick(1.0);
     check(horizonAir.blue_contacts.count(horizonObject.id) == 1);
 
+    // GR-004: fictional weather and map screens independently restrict
+    // observations, without changing the sensor schedule or contact lifetime.
+    const nlohmann::json screenJson = {
+        {"min_x_nm", 1.0}, {"max_x_nm", 2.0},
+        {"min_y_nm", -1.0}, {"max_y_nm", 1.0},
+        {"radar_scale", 0.0}, {"esm_scale", 0.0}
+    };
+    auto environmentConfigFor = [&](const char* rain, const nlohmann::json& screens) {
+        return nlohmann::json{{"rain", rain}, {"terrain_screens", screens}};
+    };
+    auto screens = nlohmann::json::array({screenJson});
+    const auto screened = GameSensorEnvironment::parse(environmentConfigFor("none", screens));
+    check(screened.terrain_factors(0, 0, 3, 0, true).radar == 0.0);
+    check(screened.terrain_factors(3, 0, 0, 0, true).esm == 0.0);
+    check(screened.terrain_factors(0, 1, 3, 1, true).radar == 0.0); // Inclusive edge.
+    check(screened.terrain_factors(0, 2, 3, 2, true).radar == 1.0);
+    check(screened.terrain_factors(0, 0, 3, 0, false).radar == 1.0);
+    auto partial = screenJson;
+    partial["radar_scale"] = 0.5;
+    partial["esm_scale"] = 0.8;
+    const auto overlapping = GameSensorEnvironment::parse(
+        environmentConfigFor("light", nlohmann::json::array({partial, partial})));
+    check(overlapping.weather.radar == 0.90);
+    check(overlapping.terrain_factors(0, 0, 3, 0, true).radar == 0.5);
+    auto rejectsEnvironment = [](const nlohmann::json& invalid) {
+        try { (void)GameSensorEnvironment::parse(invalid); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    check(rejectsEnvironment(environmentConfigFor("typo", screens)));
+    auto badScreen = screenJson;
+    badScreen["esm_scale"] = 1.1;
+    check(rejectsEnvironment(environmentConfigFor("none", nlohmann::json::array({badScreen}))));
+    badScreen = screenJson;
+    badScreen["max_x_nm"] = 0;
+    check(rejectsEnvironment(environmentConfigFor("none", nlohmann::json::array({badScreen}))));
+    check(rejectsEnvironment(environmentConfigFor("none", nlohmann::json::object())));
+
+    Simulation gameWeather;
+    Entity weatherObserver{};
+    weatherObserver.id = 401;
+    weatherObserver.side = Side::Blue;
+    weatherObserver.radar_active = true;
+    weatherObserver.esm_range_nm = 4;
+    RadarSensorRuntime weatherRadar{};
+    weatherRadar.surface_search = true;
+    weatherRadar.air_search = true;
+    for (auto& value : weatherRadar.surface_detection_nm) value = 4;
+    for (auto& value : weatherRadar.air_detection_nm) value = 4;
+    weatherObserver.radars.push_back(weatherRadar);
+    Entity weatherTarget{};
+    weatherTarget.id = 402;
+    weatherTarget.side = Side::Red;
+    weatherTarget.x_nm = 3;
+    weatherTarget.radar_active = true;
+    gameWeather.entities.push_back(weatherObserver);
+    gameWeather.entities.push_back(weatherTarget);
+
+    gameWeather.game_sensor_environment = GameSensorEnvironment::parse({{"rain", "heavy"}});
+    gameWeather.tick(1.0);
+    check(gameWeather.blue_contacts.empty());
+    const auto weatherSnapshot = gameWeather.build_snapshot(Side::Blue);
+    check(weatherSnapshot.track_count == 1);
+    check(std::abs(weatherSnapshot.tracks[0].esm_range_nm - 2.8) < 1e-5);
+    check(weatherSnapshot.tracks[0].surface_radar_range_nm[0] == 2.0);
+    gameWeather.game_sensor_environment = screened;
+    gameWeather.tick(1.0);
+    check(gameWeather.blue_contacts.empty());
+    auto radarOnlyScreen = screenJson;
+    radarOnlyScreen["esm_scale"] = 1.0;
+    gameWeather.game_sensor_environment = GameSensorEnvironment::parse(
+        environmentConfigFor("none", nlohmann::json::array({radarOnlyScreen})));
+    gameWeather.tick(1.0);
+    check(gameWeather.blue_contacts.at(402).kind == ContactKind::EsmLob);
+    check(gameWeather.blue_contacts.at(402).esm_live_bearing_count == 1);
+    const auto weatherHandle = gameWeather.blue_contacts.at(402).public_handle;
+    auto esmOnlyScreen = screenJson;
+    esmOnlyScreen["radar_scale"] = 1.0;
+    gameWeather.game_sensor_environment = GameSensorEnvironment::parse(
+        environmentConfigFor("none", nlohmann::json::array({esmOnlyScreen})));
+    gameWeather.tick(1.0);
+    check(gameWeather.blue_contacts.at(402).kind == ContactKind::ActiveRadar);
+    check(gameWeather.blue_contacts.at(402).esm_live_bearing_count == 0);
+    check(gameWeather.blue_contacts.at(402).public_handle == weatherHandle);
+    const auto weatherRadarAge = gameWeather.blue_contacts.at(402).previous_radar_update_sec;
+    gameWeather.game_sensor_environment = screened;
+    gameWeather.tick(1.0);
+    check(gameWeather.blue_contacts.at(402).previous_radar_update_sec == weatherRadarAge);
+    check(gameWeather.blue_contacts.at(402).esm_live_bearing_count == 0);
+    // The surface-only screen must not become an implicit air-altitude model.
+    gameWeather.entities[1].contact_type = "air";
+    gameWeather.tick(1.0);
+    check(gameWeather.blue_contacts.at(402).previous_radar_update_sec > weatherRadarAge);
+
     // Scenario loading is data-driven. Tests must not require particular
     // coordinates, affiliations, platform names, force counts, or doctrine
     // from the repository's default scenario.
@@ -348,6 +442,15 @@ int main() {
     categoryShip >> categoryShipConfig;
     check(categoryFixture.entities[2].game_horizon_category ==
           resolve_game_horizon_category(categoryShipConfig.at("game_attributes"), nlohmann::json::object()));
+
+    const auto environmentFixturePath = projectRoot / "tests" / "environment_conditions.json";
+    Simulation environmentFixture;
+    check(environmentFixture.load_scenario(environmentFixturePath.string().c_str()));
+    check(environmentFixture.game_sensor_environment.rain == "moderate");
+    check(environmentFixture.game_sensor_environment.terrain_screens.size() == 1);
+    check(environmentFixture.load_scenario(categoryFixturePath.string().c_str()));
+    check(environmentFixture.game_sensor_environment.rain == "none");
+    check(environmentFixture.game_sensor_environment.terrain_screens.empty());
 
     // ESM labels follow current evidence, not the primary radar/ESM
     // solution kind. Radar-fused contacts must display LIVE -> HELD when

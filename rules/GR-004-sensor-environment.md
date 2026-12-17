@@ -1,0 +1,62 @@
+# GR-004 — Game weather and terrain visibility
+
+**Date:** 2026-12-17  
+**Status:** Implemented; live acceptance pending  
+**Issues:** [#7 radar](https://github.com/snigrott/harpoon-mp/issues/7), [#8 ESM](https://github.com/snigrott/harpoon-mp/issues/8)
+
+## Decision
+
+Add optional scenario-authored visibility modifiers to the existing observation phase. The settings are original game balance rules, not calibrated physical propagation, radar attenuation, measured terrain or real geographic line of sight. No equipment database fields, scan schedule, contact lifetime, or weapon mechanics are changed.
+
+### Weather
+
+The scenario-wide rain setting has four initial game categories:
+
+| Rain | Radar game envelope factor | ESM game envelope factor |
+|---|---:|---:|
+| none | 1.00 | 1.00 |
+| light | 0.90 | 0.95 |
+| moderate | 0.75 | 0.85 |
+| heavy | 0.50 | 0.70 |
+
+These are explicitly provisional balancing choices. They are not frequency-specific loss measurements or nominal real-world detection ranges. Existing weather, visibility_nm and sea_state metadata are not interpreted as sensor-performance inputs.
+
+### Terrain
+
+Optional rectangular **game screens** are scenario-authored in local flat-map nautical-mile coordinates. An intersecting surface-to-surface observation path uses the screen's separately authored radar and ESM visibility factors. Boundary touches count, and if multiple screens intersect, the strongest restriction per channel is used rather than stacking all factors. A factor of zero suppresses that channel's observation. These are abstract playable map obstructions, not imported topography or height-based terrain masking. Air altitude is not yet implemented, so screens do not apply to airborne interactions. The game weather factor still applies to otherwise eligible observations.
+
+### Configuration
+
+Add the following optional object under the scenario's `environment` member (illustrative fictional map only):
+
+```json
+{
+  "game_sensor_environment": {
+    "rain": "moderate",
+    "terrain_screens": [
+      {
+        "min_x_nm": 1,
+        "max_x_nm": 2,
+        "min_y_nm": -1,
+        "max_y_nm": 1,
+        "radar_scale": 0,
+        "esm_scale": 0
+      }
+    ]
+  }
+}
+```
+
+Omitted or null game_sensor_environment, or a missing rain or terrain_screens field, defaults to clear conditions or no screens. Bounds must be finite and strictly ordered; factors must be finite numbers between zero and one. Unsupported rain categories or invalid entries fail scenario loading.
+
+## Integration and privacy
+
+- [game_sensor_environment.hpp](../shared/game_sensor_environment.hpp) defines the rules and parser. The existing Simulation loads them on startup and resets them on scenario reload.
+- For radar, condition factors only reduce the existing eligible game envelope; existing scenario ceiling and surface horizon still apply. No observation is created by environment settings alone.
+- For ESM, emission eligibility is still required; game conditions filter existing nominal detection eligibility. Previously observed tracks are retained or age per the existing logic. Bearing/fix geometry and classification rules are unchanged.
+- Public own-platform rings and LOB display lengths reflect the weather-adjusted nominal ranges, not a hidden target's specific terrain-screen restriction. No target-specific environmental debug values are published to clients. Server startup reports the configured rain and screen count.
+- Default North Atlantic scenario explicitly uses no rain and no screens, preserving previous gameplay. Alternative scenarios may opt in. No scenario map rendering or live weather feed is added.
+
+## Acceptance
+
+Core regressions cover valid/invalid config, reload reset, game-screen boundaries and overlap, both sensor channels, weather-adjusted nominal display, new observation restrictions, retained contact identity, ESM live/held state and air-domain separation. Full client/server build and live scenario acceptance remain pending. Physical environmental-model validation, real terrain/elevation, moving weather cells, clutter and aircraft-altitude rules remain out of scope for this original gameplay implementation.

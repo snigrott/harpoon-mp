@@ -9,6 +9,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-001](GR-001-surface-horizon.md) | Categorical surface visibility horizon | Implemented; live acceptance pending |
 | [GR-002](GR-002-aircraft-altitude.md) | Continuous aircraft altitude; discrete rule bands where needed | Design decision; not yet implemented |
 | [GR-003](GR-003-ship-class-heights.md) | Standard ship class game heights and sensor inheritance | Implemented; live acceptance pending |
+| [GR-004](GR-004-sensor-environment.md) | Scenario game weather and terrain screens | Implemented; live acceptance pending |
 
 The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.3.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
 

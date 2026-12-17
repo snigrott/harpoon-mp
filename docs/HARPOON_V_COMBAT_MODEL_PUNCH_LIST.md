@@ -4,6 +4,12 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 17, 2026 — #7/#8 game sensor environment
+
+- [GR-004](../rules/GR-004-sensor-environment.md) adds scenario-defined rain categories and abstract terrain screens for radar and ESM eligibility. Defaults preserve existing behavior. These are fictional game factors, not calibrated physical propagation.
+- Weather-adjusted nominal own-platform envelopes remain public; target-path-specific game screen restrictions stay server-side. Contact aging and the phase sequence are unchanged.
+- Full physical environment, geographic terrain and aircraft-altitude modeling remain outstanding; live acceptance pending.
+
 ## December 17, 2026 — #7 ship class gameplay height tuning
 
 - [GR-003](../rules/GR-003-ship-class-heights.md) selects the previously assessed +10 m synthetic gameplay variant for frigate through aircraft carrier; other class defaults are unchanged. This is not a real-world performance calibration.

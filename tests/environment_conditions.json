@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "scenario": {"title": "Fictional game environment loading fixture"},
+  "environment": {
+    "game_sensor_environment": {
+      "rain": "moderate",
+      "terrain_screens": [
+        {"min_x_nm": 1, "max_x_nm": 2, "min_y_nm": -1, "max_y_nm": 1,
+         "radar_scale": 0, "esm_scale": 0}
+      ]
+    }
+  },
+  "units": [
+    {"unit_id": 101, "ship_id": 90002, "name": "Fixture A", "side": "BLUE",
+     "position": {"x_nm": 0, "y_nm": 0}}
+  ]
+}
