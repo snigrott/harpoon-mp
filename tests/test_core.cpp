@@ -245,6 +245,10 @@ int main() {
     check(multiRadarContact.radar_observations.size() == 2);
     check(multiRadarContact.radar_observations[0].sensor_id !=
           multiRadarContact.radar_observations[1].sensor_id);
+    const auto& radarLocalCustody = multiRadar.platform_contacts.at(Side::Blue)
+        .at(multiRadarObserver.id).at(multiRadarTarget.id);
+    check(radarLocalCustody.radar_observations.size() == 2);
+    check(radarLocalCustody.esm_observations.empty());
     check(game_radar_detection_probability(2.0, 20.0) >
           game_radar_detection_probability(2.0, 10.0));
     check(game_radar_detection_roll(212, 211, 31, 1.0) ==
