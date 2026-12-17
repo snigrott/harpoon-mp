@@ -1849,21 +1849,25 @@ private:
                                 game_esm::horizon_factor(receiver.generation)
                             : std::numeric_limits<double>::infinity();
                         const double cap = std::min(receiver.nominal_range_nm, esm_horizon);
-                        for (const auto& signal : signals->second) {
-                            const double eligible_esm = game_esm_range(cap) * terrain.esm *
-                                signal.detectability_factor;
-                            if (d > eligible_esm) continue;
-                            const double angle = std::atan2(target.x_nm - sensor.x_nm,
-                                target.y_nm - sensor.y_nm) / game_esm::rad;
-                            const uint32_t measurement_key = sensor.id * 65537u ^
-                                static_cast<uint32_t>(receiver.sensor_id);
-                            observations.push_back({sensor.id, sensor.x_nm, sensor.y_nm,
-                                game_esm::measure(angle, receiver.bearing_error_deg,
-                                    measurement_key, sim_time),
-                                receiver.bearing_error_deg, nominal_esm, eligible_esm,
-                                sensor.esm_share && receiver.generation != game_esm::Generation::Basic,
-                                sim_time, receiver.sensor_id});
-                        }
+                        double eligible_esm = 0.0;
+                        // Multiple transmitters on one platform are distinct
+                        // signals, but this receiver contributes one bearing
+                        // measurement for that platform/phase. Use the strongest
+                        // currently eligible signal without duplicating geometry.
+                        for (const auto& signal : signals->second)
+                            eligible_esm = std::max(eligible_esm,
+                                game_esm_range(cap) * terrain.esm * signal.detectability_factor);
+                        if (d > eligible_esm) continue;
+                        const double angle = std::atan2(target.x_nm - sensor.x_nm,
+                            target.y_nm - sensor.y_nm) / game_esm::rad;
+                        const uint32_t measurement_key = sensor.id * 65537u ^
+                            static_cast<uint32_t>(receiver.sensor_id);
+                        observations.push_back({sensor.id, sensor.x_nm, sensor.y_nm,
+                            game_esm::measure(angle, receiver.bearing_error_deg,
+                                measurement_key, sim_time),
+                            receiver.bearing_error_deg, nominal_esm, eligible_esm,
+                            sensor.esm_share && receiver.generation != game_esm::Generation::Basic,
+                            sim_time, receiver.sensor_id});
                     }
                 }
 
