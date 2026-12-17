@@ -62,6 +62,7 @@ struct Bearing {
     double nominal = 0, limit = 0;
     bool share = true;
     double time_sec = 0;
+    int receiver_sensor_id = 0;
 };
 
 inline double measure(double degrees, double error, uint32_t observer, double time) {
@@ -87,7 +88,9 @@ inline Solution select(std::vector<Bearing>& observations, double now = 0) {
     std::erase_if(observations, [now](const Bearing& b) { return b.time_sec != now; });
     if (observations.empty()) return {};
     std::sort(observations.begin(), observations.end(), [](const Bearing& a, const Bearing& b) {
-        return a.error != b.error ? a.error < b.error : a.observer < b.observer;
+        if (a.error != b.error) return a.error < b.error;
+        if (a.observer != b.observer) return a.observer < b.observer;
+        return a.receiver_sensor_id < b.receiver_sensor_id;
     });
     const size_t eligible_count = static_cast<size_t>(std::count_if(
         observations.begin(), observations.end(),
