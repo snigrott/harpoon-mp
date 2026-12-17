@@ -20,7 +20,7 @@ The server listens on **UDP port 7777**.
 Syntax:
 
 ```sh
-./build/sim_server [--color=auto|always|never] [scenario.json]
+./build/sim_server [--color=auto|always|never] [--data-root=PATH] [scenario.json]
 ```
 
 ### Start with the default scenario
@@ -37,7 +37,9 @@ When no scenario is specified, the server looks for `scenarios/default.json` rel
 ./build/sim_server scenarios/default.json
 ```
 
-Replace `scenarios/default.json` with another scenario JSON file when required.
+Replace `scenarios/default.json` with another scenario JSON file when required. For a scenario outside the checkout, use `--data-root=/path/to/harpoon-mp` to select the project root containing `database/` and `config/`. Without this option the legacy scenario-parent lookup is retained.
+
+Both executables must use protocol v6 on 2.4. The client waits for explicit side acceptance. Side selection is not authentication; use trusted peers only.
 
 The listening port is currently fixed at UDP 7777. Color defaults to `auto`, which enables ANSI styling when the server is attached to an interactive terminal.
 

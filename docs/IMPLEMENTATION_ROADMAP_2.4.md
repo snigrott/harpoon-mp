@@ -10,7 +10,9 @@ branch, not an accepted release. The five-event architecture remains unchanged.
 | Ordinary platform movement SI helper | Implemented; legacy state boundary retained |
 | Database catalog mapping with source provenance | Pending |
 | Full runtime position/distance/speed and angle migration | Pending |
-| Coordinated protocol and client conversion | Pending |
+| Coordinated protocol and client conversion | v6 snapshot framing and join acknowledgment implemented; SI and portable serialization pending |
+| Bounded network processing, event gap indication and scenario resets | Implemented; live integration validation pending |
+| Custom scenario project root | Implemented |
 | Equivalent scenario and full platform CI acceptance | In progress |
 | WGS 84 authoritative coordinates and spherical geometry | Pending |
 | Coastline and land polygon rendering | Pending |

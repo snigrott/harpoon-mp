@@ -371,24 +371,39 @@ void MainWindow::pollNetwork() {
     ENetEvent event{};
     while (enet_host_service(client_, &event, 0) > 0) {
         if (event.type == ENET_EVENT_TYPE_CONNECT) {
-            connected_ = true;
-            const char* connectedSide = side_ == Side::Blue ? "BLUE" : side_ == Side::Red ? "RED" : "NEUTRAL";
-            connectionLabel_->setText("Connected — " + QString::fromLatin1(connectedSide));
+            connected_ = false;
+            connectionLabel_->setText("Transport connected — awaiting side acceptance");
+            QTimer::singleShot(5000, this, [this] {
+                if (!connected_ && connectionLabel_->text() == "Transport connected — awaiting side acceptance")
+                    connectionLabel_->setText("No join reply — check server version and connection");
+            });
             JoinPacket join{PacketType::JoinSide, side_};
             ENetPacket* packet = enet_packet_create(&join, sizeof(join), ENET_PACKET_FLAG_RELIABLE);
             if (packet && enet_peer_send(peer_, 0, packet) != 0) enet_packet_destroy(packet);
             enet_host_flush(client_);
         } else if (event.type == ENET_EVENT_TYPE_RECEIVE) {
-            if (event.packet->dataLength == sizeof(SnapshotPacket) &&
-                event.packet->data[0] == static_cast<uint8_t>(PacketType::WorldSnapshot)) {
-                SnapshotPacket incoming{};
-                std::memcpy(&incoming, event.packet->data, sizeof(incoming));
-                if (incoming.protocol_version != NETWORK_PROTOCOL_VERSION) {
-                    enet_packet_destroy(event.packet);
+            if (event.packet->dataLength == sizeof(JoinResultPacket) &&
+                event.packet->data[0] == static_cast<uint8_t>(PacketType::JoinResult)) {
+                JoinResultPacket reply{};
+                std::memcpy(&reply, event.packet->data, sizeof(reply));
+                if (reply.protocol_version != NETWORK_PROTOCOL_VERSION ||
+                    reply.result == JoinResultCode::ProtocolMismatch) {
+                    connected_ = false;
                     connectionLabel_->setText("Server protocol version mismatch");
+                } else if (reply.result == JoinResultCode::Accepted && reply.side == side_) {
+                    connected_ = true;
+                    const char* name = side_ == Side::Blue ? "BLUE" : side_ == Side::Red ? "RED" : "NEUTRAL";
+                    connectionLabel_->setText("Joined — " + QString::fromLatin1(name));
+                } else if (!connected_) {
+                    connectionLabel_->setText("Server rejected side selection");
+                }
+            } else if (connected_ && event.packet->dataLength > 0 &&
+                       event.packet->data[0] == static_cast<uint8_t>(PacketType::WorldSnapshot)) {
+                SnapshotPacket incoming{};
+                if (!decode_snapshot(event.packet->data, event.packet->dataLength, incoming)) {
+                    enet_packet_destroy(event.packet);
                     continue;
                 }
-                incoming.track_count = std::min<uint8_t>(incoming.track_count, 16);
                 incoming.recent_event[sizeof(incoming.recent_event) - 1] = 0;
                 for (auto& track : incoming.tracks) {
                     track.label[sizeof(track.label) - 1] = 0;
@@ -397,13 +412,16 @@ void MainWindow::pollNetwork() {
                         weapon.name[sizeof(weapon.name) - 1] = 0;
                 }
                 handleSnapshot(incoming);
-            } else if (event.packet->dataLength == sizeof(SideEventPacket) &&
+            } else if (connected_ && event.packet->dataLength == sizeof(SideEventPacket) &&
                        event.packet->data[0] == static_cast<uint8_t>(PacketType::SideEvent)) {
                 SideEventPacket incoming{};
                 std::memcpy(&incoming, event.packet->data, sizeof(incoming));
                 incoming.text[sizeof(incoming.text) - 1] = '\0';
                 if (incoming.protocol_version == NETWORK_PROTOCOL_VERSION &&
                     incoming.sequence > lastEventSequence_) {
+                    if (incoming.sequence - lastEventSequence_ > 1)
+                        appendEvent(QString("Event history gap: %1 event(s) unavailable").arg(
+                            static_cast<qulonglong>(incoming.sequence - lastEventSequence_ - 1)));
                     lastEventSequence_ = incoming.sequence;
                     appendEvent(QString::fromUtf8(incoming.text));
                 }
@@ -436,7 +454,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     const TrackState* controlled = controlledId_ ? findTrack(controlledId_) : nullptr;
     if (!controlled || controlled->solution != ContactSolution::Exact || controlled->is_missile) {
         controlled = nullptr;
-        for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
+        for (size_t i = 0; i < snapshot_.track_count; ++i) {
             const auto& candidate = snapshot_.tracks[i];
             if (candidate.solution == ContactSolution::Exact && !candidate.is_missile) {
                 controlledId_ = candidate.id;
@@ -507,7 +525,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     refreshWeaponControls();
 
     if (!syncedOrders_) {
-        for (uint8_t i = 0; i < snapshot_.track_count; ++i) {
+        for (size_t i = 0; i < snapshot_.track_count; ++i) {
             const auto& t = snapshot_.tracks[i];
             if (t.id == controlledId_ && t.solution == ContactSolution::Exact && !t.is_missile) {
                 const QSignalBlocker b1(heading_);
@@ -553,7 +571,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     // Event history is delivered independently as ordered, reliable packets.
     // Snapshot.recent_event is legacy-only and intentionally ignored here.
     statusBar()->showMessage(QString("T+%1 s   |   %2 tracks")
-        .arg(snapshot_.sim_time_sec, 0, 'f', 1).arg(snapshot_.track_count));
+        .arg(snapshot_.sim_time_sec, 0, 'f', 1).arg(snapshot_.track_count)
+        + (snapshot_.truncated() ? QString(" / %1 visible — snapshot limit reached").arg(snapshot_.total_visible_tracks) : QString()));
     refreshInspector();
 }
 
@@ -665,7 +684,7 @@ void MainWindow::inspectContact(uint64_t id) {
 }
 
 const TrackState* MainWindow::findTrack(uint64_t id) const {
-    for (uint8_t i = 0; i < snapshot_.track_count; ++i)
+    for (size_t i = 0; i < snapshot_.track_count; ++i)
         if (snapshot_.tracks[i].id == id) return &snapshot_.tracks[i];
     return nullptr;
 }

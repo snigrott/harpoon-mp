@@ -1,5 +1,10 @@
 #pragma once
 #include <cstdint>
+#include <cstddef>
+#include <cstring>
+#include <cmath>
+#include <vector>
+#include <utility>
 
 enum class Side : uint8_t { Neutral = 0, Blue = 1, Red = 2 };
 
@@ -34,12 +39,13 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 5;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 6;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
     CommandOrder = 2,
     WorldSnapshot = 3,
+    JoinResult = 5,
     SideEvent = 4 // Reliable, ordered side-scoped event stream on ENet channel 1
 };
 
@@ -76,6 +82,22 @@ struct JoinPacket {
     Side side;
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
+
+enum class JoinResultCode : uint8_t { Accepted, InvalidSide, ProtocolMismatch, AlreadyJoined };
+struct JoinResultPacket {
+    PacketType type = PacketType::JoinResult;
+    JoinResultCode result = JoinResultCode::InvalidSide;
+    Side side = Side::Neutral;
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
+};
+
+inline JoinResultCode evaluate_join(const JoinPacket& request, bool joined) {
+    if (request.protocol_version != NETWORK_PROTOCOL_VERSION) return JoinResultCode::ProtocolMismatch;
+    if (joined) return JoinResultCode::AlreadyJoined;
+    if (request.side != Side::Blue && request.side != Side::Red && request.side != Side::Neutral)
+        return JoinResultCode::InvalidSide;
+    return JoinResultCode::Accepted;
+}
 
 struct WeaponState {
     uint8_t weapon_id;       // Stable per-platform inventory index
@@ -172,12 +194,52 @@ struct SideEventPacket {
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
-struct SnapshotPacket {
+// Fixed header plus exactly track_count TrackState records on the wire.
+struct SnapshotWireHeader {
     PacketType type = PacketType::WorldSnapshot;
-    double sim_time_sec;
-    uint8_t track_count;
-    TrackState tracks[16];
-    char recent_event[128];
+    double sim_time_sec = 0;
+    uint16_t track_count = 0;
+    uint32_t total_visible_tracks = 0;
+    char recent_event[128]{};
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 #pragma pack(pop)
+
+inline constexpr uint16_t MAX_SNAPSHOT_TRACKS = 512;
+inline constexpr size_t MAX_CONNECTIONS = 32;
+inline constexpr size_t MAX_NETWORK_EVENTS_PER_TICK = 128;
+struct SnapshotPacket : SnapshotWireHeader {
+    // A small default allocation preserves indexed construction by existing callers.
+    std::vector<TrackState> tracks = std::vector<TrackState>(16);
+    bool truncated() const { return total_visible_tracks > track_count; }
+};
+
+inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot) {
+    if (snapshot.track_count > MAX_SNAPSHOT_TRACKS ||
+        snapshot.track_count > snapshot.tracks.size() ||
+        snapshot.total_visible_tracks < snapshot.track_count ||
+        !std::isfinite(snapshot.sim_time_sec) || snapshot.sim_time_sec < 0 ||
+        snapshot.type != PacketType::WorldSnapshot ||
+        snapshot.protocol_version != NETWORK_PROTOCOL_VERSION) return {};
+    const size_t payload = snapshot.track_count * sizeof(TrackState);
+    std::vector<uint8_t> bytes(sizeof(SnapshotWireHeader) + payload);
+    std::memcpy(bytes.data(), static_cast<const SnapshotWireHeader*>(&snapshot), sizeof(SnapshotWireHeader));
+    if (payload) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader), snapshot.tracks.data(), payload);
+    return bytes;
+}
+inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& output) {
+    if (!data || length < sizeof(SnapshotWireHeader)) return false;
+    SnapshotWireHeader header{};
+    std::memcpy(&header, data, sizeof(header));
+    if (header.type != PacketType::WorldSnapshot || header.protocol_version != NETWORK_PROTOCOL_VERSION ||
+        header.track_count > MAX_SNAPSHOT_TRACKS || header.total_visible_tracks < header.track_count ||
+        !std::isfinite(header.sim_time_sec) || header.sim_time_sec < 0 ||
+        length != sizeof(header) + header.track_count * sizeof(TrackState)) return false;
+    SnapshotPacket decoded;
+    static_cast<SnapshotWireHeader&>(decoded) = header;
+    decoded.tracks.resize(header.track_count);
+    if (header.track_count) std::memcpy(decoded.tracks.data(), static_cast<const uint8_t*>(data) + sizeof(header),
+                                       header.track_count * sizeof(TrackState));
+    output = std::move(decoded);
+    return true;
+}

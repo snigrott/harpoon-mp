@@ -9,6 +9,7 @@
 #endif
 #include <enet/enet.h>
 #include <cstdio>
+#include <cstring>
 #include <chrono>
 #include <thread>
 #include <unordered_map>
@@ -199,19 +200,20 @@ static void log_line(const std::string& line, double sim_time = 0.0) {
 }
 
 int main(int argc, char** argv) {
-    std::filesystem::path scenario_arg;
+    std::filesystem::path scenario_arg, data_root_arg;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--color=auto") color_mode = ColorMode::Auto;
         else if (arg == "--color=always") color_mode = ColorMode::Always;
         else if (arg == "--color=never") color_mode = ColorMode::Never;
+        else if (arg.rfind("--data-root=", 0) == 0 && arg.size() > 12) data_root_arg = arg.substr(12);
         else if (!arg.empty() && arg[0] == '-') {
-            std::fprintf(stderr, "Unknown option: %s\nUsage: %s [--color=auto|always|never] [scenario.json]\n",
+            std::fprintf(stderr, "Unknown option: %s\nUsage: %s [--color=auto|always|never] [--data-root=PATH] [scenario.json]\n",
                          arg.c_str(), argv[0]);
             return 2;
         } else if (scenario_arg.empty()) scenario_arg = arg;
         else {
-            std::fprintf(stderr, "Usage: %s [--color=auto|always|never] [scenario.json]\n", argv[0]);
+            std::fprintf(stderr, "Usage: %s [--color=auto|always|never] [--data-root=PATH] [scenario.json]\n", argv[0]);
             return 2;
         }
     }
@@ -250,7 +252,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     ENetAddress address{ENET_HOST_ANY, 7777};
-    ENetHost* server = enet_host_create(&address, 8, 2, 0, 0);
+    ENetHost* server = enet_host_create(&address, MAX_CONNECTIONS, 2, 0, 0);
     if (!server) {
         std::fprintf(stderr, "Failed to create ENet server on UDP port 7777. The port may already be in use or unavailable.\n");
         enet_deinitialize();
@@ -260,36 +262,8 @@ int main(int argc, char** argv) {
     std::unordered_map<ENetPeer*, ClientConnection> clients;
     log_line("Harpoon Server listening on UDP 7777; loading scenario...");
 
-    // Pump the listener once before scenario initialization so clients that started
-    // just before the server can complete their ENet connection immediately.
-    ENetEvent startup_event;
-    while (enet_host_service(server, &startup_event, 0) > 0) {
-        if (startup_event.type == ENET_EVENT_TYPE_CONNECT) {
-            clients[startup_event.peer] = ClientConnection{Side::Neutral, false, peer_endpoint(startup_event.peer)};
-            log_line("[NET] UNASSIGNED " + clients[startup_event.peer].endpoint + " CONNECTED early; waiting for scenario.");
-        } else if (startup_event.type == ENET_EVENT_TYPE_DISCONNECT) {
-            clients.erase(startup_event.peer);
-        } else if (startup_event.type == ENET_EVENT_TYPE_RECEIVE) {
-            // Side selection is safe before the scenario is ready and must not
-            // be discarded: clients send JoinSide immediately after connecting.
-            if (startup_event.packet->dataLength == sizeof(JoinPacket) &&
-                startup_event.packet->data[0] == static_cast<uint8_t>(PacketType::JoinSide)) {
-                auto* pkt = reinterpret_cast<JoinPacket*>(startup_event.packet->data);
-                if (pkt->protocol_version == NETWORK_PROTOCOL_VERSION &&
-                    (pkt->side == Side::Blue || pkt->side == Side::Red || pkt->side == Side::Neutral) &&
-                    !clients[startup_event.peer].joined) {
-                    clients[startup_event.peer].side = pkt->side;
-                    clients[startup_event.peer].joined = true;
-                    log_line("[NET] " + client_label(clients[startup_event.peer]) + " JOINED");
-                }
-            }
-            // Command packets are scenario-dependent and are ignored until ready.
-            enet_packet_destroy(startup_event.packet);
-        }
-    }
-
     Simulation sim;
-    if (!sim.load_scenario(scenario_json_path.string().c_str())) {
+    if (!sim.load_scenario(scenario_json_path.string().c_str(), data_root_arg)) {
         std::fprintf(stderr, "Failed to load scenario JSON: %s\n", sim.load_error.c_str());
         enet_host_destroy(server);
         enet_deinitialize();
@@ -310,7 +284,8 @@ int main(int argc, char** argv) {
 
     while (true) {
         ENetEvent event;
-        while (enet_host_service(server, &event, 10) > 0) {
+        for (size_t processed = 0; processed < MAX_NETWORK_EVENTS_PER_TICK &&
+             enet_host_service(server, &event, processed == 0 ? 10 : 0) > 0; ++processed) {
             if (event.type == ENET_EVENT_TYPE_CONNECT) {
                 clients[event.peer] = ClientConnection{Side::Neutral, false, peer_endpoint(event.peer)};
                 log_line("[NET] UNASSIGNED " + clients[event.peer].endpoint + " CONNECTED");
@@ -318,19 +293,30 @@ int main(int argc, char** argv) {
                 if (event.packet->dataLength >= 1) {
                     auto type = static_cast<PacketType>(event.packet->data[0]);
                     if (type == PacketType::JoinSide && event.packet->dataLength == sizeof(JoinPacket)) {
-                        auto* pkt = reinterpret_cast<JoinPacket*>(event.packet->data);
-                        if (pkt->protocol_version != NETWORK_PROTOCOL_VERSION ||
-                            (pkt->side != Side::Blue && pkt->side != Side::Red && pkt->side != Side::Neutral) ||
-                            clients.at(event.peer).joined) {
-                            enet_packet_destroy(event.packet);
-                            continue;
+                        JoinPacket request{};
+                        std::memcpy(&request, event.packet->data, sizeof(request));
+                        const auto it = clients.find(event.peer);
+                        if (it != clients.end()) {
+                            JoinResultPacket result{};
+                            result.side = request.side;
+                            result.result = evaluate_join(request, it->second.joined);
+                            ENetPacket* reply = enet_packet_create(&result, sizeof(result), ENET_PACKET_FLAG_RELIABLE);
+                            if (reply) {
+                                if (enet_peer_send(event.peer, 1, reply) != 0) enet_packet_destroy(reply);
+                                else if (result.result == JoinResultCode::Accepted) {
+                                    it->second.side = request.side;
+                                    it->second.joined = true;
+                                    log_line("[NET] " + client_label(it->second) + " JOINED");
+                                }
+                            }
                         }
-                        clients.at(event.peer).side = pkt->side;
-                        clients.at(event.peer).joined = true;
-                        log_line("[NET] " + client_label(clients.at(event.peer)) + " JOINED");
                     } else if (type == PacketType::CommandOrder && event.packet->dataLength == sizeof(CommandPacket)) {
-                        auto* pkt = reinterpret_cast<CommandPacket*>(event.packet->data);
-                        if (clients[event.peer].joined) sim.queue_command(clients[event.peer].side, *pkt);
+                        CommandPacket command{};
+                        std::memcpy(&command, event.packet->data, sizeof(command));
+                        const auto it = clients.find(event.peer);
+                        if (it != clients.end() && it->second.joined &&
+                            !sim.queue_command(it->second.side, command))
+                            log_line("[NET] Command queue full; order rejected for " + client_label(it->second));
                     }
                 }
                 enet_packet_destroy(event.packet);
@@ -374,7 +360,9 @@ int main(int argc, char** argv) {
             }
 
             SnapshotPacket snap = sim.build_snapshot(client.side);
-            ENetPacket* pkt = enet_packet_create(&snap, sizeof(snap), ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT);
+            const auto bytes = encode_snapshot(snap);
+            if (bytes.empty()) continue;
+            ENetPacket* pkt = enet_packet_create(bytes.data(), bytes.size(), ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT);
             if (pkt && enet_peer_send(peer, 0, pkt) != 0) enet_packet_destroy(pkt);
         }
         enet_host_flush(server);

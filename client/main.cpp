@@ -148,21 +148,24 @@ int main(int argc, char** argv) {
         ENetEvent event;
         while (enet_host_service(client, &event, 0) > 0) {
             if (event.type == ENET_EVENT_TYPE_CONNECT) {
-                connected = true;
+                connected = false;
                 JoinPacket jp{PacketType::JoinSide, my_side};
                 ENetPacket* p = enet_packet_create(&jp, sizeof(jp), ENET_PACKET_FLAG_RELIABLE);
                 if (p && enet_peer_send(peer, 0, p) != 0) enet_packet_destroy(p);
             } else if (event.type == ENET_EVENT_TYPE_RECEIVE) {
-                if (event.packet->dataLength == sizeof(SnapshotPacket) &&
-                    event.packet->data[0] == static_cast<uint8_t>(PacketType::WorldSnapshot)) {
-                    std::memcpy(&latest_snap, event.packet->data, sizeof(SnapshotPacket));
-                    latest_snap.track_count = std::min<uint8_t>(latest_snap.track_count, 16);
+                if (event.packet->dataLength == sizeof(JoinResultPacket) &&
+                    event.packet->data[0] == static_cast<uint8_t>(PacketType::JoinResult)) {
+                    JoinResultPacket reply{};
+                    std::memcpy(&reply, event.packet->data, sizeof(reply));
+                    connected = reply.result == JoinResultCode::Accepted &&
+                        reply.side == my_side && reply.protocol_version == NETWORK_PROTOCOL_VERSION;
+                } else if (connected && decode_snapshot(event.packet->data, event.packet->dataLength, latest_snap)) {
                     latest_snap.recent_event[sizeof(latest_snap.recent_event)-1] = 0;
                     for (auto& t : latest_snap.tracks) t.label[sizeof(t.label)-1] = 0;
                     history.update(latest_snap);
                     received_snapshot = true;
                     if (!synced_initial_orders) {
-                        for (uint8_t i = 0; i < latest_snap.track_count; ++i) {
+                        for (size_t i = 0; i < latest_snap.track_count; ++i) {
                             const auto& t = latest_snap.tracks[i];
                             if (t.solution == ContactSolution::Exact && !t.is_missile) {
                                 cmd_heading = t.heading_deg;
@@ -209,7 +212,7 @@ int main(int argc, char** argv) {
         ImGui::NewFrame();
 
         const TrackState* own_ship = nullptr;
-        for (uint8_t i = 0; i < latest_snap.track_count; ++i) {
+        for (size_t i = 0; i < latest_snap.track_count; ++i) {
             if (latest_snap.tracks[i].solution == ContactSolution::Exact && !latest_snap.tracks[i].is_missile) {
                 own_ship = &latest_snap.tracks[i];
                 break;
@@ -252,7 +255,7 @@ int main(int argc, char** argv) {
         if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
             float best = 15.0f * 15.0f;
             uint64_t hit_id = 0;
-            for (uint8_t i = 0; i < latest_snap.track_count; ++i) {
+            for (size_t i = 0; i < latest_snap.track_count; ++i) {
                 const auto& t = latest_snap.tracks[i];
                 if (t.is_missile) continue;
                 float dx = center.x + (t.x_nm-pan_nm.x)*zoom_px_per_nm-mouse_pos.x;
@@ -272,7 +275,7 @@ int main(int argc, char** argv) {
                 focus_unit_window = enable_inspector;
             }
         }
-        for (uint8_t i=0; i<latest_snap.track_count; ++i)
+        for (size_t i=0; i<latest_snap.track_count; ++i)
             if (selected_id && latest_snap.tracks[i].id==selected_id) selected=&latest_snap.tracks[i];
         if (selected) last_selected=*selected;
         const auto historical = history.records.find(selected_id);
@@ -287,7 +290,7 @@ int main(int argc, char** argv) {
         }
 
         visible_tracks = 0;
-        for (uint8_t i = 0; i < latest_snap.track_count; ++i) {
+        for (size_t i = 0; i < latest_snap.track_count; ++i) {
             const auto& t = latest_snap.tracks[i];
             ImVec2 screen_pos(
                 center.x + (t.x_nm - pan_nm.x) * zoom_px_per_nm,
@@ -453,7 +456,7 @@ int main(int argc, char** argv) {
 
         ImGui::Separator();
         int contacts=0;
-        for (uint8_t i=0;i<latest_snap.track_count;++i) if (latest_snap.tracks[i].solution != ContactSolution::Exact) ++contacts;
+        for (size_t i=0;i<latest_snap.track_count;++i) if (latest_snap.tracks[i].solution != ContactSolution::Exact) ++contacts;
         ImGui::Text("Detected Contacts (%d):", contacts);
         ImGui::Text("Snapshot tracks: %u | In plot: %u", (unsigned)latest_snap.track_count, visible_tracks);
         ImGui::Checkbox("Enable unit inspector", &enable_inspector);
@@ -461,7 +464,7 @@ int main(int argc, char** argv) {
         if (enable_inspector && selected_id && ImGui::Button("Show unit information")) {
             unit_window = true; focus_unit_window = true;
         }
-        for (uint8_t i = 0; i < latest_snap.track_count; ++i) {
+        for (size_t i = 0; i < latest_snap.track_count; ++i) {
             const auto& t = latest_snap.tracks[i];
             if (t.solution != ContactSolution::Exact) ImGui::BulletText("%s (%.1f, %.1f nm)", t.label, t.x_nm, t.y_nm);
         }

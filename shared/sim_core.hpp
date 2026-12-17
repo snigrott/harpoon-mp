@@ -355,9 +355,12 @@ public:
 
     // Load scenario-owned state from JSON. Ship definitions are resolved from
     // database/ships by ship_id; runtime data is JSON-only.
-    bool load_scenario(const char* scenario_json_path) {
+    bool load_scenario(const char* scenario_json_path, const std::filesystem::path& data_project_root = {}) {
         load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); next_id = 1;
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
+        event_log.clear(); last_event_line.clear();
+        blue_client_event_line.clear(); red_client_event_line.clear(); neutral_client_event_line.clear();
+        client_event_history.clear(); next_client_event_sequence.clear(); issued_contact_handles.clear();
         game_radar_visibility_scale = 1.0;
         game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
         game_surface_horizon_scale_nm = 0.0;
@@ -396,7 +399,7 @@ public:
             const auto map = root.value("map", nlohmann::json::object());
             const double center_lat = map.value("center_lat", 0.0), center_lon = map.value("center_lon", 0.0);
             const double lon_nm_per_deg = 60.0 * std::cos(center_lat * 3.14159265358979323846 / 180.0);
-            const auto project_root = scenario_path.parent_path().parent_path();
+            const auto project_root = data_project_root.empty() ? scenario_path.parent_path().parent_path() : data_project_root;
             std::string designator_error;
             if (!contact_designators.load(project_root / "config" / "contact_designators.json", designator_error))
                 throw std::runtime_error("contact designator catalog: " + designator_error);
@@ -814,8 +817,12 @@ public:
     }
 
     // Network receipt only stages a copy. State is changed at the next valid tick.
-    void queue_command(Side side, const CommandPacket& cmd) {
+    static constexpr size_t MAX_PENDING_ORDERS = 512;
+    size_t pending_order_count() const { return pending_orders.size(); }
+    bool queue_command(Side side, const CommandPacket& cmd) {
+        if (pending_orders.size() >= MAX_PENDING_ORDERS) return false;
         pending_orders.push_back({side, cmd});
+        return true;
     }
 
 private:
@@ -1217,8 +1224,9 @@ public:
             std::snprintf(snap.recent_event, sizeof(snap.recent_event), "%s", client_event.c_str());
         }
 
+        for (bool own_pass : {true, false})
         for (const auto& e : entities) {
-            if (!e.alive || snap.track_count >= 16) continue;
+            if (!e.alive || (e.side == viewer_side) != own_pass) continue;
 
             bool friendly = (e.side == viewer_side);
             bool detected = friendly;
@@ -1252,6 +1260,9 @@ public:
             }
 
             if (detected) {
+                ++snap.total_visible_tracks;
+                if (snap.track_count >= MAX_SNAPSHOT_TRACKS) continue;
+                if (snap.track_count >= snap.tracks.size()) snap.tracks.emplace_back();
                 TrackState& t = snap.tracks[snap.track_count++];
                 t.id = friendly ? static_cast<uint64_t>(e.id) : persisted_contact->public_handle;
                 // Hostile-side affiliation and platform type are not known

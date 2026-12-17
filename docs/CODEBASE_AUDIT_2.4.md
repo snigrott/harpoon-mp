@@ -65,3 +65,19 @@ bathymetry remain planned. No sensor/combat performance tuning is part of this a
 Recommended next gate: A01 and A02 should be coordinated with the planned
 protocol revision. A03–A05 should be addressed before wider multiplayer
 sessions. Geographic data work should follow the established SI migration.
+
+## Infrastructure follow-up — protocol v6
+
+| Finding | Status after this increment |
+|---|---|
+| A02 | Implemented bounded variable-size snapshots: 512 visible records maximum, own-side records first, explicit visible total and truncation warning. No longer silently stops at 16. Synthetic counts through 520 exercised. Large fragmented UDP snapshots remain a load-test risk. |
+| A03 | Partial: explicit reliable acceptance/rejection, version checks and client waiting state. Authentication, role assignment and ownership remain open. |
+| A04 | Partial: 128 receive events per tick, 512 pending orders, server queue-full diagnostic; per-command client acknowledgment and per-peer fairness remain open. |
+| A07 | Partial: scenario load resets side event histories, log lines and contact-handle registry. Live hot reload/session epochs remain unsupported. |
+| A08 | Implemented explicit project data/config root via server option; legacy default unchanged. |
+| A09 | Partial: versioned length-checked snapshot framing; packed host-layout records and old units/count widths remain. |
+| A10 | Implemented client sequence gap notification; retained backlog replay, no recovery of discarded events. |
+| A14 | Legacy source adapted to snapshot decoding and join result, but remains unsupported by CMake. |
+| A16 | Added headless network-state tests; real ENet/Qt integration and rendering tests still needed. |
+
+Other audit findings remain open. See [GR-010](../rules/GR-010-multiplayer-state.md).

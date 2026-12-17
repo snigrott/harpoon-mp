@@ -84,7 +84,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     for (const auto& [id, record] : history_.records) {
         if (!record.current) drawTrack(p, record.track, true, history_.fadeAlpha(record));
     }
-    for (uint8_t i = 0; i < std::min<uint8_t>(snapshot_.track_count, 16); ++i) {
+    for (size_t i = 0; i < snapshot_.track_count; ++i) {
         drawTrack(p, snapshot_.tracks[i], false);
     }
 
@@ -336,7 +336,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
 uint64_t TacticalPlotWidget::hitTest(const QPointF& point) const {
     double best = 18.0 * 18.0;
     uint64_t found = 0;
-    for (uint8_t i = 0; i < std::min<uint8_t>(snapshot_.track_count, 16); ++i) {
+    for (size_t i = 0; i < snapshot_.track_count; ++i) {
         const auto& t = snapshot_.tracks[i];
         const QPointF d = worldToScreen(t.x_nm, t.y_nm) - point;
         const double distance = d.x() * d.x() + d.y() * d.y();

@@ -21,7 +21,7 @@ int main() {
     s.tick(-1); s.tick(std::numeric_limits<double>::quiet_NaN());
     check(s.sim_time == 0);
     auto snap = s.build_snapshot(Side::Blue);
-    check(snap.track_count <= 16);
+    check(snap.track_count <= MAX_SNAPSHOT_TRACKS);
 
     // #13: a real-time tick is an ordered sequence, not immediate network
     // mutation. Use a synthetic moving observer and range boundary so this
@@ -639,7 +639,7 @@ int main() {
     // carries 32 SM-2MR Standard missiles in its Mk 13 launcher.
     const auto blueInventory = scenario.build_snapshot(Side::Blue);
     const TrackState* frigate = nullptr;
-    for (uint8_t i = 0; i < blueInventory.track_count; ++i) {
+    for (size_t i = 0; i < blueInventory.track_count; ++i) {
         if (blueInventory.tracks[i].side == Side::Blue &&
             !blueInventory.tracks[i].is_missile) {
             frigate = &blueInventory.tracks[i];
@@ -695,7 +695,7 @@ int main() {
     radarTrackScenario.entities.push_back(radarTarget);
     radarTrackScenario.tick(1.0);
     auto findRadarTrack = [&](const SnapshotPacket& packet) {
-        for (uint8_t i = 0; i < packet.track_count; ++i)
+        for (size_t i = 0; i < packet.track_count; ++i)
             if (packet.tracks[i].id == radarTrackScenario.blue_contacts.at(radarTarget.id).public_handle) return &packet.tracks[i];
         return static_cast<const TrackState*>(nullptr);
     };
@@ -748,9 +748,9 @@ int main() {
     check(bluePublicHandle != redPublicHandle);
     check(bluePublicHandle != neutralContact.id && redPublicHandle != neutralContact.id);
     bool blueHasOpaque = false, redHasOpaque = false;
-    for (uint8_t i = 0; i < bluePrivacySnapshot.track_count; ++i)
+    for (size_t i = 0; i < bluePrivacySnapshot.track_count; ++i)
         if (bluePrivacySnapshot.tracks[i].id == bluePublicHandle) blueHasOpaque = true;
-    for (uint8_t i = 0; i < redPrivacySnapshot.track_count; ++i)
+    for (size_t i = 0; i < redPrivacySnapshot.track_count; ++i)
         if (redPrivacySnapshot.tracks[i].id == redPublicHandle) redHasOpaque = true;
     check(blueHasOpaque && redHasOpaque);
 
@@ -914,7 +914,7 @@ int main() {
             classificationScenario.tick(1.0);
         const auto observed = classificationScenario.build_snapshot(Side::Blue);
         const TrackState* unknownTrack = nullptr;
-        for (uint8_t i = 0; i < observed.track_count; ++i) {
+        for (size_t i = 0; i < observed.track_count; ++i) {
             if (observed.tracks[i].id == classificationScenario.blue_contacts.at(unknown.id).public_handle)
                 unknownTrack = &observed.tracks[i];
         }

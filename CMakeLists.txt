@@ -51,6 +51,11 @@ target_link_libraries(sim_client PRIVATE sim_core enet Qt6::Widgets)
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(test_network_state tests/test_network_state.cpp)
+    target_link_libraries(test_network_state PRIVATE sim_core)
+    target_compile_definitions(test_network_state PRIVATE HARPOON_TEST_DATABASE=\"${CMAKE_CURRENT_SOURCE_DIR}/scenarios/default.json\")
+    add_test(NAME network_state COMMAND test_network_state)
+
     add_executable(test_units tests/test_units.cpp)
     target_link_libraries(test_units PRIVATE sim_core)
     add_test(NAME units COMMAND test_units)

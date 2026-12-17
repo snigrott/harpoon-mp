@@ -25,8 +25,9 @@ public:
     void update(const SnapshotPacket& snapshot) {
         if (snapshot.sim_time_sec < last_time) clear();
         last_time = snapshot.sim_time_sec;
-        for (auto& [id, record] : records) record.current = false;
-        for (unsigned i=0; i<snapshot.track_count && i<16; ++i) {
+        if (!snapshot.truncated())
+            for (auto& [id, record] : records) record.current = false;
+        for (unsigned i=0; i<snapshot.track_count && i<snapshot.tracks.size(); ++i) {
             const auto& t = snapshot.tracks[i];
             if (t.is_missile || !t.id) continue;
 
@@ -49,7 +50,7 @@ public:
         for (auto it = records.begin(); it != records.end();) {
             auto& record = it->second;
             const bool destroyed = record.track.max_dp > 0 && record.track.dp <= 0;
-            if (!record.current) {
+            if (!record.current && !snapshot.truncated()) {
                 if (record.lost_since < 0.0) record.lost_since = last_time;
                 record.track.esm_live_bearing_count = 0;
                 if (record.has_positional_fix && !destroyed) {
