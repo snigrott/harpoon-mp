@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/240"
   },
-  "notes": "Victor III / Project 671RTMK reference configuration based on CMO DB3000 record 240 (1988 Soviet configuration). Public ODIN reference supplies class-level tube and weapons context; CMO platform and linked records supply the modeled fit. CMO launcher rows are preserved as source loadout entries and are not interpreted as physical tube counts. Speed is a 30 kt reference value from the public legacy CMO record.",
+  "notes": "Victor III / Project 671RTMK reference configuration based on CMO DB3000 record 240 (1988 Soviet configuration). Public ODIN reference supplies class-level tube and weapons context; CMO platform and linked records supply the modeled fit. CMO launcher rows are preserved as source loadout entries and are not interpreted as physical tube counts. Speed is a 30 kt reference value from the public legacy CMO record. Public class reference describes four 533mm and two 650mm torpedo tubes, with a published capacity of 24 weapons or 36 mines; CMO's 1988 platform fit separately lists its launcher rows and 18-round magazine.",
   "class_name": "Project 671RTMK",
   "hull_number": null,
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -62,7 +62,25 @@
         "rear": 18
       }
     ],
-    "max_speed_kts_source": "Public legacy CMO record for PLA-671RTMK Victor III"
+    "max_speed_kts_source": "Public legacy CMO record for PLA-671RTMK Victor III",
+    "cmo_configuration_year": 1988,
+    "public_class_context": {
+      "class_entry_service_year": 1979,
+      "physical_torpedo_tubes_533mm": 4,
+      "physical_torpedo_tubes_650mm": 2,
+      "published_weapon_or_mine_capacity": {
+        "weapons": 24,
+        "mines": 36
+      },
+      "sources": [
+        {
+          "name": "U.S. Army ODIN equipment reference: Victor III / Project 671RTM/RTMK",
+          "url": "https://odin.t2com.army.mil/WEG/Asset/Victor_III-Class_%28Project_671RTM/RTMK_Shchuka_Class%29_Russian_Nuclear-Powered_Attack_Submarine",
+          "supports": "Class entry into service, tube arrangement, and published weapon/mine capacity."
+        }
+      ],
+      "reconciliation_note": "The public class reference describes six physical torpedo tubes and up to 24 weapons or 36 mines. CMO record 240 separately lists launcher/loadout rows and an 18-round Victor III magazine; these are preserved as CMO fit values rather than substituted for the public class-level capacity."
+    }
   },
   "sensors": [
     {
