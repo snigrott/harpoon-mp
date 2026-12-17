@@ -188,6 +188,7 @@ public:
     double game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
     // Zero disables the optional surface-only gameplay horizon.
     double game_surface_horizon_scale_nm = 0.0;
+    GameHorizonCatalog game_horizon_catalog;
     std::deque<Entity> entities; // Appending preserves references to existing entities.
     std::vector<std::string> event_log;
     std::string last_event_line;
@@ -392,6 +393,7 @@ public:
             if (!contact_designators.load(project_root / "config" / "contact_designators.json", designator_error))
                 throw std::runtime_error("contact designator catalog: " + designator_error);
             const auto data_root = project_root / "database";
+            game_horizon_catalog.load(data_root / "game_horizon_classes.json");
             const auto ships_dir = data_root / "ships";
             const auto sensors_dir = data_root / "sensors";
             const auto weapons_dir = data_root / "weapons";
@@ -1404,8 +1406,8 @@ private:
         if (game_surface_horizon_scale_nm == 0.0)
             return std::numeric_limits<double>::infinity();
         return game_surface_horizon_scale_nm *
-            (game_horizon_contribution(observer.game_horizon_category) +
-             game_horizon_contribution(target.game_horizon_category));
+            (game_horizon_catalog.contribution(observer.game_horizon_category) +
+             game_horizon_catalog.contribution(target.game_horizon_category));
     }
 
     // Mark a scan once per physical sensor per observation phase, not once

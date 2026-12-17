@@ -1,6 +1,10 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <utility>
 #include <cmath>
 #include <stdexcept>
 #include <string>
@@ -19,38 +23,37 @@ enum class GameHorizonCategory : uint8_t {
 struct GameHorizonClass {
     GameHorizonCategory category;
     const char* name;
-    double height_m;
 };
 
-// Original, provisional game values; not real installation measurements.
+// Supported category keys. Numerical class defaults live in the game database.
 inline constexpr GameHorizonClass GAME_HORIZON_CLASSES[] = {
-    {GameHorizonCategory::Waterline, "waterline", 0},
-    {GameHorizonCategory::Low, "low", 9},
-    {GameHorizonCategory::Standard, "standard", 16},
-    {GameHorizonCategory::High, "high", 25},
-    {GameHorizonCategory::PatrolCraft, "patrol_craft", 9},
-    {GameHorizonCategory::Corvette, "corvette", 12},
-    {GameHorizonCategory::Frigate, "frigate", 16},
-    {GameHorizonCategory::Destroyer, "destroyer", 20},
-    {GameHorizonCategory::Cruiser, "cruiser", 20},
-    {GameHorizonCategory::Battleship, "battleship", 25},
-    {GameHorizonCategory::AmphibiousAssault, "amphibious_assault", 30},
-    {GameHorizonCategory::AircraftCarrier, "aircraft_carrier", 36},
-    {GameHorizonCategory::FishingCraft, "fishing_craft", 9},
-    {GameHorizonCategory::SmallMerchant, "small_merchant", 12},
-    {GameHorizonCategory::GeneralCargo, "general_cargo", 20},
-    {GameHorizonCategory::Reefer, "reefer", 20},
-    {GameHorizonCategory::BulkCarrier, "bulk_carrier", 25},
-    {GameHorizonCategory::ProductTanker, "product_tanker", 20},
-    {GameHorizonCategory::CrudeTanker, "crude_tanker", 25},
-    {GameHorizonCategory::LpgCarrier, "lpg_carrier", 20},
-    {GameHorizonCategory::LngCarrier, "lng_carrier", 25},
-    {GameHorizonCategory::Roro, "roro", 25},
-    {GameHorizonCategory::VehicleCarrier, "vehicle_carrier", 25},
-    {GameHorizonCategory::ContainerShip, "container_ship", 25},
-    {GameHorizonCategory::LargeContainerShip, "large_container_ship", 36},
-    {GameHorizonCategory::CruiseShip, "cruise_ship", 36},
-    {GameHorizonCategory::Ferry, "ferry", 16}
+    {GameHorizonCategory::Waterline, "waterline"},
+    {GameHorizonCategory::Low, "low"},
+    {GameHorizonCategory::Standard, "standard"},
+    {GameHorizonCategory::High, "high"},
+    {GameHorizonCategory::PatrolCraft, "patrol_craft"},
+    {GameHorizonCategory::Corvette, "corvette"},
+    {GameHorizonCategory::Frigate, "frigate"},
+    {GameHorizonCategory::Destroyer, "destroyer"},
+    {GameHorizonCategory::Cruiser, "cruiser"},
+    {GameHorizonCategory::Battleship, "battleship"},
+    {GameHorizonCategory::AmphibiousAssault, "amphibious_assault"},
+    {GameHorizonCategory::AircraftCarrier, "aircraft_carrier"},
+    {GameHorizonCategory::FishingCraft, "fishing_craft"},
+    {GameHorizonCategory::SmallMerchant, "small_merchant"},
+    {GameHorizonCategory::GeneralCargo, "general_cargo"},
+    {GameHorizonCategory::Reefer, "reefer"},
+    {GameHorizonCategory::BulkCarrier, "bulk_carrier"},
+    {GameHorizonCategory::ProductTanker, "product_tanker"},
+    {GameHorizonCategory::CrudeTanker, "crude_tanker"},
+    {GameHorizonCategory::LpgCarrier, "lpg_carrier"},
+    {GameHorizonCategory::LngCarrier, "lng_carrier"},
+    {GameHorizonCategory::Roro, "roro"},
+    {GameHorizonCategory::VehicleCarrier, "vehicle_carrier"},
+    {GameHorizonCategory::ContainerShip, "container_ship"},
+    {GameHorizonCategory::LargeContainerShip, "large_container_ship"},
+    {GameHorizonCategory::CruiseShip, "cruise_ship"},
+    {GameHorizonCategory::Ferry, "ferry"}
 };
 
 inline GameHorizonCategory parse_game_horizon_category(const std::string& name) {
@@ -62,17 +65,64 @@ inline GameHorizonCategory parse_game_horizon_category(const std::string& name) 
 // Reference height preserves the legacy game-distance scale.
 inline constexpr double GAME_HORIZON_REFERENCE_HEIGHT_M = 16.0;
 
-inline double game_horizon_height_m(GameHorizonCategory category) {
-    for (const auto& entry : GAME_HORIZON_CLASSES)
-        if (category == entry.category) return entry.height_m;
-    throw std::runtime_error("invalid game horizon category");
-}
+// One validated catalog per simulation. Legacy defaults are retained only
+// for direct, catalog-free synthetic tests and programmatic legacy entities.
+class GameHorizonCatalog {
+    std::map<GameHorizonCategory, double> heights_{
+        {GameHorizonCategory::Waterline, 0},
+        {GameHorizonCategory::Low, 9},
+        {GameHorizonCategory::Standard, GAME_HORIZON_REFERENCE_HEIGHT_M},
+        {GameHorizonCategory::High, 25}
+    };
+public:
+    void load(const std::filesystem::path& path) {
+        std::ifstream input(path);
+        if (!input) throw std::runtime_error("cannot open game horizon catalog: " + path.string());
+        nlohmann::json root;
+        input >> root;
+        assign(root);
+    }
 
-inline double game_horizon_contribution(GameHorizonCategory category) {
-    // Normalize the square-root height term to the standard category.
-    // The scenario's existing scale stays in game nautical miles.
-    return std::sqrt(game_horizon_height_m(category) / GAME_HORIZON_REFERENCE_HEIGHT_M);
-}
+    void assign(const nlohmann::json& root) {
+        if (root.at("schema_version") != "1.0")
+            throw std::runtime_error("unsupported game horizon catalog schema");
+        const auto& heights = root.at("heights_m");
+        if (!heights.is_object())
+            throw std::runtime_error("game horizon heights_m must be an object");
+        std::map<GameHorizonCategory, double> parsed;
+        for (const auto& [key, value] : heights.items()) {
+            const auto category = parse_game_horizon_category(key);
+            if (!value.is_number())
+                throw std::runtime_error("invalid game height for " + key);
+            const double height = value.get<double>();
+            if (!std::isfinite(height) || height < 0)
+                throw std::runtime_error("invalid game height for " + key);
+            parsed.emplace(category, height);
+        }
+        for (const auto& entry : GAME_HORIZON_CLASSES)
+            if (!parsed.count(entry.category))
+                throw std::runtime_error("missing game height for " + std::string(entry.name));
+        // Preserve exact legacy override semantics.
+        if (parsed.at(GameHorizonCategory::Waterline) != 0 ||
+            parsed.at(GameHorizonCategory::Low) != 9 ||
+            parsed.at(GameHorizonCategory::Standard) != GAME_HORIZON_REFERENCE_HEIGHT_M ||
+            parsed.at(GameHorizonCategory::High) != 25)
+            throw std::runtime_error("legacy game horizon heights must remain unchanged");
+        heights_ = std::move(parsed);
+    }
+
+    double height_m(GameHorizonCategory category) const {
+        const auto found = heights_.find(category);
+        if (found == heights_.end())
+            throw std::runtime_error("game horizon class catalog not loaded");
+        return found->second;
+    }
+
+    double contribution(GameHorizonCategory category) const {
+        // Preserve the existing normalized game-distance scale.
+        return std::sqrt(height_m(category) / GAME_HORIZON_REFERENCE_HEIGHT_M);
+    }
+};
 
 // Scenario overrides are explicit; source parameters and radar signature
 // never select the category. Reject the retired numeric field rather than

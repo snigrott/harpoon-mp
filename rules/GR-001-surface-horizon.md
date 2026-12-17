@@ -8,7 +8,7 @@
 
 Use platform-level, explicitly authored game horizon categories instead of individual measured antenna installation heights. Class-level categories approximate vessel profiles for gameplay; they remain independent of radar signature. Both surface participants contribute to a target-specific game visibility cap during eligible radar scans. The existing envelope, visibility modifiers and capability gates still apply. The horizon does not grant detection by itself.
 
-The four legacy game categories remain available for backwards compatibility. All class defaults are defined in [game_horizon.hpp](../shared/game_horizon.hpp) and documented in [GR-003](GR-003-ship-class-heights.md).
+The four legacy game categories remain available for backwards compatibility. All class defaults are stored in [database/game_horizon_classes.json](../database/game_horizon_classes.json) and loaded by [game_horizon.hpp](../shared/game_horizon.hpp) and documented in [GR-003](GR-003-ship-class-heights.md).
 
 | Category | Representative game height (m) | Normalized contribution |
 |---|---:|---:|
@@ -17,7 +17,7 @@ The four legacy game categories remain available for backwards compatibility. Al
 | standard | 16 | 1.00 |
 | high | 25 | 1.25 |
 
-Each contribution is now calculated as the square root of its representative height divided by the 16 m reference height (inside the square root). The existing scenario game-distance scalar and combination of both participants are unchanged. The representative heights were selected to reproduce the previous contributions exactly, not to model physical Earth propagation or the mounting height of any real ship. This provides one height table for tuning without duplicating hard-coded multipliers. No CMO attributes or proprietary radar line-of-sight table are imported.
+Each contribution is now calculated as the square root of its representative height divided by the 16 m reference height (inside the square root). The existing scenario game-distance scalar and combination of both participants are unchanged. The four legacy representative heights were selected to reproduce the previous contributions exactly, not to model physical Earth propagation or the mounting height of any real ship. This provides one height table for tuning without duplicating hard-coded multipliers. No CMO attributes or proprietary radar line-of-sight table are imported.
 
 ## Data ownership and compatibility
 

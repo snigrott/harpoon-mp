@@ -197,29 +197,62 @@ int main() {
     try { (void)resolve_game_horizon_category(gameAttrs, {{"game_horizon_elevation", 1.0}}); }
     catch (const std::runtime_error&) { oldElevationRejected = true; }
     check(badHorizonCategory && oldElevationRejected);
-    check(game_horizon_height_m(GameHorizonCategory::Waterline) == 0.0);
-    check(game_horizon_height_m(GameHorizonCategory::Low) == 9.0);
-    check(game_horizon_height_m(GameHorizonCategory::Standard) == 16.0);
-    check(game_horizon_height_m(GameHorizonCategory::High) == 25.0);
+    const auto horizonCatalogPath = std::filesystem::path(HARPOON_TEST_DATABASE)
+        .parent_path().parent_path() / "database" / "game_horizon_classes.json";
+    GameHorizonCatalog catalog;
+    catalog.load(horizonCatalogPath);
+    std::ifstream horizonCatalogInput(horizonCatalogPath);
+    nlohmann::json horizonCatalogJson;
+    horizonCatalogInput >> horizonCatalogJson;
+    check(catalog.height_m(GameHorizonCategory::Waterline) == 0.0);
+    check(catalog.height_m(GameHorizonCategory::Low) == 9.0);
+    check(catalog.height_m(GameHorizonCategory::Standard) == 16.0);
+    check(catalog.height_m(GameHorizonCategory::High) == 25.0);
     for (const auto& entry : GAME_HORIZON_CLASSES) {
         check(parse_game_horizon_category(entry.name) == entry.category);
-        check(game_horizon_height_m(entry.category) == entry.height_m);
+        check(catalog.height_m(entry.category) == horizonCatalogJson.at("heights_m").at(entry.name).get<double>());
     }
-    check(game_horizon_height_m(GameHorizonCategory::PatrolCraft) == 9.0);
-    check(game_horizon_height_m(GameHorizonCategory::Frigate) == 16.0);
-    check(game_horizon_height_m(GameHorizonCategory::Cruiser) ==
-          game_horizon_height_m(GameHorizonCategory::Destroyer));
-    check(game_horizon_height_m(GameHorizonCategory::LargeContainerShip) == 36.0);
+    check(catalog.height_m(GameHorizonCategory::PatrolCraft) == 9.0);
+    check(catalog.height_m(GameHorizonCategory::Frigate) == 26.0);
+    check(catalog.height_m(GameHorizonCategory::Cruiser) ==
+          catalog.height_m(GameHorizonCategory::Destroyer));
+    check(catalog.height_m(GameHorizonCategory::LargeContainerShip) == 36.0);
+    check(catalog.height_m(GameHorizonCategory::Destroyer) == 30.0);
+    check(catalog.height_m(GameHorizonCategory::Battleship) == 35.0);
+    check(catalog.height_m(GameHorizonCategory::AmphibiousAssault) == 40.0);
+    check(catalog.height_m(GameHorizonCategory::AircraftCarrier) == 46.0);
+    auto rejectsCatalog = [&](const nlohmann::json& invalid) {
+        try { catalog.assign(invalid); }
+        catch (const std::exception&) { return true; }
+        return false;
+    };
+    auto invalidCatalog = horizonCatalogJson;
+    invalidCatalog["heights_m"].erase("frigate");
+    check(rejectsCatalog(invalidCatalog));
+    invalidCatalog = horizonCatalogJson;
+    invalidCatalog["heights_m"]["frigate"] = -1;
+    check(rejectsCatalog(invalidCatalog));
+    invalidCatalog = horizonCatalogJson;
+    invalidCatalog["heights_m"]["unknown"] = 10;
+    check(rejectsCatalog(invalidCatalog));
+    invalidCatalog = horizonCatalogJson;
+    invalidCatalog["heights_m"]["frigate"] = "26";
+    check(rejectsCatalog(invalidCatalog));
+    invalidCatalog = horizonCatalogJson;
+    invalidCatalog["heights_m"]["standard"] = 17;
+    check(rejectsCatalog(invalidCatalog));
+    check(catalog.height_m(GameHorizonCategory::Frigate) == 26.0);
+
     // Preserve the previous game contribution at each category while deriving
     // it from representative height rather than storing a separate multiplier.
-    check(game_horizon_contribution(GameHorizonCategory::Low) == 0.75);
-    check(game_horizon_contribution(GameHorizonCategory::Standard) == 1.0);
-    check(game_horizon_contribution(GameHorizonCategory::High) == 1.25);
-    check(game_horizon_contribution(GameHorizonCategory::Waterline) == 0.0);
-    check(game_horizon_contribution(GameHorizonCategory::Low) <
-          game_horizon_contribution(GameHorizonCategory::Standard));
-    check(game_horizon_contribution(GameHorizonCategory::High) >
-          game_horizon_contribution(GameHorizonCategory::Standard));
+    check(catalog.contribution(GameHorizonCategory::Low) == 0.75);
+    check(catalog.contribution(GameHorizonCategory::Standard) == 1.0);
+    check(catalog.contribution(GameHorizonCategory::High) == 1.25);
+    check(catalog.contribution(GameHorizonCategory::Waterline) == 0.0);
+    check(catalog.contribution(GameHorizonCategory::Low) <
+          catalog.contribution(GameHorizonCategory::Standard));
+    check(catalog.contribution(GameHorizonCategory::High) >
+          catalog.contribution(GameHorizonCategory::Standard));
 
     // #7: categorical surface horizon. Use only synthetic game categories,
     // not equipment measurements. Detection must still obey scan cadence.
@@ -284,6 +317,8 @@ int main() {
     Simulation scenario;
     check(scenario.load_scenario(HARPOON_TEST_DATABASE));
     check(!scenario.entities.empty());
+    check(scenario.game_horizon_catalog.height_m(GameHorizonCategory::Frigate) == 26.0);
+    check(scenario.game_horizon_catalog.height_m(GameHorizonCategory::Cruiser) == 30.0);
     // Verify scenario-owned settings reach the runtime without catalog data.
     std::ifstream scenarioInput(HARPOON_TEST_DATABASE);
     nlohmann::json scenarioConfig;
@@ -303,6 +338,9 @@ int main() {
     // The third unit inherits its owning ship's class category; both earlier
     // units use their explicit overrides despite sharing the same sensor fit.
     check(categoryFixture.entities[2].game_horizon_category == GameHorizonCategory::LargeContainerShip);
+    check(categoryFixture.game_horizon_catalog.height_m(categoryFixture.entities[0].game_horizon_category) == 9.0);
+    check(categoryFixture.game_horizon_catalog.height_m(categoryFixture.entities[1].game_horizon_category) == 25.0);
+    check(categoryFixture.game_horizon_catalog.height_m(categoryFixture.entities[2].game_horizon_category) == 36.0);
     for (const auto& entity : categoryFixture.entities)
         check(!entity.radars.empty());
     std::ifstream categoryShip(projectRoot / "database" / "ships" / "generic_large_container_ship.json");

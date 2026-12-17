@@ -16,6 +16,7 @@ For the detailed transition scope see [Development Plan 2.3](docs/DEVELOPMENT_PL
 
 - `scenarios/*.json` contains scenario identity, map/environment data, sides, units, navigation state, and EMCON settings.
 - `database/ships/*.json` contains ship definitions keyed by `ship_id`.
+- `database/game_horizon_classes.json` contains the shared provisional class-height table referenced by ship records and validated at scenario load. See [GR-003](rules/GR-003-ship-class-heights.md).
 - `database/sensors/*.json` contains sensor reference definitions.
 - `database/weapons/*.json` contains weapon definitions.
 - `database/schemas/*.schema.json` contains JSON schemas for reference data.

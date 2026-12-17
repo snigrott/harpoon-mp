@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "description": "Original provisional gameplay profile heights in game metres; not measured antenna installations or published detection ranges.",
+  "heights_m": {
+    "waterline": 0,
+    "low": 9,
+    "standard": 16,
+    "high": 25,
+    "patrol_craft": 9,
+    "corvette": 12,
+    "frigate": 26,
+    "destroyer": 30,
+    "cruiser": 30,
+    "battleship": 35,
+    "amphibious_assault": 40,
+    "aircraft_carrier": 46,
+    "fishing_craft": 9,
+    "small_merchant": 12,
+    "general_cargo": 20,
+    "reefer": 20,
+    "bulk_carrier": 25,
+    "product_tanker": 20,
+    "crude_tanker": 25,
+    "lpg_carrier": 20,
+    "lng_carrier": 25,
+    "roro": 25,
+    "vehicle_carrier": 25,
+    "container_ship": 25,
+    "large_container_ship": 36,
+    "cruise_ship": 36,
+    "ferry": 16
+  }
+}

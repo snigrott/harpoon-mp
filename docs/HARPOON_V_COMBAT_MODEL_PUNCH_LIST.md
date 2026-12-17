@@ -4,6 +4,11 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 17, 2026 — #7 ship class gameplay height tuning
+
+- [GR-003](../rules/GR-003-ship-class-heights.md) selects the previously assessed +10 m synthetic gameplay variant for frigate through aircraft carrier; other class defaults are unchanged. This is not a real-world performance calibration.
+- The class-height catalog now lives in `database/game_horizon_classes.json`. Scenario loading validates and resolves it; attached radars still use the owning ship category. Individual sensor records and scenario scale are unchanged.
+
 ## December 17, 2026 — #7 representative game height follow-up
 
 - GR-001 category contributions now derive from a single table of representative game heights and a normalized square-root height term. All four previous contributions are retained exactly; this is a data/implementation clarification, not an operational or physical calibration. Scenario scalar, existing ship categories and all detection behavior remain unchanged.
