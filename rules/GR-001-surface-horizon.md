@@ -1,0 +1,38 @@
+# GR-001 — Categorical surface visibility horizon
+
+**Date:** 2026-12-17  
+**Status:** Implemented; live acceptance pending  
+**Issue:** [#7](https://github.com/snigrott/harpoon-mp/issues/7)
+
+## Decision
+
+Use platform-level, explicitly authored game horizon categories instead of individual measured antenna installation heights. Categories are independent of radar signature and physical size. Both surface participants contribute to a target-specific game visibility cap during eligible radar scans. The existing envelope, visibility modifiers and capability gates still apply. The horizon does not grant detection by itself.
+
+The four original game categories and dimensionless contributions are defined in [game_horizon.hpp](../shared/game_horizon.hpp). The standard category reproduces the previous default game elevation contribution. Values are independently chosen for gameplay, not physical height, measured propagation, imported CMO attributes, or a reproduction of the Harpoon V radar line-of-sight table.
+
+| Category | Meaning in MP |
+|---|---|
+| waterline | Minimal game contribution; synthetic edge-case option |
+| low | Reduced contribution |
+| standard | Baseline contribution |
+| high | Increased contribution |
+
+## Data ownership and compatibility
+
+- Ship JSON: `game_attributes.game_horizon_category`. Existing six records explicitly use `standard` initially to preserve gameplay behavior; no actual installation-height inference has been made. The designer can assign other categories for game balance.
+- Scenario unit override: `game_horizon_category`. An explicit override wins over ship data; absent ship data defaults to `standard`. Invalid categories are rejected. The previous optional numeric `game_horizon_elevation` is retired; scenarios using it must select an explicit category before loading. This avoids silently changing custom values.
+- Scenario environment retains `game_surface_horizon_scale_nm` as a game-distance tuning scalar. Zero, null, or omission disables this optional cap. Default scenario retains its previous setting.
+- Sensor source records remain unchanged. No per-sensor installation height is inferred. Own-platform display rings remain nominal game envelopes.
+
+## Rationale and references
+
+The tabletop Harpoon V section 4.2.2.2 uses a categorical line-of-sight abstraction; CMO v1.06 supports per-sensor mast-height information. They are design background, not implemented rule tables or evidence of calibrated MP behavior.
+
+- [Harpoon V section 4.2.2.2 (rules reference)](https://www.rulespal.com/harpoon-v/rulebook)
+- [CMO official update history](https://command.matrixgames.com/?page_id=6041)
+
+Individual measured heights are not required for this original gameplay abstraction. It keeps the scope manageable and avoids conflating source data with game tuning. Exact physical and proprietary rule model validation is not claimed.
+
+## Acceptance
+
+[Core tests](../tests/test_core.cpp) cover parsing, default and override precedence, invalid/retired inputs, ordering of categories, scheduled scan boundary, both participants, existing visibility limit, opt-out and domain separation. Live verification remains outstanding. Air altitude behavior is explicitly deferred to [GR-002](GR-002-aircraft-altitude.md).

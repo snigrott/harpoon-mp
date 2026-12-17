@@ -4,6 +4,12 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 17, 2026 — #7 categorical horizon follow-up
+
+- [GR-001](../rules/GR-001-surface-horizon.md) replaces optional numeric game elevations with four original game categories. Existing ship records explicitly use the standard baseline. Scenario category overrides, legacy elevation rejection, and missing-field defaults are tested.
+- [GR-002](../rules/GR-002-aircraft-altitude.md) records continuous aircraft altitude and discrete gameplay bands as a design decision only; air behavior remains unchanged.
+- The following numeric-elevation entry is historical. Physical and full model acceptance remain outstanding.
+
 ## December 17, 2026 — #7 game surface horizon
 
 - Apply a scenario-owned, fictional curved-map surface visibility cap during the existing due radar scan. The cap combines the game elevations of both participants; it can only limit an existing eligible search envelope and cannot create a detection. The surface cap does not alter air eligibility, ESM, classification, weapon logic, or scan timing.

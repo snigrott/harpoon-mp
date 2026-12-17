@@ -298,6 +298,7 @@
     }
   ],
   "game_attributes": {
+    "game_horizon_category": "standard",
     "max_speed_kts": 29,
     "damage_points": 345,
     "radar_signature": "medium"

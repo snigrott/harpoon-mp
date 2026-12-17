@@ -1,6 +1,7 @@
 #pragma once
 #include "protocol.hpp"
 #include "contact_designator.hpp"
+#include "game_horizon.hpp"
 #include <nlohmann/json.hpp>
 #include <vector>
 #include <deque>
@@ -106,9 +107,8 @@ struct Entity {
     double active_sonar_range_nm = 0.0;
     RadarSignature radar_signature = RadarSignature::Medium;
     std::vector<RadarSensorRuntime> radars;
-    // Scenario-authored, dimensionless game elevation; not a catalog height
-    // or a measured antenna mounting height.
-    double game_horizon_elevation = 1.0;
+    // GR-001: independent game category, never inferred from signature.
+    GameHorizonCategory game_horizon_category = GameHorizonCategory::Standard;
 
     // Minimal EMCON scheduler for periodic short radar transmissions.
     EmconMode emcon_mode = EmconMode::Silent;
@@ -418,9 +418,6 @@ public:
                 if (ship_it == ships.end()) throw std::runtime_error("scenario references missing ship_id " + std::to_string(ship_id));
                 const auto& ship = ship_it->second;
                 Entity ent{}; ent.id = unit.value("unit_id", next_id); next_id = std::max(next_id, ent.id + 1); ent.platform_source_id = ship_id;
-                ent.game_horizon_elevation = unit.value("game_horizon_elevation", 1.0);
-                if (!std::isfinite(ent.game_horizon_elevation) || ent.game_horizon_elevation < 0.0)
-                    throw std::runtime_error("invalid game horizon elevation for unit " + std::to_string(ent.id));
                 ent.contact_type = ship.value("contact_type",
                     ship.value("platform_domain", ship.value("domain", std::string("surface"))));
                 if (!contact_designators.contains(ent.contact_type))
@@ -436,6 +433,7 @@ public:
                 else { const double lat = position.at("latitude").get<double>(), lon = position.at("longitude").get<double>(); ent.y_nm = (lat-center_lat)*60.0; ent.x_nm = (lon-center_lon)*lon_nm_per_deg; }
                 const auto nav = unit.value("navigation", nlohmann::json::object()); ent.heading_deg = nav.value("heading_deg", nav.value("course_deg",0.0)); ent.speed_kts = nav.value("speed_kts",0.0);
                 const auto attrs = ship.value("game_attributes", nlohmann::json::object());
+                ent.game_horizon_category = resolve_game_horizon_category(attrs, unit);
                 if (attrs.contains("max_speed_kts") && !attrs["max_speed_kts"].is_null()) ent.base_max_speed_kts = attrs["max_speed_kts"].get<double>();
                 if (attrs.contains("damage_points") && !attrs["damage_points"].is_null()) ent.max_dp = attrs["damage_points"].get<int>();
                 ent.max_speed_kts=ent.base_max_speed_kts; ent.dp=ent.max_dp;
@@ -1400,15 +1398,14 @@ private:
         return std::min(envelope * game_radar_visibility_scale, game_radar_visibility_limit_nm);
     }
 
-    // A fictional curved-map visibility cap: each participant contributes a
-    // diminishing-return game horizon from its scenario elevation. This is
-    // intentionally not a calibrated terrestrial propagation calculation.
+    // GR-001: each participant contributes an original gameplay amount.
+    // No physical propagation or measured height is inferred.
     double game_surface_horizon_nm(const Entity& observer, const Entity& target) const {
         if (game_surface_horizon_scale_nm == 0.0)
             return std::numeric_limits<double>::infinity();
         return game_surface_horizon_scale_nm *
-            (std::sqrt(observer.game_horizon_elevation) +
-             std::sqrt(target.game_horizon_elevation));
+            (game_horizon_contribution(observer.game_horizon_category) +
+             game_horizon_contribution(target.game_horizon_category));
     }
 
     // Mark a scan once per physical sensor per observation phase, not once

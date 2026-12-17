@@ -45,3 +45,7 @@ A successful build or scenario startup does not by itself prove Harpoon V combat
 Radar classification must be evidence driven. A measured speed may support a domain assessment, but speed alone must not convert a CONTACT into a SKUNK or BOGEY. The radar's modeled function and detection geometry must first make the observation legitimate. For example, AN/SPS-49 is an air-search radar and must not be treated as a 250 nmi surface-search set, while AN/SPS-55 is a surface-search/navigation radar.
 
 New combat behavior should be data-driven and reusable across platforms rather than implemented as ship-specific special cases.
+
+## Game logic and rules reference
+
+See [rules/](rules/README.md) for versioned gameplay decisions, data ownership, rationale and acceptance status.

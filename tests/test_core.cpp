@@ -184,15 +184,34 @@ int main() {
     multiTarget.tick(1.0);
     check(multiTarget.blue_contacts.at(202).last_update_sec == 21.0);
 
-    // #7: fictional surface horizon. Use only synthetic game elevations,
+    // GR-001 category parsing and override precedence are independent of
+    // signature or hardware source values.
+    const nlohmann::json gameAttrs = {{"game_horizon_category", "low"}, {"radar_signature", "large"}};
+    check(resolve_game_horizon_category(gameAttrs, nlohmann::json::object()) == GameHorizonCategory::Low);
+    check(resolve_game_horizon_category(gameAttrs, {{"game_horizon_category", "high"}}) == GameHorizonCategory::High);
+    check(resolve_game_horizon_category({{"radar_signature", "small"}}, nlohmann::json::object()) ==
+          GameHorizonCategory::Standard);
+    bool badHorizonCategory = false, oldElevationRejected = false;
+    try { (void)parse_game_horizon_category("invalid"); }
+    catch (const std::runtime_error&) { badHorizonCategory = true; }
+    try { (void)resolve_game_horizon_category(gameAttrs, {{"game_horizon_elevation", 1.0}}); }
+    catch (const std::runtime_error&) { oldElevationRejected = true; }
+    check(badHorizonCategory && oldElevationRejected);
+    check(game_horizon_contribution(GameHorizonCategory::Waterline) == 0.0);
+    check(game_horizon_contribution(GameHorizonCategory::Low) <
+          game_horizon_contribution(GameHorizonCategory::Standard));
+    check(game_horizon_contribution(GameHorizonCategory::High) >
+          game_horizon_contribution(GameHorizonCategory::Standard));
+
+    // #7: categorical surface horizon. Use only synthetic game categories,
     // not equipment measurements. Detection must still obey scan cadence.
     Simulation horizon;
     horizon.game_surface_horizon_scale_nm = 1.0;
     Entity horizonObserver = scanObserver;
-    horizonObserver.game_horizon_elevation = 1.0;
+    horizonObserver.game_horizon_category = GameHorizonCategory::Standard;
     for (auto& value : horizonObserver.radars.front().surface_detection_nm) value = 10.0;
     Entity horizonObject = scanObject;
-    horizonObject.game_horizon_elevation = 1.0;
+    horizonObject.game_horizon_category = GameHorizonCategory::Standard;
     horizonObject.x_nm = 2.1;
     horizon.entities.push_back(horizonObserver);
     horizon.entities.push_back(horizonObject);
@@ -207,20 +226,20 @@ int main() {
     horizon.entities[1].x_nm = 2.1;
     horizon.tick(5.0);
     check(horizon.blue_contacts.at(horizonObject.id).last_update_sec == 6.0);
-    // Both scenario elevations contribute; the other gates still apply.
-    horizon.entities[1].game_horizon_elevation = 4.0;
+    // Both game categories contribute; the other gates still apply.
+    horizon.entities[1].game_horizon_category = GameHorizonCategory::High;
     horizon.tick(5.0);
     check(horizon.blue_contacts.at(horizonObject.id).last_update_sec == 16.0);
-    horizon.entities[1].game_horizon_elevation = 1.0;
-    horizon.entities[0].game_horizon_elevation = 4.0;
+    horizon.entities[1].game_horizon_category = GameHorizonCategory::Standard;
+    horizon.entities[0].game_horizon_category = GameHorizonCategory::High;
     horizon.tick(5.0);
     check(horizon.blue_contacts.at(horizonObject.id).last_update_sec == 21.0);
     horizon.game_radar_visibility_limit_nm = 1.0;
     horizon.tick(5.0);
     check(horizon.blue_contacts.at(horizonObject.id).last_update_sec == 21.0);
     horizon.game_radar_visibility_limit_nm = 10.0;
-    horizon.entities[0].game_horizon_elevation = 0.0;
-    horizon.entities[1].game_horizon_elevation = 0.0;
+    horizon.entities[0].game_horizon_category = GameHorizonCategory::Waterline;
+    horizon.entities[1].game_horizon_category = GameHorizonCategory::Waterline;
     horizon.tick(5.0);
     check(horizon.blue_contacts.at(horizonObject.id).last_update_sec == 21.0);
     horizon.game_surface_horizon_scale_nm = 0.0; // Legacy scenario opt-out.
@@ -255,6 +274,21 @@ int main() {
     const auto scale = environmentConfig.find("game_surface_horizon_scale_nm");
     check(scenario.game_surface_horizon_scale_nm ==
           (scale == environmentConfig.end() || scale->is_null() ? 0.0 : scale->get<double>()));
+
+    Simulation categoryFixture;
+    const auto projectRoot = std::filesystem::path(HARPOON_TEST_DATABASE).parent_path().parent_path();
+    const auto categoryFixturePath = projectRoot / "tests" / "horizon_categories.json";
+    check(categoryFixture.load_scenario(categoryFixturePath.string().c_str()));
+    check(categoryFixture.entities.size() == 3);
+    check(categoryFixture.entities[0].game_horizon_category == GameHorizonCategory::Low);
+    check(categoryFixture.entities[1].game_horizon_category == GameHorizonCategory::High);
+    // The third unit inherits its ship record, whatever category the game
+    // designer assigns in the future.
+    std::ifstream categoryShip(projectRoot / "database" / "ships" / "generic_large_container_ship.json");
+    nlohmann::json categoryShipConfig;
+    categoryShip >> categoryShipConfig;
+    check(categoryFixture.entities[2].game_horizon_category ==
+          resolve_game_horizon_category(categoryShipConfig.at("game_attributes"), nlohmann::json::object()));
 
     // ESM labels follow current evidence, not the primary radar/ESM
     // solution kind. Radar-fused contacts must display LIVE -> HELD when

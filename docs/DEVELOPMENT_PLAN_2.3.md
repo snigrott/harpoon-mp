@@ -45,7 +45,11 @@ The game loop enforces the order of the existing activities at each real-time up
 
 ## Current #7 milestone
 
-Scheduled observations, independent contact/observation ages, and mixed-source display/expiry bookkeeping have regression coverage. Contact-processing and presentation milestone complete (December 17, 2026, build 6a01b62): both CI builds, extended server smoke test, and all six user-confirmed Qt checks passed. Live track-expiration notification was not exercised; synthetic regression passed. A scenario-owned fictional surface horizon cap now limits existing eligible observations, without physical calibration; physical model requirements and full #7 acceptance remain open. #13 remains closed and the event order is unchanged.
+Scheduled observations, independent contact/observation ages, and mixed-source display/expiry bookkeeping have regression coverage. Contact-processing and presentation milestone complete (December 17, 2026, build 6a01b62): both CI builds, extended server smoke test, and all six user-confirmed Qt checks passed. Live track-expiration notification was not exercised; synthetic regression passed. A categorical surface gameplay horizon cap now limits existing eligible observations, without physical calibration ([GR-001](../rules/GR-001-surface-horizon.md)); physical model requirements and full #7 acceptance remain open. #13 remains closed and the event order is unchanged.
+
+## Game rules and design decisions
+
+See [rules/](../rules/README.md) for versioned gameplay decisions, rationale, and status. [GR-002](../rules/GR-002-aircraft-altitude.md) records continuous aircraft altitude with derived gameplay bands as a design decision, not implemented aircraft logic.
 
 ## Required scheduler sequence
 

@@ -1,0 +1,19 @@
+# Harpoon MP game logic and rules reference
+
+This folder records game-design decisions, rationale, data ownership, and implementation status. It is not a reproduction of another game's rulebook or data tables.
+
+## Decision index
+
+| ID | Decision | Status |
+|---|---|---|
+| [GR-001](GR-001-surface-horizon.md) | Categorical surface visibility horizon | Implemented; live acceptance pending |
+| [GR-002](GR-002-aircraft-altitude.md) | Continuous aircraft altitude; discrete rule bands where needed | Design decision; not yet implemented |
+
+The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.3.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
+
+## Record conventions
+
+- Stable ID, decision date, status, scope, rationale, source/context and alternatives.
+- Distinguish original game tuning from source catalog data, and design decisions from completed code.
+- Document defaults, ownership, overrides, compatibility, acceptance and limitations.
+- Update the record and tests when a gameplay rule changes; retain the old rationale in version history.

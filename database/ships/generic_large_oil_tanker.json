@@ -21,6 +21,7 @@
   "weapons": [],
   "mounts": [],
   "game_attributes": {
+    "game_horizon_category": "standard",
     "max_speed_kts": 15,
     "damage_points": 900,
     "radar_signature": "large"
