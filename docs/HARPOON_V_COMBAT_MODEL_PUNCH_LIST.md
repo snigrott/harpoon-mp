@@ -4,6 +4,37 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 17, 2026 — Multi-radar observation and detection-probability work package (IN PROGRESS)
+
+**Work package GR-012 — Independent radar observations and fused contacts.** This follows the radar/EMCON baseline and precedes evidence-based classification (#14). Preserve one side-owned contact per target while treating each installed radar as an independent sensor.
+
+### Execution sequence
+
+1. **Sensor-level scan eligibility** — verify each ship's current emission state, each radar's own scan schedule, search role/domain, sensor-specific signature envelope, horizon, weather and terrain. No event is generated for a radar that is not transmitting, is damaged, is not due, or cannot search the target domain.
+2. **Independent detection outcome** — calculate a per-radar detection probability and a stable per-target/platform/sensor/scan outcome. A sensor's result must not depend on iteration order or another sensor's success. The larger effective envelope must yield a higher probability at the same target range, all else equal.
+3. **Independent observation records** — retain sensor identity, observation time, probability/outcome and sensor-specific measured data for every successful radar. Bound retention and replace only that sensor's previous sample.
+4. **Single-contact fusion** — preserve one side-owned contact per target. Select a primary observation without discarding supporting sensor observations; subsequent work may combine compatible range/bearing measurements using their uncertainty rather than simply selecting the largest envelope.
+5. **Track continuity and sensor loss** — track continuity is sensor-specific. Losing one radar must not erase a valid observation from another; changing primary sensor must not fabricate motion or reset unrelated sensor histories.
+6. **Air-search extension** — apply the same sensor-level event pipeline to air-search radars and future mixed surface/air sensor fits, without borrowing surface envelopes or revealing authoritative target classification.
+7. **Acceptance and calibration** — deterministic unit tests, Debian/macOS CI, then live multiplayer tests with two surface radars, mixed search roles, staggered scan intervals, sensor damage/EMCON and target movement. Replace provisional probability/measurement rules only with documented Harpoon V or validated source data.
+
+### Initial implementation status
+
+- [x] Enumerate every due radar and evaluate its own domain envelope.
+- [x] Create independent sensor-specific detection outcomes using a stable per-scan roll.
+- [x] Retain successful observations independently in the side-owned contact (bounded to 32 latest sensor contributors).
+- [x] Keep one fused contact and select the strongest successful observation as the current primary solution.
+- [ ] Statistical validation that better sensors have better observed detection rates over repeated trials.
+- [ ] Multi-sensor positional fusion and sensor-specific track continuity.
+- [ ] Mixed surface/air radar regression suite and live multiplayer acceptance.
+- [ ] Replace provisional game probability curve and measurement errors with validated rules/data.
+
+**Provisional probability rule:** the configured effective detection envelope currently corresponds to 75% detection probability, increasing quadratically toward 100% at zero range. This is an explicit gameplay placeholder, not a Harpoon V probability table or equipment calibration. The deterministic roll is keyed independently by target, observing platform, radar sensor and scan time. Common environmental modifiers remain shared inputs; the per-sensor result is independently sampled.
+
+**Acceptance caution:** this first increment does not yet fuse multiple radar measurements into a statistically improved position. It retains their successful observations and selects the best current one. Do not describe full multi-radar track fusion as complete.
+
+---
+
 ## Current 2.4 handoff — December 17, 2026
 
 This status supersedes the dated implementation notes below. #4 and #10 are complete. #13 is closed for logical event order. #7 is closed for the game radar baseline. The six earlier Qt checks passed on 6a01b62 and Slava ring visibility was confirmed after baf8731. Neither result validates the new ESM model.
