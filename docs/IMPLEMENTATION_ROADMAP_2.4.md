@@ -44,6 +44,11 @@ See [2.4 codebase audit](CODEBASE_AUDIT_2.4.md) for software correctness, scalab
 The runtime now retains every fitted ESM receiver and evaluates each against a phase-local snapshot of currently transmitting radar emitters. Intermittent-off, Passive and damaged transmitters are absent from that list. Multiple receivers on one ship can independently report the same emitter, but their shared platform position cannot create a false two-platform passive fix. Regression coverage and GR-011 documentation were updated; CI and live acceptance remain pending.
 
 
+
+### December 17, 2026 — GR-013 sonar implementation
+
+[GR-013](../rules/GR-013-sonar-detection-and-contact-fusion.md) adopts sonar as an independent sensor family within the existing detection/contact phase and platform-owned custody architecture. Every successful observation, including presence-only and bearing-only evidence, can create or refresh the side-level contact; only evidence that actually contains geometry may improve its solution. Active sonar echoes and AIR interception remain distinct from passive target-noise detections. Initial runtime/catalog mapping is underway. See the sonar execution sequence in the master punch list. Open-water-only propagation is the initial baseline; acoustic layers, baffles and convergence effects are deferred.
+
 ### December 17, 2026 — platform-owned sensor custody
 
 Each observing platform now retains a server-side contact log per target, with independent radar-observation and ESM-bearing histories. The simulation engine fuses current observations from all friendly platforms into one side-level contact per target. This explicitly assumes perfect, instantaneous sharing for now; datalink delay, outages, routing and capacity remain deferred. Sonar will add its own observation history to the same platform-owned contact model rather than creating a separate contact architecture. Regression coverage verifies that two platforms retain distinct local custody and that one platform's silence does not refresh its local record while another continues to refresh the side picture. CI and live multiplayer acceptance remain pending.
