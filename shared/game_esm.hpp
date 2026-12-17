@@ -27,12 +27,27 @@ inline Emission emission(const std::string& key) {
     throw std::runtime_error("invalid esm_emission: " + key);
 }
 
-// Fictional game modifiers applied to the smaller of range and visibility.
-inline double reach_factor(Generation receiver, Emission emitter) {
-    const double scale = receiver == Generation::Basic ? 0.75 : 1.0;
-    if (emitter == Emission::Reduced)
-        return scale * (receiver == Generation::Enhanced ? 0.75 : 0.5);
-    return scale * (emitter == Emission::Navigation ? 0.85 : 1.0);
+// Harpoon V 4.3 ESM receiver generations extend the effective radar horizon.
+// Apply these factors to the horizon only, not to equipment range or emitter
+// detectability.
+inline double horizon_factor(Generation receiver) {
+    switch (receiver) {
+        case Generation::Basic: return 1.20;    // Harpoon V first generation
+        case Generation::Standard: return 1.35; // Harpoon V second generation
+        case Generation::Enhanced: return 1.50; // Harpoon V third generation
+    }
+    return 1.0;
+}
+
+// Original Harpoon-MP emitter-profile modifiers. Kept separate from the
+// source-based receiver-generation horizon extension.
+inline double emission_factor(Emission emitter) {
+    switch (emitter) {
+        case Emission::Reduced: return 0.50;
+        case Emission::Navigation: return 0.85;
+        case Emission::Standard: return 1.0;
+    }
+    return 0.0;
 }
 
 // Axial mean modulo 180 degrees. Screen x is east and screen y is south.
