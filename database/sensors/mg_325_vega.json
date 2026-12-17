@@ -1,15 +1,37 @@
 {
-  "sensor_id": 2075,
-  "name": "MG-325 Vega [Mare Tail]",
+  "sensor_id": 4544,
+  "name": "Mare Tail [MG-325 Vega]",
   "category": "sonar",
   "source": {
-    "system": "CMO",
-    "original_id": 2075
+    "system": "CMO DB3000 public viewer",
+    "original_id": 4544,
+    "platform_record_id": 203,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/4544"
   },
-  "description": "Variable-depth active/passive sonar",
+  "description": "Variable-depth active/passive sonar (VDS).",
   "game_attributes": {
-    "max_range_nm": 18,
+    "max_range_nm": 3,
     "active": true,
     "passive": true
+  },
+  "source_parameters": {
+    "generation": "Early 1970s",
+    "scan_interval_sec": 15,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 3,
+    "lower_frequency_hz": 7500,
+    "upper_frequency_hz": 7500,
+    "frequency_bands": [
+      "MF Sonar (5-10 KHz, 7.5 KHz Center Frequency)"
+    ],
+    "capabilities": [
+      "submarine_search",
+      "range_information",
+      "speed_information",
+      "heading_information",
+      "variable_depth"
+    ],
+    "notes": "CMO DB3000 sensor record 4544. Corrected from the stale project entry (ID 2075, 18 nm); CMO's current record is 4544 with a 3 nm maximum."
   }
 }
