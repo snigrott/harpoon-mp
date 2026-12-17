@@ -160,10 +160,16 @@
   ],
   "weapons": [
     {
+      "weapon_id": 2459,
+      "quantity": null,
+      "label": "ADC Mk4 Mod 0 Sonar Jammer",
+      "notes": "Exact payload designation in the CMO platform record's CSA Mk2 Mod 4 [Mk151] launcher comment."
+    },
+    {
       "weapon_id": 128,
       "quantity": null,
       "label": "ADC Mk2 Mod 1 Torpedo Decoy",
-      "notes": "CMO weapon record 128 lists SSN 771 Columbia (2005) as using the CSA Mk2 Mod 4 [Mk151] launcher; the platform launcher comments specify ADC Mk4 Mod 0, so exact mod relationship is not fully consistent in CMO data."
+      "notes": "Separately listed by CMO weapon 128 as used by SSN 771 Columbia (2005) with CSA Mk2 Mod 4 [Mk151]; retained as an additional CMO association, not substituted for the platform comment's ADC Mk4 Mod 0."
     }
   ],
   "mounts": [],
@@ -230,10 +236,16 @@
         "comments": "2005, Los Angeles, ADC Mk4 Mod 0, 7x Tubes",
         "payloads": [
           {
-            "model": "ADC Mk4 Mod 0",
-            "original_id": null,
-            "status": "unresolved",
-            "notes": "Exact CMO weapon record ID not verified. CMO weapon 128 is separately listed as used by SSN 771 Columbia in 2005, but is titled ADC Mk2 Mod 1."
+            "model": "ADC Mk4 Mod 0 Sonar Jammer",
+            "original_id": 2459,
+            "status": "verified",
+            "notes": "Exact designation in the CMO platform record comment."
+          },
+          {
+            "model": "ADC Mk2 Mod 1 Torpedo Decoy",
+            "original_id": 128,
+            "status": "verified",
+            "notes": "Separate CMO weapon carried/used-by association for SSN 771 Columbia (2005); differs from the platform comment's ADC Mk4 Mod 0 designation."
           }
         ]
       }
