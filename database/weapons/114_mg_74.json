@@ -1,0 +1,25 @@
+{
+  "weapon_id": 114,
+  "name": "MG-74",
+  "category": "countermeasure",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 114,
+    "platform_record_ids": [
+      240
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/weapon/114"
+  },
+  "description": "Expendable submarine-launched acoustic decoy.",
+  "notes": "CMO classifies this as Decoy (Expendable), although the Victor III platform record associates it with a 533mm torpedo tube. Do not model as a conventional torpedo.",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 1,
+    "countermeasure_type": "other",
+    "role": "countermeasure"
+  }
+}
