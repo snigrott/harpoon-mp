@@ -11,7 +11,7 @@
 
 Every installed search radar is an independent sensor. During a detection phase, each radar is evaluated against its own scan schedule, search role, target-domain envelope, signature envelope, current platform emission state, and applicable game environment/horizon limits. A successful radar produces its own observation event. Multiple radars may independently observe the same target during one phase.
 
-A side maintains **one contact per target**, not one contact per radar. Sensor observations remain separate supporting evidence and are fused into that side-owned contact only when their observation times are co-temporal in the current detection phase.
+Each observing platform maintains its **own contact custody record per target**. Its radar observations are retained in that platform's private sensor log. The game engine combines the current observations from all friendly platforms into **one fused side-level contact per target**. The side-level contact is not a substitute for the platform records: one ship's detection must never refresh or fabricate another ship's local custody. For now, the model assumes perfect, instantaneous datalink sharing; actual link availability, delay and failure are deferred.
 
 ## Sensor eligibility and detection
 
@@ -42,7 +42,7 @@ Each successful observation records:
 - final per-sweep detection probability and deterministic roll;
 - provisional range and bearing uncertainty.
 
-The side-owned contact retains the latest successful observation per observer/sensor pair, bounded to 32 contributors. Replacing one sensor's sample does not delete another sensor's sample.
+Each platform-owned custody record retains its latest successful observation per physical radar, bounded to 32 observations. The side-level fused contact also retains the latest successful observation per observer/sensor pair for fusion and diagnostics. Replacing one sensor's sample does not delete another sensor's sample or another platform's custody.
 
 Co-temporal observations are converted to the common game coordinate frame and combined using inverse-variance weighted Cartesian position estimates. The reported uncertainty contracts as independent observations contribute. This is a provisional scalar-weighted fusion approximation; correlated platform navigation error, anisotropic covariance propagation, gating/outlier rejection and a full Kalman/covariance-intersection tracker are not implemented.
 
@@ -50,13 +50,13 @@ Observations from different scan times are **not** silently treated as simultane
 
 ## Sensor-specific continuity and loss
 
-Motion continuity and track-start time are retained separately for each observer/sensor pair. The selected primary observation is the successful observation with the highest detection probability (stable ID tie-break). A change of primary sensor does not compare unrelated measurement histories: motion is unavailable until that sensor supplies a second observation within the 60-second continuity window.
+Each platform's local radar log retains its own observations. The fused side contact retains motion continuity and track-start time separately for each observer/sensor pair. The selected primary observation is the successful observation with the highest detection probability (stable ID tie-break). A change of primary sensor does not compare unrelated measurement histories: motion is unavailable until that sensor supplies a second observation within the 60-second continuity window.
 
 Loss, removal or temporary ineligibility of one radar does not delete the contact or erase another radar's observation/continuity. Old per-sensor motion state expires after 60 seconds. The side contact continues to age under the existing contact persistence rules.
 
 ## Privacy and classification boundary
 
-Radar observation records and authoritative target IDs remain server-side. Clients receive side-scoped contact handles and side-private observation event text; no authoritative target ID, true position, affiliation or platform classification is added to the radar event. Sensor role/domain eligibility may use authoritative target domain internally, but it is not itself classification evidence.
+Platform custody records, fused radar observation records and authoritative target IDs remain server-side. Clients receive side-scoped contact handles and side-private observation event text; no authoritative target ID, true position, affiliation or platform classification is added to the radar event. Sensor role/domain eligibility may use authoritative target domain internally, but it is not itself classification evidence.
 
 ## Acceptance
 
