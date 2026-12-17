@@ -256,6 +256,8 @@ int main() {
     check(game_radar_detection_probability(0.0, 20.0) == 1.0);
     check(game_radar_detection_probability(20.0, 20.0) == 0.75);
     check(game_radar_detection_probability(20.01, 20.0) == 0.0);
+    check(game_radar_detection_probability(3.0, 4.0) * 0.5 <
+          game_radar_detection_probability(3.0, 4.0)); // Weather degrades Pd, not eligibility range.
 
     // One radar can fail while another succeeds on the same target. Reversing
     // iteration order must not change either sensor's independent result.
@@ -579,6 +581,7 @@ int main() {
     RadarSensorRuntime weatherRadar{};
     weatherRadar.surface_search = true;
     weatherRadar.air_search = true;
+    weatherRadar.sensor_id = 2; // Deterministic roll misses in heavy rain, succeeds in clear weather.
     for (auto& value : weatherRadar.surface_detection_nm) value = 4;
     for (auto& value : weatherRadar.air_detection_nm) value = 4;
     weatherObserver.radars.push_back(weatherRadar);
@@ -596,7 +599,7 @@ int main() {
     const auto weatherSnapshot = gameWeather.build_snapshot(Side::Blue);
     check(weatherSnapshot.track_count == 1);
     check(std::abs(weatherSnapshot.tracks[0].esm_range_nm - 2.8) < 1e-5);
-    check(weatherSnapshot.tracks[0].surface_radar_range_nm[0] == 2.0);
+    check(weatherSnapshot.tracks[0].surface_radar_range_nm[0] == 4.0); // Rain changes Pd, not the nominal radar envelope.
     gameWeather.game_sensor_environment = screened;
     gameWeather.tick(1.0);
     check(gameWeather.blue_contacts.empty());
