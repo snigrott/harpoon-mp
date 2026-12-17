@@ -1,3 +1,5 @@
+> **Branch policy:** This document is maintained on the `version-2.4` branch only. All code, rules, tests, and documentation changes must target `version-2.4`. Follow [Development Workflow](../docs/DEVELOPMENT_WORKFLOW.md).
+
 # Scenario JSON reference — 2.4
 
 Prefer the units familiar to a scenario author. The field suffix defines the
