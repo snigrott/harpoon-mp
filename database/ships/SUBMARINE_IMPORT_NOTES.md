@@ -42,8 +42,8 @@ Shark Tail [MG-541 Skat-1] (29); Shark Gill [MGK-500 Skat-1] (458); Park Lamp (1
 - Launchers: Signal Ejector (2); SA-N-8 Gremlin [9K34 Strela-3] Mast Launcher (12); 533mm TT / MG-74 (1); 533mm TT / USET-80 (1); 650mm TT / 65-76 (1).
 - Magazines: Torpedo Decoys (20); Victor III (18; comment SS-N-21).
 - Datalinks: Torpedo Wire Control [2 Wires] (30 nm, 2 channels); HF secure (300 nm, 10 channels); LF unsecure (100 nm, 10 channels); VHF secure; UHF secure.
-- Weapon records verified: [MG-74, weapon 114](https://cmo-db.com/en/cmo/weapon/114), which CMO classifies as an expendable decoy; [65-76 Kit WH, weapon 1680](https://cmo-db.com/zh/cmo/weapon/1680), a wake-homing torpedo.
-- Exact current CMO weapon IDs remain unresolved for USET-80, SS-N-21, and the SA-N-8 Gremlin naval fit. Legacy cmano-db IDs are not substituted for current CMO IDs.
+- Weapon records verified: [MG-74, weapon 114](https://cmo-db.com/en/cmo/weapon/114), which CMO classifies as an expendable decoy; [65-76 Kit WH, weapon 1680](https://cmo-db.com/zh/cmo/weapon/1680), a wake-homing torpedo; and [SS-N-21a Sampson, weapon 1115](https://cmo-db.com/en/cmo/weapon/1115), which explicitly lists the 1988 Victor III platform record and its 533mm TT / Victor III magazine. The 1115 record is the nuclear a-variant; do not conflate it with the conventional SS-N-21b record 3348.
+- Exact current CMO weapon IDs remain unresolved for USET-80 and the SA-N-8 Gremlin naval fit. Legacy cmano-db IDs are not substituted for current CMO IDs.
 
 ## Import rules
 
