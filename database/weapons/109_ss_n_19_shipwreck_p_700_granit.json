@@ -1,0 +1,26 @@
+{
+  "weapon_id": 109,
+  "name": "SS-N-19 Shipwreck [P-700 Granit]",
+  "category": "missile",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 109,
+    "platform_record_ids": [
+      153
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/weapon/109"
+  },
+  "description": "Long-range supersonic anti-ship cruise missile.",
+  "notes": "CMO weapon record 109 lists the 1980 Kirov configuration (platform record 153) as a user. The platform fit lists 20 missiles.",
+  "game_attributes": {
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 10,
+    "max_range_nm": 300,
+    "guidance": "Inertial navigation with active/passive radar terminal seeker",
+    "sea_skimmer_capable": false,
+    "role": "anti_ship"
+  }
+}
