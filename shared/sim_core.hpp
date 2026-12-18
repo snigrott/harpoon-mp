@@ -135,6 +135,9 @@ struct SideContact {
     double last_valid_esm_fix_sec = -1.0;
     double last_update_sec = 0.0; // Selected solution's observation time.
     double last_age_update_sec = 0.0;
+    // GR-014 Block 3C: maintained tactical track state. Sensor measurements
+    // correct this state; Block 5 publishes it read-only.
+    double track_state_sec = -1.0;
 };
 
 struct RadarSensorRuntime {
@@ -1817,6 +1820,32 @@ private:
         }
     }
 
+    void maintain_side_tracks() {
+        constexpr double DEG2RAD_TRACK = 3.14159265358979323846 / 180.0;
+        for (auto* contacts : {&blue_contacts, &red_contacts, &neutral_contacts}) {
+            for (auto& [target_id, contact] : *contacts) {
+                (void)target_id;
+                if (contact.track_state_sec < 0.0) {
+                    contact.track_state_sec = sim_time;
+                    continue;
+                }
+                const double dt = sim_time - contact.track_state_sec;
+                if (dt <= 0.0) continue;
+                // Between positional measurements, advance only a track whose
+                // motion has actually been established from side-owned evidence.
+                if (contact.motion_known && contact.kind != ContactKind::EsmLob) {
+                    const double distance_nm = contact.estimated_speed_kts * dt / 3600.0;
+                    const double heading_rad = contact.estimated_heading_deg * DEG2RAD_TRACK;
+                    contact.estimated_x_nm += std::sin(heading_rad) * distance_nm;
+                    contact.estimated_y_nm += std::cos(heading_rad) * distance_nm;
+                    contact.uncertainty_major_nm += dt * 0.002;
+                    contact.uncertainty_minor_nm += dt * 0.001;
+                }
+                contact.track_state_sec = sim_time;
+            }
+        }
+    }
+
     void evaluate_sensors() {
         schedule_radar_scans();
         schedule_esm_scans();
@@ -2547,6 +2576,7 @@ private:
                     contact.radar_valid_until_sec = reporting_radar->next_scan_sec;
                     contact.estimated_x_nm = estimate_x;
                     contact.estimated_y_nm = estimate_y;
+                    contact.track_state_sec = sim_time;
                     contact.kind = ContactKind::ActiveRadar;
                     const double fused_sigma = std::sqrt(1.0 / total_weight);
                     contact.uncertainty_major_nm = std::max(0.05, fused_sigma);
@@ -2609,10 +2639,24 @@ private:
                             contact.fcs_quality = std::max(contact.radar_only_quality, FireControlQuality::Positional);
                     } else if (esm_count == 2) {
                         if (!hold_prior_fix) {
-                            contact.estimated_x_nm = fix.x;
-                            contact.estimated_y_nm = fix.y;
+                            if (!existed || old_kind == ContactKind::EsmLob ||
+                                contact.track_state_sec < 0.0) {
+                                // First positional solution initializes the track.
+                                contact.estimated_x_nm = fix.x;
+                                contact.estimated_y_nm = fix.y;
+                            } else {
+                                // A passive triangulation is a noisy measurement,
+                                // not the plot coordinate. Correct the maintained
+                                // track conservatively instead of teleporting it.
+                                constexpr double ESM_POSITION_GAIN = 0.25;
+                                contact.estimated_x_nm +=
+                                    (fix.x - contact.estimated_x_nm) * ESM_POSITION_GAIN;
+                                contact.estimated_y_nm +=
+                                    (fix.y - contact.estimated_y_nm) * ESM_POSITION_GAIN;
+                            }
                             contact.uncertainty_major_nm = fix.major;
                             contact.uncertainty_minor_nm = fix.minor;
+                            contact.track_state_sec = sim_time;
                         }
                         contact.kind=ContactKind::PassiveFix;
                         contact.fcs_quality=FireControlQuality::Positional;
