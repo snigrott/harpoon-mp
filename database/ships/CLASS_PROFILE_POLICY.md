@@ -8,10 +8,12 @@ The ship catalogue is a practical, game-ready representation of a vessel class. 
 
 ## Canonical identity
 
-- Use the platform record ID from the latest maintained CMO DB3000 community database as the ship's implementation ID (`ship_id`).
-- Store that same DB3000 record ID in `source.original_id`, with the database version and record URL when known.
-- Do not retain an unrelated local placeholder ID when a corresponding current DB3000 platform record is established.
-- For equipment, use the latest DB3000 equipment record ID as the canonical catalogue ID where one exists.
+- Use the platform record ID from the latest maintained CMO DB3000 community database as the ship's implementation ID (`ship_id`) whenever the record can be established.
+- Store that same DB3000 record ID in `source.original_id`, with database revision and record URL when known.
+- Do not retain an unrelated local placeholder ID when a corresponding DB3000 platform record is established.
+- For equipment, use the DB3000 equipment record ID as the canonical catalogue ID where it can be established.
+- **Bespoke ID namespace:** reserve the numeric range `999000000–999999999` for Harpoon-MP-owned records only. Allocate monotonically from the lowest unused value; never use a value in this range for a claimed CMO record. A bespoke record must identify its source system as `Harpoon-MP`, set `source.original_id` to `null` or omit it, and retain external references in concise provenance fields. This high numeric range is intended to avoid collisions with ordinary DB3000 identifiers, but namespace ownership—not an assumption about the complete CMO ID space—is the guarantee. Existing bespoke fixture IDs are migrated into this range during catalogue reconciliation.
+- Do not assign a guessed CMO ID. If a CMO identifier cannot be verified from available records, allocate a bespoke ID from the reserved range and mark it as Harpoon-MP-owned.
 
 ## Selecting a class fit
 
@@ -51,3 +53,12 @@ The ship catalogue is a practical, game-ready representation of a vessel class. 
 5. Reuse canonical equipment records and resolve true duplicates/variants.
 6. Validate runtime-required attributes and update schemas only for game-required data.
 7. Run whole-catalogue duplicate, reference-integrity, and schema validation.
+
+## Identifier namespace and allocation
+
+| Namespace | Range | Meaning |
+|---|---:|---|
+| CMO DB3000 | Exact source identifier | Verified platform or equipment record |
+| Harpoon-MP bespoke | 999000000–999999999 | Internal record with no verified CMO identifier |
+
+Bespoke IDs are globally unique within this repository across ships, sensors, weapons, and other catalogue entities. Allocate sequentially from 999000000, checking every catalogue directory before assigning the next value. Do not recycle IDs after deletion; leave a tombstone or allocation note if an assigned record is retired. Keep the internal primary key in the entity's `*_id` field and record `source.system: "Harpoon-MP"`; do not put the bespoke ID in `source.original_id`.
