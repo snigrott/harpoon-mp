@@ -33,7 +33,7 @@ constexpr RadarModeOrder radar_order_for_mode(EmconMode mode) {
 }
 enum class SensorFamily : uint8_t { None = 0, Radar = 1, Sonar = 2, ESM = 3 };
 constexpr uint8_t MAX_TRACK_SENSORS = 32;
-struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; char name[48]{}; };
+
 
 inline const char* emcon_mode_name(EmconMode mode) {
     switch (mode) {
@@ -67,6 +67,8 @@ enum class WeaponControlStatus : uint8_t {
 };
 
 #pragma pack(push, 1)
+struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; uint8_t controllable = 0; char name[48]{}; };
+
 struct DefenseDoctrine {
     DoctrinePosture posture = DoctrinePosture::Defensive;
     uint8_t auto_chaff = 1;
