@@ -3,7 +3,7 @@
 # GR-013 — Sonar observations, acoustic detection and contact fusion
 
 **Decision date:** December 17, 2026  
-**Status:** Design adopted; runtime foundation in progress  
+**Status:** Design adopted; step 1 operating-state/EMCON foundation implemented  
 **Implementation branch:** `version-2.4`
 
 ## Purpose and architectural decision
@@ -24,7 +24,9 @@ These evidence types remain distinct in the observation record and downstream ch
 
 Each installed sonar has an independent runtime record containing sensor ID/name, active and passive capability, scan interval, independent scheduling state, active/passive nominal game ranges, array type, bearing measurement error and explicit passive-ranging capability. Initial array types are hull, towed, flank, variable-depth, dipping and sonobuoy; unknown catalog detail remains Unknown rather than guessed.
 
-The source catalogue's `game_attributes.active` and `game_attributes.passive` are capability flags, not the current operating mode. Current mode is controlled separately by the platform's sonar EMCON setting and will be implemented in a later step. Sonar operation must not be coupled to radar EMCON. Passive sonar and AIR listening remain available while active sonar is silent.
+The source catalogue's `game_attributes.active` and `game_attributes.passive` are capability flags, not the current operating mode. Each physical sonar runtime now carries its own `operating_mode`, active-emission state and intermittent timing. Scenario `emcon.sonar` applies the selected mode to each fitted physical sonar independently of radar EMCON; `sonar_period_sec` and `sonar_on_sec` configure intermittent windows (defaults: 60 seconds and 30 seconds). The accepted values are `active`, `passive` and `intermittent`.
+
+Passive-capable arrays continue listening in all three modes. Active-capable arrays transmit continuously in active mode, remain silent in passive mode, and transmit only during their own intermittent window in intermittent mode. A passive-only array never transmits, even if the platform setting is active. The per-sensor scan scheduler runs passive listeners continuously on their individual cadence and active-only arrays only while active emission is enabled. Radar EMCON does not alter sonar state. AIR remains a passive listener and is not gated by the receiving platform's sonar or radar mode.
 
 ## Acoustic model and staged assumptions
 
@@ -61,4 +63,4 @@ Automated tests must prove independent sonar runtime loading, passive-only and a
 
 ## Current limitations
 
-The first code increment only creates independent sonar runtime records and catalog mapping. It does not yet evaluate acoustic detections, set sonar EMCON state, create sonar contacts, perform active echoes or AIR detection. The previous scalar `active_sonar_range_nm` remains a compatibility/display maximum and is not a detection engine.
+Step 1 now loads and schedules sonar operating state independently of radar: per-sensor active/passive/intermittent mode, active-emission windows, and capability-aware scan eligibility. This is still an operating-state foundation only. It does not yet evaluate acoustic detections, create sonar contacts, perform active echoes or AIR detection. The previous scalar `active_sonar_range_nm` remains a compatibility/display maximum and is not a detection engine.
