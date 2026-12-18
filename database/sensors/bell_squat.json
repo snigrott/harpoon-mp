@@ -1,0 +1,22 @@
+{
+  "sensor_id": 1951,
+  "name": "Bell Squat",
+  "category": "other",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 1951,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/1951"
+  },
+  "description": "CMO DB3000 sensor record 1951; ECM system, not a search sensor.",
+  "game_attributes": {
+    "max_range_nm": 0,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "scan_interval_sec": 0,
+    "max_detection_range_nm": 0,
+    "notes": "CMO DB3000 sensor record 1951; ECM system, not a search sensor."
+  }
+}
