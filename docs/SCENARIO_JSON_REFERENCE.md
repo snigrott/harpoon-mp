@@ -69,3 +69,25 @@ It rejects structural and unit-alias errors; the executable additionally
 enforces cross-field limits, unique IDs and catalog references. Use
 [GR-009](../rules/GR-009-measurement-units.md) for authoritative conversion policy.
 Original catalog/source fields remain unchanged pending the full catalog migration.
+
+
+### Individual sensor EMCON
+
+The platform-level mode is the default for all fitted sensors of that family. Physical sensors may override it by catalogue sensor ID:
+
+```json
+{
+  "emcon": {
+    "radar": "passive",
+    "radars": { "1201": "active", "1202": "intermittent" },
+    "radar_period_sec": 60,
+    "radar_on_sec": 15,
+    "sonar": "passive",
+    "sonars": { "2301": "active", "2302": "intermittent" },
+    "sonar_period_sec": 60,
+    "sonar_on_sec": 10
+  }
+}
+```
+
+The `radars` and `sonars` objects are keyed by physical sensor ID and accept `active`, `passive` or `intermittent`. An unknown ID or invalid mode rejects the scenario. Sensors without an override inherit the corresponding platform default. Each overridden intermittent sensor has its own clock. In this increment, intermittent period and on-window values are shared across that sensor family on the platform; individual per-sensor timing overrides are not yet supported.
