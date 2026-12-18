@@ -1,0 +1,21 @@
+{
+  "sensor_id": 999000006,
+  "name": "Eye Bowl [Sprut]",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "CMO platform 664 lists two Eye Bowl directors; a sensor-record ID could not be verified.",
+  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted.",
+  "game_attributes": {
+    "max_range_nm": 12,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "max_detection_range_nm": 12,
+    "notes": "CMO platform 664 lists two Eye Bowl directors; a sensor-record ID could not be verified."
+  }
+}
