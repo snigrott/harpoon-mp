@@ -73,7 +73,7 @@ Keep three acoustic evidence families distinct:
 1. **Independent sonar runtime and catalogue mapping — IN PROGRESS.**
    - [x] Add one runtime record per fitted sonar; retain sensor ID/name, active/passive capabilities, independent scan interval, ranges, array type, bearing error and passive-ranging capability.
    - [x] Map sonar catalogue records without collapsing them into only the platform's maximum active range.
-   - [ ] Add per-sonar operating mode and scan scheduler, independent of radar EMCON.
+   - [x] Add per-sonar operating mode and scan scheduler, independent of radar EMCON.
    - [ ] Add validation and fixture coverage for passive-only, active-only and dual-mode sensors, including arrays with missing/unknown metadata.
 2. **Target acoustic properties — NOT STARTED.**
    - [ ] Add radiated-noise signature, separate from radar signature.
@@ -604,3 +604,13 @@ Do not interpret this architecture section as a claim that the work is implement
 - This is a prepared fixture, not a passing runtime test. Current scenario loading does not apply sonar EMCON, submarine depth is not represented, and the simulation does not yet evaluate sonar detections. Do not use the fixture to claim sonar detection works.
 - Keep the existing [`scenarios/twoship.json`](../scenarios/twoship.json) dedicated to radar/ESM. GR-013 proceeds as a parallel sensor workstream, sharing the existing DetectionAndContacts phase and platform/side contact custody rather than creating a separate contact system.
 - First executable sonar acceptance should use this fixture after passive sonar search, per-sensor scheduling, acoustic target properties and contact creation/refresh are implemented. Add active-echo/AIR coverage as a separate follow-on case.
+
+
+### December 18, 2026 — sonar step 1 operating state and EMCON (IMPLEMENTED; TESTS ADDED)
+
+- Added an independent `EmconMode` and active-emission state to each physical sonar runtime. Catalogue active/passive fields remain capabilities, not current state.
+- Scenario units now accept `emcon.sonar` values `active`, `passive` or `intermittent`; intermittent timing uses `sonar_period_sec` and `sonar_on_sec` (60/30-second defaults). Invalid modes/timing reject scenario load.
+- Passive-capable arrays continue listening regardless of active sonar mode. Active-only arrays scan only while their active emission window is enabled. Each array retains its own scan cadence and intermittent clock.
+- Sonar state is not coupled to radar EMCON. No sonar player-order/UI command was added; scenario control is the current configuration interface.
+- Added regression coverage for passive-only, active-only and dual-capability arrays, intermittent transmission windows, scan eligibility and radar/sonar EMCON independence.
+- Detection, acoustic target properties, active echo, AIR and contact fusion remain subsequent work; this step does not claim sonar detections are functional.
