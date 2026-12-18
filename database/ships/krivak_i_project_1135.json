@@ -7,15 +7,12 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/664"
   },
-  "notes": "Representative late-service Russian Krivak I / Project 1135 profile, rebased to CMO DB3000 platform record 664 (1992). Historical Soviet-era configuration data from record 203 is not carried forward where it conflicts with the selected 664 fit. Weapon payloads without verified CMO weapon IDs remain explicitly unresolved.",
+  "notes": "Representative late-service Russian Krivak I / Project 1135 profile, rebased to CMO DB3000 platform record 664 (1992). Historical Soviet-era configuration data from record 203 is not carried forward where it conflicts with the selected 664 fit. Weapon payloads without verified CMO weapon IDs remain explicitly unresolved. Duplicate CMO magazine and datalink blocks were removed from characteristics; the consolidated equipment_fit is authoritative for those inventories.",
   "class_name": "Project 1135 Burevestnik",
   "hull_number": null,
   "ship_type": "Guard Ship / ASW Frigate",
   "operator_country": "Russia",
   "characteristics": {
-    "category": 3002,
-    "type": 3102,
-    "operator_service": 2202,
     "year_commissioned": 1992,
     "year_decommissioned": null,
     "length_m": 123,
@@ -47,28 +44,6 @@
       "shaft_count": 1
     },
     "aircraft_facilities": [],
-    "magazines": [
-      {
-        "magazine_id": 604,
-        "name": "RBU-6000 Reload Magazine",
-        "weapons": [
-          {
-            "weapon_id": 2310,
-            "quantity": 6
-          }
-        ]
-      },
-      {
-        "magazine_id": 608,
-        "name": "AK-726 Main Magazine",
-        "weapons": [
-          {
-            "weapon_id": 1350,
-            "quantity": 600
-          }
-        ]
-      }
-    ],
     "signatures": [
       {
         "type": "Passive Sonar VLF",
@@ -135,16 +110,6 @@
         "front": 26.2,
         "side": 29.7,
         "rear": 26.2
-      }
-    ],
-    "comms_datalinks": [
-      {
-        "comm_id": 350,
-        "name": "Kristall-BK / Bell Crown"
-      },
-      {
-        "comm_id": 420,
-        "name": "Soviet Fleet HF/VHF/UHF Radio"
       }
     ],
     "cmo_configuration_year": 1992
