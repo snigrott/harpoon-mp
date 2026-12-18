@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/685"
   },
-  "notes": "Improved Los Angeles / 688i submarine reference configuration based on CMO DB3000 record 549 (SSN 771 Columbia, 2005). Public U.S. Navy class information is used for general class context; CMO platform and linked records supply the modeled fit. CMO launcher rows are retained as source loadout entries and are not interpreted as physical tube counts. Speed is a 32 kt reference value from the public legacy CMO platform record; it is not stated on current CMO record 549. Historical commissioning year reconciled against the U.S. Navy: USS Columbia commissioned in 1995; CMO's 2005 field is retained separately as its reference/configuration year. Canonical platform identity updated to DB3000 record 685. Rebased the representative profile to the later 2021 DB3000 Improved Los Angeles configuration, record 685; record 549 is an earlier 2005 fit reference only.",
+  "notes": "Representative late Improved Los Angeles / 688i profile using CMO DB3000 platform record 685 (2021 configuration). The 2005 record 549 fit is not carried forward where it differs. Historical commissioning date for USS Columbia remains 1995; CMO configuration year is recorded separately.",
   "class_name": "Improved Los Angeles",
   "hull_number": "SSN 771",
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -63,8 +63,8 @@
         "rear": 30
       }
     ],
-    "max_speed_kts_source": "Legacy public CMO record for SSN 771 Columbia (2008 configuration)",
-    "cmo_configuration_year": 2005,
+    "max_speed_kts_source": "Public class reference; CMO 685 profile does not state maximum speed.",
+    "cmo_configuration_year": 2021,
     "public_class_context": {
       "class_entry_service_year": 1976,
       "physical_torpedo_tubes": 4,
@@ -86,90 +86,37 @@
   },
   "sensors": [
     {
-      "sensor_id": 105,
+      "sensor_id": 1530,
       "label": "AN/TB-29A",
-      "quantity": 1,
-      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+      "quantity": 1
+    },
+    {
+      "sensor_id": 970,
+      "label": "AN/BLQ-10(V)2",
+      "quantity": 1
     },
     {
       "sensor_id": 271,
       "label": "AN/WLR-9A",
-      "quantity": 1,
-      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+      "quantity": 1
     },
     {
-      "sensor_id": 1043,
+      "sensor_id": 991,
       "label": "AN/BPS-15A",
-      "quantity": 1,
-      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+      "quantity": 1
     },
     {
-      "sensor_id": 1146,
-      "label": "AN/BRD-7",
-      "quantity": 1,
-      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
-    },
-    {
-      "sensor_id": 4572,
-      "label": "AN/TB-16D",
-      "quantity": 1,
-      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
-    },
-    {
-      "sensor_id": 1658,
-      "label": "AN/WLR-10",
-      "quantity": 1,
-      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
-    },
-    {
-      "sensor_id": 1663,
-      "label": "AN/BQS-15",
-      "quantity": 1,
-      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
-    },
-    {
-      "sensor_id": 2401,
-      "label": "AN/BQQ-10 A-RCI",
-      "quantity": 1,
-      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
-    },
-    {
-      "sensor_id": 3857,
-      "label": "AN/BLD-1",
-      "quantity": 1,
-      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
-    },
-    {
-      "sensor_id": 3870,
-      "label": "AN/WLR-8(V)6",
-      "quantity": 1,
-      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
-    },
-    {
-      "sensor_id": 5888,
-      "label": "Type 18 Periscope Optical Component",
-      "quantity": 1,
-      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
-    },
-    {
-      "sensor_id": 5851,
-      "label": "Generic Submarine Periscope, LLTV",
-      "quantity": 1,
-      "notes": "CMO DB3000 platform fit; see corresponding sensor definition for source attributes."
+      "sensor_id": 1532,
+      "label": "AN/TB-34",
+      "quantity": 1
     }
   ],
   "weapons": [
     {
       "weapon_id": 2459,
-      "quantity": null,
       "label": "ADC Mk4 Mod 0 Sonar Jammer",
-      "notes": "Exact payload designation in the CMO platform record's CSA Mk2 Mod 4 [Mk151] launcher comment."
-    },
-    {
-      "weapon_id": 128,
       "quantity": null,
-      "label": "ADC Mk2 Mod 1 Torpedo Decoy",
-      "notes": "Separately listed by CMO weapon 128 as used by SSN 771 Columbia (2005) with CSA Mk2 Mod 4 [Mk151]; retained as an additional CMO association, not substituted for the platform comment's ADC Mk4 Mod 0."
+      "notes": "Identified in the 2021 CMO 685 CSA Mk2 Mod 4 launcher comment."
     }
   ],
   "mounts": [],
@@ -191,13 +138,13 @@
         "model": "533mm Mk67 TT",
         "capacity": 1,
         "fire_interval_sec": 5,
-        "comments": "2005, SSN, Mk48",
+        "comments": "2021, SSN, Mk48.",
         "payloads": [
           {
-            "model": "Mk48 (variant not stated in CMO platform comment)",
+            "model": "Mk48 torpedo (variant not stated)",
             "original_id": null,
             "status": "unresolved",
-            "notes": "CMO platform record comment identifies Mk48 but no exact linked CMO weapon record ID was verified."
+            "notes": "CMO 685 launcher comment identifies Mk48; exact variant/weapon ID not verified."
           }
         ]
       },
@@ -205,13 +152,13 @@
         "model": "Mk45 VLS [12 Cells]",
         "capacity": 12,
         "fire_interval_sec": 5,
-        "comments": "2005",
+        "comments": "2021.",
         "payloads": [
           {
-            "model": "VLS payload not specified in the CMO platform record",
+            "model": "VLS payload not specified",
             "original_id": null,
             "status": "unresolved",
-            "notes": "Do not infer a Tomahawk variant from the presence of the Tomahawk command datalink."
+            "notes": "Do not infer a Tomahawk variant from the presence of a command datalink."
           }
         ]
       },
@@ -219,13 +166,13 @@
         "model": "3-inch Signal Ejector",
         "capacity": 2,
         "fire_interval_sec": 1,
-        "comments": "1979, ADC Mk2 Mod 0, 2x Tubes",
+        "comments": "1979; two tubes.",
         "payloads": [
           {
-            "model": "ADC Mk2 Mod 0 Torpedo Decoy",
+            "model": "ADC Mk2 Mod 0 torpedo decoy",
             "original_id": null,
             "status": "unresolved",
-            "notes": "The platform comment identifies the Mod 0 family; an exact linked weapon record was not verified."
+            "notes": "Exact linked weapon record not verified."
           }
         ]
       },
@@ -233,19 +180,12 @@
         "model": "CSA Mk2 Mod 4 [Mk151]",
         "capacity": 7,
         "fire_interval_sec": 1,
-        "comments": "2005, Los Angeles, ADC Mk4 Mod 0, 7x Tubes",
+        "comments": "2008, Los Angeles; seven tubes.",
         "payloads": [
           {
             "model": "ADC Mk4 Mod 0 Sonar Jammer",
             "original_id": 2459,
-            "status": "verified",
-            "notes": "Exact designation in the CMO platform record comment."
-          },
-          {
-            "model": "ADC Mk2 Mod 1 Torpedo Decoy",
-            "original_id": 128,
-            "status": "verified",
-            "notes": "Separate CMO weapon carried/used-by association for SSN 771 Columbia (2005); differs from the platform comment's ADC Mk4 Mod 0 designation."
+            "status": "verified"
           }
         ]
       }
@@ -273,35 +213,42 @@
     ],
     "datalinks": [
       {
-        "id": 8002,
+        "id": 37,
         "type": "Two-Way Wire Guidance",
         "model": "Torpedo Wire Control [4 Wires]",
         "range_nm": 30,
         "channels": 4
       },
       {
-        "id": 10062,
+        "id": 134,
         "type": "TacTom Weapon Link",
         "model": "Tomahawk Command Datalink",
         "range_nm": 1600,
         "channels": 160
       },
       {
-        "id": 7001,
+        "id": 209,
         "type": "Radio",
         "model": "VHF Radio [Secure]",
         "range_nm": 100,
         "channels": 0
       },
       {
-        "id": 2003,
+        "id": 218,
+        "type": "FLTSATCOM",
+        "model": "AN/WSC-3 FLTSATCOM SHF Shipboard Transceiver",
+        "range_nm": 0,
+        "channels": 0
+      },
+      {
+        "id": 222,
         "type": "MILSTAR SATCOM",
         "model": "MILSTAR SATCOM",
         "range_nm": 0,
         "channels": 0
       },
       {
-        "id": 7001,
+        "id": 264,
         "type": "Radio",
         "model": "UHF Radio [Secure]",
         "range_nm": 100,
