@@ -63,6 +63,11 @@
         "url": {
           "type": "string",
           "format": "uri"
+        },
+        "platform_record_id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Single platform record association; prefer platform_record_ids when a weapon is used by multiple platform records."
         }
       }
     },
@@ -181,6 +186,30 @@
           ]
         }
       }
+    },
+    "source_parameters": {
+      "type": "object",
+      "description": "Transcribed external technical parameters, kept distinct from simplified Harpoon-MP game attributes.",
+      "additionalProperties": true
+    },
+    "derived_attributes": {
+      "type": "object",
+      "description": "Harpoon-MP-derived values and model outputs, not source-database facts.",
+      "additionalProperties": true
+    },
+    "reload_sec": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "rounds_per_salvo": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1
     }
   },
   "allOf": [
