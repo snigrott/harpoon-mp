@@ -18,7 +18,7 @@
       "terrain_screens": []
     },
     "visibility_m": null,
-    "game_surface_horizon_scale_m": 18520.0
+    "game_surface_horizon_scale_m": 18520
   },
   "map": {
     "coordinate_system": "WGS84",
@@ -87,7 +87,7 @@
     },
     {
       "unit_id": 3,
-      "ship_id": 1842,
+      "ship_id": 664,
       "name": "Petrov",
       "side": "RED",
       "position": {
@@ -109,7 +109,7 @@
     },
     {
       "unit_id": 4,
-      "ship_id": 87,
+      "ship_id": 593,
       "name": "Slava",
       "side": "RED",
       "position": {
@@ -133,11 +133,11 @@
     },
     {
       "unit_id": 5,
-      "ship_id": 90001,
+      "ship_id": 999000000,
       "name": "SS Natasha",
       "side": "NEUTRAL",
       "position": {
-        "x_m": 15742.0,
+        "x_m": 15742,
         "y_m": 7408
       },
       "navigation": {
@@ -155,7 +155,7 @@
     },
     {
       "unit_id": 6,
-      "ship_id": 90002,
+      "ship_id": 999000001,
       "name": "SS Ezra",
       "side": "NEUTRAL",
       "position": {
