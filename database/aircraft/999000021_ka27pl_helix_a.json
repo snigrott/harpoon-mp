@@ -1,0 +1,88 @@
+{
+  "aircraft_id": 999000021,
+  "name": "Ka-27PL Helix A",
+  "category": "helicopter",
+  "operator_country": "Soviet Union / Russia",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Shipborne anti-submarine warfare helicopter; primary Soviet/Russian naval ASW helicopter from the early 1980s.",
+  "notes": "Bespoke Harpoon-MP catalogue identity. The old public CMO viewer exposed a 1982 Ka-27PL profile, but an exact current DB3000 aircraft ID was not verifiable; the internal ID therefore uses the reserved 999 namespace.",
+  "characteristics": {
+    "crew": 3,
+    "length_m": 11.3,
+    "rotor_diameter_m": 15.9,
+    "height_m": 5.4,
+    "empty_weight_kg": 6100,
+    "max_takeoff_weight_kg": 12000,
+    "engine_model": "TV3-117KM",
+    "engine_count": 2,
+    "engine_power_shp_each": 2200,
+    "fuel_capacity_l": 2120
+  },
+  "game_attributes": {
+    "max_speed_kts": 135,
+    "max_range_nm": 432,
+    "combat_radius_nm": 200,
+    "endurance_hours": 4,
+    "max_altitude_ft": 16400,
+    "damage_points": 3,
+    "agility": 1,
+    "radar_signature": "very_small",
+    "role": "anti_submarine_warfare"
+  },
+  "sensor_fit": [
+    {
+      "model": "Mushroom [RPB-2KM Initsiativa]",
+      "type": "air-to-surface radar",
+      "range_nm": 130
+    },
+    {
+      "model": "Lamb Tail [VGS-3 Ros-V]",
+      "type": "dipping sonar",
+      "range_nm": 3
+    },
+    {
+      "model": "MAD [APM-73B]",
+      "type": "magnetic anomaly detector",
+      "range_nm": 1
+    },
+    {
+      "model": "Hot Brick [L-166 Espanka]",
+      "type": "infrared countermeasure"
+    }
+  ],
+  "payload_options": [
+    {
+      "name": "APR-2 Orlan-M ASW torpedo",
+      "original_id": null,
+      "status": "unresolved"
+    },
+    {
+      "name": "AT-2M ASW torpedo",
+      "original_id": null,
+      "status": "unresolved"
+    },
+    {
+      "name": "PLAB-250 depth charges",
+      "original_id": null,
+      "status": "unresolved"
+    },
+    {
+      "name": "RGB-NM-1 sonobuoys",
+      "original_id": null,
+      "status": "unresolved"
+    }
+  ],
+  "references": [
+    {
+      "title": "Kamov Ka-27PL technical description",
+      "url": "https://weaponsystems.net/system/1288-Kamov%2BKa-27PL"
+    },
+    {
+      "title": "U.S. Department of Defense, Soviet Military Power / Ka-27 reference",
+      "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D201-PURL-LPS106117/pdf/GOVPUB-D201-PURL-LPS106117.pdf"
+    }
+  ]
+}
