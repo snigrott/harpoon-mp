@@ -1627,7 +1627,7 @@ public:
             std::printf("  #%u [%-4s] %-26s Pos:(%6.2f,%6.2f) HDG:%03.0f SPD:%5.1f DP:%d/%d Radar:%s Def:%s WRA:%s\n",
                         e.id, side_str(e.side), e.name, e.x_nm, e.y_nm,
                         e.heading_deg, e.speed_kts, e.dp, e.max_dp,
-                        e.radar_active ? "ON " : "OFF",
+                        e.has_current_radar_emission() ? "ON " : "OFF",
                         posture_str(e.defense.posture),
                         wcs_str(e.offense.wcs));
         }
@@ -1692,7 +1692,7 @@ public:
                 t.affiliation = friendly ? ContactAffiliation::Friendly :
                     (persisted_contact ? persisted_contact->affiliation : ContactAffiliation::Unknown);
                 t.is_missile = friendly ? (e.is_missile ? 1 : 0) : 0;
-                t.radar_active = friendly ? (e.radar_active ? 1 : 0)
+                t.radar_active = friendly ? (e.has_current_radar_emission() ? 1 : 0)
                                           : (persisted_contact && persisted_contact->observed_radar_active ? 1 : 0);
                 t.radar_damaged = friendly && e.radar_damaged ? 1 : 0;
                 t.radar_emcon = EmconMode::Passive; // No commanded mode for foreign contacts.
