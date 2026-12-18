@@ -484,7 +484,6 @@
             "type": "object",
             "additionalProperties": false,
             "required": [
-              "id",
               "type",
               "model",
               "range_nm",
