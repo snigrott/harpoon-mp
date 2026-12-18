@@ -1,0 +1,22 @@
+{
+  "sensor_id": 3789,
+  "name": "Head Net C [MR-310U Angara-M]",
+  "category": "radar",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 3789,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/3789"
+  },
+  "description": "CMO DB3000 sensor record 3789.",
+  "game_attributes": {
+    "max_range_nm": 100,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "scan_interval_sec": 5,
+    "max_detection_range_nm": 100,
+    "notes": "CMO DB3000 sensor record 3789."
+  }
+}
