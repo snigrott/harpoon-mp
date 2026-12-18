@@ -169,7 +169,43 @@
       "quantity": null
     }
   ],
-  "mounts": [],
+  "mounts": [
+    {
+      "label": "Signal Ejector",
+      "weapons": [],
+      "notes": "Two-round signal/decoy ejector; exact expendable model not identified."
+    },
+    {
+      "label": "SA-N-8 Gremlin [9K34 Strela-3] Mast Launcher",
+      "weapons": [],
+      "notes": "Twelve-round launcher capacity; exact CMO weapon payload ID not verified."
+    },
+    {
+      "label": "533mm TT (MG-74)",
+      "weapons": [
+        {
+          "weapon_id": 114,
+          "label": "MG-74",
+          "quantity": null
+        }
+      ]
+    },
+    {
+      "label": "533mm TT (USET-80K)",
+      "weapons": [],
+      "notes": "USET-80K payload identified by CMO fit; exact weapon catalogue ID not verified."
+    },
+    {
+      "label": "650mm TT",
+      "weapons": [
+        {
+          "weapon_id": 1680,
+          "label": "65-76 Kit WH",
+          "quantity": null
+        }
+      ]
+    }
+  ],
   "game_attributes": {
     "game_horizon_category": "submarine",
     "damage_points": 390,
