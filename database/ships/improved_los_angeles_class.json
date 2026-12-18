@@ -96,7 +96,7 @@
     {
       "weapon_id": 2459,
       "label": "ADC Mk4 Mod 0 Sonar Jammer",
-      "quantity": null,
+      "quantity": 7,
       "notes": "Identified in the 2021 CMO 685 CSA Mk2 Mod 4 launcher comment."
     }
   ],
@@ -122,7 +122,7 @@
         {
           "weapon_id": 2459,
           "label": "ADC Mk4 Mod 0 Sonar Jammer",
-          "quantity": null
+          "quantity": 7
         }
       ]
     }
