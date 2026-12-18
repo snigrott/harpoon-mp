@@ -1836,19 +1836,19 @@ public:
                 t.salvo_cooldown_sec = static_cast<uint8_t>(friendly ? std::ceil(e.salvo_cooldown_sec) : 0);
                 t.weapon_range_nm = static_cast<float>(friendly ? e.weapon_range_nm : 0.0);
                 if (friendly) {
-                    auto add_sensor_state = [&](int id, SensorFamily family, EmconMode mode, bool emitting, const char* name) {
+                    auto add_sensor_state = [&](int id, SensorFamily family, EmconMode mode, bool emitting, bool controllable, const char* name) {
                         if (id <= 0 || t.sensor_count >= MAX_TRACK_SENSORS) return;
                         SensorState& state = t.sensors[t.sensor_count++]; state.sensor_id = static_cast<uint16_t>(id);
-                        state.family = family; state.mode = mode; state.emitting = emitting ? 1 : 0;
+                        state.family = family; state.mode = mode; state.emitting = emitting ? 1 : 0; state.controllable = controllable ? 1 : 0;
                         std::snprintf(state.name, sizeof(state.name), "%s", name ? name : "Sensor");
                     };
                     for (const auto& radar : e.radars) add_sensor_state(radar.sensor_id, SensorFamily::Radar,
                         radar.mode_overridden ? radar.operating_mode : e.emcon_mode,
-                        radar.mode_overridden ? radar.active_emitting : e.radar_active, radar.name);
+                        radar.mode_overridden ? radar.active_emitting : e.radar_active, !e.radar_damaged, radar.name);
                     for (const auto& sonar : e.sonars) add_sensor_state(sonar.sensor_id, SensorFamily::Sonar,
-                        sonar.operating_mode, sonar.active_emitting, sonar.name);
+                        sonar.operating_mode, sonar.active_emitting, sonar.active_capable, sonar.name);
                     for (const auto& receiver : e.esm_receivers) add_sensor_state(receiver.sensor_id, SensorFamily::ESM,
-                        EmconMode::Passive, false, receiver.name);
+                        EmconMode::Passive, false, false, receiver.name);
                     for (size_t sig = 0; sig < 5; ++sig) {
                         double best = 0.0;
                         for (const auto& radar : e.radars)
