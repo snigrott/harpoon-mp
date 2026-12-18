@@ -1,0 +1,22 @@
+{
+  "sensor_id": 6669,
+  "name": "Tilt Pot",
+  "category": "electro_optical",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 6669,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/6669"
+  },
+  "description": "CMO DB3000 sensor record 6669.",
+  "game_attributes": {
+    "max_range_nm": 30,
+    "active": false,
+    "passive": true
+  },
+  "source_parameters": {
+    "scan_interval_sec": 10,
+    "max_detection_range_nm": 30,
+    "notes": "CMO DB3000 sensor record 6669."
+  }
+}
