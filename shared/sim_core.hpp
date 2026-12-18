@@ -1790,7 +1790,7 @@ public:
                 t.motion_known = friendly ? 1 :
                     (persisted_contact && persisted_contact->motion_known ? 1 : 0);
                 t.solution = friendly ? ContactSolution::Exact :
-                    (persisted_contact && persisted_contact->kind == ContactKind::EsmLob ? ContactSolution::BearingOnly :
+                    (persisted_contact && (persisted_contact->kind == ContactKind::EsmLob || persisted_contact->kind == ContactKind::SonarBearing) ? ContactSolution::BearingOnly :
                      persisted_contact && (persisted_contact->kind == ContactKind::PassiveFix || persisted_contact->kind == ContactKind::SonarFix) ? ContactSolution::PassiveFix :
                      ContactSolution::RadarTrack);
                 t.solution_age_sec = persisted_contact
