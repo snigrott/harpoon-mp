@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000002,
+  "next_id": 999000005,
   "allocated": [
     {
       "id": 999000000,
@@ -20,6 +20,27 @@
       "path": "database/ships/generic_large_container_ship.json",
       "name": "Generic Large Container Ship",
       "purpose": "Synthetic civilian gameplay test fixture"
+    },
+    {
+      "id": 999000002,
+      "entity_type": "sensor",
+      "path": "database/sensors/iowa_surface_search_test.json",
+      "name": "Iowa surface search (test)",
+      "purpose": "Synthetic Harpoon-MP sensor fixture"
+    },
+    {
+      "id": 999000003,
+      "entity_type": "weapon",
+      "path": "database/weapons/9001_iowa_main_battery_test.json",
+      "name": "Iowa 16-inch main battery (test)",
+      "purpose": "Synthetic Harpoon-MP gunnery fixture"
+    },
+    {
+      "id": 999000004,
+      "entity_type": "weapon",
+      "path": "database/weapons/9002_iowa_secondary_battery_test.json",
+      "name": "Iowa 5-inch secondary battery (test)",
+      "purpose": "Synthetic Harpoon-MP gunnery fixture"
     }
   ]
 }
