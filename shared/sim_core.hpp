@@ -449,14 +449,16 @@ inline double game_passive_sonar_detection_probability(
     if (!std::isfinite(range_nm) || !std::isfinite(nominal_range_nm) ||
         range_nm < 0.0 || nominal_range_nm <= 0.0)
         return 0.0;
-    const double effective_range = nominal_range_nm *
-        game_passive_sonar_target_noise_factor(target);
-    if (!std::isfinite(effective_range) || effective_range <= 0.0 ||
-        range_nm > effective_range)
-        return 0.0;
-    const double ratio = std::clamp(range_nm / effective_range, 0.0, 1.0);
-    // Provisional curve: 75% at the effective envelope, tending to 100% at zero range.
-    return 1.0 - 0.25 * ratio * ratio;
+    // The source/catalogue maximum is a hard upper bound. Target noise and
+    // operating state change the chance of hearing a target inside that bound;
+    // they never extend the sensor beyond its declared maximum range.
+    if (range_nm > nominal_range_nm) return 0.0;
+    const double factor = game_passive_sonar_target_noise_factor(target);
+    if (!std::isfinite(factor) || factor <= 0.0) return 0.0;
+    const double ratio = std::clamp(range_nm / nominal_range_nm, 0.0, 1.0);
+    // Provisional base curve: 75% at the sensor's maximum, tending to 100%
+    // at zero range; acoustic detectability is then applied independently.
+    return std::clamp((1.0 - 0.25 * ratio * ratio) * factor, 0.0, 1.0);
 }
 
 inline double game_sonar_detection_roll(uint32_t target_id, uint32_t observer_id,
@@ -752,6 +754,7 @@ public:
                 if (!contact_designators.contains(ent.contact_type))
                     throw std::runtime_error("ship " + std::to_string(ship_id) +
                         " uses unknown contact_type/domain '" + ent.contact_type + "'");
+                if (ent.contact_type == "submarine") ent.is_submarine = true;
                 const std::string side = unit.value("side", std::string("NEUTRAL"));
                 if (side == "BLUE") ent.side = Side::Blue; else if (side == "RED") ent.side = Side::Red;
                 else if (side == "NEUTRAL") ent.side = Side::Neutral; else throw std::runtime_error("invalid scenario side: " + side);
