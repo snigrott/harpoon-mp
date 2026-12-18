@@ -1,0 +1,21 @@
+{
+  "sensor_id": 999000011,
+  "name": "AN/SPS-49(V)5 NTU",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "CMO platform 1769 identifies this variant; exact sensor-record ID not verified.",
+  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted.",
+  "game_attributes": {
+    "max_range_nm": 250,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "scan_interval_sec": 5,
+    "max_detection_range_nm": 250,
+    "notes": "CMO platform 1769 identifies this variant; exact sensor-record ID not verified."
+  }
+}
