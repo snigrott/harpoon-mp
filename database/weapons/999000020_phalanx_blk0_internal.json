@@ -1,0 +1,27 @@
+{
+  "weapon_id": 999000020,
+  "name": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Bespoke gameplay profile for the Block 0 Phalanx configuration identified on CMO platform records 1169 and 1769.",
+  "notes": "The CMO platform records identify Mk15 Phalanx Block 0, but the available catalogue weapon entry is Block 1. This internal record uses the existing Block 1 gameplay envelope as a provisional approximation; it does not claim a CMO weapon ID or exact Block 0 performance.",
+  "game_attributes": {
+    "target_domains": [
+      "air",
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0.05,
+    "max_range_nm": 1.1,
+    "speed_kts": 2160,
+    "damage_dp": 1.8,
+    "guidance": "Closed-Loop Radar Tracking",
+    "harpoon_aa_strength": 9.5,
+    "autonomous_ciws": true,
+    "sea_skimmer_capable": true,
+    "caliber_mm": 20
+  }
+}
