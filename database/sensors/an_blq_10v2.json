@@ -1,0 +1,22 @@
+{
+  "sensor_id": 970,
+  "name": "AN/BLQ-10(V)2",
+  "category": "esm",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 970,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/970"
+  },
+  "description": "CMO DB3000 sensor record 970.",
+  "game_attributes": {
+    "max_range_nm": 500,
+    "active": false,
+    "passive": true
+  },
+  "source_parameters": {
+    "scan_interval_sec": 20,
+    "max_detection_range_nm": 500,
+    "notes": "CMO DB3000 sensor record 970."
+  }
+}
