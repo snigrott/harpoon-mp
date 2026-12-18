@@ -7,17 +7,17 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/664"
   },
-  "notes": "Class-level Krivak I profile using CMO DB3000 platform record 203 (database version 519) as the representative class-profile identity. The record represents the DB3000 Krivak I fit, with compatible public class information merged where useful. Historical commissioning/decommissioning fields and older local fit details remain subject to the class-profile completion pass; do not treat this record as a year-exact refit reconstruction. Canonical platform identity updated to DB3000 record 664. Rebased the representative profile to the later Russian-service DB3000 platform record 664; legacy record 203 is not the canonical class identity.",
+  "notes": "Representative late-service Russian Krivak I / Project 1135 profile, rebased to CMO DB3000 platform record 664 (1992). Historical Soviet-era configuration data from record 203 is not carried forward where it conflicts with the selected 664 fit. Weapon payloads without verified CMO weapon IDs remain explicitly unresolved.",
   "class_name": "Project 1135 Burevestnik",
   "hull_number": null,
   "ship_type": "Guard Ship / ASW Frigate",
-  "operator_country": "2201",
+  "operator_country": "Russia",
   "characteristics": {
     "category": 3002,
     "type": 3102,
     "operator_service": 2202,
-    "year_commissioned": 1985,
-    "year_decommissioned": 1991,
+    "year_commissioned": 1992,
+    "year_decommissioned": null,
     "length_m": 123,
     "beam_m": 14.2,
     "draft_m": 4.5,
@@ -42,30 +42,9 @@
     "hypothetical": false,
     "cost": 180000000,
     "propulsion": {
-      "engine_id": 740,
-      "name": "1x M-7K Gas Turbine + 2x M-62 Gas Turbines (COGAG; CMO DB3000)",
-      "speed_bands": [
-        {
-          "throttle": "Creep",
-          "speed_kts": 5,
-          "fuel_consumption": 5.5
-        },
-        {
-          "throttle": "Cruise",
-          "speed_kts": 14,
-          "fuel_consumption": 16
-        },
-        {
-          "throttle": "Full",
-          "speed_kts": 24,
-          "fuel_consumption": 44.5
-        },
-        {
-          "throttle": "Flank",
-          "speed_kts": 32,
-          "fuel_consumption": 88
-        }
-      ]
+      "name": "1x M-7K gas turbine + 2x M-62 gas turbines (COGAG)",
+      "engine_count": 3,
+      "shaft_count": 1
     },
     "aircraft_facilities": [],
     "magazines": [
@@ -92,28 +71,70 @@
     ],
     "signatures": [
       {
-        "type": "Visual",
-        "front": 40,
-        "side": 165,
-        "rear": 40
+        "type": "Passive Sonar VLF",
+        "front": 125,
+        "side": 126,
+        "rear": 127
       },
       {
-        "type": "Infrared",
-        "front": 65,
-        "side": 140,
-        "rear": 95
+        "type": "Passive Sonar LF",
+        "front": 95.5,
+        "side": 96,
+        "rear": 97
       },
       {
-        "type": "Radar (X-Band)",
-        "front": 160,
-        "side": 780,
-        "rear": 190
+        "type": "Passive Sonar MF",
+        "front": 87.5,
+        "side": 88,
+        "rear": 89
       },
       {
-        "type": "Passive Sonar (VLF/LF)",
-        "front": 136,
-        "side": 141,
-        "rear": 145
+        "type": "Passive Sonar HF",
+        "front": 79,
+        "side": 80,
+        "rear": 81
+      },
+      {
+        "type": "Active Sonar VLF-HF",
+        "front": 35,
+        "side": 200,
+        "rear": 35
+      },
+      {
+        "type": "Visual Detection Range",
+        "front": 7.89,
+        "side": 13.41,
+        "rear": 7.89
+      },
+      {
+        "type": "Visual Classification Range",
+        "front": 3.18,
+        "side": 5.65,
+        "rear": 3.18
+      },
+      {
+        "type": "Infrared Detection Range",
+        "front": 8.31,
+        "side": 14.12,
+        "rear": 8.31
+      },
+      {
+        "type": "Infrared Classification Range",
+        "front": 3.53,
+        "side": 6.28,
+        "rear": 3.53
+      },
+      {
+        "type": "Radar A-D Band",
+        "front": 26.2,
+        "side": 29.7,
+        "rear": 26.2
+      },
+      {
+        "type": "Radar E-M Band",
+        "front": 26.2,
+        "side": 29.7,
+        "rear": 26.2
       }
     ],
     "comms_datalinks": [
@@ -125,206 +146,159 @@
         "comm_id": 420,
         "name": "Soviet Fleet HF/VHF/UHF Radio"
       }
-    ]
+    ],
+    "cmo_configuration_year": 1992
   },
   "sensors": [
     {
-      "sensor_id": 1120,
+      "sensor_id": 999000005,
+      "label": "Don Kay [Volga]",
       "quantity": 1,
-      "label": "MR-310U Angara-M [Head Net C]",
-      "notes": "Radar, Air Search, 3D Medium-Range; 100 nm; 360"
-    },
-    {
-      "sensor_id": 1185,
-      "quantity": 1,
-      "label": "Don-2",
-      "notes": "Radar, Surface Search & Navigation; 25 nm; 360"
-    },
-    {
-      "sensor_id": 1240,
-      "quantity": 2,
-      "label": "Pop Group [MPZ-301]",
-      "notes": "Radar, FCR, Surface-to-Air, Short-Range; 24 nm; 360"
-    },
-    {
-      "sensor_id": 1265,
-      "quantity": 1,
-      "label": "Owl Screech [MR-114 Yakhond]",
-      "notes": "Radar, FCR, Weapon Director; 18 nm; PMA1, PMA2, SMA1, SMA2"
-    },
-    {
-      "sensor_id": 1363,
-      "quantity": 1,
-      "label": "Bull Nose [MG-332 Titan-2]",
-      "notes": "CMO DB3000 sensor 1363; active/passive hull sonar; 3 nm maximum; 15 sec scan."
+      "notes": "CMO platform 664; sensor-record ID unverified, internal catalogue identity."
     },
     {
       "sensor_id": 4544,
-      "quantity": 1,
       "label": "Mare Tail [MG-325 Vega]",
-      "notes": "CMO DB3000 sensor 4544; active/passive variable-depth sonar; 3 nm maximum; 15 sec scan."
+      "quantity": 1
     },
     {
-      "sensor_id": 3110,
+      "sensor_id": 1363,
+      "label": "Bull Nose [MG-332 Titan-2]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000006,
+      "label": "Eye Bowl [Sprut]",
+      "quantity": 2,
+      "notes": "CMO platform 664 lists two directors; sensor-record ID unverified."
+    },
+    {
+      "sensor_id": 5009,
+      "label": "Pop Group [MPZ-301]",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 999000007,
+      "label": "Owl Screech [MR-114 Yakhond]",
       "quantity": 1,
-      "label": "MRP-15-16 Zaliv [Bell Shroud / Bell Squat]",
-      "notes": "ESM, RWR; 400 nm; 360"
+      "notes": "CMO platform 664; sensor-record ID unverified, internal catalogue identity."
+    },
+    {
+      "sensor_id": 3789,
+      "label": "Head Net C [MR-310U Angara-M]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1951,
+      "label": "Bell Squat",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 1949,
+      "label": "Bell Shroud",
+      "quantity": 2
     }
   ],
   "weapons": [
     {
       "weapon_id": 1705,
-      "quantity": 4,
-      "label": "85RU Metel [SS-N-14 Silex]"
+      "label": "85RU Metel [SS-N-14 Silex]",
+      "quantity": 4
     },
     {
       "weapon_id": 1760,
-      "quantity": 40,
-      "label": "9M33M Osa-M [SA-N-4b Gecko]"
-    },
-    {
-      "weapon_id": 1350,
-      "quantity": 1100,
-      "label": "76mm/60 Twin Frag Burst [2 rnds]",
-      "notes": "500 ready across two mounts plus 600 magazine"
+      "label": "9M33M Osa-M [SA-N-4b Gecko]",
+      "quantity": 2
     },
     {
       "weapon_id": 2310,
-      "quantity": 8,
       "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
-      "notes": "2 ready across two mounts plus 6 magazine"
+      "quantity": 6,
+      "notes": "CMO launcher comment specifies six salvos."
     },
     {
-      "weapon_id": 2265,
-      "quantity": 8,
-      "label": "SET-65M Enot-2 [NATO ET-80A[76]]"
+      "weapon_id": 611,
+      "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
+      "quantity": 4,
+      "notes": "Canonical SET-65M record 611; duplicate record 2265 is not used."
     },
     {
       "weapon_id": 2540,
-      "quantity": 16,
-      "label": "TSP-60U Chaff"
+      "label": "TSP-60U Chaff",
+      "quantity": null
     },
     {
       "weapon_id": 2542,
-      "quantity": 16,
-      "label": "TST-60U Flare"
+      "label": "TST-60U Flare",
+      "quantity": null
     }
   ],
   "mounts": [
     {
-      "label": "KT-100U Metel Quad Box Launcher [SS-N-14 Silex]",
-      "weapons": [
-        {
-          "weapon_id": 1705,
-          "quantity": 4,
-          "label": "85RU Metel [SS-N-14 Silex]"
-        }
-      ],
-      "notes": "MountID 1044; Arc PB1, SB1"
-    },
-    {
-      "label": "ZIF-122 Osa-M Twin Rail Launcher - 1",
-      "weapons": [
-        {
-          "weapon_id": 1760,
-          "quantity": 20,
-          "label": "9M33M Osa-M [SA-N-4b Gecko]"
-        }
-      ],
-      "notes": "MountID 1082; Arc PB1, SB1, PS1, SB1"
-    },
-    {
-      "label": "ZIF-122 Osa-M Twin Rail Launcher - 2",
-      "weapons": [
-        {
-          "weapon_id": 1760,
-          "quantity": 20,
-          "label": "9M33M Osa-M [SA-N-4b Gecko]"
-        }
-      ],
-      "notes": "MountID 1082; Arc PS2, SB2, PMA2, SMA2"
-    },
-    {
-      "label": "AK-726 Twin 76mm/60 - 1",
-      "weapons": [
-        {
-          "weapon_id": 1350,
-          "quantity": 250,
-          "label": "76mm/60 Twin Frag Burst [2 rnds]"
-        }
-      ],
-      "notes": "MountID 1215; Arc PMA1, PMA2, SMA1, SMA2"
-    },
-    {
-      "label": "AK-726 Twin 76mm/60 - 2",
-      "weapons": [
-        {
-          "weapon_id": 1350,
-          "quantity": 250,
-          "label": "76mm/60 Twin Frag Burst [2 rnds]"
-        }
-      ],
-      "notes": "MountID 1215; Arc PMA2, SMA2"
-    },
-    {
-      "label": "RBU-6000 Smerch-2 12-Tube ASW Rocket Launcher - Port",
-      "weapons": [
-        {
-          "weapon_id": 2310,
-          "quantity": 1,
-          "label": "RGB-60 ASW Rocket Salvo [12 rnds]"
-        }
-      ],
-      "notes": "MountID 1520; Arc PB1, PS1"
-    },
-    {
-      "label": "RBU-6000 Smerch-2 12-Tube ASW Rocket Launcher - Starboard",
-      "weapons": [
-        {
-          "weapon_id": 2310,
-          "quantity": 1,
-          "label": "RGB-60 ASW Rocket Salvo [12 rnds]"
-        }
-      ],
-      "notes": "MountID 1520; Arc SB1, SB2"
-    },
-    {
-      "label": "PTA-53-1135 Quad 533mm Torpedo Tubes - Port",
-      "weapons": [
-        {
-          "weapon_id": 2265,
-          "quantity": 4,
-          "label": "SET-65M Enot-2 [NATO ET-80A[76]]"
-        }
-      ],
-      "notes": "MountID 1645; Arc PS1, PS2"
-    },
-    {
-      "label": "PTA-53-1135 Quad 533mm Torpedo Tubes - Starboard",
-      "weapons": [
-        {
-          "weapon_id": 2265,
-          "quantity": 4,
-          "label": "SET-65M Enot-2 [NATO ET-80A[76]]"
-        }
-      ],
-      "notes": "MountID 1645; Arc SB1, SB2"
-    },
-    {
-      "label": "PK-16 Decoy Dispenser",
+      "label": "PK-16 DL (4 launchers)",
       "weapons": [
         {
           "weapon_id": 2540,
-          "quantity": 16,
-          "label": "TSP-60U Chaff"
+          "label": "TSP-60U Chaff",
+          "quantity": null
         },
         {
           "weapon_id": 2542,
-          "quantity": 16,
-          "label": "TST-60U Flare"
+          "label": "TST-60U Flare",
+          "quantity": null
         }
       ],
-      "notes": "MountID 1820; Arc 360"
+      "notes": "CMO platform 664: launcher capacity 16; magazine capacity 72."
+    },
+    {
+      "label": "AK-176 76mm/60 Single",
+      "weapons": [],
+      "notes": "Launcher confirmed by CMO 664; exact ammunition record not verified."
+    },
+    {
+      "label": "RBU-6000 [Smerch-2]",
+      "weapons": [
+        {
+          "weapon_id": 2310,
+          "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
+          "quantity": 6
+        }
+      ]
+    },
+    {
+      "label": "SS-N-14 Silex Quad Box",
+      "weapons": [
+        {
+          "weapon_id": 1705,
+          "label": "85RU Metel [SS-N-14 Silex]",
+          "quantity": 4
+        }
+      ]
+    },
+    {
+      "label": "SA-N-4b Gecko Twin Rail",
+      "weapons": [
+        {
+          "weapon_id": 1760,
+          "label": "9M33M Osa-M [SA-N-4b Gecko]",
+          "quantity": 2
+        }
+      ]
+    },
+    {
+      "label": "Towed Torpedo Decoy",
+      "weapons": [],
+      "notes": "Launcher and ten-round magazine listed by CMO; payload record ID not verified."
+    },
+    {
+      "label": "533mm Quad TT",
+      "weapons": [
+        {
+          "weapon_id": 611,
+          "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
+          "quantity": 4
+        }
+      ]
     }
   ],
   "game_attributes": {
@@ -332,5 +306,170 @@
     "max_speed_kts": 32,
     "damage_points": 295,
     "radar_signature": "medium"
+  },
+  "equipment_fit": {
+    "source": {
+      "system": "CMO DB3000",
+      "original_id": 664,
+      "database_version": 519,
+      "url": "https://cmo-db.com/en/cmo/ship/664"
+    },
+    "launchers": [
+      {
+        "model": "PK-16 DL",
+        "capacity": 16,
+        "fire_interval_sec": 1,
+        "comments": "1971; four mounts in the CMO magazine note.",
+        "payloads": [
+          {
+            "model": "TSP-60U Chaff",
+            "original_id": 2540,
+            "status": "verified"
+          },
+          {
+            "model": "TST-60U Flare",
+            "original_id": 2542,
+            "status": "verified"
+          }
+        ]
+      },
+      {
+        "model": "AK-176 76mm/60 Single",
+        "capacity": 76,
+        "fire_interval_sec": 1,
+        "comments": "1979; launcher capacity includes magazine.",
+        "payloads": [
+          {
+            "model": "AK-176 76mm ammunition",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "Exact linked CMO weapon record not verified."
+          }
+        ]
+      },
+      {
+        "model": "RBU-6000 [Smerch-2]",
+        "capacity": 1,
+        "fire_interval_sec": 1,
+        "comments": "1961; six salvos.",
+        "payloads": [
+          {
+            "model": "RGB-60 ASW Rocket Salvo [12 rnds]",
+            "original_id": 2310,
+            "status": "verified"
+          }
+        ]
+      },
+      {
+        "model": "SS-N-14 Silex Quad Box",
+        "capacity": 4,
+        "fire_interval_sec": 3,
+        "comments": "1985.",
+        "payloads": [
+          {
+            "model": "85RU Metel [SS-N-14 Silex]",
+            "original_id": 1705,
+            "status": "verified"
+          }
+        ]
+      },
+      {
+        "model": "SA-N-4b Gecko [9K33 Osa-M2, ZIF-122] Twin Rail",
+        "capacity": 2,
+        "fire_interval_sec": 2,
+        "comments": "1981.",
+        "payloads": [
+          {
+            "model": "9M33M Osa-M [SA-N-4b Gecko]",
+            "original_id": 1760,
+            "status": "verified"
+          }
+        ]
+      },
+      {
+        "model": "Towed Torpedo Decoy",
+        "capacity": 1,
+        "fire_interval_sec": 1,
+        "comments": "Soviet/Russian.",
+        "payloads": [
+          {
+            "model": "Towed torpedo decoy",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "Exact decoy weapon record not verified."
+          }
+        ]
+      },
+      {
+        "model": "533mm Quad TT",
+        "capacity": 4,
+        "fire_interval_sec": 5,
+        "comments": "1981; ASW.",
+        "payloads": [
+          {
+            "model": "SET-65M Enot-2 [NATO ET-80A[76]]",
+            "original_id": 611,
+            "status": "verified"
+          }
+        ]
+      }
+    ],
+    "magazines": [
+      {
+        "model": "Towed Torpedo Decoy",
+        "capacity": 10,
+        "comments": "Soviet/Russian.",
+        "contents": [
+          {
+            "model": "Towed torpedo decoy",
+            "original_id": null,
+            "status": "unresolved"
+          }
+        ]
+      },
+      {
+        "model": "PK-16 DL",
+        "capacity": 72,
+        "comments": "Four launchers.",
+        "contents": [
+          {
+            "model": "PK-16 chaff/flare expendables",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "The platform magazine is not split by chaff/flare model."
+          }
+        ]
+      }
+    ],
+    "datalinks": [
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "HF Radio [Secure]",
+        "range_nm": 300,
+        "channels": 10
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "VHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "Generic HF Datalink",
+        "range_nm": 100,
+        "channels": 10
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "UHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      }
+    ]
   }
 }
