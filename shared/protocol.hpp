@@ -21,7 +21,8 @@ enum class ContactSolution : uint8_t {
     Exact = 0,       // Friendly/authoritative own-side track
     BearingOnly = 1, // Single ESM line of bearing; range unknown
     PassiveFix = 2,  // Multi-receiver passive positional estimate
-    RadarTrack = 3   // Active-radar positional track
+    RadarTrack = 3,  // Active-radar positional track
+    ActiveSonarEcho = 4 // Active sonar echo with measured bearing and range
 };
 // Preserve protocol-v6 numeric values; use operator-facing radar terminology.
 enum class EmconMode : uint8_t { Active = 0, Passive = 1, Intermittent = 2 };
@@ -44,7 +45,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 7;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 8;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,

@@ -759,6 +759,41 @@ int main() {
     check(harpoon_v_passive_noise_modifier(PassiveAcousticNoiseClass::Unknown) == 127);
     check(harpoon_v_active_target_strength_modifier(ActiveAcousticTargetStrengthClass::Unknown) == 127);
 
+    // GR-013 Step 5: active transmission and echo are separate from passive sonar.
+    {
+        Simulation activeSonar;
+        Entity listener{};
+        listener.id = 8891; listener.side = Side::Blue; listener.contact_type = "surface";
+        SonarSensorRuntime array{};
+        array.sensor_id = 889; array.active_capable = true; array.active_range_nm = 10.0;
+        array.surface_search = true; array.scan_interval_sec = 5.0; array.bearing_error_deg = 0.5;
+        array.operating_mode = EmconMode::Active; array.active_emitting = true; listener.sonars = {array};
+        Entity target{};
+        target.id = 8892; target.side = Side::Red; target.contact_type = "surface";
+        target.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Large;
+        target.y_nm = 1.0;
+        activeSonar.entities = {listener, target}; activeSonar.tick(1.0);
+        check(activeSonar.active_sonar_emissions.size() == 1);
+        check(activeSonar.active_sonar_emissions.front().emitter_id == listener.id);
+        check(activeSonar.active_sonar_emissions.front().transmitter_sensor_id == array.sensor_id);
+        check(activeSonar.blue_contacts.count(target.id) == 1);
+        const auto& echo = activeSonar.blue_contacts.at(target.id);
+        check(echo.kind == ContactKind::ActiveSonarEcho);
+        check(echo.fcs_quality == FireControlQuality::Positional);
+        check(echo.active_sonar_observations.size() == 1);
+        check(echo.active_sonar_observations.front().kind == SonarObservationKind::ActiveEcho);
+        check(echo.active_sonar_observations.front().measured_range_nm > 0.0);
+        const auto& localEcho = activeSonar.platform_contacts.at(Side::Blue).at(listener.id).at(target.id);
+        check(localEcho.active_sonar_observations.size() == 1);
+        check(localEcho.sonar_observations.empty());
+        Entity unknown = target; unknown.id = 8893;
+        unknown.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Unknown;
+        Simulation noStrength; noStrength.entities = {listener, unknown}; noStrength.tick(1.0);
+        check(noStrength.blue_contacts.count(unknown.id) == 0);
+        check(game_active_sonar_detection_probability(1.0, 10.0, unknown) == 0.0);
+        check(game_active_sonar_detection_probability(11.0, 10.0, target) == 0.0);
+    }
+
     // GR-013 Step 3: each passive sonar independently evaluates target noise,
     // creates its own bearing observation, and contributes to one side contact.
     {

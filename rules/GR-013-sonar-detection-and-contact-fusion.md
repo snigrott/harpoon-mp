@@ -63,7 +63,7 @@ Automated tests must prove independent sonar runtime loading, passive-only and a
 
 ## Current limitations
 
-Steps 1–3 now load and schedule independent sonar operating state, load target acoustic properties, and evaluate passive target-noise detections. Step 3 is a provisional gameplay model: passive-capable arrays independently evaluate each target on their own scan cadence, generate bearing observations, and create/refresh the existing side-owned contact. The model does not yet perform multi-platform passive triangulation, presence-only presentation, active echoes or AIR interception. The previous scalar `active_sonar_range_nm` remains a compatibility/display maximum and is not a detection engine. Thermal/depth propagation, sea-state calibration and array-specific constraints remain deferred.
+Steps 1–3 establish independent sonar operation, target acoustic properties and passive target-noise detections. Step 4 adds multi-platform passive-bearing fusion. Step 5 adds independent active transmissions, a phase-local snapshot of actual emissions, active-echo detection and bearing/range positional observations. Target-strength probability factors and measurement errors are provisional gameplay values, not calibrated acoustic equations. AIR interception, presence-only presentation, thermal/depth propagation, sea-state calibration and array-specific constraints remain deferred.
 
 
 ## Step 2 implementation — target acoustic properties (December 18, 2026)
@@ -104,3 +104,14 @@ Each fitted physical sonar appears in the Sensors / EMCON table. Its button chan
 - Regression coverage checks distinct-platform requirement, same-platform multi-array rejection, valid orthogonal geometry, stale evidence, poor crossing geometry and backward ray rejection.
 
 Timing windows, angular threshold and uncertainty calculation are provisional gameplay values, not calibrated acoustic propagation or full covariance estimation. CI and live scenario verification remain pending.
+
+
+## Step 5 implementation — active sonar echoes (December 18, 2026)
+
+- Actual active transmissions are snapshotted per physical sonar for the detection phase, including emitter platform, sensor ID, range, search domains and timestamp. Step 6 AIR receivers can consume this snapshot; radar EMCON does not control it.
+- Each due active-capable, transmitting array independently evaluates eligible surface/submarine targets within its own active range. Echo probability uses the target's separate active target-strength class; unknown strength does not receive an invented default.
+- Active echoes use deterministic rolls salted separately from passive detections and retain measured bearing/range plus provisional uncertainty.
+- Active echoes have separate platform custody and side-contact history. They are not inserted into passive bearing fusion or ESM records.
+- A current echo can create/refresh the common side contact with a positional estimate, without copying target truth for motion, classification, affiliation or identity.
+- The contact protocol distinguishes active-sonar echo solutions; protocol version is now 8.
+- Automated regression covers emission snapshots, bearing/range echoes, custody separation, unknown target-strength suppression and the hard active-range limit. Calibration and live multiplayer acceptance remain open.

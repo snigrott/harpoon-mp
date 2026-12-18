@@ -74,7 +74,7 @@ inline AcousticDataQuality acoustic_data_quality_from_string(const std::string& 
 }
 
 
-enum class ContactKind : uint8_t { None = 0, EsmLob = 1, PassiveFix = 2, ActiveRadar = 3, SonarBearing = 4, SonarFix = 5 };
+enum class ContactKind : uint8_t { None = 0, EsmLob = 1, PassiveFix = 2, ActiveRadar = 3, SonarBearing = 4, SonarFix = 5, ActiveSonarEcho = 6 };
 enum class FireControlQuality : uint8_t { None = 0, BearingOnly = 1, Positional = 2, FireControl = 3 };
 
 // One successful, sensor-specific radar observation. Server-side only; the
@@ -152,6 +152,7 @@ struct SideContact {
     std::vector<RadarObservation> radar_observations;
     std::vector<RadarSensorTrack> radar_sensor_tracks;
     std::vector<SonarObservation> sonar_observations;
+    std::vector<SonarObservation> active_sonar_observations;
     double previous_estimated_x_nm = 0.0;
     double previous_estimated_y_nm = 0.0;
     double estimated_heading_deg = 0.0;
@@ -231,6 +232,16 @@ struct ActiveEmitter {
     double detectability_factor = 1.0;
 };
 
+struct ActiveSonarEmitter {
+    uint32_t emitter_id = 0;
+    Side side = Side::Neutral;
+    int transmitter_sensor_id = 0;
+    double active_range_nm = 0.0;
+    bool surface_search = false;
+    bool submarine_search = false;
+    double emitted_at_sec = 0.0;
+};
+
 enum class SonarArrayType : uint8_t { Unknown = 0, Hull = 1, Towed = 2, Flank = 3, VariableDepth = 4, Dipping = 5, Sonobuoy = 6 };
 enum class SonarObservationKind : uint8_t { Presence = 0, Bearing = 1, BearingRange = 2, ActiveEcho = 3, AcousticIntercept = 4 };
 
@@ -295,6 +306,7 @@ struct PlatformContactRecord {
     std::vector<RadarObservation> radar_observations;
     std::vector<game_esm::Bearing> esm_observations;
     std::vector<SonarObservation> sonar_observations;
+    std::vector<SonarObservation> active_sonar_observations;
 };
 
 struct Entity {
@@ -463,9 +475,32 @@ inline double game_passive_sonar_detection_probability(
 
 inline double game_sonar_detection_roll(uint32_t target_id, uint32_t observer_id,
                                         int sensor_id, double time_sec) {
-    // Separate salt keeps sonar outcomes independent from radar outcomes.
     return game_radar_detection_roll(target_id, observer_id,
         sensor_id ^ static_cast<int>(0x40000000u), time_sec);
+}
+
+inline double game_active_sonar_detection_probability(double range_nm,
+    double nominal_range_nm, const Entity& target) {
+    if (!std::isfinite(range_nm) || !std::isfinite(nominal_range_nm) ||
+        range_nm < 0.0 || nominal_range_nm <= 0.0 || range_nm > nominal_range_nm) return 0.0;
+    const int modifier = harpoon_v_active_target_strength_modifier(target.active_acoustic_target_strength_class);
+    if (modifier == 127) return 0.0;
+    // Provisional gameplay factors preserve target-strength class ordering; not a physical sonar equation.
+    double factor = 0.0;
+    switch (target.active_acoustic_target_strength_class) {
+        case ActiveAcousticTargetStrengthClass::VerySmall: factor = 0.55; break;
+        case ActiveAcousticTargetStrengthClass::Small: factor = 0.75; break;
+        case ActiveAcousticTargetStrengthClass::Medium: factor = 0.90; break;
+        case ActiveAcousticTargetStrengthClass::Large: factor = 1.00; break;
+        case ActiveAcousticTargetStrengthClass::Unknown: return 0.0;
+    }
+    const double ratio = std::clamp(range_nm / nominal_range_nm, 0.0, 1.0);
+    return std::clamp((1.0 - 0.25 * ratio * ratio) * factor, 0.0, 1.0);
+}
+inline double game_active_sonar_detection_roll(uint32_t target_id, uint32_t observer_id,
+    int sensor_id, double time_sec) {
+    return game_sonar_detection_roll(target_id, observer_id,
+        sensor_id ^ static_cast<int>(0x20000000u), time_sec);
 }
 
 enum class TickPhase : uint8_t {
@@ -477,6 +512,7 @@ class Simulation {
 public:
     // The most recent completed tick's phase order, for regression diagnostics.
     std::vector<TickPhase> last_tick_phases;
+    std::vector<ActiveSonarEmitter> active_sonar_emissions;
 
     double sim_time = 0.0;
     // Optional scenario game modifiers. No real-world propagation inference.
@@ -1792,6 +1828,7 @@ public:
                 t.solution = friendly ? ContactSolution::Exact :
                     (persisted_contact && (persisted_contact->kind == ContactKind::EsmLob || persisted_contact->kind == ContactKind::SonarBearing) ? ContactSolution::BearingOnly :
                      persisted_contact && (persisted_contact->kind == ContactKind::PassiveFix || persisted_contact->kind == ContactKind::SonarFix) ? ContactSolution::PassiveFix :
+                     persisted_contact && persisted_contact->kind == ContactKind::ActiveSonarEcho ? ContactSolution::ActiveSonarEcho :
                      ContactSolution::RadarTrack);
                 t.solution_age_sec = persisted_contact
                     ? static_cast<float>(std::max(0.0, sim_time - persisted_contact->last_update_sec))
@@ -2361,6 +2398,7 @@ private:
             // phase. ESM receivers consume this phase-local signal list rather
             // than treating every scenario entity as a possible emitter.
             std::map<uint32_t, std::vector<ActiveEmitter>> active_emissions;
+            active_sonar_emissions.clear();
             for (const auto& emitter : entities) {
                 if (!emitter.has_current_radar_emission()) continue;
                 if (emitter.radars.empty() && emitter.platform_source_id == 0) {
@@ -2378,6 +2416,11 @@ private:
                     active_emissions[emitter.id].push_back({emitter.id,
                         transmitter.sensor_id, transmitter.emission, factor});
                 }
+                for (const auto& sonar : emitter.sonars) {
+                    if (sonar.active_capable && sonar.active_emitting && sonar.active_range_nm > 0.0)
+                        active_sonar_emissions.push_back({emitter.id, emitter.side, sonar.sensor_id,
+                            sonar.active_range_nm, sonar.surface_search, sonar.submarine_search, sim_time});
+                }
             }
 
             for (const auto& target : entities) {
@@ -2390,6 +2433,7 @@ private:
                 const RadarSensorRuntime* reporting_radar = nullptr;
                 std::vector<RadarObservation> successful_radar_observations;
                 std::vector<SonarObservation> successful_sonar_observations;
+                std::vector<SonarObservation> successful_active_sonar_observations;
                 std::vector<game_esm::Bearing> observations;
                 const auto prior = contacts.find(target.id);
                 bool between_scans = false;
@@ -2537,6 +2581,36 @@ private:
                         successful_sonar_observations.push_back(observation);
                     }
 
+                    // Active echo evaluation is distinct from passive listening.
+                    for (const auto& sonar : sensor.sonars) {
+                        if (!sonar.scan_due || !sonar.active_capable || !sonar.active_emitting) continue;
+                        const bool eligible = target.is_submarine ? sonar.submarine_search : sonar.surface_search;
+                        if (!eligible) continue;
+                        const double probability = game_active_sonar_detection_probability(d, sonar.active_range_nm, target);
+                        if (probability <= 0.0) continue;
+                        const double roll = game_active_sonar_detection_roll(target.id, sensor.id, sonar.sensor_id, sim_time);
+                        if (roll >= probability) continue;
+                        const double true_bearing = std::fmod(
+                            std::atan2(target.x_nm - sensor.x_nm, target.y_nm - sensor.y_nm) /
+                                game_esm::rad + 360.0, 360.0);
+                        const uint64_t key = (static_cast<uint64_t>(target.id) << 32) ^
+                            (static_cast<uint64_t>(sensor.id) << 16) ^ static_cast<uint32_t>(sonar.sensor_id) ^
+                            static_cast<uint64_t>(std::floor(sim_time * 1000.0 + 0.5)) ^ 0xA5A5A5A55A5A5A5Aull;
+                        SonarObservation observation{};
+                        observation.observer_id = sensor.id; observation.sensor_id = sonar.sensor_id;
+                        observation.time_sec = sim_time; observation.kind = SonarObservationKind::ActiveEcho;
+                        observation.observer_x_nm = sensor.x_nm; observation.observer_y_nm = sensor.y_nm;
+                        observation.measured_bearing_deg = std::fmod(true_bearing +
+                            (static_cast<int>(key % 5u) - 2) * sonar.bearing_error_deg * 0.5 + 360.0, 360.0);
+                        observation.bearing_sigma_deg = sonar.bearing_error_deg;
+                        observation.range_sigma_nm = std::max(0.25, d * 0.01);
+                        observation.measured_range_nm = std::max(0.0, d +
+                            (static_cast<int>((key / 5u) % 5u) - 2) * observation.range_sigma_nm * 0.5);
+                        observation.sharing_eligible = true;
+                        observation.detection_probability = probability; observation.detection_roll = roll;
+                        successful_active_sonar_observations.push_back(observation);
+                    }
+
                     // ESM consumes only this phase's actual transmitting-emitter
                     // list. Each physical receiver independently evaluates each
                     // active signal; the receiver's own radar mode is irrelevant.
@@ -2631,6 +2705,22 @@ private:
                                 return a.time_sec > b.time_sec;
                             });
                         local.sonar_observations.resize(32);
+                    }
+                }
+                for (const auto& observation : successful_active_sonar_observations) {
+                    auto& local = platform_logs[observation.observer_id][target.id];
+                    local.target_id = target.id; local.observer_id = observation.observer_id;
+                    if (local.created_sec < 0.0) local.created_sec = sim_time;
+                    local.last_evidence_sec = sim_time;
+                    local.active_sonar_observations.erase(std::remove_if(local.active_sonar_observations.begin(),
+                        local.active_sonar_observations.end(), [&](const SonarObservation& old) {
+                            return old.sensor_id == observation.sensor_id;
+                        }), local.active_sonar_observations.end());
+                    local.active_sonar_observations.push_back(observation);
+                    if (local.active_sonar_observations.size() > 32) {
+                        std::sort(local.active_sonar_observations.begin(), local.active_sonar_observations.end(),
+                            [](const SonarObservation& a, const SonarObservation& b) { return a.time_sec > b.time_sec; });
+                        local.active_sonar_observations.resize(32);
                     }
                 }
                 for (const auto& observation : observations) {
@@ -2750,7 +2840,8 @@ private:
                     : std::max(fix.first.nominal, fix.second.nominal);
                 const auto esm_sensor1_id = hold_prior_fix ? prior->second.esm_sensor1_id : fix.first.observer;
                 const auto esm_sensor2_id = hold_prior_fix ? prior->second.esm_sensor2_id : fix.second.observer;
-                if (!radar_detected && esm_count == 0 && successful_sonar_observations.empty()) {
+                if (!radar_detected && esm_count == 0 && successful_sonar_observations.empty() &&
+                    successful_active_sonar_observations.empty()) {
                     const auto existing = contacts.find(target.id);
                     if (existing != contacts.end() &&
                         existing->second.esm_live_bearing_count != 0)
@@ -2888,12 +2979,47 @@ private:
                         observation.sensor_id, target.id, target.name);
                     log_side_sensor_event(viewer_side, client_msg, server_msg);
                 }
+                for (const auto& observation : successful_active_sonar_observations) {
+                    contact.active_sonar_observations.erase(std::remove_if(contact.active_sonar_observations.begin(),
+                        contact.active_sonar_observations.end(), [&](const SonarObservation& old) {
+                            return old.observer_id == observation.observer_id && old.sensor_id == observation.sensor_id;
+                        }), contact.active_sonar_observations.end());
+                    contact.active_sonar_observations.push_back(observation);
+                    const std::string designation = contact_designators.format(contact.contact_type, contact.track_number);
+                    char client_msg[256]{}, server_msg[384]{};
+                    std::snprintf(client_msg, sizeof(client_msg), "ACTIVE SONAR ECHO [%s]: %s — sensor %d",
+                        side_str(viewer_side), designation.c_str(), observation.sensor_id);
+                    std::snprintf(server_msg, sizeof(server_msg),
+                        "ACTIVE SONAR ECHO [%s]: %s — observer #%u sensor %d [ENTITY #%u TRUE: %s]",
+                        side_str(viewer_side), designation.c_str(), observation.observer_id,
+                        observation.sensor_id, target.id, target.name);
+                    log_side_sensor_event(viewer_side, client_msg, server_msg);
+                }
+                contact.active_sonar_observations.erase(std::remove_if(contact.active_sonar_observations.begin(),
+                    contact.active_sonar_observations.end(), [&](const SonarObservation& old) {
+                        return sim_time - old.time_sec > 30.0;
+                    }), contact.active_sonar_observations.end());
+                if (contact.active_sonar_observations.size() > 64) {
+                    std::sort(contact.active_sonar_observations.begin(), contact.active_sonar_observations.end(),
+                        [](const SonarObservation& a, const SonarObservation& b) { return a.time_sec > b.time_sec; });
+                    contact.active_sonar_observations.resize(64);
+                }
                 constexpr double SONAR_OBSERVATION_RETENTION_SEC = 30.0;
                 contact.sonar_observations.erase(std::remove_if(
                     contact.sonar_observations.begin(), contact.sonar_observations.end(),
                     [&](const SonarObservation& old) { return sim_time - old.time_sec > SONAR_OBSERVATION_RETENTION_SEC; }),
                     contact.sonar_observations.end());
                 const SonarBearingFix sonar_fix = select_sonar_bearing_fix(contact.sonar_observations, sim_time);
+                const SonarObservation* active_echo = nullptr;
+                double active_echo_variance = std::numeric_limits<double>::infinity();
+                for (const auto& observation : successful_active_sonar_observations) {
+                    const double sigma = observation.bearing_sigma_deg * 3.14159265358979323846 / 180.0;
+                    const double cross = observation.measured_range_nm * sigma;
+                    const double variance = observation.range_sigma_nm * observation.range_sigma_nm + cross * cross;
+                    if (std::isfinite(variance) && variance < active_echo_variance) {
+                        active_echo = &observation; active_echo_variance = variance;
+                    }
+                }
                 constexpr size_t MAX_SONAR_OBSERVATIONS = 64;
                 if (contact.sonar_observations.size() > MAX_SONAR_OBSERVATIONS) {
                     std::sort(contact.sonar_observations.begin(), contact.sonar_observations.end(),
@@ -3184,6 +3310,23 @@ private:
                         contact.track_state_sec = sim_time;
                         contact.motion_known = false;
                         contact.kind = ContactKind::SonarFix;
+                        contact.fcs_quality = FireControlQuality::Positional;
+                    } else if (active_echo) {
+                        const double angle = active_echo->measured_bearing_deg * 3.14159265358979323846 / 180.0;
+                        const double echo_x = active_echo->observer_x_nm + active_echo->measured_range_nm * std::sin(angle);
+                        const double echo_y = active_echo->observer_y_nm + active_echo->measured_range_nm * std::cos(angle);
+                        if (!existed || old_kind == ContactKind::SonarBearing || old_kind == ContactKind::EsmLob ||
+                            old_kind == ContactKind::ActiveSonarEcho || contact.track_state_sec < 0.0) {
+                            contact.estimated_x_nm = echo_x; contact.estimated_y_nm = echo_y;
+                        } else {
+                            constexpr double ACTIVE_ECHO_GAIN = 0.25;
+                            contact.estimated_x_nm += (echo_x - contact.estimated_x_nm) * ACTIVE_ECHO_GAIN;
+                            contact.estimated_y_nm += (echo_y - contact.estimated_y_nm) * ACTIVE_ECHO_GAIN;
+                        }
+                        const double sigma = std::sqrt(std::max(1.0e-6, active_echo_variance));
+                        contact.uncertainty_major_nm = sigma; contact.uncertainty_minor_nm = sigma;
+                        contact.track_state_sec = sim_time; contact.motion_known = false;
+                        contact.kind = ContactKind::ActiveSonarEcho;
                         contact.fcs_quality = FireControlQuality::Positional;
                     } else if (esm_count == 1) {
                         select_bearing_only(contact);

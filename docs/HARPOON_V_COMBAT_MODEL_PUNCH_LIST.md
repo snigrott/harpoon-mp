@@ -91,11 +91,12 @@ Keep three acoustic evidence families distinct:
    - [ ] Permit cross-fix only from suitable fresh bearings from distinct observer platforms.
    - [ ] Prevent two arrays on one platform from creating false triangulation.
    - [ ] Preserve radar/ESM/other-sonar evidence when one source becomes silent.
-5. **Active sonar — NOT STARTED.**
-   - [ ] Model active transmission and echo detection as separate from passive listening.
-   - [ ] Produce bearing/range echo observations with explicit provisional errors.
-   - [ ] Snapshot actual active sonar emissions for the detection phase.
-   - [ ] Keep active sonar EMCON independent from radar EMCON.
+5. **Active sonar — IMPLEMENTED (PROVISIONAL GAME MODEL); CI/LIVE ACCEPTANCE PENDING.**
+   - [x] Model active transmission and echo detection as separate from passive listening.
+   - [x] Produce bearing/range echo observations with explicit provisional errors.
+   - [x] Snapshot actual active sonar emissions for the detection phase.
+   - [x] Keep active sonar EMCON independent from radar EMCON.
+   - [ ] Validate probability factors, measurement errors, scan cadence, sensor loss and two-client event presentation.
 6. **Acoustic intercept receiver (AIR) — NOT STARTED.**
    - [ ] Evaluate each AIR receiver against actual current active-sonar emissions.
    - [ ] Store intercept bearings as emission evidence, distinct from passive target-noise and active echo records.
