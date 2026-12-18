@@ -1,11 +1,13 @@
 {
-  "ship_id": 701,
+  "ship_id": 1169,
   "name": "BB 61 Iowa [1984 modernization]",
   "source": {
-    "system": "CMO DB3000 reference only",
-    "original_id": 701
+    "system": "CMO DB3000",
+    "original_id": 1169,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/ship/1169"
   },
-  "notes": "1984 USS Iowa historical configuration, adapted as an original Harpoon-MP gun-only test platform. CMO public index reference: https://cmo-db.com/en/cmo/ship/701 (partial indexed record, not a complete CMO export). Historical service dates: https://www.history.navy.mil/our-collections/photography/us-navy-ships/battleships/iowa-bb-61.html . Historical dimensions and speed: https://www.navsource.net/archives/01/61a.htm . Runtime damage points, quantities, sensor and weapon performance are original test values. Missile and defensive weapon loadouts are not modeled. Sensor fit is a partial CMO-referenced and historical catalogue, with independent runtime test values. CMO record 701 is labeled 1983; the historical ship recommissioned in 1984. See https://www.cmano-db.com/ship/701/ .",
+  "notes": "1984 USS Iowa historical configuration, adapted as an original Harpoon-MP gun-only test platform. CMO public index reference: https://cmo-db.com/en/cmo/ship/701 (partial indexed record, not a complete CMO export). Historical service dates: https://www.history.navy.mil/our-collections/photography/us-navy-ships/battleships/iowa-bb-61.html . Historical dimensions and speed: https://www.navsource.net/archives/01/61a.htm . Runtime damage points, quantities, sensor and weapon performance are original test values. Missile and defensive weapon loadouts are not modeled. Sensor fit is a partial CMO-referenced and historical catalogue, with independent runtime test values. CMO record 701 is labeled 1983; the historical ship recommissioned in 1984. See https://www.cmano-db.com/ship/701/ . Canonical platform identity updated to DB3000 record 1169. Rebased the representative profile to the later 1990 DB3000 Iowa configuration, record 1169; record 701 is retained only as an earlier-fit reference where compatible.",
   "class_name": "Iowa",
   "hull_number": "BB 61",
   "ship_type": "Battleship",
