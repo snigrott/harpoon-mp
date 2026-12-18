@@ -1287,7 +1287,10 @@ private:
             !std::isfinite(cmd.target_heading_deg) ||
             !std::isfinite(cmd.target_speed_kts) || cmd.target_heading_deg < 0 ||
             cmd.target_heading_deg >= 360 || cmd.target_speed_kts < 0 ||
-            static_cast<unsigned>(cmd.radar_order) > 3 || cmd.fire_missile > 1 || cmd.weapon_slot >= MAX_TRACK_WEAPONS ||
+            static_cast<unsigned>(cmd.radar_order) > 3 ||
+            static_cast<unsigned>(cmd.sensor_family) > static_cast<unsigned>(SensorFamily::ESM) ||
+            cmd.set_sensor_emcon > 1 || static_cast<unsigned>(cmd.sensor_emcon) > 2 ||
+            cmd.fire_missile > 1 || cmd.weapon_slot >= MAX_TRACK_WEAPONS ||
             cmd.deploy_chaff > 1 || cmd.fire_gun > 1 || cmd.set_contact_affiliation > 1 ||
             static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
             static_cast<unsigned>(cmd.defense.posture) > 2 ||
@@ -1311,6 +1314,23 @@ private:
                     cmd.contact_affiliation != ContactAffiliation::Unknown;
             }
             return nullptr;
+        }
+
+        if (cmd.set_sensor_emcon && cmd.sensor_family != SensorFamily::None) {
+            bool found = false;
+            if (cmd.sensor_family == SensorFamily::Radar) {
+                for (auto& sensor : ship->radars) if (sensor.sensor_id == cmd.sensor_id) {
+                    sensor.mode_overridden = true; sensor.operating_mode = cmd.sensor_emcon; sensor.emcon_elapsed_sec = 0.0;
+                    sensor.active_emitting = cmd.sensor_emcon == EmconMode::Active || (cmd.sensor_emcon == EmconMode::Intermittent && sensor.emcon_duration_sec == sensor.emcon_period_sec);
+                    found = true; break;
+                }
+            } else if (cmd.sensor_family == SensorFamily::Sonar) {
+                for (auto& sensor : ship->sonars) if (sensor.sensor_id == cmd.sensor_id) {
+                    sensor.operating_mode = cmd.sensor_emcon; sensor.emcon_elapsed_sec = 0.0;
+                    sensor.active_emitting = sensor.active_capable && cmd.sensor_emcon == EmconMode::Active; found = true; break;
+                }
+            }
+            if (found) log_event("EMCON: [%s] %s sensor #%u set to %s", side_str(side), ship->name, cmd.sensor_id, emcon_mode_name(cmd.sensor_emcon));
         }
 
         if (ship->defense.posture != cmd.defense.posture ||
@@ -1816,6 +1836,19 @@ public:
                 t.salvo_cooldown_sec = static_cast<uint8_t>(friendly ? std::ceil(e.salvo_cooldown_sec) : 0);
                 t.weapon_range_nm = static_cast<float>(friendly ? e.weapon_range_nm : 0.0);
                 if (friendly) {
+                    auto add_sensor_state = [&](int id, SensorFamily family, EmconMode mode, bool emitting, const char* name) {
+                        if (id <= 0 || t.sensor_count >= MAX_TRACK_SENSORS) return;
+                        SensorState& state = t.sensors[t.sensor_count++]; state.sensor_id = static_cast<uint16_t>(id);
+                        state.family = family; state.mode = mode; state.emitting = emitting ? 1 : 0;
+                        std::snprintf(state.name, sizeof(state.name), "%s", name ? name : "Sensor");
+                    };
+                    for (const auto& radar : e.radars) add_sensor_state(radar.sensor_id, SensorFamily::Radar,
+                        radar.mode_overridden ? radar.operating_mode : e.emcon_mode,
+                        radar.mode_overridden ? radar.active_emitting : e.radar_active, radar.name);
+                    for (const auto& sonar : e.sonars) add_sensor_state(sonar.sensor_id, SensorFamily::Sonar,
+                        sonar.operating_mode, sonar.active_emitting, sonar.name);
+                    for (const auto& receiver : e.esm_receivers) add_sensor_state(receiver.sensor_id, SensorFamily::ESM,
+                        EmconMode::Passive, false, receiver.name);
                     for (size_t sig = 0; sig < 5; ++sig) {
                         double best = 0.0;
                         for (const auto& radar : e.radars)
