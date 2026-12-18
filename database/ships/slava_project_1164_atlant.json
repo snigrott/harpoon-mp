@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/593"
   },
-  "notes": "Class-level Project 1164 Atlant profile using CMO DB3000 platform record 87 as the representative class-profile identity. The record is being completed as a representative class fit; compatible public class information may be merged where DB3000 is incomplete. Equipment inventory, propulsion, aviation facilities, and signatures are sourced from DB3000; game-specific damage and detection abstractions remain Harpoon-MP values. Canonical platform identity updated to DB3000 record 593. Rebased the representative profile to the later DB3000 platform record 593; record 87 remains a compatible earlier-fit reference, not the canonical class identity.",
+  "notes": "Class-level Project 1164 Atlant profile using CMO DB3000 platform record 87 as the representative class-profile identity. The record is being completed as a representative class fit; compatible public class information may be merged where DB3000 is incomplete. Equipment inventory, propulsion, aviation facilities, and signatures are sourced from DB3000; game-specific damage and detection abstractions remain Harpoon-MP values. Canonical platform identity updated to DB3000 record 593. Rebased the representative profile to the later DB3000 platform record 593; record 87 remains a compatible earlier-fit reference, not the canonical class identity. Research-only reference_inventory has been removed; the executable fit and concise source identity are retained.",
   "class_name": "Project 1164 Atlant",
   "hull_number": null,
   "ship_type": "Guided Missile Cruiser",
@@ -105,80 +105,6 @@
     "max_speed_kts": 32,
     "damage_points": 1390,
     "radar_signature": "large"
-  },
-  "reference_inventory": {
-    "scope": "Source traceability for the focused executable fit plus descriptive references for systems not yet modeled.",
-    "configuration": "Early Project 1164; later refits and sister ships may differ.",
-    "reviewed_date": "2026-12-17",
-    "sources": [
-      {
-        "id": "ws",
-        "title": "Weaponsystems.net — Project 1164 Atlant class",
-        "url": "https://weaponsystems.net/system/663-Project%2B1164%2BAtlant%2Bclass"
-      },
-      {
-        "id": "gs",
-        "title": "GlobalSecurity — Project 1164 specifications",
-        "url": "https://www.globalsecurity.org/military/world/russia/1164-specs.htm"
-      },
-      {
-        "id": "at",
-        "title": "Admiralty Trilogy — historical Project 1164 class illustration",
-        "url": "https://admiraltytrilogy.com/pdf/His2022_Sinking_of_Moskva.pdf"
-      },
-      {
-        "id": "cmano",
-        "title": "Public CMO DB3000 viewer — ship 87, 1983",
-        "url": "https://cmo-db.com/en/cmo/ship/87"
-      }
-    ],
-    "items": [
-      {
-        "category": "radar",
-        "description": "Palm Frond [MR-212/201 Nayada] surface-search/navigation radar from CMO sensor 1581.",
-        "source_ids": [
-          "ws",
-          "gs",
-          "at",
-          "cmano"
-        ],
-        "runtime_status": "modeled",
-        "range_nm": 25
-      },
-      {
-        "category": "sonar",
-        "description": "Bull Nose [MGK-335 Platina] active/passive hull sonar from CMO sensor 1362.",
-        "source_ids": [
-          "ws",
-          "gs",
-          "cmano"
-        ],
-        "runtime_status": "modeled_simplified",
-        "range_nm": 15
-      },
-      {
-        "category": "gun",
-        "description": "AK-130 130mm/54 Twin HE Burst [2 rnds] from CMO weapon 1414 and Slava mount record.",
-        "source_ids": [
-          "ws",
-          "gs",
-          "at",
-          "cmano"
-        ],
-        "runtime_status": "modeled",
-        "range_nm": 11
-      },
-      {
-        "category": "sonar",
-        "description": "Steer Hide [MGK-335M Platina], passive-only TASS, 40 nm maximum, 15 sec scan; listed on CMO ship 87.",
-        "source_ids": [
-          "cmano"
-        ],
-        "runtime_status": "source_verified_id_pending",
-        "range_nm": 40
-      }
-    ],
-    "limitations": "The three range-ring systems now load from public CMO DB3000 identifiers and values. Radar signature bands and gun damage remain explicit Harpoon-MP gameplay derivations. Sonar uses a single maximum ring until acoustic propagation, depth and environmental modeling are implemented. Other Slava systems remain outside this focused runtime fit."
   },
   "equipment_fit": {
     "source": {
