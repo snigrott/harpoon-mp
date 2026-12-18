@@ -3,11 +3,13 @@
   "name": "Bull Nose [MG-332 Titan-2]",
   "category": "sonar",
   "source": {
-    "system": "CMO DB3000 public viewer",
+    "system": "CMO DB3000",
     "original_id": 1363,
-    "platform_record_id": 203,
     "database_version": 519,
-    "url": "https://cmo-db.com/en/cmo/sensor/1363"
+    "url": "https://cmo-db.com/en/cmo/sensor/1363",
+    "platform_record_ids": [
+      664
+    ]
   },
   "description": "Late-1960s active/passive hull sonar fitted to Krivak I / Project 1135 variants.",
   "game_attributes": {
