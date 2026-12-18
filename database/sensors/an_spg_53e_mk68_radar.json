@@ -7,16 +7,20 @@
     "original_id": null
   },
   "description": "Radar weapon director",
-  "notes": "Public reference: https://www.cmano-db.com/sensor/5307/. Original Harpoon-MP game fixture, not a full CMO sensor export. CMO 701 lists the Iowa-specific group 4447. Catalogued but excluded from runtime acquisition until radar-role filtering and directed fire control are implemented. Internal catalogue ID migrated into the reserved Harpoon-MP namespace; CMO record identity is not asserted.",
+  "notes": "Public reference: https://www.cmano-db.com/sensor/5307/. Original Harpoon-MP game fixture, not a full CMO sensor export. CMO 701 lists the Iowa-specific group 4447. Catalogued but excluded from runtime acquisition until radar-role filtering and directed fire control are implemented. Internal catalogue ID migrated into the reserved Harpoon-MP namespace; CMO record identity is not asserted. Fire-control radar component; broad-area search range not asserted.",
   "game_attributes": {
     "max_range_nm": 0,
-    "active": false,
+    "active": true,
     "passive": false
   },
   "source_parameters": {
     "capabilities": [
       "fire_control",
       "weapon_director"
-    ]
+    ],
+    "scan_interval_sec": 0,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 0,
+    "notes": "Fire-control radar component; broad-area search range not asserted."
   }
 }
