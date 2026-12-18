@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/130"
   },
-  "notes": "Representative late-service Project 671RTMK Victor III profile using CMO DB3000 platform record 130 (1992 Russian configuration). This is the standard 1992 profile, not the separate 2017 Kalibr modernization. The 1988 record 240's SS-N-21a loadout is not carried forward because it is absent from the selected 130 record. Research-only class-context and source-speed fields were removed; selected 1992 platform identity and gameplay-relevant characteristics remain.",
+  "notes": "Representative late-service Project 671RTMK Victor III profile using CMO DB3000 platform record 130 (1992 Russian configuration). This is the standard 1992 profile, not the separate 2017 Kalibr modernization. The 1988 record 240's SS-N-21a loadout is not carried forward because it is absent from the selected 130 record. Research-only class-context and source-speed fields were removed; selected 1992 platform identity and gameplay-relevant characteristics remain. No embarked aircraft; submarine aviation facilities are not fitted.",
   "class_name": "Project 671RTMK",
   "hull_number": null,
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -351,5 +351,6 @@
         "channels": 0
       }
     ]
-  }
+  },
+  "aircraft": []
 }
