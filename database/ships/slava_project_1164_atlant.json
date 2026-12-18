@@ -1,13 +1,13 @@
 {
-  "ship_id": 87,
+  "ship_id": 593,
   "name": "RKR Slava [Pr.1164 Atlant]",
   "source": {
     "system": "CMO DB3000",
-    "original_id": 87,
+    "original_id": 593,
     "database_version": 519,
-    "url": "https://cmo-db.com/en/cmo/ship/87"
+    "url": "https://cmo-db.com/en/cmo/ship/593"
   },
-  "notes": "Class-level Project 1164 Atlant profile using CMO DB3000 platform record 87 as the canonical implementation identity. The record is being completed as a representative class fit; compatible public class information may be merged where DB3000 is incomplete. Equipment inventory, propulsion, aviation facilities, and signatures are sourced from DB3000; game-specific damage and detection abstractions remain Harpoon-MP values.",
+  "notes": "Class-level Project 1164 Atlant profile using CMO DB3000 platform record 87 as the representative class-profile identity. The record is being completed as a representative class fit; compatible public class information may be merged where DB3000 is incomplete. Equipment inventory, propulsion, aviation facilities, and signatures are sourced from DB3000; game-specific damage and detection abstractions remain Harpoon-MP values. Canonical platform identity updated to DB3000 record 593. Rebased the representative profile to the later DB3000 platform record 593; record 87 remains a compatible earlier-fit reference, not the canonical class identity.",
   "class_name": "Project 1164 Atlant",
   "hull_number": null,
   "ship_type": "Guided Missile Cruiser",
@@ -183,9 +183,9 @@
   "equipment_fit": {
     "source": {
       "system": "CMO DB3000",
-      "original_id": 87,
+      "original_id": 593,
       "database_version": 519,
-      "url": "https://cmo-db.com/en/cmo/ship/87"
+      "url": "https://cmo-db.com/en/cmo/ship/593"
     },
     "launchers": [
       {
