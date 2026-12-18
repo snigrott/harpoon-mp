@@ -725,7 +725,10 @@ public:
                 game_radar_visibility_limit_nm < 0.0)
                 throw std::runtime_error("invalid scenario radar visibility modifier");
             const std::string schema_version = root.value("schema_version", std::string{});
-            if (schema_version != "1.0") throw std::runtime_error("unsupported scenario JSON schema version: " + schema_version);
+            // 1.1 extends the JSON-owned sensor/EMCON data used by the current
+            // 2.4 scenario while retaining the 1.0 unit layout accepted here.
+            if (schema_version != "1.0" && schema_version != "1.1")
+                throw std::runtime_error("unsupported scenario JSON schema version: " + schema_version);
             std::string scenario_name = "unnamed";
             if (root.contains("scenario") && root["scenario"].is_object())
                 scenario_name = root["scenario"].value("title", root["scenario"].value("id", scenario_name));
