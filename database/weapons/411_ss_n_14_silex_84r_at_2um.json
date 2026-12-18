@@ -1,0 +1,24 @@
+{
+  "weapon_id": 411,
+  "name": "SS-N-14 Silex [84R, AT-2UM]",
+  "category": "asw_weapon",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 411,
+    "platform_record_ids": [
+      153
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/weapon/411"
+  },
+  "description": "Submarine-targeting anti-submarine missile with torpedo payload.",
+  "notes": "CMO weapon record 411 explicitly lists the 1980 Kirov configuration (platform record 153) as a user through the SS-N-14 Silex twin-rail launcher.",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "min_range_nm": 2,
+    "max_range_nm": 30,
+    "role": "asw"
+  }
+}
