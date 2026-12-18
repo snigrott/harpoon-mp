@@ -140,13 +140,13 @@
       "notes": "CMO 1169 variant; exact CMO sensor-record ID unverified."
     },
     {
-      "sensor_id": 3874,
+      "sensor_id": 999000018,
       "label": "AN/SLQ-32(V)3 [ESM]",
       "quantity": 2,
       "notes": "Two CMO sensor-group instances; physical ESM component count two."
     },
     {
-      "sensor_id": 9104,
+      "sensor_id": 999000017,
       "label": "AN/SLQ-32(V)3 [ECM]",
       "quantity": 2,
       "notes": "Two CMO sensor-group instances; physical ECM component count two."
