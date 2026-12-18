@@ -74,7 +74,7 @@ inline AcousticDataQuality acoustic_data_quality_from_string(const std::string& 
 }
 
 
-enum class ContactKind : uint8_t { None = 0, EsmLob = 1, PassiveFix = 2, ActiveRadar = 3, SonarBearing = 4 };
+enum class ContactKind : uint8_t { None = 0, EsmLob = 1, PassiveFix = 2, ActiveRadar = 3, SonarBearing = 4, SonarFix = 5 };
 enum class FireControlQuality : uint8_t { None = 0, BearingOnly = 1, Positional = 2, FireControl = 3 };
 
 // One successful, sensor-specific radar observation. Server-side only; the
@@ -1791,7 +1791,7 @@ public:
                     (persisted_contact && persisted_contact->motion_known ? 1 : 0);
                 t.solution = friendly ? ContactSolution::Exact :
                     (persisted_contact && persisted_contact->kind == ContactKind::EsmLob ? ContactSolution::BearingOnly :
-                     persisted_contact && persisted_contact->kind == ContactKind::PassiveFix ? ContactSolution::PassiveFix :
+                     persisted_contact && (persisted_contact->kind == ContactKind::PassiveFix || persisted_contact->kind == ContactKind::SonarFix) ? ContactSolution::PassiveFix :
                      ContactSolution::RadarTrack);
                 t.solution_age_sec = persisted_contact
                     ? static_cast<float>(std::max(0.0, sim_time - persisted_contact->last_update_sec))
@@ -2045,6 +2045,79 @@ private:
                     sonar.next_scan_sec = sim_time + sonar.scan_interval_sec;
             }
         }
+    }
+
+    struct SonarBearingFix {
+        bool valid = false;
+        double x_nm = 0.0, y_nm = 0.0;
+        double uncertainty_major_nm = 0.0, uncertainty_minor_nm = 0.0;
+        SonarObservation first{}, second{};
+    };
+
+    // One bearing per observing platform: multiple arrays on a single ship
+    // are evidence, but cannot manufacture a second geometric baseline.
+    static SonarBearingFix select_sonar_bearing_fix(
+        const std::vector<SonarObservation>& source, double now_sec) {
+        constexpr double MAX_AGE_SEC = 30.0, MAX_SKEW_SEC = 15.0;
+        constexpr double MIN_CROSSING_DEG = 15.0;
+        constexpr double RAD = 3.14159265358979323846 / 180.0;
+        std::vector<SonarObservation> candidates;
+        for (const auto& o : source) {
+            if ((o.kind != SonarObservationKind::Bearing &&
+                 o.kind != SonarObservationKind::BearingRange) ||
+                !o.sharing_eligible || !o.observer_id ||
+                !std::isfinite(o.time_sec) || now_sec - o.time_sec < -1e-9 ||
+                now_sec - o.time_sec > MAX_AGE_SEC ||
+                !std::isfinite(o.measured_bearing_deg)) continue;
+            candidates.push_back(o);
+        }
+        std::sort(candidates.begin(), candidates.end(),
+            [](const SonarObservation& a, const SonarObservation& b) {
+                if (a.observer_id != b.observer_id) return a.observer_id < b.observer_id;
+                if (a.time_sec != b.time_sec) return a.time_sec > b.time_sec;
+                return a.bearing_sigma_deg < b.bearing_sigma_deg;
+            });
+        std::vector<SonarObservation> independent;
+        for (const auto& o : candidates)
+            if (independent.empty() || independent.back().observer_id != o.observer_id)
+                independent.push_back(o);
+
+        SonarBearingFix best{};
+        double best_geometry = -1.0;
+        for (size_t i = 0; i < independent.size(); ++i) {
+            for (size_t j = i + 1; j < independent.size(); ++j) {
+                const auto& a = independent[i]; const auto& b = independent[j];
+                if (std::abs(a.time_sec - b.time_sec) > MAX_SKEW_SEC) continue;
+                const double aa = a.measured_bearing_deg * RAD;
+                const double ba = b.measured_bearing_deg * RAD;
+                const double adx = std::sin(aa), ady = std::cos(aa);
+                const double bdx = std::sin(ba), bdy = std::cos(ba);
+                const double cross = adx * bdy - ady * bdx;
+                const double acute = std::asin(std::min(1.0, std::abs(cross))) / RAD;
+                if (acute < MIN_CROSSING_DEG) continue;
+                const double qx = b.observer_x_nm - a.observer_x_nm;
+                const double qy = b.observer_y_nm - a.observer_y_nm;
+                if (std::abs(cross) < 1e-9) continue;
+                const double ta = (qx * bdy - qy * bdx) / cross;
+                const double tb = (qx * ady - qy * adx) / cross;
+                if (!(ta > 0.0) || !(tb > 0.0) ||
+                    !std::isfinite(ta) || !std::isfinite(tb)) continue;
+                const double geometry = std::abs(cross);
+                if (geometry <= best_geometry) continue;
+                best_geometry = geometry;
+                best.valid = true;
+                best.x_nm = a.observer_x_nm + ta * adx;
+                best.y_nm = a.observer_y_nm + ta * ady;
+                const double sa = std::max(0.1, a.bearing_sigma_deg) * RAD;
+                const double sb = std::max(0.1, b.bearing_sigma_deg) * RAD;
+                const double sigma = std::max(0.15,
+                    (ta * sa + tb * sb) / std::max(geometry, 0.1));
+                best.uncertainty_major_nm = std::min(50.0, sigma);
+                best.uncertainty_minor_nm = std::min(50.0, sigma * 0.5);
+                best.first = a; best.second = b;
+            }
+        }
+        return best;
     }
 
     static void select_sonar_bearing_only(SideContact& c) {
@@ -2697,7 +2770,7 @@ private:
                     existed && !radar_detected &&
                     (esm_count == 1 || (between_scans && old_kind == ContactKind::ActiveRadar)) &&
                     sim_time - contact.last_update_sec <= CONTACT_DROP_SEC &&
-                    (contact.kind == ContactKind::PassiveFix ||
+                    (contact.kind == ContactKind::PassiveFix || contact.kind == ContactKind::SonarFix ||
                      contact.kind == ContactKind::ActiveRadar);
                 const double prior_solution_update_sec = contact.last_update_sec;
                 const double prior_age_update_sec = contact.last_age_update_sec;
@@ -2813,6 +2886,12 @@ private:
                         observation.sensor_id, target.id, target.name);
                     log_side_sensor_event(viewer_side, client_msg, server_msg);
                 }
+                constexpr double SONAR_OBSERVATION_RETENTION_SEC = 30.0;
+                contact.sonar_observations.erase(std::remove_if(
+                    contact.sonar_observations.begin(), contact.sonar_observations.end(),
+                    [&](const SonarObservation& old) { return sim_time - old.time_sec > SONAR_OBSERVATION_RETENTION_SEC; }),
+                    contact.sonar_observations.end());
+                const SonarBearingFix sonar_fix = select_sonar_bearing_fix(contact.sonar_observations, sim_time);
                 constexpr size_t MAX_SONAR_OBSERVATIONS = 64;
                 if (contact.sonar_observations.size() > MAX_SONAR_OBSERVATIONS) {
                     std::sort(contact.sonar_observations.begin(), contact.sonar_observations.end(),
@@ -3089,6 +3168,21 @@ private:
                         }
                         contact.kind=ContactKind::PassiveFix;
                         contact.fcs_quality=FireControlQuality::Positional;
+                    } else if (sonar_fix.valid) {
+                        if (!existed || old_kind == ContactKind::SonarBearing || old_kind == ContactKind::EsmLob || contact.track_state_sec < 0.0) {
+                            contact.estimated_x_nm = sonar_fix.x_nm;
+                            contact.estimated_y_nm = sonar_fix.y_nm;
+                        } else {
+                            constexpr double SONAR_POSITION_GAIN = 0.25;
+                            contact.estimated_x_nm += (sonar_fix.x_nm - contact.estimated_x_nm) * SONAR_POSITION_GAIN;
+                            contact.estimated_y_nm += (sonar_fix.y_nm - contact.estimated_y_nm) * SONAR_POSITION_GAIN;
+                        }
+                        contact.uncertainty_major_nm = sonar_fix.uncertainty_major_nm;
+                        contact.uncertainty_minor_nm = sonar_fix.uncertainty_minor_nm;
+                        contact.track_state_sec = sim_time;
+                        contact.motion_known = false;
+                        contact.kind = ContactKind::SonarFix;
+                        contact.fcs_quality = FireControlQuality::Positional;
                     } else if (esm_count == 1) {
                         select_bearing_only(contact);
                     } else if (!successful_sonar_observations.empty()) {
@@ -3120,6 +3214,13 @@ private:
                             "%s / %s [SENSOR ID %d]: ACQUIRED #%u %s [TRUE: %s] via ACTIVE RADAR (TRUE Dist: %.2f nm)",
                             radar_reporter->name, reporting_radar->name, reporting_radar->sensor_id,
                             target.id, nato.c_str(), target.name, radar_range);
+                    } else if (contact.kind == ContactKind::SonarFix && sonar_fix.valid) {
+                        std::snprintf(client_msg, sizeof(client_msg),
+                            "PASSIVE SONAR [%s]: ACQUIRED POSITIONAL FIX (2 observing platforms)", side_str(viewer_side));
+                        std::snprintf(server_msg, sizeof(server_msg),
+                            "PASSIVE SONAR [%s]: POSITIONAL FIX observers #%u and #%u [ENTITY #%u TRUE: %s]",
+                            side_str(viewer_side), sonar_fix.first.observer_id, sonar_fix.second.observer_id,
+                            target.id, target.name);
                     } else if (contact.kind == ContactKind::SonarBearing &&
                                !successful_sonar_observations.empty()) {
                         const auto& observation = successful_sonar_observations.front();
@@ -3280,7 +3381,7 @@ private:
             return;
         }
         const char* solution = contact->kind == ContactKind::ActiveRadar ? "RADAR" :
-                               contact->kind == ContactKind::PassiveFix ? "PASSIVE_FIX" :
+                               (contact->kind == ContactKind::PassiveFix || contact->kind == ContactKind::SonarFix) ? "PASSIVE_FIX" :
                                contact->kind == ContactKind::EsmLob ? "ESM_LOB" : "NONE";
         const char* quality = contact->fcs_quality == FireControlQuality::FireControl ? "FIRE_CONTROL" :
                               contact->fcs_quality == FireControlQuality::Positional ? "POSITIONAL" :
