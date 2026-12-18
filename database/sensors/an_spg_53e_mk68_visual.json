@@ -7,10 +7,16 @@
     "original_id": null
   },
   "description": "Optical weapon director",
-  "notes": "Public reference: https://www.cmano-db.com/sensor/5308/. Original Harpoon-MP game fixture, not a full CMO sensor export. CMO 701 lists the Iowa-specific group 4447. Catalogued but no optical director runtime behavior is implemented. Internal catalogue ID migrated into the reserved Harpoon-MP namespace; CMO record identity is not asserted.",
+  "notes": "Public reference: https://www.cmano-db.com/sensor/5308/. Original Harpoon-MP game fixture, not a full CMO sensor export. CMO 701 lists the Iowa-specific group 4447. Catalogued but no optical director runtime behavior is implemented. Internal catalogue ID migrated into the reserved Harpoon-MP namespace; CMO record identity is not asserted. Visual weapon-director camera component.",
   "game_attributes": {
-    "max_range_nm": 0,
+    "max_range_nm": 40,
     "active": false,
-    "passive": false
+    "passive": true
+  },
+  "source_parameters": {
+    "scan_interval_sec": 10,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 40,
+    "notes": "Visual weapon-director camera component."
   }
 }
