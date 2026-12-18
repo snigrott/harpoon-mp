@@ -1,13 +1,13 @@
 {
-  "sensor_id": 5307,
+  "sensor_id": 999000014,
   "name": "AN/SPG-53E (Mk 68 GFCS radar)",
   "category": "radar",
   "source": {
-    "system": "Harpoon-MP; CMO DB3000 reference only",
-    "original_id": 5307
+    "system": "Harpoon-MP",
+    "original_id": null
   },
   "description": "Radar weapon director",
-  "notes": "Public reference: https://www.cmano-db.com/sensor/5307/. Original Harpoon-MP game fixture, not a full CMO sensor export. CMO 701 lists the Iowa-specific group 4447. Catalogued but excluded from runtime acquisition until radar-role filtering and directed fire control are implemented.",
+  "notes": "Public reference: https://www.cmano-db.com/sensor/5307/. Original Harpoon-MP game fixture, not a full CMO sensor export. CMO 701 lists the Iowa-specific group 4447. Catalogued but excluded from runtime acquisition until radar-role filtering and directed fire control are implemented. Internal catalogue ID migrated into the reserved Harpoon-MP namespace; CMO record identity is not asserted.",
   "game_attributes": {
     "max_range_nm": 0,
     "active": false,
