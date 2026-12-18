@@ -1,11 +1,13 @@
 {
-  "ship_id": 1842,
-  "name": "SKR Project 1135 Burevestnik [Krivak I]",
+  "ship_id": 203,
+  "name": "SKR Krivak I [Pr.1135 Burevestnik]",
   "source": {
-    "system": "CMO",
-    "original_id": 1842
+    "system": "CMO DB3000",
+    "original_id": 203,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/ship/203"
   },
-  "notes": "Soviet Navy Guard Ship / ASW Frigate, 1978-1991 Sonar fit and source attributes reconciled to CMO DB3000 public record for Krivak I (ship 203), database version 519. The previous local sonar IDs/ranges were stale and have been corrected.",
+  "notes": "Class-level Krivak I profile using CMO DB3000 platform record 203 (database version 519) as the canonical implementation identity. The record represents the DB3000 Krivak I fit, with compatible public class information merged where useful. Historical commissioning/decommissioning fields and older local fit details remain subject to the class-profile completion pass; do not treat this record as a year-exact refit reconstruction.",
   "class_name": "Project 1135 Burevestnik",
   "hull_number": null,
   "ship_type": "Guard Ship / ASW Frigate",
@@ -14,15 +16,15 @@
     "category": 3002,
     "type": 3102,
     "operator_service": 2202,
-    "year_commissioned": 1978,
-    "year_decommissioned": 1995,
+    "year_commissioned": 1985,
+    "year_decommissioned": 1991,
     "length_m": 123,
     "beam_m": 14.2,
     "draft_m": 4.5,
     "displacement_empty_t": 2835,
-    "displacement_standard_t": 3190,
-    "displacement_full_t": 3575,
-    "crew": 197,
+    "displacement_standard_t": 2835,
+    "displacement_full_t": 3190,
+    "crew": 192,
     "max_sea_state": 7,
     "armor": {
       "belt": 0,
@@ -41,7 +43,7 @@
     "cost": 180000000,
     "propulsion": {
       "engine_id": 740,
-      "name": "2x M-62 Cruise + 2x M-8E Boost Gas Turbines (COGAG)",
+      "name": "1x M-7K Gas Turbine + 2x M-62 Gas Turbines (COGAG; CMO DB3000)",
       "speed_bands": [
         {
           "throttle": "Creep",
