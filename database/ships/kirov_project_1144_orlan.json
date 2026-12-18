@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/153"
   },
-  "notes": "Original Project 1144 Kirov reference fit from CMO DB3000 platform record 153. Kirov historically commissioned in 1980 and was renamed Admiral Ushakov in 1992. The CMO record's Year Commissioned field displays 1984; this is retained separately as the CMO configuration/reference year rather than replacing the historical commissioning date. This is the original Project 1144 fit, not a later Project 1144.2 refit. Sensor group parent records are not listed as additional physical sensors; only their physical radar/visual/laser components are associated with the platform to prevent duplicate runtime detections. CMO platform record 153 remains the selected representative configuration.",
+  "notes": "Original Project 1144 Kirov reference fit from CMO DB3000 platform record 153. Kirov historically commissioned in 1980 and was renamed Admiral Ushakov in 1992. The CMO record's Year Commissioned field displays 1984; this is retained separately as the CMO configuration/reference year rather than replacing the historical commissioning date. This is the original Project 1144 fit, not a later Project 1144.2 refit. Sensor group parent records are not listed as additional physical sensors; only their physical radar/visual/laser components are associated with the platform to prevent duplicate runtime detections. CMO platform record 153 remains the selected representative configuration. Research-only public class-context block removed; concise provenance remains in source and notes.",
   "class_name": "Project 1144 Orlan",
   "hull_number": null,
   "ship_type": "Nuclear Powered Guided Missile Cruiser",
@@ -99,29 +99,6 @@
         "rear": 33.7
       }
     ],
-    "public_class_context": {
-      "project": "1144 Orlan",
-      "class_role": "Heavy nuclear-powered guided missile cruiser",
-      "max_speed_kts": 31,
-      "sources": [
-        {
-          "name": "CMO DB3000 platform record 153",
-          "url": "https://cmo-db.com/en/cmo/ship/153",
-          "supports": "CMO dimensions, displacement, crew, signatures, sensors, launcher/magazine/datalink inventory."
-        },
-        {
-          "name": "RussiaShips Project 1144/11442",
-          "url": "https://russianships.info/eng/warships/project_1144.htm",
-          "supports": "Lead ship Kirov commissioned 30 December 1980; class dimensions, displacement, speed and propulsion."
-        },
-        {
-          "name": "U.S. Government naval assessment",
-          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D201-PURL-LPS106117/pdf/GOVPUB-D201-PURL-LPS106117.pdf",
-          "supports": "Kirov as a major Soviet nuclear-powered guided-missile cruiser and principal SS-N-19 antiship armament."
-        }
-      ],
-      "reconciliation_note": "CMO platform record 153 displays 1984 in its Year Commissioned field, while public ship histories identify Kirov as commissioned in 1980. The ship record stores 1980 as the historical commissioning year and 1984 separately as the CMO configuration/reference year. Equipment fit remains that of CMO platform record 153."
-    },
     "cmo_configuration_year": 1984,
     "aircraft_facilities": [
       {
