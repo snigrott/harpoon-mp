@@ -1,8 +1,11 @@
 {
-  "ship_id": 90002,
+  "ship_id": 999000001,
   "name": "Generic Large Container Ship",
-  "source": {"system":"REFERENCE","original_id":null},
-  "notes": "Generic civilian container ship for neutral/contact detection and classification testing. Scenario controls affiliation, name, position, navigation and EMCON.",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "notes": "Synthetic civilian test fixture authored for Harpoon-MP. This is not a CMO DB3000 platform record; dimensions, characteristics, sensor fit, and game attributes are representative test data.",
   "contact_type": "surface",
   "class_name": "Generic Large Container Ship",
   "hull_number": null,
@@ -16,7 +19,11 @@
     "crew": 25
   },
   "sensors": [
-    {"sensor_id":90001,"quantity":2,"label":"Generic Merchant X-Band Navigation Radar"}
+    {
+      "sensor_id": 90001,
+      "quantity": 2,
+      "label": "Generic Merchant X-Band Navigation Radar"
+    }
   ],
   "weapons": [],
   "mounts": [],
