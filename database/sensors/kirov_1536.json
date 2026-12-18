@@ -1,0 +1,28 @@
+{
+  "sensor_id": 1536,
+  "name": "Kite Screech A [MR-145]",
+  "category": "other",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 1536,
+    "platform_record_ids": [
+      153
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/1536"
+  },
+  "description": "CMO sensor group for the AK-100 gun fire-control director; includes radar and TV camera components.",
+  "game_attributes": {
+    "max_range_nm": 0,
+    "active": false,
+    "passive": false
+  },
+  "source_parameters": {
+    "generation": "As listed on CMO platform record 153",
+    "scan_interval_sec": null,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 0,
+    "capabilities": [],
+    "notes": "Component/group range and scan interval transcribed from CMO sensor group linked from platform record 153. Null scan interval denotes a source value of zero/not applicable."
+  }
+}
