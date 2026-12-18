@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/1169"
   },
-  "notes": "Representative late-service Iowa-class profile using CMO DB3000 platform record 1169 (1990 configuration). Runtime gun test weapons remain Harpoon-MP fixtures; the full CMO launcher, magazine, sensor and datalink inventory is recorded separately in equipment_fit. Missile and defensive payloads without a verified catalogue weapon record remain unresolved rather than inferred.",
+  "notes": "Representative late-service Iowa-class profile using CMO DB3000 platform record 1169 (1990 configuration). Runtime gun test weapons remain Harpoon-MP fixtures; the full CMO launcher, magazine, sensor and datalink inventory is recorded separately in equipment_fit. Missile and defensive payloads without a verified catalogue weapon record remain unresolved rather than inferred. Research-only sensor-fit notes and redundant configuration prose removed; the 1990 equipment inventory is represented in equipment_fit.",
   "class_name": "Iowa",
   "hull_number": "BB 61",
   "ship_type": "Battleship",
@@ -23,9 +23,7 @@
       "engine_count": 4,
       "shaft_count": 4
     },
-    "historical_configuration": "1980s modernized battleship with main and secondary gun batteries, missile launchers and close-in defense systems; runtime uses only abstract gun batteries.",
     "hypothetical": false,
-    "sensor_fit_notes": "CMO 701 index lists LN-66LP, SLQ-32(V)3 components, Mk25, SPG-53E radar/visual and SPQ-9. Additional systems are from historical Iowa-class references. Exact fit date, component variants and unspecified quantities remain unverified. SPS-49 and directed radar acquisition are intentionally disabled in current runtime; no engine change. Existing SPS-49(V)4 record is retained unchanged. Sources: https://iiif.library.cmu.edu/file/Heinz_box00342_fld00024_bdl0001_doc0019/Heinz_box00342_fld00024_bdl0001_doc0019.pdf ; https://nara.getarchive.net/media/a-view-of-the-roof-of-the-armored-citadel-of-the-battleship-uss-iowa-bb-61-af7d0c ; https://www.projectorlan.com/articles/iowa-class.html",
     "cmo_configuration_year": 1990,
     "displacement_standard_t": 52000,
     "displacement_full_t": 57000,
