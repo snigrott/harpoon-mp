@@ -70,11 +70,12 @@ Keep three acoustic evidence families distinct:
 
 ### Execution punch list
 
-1. **Independent sonar runtime and catalogue mapping — IN PROGRESS.**
+1. **Independent sonar runtime and catalogue mapping — IMPLEMENTED; detection still pending.**
    - [x] Add one runtime record per fitted sonar; retain sensor ID/name, active/passive capabilities, independent scan interval, ranges, array type, bearing error and passive-ranging capability.
    - [x] Map sonar catalogue records without collapsing them into only the platform's maximum active range.
    - [x] Add per-sonar operating mode and scan scheduler, independent of radar EMCON.
-   - [ ] Add validation and fixture coverage for passive-only, active-only and dual-mode sensors, including arrays with missing/unknown metadata.
+   - [x] Add platform-default plus per-physical-sonar EMCON overrides, independent intermittent clocks and unknown-ID/mode validation.
+   - [x] Regression coverage for passive-only, active-only and dual-mode sensors and per-array operating modes.
 2. **Target acoustic properties — NOT STARTED.**
    - [ ] Add radiated-noise signature, separate from radar signature.
    - [ ] Add active-sonar target-strength property, separate from radiated noise.
@@ -624,3 +625,12 @@ Do not interpret this architecture section as a claim that the work is implement
 - Added runtime ultra-quiet/cavitation state flags, initially false; they are dynamic state and are not inferred from static platform records.
 - Added regression coverage using `scenarios/twoship_sonar.json` for Krivak I and Victor III acoustic properties and modifier conversions.
 - Sonar detection remains unimplemented. Step 3 must apply target speed/operating-state modifiers and evaluate passive detection; this is not a passing sonar contact test.
+
+
+### December 18, 2026 — individual radar EMCON (IMPLEMENTED; LIVE CONTROL UI DEFERRED)
+
+- Added per-physical-radar operating mode, current emission state and independent intermittent clock to `RadarSensorRuntime`.
+- Platform `emcon.radar` remains the default. Optional `emcon.radars` maps fitted physical radar sensor IDs to `active`, `passive` or `intermittent`. Unknown sensor IDs and invalid modes reject scenario loading.
+- Each overridden radar independently gates its scan scheduler and contributes an ESM-visible emission only while actually transmitting. Sensors without overrides inherit the platform mode. Radar damage still suppresses every radar on the platform in this increment.
+- Per-radar intermittent clocks use the platform's `radar_period_sec` / `radar_on_sec` timing values (60/30-second defaults); independent timing values per sensor can be added later if needed.
+- Added runtime regression coverage for active, passive and intermittent radar overrides while the platform default remains passive. No packet layout or live operator UI changed.
