@@ -13,7 +13,8 @@
     "sensors",
     "weapons",
     "mounts",
-    "game_attributes"
+    "game_attributes",
+    "aircraft"
   ],
   "properties": {
     "ship_id": {
