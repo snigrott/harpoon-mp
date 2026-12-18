@@ -1,0 +1,453 @@
+{
+  "ship_id": 153,
+  "name": "RKR Kirov [Project 1144 Orlan]",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 153,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/ship/153"
+  },
+  "notes": "Original Project 1144 Kirov reference fit, using CMO DB3000 platform record 153. The lead ship was historically commissioned in 1980 and renamed Admiral Ushakov in 1992. CMO record 153 displays 1984 in its commissioning field; the historical date is retained as 1980, consistent with public ship histories and the 1980-specific CMO weapon associations. This is the original Project 1144 fit, not a later Project 1144.2 refit.",
+  "class_name": "Project 1144 Orlan",
+  "hull_number": null,
+  "ship_type": "Nuclear Powered Guided Missile Cruiser",
+  "operator_country": "Soviet Union",
+  "characteristics": {
+    "year_commissioned": 1980,
+    "year_decommissioned": 1991,
+    "length_m": 252,
+    "beam_m": 28.5,
+    "draft_m": 9.1,
+    "displacement_standard_t": 24300,
+    "displacement_full_t": 28000,
+    "crew": 710,
+    "propulsion": {
+      "name": "2x KN-3 nuclear reactors, 2x GTZA 688 steam turbines (CONAS)",
+      "shaft_count": 2
+    },
+    "hypothetical": false,
+    "capabilities": [
+      "Nuclear Shock Resistant",
+      "Degaussed Steel Hull"
+    ],
+    "signatures": [
+      {
+        "type": "Passive Sonar VLF",
+        "front": 130,
+        "side": 131,
+        "rear": 132
+      },
+      {
+        "type": "Passive Sonar LF",
+        "front": 100.5,
+        "side": 101,
+        "rear": 102
+      },
+      {
+        "type": "Passive Sonar MF",
+        "front": 92.5,
+        "side": 93,
+        "rear": 94
+      },
+      {
+        "type": "Passive Sonar HF",
+        "front": 84,
+        "side": 85,
+        "rear": 86
+      },
+      {
+        "type": "Active Sonar VLF-HF",
+        "front": 80,
+        "side": 600,
+        "rear": 80
+      }
+    ],
+    "public_class_context": {
+      "project": "1144 Orlan",
+      "class_role": "Heavy nuclear-powered guided missile cruiser",
+      "max_speed_kts": 31,
+      "sources": [
+        {
+          "name": "CMO DB3000 platform record 153",
+          "url": "https://cmo-db.com/en/cmo/ship/153",
+          "supports": "CMO dimensions, displacement, crew, signatures, sensors, launcher/magazine/datalink inventory."
+        },
+        {
+          "name": "RussiaShips Project 1144/11442",
+          "url": "https://russianships.info/eng/warships/project_1144.htm",
+          "supports": "Lead ship Kirov commissioned 30 December 1980; class dimensions, displacement, speed and propulsion."
+        },
+        {
+          "name": "U.S. Government naval assessment",
+          "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D201-PURL-LPS106117/pdf/GOVPUB-D201-PURL-LPS106117.pdf",
+          "supports": "Kirov as a major Soviet nuclear-powered guided-missile cruiser and principal SS-N-19 antiship armament."
+        }
+      ],
+      "reconciliation_note": "CMO record 153 displays 1984 in its commissioning field, while public ship histories identify Kirov as commissioned in 1980. The historical date is retained; the CMO record remains the equipment-fit source."
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 301,
+      "label": "Fly Screen B",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 1067,
+      "label": "Tin Man",
+      "quantity": 4,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 1108,
+      "label": "Side Globes [MP-403 Gorzuf]",
+      "quantity": 4,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 1111,
+      "label": "Rum Tub [MP-404]",
+      "quantity": 4,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 1161,
+      "label": "Bell Nip",
+      "quantity": 2,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 1286,
+      "label": "Horse Tail [Polinom]",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 4538,
+      "label": "Horse Jaw [Polinom]",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 1473,
+      "label": "Eye Bowl [Sprut]",
+      "quantity": 2,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 1474,
+      "label": "Pop Group [MPZ-301]",
+      "quantity": 2,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 1478,
+      "label": "Top Dome [3R41 Volna]",
+      "quantity": 2,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 1550,
+      "label": "Top Steer [Fregat]",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 1552,
+      "label": "Top Pair [MR-800 Flag]",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 1581,
+      "label": "Palm Frond [MR-212 Nayada]",
+      "quantity": 3,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 3423,
+      "label": "Round House TACAN",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 3331,
+      "label": "Kite Screech A [Radar]",
+      "quantity": 1,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 3410,
+      "label": "Bass Tilt [Radar]",
+      "quantity": 3,
+      "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 109,
+      "quantity": 20,
+      "label": "SS-N-19 Shipwreck [P-700 Granit]",
+      "notes": "CMO weapon 109 lists the 1980 Kirov fit; default configuration capacity 20."
+    },
+    {
+      "weapon_id": 411,
+      "quantity": null,
+      "label": "SS-N-14 Silex [84R, AT-2UM]",
+      "notes": "CMO weapon 411 explicitly lists the 1980 Kirov configuration."
+    },
+    {
+      "weapon_id": 1674,
+      "quantity": null,
+      "label": "SA-N-6a Grumble [5R55RM]",
+      "notes": "CMO weapon 1674 lists Kirov as a user of the SA-N-6 VLS."
+    },
+    {
+      "weapon_id": 611,
+      "quantity": null,
+      "label": "SET-65M Enot-2",
+      "notes": "CMO weapon 611 lists Kirov as a user through its 533mm Quint TT and magazine."
+    }
+  ],
+  "mounts": [],
+  "game_attributes": {
+    "game_horizon_category": "cruiser",
+    "damage_points": 29100,
+    "radar_signature": "large",
+    "max_speed_kts": 31
+  },
+  "equipment_fit": {
+    "source": {
+      "system": "CMO DB3000 public viewer",
+      "original_id": 153,
+      "database_version": 519,
+      "url": "https://cmo-db.com/en/cmo/ship/153"
+    },
+    "launchers": [
+      {
+        "model": "PK-2 DL [ZIF-121]",
+        "capacity": 2,
+        "fire_interval_sec": 1,
+        "comments": "1970, 2x Tubes, 140mm",
+        "payloads": [
+          {
+            "model": "PK-2 chaff/decoy rounds",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "CMO lists multiple PK-2 expendables; exact weapon record IDs not confirmed."
+          }
+        ]
+      },
+      {
+        "model": "SS-N-19 Shipwreck",
+        "capacity": 20,
+        "fire_interval_sec": 3,
+        "comments": "1980",
+        "payloads": [
+          {
+            "model": "SS-N-19 Shipwreck [P-700 Granit]",
+            "original_id": 109,
+            "status": "verified",
+            "notes": "CMO weapon 109 explicitly associates the weapon with Kirov."
+          }
+        ]
+      },
+      {
+        "model": "RBU-1000 [Smerch-3]",
+        "capacity": 1,
+        "fire_interval_sec": 1,
+        "comments": "1963, 5 Salvos, Automatic Reload",
+        "payloads": [
+          {
+            "model": "RBU-1000 anti-submarine rocket",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "Launcher configuration transcribed from CMO; exact weapon ID not verified."
+          }
+        ]
+      },
+      {
+        "model": "RBU-6000 [Smerch-2]",
+        "capacity": 1,
+        "fire_interval_sec": 1,
+        "comments": "1961, 6 Salvos",
+        "payloads": [
+          {
+            "model": "RBU-6000 anti-submarine rocket",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "Launcher configuration transcribed from CMO; exact weapon ID not verified."
+          }
+        ]
+      },
+      {
+        "model": "SA-N-4b Gecko [9K33M Osa-2M, ZIF-122] Twin Rail",
+        "capacity": 2,
+        "fire_interval_sec": 2,
+        "comments": "1981",
+        "payloads": [
+          {
+            "model": "SA-N-4b Gecko",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "Exact weapon association to this Kirov fit not confirmed."
+          }
+        ]
+      },
+      {
+        "model": "SS-N-14 Silex Twin Rail",
+        "capacity": 2,
+        "fire_interval_sec": 10,
+        "comments": "1985",
+        "payloads": [
+          {
+            "model": "SS-N-14 Silex [84R, AT-2UM]",
+            "original_id": 411,
+            "status": "verified",
+            "notes": "CMO weapon 411 explicitly lists Kirov 1980."
+          }
+        ]
+      },
+      {
+        "model": "SA-N-6 Grumble [S-300F Fort, 5R55RM] VLS [8 Cells]",
+        "capacity": 8,
+        "fire_interval_sec": 2,
+        "comments": null,
+        "payloads": [
+          {
+            "model": "SA-N-6a Grumble [5R55RM]",
+            "original_id": 1674,
+            "status": "verified",
+            "notes": "CMO weapon 1674 lists Kirov as a user."
+          }
+        ]
+      },
+      {
+        "model": "AK-100 100mm/70 Single",
+        "capacity": 175,
+        "fire_interval_sec": 1,
+        "comments": "1979",
+        "payloads": [
+          {
+            "model": "100mm AK-100 ammunition",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "Mount and capacity transcribed; exact ammunition weapon ID not verified."
+          }
+        ]
+      },
+      {
+        "model": "AK-630M 30mm/65 Gatling",
+        "capacity": 5,
+        "fire_interval_sec": 8,
+        "comments": "1979",
+        "payloads": [
+          {
+            "model": "AK-630M 30mm ammunition",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "Mount and capacity transcribed; exact ammunition weapon ID not verified."
+          }
+        ]
+      },
+      {
+        "model": "533mm Quint TT",
+        "capacity": 5,
+        "fire_interval_sec": 5,
+        "comments": "1981, ASW, SET-65M",
+        "payloads": [
+          {
+            "model": "SET-65M Enot-2",
+            "original_id": 611,
+            "status": "verified",
+            "notes": "CMO weapon 611 lists Kirov as a user."
+          }
+        ]
+      }
+    ],
+    "magazines": [
+      {
+        "model": "Helicopter Magazine",
+        "capacity": 10000,
+        "comments": "Russia, 1982, 24x Torpedoes",
+        "contents": []
+      },
+      {
+        "model": "533mm Torpedo",
+        "capacity": 10,
+        "comments": "1981, SET-65M",
+        "contents": [
+          {
+            "model": "SET-65M Enot-2",
+            "original_id": 611,
+            "status": "verified",
+            "notes": "CMO weapon 611 lists Kirov magazine usage."
+          }
+        ]
+      },
+      {
+        "model": "AK-630M",
+        "capacity": 80,
+        "comments": "8x Mounts",
+        "contents": []
+      }
+    ],
+    "datalinks": [
+      {
+        "type": "Radio",
+        "model": "HF Radio [Secure]",
+        "range_nm": 300,
+        "channels": 10
+      },
+      {
+        "type": "ASM/SSM Weapon Link (Soviet/Russia)",
+        "model": "ASM/SSM Command Datalink [24 Channels]",
+        "range_nm": 350,
+        "channels": 24
+      },
+      {
+        "type": "SA-10/SA-N-6 Weapon Link",
+        "model": "SA-10 Command Datalink [24 Channels]",
+        "range_nm": 120,
+        "channels": 24
+      },
+      {
+        "type": "Radio",
+        "model": "LF Radio [Unsecure]",
+        "range_nm": 100,
+        "channels": 10
+      },
+      {
+        "type": "Radio",
+        "model": "VHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      },
+      {
+        "type": "Punch Bowl SATCOM",
+        "model": "Punch Bowl RORSAT Uplink",
+        "range_nm": 2000,
+        "channels": 1
+      },
+      {
+        "type": "Radio",
+        "model": "Generic UHF Datalink [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      },
+      {
+        "type": "Radio",
+        "model": "Generic HF Datalink",
+        "range_nm": 100,
+        "channels": 10
+      },
+      {
+        "type": "Radio",
+        "model": "UHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      }
+    ]
+  }
+}
