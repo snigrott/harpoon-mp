@@ -54,6 +54,15 @@ echo "Revision:"
 git log -1 --oneline
 
 echo
+echo "== Stopping previous Harpoon MP instances before build =="
+# A previously attached sim_server owns the ANSI dashboard/status bar. Stop it
+# before CMake starts so its cursor-control output cannot overwrite compiler or
+# test diagnostics in this terminal.
+pkill -x sim_server 2>/dev/null || true
+pkill -x sim_client 2>/dev/null || true
+sleep 1
+
+echo
 echo "== Configuring Release build with tests =="
 
 # Match docs/BUILDING.md. Homebrew Qt needs an explicit prefix on macOS.
@@ -92,14 +101,6 @@ if [ ! -x "$BUILD_DIR/sim_server" ] || [ ! -x "$BUILD_DIR/sim_client" ]; then
     echo "ERROR: Expected build/sim_server and build/sim_client were not produced." >&2
     exit 1
 fi
-
-echo
-echo "== Stopping previous Harpoon MP instances =="
-pkill -x sim_server 2>/dev/null || true
-pkill -x sim_client 2>/dev/null || true
-
-# Give the old server a moment to release UDP 7777.
-sleep 1
 
 echo
 echo "== Starting BLUE client =="
