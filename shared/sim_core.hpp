@@ -832,11 +832,23 @@ public:
                 if (!std::isfinite(sonar_period) || !std::isfinite(sonar_on) ||
                     sonar_period <= 0.0 || sonar_on <= 0.0 || sonar_on > sonar_period)
                     throw std::runtime_error("invalid intermittent sonar timing for unit " + name);
-                const EmconMode sonar_operating_mode =
-                    sonar_mode == "active" ? EmconMode::Active :
-                    sonar_mode == "intermittent" ? EmconMode::Intermittent :
-                    EmconMode::Passive;
+                const auto sonar_overrides = emcon.value("sonars", nlohmann::json::object());
+                if (!sonar_overrides.is_object())
+                    throw std::runtime_error("emcon.sonars must be an object keyed by physical sensor ID for unit " + name);
+                auto parse_sonar_mode = [&](const std::string& mode) {
+                    if (mode == "active") return EmconMode::Active;
+                    if (mode == "passive") return EmconMode::Passive;
+                    if (mode == "intermittent") return EmconMode::Intermittent;
+                    throw std::runtime_error("invalid sonar EMCON mode for unit " + name + ": " + mode);
+                };
+                std::set<std::string> matched_sonar_overrides;
                 for (auto& sonar : ent.sonars) {
+                    const std::string sensor_key = std::to_string(sonar.sensor_id);
+                    const std::string selected_mode = sonar_overrides.value(
+                        sensor_key, sonar_mode);
+                    if (sonar_overrides.contains(sensor_key))
+                        matched_sonar_overrides.insert(sensor_key);
+                    const EmconMode sonar_operating_mode = parse_sonar_mode(selected_mode);
                     sonar.operating_mode = sonar_operating_mode;
                     sonar.emcon_period_sec = sonar_period;
                     sonar.emcon_duration_sec = sonar_on;
@@ -846,6 +858,8 @@ public:
                          (sonar_operating_mode == EmconMode::Intermittent &&
                           sonar_on == sonar_period));
                 }
+                if (matched_sonar_overrides.size() != sonar_overrides.size())
+                    throw std::runtime_error("emcon.sonars references an unknown physical sonar ID for unit " + name);
                 ent.emcon_period_sec=emcon.value("radar_period_sec", 60.0);
                 ent.emcon_duration_sec=emcon.value("radar_on_sec", 30.0);
                 if (!std::isfinite(ent.emcon_period_sec) || !std::isfinite(ent.emcon_duration_sec) ||
