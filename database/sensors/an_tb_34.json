@@ -6,7 +6,10 @@
     "system": "CMO DB3000",
     "original_id": 1532,
     "database_version": 519,
-    "url": "https://cmo-db.com/en/cmo/sensor/1532"
+    "url": "https://cmo-db.com/en/cmo/sensor/1532",
+    "platform_record_ids": [
+      685
+    ]
   },
   "description": "CMO DB3000 sensor record 1532; passive-only fat-line towed array.",
   "game_attributes": {
