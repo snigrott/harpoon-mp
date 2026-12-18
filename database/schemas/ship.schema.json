@@ -524,6 +524,40 @@
         "land"
       ],
       "description": "Simulation contact domain. Required for bespoke profiles when their domain cannot be inferred unambiguously from the platform record."
+    },
+    "aircraft": {
+      "type": "array",
+      "description": "Embarked aircraft complement; separate from facility capacity and aircraft operating capability.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "aircraft_id",
+          "quantity"
+        ],
+        "properties": {
+          "aircraft_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "role": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
     }
   },
   "allOf": [
