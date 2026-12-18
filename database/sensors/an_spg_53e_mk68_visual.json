@@ -1,13 +1,13 @@
 {
-  "sensor_id": 5308,
+  "sensor_id": 999000015,
   "name": "AN/SPG-53E (Mk 68 GFCS visual)",
   "category": "electro_optical",
   "source": {
-    "system": "Harpoon-MP; CMO DB3000 reference only",
-    "original_id": 5308
+    "system": "Harpoon-MP",
+    "original_id": null
   },
   "description": "Optical weapon director",
-  "notes": "Public reference: https://www.cmano-db.com/sensor/5308/. Original Harpoon-MP game fixture, not a full CMO sensor export. CMO 701 lists the Iowa-specific group 4447. Catalogued but no optical director runtime behavior is implemented.",
+  "notes": "Public reference: https://www.cmano-db.com/sensor/5308/. Original Harpoon-MP game fixture, not a full CMO sensor export. CMO 701 lists the Iowa-specific group 4447. Catalogued but no optical director runtime behavior is implemented. Internal catalogue ID migrated into the reserved Harpoon-MP namespace; CMO record identity is not asserted.",
   "game_attributes": {
     "max_range_nm": 0,
     "active": false,
