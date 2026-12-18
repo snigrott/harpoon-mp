@@ -1,0 +1,125 @@
+{
+  "aircraft_id": 7542,
+  "name": "SH-60B Seahawk [LAMPS III]",
+  "category": "helicopter",
+  "operator_country": "United States",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 7542,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/aircraft/7542"
+  },
+  "description": "U.S. Navy shipborne LAMPS Mark III helicopter used for anti-submarine warfare, anti-surface surveillance and targeting, and maritime utility missions.",
+  "notes": "Representative late SH-60B fit from CMO DB3000 record 7542. Performance and equipment are profile-specific; do not conflate this with SH-60F or later MH-60R configurations. The CMO ASW patrol loadout lists a 35 nm combat radius; actual radius varies by payload, fuel tanks, and mission profile. The current Perry catalogue record is short-hull and remains assigned one SH-2F; this SH-60B is available for a future long-hull Perry profile or scenario-specific assignment.",
+  "characteristics": {
+    "crew": 3,
+    "length_m": 15.24,
+    "rotor_diameter_m": 16.36,
+    "height_m": 5.18,
+    "empty_weight_kg": 6895,
+    "max_takeoff_weight_kg": 10433,
+    "engine_model": "T700-GE-401C",
+    "engine_count": 2,
+    "engine_power_shp_each": 1720,
+    "fuel_capacity_l": 1810
+  },
+  "game_attributes": {
+    "max_speed_kts": 155,
+    "combat_radius_nm": 35,
+    "damage_points": 5,
+    "agility": 1,
+    "role": "anti_submarine_warfare"
+  },
+  "sensor_fit": [
+    {
+      "model": "AN/APS-124",
+      "type": "surface-search radar",
+      "range_nm": 160
+    },
+    {
+      "model": "AN/APN-217",
+      "type": "navigation radar",
+      "range_nm": 35
+    },
+    {
+      "model": "AN/ASQ-81(V)4",
+      "type": "magnetic anomaly detector",
+      "range_nm": 1
+    },
+    {
+      "model": "AN/ALQ-142",
+      "type": "ESM / ELINT receiver",
+      "range_nm": 500
+    },
+    {
+      "model": "AN/AAS-44(V)",
+      "type": "infrared target search and tracking",
+      "range_nm": 30
+    },
+    {
+      "model": "AN/AAR-47(V)",
+      "type": "missile approach warning system",
+      "range_nm": 5
+    },
+    {
+      "model": "AN/ALQ-144A(V)1",
+      "type": "infrared countermeasure"
+    },
+    {
+      "model": "Generic night-vision goggles",
+      "type": "night vision"
+    },
+    {
+      "model": "Generic laser designator",
+      "type": "laser target designator and ranger",
+      "range_nm": 10
+    }
+  ],
+  "payload_options": [
+    {
+      "name": "Mk 46 NEARTIP Mod 5A(S) torpedo",
+      "original_id": null,
+      "status": "unresolved"
+    },
+    {
+      "name": "Mk 50 Barracuda Mod 0 lightweight torpedo",
+      "original_id": null,
+      "status": "unresolved"
+    },
+    {
+      "name": "AGM-119B Penguin Mk 2 Mod 7 anti-ship missile",
+      "original_id": null,
+      "status": "unresolved"
+    },
+    {
+      "name": "AGM-114K Hellfire II",
+      "original_id": null,
+      "status": "unresolved"
+    },
+    {
+      "name": "AN/SSQ-53D DIFAR sonobuoys",
+      "original_id": null,
+      "status": "unresolved"
+    },
+    {
+      "name": "AN/SSQ-62C DICASS sonobuoys",
+      "original_id": null,
+      "status": "unresolved"
+    },
+    {
+      "name": "120 USG external fuel tank",
+      "original_id": null,
+      "status": "unresolved"
+    }
+  ],
+  "references": [
+    {
+      "title": "CMO DB3000 SH-60B Seahawk, record 7542",
+      "url": "https://cmo-db.com/en/cmo/aircraft/7542"
+    },
+    {
+      "title": "U.S. Navy / National Park Service SH-60B mission brief",
+      "url": "https://savage.nps.edu/Savage/AircraftHelicopters/SH60SeahawkUnitedStates/SikorskySH60bMissionBrief.pdf"
+    }
+  ]
+}
