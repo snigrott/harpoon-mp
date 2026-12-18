@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000021,
+  "next_id": 999000023,
   "allocated": [
     {
       "id": 999000000,
@@ -153,6 +153,20 @@
       "path": "database/weapons/999000020_phalanx_blk0_internal.json",
       "name": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
       "purpose": "Bespoke gameplay approximation for Block 0 fit on Iowa and Perry; no CMO weapon ID asserted."
+    },
+    {
+      "id": 999000021,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000021_ka27pl_helix_a.json",
+      "name": "Ka-27PL Helix A",
+      "purpose": "Bespoke ASW helicopter profile; exact current DB3000 aircraft ID not verified."
+    },
+    {
+      "id": 999000022,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000022_sh2f_seasprite_usn.json",
+      "name": "SH-2F Seasprite [USN LAMPS I]",
+      "purpose": "Bespoke USN short-hull Perry helicopter profile; exact CMO aircraft ID not verified."
     }
   ]
 }
