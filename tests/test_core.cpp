@@ -836,6 +836,36 @@ int main() {
               game_sonar_detection_roll(8802, 8801, 882, 1.0));
     }
 
+    // GR-013 Step 4: passive sonar fix needs two fresh, forward-intersecting
+    // bearings from distinct observer platforms. Extra arrays on one hull do
+    // not create a second triangulation baseline.
+    {
+        SonarObservation a{};
+        a.observer_id = 9101; a.sensor_id = 91; a.time_sec = 100.0;
+        a.kind = SonarObservationKind::Bearing; a.observer_x_nm = 0.0;
+        a.observer_y_nm = 0.0; a.measured_bearing_deg = 90.0;
+        a.bearing_sigma_deg = 1.0; a.sharing_eligible = true;
+        SonarObservation b = a;
+        b.observer_id = 9102; b.sensor_id = 92;
+        b.observer_x_nm = 10.0; b.observer_y_nm = 0.0;
+        b.measured_bearing_deg = 0.0;
+        SonarObservation samePlatform = b;
+        samePlatform.observer_id = 9101; samePlatform.sensor_id = 93;
+        check(!Simulation::select_sonar_bearing_fix({a, samePlatform}, 100.0).valid);
+        const auto fix = Simulation::select_sonar_bearing_fix({a, b}, 100.0);
+        check(fix.valid);
+        check(std::abs(fix.x_nm - 10.0) < 1e-6);
+        check(std::abs(fix.y_nm) < 1e-6);
+        check(fix.first.observer_id != fix.second.observer_id);
+        check(fix.uncertainty_major_nm > 0.0);
+        SonarObservation stale = b; stale.time_sec = 60.0;
+        check(!Simulation::select_sonar_bearing_fix({a, stale}, 100.0).valid);
+        SonarObservation badGeometry = b; badGeometry.measured_bearing_deg = 95.0;
+        check(!Simulation::select_sonar_bearing_fix({a, badGeometry}, 100.0).valid);
+        SonarObservation backward = b; backward.measured_bearing_deg = 180.0;
+        check(!Simulation::select_sonar_bearing_fix({a, backward}, 100.0).valid);
+    }
+
     // Public CMO DB3000 values in Slava's catalog record must flow through
     // the ordinary loader and snapshot path. This dedicated fixture keeps the
     // playable default scenario free to change independently of the test.
