@@ -1,0 +1,22 @@
+{
+  "sensor_id": 3301,
+  "name": "Front Door C [Argon 1164]",
+  "category": "radar",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 3301,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/3301"
+  },
+  "description": "CMO DB3000 sensor record 3301.",
+  "game_attributes": {
+    "max_range_nm": 270,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "scan_interval_sec": 5,
+    "max_detection_range_nm": 270,
+    "notes": "CMO DB3000 sensor record 3301."
+  }
+}
