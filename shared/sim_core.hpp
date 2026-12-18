@@ -2176,17 +2176,20 @@ private:
                 const bool fresh_esm_observation = std::any_of(
                     observations.begin(), observations.end(),
                     [&](const game_esm::Bearing& observation) {
-                        return std::abs(observation.time_sec - sim_time) <= 1e-9 &&
-                            std::any_of(entities.begin(), entities.end(),
-                                [&](const Entity& observer) {
-                                    if (observer.id != observation.observer) return false;
-                                    return std::any_of(observer.esm_receivers.begin(),
-                                        observer.esm_receivers.end(),
-                                        [&](const ESMReceiverRuntime& receiver) {
-                                            return receiver.sensor_id == observation.receiver_sensor_id &&
-                                                receiver.scan_due;
-                                        });
-                                });
+                        if (std::abs(observation.time_sec - sim_time) > 1e-9) return false;
+                        const auto observer_it = std::find_if(entities.begin(), entities.end(),
+                            [&](const Entity& observer) { return observer.id == observation.observer; });
+                        if (observer_it == entities.end()) return false;
+                        // Legacy synthetic fixtures have no physical receiver
+                        // catalog and intentionally observe every phase.
+                        if (observer_it->esm_receivers.empty())
+                            return observer_it->esm_range_nm > 0.0;
+                        return std::any_of(observer_it->esm_receivers.begin(),
+                            observer_it->esm_receivers.end(),
+                            [&](const ESMReceiverRuntime& receiver) {
+                                return receiver.sensor_id == observation.receiver_sensor_id &&
+                                    receiver.scan_due;
+                            });
                     });
                 if (radar_detected || fresh_esm_observation)
                     contact.last_evidence_sec = sim_time;
