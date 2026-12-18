@@ -7,14 +7,14 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/130"
   },
-  "notes": "Victor III / Project 671RTMK reference configuration based on CMO DB3000 record 240 (1988 Soviet configuration). Public ODIN reference supplies class-level tube and weapons context; CMO platform and linked records supply the modeled fit. CMO launcher rows are preserved as source loadout entries and are not interpreted as physical tube counts. Speed is a 30 kt reference value from the public legacy CMO record. Public class reference describes four 533mm and two 650mm torpedo tubes, with a published capacity of 24 weapons or 36 mines; CMO's 1988 platform fit separately lists its launcher rows and 18-round magazine. Canonical platform identity updated to DB3000 record 130. Rebased the representative profile to the later standard Project 671RTMK DB3000 configuration, record 130; the separate 2017 Kalibr modernization is not folded into the standard class profile.",
+  "notes": "Representative late-service Project 671RTMK Victor III profile using CMO DB3000 platform record 130 (1992 Russian configuration). This is the standard 1992 profile, not the separate 2017 Kalibr modernization. The 1988 record 240's SS-N-21a loadout is not carried forward because it is absent from the selected 130 record.",
   "class_name": "Project 671RTMK",
   "hull_number": null,
   "ship_type": "Nuclear Powered Attack Submarine",
-  "operator_country": "Soviet Union",
+  "operator_country": "Russia",
   "characteristics": {
-    "year_commissioned": 1988,
-    "year_decommissioned": 1991,
+    "year_commissioned": 1992,
+    "year_decommissioned": null,
     "length_m": 107.2,
     "beam_m": 10.8,
     "draft_m": 7.2,
@@ -60,10 +60,46 @@
         "front": 18,
         "side": 100,
         "rear": 18
+      },
+      {
+        "type": "Visual Detection Range",
+        "front": 2.71,
+        "side": 4.52,
+        "rear": 2.71
+      },
+      {
+        "type": "Visual Classification Range",
+        "front": 0.68,
+        "side": 1.13,
+        "rear": 0.68
+      },
+      {
+        "type": "Infrared Detection Range",
+        "front": 2.71,
+        "side": 4.52,
+        "rear": 2.71
+      },
+      {
+        "type": "Infrared Classification Range",
+        "front": 0.68,
+        "side": 1.13,
+        "rear": 0.68
+      },
+      {
+        "type": "Radar A-D Band",
+        "front": 36,
+        "side": 40.8,
+        "rear": 36
+      },
+      {
+        "type": "Radar E-M Band",
+        "front": 36,
+        "side": 40.8,
+        "rear": 36
       }
     ],
     "max_speed_kts_source": "Public legacy CMO record for PLA-671RTMK Victor III",
-    "cmo_configuration_year": 1988,
+    "cmo_configuration_year": 1992,
     "public_class_context": {
       "class_entry_service_year": 1979,
       "physical_torpedo_tubes_533mm": 4,
@@ -141,21 +177,20 @@
   "weapons": [
     {
       "weapon_id": 114,
-      "quantity": null,
       "label": "MG-74",
-      "notes": "CMO weapon 114 is explicitly identified as a decoy (expendable), despite being assigned to a 533mm TT in the Victor III platform fit."
+      "quantity": null,
+      "notes": "CMO identifies MG-74 as an expendable decoy despite the 533mm TT launcher comment."
     },
     {
       "weapon_id": 1680,
-      "quantity": null,
       "label": "65-76 Kit WH",
-      "notes": "CMO weapon 1680; platform record 240 associates 65-76 with the 650mm TT."
+      "quantity": null
     },
     {
-      "weapon_id": 1115,
+      "weapon_id": 999000012,
+      "label": "USET-80K (payload identity only)",
       "quantity": null,
-      "label": "SS-N-21a Sampson [S-10 Granat, 200kT Nuclear]",
-      "notes": "CMO weapon 1115 explicitly lists the 1988 Victor III (platform record 240) as a user via its 533mm TT and Victor III magazine. This is the nuclear a-variant; do not conflate with conventional SS-N-21b."
+      "notes": "Internal placeholder for the unresolved USET-80K payload; not a verified CMO weapon ID."
     }
   ],
   "mounts": [],
@@ -177,13 +212,12 @@
         "model": "Signal Ejector",
         "capacity": 2,
         "fire_interval_sec": 5,
-        "comments": "1980s",
+        "comments": "1980s.",
         "payloads": [
           {
-            "model": "Torpedo Decoys (specific model not stated)",
+            "model": "Torpedo decoy (specific model not stated)",
             "original_id": null,
-            "status": "unresolved",
-            "notes": "The platform fit does not identify an exact weapon model for the signal ejector."
+            "status": "unresolved"
           }
         ]
       },
@@ -197,7 +231,7 @@
             "model": "SA-N-8 Gremlin [9K34 Strela-3]",
             "original_id": null,
             "status": "unresolved",
-            "notes": "A related SA-14/9M36 CMO record exists, but exact SA-N-8 weapon association to this submarine record was not verified."
+            "notes": "Exact CMO weapon record not verified."
           }
         ]
       },
@@ -205,13 +239,12 @@
         "model": "533mm TT",
         "capacity": 1,
         "fire_interval_sec": 5,
-        "comments": "1987, SSN, Victor III, MG-74",
+        "comments": "1992, SSN, Victor III.",
         "payloads": [
           {
             "model": "MG-74",
             "original_id": 114,
-            "status": "verified",
-            "notes": "CMO weapon record identifies MG-74 as an expendable decoy."
+            "status": "verified"
           }
         ]
       },
@@ -219,13 +252,13 @@
         "model": "533mm TT",
         "capacity": 1,
         "fire_interval_sec": 5,
-        "comments": "1987, SSN, Victor III, USET-80",
+        "comments": "1992, SSN, Victor III.",
         "payloads": [
           {
-            "model": "USET-80",
+            "model": "USET-80K",
             "original_id": null,
             "status": "unresolved",
-            "notes": "The exact current CMO DB3000 weapon record ID was not verified; legacy cmano-db ID is not substituted."
+            "notes": "Exact CMO weapon record not verified."
           }
         ]
       },
@@ -233,13 +266,12 @@
         "model": "650mm TT",
         "capacity": 1,
         "fire_interval_sec": 5,
-        "comments": "1985, SSN, Victor III, 65-76",
+        "comments": "1992, SSN, Victor III.",
         "payloads": [
           {
             "model": "65-76 Kit WH",
             "original_id": 1680,
-            "status": "verified",
-            "notes": "CMO weapon record 1680."
+            "status": "verified"
           }
         ]
       }
@@ -248,26 +280,24 @@
       {
         "model": "Torpedo Decoys",
         "capacity": 20,
-        "comments": "1980s",
+        "comments": "1980s.",
         "contents": [
           {
             "model": "Torpedo decoy (specific model not stated)",
             "original_id": null,
-            "status": "unresolved",
-            "notes": "The platform magazine row does not identify an exact weapon model."
+            "status": "unresolved"
           }
         ]
       },
       {
         "model": "Victor III",
-        "capacity": 18,
-        "comments": "1988, SS-N-21",
+        "capacity": 22,
+        "comments": "1992.",
         "contents": [
           {
-            "model": "SS-N-21a Sampson [S-10 Granat, 200kT Nuclear]",
-            "original_id": 1115,
-            "status": "verified",
-            "notes": "CMO weapon record 1115 explicitly lists platform record 240 and the Victor III magazine."
+            "model": "Mixed torpedo/weapon load not itemized by the platform record",
+            "original_id": null,
+            "status": "unresolved"
           }
         ]
       }
