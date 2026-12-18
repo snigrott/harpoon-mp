@@ -609,7 +609,7 @@ Do not interpret this architecture section as a claim that the work is implement
 ### December 18, 2026 — sonar step 1 operating state and EMCON (IMPLEMENTED; TESTS ADDED)
 
 - Added an independent `EmconMode` and active-emission state to each physical sonar runtime. Catalogue active/passive fields remain capabilities, not current state.
-- Scenario units now accept `emcon.sonar` values `active`, `passive` or `intermittent`; intermittent timing uses `sonar_period_sec` and `sonar_on_sec` (60/30-second defaults). Invalid modes/timing reject scenario load.
+- Scenario units now accept `emcon.sonar` values `active`, `passive` or `intermittent`; optional `emcon.sonars` maps physical sensor IDs to per-array overrides. Intermittent timing uses `sonar_period_sec` and `sonar_on_sec` (60/30-second defaults). Invalid modes/timing and unknown sensor overrides reject scenario load.
 - Passive-capable arrays continue listening regardless of active sonar mode. Active-only arrays scan only while their active emission window is enabled. Each array retains its own scan cadence and intermittent clock.
 - Sonar state is not coupled to radar EMCON. No sonar player-order/UI command was added; scenario control is the current configuration interface.
 - Added regression coverage for passive-only, active-only and dual-capability arrays, intermittent transmission windows, scan eligibility and radar/sonar EMCON independence.
