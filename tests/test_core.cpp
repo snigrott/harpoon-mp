@@ -847,7 +847,7 @@ int main() {
         a.bearing_sigma_deg = 1.0; a.sharing_eligible = true;
         SonarObservation b = a;
         b.observer_id = 9102; b.sensor_id = 92;
-        b.observer_x_nm = 10.0; b.observer_y_nm = 0.0;
+        b.observer_x_nm = 10.0; b.observer_y_nm = -10.0;
         b.measured_bearing_deg = 0.0;
         SonarObservation samePlatform = b;
         samePlatform.observer_id = 9101; samePlatform.sensor_id = 93;
