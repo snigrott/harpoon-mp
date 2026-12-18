@@ -185,12 +185,6 @@
       "weapon_id": 1680,
       "label": "65-76 Kit WH",
       "quantity": null
-    },
-    {
-      "weapon_id": 999000012,
-      "label": "USET-80K (payload identity only)",
-      "quantity": null,
-      "notes": "Internal placeholder for the unresolved USET-80K payload; not a verified CMO weapon ID."
     }
   ],
   "mounts": [],
