@@ -644,3 +644,12 @@ Do not interpret this architecture section as a claim that the work is implement
 - Added protocol-v7 sensor inventory snapshot fields and targeted sensor-mode command fields. Server validates the command shape and resolves the physical sensor ID on the controlled friendly platform before applying it.
 - Added regression coverage for targeted radar/sonar mode changes and sensor inventory publication.
 - Existing platform-wide radar EMCON remains available as a default; changing one table row creates/updates only that sensor's override.
+
+
+### December 18, 2026 — sonar Step 4: passive multi-platform fix (IMPLEMENTED; BUILD VERIFICATION PENDING)
+
+- Added passive-bearing triangulation from recent sonar observations across distinct observing platforms.
+- Multiple sonar arrays on one observer platform are retained as evidence but count as one viewpoint; at most one recent observation per observer enters a candidate pair.
+- Pair constraints: 30-second observation freshness, 15-second maximum time skew, at least 15-degree crossing geometry, and forward intersection along both bearings.
+- Accepted fixes update the existing side-owned track conservatively and remain distinct from ESM fix/bearing state. Individual platform/sensor custody is preserved.
+- Added deterministic unit coverage for valid geometry and rejection cases. CI/live acceptance still required.
