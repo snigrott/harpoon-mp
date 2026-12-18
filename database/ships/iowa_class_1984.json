@@ -176,8 +176,8 @@
     {
       "weapon_id": 1912,
       "label": "RGM-84D Harpoon IC",
-      "quantity": 16,
-      "notes": "Provisional Harpoon-family payload association for the Mk141 launcher; exact CMO 1169 variant not explicit in the platform record."
+      "quantity": 4,
+      "notes": "Provisional Harpoon-family payload association for the Mk141 launcher; exact 1990 CMO variant not explicit."
     },
     {
       "weapon_id": 2501,
@@ -222,8 +222,8 @@
         {
           "weapon_id": 1912,
           "label": "RGM-84D Harpoon IC",
-          "quantity": 16,
-          "notes": "Provisional Harpoon-family payload association; exact CMO variant not explicit."
+          "quantity": 4,
+          "notes": "Provisional variant association; CMO 1169 lists Mk141 but does not state the exact Harpoon variant in the indexed row."
         }
       ]
     },
@@ -345,9 +345,10 @@
         "comments": "1977; four RGM-84A.",
         "payloads": [
           {
-            "model": "RGM-84A Harpoon",
+            "model": "Harpoon-family missile (exact variant unconfirmed)",
             "original_id": 1912,
-            "status": "verified"
+            "status": "unresolved",
+            "notes": "Mk141 launcher is verified; platform-level variant is not explicit."
           }
         ]
       },
