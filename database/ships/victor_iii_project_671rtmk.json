@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/130"
   },
-  "notes": "Representative late-service Project 671RTMK Victor III profile using CMO DB3000 platform record 130 (1992 Russian configuration). This is the standard 1992 profile, not the separate 2017 Kalibr modernization. The 1988 record 240's SS-N-21a loadout is not carried forward because it is absent from the selected 130 record.",
+  "notes": "Representative late-service Project 671RTMK Victor III profile using CMO DB3000 platform record 130 (1992 Russian configuration). This is the standard 1992 profile, not the separate 2017 Kalibr modernization. The 1988 record 240's SS-N-21a loadout is not carried forward because it is absent from the selected 130 record. Research-only class-context and source-speed fields were removed; selected 1992 platform identity and gameplay-relevant characteristics remain.",
   "class_name": "Project 671RTMK",
   "hull_number": null,
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -98,25 +98,7 @@
         "rear": 36
       }
     ],
-    "max_speed_kts_source": "Public legacy CMO record for PLA-671RTMK Victor III",
-    "cmo_configuration_year": 1992,
-    "public_class_context": {
-      "class_entry_service_year": 1979,
-      "physical_torpedo_tubes_533mm": 4,
-      "physical_torpedo_tubes_650mm": 2,
-      "published_weapon_or_mine_capacity": {
-        "weapons": 24,
-        "mines": 36
-      },
-      "sources": [
-        {
-          "name": "U.S. Army ODIN equipment reference: Victor III / Project 671RTM/RTMK",
-          "url": "https://odin.t2com.army.mil/WEG/Asset/Victor_III-Class_%28Project_671RTM/RTMK_Shchuka_Class%29_Russian_Nuclear-Powered_Attack_Submarine",
-          "supports": "Class entry into service, tube arrangement, and published weapon/mine capacity."
-        }
-      ],
-      "reconciliation_note": "The public class reference describes six physical torpedo tubes and up to 24 weapons or 36 mines. CMO record 240 separately lists launcher/loadout rows and an 18-round Victor III magazine; these are preserved as CMO fit values rather than substituted for the public class-level capacity."
-    }
+    "cmo_configuration_year": 1992
   },
   "sensors": [
     {
