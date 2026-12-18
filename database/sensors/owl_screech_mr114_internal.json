@@ -1,0 +1,21 @@
+{
+  "sensor_id": 999000007,
+  "name": "Owl Screech [MR-114 Yakhond]",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "CMO platform 664 lists this director; a sensor-record ID could not be verified.",
+  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted.",
+  "game_attributes": {
+    "max_range_nm": 18,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "max_detection_range_nm": 18,
+    "notes": "CMO platform 664 lists this director; a sensor-record ID could not be verified."
+  }
+}
