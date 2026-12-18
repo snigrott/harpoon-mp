@@ -1,0 +1,75 @@
+{
+  "weapon_id": 1136,
+  "name": "SS-N-14 Silex [85RU, Dual-Role, UMGT-1 Torpedo + 185kg Unitary]",
+  "category": "asw_weapon",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 1136,
+    "platform_record_ids": [
+      153,
+      664
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/weapon/1136"
+  },
+  "description": "Dual-role rocket-torpedo carrier with a 185 kg unitary anti-ship warhead or an UMGT-1 torpedo payload.",
+  "notes": "CMO DB3000 weapon 1136 is explicitly carried by the 1992 Krivak I platform 664 and the 1984 Kirov platform 153. It supersedes the previous generic/older Silex association on those representative profiles.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "subsurface"
+    ],
+    "min_range_nm": 2,
+    "max_range_nm": 30,
+    "damage_dp": 185,
+    "guidance": "INS navigation with IR seeker; deploys UMGT-1 torpedo payload",
+    "role": "dual_role"
+  },
+  "source_parameters": {
+    "length_m": 7.2,
+    "span_m": 3,
+    "diameter_m": 0.57,
+    "weight_kg": 3930,
+    "climb_rate_mps": 107,
+    "range_surface_nm": {
+      "minimum": 4,
+      "maximum": 30
+    },
+    "hit_rate_surface_pct": 80,
+    "range_subsurface_nm": {
+      "minimum": 2,
+      "maximum": 30
+    },
+    "hit_rate_subsurface_pct": 90,
+    "seeker": {
+      "model": "IR Seeker",
+      "range_nm": 10,
+      "scan_interval_sec": 1
+    },
+    "warheads": [
+      {
+        "sequence": 1,
+        "model": "SS-N-14 Unitary ASuW",
+        "type": "HE blast/fragmentation",
+        "damage_points": 185,
+        "explosive_mass_kg": 185
+      },
+      {
+        "sequence": 2,
+        "model": "UMGT-1 Torpedo Payload",
+        "type": "weapon payload",
+        "damage_points": 1468
+      }
+    ],
+    "fuel": {
+      "type": "Rocket Fuel",
+      "capacity": 241
+    },
+    "capabilities": [
+      "terrain_following_search_pattern",
+      "bearing_only_launch",
+      "ins_navigation",
+      "level_cruise"
+    ]
+  }
+}
