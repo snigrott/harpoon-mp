@@ -821,6 +821,7 @@ void MainWindow::refreshInspector() {
     const QString solutionName = friendly ? "OWN UNIT" :
                                  bearingOnly ? "ESM BEARING" :
                                  passiveFix ? "PASSIVE FIX" :
+                                  track->solution == ContactSolution::ActiveSonarEcho ? "ACTIVE SONAR ECHO" :
                                  track->solution == ContactSolution::RadarTrack ?
                                      (radar_position_stale(*track) ? "RADAR TRACK (STALE)" : "RADAR TRACK") :
                                  "CONTACT";
@@ -868,7 +869,8 @@ void MainWindow::refreshInspector() {
                        .arg(static_cast<int>(track->esm_bearing_count));
     }
 
-    if (passiveFix || track->solution == ContactSolution::RadarTrack) {
+    if (passiveFix || track->solution == ContactSolution::RadarTrack ||
+        track->solution == ContactSolution::ActiveSonarEcho) {
         details += QString("Uncertainty: ±%1 / %2 nm<br>")
                        .arg(track->uncertainty_major_nm, 0, 'f', 2)
                        .arg(track->uncertainty_minor_nm, 0, 'f', 2);
