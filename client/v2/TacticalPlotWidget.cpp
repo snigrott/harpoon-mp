@@ -74,24 +74,6 @@ void TacticalPlotWidget::setWorldState(const SnapshotPacket& snapshot, const Dis
     snapshot_ = snapshot;
     history_ = history;
     snapshotArrivalMs_ = renderClock_.elapsed();
-    // Keep sensor-derived contacts on a continuous presentation path. New
-    // authoritative fixes update immediately in snapshot_, while the plotted
-    // symbol eases toward that solution instead of teleporting.
-    for (size_t i = 0; i < snapshot_.track_count; ++i) {
-        const auto& track = snapshot_.tracks[i];
-        if (track.solution == ContactSolution::Exact || track.solution == ContactSolution::BearingOnly)
-            continue;
-        auto& state = displayPositions_[track.id];
-        const QPointF target(track.x_nm, track.y_nm);
-        if (!state.initialized) {
-            state.from = target; state.to = target; state.startedMs = snapshotArrivalMs_; state.initialized = true;
-            continue;
-        }
-        const double elapsed = std::max<qint64>(0, snapshotArrivalMs_ - state.startedMs);
-        const double alpha = std::clamp(elapsed / 350.0, 0.0, 1.0);
-        const QPointF current = state.from + (state.to - state.from) * alpha;
-        state.from = current; state.to = target; state.startedMs = snapshotArrivalMs_;
-    }
     update();
 }
 
@@ -152,29 +134,11 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
                    .arg(mapStyle_ == MapStyle::Tactical ? QString{} : QStringLiteral("   |   Geographic data not loaded")));
 }
 
-QPointF TacticalPlotWidget::displayedWorldPosition(const TrackState& t) const {
-    if (t.solution == ContactSolution::Exact || t.solution == ContactSolution::BearingOnly)
-        return QPointF(t.x_nm, t.y_nm);
-    auto it = displayPositions_.find(t.id);
-    if (it == displayPositions_.end() || !it->second.initialized)
-        return QPointF(t.x_nm, t.y_nm);
-    const auto& state = it->second;
-    const double elapsed = std::max<qint64>(0, renderClock_.elapsed() - state.startedMs);
-    // 350 ms is long enough to absorb fix jitter without making a tactical
-    // contact visibly lag normal motion. This is presentation-only state.
-    const double alpha = std::clamp(elapsed / 350.0, 0.0, 1.0);
-    return state.from + (state.to - state.from) * alpha;
-}
-
 void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical, double fadeAlpha) const {
     QPointF displayWorld(t.x_nm, t.y_nm);
-    // Sensor-derived positional contacts use a persistent presentation state
-    // so a new fix does not teleport the symbol. Friendly/exact tracks retain
-    // snapshot interpolation below. History and bearing-only LOBs are untouched.
-    if (!historical && t.solution != ContactSolution::Exact &&
-        t.solution != ContactSolution::BearingOnly) {
-        displayWorld = displayedWorldPosition(t);
-    } else if (!historical && t.solution != ContactSolution::BearingOnly &&
+    // GR-014 Block 5 is presentation-only. Interpolate only between completed
+    // server-published track states; never create or correct tactical tracks here.
+    if (!historical && t.solution != ContactSolution::BearingOnly &&
         previousSnapshot_.sim_time_sec < snapshot_.sim_time_sec) {
         float displayX = t.x_nm;
         float displayY = t.y_nm;
