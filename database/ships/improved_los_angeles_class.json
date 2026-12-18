@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/685"
   },
-  "notes": "Representative late Improved Los Angeles / 688i profile using CMO DB3000 platform record 685 (2021 configuration). The 2005 record 549 fit is not carried forward where it differs. Historical commissioning date for USS Columbia remains 1995; CMO configuration year is recorded separately.",
+  "notes": "Representative late Improved Los Angeles / 688i profile using CMO DB3000 platform record 685 (2021 configuration). The 2005 record 549 fit is not carried forward where it differs. Historical commissioning date for USS Columbia remains 1995; CMO configuration year is recorded separately. Research-only public_class_context and source-speed commentary were removed; platform identity and source provenance remain in source and notes.",
   "class_name": "Improved Los Angeles",
   "hull_number": "SSN 771",
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -63,26 +63,7 @@
         "rear": 30
       }
     ],
-    "max_speed_kts_source": "Public class reference; CMO 685 profile does not state maximum speed.",
-    "cmo_configuration_year": 2021,
-    "public_class_context": {
-      "class_entry_service_year": 1976,
-      "physical_torpedo_tubes": 4,
-      "vls_cells": 12,
-      "sources": [
-        {
-          "name": "U.S. Navy Attack Submarines fact file",
-          "url": "https://www.navy.mil/Resources/Fact-Files/Display-FactFiles/article/2169558/attack-submarines-ssn/",
-          "supports": "Los Angeles class characteristics, propulsion, 12 VLS cells on Los Angeles-class boats."
-        },
-        {
-          "name": "COMSUBPAC USS Columbia (SSN 771) official page",
-          "url": "https://www.csp.navy.mil/columbia/About/",
-          "supports": "USS Columbia was commissioned in 1995; 688i platform context."
-        }
-      ],
-      "reconciliation_note": "The current CMO record 549 lists 2005 as Year Commissioned, while the U.S. Navy page states USS Columbia was commissioned in 1995. The ship record retains the historical commissioning year and records 2005 separately as the CMO configuration/reference year."
-    }
+    "cmo_configuration_year": 2021
   },
   "sensors": [
     {
