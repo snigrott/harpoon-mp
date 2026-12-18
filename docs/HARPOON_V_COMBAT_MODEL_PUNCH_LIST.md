@@ -635,3 +635,12 @@ Do not interpret this architecture section as a claim that the work is implement
 - Each overridden radar independently gates its scan scheduler and contributes an ESM-visible emission only while actually transmitting. Sensors without overrides inherit the platform mode. Radar damage still suppresses every radar on the platform in this increment.
 - Per-radar intermittent clocks use the platform's `radar_period_sec` / `radar_on_sec` timing values (60/30-second defaults); independent timing values per sensor can be added later if needed.
 - Added runtime regression coverage for active, passive and intermittent radar overrides while the platform default remains passive. No packet layout or live operator UI changed.
+
+
+### December 18, 2026 — live per-sensor EMCON UI (IMPLEMENTED; BUILD VERIFICATION PENDING)
+
+- Added a Sensors / EMCON table alongside the existing weapons table for every fitted physical radar, sonar array and ESM receiver on the controlled platform.
+- Radar and sonar buttons cycle Active (green ON), Passive (red OFF) and Intermittent (yellow INT). ESM is displayed as read-only PASSIVE.
+- Added protocol-v7 sensor inventory snapshot fields and targeted sensor-mode command fields. Server validates the command shape and resolves the physical sensor ID on the controlled friendly platform before applying it.
+- Added regression coverage for targeted radar/sonar mode changes and sensor inventory publication.
+- Existing platform-wide radar EMCON remains available as a default; changing one table row creates/updates only that sensor's override.
