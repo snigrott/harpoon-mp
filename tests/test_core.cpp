@@ -1862,6 +1862,44 @@ int main() {
     check(!sonarModes.entities[0].sonars[3].active_emitting);
     check(sonarModes.entities[0].emcon_mode == EmconMode::Passive);
 
+    // Radar EMCON is independently controllable per physical transmitter.
+    Simulation radarModes;
+    Entity radarPlatform{};
+    radarPlatform.id = 39;
+    radarPlatform.side = Side::Blue;
+    radarPlatform.emcon_mode = EmconMode::Passive;
+    radarPlatform.radar_active = false;
+    RadarSensorRuntime activeRadar{};
+    activeRadar.sensor_id = 501;
+    activeRadar.mode_overridden = true;
+    activeRadar.operating_mode = EmconMode::Active;
+    RadarSensorRuntime silentRadar{};
+    silentRadar.sensor_id = 502;
+    silentRadar.mode_overridden = true;
+    silentRadar.operating_mode = EmconMode::Passive;
+    RadarSensorRuntime intermittentRadar{};
+    intermittentRadar.sensor_id = 503;
+    intermittentRadar.mode_overridden = true;
+    intermittentRadar.operating_mode = EmconMode::Intermittent;
+    intermittentRadar.emcon_period_sec = 4.0;
+    intermittentRadar.emcon_duration_sec = 1.0;
+    radarPlatform.radars = {activeRadar, silentRadar, intermittentRadar};
+    radarModes.entities.push_back(radarPlatform);
+    radarModes.tick(1.0);
+    check(radarModes.entities[0].radars[0].scan_due);
+    check(radarModes.entities[0].radars[0].active_emitting);
+    check(!radarModes.entities[0].radars[1].scan_due);
+    check(!radarModes.entities[0].radars[1].active_emitting);
+    check(!radarModes.entities[0].radars[2].scan_due);
+    check(!radarModes.entities[0].radars[2].active_emitting);
+    check(radarModes.entities[0].has_current_radar_emission());
+    radarModes.tick(2.0);
+    check(radarModes.entities[0].radars[2].active_emitting);
+    check(radarModes.entities[0].radars[2].scan_due);
+    check(radarModes.entities[0].radars[0].scan_due);
+    check(!radarModes.entities[0].radars[1].scan_due);
+    check(radarModes.entities[0].emcon_mode == EmconMode::Passive);
+
     // Each observing platform owns a separate custody log. Detection by the
     // second ship contributes to the fused side picture without fabricating a
     // local detection record for the first ship (or vice versa).
