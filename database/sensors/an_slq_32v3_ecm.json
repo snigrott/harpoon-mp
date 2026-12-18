@@ -1,13 +1,13 @@
 {
-  "sensor_id": 9104,
+  "sensor_id": 999000017,
   "name": "AN/SLQ-32(V)3 ECM",
   "category": "other",
   "source": {
-    "system": "Harpoon-MP; CMO DB3000 reference only",
+    "system": "Harpoon-MP",
     "original_id": null
   },
   "description": "Electronic countermeasures component",
-  "notes": "Public reference: https://www.cmano-db.com/sensor/1575/. Original Harpoon-MP game fixture, not a full CMO sensor export. CMO group 1575; component DBID unresolved. Catalogued, ECM runtime not implemented.",
+  "notes": "Public reference: https://www.cmano-db.com/sensor/1575/. Original Harpoon-MP game fixture, not a full CMO sensor export. CMO group 1575; component DBID unresolved. Catalogued, ECM runtime not implemented. Internal component record for the AN/SLQ-32(V)3 sensor group; component CMO ID is not verified.",
   "game_attributes": {
     "max_range_nm": 0,
     "active": false,
