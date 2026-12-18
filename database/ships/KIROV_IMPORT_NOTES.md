@@ -28,8 +28,8 @@ The sensor IDs below are the IDs linked from the CMO platform record. Repeated i
 - Top Pair [MR-800 Flag] (1552)
 - Palm Frond [MR-212 Nayada] (1581, x3)
 - Round House TACAN (3423)
-- Kite Screech A [Radar] (3331)
-- Bass Tilt [Radar] (3410; three director groups)
+- Kite Screech A [MR-145] sensor group (1536), with Kite Screech A [Radar] (3331) and [TV Camera] (3673) components.
+- Bass Tilt [MR-123 Vympal] sensor group (1548, x3), each with [Radar] (3410), [Laser Rangefinder] (3591), and [TV Camera] (3663) components.
 
 ## CMO launcher and magazine fit
 
