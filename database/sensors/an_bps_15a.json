@@ -6,7 +6,10 @@
     "system": "CMO DB3000",
     "original_id": 991,
     "database_version": 519,
-    "url": "https://cmo-db.com/en/cmo/sensor/991"
+    "url": "https://cmo-db.com/en/cmo/sensor/991",
+    "platform_record_ids": [
+      685
+    ]
   },
   "description": "Radar, surface-search medium range.",
   "game_attributes": {
