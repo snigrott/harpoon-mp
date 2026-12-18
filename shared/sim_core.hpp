@@ -129,6 +129,8 @@ inline double game_radar_detection_roll(uint32_t target_id, uint32_t observer_id
     return static_cast<double>(x >> 11) * (1.0 / 9007199254740992.0);
 }
 
+struct SonarObservation;
+
 struct SideContact {
     uint32_t target_id = 0; // Server-only authoritative Entity.id; never serialized.
     uint64_t public_handle = 0; // Random, side-scoped protocol handle; never derived from target_id.
