@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/1169"
   },
-  "notes": "1984 USS Iowa historical configuration, adapted as an original Harpoon-MP gun-only test platform. CMO public index reference: https://cmo-db.com/en/cmo/ship/701 (partial indexed record, not a complete CMO export). Historical service dates: https://www.history.navy.mil/our-collections/photography/us-navy-ships/battleships/iowa-bb-61.html . Historical dimensions and speed: https://www.navsource.net/archives/01/61a.htm . Runtime damage points, quantities, sensor and weapon performance are original test values. Missile and defensive weapon loadouts are not modeled. Sensor fit is a partial CMO-referenced and historical catalogue, with independent runtime test values. CMO record 701 is labeled 1983; the historical ship recommissioned in 1984. See https://www.cmano-db.com/ship/701/ . Canonical platform identity updated to DB3000 record 1169. Rebased the representative profile to the later 1990 DB3000 Iowa configuration, record 1169; record 701 is retained only as an earlier-fit reference where compatible.",
+  "notes": "Representative late-service Iowa-class profile using CMO DB3000 platform record 1169 (1990 configuration). Runtime gun test weapons remain Harpoon-MP fixtures; the full CMO launcher, magazine, sensor and datalink inventory is recorded separately in equipment_fit. Missile and defensive payloads without a verified catalogue weapon record remain unresolved rather than inferred.",
   "class_name": "Iowa",
   "hull_number": "BB 61",
   "ship_type": "Battleship",
@@ -15,78 +15,153 @@
   "characteristics": {
     "year_commissioned": 1984,
     "year_decommissioned": 1990,
-    "length_m": 270.4,
+    "length_m": 271,
     "beam_m": 33,
-    "draft_m": 11.5,
+    "draft_m": 11,
     "propulsion": {
-      "name": "Steam turbines",
+      "name": "8x Babcock & Wilcox boilers, 4x General Electric steam turbines",
+      "engine_count": 4,
       "shaft_count": 4
     },
     "historical_configuration": "1980s modernized battleship with main and secondary gun batteries, missile launchers and close-in defense systems; runtime uses only abstract gun batteries.",
     "hypothetical": false,
-    "sensor_fit_notes": "CMO 701 index lists LN-66LP, SLQ-32(V)3 components, Mk25, SPG-53E radar/visual and SPQ-9. Additional systems are from historical Iowa-class references. Exact fit date, component variants and unspecified quantities remain unverified. SPS-49 and directed radar acquisition are intentionally disabled in current runtime; no engine change. Existing SPS-49(V)4 record is retained unchanged. Sources: https://iiif.library.cmu.edu/file/Heinz_box00342_fld00024_bdl0001_doc0019/Heinz_box00342_fld00024_bdl0001_doc0019.pdf ; https://nara.getarchive.net/media/a-view-of-the-roof-of-the-armored-citadel-of-the-battleship-uss-iowa-bb-61-af7d0c ; https://www.projectorlan.com/articles/iowa-class.html"
+    "sensor_fit_notes": "CMO 701 index lists LN-66LP, SLQ-32(V)3 components, Mk25, SPG-53E radar/visual and SPQ-9. Additional systems are from historical Iowa-class references. Exact fit date, component variants and unspecified quantities remain unverified. SPS-49 and directed radar acquisition are intentionally disabled in current runtime; no engine change. Existing SPS-49(V)4 record is retained unchanged. Sources: https://iiif.library.cmu.edu/file/Heinz_box00342_fld00024_bdl0001_doc0019/Heinz_box00342_fld00024_bdl0001_doc0019.pdf ; https://nara.getarchive.net/media/a-view-of-the-roof-of-the-armored-citadel-of-the-battleship-uss-iowa-bb-61-af7d0c ; https://www.projectorlan.com/articles/iowa-class.html",
+    "cmo_configuration_year": 1990,
+    "displacement_standard_t": 52000,
+    "displacement_full_t": 57000,
+    "crew": 1561,
+    "aircraft_facilities": [
+      {
+        "name": "Open Parking",
+        "capacity": 4
+      },
+      {
+        "name": "Helicopter Landing Pad",
+        "capacity": 1
+      }
+    ],
+    "signatures": [
+      {
+        "type": "Passive Sonar VLF",
+        "front": 160,
+        "side": 161,
+        "rear": 162
+      },
+      {
+        "type": "Passive Sonar LF",
+        "front": 130.5,
+        "side": 131,
+        "rear": 132
+      },
+      {
+        "type": "Passive Sonar MF",
+        "front": 122.5,
+        "side": 123,
+        "rear": 124
+      },
+      {
+        "type": "Passive Sonar HF",
+        "front": 114,
+        "side": 115,
+        "rear": 116
+      },
+      {
+        "type": "Active Sonar VLF-HF",
+        "front": 120,
+        "side": 1000,
+        "rear": 120
+      },
+      {
+        "type": "Visual Detection Range",
+        "front": 10,
+        "side": 17,
+        "rear": 10
+      },
+      {
+        "type": "Visual Classification Range",
+        "front": 4.03,
+        "side": 7.16,
+        "rear": 4.03
+      },
+      {
+        "type": "Infrared Detection Range",
+        "front": 10.53,
+        "side": 17.9,
+        "rear": 10.53
+      },
+      {
+        "type": "Infrared Classification Range",
+        "front": 4.47,
+        "side": 7.95,
+        "rear": 4.47
+      },
+      {
+        "type": "Radar A-D Band",
+        "front": 34.4,
+        "side": 38.3,
+        "rear": 34.4
+      },
+      {
+        "type": "Radar E-M Band",
+        "front": 34.4,
+        "side": 38.3,
+        "rear": 34.4
+      }
+    ]
   },
   "sensors": [
     {
-      "sensor_id": 9101,
-      "quantity": 1,
-      "label": "AN/SPS-49 (Iowa; variant unverified)",
-      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
-    },
-    {
-      "sensor_id": 1606,
-      "quantity": 1,
-      "label": "AN/SPS-67(V)1",
-      "notes": "Active gameplay fixture; range is synthetic."
-    },
-    {
       "sensor_id": 3473,
-      "quantity": 1,
       "label": "LN-66LP (AN/SPS-59)",
-      "notes": "Active gameplay fixture; range is synthetic."
-    },
-    {
-      "sensor_id": 1633,
-      "quantity": 2,
-      "label": "Mk 13 (Mk 38 GFCS)",
-      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
+      "quantity": 1
     },
     {
       "sensor_id": 9102,
-      "quantity": 4,
-      "label": "Mk 25 (Mk 37 GFCS)",
-      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
+      "label": "Mk25 (Mk 37 GFCS)",
+      "quantity": 3
     },
     {
       "sensor_id": 9103,
-      "label": "AN/SPQ-9 (Mk 86 GFCS, Iowa)",
-      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
+      "label": "AN/SPQ-9 [Mk86 GFCS]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1606,
+      "label": "AN/SPS-67(V)1",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1633,
+      "label": "Mk13 (Mk 38 GFCS)",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 999000011,
+      "label": "AN/SPS-49(V)5 NTU",
+      "quantity": 1,
+      "notes": "CMO 1169 variant; exact CMO sensor-record ID unverified."
     },
     {
       "sensor_id": 3874,
-      "label": "AN/SLQ-32(V)3 ESM",
-      "notes": "Active gameplay fixture; range is synthetic."
+      "label": "AN/SLQ-32(V)3 [ESM]",
+      "quantity": 2,
+      "notes": "Two CMO sensor-group instances; physical ESM component count two."
     },
     {
       "sensor_id": 9104,
-      "label": "AN/SLQ-32(V)3 ECM",
-      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
-    },
-    {
-      "sensor_id": 9105,
-      "quantity": 4,
-      "label": "Mk 15 Phalanx Block 0 radar",
-      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
+      "label": "AN/SLQ-32(V)3 [ECM]",
+      "quantity": 2,
+      "notes": "Two CMO sensor-group instances; physical ECM component count two."
     },
     {
       "sensor_id": 5307,
-      "label": "AN/SPG-53E (Mk 68 GFCS radar)",
-      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
+      "label": "AN/SPG-53E [Mk68 GFCS, Radar]",
+      "quantity": 1
     },
     {
       "sensor_id": 5308,
-      "label": "AN/SPG-53E (Mk 68 GFCS visual)",
-      "notes": "Catalogue only; not an enabled runtime acquisition sensor."
+      "label": "AN/SPG-53E [Mk68 GFCS, Visual]",
+      "quantity": 1
     }
   ],
   "weapons": [
@@ -126,7 +201,244 @@
   "game_attributes": {
     "game_horizon_category": "battleship",
     "max_speed_kts": 33,
-    "damage_points": 3200,
+    "damage_points": 5320,
     "radar_signature": "large"
+  },
+  "equipment_fit": {
+    "source": {
+      "system": "CMO DB3000",
+      "original_id": 1169,
+      "database_version": 519,
+      "url": "https://cmo-db.com/en/cmo/ship/1169"
+    },
+    "launchers": [
+      {
+        "model": "20mm/85 Mk15 Phalanx Blk 0 CIWS",
+        "capacity": 5,
+        "fire_interval_sec": 4,
+        "comments": "1980.",
+        "payloads": [
+          {
+            "model": "20mm Phalanx ammunition",
+            "original_id": null,
+            "status": "unresolved"
+          }
+        ]
+      },
+      {
+        "model": "12.7mm/50 MG",
+        "capacity": 10,
+        "fire_interval_sec": 1,
+        "comments": "Facility/ship mount; no anti-air capability.",
+        "payloads": [
+          {
+            "model": "12.7mm ammunition",
+            "original_id": null,
+            "status": "unresolved"
+          }
+        ]
+      },
+      {
+        "model": "406mm/50 Mk7 Triple Turret I",
+        "capacity": 1,
+        "fire_interval_sec": 30,
+        "comments": null,
+        "payloads": [
+          {
+            "model": "406mm/50 Mk7 main battery ammunition",
+            "original_id": null,
+            "status": "unresolved"
+          }
+        ]
+      },
+      {
+        "model": "Mk44 ABL",
+        "capacity": 4,
+        "fire_interval_sec": 2,
+        "comments": "1991.",
+        "payloads": [
+          {
+            "model": "Tomahawk cruise missile",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "The platform record identifies the launcher; exact payload variant/weapon record not verified."
+          }
+        ]
+      },
+      {
+        "model": "127mm/38 Mk28 Mod 2 Twin",
+        "capacity": 50,
+        "fire_interval_sec": 4,
+        "comments": "Anti-aircraft; Iowa.",
+        "payloads": [
+          {
+            "model": "127mm/38 gun ammunition",
+            "original_id": null,
+            "status": "unresolved"
+          }
+        ]
+      },
+      {
+        "model": "Mk141",
+        "capacity": 4,
+        "fire_interval_sec": 2,
+        "comments": "1977; four RGM-84A.",
+        "payloads": [
+          {
+            "model": "RGM-84A Harpoon",
+            "original_id": 1912,
+            "status": "verified"
+          }
+        ]
+      },
+      {
+        "model": "406mm/50 Mk7 Triple Turret II",
+        "capacity": 1,
+        "fire_interval_sec": 30,
+        "comments": null,
+        "payloads": [
+          {
+            "model": "406mm/50 Mk7 main battery ammunition",
+            "original_id": null,
+            "status": "unresolved"
+          }
+        ]
+      },
+      {
+        "model": "Mk36 SRBOC",
+        "capacity": 6,
+        "fire_interval_sec": 1,
+        "comments": "1990; 130mm.",
+        "payloads": [
+          {
+            "model": "Mk214 Sea Gnat Chaff",
+            "original_id": 2501,
+            "status": "verified"
+          },
+          {
+            "model": "Mk245 GIANT Flare",
+            "original_id": 2504,
+            "status": "verified"
+          }
+        ]
+      },
+      {
+        "model": "AN/SLQ-25 Nixie",
+        "capacity": 2,
+        "fire_interval_sec": 1,
+        "comments": "1976.",
+        "payloads": [
+          {
+            "model": "Towed torpedo decoy",
+            "original_id": null,
+            "status": "unresolved"
+          }
+        ]
+      },
+      {
+        "model": "406mm/50 Mk7 Triple Turret III",
+        "capacity": 1,
+        "fire_interval_sec": 30,
+        "comments": null,
+        "payloads": [
+          {
+            "model": "406mm/50 Mk7 main battery ammunition",
+            "original_id": null,
+            "status": "unresolved"
+          }
+        ]
+      }
+    ],
+    "magazines": [
+      {
+        "model": "Mk36 SRBOC",
+        "capacity": 160,
+        "comments": "Eight mounts; 1990.",
+        "contents": []
+      },
+      {
+        "model": "20mm/85 Mk15 Phalanx Blk 0",
+        "capacity": 20,
+        "comments": "Two mounts.",
+        "contents": []
+      },
+      {
+        "model": "12.7mm/50 MG",
+        "capacity": 800,
+        "comments": "Eight mounts.",
+        "contents": []
+      },
+      {
+        "model": "Helicopter Magazine",
+        "capacity": 10000,
+        "comments": "Generic, empty.",
+        "contents": []
+      }
+    ],
+    "datalinks": [
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "HF Radio [Secure]",
+        "range_nm": 300,
+        "channels": 10
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "VHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      },
+      {
+        "id": 0,
+        "type": "Link 10",
+        "model": "Link 10",
+        "range_nm": 160,
+        "channels": 0
+      },
+      {
+        "id": 0,
+        "type": "Link 11",
+        "model": "Link 11",
+        "range_nm": 300,
+        "channels": 0
+      },
+      {
+        "id": 10105,
+        "type": "FLTSATCOM",
+        "model": "AN/WSC-3 FLTSATCOM SHF Shipboard Transceiver",
+        "range_nm": 0,
+        "channels": 0
+      },
+      {
+        "id": 0,
+        "type": "Link 14",
+        "model": "Link 14",
+        "range_nm": 300,
+        "channels": 0
+      },
+      {
+        "id": 0,
+        "type": "MILSTAR SATCOM",
+        "model": "MILSTAR SATCOM",
+        "range_nm": 0,
+        "channels": 0
+      },
+      {
+        "id": 0,
+        "type": "Link 4",
+        "model": "Link 4A",
+        "range_nm": 300,
+        "channels": 10
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "UHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      }
+    ]
   }
 }
