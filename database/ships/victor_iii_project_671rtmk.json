@@ -1,13 +1,13 @@
 {
-  "ship_id": 240,
+  "ship_id": 130,
   "name": "PLA-671RTMK Victor III [Shchuka]",
   "source": {
-    "system": "CMO DB3000 public viewer",
-    "original_id": 240,
+    "system": "CMO DB3000",
+    "original_id": 130,
     "database_version": 519,
-    "url": "https://cmo-db.com/en/cmo/submarine/240"
+    "url": "https://cmo-db.com/en/cmo/submarine/130"
   },
-  "notes": "Victor III / Project 671RTMK reference configuration based on CMO DB3000 record 240 (1988 Soviet configuration). Public ODIN reference supplies class-level tube and weapons context; CMO platform and linked records supply the modeled fit. CMO launcher rows are preserved as source loadout entries and are not interpreted as physical tube counts. Speed is a 30 kt reference value from the public legacy CMO record. Public class reference describes four 533mm and two 650mm torpedo tubes, with a published capacity of 24 weapons or 36 mines; CMO's 1988 platform fit separately lists its launcher rows and 18-round magazine.",
+  "notes": "Victor III / Project 671RTMK reference configuration based on CMO DB3000 record 240 (1988 Soviet configuration). Public ODIN reference supplies class-level tube and weapons context; CMO platform and linked records supply the modeled fit. CMO launcher rows are preserved as source loadout entries and are not interpreted as physical tube counts. Speed is a 30 kt reference value from the public legacy CMO record. Public class reference describes four 533mm and two 650mm torpedo tubes, with a published capacity of 24 weapons or 36 mines; CMO's 1988 platform fit separately lists its launcher rows and 18-round magazine. Canonical platform identity updated to DB3000 record 130. Rebased the representative profile to the later standard Project 671RTMK DB3000 configuration, record 130; the separate 2017 Kalibr modernization is not folded into the standard class profile.",
   "class_name": "Project 671RTMK",
   "hull_number": null,
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -167,10 +167,10 @@
   },
   "equipment_fit": {
     "source": {
-      "system": "CMO DB3000 public viewer",
-      "original_id": 240,
+      "system": "CMO DB3000",
+      "original_id": 130,
       "database_version": 519,
-      "url": "https://cmo-db.com/en/cmo/submarine/240"
+      "url": "https://cmo-db.com/en/cmo/submarine/130"
     },
     "launchers": [
       {
