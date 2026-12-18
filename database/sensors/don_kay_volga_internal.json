@@ -1,0 +1,21 @@
+{
+  "sensor_id": 999000005,
+  "name": "Don Kay [Volga]",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "CMO platform 664 names this system, but a sensor-record ID could not be verified; internal representation only.",
+  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted.",
+  "game_attributes": {
+    "max_range_nm": 25,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "scan_interval_sec": 4,
+    "max_detection_range_nm": 25,
+    "notes": "CMO platform 664 names this system, but a sensor-record ID could not be verified; internal representation only."
+  }
+}
