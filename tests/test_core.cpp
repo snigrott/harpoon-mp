@@ -1826,7 +1826,9 @@ int main() {
     check(sonarModes.entities[0].sonars[0].scan_due);
     check(sonarModes.entities[0].sonars[2].active_emitting);
     check(sonarModes.entities[0].sonars[2].scan_due);
-    check(sonarModes.entities[0].sonars[1].scan_due == false);
+    check(sonarModes.entities[0].sonars[3].active_emitting);
+    check(sonarModes.entities[0].sonars[3].scan_due);
+    check(!sonarModes.entities[0].sonars[1].scan_due);
     check(sonarModes.entities[0].sonars[2].operating_mode == EmconMode::Active);
     sonarModes.tick(1.0);
     check(!sonarModes.entities[0].sonars[3].active_emitting);
