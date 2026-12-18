@@ -1,6 +1,6 @@
 {
   "ship_id": 1169,
-  "name": "BB 61 Iowa [1984 modernization]",
+  "name": "BB 61 Iowa [1990 configuration]",
   "source": {
     "system": "CMO DB3000",
     "original_id": 1169,
@@ -172,6 +172,22 @@
       "weapon_id": 999000004,
       "quantity": 120,
       "label": "Iowa 5-inch secondary battery (test)"
+    },
+    {
+      "weapon_id": 1912,
+      "label": "RGM-84D Harpoon IC",
+      "quantity": 16,
+      "notes": "Provisional Harpoon-family payload association for the Mk141 launcher; exact CMO 1169 variant not explicit in the platform record."
+    },
+    {
+      "weapon_id": 2501,
+      "label": "Mk214 Sea Gnat Chaff [Seduction]",
+      "quantity": null
+    },
+    {
+      "weapon_id": 2504,
+      "label": "Mk245 GIANT Flare",
+      "quantity": null
     }
   ],
   "mounts": [
@@ -194,6 +210,52 @@
           "label": "Iowa 5-inch secondary battery (test)"
         }
       ]
+    },
+    {
+      "label": "Mk44 ABL",
+      "weapons": [],
+      "notes": "Four-cell launcher group; Tomahawk payload variant/weapon ID unresolved."
+    },
+    {
+      "label": "Mk141 Harpoon Launcher",
+      "weapons": [
+        {
+          "weapon_id": 1912,
+          "label": "RGM-84D Harpoon IC",
+          "quantity": 16,
+          "notes": "Provisional Harpoon-family payload association; exact CMO variant not explicit."
+        }
+      ]
+    },
+    {
+      "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS",
+      "weapons": [],
+      "notes": "Four CIWS mounts; exact Block 0 payload record not verified."
+    },
+    {
+      "label": "Mk36 SRBOC",
+      "weapons": [
+        {
+          "weapon_id": 2501,
+          "label": "Mk214 Sea Gnat Chaff [Seduction]",
+          "quantity": null
+        },
+        {
+          "weapon_id": 2504,
+          "label": "Mk245 GIANT Flare",
+          "quantity": null
+        }
+      ]
+    },
+    {
+      "label": "12.7mm/50 MG",
+      "weapons": [],
+      "notes": "Eight shipboard mounts; ammunition not represented as a separate weapon record."
+    },
+    {
+      "label": "AN/SLQ-25 Nixie",
+      "weapons": [],
+      "notes": "Towed torpedo decoy; payload record not verified."
     }
   ],
   "game_attributes": {
@@ -356,8 +418,8 @@
       },
       {
         "model": "20mm/85 Mk15 Phalanx Blk 0",
-        "capacity": 20,
-        "comments": "Two mounts.",
+        "capacity": 40,
+        "comments": "Four mounts; magazine capacity from the 1990 platform inventory.",
         "contents": []
       },
       {
