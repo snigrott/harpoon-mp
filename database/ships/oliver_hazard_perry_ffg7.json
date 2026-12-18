@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/1769"
   },
-  "notes": "Class-level short-hull Oliver Hazard Perry profile using CMO DB3000 platform record 1769 as the canonical implementation identity. This is the 2001-2003 late-service short-hull configuration, with compatible public class details merged where useful. The previous local identity 2104 and long-hull designation were incorrect for FFG-7 and have been replaced. Complete fit reconciliation remains in progress.",
+  "notes": "Representative FFG-7 Oliver Hazard Perry short-hull profile using CMO DB3000 platform record 1769 (2001-2003 reference configuration). Sensor and launcher variants follow that platform record; weapon catalogue entries are reused where verified, with unresolved payloads kept explicit.",
   "class_name": "Oliver Hazard Perry",
   "hull_number": "FFG 7",
   "ship_type": "Guided Missile Frigate",
@@ -69,10 +69,12 @@
     },
     "aircraft_facilities": [
       {
-        "facility_id": 302,
-        "name": "Helicopter Hangars + Flight Deck",
-        "capacity": 2,
-        "max_aircraft_size": 3
+        "name": "Helicopter Hangar",
+        "capacity": 2
+      },
+      {
+        "name": "Helicopter Landing Pad",
+        "capacity": 1
       }
     ],
     "magazines": [
@@ -99,28 +101,70 @@
     ],
     "signatures": [
       {
-        "type": "Visual",
-        "front": 45,
-        "side": 180,
-        "rear": 45
+        "type": "Passive Sonar VLF",
+        "front": 125,
+        "side": 126,
+        "rear": 127
       },
       {
-        "type": "Infrared",
-        "front": 60,
-        "side": 125,
-        "rear": 85
+        "type": "Passive Sonar LF",
+        "front": 95.5,
+        "side": 96,
+        "rear": 97
       },
       {
-        "type": "Radar (X-Band)",
-        "front": 140,
-        "side": 650,
-        "rear": 160
+        "type": "Passive Sonar MF",
+        "front": 87.5,
+        "side": 88,
+        "rear": 89
       },
       {
-        "type": "Passive Sonar (VLF/LF)",
-        "front": 128,
-        "side": 132,
-        "rear": 135
+        "type": "Passive Sonar HF",
+        "front": 79,
+        "side": 80,
+        "rear": 81
+      },
+      {
+        "type": "Active Sonar VLF-HF",
+        "front": 35,
+        "side": 200,
+        "rear": 35
+      },
+      {
+        "type": "Visual Detection Range",
+        "front": 8.13,
+        "side": 13.82,
+        "rear": 8.13
+      },
+      {
+        "type": "Visual Classification Range",
+        "front": 3.27,
+        "side": 5.82,
+        "rear": 3.27
+      },
+      {
+        "type": "Infrared Detection Range",
+        "front": 8.56,
+        "side": 14.55,
+        "rear": 8.56
+      },
+      {
+        "type": "Infrared Classification Range",
+        "front": 3.64,
+        "side": 6.47,
+        "rear": 3.64
+      },
+      {
+        "type": "Radar A-D Band",
+        "front": 27.2,
+        "side": 30.8,
+        "rear": 27.2
+      },
+      {
+        "type": "Radar E-M Band",
+        "front": 27.2,
+        "side": 30.8,
+        "rear": 27.2
       }
     ],
     "comms_datalinks": [
@@ -140,46 +184,45 @@
   },
   "sensors": [
     {
-      "sensor_id": 1410,
-      "quantity": 1,
-      "label": "AN/SPS-49(V)4",
-      "notes": "Radar, Air Search, 2D Long-Range; 250 nm; 360"
-    },
-    {
-      "sensor_id": 1488,
-      "quantity": 1,
-      "label": "AN/SPS-55",
-      "notes": "Radar, Surface Search & Navigation; 35 nm; 360"
-    },
-    {
-      "sensor_id": 1622,
-      "quantity": 1,
-      "label": "AN/STIR (Modified SPG-60)",
-      "notes": "Radar, FCR, Surface-to-Air & Surface-to-Surface, Short-Range; 48 nm; PS1, PS2, SB1, SB2"
-    },
-    {
-      "sensor_id": 1615,
-      "quantity": 1,
-      "label": "Mk92 Mod 2 CAS",
-      "notes": "Radar, FCR, Weapon Director; 64 nm; 360"
+      "sensor_id": 999000010,
+      "label": "Mk92 Mod 6 CAS",
+      "quantity": 1
     },
     {
       "sensor_id": 1380,
-      "quantity": 1,
       "label": "AN/SQS-56",
-      "notes": "CMO DB3000 sensor 1380; active/passive hull sonar; 5 nm maximum; 15 sec scan."
+      "quantity": 1
     },
     {
       "sensor_id": 4578,
-      "quantity": 1,
       "label": "AN/SQR-19A(V)2 TACTAS",
-      "notes": "CMO DB3000 sensor 4578; passive-only towed array; 70 nm maximum; 15 sec scan."
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1622,
+      "label": "AN/SPG-60 STIR [Mk86 FCS, Radar]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 3304,
+      "label": "Furuno Radar",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1488,
+      "label": "AN/SPS-55",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000011,
+      "label": "AN/SPS-49(V)5 NTU",
+      "quantity": 1
     },
     {
       "sensor_id": 3012,
-      "quantity": 1,
-      "label": "AN/SLQ-32(V)2",
-      "notes": "ESM, RWR; 500 nm; 360"
+      "label": "AN/SLQ-32(V)2 [ESM]",
+      "quantity": 2,
+      "notes": "Two CMO AN/SLQ-32(V)2 sensor-group instances; each group has an ESM component."
     }
   ],
   "weapons": [
@@ -297,6 +340,16 @@
         }
       ],
       "notes": "MountID 1805; Arc 360"
+    },
+    {
+      "label": "12.7mm/50 MG",
+      "weapons": [],
+      "notes": "Ten-round CMO launcher entry; exact weapon catalogue record not verified."
+    },
+    {
+      "label": "AN/SLQ-25 Nixie",
+      "weapons": [],
+      "notes": "Towed torpedo decoy launcher; exact payload record not verified."
     }
   ],
   "game_attributes": {
@@ -304,5 +357,184 @@
     "max_speed_kts": 29,
     "damage_points": 345,
     "radar_signature": "medium"
+  },
+  "equipment_fit": {
+    "source": {
+      "system": "CMO DB3000",
+      "original_id": 1769,
+      "database_version": 519,
+      "url": "https://cmo-db.com/en/cmo/ship/1769"
+    },
+    "launchers": [
+      {
+        "model": "324mm Mk32 TT Triple",
+        "capacity": 3,
+        "fire_interval_sec": 5,
+        "comments": "USN, 1998.",
+        "payloads": [
+          {
+            "model": "Mk46 NEARTIP Mod 5",
+            "original_id": 2210,
+            "status": "verified"
+          }
+        ]
+      },
+      {
+        "model": "76mm/62 OTO Melara Compact",
+        "capacity": 20,
+        "fire_interval_sec": 3,
+        "comments": "450 rounds.",
+        "payloads": [
+          {
+            "model": "76mm/62 HE-PD ammunition",
+            "original_id": 1410,
+            "status": "verified"
+          }
+        ]
+      },
+      {
+        "model": "20mm/85 Mk15 Phalanx Blk 0 CIWS",
+        "capacity": 5,
+        "fire_interval_sec": 4,
+        "comments": "1980.",
+        "payloads": [
+          {
+            "model": "20mm Phalanx ammunition",
+            "original_id": 1490,
+            "status": "verified"
+          }
+        ]
+      },
+      {
+        "model": "12.7mm/50 MG",
+        "capacity": 10,
+        "fire_interval_sec": 1,
+        "comments": "Facility/ship; no anti-air capability.",
+        "payloads": [
+          {
+            "model": "12.7mm ammunition",
+            "original_id": null,
+            "status": "unresolved"
+          }
+        ]
+      },
+      {
+        "model": "Mk13 Mod 4 Single Rail",
+        "capacity": 1,
+        "fire_interval_sec": 1,
+        "comments": "USN, 1998.",
+        "payloads": [
+          {
+            "model": "RIM-66M-2 SM-2MR Blk IIIA",
+            "original_id": 1820,
+            "status": "verified"
+          },
+          {
+            "model": "RGM-84D Harpoon IC",
+            "original_id": 1912,
+            "status": "verified"
+          }
+        ]
+      },
+      {
+        "model": "Mk36 SRBOC",
+        "capacity": 6,
+        "fire_interval_sec": 1,
+        "comments": "1998, 130mm.",
+        "payloads": [
+          {
+            "model": "Mk214 Sea Gnat Chaff [Seduction]",
+            "original_id": 2501,
+            "status": "verified"
+          },
+          {
+            "model": "Mk245 GIANT Flare",
+            "original_id": 2504,
+            "status": "verified"
+          }
+        ]
+      },
+      {
+        "model": "AN/SLQ-25 Nixie",
+        "capacity": 2,
+        "fire_interval_sec": 1,
+        "comments": "1976.",
+        "payloads": [
+          {
+            "model": "AN/SLQ-25 towed torpedo decoy",
+            "original_id": null,
+            "status": "unresolved"
+          }
+        ]
+      }
+    ],
+    "magazines": [
+      {
+        "model": "Helicopter Magazine",
+        "capacity": 10000,
+        "comments": "USN, 1998, FFG.",
+        "contents": []
+      },
+      {
+        "model": "Mk36 SRBOC",
+        "capacity": 80,
+        "comments": "Four mounts; 1998.",
+        "contents": []
+      },
+      {
+        "model": "Torpedo Magazine [External Tubes]",
+        "capacity": 18,
+        "comments": "USN, 1998.",
+        "contents": [
+          {
+            "model": "Mk46 NEARTIP Mod 5",
+            "original_id": 2210,
+            "status": "verified"
+          }
+        ]
+      },
+      {
+        "model": "12.7mm/50 MG",
+        "capacity": 200,
+        "comments": "Two mounts.",
+        "contents": []
+      },
+      {
+        "model": "20mm/85 Mk15 Phalanx Blk 0",
+        "capacity": 10,
+        "comments": "One mount.",
+        "contents": []
+      }
+    ],
+    "datalinks": [
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "VHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      },
+      {
+        "id": 0,
+        "type": "Link 14",
+        "model": "Link 14",
+        "range_nm": 300,
+        "channels": 0
+      },
+      {
+        "id": 0,
+        "type": "FLTSATCOM",
+        "model": "AN/SRR-1 SATCOM Receiver",
+        "range_nm": 0,
+        "channels": 0
+      },
+      {
+        "id": 7001,
+        "type": "Radio",
+        "model": "UHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      }
+    ]
   }
 }
