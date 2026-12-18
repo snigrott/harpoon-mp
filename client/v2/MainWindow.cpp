@@ -580,7 +580,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 sensorTable_->setItem(i, 0, name);
                 sensorTable_->setItem(i, 1, new QTableWidgetItem(sensor.family == SensorFamily::Radar ? "Radar" : sensor.family == SensorFamily::Sonar ? "Sonar" : "ESM"));
                 auto* button = new QPushButton(sensorTable_); sensorTable_->setCellWidget(i, 2, button);
-                const uint16_t id = sensor.sensor_id; const SensorFamily family = sensor.family;
+                const uint32_t id = sensor.sensor_id; const SensorFamily family = sensor.family;
                 connect(button, &QPushButton::clicked, this, [this, id, family] {
                     if (!syncedOrders_ || !connected_ || family == SensorFamily::ESM) return;
                     const TrackState* current = findTrack(controlledId_); if (!current) return;
