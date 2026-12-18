@@ -20,7 +20,7 @@
   },
   "sensors": [
     {
-      "sensor_id": 90001,
+      "sensor_id": 999000019,
       "quantity": 2,
       "label": "Generic Merchant X-Band Navigation Radar"
     }
