@@ -37,14 +37,16 @@
       ],
       "properties": {
         "system": {
-          "type": "string"
+          "type": "string",
+          "description": "Owning source namespace. Use CMO DB3000 only when the source record identifier is verified; use Harpoon-MP for bespoke catalogue records."
         },
         "original_id": {
           "type": [
             "integer",
             "string",
             "null"
-          ]
+          ],
+          "description": "Identifier in the external source database. Null for Harpoon-MP-owned records; never copy the internal catalogue ID here."
         },
         "platform_record_ids": {
           "type": "array",
@@ -180,5 +182,41 @@
         }
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source": {
+            "properties": {
+              "system": {
+                "const": "Harpoon-MP"
+              }
+            },
+            "required": [
+              "system"
+            ]
+          }
+        },
+        "required": [
+          "source"
+        ]
+      },
+      "then": {
+        "properties": {
+          "weapon_id": {
+            "minimum": 999000000,
+            "maximum": 999999999
+          },
+          "source": {
+            "properties": {
+              "original_id": {
+                "const": null
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }
