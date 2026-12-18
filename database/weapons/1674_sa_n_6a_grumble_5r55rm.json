@@ -1,0 +1,25 @@
+{
+  "weapon_id": 1674,
+  "name": "SA-N-6a Grumble [5R55RM]",
+  "category": "missile",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 1674,
+    "platform_record_ids": [
+      153
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/weapon/1674"
+  },
+  "description": "Ship-launched long-range surface-to-air missile.",
+  "notes": "CMO weapon record 1674 lists the Kirov platform record as a user in the SA-N-6 Grumble VLS.",
+  "game_attributes": {
+    "target_domains": [
+      "air"
+    ],
+    "min_range_nm": 2,
+    "max_range_nm": 50,
+    "guidance": "Semi-active radar homing",
+    "role": "surface_to_air"
+  }
+}
