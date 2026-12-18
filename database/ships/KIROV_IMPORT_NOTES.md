@@ -5,7 +5,7 @@ Branch: `version-2.4`
 ## Platform identity and source reconciliation
 
 - CMO DB3000 [platform record 153 — RKR Kirov, Project 1144 Orlan](https://cmo-db.com/en/cmo/ship/153).
-- Public ship history [RussiaShips Project 1144/11442](https://russianships.info/eng/warships/project_1144.htm) identifies Kirov as commissioned 30 December 1980. The CMO record's commissioning field displays 1984; the ship record stores the historical date 1980 and retains CMO record 153 as the equipment-fit source.
+- Public ship history [RussiaShips Project 1144/11442](https://russianships.info/eng/warships/project_1144.htm) identifies Kirov as commissioned 30 December 1980. The CMO record's commissioning field displays 1984; the ship record stores the historical date 1980 and records 1984 separately as the CMO configuration/reference year. The equipment fit is specifically record 153.
 - CMO characteristics: 252 m length, 28.5 m beam, 9.1 m draft, 24,300 t standard / 28,000 t full displacement, crew 710, CMO DP 2,910.
 - Public class sources give approximately 31 knots and two KN-3 nuclear reactors with CONAS steam propulsion.
 - This is the original Project 1144 lead-ship fit, not a Project 1144.2 refit and not a modernized Admiral Nakhimov/Pyotr Velikiy fit.
@@ -48,7 +48,7 @@ The sensor IDs below are the IDs linked from the CMO platform record. Repeated i
 ## Verified weapon associations
 
 - [SS-N-19 Shipwreck [P-700 Granit], weapon 109](https://cmo-db.com/en/cmo/weapon/109): CMO carried/used-by list includes the 1980 Kirov configuration; platform capacity 20.
-- [SS-N-14 Silex [84R, AT-2UM], weapon 411](https://cmo-db.com/en/cmo/weapon/411): CMO carried/used-by list explicitly includes Kirov 1980.
+- [SS-N-14 Silex [84R, AT-2UM], weapon 411](https://cmo-db.com/en/cmo/weapon/411): CMO carried/used-by list explicitly includes the separately described 1980 Kirov fit. Platform record 153 also lists an SS-N-14 Silex twin-rail launcher, but the public carried/used-by table does not explicitly expose a link to record 153; this is recorded as a model match, not a confirmed platform-record association.
 - [SA-N-6a Grumble [5R55RM], weapon 1674](https://cmo-db.com/en/cmo/weapon/1674): CMO carried/used-by list includes Kirov platform record 153.
 - [SET-65M Enot-2, weapon 611](https://cmo-db.com/en/cmo/weapon/611): CMO carried/used-by list includes Kirov 1980 through its 533mm Quint TT and magazine.
 
