@@ -63,7 +63,7 @@ Automated tests must prove independent sonar runtime loading, passive-only and a
 
 ## Current limitations
 
-Step 1 now loads and schedules sonar operating state independently of radar: per-sensor active/passive/intermittent mode, active-emission windows, and capability-aware scan eligibility. This is still an operating-state foundation only. It does not yet evaluate acoustic detections, create sonar contacts, perform active echoes or AIR detection. The previous scalar `active_sonar_range_nm` remains a compatibility/display maximum and is not a detection engine.
+Steps 1–3 now load and schedule independent sonar operating state, load target acoustic properties, and evaluate passive target-noise detections. Step 3 is a provisional gameplay model: passive-capable arrays independently evaluate each target on their own scan cadence, generate bearing observations, and create/refresh the existing side-owned contact. The model does not yet perform multi-platform passive triangulation, presence-only presentation, active echoes or AIR interception. The previous scalar `active_sonar_range_nm` remains a compatibility/display maximum and is not a detection engine. Thermal/depth propagation, sea-state calibration and array-specific constraints remain deferred.
 
 
 ## Step 2 implementation — target acoustic properties (December 18, 2026)
