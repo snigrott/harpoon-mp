@@ -1,0 +1,22 @@
+{
+  "sensor_id": 1532,
+  "name": "AN/TB-34",
+  "category": "sonar",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 1532,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/1532"
+  },
+  "description": "CMO DB3000 sensor record 1532; passive-only fat-line towed array.",
+  "game_attributes": {
+    "max_range_nm": 80,
+    "active": false,
+    "passive": true
+  },
+  "source_parameters": {
+    "scan_interval_sec": 15,
+    "max_detection_range_nm": 80,
+    "notes": "CMO DB3000 sensor record 1532; passive-only fat-line towed array."
+  }
+}
