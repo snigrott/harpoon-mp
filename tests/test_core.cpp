@@ -1979,6 +1979,43 @@ int main() {
     check(!radarModes.entities[0].radars[1].scan_due);
     check(radarModes.entities[0].emcon_mode == EmconMode::Passive);
 
+    // Operator EMCON commands address one physical sensor by stable ID.
+    Simulation sensorOrders;
+    Entity sensorShip{};
+    sensorShip.id = 390;
+    sensorShip.side = Side::Blue;
+    sensorShip.emcon_mode = EmconMode::Passive;
+    RadarSensorRuntime commandRadar{};
+    commandRadar.sensor_id = 65001;
+    SonarSensorRuntime commandSonar{};
+    commandSonar.sensor_id = 65002;
+    commandSonar.active_capable = true;
+    commandSonar.passive_capable = true;
+    sensorShip.radars.push_back(commandRadar);
+    sensorShip.sonars.push_back(commandSonar);
+    sensorOrders.entities.push_back(sensorShip);
+    CommandPacket radarSensorOrder{};
+    radarSensorOrder.controlled_id = sensorShip.id;
+    radarSensorOrder.set_sensor_emcon = 1;
+    radarSensorOrder.sensor_family = SensorFamily::Radar;
+    radarSensorOrder.sensor_id = 65001;
+    radarSensorOrder.sensor_emcon = EmconMode::Active;
+    sensorOrders.queue_command(Side::Blue, radarSensorOrder);
+    CommandPacket sonarSensorOrder = radarSensorOrder;
+    sonarSensorOrder.sensor_family = SensorFamily::Sonar;
+    sonarSensorOrder.sensor_id = 65002;
+    sonarSensorOrder.sensor_emcon = EmconMode::Intermittent;
+    sensorOrders.queue_command(Side::Blue, sonarSensorOrder);
+    sensorOrders.tick(1.0);
+    check(sensorOrders.entities[0].radars[0].mode_overridden);
+    check(sensorOrders.entities[0].radars[0].operating_mode == EmconMode::Active);
+    check(sensorOrders.entities[0].radars[0].active_emitting);
+    check(sensorOrders.entities[0].sonars[0].operating_mode == EmconMode::Intermittent);
+    const auto sensorSnapshot = sensorOrders.build_snapshot(Side::Blue);
+    check(sensorSnapshot.tracks[0].sensor_count == 2);
+    check(sensorSnapshot.tracks[0].sensors[0].sensor_id == 65001);
+    check(sensorSnapshot.tracks[0].sensors[1].sensor_id == 65002);
+
     // Each observing platform owns a separate custody log. Detection by the
     // second ship contributes to the fused side picture without fabricating a
     // local detection record for the first ship (or vice versa).
