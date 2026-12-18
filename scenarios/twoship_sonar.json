@@ -3,7 +3,7 @@
   "scenario": {
     "id": "twoship_sonar",
     "title": "Two-Ship Passive Sonar Contact Test",
-    "description": "Prepared ASW fixture for the parallel sonar workstream: BLUE Krivak I and RED Victor III operate in open water at 5 nautical miles with radar passive and sonar intended to listen passively. This fixture is for runtime validation after sonar detection and scenario sonar EMCON support are implemented; current runtime does not yet execute sonar detections."
+    "description": "Prepared ASW fixture for the parallel sonar workstream: BLUE Krivak I and RED Victor III operate in open water at 5 nautical miles with radar passive and sonar intended to listen passively. Scenario sonar EMCON loading and per-array operating-state scheduling are now implemented. This remains a prepared fixture, not a passing acoustic-detection test; runtime does not yet evaluate sonar detections."
   },
   "time": {
     "start_time_utc": null,
