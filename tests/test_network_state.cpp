@@ -58,7 +58,7 @@ int main() {
     Simulation reload;
     const std::filesystem::path scenario = HARPOON_TEST_DATABASE;
     if (!reload.load_scenario(scenario.string().c_str()))
-        std::fprintf(stderr, "network scenario load error: %s\\n", reload.load_error.c_str());
+        std::fprintf(stderr, "network scenario load error: %s\n", reload.load_error.c_str());
     CHECK(reload.load_error.empty());
     reload.queue_side_event(Side::Blue, "previous session marker");
     CHECK(reload.load_scenario(scenario.string().c_str(), scenario.parent_path().parent_path()));

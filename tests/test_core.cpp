@@ -703,7 +703,7 @@ int main() {
     // from the repository's default scenario.
     Simulation scenario;
     if (!scenario.load_scenario(HARPOON_TEST_DATABASE))
-        std::fprintf(stderr, "scenario load error: %s\\n", scenario.load_error.c_str());
+        std::fprintf(stderr, "scenario load error: %s\n", scenario.load_error.c_str());
     check(!scenario.load_error.size());
     check(!scenario.entities.empty());
     check(scenario.game_horizon_catalog.height_m(GameHorizonCategory::Frigate) == 26.0);

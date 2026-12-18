@@ -15,6 +15,7 @@
 #include <cstdarg>
 #include <random>
 #include <algorithm>
+#include <cctype>
 #include <limits>
 #include <filesystem>
 #include <fstream>
@@ -3025,13 +3026,6 @@ private:
                         contact.last_age_update_sec = prior_age_update_sec;
                         if (esm_count == 2)
                             contact.fcs_quality = std::max(contact.radar_only_quality, FireControlQuality::Positional);
-                    } else if (!successful_sonar_observations.empty() &&
-                               successful_sonar_observations.front().kind == SonarObservationKind::Bearing) {
-                        const auto& sonar_observation = successful_sonar_observations.front();
-                        contact.bearing_deg = sonar_observation.measured_bearing_deg;
-                        contact.bearing_origin_x_nm = sonar_observation.observer_x_nm;
-                        contact.bearing_origin_y_nm = sonar_observation.observer_y_nm;
-                        select_sonar_bearing_only(contact);
                     } else if (esm_count == 2) {
                         if (!hold_prior_fix) {
                             if (!existed || old_kind == ContactKind::EsmLob ||
@@ -3055,6 +3049,14 @@ private:
                         }
                         contact.kind=ContactKind::PassiveFix;
                         contact.fcs_quality=FireControlQuality::Positional;
+                    } else if (esm_count == 1) {
+                        select_bearing_only(contact);
+                    } else if (!successful_sonar_observations.empty()) {
+                        const auto& sonar_observation = successful_sonar_observations.front();
+                        contact.bearing_deg = sonar_observation.measured_bearing_deg;
+                        contact.bearing_origin_x_nm = sonar_observation.observer_x_nm;
+                        contact.bearing_origin_y_nm = sonar_observation.observer_y_nm;
+                        select_sonar_bearing_only(contact);
                     } else {
                         select_bearing_only(contact);
                     }
