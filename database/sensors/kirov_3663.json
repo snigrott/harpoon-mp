@@ -1,0 +1,28 @@
+{
+  "sensor_id": 3663,
+  "name": "Bass Tilt [TV Camera]",
+  "category": "electro_optical",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 3663,
+    "platform_record_ids": [
+      153
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/3663"
+  },
+  "description": "Visual weapon-director TV camera; component of Bass Tilt [MR-123 Vympal].",
+  "game_attributes": {
+    "max_range_nm": 40,
+    "active": false,
+    "passive": true
+  },
+  "source_parameters": {
+    "generation": "As listed on CMO platform record 153",
+    "scan_interval_sec": 10,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 40,
+    "capabilities": [],
+    "notes": "Component/group range and scan interval transcribed from CMO sensor group linked from platform record 153. Null scan interval denotes a source value of zero/not applicable."
+  }
+}
