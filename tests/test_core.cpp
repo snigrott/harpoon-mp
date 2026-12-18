@@ -1725,6 +1725,24 @@ int main() {
     esmHoldBetweenScans.entities[1].radar_active = false;
     esmHoldBetweenScans.tick(1.0);
     check(esmHoldBetweenScans.blue_contacts.at(holdEmitter.id).esm_live_bearing_count == 0);
+    // The old local sample must not resurrect on the following non-scan tick.
+    const size_t lostEventCount = esmHoldBetweenScans.events_for_side(Side::Blue).size();
+    esmHoldBetweenScans.tick(1.0);
+    check(!esmHoldBetweenScans.entities[0].esm_receivers.front().scan_due);
+    check(esmHoldBetweenScans.blue_contacts.at(holdEmitter.id).esm_live_bearing_count == 0);
+    check(esmHoldBetweenScans.events_for_side(Side::Blue).size() == lostEventCount);
+
+    // GR-014 platform knowledge remains organic. Detection alone must not copy
+    // authoritative target classification, affiliation, or identity into the
+    // observing platform's private record or the shared side picture.
+    const auto& holdPlatformKnowledge = esmHoldBetweenScans.platform_contacts.at(Side::Blue)
+        .at(holdReceiver.id).at(holdEmitter.id);
+    check(!holdPlatformKnowledge.classified);
+    check(holdPlatformKnowledge.contact_type == "unknown");
+    check(holdPlatformKnowledge.affiliation == ContactAffiliation::Unknown);
+    check(!holdPlatformKnowledge.platform_identified);
+    check(!esmHoldBetweenScans.blue_contacts.at(holdEmitter.id).classified);
+    check(esmHoldBetweenScans.blue_contacts.at(holdEmitter.id).contact_type == "unknown");
 
     // SONAR uses the same independent scheduling architecture even before
     // detailed acoustic detection/fusion is enabled.
