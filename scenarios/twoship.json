@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "twoship",
+    "title": "Two-Ship Radar / ESM Contact Test",
+    "description": "Two opposing surface combatants at 20 nautical miles. RED Slava transmits radar and should detect BLUE Perry; BLUE keeps its radar passive while its ESM listens for the Slava's radar emissions."
+  },
+  "time": {
+    "start_time_utc": null,
+    "elapsed_sec": 0,
+    "duration_min": null,
+    "tick_sec": null
+  },
+  "environment": {
+    "sea_state": 3,
+    "visibility_nm": null,
+    "game_sensor_environment": {
+      "rain": "none",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 10
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 0,
+    "center_lon": 0,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Blue"
+    },
+    {
+      "id": "RED",
+      "name": "Red"
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 1769,
+      "name": "USS Perry",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -10,
+        "y_nm": 0
+      },
+      "navigation": {
+        "course_deg": 90,
+        "heading_deg": 90,
+        "speed_kts": 0
+      },
+      "emcon": {
+        "inherit": false,
+        "radar": "passive",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 593,
+      "name": "RKR Slava",
+      "side": "RED",
+      "position": {
+        "x_nm": 10,
+        "y_nm": 0
+      },
+      "navigation": {
+        "course_deg": 270,
+        "heading_deg": 270,
+        "speed_kts": 0
+      },
+      "emcon": {
+        "inherit": false,
+        "radar": "active",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    }
+  ]
+}
