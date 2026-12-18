@@ -7,14 +7,14 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/593"
   },
-  "notes": "Class-level Project 1164 Atlant profile using CMO DB3000 platform record 87 as the representative class-profile identity. The record is being completed as a representative class fit; compatible public class information may be merged where DB3000 is incomplete. Equipment inventory, propulsion, aviation facilities, and signatures are sourced from DB3000; game-specific damage and detection abstractions remain Harpoon-MP values. Canonical platform identity updated to DB3000 record 593. Rebased the representative profile to the later DB3000 platform record 593; record 87 remains a compatible earlier-fit reference, not the canonical class identity. Research-only reference_inventory has been removed; the executable fit and concise source identity are retained.",
+  "notes": "Representative Slava / Project 1164 Atlant profile using CMO DB3000 platform record 593 (1992-1994 Russian configuration). The equipment fit is kept separate from runtime weapon quantities where CMO gives launcher capacity rather than total carried payload.",
   "class_name": "Project 1164 Atlant",
   "hull_number": null,
   "ship_type": "Guided Missile Cruiser",
-  "operator_country": "Soviet Union",
+  "operator_country": "Russia",
   "characteristics": {
-    "year_commissioned": 1983,
-    "year_decommissioned": 1991,
+    "year_commissioned": 1992,
+    "year_decommissioned": 1994,
     "length_m": 186,
     "beam_m": 20.8,
     "draft_m": 6.3,
@@ -37,67 +37,162 @@
         "name": "Helicopter Landing Pad",
         "capacity": 1
       }
-    ]
+    ],
+    "cmo_configuration_year": 1992
   },
   "sensors": [
     {
+      "sensor_id": 3301,
+      "label": "Front Door C [Argon 1164]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 6624,
+      "label": "Tee Plinth",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 1108,
+      "label": "Side Globes [MP-403 Gorzuf]",
+      "quantity": 4
+    },
+    {
+      "sensor_id": 1550,
+      "label": "Top Steer [Fregat]",
+      "quantity": 1
+    },
+    {
       "sensor_id": 1552,
-      "quantity": 1,
-      "label": "Top Pair [MR-800 Flag]"
+      "label": "Top Pair [MR-800 Flag]",
+      "quantity": 1
     },
     {
       "sensor_id": 1581,
-      "quantity": 1,
-      "label": "Palm Frond [MR-212/201 Nayada]",
-      "notes": "CMO surface-search/navigation radar; 0.2-25 nm; 3 sec scan"
+      "label": "Palm Frond [MR-212 Nayada]",
+      "quantity": 3
     },
     {
-      "sensor_id": 1362,
-      "quantity": 1,
-      "label": "Bull Nose [MGK-335 Platina]",
-      "notes": "CMO active/passive hull sonar; 15 nm; 15 sec scan"
+      "sensor_id": 6669,
+      "label": "Tilt Pot",
+      "quantity": 3
     },
     {
-      "sensor_id": 1111,
-      "quantity": 4,
-      "label": "Rum Tub [MP-404]"
+      "sensor_id": 999000008,
+      "label": "Kite Screech B [Radar]",
+      "quantity": 1,
+      "notes": "Physical radar component of the CMO Kite Screech B group; component ID unverified."
+    },
+    {
+      "sensor_id": 999000009,
+      "label": "Kite Screech B [TV Camera]",
+      "quantity": 1,
+      "notes": "Physical visual component of the CMO Kite Screech B group; component ID unverified."
     }
   ],
   "weapons": [
     {
       "weapon_id": 140,
-      "quantity": 16,
-      "label": "SS-N-12 Sandbox Mod 1 [P-500 Bazalt]"
+      "label": "SS-N-12 Sandbox Mod 1 [P-500 Bazalt]",
+      "quantity": 16
     },
     {
       "weapon_id": 1414,
-      "quantity": 90,
       "label": "AK-130 130mm/54 Twin HE Burst [2 rnds]",
-      "notes": "CMO default mount capacity; 2 sec firing interval"
+      "quantity": 90
+    },
+    {
+      "weapon_id": 2310,
+      "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
+      "quantity": 6
+    },
+    {
+      "weapon_id": 1760,
+      "label": "9M33M Osa-M [SA-N-4b Gecko]",
+      "quantity": null,
+      "notes": "Launcher present; exact total load not derived from launcher capacity."
+    },
+    {
+      "weapon_id": 1674,
+      "label": "SA-N-6 Grumble [5R55RM]",
+      "quantity": null,
+      "notes": "Eight-cell VLS; total missile load not asserted."
+    },
+    {
+      "weapon_id": 611,
+      "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
+      "quantity": 5
     }
   ],
   "mounts": [
+    {
+      "label": "PK-2 DL [ZIF-121]",
+      "weapons": [],
+      "notes": "Two 140mm tubes; expendable payload ID not verified."
+    },
+    {
+      "label": "RBU-6000 [Smerch-2]",
+      "weapons": [
+        {
+          "weapon_id": 2310,
+          "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
+          "quantity": 6
+        }
+      ]
+    },
+    {
+      "label": "SA-N-4b Gecko Twin Rail",
+      "weapons": [
+        {
+          "weapon_id": 1760,
+          "label": "9M33M Osa-M [SA-N-4b Gecko]",
+          "quantity": null
+        }
+      ]
+    },
+    {
+      "label": "SA-N-6 Grumble VLS [8 Cells]",
+      "weapons": [
+        {
+          "weapon_id": 1674,
+          "label": "SA-N-6 Grumble [5R55RM]",
+          "quantity": null
+        }
+      ]
+    },
     {
       "label": "SS-N-12 Sandbox [P-500 Bazalt] Twin Tube Battery",
       "weapons": [
         {
           "weapon_id": 140,
-          "quantity": 16,
-          "label": "SS-N-12 Sandbox Mod 1 [P-500 Bazalt]"
+          "label": "SS-N-12 Sandbox Mod 1 [P-500 Bazalt]",
+          "quantity": 16
         }
-      ],
-      "notes": "8 twin launchers; 16 missiles total"
+      ]
     },
     {
       "label": "AK-130 130mm/54 Twin",
       "weapons": [
         {
           "weapon_id": 1414,
-          "quantity": 90,
-          "label": "AK-130 130mm/54 Twin HE Burst [2 rnds]"
+          "label": "AK-130 130mm/54 Twin HE Burst [2 rnds]",
+          "quantity": 90
         }
-      ],
-      "notes": "CMO default configuration: capacity 90; fire interval 2 sec"
+      ]
+    },
+    {
+      "label": "AK-630M 30mm/65 Gatling",
+      "weapons": [],
+      "notes": "Five mounts listed; ammunition record not verified."
+    },
+    {
+      "label": "533mm Quint TT",
+      "weapons": [
+        {
+          "weapon_id": 611,
+          "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
+          "quantity": 5
+        }
+      ]
     }
   ],
   "game_attributes": {
