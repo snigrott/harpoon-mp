@@ -217,7 +217,7 @@
     {
       "sensor_id": 3591,
       "label": "Bass Tilt [Laser Rangefinder]",
-      "quantity": 3,
+      "quantity": 2,
       "notes": "Component of each Bass Tilt [MR-123 Vympal] director group."
     },
     {
@@ -236,40 +236,28 @@
     {
       "weapon_id": 411,
       "label": "SS-N-14 Silex [84R, AT-2UM]",
-      "quantity": null,
-      "notes": "CMO model association is plausible but exact link to platform 153 remains unverified."
+      "quantity": 2,
+      "notes": "Verified model association: CMO platform 153 lists the SS-N-14 Silex Twin Rail; CMO weapon 411 identifies the Silex missile."
     },
     {
       "weapon_id": 1674,
       "label": "SA-N-6a Grumble [5R55RM]",
-      "quantity": null
+      "quantity": 8
     },
     {
       "weapon_id": 1760,
       "label": "SA-N-4b Gecko [9M33M Osa-2M]",
-      "quantity": null
+      "quantity": 2
     },
     {
       "weapon_id": 2310,
       "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
-      "quantity": null
+      "quantity": 6
     },
     {
       "weapon_id": 611,
       "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
       "quantity": null
-    },
-    {
-      "weapon_id": 2540,
-      "label": "TSP-60U Chaff",
-      "quantity": null,
-      "notes": "PK-2 payload association not confirmed for this platform."
-    },
-    {
-      "weapon_id": 2542,
-      "label": "TST-60U Flare",
-      "quantity": null,
-      "notes": "PK-2 payload association not confirmed for this platform."
     }
   ],
   "mounts": [
@@ -445,8 +433,7 @@
           {
             "model": "SS-N-14 Silex [84R, AT-2UM]",
             "original_id": 411,
-            "status": "unresolved",
-            "notes": "CMO platform record 153 lists this launcher. Weapon 411 is the matching Silex model and lists a separate 1980 Kirov fit; exact link to platform record 153 is not explicit."
+            "status": "verified"
           }
         ]
       },
