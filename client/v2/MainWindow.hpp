@@ -38,7 +38,9 @@ private:
     void buildInterface();
     void connectToServer(const QString& host);
     void sendCommand(uint8_t action = 0, uint8_t weaponSlot = 0, uint64_t targetHandle = 0,
-                     RadarModeOrder radarOrder = RadarModeOrder::Preserve);
+                     RadarModeOrder radarOrder = RadarModeOrder::Preserve,
+                     SensorFamily sensorFamily = SensorFamily::None, uint16_t sensorId = 0,
+                     EmconMode sensorMode = EmconMode::Passive);
     void setContactAffiliation(uint64_t targetHandle, ContactAffiliation affiliation);
     void handleSnapshot(const SnapshotPacket& snapshot);
     void refreshInspector();
@@ -72,6 +74,7 @@ private:
     QComboBox* defensePosture_{nullptr};
     QComboBox* weaponControl_{nullptr};
     QTableWidget* weaponTable_{nullptr};
+    QTableWidget* sensorTable_{nullptr};
     QPushButton* engageButton_{nullptr};
     QDoubleSpinBox* salvoSize_{nullptr};
     QDoubleSpinBox* maxRange_{nullptr};
