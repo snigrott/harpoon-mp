@@ -6,7 +6,11 @@
     "system": "CMO DB3000",
     "original_id": 5009,
     "database_version": 519,
-    "url": "https://cmo-db.com/en/cmo/sensor/5009"
+    "url": "https://cmo-db.com/en/cmo/sensor/5009",
+    "platform_record_ids": [
+      153,
+      664
+    ]
   },
   "description": "SA-N-4 fire-control radar",
   "game_attributes": {
