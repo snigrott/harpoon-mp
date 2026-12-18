@@ -1,0 +1,28 @@
+{
+  "sensor_id": 301,
+  "name": "Fly Screen B",
+  "category": "radar",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 301,
+    "platform_record_ids": [
+      153
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/301"
+  },
+  "description": "Radar, air traffic control; late-1970s source fit.",
+  "game_attributes": {
+    "max_range_nm": 40,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "generation": "As listed on CMO platform record 153",
+    "scan_interval_sec": 2,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 40,
+    "capabilities": [],
+    "notes": "Range and scan interval transcribed from the CMO platform sensor table; where the source shows zero range for ECM this is an equipment entry, not a detection sensor."
+  }
+}
