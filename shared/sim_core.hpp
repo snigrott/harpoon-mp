@@ -211,6 +211,12 @@ struct PlatformContactRecord {
     uint32_t observer_id = 0;
     double created_sec = -1.0;
     double last_evidence_sec = 0.0;
+    // GR-014: platform-owned knowledge, derived only from this observer's
+    // evidence. Never populate these fields directly from Entity truth.
+    bool classified = false;
+    ContactAffiliation affiliation = ContactAffiliation::Unknown;
+    bool platform_identified = false;
+    std::string contact_type = "unknown";
     std::vector<RadarObservation> radar_observations;
     std::vector<game_esm::Bearing> esm_observations;
     std::vector<SonarObservation> sonar_observations;
@@ -1284,8 +1290,8 @@ public:
         for (const auto& order : planned)
             apply_planned_actions(order.side, order.command);
 
-        // One observation/contact update at the new timestamp, after platform
-        // movement and manual actions. Sensor cadence remains Issue #7/#8.
+        // GR-014: complete sensor observations, platform knowledge, and side
+        // knowledge before any reaction or combat processing.
         last_tick_phases.push_back(TickPhase::DetectionAndContacts);
         evaluate_sensors();
 
@@ -1739,6 +1745,76 @@ private:
         c.estimated_x_nm = c.bearing_origin_x_nm + anchor * std::sin(c.bearing_deg * game_esm::rad);
         c.estimated_y_nm = c.bearing_origin_y_nm + anchor * std::cos(c.bearing_deg * game_esm::rad);
         c.uncertainty_major_nm = c.uncertainty_minor_nm = 0;
+    }
+
+    // GR-014: interpret each observer's organic knowledge before side fusion.
+    // Detailed promotion rules remain deliberately separate from this refactor.
+    void assess_platform_classification(PlatformContactRecord& contact) {
+        if (!contact_designators.contains(contact.contact_type))
+            contact.contact_type = "unknown";
+        contact.classified = contact.contact_type != "unknown";
+    }
+    void assess_platform_affiliation(PlatformContactRecord& contact) {
+        (void)contact; // Future evidence/IFF/operator rules enter here.
+    }
+    void assess_platform_pid(PlatformContactRecord& contact) {
+        if (!contact.classified) contact.platform_identified = false;
+    }
+    void process_platform_contact_knowledge() {
+        for (auto& [side, observers] : platform_contacts) {
+            (void)side;
+            for (auto& [observer_id, targets] : observers) {
+                (void)observer_id;
+                for (auto& [target_id, contact] : targets) {
+                    (void)target_id;
+                    assess_platform_classification(contact);
+                    assess_platform_affiliation(contact);
+                    assess_platform_pid(contact);
+                }
+            }
+        }
+    }
+    void assess_side_classification(Side viewer_side) {
+        auto& contacts = viewer_side == Side::Blue ? blue_contacts :
+            viewer_side == Side::Red ? red_contacts : neutral_contacts;
+        const auto logs = platform_contacts.find(viewer_side);
+        if (logs == platform_contacts.end()) return;
+        for (auto& [target_id, side_contact] : contacts) {
+            for (const auto& [observer_id, targets] : logs->second) {
+                (void)observer_id;
+                const auto local = targets.find(target_id);
+                if (local == targets.end() || !local->second.classified) continue;
+                side_contact.classified = true;
+                side_contact.contact_type = local->second.contact_type;
+                break;
+            }
+        }
+    }
+    void assess_side_affiliation(Side viewer_side) {
+        (void)viewer_side; // Preserve current manual side assessment.
+    }
+    void assess_side_pid(Side viewer_side) {
+        auto& contacts = viewer_side == Side::Blue ? blue_contacts :
+            viewer_side == Side::Red ? red_contacts : neutral_contacts;
+        const auto logs = platform_contacts.find(viewer_side);
+        if (logs == platform_contacts.end()) return;
+        for (auto& [target_id, side_contact] : contacts) {
+            for (const auto& [observer_id, targets] : logs->second) {
+                (void)observer_id;
+                const auto local = targets.find(target_id);
+                if (local != targets.end() && local->second.platform_identified) {
+                    side_contact.platform_identified = true;
+                    break;
+                }
+            }
+        }
+    }
+    void process_side_contact_knowledge() {
+        for (Side side : {Side::Blue, Side::Red, Side::Neutral}) {
+            assess_side_classification(side);
+            assess_side_affiliation(side);
+            assess_side_pid(side);
+        }
     }
 
     void evaluate_sensors() {
@@ -2570,7 +2646,13 @@ private:
                 }
             }
         }
-    }
+    
+        // GR-014: every due observation for this phase now exists. Process
+        // organic platform knowledge first, then reassess the shared side
+        // picture. Reaction/combat code runs only after this completes.
+        process_platform_contact_knowledge();
+        process_side_contact_knowledge();
+}
 
     static const char* posture_str(DoctrinePosture p) {
         if (p == DoctrinePosture::Hold)      return "HOLD";
