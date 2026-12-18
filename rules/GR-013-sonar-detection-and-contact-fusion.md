@@ -87,3 +87,8 @@ This step does not implement detection probability, speed/cavitation adjustments
 - A sonar-only detection creates a bearing-level contact with no inferred range, position fix, motion, classification, affiliation or PID. The plot anchor is a display-only point along the LOB, not a range estimate.
 - The current probability curve and noise/speed/operating-state multipliers are provisional Harpoon-MP gameplay values, not calibrated Harpoon V or physical acoustic propagation. Sea-state/depth/thermal-layer/bottom effects, passive multi-platform triangulation, presence-only presentation, active echo and AIR remain later steps.
 - Regression coverage checks independent arrays, per-array scan cadence, target noise classes, speed/operating-state modifiers, deterministic outcomes, unknown-signature suppression, platform custody and bearing-only contact creation. CI and live acceptance remain required.
+
+
+### Client controls
+
+Each fitted physical sonar appears in the Sensors / EMCON table. Its button changes only that array's active-emission mode; passive-capable arrays continue listening while active transmission is off. Intermittent mode uses that array's independent cycle. ESM receivers are displayed as read-only PASSIVE because their listening state is not controlled by radar/sonar EMCON.
