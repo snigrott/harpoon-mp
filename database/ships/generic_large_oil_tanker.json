@@ -5,7 +5,7 @@
     "system": "Harpoon-MP",
     "original_id": null
   },
-  "notes": "Synthetic civilian test fixture authored for Harpoon-MP. This is not a CMO DB3000 platform record; dimensions, characteristics, sensor fit, and game attributes are representative test data.",
+  "notes": "Synthetic civilian test fixture authored for Harpoon-MP. This is not a CMO DB3000 platform record; dimensions, characteristics, sensor fit, and game attributes are representative test data. No standard embarked helicopter complement; civilian aviation may be scenario-assigned separately.",
   "contact_type": "surface",
   "class_name": "Generic Large Oil Tanker",
   "hull_number": null,
@@ -32,5 +32,6 @@
     "max_speed_kts": 15,
     "damage_points": 900,
     "radar_signature": "large"
-  }
+  },
+  "aircraft": []
 }
