@@ -595,7 +595,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         for (uint8_t i = 0; i < own.sensor_count; ++i) {
             const auto& sensor = own.sensors[i]; auto* button = qobject_cast<QPushButton*>(sensorTable_->cellWidget(i, 2)); if (!button) continue;
             button->setEnabled(sensor.controllable && connected_ && syncedOrders_);
-            if (!sensor.controllable) { button->setText(sensor.family == SensorFamily::ESM ? "PASSIVE" : "UNAVAILABLE"); button->setStyleSheet("QPushButton { background-color: #667085; color: white; font-weight: bold; }"); }
+            if (!sensor.controllable) { button->setText(sensor.family == SensorFamily::Radar ? "UNAVAILABLE" : "PASSIVE"); button->setStyleSheet("QPushButton { background-color: #667085; color: white; font-weight: bold; }"); }
             else if (sensor.mode == EmconMode::Active) { button->setText("ON"); button->setStyleSheet("QPushButton { background-color: #238636; color: white; font-weight: bold; }"); }
             else if (sensor.mode == EmconMode::Intermittent) { button->setText("INT"); button->setStyleSheet("QPushButton { background-color: #d29922; color: black; font-weight: bold; }"); }
             else { button->setText("OFF"); button->setStyleSheet("QPushButton { background-color: #da3633; color: white; font-weight: bold; }"); }
