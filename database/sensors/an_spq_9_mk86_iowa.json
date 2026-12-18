@@ -1,13 +1,13 @@
 {
-  "sensor_id": 9103,
+  "sensor_id": 999000013,
   "name": "AN/SPQ-9 (Mk 86 GFCS, Iowa)",
   "category": "radar",
   "source": {
-    "system": "Harpoon-MP; CMO DB3000 reference only",
+    "system": "Harpoon-MP",
     "original_id": null
   },
   "description": "Target-indication radar",
-  "notes": "Public reference: https://www.cmano-db.com/ship/701/. Original Harpoon-MP game fixture, not a full CMO sensor export. Listed on CMO 701; component DBID unresolved. Catalogued but excluded from runtime acquisition until radar-role filtering and directed fire control are implemented.",
+  "notes": "Public reference: https://www.cmano-db.com/ship/701/. Original Harpoon-MP game fixture, not a full CMO sensor export. Listed on CMO 701; component DBID unresolved. Catalogued but excluded from runtime acquisition until radar-role filtering and directed fire control are implemented. Internal catalogue ID migrated into the reserved Harpoon-MP namespace; CMO record identity is not asserted.",
   "game_attributes": {
     "max_range_nm": 0,
     "active": false,
