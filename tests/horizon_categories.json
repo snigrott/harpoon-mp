@@ -1,13 +1,43 @@
 {
   "schema_version": "1.0",
-  "scenario": {"title": "Synthetic category loading fixture"},
-  "environment": {"game_surface_horizon_scale_nm": 1.0},
+  "scenario": {
+    "title": "Synthetic category loading fixture"
+  },
+  "environment": {
+    "game_surface_horizon_scale_nm": 1
+  },
   "units": [
-    {"unit_id": 101, "ship_id": 90002, "name": "Fixture A", "side": "BLUE",
-     "position": {"x_nm": 0, "y_nm": 0}, "game_horizon_category": "low"},
-    {"unit_id": 102, "ship_id": 90002, "name": "Fixture B", "side": "RED",
-     "position": {"x_nm": 1, "y_nm": 0}, "game_horizon_category": "high"},
-    {"unit_id": 103, "ship_id": 90002, "name": "Fixture C", "side": "NEUTRAL",
-     "position": {"x_nm": 2, "y_nm": 0}}
+    {
+      "unit_id": 101,
+      "ship_id": 999000001,
+      "name": "Fixture A",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 0,
+        "y_nm": 0
+      },
+      "game_horizon_category": "low"
+    },
+    {
+      "unit_id": 102,
+      "ship_id": 999000001,
+      "name": "Fixture B",
+      "side": "RED",
+      "position": {
+        "x_nm": 1,
+        "y_nm": 0
+      },
+      "game_horizon_category": "high"
+    },
+    {
+      "unit_id": 103,
+      "ship_id": 999000001,
+      "name": "Fixture C",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 2,
+        "y_nm": 0
+      }
+    }
   ]
 }
