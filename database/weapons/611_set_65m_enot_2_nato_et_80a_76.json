@@ -3,22 +3,21 @@
   "name": "SET-65M Enot-2 [NATO ET-80A[76]]",
   "category": "torpedo",
   "source": {
-    "system": "CMO DB3000 public viewer",
+    "system": "CMO DB3000",
     "original_id": 611,
-    "platform_record_ids": [
-      153
-    ],
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/weapon/611"
   },
-  "description": "533 mm anti-submarine torpedo.",
-  "notes": "CMO weapon record 611 lists the 1980 Kirov configuration (platform record 153) as a user through its 533mm Quint TT and magazine.",
+  "description": "533mm SET-65M Enot-2 anti-submarine torpedo. CMO DB3000 record 611 identifies a 4 nm subsurface range, 65% hit rate, and a 250 kg HE torpedo warhead.",
+  "notes": "Canonical SET-65M record. Harpoon-MP retains 40 kt and 220 DP as provisional gameplay parameters from the earlier local duplicate; those values are not asserted as CMO performance values. CMO DB3000 record 611 is the canonical source identity and is carried by the selected Krivak, Slava and Kirov platform records.",
   "game_attributes": {
     "target_domains": [
       "subsurface"
     ],
     "min_range_nm": 0,
     "max_range_nm": 4,
+    "speed_kts": 40,
+    "damage_dp": 220,
     "guidance": "Active/passive acoustic homing",
     "role": "asw"
   }
