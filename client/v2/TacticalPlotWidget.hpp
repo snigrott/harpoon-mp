@@ -8,6 +8,8 @@
 
 #include <QWidget>
 #include <QPointF>
+#include <QTimer>
+#include <QElapsedTimer>
 
 class QPainter;
 class QMouseEvent;
@@ -48,7 +50,11 @@ private:
     MapPalette palette_{};
     MapStyle mapStyle_{MapStyle::Tactical};
     SnapshotPacket snapshot_{};
+    SnapshotPacket previousSnapshot_{};
     DisplayHistory history_{};
+    QTimer renderTimer_{};
+    QElapsedTimer renderClock_{};
+    qint64 snapshotArrivalMs_{0};
     uint64_t selectedId_{0};
     QPointF panNm_{30.0, 0.0};
     double pixelsPerNm_{6.5};
