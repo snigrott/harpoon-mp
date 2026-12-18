@@ -33,7 +33,7 @@ constexpr RadarModeOrder radar_order_for_mode(EmconMode mode) {
 }
 enum class SensorFamily : uint8_t { None = 0, Radar = 1, Sonar = 2, ESM = 3 };
 constexpr uint8_t MAX_TRACK_SENSORS = 32;
-struct SensorState { uint16_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; char name[48]{}; };
+struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; char name[48]{}; };
 
 inline const char* emcon_mode_name(EmconMode mode) {
     switch (mode) {
@@ -128,7 +128,7 @@ struct CommandPacket {
     RadarModeOrder radar_order = RadarModeOrder::Preserve;
     SensorFamily sensor_family = SensorFamily::None;
     uint8_t set_sensor_emcon = 0;
-    uint16_t sensor_id = 0;
+    uint32_t sensor_id = 0;
     EmconMode sensor_emcon = EmconMode::Passive;
     uint8_t fire_missile;     // Generic manual weapon release (legacy field name)
     uint8_t weapon_slot;      // WeaponState.weapon_id for the firing platform
