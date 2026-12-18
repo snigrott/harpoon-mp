@@ -2,12 +2,12 @@
   "ship_id": 153,
   "name": "RKR Kirov [Project 1144 Orlan]",
   "source": {
-    "system": "CMO DB3000 public viewer",
+    "system": "CMO DB3000",
     "original_id": 153,
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/153"
   },
-  "notes": "Original Project 1144 Kirov reference fit from CMO DB3000 platform record 153. Kirov historically commissioned in 1980 and was renamed Admiral Ushakov in 1992. The CMO record's Year Commissioned field displays 1984; this is retained separately as the CMO configuration/reference year rather than replacing the historical commissioning date. This is the original Project 1144 fit, not a later Project 1144.2 refit.",
+  "notes": "Original Project 1144 Kirov reference fit from CMO DB3000 platform record 153. Kirov historically commissioned in 1980 and was renamed Admiral Ushakov in 1992. The CMO record's Year Commissioned field displays 1984; this is retained separately as the CMO configuration/reference year rather than replacing the historical commissioning date. This is the original Project 1144 fit, not a later Project 1144.2 refit. Sensor group parent records are not listed as additional physical sensors; only their physical radar/visual/laser components are associated with the platform to prevent duplicate runtime detections. CMO platform record 153 remains the selected representative configuration.",
   "class_name": "Project 1144 Orlan",
   "hull_number": null,
   "ship_type": "Nuclear Powered Guided Missile Cruiser",
@@ -23,7 +23,8 @@
     "crew": 710,
     "propulsion": {
       "name": "2x KN-3 nuclear reactors, 2x GTZA 688 steam turbines (CONAS)",
-      "shaft_count": 2
+      "shaft_count": 2,
+      "engine_count": 4
     },
     "hypothetical": false,
     "capabilities": [
@@ -60,6 +61,42 @@
         "front": 80,
         "side": 600,
         "rear": 80
+      },
+      {
+        "type": "Visual Detection Range",
+        "front": 9.79,
+        "side": 16.63,
+        "rear": 9.79
+      },
+      {
+        "type": "Visual Classification Range",
+        "front": 3.94,
+        "side": 7,
+        "rear": 3.94
+      },
+      {
+        "type": "Infrared Detection Range",
+        "front": 10.3,
+        "side": 17.51,
+        "rear": 10.3
+      },
+      {
+        "type": "Infrared Classification Range",
+        "front": 4.38,
+        "side": 7.78,
+        "rear": 4.38
+      },
+      {
+        "type": "Radar A-D Band",
+        "front": 33.7,
+        "side": 37.5,
+        "rear": 33.7
+      },
+      {
+        "type": "Radar E-M Band",
+        "front": 33.7,
+        "side": 37.5,
+        "rear": 33.7
       }
     ],
     "public_class_context": {
@@ -85,7 +122,17 @@
       ],
       "reconciliation_note": "CMO platform record 153 displays 1984 in its Year Commissioned field, while public ship histories identify Kirov as commissioned in 1980. The ship record stores 1980 as the historical commissioning year and 1984 separately as the CMO configuration/reference year. Equipment fit remains that of CMO platform record 153."
     },
-    "cmo_configuration_year": 1984
+    "cmo_configuration_year": 1984,
+    "aircraft_facilities": [
+      {
+        "name": "Helicopter Hangar",
+        "capacity": 3
+      },
+      {
+        "name": "Helicopter Landing Pad",
+        "capacity": 1
+      }
+    ]
   },
   "sensors": [
     {
@@ -137,7 +184,7 @@
       "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
     },
     {
-      "sensor_id": 1474,
+      "sensor_id": 5009,
       "label": "Pop Group [MPZ-301]",
       "quantity": 2,
       "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
@@ -185,22 +232,10 @@
       "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
     },
     {
-      "sensor_id": 1536,
-      "label": "Kite Screech A [MR-145] Sensor Group",
-      "quantity": 1,
-      "notes": "CMO sensor group; components separately catalogued."
-    },
-    {
       "sensor_id": 3673,
       "label": "Kite Screech A [TV Camera]",
       "quantity": 1,
       "notes": "Component of Kite Screech A [MR-145]."
-    },
-    {
-      "sensor_id": 1548,
-      "label": "Bass Tilt [MR-123 Vympal] Sensor Group",
-      "quantity": 3,
-      "notes": "Three CMO director groups; components separately catalogued."
     },
     {
       "sensor_id": 3591,
@@ -218,30 +253,130 @@
   "weapons": [
     {
       "weapon_id": 109,
-      "quantity": 20,
       "label": "SS-N-19 Shipwreck [P-700 Granit]",
-      "notes": "CMO weapon 109 lists the 1980 Kirov fit; default configuration capacity 20."
+      "quantity": 20
     },
     {
       "weapon_id": 411,
-      "quantity": null,
       "label": "SS-N-14 Silex [84R, AT-2UM]",
-      "notes": "The CMO platform record 153 lists an SS-N-14 Silex Twin Rail launcher. CMO weapon 411 is the matching Silex weapon definition; its carried/used-by table explicitly lists the separately described 1980 Kirov fit. Exact weapon-to-platform-record linkage is not explicitly exposed, so treat this association as a model match rather than a confirmed platform_record_id link."
+      "quantity": null,
+      "notes": "CMO model association is plausible but exact link to platform 153 remains unverified."
     },
     {
       "weapon_id": 1674,
-      "quantity": null,
       "label": "SA-N-6a Grumble [5R55RM]",
-      "notes": "CMO weapon 1674 lists Kirov as a user of the SA-N-6 VLS."
+      "quantity": null
+    },
+    {
+      "weapon_id": 1760,
+      "label": "SA-N-4b Gecko [9M33M Osa-2M]",
+      "quantity": null
+    },
+    {
+      "weapon_id": 2310,
+      "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
+      "quantity": null
     },
     {
       "weapon_id": 611,
+      "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
+      "quantity": null
+    },
+    {
+      "weapon_id": 2540,
+      "label": "TSP-60U Chaff",
       "quantity": null,
-      "label": "SET-65M Enot-2",
-      "notes": "CMO weapon 611 lists Kirov as a user through its 533mm Quint TT and magazine."
+      "notes": "PK-2 payload association not confirmed for this platform."
+    },
+    {
+      "weapon_id": 2542,
+      "label": "TST-60U Flare",
+      "quantity": null,
+      "notes": "PK-2 payload association not confirmed for this platform."
     }
   ],
-  "mounts": [],
+  "mounts": [
+    {
+      "label": "PK-2 DL [ZIF-121]",
+      "weapons": [],
+      "notes": "Two 140mm tubes; exact expendable payload ID not verified."
+    },
+    {
+      "label": "SS-N-19 Shipwreck",
+      "weapons": [
+        {
+          "weapon_id": 109,
+          "label": "SS-N-19 Shipwreck [P-700 Granit]",
+          "quantity": 20
+        }
+      ]
+    },
+    {
+      "label": "RBU-1000 [Smerch-3]",
+      "weapons": [],
+      "notes": "Five salvos with automatic reload; exact payload record not verified."
+    },
+    {
+      "label": "RBU-6000 [Smerch-2]",
+      "weapons": [
+        {
+          "weapon_id": 2310,
+          "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
+          "quantity": null
+        }
+      ]
+    },
+    {
+      "label": "SA-N-4b Gecko Twin Rail",
+      "weapons": [
+        {
+          "weapon_id": 1760,
+          "label": "SA-N-4b Gecko [9M33M Osa-2M]",
+          "quantity": null
+        }
+      ]
+    },
+    {
+      "label": "SS-N-14 Silex Twin Rail",
+      "weapons": [
+        {
+          "weapon_id": 411,
+          "label": "SS-N-14 Silex [84R, AT-2UM]",
+          "quantity": null
+        }
+      ]
+    },
+    {
+      "label": "SA-N-6 Grumble VLS [8 Cells]",
+      "weapons": [
+        {
+          "weapon_id": 1674,
+          "label": "SA-N-6a Grumble [5R55RM]",
+          "quantity": null
+        }
+      ]
+    },
+    {
+      "label": "AK-100 100mm/70 Single",
+      "weapons": [],
+      "notes": "175-round launcher capacity; exact ammunition record not verified."
+    },
+    {
+      "label": "AK-630M 30mm/65 Gatling (5 mounts)",
+      "weapons": [],
+      "notes": "Exact ammunition record not verified."
+    },
+    {
+      "label": "533mm Quint TT",
+      "weapons": [
+        {
+          "weapon_id": 611,
+          "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
+          "quantity": null
+        }
+      ]
+    }
+  ],
   "game_attributes": {
     "game_horizon_category": "cruiser",
     "damage_points": 29100,
@@ -305,10 +440,9 @@
         "comments": "1961, 6 Salvos",
         "payloads": [
           {
-            "model": "RBU-6000 anti-submarine rocket",
-            "original_id": null,
-            "status": "unresolved",
-            "notes": "Launcher configuration transcribed from CMO; exact weapon ID not verified."
+            "model": "RGB-60 ASW Rocket Salvo [12 rnds]",
+            "original_id": 2310,
+            "status": "verified"
           }
         ]
       },
@@ -319,10 +453,9 @@
         "comments": "1981",
         "payloads": [
           {
-            "model": "SA-N-4b Gecko",
-            "original_id": null,
-            "status": "unresolved",
-            "notes": "Exact weapon association to this Kirov fit not confirmed."
+            "model": "SA-N-4b Gecko [9M33M Osa-2M]",
+            "original_id": 1760,
+            "status": "verified"
           }
         ]
       },
