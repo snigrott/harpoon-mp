@@ -197,6 +197,13 @@ struct RadarSensorRuntime {
     double scan_interval_sec = 1.0; // Generic game default when unspecified.
     double next_scan_sec = -1.0;
     bool scan_due = false;
+    // Per-physical-radar EMCON; otherwise inherit platform default.
+    EmconMode operating_mode = EmconMode::Active;
+    bool mode_overridden = false;
+    double emcon_period_sec = 60.0;
+    double emcon_duration_sec = 30.0;
+    double emcon_elapsed_sec = 0.0;
+    bool active_emitting = false;
     game_esm::Emission emission = game_esm::Emission::Standard;
     double surface_detection_nm[5]{};
     double air_detection_nm[5]{}; // Explicit game envelope only; never copied from surface data.
@@ -341,7 +348,13 @@ struct Entity {
     // radar_active is the current emission state, not merely a requested mode.
     // The tick's pre-detection EMCON/damage phase clears it before sensors run.
     bool has_current_radar_emission() const {
-        return alive && !is_missile && radar_active;
+        if (!alive || is_missile || radar_damaged) return false;
+        if (radars.empty()) return radar_active;
+        for (const auto& radar : radars) {
+            const bool emitting = radar.mode_overridden ? radar.active_emitting : radar_active;
+            if (emitting) return true;
+        }
+        return false;
     }
 
     // Doctrines (Defensive + Offensive WRA)
@@ -903,6 +916,9 @@ public:
                 }
                 const auto emcon = unit.value("emcon", nlohmann::json::object());
                 const std::string radar = emcon.value("radar", std::string("passive"));
+                const auto radar_overrides = emcon.value("radars", nlohmann::json::object());
+                if (!radar_overrides.is_object())
+                    throw std::runtime_error("emcon.radars must be an object keyed by physical sensor ID for unit " + name);
                 const std::string sonar_mode = emcon.value("sonar", std::string("passive"));
                 const double sonar_period = emcon.value("sonar_period_sec", 60.0);
                 const double sonar_on = emcon.value("sonar_on_sec", 30.0);
@@ -946,13 +962,37 @@ public:
                     ent.emcon_period_sec <= 0.0 || ent.emcon_duration_sec <= 0.0 ||
                     ent.emcon_duration_sec > ent.emcon_period_sec)
                     throw std::runtime_error("invalid intermittent radar timing for unit "+name);
-                if (radar=="active" || radar=="continuous") { ent.emcon_mode=EmconMode::Active; ent.radar_active=true; }
-                else if (radar=="intermittent") {
-                    ent.emcon_mode=EmconMode::Intermittent;
-                    ent.radar_active=ent.emcon_duration_sec == ent.emcon_period_sec;
+                auto parse_radar_mode = [&](const std::string& mode) {
+                    if (mode == "active" || mode == "continuous") return EmconMode::Active;
+                    if (mode == "passive" || mode == "off" || mode == "silent") return EmconMode::Passive;
+                    if (mode == "intermittent") return EmconMode::Intermittent;
+                    throw std::runtime_error("invalid radar EMCON mode for unit " + name + ": " + mode);
+                };
+                ent.emcon_mode = parse_radar_mode(radar);
+                ent.radar_active = ent.emcon_mode == EmconMode::Active ||
+                    (ent.emcon_mode == EmconMode::Intermittent &&
+                     ent.emcon_duration_sec == ent.emcon_period_sec);
+                std::set<std::string> matched_radar_overrides;
+                for (auto& fitted_radar : ent.radars) {
+                    const std::string sensor_key = std::to_string(fitted_radar.sensor_id);
+                    fitted_radar.operating_mode = ent.emcon_mode;
+                    fitted_radar.mode_overridden = radar_overrides.contains(sensor_key);
+                    if (fitted_radar.mode_overridden) {
+                        matched_radar_overrides.insert(sensor_key);
+                        fitted_radar.operating_mode = parse_radar_mode(
+                            radar_overrides.at(sensor_key).get<std::string>());
+                    }
+                    fitted_radar.emcon_period_sec = ent.emcon_period_sec;
+                    fitted_radar.emcon_duration_sec = ent.emcon_duration_sec;
+                    fitted_radar.emcon_elapsed_sec = 0.0;
+                    fitted_radar.active_emitting = fitted_radar.mode_overridden
+                        ? (fitted_radar.operating_mode == EmconMode::Active ||
+                           (fitted_radar.operating_mode == EmconMode::Intermittent &&
+                            fitted_radar.emcon_duration_sec == fitted_radar.emcon_period_sec))
+                        : ent.radar_active;
                 }
-                else if (radar=="passive" || radar=="off" || radar=="silent") { ent.emcon_mode=EmconMode::Passive; ent.radar_active=false; }
-                else throw std::runtime_error("invalid radar EMCON mode for unit "+name+": "+radar);
+                if (matched_radar_overrides.size() != radar_overrides.size())
+                    throw std::runtime_error("emcon.radars references an unknown physical radar ID for unit " + name);
                 if (!std::isfinite(ent.x_nm)||!std::isfinite(ent.y_nm)||!std::isfinite(ent.heading_deg)||!std::isfinite(ent.speed_kts)||ent.heading_deg<0.0||ent.heading_deg>=360.0||ent.speed_kts<0.0) throw std::runtime_error("scenario unit has invalid position or navigation state: "+name);
                 ent.offense.wcs=WeaponControlStatus::Hold; entities.push_back(ent);
                 log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.x_nm,ent.y_nm,ent.heading_deg,ent.speed_kts);
@@ -1388,18 +1428,33 @@ public:
             }
             if (ship.radar_damaged) {
                 ship.radar_active = false;
+                for (auto& radar : ship.radars) radar.active_emitting = false;
                 continue;
             }
-            if (ship.emcon_mode != EmconMode::Intermittent ||
-                ship.emcon_period_sec <= 0.0 || ship.emcon_duration_sec <= 0.0) continue;
-            ship.emcon_elapsed_sec += dt_sec;
-            const double phase = std::fmod(ship.emcon_elapsed_sec, ship.emcon_period_sec);
-            const bool emitting = phase >=
-                std::max(0.0, ship.emcon_period_sec - ship.emcon_duration_sec);
-            if (ship.radar_active != emitting) {
-                ship.radar_active = emitting;
-                log_event("EMCON: [%s] %s %s radar emission window",
-                          side_str(ship.side), ship.name, emitting ? "BEGINS" : "ENDS");
+            if (ship.emcon_mode == EmconMode::Intermittent &&
+                ship.emcon_period_sec > 0.0 && ship.emcon_duration_sec > 0.0) {
+                ship.emcon_elapsed_sec += dt_sec;
+                const double phase = std::fmod(ship.emcon_elapsed_sec, ship.emcon_period_sec);
+                ship.radar_active = phase >=
+                    std::max(0.0, ship.emcon_period_sec - ship.emcon_duration_sec);
+            } else {
+                ship.radar_active = ship.emcon_mode == EmconMode::Active;
+            }
+            for (auto& radar : ship.radars) {
+                if (!radar.mode_overridden) {
+                    radar.active_emitting = ship.radar_active;
+                } else if (radar.operating_mode == EmconMode::Passive) {
+                    radar.active_emitting = false;
+                } else if (radar.operating_mode == EmconMode::Active) {
+                    radar.active_emitting = true;
+                } else if (radar.emcon_period_sec > 0.0 && radar.emcon_duration_sec > 0.0) {
+                    radar.emcon_elapsed_sec += dt_sec;
+                    const double phase = std::fmod(radar.emcon_elapsed_sec, radar.emcon_period_sec);
+                    radar.active_emitting = phase >=
+                        std::max(0.0, radar.emcon_period_sec - radar.emcon_duration_sec);
+                } else {
+                    radar.active_emitting = false;
+                }
             }
         }
 
@@ -1819,7 +1874,8 @@ private:
         for (auto& observer : entities) {
             for (auto& radar : observer.radars) {
                 radar.scan_due = false;
-                if (!observer.alive || observer.is_missile || !observer.radar_active ||
+                const bool transmitting = radar.mode_overridden ? radar.active_emitting : observer.radar_active;
+                if (!observer.alive || observer.is_missile || !transmitting ||
                     observer.radar_damaged || !(radar.scan_interval_sec > 0.0) ||
                     !std::isfinite(radar.scan_interval_sec)) {
                     radar.next_scan_sec = -1.0;
@@ -2125,6 +2181,9 @@ private:
                     continue;
                 }
                 for (const auto& transmitter : emitter.radars) {
+                    const bool transmitting = transmitter.mode_overridden
+                        ? transmitter.active_emitting : emitter.radar_active;
+                    if (!transmitting) continue;
                     const double factor = game_esm::emission_factor(transmitter.emission);
                     if (factor <= 0.0) continue;
                     active_emissions[emitter.id].push_back({emitter.id,
