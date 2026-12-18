@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/593"
   },
-  "notes": "Representative Slava / Project 1164 Atlant profile using CMO DB3000 platform record 593 (1992-1994 Russian configuration). The equipment fit is kept separate from runtime weapon quantities where CMO gives launcher capacity rather than total carried payload.",
+  "notes": "Representative Slava / Project 1164 Atlant profile using CMO DB3000 platform record 593 (1992-1994 Russian configuration). The equipment fit is kept separate from runtime weapon quantities where CMO gives launcher capacity rather than total carried payload. CMO 593 signatures and ship capabilities are now populated from the public platform record. Bass Tilt group parent is represented by its three physical components; the former Tilt Pot association was removed in favor of the 593 Tee Plinth fit.",
   "class_name": "Project 1164 Atlant",
   "hull_number": null,
   "ship_type": "Guided Missile Cruiser",
@@ -38,7 +38,80 @@
         "capacity": 1
       }
     ],
-    "cmo_configuration_year": 1992
+    "cmo_configuration_year": 1992,
+    "capabilities": [
+      "Nuclear Shock Resistant",
+      "Prairie Masker",
+      "Degaussed Steel Hull"
+    ],
+    "signatures": [
+      {
+        "type": "Passive Sonar VLF",
+        "front": 110,
+        "side": 111,
+        "rear": 112
+      },
+      {
+        "type": "Passive Sonar LF",
+        "front": 80.5,
+        "side": 81,
+        "rear": 82
+      },
+      {
+        "type": "Passive Sonar MF",
+        "front": 72.5,
+        "side": 73,
+        "rear": 74
+      },
+      {
+        "type": "Passive Sonar HF",
+        "front": 64,
+        "side": 65,
+        "rear": 66
+      },
+      {
+        "type": "Active Sonar VLF-HF",
+        "front": 60,
+        "side": 400,
+        "rear": 60
+      },
+      {
+        "type": "Visual Detection Range",
+        "front": 8.93,
+        "side": 15.19,
+        "rear": 8.93
+      },
+      {
+        "type": "Visual Classification Range",
+        "front": 3.6,
+        "side": 6.39,
+        "rear": 3.6
+      },
+      {
+        "type": "Infrared Detection Range",
+        "front": 9.4,
+        "side": 15.99,
+        "rear": 9.4
+      },
+      {
+        "type": "Infrared Classification Range",
+        "front": 4,
+        "side": 7.1,
+        "rear": 4
+      },
+      {
+        "type": "Radar A-D Band",
+        "front": 30.5,
+        "side": 34.2,
+        "rear": 30.5
+      },
+      {
+        "type": "Radar E-M Band",
+        "front": 30.5,
+        "side": 34.2,
+        "rear": 30.5
+      }
+    ]
   },
   "sensors": [
     {
@@ -72,11 +145,6 @@
       "quantity": 3
     },
     {
-      "sensor_id": 6669,
-      "label": "Tilt Pot",
-      "quantity": 3
-    },
-    {
       "sensor_id": 999000008,
       "label": "Kite Screech B [Radar]",
       "quantity": 1,
@@ -87,6 +155,24 @@
       "label": "Kite Screech B [TV Camera]",
       "quantity": 1,
       "notes": "Physical visual component of the CMO Kite Screech B group; component ID unverified."
+    },
+    {
+      "sensor_id": 3410,
+      "label": "Bass Tilt [Radar]",
+      "quantity": 1,
+      "notes": "Physical radar component of the Bass Tilt fire-control group."
+    },
+    {
+      "sensor_id": 3591,
+      "label": "Bass Tilt [Laser Rangefinder]",
+      "quantity": 1,
+      "notes": "Physical laser rangefinder component of the Bass Tilt fire-control group."
+    },
+    {
+      "sensor_id": 3663,
+      "label": "Bass Tilt [TV Camera]",
+      "quantity": 1,
+      "notes": "Physical visual component of the Bass Tilt fire-control group."
     }
   ],
   "weapons": [
@@ -326,26 +412,25 @@
       {
         "model": "533mm Torpedo",
         "capacity": 10,
-        "comments": "1981; SET-65M",
+        "comments": "1981; SET-65M.",
         "contents": [
           {
             "model": "SET-65M Enot-2",
             "original_id": 611,
-            "status": "verified",
-            "notes": "Existing canonical weapon record; duplicate record 2265 remains under catalogue reconciliation."
+            "status": "verified"
           }
         ]
       },
       {
         "model": "AK-630M",
         "capacity": 60,
-        "comments": "6 x mounts",
+        "comments": "CMO record launcher count is five; magazine count retained from the indexed platform inventory pending exact magazine-table verification.",
         "contents": []
       },
       {
         "model": "Helicopter Magazine",
         "capacity": 10000,
-        "comments": "Generic empty CMO magazine",
+        "comments": "Generic empty CMO magazine.",
         "contents": []
       }
     ],
