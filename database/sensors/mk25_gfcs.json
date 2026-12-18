@@ -7,16 +7,20 @@
     "original_id": null
   },
   "description": "Secondary-battery fire-control radar",
-  "notes": "Public reference: https://www.cmano-db.com/ship/701/. Original Harpoon-MP game fixture, not a full CMO sensor export. Listed on CMO 701. The indexed 1669 illuminator variant is not verified as identical to this director. Catalogued but excluded from runtime acquisition until radar-role filtering and directed fire control are implemented. Internal catalogue ID migrated into the reserved Harpoon-MP namespace; CMO record identity is not asserted.",
+  "notes": "Public reference: https://www.cmano-db.com/ship/701/. Original Harpoon-MP game fixture, not a full CMO sensor export. Listed on CMO 701. The indexed 1669 illuminator variant is not verified as identical to this director. Catalogued but excluded from runtime acquisition until radar-role filtering and directed fire control are implemented. Internal catalogue ID migrated into the reserved Harpoon-MP namespace; CMO record identity is not asserted. Fire-control director; transmitter, not a wide-area search radar.",
   "game_attributes": {
     "max_range_nm": 0,
-    "active": false,
+    "active": true,
     "passive": false
   },
   "source_parameters": {
     "capabilities": [
       "fire_control",
       "weapon_director"
-    ]
+    ],
+    "scan_interval_sec": 0,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 0,
+    "notes": "Fire-control director; transmitter, not a wide-area search radar."
   }
 }
