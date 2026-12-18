@@ -24,6 +24,28 @@ int main() {
     auto snap = s.build_snapshot(Side::Blue);
     check(snap.track_count <= MAX_SNAPSHOT_TRACKS);
 
+    // GR-014 Block 5 is read-only: building/publishing a plot snapshot must
+    // never mutate simulation knowledge or tactical track state.
+    SideContact publishOnly{};
+    publishOnly.target_id = 999;
+    publishOnly.public_handle = 12345;
+    publishOnly.estimated_x_nm = 12.5;
+    publishOnly.estimated_y_nm = -3.25;
+    publishOnly.last_update_sec = 7.0;
+    publishOnly.track_state_sec = 7.0;
+    s.blue_contacts[publishOnly.target_id] = publishOnly;
+    const SideContact beforePublish = s.blue_contacts.at(publishOnly.target_id);
+    const double timeBeforePublish = s.sim_time;
+    (void)s.build_snapshot(Side::Blue);
+    (void)s.build_snapshot(Side::Blue);
+    const auto& afterPublish = s.blue_contacts.at(publishOnly.target_id);
+    check(s.sim_time == timeBeforePublish);
+    check(afterPublish.estimated_x_nm == beforePublish.estimated_x_nm);
+    check(afterPublish.estimated_y_nm == beforePublish.estimated_y_nm);
+    check(afterPublish.last_update_sec == beforePublish.last_update_sec);
+    check(afterPublish.track_state_sec == beforePublish.track_state_sec);
+    check(afterPublish.kind == beforePublish.kind);
+
     // #13: a real-time tick is an ordered sequence, not immediate network
     // mutation. Use a synthetic moving observer and range boundary so this
     // test proves movement-before-observation without catalog dependencies.
