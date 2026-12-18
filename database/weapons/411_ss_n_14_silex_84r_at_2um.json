@@ -5,14 +5,11 @@
   "source": {
     "system": "CMO DB3000 public viewer",
     "original_id": 411,
-    "platform_record_ids": [
-      153
-    ],
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/weapon/411"
   },
   "description": "Submarine-targeting anti-submarine missile with torpedo payload.",
-  "notes": "CMO weapon record 411 explicitly lists the 1980 Kirov configuration (platform record 153) as a user through the SS-N-14 Silex twin-rail launcher.",
+  "notes": "CMO weapon record 411 lists the 1980 Kirov configuration as a user. The CMO platform record 153 also lists an SS-N-14 Silex Twin Rail launcher, but the public carried/used-by table does not explicitly expose that exact platform-record association; treat it as a matching model, not a confirmed record-153 link.",
   "game_attributes": {
     "target_domains": [
       "subsurface"
