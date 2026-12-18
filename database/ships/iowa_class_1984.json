@@ -91,12 +91,12 @@
   ],
   "weapons": [
     {
-      "weapon_id": 9001,
+      "weapon_id": 999000003,
       "quantity": 90,
       "label": "Iowa 16-inch main battery (test)"
     },
     {
-      "weapon_id": 9002,
+      "weapon_id": 999000004,
       "quantity": 120,
       "label": "Iowa 5-inch secondary battery (test)"
     }
@@ -106,7 +106,7 @@
       "label": "Main battery (aggregated test mount)",
       "weapons": [
         {
-          "weapon_id": 9001,
+          "weapon_id": 999000003,
           "quantity": 90,
           "label": "Iowa 16-inch main battery (test)"
         }
@@ -116,7 +116,7 @@
       "label": "Secondary battery (aggregated test mount)",
       "weapons": [
         {
-          "weapon_id": 9002,
+          "weapon_id": 999000004,
           "quantity": 120,
           "label": "Iowa 5-inch secondary battery (test)"
         }
