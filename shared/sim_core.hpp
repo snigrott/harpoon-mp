@@ -2079,6 +2079,45 @@ private:
                     }
                 }
 
+                // A receiver that is between scheduled scans contributes its
+                // most recent still-valid observation. "Not scheduled now" is
+                // not evidence that the emitter stopped transmitting.
+                // Keep each sample through that receiver's next scheduled scan;
+                // a due scan that fails to observe the emitter naturally
+                // replaces/invalidates it below instead of creating tick-rate
+                // FIX/LOST flapping.
+                if (auto side_logs_it = platform_contacts.find(viewer_side);
+                    side_logs_it != platform_contacts.end()) {
+                    for (const auto& [observer_id, targets] : side_logs_it->second) {
+                        const auto local_it = targets.find(target.id);
+                        if (local_it == targets.end()) continue;
+                        const auto observer_it = std::find_if(entities.begin(), entities.end(),
+                            [observer_id](const Entity& e) { return e.id == observer_id; });
+                        if (observer_it == entities.end() || !observer_it->alive) continue;
+                        for (const auto& old : local_it->second.esm_observations) {
+                            const auto receiver_it = std::find_if(
+                                observer_it->esm_receivers.begin(), observer_it->esm_receivers.end(),
+                                [&](const ESMReceiverRuntime& receiver) {
+                                    return receiver.sensor_id == old.receiver_sensor_id;
+                                });
+                            if (receiver_it == observer_it->esm_receivers.end() ||
+                                receiver_it->scan_due || receiver_it->next_scan_sec < 0.0 ||
+                                sim_time > receiver_it->next_scan_sec + 1e-9)
+                                continue;
+                            const bool already_current = std::any_of(
+                                observations.begin(), observations.end(),
+                                [&](const game_esm::Bearing& current) {
+                                    return current.observer == old.observer &&
+                                        current.receiver_sensor_id == old.receiver_sensor_id;
+                                });
+                            if (already_current) continue;
+                            auto retained = old;
+                            retained.time_sec = sim_time; // current for fusion only; geometry remains sampled.
+                            observations.push_back(retained);
+                        }
+                    }
+                }
+
                 const auto fix = game_esm::select(observations, sim_time);
                 const auto raw_esm_count = fix.count;
                 // Fusion considers the complete current observation set. The
