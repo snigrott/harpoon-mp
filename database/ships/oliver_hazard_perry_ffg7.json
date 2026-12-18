@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/1769"
   },
-  "notes": "Representative FFG-7 Oliver Hazard Perry short-hull profile using CMO DB3000 platform record 1769 (2001-2003 reference configuration). Sensor and launcher variants follow that platform record; weapon catalogue entries are reused where verified, with unresolved payloads kept explicit. Duplicate magazine and datalink summaries were removed from characteristics; equipment_fit is the single source for those inventories.",
+  "notes": "Representative FFG-7 Oliver Hazard Perry short-hull profile using CMO DB3000 platform record 1769 (2001-2003 reference configuration). Sensor and launcher variants follow that platform record; weapon catalogue entries are reused where verified, with unresolved payloads kept explicit. Duplicate magazine and datalink summaries were removed from characteristics; equipment_fit is the single source for those inventories. The short-hull FFG-7 now carries one SH-2F LAMPS I helicopter. Do not substitute the SH-60B LAMPS III complement used by long-hull Perry ships.",
   "class_name": "Oliver Hazard Perry",
   "hull_number": "FFG 7",
   "ship_type": "Guided Missile Frigate",
@@ -70,7 +70,8 @@
     "aircraft_facilities": [
       {
         "name": "Helicopter Hangar",
-        "capacity": 2
+        "capacity": 1,
+        "notes": "Short-hull FFG-7 aircraft complement: one SH-2F; two-aircraft LAMPS III capacity belongs to long-hull variants."
       },
       {
         "name": "Helicopter Landing Pad",
@@ -502,5 +503,13 @@
         "channels": 0
       }
     ]
-  }
+  },
+  "aircraft": [
+    {
+      "aircraft_id": 999000022,
+      "quantity": 1,
+      "role": "shipborne ASW / LAMPS I",
+      "notes": "One SH-2F Seasprite for the FFG-7 short-hull configuration; SH-60B two-aircraft fits apply to long-hull ships."
+    }
+  ]
 }
