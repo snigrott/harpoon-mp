@@ -207,11 +207,6 @@
       "notes": "80 ready on mount plus 120 magazine"
     },
     {
-      "weapon_id": 1490,
-      "quantity": 5,
-      "label": "20mm/85 Mk15 Phalanx Blk 1 Burst [300 rnds]"
-    },
-    {
       "weapon_id": 2210,
       "quantity": 24,
       "label": "Mk46 NEARTIP Mod 5",
@@ -226,6 +221,12 @@
       "weapon_id": 2504,
       "quantity": 12,
       "label": "Mk245 GIANT Flare"
+    },
+    {
+      "weapon_id": 999000020,
+      "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
+      "quantity": 5,
+      "notes": "Bespoke Harpoon-MP Block 0 approximation; see weapon record notes."
     }
   ],
   "mounts": [
@@ -257,12 +258,12 @@
       "notes": "MountID 1240; Arc 360"
     },
     {
-      "label": "20mm/85 Mk15 Phalanx Blk 1 CIWS",
+      "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS",
       "weapons": [
         {
-          "weapon_id": 1490,
-          "quantity": 5,
-          "label": "20mm/85 Mk15 Phalanx Blk 1 Burst [300 rnds]"
+          "weapon_id": 999000020,
+          "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
+          "quantity": 5
         }
       ],
       "notes": "MountID 1302; Arc PS1, PS2, SB1, SB2, PMA2, SMA2"
@@ -363,9 +364,10 @@
         "comments": "1980.",
         "payloads": [
           {
-            "model": "20mm Phalanx ammunition",
-            "original_id": 1490,
-            "status": "verified"
+            "model": "20mm Mk15 Phalanx Block 0 burst",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "Internal gameplay approximation weapon_id 999000020; exact CMO Block 0 weapon record not verified."
           }
         ]
       },
