@@ -24,6 +24,55 @@
 
 enum class RadarSignature : uint8_t { Large = 0, Medium = 1, Small = 2, VerySmall = 3, Stealthy = 4 };
 
+// GR-013 Step 2: target acoustic characteristics. Enum values match the
+// Harpoon V additive modifier scale; Unknown is an explicit sentinel.
+enum class PassiveAcousticNoiseClass : int8_t { ExtremelyQuiet=-6, VeryQuiet=-3, Quiet=0, Noisy=3, Loud=6, Unknown=127 };
+enum class ActiveAcousticTargetStrengthClass : int8_t { VerySmall=-1, Small=1, Medium=2, Large=3, Unknown=127 };
+enum class AcousticPropulsionType : uint8_t { Unknown=0, Diesel=1, DieselElectric=2, GasTurbine=3, SteamTurbine=4, Nuclear=5, Combined=6, Other=7 };
+enum class AcousticDataQuality : uint8_t { Unknown=0, Estimated=1, SourceVerified=2 };
+
+inline int harpoon_v_passive_noise_modifier(PassiveAcousticNoiseClass value) {
+    return value == PassiveAcousticNoiseClass::Unknown ? 127 : static_cast<int>(value);
+}
+inline int harpoon_v_active_target_strength_modifier(ActiveAcousticTargetStrengthClass value) {
+    return value == ActiveAcousticTargetStrengthClass::Unknown ? 127 : static_cast<int>(value);
+}
+inline PassiveAcousticNoiseClass passive_acoustic_noise_class_from_string(const std::string& v) {
+    if(v=="extremely_quiet") return PassiveAcousticNoiseClass::ExtremelyQuiet;
+    if(v=="very_quiet") return PassiveAcousticNoiseClass::VeryQuiet;
+    if(v=="quiet") return PassiveAcousticNoiseClass::Quiet;
+    if(v=="noisy") return PassiveAcousticNoiseClass::Noisy;
+    if(v=="loud") return PassiveAcousticNoiseClass::Loud;
+    if(v=="unknown") return PassiveAcousticNoiseClass::Unknown;
+    throw std::runtime_error("invalid acoustic passive_noise_class: "+v);
+}
+inline ActiveAcousticTargetStrengthClass active_acoustic_target_strength_from_string(const std::string& v) {
+    if(v=="very_small") return ActiveAcousticTargetStrengthClass::VerySmall;
+    if(v=="small") return ActiveAcousticTargetStrengthClass::Small;
+    if(v=="medium") return ActiveAcousticTargetStrengthClass::Medium;
+    if(v=="large") return ActiveAcousticTargetStrengthClass::Large;
+    if(v=="unknown") return ActiveAcousticTargetStrengthClass::Unknown;
+    throw std::runtime_error("invalid acoustic active_target_strength_class: "+v);
+}
+inline AcousticPropulsionType acoustic_propulsion_type_from_string(const std::string& v) {
+    if(v=="diesel") return AcousticPropulsionType::Diesel;
+    if(v=="diesel_electric") return AcousticPropulsionType::DieselElectric;
+    if(v=="gas_turbine") return AcousticPropulsionType::GasTurbine;
+    if(v=="steam_turbine") return AcousticPropulsionType::SteamTurbine;
+    if(v=="nuclear") return AcousticPropulsionType::Nuclear;
+    if(v=="combined") return AcousticPropulsionType::Combined;
+    if(v=="other") return AcousticPropulsionType::Other;
+    if(v=="unknown") return AcousticPropulsionType::Unknown;
+    throw std::runtime_error("invalid acoustic propulsion_type: "+v);
+}
+inline AcousticDataQuality acoustic_data_quality_from_string(const std::string& v) {
+    if(v=="estimated") return AcousticDataQuality::Estimated;
+    if(v=="source_verified") return AcousticDataQuality::SourceVerified;
+    if(v=="unknown") return AcousticDataQuality::Unknown;
+    throw std::runtime_error("invalid acoustic data_quality: "+v);
+}
+
+
 enum class ContactKind : uint8_t { None = 0, EsmLob = 1, PassiveFix = 2, ActiveRadar = 3 };
 enum class FireControlQuality : uint8_t { None = 0, BearingOnly = 1, Positional = 2, FireControl = 3 };
 
@@ -259,6 +308,17 @@ struct Entity {
     game_esm::Generation esm_generation = game_esm::Generation::Standard;
     char esm_sensor_name[48]{};
     std::vector<ESMReceiverRuntime> esm_receivers;
+    // GR-013 Step 2 target-side acoustics. Static catalogue properties are
+    // separate from dynamic ultra-quiet/cavitation operating-state flags.
+    PassiveAcousticNoiseClass passive_acoustic_noise_class = PassiveAcousticNoiseClass::Unknown;
+    ActiveAcousticTargetStrengthClass active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Unknown;
+    AcousticPropulsionType acoustic_propulsion_type = AcousticPropulsionType::Unknown;
+    AcousticDataQuality acoustic_data_quality = AcousticDataQuality::Unknown;
+    bool anechoic_coating_known = false;
+    bool anechoic_coating = false;
+    bool acoustic_ultra_quiet = false;
+    bool acoustic_cavitating = false;
+
     // Compatibility/display maximum; actual detection will use independent sonars[].
     double active_sonar_range_nm = 0.0;
     std::vector<SonarSensorRuntime> sonars;
@@ -634,6 +694,26 @@ public:
                 ent.max_speed_kts=ent.base_max_speed_kts; ent.dp=ent.max_dp;
                 ent.radar_signature = radar_signature_from_string(
                     attrs.value("radar_signature", std::string("medium")));
+
+                // Missing acoustic data remains Unknown. Dynamic cavitation
+                // and ultra-quiet state are never inferred from catalogue data.
+                const auto acoustic = attrs.value("acoustic_model", nlohmann::json::object());
+                if (!acoustic.is_object())
+                    throw std::runtime_error("ship " + std::to_string(ship_id) + " acoustic_model must be an object");
+                if (acoustic.contains("passive_noise_class"))
+                    ent.passive_acoustic_noise_class = passive_acoustic_noise_class_from_string(acoustic.at("passive_noise_class").get<std::string>());
+                if (acoustic.contains("active_target_strength_class"))
+                    ent.active_acoustic_target_strength_class = active_acoustic_target_strength_from_string(acoustic.at("active_target_strength_class").get<std::string>());
+                if (acoustic.contains("propulsion_type"))
+                    ent.acoustic_propulsion_type = acoustic_propulsion_type_from_string(acoustic.at("propulsion_type").get<std::string>());
+                if (acoustic.contains("data_quality"))
+                    ent.acoustic_data_quality = acoustic_data_quality_from_string(acoustic.at("data_quality").get<std::string>());
+                if (acoustic.contains("anechoic_coating") && !acoustic.at("anechoic_coating").is_null()) {
+                    if (!acoustic.at("anechoic_coating").is_boolean())
+                        throw std::runtime_error("ship " + std::to_string(ship_id) + " acoustic_model.anechoic_coating must be boolean or null");
+                    ent.anechoic_coating_known = true;
+                    ent.anechoic_coating = acoustic.at("anechoic_coating").get<bool>();
+                }
 
                 // Minimal Harpoon V runtime fit: derive usable search/ESM ranges and
                 // surface-combat weapons from the ship's referenced JSON records.

@@ -3,7 +3,7 @@
 # GR-013 — Sonar observations, acoustic detection and contact fusion
 
 **Decision date:** December 17, 2026  
-**Status:** Design adopted; step 1 operating-state/EMCON foundation implemented  
+**Status:** Steps 1–2 implemented; detection and contact fusion pending  
 **Implementation branch:** `version-2.4`
 
 ## Purpose and architectural decision
@@ -64,3 +64,15 @@ Automated tests must prove independent sonar runtime loading, passive-only and a
 ## Current limitations
 
 Step 1 now loads and schedules sonar operating state independently of radar: per-sensor active/passive/intermittent mode, active-emission windows, and capability-aware scan eligibility. This is still an operating-state foundation only. It does not yet evaluate acoustic detections, create sonar contacts, perform active echoes or AIR detection. The previous scalar `active_sonar_range_nm` remains a compatibility/display maximum and is not a detection engine.
+
+
+## Step 2 implementation — target acoustic properties (December 18, 2026)
+
+- Added optional `game_attributes.acoustic_model` to the ship schema: passive noise class, active target-strength class, propulsion family, anechoic-coating knowledge and data quality.
+- Added matching runtime enums and Harpoon V modifier mappings: passive classes map to -6/-3/0/+3/+6; active target-strength classes map to -1/+1/+2/+3. Unknown remains explicit and is not promoted to a known signature.
+- Scenario loading transfers these values into `Entity`; malformed values reject scenario loading. Missing fields remain Unknown.
+- Added runtime ultra-quiet and cavitation flags. They start false and are dynamic state, not inferred from static catalogue values.
+- Populated all current ship records with initial estimates, explicitly marked `estimated`. Unknown anechoic-coating fit is null. CMO `characteristics.signatures` are preserved and are not reinterpreted as target-noise modifiers.
+- Added regression assertions using `twoship_sonar.json` for Krivak I and Victor III runtime values and modifier mappings.
+
+This step does not implement detection probability, speed/cavitation adjustments, active echoes or contact generation. Replace estimates when authoritative acoustic data is established.

@@ -31,7 +31,15 @@
     "game_horizon_category": "large_container_ship",
     "max_speed_kts": 22,
     "damage_points": 800,
-    "radar_signature": "large"
+    "radar_signature": "large",
+    "acoustic_model": {
+      "passive_noise_class": "noisy",
+      "active_target_strength_class": "large",
+      "propulsion_type": "unknown",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Representative merchant-ship estimate for game/test use only. Propulsion details are absent from this generic record; no engine type is inferred."
+    }
   },
   "aircraft": []
 }

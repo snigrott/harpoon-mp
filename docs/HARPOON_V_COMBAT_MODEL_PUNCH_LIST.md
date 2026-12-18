@@ -614,3 +614,13 @@ Do not interpret this architecture section as a claim that the work is implement
 - Sonar state is not coupled to radar EMCON. No sonar player-order/UI command was added; scenario control is the current configuration interface.
 - Added regression coverage for passive-only, active-only and dual-capability arrays, intermittent transmission windows, scan eligibility and radar/sonar EMCON independence.
 - Detection, acoustic target properties, active echo, AIR and contact fusion remain subsequent work; this step does not claim sonar detections are functional.
+
+
+### December 18, 2026 — sonar step 2 target acoustic properties (IMPLEMENTED; TESTS ADDED)
+
+- Added the ship-catalogue `game_attributes.acoustic_model` schema for passive noise class, active target-strength class, propulsion family, anechoic-coating knowledge and provenance.
+- Added matching runtime enums and loading into `Entity`; Harpoon V class-to-modifier mappings are explicit. Unknown data is not silently assigned a signature.
+- Populated all nine current ship catalogue records. Initial values are provisional estimates marked `estimated`; unknown anechoic coating is null. Existing CMO `characteristics.signatures` remain unchanged.
+- Added runtime ultra-quiet/cavitation state flags, initially false; they are dynamic state and are not inferred from static platform records.
+- Added regression coverage using `scenarios/twoship_sonar.json` for Krivak I and Victor III acoustic properties and modifier conversions.
+- Sonar detection remains unimplemented. Step 3 must apply target speed/operating-state modifiers and evaluate passive detection; this is not a passing sonar contact test.

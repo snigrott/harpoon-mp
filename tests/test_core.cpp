@@ -729,6 +729,34 @@ int main() {
 
     Simulation categoryFixture;
     const auto projectRoot = std::filesystem::path(HARPOON_TEST_DATABASE).parent_path().parent_path();
+    // GR-013 Step 2: target acoustic properties load independently of
+    // sonar ranges; unknown anechoic fit remains explicitly unknown.
+    Simulation sonarAcoustic;
+    check(sonarAcoustic.load_scenario((projectRoot / "scenarios" / "twoship_sonar.json").string().c_str()));
+    check(sonarAcoustic.entities.size() == 2);
+    const Entity* krivakAcoustic = nullptr;
+    const Entity* victorAcoustic = nullptr;
+    for (const auto& entity : sonarAcoustic.entities) {
+        if (entity.platform_source_id == 664) krivakAcoustic = &entity;
+        if (entity.platform_source_id == 130) victorAcoustic = &entity;
+    }
+    check(krivakAcoustic && victorAcoustic);
+    check(krivakAcoustic->passive_acoustic_noise_class == PassiveAcousticNoiseClass::Noisy);
+    check(krivakAcoustic->active_acoustic_target_strength_class == ActiveAcousticTargetStrengthClass::Medium);
+    check(krivakAcoustic->acoustic_propulsion_type == AcousticPropulsionType::GasTurbine);
+    check(krivakAcoustic->acoustic_data_quality == AcousticDataQuality::Estimated);
+    check(!krivakAcoustic->anechoic_coating_known);
+    check(victorAcoustic->passive_acoustic_noise_class == PassiveAcousticNoiseClass::Quiet);
+    check(victorAcoustic->active_acoustic_target_strength_class == ActiveAcousticTargetStrengthClass::Medium);
+    check(victorAcoustic->acoustic_propulsion_type == AcousticPropulsionType::Nuclear);
+    check(!victorAcoustic->anechoic_coating_known);
+    check(harpoon_v_passive_noise_modifier(PassiveAcousticNoiseClass::VeryQuiet) == -3);
+    check(harpoon_v_passive_noise_modifier(PassiveAcousticNoiseClass::Noisy) == 3);
+    check(harpoon_v_active_target_strength_modifier(ActiveAcousticTargetStrengthClass::Large) == 3);
+    check(harpoon_v_active_target_strength_modifier(ActiveAcousticTargetStrengthClass::VerySmall) == -1);
+    check(harpoon_v_passive_noise_modifier(PassiveAcousticNoiseClass::Unknown) == 127);
+    check(harpoon_v_active_target_strength_modifier(ActiveAcousticTargetStrengthClass::Unknown) == 127);
+
     // Public CMO DB3000 values in Slava's catalog record must flow through
     // the ordinary loader and snapshot path. This dedicated fixture keeps the
     // playable default scenario free to change independently of the test.

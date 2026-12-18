@@ -131,7 +131,15 @@
     "game_horizon_category": "submarine",
     "damage_points": 390,
     "radar_signature": "small",
-    "max_speed_kts": 32
+    "max_speed_kts": 32,
+    "acoustic_model": {
+      "passive_noise_class": "very_quiet",
+      "active_target_strength_class": "medium",
+      "propulsion_type": "nuclear",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Provisional estimate for a late Improved Los Angeles SSN. CMO sonar detection-range signatures are retained separately and are not converted into target-noise modifiers. Anechoic-coating fit is not established by this record."
+    }
   },
   "equipment_fit": {
     "source": {

@@ -122,6 +122,76 @@
             "submarine"
           ],
           "description": "Game Horizon height profile category used by the simulation."
+        },
+        "acoustic_model": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "passive_noise_class",
+            "active_target_strength_class",
+            "propulsion_type",
+            "anechoic_coating",
+            "data_quality",
+            "notes"
+          ],
+          "description": "Target-side acoustic characteristics for GR-013, separate from sonar equipment ranges. Estimated values must be marked.",
+          "properties": {
+            "passive_noise_class": {
+              "type": "string",
+              "enum": [
+                "loud",
+                "noisy",
+                "quiet",
+                "very_quiet",
+                "extremely_quiet",
+                "unknown"
+              ],
+              "description": "Harpoon V passive noise class: +6,+3,0,-3,-6."
+            },
+            "active_target_strength_class": {
+              "type": "string",
+              "enum": [
+                "large",
+                "medium",
+                "small",
+                "very_small",
+                "unknown"
+              ],
+              "description": "Harpoon V active target-strength class: +3,+2,+1,-1."
+            },
+            "propulsion_type": {
+              "type": "string",
+              "enum": [
+                "diesel",
+                "diesel_electric",
+                "gas_turbine",
+                "steam_turbine",
+                "nuclear",
+                "combined",
+                "other",
+                "unknown"
+              ]
+            },
+            "anechoic_coating": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Null means the source record does not establish whether coating is fitted."
+            },
+            "data_quality": {
+              "type": "string",
+              "enum": [
+                "source_verified",
+                "estimated",
+                "unknown"
+              ]
+            },
+            "notes": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
         }
       },
       "description": "Required simulation attributes used to initialize a ship."

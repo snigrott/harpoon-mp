@@ -249,7 +249,15 @@
     "game_horizon_category": "frigate",
     "max_speed_kts": 32,
     "damage_points": 295,
-    "radar_signature": "medium"
+    "radar_signature": "medium",
+    "acoustic_model": {
+      "passive_noise_class": "noisy",
+      "active_target_strength_class": "medium",
+      "propulsion_type": "gas_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Provisional surface-combatant noise and medium-hull target-strength estimates. Gas-turbine propulsion is recorded separately for later operating-state modifiers; no measured radiated-noise value is asserted."
+    }
   },
   "equipment_fit": {
     "source": {
