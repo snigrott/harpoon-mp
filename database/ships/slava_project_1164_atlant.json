@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/593"
   },
-  "notes": "Representative Slava / Project 1164 Atlant profile using CMO DB3000 platform record 593 (1992-1994 Russian configuration). The equipment fit is kept separate from runtime weapon quantities where CMO gives launcher capacity rather than total carried payload. CMO 593 signatures and ship capabilities are now populated from the public platform record. Bass Tilt group parent is represented by its three physical components; the former Tilt Pot association was removed in favor of the 593 Tee Plinth fit.",
+  "notes": "Representative Slava / Project 1164 Atlant profile using CMO DB3000 platform record 593 (1992-1994 Russian configuration). The equipment fit is kept separate from runtime weapon quantities where CMO gives launcher capacity rather than total carried payload. CMO 593 signatures and ship capabilities are now populated from the public platform record. Bass Tilt group parent is represented by its three physical components; the former Tilt Pot association was removed in favor of the 593 Tee Plinth fit. The 1992 Slava representative now carries one Ka-27PL Helix A, matching the Project 1164 aviation arrangement.",
   "class_name": "Project 1164 Atlant",
   "hull_number": null,
   "ship_type": "Guided Missile Cruiser",
@@ -484,5 +484,13 @@
         "channels": 0
       }
     ]
-  }
+  },
+  "aircraft": [
+    {
+      "aircraft_id": 999000021,
+      "quantity": 1,
+      "role": "shipborne ASW",
+      "notes": "Ka-27PL Helix A; one embarked helicopter."
+    }
+  ]
 }
