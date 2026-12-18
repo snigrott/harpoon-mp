@@ -116,12 +116,12 @@
       "quantity": 1
     },
     {
-      "sensor_id": 9102,
+      "sensor_id": 999000012,
       "label": "Mk25 (Mk 37 GFCS)",
       "quantity": 3
     },
     {
-      "sensor_id": 9103,
+      "sensor_id": 999000013,
       "label": "AN/SPQ-9 [Mk86 GFCS]",
       "quantity": 1
     },
@@ -154,12 +154,12 @@
       "notes": "Two CMO sensor-group instances; physical ECM component count two."
     },
     {
-      "sensor_id": 5307,
+      "sensor_id": 999000014,
       "label": "AN/SPG-53E [Mk68 GFCS, Radar]",
       "quantity": 1
     },
     {
-      "sensor_id": 5308,
+      "sensor_id": 999000015,
       "label": "AN/SPG-53E [Mk68 GFCS, Visual]",
       "quantity": 1
     }
