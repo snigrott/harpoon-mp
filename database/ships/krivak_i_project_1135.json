@@ -166,8 +166,8 @@
   ],
   "weapons": [
     {
-      "weapon_id": 1705,
-      "label": "85RU Metel [SS-N-14 Silex]",
+      "weapon_id": 1136,
+      "label": "SS-N-14 Silex [85RU, Dual-Role]",
       "quantity": 4
     },
     {
@@ -213,8 +213,8 @@
       "label": "SS-N-14 Silex Quad Box",
       "weapons": [
         {
-          "weapon_id": 1705,
-          "label": "85RU Metel [SS-N-14 Silex]",
+          "weapon_id": 1136,
+          "label": "SS-N-14 Silex [85RU, Dual-Role]",
           "quantity": 4
         }
       ]
@@ -307,8 +307,8 @@
         "comments": "1985.",
         "payloads": [
           {
-            "model": "85RU Metel [SS-N-14 Silex]",
-            "original_id": 1705,
+            "model": "SS-N-14 Silex [85RU, Dual-Role, UMGT-1 Torpedo + 185kg Unitary]",
+            "original_id": 1136,
             "status": "verified"
           }
         ]
