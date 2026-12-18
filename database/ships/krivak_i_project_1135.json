@@ -186,33 +186,12 @@
       "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
       "quantity": 4,
       "notes": "Canonical SET-65M record 611; duplicate record 2265 is not used."
-    },
-    {
-      "weapon_id": 2540,
-      "label": "TSP-60U Chaff",
-      "quantity": null
-    },
-    {
-      "weapon_id": 2542,
-      "label": "TST-60U Flare",
-      "quantity": null
     }
   ],
   "mounts": [
     {
       "label": "PK-16 DL (4 launchers)",
-      "weapons": [
-        {
-          "weapon_id": 2540,
-          "label": "TSP-60U Chaff",
-          "quantity": null
-        },
-        {
-          "weapon_id": 2542,
-          "label": "TST-60U Flare",
-          "quantity": null
-        }
-      ],
+      "weapons": [],
       "notes": "CMO platform 664: launcher capacity 16; magazine capacity 72."
     },
     {
@@ -287,14 +266,10 @@
         "comments": "1971; four mounts in the CMO magazine note.",
         "payloads": [
           {
-            "model": "TSP-60U Chaff",
-            "original_id": 2540,
-            "status": "verified"
-          },
-          {
-            "model": "TST-60U Flare",
-            "original_id": 2542,
-            "status": "verified"
+            "model": "PK-16 chaff/flare expendables",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "Launcher and magazine are verified; exact expendable weapon records are not identified by the platform row."
           }
         ]
       },
