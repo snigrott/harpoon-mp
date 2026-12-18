@@ -92,3 +92,15 @@ This step does not implement detection probability, speed/cavitation adjustments
 ### Client controls
 
 Each fitted physical sonar appears in the Sensors / EMCON table. Its button changes only that array's active-emission mode; passive-capable arrays continue listening while active transmission is off. Intermittent mode uses that array's independent cycle. ESM receivers are displayed as read-only PASSIVE because their listening state is not controlled by radar/sonar EMCON.
+
+
+## Step 4 implementation — passive multi-platform bearing fusion
+
+- Retained sonar observations are evaluated together for a passive fix. A fix requires two forward-intersecting bearings from distinct observing platform IDs; multiple arrays on one platform are never treated as independent viewpoints.
+- Candidate observations must be sharing-eligible, no older than 30 seconds, and within 15 seconds of one another. Geometry with less than 15 degrees of crossing angle is rejected; rays must intersect ahead of both observers.
+- The best-conditioned valid pair is selected. The intersection is treated as a noisy positional measurement with provisional uncertainty derived from bearing error and crossing geometry. Existing positional tracks are corrected conservatively rather than replaced by raw triangulation jitter.
+- Sonar-derived position is represented as a passive positional solution, distinct internally from the single-bearing SonarBearing state. It does not populate ESM-specific bearing fields, classification, affiliation, PID or motion.
+- The existing side-owned contact remains singular; individual platform and physical-array sonar observations remain in their existing custody records.
+- Regression coverage checks distinct-platform requirement, same-platform multi-array rejection, valid orthogonal geometry, stale evidence, poor crossing geometry and backward ray rejection.
+
+Timing windows, angular threshold and uncertainty calculation are provisional gameplay values, not calibrated acoustic propagation or full covariance estimation. CI and live scenario verification remain pending.
