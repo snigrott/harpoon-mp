@@ -1,0 +1,82 @@
+{
+  "aircraft_id": 1808,
+  "name": "Ka-25BSh Hormone A [Ka-25PL]",
+  "category": "helicopter",
+  "operator_country": "India",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 1808,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/aircraft/1808"
+  },
+  "description": "Shipborne Soviet-designed anti-submarine warfare helicopter, represented by the CMO DB3000 Ka-25BSh/Ka-25PL record.",
+  "notes": "The CMO record is an Indian-operated Ka-25BSh profile; the aircraft family and core ASW role are used here as the representative Ka-25 fit for the 1984 Kirov profile. Operator-specific details should not be assumed identical.",
+  "characteristics": {
+    "crew": 2,
+    "length_m": 9.8,
+    "rotor_diameter_m": 15.74,
+    "height_m": 5.4,
+    "empty_weight_kg": 4765,
+    "max_takeoff_weight_kg": 7100,
+    "engine_model": "GTD-3F",
+    "engine_count": 2,
+    "engine_power_shp_each": 900,
+    "fuel_capacity_l": 660
+  },
+  "game_attributes": {
+    "max_speed_kts": 120,
+    "max_range_nm": 215,
+    "combat_radius_nm": 35,
+    "endurance_hours": 3.5,
+    "max_altitude_ft": 16400,
+    "damage_points": 3,
+    "agility": 1,
+    "radar_signature": "very_small",
+    "role": "anti_submarine_warfare"
+  },
+  "sensor_fit": [
+    {
+      "model": "Mushroom [RPB-2K Initsiativa]",
+      "type": "air-to-surface radar",
+      "range_nm": 130
+    },
+    {
+      "model": "Elk Tail [Oka-2]",
+      "type": "dipping sonar",
+      "range_nm": 3
+    },
+    {
+      "model": "MAD [APM-60]",
+      "type": "magnetic anomaly detector",
+      "range_nm": 1
+    },
+    {
+      "model": "Tie Rod",
+      "type": "visual surveillance camera",
+      "range_nm": 30
+    }
+  ],
+  "payload_options": [
+    {
+      "name": "VTT-1 Strizh ASW torpedo",
+      "original_id": null,
+      "status": "unresolved"
+    },
+    {
+      "name": "RGB-1 sonobuoys",
+      "original_id": 2031,
+      "status": "verified"
+    },
+    {
+      "name": "PLAB-250 depth charges",
+      "original_id": null,
+      "status": "unresolved"
+    }
+  ],
+  "references": [
+    {
+      "title": "CMO DB3000 Ka-25BSh Hormone A",
+      "url": "https://cmo-db.com/en/cmo/aircraft/1808"
+    }
+  ]
+}
