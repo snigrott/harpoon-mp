@@ -31,6 +31,10 @@ enum class RadarModeOrder : uint8_t { Preserve = 0, Active = 1, Passive = 2, Int
 constexpr RadarModeOrder radar_order_for_mode(EmconMode mode) {
     return static_cast<RadarModeOrder>(static_cast<uint8_t>(mode) + 1);
 }
+enum class SensorFamily : uint8_t { None = 0, Radar = 1, Sonar = 2, ESM = 3 };
+constexpr uint8_t MAX_TRACK_SENSORS = 32;
+struct SensorState { uint16_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; char name[48]{}; };
+
 inline const char* emcon_mode_name(EmconMode mode) {
     switch (mode) {
         case EmconMode::Active: return "Active";
@@ -40,7 +44,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 6;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 7;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -122,6 +126,10 @@ struct CommandPacket {
     float target_speed_kts;
     uint64_t target_contact_handle; // Opaque side-scoped handle; zero means no target
     RadarModeOrder radar_order = RadarModeOrder::Preserve;
+    SensorFamily sensor_family = SensorFamily::None;
+    uint8_t set_sensor_emcon = 0;
+    uint16_t sensor_id = 0;
+    EmconMode sensor_emcon = EmconMode::Passive;
     uint8_t fire_missile;     // Generic manual weapon release (legacy field name)
     uint8_t weapon_slot;      // WeaponState.weapon_id for the firing platform
     uint8_t deploy_chaff;
@@ -177,6 +185,8 @@ struct TrackState {
     float esm_range_nm;
     EmconMode radar_emcon; // Friendly commanded mode only
     uint8_t radar_damaged; // Friendly system status only
+    uint8_t sensor_count = 0;
+    SensorState sensors[MAX_TRACK_SENSORS]{};
     char weapon_name[32];
     char alt_weapon_name[32];
     uint8_t weapon_count;
