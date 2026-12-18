@@ -1,0 +1,25 @@
+{
+  "namespace": "Harpoon-MP",
+  "reserved_range": {
+    "first": 999000000,
+    "last": 999999999
+  },
+  "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
+  "next_id": 999000002,
+  "allocated": [
+    {
+      "id": 999000000,
+      "entity_type": "ship",
+      "path": "database/ships/generic_large_oil_tanker.json",
+      "name": "Generic Large Oil Tanker",
+      "purpose": "Synthetic civilian gameplay test fixture"
+    },
+    {
+      "id": 999000001,
+      "entity_type": "ship",
+      "path": "database/ships/generic_large_container_ship.json",
+      "name": "Generic Large Container Ship",
+      "purpose": "Synthetic civilian gameplay test fixture"
+    }
+  ]
+}
