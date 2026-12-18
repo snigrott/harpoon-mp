@@ -1,62 +1,92 @@
-# GR-014 — General sensor and contact-processing workflow
+# GR-014 — General sensor, contact, combat, and plot workflow
 
-> **Branch policy:** This general reference flow is maintained on `version-2.4`. Sensor-specific rules define how observations are generated; this rule defines where those observations are interpreted.
+> **Branch policy:** This is the canonical high-level processing flow for `version-2.4`. Sensor-specific rules define how observations are generated; this rule defines when observations become knowledge and when that knowledge may be displayed.
 
-## Principle
+## Architectural rule
 
-Knowledge is built from the observing platform outward. Sensors produce evidence; they do not directly create side-wide knowledge. Every platform first processes what it organically knows from its own sensors. Only after all sensor observations for the detection phase are complete are platform reports combined into the side picture. Combat and reaction logic consumes that completed side picture.
+**No game logic occurs in Plot / Publish. Plot is read-only. It displays only what the side already knows after the simulation tick has completed.**
 
-Classification, affiliation and identification are separate knowledge dimensions. A contact may therefore be classified while affiliation remains unknown, affiliated while exact identity remains unknown, or identified when sufficient evidence supports PID. UNKNOWN is a valid result at every stage; no stage may copy authoritative scenario truth merely because the server knows it.
+The client may interpolate pixels between two published server states for visual smoothness. It may not detect, associate, fuse, classify, affiliate, identify, estimate or predict tactical state, select targets, resolve weapons, or otherwise alter game knowledge.
 
-## Reference flow
+Knowledge is built from the observing platform outward. Sensors produce evidence; individual platforms first process what they organically know. Eligible platform reports are then combined into the side picture. Combat consumes that completed side picture. Plot/publish occurs only after those game-state functions have finished.
 
-1. **Clock / orders / platform movement / planned actions**
-   - Apply operator state and movement.
-   - Resolve current EMCON and damage state before observations.
+## Canonical five-block flow
 
-2. **Sensor observation block**
-   - Schedule every physical sensor independently.
-   - Snapshot current emitters and applicable environment.
-   - Generate due RADAR observations.
-   - Generate due ESM observations.
-   - Generate due SONAR observations when implemented.
-   - Future sensors enter here.
-   - Store raw evidence under the individual observing platform.
+### 1. Platform actions
+- Clock and queued orders.
+- Platform movement.
+- EMCON and damage-dependent operating state.
+- Planned/manual actions.
 
-3. **Platform detection-processing block**
-   - For each observing platform and target, associate that platform's observations.
-   - Fuse only that platform's organic sensor evidence.
-   - Assess **CLASSIFICATION**.
-   - Assess **AFFILIATION** against the classified detection.
-   - Assess **PID / IDENTIFICATION** against the resulting classified/affiliated evidence.
-   - Update that platform's private contact knowledge.
-   - A platform must not gain knowledge solely because another friendly platform detected the target.
+### 2. Detection
+- Schedule every physical sensor independently.
+- Snapshot current emissions and applicable environment.
+- Generate due RADAR observations.
+- Generate due ESM observations.
+- Generate due SONAR observations when implemented.
+- Future sensors enter here.
+- Store raw evidence under the individual observing platform.
 
-4. **Side-level processing block**
-   - Share eligible platform contact reports according to current datalink rules (currently perfect/instantaneous sharing).
-   - Associate reports into side tracks.
-   - Fuse positional and sensor evidence.
-   - Reassess **CLASSIFICATION** using the combined platform reports.
-   - Reassess **AFFILIATION**.
-   - Reassess **PID / IDENTIFICATION**.
-   - Update/age the authoritative side-owned contact picture.
-   - The side may know more than any one platform when compatible evidence from multiple platforms combines.
+### 3. Contact processing
+#### 3A. Individual platform knowledge
+For each observing platform and target:
+- Associate that platform's observations.
+- Fuse only that platform's organic evidence.
+- Assess **CLASSIFICATION**.
+- Assess **AFFILIATION**.
+- Assess **PID / IDENTIFICATION**.
+- Update the platform-private contact record.
 
-5. **Combat / reaction block**
-   - Defensive reactions.
-   - Offensive doctrine.
-   - Weapon-release eligibility and targeting decisions.
-   - These functions consume the completed side picture from the current detection phase.
+A platform must not gain knowledge solely because another friendly platform detected the target.
 
-6. **Weapon resolution**
+#### 3B. Side knowledge
+- Share eligible platform reports according to current datalink rules.
+- Associate reports into side tracks.
+- Fuse compatible positional and sensor evidence.
+- Reassess **CLASSIFICATION**.
+- Reassess **AFFILIATION**.
+- Reassess **PID / IDENTIFICATION**.
+
+#### 3C. Track management
+- Maintain one side-owned tactical track estimate per associated contact.
+- Predict an established track from its last known motion when motion is known.
+- Apply new positional sensor measurements as corrections to the maintained track; a measurement is evidence, not automatically the plot coordinate.
+- RADAR positional observations correct the track strongly.
+- A valid multi-platform ESM fix may correct a positional track but must not replace an established track with raw triangulation jitter.
+- A single ESM LOB is bearing evidence and must not invent a positional fix.
+- Update solution quality and uncertainty.
+- Grow uncertainty while a track is being predicted without a new positional observation.
+- Age/degrade/drop unsupported tracks according to the contact rules.
+
+Classification, affiliation and PID are separate knowledge dimensions. UNKNOWN remains valid in any dimension; authoritative server truth must never be copied merely because the server knows it.
+
+### 4. Combat processing
+- Defensive reactions.
+- Offensive doctrine.
+- Targeting and weapon-release eligibility.
+- Weapon movement/resolution.
+- Countermeasures, impacts, damage and resulting state changes.
+
+Combat consumes the completed side picture from Block 3.
+
+### 5. Plot / Publish results — READ ONLY
+After Blocks 1–4 complete:
+- Read the final friendly/platform state.
+- Read the final side-owned contact/track state.
+- Read the final weapon and combat state.
+- Build the side-specific network snapshot.
+- Publish that completed snapshot to the client.
+- The client renders/interpolates the published state.
+
+**Forbidden in Block 5:** detection, sensor fusion, classification, affiliation, PID, tactical track prediction/correction, uncertainty calculation, target selection, weapon logic, or any mutation of simulation knowledge.
 
 ## Knowledge model
 
 Classification, affiliation and PID are not one linear enum.
 
-- **Classification** answers what kind/domain of contact the evidence supports.
-- **Affiliation** answers the assessed relationship (unknown/friendly/neutral/hostile as supported by rules or operator assessment).
-- **PID / identification** answers what specific class/platform identity is supported.
+- **Classification**: what kind/domain of contact the evidence supports.
+- **Affiliation**: the assessed relationship supported by evidence/rules/operator assessment.
+- **PID / identification**: what specific class/platform identity the evidence supports.
 
 Examples:
 
@@ -80,6 +110,6 @@ Identification: PROJECT 1164 / SLAVA
 
 ## Implementation boundary
 
-The first 2.4 refactor establishes explicit platform and side knowledge-processing stages without inventing new classification/PID evidence rules. Existing RADAR/ESM detection mathematics and existing operator affiliation behavior remain unchanged. Detailed evidence promotion rules are added deliberately and tested separately.
+The 2.4 architecture must keep sensor measurements, maintained tactical tracks, and presentation state distinct.
 
-SONAR should plug into the sensor-observation block and platform custody first, then participate in the same platform and side knowledge functions. It should not create a parallel classification architecture.
+SONAR plugs into Block 2 and platform custody, then participates in the same Block 3 platform/side knowledge and track-management functions. It must not create a parallel classification or plotting architecture.
