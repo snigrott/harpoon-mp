@@ -2768,7 +2768,9 @@ private:
                 // its quality until a new fix/radar update or stale timeout.
                 const bool preserve_better_fix =
                     existed && !radar_detected &&
-                    (esm_count == 1 || (between_scans && old_kind == ContactKind::ActiveRadar)) &&
+                    (esm_count == 1 || (between_scans && old_kind == ContactKind::ActiveRadar) ||
+                     (old_kind == ContactKind::ActiveRadar &&
+                      sim_time - contact.last_update_sec <= 60.0)) &&
                     sim_time - contact.last_update_sec <= CONTACT_DROP_SEC &&
                     (contact.kind == ContactKind::PassiveFix || contact.kind == ContactKind::SonarFix ||
                      contact.kind == ContactKind::ActiveRadar);
