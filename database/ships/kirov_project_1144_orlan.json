@@ -234,8 +234,8 @@
       "quantity": 20
     },
     {
-      "weapon_id": 411,
-      "label": "SS-N-14 Silex [84R, AT-2UM]",
+      "weapon_id": 1136,
+      "label": "SS-N-14 Silex [85RU, Dual-Role]",
       "quantity": 2,
       "notes": "Verified model association: CMO platform 153 lists the SS-N-14 Silex Twin Rail; CMO weapon 411 identifies the Silex missile."
     },
@@ -305,9 +305,9 @@
       "label": "SS-N-14 Silex Twin Rail",
       "weapons": [
         {
-          "weapon_id": 411,
-          "label": "SS-N-14 Silex [84R, AT-2UM]",
-          "quantity": null
+          "weapon_id": 1136,
+          "label": "SS-N-14 Silex [85RU, Dual-Role]",
+          "quantity": 2
         }
       ]
     },
@@ -431,8 +431,8 @@
         "comments": "1985",
         "payloads": [
           {
-            "model": "SS-N-14 Silex [84R, AT-2UM]",
-            "original_id": 411,
+            "model": "SS-N-14 Silex [85RU, Dual-Role, UMGT-1 Torpedo + 185kg Unitary]",
+            "original_id": 1136,
             "status": "verified"
           }
         ]
