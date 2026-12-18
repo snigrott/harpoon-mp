@@ -596,3 +596,11 @@ Do not interpret this architecture section as a claim that the work is implement
 - Every receiving ESM system evaluates the phase-local emitter list independently. Multiple active radar signals on one emitting platform may affect reach, but one receiver contributes at most one bearing for that platform/target/phase.
 - Same-platform receivers remain distinct observations but do not count as independent geolocation baselines; passive-fix fusion still requires distinct observer platforms.
 - Regression coverage added for per-receiver range selection and suppression of ESM evidence while an emitter is off. Build/CTest and live client acceptance remain pending.
+
+
+### December 18, 2026 — parallel two-ship sonar test fixture
+
+- Added [`scenarios/twoship_sonar.json`](../scenarios/twoship_sonar.json) as a separate passive-sonar ASW fixture: BLUE Krivak I (CMO 664) versus RED Victor III (CMO 130), 5 nm apart, both with radar passive and sonar intended passive.
+- This is a prepared fixture, not a passing runtime test. Current scenario loading does not apply sonar EMCON, submarine depth is not represented, and the simulation does not yet evaluate sonar detections. Do not use the fixture to claim sonar detection works.
+- Keep the existing [`scenarios/twoship.json`](../scenarios/twoship.json) dedicated to radar/ESM. GR-013 proceeds as a parallel sensor workstream, sharing the existing DetectionAndContacts phase and platform/side contact custody rather than creating a separate contact system.
+- First executable sonar acceptance should use this fixture after passive sonar search, per-sensor scheduling, acoustic target properties and contact creation/refresh are implemented. Add active-echo/AIR coverage as a separate follow-on case.
