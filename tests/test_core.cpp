@@ -1787,6 +1787,44 @@ int main() {
     check(sonarCadence.entities[0].sonars.front().scan_due);
     check(std::abs(sonarCadence.entities[0].sonars.front().next_scan_sec - 9.0) < 1e-9);
 
+    // Sonar EMCON is per physical array and independent of radar EMCON.
+    // Passive-capable arrays keep listening in active/intermittent modes;
+    // active-only arrays transmit only when their own mode permits it.
+    Simulation sonarModes;
+    Entity sonarPlatform{};
+    sonarPlatform.id = 38;
+    sonarPlatform.side = Side::Blue;
+    sonarPlatform.emcon_mode = EmconMode::Passive; // Radar remains silent.
+    SonarSensorRuntime passiveArray{};
+    passiveArray.sensor_id = 410;
+    passiveArray.passive_capable = true;
+    passiveArray.operating_mode = EmconMode::Active;
+    SonarSensorRuntime activeArray{};
+    activeArray.sensor_id = 411;
+    activeArray.active_capable = true;
+    activeArray.operating_mode = EmconMode::Passive;
+    SonarSensorRuntime dualArray{};
+    dualArray.sensor_id = 412;
+    dualArray.active_capable = true;
+    dualArray.passive_capable = true;
+    dualArray.operating_mode = EmconMode::Intermittent;
+    dualArray.emcon_period_sec = 4.0;
+    dualArray.emcon_duration_sec = 1.0;
+    sonarPlatform.sonars = {passiveArray, activeArray, dualArray};
+    sonarModes.entities.push_back(sonarPlatform);
+    sonarModes.tick(1.0);
+    const auto& modeSensors = sonarModes.entities[0].sonars;
+    check(modeSensors[0].scan_due && !modeSensors[0].active_emitting);
+    check(!modeSensors[1].scan_due && !modeSensors[1].active_emitting);
+    check(modeSensors[2].scan_due && !modeSensors[2].active_emitting);
+    sonarModes.tick(2.0);
+    check(sonarModes.entities[0].sonars[0].scan_due);
+    check(!sonarModes.entities[0].sonars[2].active_emitting);
+    sonarModes.tick(1.0);
+    check(sonarModes.entities[0].sonars[2].active_emitting);
+    check(sonarModes.entities[0].sonars[2].scan_due);
+    check(sonarModes.entities[0].emcon_mode == EmconMode::Passive);
+
     // Each observing platform owns a separate custody log. Detection by the
     // second ship contributes to the fused side picture without fabricating a
     // local detection record for the first ship (or vice versa).
