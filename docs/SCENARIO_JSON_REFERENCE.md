@@ -91,3 +91,8 @@ The platform-level mode is the default for all fitted sensors of that family. Ph
 ```
 
 The `radars` and `sonars` objects are keyed by physical sensor ID and accept `active`, `passive` or `intermittent`. An unknown ID or invalid mode rejects the scenario. Sensors without an override inherit the corresponding platform default. Each overridden intermittent sensor has its own clock. In this increment, intermittent period and on-window values are shared across that sensor family on the platform; individual per-sensor timing overrides are not yet supported.
+
+
+### Live per-sensor EMCON controls
+
+The controlled-platform snapshot exposes each fitted radar, sonar and ESM receiver by physical sensor ID. The command protocol carries sensor family, sensor ID and requested EMCON mode. Radar and sonar buttons cycle Active, Passive and Intermittent; ESM receivers are displayed as read-only PASSIVE. The wire protocol is version 7; clients and servers must use the same version.
