@@ -133,6 +133,19 @@ void MainWindow::buildInterface() {
     connect(weaponTable_, &QTableWidget::itemSelectionChanged,
             this, &MainWindow::refreshWeaponControls);
     layout->addWidget(weapons);
+    auto* sensors = new QGroupBox("Sensors / EMCON", panel);
+    auto* sensorLayout = new QVBoxLayout(sensors);
+    sensorTable_ = new QTableWidget(0, 3, sensors);
+    sensorTable_->setHorizontalHeaderLabels({"Sensor", "Type", "EMCON"});
+    sensorTable_->verticalHeader()->setVisible(false);
+    sensorTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    sensorTable_->setSelectionMode(QAbstractItemView::NoSelection);
+    sensorTable_->setAlternatingRowColors(true);
+    sensorTable_->setMinimumHeight(110); sensorTable_->setMaximumHeight(240);
+    sensorTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    sensorTable_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    sensorTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    sensorLayout->addWidget(sensorTable_); layout->addWidget(sensors);
     layout->addStretch(1);
     commandDock->setWidget(panel);
     addDockWidget(Qt::RightDockWidgetArea, commandDock);
@@ -552,6 +565,42 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
             else if (weaponTable_->rowCount() > 0) weaponTable_->selectRow(0);
         }
     }
+    if (controlled) {
+        const auto& own = *controlled;
+        bool rebuild = sensorTable_->rowCount() != own.sensor_count;
+        for (uint8_t i = 0; !rebuild && i < own.sensor_count; ++i) {
+            const auto* item = sensorTable_->item(i, 0);
+            rebuild = !item || item->data(Qt::UserRole).toUInt() != own.sensors[i].sensor_id;
+        }
+        if (rebuild) {
+            sensorTable_->setRowCount(own.sensor_count);
+            for (uint8_t i = 0; i < own.sensor_count; ++i) {
+                const auto& sensor = own.sensors[i];
+                auto* name = new QTableWidgetItem(QString::fromUtf8(sensor.name)); name->setData(Qt::UserRole, sensor.sensor_id);
+                sensorTable_->setItem(i, 0, name);
+                sensorTable_->setItem(i, 1, new QTableWidgetItem(sensor.family == SensorFamily::Radar ? "Radar" : sensor.family == SensorFamily::Sonar ? "Sonar" : "ESM"));
+                auto* button = new QPushButton(sensorTable_); sensorTable_->setCellWidget(i, 2, button);
+                const uint16_t id = sensor.sensor_id; const SensorFamily family = sensor.family;
+                connect(button, &QPushButton::clicked, this, [this, id, family] {
+                    if (!syncedOrders_ || !connected_ || family == SensorFamily::ESM) return;
+                    const TrackState* current = findTrack(controlledId_); if (!current) return;
+                    for (uint8_t n = 0; n < current->sensor_count; ++n) {
+                        const auto& item = current->sensors[n]; if (item.sensor_id != id || item.family != family) continue;
+                        const EmconMode next = item.mode == EmconMode::Active ? EmconMode::Passive : item.mode == EmconMode::Passive ? EmconMode::Intermittent : EmconMode::Active;
+                        sendCommand(0, 0, 0, RadarModeOrder::Preserve, family, id, next); break;
+                    }
+                });
+            }
+        }
+        for (uint8_t i = 0; i < own.sensor_count; ++i) {
+            const auto& sensor = own.sensors[i]; auto* button = qobject_cast<QPushButton*>(sensorTable_->cellWidget(i, 2)); if (!button) continue;
+            button->setEnabled(sensor.family != SensorFamily::ESM && connected_ && syncedOrders_);
+            if (sensor.family == SensorFamily::ESM) { button->setText("PASSIVE"); button->setStyleSheet("QPushButton { background-color: #667085; color: white; font-weight: bold; }"); }
+            else if (sensor.mode == EmconMode::Active) { button->setText("ON"); button->setStyleSheet("QPushButton { background-color: #238636; color: white; font-weight: bold; }"); }
+            else if (sensor.mode == EmconMode::Intermittent) { button->setText("INT"); button->setStyleSheet("QPushButton { background-color: #d29922; color: black; font-weight: bold; }"); }
+            else { button->setText("OFF"); button->setStyleSheet("QPushButton { background-color: #da3633; color: white; font-weight: bold; }"); }
+        }
+    } else sensorTable_->setRowCount(0);
     refreshWeaponControls();
 
     if (!syncedOrders_) {
@@ -606,7 +655,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     refreshInspector();
 }
 
-void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t targetHandle, RadarModeOrder radarOrder) {
+void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t targetHandle, RadarModeOrder radarOrder,
+                             SensorFamily sensorFamily, uint16_t sensorId, EmconMode sensorMode) {
     if (!connected_ || !peer_) {
         statusBar()->showMessage("No server connection — command not sent", 3000);
         return;
@@ -618,6 +668,8 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     command.target_speed_kts = static_cast<float>(speed_->value());
     command.target_contact_handle = targetHandle;
     command.radar_order = radarOrder;
+    command.sensor_family = sensorFamily; command.set_sensor_emcon = sensorFamily != SensorFamily::None;
+    command.sensor_id = sensorId; command.sensor_emcon = sensorMode;
     command.fire_missile = action == 1 ? 1 : 0;
     command.weapon_slot = weaponSlot;
     command.deploy_chaff = action == 2 ? 1 : 0;
