@@ -204,6 +204,14 @@ struct SonarSensorRuntime {
     SonarArrayType array_type = SonarArrayType::Unknown;
     double bearing_error_deg = 1.0; // Provisional until equipment data is validated.
     bool can_range_passively = false;
+    // Sonar EMCON is independent of radar EMCON and belongs to each physical
+    // sonar. Passive-capable arrays continue listening in every mode; this
+    // state controls only active transmission and the sensor's scan eligibility.
+    EmconMode operating_mode = EmconMode::Passive;
+    double emcon_period_sec = 60.0;
+    double emcon_duration_sec = 30.0;
+    double emcon_elapsed_sec = 0.0;
+    bool active_emitting = false;
 };
 
 // A platform's private sensor custody for one target. These records are the
@@ -813,7 +821,31 @@ public:
                         ent.inventory_only_weapons.push_back(info);
                     }
                 }
-                const auto emcon = unit.value("emcon", nlohmann::json::object()); const std::string radar=emcon.value("radar",std::string("passive"));
+                const auto emcon = unit.value("emcon", nlohmann::json::object());
+                const std::string radar = emcon.value("radar", std::string("passive"));
+                const std::string sonar_mode = emcon.value("sonar", std::string("passive"));
+                const double sonar_period = emcon.value("sonar_period_sec", 60.0);
+                const double sonar_on = emcon.value("sonar_on_sec", 30.0);
+                if (sonar_mode != "active" && sonar_mode != "passive" &&
+                    sonar_mode != "intermittent")
+                    throw std::runtime_error("invalid sonar EMCON mode for unit " + name + ": " + sonar_mode);
+                if (!std::isfinite(sonar_period) || !std::isfinite(sonar_on) ||
+                    sonar_period <= 0.0 || sonar_on <= 0.0 || sonar_on > sonar_period)
+                    throw std::runtime_error("invalid intermittent sonar timing for unit " + name);
+                const EmconMode sonar_operating_mode =
+                    sonar_mode == "active" ? EmconMode::Active :
+                    sonar_mode == "intermittent" ? EmconMode::Intermittent :
+                    EmconMode::Passive;
+                for (auto& sonar : ent.sonars) {
+                    sonar.operating_mode = sonar_operating_mode;
+                    sonar.emcon_period_sec = sonar_period;
+                    sonar.emcon_duration_sec = sonar_on;
+                    sonar.emcon_elapsed_sec = 0.0;
+                    sonar.active_emitting = sonar.active_capable &&
+                        (sonar_operating_mode == EmconMode::Active ||
+                         (sonar_operating_mode == EmconMode::Intermittent &&
+                          sonar_on == sonar_period));
+                }
                 ent.emcon_period_sec=emcon.value("radar_period_sec", 60.0);
                 ent.emcon_duration_sec=emcon.value("radar_on_sec", 30.0);
                 if (!std::isfinite(ent.emcon_period_sec) || !std::isfinite(ent.emcon_duration_sec) ||
@@ -1239,6 +1271,27 @@ public:
         // of each cycle, only while the commanded mode remains intermittent.
         for (auto& ship : entities) {
             if (!ship.alive || ship.is_missile) continue;
+            for (auto& sonar : ship.sonars) {
+                if (!sonar.active_capable ||
+                    sonar.operating_mode == EmconMode::Passive) {
+                    sonar.active_emitting = false;
+                    continue;
+                }
+                if (sonar.operating_mode == EmconMode::Active) {
+                    sonar.active_emitting = true;
+                    continue;
+                }
+                if (sonar.emcon_period_sec <= 0.0 ||
+                    sonar.emcon_duration_sec <= 0.0) {
+                    sonar.active_emitting = false;
+                    continue;
+                }
+                sonar.emcon_elapsed_sec += dt_sec;
+                const double sonar_phase = std::fmod(
+                    sonar.emcon_elapsed_sec, sonar.emcon_period_sec);
+                sonar.active_emitting = sonar_phase >=
+                    std::max(0.0, sonar.emcon_period_sec - sonar.emcon_duration_sec);
+            }
             if (ship.radar_damaged) {
                 ship.radar_active = false;
                 continue;
@@ -1720,7 +1773,10 @@ private:
         for (auto& observer : entities) {
             for (auto& sonar : observer.sonars) {
                 sonar.scan_due = false;
+                const bool can_listen = sonar.passive_capable;
+                const bool can_active_scan = sonar.active_capable && sonar.active_emitting;
                 if (!observer.alive || observer.is_missile ||
+                    (!can_listen && !can_active_scan) ||
                     !(sonar.scan_interval_sec > 0.0) ||
                     !std::isfinite(sonar.scan_interval_sec)) {
                     sonar.next_scan_sec = -1.0;
