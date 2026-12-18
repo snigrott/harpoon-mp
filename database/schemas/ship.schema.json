@@ -514,6 +514,16 @@
           }
         }
       }
+    },
+    "contact_type": {
+      "type": "string",
+      "enum": [
+        "air",
+        "surface",
+        "subsurface",
+        "land"
+      ],
+      "description": "Simulation contact domain. Required for bespoke profiles when their domain cannot be inferred unambiguously from the platform record."
     }
   },
   "allOf": [
