@@ -48,6 +48,12 @@ sonar, OECM and EMCON inheritance are reserved or descriptive in the present
 runtime; accepting them does not mean they affect simulation. Aircraft altitude,
 submarine depth and other future fields must not be treated as implemented.
 
+`scenarios/twoship_sonar.json` is a prepared passive-sonar ASW fixture using a
+Krivak I and Victor III at 5 nm. It records the intended passive sonar EMCON
+settings, but is not yet an executable sonar test: sonar detection, sonar EMCON
+loading and submarine depth are not implemented in the current runtime. Keep it
+separate from `scenarios/twoship.json`, which remains the radar/ESM test.
+
 Example of alternative navigation inputs (use one):
 
 ```json
