@@ -10,7 +10,6 @@
 #include <QPointF>
 #include <QTimer>
 #include <QElapsedTimer>
-#include <map>
 
 class QPainter;
 class QMouseEvent;
@@ -42,9 +41,7 @@ protected:
     void wheelEvent(QWheelEvent* event) override;
 
 private:
-    struct DisplayPosition { QPointF from{}; QPointF to{}; qint64 startedMs{0}; bool initialized{false}; };
     QPointF worldToScreen(float xNm, float yNm) const;
-    QPointF displayedWorldPosition(const TrackState& track) const;
     uint64_t hitTest(const QPointF& point) const;
     void drawTrack(QPainter& painter, const TrackState& track, bool historical, double fadeAlpha = 1.0) const;
 
@@ -58,7 +55,6 @@ private:
     QTimer renderTimer_{};
     QElapsedTimer renderClock_{};
     qint64 snapshotArrivalMs_{0};
-    mutable std::map<uint64_t, DisplayPosition> displayPositions_{};
     uint64_t selectedId_{0};
     QPointF panNm_{30.0, 0.0};
     double pixelsPerNm_{6.5};
