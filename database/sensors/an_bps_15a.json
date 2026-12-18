@@ -1,15 +1,12 @@
 {
-  "sensor_id": 1043,
+  "sensor_id": 991,
   "name": "AN/BPS-15A",
   "category": "radar",
   "source": {
-    "system": "CMO DB3000 public viewer",
-    "original_id": 1043,
-    "platform_record_ids": [
-      549
-    ],
+    "system": "CMO DB3000",
+    "original_id": 991,
     "database_version": 519,
-    "url": "https://cmo-db.com/en/cmo/sensor/1043"
+    "url": "https://cmo-db.com/en/cmo/sensor/991"
   },
   "description": "Radar, surface-search medium range.",
   "game_attributes": {
@@ -29,5 +26,6 @@
       "heading_information"
     ],
     "notes": "CMO DB3000 platform sensor listing. Source maximum range and scan interval are preserved; Harpoon-MP detection behavior remains separately modeled."
-  }
+  },
+  "notes": " Canonicalized to the verified CMO DB3000 sensor record ID."
 }
