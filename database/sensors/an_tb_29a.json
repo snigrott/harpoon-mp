@@ -1,13 +1,12 @@
 {
-  "sensor_id": 105,
+  "sensor_id": 1530,
   "name": "AN/TB-29A",
   "category": "sonar",
   "source": {
-    "system": "CMO DB3000 public viewer",
-    "original_id": 105,
-    "platform_record_id": 549,
+    "system": "CMO DB3000",
+    "original_id": 1530,
     "database_version": 519,
-    "url": "https://cmo-db.com/en/cmo/sensor/105"
+    "url": "https://cmo-db.com/en/cmo/sensor/1530"
   },
   "description": "TASS, passive-only thin-line towed array sonar system.",
   "game_attributes": {
@@ -26,5 +25,6 @@
       "towed_array"
     ],
     "notes": "CMO source maximum range and scan interval; maximum range is reference data, not a guaranteed detection distance. Runtime sonar fidelity is implemented separately."
-  }
+  },
+  "notes": " Canonicalized to the verified CMO DB3000 sensor record ID."
 }
