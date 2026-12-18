@@ -1,13 +1,13 @@
 {
-  "ship_id": 203,
+  "ship_id": 664,
   "name": "SKR Krivak I [Pr.1135 Burevestnik]",
   "source": {
     "system": "CMO DB3000",
-    "original_id": 203,
+    "original_id": 664,
     "database_version": 519,
-    "url": "https://cmo-db.com/en/cmo/ship/203"
+    "url": "https://cmo-db.com/en/cmo/ship/664"
   },
-  "notes": "Class-level Krivak I profile using CMO DB3000 platform record 203 (database version 519) as the canonical implementation identity. The record represents the DB3000 Krivak I fit, with compatible public class information merged where useful. Historical commissioning/decommissioning fields and older local fit details remain subject to the class-profile completion pass; do not treat this record as a year-exact refit reconstruction.",
+  "notes": "Class-level Krivak I profile using CMO DB3000 platform record 203 (database version 519) as the representative class-profile identity. The record represents the DB3000 Krivak I fit, with compatible public class information merged where useful. Historical commissioning/decommissioning fields and older local fit details remain subject to the class-profile completion pass; do not treat this record as a year-exact refit reconstruction. Canonical platform identity updated to DB3000 record 664. Rebased the representative profile to the later Russian-service DB3000 platform record 664; legacy record 203 is not the canonical class identity.",
   "class_name": "Project 1135 Burevestnik",
   "hull_number": null,
   "ship_type": "Guard Ship / ASW Frigate",
