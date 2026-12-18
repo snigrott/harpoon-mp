@@ -62,3 +62,19 @@ The ship catalogue is a practical, game-ready representation of a vessel class. 
 | Harpoon-MP bespoke | 999000000–999999999 | Internal record with no verified CMO identifier |
 
 Bespoke IDs are globally unique within this repository across ships, sensors, weapons, and other catalogue entities. Allocate sequentially from 999000000, checking every catalogue directory before assigning the next value. Do not recycle IDs after deletion; leave a tombstone or allocation note if an assigned record is retired. Keep the internal primary key in the entity's `*_id` field and record `source.system: "Harpoon-MP"`; do not put the bespoke ID in `source.original_id`.
+
+## Current representative platform IDs
+
+The following IDs are the selected representative profiles for the current ship catalogue. IDs are exact DB3000 record identifiers where listed as CMO; the two civilian entries are Harpoon-MP fixtures.
+
+| Profile | Internal ID | Source identity |
+|---|---:|---|
+| Krivak I / Project 1135 | 664 | CMO DB3000 |
+| Slava / Project 1164 | 593 | CMO DB3000 |
+| Iowa class | 1169 | CMO DB3000 |
+| Improved Los Angeles class | 685 | CMO DB3000 |
+| Oliver Hazard Perry FFG-7 | 1769 | CMO DB3000 |
+| Kirov / Project 1144 | 153 | CMO DB3000 |
+| Victor III / Project 671RTMK | 130 | CMO DB3000 |
+| Generic large oil tanker (test fixture) | 999000000 | Harpoon-MP |
+| Generic large container ship (test fixture) | 999000001 | Harpoon-MP |
