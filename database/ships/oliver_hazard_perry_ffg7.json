@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/1769"
   },
-  "notes": "Representative FFG-7 Oliver Hazard Perry short-hull profile using CMO DB3000 platform record 1769 (2001-2003 reference configuration). Sensor and launcher variants follow that platform record; weapon catalogue entries are reused where verified, with unresolved payloads kept explicit.",
+  "notes": "Representative FFG-7 Oliver Hazard Perry short-hull profile using CMO DB3000 platform record 1769 (2001-2003 reference configuration). Sensor and launcher variants follow that platform record; weapon catalogue entries are reused where verified, with unresolved payloads kept explicit. Duplicate magazine and datalink summaries were removed from characteristics; equipment_fit is the single source for those inventories.",
   "class_name": "Oliver Hazard Perry",
   "hull_number": "FFG 7",
   "ship_type": "Guided Missile Frigate",
@@ -77,28 +77,6 @@
         "capacity": 1
       }
     ],
-    "magazines": [
-      {
-        "magazine_id": 412,
-        "name": "76mm Ready Service Magazine",
-        "weapons": [
-          {
-            "weapon_id": 1410,
-            "quantity": 120
-          }
-        ]
-      },
-      {
-        "magazine_id": 415,
-        "name": "ASW Helicopter Torpedo Magazine",
-        "weapons": [
-          {
-            "weapon_id": 2210,
-            "quantity": 18
-          }
-        ]
-      }
-    ],
     "signatures": [
       {
         "type": "Passive Sonar VLF",
@@ -165,20 +143,6 @@
         "front": 27.2,
         "side": 30.8,
         "rear": 27.2
-      }
-    ],
-    "comms_datalinks": [
-      {
-        "comm_id": 301,
-        "name": "Link 11 (TADIL-A)"
-      },
-      {
-        "comm_id": 315,
-        "name": "LAMPS III Data Link (AN/SRQ-4)"
-      },
-      {
-        "comm_id": 412,
-        "name": "UHF/VHF/HF Secure Radio"
       }
     ]
   },
