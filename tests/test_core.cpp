@@ -1703,6 +1703,29 @@ int main() {
     check(esmCadence.entities[0].esm_receivers.front().scan_due);
     check(esmCadence.blue_contacts.at(cadenceEmitter.id).last_evidence_sec == 4.0);
 
+    // Between scheduled ESM scans, retained evidence remains current rather
+    // than being interpreted as an emission loss. A failed due scan is the
+    // point at which the live bearing is allowed to disappear.
+    Simulation esmHoldBetweenScans;
+    Entity holdReceiver = cadenceReceiver;
+    holdReceiver.id = 36;
+    holdReceiver.esm_receivers.front().scan_interval_sec = 3.0;
+    Entity holdEmitter = cadenceEmitter;
+    holdEmitter.id = 37;
+    esmHoldBetweenScans.entities = {holdReceiver, holdEmitter};
+    esmHoldBetweenScans.tick(1.0);
+    check(esmHoldBetweenScans.blue_contacts.at(holdEmitter.id).esm_live_bearing_count == 1);
+    const size_t holdEventCount = esmHoldBetweenScans.events_for_side(Side::Blue).size();
+    esmHoldBetweenScans.tick(1.0);
+    check(esmHoldBetweenScans.blue_contacts.at(holdEmitter.id).esm_live_bearing_count == 1);
+    check(esmHoldBetweenScans.events_for_side(Side::Blue).size() == holdEventCount);
+    esmHoldBetweenScans.tick(1.0);
+    check(esmHoldBetweenScans.blue_contacts.at(holdEmitter.id).esm_live_bearing_count == 1);
+    check(esmHoldBetweenScans.events_for_side(Side::Blue).size() == holdEventCount);
+    esmHoldBetweenScans.entities[1].radar_active = false;
+    esmHoldBetweenScans.tick(1.0);
+    check(esmHoldBetweenScans.blue_contacts.at(holdEmitter.id).esm_live_bearing_count == 0);
+
     // SONAR uses the same independent scheduling architecture even before
     // detailed acoustic detection/fusion is enabled.
     Simulation sonarCadence;
