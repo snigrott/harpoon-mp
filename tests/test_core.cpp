@@ -173,6 +173,9 @@ int main() {
     Entity scanObserver{};
     scanObserver.id = 201;
     scanObserver.side = Side::Blue;
+    // Platform EMCON is authoritative at the pre-detection phase. Command
+    // Active explicitly; radar_active alone is only the current emission state.
+    scanObserver.emcon_mode = EmconMode::Active;
     scanObserver.radar_active = true;
     RadarSensorRuntime scan{};
     scan.surface_search = true;
