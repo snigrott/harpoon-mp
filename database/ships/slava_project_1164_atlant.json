@@ -2,10 +2,12 @@
   "ship_id": 87,
   "name": "RKR Slava [Pr.1164 Atlant]",
   "source": {
-    "system": "CMO",
-    "original_id": 87
+    "system": "CMO DB3000",
+    "original_id": 87,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/ship/87"
   },
-  "notes": "Soviet Navy guided missile cruiser; 1983 configuration. Minimal Harpoon V runtime record populated from CMO DB3000. CMO DB3000 ship 87 (database version 519) also lists Steer Hide [MGK-335M Platina], a passive-only towed-array sonar with 40 nm maximum range and 15 sec scan. It is documented here but not yet associated as a runtime sensor because its current CMO sensor record ID has not been independently verified.",
+  "notes": "Class-level Project 1164 Atlant profile using CMO DB3000 platform record 87 as the canonical implementation identity. The record is being completed as a representative class fit; compatible public class information may be merged where DB3000 is incomplete. Equipment inventory, propulsion, aviation facilities, and signatures are sourced from DB3000; game-specific damage and detection abstractions remain Harpoon-MP values.",
   "class_name": "Project 1164 Atlant",
   "hull_number": null,
   "ship_type": "Guided Missile Cruiser",
@@ -18,7 +20,24 @@
     "draft_m": 6.3,
     "displacement_standard_t": 9500,
     "displacement_full_t": 11280,
-    "crew": 485
+    "crew": 485,
+    "propulsion": {
+      "name": "2x M-70 Gas Turbines + 2x M-8KF Gas Turbines (COGAG)",
+      "engine_count": 4,
+      "shaft_count": 2
+    },
+    "aircraft_facilities": [
+      {
+        "facility_id": null,
+        "name": "Helicopter Hangar",
+        "capacity": 1
+      },
+      {
+        "facility_id": null,
+        "name": "Helicopter Landing Pad",
+        "capacity": 1
+      }
+    ]
   },
   "sensors": [
     {
@@ -160,5 +179,204 @@
       }
     ],
     "limitations": "The three range-ring systems now load from public CMO DB3000 identifiers and values. Radar signature bands and gun damage remain explicit Harpoon-MP gameplay derivations. Sonar uses a single maximum ring until acoustic propagation, depth and environmental modeling are implemented. Other Slava systems remain outside this focused runtime fit."
+  },
+  "equipment_fit": {
+    "source": {
+      "system": "CMO DB3000",
+      "original_id": 87,
+      "database_version": 519,
+      "url": "https://cmo-db.com/en/cmo/ship/87"
+    },
+    "launchers": [
+      {
+        "model": "PK-2 DL [ZIF-121]",
+        "capacity": 2,
+        "fire_interval_sec": 1,
+        "comments": "1970; 2 x 140mm tubes",
+        "payloads": [
+          {
+            "model": "PK-2 chaff/flare expendables",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "Launcher verified in DB3000; exact payload record IDs not confirmed."
+          }
+        ]
+      },
+      {
+        "model": "RBU-6000 [Smerch-2]",
+        "capacity": 1,
+        "fire_interval_sec": 1,
+        "comments": "1961; 6 salvos",
+        "payloads": [
+          {
+            "model": "RBU-6000 ASW rocket salvo",
+            "original_id": 2310,
+            "status": "verified",
+            "notes": "Uses existing canonical Harpoon-MP weapon record 2310."
+          }
+        ]
+      },
+      {
+        "model": "SA-N-4b Gecko [9K33M Osa-2M, ZIF-122] Twin Rail",
+        "capacity": 2,
+        "fire_interval_sec": 2,
+        "comments": "1981",
+        "payloads": [
+          {
+            "model": "SA-N-4b Gecko",
+            "original_id": 1760,
+            "status": "verified",
+            "notes": "Uses existing canonical weapon record 1760."
+          }
+        ]
+      },
+      {
+        "model": "SA-N-6 Grumble [S-300F Fort, 5R55RM] VLS [8 Cells]",
+        "capacity": 8,
+        "fire_interval_sec": 2,
+        "comments": null,
+        "payloads": [
+          {
+            "model": "SA-N-6 Grumble",
+            "original_id": 1674,
+            "status": "verified",
+            "notes": "Uses existing canonical weapon record 1674."
+          }
+        ]
+      },
+      {
+        "model": "SS-N-12 Sandbox [P-500 Bazalt] Twin Tube",
+        "capacity": 2,
+        "fire_interval_sec": 3,
+        "comments": "1976",
+        "payloads": [
+          {
+            "model": "SS-N-12 Sandbox Mod 1 [P-500 Bazalt]",
+            "original_id": 140,
+            "status": "verified",
+            "notes": "Uses existing canonical weapon record 140."
+          }
+        ]
+      },
+      {
+        "model": "AK-130 130mm/54 Twin",
+        "capacity": 90,
+        "fire_interval_sec": 2,
+        "comments": null,
+        "payloads": [
+          {
+            "model": "AK-130 130mm/54 Twin HE Burst",
+            "original_id": 1414,
+            "status": "verified",
+            "notes": "Uses existing canonical weapon record 1414."
+          }
+        ]
+      },
+      {
+        "model": "AK-630M 30mm/65 Gatling",
+        "capacity": 5,
+        "fire_interval_sec": 8,
+        "comments": "1979",
+        "payloads": [
+          {
+            "model": "AK-630M 30mm ammunition",
+            "original_id": null,
+            "status": "unresolved",
+            "notes": "Launcher record is verified; no duplicate weapon record will be created until the current canonical payload record is identified."
+          }
+        ]
+      },
+      {
+        "model": "533mm Quint TT",
+        "capacity": 5,
+        "fire_interval_sec": 5,
+        "comments": "1981; ASW; SET-65M",
+        "payloads": [
+          {
+            "model": "SET-65M Enot-2",
+            "original_id": 611,
+            "status": "verified",
+            "notes": "Uses canonical SET-65M record 611 pending duplicate reconciliation."
+          }
+        ]
+      }
+    ],
+    "magazines": [
+      {
+        "model": "533mm Torpedo",
+        "capacity": 10,
+        "comments": "1981; SET-65M",
+        "contents": [
+          {
+            "model": "SET-65M Enot-2",
+            "original_id": 611,
+            "status": "verified",
+            "notes": "Existing canonical weapon record; duplicate record 2265 remains under catalogue reconciliation."
+          }
+        ]
+      },
+      {
+        "model": "AK-630M",
+        "capacity": 60,
+        "comments": "6 x mounts",
+        "contents": []
+      },
+      {
+        "model": "Helicopter Magazine",
+        "capacity": 10000,
+        "comments": "Generic empty CMO magazine",
+        "contents": []
+      }
+    ],
+    "datalinks": [
+      {
+        "type": "Radio",
+        "model": "HF Radio [Secure]",
+        "range_nm": 300,
+        "channels": 10
+      },
+      {
+        "type": "ASM/SSM Weapon Link (Soviet/Russia)",
+        "model": "ASM/SSM Command Datalink [24 Channels]",
+        "range_nm": 350,
+        "channels": 24
+      },
+      {
+        "type": "SA-10/SA-N-6 Weapon Link",
+        "model": "SA-10 Command Datalink [12 Channels]",
+        "range_nm": 120,
+        "channels": 12
+      },
+      {
+        "type": "Radio",
+        "model": "LF Radio [Unsecure]",
+        "range_nm": 100,
+        "channels": 10
+      },
+      {
+        "type": "Radio",
+        "model": "VHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      },
+      {
+        "type": "Radio",
+        "model": "Generic UHF Datalink [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      },
+      {
+        "type": "Radio",
+        "model": "Generic HF Datalink",
+        "range_nm": 100,
+        "channels": 10
+      },
+      {
+        "type": "Radio",
+        "model": "UHF Radio [Secure]",
+        "range_nm": 100,
+        "channels": 0
+      }
+    ]
   }
 }
