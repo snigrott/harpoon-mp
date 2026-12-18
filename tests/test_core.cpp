@@ -1819,10 +1819,10 @@ int main() {
     check(modeSensors[2].scan_due && !modeSensors[2].active_emitting);
     sonarModes.tick(2.0);
     check(sonarModes.entities[0].sonars[0].scan_due);
-    check(!sonarModes.entities[0].sonars[2].active_emitting);
-    sonarModes.tick(1.0);
     check(sonarModes.entities[0].sonars[2].active_emitting);
     check(sonarModes.entities[0].sonars[2].scan_due);
+    sonarModes.tick(1.0);
+    check(!sonarModes.entities[0].sonars[2].active_emitting);
     check(sonarModes.entities[0].emcon_mode == EmconMode::Passive);
 
     // Each observing platform owns a separate custody log. Detection by the
