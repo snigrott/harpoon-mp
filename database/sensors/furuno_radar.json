@@ -1,0 +1,27 @@
+{
+  "sensor_id": 3304,
+  "name": "Furuno Radar",
+  "category": "radar",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 3304,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/3304"
+  },
+  "description": "Furuno surface-search and navigation radar fitted to the FFG-7 Oliver Hazard Perry record 1769.",
+  "game_attributes": {
+    "max_range_nm": 20,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "generation": "Early 1970s",
+    "scan_interval_sec": 2,
+    "min_detection_range_nm": 0.2,
+    "max_detection_range_nm": 20,
+    "capabilities": [
+      "surface_search",
+      "navigation"
+    ]
+  }
+}
