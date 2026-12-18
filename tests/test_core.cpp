@@ -1799,10 +1799,14 @@ int main() {
     passiveArray.sensor_id = 410;
     passiveArray.passive_capable = true;
     passiveArray.operating_mode = EmconMode::Active;
+    SonarSensorRuntime activeSilentArray{};
+    activeSilentArray.sensor_id = 411;
+    activeSilentArray.active_capable = true;
+    activeSilentArray.operating_mode = EmconMode::Passive;
     SonarSensorRuntime activeArray{};
-    activeArray.sensor_id = 411;
+    activeArray.sensor_id = 413;
     activeArray.active_capable = true;
-    activeArray.operating_mode = EmconMode::Passive;
+    activeArray.operating_mode = EmconMode::Active;
     SonarSensorRuntime dualArray{};
     dualArray.sensor_id = 412;
     dualArray.active_capable = true;
@@ -1810,19 +1814,22 @@ int main() {
     dualArray.operating_mode = EmconMode::Intermittent;
     dualArray.emcon_period_sec = 4.0;
     dualArray.emcon_duration_sec = 1.0;
-    sonarPlatform.sonars = {passiveArray, activeArray, dualArray};
+    sonarPlatform.sonars = {passiveArray, activeSilentArray, activeArray, dualArray};
     sonarModes.entities.push_back(sonarPlatform);
     sonarModes.tick(1.0);
     const auto& modeSensors = sonarModes.entities[0].sonars;
     check(modeSensors[0].scan_due && !modeSensors[0].active_emitting);
     check(!modeSensors[1].scan_due && !modeSensors[1].active_emitting);
-    check(modeSensors[2].scan_due && !modeSensors[2].active_emitting);
+    check(modeSensors[2].scan_due && modeSensors[2].active_emitting);
+    check(modeSensors[3].scan_due && !modeSensors[3].active_emitting);
     sonarModes.tick(2.0);
     check(sonarModes.entities[0].sonars[0].scan_due);
     check(sonarModes.entities[0].sonars[2].active_emitting);
     check(sonarModes.entities[0].sonars[2].scan_due);
+    check(sonarModes.entities[0].sonars[1].scan_due == false);
+    check(sonarModes.entities[0].sonars[2].operating_mode == EmconMode::Active);
     sonarModes.tick(1.0);
-    check(!sonarModes.entities[0].sonars[2].active_emitting);
+    check(!sonarModes.entities[0].sonars[3].active_emitting);
     check(sonarModes.entities[0].emcon_mode == EmconMode::Passive);
 
     // Each observing platform owns a separate custody log. Detection by the
