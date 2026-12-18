@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/1169"
   },
-  "notes": "Representative late-service Iowa-class profile using CMO DB3000 platform record 1169 (1990 configuration). Runtime gun test weapons remain Harpoon-MP fixtures; the full CMO launcher, magazine, sensor and datalink inventory is recorded separately in equipment_fit. Missile and defensive payloads without a verified catalogue weapon record remain unresolved rather than inferred. Research-only sensor-fit notes and redundant configuration prose removed; the 1990 equipment inventory is represented in equipment_fit.",
+  "notes": "Representative late-service Iowa-class profile using CMO DB3000 platform record 1169 (1990 configuration). Runtime gun test weapons remain Harpoon-MP fixtures; the full CMO launcher, magazine, sensor and datalink inventory is recorded separately in equipment_fit. Missile and defensive payloads without a verified catalogue weapon record remain unresolved rather than inferred. Research-only sensor-fit notes and redundant configuration prose removed; the 1990 equipment inventory is represented in equipment_fit. Iowa has helicopter operating capability but no permanently assigned helicopter detachment in the selected 1990 profile; embarked aircraft remain scenario-assigned.",
   "class_name": "Iowa",
   "hull_number": "BB 61",
   "ship_type": "Battleship",
@@ -31,7 +31,8 @@
     "aircraft_facilities": [
       {
         "name": "Open Parking",
-        "capacity": 4
+        "capacity": 4,
+        "notes": "Landing/parking spots for visiting or temporarily embarked aircraft; not permanent hangar capacity."
       },
       {
         "name": "Helicopter Landing Pad",
@@ -501,5 +502,6 @@
         "channels": 0
       }
     ]
-  }
+  },
+  "aircraft": []
 }
