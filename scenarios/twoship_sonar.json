@@ -1,0 +1,83 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "twoship_sonar",
+    "title": "Two-Ship Passive Sonar Contact Test",
+    "description": "Prepared ASW fixture for the parallel sonar workstream: BLUE Krivak I and RED Victor III operate in open water at 5 nautical miles with radar passive and sonar intended to listen passively. This fixture is for runtime validation after sonar detection and scenario sonar EMCON support are implemented; current runtime does not yet execute sonar detections."
+  },
+  "time": {
+    "start_time_utc": null,
+    "elapsed_sec": 0,
+    "duration_min": null,
+    "tick_sec": null
+  },
+  "environment": {
+    "sea_state": 3,
+    "visibility_nm": null,
+    "game_sensor_environment": {
+      "rain": "none",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 10
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 0,
+    "center_lon": 0,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Blue"
+    },
+    {
+      "id": "RED",
+      "name": "Red"
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 664,
+      "name": "SKR Krivak I",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -2.5,
+        "y_nm": 0
+      },
+      "navigation": {
+        "course_deg": 90,
+        "heading_deg": 90,
+        "speed_kts": 5
+      },
+      "emcon": {
+        "inherit": false,
+        "radar": "passive",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 130,
+      "name": "PLA-671RTMK Victor III",
+      "side": "RED",
+      "position": {
+        "x_nm": 2.5,
+        "y_nm": 0
+      },
+      "navigation": {
+        "course_deg": 270,
+        "heading_deg": 270,
+        "speed_kts": 5
+      },
+      "emcon": {
+        "inherit": false,
+        "radar": "passive",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    }
+  ]
+}
