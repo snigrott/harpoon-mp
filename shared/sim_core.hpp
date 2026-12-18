@@ -2169,9 +2169,31 @@ private:
                 const double prior_age_update_sec = contact.last_age_update_sec;
                 contact.target_id=target.id;
                 if (!existed) contact.created_sec = sim_time;
-                contact.last_evidence_sec = sim_time;
-                if (esm_count > 0) contact.last_esm_observation_sec = sim_time;
-                if (raw_esm_count == 2) contact.last_valid_esm_fix_sec = sim_time;
+                // Retained ESM samples keep a live contact current between
+                // receiver scans, but they are not new evidence. Only a fresh
+                // radar return or a receiver that actually scanned and
+                // observed the emitter may advance evidence timestamps.
+                const bool fresh_esm_observation = std::any_of(
+                    observations.begin(), observations.end(),
+                    [&](const game_esm::Bearing& observation) {
+                        return std::abs(observation.time_sec - sim_time) <= 1e-9 &&
+                            std::any_of(entities.begin(), entities.end(),
+                                [&](const Entity& observer) {
+                                    if (observer.id != observation.observer) return false;
+                                    return std::any_of(observer.esm_receivers.begin(),
+                                        observer.esm_receivers.end(),
+                                        [&](const ESMReceiverRuntime& receiver) {
+                                            return receiver.sensor_id == observation.receiver_sensor_id &&
+                                                receiver.scan_due;
+                                        });
+                                });
+                    });
+                if (radar_detected || fresh_esm_observation)
+                    contact.last_evidence_sec = sim_time;
+                if (fresh_esm_observation)
+                    contact.last_esm_observation_sec = sim_time;
+                if (raw_esm_count == 2 && fresh_esm_observation)
+                    contact.last_valid_esm_fix_sec = sim_time;
                 if (contact.public_handle == 0)
                     contact.public_handle = allocate_public_handle();
                 if (contact.track_number == 0) {
