@@ -10,6 +10,8 @@
 #include <QPainterPath>
 #include <QFontMetricsF>
 #include <QStringList>
+#include <QTimer>
+#include <QElapsedTimer>
 #include <vector>
 #include <algorithm>
 #include <cmath>
@@ -24,6 +26,10 @@ const QColor Neutral(80, 220, 128);
 
 TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     setMinimumSize(480, 360);
+    renderClock_.start();
+    renderTimer_.setInterval(16);
+    connect(&renderTimer_, &QTimer::timeout, this, [this] { update(); });
+    renderTimer_.start();
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
     QString error;
@@ -64,8 +70,10 @@ void TacticalPlotWidget::setRangeDisplayOptions(const RangeDisplayOptions& optio
 }
 
 void TacticalPlotWidget::setWorldState(const SnapshotPacket& snapshot, const DisplayHistory& history) {
+    previousSnapshot_ = snapshot_;
     snapshot_ = snapshot;
     history_ = history;
+    snapshotArrivalMs_ = renderClock_.elapsed();
     update();
 }
 
@@ -127,7 +135,30 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
 }
 
 void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical, double fadeAlpha) const {
-    const QPointF pos = worldToScreen(t.x_nm, t.y_nm);
+    float displayX = t.x_nm;
+    float displayY = t.y_nm;
+    // Presentation-only interpolation removes visible 90 ms network stepping.
+    // Never interpolate bearing-only contacts or history, and never feed this
+    // position back into simulation/commands.
+    if (!historical && t.solution != ContactSolution::BearingOnly &&
+        previousSnapshot_.sim_time_sec < snapshot_.sim_time_sec) {
+        const TrackState* previous = nullptr;
+        for (size_t i = 0; i < previousSnapshot_.track_count; ++i)
+            if (previousSnapshot_.tracks[i].id == t.id) {
+                previous = &previousSnapshot_.tracks[i];
+                break;
+            }
+        if (previous && previous->solution != ContactSolution::BearingOnly) {
+            const double frameMs = std::max(1.0,
+                (snapshot_.sim_time_sec - previousSnapshot_.sim_time_sec) * 1000.0);
+            const double alpha = std::clamp(
+                static_cast<double>(renderClock_.elapsed() - snapshotArrivalMs_) / frameMs,
+                0.0, 1.0);
+            displayX = static_cast<float>(previous->x_nm + (t.x_nm - previous->x_nm) * alpha);
+            displayY = static_cast<float>(previous->y_nm + (t.y_nm - previous->y_nm) * alpha);
+        }
+    }
+    const QPointF pos = worldToScreen(displayX, displayY);
     const bool bearingOnly = t.solution == ContactSolution::BearingOnly;
     const bool passiveFix = t.solution == ContactSolution::PassiveFix;
     const bool positional = t.solution == ContactSolution::Exact ||
