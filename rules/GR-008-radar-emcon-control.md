@@ -9,8 +9,9 @@
 ## Decision
 
 The ship-wide radar operating mode is an operator setting. Current radar
-emission is a separate authoritative, time-dependent game state. The selected
-mode applies to the ship's radar systems as a group in this increment.
+emission is a separate authoritative, time-dependent game state. The platform mode is the default for every fitted radar. An optional
+`emcon.radars` map overrides that default by physical sensor ID. Each override
+has its own requested mode and, when intermittent, its own elapsed cycle.
 
 | Mode | Meaning | Current emission behavior |
 |---|---|---|
@@ -18,8 +19,10 @@ mode applies to the ship's radar systems as a group in this increment.
 | **Passive** | Radar is not transmitting. | No radar emission. Passive ESM reception remains available. |
 | **Intermittent** | Radar alternates between transmitting and not transmitting. | Uses the scenario-defined off/on cycle unless damaged. |
 
-The mode is applied in the Orders phase. The intermittent schedule is evaluated
-in Platform Movement before Detection and Contacts. Entering Intermittent
+The platform intermittent schedule and each overridden radar's independent
+intermittent schedule are evaluated in Platform Movement before Detection and
+Contacts. Each physical radar's own emission state gates its scan scheduler and
+is included independently in the ESM emitter snapshot. Entering Intermittent
 starts a new cycle; reselecting it does not restart the cycle. Existing
 scenario timing is retained across mode changes. A ship without explicit
 interval settings uses the existing 60-second period and 30-second on-window
@@ -39,9 +42,9 @@ no new radar-emission evidence from a target whose radar is Passive, damaged,
 or currently in the off portion of its Intermittent cycle.
 
 Data-link, communications and other emitter controls are outside this rule's
-current scope. This increment models ship-wide radar mode only. The data model
-should remain extensible to future per-sensor operating states, but individual
-sensor overrides are not exposed or implemented now.
+current scope. ESM remains a passive receiver and is unaffected by either platform or
+individual radar EMCON. Per-radar state is configured in scenario data; a live
+operator control surface is deferred.
 
 ## Client and compatibility
 
@@ -69,6 +72,26 @@ aliases; new scenarios should use Active, Passive and Intermittent.
   evidence when that target stops transmitting.
 - Confirm mode and transmission labels agree with server events and switching
   controlled ships displays the correct mode. Verify with two live Qt clients.
+
+Scenario example:
+
+```json
+{
+  "emcon": {
+    "radar": "passive",
+    "radars": { "1201": "active", "1202": "intermittent" },
+    "radar_period_sec": 60,
+    "radar_on_sec": 15
+  }
+}
+```
+
+The map keys are fitted physical radar sensor IDs. Unknown IDs and invalid
+modes reject scenario loading. Per-radar intermittent clocks are independent;
+the period/on-window values are shared defaults in this increment. Sensors
+without an override inherit the platform mode. The existing platform-level
+snapshot field remains a summary/default, while actual ESM detection uses the
+current emission of each physical radar.
 
 No detection envelopes, combat values, sensor performance calibration or
 geographic rules change.
