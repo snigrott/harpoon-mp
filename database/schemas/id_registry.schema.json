@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Harpoon-MP bespoke catalogue ID registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "namespace",
+    "reserved_range",
+    "allocation_policy",
+    "next_id",
+    "allocated"
+  ],
+  "properties": {
+    "namespace": {
+      "const": "Harpoon-MP"
+    },
+    "reserved_range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "first",
+        "last"
+      ],
+      "properties": {
+        "first": {
+          "const": 999000000
+        },
+        "last": {
+          "const": 999999999
+        }
+      }
+    },
+    "allocation_policy": {
+      "type": "string",
+      "minLength": 1
+    },
+    "next_id": {
+      "type": "integer",
+      "minimum": 999000000,
+      "maximum": 1000000000
+    },
+    "allocated": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "entity_type",
+          "path",
+          "name",
+          "purpose"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 999000000,
+            "maximum": 999999999
+          },
+          "entity_type": {
+            "enum": [
+              "ship",
+              "sensor",
+              "weapon",
+              "other"
+            ]
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}
