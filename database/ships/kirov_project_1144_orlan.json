@@ -183,6 +183,36 @@
       "label": "Bass Tilt [Radar]",
       "quantity": 3,
       "notes": "CMO DB3000 platform record 153; see sensor definition for source parameters."
+    },
+    {
+      "sensor_id": 1536,
+      "label": "Kite Screech A [MR-145] Sensor Group",
+      "quantity": 1,
+      "notes": "CMO sensor group; components separately catalogued."
+    },
+    {
+      "sensor_id": 3673,
+      "label": "Kite Screech A [TV Camera]",
+      "quantity": 1,
+      "notes": "Component of Kite Screech A [MR-145]."
+    },
+    {
+      "sensor_id": 1548,
+      "label": "Bass Tilt [MR-123 Vympal] Sensor Group",
+      "quantity": 3,
+      "notes": "Three CMO director groups; components separately catalogued."
+    },
+    {
+      "sensor_id": 3591,
+      "label": "Bass Tilt [Laser Rangefinder]",
+      "quantity": 3,
+      "notes": "Component of each Bass Tilt [MR-123 Vympal] director group."
+    },
+    {
+      "sensor_id": 3663,
+      "label": "Bass Tilt [TV Camera]",
+      "quantity": 3,
+      "notes": "Component of each Bass Tilt [MR-123 Vympal] director group."
     }
   ],
   "weapons": [
