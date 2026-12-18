@@ -1,0 +1,28 @@
+{
+  "sensor_id": 1111,
+  "name": "Rum Tub [MP-404]",
+  "category": "esm",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 1111,
+    "platform_record_ids": [
+      153
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/1111"
+  },
+  "description": "ELINT with over-the-horizon targeting; four fitted units.",
+  "game_attributes": {
+    "max_range_nm": 500,
+    "active": false,
+    "passive": true
+  },
+  "source_parameters": {
+    "generation": "As listed on CMO platform record 153",
+    "scan_interval_sec": 20,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 500,
+    "capabilities": [],
+    "notes": "Range and scan interval transcribed from the CMO platform sensor table; where the source shows zero range for ECM this is an equipment entry, not a detection sensor."
+  }
+}
