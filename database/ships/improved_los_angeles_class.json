@@ -100,7 +100,33 @@
       "notes": "Identified in the 2021 CMO 685 CSA Mk2 Mod 4 launcher comment."
     }
   ],
-  "mounts": [],
+  "mounts": [
+    {
+      "label": "533mm Mk67 TT",
+      "weapons": [],
+      "notes": "Mk48 torpedo launcher; exact payload variant not verified."
+    },
+    {
+      "label": "Mk45 VLS [12 Cells]",
+      "weapons": [],
+      "notes": "VLS payload not specified by CMO 685; do not infer a Tomahawk variant."
+    },
+    {
+      "label": "3-inch Signal Ejector",
+      "weapons": [],
+      "notes": "ADC Mk2 Mod 0 decoy payload ID not verified."
+    },
+    {
+      "label": "CSA Mk2 Mod 4 [Mk151]",
+      "weapons": [
+        {
+          "weapon_id": 2459,
+          "label": "ADC Mk4 Mod 0 Sonar Jammer",
+          "quantity": null
+        }
+      ]
+    }
+  ],
   "game_attributes": {
     "game_horizon_category": "submarine",
     "damage_points": 390,
