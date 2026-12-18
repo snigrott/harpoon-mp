@@ -2084,6 +2084,9 @@ private:
         }
     }
 
+public:
+    // Pure SONAR geometry result/helper is public so deterministic geometry
+    // regression tests can validate it without reaching through simulation state.
     struct SonarBearingFix {
         bool valid = false;
         double x_nm = 0.0, y_nm = 0.0;
@@ -2157,6 +2160,7 @@ private:
         return best;
     }
 
+private:
     static void select_sonar_bearing_only(SideContact& c) {
         c.kind = ContactKind::SonarBearing;
         c.motion_known = false;
