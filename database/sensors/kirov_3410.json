@@ -3,10 +3,11 @@
   "name": "Bass Tilt [Radar]",
   "category": "radar",
   "source": {
-    "system": "CMO DB3000 public viewer",
+    "system": "CMO DB3000",
     "original_id": 3410,
     "platform_record_ids": [
-      153
+      153,
+      593
     ],
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/sensor/3410"
