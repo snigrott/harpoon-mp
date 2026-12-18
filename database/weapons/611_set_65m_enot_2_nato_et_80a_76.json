@@ -1,0 +1,25 @@
+{
+  "weapon_id": 611,
+  "name": "SET-65M Enot-2 [NATO ET-80A[76]]",
+  "category": "torpedo",
+  "source": {
+    "system": "CMO DB3000 public viewer",
+    "original_id": 611,
+    "platform_record_ids": [
+      153
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/weapon/611"
+  },
+  "description": "533 mm anti-submarine torpedo.",
+  "notes": "CMO weapon record 611 lists the 1980 Kirov configuration (platform record 153) as a user through its 533mm Quint TT and magazine.",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 4,
+    "guidance": "Active/passive acoustic homing",
+    "role": "asw"
+  }
+}
