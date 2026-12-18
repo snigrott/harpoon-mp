@@ -1,0 +1,280 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Harpoon-MP aircraft catalogue record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "aircraft_id",
+    "name",
+    "category",
+    "source",
+    "characteristics",
+    "game_attributes"
+  ],
+  "properties": {
+    "aircraft_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "enum": [
+        "helicopter",
+        "fixed_wing",
+        "uav"
+      ]
+    },
+    "operator_country": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system"
+      ],
+      "properties": {
+        "system": {
+          "type": "string"
+        },
+        "original_id": {
+          "type": [
+            "integer",
+            "string",
+            "null"
+          ]
+        },
+        "database_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    "description": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "notes": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "characteristics": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "crew": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "length_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "rotor_diameter_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "height_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "empty_weight_kg": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "max_takeoff_weight_kg": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "engine_model": {
+          "type": "string"
+        },
+        "engine_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "engine_power_shp_each": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "fuel_capacity_l": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "game_attributes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_speed_kts",
+        "damage_points",
+        "role"
+      ],
+      "properties": {
+        "max_speed_kts": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "max_range_nm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "combat_radius_nm": {
+          "type": "number",
+          "minimum": 0
+        },
+        "endurance_hours": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_altitude_ft": {
+          "type": "number",
+          "minimum": 0
+        },
+        "damage_points": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "agility": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "radar_signature": {
+          "enum": [
+            "large",
+            "medium",
+            "small",
+            "very_small",
+            "stealthy"
+          ]
+        },
+        "role": {
+          "type": "string"
+        }
+      }
+    },
+    "sensor_fit": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "model",
+          "type"
+        ],
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "range_nm": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "payload_options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "original_id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "status": {
+            "enum": [
+              "verified",
+              "unresolved"
+            ]
+          }
+        }
+      }
+    },
+    "references": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title",
+          "url"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "source": {
+            "properties": {
+              "system": {
+                "const": "Harpoon-MP"
+              }
+            },
+            "required": [
+              "system"
+            ]
+          }
+        },
+        "required": [
+          "source"
+        ]
+      },
+      "then": {
+        "properties": {
+          "aircraft_id": {
+            "minimum": 999000000,
+            "maximum": 999999999
+          },
+          "source": {
+            "properties": {
+              "original_id": {
+                "const": null
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
