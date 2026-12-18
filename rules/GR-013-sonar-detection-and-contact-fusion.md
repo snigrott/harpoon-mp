@@ -76,3 +76,14 @@ Step 1 now loads and schedules sonar operating state independently of radar: per
 - Added regression assertions using `twoship_sonar.json` for Krivak I and Victor III runtime values and modifier mappings.
 
 This step does not implement detection probability, speed/cavitation adjustments, active echoes or contact generation. Replace estimates when authoritative acoustic data is established.
+
+
+## Step 3 implementation — passive sonar search (December 18, 2026)
+
+- Each due physical passive-capable sonar independently evaluates each opposing target. The sensor must declare the matching surface/submarine search capability; submarine-domain eligibility is derived internally from the platform record and is not copied into side-owned contact knowledge.
+- Passive detection uses the target's Step 2 radiated-noise class plus runtime speed, ultra-quiet and cavitation state. Unknown noise signatures do not receive a fabricated default.
+- A successful scan creates a deterministic sensor-specific bearing observation. Passive range is included only when the sensor fit explicitly declares passive-ranging capability.
+- Each observation is retained in the detecting platform's private custody and in the single fused side-level contact. Multiple arrays do not create multiple contacts and are not misfiled as ESM.
+- A sonar-only detection creates a bearing-level contact with no inferred range, position fix, motion, classification, affiliation or PID. The plot anchor is a display-only point along the LOB, not a range estimate.
+- The current probability curve and noise/speed/operating-state multipliers are provisional Harpoon-MP gameplay values, not calibrated Harpoon V or physical acoustic propagation. Sea-state/depth/thermal-layer/bottom effects, passive multi-platform triangulation, presence-only presentation, active echo and AIR remain later steps.
+- Regression coverage checks independent arrays, per-array scan cadence, target noise classes, speed/operating-state modifiers, deterministic outcomes, unknown-signature suppression, platform custody and bearing-only contact creation. CI and live acceptance remain required.

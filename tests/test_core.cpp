@@ -702,7 +702,9 @@ int main() {
     // coordinates, affiliations, platform names, force counts, or doctrine
     // from the repository's default scenario.
     Simulation scenario;
-    check(scenario.load_scenario(HARPOON_TEST_DATABASE));
+    if (!scenario.load_scenario(HARPOON_TEST_DATABASE))
+        std::fprintf(stderr, "scenario load error: %s\\n", scenario.load_error.c_str());
+    check(!scenario.load_error.size());
     check(!scenario.entities.empty());
     check(scenario.game_horizon_catalog.height_m(GameHorizonCategory::Frigate) == 26.0);
     check(scenario.game_horizon_catalog.height_m(GameHorizonCategory::Cruiser) == 30.0);
@@ -756,6 +758,83 @@ int main() {
     check(harpoon_v_active_target_strength_modifier(ActiveAcousticTargetStrengthClass::VerySmall) == -1);
     check(harpoon_v_passive_noise_modifier(PassiveAcousticNoiseClass::Unknown) == 127);
     check(harpoon_v_active_target_strength_modifier(ActiveAcousticTargetStrengthClass::Unknown) == 127);
+
+    // GR-013 Step 3: each passive sonar independently evaluates target noise,
+    // creates its own bearing observation, and contributes to one side contact.
+    {
+        Simulation passiveSonar;
+        Entity listener{};
+        listener.id = 8801;
+        listener.side = Side::Blue;
+        SonarSensorRuntime sonarA{};
+        sonarA.sensor_id = 881;
+        sonarA.passive_capable = true;
+        sonarA.passive_range_nm = 20.0;
+        sonarA.surface_search = true;
+        sonarA.bearing_error_deg = 1.0;
+        sonarA.scan_interval_sec = 5.0;
+        SonarSensorRuntime sonarB = sonarA;
+        sonarB.sensor_id = 882;
+        sonarB.passive_range_nm = 15.0;
+        sonarB.scan_interval_sec = 10.0;
+        listener.sonars = {sonarA, sonarB};
+        Entity noisyTarget{};
+        noisyTarget.id = 8802;
+        noisyTarget.side = Side::Red;
+        noisyTarget.contact_type = "surface";
+        noisyTarget.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Noisy;
+        noisyTarget.acoustic_data_quality = AcousticDataQuality::Estimated;
+        noisyTarget.speed_kts = 10.0;
+        noisyTarget.x_nm = 5.0;
+        passiveSonar.entities = {listener, noisyTarget};
+        passiveSonar.tick(1.0);
+        check(passiveSonar.blue_contacts.count(noisyTarget.id) == 1);
+        const auto& sonarContact = passiveSonar.blue_contacts.at(noisyTarget.id);
+        check(sonarContact.kind == ContactKind::SonarBearing);
+        check(sonarContact.fcs_quality == FireControlQuality::BearingOnly);
+        check(sonarContact.sonar_observations.size() == 2);
+        check(sonarContact.radar_observations.empty());
+        check(sonarContact.esm_bearing_count == 0);
+        const auto& sonarCustody = passiveSonar.platform_contacts.at(Side::Blue)
+            .at(listener.id).at(noisyTarget.id);
+        check(sonarCustody.sonar_observations.size() == 2);
+        check(sonarCustody.esm_observations.empty());
+        check(sonarContact.motion_known == false);
+        check(passiveSonar.blue_contacts.at(noisyTarget.id).estimated_x_nm != noisyTarget.x_nm);
+
+        // The slower array is not rescanned before its own cadence is due.
+        passiveSonar.tick(4.0);
+        check(passiveSonar.blue_contacts.at(noisyTarget.id).sonar_observations.size() == 2);
+
+        Entity unknownTarget = noisyTarget;
+        unknownTarget.id = 8803;
+        unknownTarget.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Unknown;
+        Simulation unknownSignature;
+        unknownSignature.entities = {listener, unknownTarget};
+        unknownSignature.tick(1.0);
+        check(unknownSignature.blue_contacts.count(unknownTarget.id) == 0);
+
+        Entity quietTarget = noisyTarget;
+        quietTarget.passive_acoustic_noise_class = PassiveAcousticNoiseClass::VeryQuiet;
+        Entity loudTarget = noisyTarget;
+        loudTarget.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Loud;
+        check(game_passive_sonar_target_noise_factor(loudTarget) >
+              game_passive_sonar_target_noise_factor(quietTarget));
+        Entity ultraQuietTarget = loudTarget;
+        ultraQuietTarget.acoustic_ultra_quiet = true;
+        check(game_passive_sonar_target_noise_factor(ultraQuietTarget) <
+              game_passive_sonar_target_noise_factor(loudTarget));
+        Entity cavitatingTarget = loudTarget;
+        cavitatingTarget.acoustic_cavitating = true;
+        check(game_passive_sonar_target_noise_factor(cavitatingTarget) >
+              game_passive_sonar_target_noise_factor(loudTarget));
+        check(game_passive_sonar_detection_probability(5.0, 20.0, loudTarget) >
+              game_passive_sonar_detection_probability(5.0, 20.0, quietTarget));
+        check(game_sonar_detection_roll(8802, 8801, 881, 1.0) ==
+              game_sonar_detection_roll(8802, 8801, 881, 1.0));
+        check(game_sonar_detection_roll(8802, 8801, 881, 1.0) !=
+              game_sonar_detection_roll(8802, 8801, 882, 1.0));
+    }
 
     // Public CMO DB3000 values in Slava's catalog record must flow through
     // the ordinary loader and snapshot path. This dedicated fixture keeps the

@@ -76,15 +76,16 @@ Keep three acoustic evidence families distinct:
    - [x] Add per-sonar operating mode and scan scheduler, independent of radar EMCON.
    - [x] Add platform-default plus per-physical-sonar EMCON overrides, independent intermittent clocks and unknown-ID/mode validation.
    - [x] Regression coverage for passive-only, active-only and dual-mode sensors and per-array operating modes.
-2. **Target acoustic properties — NOT STARTED.**
+2. **Target acoustic properties — IMPLEMENTED; CI REGRESSION FOLLOW-UP.**
    - [ ] Add radiated-noise signature, separate from radar signature.
    - [ ] Add active-sonar target-strength property, separate from radiated noise.
    - [ ] Establish documented provisional game scales and defaults; do not invent source-calibrated values.
-3. **Passive sonar search — NOT STARTED.**
-   - [ ] Evaluate every due passive sonar independently against target acoustic signatures and open-water game range.
-   - [ ] Produce explicit presence-only or bearing-only observations; allow passive range only when catalogued.
-   - [ ] Record each successful observation in the detecting platform's custody.
-   - [ ] Ensure presence/LOB observations create or refresh the side-level contact without fabricating a position.
+3. **Passive sonar search — IMPLEMENTED (PROVISIONAL GAME MODEL); CI/LIVE ACCEPTANCE PENDING.**
+   - [x] Evaluate every due passive-capable sonar independently using its own scan cadence, target passive-noise class, target speed, ultra-quiet/cavitation state and source maximum range as a provisional upper bound.
+   - [x] Generate deterministic bearing-only observations; add range only when the sensor explicitly declares passive-ranging capability.
+   - [x] Record each successful observation independently in the detecting platform's custody and fused side contact; bound retained history.
+   - [x] Create/refresh one side-level contact from a sonar LOB without reading target coordinates, affiliation or identity into the contact solution.
+   - [ ] Add presence-only contact publication and explicit sonar-LOB tactical-plot rendering in the follow-on presentation work.
 4. **Passive geometry and contact fusion — NOT STARTED.**
    - [ ] Retain per-sensor observations and freshness independently.
    - [ ] Permit cross-fix only from suitable fresh bearings from distinct observer platforms.

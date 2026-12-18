@@ -57,7 +57,9 @@ int main() {
     // A subsequent scenario must not replay the preceding run's event history.
     Simulation reload;
     const std::filesystem::path scenario = HARPOON_TEST_DATABASE;
-    CHECK(reload.load_scenario(scenario.string().c_str()));
+    if (!reload.load_scenario(scenario.string().c_str()))
+        std::fprintf(stderr, "network scenario load error: %s\\n", reload.load_error.c_str());
+    CHECK(reload.load_error.empty());
     reload.queue_side_event(Side::Blue, "previous session marker");
     CHECK(reload.load_scenario(scenario.string().c_str(), scenario.parent_path().parent_path()));
     for (const auto& event : reload.events_for_side(Side::Blue)) CHECK(event.text != "previous session marker");
