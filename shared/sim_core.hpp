@@ -2155,6 +2155,38 @@ private:
                     }
                 }
 
+                // A scheduled receiver owns the validity boundary for its
+                // retained sample. If it scanned this phase and did not produce
+                // a new observation for this target, invalidate that receiver's
+                // old platform-local sample now. Otherwise the stale sample can
+                // be reused on the following non-scan tick and resurrect a lost
+                // emitter.
+                for (auto& [observer_id, targets] : platform_logs) {
+                    auto local_it = targets.find(target.id);
+                    if (local_it == targets.end()) continue;
+                    const auto observer_it = std::find_if(entities.begin(), entities.end(),
+                        [observer_id](const Entity& e) { return e.id == observer_id; });
+                    if (observer_it == entities.end()) continue;
+                    auto& local_esm = local_it->second.esm_observations;
+                    local_esm.erase(std::remove_if(local_esm.begin(), local_esm.end(),
+                        [&](const game_esm::Bearing& old) {
+                            const auto receiver_it = std::find_if(
+                                observer_it->esm_receivers.begin(), observer_it->esm_receivers.end(),
+                                [&](const ESMReceiverRuntime& receiver) {
+                                    return receiver.sensor_id == old.receiver_sensor_id;
+                                });
+                            if (receiver_it == observer_it->esm_receivers.end() ||
+                                !receiver_it->scan_due)
+                                return false;
+                            return !std::any_of(observations.begin(), observations.end(),
+                                [&](const game_esm::Bearing& current) {
+                                    return current.observer == observer_id &&
+                                        current.receiver_sensor_id == old.receiver_sensor_id &&
+                                        std::abs(current.time_sec - sim_time) <= 1e-9;
+                                });
+                        }), local_esm.end());
+                }
+
                 // A receiver that is between scheduled scans contributes its
                 // most recent still-valid observation. "Not scheduled now" is
                 // not evidence that the emitter stopped transmitting.
