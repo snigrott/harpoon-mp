@@ -1290,6 +1290,7 @@ private:
             static_cast<unsigned>(cmd.radar_order) > 3 ||
             static_cast<unsigned>(cmd.sensor_family) > static_cast<unsigned>(SensorFamily::ESM) ||
             cmd.set_sensor_emcon > 1 || static_cast<unsigned>(cmd.sensor_emcon) > 2 ||
+            (cmd.set_sensor_emcon && (cmd.sensor_family == SensorFamily::None || cmd.sensor_family == SensorFamily::ESM || cmd.sensor_id == 0)) ||
             cmd.fire_missile > 1 || cmd.weapon_slot >= MAX_TRACK_WEAPONS ||
             cmd.deploy_chaff > 1 || cmd.fire_gun > 1 || cmd.set_contact_affiliation > 1 ||
             static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
@@ -1330,7 +1331,8 @@ private:
                     sensor.active_emitting = sensor.active_capable && cmd.sensor_emcon == EmconMode::Active; found = true; break;
                 }
             }
-            if (found) log_event("EMCON: [%s] %s sensor #%u set to %s", side_str(side), ship->name, cmd.sensor_id, emcon_mode_name(cmd.sensor_emcon));
+            if (!found) return nullptr;
+            log_event("EMCON: [%s] %s sensor #%u set to %s", side_str(side), ship->name, cmd.sensor_id, emcon_mode_name(cmd.sensor_emcon));
         }
 
         if (ship->defense.posture != cmd.defense.posture ||
