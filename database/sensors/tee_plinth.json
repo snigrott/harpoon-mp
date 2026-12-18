@@ -1,0 +1,22 @@
+{
+  "sensor_id": 6624,
+  "name": "Tee Plinth",
+  "category": "electro_optical",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 6624,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/6624"
+  },
+  "description": "CMO DB3000 sensor record 6624.",
+  "game_attributes": {
+    "max_range_nm": 30,
+    "active": false,
+    "passive": true
+  },
+  "source_parameters": {
+    "scan_interval_sec": 10,
+    "max_detection_range_nm": 30,
+    "notes": "CMO DB3000 sensor record 6624."
+  }
+}
