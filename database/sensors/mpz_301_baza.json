@@ -1,10 +1,12 @@
 {
-  "sensor_id": 1240,
+  "sensor_id": 5009,
   "name": "Pop Group [MPZ-301]",
   "category": "radar",
   "source": {
-    "system": "CMO",
-    "original_id": 1240
+    "system": "CMO DB3000",
+    "original_id": 5009,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/sensor/5009"
   },
   "description": "SA-N-4 fire-control radar",
   "game_attributes": {
@@ -35,5 +37,6 @@
       "stealthy": 2.4
     },
     "notes": "Harpoon surface RCS standards: Large 3,000,000 m^2; Medium 300,000; Small 30,000; Very Small 3,000; Stealthy 300. CMO max_detection_range_nm is treated as the Large-target calibration/reference range. Derived values are Harpoon-MP calculations, not CMO values."
-  }
+  },
+  "notes": " Canonicalized to the verified CMO DB3000 sensor record ID."
 }
