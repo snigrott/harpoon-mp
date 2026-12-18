@@ -167,6 +167,13 @@
       "path": "database/aircraft/999000022_sh2f_seasprite_usn.json",
       "name": "SH-2F Seasprite [USN LAMPS I]",
       "purpose": "Bespoke USN short-hull Perry helicopter profile; exact CMO aircraft ID not verified."
+    },
+    {
+      "id": 7542,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/7542_sh60b_seahawk.json",
+      "name": "SH-60B Seahawk [LAMPS III]",
+      "purpose": "Verified CMO DB3000 aircraft record 7542; representative U.S. Navy LAMPS III SH-60B profile."
     }
   ]
 }
