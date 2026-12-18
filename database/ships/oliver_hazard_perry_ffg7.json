@@ -1,11 +1,13 @@
 {
-  "ship_id": 2104,
-  "name": "FFG 7 Oliver Hazard Perry [Long Hull]",
+  "ship_id": 1769,
+  "name": "FFG 7 Oliver Hazard Perry [Short Hull]",
   "source": {
-    "system": "CMO",
-    "original_id": 2104
+    "system": "CMO DB3000",
+    "original_id": 1769,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/ship/1769"
   },
-  "notes": "US Navy Guided Missile Frigate, 1995-2003 Sonar attributes reconciled against CMO DB3000 public record FFG 7 Oliver Hazard Perry (ship 1769), database version 519. The project ship identifier 2104 is retained; CMO sensor identifiers are updated to current matching sensor records.",
+  "notes": "Class-level short-hull Oliver Hazard Perry profile using CMO DB3000 platform record 1769 as the canonical implementation identity. This is the 2001-2003 late-service short-hull configuration, with compatible public class details merged where useful. The previous local identity 2104 and long-hull designation were incorrect for FFG-7 and have been replaced. Complete fit reconciliation remains in progress.",
   "class_name": "Oliver Hazard Perry",
   "hull_number": "FFG 7",
   "ship_type": "Guided Missile Frigate",
@@ -14,15 +16,15 @@
     "category": 3002,
     "type": 3102,
     "operator_service": 2002,
-    "year_commissioned": 1995,
-    "year_decommissioned": 2004,
-    "length_m": 138.1,
+    "year_commissioned": 2001,
+    "year_decommissioned": 2003,
+    "length_m": 135.9,
     "beam_m": 13.7,
     "draft_m": 7.5,
-    "displacement_empty_t": 3200,
-    "displacement_standard_t": 3650,
-    "displacement_full_t": 4100,
-    "crew": 215,
+    "displacement_empty_t": 2500,
+    "displacement_standard_t": 3200,
+    "displacement_full_t": 3800,
+    "crew": 176,
     "max_sea_state": 7,
     "armor": {
       "belt": 0,
@@ -41,7 +43,7 @@
     "cost": 280000000,
     "propulsion": {
       "engine_id": 812,
-      "name": "2x General Electric LM2500 Gas Turbines (COGAG)",
+      "name": "2x General Electric LM-2500 Gas Turbines (COGAG; CMO DB3000)",
       "speed_bands": [
         {
           "throttle": "Creep",
@@ -68,7 +70,7 @@
     "aircraft_facilities": [
       {
         "facility_id": 302,
-        "name": "Double Helicopter Hangar + Flight Deck (Medium)",
+        "name": "Helicopter Hangars + Flight Deck",
         "capacity": 2,
         "max_aircraft_size": 3
       }
