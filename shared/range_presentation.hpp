@@ -1,12 +1,12 @@
 #pragma once
 #include "protocol.hpp"
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <string>
+#include <vector>
 
-// Display-only adapter for existing snapshot fields. It supplies no new
-// game data and is never consulted by the simulation or order processing.
+// Display-only adapter for ranges carried by each fitted sensor. It supplies
+// no new game data and is never consulted by simulation or order processing.
 enum class RangeRingKind { Radar, Sonar, Gun, WeaponLimit };
 enum class RangeRingState { Available, Unavailable, Inactive, Hidden };
 struct RangeDisplayOptions {
@@ -17,7 +17,7 @@ struct RangeDisplayOptions {
 };
 struct RangeRing {
     RangeRingKind kind;
-    const char* label;
+    std::string label;
     double radius_nm;
     RangeRingState state;
 };
@@ -31,29 +31,43 @@ inline bool own_range_ring_eligible(const TrackState& t, bool historical = false
     return t.solution == ContactSolution::Exact && !t.is_missile && !historical;
 }
 
-inline std::array<RangeRing, 4> selected_range_rings(
+inline std::vector<RangeRing> selected_range_rings(
         const TrackState& t, const RangeDisplayOptions& options = {}) {
+    std::vector<RangeRing> rings;
     const bool own = own_range_ring_eligible(t);
-    auto state = [&](double radius, bool enabled, bool active = true) {
-        if (!own || !valid_ring_radius(radius)) return RangeRingState::Unavailable;
+    if (!own) return rings;
+
+    auto state = [&](double radius, bool enabled, bool requires_emission, bool emitting) {
+        if (!valid_ring_radius(radius)) return RangeRingState::Unavailable;
         if (!enabled) return RangeRingState::Hidden;
-        if (!active) return RangeRingState::Inactive;
+        if (requires_emission && !emitting) return RangeRingState::Inactive;
         return RangeRingState::Available;
     };
-    const double radar = t.surface_radar_range_nm[1];
-    const double sonar = t.active_sonar_range_nm;
+
+    // A separate ring is retained for every radar and sonar entry in the
+    // platform's sensor fit. Inactive emitters remain visible as dashed rings:
+    // EMCON changes current availability, not the equipment's nominal reach.
+    for (size_t i = 0; i < t.sensor_count && i < MAX_TRACK_SENSORS; ++i) {
+        const auto& sensor = t.sensors[i];
+        if (sensor.family != SensorFamily::Radar && sensor.family != SensorFamily::Sonar)
+            continue;
+        const bool radar = sensor.family == SensorFamily::Radar;
+        const double radius = sensor.range_nm;
+        const std::string name = sensor.name[0] ? sensor.name : (radar ? "Radar" : "Sonar");
+        const std::string label = std::string(radar ? "RADAR: " : "SONAR: ") + name;
+        rings.push_back({radar ? RangeRingKind::Radar : RangeRingKind::Sonar, label, radius,
+            state(radius, radar ? options.radar : options.sonar,
+                  sensor.range_requires_emission != 0, sensor.emitting != 0)});
+    }
+
     const double gun = t.gun_range_nm;
     // Retain the existing doctrine-scaled illustrative radius; the display
     // option is independent of automatic release permission.
     const double limit = t.weapon_range_nm * (t.offense.max_range_pct / 100.0);
-    return {{
-        {RangeRingKind::Radar, "RADAR (MED)", own ? radar : 0.0,
-            state(radar, options.radar, t.radar_active && !t.radar_damaged)},
-        {RangeRingKind::Sonar, "SONAR", own ? sonar : 0.0, state(sonar, options.sonar)},
-        {RangeRingKind::Gun, "GUN", own ? gun : 0.0, state(gun, options.gun)},
-        {RangeRingKind::WeaponLimit, "WEAPON LIMIT", own ? limit : 0.0,
-            state(limit, options.weapon_limit)}
-    }};
+    rings.push_back({RangeRingKind::Gun, "GUN", gun, state(gun, options.gun, false, true)});
+    rings.push_back({RangeRingKind::WeaponLimit, "WEAPON LIMIT", limit,
+        state(limit, options.weapon_limit, false, true)});
+    return rings;
 }
 
 // Test the circle circumference, not its bounding box: an enclosing circle
