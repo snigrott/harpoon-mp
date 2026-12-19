@@ -1154,8 +1154,13 @@ int main() {
     radarDetectedMissile.x_nm = 1.0;
     radarDetectedMissile.radar_active = false;
     radarDetectedMissile.missile_seeker_emitting = false;
+    // Keep this synthetic contact alive through the complete tick so the
+    // snapshot assertions exercise publication rather than entity removal.
+    radarDetectedMissile.target_id = missileObserver.id;
+    radarDetectedMissile.fuel_remaining_nm = 1.0;
     missileBodyRadar.entities = {missileObserver, radarDetectedMissile};
     missileBodyRadar.tick(1.0);
+    check(missileBodyRadar.entities[1].alive);
     check(missileBodyRadar.blue_contacts.count(radarDetectedMissile.id) == 1);
     const auto& missileBodyContact =
         missileBodyRadar.blue_contacts.at(radarDetectedMissile.id);
