@@ -13,6 +13,40 @@ static void check_impl(bool ok, const char* expr, int line) {
 }
 #define check(expr) check_impl(static_cast<bool>(expr), #expr, __LINE__)
 int main() {
+    // Server lineage diagnostics are read-only and side-scoped. They show
+    // only a platform name after the side's PID flag is already established.
+    {
+        Simulation lineage;
+        Entity target{};
+        target.id = 42;
+        std::snprintf(target.name, sizeof(target.name), "Sink Me");
+        lineage.entities.push_back(target);
+        SideContact contact{};
+        contact.target_id = 42;
+        contact.track_number = 81;
+        lineage.blue_contacts.emplace(42, contact);
+        auto lines = lineage.contact_lineage_diagnostics();
+        check(lines.size() == 1);
+        check(lines[0].find("CONTACT-081") != std::string::npos);
+        check(lines[0].find("Sink Me") == std::string::npos);
+
+        auto& assessed = lineage.blue_contacts.at(42);
+        assessed.classified = true;
+        assessed.contact_type = "surface";
+        assessed.affiliation = ContactAffiliation::Hostile;
+        assessed.affiliation_manually_assigned = true;
+        assessed.platform_identified = true;
+        RadarObservation observation{};
+        observation.observer_id = 7;
+        observation.sensor_id = 3;
+        lineage.platform_contacts[Side::Blue][7][42].radar_observations.push_back(observation);
+        lines = lineage.contact_lineage_diagnostics();
+        check(lines[0].find("CONTACT-081 > SKUNK-081 > HOSTILE[operator] > Sink Me") != std::string::npos);
+        check(lines[0].find("RADAR#3@7") != std::string::npos);
+        check(lineage.red_contacts.empty() && lineage.neutral_contacts.empty());
+    }
+
+
     Simulation s;
     Entity e{}; e.side = Side::Blue; e.id = 1;
     s.entities.push_back(e);

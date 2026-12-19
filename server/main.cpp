@@ -509,6 +509,7 @@ int main(int argc, char** argv) {
     // than assuming a fixed loop duration; cap a single step so a debugger,
     // sleep/wake, or temporary stall cannot fast-forward the scenario.
     auto last_tick_time = std::chrono::steady_clock::now();
+    double next_contact_lineage_report_sec = 15.0;
 
     while (true) {
         set_crash_checkpoint(CrashCheckpoint::NetworkEvents);
@@ -574,6 +575,12 @@ int main(int argc, char** argv) {
         dt_sec = std::clamp(dt_sec, 0.0, 0.25);
         set_crash_checkpoint(CrashCheckpoint::SimulationTick);
         sim.tick(dt_sec);
+
+        if (sim.sim_time + 1e-9 >= next_contact_lineage_report_sec) {
+            for (const auto& lineage : sim.contact_lineage_diagnostics())
+                log_line(lineage, sim.sim_time);
+            next_contact_lineage_report_sec = sim.sim_time + 15.0;
+        }
 
         set_crash_checkpoint(CrashCheckpoint::EventLog);
         for (const auto& line : sim.event_log) {

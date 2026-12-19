@@ -195,6 +195,80 @@ public:
     std::map<Side, uint64_t> next_client_event_sequence;
     static constexpr size_t CLIENT_EVENT_HISTORY_LIMIT = 256;
 
+
+    // Server-only readout of the current side-owned contact knowledge lineage.
+    // This is diagnostic presentation only: it does not assess, mutate, or
+    // share contact knowledge and never reads target truth unless PID is set.
+    std::vector<std::string> contact_lineage_diagnostics() const {
+        std::vector<std::string> lines;
+        for (const Side side : {Side::Blue, Side::Red, Side::Neutral}) {
+            const auto& contacts = side == Side::Blue ? blue_contacts :
+                side == Side::Red ? red_contacts : neutral_contacts;
+            const auto side_logs = platform_contacts.find(side);
+            for (const auto& [target_id, contact] : contacts) {
+                std::ostringstream line;
+                const std::string initial = contact_designators.format("unknown", contact.track_number);
+                line << "[LINEAGE " << player_side_name(side) << "] " << initial;
+                if (contact.classified && contact.contact_type != "unknown")
+                    line << " > " << contact_designators.format(contact.contact_type, contact.track_number);
+                switch (contact.affiliation) {
+                    case ContactAffiliation::Friendly: line << " > FRIENDLY"; break;
+                    case ContactAffiliation::Neutral: line << " > NEUTRAL"; break;
+                    case ContactAffiliation::Hostile: line << " > HOSTILE"; break;
+                    case ContactAffiliation::Unknown: break;
+                }
+                if (contact.affiliation != ContactAffiliation::Unknown &&
+                    contact.affiliation_manually_assigned)
+                    line << "[operator]";
+                if (contact.platform_identified) {
+                    const auto target = std::find_if(entities.begin(), entities.end(),
+                        [target_id](const Entity& entity) { return entity.id == target_id; });
+                    line << " > ";
+                    if (target != entities.end() && target->name[0] != '\\0')
+                        line << target->name;
+                    else
+                        line << "IDENTIFIED PLATFORM";
+                }
+
+                // Show which recorded observation families currently support
+                // this side's custody. Sensor/observer IDs are provenance
+                // references, not a claim that a family alone caused a class.
+                std::vector<std::string> sources;
+                if (side_logs != platform_contacts.end()) {
+                    for (const auto& [observer_id, targets] : side_logs->second) {
+                        const auto local = targets.find(target_id);
+                        if (local == targets.end()) continue;
+                        for (const auto& sample : local->second.radar_observations)
+                            sources.push_back("RADAR#" + std::to_string(sample.sensor_id) +
+                                              "@" + std::to_string(observer_id));
+                        for (const auto& sample : local->second.esm_observations)
+                            sources.push_back("ESM#" + std::to_string(sample.receiver_sensor_id) +
+                                              "@" + std::to_string(observer_id));
+                        for (const auto& sample : local->second.sonar_observations)
+                            sources.push_back("SONAR-P#" + std::to_string(sample.sensor_id) +
+                                              "@" + std::to_string(observer_id));
+                        for (const auto& sample : local->second.active_sonar_observations)
+                            sources.push_back("SONAR-A#" + std::to_string(sample.sensor_id) +
+                                              "@" + std::to_string(observer_id));
+                    }
+                }
+                line << " | EVIDENCE{";
+                if (sources.empty()) line << "none";
+                else {
+                    const size_t shown = std::min<size_t>(sources.size(), 8);
+                    for (size_t i = 0; i < shown; ++i) {
+                        if (i) line << ",";
+                        line << sources[i];
+                    }
+                    if (sources.size() > shown) line << ",+" << (sources.size() - shown);
+                }
+                line << "}";
+                lines.push_back(line.str());
+            }
+        }
+        return lines;
+    }
+
     const std::deque<SideEvent>& events_for_side(Side side) const {
         const auto it = client_event_history.find(side);
         if (it != client_event_history.end()) return it->second;
