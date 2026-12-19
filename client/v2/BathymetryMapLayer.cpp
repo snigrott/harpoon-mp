@@ -7,6 +7,7 @@
 #include <QPainter>
 #include <QPen>
 #include <QFont>
+#include <algorithm>
 #include <array>
 #include <cmath>
 bool BathymetryMapLayer::load(const QString& path, const MapPalette& palette, QString& error) {
