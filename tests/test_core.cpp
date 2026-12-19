@@ -1964,20 +1964,20 @@ int main() {
     newlyActiveRadar.radars.front().scan_interval_sec = 1.0;
     newlyActiveRadar.emcon_mode = EmconMode::Passive;
     newlyActiveRadar.radar_active = false;
-    Entity multiRadarTarget = radarTarget;
+    Entity continuityTarget = radarTarget;
     multiRadarContinuity.entities = {
-        continuingRadar, newlyActiveRadar, multiRadarTarget
+        continuingRadar, newlyActiveRadar, continuityTarget
     };
     multiRadarContinuity.tick(1.0);
     const auto& firstMultiRadar =
-        multiRadarContinuity.blue_contacts.at(multiRadarTarget.id);
+        multiRadarContinuity.blue_contacts.at(continuityTarget.id);
     check(firstMultiRadar.fcs_quality == FireControlQuality::BearingOnly);
     check(firstMultiRadar.radar_sensor_tracks.size() == 1);
     multiRadarContinuity.entities[1].emcon_mode = EmconMode::Active;
     multiRadarContinuity.entities[1].radar_active = true;
     multiRadarContinuity.tick(1.0);
     const auto& fusedMultiRadar =
-        multiRadarContinuity.blue_contacts.at(multiRadarTarget.id);
+        multiRadarContinuity.blue_contacts.at(continuityTarget.id);
     check(fusedMultiRadar.previous_radar_observer_id == newlyActiveRadar.id);
     check(fusedMultiRadar.radar_sensor_tracks.size() == 2);
     check(fusedMultiRadar.radar_only_quality == FireControlQuality::Positional);
