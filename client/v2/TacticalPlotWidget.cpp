@@ -50,21 +50,21 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     else
         qWarning() << "1:50m geographic land layer unavailable:" << landError;
 
-    QString bathymetryPath = QStringLiteral("maps/regional/gebco_2026_norwegian_sea_isobaths.geojson");
+    QString bathymetryPath = QStringLiteral("maps/regional/emodnet_2024_norwegian_sea_contours.geojson");
 #ifdef HARPOON_SOURCE_DIR
     if (!QFile::exists(bathymetryPath)) {
         const QString root = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/regional/");
-        bathymetryPath = root + QStringLiteral("gebco_2026_norwegian_sea_isobaths.geojson");
+        bathymetryPath = root + QStringLiteral("emodnet_2024_norwegian_sea_contours.geojson");
     }
 #endif
     QString bathymetryError;
     if (bathymetry_.load(bathymetryPath, palette_, bathymetryError)) {
-        depthStatus_ = QStringLiteral("GEBCO 2026 VECTOR ISOBATHS");
-        qInfo() << "GEBCO 2026 Norwegian Sea vector isobaths loaded:"
+        depthStatus_ = QStringLiteral("EMODNET 2024 VECTOR CONTOURS");
+        qInfo() << "EMODnet 2024 Norwegian Sea vector contours loaded:"
                 << bathymetryPath << "(" << bathymetry_.contourCount() << " contour features)";
     } else {
-        depthStatus_ = QStringLiteral("Depth: dataset unavailable");
-        qWarning() << "GEBCO 2026 bathymetry unavailable:" << bathymetryError;
+        depthStatus_ = QStringLiteral("Depth: vector dataset unavailable");
+        qWarning() << "EMODnet vector bathymetry unavailable:" << bathymetryError;
     }
 }
 

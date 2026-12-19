@@ -15,14 +15,15 @@
       "navigational_use": false
     },
     {
-      "id": "norwegian_sea_bathymetry_gebco_2026",
-      "name": "GEBCO 2026 Norwegian Sea vector isobaths",
-      "file": "regional/gebco_2026_norwegian_sea_isobaths.geojson",
+      "id": "norwegian_sea_bathymetry_emodnet_2024",
+      "name": "EMODnet 2024 Norwegian Sea vector depth contours",
+      "file": "regional/emodnet_2024_norwegian_sea_contours.geojson",
       "format": "GeoJSON",
-      "source": "GEBCO Bathymetric Compilation Group 2026",
-      "source_version": "GEBCO_2026",
-      "source_doi": "10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa",
-      "license": "Public domain",
+      "source": "EMODnet Bathymetry Consortium",
+      "source_version": "Bathymetric Contours 2024",
+      "source_service": "https://ows.emodnet-bathymetry.eu/wfs",
+      "source_feature_type": "emodnet:contours",
+      "license": "CC BY 4.0",
       "coordinate_reference": "WGS84 geographic longitude/latitude",
       "coverage": {
         "west": 0,
@@ -31,16 +32,16 @@
         "north": 65
       },
       "contours_depth_metres": [
-        10,
         50,
+        100,
         200,
         500,
         1000,
-        3000
+        2000,
+        5000
       ],
-      "geometry_simplification_degrees": 0.002,
       "navigational_use": false,
-      "note": "Runtime vector contours generated locally from the GEBCO 2026 regional elevation GeoTIFF subset."
+      "note": "Native vector features retrieved directly from EMODnet WFS; no raster processing."
     }
   ]
 }
