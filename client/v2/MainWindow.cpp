@@ -347,6 +347,23 @@ void MainWindow::buildInterface() {
         action->setChecked(style == MapStyle::Tactical);
         connect(action, &QAction::triggered, this, [this, style]() { plot_->setMapStyle(style); });
     }
+    auto* symbolMenu = viewMenu->addMenu("Contact Symbology");
+    auto* symbolGroup = new QActionGroup(symbolMenu);
+    symbolGroup->setExclusive(true);
+    const std::pair<QString, ContactSymbolStyle> symbolChoices[] = {
+        {QStringLiteral("Existing Harpoon Symbols"), ContactSymbolStyle::Existing},
+        {QStringLiteral("MIL-STD-2525 Style"), ContactSymbolStyle::MilStd2525}
+    };
+    for (const auto& choice : symbolChoices) {
+        QAction* action = symbolMenu->addAction(choice.first);
+        action->setCheckable(true);
+        symbolGroup->addAction(action);
+        action->setChecked(choice.second == ContactSymbolStyle::Existing);
+        connect(action, &QAction::triggered, this, [this, style = choice.second]() {
+            plot_->setContactSymbolStyle(style);
+        });
+    }
+
     auto* colorSchemeMenu = viewMenu->addMenu("Map Colour Scheme");
     auto* colorSchemeGroup = new QActionGroup(colorSchemeMenu);
     colorSchemeGroup->setExclusive(true);
