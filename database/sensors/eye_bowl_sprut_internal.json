@@ -16,11 +16,12 @@
   "source_parameters": {
     "scan_interval_sec": 1,
     "max_detection_range_nm": 12,
-    "notes": "CMO platform 664 identifies Eye Bowl [Sprut] as a surface-to-surface fire-control radar director; not a broad-area search radar.",
+    "notes": "CMO platform 664 identifies Eye Bowl [Sprut] as a surface-to-surface fire-control radar director; not a broad-area search radar. Harpoon-MP director-role mapping: surface_tracking.",
     "capabilities": [
       "fire_control",
       "weapon_director",
-      "surface_to_surface"
+      "surface_to_surface",
+      "surface_tracking"
     ]
   }
 }
