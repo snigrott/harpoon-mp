@@ -1032,9 +1032,14 @@ void MainWindow::refreshInspector() {
     }
 
     if (friendly) {
+        const auto emconSummary = summarize_ship_emcon(track->sensors, track->sensor_count);
+        const QString emconText = emconSummary == EmconDisplayMode::Mixed ? "Mixed" :
+            emconSummary == EmconDisplayMode::Unavailable
+                ? QString::fromLatin1(emcon_mode_name(track->radar_emcon))
+                : QString::fromLatin1(emcon_mode_name(static_cast<EmconMode>(emconSummary)));
         details += QString("Ship EMCON: %1<br>Radar emission: %2<br>Hull: %3 / %4<br>
                            "Missile ammunition: %5<br>Secondary ammunition: %6<br>Gun ammunition: %7")
-                       .arg(emcon_mode_name(track->radar_emcon))
+                       .arg(emconText)
                        .arg(track->radar_damaged ? "Unavailable (damaged)" :
                             track->radar_active ? "Transmitting" : "Not transmitting")
                        .arg(track->dp).arg(track->max_dp)
