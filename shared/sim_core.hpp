@@ -2294,6 +2294,32 @@ private:
         }
     }
 
+    // GR-014 2.1: phase-local environmental inputs, independent of sensor rolls.
+    struct DetectionEnvironment {
+        bool airborne;
+        bool surface_pair;
+        double radar_terrain;
+        double esm_terrain;
+        double radar_weather;
+        double surface_horizon_nm;
+    };
+
+    DetectionEnvironment evaluate_detection_environment(
+            const Entity& observer, const Entity& target) const {
+        const bool airborne = target.is_missile || target.contact_type == "air" ||
+            target.contact_type == "unknown_missile" ||
+            target.contact_type == "hostile_anti_ship_missile";
+        const bool surface_pair = !target.is_missile &&
+            target.contact_type == "surface" && observer.contact_type == "surface";
+        const auto terrain = game_sensor_environment.terrain_factors(
+            observer.x_nm, observer.y_nm, target.x_nm, target.y_nm, surface_pair);
+        return {airborne, surface_pair, terrain.radar, terrain.esm,
+            std::clamp(game_sensor_environment.weather.radar, 0.0, 1.0),
+            !airborne && target.contact_type == "surface"
+                ? game_surface_horizon_nm(observer, target)
+                : std::numeric_limits<double>::infinity()};
+    }
+
     void evaluate_sensors() {
         schedule_radar_scans();
         schedule_esm_scans();
@@ -2458,10 +2484,7 @@ private:
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
                     const double d = distance(sensor, target);
                     const size_t signature = static_cast<size_t>(target.radar_signature);
-                    const bool surface_pair = !target.is_missile &&
-                        target.contact_type == "surface" && sensor.contact_type == "surface";
-                    const auto terrain = game_sensor_environment.terrain_factors(
-                        sensor.x_nm, sensor.y_nm, target.x_nm, target.y_nm, surface_pair);
+                    const auto environment = evaluate_detection_environment(sensor, target);
                     for (const auto& radar : sensor.radars) {
                         if (!radar.scan_due) {
                             if (prior != contacts.end() && radar.next_scan_sec > sim_time &&
@@ -2471,9 +2494,7 @@ private:
                                 between_scans = true;
                             continue;
                         }
-                        const bool airborne = target.is_missile || target.contact_type == "air" ||
-                                              target.contact_type == "unknown_missile" ||
-                                              target.contact_type == "hostile_anti_ship_missile";
+                        const bool airborne = environment.airborne;
                         // Domain eligibility is internal game truth, never classification evidence.
                         double envelope = 0.0;
                         if (airborne && radar.air_search)
@@ -2484,10 +2505,10 @@ private:
                         // probability modifier. A zero factor is a hard block
                         // (for example, an island); partial factors reduce the
                         // path's effective envelope.
-                        if (terrain.radar <= 0.0) continue;
-                        envelope = game_radar_range(envelope * terrain.radar);
+                        if (environment.radar_terrain <= 0.0) continue;
+                        envelope = game_radar_range(envelope * environment.radar_terrain);
                         const double eligible_range = !airborne && target.contact_type == "surface"
-                            ? std::min(envelope, game_surface_horizon_nm(sensor, target))
+                            ? std::min(envelope, environment.surface_horizon_nm)
                             : envelope;
                         if (eligible_range <= 0.0 || d > eligible_range + 1e-9) continue;
 
@@ -2496,7 +2517,7 @@ private:
                         // does not make an otherwise in-envelope target vanish
                         // from the nominal detection envelope.
                         const double weather_detection_factor =
-                            std::clamp(game_sensor_environment.weather.radar, 0.0, 1.0);
+                            environment.radar_weather;
                         const double detection_probability = std::clamp(
                             game_radar_detection_probability(d, eligible_range) *
                                 weather_detection_factor,
@@ -2651,8 +2672,8 @@ private:
                         if (!receiver.scan_due) continue;
                         const double nominal_esm = game_esm_range(receiver.nominal_range_nm);
                         if (nominal_esm <= 0.0) continue;
-                        const double esm_horizon = surface_pair
-                            ? game_surface_horizon_nm(sensor, target) *
+                        const double esm_horizon = environment.surface_pair
+                            ? environment.surface_horizon_nm *
                                 game_esm::horizon_factor(receiver.generation)
                             : std::numeric_limits<double>::infinity();
                         const double cap = std::min(receiver.nominal_range_nm, esm_horizon);
@@ -2663,7 +2684,7 @@ private:
                         // currently eligible signal without duplicating geometry.
                         for (const auto& signal : signals->second)
                             eligible_esm = std::max(eligible_esm,
-                                game_esm_range(cap) * terrain.esm * signal.detectability_factor);
+                                game_esm_range(cap) * environment.esm_terrain * signal.detectability_factor);
                         if (d > eligible_esm) continue;
                         const double angle = std::atan2(target.x_nm - sensor.x_nm,
                             target.y_nm - sensor.y_nm) / game_esm::rad;
