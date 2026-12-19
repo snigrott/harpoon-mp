@@ -201,7 +201,7 @@
       "weapon_id": 1674,
       "label": "SA-N-6 Grumble [5R55RM]",
       "quantity": null,
-      "notes": "Eight-cell VLS; total missile load not asserted."
+      "notes": "Fire-control fit unresolved: the ship's Front Door C is currently catalogued only as a missile-tracking radar, with no verified radar_illumination role. The weapon record's verified platform association is Kirov record 153, not Slava record 593; confirm this Slava inventory association and director fit before enabling SAM engagements."
     },
     {
       "weapon_id": 611,
