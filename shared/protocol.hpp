@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 16;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 17;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -196,6 +196,8 @@ struct CommandPacket {
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
+enum class PlatformDomain : uint8_t { Unknown = 0, Surface = 1, Air = 2, Subsurface = 3 };
+
 struct TrackState {
     uint64_t id; // Own units: Entity.id. Non-friendly contacts: opaque side-scoped handle.
     Side side; // Authoritative side is populated for own units only; do not infer contact affiliation from this.
@@ -203,6 +205,7 @@ struct TrackState {
     uint8_t is_missile;
     uint8_t is_submarine = 0; // Friendly platform type for ownship symbology only.
     uint8_t is_aircraft = 0;  // Friendly platform type for ownship symbology only.
+    PlatformDomain platform_domain = PlatformDomain::Unknown; // Side-known domain; Unknown until identified.
     uint8_t radar_active;
     uint8_t classified;
     uint8_t platform_identified;
