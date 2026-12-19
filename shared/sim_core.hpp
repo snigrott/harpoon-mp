@@ -922,8 +922,6 @@ public:
         int w_dmg = use_alt ? ship.alt_weapon_damage_dp : ship.weapon_damage_dp;
         const bool director_required = use_alt
             ? ship.alt_weapon_director_required : ship.weapon_director_required;
-        const std::string& launch_solution = use_alt
-            ? ship.alt_weapon_launch_solution : ship.weapon_launch_solution;
         const auto& director_roles = use_alt
             ? ship.alt_weapon_director_roles : ship.weapon_director_roles;
 
@@ -940,18 +938,17 @@ public:
         // requirement, radar, ESM or sonar may provide the launch solution.
         if (director_required) {
             if (!game_fire_control::has_compatible_director(ship, director_roles, d)) {
+                std::string required_roles_text;
+                if (director_roles.empty()) {
+                    required_roles_text = "director role not catalogued";
+                } else {
+                    for (size_t i = 0; i < director_roles.size(); ++i) {
+                        if (i) required_roles_text += ", ";
+                        required_roles_text += director_roles[i];
+                    }
+                }
                 log_event("LAUNCH REJECTED: [%s] %s requires an active compatible fire-control director (%s)",
-                          side_str(ship.side), w_name,
-                          director_roles.empty() ? "director role not catalogued" :
-                              [&]() {
-                                  static thread_local std::string roles;
-                                  roles.clear();
-                                  for (size_t i = 0; i < director_roles.size(); ++i) {
-                                      if (i) roles += ", ";
-                                      roles += director_roles[i];
-                                  }
-                                  return roles.c_str();
-                              }());
+                          side_str(ship.side), w_name, required_roles_text.c_str());
                 return false;
             }
         }
