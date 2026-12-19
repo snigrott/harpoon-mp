@@ -71,12 +71,23 @@ std::string read_file(const std::filesystem::path& p) {
     std::ostringstream s;s<<f.rdbuf();return s.str();
 }
 bool websocket_upgrade(int fd,const std::string& request) {
-    std::istringstream in(request); std::string line,key;
+    std::istringstream in(request); std::string line,key,host_header,origin;
     while(std::getline(in,line)) {
         auto colon=line.find(':');
-        if(colon!=std::string::npos && lower(trim(line.substr(0,colon)))=="sec-websocket-key") key=trim(line.substr(colon+1));
+        if(colon!=std::string::npos) {
+            const auto name=lower(trim(line.substr(0,colon)));
+            const auto value=trim(line.substr(colon+1));
+            if(name=="sec-websocket-key") key=value;
+            else if(name=="host") host_header=value;
+            else if(name=="origin") origin=value;
+        }
     }
-    if(key.empty()) return false;
+    if(key.empty()||host_header.empty()||origin.empty()) return false;
+    const auto scheme=origin.find("://");
+    if(scheme==std::string::npos) return false;
+    const auto authority_end=origin.find('/',scheme+3);
+    const auto origin_host=origin.substr(scheme+3,authority_end==std::string::npos?std::string::npos:authority_end-(scheme+3));
+    if(lower(origin_host)!=lower(host_header)) return false;
     const std::string input=key+"258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
     unsigned char digest[SHA_DIGEST_LENGTH]; SHA1(reinterpret_cast<const unsigned char*>(input.data()),input.size(),digest);
     const std::string accept=base64(digest,sizeof(digest));
