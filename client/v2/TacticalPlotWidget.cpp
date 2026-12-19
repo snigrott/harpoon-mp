@@ -159,6 +159,18 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     else
         qWarning() << "1:50m geographic land layer unavailable:" << landError;
 
+    QString elevationPath = QStringLiteral("maps/regional/ne_10m_norwegian_sea_elevation_bands.geojson");
+#ifdef HARPOON_SOURCE_DIR
+    if (!QFile::exists(elevationPath))
+        elevationPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/regional/ne_10m_norwegian_sea_elevation_bands.geojson");
+#endif
+    QString elevationError;
+    if (elevationMap_.load(elevationPath, elevationError))
+        qInfo() << "Norwegian Sea ONC elevation bands loaded:" << elevationPath
+                << "(" << elevationMap_.polygonCount() << " polygons)";
+    else
+        qWarning() << "Norwegian Sea elevation bands unavailable:" << elevationError;
+
     QString bathymetryPath = QStringLiteral("maps/regional/ne_10m_norwegian_sea_bathymetry.geojson");
 #ifdef HARPOON_SOURCE_DIR
     if (!QFile::exists(bathymetryPath)) {
@@ -283,9 +295,15 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     // GEBCO depth tint and isobaths are a presentation-only layer beneath
     // the Natural Earth 1:50m coastline. They do not feed simulation logic.
     bathymetry_.draw(p, QRectF(rect()), centerLat, centerLon, panNm_, pixelsPerNm_);
+    // Elevation polygons tint the landmass; the lower-resolution land layer
+    // remains underneath as a safe fallback, and its coastline is drawn last.
+    elevationMap_.setOrigin(centerLat, centerLon);
+    elevationMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
+                       QColor(QString::fromStdString(mapColors.land)),
+                       QColor(0,0,0,0), palette_);
     geographicMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
                         QColor(QString::fromStdString(mapColors.land)),
-                        QColor(QString::fromStdString(palette_.coastline)));
+                        QColor(QString::fromStdString(palette_.coastline)), palette_);
     const double lonNmPerDegree = 60.0 * std::cos(centerLat * Pi / 180.0);
     const double centerX = rect().center().x();
     const double centerY = rect().center().y();
