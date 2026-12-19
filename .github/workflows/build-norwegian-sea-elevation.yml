@@ -1,4 +1,4 @@
-name: Build Norwegian Sea elevation bands
+name: Build Norwegian Sea elevation bands (ETOPO source refresh)
 
 on:
   push:
