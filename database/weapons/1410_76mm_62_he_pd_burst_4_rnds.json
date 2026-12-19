@@ -17,6 +17,23 @@
     "max_range_nm": 8.8,
     "speed_kts": 1800,
     "damage_dp": 2.6,
-    "guidance": "Command / Fire Control Radar"
+    "guidance": "Command / Fire Control Radar",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Existing game attribute describes Command / Fire Control Radar control. This is director-controlled gunfire, not a guided projectile. Exact mount/director pairing and local-control fallback are not established in this weapon record."
+    }
   }
 }
