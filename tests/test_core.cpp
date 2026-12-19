@@ -746,7 +746,9 @@ int main() {
     // GR-013 Step 2: target acoustic properties load independently of
     // sonar ranges; unknown anechoic fit remains explicitly unknown.
     Simulation sonarAcoustic;
-    check(sonarAcoustic.load_scenario((projectRoot / "scenarios" / "twoship_sonar.json").string().c_str()));
+    const bool sonarScenarioLoaded = sonarAcoustic.load_scenario((projectRoot / "scenarios" / "twoship_sonar.json").string().c_str());
+    if (!sonarScenarioLoaded) std::fprintf(stderr, "sonar scenario load error: %s\n", sonarAcoustic.load_error.c_str());
+    check(sonarScenarioLoaded);
     check(sonarAcoustic.entities.size() == 2);
     const Entity* krivakAcoustic = nullptr;
     const Entity* victorAcoustic = nullptr;
