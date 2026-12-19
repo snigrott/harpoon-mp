@@ -1033,7 +1033,7 @@ void MainWindow::refreshInspector() {
 
     if (friendly) {
         const auto emconSummary = summarize_ship_emcon(track->sensors, track->sensor_count);
-        const QString emconText = emconSummary == EmconDisplayMode::Mixed ? "Mixed" :
+        const QString emconText = emconSummary == EmconDisplayMode::Mixed ? QStringLiteral("Mixed") :
             emconSummary == EmconDisplayMode::Unavailable
                 ? QString::fromLatin1(emcon_mode_name(track->radar_emcon))
                 : QString::fromLatin1(emcon_mode_name(static_cast<EmconMode>(emconSummary)));
