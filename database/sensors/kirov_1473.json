@@ -22,7 +22,11 @@
     "scan_interval_sec": 1,
     "min_detection_range_nm": 0,
     "max_detection_range_nm": 12,
-    "capabilities": [],
-    "notes": "Range and scan interval transcribed from the CMO platform sensor table; where the source shows zero range for ECM this is an equipment entry, not a detection sensor."
+    "capabilities": [
+      "fire_control",
+      "weapon_director",
+      "surface_to_surface"
+    ],
+    "notes": "Eye Bowl [Sprut] is a surface-to-surface fire-control radar director, not a broad-area search radar."
   }
 }
