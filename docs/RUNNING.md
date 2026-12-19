@@ -1,4 +1,4 @@
-# Running Harpoon MP 2.4
+# Running Harpoon MP 2.5
 
 This guide covers the simulation server, Qt desktop clients and integrated browser gateway. Run commands from the repository root after following [BUILDING.md](BUILDING.md).
 
@@ -22,7 +22,7 @@ Start desktop clients in separate terminals:
 - `./build/sim_client red 127.0.0.1`
 - `./build/sim_client neutral 127.0.0.1`
 
-The client defaults to BLUE and localhost. For remote clients, replace the host with the server's reachable hostname/IP and permit UDP 7777 through the server firewall. Server and desktop clients must use matching protocol versions (v12 on the 2.4 baseline).
+The client defaults to BLUE and localhost. For remote clients, replace the host with the server's reachable hostname/IP and permit UDP 7777 through the server firewall. Server and desktop clients must use matching protocol versions (v12 on the 2.5 baseline).
 
 ## Browser gateway
 
@@ -46,7 +46,7 @@ Browser JSON envelope is API v1. Keep protocol-specific translation in `web-gate
 
 On Debian/Linux and macOS, the recommended workflow is `./build_and_run.sh`. It:
 1. Requires a clean Git working tree and a named branch (not detached HEAD).
-2. Fetches and fast-forward-pulls the currently checked-out branch; it does not switch branches.
+2. Fetches and fast-forward-pulls the `version-2.5` only; it refuses to run on another branch.
 3. Clean-builds desktop/server and standalone gateway.
 4. Runs registered CTest regression tests.
 5. Starts the browser gateway, desktop clients and simulation server; server remains in foreground for its dashboard.
