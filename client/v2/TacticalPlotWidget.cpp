@@ -65,7 +65,8 @@ void draw2525ContactSymbol(QPainter& p, const QPointF& center, double r,
                       center.x(), center.y()-r);
         frame.closeSubpath();
     }
-    p.drawPath(frame);
+    // Draw the affiliation frame after the internal glyph so it remains
+    // continuous and visibly encloses the complete domain symbol.
 
     // Compact vector domain icons; heading/course remains a separate vector.
     if (domain == PlatformDomain::Surface) {
@@ -105,6 +106,7 @@ void draw2525ContactSymbol(QPainter& p, const QPointF& center, double r,
     } else {
         p.drawEllipse(center, r*0.12, r*0.12);
     }
+    p.drawPath(frame);
     p.restore();
 }
 }
@@ -685,18 +687,18 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     p.setPen(QPen(color, 2.0));
     p.setBrush(Qt::NoBrush);
 
-    if (t.is_missile) {
-        QPolygonF tri{QPointF(pos.x(), pos.y() - radius),
-                      QPointF(pos.x() - radius, pos.y() + radius),
-                      QPointF(pos.x() + radius, pos.y() + radius)};
-        p.drawPolygon(tri);
-    } else if (contactSymbolStyle_ == ContactSymbolStyle::MilStd2525) {
+    if (contactSymbolStyle_ == ContactSymbolStyle::MilStd2525) {
         const ContactAffiliation symbolAffiliation = debugView_
             ? (t.side == Side::Blue ? ContactAffiliation::Friendly :
                t.side == Side::Red ? ContactAffiliation::Hostile : ContactAffiliation::Unknown)
             : t.affiliation;
         const PlatformDomain domain = map_contact_domain(t);
         draw2525ContactSymbol(p, pos, radius, color, symbolAffiliation, domain);
+    } else if (t.is_missile) {
+        QPolygonF tri{QPointF(pos.x(), pos.y() - radius),
+                      QPointF(pos.x() - radius, pos.y() + radius),
+                      QPointF(pos.x() + radius, pos.y() + radius)};
+        p.drawPolygon(tri);
     } else if (t.is_submarine && t.solution == ContactSolution::Exact) {
         // Friendly submarine: flat upper edge with a lower semicircular hull.
         QPainterPath submarine;
