@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 13;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 14;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -268,6 +268,8 @@ struct SideEventPacket {
 struct SnapshotWireHeader {
     PacketType type = PacketType::WorldSnapshot;
     double sim_time_sec = 0;
+    double map_center_lat = 0.0;
+    double map_center_lon = 0.0;
     uint16_t track_count = 0;
     uint32_t total_visible_tracks = 0;
     char recent_event[128]{};
@@ -319,6 +321,8 @@ inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot,
         snapshot.track_count > snapshot.tracks.size() ||
         snapshot.total_visible_tracks < snapshot.track_count ||
         !std::isfinite(snapshot.sim_time_sec) || snapshot.sim_time_sec < 0 ||
+        !std::isfinite(snapshot.map_center_lat) || snapshot.map_center_lat < -90.0 || snapshot.map_center_lat > 90.0 ||
+        !std::isfinite(snapshot.map_center_lon) || snapshot.map_center_lon < -180.0 || snapshot.map_center_lon > 180.0 ||
         snapshot.type != expected ||
         (expected != PacketType::WorldSnapshot &&
          (expected != PacketType::DebugTruthSnapshot || !snapshot_is_debug_truth(snapshot))) ||
@@ -338,6 +342,8 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         header.type != expected || header.protocol_version != NETWORK_PROTOCOL_VERSION ||
         header.track_count > MAX_SNAPSHOT_TRACKS || header.total_visible_tracks < header.track_count ||
         !std::isfinite(header.sim_time_sec) || header.sim_time_sec < 0 ||
+        !std::isfinite(header.map_center_lat) || header.map_center_lat < -90.0 || header.map_center_lat > 90.0 ||
+        !std::isfinite(header.map_center_lon) || header.map_center_lon < -180.0 || header.map_center_lon > 180.0 ||
         length != sizeof(header) + header.track_count * sizeof(TrackState)) return false;
     SnapshotPacket decoded;
     static_cast<SnapshotWireHeader&>(decoded) = header;
