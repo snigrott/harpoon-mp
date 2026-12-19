@@ -44,6 +44,8 @@ private:
                      EmconMode sensorMode = EmconMode::Passive);
     void setContactAffiliation(uint64_t targetHandle, ContactAffiliation affiliation);
     void handleSnapshot(const SnapshotPacket& snapshot);
+    void toggleDebugView();
+    void resetDebugView();
     void refreshInspector();
     void refreshWeaponControls();
     void appendEvent(const QString& event);
@@ -55,6 +57,8 @@ private:
     bool enetInitialized_{false};
     bool connected_{false};
     bool receivedSnapshot_{false};
+    bool debugViewAvailable_{false};
+    bool debugView_{false};
     bool syncedOrders_{false};
     SnapshotPacket snapshot_{};
     DisplayHistory history_{};
@@ -65,6 +69,8 @@ private:
 
     QTimer networkTimer_;
     TacticalPlotWidget* plot_{nullptr};
+    QDockWidget* commandDock_{nullptr};
+    QDockWidget* sensorDock_{nullptr};
     QPlainTextEdit* eventLog_{nullptr};
     QDialog* inspectorDialog_{nullptr};
     QLabel* inspectorText_{nullptr};

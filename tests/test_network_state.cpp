@@ -42,6 +42,68 @@ int main() {
         SnapshotWireHeader bad{}; bad.track_count = MAX_SNAPSHOT_TRACKS+1;
         CHECK(!decode_snapshot(&bad, sizeof bad, decoded));
     }
+    // Server-truth packets are independent of normal player snapshots.
+    {
+        Simulation sim;
+        for (Side side : {Side::Blue, Side::Red, Side::Neutral}) {
+            Entity e{};
+            e.id = static_cast<uint32_t>(sim.entities.size() + 1);
+            e.side = side;
+            e.x_nm = 10.0 * e.id;
+            e.y_nm = -5.0 * e.id;
+            e.speed_kts = 12.0;
+            std::snprintf(e.name, sizeof(e.name), "Ship %u", e.id);
+            sim.entities.push_back(e);
+        }
+        Entity missile{};
+        missile.id = 4;
+        missile.side = Side::Red;
+        missile.is_missile = true;
+        sim.entities.push_back(missile);
+        Entity dead{};
+        dead.id = 5;
+        dead.alive = false;
+        sim.entities.push_back(dead);
+        auto truth = sim.build_debug_truth_snapshot();
+        CHECK(truth.track_count == 4 && truth.total_visible_tracks == 4);
+        CHECK(snapshot_is_debug_truth(truth));
+        for (size_t i = 0; i < truth.track_count; ++i) {
+            const auto& t = truth.tracks[i];
+            const auto& e = sim.entities[i];
+            CHECK(t.id == e.id && t.side == e.side);
+            CHECK(t.x_nm == e.x_nm && t.y_nm == e.y_nm);
+            CHECK(t.is_missile == e.is_missile);
+            CHECK(t.solution == ContactSolution::Exact);
+        }
+        CHECK(encode_snapshot(truth).empty());
+        const auto bytes = encode_snapshot(truth, PacketType::DebugTruthSnapshot);
+        CHECK(!bytes.empty());
+        SnapshotPacket decoded;
+        CHECK(!decode_snapshot(bytes.data(), bytes.size(), decoded));
+        CHECK(decode_snapshot(bytes.data(), bytes.size(), decoded, PacketType::DebugTruthSnapshot));
+        for (Side side : {Side::Blue, Side::Red, Side::Neutral}) {
+            CHECK(!snapshot_matches_viewer(decoded, side));
+            auto normal = sim.build_snapshot(side);
+            CHECK(snapshot_matches_viewer(normal, side));
+            CHECK(!snapshot_is_debug_truth(normal));
+            CHECK(normal.track_count == (side == Side::Red ? 2 : 1));
+            for (size_t i = 0; i < normal.track_count; ++i)
+                CHECK(normal.tracks[i].side == side);
+        }
+        truth.tracks[0].solution = ContactSolution::BearingOnly;
+        CHECK(encode_snapshot(truth, PacketType::DebugTruthSnapshot).empty());
+        DebugViewRequestPacket request{};
+        request.enabled = 1;
+        CHECK(!debug_view_request_allowed(request, false, true));
+        CHECK(!debug_view_request_allowed(request, true, false));
+        CHECK(debug_view_request_allowed(request, true, true));
+        request.enabled = 2;
+        CHECK(!debug_view_request_allowed(request, true, true));
+        request.enabled = 0;
+        CHECK(debug_view_request_allowed(request, true, true));
+        request.protocol_version--;
+        CHECK(!debug_view_request_allowed(request, true, true));
+    }
     // Each player side owns only its own exact tracks. Both foreign sides
     // remain absent until independently observed by that viewer.
     {

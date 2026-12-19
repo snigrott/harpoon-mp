@@ -94,10 +94,47 @@ QPointF TacticalPlotWidget::worldToScreen(float xNm, float yNm) const {
             c.y() - (yNm - panNm_.y()) * pixelsPerNm_};
 }
 
+void TacticalPlotWidget::setDebugView(bool enabled) {
+    debugView_ = enabled;
+    haveDebugTruth_ = false;
+    debugTruth_ = SnapshotPacket{};
+    update();
+}
+
+void TacticalPlotWidget::setDebugTruth(const SnapshotPacket& snapshot) {
+    if (!debugView_ || !snapshot_is_debug_truth(snapshot) ||
+        (haveDebugTruth_ && snapshot.sim_time_sec < debugTruth_.sim_time_sec)) return;
+    debugTruth_ = snapshot;
+    haveDebugTruth_ = true;
+    debugTruthReceivedMs_ = renderClock_.elapsed();
+    update();
+}
+
 void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
     p.fillRect(rect(), QColor(QString::fromStdString(palette_.base_colors(mapStyle_).water)));
+
+    if (debugView_) {
+        if (haveDebugTruth_) {
+            for (size_t i = 0; i < debugTruth_.track_count; ++i)
+                drawTrack(p, debugTruth_.tracks[i], false);
+        }
+        const QRect banner(8, 8, width() - 16, 56);
+        p.fillRect(banner, QColor(95, 44, 12, 240));
+        p.setPen(QColor(255, 222, 140));
+        QString status = "Waiting for server truth";
+        if (haveDebugTruth_) {
+            status = QString("T+%1 s | %2/%3 live entities | BLUE / RED / NEUTRAL (yellow)")
+                .arg(debugTruth_.sim_time_sec, 0, 'f', 1)
+                .arg(debugTruth_.track_count).arg(debugTruth_.total_visible_tracks);
+            if (debugTruth_.truncated()) status += " | TRUNCATED";
+            if (renderClock_.elapsed() - debugTruthReceivedMs_ > 2000) status += " | STALE";
+        }
+        p.drawText(banner.adjusted(8, 3, -8, -3), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap,
+                   "GOD MODE — SERVER TRUTH (READ ONLY) — G to return\n" + status);
+        return;
+    }
 
     // Grid and axis overlays are intentionally omitted. The plot remains
     // free-panning/zooming with contact symbols and weapon/sensor range rings.
@@ -142,7 +179,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
 }
 
 void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical, double fadeAlpha) const {
-    const auto displayWorld = historical
+    const auto displayWorld = historical || debugView_
         ? DisplayMotion::Point{t.x_nm, t.y_nm}
         : displayMotion_.position(t, renderClock_.elapsed());
     const QPointF pos = worldToScreen(displayWorld.x, displayWorld.y);
@@ -192,7 +229,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         !contact_visible(t, symbolVisible || areaVisible, firstVisible, secondVisible, contactDisplayOptions_)) return;
 
     QColor color = Unknown;
-    if (t.solution == ContactSolution::Exact) color = Friendly;
+    if (debugView_) color = t.side == Side::Blue ? Friendly : t.side == Side::Red ? Hostile : Unknown;
+    else if (t.solution == ContactSolution::Exact) color = Friendly;
     else if (t.affiliation == ContactAffiliation::Friendly) color = Friendly;
     else if (t.affiliation == ContactAffiliation::Hostile) color = Hostile;
     else if (t.affiliation == ContactAffiliation::Neutral) color = Neutral;
@@ -203,7 +241,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     p.setPen(QPen(color, historical ? 1.3 : 2.0));
     p.setBrush(Qt::NoBrush);
 
-    if (selectedId_ == t.id && !historical && positional) {
+    if (!debugView_ && selectedId_ == t.id && !historical && positional) {
         // Corner brackets are distinct from a contact uncertainty ellipse.
         p.setPen(QPen(QColor(245, 245, 245), 1.3));
         for (double sx : {-1.0, 1.0}) {
@@ -379,7 +417,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     }
     p.setPen(color);
     // Only the primary positional solution controls the map label.
-    const QString nameLine = QString::fromStdString(map_contact_name(t, historical)) +
+    const QString nameLine = (debugView_ ? QString("[%1 #%2] ").arg(QString::fromLatin1(player_side_name(t.side))).arg(static_cast<qulonglong>(t.id)) : QString{}) +
+        QString::fromStdString(map_contact_name(t, historical)) +
         QString::fromLatin1(map_track_quality_suffix(t, historical));
     const QString detailLine = bearingOnly
         ? (t.esm_live_bearing_count > 0
@@ -443,6 +482,7 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
         return;
     }
     if (e->button() == Qt::LeftButton) {
+        if (debugView_) { e->accept(); return; }
         const uint64_t id = hitTest(e->position());
         if (id) {
             selectedId_ = id;
@@ -473,7 +513,7 @@ void TacticalPlotWidget::mouseReleaseEvent(QMouseEvent* e) {
     if (e->button() == Qt::RightButton && panning_) {
         panning_ = false;
         unsetCursor();
-        if (!rightDragged_) {
+        if (!rightDragged_ && !debugView_) {
             const uint64_t id = hitTest(e->position());
             if (id) {
                 selectedId_ = id;

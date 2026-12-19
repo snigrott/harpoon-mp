@@ -65,13 +65,15 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 10;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 11;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
     CommandOrder = 2,
     WorldSnapshot = 3,
     JoinResult = 5,
+    DebugViewRequest = 6,
+    DebugTruthSnapshot = 7,
     SideEvent = 4 // Reliable, ordered side-scoped event stream on ENet channel 1
 };
 
@@ -117,7 +119,19 @@ struct JoinResultPacket {
     JoinResultCode result = JoinResultCode::InvalidSide;
     Side side = Side::Neutral;
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
+    uint8_t debug_view_available = 0;
 };
+
+struct DebugViewRequestPacket {
+    PacketType type = PacketType::DebugViewRequest;
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
+    uint8_t enabled = 0;
+};
+
+inline bool debug_view_request_allowed(const DebugViewRequestPacket& request, bool server_enabled, bool joined) {
+    return server_enabled && joined && request.type == PacketType::DebugViewRequest &&
+           request.protocol_version == NETWORK_PROTOCOL_VERSION && request.enabled <= 1;
+}
 
 inline JoinResultCode evaluate_join(const JoinPacket& request, bool joined) {
     if (request.protocol_version != NETWORK_PROTOCOL_VERSION) return JoinResultCode::ProtocolMismatch;
@@ -256,6 +270,7 @@ struct SnapshotPacket : SnapshotWireHeader {
 // Foreign tracks must carry the existing side-neutral wire placeholder.
 inline bool snapshot_matches_viewer(const SnapshotPacket& snapshot, Side side) {
     if (side != Side::Blue && side != Side::Red && side != Side::Neutral) return false;
+    if (snapshot.type != PacketType::WorldSnapshot) return false;
     if (snapshot.track_count > snapshot.tracks.size() ||
         snapshot.track_count > MAX_SNAPSHOT_TRACKS) return false;
     for (size_t i = 0; i < snapshot.track_count; ++i) {
@@ -267,12 +282,28 @@ inline bool snapshot_matches_viewer(const SnapshotPacket& snapshot, Side side) {
     return true;
 }
 
-inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot) {
+// Diagnostics use a separate wire type and cannot pass a normal-side guard.
+inline bool snapshot_is_debug_truth(const SnapshotPacket& snapshot) {
+    if (snapshot.type != PacketType::DebugTruthSnapshot ||
+        snapshot.track_count > snapshot.tracks.size() ||
+        snapshot.track_count > MAX_SNAPSHOT_TRACKS) return false;
+    for (size_t i = 0; i < snapshot.track_count; ++i) {
+        const auto& t = snapshot.tracks[i];
+        if (t.solution != ContactSolution::Exact ||
+            (t.side != Side::Blue && t.side != Side::Red && t.side != Side::Neutral)) return false;
+    }
+    return true;
+}
+
+inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot,
+        PacketType expected = PacketType::WorldSnapshot) {
     if (snapshot.track_count > MAX_SNAPSHOT_TRACKS ||
         snapshot.track_count > snapshot.tracks.size() ||
         snapshot.total_visible_tracks < snapshot.track_count ||
         !std::isfinite(snapshot.sim_time_sec) || snapshot.sim_time_sec < 0 ||
-        snapshot.type != PacketType::WorldSnapshot ||
+        snapshot.type != expected ||
+        (expected != PacketType::WorldSnapshot &&
+         (expected != PacketType::DebugTruthSnapshot || !snapshot_is_debug_truth(snapshot))) ||
         snapshot.protocol_version != NETWORK_PROTOCOL_VERSION) return {};
     const size_t payload = snapshot.track_count * sizeof(TrackState);
     std::vector<uint8_t> bytes(sizeof(SnapshotWireHeader) + payload);
@@ -280,11 +311,13 @@ inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot) {
     if (payload) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader), snapshot.tracks.data(), payload);
     return bytes;
 }
-inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& output) {
+inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& output,
+        PacketType expected = PacketType::WorldSnapshot) {
     if (!data || length < sizeof(SnapshotWireHeader)) return false;
     SnapshotWireHeader header{};
     std::memcpy(&header, data, sizeof(header));
-    if (header.type != PacketType::WorldSnapshot || header.protocol_version != NETWORK_PROTOCOL_VERSION ||
+    if ((expected != PacketType::WorldSnapshot && expected != PacketType::DebugTruthSnapshot) ||
+        header.type != expected || header.protocol_version != NETWORK_PROTOCOL_VERSION ||
         header.track_count > MAX_SNAPSHOT_TRACKS || header.total_visible_tracks < header.track_count ||
         !std::isfinite(header.sim_time_sec) || header.sim_time_sec < 0 ||
         length != sizeof(header) + header.track_count * sizeof(TrackState)) return false;
@@ -293,6 +326,7 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
     decoded.tracks.resize(header.track_count);
     if (header.track_count) std::memcpy(decoded.tracks.data(), static_cast<const uint8_t*>(data) + sizeof(header),
                                        header.track_count * sizeof(TrackState));
+    if (expected == PacketType::DebugTruthSnapshot && !snapshot_is_debug_truth(decoded)) return false;
     output = std::move(decoded);
     return true;
 }

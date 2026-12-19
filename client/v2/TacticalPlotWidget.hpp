@@ -23,6 +23,8 @@ public:
     explicit TacticalPlotWidget(QWidget* parent = nullptr);
     void setWorldState(const SnapshotPacket& snapshot, const DisplayHistory& history);
     void setSelectedId(uint64_t id);
+    void setDebugView(bool enabled);
+    void setDebugTruth(const SnapshotPacket& snapshot);
     void setControlledId(uint64_t id);
     bool reloadMapPalette(QString& error);
     void setMapStyle(MapStyle style);
@@ -52,6 +54,10 @@ private:
     MapPalette palette_{};
     MapStyle mapStyle_{MapStyle::Tactical};
     SnapshotPacket snapshot_{};
+    SnapshotPacket debugTruth_{};
+    bool debugView_{false};
+    bool haveDebugTruth_{false};
+    qint64 debugTruthReceivedMs_{0};
     DisplayMotion displayMotion_{};
     DisplayBearingMotion bearingMotion_{};
     DisplayHistory history_{};

@@ -8,6 +8,7 @@
 #include <QDialog>
 #include <QAction>
 #include <QActionGroup>
+#include <QKeySequence>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QLabel>
@@ -61,6 +62,7 @@ void MainWindow::buildInterface() {
             this, &MainWindow::showTacticalContextMenu);
 
     auto* commandDock = new QDockWidget("Ship Status & Command", this);
+    commandDock_ = commandDock;
     commandDock->setObjectName("ShipCommandDock");
     auto* panel = new QWidget(commandDock);
     auto* layout = new QVBoxLayout(panel);
@@ -141,6 +143,7 @@ void MainWindow::buildInterface() {
     // Independent dock: do not bury the sensor list below the command form
     // and magazine on a laptop-sized display.
     auto* sensorDock = new QDockWidget("Sensors / EMCON", this);
+    sensorDock_ = sensorDock;
     sensorDock->setObjectName("SensorDock");
     auto* sensors = new QWidget(sensorDock);
     auto* sensorLayout = new QVBoxLayout(sensors);
@@ -232,7 +235,7 @@ void MainWindow::buildInterface() {
                 }
             }
         }
-        engageMenuAction->setEnabled(weaponReady && target && target->solution != ContactSolution::Exact && !target->is_missile);
+        engageMenuAction->setEnabled(!debugView_ && weaponReady && target && target->solution != ContactSolution::Exact && !target->is_missile);
     });
     addFutureAction(ordersMenu, "Disengage");
     ordersMenu->addSeparator();
@@ -252,7 +255,7 @@ void MainWindow::buildInterface() {
     connect(radarMenu, &QMenu::aboutToShow, this, [this, radarActions] {
         const auto actions = radarActions->actions();
         for (int i = 0; i < actions.size(); ++i) {
-            actions[i]->setEnabled(connected_ && syncedOrders_ && radar_->isEnabled());
+            actions[i]->setEnabled(!debugView_ && connected_ && syncedOrders_ && radar_->isEnabled());
             actions[i]->setChecked(i == radar_->currentIndex());
         }
     });
@@ -281,6 +284,11 @@ void MainWindow::buildInterface() {
     viewMenu->addAction(commandDock->toggleViewAction());
     viewMenu->addAction(sensorDock->toggleViewAction());
     viewMenu->addAction(logDock->toggleViewAction());
+    QAction* godModeAction = viewMenu->addAction("Toggle God Mode (Server Truth)");
+    godModeAction->setShortcut(QKeySequence(Qt::Key_G));
+    godModeAction->setShortcutContext(Qt::ApplicationShortcut);
+    godModeAction->setAutoRepeat(false);
+    connect(godModeAction, &QAction::triggered, this, &MainWindow::toggleDebugView);
     QAction* inspectorAction = viewMenu->addAction("Contact Inspector");
     connect(inspectorAction, &QAction::triggered, this, [this]() {
         refreshInspector();
@@ -451,6 +459,7 @@ void MainWindow::pollNetwork() {
                     connectionLabel_->setText("Server protocol version mismatch");
                 } else if (reply.result == JoinResultCode::Accepted && reply.side == side_) {
                     connected_ = true;
+                    debugViewAvailable_ = reply.debug_view_available == 1;
                     const char* name = side_ == Side::Blue ? "BLUE" : side_ == Side::Red ? "RED" : "NEUTRAL";
                     connectionLabel_->setText("Joined — " + QString::fromLatin1(name));
                 } else if (!connected_) {
@@ -471,6 +480,14 @@ void MainWindow::pollNetwork() {
                         weapon.name[sizeof(weapon.name) - 1] = 0;
                 }
                 handleSnapshot(incoming);
+            } else if (connected_ && debugView_ && event.packet->dataLength > 0 &&
+                       event.packet->data[0] == static_cast<uint8_t>(PacketType::DebugTruthSnapshot)) {
+                SnapshotPacket truth{};
+                if (decode_snapshot(event.packet->data, event.packet->dataLength, truth,
+                                    PacketType::DebugTruthSnapshot)) {
+                    for (auto& track : truth.tracks) track.label[sizeof(track.label) - 1] = 0;
+                    plot_->setDebugTruth(truth);
+                }
             } else if (connected_ && event.packet->dataLength == sizeof(SideEventPacket) &&
                        event.packet->data[0] == static_cast<uint8_t>(PacketType::SideEvent)) {
                 SideEventPacket incoming{};
@@ -488,6 +505,8 @@ void MainWindow::pollNetwork() {
             enet_packet_destroy(event.packet);
         } else if (event.type == ENET_EVENT_TYPE_DISCONNECT) {
             connected_ = false;
+            debugViewAvailable_ = false;
+            resetDebugView();
             receivedSnapshot_ = false;
             syncedOrders_ = false;
             radar_->setEnabled(false);
@@ -503,6 +522,41 @@ void MainWindow::pollNetwork() {
             connectionLabel_->setText("Disconnected from server");
             refreshWeaponControls();
         }
+    }
+}
+
+void MainWindow::resetDebugView() {
+    debugView_ = false;
+    plot_->setDebugView(false);
+    commandDock_->setEnabled(true);
+    sensorDock_->setEnabled(true);
+    syncedOrders_ = false;
+    refreshWeaponControls();
+}
+
+void MainWindow::toggleDebugView() {
+    if (!connected_ || !peer_ || !debugViewAvailable_) {
+        statusBar()->showMessage("God mode unavailable: start server with --debug-view", 5000);
+        return;
+    }
+    DebugViewRequestPacket request{};
+    request.enabled = debugView_ ? 0 : 1;
+    ENetPacket* packet = enet_packet_create(&request, sizeof(request), ENET_PACKET_FLAG_RELIABLE);
+    if (!packet || enet_peer_send(peer_, 0, packet) != 0) {
+        if (packet) enet_packet_destroy(packet);
+        statusBar()->showMessage("God mode request failed", 3000);
+        return;
+    }
+    enet_host_flush(client_);
+    if (request.enabled) {
+        debugView_ = true;
+        plot_->setDebugView(true);
+        inspectorDialog_->hide();
+        commandDock_->setEnabled(false);
+        sensorDock_->setEnabled(false);
+        refreshWeaponControls();
+    } else {
+        resetDebugView();
     }
 }
 
@@ -714,6 +768,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
 
 void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t targetHandle, RadarModeOrder radarOrder,
                              SensorFamily sensorFamily, uint16_t sensorId, EmconMode sensorMode) {
+    if (debugView_) return;
     if (!connected_ || !peer_) {
         statusBar()->showMessage("No server connection — command not sent", 3000);
         return;
@@ -752,7 +807,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
 }
 
 void MainWindow::setContactAffiliation(uint64_t targetHandle, ContactAffiliation affiliation) {
-    if (!connected_ || !peer_ || !targetHandle || !controlledId_) return;
+    if (debugView_ || !connected_ || !peer_ || !targetHandle || !controlledId_) return;
     CommandPacket command{};
     command.controlled_id = controlledId_;
     command.target_heading_deg = static_cast<float>(heading_->value());
@@ -817,6 +872,7 @@ void MainWindow::fireGun() {
 }
 
 void MainWindow::inspectContact(uint64_t id) {
+    if (debugView_) return;
     selectedId_ = id;
     const TrackState* selected = findTrack(id);
     if (selected && selected->solution == ContactSolution::Exact && !selected->is_missile && controlledId_ != id) {
@@ -857,7 +913,7 @@ void MainWindow::refreshWeaponControls() {
     }
     const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
     const bool targetValid = contact_quality_allows_engagement(target);
-    engageButton_->setEnabled(connected_ && ready && targetValid);
+    engageButton_->setEnabled(!debugView_ && connected_ && ready && targetValid);
     engageButton_->setToolTip(!targetValid ? QString::fromLatin1(contact_quality_reason(target))
         : !ready ? QStringLiteral("Select an available weapon")
         : QStringLiteral("Server validates the command"));
@@ -1011,6 +1067,7 @@ void MainWindow::showDatabaseMaintenance() {
 }
 
 void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPosition) {
+    if (debugView_) return;
     QMenu menu(this);
     auto future = [](QMenu* parent, const QString& text) {
         QAction* action = parent->addAction(text);

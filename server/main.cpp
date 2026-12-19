@@ -95,6 +95,7 @@ struct ClientConnection {
     std::string endpoint;
     uint64_t last_side_event_sequence = 0;
     SnapshotDiagnosticSampler picture_diagnostics;
+    bool debug_truth = false;
 };
 
 static std::string peer_endpoint(const ENetPeer* peer) {
@@ -204,19 +205,21 @@ static void log_line(const std::string& line, double sim_time = 0.0) {
 
 int main(int argc, char** argv) {
     std::filesystem::path scenario_arg, data_root_arg;
+    bool allow_debug_view = false;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--color=auto") color_mode = ColorMode::Auto;
         else if (arg == "--color=always") color_mode = ColorMode::Always;
         else if (arg == "--color=never") color_mode = ColorMode::Never;
+        else if (arg == "--debug-view") allow_debug_view = true;
         else if (arg.rfind("--data-root=", 0) == 0 && arg.size() > 12) data_root_arg = arg.substr(12);
         else if (!arg.empty() && arg[0] == '-') {
-            std::fprintf(stderr, "Unknown option: %s\nUsage: %s [--color=auto|always|never] [--data-root=PATH] [scenario.json]\n",
+            std::fprintf(stderr, "Unknown option: %s\nUsage: %s [--color=auto|always|never] [--data-root=PATH] [--debug-view] [scenario.json]\n",
                          arg.c_str(), argv[0]);
             return 2;
         } else if (scenario_arg.empty()) scenario_arg = arg;
         else {
-            std::fprintf(stderr, "Usage: %s [--color=auto|always|never] [--data-root=PATH] [scenario.json]\n", argv[0]);
+            std::fprintf(stderr, "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--debug-view] [scenario.json]\n", argv[0]);
             return 2;
         }
     }
@@ -291,6 +294,7 @@ int main(int argc, char** argv) {
         }
     }
     log_line(std::string("Scenario ready: ") + scenario_json_path.string());
+    if (allow_debug_view) log_line("[DEBUG] Server-truth view enabled for joined clients; not for competitive play");
     update_status(sim, clients);
 
     // Normal simulation speed is real time. Use the monotonic clock rather
@@ -316,6 +320,7 @@ int main(int argc, char** argv) {
                             JoinResultPacket result{};
                             result.side = request.side;
                             result.result = evaluate_join(request, it->second.joined);
+                            result.debug_view_available = allow_debug_view ? 1 : 0;
                             ENetPacket* reply = enet_packet_create(&result, sizeof(result), ENET_PACKET_FLAG_RELIABLE);
                             if (reply) {
                                 if (enet_peer_send(event.peer, 1, reply) != 0) enet_packet_destroy(reply);
@@ -326,11 +331,22 @@ int main(int argc, char** argv) {
                                 }
                             }
                         }
+                    } else if (type == PacketType::DebugViewRequest &&
+                               event.packet->dataLength == sizeof(DebugViewRequestPacket)) {
+                        DebugViewRequestPacket request{};
+                        std::memcpy(&request, event.packet->data, sizeof(request));
+                        const auto it = clients.find(event.peer);
+                        if (it != clients.end() &&
+                            debug_view_request_allowed(request, allow_debug_view, it->second.joined)) {
+                            it->second.debug_truth = request.enabled != 0;
+                            log_line("[DEBUG] " + client_label(it->second) +
+                                     (it->second.debug_truth ? " TRUTH VIEW ON" : " TRUTH VIEW OFF"));
+                        }
                     } else if (type == PacketType::CommandOrder && event.packet->dataLength == sizeof(CommandPacket)) {
                         CommandPacket command{};
                         std::memcpy(&command, event.packet->data, sizeof(command));
                         const auto it = clients.find(event.peer);
-                        if (it != clients.end() && it->second.joined &&
+                        if (it != clients.end() && it->second.joined && !it->second.debug_truth &&
                             !sim.queue_command(it->second.side, command))
                             log_line("[NET] Command queue full; order rejected for " + client_label(it->second));
                     }
@@ -386,6 +402,14 @@ int main(int argc, char** argv) {
             if (bytes.empty()) continue;
             ENetPacket* pkt = enet_packet_create(bytes.data(), bytes.size(), ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT);
             if (pkt && enet_peer_send(peer, 0, pkt) != 0) enet_packet_destroy(pkt);
+            if (allow_debug_view && client.debug_truth) {
+                const auto truth_bytes = encode_snapshot(sim.build_debug_truth_snapshot(), PacketType::DebugTruthSnapshot);
+                if (!truth_bytes.empty()) {
+                    ENetPacket* truth = enet_packet_create(truth_bytes.data(), truth_bytes.size(),
+                                                          ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT);
+                    if (truth && enet_peer_send(peer, 0, truth) != 0) enet_packet_destroy(truth);
+                }
+            }
         }
         enet_host_flush(server);
         update_status(sim, clients);

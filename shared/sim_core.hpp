@@ -1454,21 +1454,31 @@ public:
     }
 
     SnapshotPacket build_snapshot(Side viewer_side) const {
+        return build_snapshot_impl(viewer_side, false);
+    }
+
+    SnapshotPacket build_debug_truth_snapshot() const {
+        return build_snapshot_impl(Side::Neutral, true);
+    }
+
+private:
+    SnapshotPacket build_snapshot_impl(Side viewer_side, bool debug_truth) const {
         SnapshotPacket snap{};
+        if (debug_truth) snap.type = PacketType::DebugTruthSnapshot;
         snap.sim_time_sec = sim_time;
 
         const std::string& client_event =
             viewer_side == Side::Blue ? blue_client_event_line :
             viewer_side == Side::Red ? red_client_event_line : neutral_client_event_line;
-        if (!client_event.empty()) {
+        if (!debug_truth && !client_event.empty()) {
             std::snprintf(snap.recent_event, sizeof(snap.recent_event), "%s", client_event.c_str());
         }
 
         for (bool own_pass : {true, false})
         for (const auto& e : entities) {
-            if (!e.alive || (e.side == viewer_side) != own_pass) continue;
+            if (!e.alive || (debug_truth || e.side == viewer_side) != own_pass) continue;
 
-            bool friendly = (e.side == viewer_side);
+            bool friendly = debug_truth || e.side == viewer_side;
             bool detected = friendly;
             bool classified = friendly;
             bool bearing_only = false;

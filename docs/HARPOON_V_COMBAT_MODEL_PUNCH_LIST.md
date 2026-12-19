@@ -739,3 +739,9 @@ Do not interpret this architecture section as a claim that the work is implement
 - [ ] Confirm the default-visible Sensors / EMCON dock on the left shows the controlled ship's sensor inventory, updates on friendly selection, and clears on disconnect. View → Sensors / EMCON reopens it if closed.
 
 Client-only changes; no simulation or protocol changes.
+
+#### Diagnostic God Mode (G)
+
+- [ ] Run local launcher; press G in each joined client. Confirm all living BLUE, RED and NEUTRAL units and in-flight missiles use authoritative positions, identity and side colors, without ESM history or uncertainty geometry.
+- [ ] Confirm debug mode is read-only, has a persistent banner, and a second G restores the exact side-specific picture and command controls. Toggling one client must not change another.
+- [ ] Start the server without `--debug-view`; G must be unavailable and no truth stream is sent. Verify a client disconnect clears debug data.

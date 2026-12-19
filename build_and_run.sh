@@ -156,4 +156,5 @@ echo
 # Keep sim_server in the foreground. The server writes its authoritative
 # diagnostic logfile itself; redirecting stdout here would make it non-TTY
 # and disable the interactive dashboard and automatic terminal colors.
-exec "./$BUILD_DIR/sim_server" "$SCENARIO"
+echo "Local diagnostic mode enabled: press G in a client to toggle server truth."
+exec "./$BUILD_DIR/sim_server" --debug-view "$SCENARIO"
