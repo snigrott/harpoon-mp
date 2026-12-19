@@ -111,11 +111,16 @@ echo "== Starting RED client =="
 "./$BUILD_DIR/sim_client" red "$SERVER_HOST" >/dev/null 2>&1 &
 RED_PID=$!
 
+echo "== Starting NEUTRAL client =="
+"./$BUILD_DIR/sim_client" neutral "$SERVER_HOST" >/dev/null 2>&1 &
+NEUTRAL_PID=$!
+
 echo
 echo "Harpoon MP clients started."
 echo "  Revision:    $(git rev-parse --short HEAD)"
 echo "  Blue PID:    $BLUE_PID"
 echo "  Red PID:     $RED_PID"
+echo "  Neutral PID: $NEUTRAL_PID"
 echo
 echo "== Starting live server console =="
 echo "The server remains attached to this terminal for the fixed dashboard,"
