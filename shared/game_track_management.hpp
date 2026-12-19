@@ -645,13 +645,20 @@ void process(Side viewer_side, const char* side_label,
                 log_side_sensor_event(viewer_side, client_msg, server_msg);
             }
 
-            // A successful search-radar observation includes measured
-            // range and bearing, so it establishes a positional solution
-            // immediately. Do not impose an elapsed-time queue before
-            // promoting a radar contact: this is the same quality stage
-            // reached by a valid two-bearing ESM fix. FireControl quality
-            // remains reserved for an actual fire-control-quality solution.
-            contact.radar_only_quality = FireControlQuality::Positional;
+            // A single search-radar plot supplies measured range and
+            // bearing, but a new radar track is not yet a stable positional
+            // fire-control solution. Require 180 seconds of continuous radar
+            // custody before radar alone can support a positional solution.
+            // A current two-receiver ESM fix may independently provide that
+            // positional quality; when it expires, fall back to radar-only
+            // quality rather than retaining the stale passive fix.
+            constexpr double RADAR_POSITIONAL_TRACK_SEC = 180.0;
+            const double radar_track_age = primary_track_found
+                ? std::max(0.0, sim_time - primary_track_started_sec) : 0.0;
+            contact.radar_only_quality =
+                radar_track_age >= RADAR_POSITIONAL_TRACK_SEC
+                    ? FireControlQuality::Positional
+                    : FireControlQuality::BearingOnly;
             contact.fcs_quality = contact.radar_only_quality;
             if (esm_count >= 2)
                 contact.fcs_quality = std::max(contact.fcs_quality, FireControlQuality::Positional);
