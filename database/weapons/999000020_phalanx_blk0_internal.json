@@ -22,6 +22,21 @@
     "harpoon_aa_strength": 9.5,
     "autonomous_ciws": true,
     "sea_skimmer_capable": true,
-    "caliber_mm": 20
+    "caliber_mm": 20,
+    "fire_control": {
+      "status": "complete",
+      "launch_solution": "none",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "high",
+      "notes": "Autonomous CIWS with integral search/track radar and closed-loop gun control. No external shipboard director or separate platform fire-control solution is required; integral CIWS tracking controls the engagement."
+    }
   }
 }
