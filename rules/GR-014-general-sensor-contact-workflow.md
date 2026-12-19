@@ -19,13 +19,32 @@ Knowledge is built from the observing platform outward. Sensors produce evidence
 - Planned/manual actions.
 
 ### 2. Detection
-- Schedule every physical sensor independently.
-- Snapshot current emissions and applicable environment.
-- Generate due RADAR observations.
-- Generate due ESM observations.
-- Generate due SONAR observations when implemented.
-- Future sensors enter here.
-- Store raw evidence under the individual observing platform.
+
+Execute the four modules in order: Environment → Availability → Detection → Evidence.
+
+#### 2.1. Environmental module
+- Establish current environmental conditions and observer/target vertical operating domains before evaluating sensor availability.
+- Supported domains: AIR, SURFACE, PERISCOPE, SUBMERGED. Domain is independent of platform classification.
+- AIR uses actual altitude; SURFACE uses the platform horizon category; PERISCOPE uses Very Low for deployed, exposed electromagnetic sensor masts; SUBMERGED has no electromagnetic surface horizon.
+- Evaluate applicable altitude/depth, horizon, line of sight, terrain, weather, atmospheric, sea-state and underwater conditions.
+- Produce sensor-specific eligibility restrictions and modifiers. Electromagnetic horizon restrictions must not block underwater SONAR.
+- Do not generate observations or perform detection rolls here.
+
+#### 2.2. Sensor availability module
+- Evaluate equipment operational status, sensor capabilities, EMCON, emission state, sensor/mast deployment and environmental restrictions.
+- Schedule each physical sensor independently; identify eligible sensors due for evaluation.
+- Periscope depth alone does not establish mast deployment or sensor availability.
+- Collect radar and sonar emission states independently.
+
+#### 2.3. Sensor detection module
+- Evaluate eligible, due RADAR, ESM, SONAR and future sensor observations using their own rules and the environmental module outputs.
+- Produce sensor-specific detection results; do not classify, affiliate, identify or fuse contacts here.
+
+#### 2.4. Sensor evidence recording module
+- Record observations under the individual observing platform, including source sensor, observation time, measurement type and uncertainty.
+- Pass platform-local evidence to Block 3; do not create side-level knowledge here.
+
+The Very Low numerical horizon value, submarine operating-state transitions and module boundaries require implementation and regression validation. The two-ship passive SONAR fixture should initialize the Victor III submerged. This workflow is normative design, not a claim that the current engine already implements every boundary.
 
 ### 3. Contact processing
 #### 3A. Individual platform knowledge
