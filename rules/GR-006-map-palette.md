@@ -34,10 +34,12 @@ These references inform the original game's dark cartographic palette; exact GCC
 
 The View menu exposes two client-side presets under **Map Colour Scheme**:
 
-- **Default Map** retains the dark blue depth palette.
-- **ONC** uses a lighter coastal/shelf blue that transitions to progressively darker blue offshore, with the existing depth contour labels in metres.
+- **Default Map** retains the original dark blue depth palette.
+- **ONC** is now the startup default. It uses a lighter coastal/shelf blue that transitions to progressively darker blue offshore. Its graticule is a restrained blue overprint, coordinate labels and scale lettering use a pale blue-gray ink with a dark contrast stroke, and the map status text uses the same neutral chart-annotation family. Tactical contact colours remain independent.
 
-Both schemes use the same source geometry and depth thresholds. The available vector boundaries are 200, 1,000, 2,000 and 3,000 m; intermediate tint thresholds (0, 10, 50, 200, 1,000, 2,000, 3,000 and 6,000 m) are palette bands, not additional measured contours. ONC is an inspired visual preset, not an official ONC bathymetric colour specification.
+The historical ONC specification is MIL-O-89102 (now superseded by NGA product specifications). ONC cartography distinguishes black cultural/man-made features, green vegetation, brown relief and blue hydrography; aeronautical information uses purple, while military grid overprints use black or blue. The game uses a dark-screen adaptation: blue-gray for the geographic graticule and readable light blue-gray lettering rather than literal print RGB values. Purple is reserved for future aeronautical overlays, not used for ordinary grid or scale text. The scale bar is a game UI element, not an ONC-prescribed chart marginal item. This is an ONC-inspired display treatment, not a claim of exact ONC print reproduction or compliance.
+
+Both depth schemes use the same source geometry and depth thresholds. The available vector boundaries are 200, 1,000, 2,000 and 3,000 m; intermediate tint thresholds (0, 10, 50, 200, 1,000, 2,000, 3,000 and 6,000 m) are palette bands, not additional measured contours.
 
 ## User configuration
 
