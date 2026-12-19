@@ -58,4 +58,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add maps/regional/etopo2022_norwegian_sea_onc_elevation_bands.geojson
           git commit -m "Generate Norwegian Sea ONC elevation band vectors"
+          git pull --rebase origin version-2.4
           git push origin HEAD:version-2.4
