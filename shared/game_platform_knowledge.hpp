@@ -2,47 +2,140 @@
 
 #include "game_sensor_evidence.hpp"
 #include "contact_designator.hpp"
+#include <algorithm>
+#include <map>
+#include <set>
+#include <sstream>
 
 // GR-014 Block 3A: platform-local interpretation of already recorded evidence.
-// The interface deliberately receives no Entity, side track, or other
-// platform's knowledge when assessing an individual contact.
+// Assessment receives only observer-owned observations and the observer's
+// installed sensor roles. It never reads target Entity state, side, type,
+// identity, speed, altitude, or weapon assignment.
 namespace game_platform_knowledge {
 
-inline void assess_classification(PlatformContactRecord& contact,
-                                  const ContactDesignationCatalog& designators) {
-    // Preserve the existing classification policy. Do not infer a class from
-    // authoritative target identity or invent new evidence-promotion rules.
-    if (!designators.contains(contact.contact_type)) contact.contact_type = "unknown";
-    contact.classified = contact.contact_type != "unknown";
+struct EvidenceVote {
+    std::string contact_type;
+    std::string source;
+};
+
+template<class Platforms>
+const auto* observer_for(const Platforms& platforms, uint32_t observer_id) {
+    const auto it = std::find_if(platforms.begin(), platforms.end(),
+        [observer_id](const auto& platform) { return platform.id == observer_id; });
+    return it == platforms.end() ? nullptr : &*it;
+}
+
+template<class Platforms>
+std::vector<EvidenceVote> domain_votes(const PlatformContactRecord& contact,
+                                       const Platforms& platforms) {
+    std::vector<EvidenceVote> votes;
+    const auto* observer = observer_for(platforms, contact.observer_id);
+    if (!observer) return votes;
+
+    // A radar observation supports a domain only when its installed search
+    // role is exclusive. Dual-role and fire-control-only radars are ambiguous.
+    for (const auto& sample : contact.radar_observations) {
+        const auto sensor = std::find_if(observer->radars.begin(), observer->radars.end(),
+            [&](const RadarSensorRuntime& radar) { return radar.sensor_id == sample.sensor_id; });
+        if (sensor == observer->radars.end()) continue;
+        if (sensor->surface_search != sensor->air_search) {
+            const std::string type = sensor->air_search ? "air" : "surface";
+            votes.push_back({type, "RADAR#" + std::to_string(sample.sensor_id) +
+                (sensor->air_search ? " air-search" : " surface-search")});
+        }
+    }
+
+    // Sonar can distinguish surface from submerged only when the recorded
+    // array has one exclusive search role. A dual-role array is not decisive.
+    const auto add_sonar = [&](const std::vector<SonarObservation>& samples,
+                               const char* family) {
+        for (const auto& sample : samples) {
+            const auto sensor = std::find_if(observer->sonars.begin(), observer->sonars.end(),
+                [&](const SonarSensorRuntime& sonar) { return sonar.sensor_id == sample.sensor_id; });
+            if (sensor == observer->sonars.end()) continue;
+            if (sensor->surface_search != sensor->submarine_search) {
+                const std::string type = sensor->submarine_search ? "subsurface" : "surface";
+                votes.push_back({type, std::string(family) + "#" +
+                    std::to_string(sample.sensor_id) +
+                    (sensor->submarine_search ? " submarine-search" : " surface-search")});
+            }
+        }
+    };
+    add_sonar(contact.sonar_observations, "SONAR-P");
+    add_sonar(contact.active_sonar_observations, "SONAR-A");
+    return votes;
+}
+
+template<class Platforms>
+void assess_classification(PlatformContactRecord& contact,
+                           const ContactDesignationCatalog& designators,
+                           const Platforms& platforms, double now_sec) {
+    const auto votes = domain_votes(contact, platforms);
+    std::set<std::string> domains;
+    for (const auto& vote : votes) domains.insert(vote.contact_type);
+
+    std::string assessed = "unknown";
+    std::string reason;
+    if (domains.size() == 1) {
+        assessed = *domains.begin();
+        for (const auto& vote : votes) {
+            if (!reason.empty()) reason += ",";
+            reason += vote.source;
+        }
+    } else if (domains.size() > 1) {
+        // Conflicting domain-specific observations remain unclassified.
+        reason = "ambiguous conflicting domain evidence";
+    } else if (!contact.esm_observations.empty()) {
+        // ESM alone establishes an emitting source, not its platform type,
+        // missile status, affiliation, or identity.
+        assessed = "emitter";
+        reason = "ESM bearing/intercept evidence";
+    }
+
+    if (!designators.contains(assessed)) assessed = "unknown";
+    if (contact.contact_type != assessed) {
+        std::ostringstream transition;
+        transition << "T+" << now_sec << " "
+                   << designators.format(contact.contact_type, 1) << " -> "
+                   << designators.format(assessed, 1);
+        if (!reason.empty()) transition << " [" << reason << "]";
+        contact.classification_history.push_back(transition.str());
+        contact.contact_type = assessed;
+    }
+    contact.classified = assessed != "unknown";
+    contact.classification_reason = contact.classified ? reason : std::string{};
 }
 
 inline void assess_affiliation(PlatformContactRecord& contact) {
-    (void)contact; // Future local IFF/operator/evidence rules belong here.
+    (void)contact; // No modeled local IFF/operator evidence is consumed here.
 }
 
 inline void assess_identification(PlatformContactRecord& contact) {
-    if (!contact.classified) contact.platform_identified = false;
+    (void)contact; // PID remains independent and is not inferred from domain.
 }
 
-inline void assess(PlatformContactRecord& contact,
-                   const ContactDesignationCatalog& designators) {
-    assess_classification(contact, designators);
+template<class Platforms>
+void assess(PlatformContactRecord& contact,
+            const ContactDesignationCatalog& designators,
+            const Platforms& platforms, double now_sec) {
+    assess_classification(contact, designators, platforms, now_sec);
     assess_affiliation(contact);
     assess_identification(contact);
 }
 
-// Each record already associates observations with one observer and target.
-// Process only the records that exist; do not copy another platform's
-// classification or manufacture contacts for platforms with no evidence.
-inline void process(PlatformEvidenceStore& store,
-                    const ContactDesignationCatalog& designators) {
+// Each observer is assessed independently. Side fusion happens later under
+// the existing sharing policy; no observer receives another observer's data.
+template<class Platforms>
+void process(PlatformEvidenceStore& store,
+             const ContactDesignationCatalog& designators,
+             const Platforms& platforms, double now_sec) {
     for (auto& [side, observers] : store) {
         (void)side;
         for (auto& [observer_id, targets] : observers) {
             (void)observer_id;
             for (auto& [target_id, contact] : targets) {
                 (void)target_id;
-                assess(contact, designators);
+                assess(contact, designators, platforms, now_sec);
             }
         }
     }
