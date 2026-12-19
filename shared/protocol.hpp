@@ -44,13 +44,13 @@ enum class ContactSolution : uint8_t {
     RadarTrack = 3,  // Active-radar positional track
     ActiveSonarEcho = 4 // Active sonar echo with measured bearing and range
 };
-// Preserve protocol-v6 numeric values; use operator-facing radar terminology.
+// Preserve the existing Active / Passive / Intermittent numeric values.
 enum class EmconMode : uint8_t { Active = 0, Passive = 1, Intermittent = 2 };
 
-// A normal order must not change the commanded radar mode.
-enum class RadarModeOrder : uint8_t { Preserve = 0, Active = 1, Passive = 2, Intermittent = 3 };
-constexpr RadarModeOrder radar_order_for_mode(EmconMode mode) {
-    return static_cast<RadarModeOrder>(static_cast<uint8_t>(mode) + 1);
+// A normal order must not change the ship-level EMCON mode.
+enum class EmconModeOrder : uint8_t { Preserve = 0, Active = 1, Passive = 2, Intermittent = 3 };
+constexpr EmconModeOrder emcon_order_for_mode(EmconMode mode) {
+    return static_cast<EmconModeOrder>(static_cast<uint8_t>(mode) + 1);
 }
 enum class SensorFamily : uint8_t { None = 0, Radar = 1, Sonar = 2, ESM = 3 };
 constexpr uint8_t MAX_TRACK_SENSORS = 32;
@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 11;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 12;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -91,6 +91,24 @@ enum class WeaponControlStatus : uint8_t {
 
 #pragma pack(push, 1)
 struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; uint8_t controllable = 0; char name[48]{}; };
+
+enum class EmconDisplayMode : uint8_t { Active = 0, Passive = 1, Intermittent = 2, Mixed = 3, Unavailable = 4 };
+
+// Summarize only sensors governed by ship-level EMCON. ESM and passive-only
+// sonar are receivers and do not make an otherwise uniform ship state Mixed.
+inline EmconDisplayMode summarize_ship_emcon(const SensorState* sensors, size_t count) {
+    bool found = false;
+    EmconMode first = EmconMode::Passive;
+    for (size_t i = 0; i < count; ++i) {
+        const auto& sensor = sensors[i];
+        const bool applicable = sensor.family == SensorFamily::Radar ||
+            (sensor.family == SensorFamily::Sonar && sensor.controllable);
+        if (!applicable) continue;
+        if (!found) { first = sensor.mode; found = true; }
+        else if (sensor.mode != first) return EmconDisplayMode::Mixed;
+    }
+    return found ? static_cast<EmconDisplayMode>(first) : EmconDisplayMode::Unavailable;
+}
 
 struct DefenseDoctrine {
     DoctrinePosture posture = DoctrinePosture::Defensive;
@@ -162,7 +180,7 @@ struct CommandPacket {
     float target_heading_deg;
     float target_speed_kts;
     uint64_t target_contact_handle; // Opaque side-scoped handle; zero means no target
-    RadarModeOrder radar_order = RadarModeOrder::Preserve;
+    EmconModeOrder emcon_order = EmconModeOrder::Preserve;
     SensorFamily sensor_family = SensorFamily::None;
     uint8_t set_sensor_emcon = 0;
     uint32_t sensor_id = 0;
@@ -224,7 +242,7 @@ struct TrackState {
     float surface_radar_range_nm[5];
     float active_sonar_range_nm;
     float esm_range_nm;
-    EmconMode radar_emcon; // Friendly commanded mode only
+    EmconMode radar_emcon; // Ship-level EMCON mode; friendly units only
     uint8_t radar_damaged; // Friendly system status only
     uint8_t sensor_count = 0;
     SensorState sensors[MAX_TRACK_SENSORS]{};
