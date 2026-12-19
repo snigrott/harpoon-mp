@@ -16,6 +16,10 @@
   "source_parameters": {
     "scan_interval_sec": 1,
     "max_detection_range_nm": 18,
-    "notes": "CMO platform 664 lists this director; a sensor-record ID could not be verified."
+    "notes": "CMO platform 664 identifies Owl Screech [MR-114 Yakhond] as a 76 mm gun fire-control radar director; not a broad-area search radar.",
+    "capabilities": [
+      "fire_control",
+      "weapon_director"
+    ]
   }
 }
