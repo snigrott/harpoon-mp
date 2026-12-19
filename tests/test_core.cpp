@@ -2777,7 +2777,7 @@ int main() {
     // preserving passive-only receivers, scan cadence and other ships.
     Simulation shipEmcon;
     auto makeEmconShip = [](uint32_t id, Side side) {
-        Entity ship{}; ship.id = id; ship.side = side; ship.name = "EMCON test ship";
+        Entity ship{}; ship.id = id; ship.side = side;
         ship.emcon_mode = EmconMode::Passive;
         RadarSensorRuntime radarA{}; radarA.sensor_id = id * 10 + 1;
         radarA.mode_overridden = true; radarA.operating_mode = EmconMode::Active;
@@ -2854,7 +2854,7 @@ int main() {
     const TrackState* passiveTrack = findOwnEmconTrack(passivePicture, 700);
     check(passiveTrack != nullptr);
     check(summarize_ship_emcon(passiveTrack->sensors, passiveTrack->sensor_count) == EmconDisplayMode::Passive);
-    check(shipEmcon.entities[2].emcon_mode == EmconMode::Passive && shipEmcon.entities[3].emcon_mode == EmconMode::Passive);
+    check(shipEmcon.entities[2].emcon_mode == EmconMode::Active && shipEmcon.entities[3].emcon_mode == EmconMode::Intermittent);
 
     // Intermittent applies the configured platform/sonar cycles without
     // changing equipment scan intervals or individual cycle settings.
@@ -2867,6 +2867,10 @@ int main() {
     check(intermittentShip.radars[0].operating_mode == EmconMode::Intermittent &&
           intermittentShip.radars[1].operating_mode == EmconMode::Intermittent);
     check(intermittentShip.sonars[0].operating_mode == EmconMode::Intermittent);
+    auto intermittentPicture = shipEmcon.build_snapshot(Side::Blue);
+    const TrackState* intermittentTrack = findOwnEmconTrack(intermittentPicture, 700);
+    check(intermittentTrack != nullptr);
+    check(summarize_ship_emcon(intermittentTrack->sensors, intermittentTrack->sensor_count) == EmconDisplayMode::Intermittent);
     check(std::abs(intermittentShip.sonars[0].emcon_elapsed_sec - 0.1) < 1e-9);
     check(intermittentShip.radars[1].scan_interval_sec == 11.0 &&
           intermittentShip.radars[1].emcon_period_sec == 8.0 &&
