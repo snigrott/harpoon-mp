@@ -5,6 +5,7 @@ on:
     paths:
       - "web-gateway/**"
       - "web-ui/**"
+      - "build_and_run.sh"
       - ".github/workflows/web-gateway.yml"
   pull_request:
     paths:
@@ -28,5 +29,7 @@ jobs:
         run: cmake -S web-gateway -B build-web-gateway -DCMAKE_BUILD_TYPE=Release
       - name: Build standalone gateway
         run: cmake --build build-web-gateway --parallel 2
+      - name: Check launcher shell syntax
+        run: sh -n build_and_run.sh
       - name: Check browser JavaScript syntax
         run: node --check web-ui/app.js
