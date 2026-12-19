@@ -16,6 +16,24 @@
     ],
     "min_range_nm": 2,
     "max_range_nm": 30,
-    "role": "asw"
+    "role": "asw",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": null,
+      "director_required": null,
+      "director_roles": [
+        "asw_fire_control"
+      ],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "confidence": "low",
+      "notes": "Record identifies an ASW SS-N-14 variant with AT-2UM torpedo payload, but does not provide missile guidance, payload seeker details, or launcher fire-control requirements. Acoustic homing is inferred from the torpedo family and remains provisional; verify exact 84R/AT-2UM configuration against CMO/OSINT before simulation use."
+    }
   }
 }
