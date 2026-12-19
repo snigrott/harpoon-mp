@@ -23,7 +23,26 @@
     "max_range_nm": 30,
     "damage_dp": 185,
     "guidance": "INS navigation with IR seeker; deploys UMGT-1 torpedo payload",
-    "role": "dual_role"
+    "role": "dual_role",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": true,
+      "director_required": null,
+      "director_roles": [
+        "asw_fire_control"
+      ],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "infrared",
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "confidence": "medium",
+      "notes": "CMO source_parameters explicitly lists INS navigation and bearing_only_launch; source also identifies an IR seeker for the surface-attack missile and a UMGT-1 torpedo payload for ASW. The payload's detailed acoustic mode and whether a dedicated platform director is required are not fully specified. BOL flag applies to the missile launch, not proof of all ASW employment modes."
+    }
   },
   "source_parameters": {
     "length_m": 7.2,
