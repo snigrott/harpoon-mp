@@ -50,20 +50,18 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     else
         qWarning() << "1:50m geographic land layer unavailable:" << landError;
 
-    QString bathymetryPath = QStringLiteral("maps/regional/gebco_2026_norwegian_sea_elevation.asc");
-    QString bathymetryTidPath = QStringLiteral("maps/regional/gebco_2026_norwegian_sea_tid.asc");
+    QString bathymetryPath = QStringLiteral("maps/regional/gebco_2026_norwegian_sea_isobaths.geojson");
 #ifdef HARPOON_SOURCE_DIR
     if (!QFile::exists(bathymetryPath)) {
         const QString root = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/regional/");
-        bathymetryPath = root + QStringLiteral("gebco_2026_norwegian_sea_elevation.asc");
-        bathymetryTidPath = root + QStringLiteral("gebco_2026_norwegian_sea_tid.asc");
+        bathymetryPath = root + QStringLiteral("gebco_2026_norwegian_sea_isobaths.geojson");
     }
 #endif
     QString bathymetryError;
-    if (bathymetry_.load(bathymetryPath, bathymetryTidPath, palette_, bathymetryError)) {
-        depthStatus_ = QStringLiteral("Move cursor for depth");
-        qInfo() << "GEBCO 2026 Norwegian Sea bathymetry loaded:"
-                << bathymetryPath << "(" << bathymetry_.columns() << "x" << bathymetry_.rows() << ")";
+    if (bathymetry_.load(bathymetryPath, palette_, bathymetryError)) {
+        depthStatus_ = QStringLiteral("GEBCO 2026 VECTOR ISOBATHS");
+        qInfo() << "GEBCO 2026 Norwegian Sea vector isobaths loaded:"
+                << bathymetryPath << "(" << bathymetry_.contourCount() << " contour features)";
     } else {
         depthStatus_ = QStringLiteral("Depth: dataset unavailable");
         qWarning() << "GEBCO 2026 bathymetry unavailable:" << bathymetryError;
@@ -712,32 +710,7 @@ void TacticalPlotWidget::mouseMoveEvent(QMouseEvent* e) {
         return;
     }
 
-    if (bathymetry_.isLoaded()) {
-        const SnapshotPacket& source = debugView_ && haveDebugTruth_ ? debugTruth_ : snapshot_;
-        const double centerLat = source.map_center_lat;
-        const double centerLon = source.map_center_lon;
-        const double xNm = panNm_.x() + (e->position().x() - rect().center().x()) / pixelsPerNm_;
-        const double yNm = panNm_.y() - (e->position().y() - rect().center().y()) / pixelsPerNm_;
-        const double cosine = std::cos(centerLat * Pi / 180.0);
-        if (std::abs(cosine) > 1.0e-6) {
-            const double latitude = centerLat + yNm / 60.0;
-            const double longitude = centerLon + xNm / (60.0 * cosine);
-            double elevation = 0.0;
-            int tid = 71;
-            if (bathymetry_.sampleAt(latitude, longitude, elevation, tid)) {
-                if (elevation < 0.0) {
-                    depthStatus_ = QString("Depth %1 m | %2")
-                        .arg(-elevation, 0, 'f', 0)
-                        .arg(QString::fromStdString(BathymetryMapLayer::sourceDescription(tid)));
-                } else {
-                    depthStatus_ = QStringLiteral("Land");
-                }
-            } else {
-                depthStatus_ = QStringLiteral("Depth: no coverage");
-            }
-        }
-        update();
-    }
+    // Vector isobaths are presentation-only; no raster depth sampling is performed.
     QWidget::mouseMoveEvent(e);
 }
 

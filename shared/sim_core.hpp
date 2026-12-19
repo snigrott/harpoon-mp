@@ -409,7 +409,7 @@ public:
             const auto ships_dir = data_root / "ships";
             const auto sensors_dir = data_root / "sensors";
             const auto weapons_dir = data_root / "weapons";
-            std::map<int, nlohmann::json> ships, sensors, weapons;
+            std::map<int, nlohmann::json> ships, aircraft, sensors, weapons;
             auto load_catalog = [](const std::filesystem::path& dir, const char* id_key, std::map<int, nlohmann::json>& out) {
                 if (!std::filesystem::is_directory(dir)) throw std::runtime_error("JSON catalog directory not found: " + dir.string());
                 for (const auto& entry : std::filesystem::directory_iterator(dir)) {
@@ -423,6 +423,7 @@ public:
                 }
             };
             load_catalog(ships_dir, "ship_id", ships);
+            load_catalog(data_root / "aircraft", "aircraft_id", aircraft);
             load_catalog(sensors_dir, "sensor_id", sensors);
             load_catalog(weapons_dir, "weapon_id", weapons);
             std::set<uint32_t> reserved_ids;
@@ -436,8 +437,21 @@ public:
                     throw std::runtime_error("ship_id must be a positive integer");
                 const int ship_id = ship_key.get<int>();
                 const auto ship_it = ships.find(ship_id);
-                if (ship_it == ships.end()) throw std::runtime_error("scenario references missing ship_id " + std::to_string(ship_id));
-                const auto& ship = ship_it->second;
+                const auto aircraft_it = aircraft.find(ship_id);
+                nlohmann::json aircraft_as_platform;
+                const nlohmann::json* platform_record = nullptr;
+                if (ship_it != ships.end()) {
+                    platform_record = &ship_it->second;
+                } else if (aircraft_it != aircraft.end()) {
+                    // Aircraft share the authoritative Entity movement/contact pipeline.
+                    aircraft_as_platform = aircraft_it->second;
+                    aircraft_as_platform["contact_type"] = "air";
+                    aircraft_as_platform["ship_type"] = "Aircraft";
+                    platform_record = &aircraft_as_platform;
+                } else {
+                    throw std::runtime_error("scenario references missing ship_id/aircraft_id " + std::to_string(ship_id));
+                }
+                const auto& ship = *platform_record;
                 Entity ent{};
                 if (unit.contains("unit_id")) ent.id = unit.at("unit_id").get<uint32_t>();
                 else {

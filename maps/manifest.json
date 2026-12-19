@@ -16,28 +16,31 @@
     },
     {
       "id": "norwegian_sea_bathymetry_gebco_2026",
-      "name": "GEBCO 2026 Norwegian Sea bathymetry",
-      "files": [
-        "regional/gebco_2026_norwegian_sea_elevation.asc",
-        "regional/gebco_2026_norwegian_sea_tid.asc"
-      ],
-      "format": "ESRI ASCII Grid",
+      "name": "GEBCO 2026 Norwegian Sea vector isobaths",
+      "file": "regional/gebco_2026_norwegian_sea_isobaths.geojson",
+      "format": "GeoJSON",
       "source": "GEBCO Bathymetric Compilation Group 2026",
       "source_version": "GEBCO_2026",
       "source_doi": "10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa",
       "license": "Public domain",
-      "coordinate_reference": "WGS84 geographic latitude/longitude",
+      "coordinate_reference": "WGS84 geographic longitude/latitude",
       "coverage": {
         "west": 0,
         "east": 10,
         "south": 58,
         "north": 65
       },
-      "source_resolution_arc_seconds": 15,
-      "runtime_resolution_arc_seconds": 30,
-      "quality_layer": "GEBCO Type Identifier grid",
+      "contours_depth_metres": [
+        10,
+        50,
+        200,
+        500,
+        1000,
+        3000
+      ],
+      "geometry_simplification_degrees": 0.002,
       "navigational_use": false,
-      "note": "Regional runtime rasters are generated locally from the official GEBCO 2026 elevation and TID GeoTIFF subset downloads."
+      "note": "Runtime vector contours generated locally from the GEBCO 2026 regional elevation GeoTIFF subset."
     }
   ]
 }

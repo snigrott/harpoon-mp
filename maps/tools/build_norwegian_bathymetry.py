@@ -1,50 +1,32 @@
 #!/usr/bin/env python3
-"""Create the compact Norwegian Sea runtime grids from GEBCO 2026 GeoTIFF subsets."""
-
-import argparse
+"""Build compact vector isobaths from a regional GEBCO 2026 elevation GeoTIFF."""
+import argparse, json, shutil, subprocess, tempfile
 from pathlib import Path
-import shutil
-import subprocess
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--elevation", required=True, type=Path,
-                        help="GEBCO 2026 elevation GeoTIFF downloaded for 0E..10E, 58N..65N")
-    parser.add_argument("--tid", required=True, type=Path,
-                        help="Matching GEBCO 2026 Type Identifier GeoTIFF")
-    parser.add_argument("--output-dir", type=Path, default=Path("maps/regional"))
-    parser.add_argument("--gdal-translate", default="gdal_translate")
-    args = parser.parse_args()
-
-    executable = shutil.which(args.gdal_translate)
-    if not executable:
-        parser.error("gdal_translate was not found; install GDAL command-line tools")
-    for source in (args.elevation, args.tid):
-        if not source.is_file():
-            parser.error(f"input file does not exist: {source}")
-
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    jobs = [
-        (args.elevation, args.output_dir / "gebco_2026_norwegian_sea_elevation.asc",
-         "-32767", "average"),
-        (args.tid, args.output_dir / "gebco_2026_norwegian_sea_tid.asc",
-         "255", "near"),
-    ]
-    for source, destination, nodata, resampling in jobs:
-        command = [
-            executable, "-q", "-of", "AAIGrid",
-            "-projwin", "0", "65", "10", "58",
-            "-outsize", "1200", "840",
-            "-r", resampling,
-            "-a_nodata", nodata,
-            str(source), str(destination),
-        ]
-        print("Running:", " ".join(command))
-        subprocess.run(command, check=True)
-        print(f"Wrote {destination}")
+LEVELS=[-10,-50,-200,-500,-1000,-3000]
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--elevation",required=True,type=Path,help="GEBCO elevation GeoTIFF subset for 0E..10E, 58N..65N")
+    p.add_argument("--output",type=Path,default=Path("maps/regional/gebco_2026_norwegian_sea_isobaths.geojson"))
+    p.add_argument("--gdal-contour",default="gdal_contour")
+    p.add_argument("--ogr2ogr",default="ogr2ogr")
+    p.add_argument("--simplify-degrees",type=float,default=0.002)
+    a=p.parse_args()
+    contour,ogr=shutil.which(a.gdal_contour),shutil.which(a.ogr2ogr)
+    if not contour or not ogr: p.error("GDAL tools missing; on Debian install with: apt install gdal-bin")
+    if not a.elevation.is_file(): p.error(f"input file does not exist: {a.elevation}")
+    if a.simplify_degrees<=0: p.error("--simplify-degrees must be positive")
+    a.output.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="harpoon-isobaths-") as td:
+        raw=Path(td)/"raw.geojson"; simple=Path(td)/"simple.geojson"
+        cmd=[contour,"-q","-f","GeoJSON","-a","elev_m","-fl",*map(str,LEVELS),"-b","1",str(a.elevation),str(raw)]
+        print("Running:"," ".join(cmd)); subprocess.run(cmd,check=True)
+        cmd=[ogr,"-f","GeoJSON","-simplify",str(a.simplify_degrees),str(simple),str(raw)]
+        print("Running:"," ".join(cmd)); subprocess.run(cmd,check=True)
+        data=json.loads(simple.read_text(encoding="utf-8"))
+    for feature in data.get("features",[]):
+        props=feature.setdefault("properties",{})
+        props["depth_m"]=abs(float(props.pop("elev_m")))
+    a.output.write_text(json.dumps(data,separators=(",",":"))+"\n",encoding="utf-8")
+    print(f"Wrote {a.output} ({len(data.get('features',[]))} contour features)")
     return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__=="__main__": raise SystemExit(main())
