@@ -4,12 +4,11 @@
 
 **Date:** 2026-12-17  
 **Status:** Implemented; live client acceptance pending  
-**Issue:** [#7](https://github.com/snigrott/harpoon-mp/issues/7)
+**Issues:** [#7](https://github.com/snigrott/harpoon-mp/issues/7), [#18](https://github.com/snigrott/harpoon-mp/issues/18)
 
 ## Decision
 
-The ship-wide EMCON mode is an operator setting for all fitted radars and active-capable sonars. Current radar
-emission is a separate authoritative, time-dependent game state. The platform mode is the default for every fitted radar. An optional
+The ship-wide EMCON mode is an operator setting for all fitted radars and active-capable sonars. Current radar and active-sonar emissions are separate authoritative, time-dependent game states. The platform mode is the default for every fitted radar. An optional
 `emcon.radars` map may initialize per-radar overrides from scenario data. Live
 individual sensor orders remain independent until the operator issues a new
 ship-level EMCON selection. That master selection clears radar overrides and
@@ -20,9 +19,9 @@ sensor retains its own configured scan interval and EMCON timing parameters.
 
 | Mode | Meaning | Current emission behavior |
 |---|---|---|
-| **Active** | Radar is enabled and capable of transmitting/searching. | Transmitting unless damaged. |
-| **Passive** | Radar is not transmitting. | No radar emission. Passive ESM reception remains available. |
-| **Intermittent** | Radar alternates between transmitting and not transmitting. | Uses the scenario-defined off/on cycle unless damaged. |
+| **Active** | Applicable transmitting sensors are enabled. | Radar transmits unless damaged; active-capable sonar transmits on its configured scan schedule. |
+| **Passive** | Applicable sensors do not transmit. | No radar or active-sonar emission; passive ESM/sonar reception remains available. |
+| **Intermittent** | Applicable sensors alternate between transmitting and not transmitting. | Uses each platform/sensor's configured off/on cycle. |
 
 The platform intermittent schedule and each still-overridden radar's independent
 intermittent schedule are evaluated in Platform Movement before Detection and
@@ -47,13 +46,13 @@ no new radar-emission evidence from a target whose radar is Passive, damaged,
 or currently in the off portion of its Intermittent cycle.
 
 Data-link, communications and other emitter controls are outside this rule's
-current scope. ESM remains a passive receiver and is unaffected by either platform or
-individual radar EMCON. Per-radar state is configured in scenario data; a live
-operator control surface is deferred.
+current scope. ESM remains a passive receiver and is unaffected by either ship or
+individual sensor EMCON. Radar and active-capable sonar state can be changed by
+the live Sensors / EMCON controls.
 
 ## Client and compatibility
 
-Own Ship, the Sensors menu and the friendly inspector show the commanded mode
+Own Ship, the Sensors menu and the friendly inspector show ship EMCON
 separately from current transmission status. The EMCON master selector and context menu change only the
 currently controlled ship. The master selector summarizes server-confirmed
 applicable sensor modes: Active, Passive, Intermittent, or derived Mixed. Mixed
@@ -61,25 +60,28 @@ is display-only and cannot be ordered. ESM and passive-only sonar are excluded
 from the summary. Snapshot updates block UI signals, so simulation
 transitions are not retransmitted as operator orders.
 
-Protocol v6 enum numeric values are unchanged: Active=0, Passive=1 and
-Intermittent=2; Preserve remains the zero command sentinel and the three mode
-orders retain their existing numeric positions. This is a source-level
-terminology correction, not a packet-layout or wire-value change. Older
+Protocol v12 preserves the enum numeric values: Active=0, Passive=1 and
+Intermittent=2; Preserve remains the zero command sentinel. The command field
+now represents ship-level EMCON rather than a radar-only mode. The packet
+layout is unchanged, but the protocol version is incremented so older clients
+and servers cannot silently disagree about master-command semantics. Older
 scenario spellings Continuous, Silent and off remain accepted as compatibility
 aliases; new scenarios should use Active, Passive and Intermittent.
 
 ## Acceptance
 
-- Active transmits unless the radar is damaged.
-- Passive never transmits, while the ship's ESM receiver remains available.
-- Intermittent windows change current emission, not the selected mode.
+- Active, Passive and Intermittent master selections apply to every fitted radar and active-capable sonar.
+- Passive-only sonar and ESM receiver settings remain passive and available.
+- Individual sensor orders remain independent until a new master selection clears radar overrides and resets applicable modes.
+- Intermittent windows change current emission, not the selected mode; each sensor's configured scan cadence and timing parameters remain intact.
 - Unrelated orders preserve the selected mode.
 - Switching into Intermittent starts a fresh cycle; selecting it again does not.
 - A damaged radar does not resume emissions.
 - A passive ESM receiver detects an emitting target and stops receiving new
   evidence when that target stops transmitting.
-- Confirm mode and transmission labels agree with server events and switching
-  controlled ships displays the correct mode. Verify with two live Qt clients.
+- Confirm Active, Passive, Intermittent and derived Mixed status from mocked sensor inventories.
+- Verify ship-selection isolation and server-confirmed snapshots for BLUE, RED and NEUTRAL.
+- Confirm mode and transmission labels agree with server events. Verify with live Qt clients.
 
 Scenario example:
 
