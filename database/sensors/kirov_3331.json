@@ -24,8 +24,9 @@
     "max_detection_range_nm": 40,
     "capabilities": [
       "fire_control",
-      "weapon_director"
+      "weapon_director",
+      "gun"
     ],
-    "notes": "Kite Screech A [MR-145] radar component is a gun fire-control radar and weapon director, not a broad-area search radar."
+    "notes": "Kite Screech A [MR-145] radar component is a gun fire-control radar and weapon director, not a broad-area search radar. Harpoon-MP director-role mapping: gun."
   }
 }
