@@ -33,6 +33,7 @@
 #include <QMessageBox>
 #include <QCoreApplication>
 #include <algorithm>
+#include <utility>
 #include <cstring>
 
 MainWindow::MainWindow(Side side, const QString& host, QWidget* parent)
