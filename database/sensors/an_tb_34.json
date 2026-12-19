@@ -20,6 +20,11 @@
   "source_parameters": {
     "scan_interval_sec": 15,
     "max_detection_range_nm": 80,
-    "notes": "CMO DB3000 sensor record 1532; passive-only fat-line towed array."
+    "notes": "Passive towed-array sonar; receiver-only, no active transmission.",
+    "capabilities": [
+      "submarine_search",
+      "surface_search",
+      "towed_array"
+    ]
   }
 }
