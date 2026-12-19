@@ -184,6 +184,116 @@
             "countermeasure",
             null
           ]
+        },
+        "fire_control": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Structured launch-solution, director, and post-launch guidance requirements. These are distinct from the weapon's seeker description and from platform sensor inventory.",
+          "required": [
+            "status",
+            "launch_solution",
+            "bearing_only_launch",
+            "director_required",
+            "director_roles",
+            "post_launch_support",
+            "terminal_seeker",
+            "confidence",
+            "notes"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "complete",
+                "partial",
+                "unknown"
+              ]
+            },
+            "launch_solution": {
+              "enum": [
+                "none",
+                "bearing_only",
+                "positional",
+                "fire_control",
+                "unknown"
+              ],
+              "description": "Minimum solution for the normal/direct launch mode. Bearing-only launch permission is represented separately."
+            },
+            "bearing_only_launch": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether this weapon is documented to support BOL; null means unverified."
+            },
+            "director_required": {
+              "type": [
+                "boolean",
+                "null"
+              ],
+              "description": "Whether an external platform weapon director is required. Autonomous seeker/control does not imply a shipboard director."
+            },
+            "director_roles": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "gun",
+                  "surface_tracking",
+                  "air_tracking",
+                  "radar_illumination",
+                  "command_guidance",
+                  "asw_fire_control",
+                  "torpedo_control",
+                  "unknown"
+                ]
+              }
+            },
+            "post_launch_support": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "none",
+                  "midcourse_update",
+                  "command_link",
+                  "continuous_radar_illumination",
+                  "continuous_target_track",
+                  "wire_guidance",
+                  "acoustic_support",
+                  "unknown"
+                ]
+              }
+            },
+            "terminal_seeker": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "none",
+                  "active_radar",
+                  "passive_radar",
+                  "semi_active_radar",
+                  "infrared",
+                  "electro_optical",
+                  "active_acoustic",
+                  "passive_acoustic",
+                  "wake",
+                  "unknown"
+                ]
+              }
+            },
+            "confidence": {
+              "enum": [
+                "high",
+                "medium",
+                "low",
+                "unknown"
+              ]
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
         }
       }
     },
