@@ -16,6 +16,10 @@
   "source_parameters": {
     "scan_interval_sec": 1,
     "max_detection_range_nm": 128,
-    "notes": "CMO platform 1769 identifies Mod 6; local catalogue previously contained a Mod 2 record. Internal variant record until exact CMO sensor ID is verified."
+    "notes": "Mk92 Mod 6 CAS is represented as a fire-control system; broad-area search capability is not asserted by this record.",
+    "capabilities": [
+      "fire_control",
+      "weapon_director"
+    ]
   }
 }
