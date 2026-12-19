@@ -571,6 +571,7 @@ int main() {
     Entity terrainObserver{};
     terrainObserver.id = 411;
     terrainObserver.side = Side::Blue;
+    terrainObserver.emcon_mode = EmconMode::Active;
     terrainObserver.radar_active = true;
     RadarSensorRuntime terrainRadar{};
     terrainRadar.sensor_id = 2;
