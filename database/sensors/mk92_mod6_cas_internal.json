@@ -16,10 +16,14 @@
   "source_parameters": {
     "scan_interval_sec": 1,
     "max_detection_range_nm": 128,
-    "notes": "Mk92 Mod 6 CAS is represented as a fire-control system; broad-area search capability is not asserted by this record.",
+    "notes": "Mk92 Mod 6 CAS is represented as a fire-control system; broad-area search capability is not asserted by this record. Harpoon-MP director-role mapping: surface_tracking, air_tracking, radar_illumination, gun.",
     "capabilities": [
       "fire_control",
-      "weapon_director"
+      "weapon_director",
+      "surface_tracking",
+      "air_tracking",
+      "radar_illumination",
+      "gun"
     ]
   }
 }
