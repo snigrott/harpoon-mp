@@ -38,7 +38,7 @@ With `sim_server` already running and listening on UDP 7777:
 ./build-web-gateway/harpoon_web_gateway \
   --server 127.0.0.1 \
   --udp-port 7777 \
-  --bind 0.0.0.0 \
+  --bind 127.0.0.1 \
   --http-port 8088
 ```
 
@@ -48,12 +48,12 @@ Options:
 
 - `--server HOST`: simulation server address (default `127.0.0.1`)
 - `--udp-port PORT`: simulation ENet port (default `7777`)
-- `--bind IPv4`: gateway listen address (default `0.0.0.0`)
+- `--bind IPv4`: gateway listen address (default `127.0.0.1`)
 - `--http-port PORT`: browser HTTP/WebSocket port (default `8088`)
 - `--web-root PATH`: static browser asset directory
 - `--help`: print options
 
-The gateway needs outbound UDP access to the existing simulation server. Browser clients need TCP access to the gateway port. For remote/public use, place it behind an HTTPS reverse proxy that forwards WebSocket upgrades; do not expose the plain HTTP listener to an untrusted network. The gateway currently has no user authentication or TLS of its own. Restrict access with a trusted VPN, firewall, or authenticated reverse proxy.
+The gateway needs outbound UDP access to the existing simulation server. Browser clients need TCP access to the gateway port. For remote/public use, place it behind an HTTPS reverse proxy that forwards WebSocket upgrades; do not expose the plain HTTP listener to an untrusted network. The gateway currently has no user authentication or TLS of its own, so it binds to localhost by default. For remote browser access, put it behind an authenticated HTTPS reverse proxy. To listen directly on a LAN, explicitly use `--bind 0.0.0.0` and restrict TCP access with a firewall/VPN; do not expose the unauthenticated listener to the public internet.
 
 ## Browser JSON boundary
 
