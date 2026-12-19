@@ -1,0 +1,35 @@
+name: Web Gateway Prototype
+on:
+  push:
+    branches: [web-client-prototype]
+    paths:
+      - "web-gateway/**"
+      - "web-ui/**"
+      - "build_and_run.sh"
+      - ".github/workflows/web-gateway.yml"
+  pull_request:
+    paths:
+      - "web-gateway/**"
+      - "web-ui/**"
+      - ".github/workflows/web-gateway.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: web-gateway-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake build-essential libssl-dev
+      - name: Configure standalone gateway
+        run: cmake -S web-gateway -B build-web-gateway -DCMAKE_BUILD_TYPE=Release
+      - name: Build standalone gateway
+        run: cmake --build build-web-gateway --parallel 2
+      - name: Check launcher shell syntax
+        run: sh -n build_and_run.sh
+      - name: Check browser JavaScript syntax
+        run: node --check web-ui/app.js

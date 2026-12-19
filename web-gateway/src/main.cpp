@@ -1,0 +1,336 @@
+#include "protocol.hpp"
+#include <enet/enet.h>
+#include <nlohmann/json.hpp>
+#include <openssl/sha.h>
+
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <cerrno>
+#include <chrono>
+#include <cctype>
+#include <cmath>
+#include <csignal>
+#include <cstdint>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <mutex>
+#include <sstream>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/select.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+using json = nlohmann::json;
+namespace {
+std::atomic<bool> running{true};
+std::mutex log_mutex;
+
+void log(const std::string& s) {
+    std::lock_guard<std::mutex> lock(log_mutex);
+    std::cout << "[web-gateway] " << s << std::endl;
+}
+std::string trim(const std::string& s) {
+    const auto a=s.find_first_not_of(" \t\r\n");
+    if(a==std::string::npos) return {};
+    return s.substr(a,s.find_last_not_of(" \t\r\n")-a+1);
+}
+std::string lower(std::string s) {
+    std::transform(s.begin(),s.end(),s.begin(),[](unsigned char c){return static_cast<char>(std::tolower(c));});
+    return s;
+}
+std::string base64(const unsigned char* data, size_t len) {
+    static constexpr char t[]="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::string out;
+    for(size_t i=0;i<len;i+=3) {
+        const unsigned v=(unsigned(data[i])<<16) | ((i+1<len?unsigned(data[i+1]):0)<<8) | (i+2<len?unsigned(data[i+2]):0);
+        out.push_back(t[(v>>18)&63]); out.push_back(t[(v>>12)&63]);
+        out.push_back(i+1<len?t[(v>>6)&63]:'='); out.push_back(i+2<len?t[v&63]:'=');
+    }
+    return out;
+}
+bool send_all(int fd,const void* ptr,size_t n) {
+    const char* p=static_cast<const char*>(ptr);
+    while(n) { const auto k=::send(fd,p,n,0); if(k<=0)return false; p+=k;n-=static_cast<size_t>(k); }
+    return true;
+}
+void http_reply(int fd,int code,const std::string& status,const std::string& type,const std::string& body) {
+    std::ostringstream h; h<<"HTTP/1.1 "<<code<<" "<<status<<"\r\nContent-Type: "<<type
+      <<"\r\nContent-Length: "<<body.size()<<"\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n";
+    const std::string header=h.str(); send_all(fd,header.data(),header.size()); send_all(fd,body.data(),body.size());
+}
+std::string read_file(const std::filesystem::path& p) {
+    std::ifstream f(p,std::ios::binary); if(!f)return {};
+    std::ostringstream s;s<<f.rdbuf();return s.str();
+}
+bool websocket_upgrade(int fd,const std::string& request) {
+    std::istringstream in(request); std::string line,key,host_header,origin;
+    while(std::getline(in,line)) {
+        auto colon=line.find(':');
+        if(colon!=std::string::npos) {
+            const auto name=lower(trim(line.substr(0,colon)));
+            const auto value=trim(line.substr(colon+1));
+            if(name=="sec-websocket-key") key=value;
+            else if(name=="host") host_header=value;
+            else if(name=="origin") origin=value;
+        }
+    }
+    if(key.empty()||host_header.empty()||origin.empty()) return false;
+    const auto scheme=origin.find("://");
+    if(scheme==std::string::npos) return false;
+    const auto authority_end=origin.find('/',scheme+3);
+    const auto origin_host=origin.substr(scheme+3,authority_end==std::string::npos?std::string::npos:authority_end-(scheme+3));
+    if(lower(origin_host)!=lower(host_header)) return false;
+    const std::string input=key+"258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+    unsigned char digest[SHA_DIGEST_LENGTH]; SHA1(reinterpret_cast<const unsigned char*>(input.data()),input.size(),digest);
+    const std::string accept=base64(digest,sizeof(digest));
+    const std::string response="HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: "+accept+"\r\n\r\n";
+    return send_all(fd,response.data(),response.size());
+}
+bool ws_send(int fd,const json& value) {
+    const std::string payload=value.dump();
+    std::vector<uint8_t> frame; frame.push_back(0x81);
+    if(payload.size()<126) frame.push_back(static_cast<uint8_t>(payload.size()));
+    else if(payload.size()<=65535) {frame.push_back(126);frame.push_back((payload.size()>>8)&255);frame.push_back(payload.size()&255);}
+    else {frame.push_back(127); for(int i=7;i>=0;--i)frame.push_back((payload.size()>>(i*8))&255);}
+    frame.insert(frame.end(),payload.begin(),payload.end());
+    return send_all(fd,frame.data(),frame.size());
+}
+class WsInput {
+    std::vector<uint8_t> bytes_;
+public:
+    bool read_ready(int fd) {
+        uint8_t b[4096]; const auto n=::recv(fd,b,sizeof(b),0);
+        if(n<=0)return false; bytes_.insert(bytes_.end(),b,b+n); return true;
+    }
+    bool next(std::string& text,bool& closed) {
+        closed=false;
+        if(bytes_.size()<2)return false;
+        const uint8_t a=bytes_[0],b=bytes_[1]; const uint8_t opcode=a&15;
+        if((a&0x80)==0) {closed=true;return false;}
+        uint64_t len=b&127; size_t pos=2;
+        if(len==126){if(bytes_.size()<4)return false;len=(uint64_t(bytes_[2])<<8)|bytes_[3];pos=4;}
+        else if(len==127){if(bytes_.size()<10)return false;len=0;for(int i=0;i<8;++i)len=(len<<8)|bytes_[2+i];pos=10;}
+        const bool masked=(b&0x80)!=0;
+        if(masked)pos+=4;
+        if(len>1024*1024){closed=true;return false;}
+        if(bytes_.size()<pos+len)return false;
+        if(opcode==8){closed=true;bytes_.erase(bytes_.begin(),bytes_.begin()+static_cast<long>(pos+len));return false;}
+        if(opcode==1) {
+            uint8_t mask[4]{}; if(masked)std::copy_n(bytes_.begin()+static_cast<long>(pos-4),4,mask);
+            text.resize(static_cast<size_t>(len));
+            for(size_t i=0;i<len;++i)text[i]=static_cast<char>(bytes_[pos+i]^(masked?mask[i%4]:0));
+        }
+        bytes_.erase(bytes_.begin(),bytes_.begin()+static_cast<long>(pos+len));
+        return opcode==1;
+    }
+};
+const char* side_text(Side s){return s==Side::Blue?"BLUE":s==Side::Red?"RED":"NEUTRAL";}
+template<class T> json arr(const T* p,size_t n){json a=json::array();for(size_t i=0;i<n;++i)a.push_back(p[i]);return a;}
+json track_json(const TrackState& t) {
+    auto safe=[](const char* p,size_t n){return std::string(p,std::find(p,p+n,'\0'));};
+    json j={
+      {"id",std::to_string(t.id)},{"side",side_text(t.side)},{"affiliation",static_cast<int>(t.affiliation)},
+      {"missile",bool(t.is_missile)},{"submarine",bool(t.is_submarine)},{"aircraft",bool(t.is_aircraft)},
+      {"domain",static_cast<int>(t.platform_domain)},{"radar_active",bool(t.radar_active)},
+      {"classified",bool(t.classified)},{"identified",bool(t.platform_identified)},{"motion_known",bool(t.motion_known)},
+      {"solution",static_cast<int>(t.solution)},{"fcs",static_cast<int>(t.fcs_quality)},
+      {"solution_age_sec",t.solution_age_sec},{"bearing_deg",t.bearing_deg},
+      {"uncertainty_major_nm",t.uncertainty_major_nm},{"uncertainty_minor_nm",t.uncertainty_minor_nm},
+      {"bearing_origin_x_nm",t.bearing_origin_x_nm},{"bearing_origin_y_nm",t.bearing_origin_y_nm},
+      {"esm_bearing_count",t.esm_bearing_count},{"esm_live_bearing_count",t.esm_live_bearing_count},
+      {"esm_lob_max_range_nm",t.esm_lob_max_range_nm},{"esm_bearing2_deg",t.esm_bearing2_deg},
+      {"esm_bearing2_origin_x_nm",t.esm_bearing2_origin_x_nm},{"esm_bearing2_origin_y_nm",t.esm_bearing2_origin_y_nm},
+      {"x_nm",t.x_nm},{"y_nm",t.y_nm},{"heading_deg",t.heading_deg},{"speed_kts",t.speed_kts},
+      {"missile_impact_sec",t.missile_estimated_impact_sec},{"dp",t.dp},{"max_dp",t.max_dp},
+      {"chaff_count",t.chaff_count},{"chaff_active",bool(t.chaff_active)},{"gun_cooldown_sec",t.gun_cooldown_sec},
+      {"gun_range_nm",t.gun_range_nm},{"missile_ammo",t.missile_ammo},{"alt_missile_ammo",t.alt_missile_ammo},
+      {"gun_ammo",t.gun_ammo},{"salvo_cooldown_sec",t.salvo_cooldown_sec},{"weapon_range_nm",t.weapon_range_nm},
+      {"radar_emcon",static_cast<int>(t.radar_emcon)},{"radar_damaged",bool(t.radar_damaged)},
+      {"label",safe(t.label,sizeof(t.label))},{"weapon_name",safe(t.weapon_name,sizeof(t.weapon_name))},
+      {"alt_weapon_name",safe(t.alt_weapon_name,sizeof(t.alt_weapon_name))},
+      {"surface_radar_range_nm",arr(t.surface_radar_range_nm,5)},
+      {"active_sonar_range_nm",t.active_sonar_range_nm},{"esm_range_nm",t.esm_range_nm}
+    };
+    j["sensors"]=json::array();
+    for(size_t i=0;i<std::min<size_t>(t.sensor_count,MAX_TRACK_SENSORS);++i){
+        const auto&s=t.sensors[i];j["sensors"].push_back({{"id",s.sensor_id},{"family",int(s.family)},
+        {"mode",int(s.mode)},{"emitting",bool(s.emitting)},{"controllable",bool(s.controllable)},
+        {"name",safe(s.name,sizeof(s.name))},{"range_nm",s.range_nm},{"range_requires_emission",bool(s.range_requires_emission)}});
+    }
+    j["weapons"]=json::array();
+    for(size_t i=0;i<std::min<size_t>(t.weapon_count,MAX_TRACK_WEAPONS);++i){
+        const auto&w=t.weapons[i];j["weapons"].push_back({{"id",w.weapon_id},{"type",w.weapon_type},
+        {"ammo",w.ammo},{"ready",bool(w.ready)},{"max_ammo",w.max_ammo},{"cooldown_sec",w.cooldown_sec},
+        {"range_nm",w.range_nm},{"speed_kts",w.speed_kts},{"damage_dp",w.damage_dp},
+        {"name",safe(w.name,sizeof(w.name))}});
+    }
+    j["defense"]={{"posture",int(t.defense.posture)},{"auto_chaff",bool(t.defense.auto_chaff)},
+      {"auto_ciws",bool(t.defense.auto_ciws)},{"chaff_reserve",t.defense.chaff_reserve}};
+    j["offense"]={{"wcs",int(t.offense.wcs)},{"missile_salvo_size",t.offense.missile_salvo_size},
+      {"max_range_pct",t.offense.max_range_pct},{"missile_reserve",t.offense.missile_reserve},
+      {"auto_guns",bool(t.offense.auto_guns)}};
+    return j;
+}
+bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<uint32_t>& own_ids) {
+    if(!j.is_object() || !j.contains("controlled_id"))return false;
+    uint64_t parsed_id=0; try { parsed_id=j["controlled_id"].is_string()?std::stoull(j["controlled_id"].get<std::string>()):j["controlled_id"].get<uint64_t>(); } catch(...) { return false; }
+    if(parsed_id>UINT32_MAX)return false; const auto id=static_cast<uint32_t>(parsed_id);
+    if(std::find(own_ids.begin(),own_ids.end(),id)==own_ids.end())return false;
+    CommandPacket c{};c.controlled_id=id;
+    auto number=[&](const char*k,float fallback){return j.contains(k)&&j[k].is_number()?j[k].get<float>():fallback;};
+    c.target_heading_deg=number("heading_deg",0.0f);
+    c.target_speed_kts=number("speed_kts",0.0f);
+    if(!std::isfinite(c.target_heading_deg)||!std::isfinite(c.target_speed_kts)||
+       c.target_heading_deg<0||c.target_heading_deg>=360||c.target_speed_kts<0||c.target_speed_kts>1000)return false;
+    if(j.contains("target_handle")){try{c.target_contact_handle=j["target_handle"].is_string()?std::stoull(j["target_handle"].get<std::string>()):j["target_handle"].get<uint64_t>();}catch(...){return false;}}
+    if(j.contains("emcon_order")&&j["emcon_order"].is_number_integer())c.emcon_order=static_cast<EmconModeOrder>(std::clamp(j["emcon_order"].get<int>(),0,3));
+    if(j.contains("action")&&j["action"].is_string()){
+      const auto a=j["action"].get<std::string>();
+      if(a=="fire_missile"){c.fire_missile=1;c.weapon_slot=static_cast<uint8_t>(std::clamp(j.value("weapon_slot",0),0,255));}
+      else if(a=="chaff")c.deploy_chaff=1; else if(a=="gun")c.fire_gun=1;
+    }
+    if(j.contains("sensor")&&j["sensor"].is_object()){
+      auto s=j["sensor"];c.set_sensor_emcon=1;c.sensor_id=s.value("id",0u);
+      c.sensor_family=static_cast<SensorFamily>(std::clamp(s.value("family",0),0,3));
+      c.sensor_emcon=static_cast<EmconMode>(std::clamp(s.value("mode",1),0,2));
+    }
+    if(j.contains("affiliation")&&j["affiliation"].is_object()){
+      auto a=j["affiliation"];if(a.contains("handle")){
+        try{c.target_contact_handle=a["handle"].is_string()?std::stoull(a["handle"].get<std::string>()):a["handle"].get<uint64_t>();}catch(...){return false;}
+        c.set_contact_affiliation=1;c.contact_affiliation=static_cast<ContactAffiliation>(std::clamp(a.value("value",0),0,3));
+      }
+    }
+    if(j.contains("defense")&&j["defense"].is_object()){
+      auto d=j["defense"];c.defense.posture=static_cast<DoctrinePosture>(std::clamp(d.value("posture",1),0,2));
+      c.defense.auto_chaff=d.value("auto_chaff",true)?1:0;c.defense.auto_ciws=d.value("auto_ciws",true)?1:0;
+      c.defense.chaff_reserve=static_cast<uint8_t>(std::clamp(d.value("chaff_reserve",1),0,255));
+    }
+    if(j.contains("offense")&&j["offense"].is_object()){
+      auto o=j["offense"];c.offense.wcs=static_cast<WeaponControlStatus>(std::clamp(o.value("wcs",0),0,2));
+      c.offense.missile_salvo_size=static_cast<uint8_t>(std::clamp(o.value("salvo_size",2),1,4));
+      c.offense.max_range_pct=static_cast<uint8_t>(std::clamp(o.value("max_range_pct",85),1,100));
+      c.offense.missile_reserve=static_cast<uint8_t>(std::clamp(o.value("missile_reserve",0),0,255));
+      c.offense.auto_guns=o.value("auto_guns",true)?1:0;
+    }
+    ENetPacket*p=enet_packet_create(&c,sizeof(c),ENET_PACKET_FLAG_RELIABLE);
+    if(!p)return false;
+    if(enet_peer_send(peer,0,p)!=0){enet_packet_destroy(p);return false;}
+    enet_host_flush(host);return true;
+}
+void web_session(int fd,std::string request,std::string server_host,uint16_t udp_port) {
+    if(!websocket_upgrade(fd,request)){::close(fd);return;}
+    WsInput input; bool joined=false; Side side=Side::Neutral; ENetHost* host=nullptr; ENetPeer* peer=nullptr;
+    std::vector<uint32_t> own_ids; uint64_t last_event=0; bool join_requested=false; bool transport_connected=false;
+    auto emit=[&](json j){j["api_version"]=1;return ws_send(fd,j);};
+    emit({{"type","status"},{"state","connecting"},{"message","Connecting to simulation"}});
+    host=enet_host_create(nullptr,1,2,0,0);
+    if(!host){emit({{"type","error"},{"message","Could not create ENet client"}});::close(fd);return;}
+    ENetAddress address{};address.port=udp_port;
+    if(enet_address_set_host(&address,server_host.c_str())!=0 || !(peer=enet_host_connect(host,&address,2,0))){
+      emit({{"type","error"},{"message","Could not connect to simulation endpoint"}});enet_host_destroy(host);::close(fd);return;
+    }
+    std::vector<uint8_t> pending; bool socket_open=true;
+    while(running&&socket_open) {
+      fd_set readfds;FD_ZERO(&readfds);FD_SET(fd,&readfds);timeval tv{0,10000};
+      const int ready=select(fd+1,&readfds,nullptr,nullptr,&tv);
+      if(ready>0&&FD_ISSET(fd,&readfds)){
+        if(!input.read_ready(fd)){socket_open=false;break;}
+        std::string msg;bool closed=false;
+        while(input.next(msg,closed)){
+          try{auto j=json::parse(msg);if(j.contains("api_version")&&j["api_version"]!=1){emit({{"type","error"},{"message","Unsupported browser API version"}});continue;}if(j.value("type","")=="join"&&!joined&&j.contains("side")){
+            Side requested;if(!parse_player_side(lower(j["side"].get<std::string>()),requested)){
+              emit({{"type","join_result"},{"accepted",false},{"reason","Invalid side"}});continue;}
+            side=requested;join_requested=true;if(transport_connected){JoinPacket p{PacketType::JoinSide,side};ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);join_requested=false;}
+          } else if(j.value("type","")=="command"&&joined){
+            if(!send_command(host,peer,j,own_ids))emit({{"type","command_result"},{"accepted",false},{"reason","Invalid order or unit is not owned by this side"}});
+            else emit({{"type","command_result"},{"accepted",true}});
+          }}catch(const std::exception&e){emit({{"type","error"},{"message",std::string("Invalid message: ")+e.what()}});}
+        }
+        if(closed){socket_open=false;break;}
+      } else if(ready<0&&errno!=EINTR){socket_open=false;break;}
+      ENetEvent ev{};
+      while(enet_host_service(host,&ev,0)>0){
+        if(ev.type==ENET_EVENT_TYPE_CONNECT){
+          transport_connected=true;
+          emit({{"type","status"},{"state","transport_connected"},{"message","Waiting for side acceptance"}});
+          if(join_requested){JoinPacket p{PacketType::JoinSide,side};ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);join_requested=false;}
+        }else if(ev.type==ENET_EVENT_TYPE_RECEIVE){
+          const auto* data=ev.packet->data;const size_t n=ev.packet->dataLength;
+          if(n==sizeof(JoinResultPacket)&&data[0]==static_cast<uint8_t>(PacketType::JoinResult)){
+            JoinResultPacket r{};std::memcpy(&r,data,sizeof(r));joined=r.result==JoinResultCode::Accepted&&r.protocol_version==NETWORK_PROTOCOL_VERSION&&r.side==side;
+            emit({{"type","join_result"},{"accepted",joined},{"side",side_text(r.side)},{"protocol",r.protocol_version},
+              {"reason",joined?"Joined":r.result==JoinResultCode::ProtocolMismatch?"Protocol version mismatch":"Server rejected side"}});
+          }else if(joined&&n>=sizeof(SnapshotWireHeader)&&data[0]==static_cast<uint8_t>(PacketType::WorldSnapshot)){
+            SnapshotPacket snap;
+            if(decode_snapshot(data,n,snap)&&snapshot_matches_viewer(snap,side)){
+              own_ids.clear();json tracks=json::array();
+              for(size_t i=0;i<snap.track_count;++i){const auto&t=snap.tracks[i];if(t.solution==ContactSolution::Exact&&t.side==side&&t.id<=UINT32_MAX)own_ids.push_back(static_cast<uint32_t>(t.id));tracks.push_back(track_json(t));}
+              emit({{"type","snapshot"},{"sim_time_sec",snap.sim_time_sec},{"map_center_lat",snap.map_center_lat},
+                {"map_center_lon",snap.map_center_lon},{"track_count",snap.track_count},
+                {"total_visible_tracks",snap.total_visible_tracks},{"truncated",snap.truncated()},{"tracks",std::move(tracks)}});
+            }
+          }else if(joined&&n==sizeof(SideEventPacket)&&data[0]==static_cast<uint8_t>(PacketType::SideEvent)){
+            SideEventPacket e{};std::memcpy(&e,data,sizeof(e));e.text[sizeof(e.text)-1]='\0';
+            if(e.protocol_version==NETWORK_PROTOCOL_VERSION&&e.sequence>last_event){last_event=e.sequence;emit({{"type","event"},{"sequence",e.sequence},{"text",e.text}});}
+          }
+          enet_packet_destroy(ev.packet);
+        }else if(ev.type==ENET_EVENT_TYPE_DISCONNECT){emit({{"type","status"},{"state","disconnected"},{"message","Simulation connection closed"}});socket_open=false;}
+      }
+      enet_host_flush(host);
+    }
+    if(peer)enet_peer_disconnect_now(peer,0);enet_host_destroy(host);::close(fd);
+}
+void handle_http(int fd,const std::string& host,uint16_t udp_port,const std::filesystem::path& root) {
+    std::string request;char buf[4096];
+    while(request.find("\r\n\r\n")==std::string::npos&&request.size()<16384){
+      auto n=recv(fd,buf,sizeof(buf),0);if(n<=0){::close(fd);return;}request.append(buf,n);
+    }
+    std::istringstream in(request);std::string method,path,version;in>>method>>path>>version;
+    if(path=="/health"){http_reply(fd,200,"OK","application/json",R"({"status":"ok","service":"harpoon-web-gateway"})");::close(fd);return;}
+    if(path=="/ws"&&lower(request).find("upgrade: websocket")!=std::string::npos){
+      web_session(fd,request,host,udp_port);return;
+    }
+    if(method!="GET"){http_reply(fd,405,"Method Not Allowed","text/plain","GET only");::close(fd);return;}
+    if(path=="/")path="/index.html";
+    if(path.find("..")!=std::string::npos||path.find('\\')!=std::string::npos){http_reply(fd,400,"Bad Request","text/plain","Invalid path");::close(fd);return;}
+    auto file=root/path.substr(1);auto body=read_file(file);
+    if(body.empty()){http_reply(fd,404,"Not Found","text/plain","Not found");::close(fd);return;}
+    std::string type="text/plain; charset=utf-8";
+    if(file.extension()==".html")type="text/html; charset=utf-8";else if(file.extension()==".js")type="text/javascript; charset=utf-8";
+    else if(file.extension()==".css")type="text/css; charset=utf-8";else if(file.extension()==".svg")type="image/svg+xml";
+    http_reply(fd,200,"OK",type,body);::close(fd);
+}
+}
+int main(int argc,char**argv) {
+    std::string sim_host="127.0.0.1";uint16_t sim_port=7777,listen_port=8088;std::string bind_host="127.0.0.1";
+    std::filesystem::path root=HARPOON_WEB_ROOT;
+    for(int i=1;i<argc;++i){std::string a=argv[i];auto value=[&](){if(i+1>=argc){std::cerr<<"Missing value for "<<a<<"\n";std::exit(2);}return std::string(argv[++i]);};
+      if(a=="--server")sim_host=value();else if(a=="--udp-port")sim_port=static_cast<uint16_t>(std::stoi(value()));
+      else if(a=="--http-port")listen_port=static_cast<uint16_t>(std::stoi(value()));else if(a=="--bind")bind_host=value();
+      else if(a=="--web-root")root=value();else if(a=="--help"){std::cout<<"harpoon_web_gateway [--server HOST] [--udp-port 7777] [--bind ADDRESS] [--http-port 8088] [--web-root PATH]\n";return 0;}
+      else{std::cerr<<"Unknown option: "<<a<<"\n";return 2;}}
+    if(enet_initialize()!=0){std::cerr<<"ENet initialization failed\n";return 1;}
+    signal(SIGINT,[](int){running=false;});signal(SIGTERM,[](int){running=false;});signal(SIGPIPE,SIG_IGN);
+    std::vector<std::thread> workers;
+    int listener=socket(AF_INET,SOCK_STREAM,0);if(listener<0){perror("socket");enet_deinitialize();return 1;}
+    int yes=1;setsockopt(listener,SOL_SOCKET,SO_REUSEADDR,&yes,sizeof(yes));
+    sockaddr_in addr{};addr.sin_family=AF_INET;addr.sin_port=htons(listen_port);
+    if(inet_pton(AF_INET,bind_host.c_str(),&addr.sin_addr)!=1){std::cerr<<"--bind must be an IPv4 address\n";close(listener);enet_deinitialize();return 2;}
+    if(bind(listener,reinterpret_cast<sockaddr*>(&addr),sizeof(addr))<0||listen(listener,32)<0){perror("bind/listen");close(listener);enet_deinitialize();return 1;}
+    log("Listening on "+bind_host+":"+std::to_string(listen_port)+", ENet upstream "+sim_host+":"+std::to_string(sim_port));
+    log("Static UI root: "+root.string());
+    while(running){fd_set f;FD_ZERO(&f);FD_SET(listener,&f);timeval tv{0,250000};int n=select(listener+1,&f,nullptr,nullptr,&tv);
+      if(n>0&&FD_ISSET(listener,&f)){sockaddr_in client{};socklen_t len=sizeof(client);int fd=accept(listener,reinterpret_cast<sockaddr*>(&client),&len);
+        if(fd>=0){timeval timeout{5,0};setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));workers.emplace_back(handle_http,fd,sim_host,sim_port,root);}}
+      else if(n<0&&errno!=EINTR)break;
+    }
+    close(listener);for(auto& worker:workers)if(worker.joinable())worker.join();enet_deinitialize();return 0;
+}
