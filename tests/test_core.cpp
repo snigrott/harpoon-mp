@@ -213,9 +213,13 @@ int main() {
     scheduled.tick(4.0);
     check(initialScan.previous_radar_update_sec == 11.0);
     check(initialScan.motion_known);
+    // Exercise an actual EMCON interruption. radar_active is derived state
+    // and must not be used as a surrogate command.
+    scheduled.entities[0].emcon_mode = EmconMode::Passive;
     scheduled.entities[0].radar_active = false;
     scheduled.tick(1.0);
     check(initialScan.previous_radar_update_sec == 11.0);
+    scheduled.entities[0].emcon_mode = EmconMode::Active;
     scheduled.entities[0].radar_active = true;
     scheduled.tick(1.0);
     check(initialScan.previous_radar_update_sec == 13.0);
