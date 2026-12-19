@@ -35,18 +35,19 @@ inline Assessments assess(const PlatformEvidenceLogs& logs) {
     return result;
 }
 
-// Materialize previously assessed knowledge only on existing side contacts.
-// Do not create tactical contacts, clear prior knowledge, or change affiliation.
+// Materialize the current side assessment only on existing side contacts.
+// Classification can be withdrawn when its supporting evidence is invalidated
+// (for example, an ESM source is absent on a scheduled receiver scan). This
+// does not create tactical contacts or change affiliation. PID remains
+// independently persistent once established.
 template<class Contacts>
 void apply(const Assessments& assessments, Contacts& contacts) {
     for (const auto& [id, knowledge] : assessments) {
         const auto it = contacts.find(id);
         if (it == contacts.end()) continue;
         auto& contact = it->second;
-        if (knowledge.classified) {
-            contact.classified = true;
-            contact.contact_type = knowledge.contact_type;
-        }
+        contact.classified = knowledge.classified;
+        contact.contact_type = knowledge.classified ? knowledge.contact_type : "unknown";
         if (knowledge.platform_identified) contact.platform_identified = true;
     }
 }
