@@ -17,6 +17,25 @@
     "speed_kts": 2250,
     "damage_dp": 42,
     "guidance": "Inertial mid-course + SARH",
-    "role": "surface_to_air"
+    "role": "surface_to_air",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "air_tracking",
+        "radar_illumination"
+      ],
+      "post_launch_support": [
+        "midcourse_update",
+        "continuous_radar_illumination"
+      ],
+      "terminal_seeker": [
+        "semi_active_radar"
+      ],
+      "confidence": "medium",
+      "notes": "Inertial midcourse plus semi-active radar homing. Requires a combat-system-quality track and compatible midcourse guidance; terminal SARH requires an illuminator. Exact update architecture and number of simultaneous illuminations depend on the SM-2 variant and ship combat-system baseline (e.g. Aegis/NTU) and must be specified by platform fit."
+    }
   }
 }
