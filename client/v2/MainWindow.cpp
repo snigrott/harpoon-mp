@@ -359,7 +359,7 @@ void MainWindow::buildInterface() {
         QAction* action = symbolMenu->addAction(choice.first);
         action->setCheckable(true);
         symbolGroup->addAction(action);
-        action->setChecked(choice.second == ContactSymbolStyle::Existing);
+        action->setChecked(choice.second == ContactSymbolStyle::MilStd2525);
         connect(action, &QAction::triggered, this, [this, style = choice.second]() {
             plot_->setContactSymbolStyle(style);
         });
@@ -373,7 +373,7 @@ void MainWindow::buildInterface() {
         QAction* action = colorSchemeMenu->addAction(label);
         action->setCheckable(true);
         colorSchemeGroup->addAction(action);
-        action->setChecked(scheme == MapColorScheme::DefaultMap);
+        action->setChecked(scheme == MapColorScheme::ONC);
         connect(action, &QAction::triggered, this, [this, scheme]() {
             plot_->setMapColorScheme(scheme);
         });
