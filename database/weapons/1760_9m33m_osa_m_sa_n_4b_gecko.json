@@ -17,6 +17,25 @@
     "speed_kts": 1400,
     "damage_dp": 14,
     "guidance": "CLOS (Command to Line-of-Sight)",
-    "role": "surface_to_air"
+    "role": "surface_to_air",
+    "fire_control": {
+      "status": "complete",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "air_tracking",
+        "command_guidance"
+      ],
+      "post_launch_support": [
+        "command_link",
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "high",
+      "notes": "Command-to-line-of-sight guidance requires the launching system to track the target and missile and provide steering commands throughout engagement. A compatible air-target tracking/command director is required; exact director identity and channel count are platform-fit data."
+    }
   }
 }
