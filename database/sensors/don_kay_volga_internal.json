@@ -16,6 +16,26 @@
   "source_parameters": {
     "scan_interval_sec": 4,
     "max_detection_range_nm": 25,
-    "notes": "CMO platform 664 names this system, but a sensor-record ID could not be verified; internal representation only."
+    "notes": "CMO platform 664 identifies Don Kay [Volga] as a surface-search and navigation radar, 0.2-25 nm, 4 sec scan. Internal catalogue identity; source sensor ID not verified.",
+    "min_detection_range_nm": 0.2,
+    "capabilities": [
+      "surface_search",
+      "navigation",
+      "range_information",
+      "bearing_information"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Fourth-root RCS scaling from the CMO 25 nm maximum range using Harpoon-MP radar signature classes.",
+    "model_version": "harpoon-mp-radar-v1",
+    "surface_detection_range_nm": {
+      "large": 25,
+      "medium": 14.1,
+      "small": 7.9,
+      "very_small": 4.4,
+      "stealthy": 2.5
+    },
+    "notes": "The 25 nm reference is CMO platform data; signature-class ranges are Harpoon-MP calculations."
   }
 }
