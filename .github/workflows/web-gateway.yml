@@ -1,7 +1,7 @@
-name: Web Gateway Prototype
+name: Web Gateway build and checks
 on:
   push:
-    branches: [web-client-prototype]
+    branches: [version-2.4]
     paths:
       - "web-gateway/**"
       - "web-ui/**"
@@ -11,6 +11,7 @@ on:
     paths:
       - "web-gateway/**"
       - "web-ui/**"
+      - "build_and_run.sh"
       - ".github/workflows/web-gateway.yml"
   workflow_dispatch:
 
