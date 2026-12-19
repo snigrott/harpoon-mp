@@ -224,7 +224,7 @@ public:
                     const auto target = std::find_if(entities.begin(), entities.end(),
                         [target_id](const Entity& entity) { return entity.id == target_id; });
                     line << " > ";
-                    if (target != entities.end() && target->name[0] != '\\0')
+                    if (target != entities.end() && target->name[0] != '\0')
                         line << target->name;
                     else
                         line << "IDENTIFIED PLATFORM";
