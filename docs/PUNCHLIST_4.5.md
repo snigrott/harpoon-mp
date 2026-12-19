@@ -320,7 +320,11 @@ Existing issue numbers are immutable identifiers, not execution order. Retain th
 | #14 | Evidence-driven contact classification and PID | 3 |
 | #15 | Durable asynchronous order queue, decision windows and notifications | 6 |
 | #16 | Integrated processing-order, privacy, replay and mode-parity acceptance | 7 |
-| #18 | Ship-level EMCON control acceptance | 3, 7 |
+| #18 | Ship-level EMCON control acceptance |
+| #20 | Generalized platform movement, damage, armour and critical effects |
+| #21 | Surface-to-surface torpedo data and generalized resolution | 3, 7 |
+| #20 | Generalized platform movement, damage, armour and critical effects | 1, 2 |
+| #21 | Surface-to-surface torpedo data and generalized resolution | 1, 2, 3, 4 |
 
 Issues #7, #10 and #13 are implemented prerequisites/work packages; preserve their regression coverage and acceptance evidence rather than reopening without a concrete defect. Issue #12 is a completed design/sequence review, not outstanding implementation work. GR-012/GR-013/GR-014 retain their specific sensor/contact scope. Create or extend issues for the generalized movement, damage/armour/critical-hit and surface-torpedo work so these new critical requirements are independently trackable.
 
