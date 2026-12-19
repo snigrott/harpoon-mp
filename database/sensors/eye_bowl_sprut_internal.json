@@ -16,6 +16,11 @@
   "source_parameters": {
     "scan_interval_sec": 1,
     "max_detection_range_nm": 12,
-    "notes": "CMO platform 664 lists two Eye Bowl directors; a sensor-record ID could not be verified."
+    "notes": "CMO platform 664 identifies Eye Bowl [Sprut] as a surface-to-surface fire-control radar director; not a broad-area search radar.",
+    "capabilities": [
+      "fire_control",
+      "weapon_director",
+      "surface_to_surface"
+    ]
   }
 }
