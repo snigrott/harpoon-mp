@@ -299,7 +299,7 @@ void handle_http(int fd,const std::string& host,uint16_t udp_port,const std::fil
 }
 }
 int main(int argc,char**argv) {
-    std::string sim_host="127.0.0.1";uint16_t sim_port=7777,listen_port=8088;std::string bind_host="0.0.0.0";
+    std::string sim_host="127.0.0.1";uint16_t sim_port=7777,listen_port=8088;std::string bind_host="127.0.0.1";
     std::filesystem::path root=HARPOON_WEB_ROOT;
     for(int i=1;i<argc;++i){std::string a=argv[i];auto value=[&](){if(i+1>=argc){std::cerr<<"Missing value for "<<a<<"\n";std::exit(2);}return std::string(argv[++i]);};
       if(a=="--server")sim_host=value();else if(a=="--udp-port")sim_port=static_cast<uint16_t>(std::stoi(value()));
