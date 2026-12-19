@@ -46,7 +46,7 @@ Browser JSON envelope is API v1. Keep protocol-specific translation in `web-gate
 
 On Debian/Linux and macOS, the recommended workflow is `./build_and_run.sh`. It:
 1. Requires a clean Git working tree and a named branch (not detached HEAD).
-2. Fetches and fast-forward-pulls the `version-2.5` only; it refuses to run on another branch.
+2. Fetches and fast-forward-pulls `version-2.5`; it refuses to run on another branch.
 3. Clean-builds desktop/server and standalone gateway.
 4. Runs registered CTest regression tests.
 5. Starts the browser gateway, desktop clients and simulation server; server remains in foreground for its dashboard.
