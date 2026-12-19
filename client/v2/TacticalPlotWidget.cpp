@@ -296,7 +296,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
                QString("%1 MAP   |   %2 contacts   |   %3 px/nm%4")
                    .arg(QString::fromLatin1(MapPalette::style_name(mapStyle_)).toUpper())
                    .arg(snapshot_.track_count).arg(pixelsPerNm_, 0, 'f', 1)
-                   .arg(mapStyle_ == MapStyle::Tactical ? QString{} : QStringLiteral("   |   Geographic data not loaded")));
+                   .arg(mapStyle_ == MapStyle::Tactical ? QString{} : QStringLiteral("   |   Relief data not loaded")));
 }
 
 void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical, double fadeAlpha) const {
