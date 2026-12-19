@@ -39,6 +39,30 @@ int main() {
         check(summary.find("radar=unavailable") != std::string::npos);
     }
 
+    // Weapon-specific FCR matching is independent of search-radar/ESM/sonar
+    // positional detection. A director must be fitted, active, in range, and
+    // provide every explicitly requested role.
+    {
+        Entity platform{};
+        platform.id = 700;
+        platform.radar_active = true;
+        RadarSensorRuntime director{};
+        director.sensor_id = 701;
+        director.nominal_range_nm = 40.0;
+        director.fire_control_director = true;
+        director.fire_control_roles = {"surface_tracking", "command_guidance"};
+        platform.radars.push_back(director);
+        check(game_fire_control::has_compatible_director(
+            platform, {"surface_tracking", "command_guidance"}, 25.0));
+        check(!game_fire_control::has_compatible_director(
+            platform, {"surface_tracking", "radar_illumination"}, 25.0));
+        check(!game_fire_control::has_compatible_director(
+            platform, {"surface_tracking"}, 45.0));
+        platform.radar_active = false;
+        check(!game_fire_control::has_compatible_director(
+            platform, {"surface_tracking"}, 25.0));
+    }
+
     // GR-014 Stage 2: independently exercise availability without detection,
     // contacts, random rolls, or a viewing-side loop.
     {
