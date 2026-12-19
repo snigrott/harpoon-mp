@@ -61,8 +61,8 @@ private:
     GeographicMapLayer geographicMap_{};
     BathymetryMapLayer bathymetry_{};
     MapStyle mapStyle_{MapStyle::Tactical};
-    MapColorScheme mapColorScheme_{MapColorScheme::DefaultMap};
-    ContactSymbolStyle contactSymbolStyle_{ContactSymbolStyle::Existing};
+    MapColorScheme mapColorScheme_{MapColorScheme::ONC};
+    ContactSymbolStyle contactSymbolStyle_{ContactSymbolStyle::MilStd2525};
     SnapshotPacket snapshot_{};
     SnapshotPacket debugTruth_{};
     bool debugView_{false};
