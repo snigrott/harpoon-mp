@@ -20,6 +20,11 @@
   "source_parameters": {
     "scan_interval_sec": 20,
     "max_detection_range_nm": 500,
-    "notes": "CMO DB3000 sensor record 970."
+    "notes": "Passive submarine electronic-support receiver; capabilities identify radar warning and emitter direction finding.",
+    "capabilities": [
+      "direction_finding",
+      "radar_warning",
+      "emitter_detection"
+    ]
   }
 }
