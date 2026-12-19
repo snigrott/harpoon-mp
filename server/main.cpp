@@ -212,7 +212,7 @@ static void setup_dashboard() {
     terminal_dashboard = isatty(STDOUT_FILENO) &&
                          terminal_rows() >= 14 && terminal_columns() >= 80;
     if (!terminal_dashboard) return;
-    std::printf("\033[2J\033[H\033[?25l");
+    std::printf("\033[2J\033[H");
     std::fflush(stdout);
 }
 
@@ -230,7 +230,7 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
     const int height = terminal_rows();
     if (width < 80 || height < 14) {
         terminal_dashboard = false;
-        std::printf("\033[?25h\033[2J\033[H");
+        std::printf("\033[2J\033[H");
         std::printf("[INFO] Terminal too small for dashboard; continuing with plain event output.\n");
         return;
     }
