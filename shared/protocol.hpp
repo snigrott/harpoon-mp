@@ -17,6 +17,8 @@ enum class ContactAffiliation : uint8_t {
     Neutral = 2,
     Hostile = 3
 };
+// Side-owned game assessment, independent of displayed contact solution.
+enum class FireControlQuality : uint8_t { None = 0, BearingOnly = 1, Positional = 2, FireControl = 3 };
 enum class ContactSolution : uint8_t {
     Exact = 0,       // Friendly/authoritative own-side track
     BearingOnly = 1, // Single ESM line of bearing; range unknown
@@ -45,7 +47,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 8;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 9;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -154,6 +156,7 @@ struct TrackState {
     uint8_t platform_identified;
     uint8_t motion_known;
     ContactSolution solution;
+    FireControlQuality fcs_quality = FireControlQuality::None; // Server-assessed game track quality.
     float solution_age_sec; // Age of side-owned selected observation; presentation only
     float bearing_deg;
     float uncertainty_major_nm;

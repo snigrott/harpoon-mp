@@ -518,6 +518,34 @@ int main() {
         check(tracks.empty() && events == 4 && handles == 1);
     }
 
+    // Publish actual side-owned quality, not an inference from the radar symbol.
+    {
+        Simulation publication;
+        Entity observer{}, target{};
+        observer.id = 601; observer.side = Side::Blue;
+        target.id = 602; target.side = Side::Red;
+        publication.entities = {observer, target};
+        auto& contact = publication.blue_contacts[target.id];
+        contact.target_id = target.id; contact.public_handle = 123456;
+        contact.kind = ContactKind::ActiveRadar;
+        contact.fcs_quality = FireControlQuality::BearingOnly;
+        for (auto quality : {FireControlQuality::BearingOnly, FireControlQuality::Positional}) {
+            contact.fcs_quality = quality;
+            auto snapshot = publication.build_snapshot(Side::Blue);
+            bool found = false;
+            for (size_t i = 0; i < snapshot.track_count; ++i) {
+                const auto& track = snapshot.tracks[i];
+                if (track.id != contact.public_handle) continue;
+                found = true;
+                check(track.solution == ContactSolution::RadarTrack);
+                check(track.fcs_quality == quality);
+                check(contact_quality_allows_engagement(&track) ==
+                      (quality == FireControlQuality::Positional));
+            }
+            check(found);
+        }
+    }
+
     // GR-014 Block 5 is read-only: building/publishing a plot snapshot must
     // never mutate simulation knowledge or tactical track state.
     SideContact publishOnly{};

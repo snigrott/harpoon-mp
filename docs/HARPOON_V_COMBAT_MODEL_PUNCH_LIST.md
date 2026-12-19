@@ -60,6 +60,14 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 - Direct tests cover single-contact creation from multiple prepared synthetic reports, primary continuity initialization, unknown identity retention, side-local event and handle allocation, elapsed-time-only aging, degradation and exact expiry boundary. Six standalone C++20 regressions pass; native CTest and live acceptance pending.
 - Block 2 and Block 3 structural module separation is now in place. Remaining work includes native/live acceptance, prediction scheduling, organic fusion, datalink/association and evidence-driven knowledge policies.
 
+## December 18, 2026 — Live acceptance follow-up: contact display and track quality
+
+- User reported jumping map symbols and rejected engagements during the default scenario. Server log confirmed two RED commands rejected for bearing-only game track quality despite RADAR contact symbols, while two BLUE commands succeeded.
+- Publish existing side-owned track quality in protocol v9; show it in the contact inspector and use it to explain/disable client engagement controls when that existing server precondition fails. The server still validates every command and retains all existing progression and eligibility rules.
+- [display_motion.hpp](../shared/display_motion.hpp) makes visual transitions continuous across overlapping snapshots. The plot and click selection share the same current rendered position. Bearing-only contacts never gain an interpolated fix. Ignore older snapshots in the client.
+- Interpolation uses a presentation-only 800 ms transition for non-own positional contacts; existing tactical estimates, track prediction scheduling, and game rules are unchanged. Live macOS visual acceptance remains required; server-side prediction and calibration remain follow-up.
+- Native client and server must be rebuilt together for protocol v9.
+
 ## December 17, 2026 — GR-012 independent radar observations and fused contacts (IMPLEMENTED; CI/LIVE ACCEPTANCE PENDING)
 
 **Work package GR-012 — Independent radar observations and fused contacts.** This follows the radar/EMCON baseline and precedes evidence-based classification (#14). Preserve one side-owned contact per target while treating each installed radar as an independent sensor.

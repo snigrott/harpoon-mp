@@ -1521,6 +1521,7 @@ public:
                      persisted_contact && (persisted_contact->kind == ContactKind::PassiveFix || persisted_contact->kind == ContactKind::SonarFix) ? ContactSolution::PassiveFix :
                      persisted_contact && persisted_contact->kind == ContactKind::ActiveSonarEcho ? ContactSolution::ActiveSonarEcho :
                      ContactSolution::RadarTrack);
+                t.fcs_quality = persisted_contact ? persisted_contact->fcs_quality : FireControlQuality::None;
                 t.solution_age_sec = persisted_contact
                     ? static_cast<float>(std::max(0.0, sim_time - persisted_contact->last_update_sec))
                     : 0.0f;

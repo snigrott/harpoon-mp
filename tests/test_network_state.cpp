@@ -24,6 +24,13 @@ int main() {
         CHECK(decoded.total_visible_tracks == count);
         CHECK(decoded.tracks.size() == snap.track_count);
         for (unsigned i = 0; i < decoded.track_count; ++i) CHECK(decoded.tracks[i].id == i+1);
+        if (snap.track_count) {
+            snap.tracks[0].fcs_quality = FireControlQuality::Positional;
+            auto quality_bytes = encode_snapshot(snap);
+            SnapshotPacket quality_decoded;
+            CHECK(decode_snapshot(quality_bytes.data(), quality_bytes.size(), quality_decoded));
+            CHECK(quality_decoded.tracks[0].fcs_quality == FireControlQuality::Positional);
+        }
         CHECK(!decode_snapshot(bytes.data(), bytes.size()-1, decoded));
         CHECK(decoded.track_count == snap.track_count);
         auto wrong = snap; wrong.protocol_version--;

@@ -7,7 +7,6 @@
 // Shared tactical contact state. Keep existing public type/enum names and
 // protocol values for the simulation, presentation and regression consumers.
 enum class ContactKind : uint8_t { None = 0, EsmLob = 1, PassiveFix = 2, ActiveRadar = 3, SonarBearing = 4, SonarFix = 5, ActiveSonarEcho = 6 };
-enum class FireControlQuality : uint8_t { None = 0, BearingOnly = 1, Positional = 2, FireControl = 3 };
 
 struct RadarSensorTrack {
     uint32_t observer_id = 0;

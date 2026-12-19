@@ -481,11 +481,13 @@ void MainWindow::pollNetwork() {
             history_.clear();
             plot_->setWorldState(snapshot_, history_);
             connectionLabel_->setText("Disconnected from server");
+            refreshWeaponControls();
         }
     }
 }
 
 void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
+    if (receivedSnapshot_ && incoming.sim_time_sec < snapshot_.sim_time_sec) return;
     snapshot_ = incoming;
     history_.update(snapshot_);
     receivedSnapshot_ = true;
@@ -742,10 +744,22 @@ void MainWindow::launchMissile() {
         statusBar()->showMessage("Selected weapon is carried but is not available for this engagement", 4000);
         return;
     }
+    const TrackState* target = findTrack(selectedId_);
+    if (!contact_quality_allows_engagement(target)) {
+        statusBar()->showMessage(QString::fromLatin1(contact_quality_reason(target)), 4000);
+        return;
+    }
     sendCommand(1, weaponId, selectedId_);
 }
 void MainWindow::deployChaff() { sendCommand(2); }
-void MainWindow::fireGun() { sendCommand(3, 2, selectedId_); }
+void MainWindow::fireGun() {
+    const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
+    if (!contact_quality_allows_engagement(target)) {
+        statusBar()->showMessage(QString::fromLatin1(contact_quality_reason(target)), 4000);
+        return;
+    }
+    sendCommand(3, 2, selectedId_);
+}
 
 void MainWindow::inspectContact(uint64_t id) {
     selectedId_ = id;
@@ -787,8 +801,11 @@ void MainWindow::refreshWeaponControls() {
         }
     }
     const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
-    const bool targetValid = target && target->solution != ContactSolution::Exact && !target->is_missile;
-    engageButton_->setEnabled(ready && targetValid);
+    const bool targetValid = contact_quality_allows_engagement(target);
+    engageButton_->setEnabled(connected_ && ready && targetValid);
+    engageButton_->setToolTip(!targetValid ? QString::fromLatin1(contact_quality_reason(target))
+        : !ready ? QStringLiteral("Select an available weapon")
+        : QStringLiteral("Server validates the command"));
 }
 
 void MainWindow::refreshInspector() {
@@ -859,6 +876,10 @@ void MainWindow::refreshInspector() {
     details += bearingRange + "<br>";
 
     if (!friendly) {
+        details += QString("Game track quality: %1<br>")
+                       .arg(QString::fromLatin1(contact_quality_name(track->fcs_quality)));
+        if (!historical)
+            details += QString("%1<br>").arg(QString::fromLatin1(contact_quality_reason(track)));
         details += QString("%1: %2 s<br>")
                        .arg(historical ? "Solution age at last report" : "Solution age")
                        .arg(track->solution_age_sec, 0, 'f', 1);
@@ -962,8 +983,8 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         QMenu* engage = menu.addMenu("Engage Target…");
         QAction* selectedWeapon = engage->addAction("Engage selected target with selected weapon");
         const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
-        selectedWeapon->setEnabled(target && target->solution != ContactSolution::Exact && !target->is_missile &&
-                                   weaponTable_ && weaponTable_->currentRow() >= 0);
+        selectedWeapon->setEnabled(contact_quality_allows_engagement(target) &&
+                                   engageButton_ && engageButton_->isEnabled());
         connect(selectedWeapon, &QAction::triggered, this, &MainWindow::launchMissile);
         future(&menu, "Cease Engagement");
         menu.addSeparator();

@@ -20,6 +20,7 @@ branch, not an accepted release. The five-event architecture remains unchanged.
 | GR-014 Block 3A private platform knowledge and global phase ordering | Structural separation accepted; owner confirmed native CTest pass; organic fusion, evidence-promotion rules and live acceptance remain pending |
 | GR-014 Block 3B side knowledge and fusion separation | Structural separation implemented; six standalone C++20 regressions pass; native CTest and live acceptance pending; expanded datalink and association rules deferred |
 | GR-014 Block 3C track-processing separation | Structural extraction implemented; six standalone C++20 regressions pass; native CTest and live acceptance pending; predictor scheduling and further behavior changes deferred |
+| Live acceptance follow-up: display continuity and server track-quality feedback | Implemented; native Qt build and live test pending; protocol v9 requires matched client/server |
 | Dual-unit scenario authoring and explicit legacy adapter | Implemented |
 | Ordinary platform movement SI helper | Implemented; legacy state boundary retained |
 | Database catalog mapping with source provenance | Pending |

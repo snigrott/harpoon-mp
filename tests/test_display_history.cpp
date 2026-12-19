@@ -1,9 +1,49 @@
 #include "display_history.hpp"
+#include "display_motion.hpp"
+#include "contact_presentation.hpp"
 #include <cstdlib>
 #include <cstdio>
 #define assert(expr) do { if (!(expr)) { std::fprintf(stderr, "CHECK FAILED: %s at line %d\n", #expr, __LINE__); std::abort(); } } while (false)
 #include <cstring>
 int main() {
+    // Acceptance: display interpolation is continuous across overlapping
+    // snapshots and does not rewrite source coordinates or create a fix.
+    {
+        DisplayMotion motion;
+        SnapshotPacket frame{};
+        frame.track_count = 1;
+        frame.tracks[0].id = 42;
+        frame.tracks[0].solution = ContactSolution::RadarTrack;
+        frame.tracks[0].x_nm = 0;
+        frame.sim_time_sec = 1.0;
+        motion.update(frame, 0.0);
+        frame.tracks[0].x_nm = 8;
+        frame.sim_time_sec = 1.1;
+        motion.update(frame, 100.0);
+        assert(motion.position(frame.tracks[0], 500.0).x == 4.0);
+        frame.tracks[0].x_nm = 12;
+        frame.sim_time_sec = 1.5;
+        motion.update(frame, 500.0);
+        assert(motion.position(frame.tracks[0], 500.0).x == 4.0);
+        assert(motion.position(frame.tracks[0], 900.0).x == 8.0);
+        frame.sim_time_sec = 1.9;
+        motion.update(frame, 900.0); // duplicate geometry cannot stall its animation
+        assert(motion.position(frame.tracks[0], 1300.0).x == 12.0);
+        assert(frame.tracks[0].x_nm == 12.0);
+        frame.tracks[0].solution = ContactSolution::BearingOnly;
+        motion.update(frame, 1300.0);
+        frame.tracks[0].solution = ContactSolution::RadarTrack;
+        frame.tracks[0].x_nm = 20;
+        motion.update(frame, 1400.0);
+        assert(motion.position(frame.tracks[0], 1400.0).x == 20.0);
+        assert(!contact_quality_allows_engagement(nullptr));
+        frame.tracks[0].fcs_quality = FireControlQuality::BearingOnly;
+        assert(!contact_quality_allows_engagement(&frame.tracks[0]));
+        frame.tracks[0].fcs_quality = FireControlQuality::Positional;
+        assert(contact_quality_allows_engagement(&frame.tracks[0]));
+        frame.tracks[0].solution = ContactSolution::Exact;
+        assert(!contact_quality_allows_engagement(&frame.tracks[0]));
+    }
     DisplayHistory h; SnapshotPacket s{}; s.sim_time_sec=1; s.track_count=1;
     s.tracks[0].id=7; s.tracks[0].x_nm=4; s.tracks[0].max_dp=100; s.tracks[0].dp=50;
     h.update(s); assert(!std::strcmp(h.status(h.records.at(7)),"DAMAGED"));

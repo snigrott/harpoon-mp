@@ -2,6 +2,7 @@
 
 #include "protocol.hpp"
 #include "display_history.hpp"
+#include "display_motion.hpp"
 #include "map_palette.hpp"
 #include "contact_presentation.hpp"
 #include "range_presentation.hpp"
@@ -50,11 +51,10 @@ private:
     MapPalette palette_{};
     MapStyle mapStyle_{MapStyle::Tactical};
     SnapshotPacket snapshot_{};
-    SnapshotPacket previousSnapshot_{};
+    DisplayMotion displayMotion_{};
     DisplayHistory history_{};
     QTimer renderTimer_{};
     QElapsedTimer renderClock_{};
-    qint64 snapshotArrivalMs_{0};
     uint64_t selectedId_{0};
     QPointF panNm_{30.0, 0.0};
     double pixelsPerNm_{6.5};

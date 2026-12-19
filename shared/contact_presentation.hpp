@@ -32,6 +32,30 @@ inline const char* esm_presentation_suffix(EsmPresentationState state) {
     }
 }
 
+// Mirror only the existing server quality precondition. This is not a
+// promise of acceptance: the server still decides every submitted command.
+inline bool contact_quality_allows_engagement(const TrackState* track) {
+    return track && track->solution != ContactSolution::Exact &&
+        !track->is_missile && (track->fcs_quality == FireControlQuality::Positional ||
+                             track->fcs_quality == FireControlQuality::FireControl);
+}
+inline const char* contact_quality_name(FireControlQuality quality) {
+    switch (quality) {
+        case FireControlQuality::BearingOnly: return "BEARING ONLY";
+        case FireControlQuality::Positional: return "POSITIONAL";
+        case FireControlQuality::FireControl: return "FIRE CONTROL";
+        default: return "NONE";
+    }
+}
+inline const char* contact_quality_reason(const TrackState* track) {
+    if (!track) return "Select a current contact";
+    if (track->solution == ContactSolution::Exact || track->is_missile)
+        return "Select an eligible non-friendly contact";
+    if (!contact_quality_allows_engagement(track))
+        return "Game track quality insufficient";
+    return "Track quality condition met (server checks remaining conditions)";
+}
+
 // Local map preferences do not affect the selected solution or sensor records.
 struct ContactDisplayOptions {
     bool uncertainty_areas = true;

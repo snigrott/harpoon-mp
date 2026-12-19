@@ -70,10 +70,9 @@ void TacticalPlotWidget::setRangeDisplayOptions(const RangeDisplayOptions& optio
 }
 
 void TacticalPlotWidget::setWorldState(const SnapshotPacket& snapshot, const DisplayHistory& history) {
-    previousSnapshot_ = snapshot_;
+    displayMotion_.update(snapshot, renderClock_.elapsed());
     snapshot_ = snapshot;
     history_ = history;
-    snapshotArrivalMs_ = renderClock_.elapsed();
     update();
 }
 
@@ -108,7 +107,8 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     for (size_t i = 0; i < snapshot_.track_count; ++i) {
         const auto& t = snapshot_.tracks[i];
         if (t.id != selectedId_ || t.solution != ContactSolution::Exact || t.is_missile) continue;
-        const QPointF center = worldToScreen(t.x_nm, t.y_nm);
+        const auto displayed = displayMotion_.position(t, renderClock_.elapsed());
+        const QPointF center = worldToScreen(displayed.x, displayed.y);
         QStringList statuses;
         for (const auto& ring : selected_range_rings(t, rangeDisplayOptions_)) {
             const bool onScreen = ring_intersects_viewport(center.x(), center.y(),
@@ -135,31 +135,10 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
 }
 
 void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical, double fadeAlpha) const {
-    QPointF displayWorld(t.x_nm, t.y_nm);
-    // GR-014 Block 5 is presentation-only. Interpolate only between completed
-    // server-published track states; never create or correct tactical tracks here.
-    if (!historical && t.solution != ContactSolution::BearingOnly &&
-        previousSnapshot_.sim_time_sec < snapshot_.sim_time_sec) {
-        float displayX = t.x_nm;
-        float displayY = t.y_nm;
-        const TrackState* previous = nullptr;
-        for (size_t i = 0; i < previousSnapshot_.track_count; ++i)
-            if (previousSnapshot_.tracks[i].id == t.id) {
-                previous = &previousSnapshot_.tracks[i];
-                break;
-            }
-        if (previous && previous->solution != ContactSolution::BearingOnly) {
-            const double frameMs = std::max(1.0,
-                (snapshot_.sim_time_sec - previousSnapshot_.sim_time_sec) * 1000.0);
-            const double alpha = std::clamp(
-                static_cast<double>(renderClock_.elapsed() - snapshotArrivalMs_) / frameMs,
-                0.0, 1.0);
-            displayX = static_cast<float>(previous->x_nm + (t.x_nm - previous->x_nm) * alpha);
-            displayY = static_cast<float>(previous->y_nm + (t.y_nm - previous->y_nm) * alpha);
-        }
-        displayWorld = QPointF(displayX, displayY);
-    }
-    const QPointF pos = worldToScreen(displayWorld.x(), displayWorld.y());
+    const auto displayWorld = historical
+        ? DisplayMotion::Point{t.x_nm, t.y_nm}
+        : displayMotion_.position(t, renderClock_.elapsed());
+    const QPointF pos = worldToScreen(displayWorld.x, displayWorld.y);
     const bool bearingOnly = t.solution == ContactSolution::BearingOnly;
     const bool passiveFix = t.solution == ContactSolution::PassiveFix;
     const bool positional = t.solution == ContactSolution::Exact ||
@@ -413,7 +392,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
 uint64_t TacticalPlotWidget::hitTest(const QPointF& point) const {
     double best = 18.0 * 18.0;
     uint64_t found = 0;
-    auto consider = [&](const TrackState& t, uint64_t id) {
+    auto consider = [&](const TrackState& t, uint64_t id, bool historical) {
         QPointF anchor;
         if (t.solution == ContactSolution::BearingOnly) {
             if (!show_esm_geometry(t, contactDisplayOptions_) || t.esm_bearing_count == 0) return;
@@ -424,16 +403,18 @@ uint64_t TacticalPlotWidget::hitTest(const QPointF& point) const {
                                              t.bearing_origin_y_nm + length * std::cos(br));
             anchor = origin + (end - origin) * 0.18 + QPointF(8, 0);
         } else {
-            anchor = worldToScreen(t.x_nm, t.y_nm);
+            const auto displayed = historical ? DisplayMotion::Point{t.x_nm, t.y_nm}
+                : displayMotion_.position(t, renderClock_.elapsed());
+            anchor = worldToScreen(displayed.x, displayed.y);
         }
         const QPointF d = anchor - point;
         const double distance = d.x() * d.x() + d.y() * d.y();
         if (distance < best) { best = distance; found = id; }
     };
     for (size_t i = 0; i < snapshot_.track_count; ++i)
-        consider(snapshot_.tracks[i], snapshot_.tracks[i].id);
+        consider(snapshot_.tracks[i], snapshot_.tracks[i].id, false);
     for (const auto& [id, record] : history_.records) {
-        if (!record.current) consider(record.track, id);
+        if (!record.current) consider(record.track, id, true);
     }
     return found;
 }
