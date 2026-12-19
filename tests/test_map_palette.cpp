@@ -1,6 +1,7 @@
 #include "map_palette.hpp"
 #include "range_presentation.hpp"
 #include <iostream>
+#include <cstdio>
 #define CHECK(expr) do { if (!(expr)) { std::cerr << "Failed: " << #expr << "\n"; return 1; } } while (false)
 #include <limits>
 #include <chrono>
