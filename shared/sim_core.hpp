@@ -1865,12 +1865,19 @@ private:
                         records += custody.count(target);
                     }
                 const auto* track = contact_for(side, target);
-                log_event("CONTACT TRACE [%s] target #%u fresh15s radar=%zu esm=%zu sonar=%zu active=%zu custody=%zu fusion ESM=%zu/%zu track=%d quality=%d",
+                const double radar_track_age = track &&
+                    track->kind == ContactKind::ActiveRadar &&
+                    track->radar_track_started_sec >= 0.0
+                    ? std::max(0.0, sim_time - track->radar_track_started_sec) : -1.0;
+                const size_t radar_track_sources = track
+                    ? track->radar_sensor_tracks.size() : 0;
+                log_event("CONTACT TRACE [%s] target #%u fresh15s radar=%zu esm=%zu sonar=%zu active=%zu custody=%zu fusion ESM=%zu/%zu track=%d quality=%d radar_age=%.1fs radar_sources=%zu",
                     side_str(side), target, count.radar, count.esm,
                     count.sonar, count.active_sonar, records,
                     count.esm_fused, count.esm_eligible,
                     track ? static_cast<int>(track->kind) : 0,
-                    track ? static_cast<int>(track->fcs_quality) : 0);
+                    track ? static_cast<int>(track->fcs_quality) : 0,
+                    radar_track_age, radar_track_sources);
                 ++emitted;
             }
         }
