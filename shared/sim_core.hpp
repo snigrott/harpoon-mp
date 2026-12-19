@@ -2187,6 +2187,7 @@ private:
     struct ContactTraceCount {
         size_t radar = 0, esm = 0, sonar = 0, active_sonar = 0;
         size_t esm_eligible = 0, esm_fused = 0;
+        size_t radar_esm_candidates = 0, radar_esm_matched = 0;
     };
     std::map<Side, std::map<uint32_t, ContactTraceCount>> contact_trace_counts;
     double next_contact_trace_sec = 15.0;
@@ -2203,6 +2204,8 @@ private:
                 count.active_sonar += fresh.active_sonar.size();
                 count.esm_eligible = p.esm.eligible_observation_count;
                 count.esm_fused = p.esm.count;
+                count.radar_esm_candidates += p.radar_esm.candidates;
+                count.radar_esm_matched += p.radar_esm.matched;
             }
         }
         if (sim_time < next_contact_trace_sec) return;
@@ -2225,10 +2228,11 @@ private:
                     ? std::max(0.0, sim_time - track->radar_track_started_sec) : -1.0;
                 const size_t radar_track_sources = track
                     ? track->radar_sensor_tracks.size() : 0;
-                log_event("CONTACT TRACE [%s] target #%u fresh15s radar=%zu esm=%zu sonar=%zu active=%zu custody=%zu fusion ESM=%zu/%zu track=%d quality=%d radar_age=%.1fs radar_sources=%zu",
+                log_event("CONTACT TRACE [%s] target #%u fresh15s radar=%zu esm=%zu sonar=%zu active=%zu custody=%zu fusion ESM=%zu/%zu radar_esm=%zu/%zu track=%d quality=%d radar_age=%.1fs radar_sources=%zu",
                     side_str(side), target, count.radar, count.esm,
                     count.sonar, count.active_sonar, records,
                     count.esm_fused, count.esm_eligible,
+                    count.radar_esm_matched, count.radar_esm_candidates,
                     track ? static_cast<int>(track->kind) : 0,
                     track ? static_cast<int>(track->fcs_quality) : 0,
                     radar_track_age, radar_track_sources);

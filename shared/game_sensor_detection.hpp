@@ -409,6 +409,7 @@ std::optional<game_esm::Bearing> evaluate_esm(
     bearing.share = sensor.esm_share &&
         receiver.generation != game_esm::Generation::Basic;
     bearing.time_sec = sim_time;
+    bearing.measurement_time_sec = sim_time;
     bearing.receiver_sensor_id = receiver.sensor_id;
     bearing.detection_probability = detection_probability;
     bearing.detection_roll = detection_roll;

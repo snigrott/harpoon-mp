@@ -68,6 +68,10 @@ struct Bearing {
     // remain server-side evidence and do not expose hidden emitter identity.
     double detection_probability = 0.0;
     double detection_roll = 0.0;
+    // The time at which the receiver actually made this measurement. Contact
+    // processing may carry a still-valid LOB between receiver scans by moving
+    // time_sec to the current phase; correlation must use the original time.
+    double measurement_time_sec = -1.0;
 };
 
 inline double measure(double degrees, double error, uint32_t observer, double time) {

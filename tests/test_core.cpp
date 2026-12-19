@@ -619,6 +619,21 @@ int main() {
         ob = oa; ob.observer_id = b.id; ob.sensor_id = br.sensor_id;
         ob.observer_x_nm = 4.0;
         report.fresh.radar = {oa, ob};
+        // Step 5: only time/geometry-compatible LOBs may be attached to the
+        // radar plot. Both observations remain in platform evidence, but the
+        // side report must reject the unrelated bearing.
+        game_esm::Bearing compatible{};
+        compatible.observer = a.id;
+        compatible.x = 0.0; compatible.y = 0.0;
+        compatible.degrees = std::atan2(3.0, 1.0) / game_esm::rad;
+        compatible.error = 1.0; compatible.limit = 100.0;
+        compatible.time_sec = 200.0; compatible.measurement_time_sec = 200.0;
+        compatible.receiver_sensor_id = 31;
+        game_esm::Bearing unrelated = compatible;
+        unrelated.observer = b.id;
+        unrelated.degrees = 180.0;
+        unrelated.receiver_sensor_id = 32;
+        report.fresh.esm = {unrelated, compatible};
         std::vector<game_side_knowledge::TargetEvidenceReport<Entity>> reports{report};
         PlatformEvidenceStore custody;
         auto& earlier = custody[Side::Blue][a.id][target.id];
@@ -645,6 +660,11 @@ int main() {
         check(update.primary && update.primary->observer->id == a.id);
         check(std::abs(update.radar.x - 3.0) < 1e-9);
         check(std::abs(update.radar.y - 1.0) < 1e-9);
+        check(update.radar_esm.candidates == 2);
+        check(update.radar_esm.matched == 1);
+        check(update.radar_esm.qualified());
+        check(update.esm.count == 1);
+        check(update.esm.first.receiver_sensor_id == compatible.receiver_sensor_id);
         check(update.radar.primary_x == 2.0 && update.radar.primary_range == 1.0);
         check(update.retained_radar.size() == 3);
         check(old.estimated_x_nm == 50.0 && old.radar_observations.size() == 1);
@@ -660,6 +680,16 @@ int main() {
         const auto expired = game_side_knowledge::prepare(reports, custody.at(Side::Blue),
             tracks, platforms, 201.0, 180.0);
         check(expired.targets.front().retained_radar.size() == 2);
+
+        // Original measurement time, not a held LOB's phase-local carry time,
+        // governs correlation with a new radar plot.
+        auto stale = compatible;
+        stale.time_sec = 215.0;
+        stale.measurement_time_sec = 180.0;
+        const auto stale_result = game_side_knowledge::correlate_radar_esm(
+            {stale}, 3.0, 1.0, 215.0, 215.0);
+        check(stale_result.first.empty());
+        check(!stale_result.second.qualified());
     }
 
     // GR-014 Block 3C: direct track manager, with only prepared synthetic
@@ -3615,5 +3645,40 @@ int main() {
             silent_platforms[0], silent_platforms[1], 10.0, 2.0,
             esm_environment, pair_availability, silent_availability);
         check(silent_detection.esm.empty());
+
+        // Step 5 end-to-end: an emitting missile body observed by both sensor
+        // families goes through the ordinary Simulation sensor phase. The
+        // side track keeps the radar position and only the geometrically
+        // compatible seeker LOB; no missile-specific tracker is invoked.
+        Simulation correlatedMissile;
+        Entity combinedObserver = observer;
+        combinedObserver.emcon_mode = EmconMode::Active;
+        combinedObserver.radar_active = true;
+        RadarSensorRuntime airSearch{};
+        airSearch.sensor_id = 78;
+        airSearch.air_search = true;
+        airSearch.scan_interval_sec = 1.0;
+        for (double& range : airSearch.air_detection_nm) range = 100.0;
+        combinedObserver.radars = {airSearch};
+        Entity combinedMissile = missile;
+        combinedMissile.target_id = combinedObserver.id;
+        combinedMissile.fuel_remaining_nm = 100.0;
+        combinedMissile.missile_seeker.active_radar = true;
+        combinedMissile.missile_seeker.activation_phase =
+            MissileSeekerActivationPhase::Launch;
+        correlatedMissile.entities = {combinedObserver, combinedMissile};
+        correlatedMissile.tick(1.0);
+        check(correlatedMissile.last_contact_phases == std::vector<ContactProcessingPhase>({
+            ContactProcessingPhase::DetectionAndEvidence,
+            ContactProcessingPhase::IndividualPlatformKnowledge,
+            ContactProcessingPhase::SideKnowledgeAndFusion,
+            ContactProcessingPhase::TrackManagement}));
+        const auto& correlated = correlatedMissile.blue_contacts.at(combinedMissile.id);
+        check(correlated.kind == ContactKind::ActiveRadar);
+        check(correlated.esm_live_bearing_count == 1);
+        const auto& local = correlatedMissile.platform_contacts.at(Side::Blue)
+            .at(combinedObserver.id).at(combinedMissile.id);
+        check(local.radar_observations.size() == 1);
+        check(local.esm_observations.size() == 1);
     }
 }

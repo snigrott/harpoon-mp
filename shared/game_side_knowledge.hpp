@@ -4,6 +4,7 @@
 #include "game_esm.hpp"
 #include <limits>
 #include <tuple>
+#include <utility>
 
 // GR-014 Block 3B: read-only side report association and fusion. No tactical
 // position, motion, track clocks, plot state or side contact is modified here.
@@ -84,6 +85,60 @@ struct RadarFusion {
     double x = 0.0, y = 0.0, total_weight = 0.0;
     double primary_x = 0.0, primary_y = 0.0, primary_range = 0.0;
 };
+
+struct RadarEsmCorrelation {
+    size_t candidates = 0;
+    size_t matched = 0;
+    double largest_residual_deg = 0.0;
+    bool qualified() const { return matched > 0; }
+};
+
+inline double angular_residual_deg(double a, double b) {
+    return std::abs(std::remainder(a - b, 360.0));
+}
+
+// Step 5: associate ESM LOBs with a radar plot only when the receiver
+// geometry and measurement times agree. The caller has already partitioned
+// reports by side; this function consumes measurements only and never reads
+// target truth, missile state, affiliation, or launcher identity.
+inline std::pair<std::vector<game_esm::Bearing>, RadarEsmCorrelation>
+correlate_radar_esm(const std::vector<game_esm::Bearing>& observations,
+                    double radar_x_nm, double radar_y_nm,
+                    double radar_time_sec, double now_sec) {
+    constexpr double MAX_MEASUREMENT_AGE_SEC = 30.0;
+    constexpr double MAX_TIME_SKEW_SEC = 15.0;
+    std::vector<game_esm::Bearing> matched;
+    RadarEsmCorrelation result;
+    for (const auto& bearing : observations) {
+        const double measured_at = bearing.measurement_time_sec >= 0.0
+            ? bearing.measurement_time_sec : bearing.time_sec;
+        if (!std::isfinite(measured_at) || !std::isfinite(radar_time_sec) ||
+            now_sec - measured_at < -1e-9 ||
+            now_sec - measured_at > MAX_MEASUREMENT_AGE_SEC ||
+            std::abs(measured_at - radar_time_sec) > MAX_TIME_SKEW_SEC)
+            continue;
+        ++result.candidates;
+        const double dx = radar_x_nm - bearing.x;
+        const double dy = radar_y_nm - bearing.y;
+        const double range_nm = std::hypot(dx, dy);
+        if (!std::isfinite(range_nm) || range_nm <= 0.0 ||
+            (bearing.limit > 0.0 && range_nm > bearing.limit + 1e-9))
+            continue;
+        const double expected = std::fmod(
+            std::atan2(dx, dy) / game_esm::rad + 360.0, 360.0);
+        const double residual = angular_residual_deg(
+            bearing.degrees, expected);
+        result.largest_residual_deg = std::max(
+            result.largest_residual_deg, residual);
+        // Three sigma with a small display/gameplay floor accommodates the
+        // independent radar and ESM measurement noise already in the model.
+        const double tolerance = std::max(3.0, bearing.error * 3.0);
+        if (residual > tolerance + 1e-9) continue;
+        matched.push_back(bearing);
+        ++result.matched;
+    }
+    return {std::move(matched), result};
+}
 
 // Preserve existing co-phase scalar fusion. This is a measurement, not a
 // maintained track; no new accuracy or sensor parameters are introduced.
@@ -249,6 +304,7 @@ struct PreparedReport {
     const RadarReportSource<Platform>* primary = nullptr;
     RadarFusion radar;
     game_esm::Solution esm;
+    RadarEsmCorrelation radar_esm;
     SonarFusion sonar;
     std::vector<RadarObservation> retained_radar;
 };
@@ -277,7 +333,22 @@ SideReports<Platform> prepare(const std::vector<TargetEvidenceReport<Platform>>&
                                       result.primary->radar->sensor_id);
         auto esm = game_sensor_evidence::esm_for_contact_processing(
             logs, report.target->id, report.fresh.esm, platforms, now);
-        result.esm = game_esm::select(esm, now);
+        if (result.primary) {
+            double radar_time = now;
+            const auto primary_sample = std::find_if(report.fresh.radar.begin(),
+                report.fresh.radar.end(), [&](const RadarObservation& sample) {
+                    return sample.observer_id == result.primary->observer->id &&
+                        sample.sensor_id == result.primary->radar->sensor_id;
+                });
+            if (primary_sample != report.fresh.radar.end())
+                radar_time = primary_sample->time_sec;
+            auto correlated = correlate_radar_esm(
+                esm, result.radar.x, result.radar.y, radar_time, now);
+            result.radar_esm = correlated.second;
+            result.esm = game_esm::select(correlated.first, now);
+        } else {
+            result.esm = game_esm::select(esm, now);
+        }
         std::vector<SonarObservation> passive, active;
         const auto old = contacts.find(report.target->id);
         if (old != contacts.end() && !(now - old->second.last_evidence_sec > drop_sec)) {

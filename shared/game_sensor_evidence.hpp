@@ -226,6 +226,8 @@ std::vector<game_esm::Bearing> esm_for_contact_processing(
                 });
             if (already_current) continue;
             auto retained = old;
+            if (retained.measurement_time_sec < 0.0)
+                retained.measurement_time_sec = old.time_sec;
             retained.time_sec = now_sec;
             observations.push_back(retained);
         }
