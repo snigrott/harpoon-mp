@@ -19,6 +19,8 @@ class QMouseEvent;
 class QWheelEvent;
 class QPaintEvent;
 
+enum class ContactSymbolStyle : uint8_t { Existing = 0, MilStd2525 = 1 };
+
 class TacticalPlotWidget final : public QWidget {
     Q_OBJECT
 public:
@@ -31,6 +33,7 @@ public:
     bool reloadMapPalette(QString& error);
     void setMapStyle(MapStyle style);
     void setMapColorScheme(MapColorScheme scheme);
+    void setContactSymbolStyle(ContactSymbolStyle style);
     void setContactDisplayOptions(const ContactDisplayOptions& options);
     ContactDisplayOptions contactDisplayOptions() const { return contactDisplayOptions_; }
     void setRangeDisplayOptions(const RangeDisplayOptions& options);
@@ -59,6 +62,7 @@ private:
     BathymetryMapLayer bathymetry_{};
     MapStyle mapStyle_{MapStyle::Tactical};
     MapColorScheme mapColorScheme_{MapColorScheme::DefaultMap};
+    ContactSymbolStyle contactSymbolStyle_{ContactSymbolStyle::Existing};
     SnapshotPacket snapshot_{};
     SnapshotPacket debugTruth_{};
     bool debugView_{false};
