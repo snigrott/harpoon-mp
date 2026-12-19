@@ -78,7 +78,7 @@ sleep 1
 # Clear the old server dashboard before CMake writes compiler/test output.
 # Reset attributes as well as clearing the visible screen and returning home.
 if [ -t 1 ]; then
-    printf '\\033[0m\\033[2J\\033[H'
+    printf '\033[0m\033[2J\033[H'
 fi
 
 echo
