@@ -17,6 +17,25 @@
     "speed_kts": 560,
     "damage_dp": 95,
     "guidance": "Radio Command + terminal acoustic homing torpedo",
-    "role": "anti_ship"
+    "role": "anti_ship",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": null,
+      "director_required": null,
+      "director_roles": [
+        "asw_fire_control",
+        "command_guidance"
+      ],
+      "post_launch_support": [
+        "command_link"
+      ],
+      "terminal_seeker": [
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "confidence": "low",
+      "notes": "Current record describes radio-command guidance followed by a terminal acoustic-homing torpedo. The command-guidance phase implies a continuing link and target tracking, but the exact weapon director, update path, and payload seeker model/sequence are not sufficiently specified. The surface and subsurface modes may have different requirements."
+    }
   }
 }
