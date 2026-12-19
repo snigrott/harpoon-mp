@@ -114,8 +114,13 @@ int main() {
 
         local.esm_observations.clear(); local.sonar_observations.push_back(SonarObservation{
             .observer_id = observer.id, .sensor_id = 21});
+        // One passive-sonar hit creates evidence but is not enough to classify.
         game_platform_knowledge::assess(local, catalog, platforms, 14.0);
+        check(!local.classified && local.contact_type == "unknown");
+        local.passive_sonar_observation_counts[21] = 2;
+        game_platform_knowledge::assess(local, catalog, platforms, 29.0);
         check(local.classified && local.contact_type == "subsurface");
+        check(local.classification_reason.find("SONAR-P#21 submarine-search") != std::string::npos);
     }
 
     Simulation s;

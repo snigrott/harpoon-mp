@@ -51,8 +51,11 @@ std::vector<EvidenceVote> domain_votes(const PlatformContactRecord& contact,
     // Sonar can distinguish surface from submerged only when the recorded
     // array has one exclusive search role. A dual-role array is not decisive.
     const auto add_sonar = [&](const std::vector<SonarObservation>& samples,
+                               const std::map<int, uint32_t>& confirmations,
                                const char* family) {
         for (const auto& sample : samples) {
+            const auto count = confirmations.find(sample.sensor_id);
+            if (count == confirmations.end() || count->second < 2) continue;
             const auto sensor = std::find_if(observer->sonars.begin(), observer->sonars.end(),
                 [&](const SonarSensorRuntime& sonar) { return sonar.sensor_id == sample.sensor_id; });
             if (sensor == observer->sonars.end()) continue;
@@ -64,8 +67,8 @@ std::vector<EvidenceVote> domain_votes(const PlatformContactRecord& contact,
             }
         }
     };
-    add_sonar(contact.sonar_observations, "SONAR-P");
-    add_sonar(contact.active_sonar_observations, "SONAR-A");
+    add_sonar(contact.sonar_observations, contact.passive_sonar_observation_counts, "SONAR-P");
+    add_sonar(contact.active_sonar_observations, contact.active_sonar_observation_counts, "SONAR-A");
     return votes;
 }
 

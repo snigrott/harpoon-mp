@@ -30,9 +30,11 @@ struct PlatformContactRecord {
     std::string classification_reason;
     std::vector<std::string> classification_history;
     std::vector<RadarObservation> radar_observations;
-    // Confirmation count per physical radar; capped at the two observations
-    // needed before a search-role vote can contribute to classification.
+    // Confirmation counts per physical sensor; a single hit is insufficient
+    // to promote a search-domain classification. Counts are observer-local.
     std::map<int, uint32_t> radar_observation_counts;
+    std::map<int, uint32_t> passive_sonar_observation_counts;
+    std::map<int, uint32_t> active_sonar_observation_counts;
     std::vector<game_esm::Bearing> esm_observations;
     std::vector<SonarObservation> sonar_observations;
     std::vector<SonarObservation> active_sonar_observations;
@@ -111,12 +113,34 @@ inline void record_target(PlatformEvidenceLogs& logs, uint32_t target_id,
         record_sample(logs, sample.observer_id, target_id, sample,
             &PlatformContactRecord::radar_observations, sensor_key);
     }
-    for (const auto& sample : fresh.passive_sonar)
+    for (const auto& sample : fresh.passive_sonar) {
+        auto& local = logs[sample.observer_id][target_id];
+        const auto previous = std::find_if(local.sonar_observations.begin(),
+            local.sonar_observations.end(), [&](const SonarObservation& old) {
+                return old.sensor_id == sample.sensor_id;
+            });
+        if (previous == local.sonar_observations.end() ||
+            sample.time_sec > previous->time_sec + 1e-9) {
+            auto& count = local.passive_sonar_observation_counts[sample.sensor_id];
+            if (count < 2) ++count;
+        }
         record_sample(logs, sample.observer_id, target_id, sample,
             &PlatformContactRecord::sonar_observations, sensor_key);
-    for (const auto& sample : fresh.active_sonar)
+    }
+    for (const auto& sample : fresh.active_sonar) {
+        auto& local = logs[sample.observer_id][target_id];
+        const auto previous = std::find_if(local.active_sonar_observations.begin(),
+            local.active_sonar_observations.end(), [&](const SonarObservation& old) {
+                return old.sensor_id == sample.sensor_id;
+            });
+        if (previous == local.active_sonar_observations.end() ||
+            sample.time_sec > previous->time_sec + 1e-9) {
+            auto& count = local.active_sonar_observation_counts[sample.sensor_id];
+            if (count < 2) ++count;
+        }
         record_sample(logs, sample.observer_id, target_id, sample,
             &PlatformContactRecord::active_sonar_observations, sensor_key);
+    }
     for (const auto& sample : fresh.esm)
         record_sample(logs, sample.observer, target_id, sample,
             &PlatformContactRecord::esm_observations,

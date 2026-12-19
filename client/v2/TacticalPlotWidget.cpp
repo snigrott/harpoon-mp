@@ -269,9 +269,15 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         if (snapshot_.tracks[i].is_missile) drawTrack(p, snapshot_.tracks[i], false);
     }
 
-    // Fixed 0–60 nautical mile scale, divided into three 20 nm segments.
-    // Keep the map fully visible beneath it: no opaque panel/background.
-    const double scaleWidth = 60.0 * pixelsPerNm_;
+    // Adaptive nautical-mile scale: keep it compact at close zoom levels
+    // instead of imposing a zoom ceiling to fit a fixed 60 nm bar.
+    const double scaleLimitPx = std::max(120.0, width() * 0.32);
+    const double maxScaleNm = std::min(60.0, scaleLimitPx / pixelsPerNm_);
+    double scaleNm = 1.0;
+    for (const double candidate : {60.0, 50.0, 40.0, 30.0, 20.0, 10.0, 5.0, 2.0, 1.0}) {
+        if (candidate <= maxScaleNm) { scaleNm = candidate; break; }
+    }
+    const double scaleWidth = scaleNm * pixelsPerNm_;
     const double scaleX = width() - scaleWidth - 24.0;
     const double scaleY = height() - 58.0;
     if (scaleX >= 12.0 && scaleY >= 12.0) {
@@ -286,15 +292,16 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         p.setPen(QPen(scaleText, 2.0, Qt::SolidLine, Qt::SquareCap));
         p.drawLine(QPointF(scaleX, scaleY), QPointF(scaleX + scaleWidth, scaleY));
 
-        for (int nm = 0; nm <= 60; nm += 20) {
+        for (int tick = 0; tick <= 2; ++tick) {
+            const double nm = scaleNm * tick / 2.0;
             const double x = scaleX + nm * pixelsPerNm_;
             p.setPen(QPen(scaleInk, 4.0, Qt::SolidLine, Qt::SquareCap));
             p.drawLine(QPointF(x, scaleY - 5.0), QPointF(x, scaleY + 5.0));
             p.setPen(QPen(scaleText, 1.8, Qt::SolidLine, Qt::SquareCap));
             p.drawLine(QPointF(x, scaleY - 5.0), QPointF(x, scaleY + 5.0));
 
-            const QString label = nm == 0 ? "0" : QString::number(nm);
-            const double half = nm == 0 ? 4.0 : 12.0;
+            const QString label = QString::number(nm, 'f', std::floor(nm) == nm ? 0 : 1);
+            const double half = tick == 0 ? 4.0 : 12.0;
             p.setPen(scaleInk);
             p.drawText(QPointF(x - half + 1.0, scaleY - 7.0 + 1.0), label);
             p.setPen(scaleText);
@@ -750,9 +757,17 @@ void TacticalPlotWidget::mouseReleaseEvent(QMouseEvent* e) {
 
 void TacticalPlotWidget::wheelEvent(QWheelEvent* e) {
     const double factor = e->angleDelta().y() > 0 ? 1.12 : 1.0 / 1.12;
-    // Preserve room for the fixed 60 nm scale bar at the lower-right.
-    const double maxScale = std::max(2.5, std::min(35.0, (width() - 180.0) / 60.0));
-    pixelsPerNm_ = std::clamp(pixelsPerNm_ * factor, 2.5, maxScale);
+    constexpr double minScale = 2.5;
+    constexpr double maxScale = 120.0;
+
+    // Zoom around the mouse pointer so the detail under inspection stays put.
+    const QPointF center = rect().center();
+    const QPointF cursor = e->position();
+    const double worldX = panNm_.x() + (cursor.x() - center.x()) / pixelsPerNm_;
+    const double worldY = panNm_.y() - (cursor.y() - center.y()) / pixelsPerNm_;
+    pixelsPerNm_ = std::clamp(pixelsPerNm_ * factor, minScale, maxScale);
+    panNm_.setX(worldX - (cursor.x() - center.x()) / pixelsPerNm_);
+    panNm_.setY(worldY + (cursor.y() - center.y()) / pixelsPerNm_);
     update();
     e->accept();
 }
