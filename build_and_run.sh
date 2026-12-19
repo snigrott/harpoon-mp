@@ -1,7 +1,7 @@
 #!/bin/sh
 #
 # build_and_run.sh
-# Update, build, test, and launch a complete local Harpoon MP 2.4 session.
+# Update, clean-build, test, and launch a complete local Harpoon MP 2.4 session.
 #
 # Run from anywhere inside the checkout:
 #   ./build_and_run.sh
@@ -21,7 +21,7 @@ SERVER_LOG="server.log"
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$SCRIPT_DIR"
 
-echo "== Harpoon MP 2.4 update/build/run =="
+echo "== Harpoon MP 2.4 update/clean-build/run =="
 echo "Repository: $SCRIPT_DIR"
 
 if ! command -v git >/dev/null 2>&1; then
@@ -46,8 +46,21 @@ if [ "$(git branch --show-current)" != "$BRANCH" ]; then
     echo "ERROR: Expected $BRANCH. Switch explicitly before running this launcher." >&2
     exit 1
 fi
+# A fast-forward pull may leave a locally ahead branch unchanged. Refuse
+# to launch it as "latest" and never reset/discard local commits.
+LAUNCHER_BEFORE=$(git hash-object "$SCRIPT_DIR/build_and_run.sh")
 git fetch origin
 git pull --ff-only origin "$BRANCH"
+if [ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/$BRANCH")" ]; then
+    echo "ERROR: Local HEAD differs from origin/$BRANCH; review local commits before rebuilding." >&2
+    exit 1
+fi
+
+# If pull updated this launcher, use the refreshed script for this run.
+if [ "$LAUNCHER_BEFORE" != "$(git hash-object "$SCRIPT_DIR/build_and_run.sh")" ]; then
+    echo "Launcher updated; restarting with latest version."
+    exec sh "$SCRIPT_DIR/build_and_run.sh" "$@"
+fi
 
 echo
 echo "Revision:"
@@ -63,7 +76,17 @@ pkill -x sim_client 2>/dev/null || true
 sleep 1
 
 echo
-echo "== Configuring Release build with tests =="
+echo "== Removing existing local build =="
+# Delete only the fixed generated build directory, not the checkout,
+# scenario files, database, configuration, or diagnostic logs.
+if [ "$BUILD_DIR" != "build" ] || [ -z "$SCRIPT_DIR" ] || [ "$SCRIPT_DIR" = "/" ]; then
+    echo "ERROR: Refusing to remove unexpected build directory: $SCRIPT_DIR/$BUILD_DIR" >&2
+    exit 1
+fi
+rm -rf -- "$SCRIPT_DIR/$BUILD_DIR"
+
+echo
+echo "== Configuring fresh Release build with tests =="
 
 # Match docs/BUILDING.md. Homebrew Qt needs an explicit prefix on macOS.
 case "$(uname -s)" in
