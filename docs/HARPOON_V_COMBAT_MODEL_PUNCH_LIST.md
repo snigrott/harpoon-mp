@@ -745,3 +745,9 @@ Client-only changes; no simulation or protocol changes.
 - [ ] Run local launcher; press G in each joined client. Confirm all living BLUE, RED and NEUTRAL units and in-flight missiles use authoritative positions, identity and side colors, without ESM history or uncertainty geometry.
 - [ ] Confirm debug mode is read-only, has a persistent banner, and a second G restores the exact side-specific picture and command controls. Toggling one client must not change another.
 - [ ] Start the server without `--debug-view`; G must be unavailable and no truth stream is sent. Verify a client disconnect clears debug data.
+
+#### Neutral radar EMCON regression
+
+- Fixed 16-bit narrowing of 32-bit catalog sensor IDs in snapshot publication and the client command path. Merchant navigation radar ID 999000019 now round-trips unchanged. Regression exercises neutral radar OFF/ON, independent ship control and foreign-side rejection. No wire-layout or protocol-version change.
+- The platform radar selector is labelled Radar default; individual sensor overrides retain precedence. Sensor buttons show commanded mode and their tooltip reports actual emission state.
+- [ ] Native acceptance: select each neutral merchant ship, cycle its individual radar OFF / INT / ON, and verify server EMCON events and god-mode position/range presentation.

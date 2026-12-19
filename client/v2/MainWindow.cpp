@@ -80,7 +80,8 @@ void MainWindow::buildInterface() {
     radarEmission_ = new QLabel("No controlled ship", statusGroup);
     statusForm->addRow("Course", heading_);
     statusForm->addRow("Speed", speed_);
-    statusForm->addRow("Radar mode", radar_);
+    statusForm->addRow("Radar default", radar_);
+    radar_->setToolTip("Default for radars without an individual EMCON override. Use Sensors / EMCON to control a fitted radar.");
     statusForm->addRow("Emission", radarEmission_);
     layout->addWidget(statusGroup);
 
@@ -702,7 +703,11 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         }
         for (uint8_t i = 0; i < own.sensor_count; ++i) {
             const auto& sensor = own.sensors[i]; auto* button = qobject_cast<QPushButton*>(sensorTable_->cellWidget(i, 2)); if (!button) continue;
-            button->setEnabled(sensor.controllable && connected_ && syncedOrders_);
+            button->setEnabled(!debugView_ && sensor.controllable && connected_ && syncedOrders_);
+            button->setToolTip(QString("Sensor ID: %1 | %2. %3")
+                .arg(sensor.sensor_id)
+                .arg(sensor.emitting ? "Transmitting" : "Not transmitting")
+                .arg(sensor.controllable ? "Click to cycle ON / OFF / INT" : "Read only"));
             if (!sensor.controllable) { button->setText(sensor.family == SensorFamily::Radar ? "UNAVAILABLE" : "PASSIVE"); button->setStyleSheet("QPushButton { background-color: #667085; color: white; font-weight: bold; }"); }
             else if (sensor.mode == EmconMode::Active) { button->setText("ON"); button->setStyleSheet("QPushButton { background-color: #238636; color: white; font-weight: bold; }"); }
             else if (sensor.mode == EmconMode::Intermittent) { button->setText("INT"); button->setStyleSheet("QPushButton { background-color: #d29922; color: black; font-weight: bold; }"); }
@@ -767,7 +772,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
 }
 
 void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t targetHandle, RadarModeOrder radarOrder,
-                             SensorFamily sensorFamily, uint16_t sensorId, EmconMode sensorMode) {
+                             SensorFamily sensorFamily, uint32_t sensorId, EmconMode sensorMode) {
     if (debugView_) return;
     if (!connected_ || !peer_) {
         statusBar()->showMessage("No server connection — command not sent", 3000);

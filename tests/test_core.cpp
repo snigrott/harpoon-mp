@@ -2773,6 +2773,66 @@ int main() {
     check(sensorSnapshot.tracks[0].sensors[0].sensor_id == 65001);
     check(sensorSnapshot.tracks[0].sensors[1].sensor_id == 65002);
 
+    // Exercise the actual merchant catalog, including IDs that cannot fit
+    // in uint16_t. Use the exact ID published by the side snapshot, as the
+    // client does, to issue independent neutral sensor orders.
+    Simulation merchantOrders;
+    check(merchantOrders.load_scenario(HARPOON_TEST_DATABASE));
+    const auto merchantPicture = merchantOrders.build_snapshot(Side::Neutral);
+    std::vector<uint32_t> merchantIds;
+    for (size_t i = 0; i < merchantPicture.track_count; ++i) {
+        const auto& own = merchantPicture.tracks[i];
+        if (own.solution != ContactSolution::Exact || own.is_missile) continue;
+        check(own.side == Side::Neutral);
+        check(own.radar_active);
+        check(own.sensor_count > 0);
+        check(own.sensors[0].family == SensorFamily::Radar);
+        check(own.sensors[0].sensor_id == 999000019u);
+        check(own.sensors[0].controllable);
+        merchantIds.push_back(static_cast<uint32_t>(own.id));
+    }
+    check(merchantIds.size() == 2);
+    auto merchantEmitting = [&](uint32_t id) {
+        for (const auto& e : merchantOrders.entities)
+            if (e.id == id) return e.has_current_radar_emission();
+        check(false);
+        return false;
+    };
+    // The wire codec must preserve the entire 32-bit ID as well.
+    const auto merchantBytes = encode_snapshot(merchantPicture);
+    SnapshotPacket merchantDecoded;
+    check(decode_snapshot(merchantBytes.data(), merchantBytes.size(), merchantDecoded));
+    check(merchantDecoded.tracks[0].sensors[0].sensor_id == 999000019u);
+    CommandPacket merchantOrder{};
+    merchantOrder.controlled_id = merchantIds.front();
+    merchantOrder.target_heading_deg = merchantDecoded.tracks[0].heading_deg;
+    merchantOrder.target_speed_kts = merchantDecoded.tracks[0].speed_kts;
+    merchantOrder.defense = merchantDecoded.tracks[0].defense;
+    merchantOrder.offense = merchantDecoded.tracks[0].offense;
+    merchantOrder.set_sensor_emcon = 1;
+    merchantOrder.sensor_family = SensorFamily::Radar;
+    merchantOrder.sensor_id = merchantDecoded.tracks[0].sensors[0].sensor_id;
+    merchantOrder.sensor_emcon = EmconMode::Passive;
+    merchantOrders.queue_command(Side::Blue, merchantOrder);
+    merchantOrders.tick(0.1);
+    check(merchantEmitting(merchantIds.front()));
+    merchantOrders.queue_command(Side::Neutral, merchantOrder);
+    merchantOrders.tick(0.1);
+    check(!merchantEmitting(merchantIds.front()));
+    check(merchantEmitting(merchantIds.back()));
+    const auto merchantOffPicture = merchantOrders.build_snapshot(Side::Neutral);
+    check(!merchantOffPicture.tracks[0].radar_active);
+    check(merchantOffPicture.tracks[0].sensors[0].mode == EmconMode::Passive);
+    check(!merchantOffPicture.tracks[0].sensors[0].emitting);
+    merchantOrder.sensor_emcon = EmconMode::Active;
+    merchantOrders.queue_command(Side::Neutral, merchantOrder);
+    merchantOrders.tick(0.1);
+    check(merchantEmitting(merchantIds.front()));
+    const auto merchantOnPicture = merchantOrders.build_snapshot(Side::Neutral);
+    check(merchantOnPicture.tracks[0].radar_active);
+    check(merchantOnPicture.tracks[0].sensors[0].mode == EmconMode::Active);
+    check(merchantOnPicture.tracks[0].sensors[0].emitting);
+
     // Each observing platform owns a separate custody log. Detection by the
     // second ship contributes to the fused side picture without fabricating a
     // local detection record for the first ship (or vice versa).

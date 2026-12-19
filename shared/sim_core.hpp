@@ -1590,7 +1590,7 @@ private:
                 if (friendly) {
                     auto add_sensor_state = [&](int id, SensorFamily family, EmconMode mode, bool emitting, bool controllable, const char* name) {
                         if (id <= 0 || t.sensor_count >= MAX_TRACK_SENSORS) return;
-                        SensorState& state = t.sensors[t.sensor_count++]; state.sensor_id = static_cast<uint16_t>(id);
+                        SensorState& state = t.sensors[t.sensor_count++]; state.sensor_id = static_cast<uint32_t>(id);
                         state.family = family; state.mode = mode; state.emitting = emitting ? 1 : 0; state.controllable = controllable ? 1 : 0;
                         std::snprintf(state.name, sizeof(state.name), "%s", name ? name : "Sensor");
                     };
