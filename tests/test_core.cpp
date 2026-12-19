@@ -2047,28 +2047,27 @@ int main() {
     radarTrackScenario.blue_contacts.at(radarTarget.id).platform_identified = false;
     check(std::hypot(initialRadarTrack->x_nm - radarTarget.x_nm,
                      initialRadarTrack->y_nm - radarTarget.y_nm) > 0.01);
+    // A successful radar detection already contains measured range and
+    // bearing, so it must establish a positional solution immediately.
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
-          FireControlQuality::BearingOnly);
+          FireControlQuality::Positional);
 
-    // A second radar observation of a moving target should establish
-    // course/speed immediately; motion knowledge is independent of the slower
-    // FCS-quality progression.
+    // A second radar observation establishes motion without changing the
+    // already-positional contact quality.
     radarTrackScenario.tick(1.0);
     const auto motionRadarSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
     const TrackState* motionRadarTrack = findRadarTrack(motionRadarSnapshot);
     check(motionRadarTrack != nullptr && motionRadarTrack->motion_known == 1);
     check(motionRadarTrack->speed_kts > 17.0f && motionRadarTrack->speed_kts < 19.0f);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
-          FireControlQuality::BearingOnly);
+          FireControlQuality::Positional);
 
-    for (int turn_second = 0; turn_second < 179; ++turn_second)
+    // Repeated search-radar detections do not manufacture FireControl quality
+    // merely by waiting; that stage needs actual fire-control evidence.
+    for (int turn_second = 0; turn_second < 360; ++turn_second)
         radarTrackScenario.tick(1.0);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
           FireControlQuality::Positional);
-    for (int turn_second = 0; turn_second < 180; ++turn_second)
-        radarTrackScenario.tick(1.0);
-    check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
-          FireControlQuality::FireControl);
 
     // Natural contact expiry invalidates the old handle. Reacquisition
     // receives a fresh value, and the old handle cannot mutate the new track.
