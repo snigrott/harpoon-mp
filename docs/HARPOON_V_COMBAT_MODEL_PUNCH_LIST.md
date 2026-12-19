@@ -50,7 +50,15 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 - Read only prior side-owned sensor history; no tactical position, motion, uncertainty or track clock is modified by preparation. Keep existing sensor provenance, retention limits, expired-track exclusion, ESM sharing and sonar sharing eligibility. Retained estimates and hold decisions remain in the track processor.
 - Project already assessed classification and PID onto existing or newly created side contacts after legacy track application; retain manual affiliation and event ordering. No new association, datalink, or knowledge-promotion rules; existing target keys remain internal.
 - Tests cover side isolation, deterministic report selection, read-only fused measurements, prior history expiry, manual affiliation, and phase order. Six standalone C++20 regressions pass; native CTest and live acceptance pending.
-- Next: Block 3C track management module extraction.
+- Owner requested proceeding to Block 3C; separate native CTest result for 3B not yet reported.
+
+## December 18, 2026 — GR-014 Block 3C track management separation
+
+- [game_track_management.hpp](../shared/game_track_management.hpp) owns tactical contact state, aging and expiry, bearing-only representation, ESM continuity, per-radar track history, quality and uncertainty, and application of already fused side measurements. The simulation delegates each side using explicit state, time, numbering, event and handle-allocation interfaces.
+- Preserve existing measurement application, continuity decisions, event ordering, degradation and contact-retention rules. Existing optional predictor is extracted but not newly scheduled; coordinated prediction and uncertainty clocks require a separate behavior change.
+- Fix pre-existing primary radar history pointer invalidation when a later sensor grows the history vector; snapshot the necessary scalar before appending. No sensor parameters or gameplay tuning.
+- Direct tests cover single-contact creation from multiple prepared synthetic reports, primary continuity initialization, unknown identity retention, side-local event and handle allocation, elapsed-time-only aging, degradation and exact expiry boundary. Six standalone C++20 regressions pass; native CTest and live acceptance pending.
+- Block 2 and Block 3 structural module separation is now in place. Remaining work includes native/live acceptance, prediction scheduling, organic fusion, datalink/association and evidence-driven knowledge policies.
 
 ## December 17, 2026 — GR-012 independent radar observations and fused contacts (IMPLEMENTED; CI/LIVE ACCEPTANCE PENDING)
 

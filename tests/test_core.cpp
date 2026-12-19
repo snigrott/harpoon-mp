@@ -450,6 +450,74 @@ int main() {
         check(expired.targets.front().retained_radar.size() == 2);
     }
 
+    // GR-014 Block 3C: direct track manager, with only prepared synthetic
+    // measurements, explicit clock, contact numbering and event callbacks.
+    {
+        ContactDesignationCatalog catalog;
+        std::string error;
+        check(catalog.load(std::filesystem::path(HARPOON_SOURCE_DIR) /
+            "config" / "contact_designators.json", error));
+        Entity a{}, b{}, target{};
+        a.id = 901; a.side = Side::Blue;
+        b.id = 902; b.side = Side::Blue;
+        target.id = 903; target.side = Side::Red; target.contact_type = "air";
+        RadarSensorRuntime ar{}, br{};
+        ar.sensor_id = 1; br.sensor_id = 2;
+        std::deque<Entity> platforms{a, b, target};
+        game_side_knowledge::TargetEvidenceReport<Entity> report{&platforms.back(), {}, {}};
+        report.radar_sources = {{&platforms[0], &ar, 1.0, 0.5}, {&platforms[1], &br, 1.0, 0.5}};
+        RadarObservation oa{}, ob{};
+        oa.observer_id = a.id; oa.sensor_id = ar.sensor_id;
+        oa.measured_range_nm = 1.0; oa.time_sec = 1.0;
+        ob = oa; ob.observer_id = b.id; ob.sensor_id = br.sensor_id;
+        report.fresh.radar = {oa, ob};
+        std::vector<game_side_knowledge::TargetEvidenceReport<Entity>> reports{report};
+        std::map<uint32_t, SideContact> tracks;
+        const auto prepared = game_side_knowledge::prepare(reports, PlatformEvidenceLogs{},
+            tracks, platforms, 1.0, game_track_management::contact_retention_sec);
+        unsigned events = 0, handles = 0;
+        uint32_t number = 1;
+        auto log = [&](Side side, const char*, const char*) {
+            check(side == Side::Blue);
+            ++events;
+        };
+        auto allocate = [&]() -> uint64_t { ++handles; return 12345; };
+        game_track_management::process(Side::Blue, "BLUE", tracks, prepared, platforms,
+            1.0, game_track_management::contact_retention_sec, number, catalog, log, allocate);
+        check(tracks.size() == 1 && handles == 1 && number == 2);
+        check(events == 3); // Two independent observations, one acquisition.
+        auto& contact = tracks.at(target.id);
+        check(contact.kind == ContactKind::ActiveRadar);
+        check(contact.public_handle == 12345 && contact.track_number == 1);
+        check(contact.radar_sensor_tracks.size() == 2);
+        check(contact.radar_track_started_sec == 1.0);
+        check(contact.previous_radar_observer_id == a.id);
+        check(contact.last_evidence_sec == 1.0 && contact.track_state_sec == 1.0);
+        check(!contact.classified && contact.contact_type == "unknown");
+        check(contact.affiliation == ContactAffiliation::Unknown);
+        const double uncertainty = contact.uncertainty_major_nm;
+        contact.fcs_quality = FireControlQuality::FireControl;
+        contact.radar_only_quality = FireControlQuality::FireControl;
+        contact.motion_known = true;
+        auto age = [&](double now) {
+            game_track_management::age_tracks(Side::Blue, "BLUE", tracks, platforms,
+                now, game_track_management::contact_retention_sec, catalog, log);
+        };
+        age(62.0);
+        check(contact.fcs_quality == FireControlQuality::Positional);
+        check(!contact.motion_known);
+        check(std::abs(contact.uncertainty_major_nm - (uncertainty + 61.0 * 0.002)) < 1e-9);
+        const double aged = contact.uncertainty_major_nm;
+        age(62.0);
+        check(contact.uncertainty_major_nm == aged);
+        age(122.0);
+        check(contact.fcs_quality == FireControlQuality::BearingOnly);
+        age(181.0);
+        check(tracks.size() == 1);
+        age(182.0);
+        check(tracks.empty() && events == 4 && handles == 1);
+    }
+
     // GR-014 Block 5 is read-only: building/publishing a plot snapshot must
     // never mutate simulation knowledge or tactical track state.
     SideContact publishOnly{};
