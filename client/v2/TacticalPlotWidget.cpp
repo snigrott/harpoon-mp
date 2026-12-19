@@ -81,6 +81,7 @@ bool TacticalPlotWidget::reloadMapPalette(QString& error) {
         error = QString::fromStdString(path.string() + ": " + detail);
         return false;
     }
+    bathymetry_.setPalette(palette_);
     error.clear();
     qInfo() << "Map palette loaded:" << QString::fromStdString(path.string());
     update();
@@ -93,6 +94,7 @@ void TacticalPlotWidget::setMapStyle(MapStyle style) {
 }
 
 void TacticalPlotWidget::setMapColorScheme(MapColorScheme scheme) {
+    mapColorScheme_ = scheme;
     bathymetry_.setColorScheme(scheme);
     update();
 }
@@ -155,7 +157,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     const auto mapBase = palette_.base_colors(mapStyle_);
     const QColor mapBackground(QString::fromStdString(
         mapStyle_ == MapStyle::Bathymetric
-            ? palette_.depth_color(0.0, MapColorScheme::DefaultMap)
+            ? palette_.depth_color(0.0, mapColorScheme_)
             : mapBase.water));
     p.fillRect(rect(), mapBackground);
 
