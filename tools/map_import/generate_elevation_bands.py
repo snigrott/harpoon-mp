@@ -45,8 +45,12 @@ def main() -> int:
     transform = Affine((east - west) / width, 0, west, 0, -(north - south) / height, north)
 
     with rasterio.open(args.input) as src:
-        if src.crs is None or src.crs.to_epsg() != 4326:
-            raise SystemExit("Input must be ETOPO in EPSG:4326")
+        # NOAA documents these ETOPO tiles as WGS84 longitude/latitude.
+        # Some GeoTIFF/VRT combinations omit the CRS tag while retaining
+        # degree-based geotransforms, so accept an absent CRS but reject a
+        # tagged projected coordinate system.
+        if src.crs is not None and not src.crs.is_geographic:
+            raise SystemExit("Input must use geographic longitude/latitude coordinates")
         window = from_bounds(west, south, east, north, src.transform).round_offsets().round_lengths()
         data = src.read(1, window=window, out_shape=(height, width),
                         resampling=Resampling.average, masked=True).astype("float32")
