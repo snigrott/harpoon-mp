@@ -44,6 +44,40 @@
       ],
       "geometry": "Vector contour boundaries derived from Natural Earth nested bathymetry polygons",
       "navigational_use": false
+    },
+    {
+      "id": "norwegian_sea_onc_elevation_bands_etopo2022",
+      "name": "Norwegian Sea ONC land elevation band polygons",
+      "file": "regional/ne_10m_norwegian_sea_elevation_bands.geojson",
+      "format": "GeoJSON",
+      "source": "NOAA National Centers for Environmental Information",
+      "source_version": "ETOPO 2022 15 arc-second",
+      "source_doi": "10.25921/fd45-gt74",
+      "source_vertical_datum": "EGM2008 geoid",
+      "license": "Public domain in the United States",
+      "coordinate_reference": "WGS84 / CRS84; GeoJSON coordinates are longitude, latitude",
+      "coverage": {
+        "west": -10,
+        "east": 20,
+        "south": 55,
+        "north": 72
+      },
+      "elevation_band_lower_bounds_metres": [
+        0,
+        100,
+        200,
+        300,
+        600,
+        1200,
+        1800,
+        2700,
+        3600,
+        5000
+      ],
+      "display_resolution_arcseconds": 30,
+      "geometry": "Simplified land-only elevation polygons; color assigned by active map palette",
+      "purpose": "ONC-scale terrain tint presentation only",
+      "navigational_use": false
     }
   ]
 }
