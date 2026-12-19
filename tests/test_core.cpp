@@ -1883,6 +1883,19 @@ int main() {
     rendered.uncertainty_minor_nm = 0.5f;
     check(esm_presentation_state(rendered) == EsmPresentationState::FixLive);
     check(!show_esm_geometry(rendered));
+    // GOBLIN tactical symbol shape follows assessed affiliation, not truth-side.
+    std::snprintf(rendered.label, sizeof(rendered.label), "GOBLIN-006");
+    rendered.affiliation = ContactAffiliation::Hostile;
+    check(goblin_symbol_style(rendered) == GoblinSymbolStyle::HostileV);
+    rendered.affiliation = ContactAffiliation::Unknown;
+    check(goblin_symbol_style(rendered) == GoblinSymbolStyle::HalfSquare);
+    rendered.affiliation = ContactAffiliation::Neutral;
+    check(goblin_symbol_style(rendered) == GoblinSymbolStyle::HalfSquare);
+    rendered.affiliation = ContactAffiliation::Friendly;
+    check(goblin_symbol_style(rendered) == GoblinSymbolStyle::None);
+    std::snprintf(rendered.label, sizeof(rendered.label), "SKUNK-006");
+    rendered.affiliation = ContactAffiliation::Hostile;
+    check(goblin_symbol_style(rendered) == GoblinSymbolStyle::None);
     // Map names do not repeat affiliation encoded by the graphic.
     std::snprintf(rendered.label, sizeof(rendered.label), "CONTACT-TEST");
     for (const auto affiliation : {ContactAffiliation::Unknown, ContactAffiliation::Friendly,

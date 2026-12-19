@@ -99,6 +99,18 @@ inline bool radar_position_stale(const TrackState& track) {
     // status is inferred from emitter state or from between-scan snapshots.
     return track.solution == ContactSolution::RadarTrack && track.solution_age_sec > 60.0f;
 }
+// GOBLIN contacts use affiliation-specific tactical symbology. This is based
+// only on the observer's displayed designation and assessed affiliation.
+enum class GoblinSymbolStyle { None, HostileV, HalfSquare };
+inline GoblinSymbolStyle goblin_symbol_style(const TrackState& track) {
+    const std::string label(track.label);
+    if (label.rfind("GOBLIN", 0) != 0) return GoblinSymbolStyle::None;
+    if (track.affiliation == ContactAffiliation::Hostile) return GoblinSymbolStyle::HostileV;
+    if (track.affiliation == ContactAffiliation::Unknown ||
+        track.affiliation == ContactAffiliation::Neutral) return GoblinSymbolStyle::HalfSquare;
+    return GoblinSymbolStyle::None;
+}
+
 // Affiliation is expressed by the symbol and color, not a redundant suffix.
 inline std::string map_contact_name(const TrackState& track, bool historical = false) {
     std::string name(track.label);

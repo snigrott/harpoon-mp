@@ -579,7 +579,22 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     p.setPen(QPen(color, 2.0));
     p.setBrush(Qt::NoBrush);
 
-    if (t.is_missile) {
+    const GoblinSymbolStyle goblinStyle = goblin_symbol_style(t);
+    if (goblinStyle == GoblinSymbolStyle::HostileV) {
+        // Hostile subsurface contact: open V, colored by hostile affiliation.
+        p.drawLine(QPointF(pos.x() - radius, pos.y() - radius * 0.65),
+                   QPointF(pos.x(), pos.y() + radius * 0.65));
+        p.drawLine(QPointF(pos.x(), pos.y() + radius * 0.65),
+                   QPointF(pos.x() + radius, pos.y() - radius * 0.65));
+    } else if (goblinStyle == GoblinSymbolStyle::HalfSquare) {
+        // Unknown/neutral subsurface contact: upper half of a square frame.
+        p.drawLine(QPointF(pos.x() - radius, pos.y() - radius),
+                   QPointF(pos.x() + radius, pos.y() - radius));
+        p.drawLine(QPointF(pos.x() - radius, pos.y() - radius),
+                   QPointF(pos.x() - radius, pos.y()));
+        p.drawLine(QPointF(pos.x() + radius, pos.y() - radius),
+                   QPointF(pos.x() + radius, pos.y()));
+    } else if (t.is_missile) {
         QPolygonF tri{QPointF(pos.x(), pos.y() - radius),
                       QPointF(pos.x() - radius, pos.y() + radius),
                       QPointF(pos.x() + radius, pos.y() + radius)};
