@@ -283,7 +283,7 @@ void handle_http(int fd,const std::string& host,uint16_t udp_port,const std::fil
     }
     std::istringstream in(request);std::string method,path,version;in>>method>>path>>version;
     if(path=="/health"){http_reply(fd,200,"OK","application/json",R"({"status":"ok","service":"harpoon-web-gateway"})");::close(fd);return;}
-    if(path=="/ws"&&request.find("Upgrade: websocket")!=std::string::npos){
+    if(path=="/ws"&&lower(request).find("upgrade: websocket")!=std::string::npos){
       web_session(fd,request,host,udp_port);return;
     }
     if(method!="GET"){http_reply(fd,405,"Method Not Allowed","text/plain","GET only");::close(fd);return;}
@@ -306,7 +306,7 @@ int main(int argc,char**argv) {
       else if(a=="--web-root")root=value();else if(a=="--help"){std::cout<<"harpoon_web_gateway [--server HOST] [--udp-port 7777] [--bind ADDRESS] [--http-port 8088] [--web-root PATH]\n";return 0;}
       else{std::cerr<<"Unknown option: "<<a<<"\n";return 2;}}
     if(enet_initialize()!=0){std::cerr<<"ENet initialization failed\n";return 1;}
-    signal(SIGINT,[](int){running=false;});signal(SIGTERM,[](int){running=false;});
+    signal(SIGINT,[](int){running=false;});signal(SIGTERM,[](int){running=false;});signal(SIGPIPE,SIG_IGN);
     std::vector<std::thread> workers;
     int listener=socket(AF_INET,SOCK_STREAM,0);if(listener<0){perror("socket");enet_deinitialize();return 1;}
     int yes=1;setsockopt(listener,SOL_SOCKET,SO_REUSEADDR,&yes,sizeof(yes));
