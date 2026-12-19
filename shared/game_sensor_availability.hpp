@@ -19,6 +19,9 @@ struct RadarSensorRuntime {
     double nominal_range_nm = 0.0; // Display fallback for fire-control / specialist radars.
     bool surface_search = false;
     bool air_search = false;
+    // Director roles are separate from broad-area search capability.
+    bool fire_control_director = false;
+    std::vector<std::string> fire_control_roles;
     double scan_interval_sec = 1.0; // Generic game default when unspecified.
     double next_scan_sec = -1.0;
     bool scan_due = false;
