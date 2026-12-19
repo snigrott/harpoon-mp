@@ -53,7 +53,7 @@ Options:
 - `--web-root PATH`: static browser asset directory
 - `--help`: print options
 
-The gateway needs outbound UDP access to the existing simulation server. Browser clients need TCP access to the gateway port. For remote/public use, place it behind an HTTPS reverse proxy that forwards WebSocket upgrades; do not expose the plain HTTP listener to an untrusted network. The gateway currently has no user authentication or TLS of its own, so it binds to localhost by default. For remote browser access, put it behind an authenticated HTTPS reverse proxy. To listen directly on a LAN, explicitly use `--bind 0.0.0.0` and restrict TCP access with a firewall/VPN; do not expose the unauthenticated listener to the public internet.
+The gateway needs outbound UDP access to the existing simulation server. Browser clients need TCP access to the gateway port. For remote/public use, place it behind an HTTPS reverse proxy that forwards WebSocket upgrades; do not expose the plain HTTP listener to an untrusted network. The gateway requires same-origin WebSocket upgrades and currently has no user authentication or TLS of its own, so it binds to localhost by default. For remote browser access, put it behind an authenticated HTTPS reverse proxy that preserves the public Host header. To listen directly on a LAN, explicitly use `--bind 0.0.0.0` and restrict TCP access with a firewall/VPN; do not expose the unauthenticated listener to the public internet.
 
 ## Browser JSON boundary
 
