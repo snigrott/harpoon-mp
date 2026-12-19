@@ -21,6 +21,21 @@
     "max_range_nm": 7,
     "guidance": "Wake homing",
     "role": "anti_ship",
-    "caliber_mm": 650
+    "caliber_mm": 650,
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": null,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "wake"
+      ],
+      "confidence": "medium",
+      "notes": "Wake-homing torpedo uses its own wake seeker after launch and does not require radar illumination or a shipboard FCR. Launch datum, target course, and wake-acquisition constraints are not represented in the current record; BOL capability is not established."
+    }
   }
 }
