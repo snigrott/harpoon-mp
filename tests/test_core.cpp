@@ -3396,4 +3396,65 @@ int main() {
     check(bounded.size() == Simulation::CLIENT_EVENT_HISTORY_LIMIT);
     for (size_t i = 1; i < bounded.size(); ++i)
         check(bounded[i].sequence == bounded[i - 1].sequence + 1);
+
+    // Missile-borne active-radar seekers emit only at their catalogue phase.
+    // The seeker emission enters the same ESM signal path as platform radar,
+    // but does not turn on the missile's platform-radar state.
+    {
+        Entity missile{};
+        missile.id = 9901;
+        missile.is_missile = true;
+        missile.alive = true;
+        missile.vertical.domain = OperatingDomain::Air;
+        missile.missile_seeker.active_radar = true;
+        missile.missile_seeker.activation_phase =
+            MissileSeekerActivationPhase::TerminalAcquisition;
+        missile.missile_seeker.terminal_activation_range_nm = 5.0;
+        missile.update_missile_seeker_emission(12.0);
+        check(!missile.missile_seeker_emitting);
+        check(!missile.radar_active);
+        missile.update_missile_seeker_emission(4.9);
+        check(missile.missile_seeker_emitting);
+        check(!missile.radar_active);
+
+        std::vector<Entity> seekers{missile};
+        std::vector<GamePlatformEnvironment> environment{
+            evaluate_platform_environment(seekers.front().vertical)};
+        const auto emitting = game_sensor_availability::prepare(seekers, environment, 1.0);
+        check(emitting.radar_emissions.count(missile.id) == 1);
+        check(emitting.radar_emissions.at(missile.id).size() == 1);
+
+        seekers.front().missile_seeker_emitting = false;
+        const auto silent = game_sensor_availability::prepare(seekers, environment, 2.0);
+        check(silent.radar_emissions.count(missile.id) == 0);
+
+        // Non-radiating seekers never create an ESM emitter, even in terminal range.
+        seekers.front().missile_seeker.active_radar = false;
+        seekers.front().missile_seeker_emitting = false;
+        seekers.front().update_missile_seeker_emission(0.1);
+        check(!seekers.front().missile_seeker_emitting);
+        const auto non_radiating = game_sensor_availability::prepare(
+            seekers, environment, 3.0);
+        check(non_radiating.radar_emissions.count(missile.id) == 0);
+
+        // Launch and midcourse activation phases are supported independently.
+        seekers.front().missile_seeker.active_radar = true;
+        seekers.front().missile_seeker.activation_phase =
+            MissileSeekerActivationPhase::Launch;
+        seekers.front().update_missile_seeker_emission(30.0);
+        check(seekers.front().missile_seeker_emitting);
+        seekers.front().missile_seeker_emitting = false;
+        seekers.front().missile_seeker.activation_phase =
+            MissileSeekerActivationPhase::Midcourse;
+        seekers.front().missile_seeker.midcourse_activation_distance_nm = 10.0;
+        seekers.front().missile_distance_travelled_nm = 9.0;
+        seekers.front().update_missile_seeker_emission(30.0);
+        check(!seekers.front().missile_seeker_emitting);
+        seekers.front().missile_distance_travelled_nm = 10.0;
+        seekers.front().update_missile_seeker_emission(30.0);
+        check(seekers.front().missile_seeker_emitting);
+        seekers.front().alive = false;
+        seekers.front().update_missile_seeker_emission(1.0);
+        check(!seekers.front().missile_seeker_emitting);
+    }
 }

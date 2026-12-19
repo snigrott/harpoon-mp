@@ -49,6 +49,19 @@ struct ESMReceiverRuntime {
     game_esm::Generation generation = game_esm::Generation::Standard;
 };
 
+enum class MissileSeekerActivationPhase : uint8_t {
+    Launch, Midcourse, TerminalAcquisition, Never, Unknown
+};
+
+// Runtime copy of the weapon catalogue's missile-borne seeker RF behavior.
+// Only an active-radar seeker can create an ESM-visible missile emission.
+struct MissileSeekerRuntime {
+    bool active_radar = false;
+    MissileSeekerActivationPhase activation_phase = MissileSeekerActivationPhase::Unknown;
+    double midcourse_activation_distance_nm = 0.0;
+    double terminal_activation_range_nm = 0.0;
+};
+
 struct ActiveEmitter {
     uint32_t target_id = 0;
     int transmitter_sensor_id = 0;
@@ -167,6 +180,19 @@ Phase prepare(Platforms& platforms, const std::vector<GamePlatformEnvironment>& 
         const bool operational = platform.alive && !platform.is_missile;
         const bool electromagnetic = operational && conditions.electromagnetic_exposed;
         const bool radar_ready = radar_operational(platform, conditions.electromagnetic_exposed);
+
+        // A missile seeker is a separate RF source, not a platform search
+        // radar. Its lifecycle is controlled by the weapon metadata and missile
+        // flight state; never infer an emission from the launcher's radar.
+        if (platform.is_missile) {
+            if (platform.alive && platform.missile_seeker_emitting &&
+                conditions.electromagnetic_exposed) {
+                phase.radar_emissions[platform.id].push_back({platform.id, 0,
+                    game_esm::Emission::Standard,
+                    game_esm::emission_factor(game_esm::Emission::Standard)});
+            }
+            continue;
+        }
 
         for (auto& radar : platform.radars) {
             const bool emitting = radar_ready && radar_transmitting(platform, radar);

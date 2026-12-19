@@ -39,6 +39,13 @@ struct Entity {
     std::string contact_type = "surface";
     bool radar_active = false;
     bool alive = true;
+    // Missile-borne seeker emissions are independent of platform radar state.
+    bool missile_seeker_emitting = false;
+    MissileSeekerRuntime weapon_seeker{};
+    MissileSeekerRuntime alt_weapon_seeker{};
+    MissileSeekerRuntime missile_seeker{};
+    double missile_distance_travelled_nm = 0.0;
+    double missile_initial_fuel_nm = 0.0;
     char name[32]{};
 
     double x_nm = 0.0;
@@ -92,6 +99,33 @@ struct Entity {
     // The tick's pre-detection EMCON/damage phase clears it before sensors run.
     bool has_current_radar_emission() const {
         return game_sensor_availability::has_current_radar_emission(*this);
+    }
+
+    // Activation remains latched once the seeker begins radiating and ends
+    // only when the missile is destroyed or otherwise removed from the phase.
+    void update_missile_seeker_emission(double target_range_nm) {
+        if (!alive || !is_missile || !missile_seeker.active_radar) {
+            missile_seeker_emitting = false;
+            return;
+        }
+        switch (missile_seeker.activation_phase) {
+            case MissileSeekerActivationPhase::Launch:
+                missile_seeker_emitting = true;
+                break;
+            case MissileSeekerActivationPhase::Midcourse:
+                missile_seeker_emitting = missile_distance_travelled_nm + 1e-9 >=
+                    missile_seeker.midcourse_activation_distance_nm;
+                break;
+            case MissileSeekerActivationPhase::TerminalAcquisition:
+                if (std::isfinite(target_range_nm) && target_range_nm >= 0.0 &&
+                    target_range_nm <= missile_seeker.terminal_activation_range_nm + 1e-9)
+                    missile_seeker_emitting = true;
+                break;
+            case MissileSeekerActivationPhase::Never:
+            case MissileSeekerActivationPhase::Unknown:
+                missile_seeker_emitting = false;
+                break;
+        }
     }
 
     // Doctrines (Defensive + Offensive WRA)
@@ -799,6 +833,36 @@ public:
                         fire_control.at("director_required").get<bool>();
                     const std::string launch_solution =
                         fire_control.value("launch_solution", std::string("unknown"));
+                    auto parse_seeker_profile = [](const nlohmann::json& attributes,
+                                                   double weapon_range_nm) {
+                        MissileSeekerRuntime profile{};
+                        const auto seeker = attributes.value("seeker_emission",
+                            nlohmann::json::object());
+                        const std::string rf_mode = seeker.value("rf_emission_mode",
+                            std::string("unknown"));
+                        const std::string activation = seeker.value(
+                            "rf_emission_activation_phase", std::string("unknown"));
+                        profile.active_radar = rf_mode == "active_radar";
+                        if (activation == "launch")
+                            profile.activation_phase = MissileSeekerActivationPhase::Launch;
+                        else if (activation == "midcourse")
+                            profile.activation_phase = MissileSeekerActivationPhase::Midcourse;
+                        else if (activation == "terminal_acquisition")
+                            profile.activation_phase = MissileSeekerActivationPhase::TerminalAcquisition;
+                        else if (activation == "never")
+                            profile.activation_phase = MissileSeekerActivationPhase::Never;
+                        else
+                            profile.activation_phase = MissileSeekerActivationPhase::Unknown;
+                        // The catalogue currently specifies activation phase,
+                        // not a seeker acquisition range. Use an explicit,
+                        // deterministic gameplay convention: terminal RF
+                        // activation in the final quarter of weapon range,
+                        // with a 2 nm minimum envelope.
+                        profile.terminal_activation_range_nm =
+                            std::max(2.0, weapon_range_nm * 0.25);
+                        profile.midcourse_activation_distance_nm = weapon_range_nm * 0.5;
+                        return profile;
+                    };
                     std::vector<std::string> director_roles;
                     if (fire_control.contains("director_roles") &&
                         fire_control.at("director_roles").is_array()) {
@@ -849,6 +913,7 @@ public:
                             ent.weapon_target_domains.clear();
                             for (const auto& domain : domains)
                                 if (domain.is_string()) ent.weapon_target_domains.push_back(domain.get<std::string>());
+                            ent.weapon_seeker = parse_seeker_profile(ga, weapon_range_nm);
                         } else {
                             ent.alt_weapon_range_nm=weapon_range_nm; ent.alt_weapon_speed_kts=weapon_speed_kts;
                             ent.alt_weapon_damage_dp=static_cast<int>(std::lround(optional_number(ga, "damage_dp", 0.0))); ent.alt_ammo=ent.alt_max_ammo=quantity;
@@ -858,6 +923,7 @@ public:
                             ent.alt_weapon_target_domains.clear();
                             for (const auto& domain : domains)
                                 if (domain.is_string()) ent.alt_weapon_target_domains.push_back(domain.get<std::string>());
+                            ent.alt_weapon_seeker = parse_seeker_profile(ga, weapon_range_nm);
                         }
                         ++missile_slot;
                     } else if (category == "missile" && !wname.empty() &&
@@ -1051,6 +1117,8 @@ public:
             ? ship.alt_weapon_director_roles : ship.weapon_director_roles;
         const auto& target_domains = use_alt
             ? ship.alt_weapon_target_domains : ship.weapon_target_domains;
+        const auto& seeker_profile = use_alt
+            ? ship.alt_weapon_seeker : ship.weapon_seeker;
 
         if (ammo_ref <= 0) return false;
 
@@ -1105,10 +1173,10 @@ public:
         m.is_missile = true;
         m.vertical.domain = OperatingDomain::Air;
         m.contact_type = "unknown_missile";
-        // A missile seeker is not the launching platform's search radar.
-        // Until seeker activation/emitter characteristics are modeled from the
-        // weapon database, missiles remain RF-silent to ESM.
+        // Missile seeker RF is independent of the launcher's radar. Copy only
+        // the explicit weapon metadata; absent/unknown metadata stays silent.
         m.radar_active = false;
+        m.missile_seeker = seeker_profile;
         m.radar_signature = RadarSignature::VerySmall;
         std::snprintf(m.name, sizeof(m.name), "%s", w_name);
         m.x_nm = ship.x_nm;
@@ -1116,7 +1184,9 @@ public:
         m.speed_kts = w_speed;
         m.missile_damage_dp = w_dmg;
         m.fuel_remaining_nm = w_range * 1.15;
+        m.missile_initial_fuel_nm = m.fuel_remaining_nm;
         m.target_id = enemy.id;
+        m.update_missile_seeker_emission(d);
         entities.push_back(m);
         log_event("LAUNCH%s: [%s] %s fired #%u %s at #%u %s (Range: %.1f nm, Ammo left: %d)",
                   auto_triggered ? " [AUTO]" : "",
@@ -1696,6 +1766,16 @@ public:
             e.y_nm += std::cos(e.heading_deg * DEG2RAD) * dist_nm;
 
             if (e.is_missile) {
+                e.missile_distance_travelled_nm += dist_nm;
+                const Entity* seeker_target = find_by_id(e.target_id);
+                if (seeker_target && seeker_target->alive) {
+                    const double target_range_nm = std::hypot(
+                        seeker_target->x_nm - e.x_nm, seeker_target->y_nm - e.y_nm);
+                    e.update_missile_seeker_emission(target_range_nm);
+                } else {
+                    e.update_missile_seeker_emission(
+                        std::numeric_limits<double>::infinity());
+                }
                 e.fuel_remaining_nm -= dist_nm;
                 if (e.fuel_remaining_nm <= 0.0) {
                     log_event("MISSILE SPLASH: #%u %s ran out of fuel", e.id, e.name);
