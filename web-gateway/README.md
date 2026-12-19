@@ -57,7 +57,7 @@ The gateway needs outbound UDP access to the existing simulation server. Browser
 
 ## Browser JSON boundary
 
-WebSocket endpoint: `/ws`
+WebSocket endpoint: `/ws`\n\nThe JSON envelope is API version `1`; gateway messages include `api_version: 1`, and browser requests declare the same version. Keep this browser-facing contract stable and adapt simulation protocol changes inside the gateway.
 
 Browser to gateway:
 
