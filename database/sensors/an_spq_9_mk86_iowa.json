@@ -6,21 +6,46 @@
     "system": "Harpoon-MP",
     "original_id": null
   },
-  "description": "Target-indication radar",
-  "notes": "Public reference: https://www.cmano-db.com/ship/701/. Original Harpoon-MP game fixture, not a full CMO sensor export. Listed on CMO 701; component DBID unresolved. Catalogued but excluded from runtime acquisition until radar-role filtering and directed fire control are implemented. Internal catalogue ID migrated into the reserved Harpoon-MP namespace; CMO record identity is not asserted. Target-indication/fire-control radar; search range not asserted.",
+  "description": "Low-altitude air and surface tracking radar integrated with the Mk 86 gunfire-control system.",
+  "notes": "Harpoon-MP internal catalogue record for the AN/SPQ-9 fitted to the Iowa 1990 profile. Public Navy / FAS references describe the SPQ-9 family as a track-while-scan radar for surface and low-flying air targets, including sea-skimming missile detection. The 20 nm nominal range is a provisional open-source reference; exact Iowa CMO component DBID and variant-specific envelope remain unverified.",
   "game_attributes": {
-    "max_range_nm": 0,
+    "max_range_nm": 20,
     "active": true,
     "passive": false
   },
   "source_parameters": {
     "capabilities": [
+      "air_search",
+      "surface_search",
+      "range_information",
+      "speed_information",
+      "heading_information",
       "target_indicator",
       "fire_control"
     ],
-    "scan_interval_sec": 0,
-    "min_detection_range_nm": 0,
-    "max_detection_range_nm": 0,
-    "notes": "Target-indication/fire-control radar; search range not asserted."
+    "scan_interval_sec": 1,
+    "min_detection_range_nm": 0.2,
+    "max_detection_range_nm": 20,
+    "notes": "Provisional AN/SPQ-9 family reference. Public technical references describe low-altitude air and surface tracking; exact Iowa variant/component record remains unresolved."
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Provisional fourth-root RCS scaling from a 20 nm nominal reference range using Harpoon-MP radar signature classes.",
+    "model_version": "harpoon-mp-radar-v1",
+    "air_detection_range_nm": {
+      "large": 20,
+      "medium": 11.2,
+      "small": 6.3,
+      "very_small": 3.6,
+      "stealthy": 2
+    },
+    "surface_detection_range_nm": {
+      "large": 20,
+      "medium": 11.2,
+      "small": 6.3,
+      "very_small": 3.6,
+      "stealthy": 2
+    },
+    "notes": "All signature-class ranges are provisional Harpoon-MP calculations, not CMO-provided detection values. Range and exact AN/SPQ-9 variant are not verified for this Iowa-specific fixture."
   }
 }
