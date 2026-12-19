@@ -1,17 +1,17 @@
-# Building Harpoon MP 2.4
+# Building Harpoon MP 2.5
 
-**Active branch:** `version-2.4`. Follow the [Development Workflow](DEVELOPMENT_WORKFLOW.md).
+**Active branch:** `version-2.5`. Follow the [Development Workflow](DEVELOPMENT_WORKFLOW.md).
 
 This guide covers the full repository: authoritative server, Qt desktop client, regression tests, independent browser gateway and browser UI. A fresh clone of the main repository includes all components.
 
 ## 1. Get the complete source
 
-`git clone --branch version-2.4 --single-branch https://github.com/snigrott/harpoon-mp.git`  
+`git clone --branch version-2.5 --single-branch https://github.com/snigrott/harpoon-mp.git`  
 `cd harpoon-mp`
 
-The branch should be `version-2.4`. The gateway is included in the same clone under `web-gateway/` and `web-ui/`; no separate web repository checkout is required.
+The branch should be `version-2.5`. The gateway is included in the same clone under `web-gateway/` and `web-ui/`; no separate web repository checkout is required.
 
-For an existing checkout: `git switch version-2.4`, then `git pull --ff-only origin version-2.4`. Check `git status` before updating. CMake embeds the current seven-character Git commit in the server/client build; reconfigure after updating to refresh it.
+For an existing checkout: `git switch version-2.5`, then `git pull --ff-only origin version-2.5`. Check `git status` before updating. CMake embeds the current seven-character Git commit in the server/client build; reconfigure after updating to refresh it.
 
 ## 2. Dependencies
 
@@ -84,13 +84,13 @@ The root CMake project builds server/client/tests. The gateway has its own CMake
 
 ## 7. Integrated build/test/run
 
-On Debian/Linux and macOS, run `./build_and_run.sh` from the repository root. It requires Git, CMake, curl and a clean working tree. It fetches and fast-forward-pulls the currently checked-out named branch, refuses detached HEAD/divergent/local changes, clean-builds desktop and gateway, runs CTest, starts gateway and desktop clients, then runs the server in the foreground. It does not switch branches.
+On Debian/Linux and macOS, run `./build_and_run.sh` from the repository root. It requires Git, CMake, curl and a clean working tree. It fetches and fast-forward-pulls the `version-2.5` branch, refuses detached HEAD/divergent/local changes, clean-builds desktop and gateway, runs CTest, starts gateway and desktop clients, then runs the server in the foreground. It refuses to run on any branch other than `version-2.5`.
 
 The gateway defaults to `127.0.0.1:8088` and simulation UDP `127.0.0.1:7777`. See [RUNNING.md](RUNNING.md) for environment overrides.
 
 ## 8. Continuous integration
 
-The main `Build and test 2.4` workflow builds/tests on Debian 13 (GCC/C++20) and macOS 15 (Apple Clang/C++20, Homebrew Qt 6). The `Web Gateway Prototype` workflow builds the standalone gateway and checks browser JavaScript syntax. CI success does not replace live browser/server acceptance.
+The main `Build and test 2.5` workflow builds/tests on Debian 13 (GCC/C++20) and macOS 15 (Apple Clang/C++20, Homebrew Qt 6). The `Web Gateway Prototype` workflow builds the standalone gateway and checks browser JavaScript syntax. CI success does not replace live browser/server acceptance.
 
 ## 9. Clean rebuild and troubleshooting
 
