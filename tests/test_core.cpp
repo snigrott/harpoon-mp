@@ -13,6 +13,20 @@ static void check_impl(bool ok, const char* expr, int line) {
 }
 #define check(expr) check_impl(static_cast<bool>(expr), #expr, __LINE__)
 int main() {
+    {
+        TrackState goblin{};
+        std::snprintf(goblin.label, sizeof(goblin.label), "GOBLIN-001");
+        goblin.platform_domain = PlatformDomain::Air; // stale/incorrect domain must not override the designator
+        check(map_contact_domain(goblin) == PlatformDomain::Subsurface);
+
+        TrackState aircraft{};
+        aircraft.platform_domain = PlatformDomain::Air;
+        check(map_contact_domain(aircraft) == PlatformDomain::Air);
+
+        TrackState submarine{};
+        submarine.is_submarine = 1;
+        check(map_contact_domain(submarine) == PlatformDomain::Subsurface);
+    }
     // Server lineage diagnostics are read-only and side-scoped. They show
     // only a platform name after the side's PID flag is already established.
     {
