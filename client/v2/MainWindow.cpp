@@ -15,6 +15,7 @@
 #include <QPlainTextEdit>
 #include <QDoubleSpinBox>
 #include <QComboBox>
+#include <QStandardItemModel>
 #include <QCheckBox>
 #include <QTableWidget>
 #include <QHeaderView>
@@ -73,16 +74,18 @@ void MainWindow::buildInterface() {
     heading_->setRange(0.0, 359.9); heading_->setDecimals(1); heading_->setSuffix(" °");
     speed_ = new QDoubleSpinBox(statusGroup);
     speed_->setRange(0.0, 60.0); speed_->setDecimals(1); speed_->setSuffix(" kt");
-    radar_ = new QComboBox(statusGroup);
-    radar_->addItems({"Active", "Passive", "Intermittent"});
-    radar_->setCurrentIndex(static_cast<int>(EmconMode::Passive));
-    radar_->setEnabled(false);
+    emcon_ = new QComboBox(statusGroup);
+    emcon_->addItems({"Active", "Passive", "Intermittent", "Mixed"});
+    if (auto* model = qobject_cast<QStandardItemModel*>(emcon_->model()); model && model->item(3))
+        model->item(3)->setEnabled(false);
+    emcon_->setCurrentIndex(static_cast<int>(EmconMode::Passive));
+    emcon_->setEnabled(false);
     radarEmission_ = new QLabel("No controlled ship", statusGroup);
     statusForm->addRow("Course", heading_);
     statusForm->addRow("Speed", speed_);
-    statusForm->addRow("Radar default", radar_);
-    radar_->setToolTip("Default for radars without an individual EMCON override. Use Sensors / EMCON to control a fitted radar.");
-    statusForm->addRow("Emission", radarEmission_);
+    statusForm->addRow("EMCON", emcon_);
+    emcon_->setToolTip("Ship-level EMCON for fitted radars and active-capable sonars. Mixed is a derived status, not an order.");
+    statusForm->addRow("Radar emission", radarEmission_);
     layout->addWidget(statusGroup);
 
     auto* doctrineGroup = new QGroupBox("Weapons & Doctrine", panel);
@@ -243,21 +246,21 @@ void MainWindow::buildInterface() {
     addFutureAction(ordersMenu, "Hold Position");
 
     auto* sensorsMenu = menuBar()->addMenu("&Sensors");
-    auto* radarMenu = sensorsMenu->addMenu("Radar");
-    auto* radarActions = new QActionGroup(radarMenu);
-    for (int i = 0; i < radar_->count(); ++i) {
-        auto* action = radarMenu->addAction(radar_->itemText(i));
-        radarActions->addAction(action);
+    auto* emconMenu = sensorsMenu->addMenu("EMCON");
+    auto* emconActions = new QActionGroup(emconMenu);
+    for (int i = 0; i < emcon_->count(); ++i) {
+        auto* action = emconMenu->addAction(emcon_->itemText(i));
+        emconActions->addAction(action);
         action->setCheckable(true);
         connect(action, &QAction::triggered, this, [this, i] {
-            if (syncedOrders_) radar_->setCurrentIndex(i);
+            if (syncedOrders_) emcon_->setCurrentIndex(i);
         });
     }
-    connect(radarMenu, &QMenu::aboutToShow, this, [this, radarActions] {
-        const auto actions = radarActions->actions();
+    connect(emconMenu, &QMenu::aboutToShow, this, [this, emconActions] {
+        const auto actions = emconActions->actions();
         for (int i = 0; i < actions.size(); ++i) {
-            actions[i]->setEnabled(!debugView_ && connected_ && syncedOrders_ && radar_->isEnabled());
-            actions[i]->setChecked(i == radar_->currentIndex());
+            actions[i]->setEnabled(!debugView_ && connected_ && syncedOrders_ && emcon_->isEnabled());
+            actions[i]->setChecked(i == emcon_->currentIndex());
         }
     });
     auto* sonarMenu = sensorsMenu->addMenu("Sonar");
@@ -386,10 +389,10 @@ void MainWindow::buildInterface() {
             [this](double) { if (syncedOrders_) sendCommand(); });
     connect(speed_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             [this](double) { if (syncedOrders_) sendCommand(); });
-    connect(radar_, qOverload<int>(&QComboBox::currentIndexChanged), this,
+    connect(emcon_, qOverload<int>(&QComboBox::currentIndexChanged), this,
             [this](int i) {
-                if (syncedOrders_ && i >= 0 && i <= 2)
-                    sendCommand(0, 0, 0, radar_order_for_mode(static_cast<EmconMode>(i)));
+                if (syncedOrders_ && connected_ && i >= 0 && i <= 2)
+                    sendCommand(0, 0, 0, emcon_order_for_mode(static_cast<EmconMode>(i)));
             });
     connect(defensePosture_, qOverload<int>(&QComboBox::currentIndexChanged), this,
             [this](int) { if (syncedOrders_) sendCommand(); });
@@ -510,7 +513,7 @@ void MainWindow::pollNetwork() {
             resetDebugView();
             receivedSnapshot_ = false;
             syncedOrders_ = false;
-            radar_->setEnabled(false);
+            emcon_->setEnabled(false);
             radarEmission_->setText("Disconnected");
             sensorTable_->setRowCount(0);
             sensorShipLabel_->setText("Disconnected");
@@ -579,7 +582,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         sensorShipLabel_->setText("Contact picture rejected");
         inspectorDialog_->hide();
         inspectorText_->setText("Contact picture rejected.");
-        radar_->setEnabled(false);
+        emcon_->setEnabled(false);
         radarEmission_->setText("Snapshot side mismatch");
         refreshWeaponControls();
         connectionLabel_->setText("Snapshot side mismatch — contact picture rejected");
@@ -696,7 +699,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                     for (uint8_t n = 0; n < current->sensor_count; ++n) {
                         const auto& item = current->sensors[n]; if (item.sensor_id != id || item.family != family) continue;
                         const EmconMode next = item.mode == EmconMode::Active ? EmconMode::Passive : item.mode == EmconMode::Passive ? EmconMode::Intermittent : EmconMode::Active;
-                        sendCommand(0, 0, 0, RadarModeOrder::Preserve, family, id, next); break;
+                        sendCommand(0, 0, 0, EmconModeOrder::Preserve, family, id, next); break;
                     }
                 });
             }
@@ -725,7 +728,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
             if (t.id == controlledId_ && t.solution == ContactSolution::Exact && !t.is_missile) {
                 const QSignalBlocker b1(heading_);
                 const QSignalBlocker b2(speed_);
-                const QSignalBlocker b3(radar_);
+                const QSignalBlocker b3(emcon_);
                 const QSignalBlocker b4(defensePosture_);
                 const QSignalBlocker b5(autoChaff_);
                 const QSignalBlocker b6(autoCiws_);
@@ -737,7 +740,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 const QSignalBlocker b12(autoGuns_);
                 heading_->setValue(t.heading_deg);
                 speed_->setValue(t.speed_kts);
-                radar_->setCurrentIndex(static_cast<int>(t.radar_emcon));
+                emcon_->setCurrentIndex(static_cast<int>(t.radar_emcon));
                 defensePosture_->setCurrentIndex(static_cast<int>(t.defense.posture));
                 autoChaff_->setChecked(t.defense.auto_chaff != 0);
                 autoCiws_->setChecked(t.defense.auto_ciws != 0);
@@ -753,13 +756,20 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         }
     }
 
-    radar_->setEnabled(connected_ && controlled && syncedOrders_);
     if (controlled) {
-        const QSignalBlocker blocker(radar_);
-        radar_->setCurrentIndex(static_cast<int>(controlled->radar_emcon));
+        const auto summary = summarize_ship_emcon(controlled->sensors, controlled->sensor_count);
+        const int displayedMode = summary == EmconDisplayMode::Unavailable
+            ? static_cast<int>(controlled->radar_emcon) : static_cast<int>(summary);
+        {
+            const QSignalBlocker blocker(emcon_);
+            emcon_->setCurrentIndex(displayedMode);
+        }
+        emcon_->setEnabled(!debugView_ && connected_ && syncedOrders_ &&
+                           summary != EmconDisplayMode::Unavailable);
         radarEmission_->setText(controlled->radar_damaged ? "Unavailable (damaged)" :
                                 controlled->radar_active ? "Transmitting" : "Not transmitting");
     } else {
+        emcon_->setEnabled(false);
         radarEmission_->setText("No controlled ship");
     }
 
@@ -771,7 +781,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     refreshInspector();
 }
 
-void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t targetHandle, RadarModeOrder radarOrder,
+void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t targetHandle, EmconModeOrder emconOrder,
                              SensorFamily sensorFamily, uint32_t sensorId, EmconMode sensorMode) {
     if (debugView_) return;
     if (!connected_ || !peer_) {
@@ -784,7 +794,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     command.target_heading_deg = static_cast<float>(heading_->value());
     command.target_speed_kts = static_cast<float>(speed_->value());
     command.target_contact_handle = targetHandle;
-    command.radar_order = radarOrder;
+    command.emcon_order = emconOrder;
     command.sensor_family = sensorFamily; command.set_sensor_emcon = sensorFamily != SensorFamily::None;
     command.sensor_id = sensorId; command.sensor_emcon = sensorMode;
     command.fire_missile = action == 1 ? 1 : 0;
@@ -1022,7 +1032,7 @@ void MainWindow::refreshInspector() {
     }
 
     if (friendly) {
-        details += QString("Radar mode: %1<br>Emission: %2<br>Hull: %3 / %4<br>"
+        details += QString("Ship EMCON: %1<br>Radar emission: %2<br>Hull: %3 / %4<br>
                            "Missile ammunition: %5<br>Secondary ammunition: %6<br>Gun ammunition: %7")
                        .arg(emcon_mode_name(track->radar_emcon))
                        .arg(track->radar_damaged ? "Unavailable (damaged)" :
@@ -1114,16 +1124,16 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         menu.addSeparator();
 
         QMenu* sensors = menu.addMenu("Sensors");
-        QMenu* radarMenu = sensors->addMenu("Radar");
-        auto* radarActions = new QActionGroup(radarMenu);
-        for (int i = 0; i < radar_->count(); ++i) {
-            auto* action = radarMenu->addAction(radar_->itemText(i));
-            radarActions->addAction(action);
+        QMenu* emconMenu = sensors->addMenu("EMCON");
+        auto* emconActions = new QActionGroup(emconMenu);
+        for (int i = 0; i < emcon_->count(); ++i) {
+            auto* action = emconMenu->addAction(emcon_->itemText(i));
+            emconActions->addAction(action);
             action->setCheckable(true);
-            action->setChecked(i == static_cast<int>(track->radar_emcon));
-            action->setEnabled(id == controlledId_ && syncedOrders_ && radar_->isEnabled());
+            action->setChecked(id == controlledId_ && i == emcon_->currentIndex());
+            action->setEnabled(id == controlledId_ && syncedOrders_ && emcon_->isEnabled());
             connect(action, &QAction::triggered, this, [this, id, i] {
-                if (id == controlledId_ && syncedOrders_) radar_->setCurrentIndex(i);
+                if (id == controlledId_ && syncedOrders_) emcon_->setCurrentIndex(i);
             });
         }
         QMenu* sonar = sensors->addMenu("Sonar");
