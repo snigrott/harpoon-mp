@@ -25,8 +25,10 @@
     "capabilities": [
       "fire_control",
       "weapon_director",
-      "surface_to_air"
+      "surface_to_air",
+      "air_tracking",
+      "radar_illumination"
     ],
-    "notes": "Top Dome [3R41 Volna] is a surface-to-air missile fire-control / engagement radar, not a broad-area search radar."
+    "notes": "Top Dome [3R41 Volna] is a surface-to-air missile fire-control / engagement radar, not a broad-area search radar. Harpoon-MP director-role mapping: air_tracking, radar_illumination."
   }
 }
