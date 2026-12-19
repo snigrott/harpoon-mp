@@ -12,6 +12,7 @@ public:
     void draw(QPainter& painter, const QRectF& viewport, double centerLatitude,
               double centerLongitude, const QPointF& panNm, double pixelsPerNm) const;
     void setColorScheme(MapColorScheme scheme) { colorScheme_ = scheme; }
+    void setPalette(const MapPalette& palette) { palette_ = palette; }
     bool isLoaded() const { return loaded_; }
     size_t contourCount() const { return contours_.size(); }
 private:
