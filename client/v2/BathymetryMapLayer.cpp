@@ -61,16 +61,17 @@ void BathymetryMapLayer::draw(QPainter& painter,const QRectF& viewport,double ce
                          QPointF(std::max(west,east),std::max(south,north)));
     painter.translate(center.x()-panNm.x()*pixelsPerNm,center.y()+panNm.y()*pixelsPerNm);
     painter.scale(lonScale*pixelsPerNm,-60.0*pixelsPerNm); painter.translate(-centerLongitude,-centerLatitude);
-    const QColor base(QString::fromStdString(palette_.depth_contour));
     constexpr std::array<double,4> levels{200,1000,2000,3000};
     std::array<bool,4> labelled{};
     std::vector<std::pair<QPointF,QString>> labels;
     for(const auto& contour:contours_){
         if(!contour.path.boundingRect().intersects(visible)) continue;
-        QColor color=base;
-        if(contour.depthMetres>=1000) color=base.lighter(135);
-        else if(contour.depthMetres<=50) color=base.darker(115);
-        QPen pen(color); pen.setWidthF(contour.depthMetres==200?0.85:0.55); pen.setCosmetic(true);
+        // Use the configured bathymetry depth bands so each contour is colored
+        // according to its actual depth, rather than sharing one generic line color.
+        const QColor color(QString::fromStdString(palette_.depth_color(contour.depthMetres)));
+        QPen pen(color);
+        pen.setWidthF(contour.depthMetres==200?1.0:0.8);
+        pen.setCosmetic(true);
         painter.setPen(pen); painter.setBrush(Qt::NoBrush); painter.drawPath(contour.path);
         for(size_t i=0;i<levels.size();++i){
             if(labelled[i] || std::abs(contour.depthMetres-levels[i])>0.1 || contour.path.length()<0.12) continue;
