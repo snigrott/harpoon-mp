@@ -10,7 +10,7 @@ FetchContent_Declare(enet
     GIT_REPOSITORY https://github.com/lsalzman/enet.git
     GIT_TAG v1.3.18)
 FetchContent_MakeAvailable(enet)
-target_include_directories(enet PUBLIC \${enet_SOURCE_DIR}/include)
+target_include_directories(enet PUBLIC ${enet_SOURCE_DIR}/include)
 
 FetchContent_Declare(nlohmann_json
     URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
@@ -22,7 +22,7 @@ find_package(Threads REQUIRED)
 add_executable(harpoon_web_gateway src/main.cpp)
 target_include_directories(harpoon_web_gateway PRIVATE ../shared)
 target_link_libraries(harpoon_web_gateway PRIVATE enet nlohmann_json::nlohmann_json OpenSSL::Crypto Threads::Threads)
-target_compile_definitions(harpoon_web_gateway PRIVATE HARPOON_WEB_ROOT="\${CMAKE_CURRENT_SOURCE_DIR}/../web-ui")
+target_compile_definitions(harpoon_web_gateway PRIVATE HARPOON_WEB_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../web-ui")
 if(UNIX AND NOT APPLE)
     target_compile_definitions(harpoon_web_gateway PRIVATE _DEFAULT_SOURCE)
 endif()
