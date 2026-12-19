@@ -230,9 +230,24 @@ public:
                         line << "IDENTIFIED PLATFORM";
                 }
 
-                // Show which recorded observation families currently support
-                // this side's custody. Sensor/observer IDs are provenance
-                // references, not a claim that a family alone caused a class.
+                // Classification provenance is observer-local and records the
+                // actual evidence role that supported each knowledge transition.
+                if (side_logs != platform_contacts.end()) {
+                    for (const auto& [observer_id, targets] : side_logs->second) {
+                        const auto local = targets.find(target_id);
+                        if (local == targets.end()) continue;
+                        if (!local->second.classification_history.empty()) {
+                            for (const auto& transition : local->second.classification_history)
+                                line << " | HISTORY[observer#" << observer_id << "]{" << transition << "}";
+                        }
+                        if (local->second.classified && !local->second.classification_reason.empty())
+                            line << " | CLASSIFIED_BY[observer#" << observer_id << "]{"
+                                 << local->second.classification_reason << "}";
+                    }
+                }
+
+                // Show all recorded observation families separately from the
+                // evidence that actually supported classification.
                 std::vector<std::string> sources;
                 if (side_logs != platform_contacts.end()) {
                     for (const auto& [observer_id, targets] : side_logs->second) {
@@ -2106,7 +2121,7 @@ private:
         last_contact_phases.push_back(ContactProcessingPhase::DetectionAndEvidence);
         const auto reports = collect_detection_evidence();
         last_contact_phases.push_back(ContactProcessingPhase::IndividualPlatformKnowledge);
-        game_platform_knowledge::process(platform_contacts, contact_designators);
+        game_platform_knowledge::process(platform_contacts, contact_designators, entities, sim_time);
         last_contact_phases.push_back(ContactProcessingPhase::SideKnowledgeAndFusion);
         const auto shared = prepare_side_knowledge(reports);
         last_contact_phases.push_back(ContactProcessingPhase::TrackManagement);
