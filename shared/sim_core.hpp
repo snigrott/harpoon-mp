@@ -1878,11 +1878,14 @@ private:
                 // never reveal an unidentified foreign contact's true class.
                 t.is_submarine = friendly && e.is_submarine ? 1 : 0;
                 t.is_aircraft = friendly && e.contact_type == "air" ? 1 : 0;
+                // Foreign domains come only from this side's sensor-assessed classification,
+                // never from the authoritative entity record or platform-identification state.
                 const std::string known_domain = friendly ? e.contact_type :
-                    (persisted_contact && persisted_contact->platform_identified
+                    (persisted_contact && persisted_contact->classified
                         ? persisted_contact->contact_type : std::string{});
                 if (known_domain == "air") t.platform_domain = PlatformDomain::Air;
-                else if (known_domain == "submarine") t.platform_domain = PlatformDomain::Subsurface;
+                else if (known_domain == "subsurface" || known_domain == "submarine")
+                    t.platform_domain = PlatformDomain::Subsurface;
                 else if (known_domain == "surface") t.platform_domain = PlatformDomain::Surface;
                 else t.platform_domain = PlatformDomain::Unknown;
                 t.radar_active = friendly ? (e.has_current_radar_emission() ? 1 : 0)
