@@ -39,7 +39,7 @@ private:
     void buildInterface();
     void connectToServer(const QString& host);
     void sendCommand(uint8_t action = 0, uint8_t weaponSlot = 0, uint64_t targetHandle = 0,
-                     RadarModeOrder radarOrder = RadarModeOrder::Preserve,
+                     EmconModeOrder emconOrder = EmconModeOrder::Preserve,
                      SensorFamily sensorFamily = SensorFamily::None, uint32_t sensorId = 0,
                      EmconMode sensorMode = EmconMode::Passive);
     void setContactAffiliation(uint64_t targetHandle, ContactAffiliation affiliation);
@@ -77,7 +77,7 @@ private:
     QLabel* connectionLabel_{nullptr};
     QDoubleSpinBox* heading_{nullptr};
     QDoubleSpinBox* speed_{nullptr};
-    QComboBox* radar_{nullptr};
+    QComboBox* emcon_{nullptr};
     QLabel* radarEmission_{nullptr};
     QComboBox* defensePosture_{nullptr};
     QComboBox* weaponControl_{nullptr};
