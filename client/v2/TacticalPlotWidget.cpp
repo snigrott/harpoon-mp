@@ -5,6 +5,7 @@
 #include "game_esm.hpp"
 
 #include <QPainter>
+#include <QPainterPath>
 #include <QDebug>
 #include <QFile>
 #include <QMouseEvent>
@@ -576,9 +577,27 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                       QPointF(pos.x() - radius, pos.y() + radius),
                       QPointF(pos.x() + radius, pos.y() + radius)};
         p.drawPolygon(tri);
+    } else if (t.is_submarine && t.solution == ContactSolution::Exact) {
+        // Friendly submarine: flat upper edge with a lower semicircular hull.
+        QPainterPath submarine;
+        submarine.moveTo(pos.x() - radius, pos.y());
+        submarine.arcTo(QRectF(pos.x() - radius, pos.y() - radius,
+                               radius * 2.0, radius * 2.0), 180.0, 180.0);
+        submarine.closeSubpath();
+        p.drawPath(submarine);
+    } else if (t.is_aircraft && t.solution == ContactSolution::Exact) {
+        // Ownship helicopter: rotor disk, mast, fuselage and tail rotor;
+        // distinct from the square unknown/neutral contact marker.
+        p.drawEllipse(pos, radius * 0.34, radius * 0.34);
+        p.drawLine(QPointF(pos.x() - radius * 0.95, pos.y() - radius * 0.72),
+                   QPointF(pos.x() + radius * 0.95, pos.y() - radius * 0.72));
+        p.drawLine(QPointF(pos.x(), pos.y() - radius * 0.72),
+                   QPointF(pos.x(), pos.y() - radius * 0.34));
+        p.drawLine(QPointF(pos.x() + radius * 0.25, pos.y()),
+                   QPointF(pos.x() + radius * 0.95, pos.y() + radius * 0.38));
+        p.drawLine(QPointF(pos.x() + radius * 0.95, pos.y() + radius * 0.18),
+                   QPointF(pos.x() + radius * 0.95, pos.y() + radius * 0.58));
     } else if (t.solution == ContactSolution::Exact || t.affiliation == ContactAffiliation::Friendly) {
-        p.drawEllipse(pos, radius, radius);
-    } else if (t.affiliation == ContactAffiliation::Hostile) {
         QPolygonF diamond{QPointF(pos.x(), pos.y() - radius), QPointF(pos.x() + radius, pos.y()),
                           QPointF(pos.x(), pos.y() + radius), QPointF(pos.x() - radius, pos.y())};
         p.drawPolygon(diamond);

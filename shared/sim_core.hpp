@@ -1677,6 +1677,10 @@ private:
                 t.affiliation = friendly ? ContactAffiliation::Friendly :
                     (persisted_contact ? persisted_contact->affiliation : ContactAffiliation::Unknown);
                 t.is_missile = friendly ? (e.is_missile ? 1 : 0) : 0;
+                // Platform-domain flags are sent only for own units; they must
+                // never reveal an unidentified foreign contact's true class.
+                t.is_submarine = friendly && e.is_submarine ? 1 : 0;
+                t.is_aircraft = friendly && e.contact_type == "air" ? 1 : 0;
                 t.radar_active = friendly ? (e.has_current_radar_emission() ? 1 : 0)
                                           : (persisted_contact && persisted_contact->observed_radar_active ? 1 : 0);
                 t.radar_damaged = friendly && e.radar_damaged ? 1 : 0;

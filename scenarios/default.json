@@ -3,7 +3,7 @@
   "scenario": {
     "id": "default",
     "title": "Norwegian Sea",
-    "description": "Norwegian Sea development scenario with neutral merchants, a helicopter and a submerged BLUE submarine for gameplay testing."
+    "description": "Norwegian Sea development scenario with neutral merchants, a helicopter, a submerged BLUE submarine and a RED Victor III closing on Columbia for passive-sonar testing."
   },
   "time": {
     "start_time_utc": null,
@@ -211,6 +211,28 @@
         "course_deg": 115,
         "heading_deg": 115,
         "speed_kts": 19
+      },
+      "operating_domain": "SUBMERGED",
+      "emcon": {
+        "inherit": false,
+        "radar": "passive",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    },
+    {
+      "unit_id": 9,
+      "ship_id": 130,
+      "name": "PLA-671RTMK Victor III",
+      "side": "RED",
+      "position": {
+        "x_nm": -10,
+        "y_nm": 10
+      },
+      "navigation": {
+        "course_deg": 270,
+        "heading_deg": 270,
+        "speed_kts": 5
       },
       "operating_domain": "SUBMERGED",
       "emcon": {

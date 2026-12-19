@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 15;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 16;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -201,6 +201,8 @@ struct TrackState {
     Side side; // Authoritative side is populated for own units only; do not infer contact affiliation from this.
     ContactAffiliation affiliation;
     uint8_t is_missile;
+    uint8_t is_submarine = 0; // Friendly platform type for ownship symbology only.
+    uint8_t is_aircraft = 0;  // Friendly platform type for ownship symbology only.
     uint8_t radar_active;
     uint8_t classified;
     uint8_t platform_identified;
