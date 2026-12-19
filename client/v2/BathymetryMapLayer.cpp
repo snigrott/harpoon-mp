@@ -29,10 +29,9 @@ bool BathymetryMapLayer::load(const QString& path, const MapPalette& palette, QS
         const auto feature=value.toObject();
         const double depth=feature.value(QStringLiteral("properties")).toObject()
                                .value(QStringLiteral("depth_m")).toDouble(-1);
-        // Harpoon units do not operate below 1,000 m. Discard deeper source
-        // geometry during load so it consumes neither memory nor draw time.
-        constexpr double maximumDisplayedDepthMetres = 1000.0;
-        if (!std::isfinite(depth) || depth <= 0.0 || depth > maximumDisplayedDepthMetres) continue;
+        // Retain all source depth bands for cartographic context, including
+        // deep-ocean shading beyond the operating depths of game units.
+        if (!std::isfinite(depth) || depth <= 0.0) continue;
         const auto geometry=feature.value(QStringLiteral("geometry")).toObject();
         const auto coordinates=geometry.value(QStringLiteral("coordinates")).toArray();
         const auto type=geometry.value(QStringLiteral("type")).toString();
@@ -103,8 +102,9 @@ void BathymetryMapLayer::draw(QPainter& painter,const QRectF& viewport,double ce
     painter.translate(-centerLongitude,-centerLatitude);
 
     // The bathymetric map background represents the 0 m layer (shallow
-    // water). The 200 m and 1,000 m Natural Earth polygons overlay it
-    // from shallow to deep. Deeper geometry is discarded during load.
+    // water). Natural Earth 200, 1,000, 2,000 and 3,000 m polygons overlay
+    // it from shallow to deep; deeper palette bands remain available to
+    // future higher-resolution source data.
     painter.setPen(Qt::NoPen);
     for(const auto& area:areas_){
         if(!area.path.boundingRect().intersects(visible)) continue;
@@ -112,8 +112,8 @@ void BathymetryMapLayer::draw(QPainter& painter,const QRectF& viewport,double ce
         painter.drawPath(area.path);
     }
 
-    constexpr std::array<double,2> levels{200,1000};
-    std::array<bool,2> labelled{};
+    constexpr std::array<double,4> levels{200,1000,2000,3000};
+    std::array<bool,4> labelled{};
     std::vector<std::pair<QPointF,QString>> labels;
     for(const auto& contour:contours_){
         if(!contour.path.boundingRect().intersects(visible)) continue;
