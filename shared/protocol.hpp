@@ -205,7 +205,7 @@ struct TrackState {
     uint8_t is_missile;
     uint8_t is_submarine = 0; // Friendly platform type for ownship symbology only.
     uint8_t is_aircraft = 0;  // Friendly platform type for ownship symbology only.
-    PlatformDomain platform_domain = PlatformDomain::Unknown; // Side-known domain; Unknown until identified.
+    PlatformDomain platform_domain = PlatformDomain::Unknown; // Side-assessed domain classification; Unknown until classified.
     uint8_t radar_active;
     uint8_t classified;
     uint8_t platform_identified;
