@@ -805,7 +805,16 @@ public:
                 const auto nav = unit.value("navigation", nlohmann::json::object()); ent.heading_deg = nav.value("heading_deg", nav.value("course_deg",0.0)); ent.speed_kts = nav.value("speed_kts",0.0);
                 const auto attrs = ship.value("game_attributes", nlohmann::json::object());
                 ent.esm_share = unit.value("esm_share", true);
-                ent.game_horizon_category = resolve_game_horizon_category(attrs, unit);
+                // Submerged platforms do not require a surface horizon category.
+                // Until explicit vertical operating states are implemented, submarine
+                // catalog entries are treated as submerged for scenario loading.
+                if (ent.is_submarine &&
+                    attrs.value("game_horizon_category", std::string("standard")) == "submarine" &&
+                    !unit.contains("game_horizon_category") &&
+                    !unit.contains("game_horizon_elevation"))
+                    ent.game_horizon_category = GameHorizonCategory::Waterline;
+                else
+                    ent.game_horizon_category = resolve_game_horizon_category(attrs, unit);
                 if (attrs.contains("max_speed_kts") && !attrs["max_speed_kts"].is_null()) ent.base_max_speed_kts = attrs["max_speed_kts"].get<double>();
                 if (attrs.contains("damage_points") && !attrs["damage_points"].is_null()) ent.max_dp = attrs["damage_points"].get<int>();
                 ent.max_speed_kts=ent.base_max_speed_kts; ent.dp=ent.max_dp;
