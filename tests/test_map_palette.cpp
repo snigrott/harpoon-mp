@@ -47,6 +47,8 @@ int main() {
     CHECK(p.depth_color(200, MapColorScheme::ONC) == "#3D789B");
     CHECK(p.depth_color(1000, MapColorScheme::ONC) == "#285B7D");
     CHECK(p.depth_color(0, MapColorScheme::DefaultMap) == "#345A76");
+    CHECK(p.depth.size() == 3 && p.depth.back().from_m == 1000.0);
+    CHECK(p.depth_onc.size() == 3 && p.depth_onc.back().from_m == 1000.0);
     CHECK(p.band_color(p.depth, std::numeric_limits<double>::quiet_NaN()) == p.no_data);
 
     auto temp = std::filesystem::temp_directory_path() /
