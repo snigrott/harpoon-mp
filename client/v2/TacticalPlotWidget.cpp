@@ -144,6 +144,7 @@ void TacticalPlotWidget::setDebugTruth(const SnapshotPacket& snapshot) {
 
 void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     QPainter p(this);
+    p.setBackgroundMode(Qt::TransparentMode);
     p.setRenderHint(QPainter::Antialiasing, true);
     const QColor mapBackground(QString::fromStdString(palette_.base_colors(mapStyle_).water));
     p.fillRect(rect(), mapBackground);
@@ -237,7 +238,6 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
                 drawTrack(p, debugTruth_.tracks[i], false);
         }
         const QRect banner(8, 8, width() - 16, 56);
-        p.fillRect(banner, QColor(95, 44, 12, 240));
         p.setPen(QColor(255, 222, 140));
         QString status = "Waiting for server truth";
         if (haveDebugTruth_) {
@@ -331,7 +331,6 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
             statuses << QString("%1: %2").arg(QString::fromStdString(ring.label), QString::fromLatin1(state));
         }
         const QRect bounds(10, 8, width() - 20, 48);
-        p.fillRect(bounds, mapBackground);
         p.setPen(QColor(185, 211, 220));
         p.drawText(bounds.adjusted(6, 3, -6, -3), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap,
                    QString::fromUtf8(t.label) + " rings | " + statuses.join("  |  "));
@@ -490,12 +489,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                     drawRing(ring.radius_nm, ring.label, QPen(QColor(150, 45, 45, 150), 1.1)); break;
             }
         }
-        // Paint the text last so another concentric ring cannot cross it.
+        // Paint labels without a background so map features remain visible.
         for (const auto& annotation : annotations) {
             p.save();
-            p.setPen(Qt::NoPen);
-            p.setBrush(QColor(QString::fromStdString(palette_.base_colors(mapStyle_).water)));
-            p.drawRoundedRect(annotation.bounds, 3, 3);
             p.setPen(annotation.color);
             p.drawText(annotation.bounds, Qt::AlignCenter, annotation.text);
             p.restore();
