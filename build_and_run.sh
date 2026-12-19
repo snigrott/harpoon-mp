@@ -11,7 +11,7 @@
 
 set -eu
 
-BRANCH="version-2.3"
+BRANCH="version-2.4"
 BUILD_DIR="build"
 SCENARIO="scenarios/default.json"
 SERVER_HOST="127.0.0.1"
@@ -21,7 +21,7 @@ SERVER_LOG="server.log"
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$SCRIPT_DIR"
 
-echo "== Harpoon MP 2.3 update/build/run =="
+echo "== Harpoon MP update/build/run =="
 echo "Repository: $SCRIPT_DIR"
 
 if ! command -v git >/dev/null 2>&1; then
@@ -112,6 +112,7 @@ echo "Harpoon MP clients started."
 echo "  Revision:    $(git rev-parse --short HEAD)"
 echo "  Blue PID:    $BLUE_PID"
 echo "  Red PID:     $RED_PID"
+echo "  Neutral PID:     $NEUTRAL_PID"
 echo
 echo "== Starting live server console =="
 echo "The server remains attached to this terminal for the fixed dashboard,"
