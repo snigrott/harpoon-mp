@@ -16,6 +16,10 @@
   "source_parameters": {
     "scan_interval_sec": 1,
     "max_detection_range_nm": 40,
-    "notes": "Component of the Kite Screech B group on CMO platform 593; component record ID not verified."
+    "notes": "Kite Screech B radar component is catalogued as a fire-control radar director; no broad-area search role is asserted.",
+    "capabilities": [
+      "fire_control",
+      "weapon_director"
+    ]
   }
 }
