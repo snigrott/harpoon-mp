@@ -11,6 +11,7 @@
 #include <array>
 #include <cmath>
 #include <utility>
+
 bool BathymetryMapLayer::load(const QString& path, const MapPalette& palette, QString& error) {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) { error = QStringLiteral("cannot open %1: %2").arg(path, file.errorString()); return false; }
@@ -19,38 +20,73 @@ bool BathymetryMapLayer::load(const QString& path, const MapPalette& palette, QS
     if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
         error = QStringLiteral("%1: invalid GeoJSON: %2").arg(path, parseError.errorString()); return false;
     }
-    std::vector<Contour> parsed;
-    auto appendLine = [&](const QJsonArray& coordinates, double depth) {
-        if (coordinates.size() < 2 || !std::isfinite(depth) || depth <= 0.0) return;
-        QPainterPath path; bool first = true;
-        for (const auto& value : coordinates) {
-            const auto xy = value.toArray();
-            if (xy.size() < 2 || !xy[0].isDouble() || !xy[1].isDouble()) return;
-            const double lon=xy[0].toDouble(), lat=xy[1].toDouble();
-            if (!std::isfinite(lon) || !std::isfinite(lat) || lat < -90 || lat > 90) return;
-            if (first) { path.moveTo(lon,lat); first=false; } else path.lineTo(lon,lat);
-        }
-        parsed.push_back({depth,std::move(path)});
-    };
+
+    std::vector<Contour> parsedContours;
+    std::vector<Area> parsedAreas;
     const auto features=document.object().value(QStringLiteral("features")).toArray();
     for (const auto& value : features) {
         const auto feature=value.toObject();
-        const double depth=feature.value(QStringLiteral("properties")).toObject().value(QStringLiteral("depth_m")).toDouble(-1);
+        const double depth=feature.value(QStringLiteral("properties")).toObject()
+                               .value(QStringLiteral("depth_m")).toDouble(-1);
+        if (!std::isfinite(depth) || depth <= 0.0) continue;
         const auto geometry=feature.value(QStringLiteral("geometry")).toObject();
         const auto coordinates=geometry.value(QStringLiteral("coordinates")).toArray();
         const auto type=geometry.value(QStringLiteral("type")).toString();
-        if(type==QStringLiteral("LineString")) appendLine(coordinates,depth);
-        else if(type==QStringLiteral("MultiLineString")) for(const auto& line:coordinates) appendLine(line.toArray(),depth);
+
+        QPainterPath areaPath;
+        areaPath.setFillRule(Qt::OddEvenFill);
+        auto appendLine = [&](const QJsonArray& line) {
+            if (line.size() < 2) return;
+            QPainterPath linePath;
+            bool first=true;
+            QPointF firstPoint, lastPoint;
+            for (const auto& value : line) {
+                const auto xy=value.toArray();
+                if (xy.size()<2 || !xy[0].isDouble() || !xy[1].isDouble()) return;
+                const double lon=xy[0].toDouble(), lat=xy[1].toDouble();
+                if (!std::isfinite(lon) || !std::isfinite(lat) || lat < -90 || lat > 90) return;
+                const QPointF point(lon,lat);
+                if(first){linePath.moveTo(point);firstPoint=point;first=false;}
+                else linePath.lineTo(point);
+                lastPoint=point;
+            }
+            if(first) return;
+            parsedContours.push_back({depth,linePath});
+            // The bundled GeoJSON stores the clipped source polygon rings as
+            // closed line strings. Reuse those rings to reconstruct filled
+            // bathymetry polygons; odd-even fill preserves interior holes.
+            if (QLineF(firstPoint,lastPoint).length() < 1.0e-8) {
+                linePath.closeSubpath();
+                areaPath.addPath(linePath);
+            }
+        };
+
+        if(type==QStringLiteral("LineString")) appendLine(coordinates);
+        else if(type==QStringLiteral("MultiLineString"))
+            for(const auto& line:coordinates) appendLine(line.toArray());
+
+        if (!areaPath.isEmpty()) parsedAreas.push_back({depth,std::move(areaPath)});
     }
-    if(parsed.empty()){error=QStringLiteral("%1: GeoJSON contains no usable depth contours").arg(path);return false;}
-    contours_=std::move(parsed); palette_=palette; loaded_=true; error.clear(); return true;
+    if(parsedContours.empty()){error=QStringLiteral("%1: GeoJSON contains no usable depth contours").arg(path);return false;}
+    if(parsedAreas.empty()){error=QStringLiteral("%1: GeoJSON contains no closed bathymetry polygon rings").arg(path);return false;}
+    std::stable_sort(parsedAreas.begin(),parsedAreas.end(),
+                     [](const Area& a,const Area& b){return a.depthMetres<b.depthMetres;});
+    contours_=std::move(parsedContours);
+    areas_=std::move(parsedAreas);
+    palette_=palette;
+    loaded_=true;
+    error.clear();
+    return true;
 }
+
 void BathymetryMapLayer::draw(QPainter& painter,const QRectF& viewport,double centerLatitude,
                               double centerLongitude,const QPointF& panNm,double pixelsPerNm) const {
     if(!loaded_ || !std::isfinite(pixelsPerNm) || pixelsPerNm<=0) return;
     const double lonScale=60.0*std::cos(centerLatitude*3.14159265358979323846/180.0);
     if(std::abs(lonScale)<1.0e-6) return;
-    const QPointF center=viewport.center(); painter.save(); painter.setClipRect(viewport,Qt::IntersectClip);
+    const QPointF center=viewport.center();
+    painter.save();
+    painter.setClipRect(viewport,Qt::IntersectClip);
     const double leftNm=panNm.x()-viewport.width()/(2.0*pixelsPerNm);
     const double rightNm=panNm.x()+viewport.width()/(2.0*pixelsPerNm);
     const double bottomNm=panNm.y()-viewport.height()/(2.0*pixelsPerNm);
@@ -60,19 +96,30 @@ void BathymetryMapLayer::draw(QPainter& painter,const QRectF& viewport,double ce
     const QRectF visible(QPointF(std::min(west,east),std::min(south,north)),
                          QPointF(std::max(west,east),std::max(south,north)));
     painter.translate(center.x()-panNm.x()*pixelsPerNm,center.y()+panNm.y()*pixelsPerNm);
-    painter.scale(lonScale*pixelsPerNm,-60.0*pixelsPerNm); painter.translate(-centerLongitude,-centerLatitude);
+    painter.scale(lonScale*pixelsPerNm,-60.0*pixelsPerNm);
+    painter.translate(-centerLongitude,-centerLatitude);
+
+    // Fill the depth polygons first, shallow to deep, then redraw the
+    // contour boundaries above them for crisp and readable depth lines.
+    painter.setPen(Qt::NoPen);
+    for(const auto& area:areas_){
+        if(!area.path.boundingRect().intersects(visible)) continue;
+        painter.setBrush(QColor(QString::fromStdString(palette_.depth_color(area.depthMetres))));
+        painter.drawPath(area.path);
+    }
+
     constexpr std::array<double,4> levels{200,1000,2000,3000};
     std::array<bool,4> labelled{};
     std::vector<std::pair<QPointF,QString>> labels;
     for(const auto& contour:contours_){
         if(!contour.path.boundingRect().intersects(visible)) continue;
-        // Use the configured bathymetry depth bands so each contour is colored
-        // according to its actual depth, rather than sharing one generic line color.
         const QColor color(QString::fromStdString(palette_.depth_color(contour.depthMetres)));
         QPen pen(color);
         pen.setWidthF(contour.depthMetres==200?1.0:0.8);
         pen.setCosmetic(true);
-        painter.setPen(pen); painter.setBrush(Qt::NoBrush); painter.drawPath(contour.path);
+        painter.setPen(pen);
+        painter.setBrush(Qt::NoBrush);
+        painter.drawPath(contour.path);
         for(size_t i=0;i<levels.size();++i){
             if(labelled[i] || std::abs(contour.depthMetres-levels[i])>0.1 || contour.path.length()<0.12) continue;
             const QPointF labelScreen=painter.transform().map(contour.path.pointAtPercent(0.5));
@@ -84,10 +131,14 @@ void BathymetryMapLayer::draw(QPainter& painter,const QRectF& viewport,double ce
         }
     }
     painter.resetTransform();
-    QFont labelFont=painter.font(); labelFont.setPointSizeF(8.0); painter.setFont(labelFont);
+    QFont labelFont=painter.font();
+    labelFont.setPointSizeF(8.0);
+    painter.setFont(labelFont);
     for(const auto& [point,text]:labels){
-        painter.setPen(QPen(QColor(5,25,45,220),3.0)); painter.drawText(point+QPointF(1,1),text);
-        painter.setPen(QPen(QColor(210,235,245,230),1.0)); painter.drawText(point,text);
+        painter.setPen(QPen(QColor(5,25,45,220),3.0));
+        painter.drawText(point+QPointF(1,1),text);
+        painter.setPen(QPen(QColor(210,235,245,230),1.0));
+        painter.drawText(point,text);
     }
     painter.restore();
 }

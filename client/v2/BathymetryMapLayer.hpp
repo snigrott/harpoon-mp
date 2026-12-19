@@ -15,7 +15,9 @@ public:
     size_t contourCount() const { return contours_.size(); }
 private:
     struct Contour { double depthMetres{0.0}; QPainterPath path; };
+    struct Area { double depthMetres{0.0}; QPainterPath path; };
     std::vector<Contour> contours_;
+    std::vector<Area> areas_;
     MapPalette palette_{};
     bool loaded_{false};
 };
