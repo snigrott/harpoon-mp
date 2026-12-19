@@ -44,10 +44,23 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
 #endif
     QString mapError;
     if (geographicMap_.load(mapPath, mapError))
-        qInfo() << "Geographic land layer loaded:" << mapPath
+        qInfo() << "Global geographic land layer loaded:" << mapPath
                 << "(" << geographicMap_.polygonCount() << "polygons)";
     else
-        qWarning() << "Geographic land layer unavailable:" << mapError;
+        qWarning() << "Global geographic land layer unavailable:" << mapError;
+
+    QString detailMapPath = QStringLiteral("maps/regional/ne_50m_land.geojson");
+#ifdef HARPOON_SOURCE_DIR
+    if (!QFile::exists(detailMapPath))
+        detailMapPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/regional/ne_50m_land.geojson");
+#endif
+    QString detailMapError;
+    if (geographicMapDetail_.load(detailMapPath, detailMapError))
+        qInfo() << "Regional geographic land layer loaded:" << detailMapPath
+                << "(" << geographicMapDetail_.polygonCount() << "polygons)";
+    else
+        qWarning() << "Regional geographic land layer unavailable:" << detailMapError
+                   << "- retaining global layer";
 }
 
 bool TacticalPlotWidget::reloadMapPalette(QString& error) {
@@ -138,10 +151,17 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     const double centerLat = geographicSource.map_center_lat;
     const double centerLon = geographicSource.map_center_lon;
     geographicMap_.setOrigin(centerLat, centerLon);
+    geographicMapDetail_.setOrigin(centerLat, centerLon);
     const auto mapColors = palette_.base_colors(mapStyle_);
-    geographicMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
-                        QColor(QString::fromStdString(mapColors.land)),
-                        QColor(QString::fromStdString(palette_.coastline)));
+    // The 1:50m layer is intended for closer regional views. Keep the
+    // lightweight 1:110m global layer at low zoom and fall back to it if
+    // the regional dataset is unavailable.
+    const GeographicMapLayer& activeGeographicMap =
+        pixelsPerNm_ >= 4.0 && geographicMapDetail_.isLoaded()
+            ? geographicMapDetail_ : geographicMap_;
+    activeGeographicMap.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
+                             QColor(QString::fromStdString(mapColors.land)),
+                             QColor(QString::fromStdString(palette_.coastline)));
     const double lonNmPerDegree = 60.0 * std::cos(centerLat * Pi / 180.0);
     const double centerX = rect().center().x();
     const double centerY = rect().center().y();

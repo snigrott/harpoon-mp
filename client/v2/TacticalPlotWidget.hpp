@@ -54,6 +54,7 @@ private:
     RangeDisplayOptions rangeDisplayOptions_{};
     MapPalette palette_{};
     GeographicMapLayer geographicMap_{};
+    GeographicMapLayer geographicMapDetail_{};
     MapStyle mapStyle_{MapStyle::Tactical};
     SnapshotPacket snapshot_{};
     SnapshotPacket debugTruth_{};
