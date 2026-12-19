@@ -21,6 +21,22 @@
     "max_range_nm": 300,
     "guidance": "Inertial navigation with active/passive radar terminal seeker",
     "sea_skimmer_capable": false,
-    "role": "anti_ship"
+    "role": "anti_ship",
+    "fire_control": {
+      "status": "complete",
+      "launch_solution": "positional",
+      "bearing_only_launch": true,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_radar",
+        "passive_radar"
+      ],
+      "confidence": "high",
+      "notes": "Inertial midcourse navigation with autonomous active/passive radar terminal seeker. No shipboard illuminator is required. BOL is consistent with Harpoon V's general rule for inertial weapons with terminal homing; exact P-700 BOL implementation should be validated against the chosen CMO scenario record."
+    }
   }
 }
