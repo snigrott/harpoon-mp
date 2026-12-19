@@ -47,6 +47,54 @@ int main() {
     }
 
 
+    // GR-014 Block 3D: domain classification is based only on an observer's
+    // recorded detections and exclusive installed sensor search roles.
+    {
+        ContactDesignationCatalog catalog;
+        std::string error;
+        check(catalog.load("config/contact_designators.json", error));
+        Entity observer{};
+        observer.id = 701; observer.side = Side::Blue;
+        RadarSensorRuntime surface{}; surface.sensor_id = 11; surface.surface_search = true;
+        RadarSensorRuntime air{}; air.sensor_id = 12; air.air_search = true;
+        RadarSensorRuntime dual{}; dual.sensor_id = 13; dual.air_search = true; dual.surface_search = true;
+        observer.radars = {surface, air, dual};
+        SonarSensorRuntime submarine{}; submarine.sensor_id = 21; submarine.passive_capable = true;
+        submarine.submarine_search = true;
+        observer.sonars = {submarine};
+        std::vector<Entity> platforms{observer};
+
+        PlatformContactRecord local{}; local.observer_id = observer.id;
+        RadarObservation radar{}; radar.observer_id = observer.id; radar.sensor_id = 11;
+        local.radar_observations.push_back(radar);
+        game_platform_knowledge::assess(local, catalog, platforms, 10.0);
+        check(local.classified && local.contact_type == "surface");
+        check(local.classification_reason.find("RADAR#11 surface-search") != std::string::npos);
+        check(local.affiliation == ContactAffiliation::Unknown && !local.platform_identified);
+
+        local.radar_observations.clear(); radar.sensor_id = 12;
+        local.radar_observations.push_back(radar);
+        game_platform_knowledge::assess(local, catalog, platforms, 11.0);
+        check(local.contact_type == "air");
+        check(local.classification_history.size() == 2);
+
+        local.radar_observations.clear(); radar.sensor_id = 13;
+        local.radar_observations.push_back(radar);
+        game_platform_knowledge::assess(local, catalog, platforms, 12.0);
+        check(!local.classified && local.contact_type == "unknown");
+        check(local.classification_reason.empty());
+
+        local.radar_observations.clear(); local.esm_observations.push_back(game_esm::Bearing{});
+        game_platform_knowledge::assess(local, catalog, platforms, 13.0);
+        check(local.classified && local.contact_type == "emitter");
+        check(!local.platform_identified && local.affiliation == ContactAffiliation::Unknown);
+
+        local.esm_observations.clear(); local.sonar_observations.push_back(SonarObservation{
+            .observer_id = observer.id, .sensor_id = 21});
+        game_platform_knowledge::assess(local, catalog, platforms, 14.0);
+        check(local.classified && local.contact_type == "subsurface");
+    }
+
     Simulation s;
     Entity e{}; e.side = Side::Blue; e.id = 1;
     s.entities.push_back(e);
