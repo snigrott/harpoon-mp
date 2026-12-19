@@ -27,7 +27,7 @@ BANDS_M = (0, 100, 200, 300, 600, 1200, 1800, 2700, 3600, 5000)
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", required=True, help="ETOPO 2022 GeoTIFF or GDAL VRT")
-    parser.add_argument("--output", default="maps/regional/ne_10m_norwegian_sea_elevation_bands.geojson")
+    parser.add_argument("--output", default="maps/regional/etopo2022_norwegian_sea_onc_elevation_bands.geojson")
     parser.add_argument("--bbox", nargs=4, type=float, default=(-10.0, 55.0, 20.0, 72.0),
                         metavar=("WEST", "SOUTH", "EAST", "NORTH"))
     parser.add_argument("--resolution-arcsec", type=float, default=30.0,
