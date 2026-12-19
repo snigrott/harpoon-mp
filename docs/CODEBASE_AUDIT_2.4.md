@@ -114,3 +114,14 @@ sessions. Geographic data work should follow the established SI migration.
 | A16 | Added headless network-state tests; real ENet/Qt integration and rendering tests still needed. |
 
 Other audit findings remain open. See [GR-010](../rules/GR-010-multiplayer-state.md).
+
+
+## Browser gateway integration — December 19, 2026
+
+The standalone browser gateway and browser UI were merged into the main 2.4 branch by PR #19 (merge commit `749bd1a`). The repository now distributes the gateway and UI together with the server, Qt client, shared code, data and tests.
+
+Architecture remains intentionally isolated: browser HTTP/WebSocket ↔ `harpoon_web_gateway` ↔ ENet/UDP ↔ `sim_server`. The gateway translates the existing protocol to browser JSON API v1 and does not change `sim_server`, `shared/protocol.hpp` or the Qt client.
+
+CI on the PR head passed both the main 2.4 build/test workflow and the dedicated gateway build/JavaScript syntax workflow. These checks do not constitute live runtime acceptance. Outstanding gateway audit items include real-server join/command/reconnect testing, multiple browser sessions, side isolation, malformed/oversized frames, connection-slot exhaustion, failure recovery and authenticated remote deployment. The gateway currently has no built-in authentication/TLS, uses POSIX networking APIs and should remain localhost/trusted-network only unless protected by an authenticated HTTPS reverse proxy.
+
+See [Project Status and Handoff](PROJECT_STATUS_2.4.md) and the [4.5 punchlist](PUNCHLIST_4.5.md) for the project-wide handoff and carry-forward work.
