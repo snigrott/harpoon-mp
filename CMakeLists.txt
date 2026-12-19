@@ -37,6 +37,11 @@ target_link_libraries(sim_core INTERFACE nlohmann_json::nlohmann_json)
 
 add_executable(sim_server server/main.cpp)
 target_link_libraries(sim_server PRIVATE sim_core enet)
+# Keep symbols and frame pointers in the server even in the normal Release
+# build so fatal-signal backtraces can be resolved to useful source locations.
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(sim_server PRIVATE -g -fno-omit-frame-pointer)
+endif()
 
 add_executable(sim_client
     client/v2/main.cpp
