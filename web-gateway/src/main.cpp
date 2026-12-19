@@ -192,9 +192,9 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
       c.sensor_emcon=static_cast<EmconMode>(std::clamp(s.value("mode",1),0,2));
     }
     if(j.contains("affiliation")&&j["affiliation"].is_object()){
-      auto a=j["affiliation"];if(a.contains("handle")&&a["handle"].is_number_unsigned()){
-        c.target_contact_handle=a["handle"].get<uint64_t>();c.set_contact_affiliation=1;
-        c.contact_affiliation=static_cast<ContactAffiliation>(std::clamp(a.value("value",0),0,3));
+      auto a=j["affiliation"];if(a.contains("handle")){
+        try{c.target_contact_handle=a["handle"].is_string()?std::stoull(a["handle"].get<std::string>()):a["handle"].get<uint64_t>();}catch(...){return false;}
+        c.set_contact_affiliation=1;c.contact_affiliation=static_cast<ContactAffiliation>(std::clamp(a.value("value",0),0,3));
       }
     }
     if(j.contains("defense")&&j["defense"].is_object()){
