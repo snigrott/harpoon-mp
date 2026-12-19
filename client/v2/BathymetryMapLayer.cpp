@@ -105,7 +105,7 @@ void BathymetryMapLayer::draw(QPainter& painter,const QRectF& viewport,double ce
     painter.setPen(Qt::NoPen);
     for(const auto& area:areas_){
         if(!area.path.boundingRect().intersects(visible)) continue;
-        painter.setBrush(QColor(QString::fromStdString(palette_.depth_color(area.depthMetres))));
+        painter.setBrush(QColor(QString::fromStdString(palette_.depth_color(area.depthMetres, colorScheme_))));
         painter.drawPath(area.path);
     }
 
@@ -114,7 +114,7 @@ void BathymetryMapLayer::draw(QPainter& painter,const QRectF& viewport,double ce
     std::vector<std::pair<QPointF,QString>> labels;
     for(const auto& contour:contours_){
         if(!contour.path.boundingRect().intersects(visible)) continue;
-        const QColor color(QString::fromStdString(palette_.depth_color(contour.depthMetres)));
+        const QColor color(QString::fromStdString(palette_.depth_color(contour.depthMetres, colorScheme_)));
         QPen pen(color);
         pen.setWidthF(contour.depthMetres==200?1.0:0.8);
         pen.setCosmetic(true);
