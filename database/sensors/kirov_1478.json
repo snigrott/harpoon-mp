@@ -22,7 +22,11 @@
     "scan_interval_sec": 2,
     "min_detection_range_nm": 0,
     "max_detection_range_nm": 90,
-    "capabilities": [],
-    "notes": "Range and scan interval transcribed from the CMO platform sensor table; where the source shows zero range for ECM this is an equipment entry, not a detection sensor."
+    "capabilities": [
+      "fire_control",
+      "weapon_director",
+      "surface_to_air"
+    ],
+    "notes": "Top Dome [3R41 Volna] is a surface-to-air missile fire-control / engagement radar, not a broad-area search radar."
   }
 }
