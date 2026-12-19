@@ -1,35 +1,90 @@
 {
   "schema_version": 2,
-  "water": "#0B2233",
+  "water": "#527E9C",
   "land": "#514735",
   "coastline": "#A69A82",
   "elevation_contour": "#B18A60",
   "depth_contour": "#6489A3",
   "no_data": "#454B50",
   "elevation_bands": [
-    {"from_m": 0, "color": "#405A3D"},
-    {"from_m": 100, "color": "#596E45"},
-    {"from_m": 200, "color": "#747B4D"},
-    {"from_m": 300, "color": "#8B8857"},
-    {"from_m": 600, "color": "#A28E65"},
-    {"from_m": 1200, "color": "#927957"},
-    {"from_m": 1800, "color": "#82644B"},
-    {"from_m": 2700, "color": "#967A64"},
-    {"from_m": 3600, "color": "#AD9D91"},
-    {"from_m": 5000, "color": "#D7D7D7"}
+    {
+      "from_m": 0,
+      "color": "#405A3D"
+    },
+    {
+      "from_m": 100,
+      "color": "#596E45"
+    },
+    {
+      "from_m": 200,
+      "color": "#747B4D"
+    },
+    {
+      "from_m": 300,
+      "color": "#8B8857"
+    },
+    {
+      "from_m": 600,
+      "color": "#A28E65"
+    },
+    {
+      "from_m": 1200,
+      "color": "#927957"
+    },
+    {
+      "from_m": 1800,
+      "color": "#82644B"
+    },
+    {
+      "from_m": 2700,
+      "color": "#967A64"
+    },
+    {
+      "from_m": 3600,
+      "color": "#AD9D91"
+    },
+    {
+      "from_m": 5000,
+      "color": "#D7D7D7"
+    }
   ],
   "depth_bands": [
-    {"from_m": 0, "color": "#527E9C"},
-    {"from_m": 10, "color": "#416B88"},
-    {"from_m": 50, "color": "#305570"},
-    {"from_m": 200, "color": "#23425A"},
-    {"from_m": 1000, "color": "#183247"},
-    {"from_m": 3000, "color": "#102739"},
-    {"from_m": 6000, "color": "#0B2233"}
+    {
+      "from_m": 0,
+      "color": "#527E9C"
+    },
+    {
+      "from_m": 10,
+      "color": "#416B88"
+    },
+    {
+      "from_m": 50,
+      "color": "#305570"
+    },
+    {
+      "from_m": 200,
+      "color": "#23425A"
+    },
+    {
+      "from_m": 1000,
+      "color": "#183247"
+    },
+    {
+      "from_m": 2000,
+      "color": "#142C40"
+    },
+    {
+      "from_m": 3000,
+      "color": "#102739"
+    },
+    {
+      "from_m": 6000,
+      "color": "#081B2A"
+    }
   ],
   "styles": {
     "topographic": {
-      "water": "#132C3E",
+      "water": "#527E9C",
       "land": "#405A3D"
     },
     "bathymetric": {
