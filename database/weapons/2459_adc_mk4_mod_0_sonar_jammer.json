@@ -20,6 +20,21 @@
     "min_range_nm": 0,
     "max_range_nm": 1,
     "countermeasure_type": "other",
-    "role": "countermeasure"
+    "role": "countermeasure",
+    "fire_control": {
+      "status": "complete",
+      "launch_solution": "none",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "high",
+      "notes": "Acoustic countermeasure/jammer, not a target-engaging weapon. No target fire-control solution or weapon director required."
+    }
   }
 }
