@@ -12,30 +12,41 @@ namespace game_fire_control {
 // emitting, cover the engagement range, and satisfy every role requested by
 // the weapon. Search radars do not become directors merely because they can
 // produce a positional contact.
+inline bool director_roles_match(const RadarSensorRuntime& radar,
+                                  const std::vector<std::string>& required_roles,
+                                  double target_range_nm) {
+    if (!radar.fire_control_director || required_roles.empty() ||
+        !std::isfinite(target_range_nm) || target_range_nm < 0.0 ||
+        radar.nominal_range_nm <= 0.0 ||
+        target_range_nm > radar.nominal_range_nm + 0.01)
+        return false;
+    return std::all_of(required_roles.begin(), required_roles.end(),
+        [&](const std::string& role) {
+            return std::find(radar.fire_control_roles.begin(),
+                             radar.fire_control_roles.end(), role) !=
+                   radar.fire_control_roles.end();
+        });
+}
+
+inline bool has_fitted_compatible_director(
+        const std::vector<RadarSensorRuntime>& radars,
+        const std::vector<std::string>& required_roles,
+        double target_range_nm) {
+    return std::any_of(radars.begin(), radars.end(),
+        [&](const RadarSensorRuntime& radar) {
+            return director_roles_match(radar, required_roles, target_range_nm);
+        });
+}
+
 template<class Platform>
 bool has_compatible_director(const Platform& platform,
                              const std::vector<std::string>& required_roles,
                              double target_range_nm) {
-    if (!platform.alive || platform.radar_damaged ||
-        required_roles.empty() || !std::isfinite(target_range_nm) ||
-        target_range_nm < 0.0)
-        return false;
-
+    if (!platform.alive || platform.radar_damaged) return false;
     for (const auto& radar : platform.radars) {
-        if (!radar.fire_control_director ||
-            !game_sensor_availability::radar_transmitting(platform, radar) ||
-            radar.nominal_range_nm <= 0.0 ||
-            target_range_nm > radar.nominal_range_nm + 0.01)
-            continue;
-
-        const bool supports_all = std::all_of(
-            required_roles.begin(), required_roles.end(),
-            [&](const std::string& role) {
-                return std::find(radar.fire_control_roles.begin(),
-                                 radar.fire_control_roles.end(), role) !=
-                       radar.fire_control_roles.end();
-            });
-        if (supports_all) return true;
+        if (director_roles_match(radar, required_roles, target_range_nm) &&
+            game_sensor_availability::radar_transmitting(platform, radar))
+            return true;
     }
     return false;
 }
