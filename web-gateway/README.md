@@ -30,6 +30,37 @@ cmake --build build-web-gateway --parallel
 
 CMake fetches ENet 1.3.18 and nlohmann/json 3.11.3. The gateway uses OpenSSL only for the WebSocket HTTP upgrade handshake.
 
+## Integrated build-and-run launcher
+
+From the repository root, run:
+
+```sh
+./build_and_run.sh
+```
+
+The launcher updates the currently checked-out branch (fast-forward only), clean-builds the main application and gateway, runs the existing regression tests, then starts the browser gateway, desktop clients, and simulation server. The gateway is stopped along with the clients when the server session exits.
+
+On macOS, the launcher also requires Homebrew OpenSSL 3:
+
+```sh
+brew install openssl@3
+```
+
+The browser gateway defaults to localhost-only at `http://127.0.0.1:8088/`. These environment variables can override its connection/listener settings:
+
+- `WEB_GATEWAY_SERVER` (default `127.0.0.1`)
+- `WEB_GATEWAY_UDP_PORT` (default `7777`)
+- `WEB_GATEWAY_BIND` (default `127.0.0.1`)
+- `WEB_GATEWAY_PORT` (default `8088`)
+
+For example, to listen on all interfaces for LAN access:
+
+```sh
+WEB_GATEWAY_BIND=0.0.0.0 ./build_and_run.sh
+```
+
+Use a firewall or VPN to restrict access; the prototype has no user authentication or built-in TLS.
+
 ## Run
 
 With `sim_server` already running and listening on UDP 7777:
