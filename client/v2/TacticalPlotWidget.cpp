@@ -294,8 +294,13 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     const double bottomNm = panNm_.y() - (height() - centerY) / pixelsPerNm_;
     const double minLat = centerLat + bottomNm / 60.0;
     const double maxLat = centerLat + topNm / 60.0;
-    const QColor gridColor(242, 239, 224, 105);
-    const QColor gridLabelColor(248, 245, 232, 190);
+    // ONC-derived annotation colors: muted blue for graticule overprints,
+    // brighter blue-gray for coordinate lettering. The dark halo is a
+    // screen adaptation for this dark water palette, not printed ink values.
+    const QColor gridColor = mapColorScheme_ == MapColorScheme::ONC
+        ? QColor(91, 139, 166, 125) : QColor(242, 239, 224, 105);
+    const QColor gridLabelColor = mapColorScheme_ == MapColorScheme::ONC
+        ? QColor(190, 216, 229, 220) : QColor(248, 245, 232, 190);
     p.save();
     p.setClipRect(rect());
     p.setPen(QPen(gridColor, 0.8, Qt::SolidLine));
@@ -405,8 +410,10 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
 
         // A dark under-stroke preserves contrast over both land and water
         // without painting a background over the map.
-        const QColor scaleInk(18, 25, 30, 220);
-        const QColor scaleText(245, 244, 232, 245);
+        const QColor scaleInk = mapColorScheme_ == MapColorScheme::ONC
+            ? QColor(7, 28, 43, 235) : QColor(18, 25, 30, 220);
+        const QColor scaleText = mapColorScheme_ == MapColorScheme::ONC
+            ? QColor(205, 225, 235, 250) : QColor(245, 244, 232, 245);
         p.setPen(QPen(scaleInk, 4.0, Qt::SolidLine, Qt::SquareCap));
         p.drawLine(QPointF(scaleX, scaleY), QPointF(scaleX + scaleWidth, scaleY));
         p.setPen(QPen(scaleText, 2.0, Qt::SolidLine, Qt::SquareCap));
@@ -443,29 +450,8 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         p.restore();
     }
 
-    // A fixed status strip explains hidden, inactive or off-screen rings
-    // even when the selected symbol itself is out of view.
-    for (size_t i = 0; i < snapshot_.track_count; ++i) {
-        const auto& t = snapshot_.tracks[i];
-        if (t.id != controlledId_ || t.solution != ContactSolution::Exact || t.is_missile) continue;
-        const auto displayed = displayMotion_.position(t, renderClock_.elapsed());
-        const QPointF center = worldToScreen(displayed.x, displayed.y);
-        QStringList statuses;
-        for (const auto& ring : selected_range_rings(t, rangeDisplayOptions_)) {
-            const bool onScreen = ring_intersects_viewport(center.x(), center.y(),
-                ring.radius_nm * pixelsPerNm_, 0, 0, width(), height());
-            const char* state = ring.state == RangeRingState::Available
-                ? (onScreen ? "shown" : "off-screen") : ring_state_name(ring.state);
-            statuses << QString("%1: %2").arg(QString::fromStdString(ring.label), QString::fromLatin1(state));
-        }
-        const QRect bounds(10, 8, width() - 20, 48);
-        p.setPen(QColor(185, 211, 220));
-        p.drawText(bounds.adjusted(6, 3, -6, -3), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap,
-                   QString::fromUtf8(t.label) + " rings | " + statuses.join("  |  "));
-        break;
-    }
-
-    p.setPen(QColor(135, 165, 175));
+    p.setPen(mapColorScheme_ == MapColorScheme::ONC
+        ? QColor(166, 194, 207, 215) : QColor(135, 165, 175));
     p.drawText(QRect(12, height() - 28, width() - 24, 18),
                Qt::AlignLeft | Qt::AlignVCenter,
                QString("%1 MAP   |   %2 contacts   |   %3 px/nm   |   %4")
