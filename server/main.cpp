@@ -124,22 +124,35 @@ struct ClientConnection {
     Side side = Side::Neutral;
     bool joined = false;
     std::string endpoint;
-    bool debug_truth = false;
+    uint64_t last_side_event_sequence = 0;
     SnapshotDiagnosticSampler picture_diagnostics;
+    bool debug_truth = false;
 };
 
 static std::string peer_endpoint(const ENetPeer* peer) {
-    if (!peer) return "unknown";
-    char host[64] = {};
-    if (enet_address_get_host_ip(&peer->address, host, sizeof(host)) != 0)
-        std::snprintf(host, sizeof(host), "unknown");
-    return std::string(host) + ":" + std::to_string(peer->address.port);
+    char ip[64] = "unknown";
+    if (enet_address_get_host_ip(&peer->address, ip, sizeof(ip)) != 0)
+        std::snprintf(ip, sizeof(ip), "unknown");
+
+    char host[NI_MAXHOST] = {};
+    sockaddr_in sa{};
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(peer->address.port);
+    sa.sin_addr.s_addr = peer->address.host;
+    const int rc = getnameinfo(reinterpret_cast<const sockaddr*>(&sa), sizeof(sa),
+                               host, sizeof(host), nullptr, 0, NI_NAMEREQD);
+    std::ostringstream out;
+    if (rc == 0 && host[0] != '\0' && std::string(host) != ip)
+        out << host << " (" << ip << ")";
+    else
+        out << ip;
+    out << ":" << peer->address.port;
+    return out.str();
 }
 
 static std::string client_label(const ClientConnection& client) {
-    const char* side = client.side == Side::Blue ? "BLUE" :
-                       client.side == Side::Red ? "RED" : "NEUTRAL";
-    return std::string(client.joined ? side : "UNASSIGNED") + " " + client.endpoint;
+    return std::string(client.joined ? side_name(client.side) : "UNASSIGNED") +
+           " " + client.endpoint;
 }
 
 static constexpr double LIVE_LOG_WINDOW_SEC = 600.0; // 10 minutes
