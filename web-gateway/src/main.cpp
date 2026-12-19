@@ -8,6 +8,7 @@
 #include <atomic>
 #include <cerrno>
 #include <chrono>
+#include <cctype>
 #include <cmath>
 #include <csignal>
 #include <cstdint>
@@ -316,7 +317,7 @@ int main(int argc,char**argv) {
     log("Static UI root: "+root.string());
     while(running){fd_set f;FD_ZERO(&f);FD_SET(listener,&f);timeval tv{0,250000};int n=select(listener+1,&f,nullptr,nullptr,&tv);
       if(n>0&&FD_ISSET(listener,&f)){sockaddr_in client{};socklen_t len=sizeof(client);int fd=accept(listener,reinterpret_cast<sockaddr*>(&client),&len);
-        if(fd>=0)workers.emplace_back(handle_http,fd,sim_host,sim_port,root);}
+        if(fd>=0){timeval timeout{5,0};setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));workers.emplace_back(handle_http,fd,sim_host,sim_port,root);}}
       else if(n<0&&errno!=EINTR)break;
     }
     close(listener);for(auto& worker:workers)if(worker.joinable())worker.join();enet_deinitialize();return 0;
