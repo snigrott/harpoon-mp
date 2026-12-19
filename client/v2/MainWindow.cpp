@@ -253,13 +253,13 @@ void MainWindow::buildInterface() {
         emconActions->addAction(action);
         action->setCheckable(true);
         connect(action, &QAction::triggered, this, [this, i] {
-            if (syncedOrders_) emcon_->setCurrentIndex(i);
+            if (syncedOrders_ && i >= 0 && i < 3) emcon_->setCurrentIndex(i);
         });
     }
     connect(emconMenu, &QMenu::aboutToShow, this, [this, emconActions] {
         const auto actions = emconActions->actions();
         for (int i = 0; i < actions.size(); ++i) {
-            actions[i]->setEnabled(!debugView_ && connected_ && syncedOrders_ && emcon_->isEnabled());
+            actions[i]->setEnabled(i < 3 && !debugView_ && connected_ && syncedOrders_ && emcon_->isEnabled());
             actions[i]->setChecked(i == emcon_->currentIndex());
         }
     });
@@ -1131,9 +1131,9 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
             emconActions->addAction(action);
             action->setCheckable(true);
             action->setChecked(id == controlledId_ && i == emcon_->currentIndex());
-            action->setEnabled(id == controlledId_ && syncedOrders_ && emcon_->isEnabled());
+            action->setEnabled(i < 3 && id == controlledId_ && syncedOrders_ && emcon_->isEnabled());
             connect(action, &QAction::triggered, this, [this, id, i] {
-                if (id == controlledId_ && syncedOrders_) emcon_->setCurrentIndex(i);
+                if (id == controlledId_ && syncedOrders_ && i >= 0 && i < 3) emcon_->setCurrentIndex(i);
             });
         }
         QMenu* sonar = sensors->addMenu("Sonar");
