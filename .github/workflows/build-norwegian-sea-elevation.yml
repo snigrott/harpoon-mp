@@ -46,7 +46,7 @@ jobs:
             --output maps/regional/ne_10m_norwegian_sea_elevation_bands.geojson
       - name: Commit generated vector data
         run: |
-          if git diff --quiet -- maps/regional/ne_10m_norwegian_sea_elevation_bands.geojson; then
+          if [ -z "$(git status --porcelain -- maps/regional/ne_10m_norwegian_sea_elevation_bands.geojson)" ]; then
             echo "Elevation vector data is already current."
             exit 0
           fi
