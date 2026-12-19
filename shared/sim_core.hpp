@@ -1017,7 +1017,7 @@ private:
             !std::isfinite(cmd.target_heading_deg) ||
             !std::isfinite(cmd.target_speed_kts) || cmd.target_heading_deg < 0 ||
             cmd.target_heading_deg >= 360 || cmd.target_speed_kts < 0 ||
-            static_cast<unsigned>(cmd.radar_order) > 3 ||
+            static_cast<unsigned>(cmd.emcon_order) > 3 ||
             static_cast<unsigned>(cmd.sensor_family) > static_cast<unsigned>(SensorFamily::ESM) ||
             cmd.set_sensor_emcon > 1 || static_cast<unsigned>(cmd.sensor_emcon) > 2 ||
             (cmd.set_sensor_emcon && (cmd.sensor_family == SensorFamily::None || cmd.sensor_family == SensorFamily::ESM || cmd.sensor_id == 0)) ||
@@ -1093,23 +1093,49 @@ private:
                       ship->offense.auto_guns ? "ON" : "OFF");
         }
 
-        if (cmd.radar_order != RadarModeOrder::Preserve) {
-            const auto mode = static_cast<EmconMode>(static_cast<uint8_t>(cmd.radar_order) - 1);
-            if (mode != ship->emcon_mode) {
-                ship->emcon_mode = mode;
-                if (mode == EmconMode::Intermittent) ship->emcon_elapsed_sec = 0.0;
-                log_event("EMCON: [%s] %s radar mode set to %s",
-                          side_str(side), ship->name, emcon_mode_name(mode));
+        if (cmd.emcon_order != EmconModeOrder::Preserve) {
+            const auto mode = static_cast<EmconMode>(static_cast<uint8_t>(cmd.emcon_order) - 1);
+            const bool modeChanged = mode != ship->emcon_mode;
+            ship->emcon_mode = mode;
+            if (modeChanged && mode == EmconMode::Intermittent)
+                ship->emcon_elapsed_sec = 0.0;
+
+            // A ship-level selection clears every radar's individual mode
+            // override. Scan intervals and EMCON timing parameters are kept.
+            for (auto& radar : ship->radars) {
+                radar.mode_overridden = false;
+                radar.operating_mode = mode;
+                radar.active_emitting = !ship->radar_damaged &&
+                    (mode == EmconMode::Active ||
+                     (mode == EmconMode::Intermittent &&
+                      ship->emcon_duration_sec >= ship->emcon_period_sec));
             }
-            if (mode != EmconMode::Intermittent) {
+
+            // Active-capable sonars follow ship EMCON. Passive-only arrays
+            // remain passive receivers and are never rewritten.
+            for (auto& sonar : ship->sonars) {
+                if (!sonar.active_capable) continue;
+                if (sonar.operating_mode != mode) sonar.emcon_elapsed_sec = 0.0;
+                sonar.operating_mode = mode;
+                sonar.active_emitting = mode == EmconMode::Active ||
+                    (mode == EmconMode::Intermittent &&
+                     sonar.emcon_period_sec > 0.0 &&
+                     sonar.emcon_duration_sec >= sonar.emcon_period_sec);
+            }
+
+            if (mode != EmconMode::Intermittent)
                 ship->radar_active = mode == EmconMode::Active && !ship->radar_damaged;
-            }
+            else if (modeChanged)
+                ship->radar_active = false;
+
             if (ship->radar_damaged) {
                 ship->radar_active = false;
                 if (mode != EmconMode::Passive)
                     log_event("SYSTEMS: [%s] %s search radar inoperable due to battle damage!",
                               side_str(side), ship->name);
             }
+            log_event("EMCON: [%s] %s ship EMCON set to %s; sensor overrides cleared",
+                      side_str(side), ship->name, emcon_mode_name(mode));
         }
 
         ship->heading_deg = cmd.target_heading_deg;
