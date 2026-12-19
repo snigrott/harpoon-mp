@@ -270,24 +270,51 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         if (snapshot_.tracks[i].is_missile) drawTrack(p, snapshot_.tracks[i], false);
     }
 
-    // Fixed 0–60 nm scale, divided into three 20 nm segments. Zoom is capped
-    // below so the full scale remains on-screen rather than becoming misleading.
+    // Fixed 0–60 nautical mile scale, divided into three 20 nm segments.
+    // Keep the map fully visible beneath it: no opaque panel/background.
     const double scaleWidth = 60.0 * pixelsPerNm_;
     const double scaleX = width() - scaleWidth - 24.0;
-    const double scaleY = height() - 48.0;
+    const double scaleY = height() - 58.0;
     if (scaleX >= 12.0 && scaleY >= 12.0) {
-        const QRectF panel(scaleX - 10.0, scaleY - 18.0, scaleWidth + 20.0, 38.0);
-        p.fillRect(panel, mapBackground);
-        p.setPen(QPen(QColor(235, 240, 242), 2.0));
+        p.save();
+
+        // A dark under-stroke preserves contrast over both land and water
+        // without painting a background over the map.
+        const QColor scaleInk(18, 25, 30, 220);
+        const QColor scaleText(245, 244, 232, 245);
+        p.setPen(QPen(scaleInk, 4.0, Qt::SolidLine, Qt::SquareCap));
         p.drawLine(QPointF(scaleX, scaleY), QPointF(scaleX + scaleWidth, scaleY));
+        p.setPen(QPen(scaleText, 2.0, Qt::SolidLine, Qt::SquareCap));
+        p.drawLine(QPointF(scaleX, scaleY), QPointF(scaleX + scaleWidth, scaleY));
+
         for (int nm = 0; nm <= 60; nm += 20) {
             const double x = scaleX + nm * pixelsPerNm_;
+            p.setPen(QPen(scaleInk, 4.0, Qt::SolidLine, Qt::SquareCap));
             p.drawLine(QPointF(x, scaleY - 5.0), QPointF(x, scaleY + 5.0));
+            p.setPen(QPen(scaleText, 1.8, Qt::SolidLine, Qt::SquareCap));
+            p.drawLine(QPointF(x, scaleY - 5.0), QPointF(x, scaleY + 5.0));
+
             const QString label = nm == 0 ? "0" : QString::number(nm);
             const double half = nm == 0 ? 4.0 : 12.0;
-            p.drawText(QPointF(x - half, scaleY - 8.0), label);
+            p.setPen(scaleInk);
+            p.drawText(QPointF(x - half + 1.0, scaleY - 7.0 + 1.0), label);
+            p.setPen(scaleText);
+            p.drawText(QPointF(x - half, scaleY - 7.0), label);
         }
-        p.drawText(QPointF(scaleX + scaleWidth + 5.0, scaleY + 4.0), "nm");
+
+        QFont scaleFont = p.font();
+        scaleFont.setPointSizeF(std::max(7.0, scaleFont.pointSizeF() - 1.0));
+        scaleFont.setLetterSpacing(QFont::AbsoluteSpacing, 0.7);
+        p.setFont(scaleFont);
+        const QString scaleCaption = QStringLiteral("SCALE BAR  |  NAUTICAL MILES");
+        const QFontMetricsF scaleMetrics(scaleFont);
+        const double captionX = scaleX + (scaleWidth - scaleMetrics.horizontalAdvance(scaleCaption)) / 2.0;
+        const double captionY = scaleY + 24.0;
+        p.setPen(scaleInk);
+        p.drawText(QPointF(captionX + 1.0, captionY + 1.0), scaleCaption);
+        p.setPen(scaleText);
+        p.drawText(QPointF(captionX, captionY), scaleCaption);
+        p.restore();
     }
 
     // A fixed status strip explains hidden, inactive or off-screen rings
