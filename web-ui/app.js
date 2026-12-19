@@ -15,7 +15,7 @@ function event(text,seq){const li=document.createElement("li"),tm=document.creat
 function distance(t){return Math.hypot(t.x_nm||0,t.y_nm||0)}
 function typeName(t){return t.missile?"Missile":t.submarine?"Submarine":t.aircraft?"Aircraft":domains[t.domain]||"Contact"}
 function refresh(){
- const tracks=snapshot?.tracks||[],ownships=tracks.filter(own);
+ const tracks=snapshot?.tracks||[],ownships=tracks.filter(own);const extent=tracks.filter(t=>t.solution!==1).reduce((m,t)=>Math.max(m,Math.hypot(t.x_nm||0,t.y_nm||0)),40);$("plot").dataset.range=String(Math.max(50,Math.min(300,Math.ceil((extent+10)/10)*10)));
  $("simClock").textContent="T+ "+(snapshot?snapshot.sim_time_sec.toFixed(1):"0.0")+" s";
  $("trackCount").textContent=snapshot?(snapshot.truncated?snapshot.track_count+" / "+snapshot.total_visible_tracks+" tracks":"Picture received"):"No picture";
  $("trackTotal").textContent=tracks.length+" tracks";
@@ -40,9 +40,12 @@ function draw(){
  for(let r=10;r<=range;r+=10){c.beginPath();c.arc(cx,cy,r*scale,0,Math.PI*2);c.stroke();if(r%20===0){c.fillStyle="#587080";c.font="10px system-ui";c.fillText(r+" nm",cx+4,cy-r*scale+12)}}
  c.beginPath();c.moveTo(cx,0);c.lineTo(cx,h);c.moveTo(0,cy);c.lineTo(w,cy);c.stroke();c.fillStyle="#8193a1";c.font="10px system-ui";c.fillText("N",cx+5,13);c.fillText("E",w-15,cy-6);
  for(const t of snapshot?.tracks||[]){
-  if(t.solution===1){const ox=cx+(t.bearing_origin_x_nm||0)*scale,oy=cy-(t.bearing_origin_y_nm||0)*scale,ang=(90-(t.bearing_deg||0))*Math.PI/180;c.save();c.translate(ox,oy);c.rotate(-ang);c.strokeStyle=colors[t.affiliation]||colors[0];c.setLineDash([5,5]);c.beginPath();c.moveTo(0,0);c.lineTo(0,-range*scale);c.stroke();c.restore();continue}
-  const x=cx+(t.x_nm||0)*scale,y=cy-(t.y_nm||0)*scale;if(x<-20||x>w+20||y<-20||y>h+20)continue;const color=t.solution===0?colors[1]:(colors[t.affiliation]||colors[0]);c.save();c.translate(x,y);c.rotate((t.heading_deg||0)*Math.PI/180);c.strokeStyle=color;c.fillStyle=color;c.lineWidth=1.6;
-  c.beginPath();if(t.missile){c.moveTo(0,-9);c.lineTo(5,6);c.lineTo(0,3);c.lineTo(-5,6)}else if(t.solution===0){c.moveTo(0,-10);c.lineTo(7,7);c.lineTo(0,4);c.lineTo(-7,7)}else{c.moveTo(0,-8);c.lineTo(7,0);c.lineTo(0,8);c.lineTo(-7,0)}c.closePath();c.stroke();c.restore();
+  if(t.solution===1){const ox=cx+(t.bearing_origin_x_nm||0)*scale,oy=cy-(t.bearing_origin_y_nm||0)*scale,ang=(90-(t.bearing_deg||0))*Math.PI/180;c.save();c.translate(ox,oy);c.rotate((t.bearing_deg||0)*Math.PI/180);c.strokeStyle=colors[t.affiliation]||colors[0];c.setLineDash([5,5]);c.beginPath();c.moveTo(0,0);c.lineTo(0,-range*scale);c.stroke();c.restore();continue}
+  const x=cx+(t.x_nm||0)*scale,y=cy-(t.y_nm||0)*scale;if(x<-20||x>w+20||y<-20||y>h+20)continue;const affiliation=t.solution===0?1:t.affiliation,color=colors[affiliation]||colors[0];c.save();c.translate(x,y);c.rotate((t.heading_deg||0)*Math.PI/180);c.strokeStyle=color;c.fillStyle=color;c.lineWidth=1.6;
+  c.beginPath();if(t.missile){c.moveTo(0,-9);c.lineTo(5,6);c.lineTo(0,3);c.lineTo(-5,6);c.closePath();c.stroke();}else{
+   if(affiliation===1){c.rect(-9,-9,18,18);}else if(affiliation===3){c.moveTo(0,-11);c.lineTo(10,0);c.lineTo(0,11);c.lineTo(-10,0);c.closePath();}else if(affiliation===2){c.rect(-9,-9,18,18);}else{c.arc(0,0,9,0,Math.PI*2);}
+   c.stroke();c.beginPath();if(t.aircraft){c.moveTo(0,-6);c.lineTo(5,5);c.lineTo(0,3);c.lineTo(-5,5);c.closePath();}else if(t.submarine){c.arc(0,0,4,0,Math.PI*2);}else{c.moveTo(-5,1);c.lineTo(5,1);c.moveTo(0,-5);c.lineTo(0,5);}c.stroke();
+  }c.restore();
   if(String(t.id)===String(selectedContact)){c.strokeStyle="#fff";c.beginPath();c.arc(x,y,13,0,Math.PI*2);c.stroke()}c.fillStyle=color;c.font="10px system-ui";c.fillText(t.label||String(t.id),x+10,y-8);
  }
  const ownship=byId(selectedOwnship);if(ownship){const x=cx+(ownship.x_nm||0)*scale,y=cy-(ownship.y_nm||0)*scale;c.strokeStyle="#fff";c.setLineDash([3,3]);c.beginPath();c.arc(x,y,15,0,Math.PI*2);c.stroke();c.setLineDash([])}
