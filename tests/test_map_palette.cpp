@@ -10,29 +10,41 @@ int main() {
     MapPalette p;
     std::string error;
     CHECK(p.load(HARPOON_TEST_PALETTE, error));
-    CHECK(p.water == "#0B2233" && p.land == "#514735");
-    CHECK(p.band_color(p.depth, 0) == "#527E9C");
-    CHECK(p.band_color(p.depth, 9.99) == "#527E9C");
-    CHECK(p.band_color(p.depth, 10) == "#416B88");
-    CHECK(p.band_color(p.depth, 9000) == p.water);
-    CHECK(p.base_colors(MapStyle::Tactical).water == "#0B2233");
-    CHECK(p.base_colors(MapStyle::Topographic).water == "#132C3E");
-    CHECK(p.base_colors(MapStyle::Bathymetric).land == "#514735");
-    const std::vector<double> bounds{0,100,200,300,600,1200,1800,2700,3600,5000};
-    CHECK(p.elevation.size() == bounds.size());
-    for (size_t i = 0; i < bounds.size(); ++i) {
-        CHECK(p.elevation[i].from_m == bounds[i]);
-        CHECK(p.elevation_color(bounds[i]) == p.elevation[i].color);
-        if (i) CHECK(p.elevation_color(bounds[i] - 0.01) == p.elevation[i-1].color);
+    std::ifstream input(HARPOON_TEST_PALETTE);
+    auto root = nlohmann::json::parse(input);
+    CHECK(p.water == root.at("water") && p.land == root.at("land"));
+    CHECK(p.coastline == root.at("coastline"));
+    CHECK(p.elevation_contour == root.at("elevation_contour"));
+    CHECK(p.depth_contour == root.at("depth_contour"));
+    CHECK(p.no_data == root.at("no_data"));
+    CHECK(p.base_colors(MapStyle::Tactical).water == root.at("water"));
+    CHECK(p.base_colors(MapStyle::Tactical).land == root.at("land"));
+    CHECK(p.base_colors(MapStyle::Topographic).water == root.at("styles").at("topographic").at("water"));
+    CHECK(p.base_colors(MapStyle::Topographic).land == root.at("styles").at("topographic").at("land"));
+    CHECK(p.base_colors(MapStyle::Bathymetric).water == root.at("styles").at("bathymetric").at("water"));
+    CHECK(p.base_colors(MapStyle::Bathymetric).land == root.at("styles").at("bathymetric").at("land"));
+    for (const auto* key : {"depth_bands", "elevation_bands"}) {
+        const bool depth = std::string(key) == "depth_bands";
+        const auto& bands = depth ? p.depth : p.elevation;
+        const auto& expected = root.at(key);
+        CHECK(!bands.empty() && bands.size() == expected.size());
+        for (size_t i = 0; i < bands.size(); ++i) {
+            const double boundary = expected.at(i).at("from_m").get<double>();
+            const auto color = expected.at(i).at("color").get<std::string>();
+            CHECK(bands[i].from_m == boundary && bands[i].color == color);
+            CHECK((depth ? p.depth_color(boundary) : p.elevation_color(boundary)) == color);
+            if (i) {
+                const double midpoint = (boundary + bands[i-1].from_m) / 2.0;
+                CHECK((depth ? p.depth_color(midpoint) : p.elevation_color(midpoint)) == bands[i-1].color);
+            }
+        }
+        CHECK(p.band_color(bands, bands.back().from_m + 1000) == expected.back().at("color"));
     }
-    CHECK(p.elevation_color(9000) == "#D7D7D7");
-    CHECK(p.elevation_color(-1) == "#344E43");
+    CHECK(p.elevation_color(-1) == root.at("below_sea_level"));
     CHECK(p.elevation_color(std::numeric_limits<double>::quiet_NaN()) == p.no_data);
     CHECK(p.depth_color(-1) == p.no_data);
     CHECK(p.band_color(p.depth, std::numeric_limits<double>::quiet_NaN()) == p.no_data);
 
-    std::ifstream input(HARPOON_TEST_PALETTE);
-    auto root = nlohmann::json::parse(input);
     auto temp = std::filesystem::temp_directory_path() /
         ("harpoon-map-palette-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".json");
     auto write = [&](const nlohmann::json& j) { std::ofstream out(temp); out << j; };
@@ -44,7 +56,7 @@ int main() {
     CHECK(p.water == "#112233" && p.land == "#554433");
     CHECK(p.base_colors(MapStyle::Tactical).water == "#112233");
     CHECK(p.base_colors(MapStyle::Topographic).water == "#223344");
-    CHECK(p.base_colors(MapStyle::Bathymetric).water == "#527E9C");
+    CHECK(p.base_colors(MapStyle::Bathymetric).water == root.at("styles").at("bathymetric").at("water"));
     auto bad = root;
     bad["water"] = "blue";
     write(bad);
@@ -64,7 +76,7 @@ int main() {
     bad = root;
     bad["below_sea_level"] = "invalid";
     write(bad);
-    CHECK(!p.load(temp, error) && p.elevation_color(-1) == "#344E43");
+    CHECK(!p.load(temp, error) && p.elevation_color(-1) == root.at("below_sea_level"));
     auto legacy = root;
     legacy["schema_version"] = 1;
     legacy.erase("styles");
@@ -73,7 +85,7 @@ int main() {
     CHECK(p.load(temp, error));
     CHECK(p.base_colors(MapStyle::Topographic).water == "#112233");
     CHECK(p.base_colors(MapStyle::Bathymetric).land == "#554433");
-    CHECK(p.elevation_color(200) == "#747B4D");
+    CHECK(p.elevation_color(p.elevation.front().from_m) == root.at("elevation_bands").front().at("color"));
     std::filesystem::remove(temp);
     CHECK(!p.load(temp, error) && p.water == "#112233");
 
