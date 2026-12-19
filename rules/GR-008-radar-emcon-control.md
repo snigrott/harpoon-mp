@@ -1,6 +1,6 @@
 > **Branch policy:** This document is maintained on the `version-2.4` branch only. All code, rules, tests, and documentation changes must target `version-2.4`. Follow [Development Workflow](../docs/DEVELOPMENT_WORKFLOW.md).
 
-# GR-008 — Radar operating mode and current emission
+# GR-008 — Ship EMCON, sensor operating modes and current emission
 
 **Date:** 2026-12-17  
 **Status:** Implemented; live client acceptance pending  
@@ -8,10 +8,15 @@
 
 ## Decision
 
-The ship-wide radar operating mode is an operator setting. Current radar
+The ship-wide EMCON mode is an operator setting for all fitted radars and active-capable sonars. Current radar
 emission is a separate authoritative, time-dependent game state. The platform mode is the default for every fitted radar. An optional
-`emcon.radars` map overrides that default by physical sensor ID. Each override
-has its own requested mode and, when intermittent, its own elapsed cycle.
+`emcon.radars` map may initialize per-radar overrides from scenario data. Live
+individual sensor orders remain independent until the operator issues a new
+ship-level EMCON selection. That master selection clears radar overrides and
+sets every fitted radar plus every active-capable sonar to the selected mode.
+Passive-only sonar and passive ESM receivers are not changed. A later
+individual sensor order creates a new independent override. Each individual
+sensor retains its own configured scan interval and EMCON timing parameters.
 
 | Mode | Meaning | Current emission behavior |
 |---|---|---|
@@ -19,9 +24,9 @@ has its own requested mode and, when intermittent, its own elapsed cycle.
 | **Passive** | Radar is not transmitting. | No radar emission. Passive ESM reception remains available. |
 | **Intermittent** | Radar alternates between transmitting and not transmitting. | Uses the scenario-defined off/on cycle unless damaged. |
 
-The platform intermittent schedule and each overridden radar's independent
+The platform intermittent schedule and each still-overridden radar's independent
 intermittent schedule are evaluated in Platform Movement before Detection and
-Contacts. Each physical radar's own emission state gates its scan scheduler and
+Contacts. Active-capable sonar uses its own configured intermittent cycle. Each physical radar's own emission state gates its scan scheduler and
 is included independently in the ESM emitter snapshot. Entering Intermittent
 starts a new cycle; reselecting it does not restart the cycle. Existing
 scenario timing is retained across mode changes. A ship without explicit
@@ -49,8 +54,11 @@ operator control surface is deferred.
 ## Client and compatibility
 
 Own Ship, the Sensors menu and the friendly inspector show the commanded mode
-separately from current transmission status. The context menu changes only the
-currently controlled ship. Snapshot updates block UI signals, so simulation
+separately from current transmission status. The EMCON master selector and context menu change only the
+currently controlled ship. The master selector summarizes server-confirmed
+applicable sensor modes: Active, Passive, Intermittent, or derived Mixed. Mixed
+is display-only and cannot be ordered. ESM and passive-only sonar are excluded
+from the summary. Snapshot updates block UI signals, so simulation
 transitions are not retransmitted as operator orders.
 
 Protocol v6 enum numeric values are unchanged: Active=0, Passive=1 and
@@ -94,9 +102,11 @@ snapshot field remains a summary/default, while actual ESM detection uses the
 current emission of each physical radar.
 
 No detection envelopes, combat values, sensor performance calibration or
-geographic rules change.
+geographic rules change. A master EMCON order changes only operating modes and
+clears individual radar mode overrides; it does not alter equipment scan
+intervals or configured intermittent period/on-window values.
 
 
 ### Client controls and wire representation
 
-Friendly platform snapshots publish the fitted physical radar inventory and each radar's effective EMCON mode. The Sensors / EMCON table sends a targeted command by physical sensor ID; it does not alter other radars or the platform default. The command and snapshot structures use protocol version 7.
+Friendly platform snapshots publish the fitted physical radar inventory and each radar's effective EMCON mode. The Sensors / EMCON table sends a targeted command by physical sensor ID; it does not alter other radars or the platform default. The ship-level EMCON command and sensor snapshot structures use protocol version 12.
