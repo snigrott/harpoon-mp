@@ -157,7 +157,7 @@ cd ~/harpoon-mp
 
 The launcher updates `version-2.4`, configures, builds, runs the regression tests, stops stale Harpoon MP processes, starts the BLUE and RED Qt clients, and then runs `sim_server` **in the foreground**.
 
-Keeping the server attached to the terminal is intentional. It enables the fixed status dashboard and automatic ANSI event colors. The top status line identifies the exact build, for example:
+Keeping the server attached to the terminal is intentional. It enables the ANSI operations dashboard. The header identifies the exact build, for example:
 
 ```text
 Harpoon MP Release 2.4 | Commit abc1234 | SERVER: RUNNING | UDP 7777 | T+0220.8s
@@ -281,9 +281,15 @@ ss -lunp | grep 7777
 ```
 
 
-## Server terminal color
+## Server terminal dashboard
 
-The authoritative server keeps persistent log files as plain text. In an interactive terminal, the first five rows form a fixed operator dashboard while events scroll below. The first row includes the Harpoon MP release and embedded Git commit so screenshots/log reviews can identify the running build.
+The authoritative server keeps persistent log files as plain text. In an interactive terminal at least 80 columns wide and 14 rows high, the server renders a fixed ANSI dashboard with separate panels for force status, connected clients, and recent events. The header includes the Harpoon MP release and embedded Git commit so screenshots and log reviews can identify the running build. The event panel shows the newest messages without scrolling the dashboard; the complete event stream remains in the timestamped file under `logs/`.
+
+The initial dashboard deliberately focuses on scenario state and operations visibility: simulation time, unit and missile counts by side, destroyed-unit count, connected-client counts, client affiliations/endpoints, and recent events. It does not display tick timing or latency metrics. More detailed sensor, contact, weapon, and network diagnostics can be added to dedicated panels as those summaries are implemented.
+
+If stdout is redirected, or the terminal is too small, the server falls back to ordinary line-oriented event output. The persistent log remains plain text in either mode.
+
+## Server terminal color
 
 ANSI styling is applied only to the interactive terminal:
 
