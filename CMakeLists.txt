@@ -83,6 +83,14 @@ if(BUILD_TESTING)
     target_compile_definitions(test_map_palette PRIVATE HARPOON_TEST_PALETTE=\"${CMAKE_CURRENT_SOURCE_DIR}/config/map_palette.json\")
     add_test(NAME map_palette COMMAND test_map_palette)
 
+    add_executable(test_geographic_map_layer
+        tests/test_geographic_map_layer.cpp
+        client/v2/GeographicMapLayer.cpp
+    )
+    target_include_directories(test_geographic_map_layer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
+    target_link_libraries(test_geographic_map_layer PRIVATE sim_core Qt6::Widgets)
+    add_test(NAME geographic_map_layer COMMAND test_geographic_map_layer)
+
     add_executable(test_platform_import tests/test_platform_import.cpp)
     target_link_libraries(test_platform_import PRIVATE sim_core)
     add_test(NAME platform_import COMMAND test_platform_import)

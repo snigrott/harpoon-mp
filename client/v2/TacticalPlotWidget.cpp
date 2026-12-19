@@ -295,15 +295,19 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     // GEBCO depth tint and isobaths are a presentation-only layer beneath
     // the Natural Earth 1:50m coastline. They do not feed simulation logic.
     bathymetry_.draw(p, QRectF(rect()), centerLat, centerLon, panNm_, pixelsPerNm_);
-    // Base land is drawn first, elevation bands tint it, and the authoritative
-    // Natural Earth coastline is stroked last so the terrain fill cannot hide it.
+    // Draw the base coastline/land first. ETOPO elevation polygons are a
+    // thematic overlay, not a replacement land mask: clip every elevation
+    // pixel to Natural Earth land so no elevation color can paint over water
+    // or conceal the bathymetric depth bands.
     const QColor baseLand(QString::fromStdString(mapColors.land));
     const QColor noOutline(0,0,0,0);
     geographicMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
                         baseLand, noOutline, palette_, true);
     elevationMap_.setOrigin(centerLat, centerLon);
     elevationMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
-                       baseLand, noOutline, palette_, true);
+                       baseLand, noOutline, palette_, true,
+                       &geographicMap_.landMaskPathNm());
+    // The authoritative coastline remains the final geographic stroke.
     geographicMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
                         baseLand, QColor(QString::fromStdString(palette_.coastline)),
                         palette_, false);

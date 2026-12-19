@@ -106,6 +106,8 @@ void GeographicMapLayer::rebuildProjectedPaths() {
     paths_.clear();
     pathBoundsNm_.clear();
     pathElevationMinM_.clear();
+    landMaskPathNm_ = QPainterPath{};
+    landMaskPathNm_.setFillRule(Qt::OddEvenFill);
     if (!loaded_ || !originValid_) return;
     // Exactly matches the existing scenario-centered NM display approximation.
     const double lonScale=60.0*std::cos(centerLatitude_*3.14159265358979323846/180.0);
@@ -128,6 +130,7 @@ void GeographicMapLayer::rebuildProjectedPaths() {
         if (!path.isEmpty()) {
             pathBoundsNm_.push_back(path.boundingRect());
             pathElevationMinM_.push_back(polygon.elevationMinM);
+            landMaskPathNm_.addPath(path);
             paths_.push_back(std::move(path));
         }
     }
@@ -136,7 +139,8 @@ void GeographicMapLayer::rebuildProjectedPaths() {
 void GeographicMapLayer::draw(QPainter& painter,const QRectF& viewport,const QPointF& panNm,
                               double pixelsPerNm,const QColor& landColor,
                               const QColor& coastlineColor,
-                              const MapPalette& palette, bool fillPolygons) const {
+                              const MapPalette& palette, bool fillPolygons,
+                              const QPainterPath* clipPathNm) const {
     if (!loaded_ || !originValid_ || paths_.empty() ||
         !std::isfinite(pixelsPerNm) || pixelsPerNm<=0.0) return;
     painter.save();
@@ -144,6 +148,11 @@ void GeographicMapLayer::draw(QPainter& painter,const QRectF& viewport,const QPo
     painter.translate(viewport.center().x()-panNm.x()*pixelsPerNm,
                       viewport.center().y()+panNm.y()*pixelsPerNm);
     painter.scale(pixelsPerNm,-pixelsPerNm);
+    // An elevation overlay must be constrained by the authoritative land
+    // polygons. Keep the mask in the same scenario-relative NM coordinates
+    // as both layers so pan/zoom and projection remain exactly aligned.
+    if (clipPathNm && !clipPathNm->isEmpty())
+        painter.setClipPath(*clipPathNm, Qt::IntersectClip);
     const QRectF visibleNm(panNm.x()-viewport.width()/(2.0*pixelsPerNm),
                            panNm.y()-viewport.height()/(2.0*pixelsPerNm),
                            viewport.width()/pixelsPerNm,

@@ -16,9 +16,11 @@ public:
     void draw(class QPainter& painter, const QRectF& viewport,
               const QPointF& panNm, double pixelsPerNm,
               const QColor& landColor, const QColor& coastlineColor,
-              const MapPalette& palette, bool fillPolygons = true) const;
+              const MapPalette& palette, bool fillPolygons = true,
+              const QPainterPath* clipPathNm = nullptr) const;
     bool isLoaded() const { return loaded_; }
     int polygonCount() const { return static_cast<int>(paths_.size()); }
+    const QPainterPath& landMaskPathNm() const { return landMaskPathNm_; }
 private:
     struct Polygon { QVector<QVector<QPointF>> rings; double elevationMinM{-1.0}; }; // longitude, latitude; -1 = unbanded
     static double wrappedLongitudeDelta(double degrees);
@@ -27,6 +29,7 @@ private:
     std::vector<QPainterPath> paths_;
     std::vector<QRectF> pathBoundsNm_;
     std::vector<double> pathElevationMinM_;
+    QPainterPath landMaskPathNm_;
     double centerLatitude_{0.0}, centerLongitude_{0.0};
     bool originValid_{false}, loaded_{false};
 };
