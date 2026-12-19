@@ -508,6 +508,7 @@ void process(Side viewer_side, const char* side_label,
             bool primary_track_found = false;
             double primary_track_started_sec = -1.0;
             bool primary_track_continuous = false;
+            bool any_continuous_radar_track = false;
             double primary_previous_update_sec = -1.0;
             double primary_previous_x_nm = 0.0;
             double primary_previous_y_nm = 0.0;
@@ -535,6 +536,11 @@ void process(Side viewer_side, const char* side_label,
                         sim_time - RADAR_TRACK_CONTINUITY_SEC;
                 if (!continuous)
                     sensor_track->track_started_sec = sim_time;
+                // Every successful radar observation contributes its own
+                // continuity evidence. The selected primary radar is only
+                // the display/motion reference and must not gate track quality.
+                any_continuous_radar_track =
+                    any_continuous_radar_track || continuous;
 
                 const double bearing_rad =
                     observation.measured_bearing_deg *
@@ -645,13 +651,14 @@ void process(Side viewer_side, const char* side_label,
                 log_side_sensor_event(viewer_side, client_msg, server_msg);
             }
 
-            // The first radar plot is bearing-only. A second continuous
-            // observation from the same radar establishes track continuity
-            // and supports a positional solution immediately; do not impose
-            // an arbitrary elapsed-time delay. A gap beyond the continuity
-            // window starts a new bearing-only track.
+            // The first radar plot from each sensor is bearing-only. Any
+            // contributing radar that has a second continuous observation
+            // supports a positional solution immediately. Do not let the
+            // selected primary radar suppress continuity from another sensor.
+            // A gap beyond the continuity window starts that sensor's track
+            // over at bearing-only quality.
             contact.radar_only_quality =
-                primary_track_continuous
+                any_continuous_radar_track
                     ? FireControlQuality::Positional
                     : FireControlQuality::BearingOnly;
             contact.fcs_quality = contact.radar_only_quality;
