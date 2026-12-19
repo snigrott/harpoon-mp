@@ -69,7 +69,7 @@ python3 tools/map_import/generate_elevation_bands.py --input /tmp/etopo-norwegia
 ```
 
 Python dependencies: `numpy`, `rasterio`, and `shapely`. Output:
-`maps/regional/ne_10m_norwegian_sea_elevation_bands.geojson`.
+`maps/regional/etopo2022_norwegian_sea_onc_elevation_bands.geojson`.
 
 Source: NOAA National Centers for Environmental Information, ETOPO 2022,
 15 arc-second global relief model, DOI 10.25921/fd45-gt74. The model uses the
