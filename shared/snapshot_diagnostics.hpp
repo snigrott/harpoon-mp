@@ -35,8 +35,10 @@ inline std::string snapshot_picture_summary(const SnapshotPacket& snapshot) {
             // contents have been checked: this diagnostic runs on every
             // connected client's snapshot and must not take down the server.
             const auto rings = selected_range_rings(t);
-            if (!rings.empty())
-                out << " radar=" << ring_state_name(rings.front().state);
+            const auto radar = std::find_if(rings.begin(), rings.end(),
+                [](const RangeRing& ring) { return ring.kind == RangeRingKind::Radar; });
+            if (radar != rings.end())
+                out << " radar=" << ring_state_name(radar->state);
             else
                 out << " radar=unavailable";
         }
