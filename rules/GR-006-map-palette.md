@@ -39,7 +39,7 @@ The View menu exposes two client-side presets under **Map Colour Scheme**:
 
 The historical ONC specification is MIL-O-89102 (now superseded by NGA product specifications). ONC cartography distinguishes black cultural/man-made features, green vegetation, brown relief and blue hydrography; aeronautical information uses purple, while military grid overprints use black or blue. The game uses a dark-screen adaptation: blue-gray for the geographic graticule and readable light blue-gray lettering rather than literal print RGB values. Purple is reserved for future aeronautical overlays, not used for ordinary grid or scale text. The scale bar is a game UI element, not an ONC-prescribed chart marginal item. This is an ONC-inspired display treatment, not a claim of exact ONC print reproduction or compliance.
 
-Both depth schemes use the same source geometry and depth thresholds. The available vector boundaries are 200, 1,000, 2,000 and 3,000 m; intermediate tint thresholds (0, 10, 50, 200, 1,000, 2,000, 3,000 and 6,000 m) are palette bands, not additional measured contours.
+The ONC bathymetry palette is intentionally limited to 0–1,000 m because the game's units do not operate deeper. Its current Natural Earth vector boundaries are 200 m and 1,000 m; the 0 m color is the shallow-water base. Geometry deeper than 1,000 m is discarded during load, reducing memory and draw work. These are source boundaries, not invented intermediate contours. The current checked-in regional bathymetry covers only the Norwegian Sea; global ONC coverage requires importing and preprocessing a global source dataset before it can be claimed complete.
 
 ## User configuration
 
@@ -71,9 +71,10 @@ Shared: coastline #A69A82, elevation contour #B18A60, depth contour #6489A3, no 
 | 3600 | #AD9D91 | — | — |
 | 5000 | #D7D7D7 | — | — |
 
-Intervals are lower-inclusive and upper-exclusive; final band has no upper bound. Land elevation uses signed metres relative to a declared vertical datum; depth is positive-down metres. A known land polygon with negative elevation uses its separate below-sea-level tint; unknown/no-data must not be turned into zero, and land/water cannot be inferred from sign alone. Import must preserve source CRS, vertical datum, sign convention, resolution, no-data flags and attribution. Future legends and labels default to metres with optional feet display. With no geometry/depth data today, the open-ocean scenario uses the chosen flat water color; land, contours and bands are loaded/validated but not yet rendered.
+Intervals are lower-inclusive and upper-exclusive; final band has no upper bound. Land elevation uses signed metres relative to a declared vertical datum; depth is positive-down metres. A known land polygon with negative elevation uses its separate below-sea-level tint; unknown/no-data must not be turned into zero, and land/water cannot be inferred from sign alone. Import must preserve source CRS, vertical datum, sign convention, resolution, no-data flags and attribution. Future legends and labels default to metres with optional feet display. The current bathymetry renderer draws the checked-in Norwegian Sea vector boundaries. Global land/elevation and bathymetry coverage remains a separate data-import step; the renderer must not imply that the current regional file is global.
 
 ## Follow-up / acceptance
+- Replace the regional Norwegian Sea bathymetry with global ONC-scale vector depth bands, while retaining source attribution and the 1,000 m display ceiling.
 - Geographic coastline polylines and independently valid land polygons, aligned under pan/zoom.
 - Source-attributed elevation and bathymetry layers with datum normalization, labelled units, legend, contours, and a no-data treatment. Display toggles and scale-aware detail; do not infer elevation from coastline.
 - Verify palette reload, fallback and visibility over future land and depth colors; labels must remain legible. Verify exact applicable specifications and any required product-specific contour/color tables before claiming compliance.
