@@ -95,6 +95,12 @@ int main() {
     own.sensors[2].family = SensorFamily::Sonar;
     std::snprintf(own.sensors[2].name, sizeof(own.sensors[2].name), "Hull Sonar");
     own.sensors[2].range_nm = 3.0f;
+    own.sensors[2].range_requires_emission = 1; // Active sonar has a displayable range ring.
+    own.sensor_count = 4;
+    own.sensors[3].family = SensorFamily::Sonar;
+    std::snprintf(own.sensors[3].name, sizeof(own.sensors[3].name), "Passive Towed Array");
+    own.sensors[3].range_nm = 20.0f;
+    own.sensors[3].range_requires_emission = 0; // Passive sonar range rings are intentionally omitted.
     const auto rings = selected_range_rings(own);
     CHECK(rings.size() == 5);
     CHECK(rings[0].kind == RangeRingKind::Radar && std::abs(rings[0].radius_nm - 56.2) < 0.001);
