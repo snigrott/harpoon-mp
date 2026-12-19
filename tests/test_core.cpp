@@ -1168,14 +1168,19 @@ int main() {
     check(!missileBodyRadar.entities[1].radar_active);
     check(!missileBodyRadar.entities[1].missile_seeker_emitting);
     const auto missileBodySnapshot = missileBodyRadar.build_snapshot(Side::Blue);
+    // The hostile track must be present in the observer's snapshot, but its
+    // protocol identity must remain opaque and its hidden missile/aircraft
+    // truth must not cross the side boundary.
     bool foundMissileBodyTrack = false;
     for (size_t i = 0; i < missileBodySnapshot.track_count; ++i) {
         const auto& track = missileBodySnapshot.tracks[i];
-        if (track.id != missileBodyContact.public_handle) continue;
+        if (track.side != Side::Neutral) continue;
         foundMissileBodyTrack = true;
+        check(track.id != static_cast<uint64_t>(radarDetectedMissile.id));
         check(track.is_missile == 0);
         check(track.is_aircraft == 0);
         check(track.classified == 0);
+        check(track.solution == ContactSolution::RadarTrack);
     }
     check(foundMissileBodyTrack);
 
