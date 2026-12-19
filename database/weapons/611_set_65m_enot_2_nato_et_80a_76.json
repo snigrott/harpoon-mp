@@ -19,6 +19,22 @@
     "speed_kts": 40,
     "damage_dp": 220,
     "guidance": "Active/passive acoustic homing",
-    "role": "asw"
+    "role": "asw",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": null,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "confidence": "medium",
+      "notes": "Active/passive acoustic homing torpedo; terminal seeker is autonomous and does not require radar illumination. Initial target datum and whether this exact SET-65M variant supports wire guidance are not established in the record; do not assume either capability."
+    }
   }
 }
