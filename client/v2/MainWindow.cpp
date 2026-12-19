@@ -1037,7 +1037,7 @@ void MainWindow::refreshInspector() {
             emconSummary == EmconDisplayMode::Unavailable
                 ? QString::fromLatin1(emcon_mode_name(track->radar_emcon))
                 : QString::fromLatin1(emcon_mode_name(static_cast<EmconMode>(emconSummary)));
-        details += QString("Ship EMCON: %1<br>Radar emission: %2<br>Hull: %3 / %4<br>
+        details += QString("Ship EMCON: %1<br>Radar emission: %2<br>Hull: %3 / %4<br>"
                            "Missile ammunition: %5<br>Secondary ammunition: %6<br>Gun ammunition: %7")
                        .arg(emconText)
                        .arg(track->radar_damaged ? "Unavailable (damaged)" :
