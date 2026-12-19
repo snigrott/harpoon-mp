@@ -151,7 +151,7 @@ static std::string peer_endpoint(const ENetPeer* peer) {
 }
 
 static std::string client_label(const ClientConnection& client) {
-    return std::string(client.joined ? side_name(client.side) : "UNASSIGNED") +
+    return std::string(client.joined ? player_side_name(client.side) : "UNASSIGNED") +
            " " + client.endpoint;
 }
 
