@@ -832,6 +832,15 @@ public:
                     ent.anechoic_coating = acoustic.at("anechoic_coating").get<bool>();
                 }
 
+                // Optional catalog numbers may explicitly be null when source data is unknown.
+                // Preserve the source record and use the same runtime fallback as an absent field.
+                auto optional_number = [](const nlohmann::json& obj, const char* key, auto fallback) {
+                    const auto it = obj.find(key);
+                    if (it == obj.end() || it->is_null()) return fallback;
+                    if (!it->is_number())
+                        throw std::runtime_error(std::string("invalid numeric catalog field: ") + key);
+                    return it->template get<decltype(fallback)>();
+                };
                 // Minimal Harpoon V runtime fit: derive usable search/ESM ranges and
                 // surface-combat weapons from the ship's referenced JSON records.
                 for (const auto& ref : ship.value("sensors", nlohmann::json::array())) {
@@ -840,7 +849,7 @@ public:
                     if (it == sensors.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " references missing sensor_id " + std::to_string(sensor_id));
                     const auto& sensor = it->second;
                     const auto ga = sensor.value("game_attributes", nlohmann::json::object());
-                    const double range = ga.value("max_range_nm", 0.0);
+                    const double range = optional_number(ga, "max_range_nm", 0.0);
                     const std::string category = sensor.value("category", std::string{});
                     if (category == "radar" && ga.value("active", false)) {
                         const auto source = sensor.value("source_parameters", nlohmann::json::object());
@@ -897,10 +906,10 @@ public:
                         receiver.sensor_id = sensor_id;
                         receiver.generation = game_esm::generation(
                             ga.value("esm_generation", std::string("standard")));
-                        receiver.bearing_error_deg = ga.value("bearing_error_deg", 1.0);
+                        receiver.bearing_error_deg = optional_number(ga, "bearing_error_deg", 1.0);
                         receiver.nominal_range_nm = range;
                         const auto source = sensor.value("source_parameters", nlohmann::json::object());
-                        receiver.scan_interval_sec = source.value("scan_interval_sec", 1.0);
+                        receiver.scan_interval_sec = optional_number(source, "scan_interval_sec", 1.0);
                         if (!std::isfinite(receiver.bearing_error_deg) ||
                             receiver.bearing_error_deg <= 0 || receiver.bearing_error_deg >= 90 ||
                             !std::isfinite(range) || range < 0 ||
@@ -926,12 +935,12 @@ public:
                         runtime.active_range_nm = runtime.active_capable ? range : 0.0;
                         runtime.passive_range_nm = runtime.passive_capable ? range : 0.0;
                         const auto source = sensor.value("source_parameters", nlohmann::json::object());
-                        const double interval = source.value("scan_interval_sec", 1.0);
+                        const double interval = optional_number(source, "scan_interval_sec", 1.0);
                         if (!std::isfinite(interval) || interval <= 0.0 ||
                             !std::isfinite(range) || range < 0.0)
                             throw std::runtime_error("invalid sonar range or scan interval for sensor " + std::to_string(sensor_id));
                         runtime.scan_interval_sec = interval;
-                        runtime.bearing_error_deg = ga.value("bearing_error_deg", 1.0);
+                        runtime.bearing_error_deg = optional_number(ga, "bearing_error_deg", 1.0);
                         if (!std::isfinite(runtime.bearing_error_deg) ||
                             runtime.bearing_error_deg <= 0.0 || runtime.bearing_error_deg >= 90.0)
                             throw std::runtime_error("invalid sonar bearing_error_deg for sensor " + std::to_string(sensor_id));
@@ -963,29 +972,29 @@ public:
                     const auto& weapon = it->second;
                     const auto ga = weapon.value("game_attributes", nlohmann::json::object());
                     const std::string category = weapon.value("category", std::string{});
-                    const int quantity = ref.value("quantity", 0);
+                    const int quantity = optional_number(ref, "quantity", 0);
                     const auto domains = ga.value("target_domains", nlohmann::json::array());
                     const bool surface_capable = std::find(domains.begin(), domains.end(), "surface") != domains.end();
                     const std::string wname = weapon.value("name", std::string{});
                     const bool air_capable = std::find(domains.begin(), domains.end(), "air") != domains.end();
                     if (category == "gun" && air_capable) {
-                        const double aa = ga.value("harpoon_aa_strength", 0.0);
+                        const double aa = optional_number(ga, "harpoon_aa_strength", 0.0);
                         if (aa > ent.point_defense_aa_strength) {
                             std::snprintf(ent.point_defense_name, sizeof(ent.point_defense_name), "%s", wname.c_str());
                             ent.point_defense_aa_strength = aa;
                             ent.point_defense_autonomous = ga.value("autonomous_ciws", false);
                             ent.point_defense_ssc = ga.value("sea_skimmer_capable", false);
-                            ent.point_defense_caliber_mm = ga.value("caliber_mm", 0.0);
+                            ent.point_defense_caliber_mm = optional_number(ga, "caliber_mm", 0.0);
                         }
                     }
                     if (category == "countermeasure" && ga.value("countermeasure_type", std::string{}) == "chaff") {
                         ent.chaff_count += quantity;
-                    } else if (category == "gun" && surface_capable && ga.value("max_range_nm", 0.0) > ent.gun_range_nm) {
+                    } else if (category == "gun" && surface_capable && optional_number(ga, "max_range_nm", 0.0) > ent.gun_range_nm) {
                         std::snprintf(ent.gun_name, sizeof(ent.gun_name), "%s", wname.c_str());
-                        ent.gun_range_nm = ga.value("max_range_nm", 0.0);
-                        ent.gun_damage_dp = static_cast<int>(std::lround(ga.value("damage_dp", 0.0)));
-                        ent.gun_reload_sec = ga.value("reload_sec", 0.0);
-                        ent.gun_rounds_per_salvo = std::max(1, ga.value("rounds_per_salvo", 10));
+                        ent.gun_range_nm = optional_number(ga, "max_range_nm", 0.0);
+                        ent.gun_damage_dp = static_cast<int>(std::lround(optional_number(ga, "damage_dp", 0.0)));
+                        ent.gun_reload_sec = optional_number(ga, "reload_sec", 0.0);
+                        ent.gun_rounds_per_salvo = std::max(1, optional_number(ga, "rounds_per_salvo", 10));
                         ent.gun_ammo = ent.gun_max_ammo = quantity;
                     } else if ((category == "missile" || category == "asw_weapon") &&
                                surface_capable &&
@@ -995,11 +1004,11 @@ public:
                         char* dst_name = missile_slot == 0 ? ent.weapon_name : ent.alt_weapon_name;
                         std::snprintf(dst_name, 32, "%s", wname.c_str());
                         if (missile_slot == 0) {
-                            ent.weapon_range_nm=ga.value("max_range_nm",0.0); ent.weapon_speed_kts=ga.value("speed_kts",0.0);
-                            ent.weapon_damage_dp=static_cast<int>(std::lround(ga.value("damage_dp",0.0))); ent.ammo=ent.max_ammo=quantity;
+                            ent.weapon_range_nm=optional_number(ga, "max_range_nm", 0.0); ent.weapon_speed_kts=optional_number(ga, "speed_kts", 0.0);
+                            ent.weapon_damage_dp=static_cast<int>(std::lround(optional_number(ga, "damage_dp", 0.0))); ent.ammo=ent.max_ammo=quantity;
                         } else {
-                            ent.alt_weapon_range_nm=ga.value("max_range_nm",0.0); ent.alt_weapon_speed_kts=ga.value("speed_kts",0.0);
-                            ent.alt_weapon_damage_dp=static_cast<int>(std::lround(ga.value("damage_dp",0.0))); ent.alt_ammo=ent.alt_max_ammo=quantity;
+                            ent.alt_weapon_range_nm=optional_number(ga, "max_range_nm", 0.0); ent.alt_weapon_speed_kts=optional_number(ga, "speed_kts", 0.0);
+                            ent.alt_weapon_damage_dp=static_cast<int>(std::lround(optional_number(ga, "damage_dp", 0.0))); ent.alt_ammo=ent.alt_max_ammo=quantity;
                         }
                         ++missile_slot;
                     } else if (category == "missile" && !wname.empty() &&
@@ -1015,7 +1024,7 @@ public:
                         info.ammo = static_cast<uint8_t>(std::clamp(quantity, 0, 255));
                         info.max_ammo = static_cast<uint16_t>(std::clamp(quantity, 0, 65535));
                         info.ready = 0;
-                        info.range_nm = static_cast<float>(ga.value("max_range_nm", 0.0));
+                        info.range_nm = static_cast<float>(optional_number(ga, "max_range_nm", 0.0));
                         std::snprintf(info.name, sizeof(info.name), "%s", wname.c_str());
                         ent.inventory_only_weapons.push_back(info);
                     }
