@@ -22,7 +22,12 @@
     "scan_interval_sec": 2,
     "min_detection_range_nm": 0,
     "max_detection_range_nm": 24,
-    "capabilities": [],
-    "notes": "Range and scan interval transcribed from the CMO platform sensor table; where the source shows zero range for ECM this is an equipment entry, not a detection sensor."
+    "capabilities": [
+      "fire_control",
+      "weapon_director",
+      "air_tracking",
+      "command_guidance"
+    ],
+    "notes": "Range and scan interval transcribed from the CMO platform sensor table; where the source shows zero range for ECM this is an equipment entry, not a detection sensor. Pop Group is the short-range surface-to-air director; Harpoon-MP role mapping: air_tracking and command_guidance."
   }
 }
