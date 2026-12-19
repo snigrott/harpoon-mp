@@ -1,6 +1,7 @@
 #include "sim_core.hpp"
 #include "contact_presentation.hpp"
 #include "range_presentation.hpp"
+#include "snapshot_diagnostics.hpp"
 #include <limits>
 #include <cstdlib>
 #include <cstdio>
@@ -23,6 +24,20 @@ int main() {
     check(s.sim_time == 0);
     auto snap = s.build_snapshot(Side::Blue);
     check(snap.track_count <= MAX_SNAPSHOT_TRACKS);
+
+    // Snapshot diagnostics must tolerate an exact own-unit track that has
+    // no range overlays (legacy or partially populated sensor state).
+    {
+        SnapshotPacket picture{};
+        picture.track_count = 1;
+        picture.total_visible_tracks = 1;
+        picture.tracks[0].id = 42;
+        picture.tracks[0].solution = ContactSolution::Exact;
+        std::snprintf(picture.tracks[0].label,
+                      sizeof(picture.tracks[0].label), "Own ship");
+        const auto summary = snapshot_picture_summary(picture);
+        check(summary.find("radar=unavailable") != std::string::npos);
+    }
 
     // GR-014 Stage 2: independently exercise availability without detection,
     // contacts, random rolls, or a viewing-side loop.
