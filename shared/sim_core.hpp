@@ -551,21 +551,20 @@ public:
                         runtime.surface_search = has("surface_search") || has("navigation");
                         runtime.air_search = has("air_search");
                         runtime.fire_control_director = has("fire_control") && has("weapon_director");
-                        auto add_director_role = [&](const char* role) {
-                            if (has(role) && std::find(runtime.fire_control_roles.begin(),
+                        auto add_role = [&](const char* role) {
+                            if (std::find(runtime.fire_control_roles.begin(),
                                     runtime.fire_control_roles.end(), role) == runtime.fire_control_roles.end())
                                 runtime.fire_control_roles.emplace_back(role);
                         };
-                        add_director_role("surface_tracking");
-                        add_director_role("air_tracking");
-                        add_director_role("radar_illumination");
-                        add_director_role("command_guidance");
-                        add_director_role("gun");
-                        add_director_role("asw_fire_control");
-                        add_director_role("torpedo_control");
-                        if (has("surface_to_surface")) add_director_role("surface_tracking");
-                        if (has("surface_to_air")) add_director_role("air_tracking");
-                        if (has("gun_fire_control")) add_director_role("gun");
+                        const char* explicit_roles[] = {
+                            "surface_tracking", "air_tracking", "radar_illumination",
+                            "command_guidance", "gun", "asw_fire_control", "torpedo_control"
+                        };
+                        for (const char* role : explicit_roles)
+                            if (has(role)) add_role(role);
+                        if (has("surface_to_surface")) add_role("surface_tracking");
+                        if (has("surface_to_air")) add_role("air_tracking");
+                        if (has("gun_fire_control")) add_role("gun");
                         runtime.emission = game_esm::emission(ga.value("esm_emission",
                             std::string(has("navigation") ? "navigation" : "standard")));
                         const auto interval = source.find("scan_interval_sec");
