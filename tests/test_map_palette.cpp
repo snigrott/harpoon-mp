@@ -44,7 +44,7 @@ int main() {
     CHECK(p.water == "#112233" && p.land == "#554433");
     CHECK(p.base_colors(MapStyle::Tactical).water == "#112233");
     CHECK(p.base_colors(MapStyle::Topographic).water == "#223344");
-    CHECK(p.base_colors(MapStyle::Bathymetric).water == "#0B2233");
+    CHECK(p.base_colors(MapStyle::Bathymetric).water == "#527E9C");
     auto bad = root;
     bad["water"] = "blue";
     write(bad);
