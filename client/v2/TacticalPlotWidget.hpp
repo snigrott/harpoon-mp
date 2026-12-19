@@ -58,6 +58,7 @@ private:
     GeographicMapLayer geographicMap_{};
     BathymetryMapLayer bathymetry_{};
     MapStyle mapStyle_{MapStyle::Tactical};
+    MapColorScheme mapColorScheme_{MapColorScheme::DefaultMap};
     SnapshotPacket snapshot_{};
     SnapshotPacket debugTruth_{};
     bool debugView_{false};
