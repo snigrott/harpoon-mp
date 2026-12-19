@@ -295,15 +295,18 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     // GEBCO depth tint and isobaths are a presentation-only layer beneath
     // the Natural Earth 1:50m coastline. They do not feed simulation logic.
     bathymetry_.draw(p, QRectF(rect()), centerLat, centerLon, panNm_, pixelsPerNm_);
-    // Elevation polygons tint the landmass; the lower-resolution land layer
-    // remains underneath as a safe fallback, and its coastline is drawn last.
+    // Base land is drawn first, elevation bands tint it, and the authoritative
+    // Natural Earth coastline is stroked last so the terrain fill cannot hide it.
+    const QColor baseLand(QString::fromStdString(mapColors.land));
+    const QColor noOutline(0,0,0,0);
+    geographicMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
+                        baseLand, noOutline, palette_, true);
     elevationMap_.setOrigin(centerLat, centerLon);
     elevationMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
-                       QColor(QString::fromStdString(mapColors.land)),
-                       QColor(0,0,0,0), palette_);
+                       baseLand, noOutline, palette_, true);
     geographicMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
-                        QColor(QString::fromStdString(mapColors.land)),
-                        QColor(QString::fromStdString(palette_.coastline)), palette_);
+                        baseLand, QColor(QString::fromStdString(palette_.coastline)),
+                        palette_, false);
     const double lonNmPerDegree = 60.0 * std::cos(centerLat * Pi / 180.0);
     const double centerX = rect().center().x();
     const double centerY = rect().center().y();
