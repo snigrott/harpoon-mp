@@ -239,6 +239,42 @@
           }
         }
       }
+    },
+    "sensors": {
+      "type": "array",
+      "description": "Runtime sensor references; sensor_fit can retain descriptive source data.",
+      "items": {
+        "type": "object",
+        "required": [
+          "sensor_id"
+        ],
+        "properties": {
+          "sensor_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "quantity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "allOf": [

@@ -3,7 +3,7 @@
   "scenario": {
     "id": "default",
     "title": "Norwegian Sea",
-    "description": "Default six-ship Harpoon MP development scenario with neutral merchant traffic operating west of the Norwegian coastline"
+    "description": "Norwegian Sea development scenario with neutral merchants, a helicopter and a submerged BLUE submarine for gameplay testing."
   },
   "time": {
     "start_time_utc": null,
@@ -190,7 +190,35 @@
         "speed_kts": 80
       },
       "operating_domain": "AIR",
-      "altitude_m": 762
+      "altitude_m": 762,
+      "emcon": {
+        "inherit": false,
+        "radar": "active",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    },
+    {
+      "unit_id": 8,
+      "ship_id": 685,
+      "name": "USS Columbia",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -15,
+        "y_nm": 10
+      },
+      "navigation": {
+        "course_deg": 115,
+        "heading_deg": 115,
+        "speed_kts": 19
+      },
+      "operating_domain": "SUBMERGED",
+      "emcon": {
+        "inherit": false,
+        "radar": "passive",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
     }
   ]
 }

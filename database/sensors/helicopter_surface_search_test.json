@@ -1,0 +1,21 @@
+{
+  "sensor_id": 999000023,
+  "name": "Helicopter surface search (test)",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Abstract gameplay fixture for helicopter radar EMCON and contact display tests; not a representation of actual radar performance.",
+  "game_attributes": {
+    "max_range_nm": 10,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "capabilities": [
+      "surface_search"
+    ]
+  },
+  "notes": "Arbitrary game-only range; no CMO or real-world sensor performance values asserted."
+}

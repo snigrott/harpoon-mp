@@ -84,5 +84,12 @@
       "title": "U.S. Department of Defense, Soviet Military Power / Ka-27 reference",
       "url": "https://www.govinfo.gov/content/pkg/GOVPUB-D201-PURL-LPS106117/pdf/GOVPUB-D201-PURL-LPS106117.pdf"
     }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 999000023,
+      "quantity": 1,
+      "notes": "Temporary game-only radar fixture; descriptive sensor_fit retained unchanged."
+    }
   ]
 }
