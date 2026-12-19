@@ -1919,9 +1919,10 @@ int main() {
     }
     check(foundStandard && foundHarpoon);
 
-    // Radar contacts begin as uncertain detections. They must not disclose
-    // authoritative coordinates, affiliation, platform type, or motion, and
-    // must not become positional/FCS solutions until track-building time passes.
+    // Radar contacts begin as bearing-only detections. They must not disclose
+    // authoritative coordinates, affiliation, platform type, or motion. A
+    // second continuous observation from a contributing radar establishes
+    // positional quality immediately; no elapsed-time threshold is used.
     Simulation radarTrackScenario;
     Entity radarObserver{};
     radarObserver.id = 1;
@@ -1947,6 +1948,54 @@ int main() {
     radarTrackScenario.entities.push_back(radarObserver);
     radarTrackScenario.entities.push_back(radarTarget);
     radarTrackScenario.tick(1.0);
+    check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
+          FireControlQuality::BearingOnly);
+
+    // Every successful contributing radar participates in continuity.
+    // Radar 102 establishes the first LOB. On the next phase, radar 101
+    // becomes active and wins primary selection, but radar 102's continuing
+    // observation must still promote the shared contact to positional.
+    Simulation multiRadarContinuity;
+    Entity continuingRadar = radarObserver;
+    continuingRadar.id = 102;
+    continuingRadar.radars.front().scan_interval_sec = 1.0;
+    Entity newlyActiveRadar = radarObserver;
+    newlyActiveRadar.id = 101; // Wins the equal-probability primary tie.
+    newlyActiveRadar.radars.front().scan_interval_sec = 1.0;
+    newlyActiveRadar.emcon_mode = EmconMode::Passive;
+    newlyActiveRadar.radar_active = false;
+    Entity multiRadarTarget = radarTarget;
+    multiRadarContinuity.entities = {
+        continuingRadar, newlyActiveRadar, multiRadarTarget
+    };
+    multiRadarContinuity.tick(1.0);
+    const auto& firstMultiRadar =
+        multiRadarContinuity.blue_contacts.at(multiRadarTarget.id);
+    check(firstMultiRadar.fcs_quality == FireControlQuality::BearingOnly);
+    check(firstMultiRadar.radar_sensor_tracks.size() == 1);
+    multiRadarContinuity.entities[1].emcon_mode = EmconMode::Active;
+    multiRadarContinuity.entities[1].radar_active = true;
+    multiRadarContinuity.tick(1.0);
+    const auto& fusedMultiRadar =
+        multiRadarContinuity.blue_contacts.at(multiRadarTarget.id);
+    check(fusedMultiRadar.previous_radar_observer_id == newlyActiveRadar.id);
+    check(fusedMultiRadar.radar_sensor_tracks.size() == 2);
+    check(fusedMultiRadar.radar_only_quality == FireControlQuality::Positional);
+    check(fusedMultiRadar.fcs_quality == FireControlQuality::Positional);
+    bool continuingRadarRetained = false;
+    bool newRadarStartsBearingOnly = false;
+    for (const auto& sensorTrack : fusedMultiRadar.radar_sensor_tracks) {
+        if (sensorTrack.observer_id == continuingRadar.id) {
+            continuingRadarRetained = sensorTrack.track_started_sec == 1.0 &&
+                sensorTrack.last_update_sec == 2.0;
+        }
+        if (sensorTrack.observer_id == newlyActiveRadar.id) {
+            newRadarStartsBearingOnly = sensorTrack.track_started_sec == 2.0 &&
+                sensorTrack.last_update_sec == 2.0;
+        }
+    }
+    check(continuingRadarRetained && newRadarStartsBearingOnly);
+
     auto findRadarTrack = [&](const SnapshotPacket& packet) {
         for (size_t i = 0; i < packet.track_count; ++i)
             if (packet.tracks[i].id == radarTrackScenario.blue_contacts.at(radarTarget.id).public_handle) return &packet.tracks[i];
@@ -2088,8 +2137,8 @@ int main() {
     radarTrackScenario.blue_contacts.at(radarTarget.id).platform_identified = false;
     check(std::hypot(initialRadarTrack->x_nm - radarTarget.x_nm,
                      initialRadarTrack->y_nm - radarTarget.y_nm) > 0.01);
-    // A successful radar detection already contains measured range and
-    // bearing, so it must establish a positional solution immediately.
+    // The second continuous observation from the radar establishes
+    // positional quality immediately, independent of elapsed track age.
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
           FireControlQuality::Positional);
 
