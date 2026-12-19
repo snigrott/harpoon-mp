@@ -140,10 +140,36 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     // free-panning/zooming with contact symbols and weapon/sensor range rings.
 
     for (const auto& [id, record] : history_.records) {
-        if (show_historical_contact(record.current, contactDisplayOptions_)) drawTrack(p, record.track, true, history_.fadeAlpha(record));
+        if (show_historical_contact(record.current, contactDisplayOptions_) && !record.track.is_missile)
+            drawTrack(p, record.track, true, history_.fadeAlpha(record));
+    }
+    // Paint ordinary tracks first and missiles last. Missile symbols are small,
+    // fast-moving and can otherwise be obscured by platform labels/range rings.
+    for (size_t i = 0; i < snapshot_.track_count; ++i) {
+        if (!snapshot_.tracks[i].is_missile) drawTrack(p, snapshot_.tracks[i], false);
     }
     for (size_t i = 0; i < snapshot_.track_count; ++i) {
-        drawTrack(p, snapshot_.tracks[i], false);
+        if (snapshot_.tracks[i].is_missile) drawTrack(p, snapshot_.tracks[i], false);
+    }
+
+    // Fixed 0–60 nm scale, divided into three 20 nm segments. Zoom is capped
+    // below so the full scale remains on-screen rather than becoming misleading.
+    const double scaleWidth = 60.0 * pixelsPerNm_;
+    const double scaleX = width() - scaleWidth - 24.0;
+    const double scaleY = height() - 48.0;
+    if (scaleX >= 12.0 && scaleY >= 12.0) {
+        const QRectF panel(scaleX - 10.0, scaleY - 18.0, scaleWidth + 20.0, 38.0);
+        p.fillRect(panel, QColor(12, 19, 25, 220));
+        p.setPen(QPen(QColor(235, 240, 242), 2.0));
+        p.drawLine(QPointF(scaleX, scaleY), QPointF(scaleX + scaleWidth, scaleY));
+        for (int nm = 0; nm <= 60; nm += 20) {
+            const double x = scaleX + nm * pixelsPerNm_;
+            p.drawLine(QPointF(x, scaleY - 5.0), QPointF(x, scaleY + 5.0));
+            const QString label = nm == 0 ? "0" : QString::number(nm);
+            const double half = nm == 0 ? 4.0 : 12.0;
+            p.drawText(QPointF(x - half, scaleY - 8.0), label);
+        }
+        p.drawText(QPointF(scaleX + scaleWidth + 5.0, scaleY + 4.0), "nm");
     }
 
     // A fixed status strip explains hidden, inactive or off-screen rings
@@ -182,7 +208,24 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     const auto displayWorld = historical || debugView_
         ? DisplayMotion::Point{t.x_nm, t.y_nm}
         : displayMotion_.position(t, renderClock_.elapsed());
-    const QPointF pos = worldToScreen(displayWorld.x, displayWorld.y);
+    QPointF pos = worldToScreen(displayWorld.x, displayWorld.y);
+    // Salvos often share identical coordinates and trajectories. Spread only
+    // coincident missile markers in screen space so every weapon remains visible.
+    if (t.is_missile && !historical) {
+        const SnapshotPacket& source = debugView_ && haveDebugTruth_ ? debugTruth_ : snapshot_;
+        size_t peers = 0, index = 0;
+        for (size_t i = 0; i < source.track_count; ++i) {
+            const auto& other = source.tracks[i];
+            if (!other.is_missile || other.x_nm != t.x_nm || other.y_nm != t.y_nm) continue;
+            if (other.id < t.id) ++index;
+            ++peers;
+        }
+        if (peers > 1) {
+            const double angle = (2.0 * Pi * static_cast<double>(index)) / static_cast<double>(peers);
+            const double spread = 10.0 + 2.0 * static_cast<double>(peers - 2);
+            pos += QPointF(std::cos(angle) * spread, std::sin(angle) * spread);
+        }
+    }
     const bool bearingOnly = t.solution == ContactSolution::BearingOnly;
     const bool passiveFix = t.solution == ContactSolution::PassiveFix;
     const bool positional = t.solution == ContactSolution::Exact ||
@@ -236,7 +279,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     else if (t.affiliation == ContactAffiliation::Neutral) color = Neutral;
     if (historical) color.setAlphaF(std::clamp(fadeAlpha, 0.0, 1.0) * 0.65);
 
-    const double radius = t.is_missile ? 5.0 : 8.0;
+    const double radius = t.is_missile ? 7.0 : 8.0;
     p.save();
     p.setPen(QPen(color, historical ? 1.3 : 2.0));
     p.setBrush(Qt::NoBrush);
@@ -417,9 +460,12 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     p.setPen(color);
     // Only the primary positional solution controls the map label.
     const QString nameLine = (debugView_ ? QString("[%1 #%2] ").arg(QString::fromLatin1(player_side_name(t.side))).arg(static_cast<qulonglong>(t.id)) : QString{}) +
+        (t.is_missile ? QString("#%1 ").arg(static_cast<qulonglong>(t.id)) : QString{}) +
         QString::fromStdString(map_contact_name(t, historical)) +
         QString::fromLatin1(map_track_quality_suffix(t, historical));
-    const QString detailLine = bearingOnly
+    const QString detailLine = t.is_missile
+        ? QString("%1T  %2 kt").arg(t.heading_deg, 3, 'f', 0).arg(t.speed_kts, 0, 'f', 0)
+        : bearingOnly
         ? (t.esm_live_bearing_count > 0
             ? QString("LOB %1°  Range UNKNOWN").arg(t.bearing_deg, 0, 'f', 0)
             : QString("Last LOB %1°  NO EMISSION").arg(t.bearing_deg, 0, 'f', 0))
@@ -529,7 +575,9 @@ void TacticalPlotWidget::mouseReleaseEvent(QMouseEvent* e) {
 
 void TacticalPlotWidget::wheelEvent(QWheelEvent* e) {
     const double factor = e->angleDelta().y() > 0 ? 1.12 : 1.0 / 1.12;
-    pixelsPerNm_ = std::clamp(pixelsPerNm_ * factor, 2.5, 35.0);
+    // Preserve room for the fixed 60 nm scale bar at the lower-right.
+    const double maxScale = std::max(2.5, std::min(35.0, (width() - 180.0) / 60.0));
+    pixelsPerNm_ = std::clamp(pixelsPerNm_ * factor, 2.5, maxScale);
     update();
     e->accept();
 }
