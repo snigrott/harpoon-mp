@@ -59,6 +59,7 @@ private:
     RangeDisplayOptions rangeDisplayOptions_{};
     MapPalette palette_{};
     GeographicMapLayer geographicMap_{};
+    GeographicMapLayer elevationMap_{};
     BathymetryMapLayer bathymetry_{};
     MapStyle mapStyle_{MapStyle::Tactical};
     MapColorScheme mapColorScheme_{MapColorScheme::ONC};
