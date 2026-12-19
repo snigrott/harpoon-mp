@@ -3457,4 +3457,88 @@ int main() {
         seekers.front().update_missile_seeker_emission(1.0);
         check(!seekers.front().missile_seeker_emitting);
     }
+
+    // GR-014 Step 3: missile seeker emissions use the complete ESM receiver
+    // path, including receiver cadence, terrain/horizon/range and the same
+    // probabilistic detection curve as radar. ESM remains bearing-only.
+    {
+        Entity observer{};
+        observer.id = 9910;
+        observer.side = Side::Blue;
+        observer.alive = true;
+        observer.vertical.domain = OperatingDomain::Surface;
+        ESMReceiverRuntime receiver{};
+        receiver.sensor_id = 77;
+        receiver.nominal_range_nm = 100.0;
+        receiver.bearing_error_deg = 1.0;
+        receiver.scan_interval_sec = 1.0;
+        receiver.generation = game_esm::Generation::Standard;
+        observer.esm_receivers.push_back(receiver);
+
+        Entity missile{};
+        missile.id = 9911;
+        missile.side = Side::Red;
+        missile.is_missile = true;
+        missile.alive = true;
+        missile.vertical.domain = OperatingDomain::Air;
+        missile.x_nm = 10.0;
+        missile.missile_seeker_emitting = true;
+        check(!missile.radar_active);
+
+        std::vector<Entity> platforms{observer, missile};
+        std::vector<GamePlatformEnvironment> platform_conditions;
+        for (const auto& platform : platforms)
+            platform_conditions.push_back(evaluate_platform_environment(platform.vertical));
+        const auto availability = game_sensor_availability::prepare(
+            platforms, platform_conditions, 1.0);
+        check(availability.radar_emissions.count(missile.id) == 1);
+        check(availability.receivers_for(observer.id).size() == 1);
+
+        const GameDetectionEnvironment esm_environment{
+            OperatingDomain::Surface, OperatingDomain::Air, true,
+            1.0, 1.0, 1.0, 1000.0};
+        const auto pair_availability = game_sensor_availability::evaluate_pair(
+            esm_environment, false);
+        const auto detected = game_sensor_detection::evaluate_pair(
+            platforms[0], platforms[1], 10.0, 1.0, esm_environment,
+            pair_availability, availability);
+        check(detected.esm.size() == 1);
+        check(detected.radar.empty());
+        check(detected.esm.front().observer == observer.id);
+        check(detected.esm.front().receiver_sensor_id == receiver.sensor_id);
+        check(detected.esm.front().detection_probability > 0.9);
+        check(detected.esm.front().detection_roll <
+            detected.esm.front().detection_probability);
+        check(detected.esm.front().time_sec == 1.0);
+
+        // A scan at the outer edge is probabilistic, not a guaranteed hit.
+        // Find a deterministic scan phase whose independent ESM roll fails.
+        ESMReceiverRuntime edge_receiver = receiver;
+        edge_receiver.scan_due = true;
+        double miss_time = -1.0;
+        for (int second = 2; second < 1000; ++second) {
+            const double roll = game_radar_detection_roll(
+                missile.id, observer.id,
+                edge_receiver.sensor_id ^ static_cast<int>(0x40000000u),
+                static_cast<double>(second));
+            if (roll >= 0.75) { miss_time = static_cast<double>(second); break; }
+        }
+        check(miss_time > 0.0);
+        const auto edge_miss = game_sensor_detection::evaluate_esm(
+            observer, missile, edge_receiver, availability.radar_emissions.at(missile.id),
+            100.0, miss_time, esm_environment, pair_availability);
+        check(!edge_miss.has_value());
+
+        // Without an active seeker emission, the same receiver cannot detect
+        // the missile. No launcher radar or hidden missile identity is inferred.
+        auto silent_platforms = platforms;
+        silent_platforms[1].missile_seeker_emitting = false;
+        const auto silent_availability = game_sensor_availability::prepare(
+            silent_platforms, platform_conditions, 2.0);
+        check(silent_availability.radar_emissions.count(missile.id) == 0);
+        const auto silent_detection = game_sensor_detection::evaluate_pair(
+            silent_platforms[0], silent_platforms[1], 10.0, 2.0,
+            esm_environment, pair_availability, silent_availability);
+        check(silent_detection.esm.empty());
+    }
 }

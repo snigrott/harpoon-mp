@@ -381,16 +381,38 @@ std::optional<game_esm::Bearing> evaluate_esm(
         eligible_esm = std::max(eligible_esm,
             environment.esm_range(cap) * environment.esm_terrain * signal.detectability_factor);
     if (d > eligible_esm) return std::nullopt;
+
+    // ESM uses the same range-shaped detection probability as radar, with an
+    // independent deterministic roll per target/observer/receiver/scan. This
+    // avoids a guaranteed intercept at the nominal edge of the ESM envelope
+    // and prevents sensor iteration order from changing the result.
+    const double detection_probability = std::clamp(
+        game_radar_detection_probability(d, eligible_esm), 0.0, 1.0);
+    const int esm_roll_sensor = receiver.sensor_id ^ static_cast<int>(0x40000000u);
+    const double detection_roll = game_radar_detection_roll(
+        target.id, sensor.id, esm_roll_sensor, sim_time);
+    if (detection_roll >= detection_probability) return std::nullopt;
+
     const double angle = std::atan2(target.x_nm - sensor.x_nm,
         target.y_nm - sensor.y_nm) / game_esm::rad;
     const uint32_t measurement_key = sensor.id * 65537u ^
         static_cast<uint32_t>(receiver.sensor_id);
-    return game_esm::Bearing{sensor.id, sensor.x_nm, sensor.y_nm,
-        game_esm::measure(angle, receiver.bearing_error_deg,
-            measurement_key, sim_time),
-        receiver.bearing_error_deg, nominal_esm, eligible_esm,
-        sensor.esm_share && receiver.generation != game_esm::Generation::Basic,
-        sim_time, receiver.sensor_id};
+    game_esm::Bearing bearing{};
+    bearing.observer = sensor.id;
+    bearing.x = sensor.x_nm;
+    bearing.y = sensor.y_nm;
+    bearing.degrees = game_esm::measure(angle, receiver.bearing_error_deg,
+        measurement_key, sim_time);
+    bearing.error = receiver.bearing_error_deg;
+    bearing.nominal = nominal_esm;
+    bearing.limit = eligible_esm;
+    bearing.share = sensor.esm_share &&
+        receiver.generation != game_esm::Generation::Basic;
+    bearing.time_sec = sim_time;
+    bearing.receiver_sensor_id = receiver.sensor_id;
+    bearing.detection_probability = detection_probability;
+    bearing.detection_roll = detection_roll;
+    return bearing;
 }
 
 // No state mutation, no selection of a primary report, and no fusion. The

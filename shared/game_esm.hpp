@@ -64,6 +64,10 @@ struct Bearing {
     bool share = true;
     double time_sec = 0;
     int receiver_sensor_id = 0;
+    // Detection diagnostics use the same probability model as radar. These
+    // remain server-side evidence and do not expose hidden emitter identity.
+    double detection_probability = 0.0;
+    double detection_roll = 0.0;
 };
 
 inline double measure(double degrees, double error, uint32_t observer, double time) {
