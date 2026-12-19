@@ -66,18 +66,23 @@ bool GeographicMapLayer::load(const QString& path, QString& error) {
     std::vector<Polygon> parsed;
     for (const auto& featureValue:root.value(QStringLiteral("features")).toArray()) {
         if (!featureValue.isObject()) continue;
-        const QJsonObject geometry=featureValue.toObject().value(QStringLiteral("geometry")).toObject();
+        const QJsonObject feature=featureValue.toObject();
+        const QJsonObject properties=feature.value(QStringLiteral("properties")).toObject();
+        const double elevationMinM=properties.value(QStringLiteral("elevation_min_m")).toDouble(-1.0);
+        const QJsonObject geometry=feature.value(QStringLiteral("geometry")).toObject();
         const QString type=geometry.value(QStringLiteral("type")).toString();
         const QJsonValue coordinates=geometry.value(QStringLiteral("coordinates"));
         if (type==QStringLiteral("Polygon")) {
             Polygon polygon;
             if (!readPolygon(coordinates,polygon.rings,error)) return false;
+            polygon.elevationMinM=elevationMinM;
             parsed.push_back(std::move(polygon));
         } else if (type==QStringLiteral("MultiPolygon")) {
             if (!coordinates.isArray()) { error=QStringLiteral("MultiPolygon coordinates are not an array"); return false; }
             for (const auto& polygonValue:coordinates.toArray()) {
                 Polygon polygon;
                 if (!readPolygon(polygonValue,polygon.rings,error)) return false;
+                polygon.elevationMinM=elevationMinM;
                 parsed.push_back(std::move(polygon));
             }
         }
@@ -133,6 +138,13 @@ void GeographicMapLayer::draw(QPainter& painter,const QRectF& viewport,const QPo
     painter.scale(pixelsPerNm,-pixelsPerNm);
     QPen coast(coastlineColor); coast.setWidthF(0.65); coast.setCosmetic(true);
     painter.setPen(coast); painter.setBrush(landColor);
-    for (const QPainterPath& path:paths_) painter.drawPath(path);
+    for (size_t i=0;i<paths_.size();++i) {
+        const double elevationMinM=geographicPolygons_[i].elevationMinM;
+        const QColor fill=elevationMinM>=0.0
+            ? QColor(QString::fromStdString(palette.elevation_color(elevationMinM)))
+            : landColor;
+        painter.setBrush(fill);
+        painter.drawPath(paths_[i]);
+    }
     painter.restore();
 }
