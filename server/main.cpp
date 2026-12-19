@@ -326,10 +326,19 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
     // Reserve at least two event rows even on a small terminal.
     const auto lineage = sim.contact_lineage_diagnostics();
     std::vector<std::string> provenance_rows;
+    std::vector<const char*> provenance_styles;
     for (const auto& line : lineage) {
+        // Match the tactical plot affiliation colors, not the observing side.
+        const auto header = line.substr(0, line.find(" | "));
+        const char* style = "\033[38;2;255;226;103m"; // Unknown
+        if (header.find(" > FRIENDLY") != std::string::npos) style = "\033[38;2;70;185;255m";
+        else if (header.find(" > HOSTILE") != std::string::npos) style = "\033[38;2;255;75;75m";
+        else if (header.find(" > NEUTRAL") != std::string::npos) style = "\033[38;2;80;220;128m";
         const size_t chunk = width - 4;
-        for (size_t offset = 0; offset < line.size(); offset += chunk)
+        for (size_t offset = 0; offset < line.size(); offset += chunk) {
             provenance_rows.push_back("  " + line.substr(offset, chunk));
+            provenance_styles.push_back(style);
+        }
     }
     const size_t provenance_capacity = std::min(
         static_cast<size_t>(height - 13),
@@ -382,6 +391,10 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
         const std::string& line = screen[i];
         const char* style = (i >= event_top + 2 && i < static_cast<size_t>(height - 1))
             ? terminal_style_for(line) : "";
+        if (terminal_color_enabled() && i >= 9 && i < event_top &&
+            i - 9 < provenance_styles.size() &&
+            !(i + 1 == event_top && provenance_rows.size() > provenance_count))
+            style = provenance_styles[i - 9];
         std::printf("\033[%zu;1H%s%s\033[0m\033[K", i + 1, style, line.c_str());
     }
     std::fflush(stdout);
