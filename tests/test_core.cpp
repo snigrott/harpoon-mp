@@ -2799,19 +2799,27 @@ int main() {
                           makeEmconShip(702, Side::Red), makeEmconShip(703, Side::Neutral)};
     CommandPacket shipEmconOrder{}; shipEmconOrder.controlled_id = 700;
     shipEmconOrder.emcon_order = emcon_order_for_mode(EmconMode::Active);
-    shipEmcon.queue_command(Side::Blue, shipEmconOrder); shipEmcon.tick(1.0);
+    shipEmcon.queue_command(Side::Blue, shipEmconOrder);
+    CommandPacket redEmconOrder{}; redEmconOrder.controlled_id = 702;
+    redEmconOrder.emcon_order = emcon_order_for_mode(EmconMode::Active);
+    shipEmcon.queue_command(Side::Red, redEmconOrder);
+    CommandPacket neutralEmconOrder{}; neutralEmconOrder.controlled_id = 703;
+    neutralEmconOrder.emcon_order = emcon_order_for_mode(EmconMode::Intermittent);
+    shipEmcon.queue_command(Side::Neutral, neutralEmconOrder);
+    shipEmcon.tick(1.0);
     const Entity& activeShip = shipEmcon.entities[0];
     check(activeShip.emcon_mode == EmconMode::Active);
     check(!activeShip.radars[0].mode_overridden && !activeShip.radars[1].mode_overridden);
     check(activeShip.radars[0].operating_mode == EmconMode::Active && activeShip.radars[1].operating_mode == EmconMode::Active);
     check(activeShip.radars[0].active_emitting && activeShip.radars[1].active_emitting);
     check(activeShip.radars[0].scan_interval_sec == 7.0 && activeShip.radars[1].scan_interval_sec == 11.0);
+    check(activeShip.radars[1].emcon_period_sec == 8.0 && activeShip.radars[1].emcon_duration_sec == 2.0);
     check(activeShip.sonars[0].operating_mode == EmconMode::Active && activeShip.sonars[0].active_emitting);
-    check(activeShip.sonars[0].scan_interval_sec == 4.0);
+    check(activeShip.sonars[0].scan_interval_sec == 4.0 && activeShip.sonars[0].emcon_period_sec == 6.0 && activeShip.sonars[0].emcon_duration_sec == 1.5);
     check(activeShip.sonars[1].operating_mode == EmconMode::Passive && !activeShip.sonars[1].active_emitting);
     check(activeShip.sonars[1].scan_interval_sec == 9.0);
     check(shipEmcon.entities[1].emcon_mode == EmconMode::Passive && shipEmcon.entities[1].radars[0].mode_overridden);
-    check(shipEmcon.entities[2].emcon_mode == EmconMode::Passive && shipEmcon.entities[3].emcon_mode == EmconMode::Passive);
+    check(shipEmcon.entities[2].emcon_mode == EmconMode::Active && shipEmcon.entities[3].emcon_mode == EmconMode::Intermittent);
 
     auto findOwnEmconTrack = [](const SnapshotPacket& snapshot, uint64_t id) -> const TrackState* {
         for (size_t i = 0; i < snapshot.track_count; ++i) if (snapshot.tracks[i].id == id) return &snapshot.tracks[i];
@@ -2847,6 +2855,25 @@ int main() {
     check(passiveTrack != nullptr);
     check(summarize_ship_emcon(passiveTrack->sensors, passiveTrack->sensor_count) == EmconDisplayMode::Passive);
     check(shipEmcon.entities[2].emcon_mode == EmconMode::Passive && shipEmcon.entities[3].emcon_mode == EmconMode::Passive);
+
+    // Intermittent applies the configured platform/sonar cycles without
+    // changing equipment scan intervals or individual cycle settings.
+    shipEmconOrder.emcon_order = emcon_order_for_mode(EmconMode::Intermittent);
+    shipEmcon.queue_command(Side::Blue, shipEmconOrder);
+    shipEmcon.tick(0.1);
+    const Entity& intermittentShip = shipEmcon.entities[0];
+    check(intermittentShip.emcon_mode == EmconMode::Intermittent);
+    check(!intermittentShip.radars[0].mode_overridden && !intermittentShip.radars[1].mode_overridden);
+    check(intermittentShip.radars[0].operating_mode == EmconMode::Intermittent &&
+          intermittentShip.radars[1].operating_mode == EmconMode::Intermittent);
+    check(intermittentShip.sonars[0].operating_mode == EmconMode::Intermittent);
+    check(std::abs(intermittentShip.sonars[0].emcon_elapsed_sec - 0.1) < 1e-9);
+    check(intermittentShip.radars[1].scan_interval_sec == 11.0 &&
+          intermittentShip.radars[1].emcon_period_sec == 8.0 &&
+          intermittentShip.radars[1].emcon_duration_sec == 2.0);
+    check(intermittentShip.sonars[0].scan_interval_sec == 4.0 &&
+          intermittentShip.sonars[0].emcon_period_sec == 6.0 &&
+          intermittentShip.sonars[0].emcon_duration_sec == 1.5);
 
     // Exercise the actual merchant catalog, including IDs that cannot fit
     // in uint16_t. Use the exact ID published by the side snapshot, as the
