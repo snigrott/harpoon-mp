@@ -2,7 +2,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 let ws=null,snapshot=null,selectedContact=null,selectedOwnship="",connected=false;
-const colors={1:"#4ca9ef",2:"#62c994",3:"#ed6666",0:"#e7c76d"};
+const TRACK_SYMBOL_SCALE=1.15; // Uniform 15% enlargement for all 2525 track symbols.\nconst colors={1:"#4ca9ef",2:"#62c994",3:"#ed6666",0:"#e7c76d"};
 const solutions=["Exact","Bearing only","Passive fix","Radar track","Active sonar"];
 const affiliations=["Unknown","Friendly","Neutral","Hostile"];
 const domains=["Unknown","Surface","Air","Subsurface"];
@@ -41,12 +41,12 @@ function draw(){
  c.beginPath();c.moveTo(cx,0);c.lineTo(cx,h);c.moveTo(0,cy);c.lineTo(w,cy);c.stroke();c.fillStyle="#8193a1";c.font="10px system-ui";c.fillText("N",cx+5,13);c.fillText("E",w-15,cy-6);
  for(const t of snapshot?.tracks||[]){
   if(t.solution===1){const ox=cx+(t.bearing_origin_x_nm||0)*scale,oy=cy-(t.bearing_origin_y_nm||0)*scale,ang=(90-(t.bearing_deg||0))*Math.PI/180;c.save();c.translate(ox,oy);c.rotate((t.bearing_deg||0)*Math.PI/180);c.strokeStyle=colors[t.affiliation]||colors[0];c.setLineDash([5,5]);c.beginPath();c.moveTo(0,0);c.lineTo(0,-range*scale);c.stroke();c.restore();continue}
-  const x=cx+(t.x_nm||0)*scale,y=cy-(t.y_nm||0)*scale;if(x<-20||x>w+20||y<-20||y>h+20)continue;const affiliation=t.solution===0?1:t.affiliation,color=colors[affiliation]||colors[0];c.save();c.translate(x,y);c.rotate((t.heading_deg||0)*Math.PI/180);c.strokeStyle=color;c.fillStyle=color;c.lineWidth=1.6;
+  const x=cx+(t.x_nm||0)*scale,y=cy-(t.y_nm||0)*scale;if(x<-20||x>w+20||y<-20||y>h+20)continue;const affiliation=t.solution===0?1:t.affiliation,color=colors[affiliation]||colors[0];c.save();c.translate(x,y);c.scale(TRACK_SYMBOL_SCALE,TRACK_SYMBOL_SCALE);c.rotate((t.heading_deg||0)*Math.PI/180);c.strokeStyle=color;c.fillStyle=color;c.lineWidth=1.6;
   c.beginPath();if(t.missile){c.moveTo(0,-9);c.lineTo(5,6);c.lineTo(0,3);c.lineTo(-5,6);c.closePath();c.stroke();}else{
    if(affiliation===1){c.rect(-9,-9,18,18);}else if(affiliation===3){c.moveTo(0,-11);c.lineTo(10,0);c.lineTo(0,11);c.lineTo(-10,0);c.closePath();}else if(affiliation===2){c.rect(-9,-9,18,18);}else{c.arc(0,0,9,0,Math.PI*2);}
    c.stroke();c.beginPath();if(t.aircraft){c.moveTo(0,-6);c.lineTo(5,5);c.lineTo(0,3);c.lineTo(-5,5);c.closePath();}else if(t.submarine){c.arc(0,0,4,0,Math.PI*2);}else{c.moveTo(-5,1);c.lineTo(5,1);c.moveTo(0,-5);c.lineTo(0,5);}c.stroke();
   }c.restore();
-  if(String(t.id)===String(selectedContact)){c.strokeStyle="#fff";c.beginPath();c.arc(x,y,13,0,Math.PI*2);c.stroke()}c.fillStyle=color;c.font="10px system-ui";c.fillText(t.label||String(t.id),x+10,y-8);
+  if(String(t.id)===String(selectedContact)){c.strokeStyle="#fff";c.beginPath();c.arc(x,y,15,0,Math.PI*2);c.stroke()}c.fillStyle=color;c.font="10px system-ui";c.fillText(t.label||String(t.id),x+10,y-8);
  }
  const ownship=byId(selectedOwnship);if(ownship){const x=cx+(ownship.x_nm||0)*scale,y=cy-(ownship.y_nm||0)*scale;c.strokeStyle="#fff";c.setLineDash([3,3]);c.beginPath();c.arc(x,y,15,0,Math.PI*2);c.stroke();c.setLineDash([])}
 }
