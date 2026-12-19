@@ -73,8 +73,6 @@ void draw2525ContactSymbol(QPainter& p, const QPointF& center, double r,
                           center.x()-r*0.78, center.y()-r*0.78,
                           center.x(), center.y()-r);
             p.drawPath(frame);
-            p.restore();
-            return;
         }
         for (int i=0; i<points.size(); ++i) {
             const QPointF a=points[i], b=points[(i+1)%points.size()];
