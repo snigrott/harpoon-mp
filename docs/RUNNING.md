@@ -219,6 +219,27 @@ cd ~/harpoon-mp
 
 Replace `SERVER_IP` with the server computer's reachable hostname or IP address.
 
+## Fatal crash diagnostics
+
+The server installs fatal-signal handlers for `SIGSEGV`, `SIGABRT`, `SIGBUS`,
+and `SIGILL`. On macOS and Linux, a caught fatal signal writes a best-effort
+native backtrace and the last server checkpoint to:
+
+```text
+logs/harpoon-crash.log
+```
+
+The file is appended to, so preserve or rename it before a new reproduction if
+you want to keep each crash separate. The server also retains debug symbols and
+frame pointers in Release builds to make the backtrace more useful.
+
+The checkpoint identifies the broad server operation active at the time of
+the crash, such as `simulation.tick`, snapshot construction, or ENet send.
+The handler cannot safely dump C++ objects or resume the process; it records
+only static checkpoint information and a best-effort native stack. For a
+complete symbolic report on macOS, reproduce under LLDB and run
+`thread backtrace all` after the stop.
+
 ## Troubleshooting
 
 ### Server says UDP 7777 is already in use
