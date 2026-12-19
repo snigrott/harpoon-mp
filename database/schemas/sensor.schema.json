@@ -246,7 +246,8 @@
           "type": "array",
           "items": {
             "type": "string"
-          }
+          },
+          "description": "Sensor capabilities and role tags. Fire-control director records should include fire_control and weapon_director plus one or more explicit roles such as surface_tracking, air_tracking, radar_illumination, command_guidance, gun, asw_fire_control, or torpedo_control. Search roles (surface_search, air_search) are independent and do not imply director capability."
         },
         "notes": {
           "type": [
