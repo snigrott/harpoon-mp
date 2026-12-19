@@ -6,6 +6,7 @@
 #include "game_esm.hpp"
 #include "game_sensor_environment.hpp"
 #include "game_sensor_availability.hpp"
+#include "game_fire_control.hpp"
 #include "game_sensor_detection.hpp"
 #include "game_sensor_evidence.hpp"
 #include "game_platform_knowledge.hpp"
@@ -124,6 +125,9 @@ struct Entity {
     int weapon_damage_dp = 0;
     int ammo = 0;
     int max_ammo = 0;
+    bool weapon_director_required = false;
+    std::string weapon_launch_solution = "unknown";
+    std::vector<std::string> weapon_director_roles;
 
     // Secondary weapon (heavy Russian anti-ship missile for Red)
     char alt_weapon_name[32]{};
@@ -132,6 +136,9 @@ struct Entity {
     int alt_weapon_damage_dp = 0;
     int alt_ammo = 0;
     int alt_max_ammo = 0;
+    bool alt_weapon_director_required = false;
+    std::string alt_weapon_launch_solution = "unknown";
+    std::vector<std::string> alt_weapon_director_roles;
 
     // Database-declared weapons not yet supported by the surface engagement
     // engine. Keep them visible in the own-ship inventory, but non-fireable.
@@ -543,6 +550,22 @@ public:
                         runtime.nominal_range_nm = range;
                         runtime.surface_search = has("surface_search") || has("navigation");
                         runtime.air_search = has("air_search");
+                        runtime.fire_control_director = has("fire_control") && has("weapon_director");
+                        auto add_director_role = [&](const char* role) {
+                            if (has(role) && std::find(runtime.fire_control_roles.begin(),
+                                    runtime.fire_control_roles.end(), role) == runtime.fire_control_roles.end())
+                                runtime.fire_control_roles.emplace_back(role);
+                        };
+                        add_director_role("surface_tracking");
+                        add_director_role("air_tracking");
+                        add_director_role("radar_illumination");
+                        add_director_role("command_guidance");
+                        add_director_role("gun");
+                        add_director_role("asw_fire_control");
+                        add_director_role("torpedo_control");
+                        if (has("surface_to_surface")) add_director_role("surface_tracking");
+                        if (has("surface_to_air")) add_director_role("air_tracking");
+                        if (has("gun_fire_control")) add_director_role("gun");
                         runtime.emission = game_esm::emission(ga.value("esm_emission",
                             std::string(has("navigation") ? "navigation" : "standard")));
                         const auto interval = source.find("scan_interval_sec");
@@ -658,6 +681,19 @@ public:
                     const auto domains = ga.value("target_domains", nlohmann::json::array());
                     const bool surface_capable = std::find(domains.begin(), domains.end(), "surface") != domains.end();
                     const std::string wname = weapon.value("name", std::string{});
+                    const auto fire_control = ga.value("fire_control", nlohmann::json::object());
+                    const bool director_required =
+                        fire_control.contains("director_required") &&
+                        fire_control.at("director_required").is_boolean() &&
+                        fire_control.at("director_required").get<bool>();
+                    const std::string launch_solution =
+                        fire_control.value("launch_solution", std::string("unknown"));
+                    std::vector<std::string> director_roles;
+                    if (fire_control.contains("director_roles") &&
+                        fire_control.at("director_roles").is_array()) {
+                        for (const auto& role : fire_control.at("director_roles"))
+                            if (role.is_string()) director_roles.push_back(role.get<std::string>());
+                    }
                     const bool air_capable = std::find(domains.begin(), domains.end(), "air") != domains.end();
                     if (category == "gun" && air_capable) {
                         const double aa = optional_number(ga, "harpoon_aa_strength", 0.0);
@@ -688,9 +724,15 @@ public:
                         if (missile_slot == 0) {
                             ent.weapon_range_nm=optional_number(ga, "max_range_nm", 0.0); ent.weapon_speed_kts=optional_number(ga, "speed_kts", 0.0);
                             ent.weapon_damage_dp=static_cast<int>(std::lround(optional_number(ga, "damage_dp", 0.0))); ent.ammo=ent.max_ammo=quantity;
+                            ent.weapon_director_required = director_required;
+                            ent.weapon_launch_solution = launch_solution;
+                            ent.weapon_director_roles = director_roles;
                         } else {
                             ent.alt_weapon_range_nm=optional_number(ga, "max_range_nm", 0.0); ent.alt_weapon_speed_kts=optional_number(ga, "speed_kts", 0.0);
                             ent.alt_weapon_damage_dp=static_cast<int>(std::lround(optional_number(ga, "damage_dp", 0.0))); ent.alt_ammo=ent.alt_max_ammo=quantity;
+                            ent.alt_weapon_director_required = director_required;
+                            ent.alt_weapon_launch_solution = launch_solution;
+                            ent.alt_weapon_director_roles = director_roles;
                         }
                         ++missile_slot;
                     } else if (category == "missile" && !wname.empty() &&
@@ -846,6 +888,12 @@ public:
         double w_range = use_alt ? ship.alt_weapon_range_nm : ship.weapon_range_nm;
         double w_speed = use_alt ? ship.alt_weapon_speed_kts : ship.weapon_speed_kts;
         int w_dmg = use_alt ? ship.alt_weapon_damage_dp : ship.weapon_damage_dp;
+        const bool director_required = use_alt
+            ? ship.alt_weapon_director_required : ship.weapon_director_required;
+        const std::string& launch_solution = use_alt
+            ? ship.alt_weapon_launch_solution : ship.weapon_launch_solution;
+        const auto& director_roles = use_alt
+            ? ship.alt_weapon_director_roles : ship.weapon_director_roles;
 
         if (ammo_ref <= 0) return false;
         double d = contact_range_nm(ship.side, ship, enemy);
@@ -853,6 +901,28 @@ public:
         // This can come from any friendly radar or from a multi-receiver
         // passive ESM fix; a single LOB is never sufficient.
         if (side_fcs_quality(ship.side, enemy) < FireControlQuality::Positional || d > w_range + 0.01) return false;
+
+        // A director is required only when the weapon record explicitly says
+        // so, or when its normal launch solution is fire-control quality.
+        // Otherwise any valid positional solution from radar, ESM or sonar
+        // remains sufficient; do not impose a ship-wide FCR requirement.
+        if (director_required || launch_solution == "fire_control") {
+            if (!game_fire_control::has_compatible_director(ship, director_roles, d)) {
+                log_event("LAUNCH REJECTED: [%s] %s requires an active compatible fire-control director (%s)",
+                          side_str(ship.side), w_name,
+                          director_roles.empty() ? "director role not catalogued" :
+                              [&]() {
+                                  static thread_local std::string roles;
+                                  roles.clear();
+                                  for (size_t i = 0; i < director_roles.size(); ++i) {
+                                      if (i) roles += ", ";
+                                      roles += director_roles[i];
+                                  }
+                                  return roles.c_str();
+                              }());
+                return false;
+            }
+        }
 
         ammo_ref--;
         Entity m{};
