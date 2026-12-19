@@ -26,7 +26,15 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 - Extract existing measurement generation and abstract gameplay detection functions to [game_sensor_detection.hpp](../shared/game_sensor_detection.hpp).
 - RADAR, ESM, passive SONAR and active SONAR return independent observations from read-only observer/target, environment, and availability inputs. The module cannot mutate sensor cadence or contact knowledge. Environment output now includes the existing scenario visibility and ESM weather inputs.
 - Primary RADAR report selection and between-scan track continuity remain in the contact processor. Evidence recording, retained observations and fusion are unchanged and await Stage 4 separation.
-- Added direct synthetic tests for deterministic measurements, independent sensor identity, electromagnetic path/weather/visibility restrictions, acoustic independence and unchanged scan clocks. No game performance tuning or new propagation model. All six standalone C++20 regression executables pass; native CTest and live acceptance pending.
+- Added direct synthetic tests for deterministic measurements, independent sensor identity, electromagnetic path/weather/visibility restrictions, acoustic independence and unchanged scan clocks. No game performance tuning or new propagation model. All six standalone C++20 regression executables pass; owner confirmed native regression pass on Viking. Live acceptance pending.
+
+## December 18, 2026 — GR-014 Stage 4 sensor evidence recording
+
+- [game_sensor_evidence.hpp](../shared/game_sensor_evidence.hpp) now owns platform-local custody recording, independent per-sensor/per-family sample replacement, bounded retention, stale custody expiry and ESM missed-scan invalidation.
+- Fresh detections are accumulated separately from retained ESM samples. Contact processing receives temporary compatibility copies of valid held geometry; stored timestamps and custody records are not refreshed by these copies.
+- Correct the initial ESM-only custody creation timestamp and include fresh active-only sonar echoes in the existing side evidence freshness clock. No new sensor performance values, detection probabilities or fusion rules.
+- Direct synthetic tests cover observer and sensor isolation, bounded history, creation and freshness clocks, missed scans, held sample timestamps and independent expiry. All six standalone C++20 regression executables pass; native CTest and live acceptance pending.
+- Next: separate and order Block 3 platform knowledge, side knowledge and track processing. Four Block 2 modules now have separate code responsibilities, but the current per-target orchestration still includes side fusion within the engine function.
 
 ## December 17, 2026 — GR-012 independent radar observations and fused contacts (IMPLEMENTED; CI/LIVE ACCEPTANCE PENDING)
 

@@ -7,6 +7,7 @@
 #include "game_sensor_environment.hpp"
 #include "game_sensor_availability.hpp"
 #include "game_sensor_detection.hpp"
+#include "game_sensor_evidence.hpp"
 #include <nlohmann/json.hpp>
 #include <vector>
 #include <deque>
@@ -98,26 +99,6 @@ struct SideContact {
     // GR-014 Block 3C: maintained tactical track state. Sensor measurements
     // correct this state; Block 5 publishes it read-only.
     double track_state_sec = -1.0;
-};
-
-// A platform's private sensor custody for one target. These records are the
-// source observations from which the side-level contact picture is fused.
-// They deliberately contain no authoritative target state.
-struct PlatformContactRecord {
-    uint32_t target_id = 0;
-    uint32_t observer_id = 0;
-    double created_sec = -1.0;
-    double last_evidence_sec = 0.0;
-    // GR-014: platform-owned knowledge, derived only from this observer's
-    // evidence. Never populate these fields directly from Entity truth.
-    bool classified = false;
-    ContactAffiliation affiliation = ContactAffiliation::Unknown;
-    bool platform_identified = false;
-    std::string contact_type = "unknown";
-    std::vector<RadarObservation> radar_observations;
-    std::vector<game_esm::Bearing> esm_observations;
-    std::vector<SonarObservation> sonar_observations;
-    std::vector<SonarObservation> active_sonar_observations;
 };
 
 struct Entity {
@@ -293,7 +274,7 @@ public:
     std::map<uint32_t, SideContact> neutral_contacts;
     // Side -> observing platform -> target. Each platform owns its own sensor
     // log; SideContact remains the fused side-level picture published to clients.
-    std::map<Side, std::map<uint32_t, std::map<uint32_t, PlatformContactRecord>>> platform_contacts;
+    PlatformEvidenceStore platform_contacts;
 
     std::string load_error;
 
@@ -2093,22 +2074,10 @@ private:
                         c.fcs_quality = std::min(c.fcs_quality, c.radar_only_quality);
                 }
             }
-            // Expire only the individual platform's own stale custody. The
-            // fused side contact has its own lifecycle below and remains valid
-            // while any platform continues to provide fresh evidence.
-            auto side_logs = platform_contacts.find(viewer_side);
-            if (side_logs != platform_contacts.end()) {
-                for (auto platform = side_logs->second.begin(); platform != side_logs->second.end();) {
-                    for (auto local = platform->second.begin(); local != platform->second.end();) {
-                        if (sim_time - local->second.last_evidence_sec > CONTACT_DROP_SEC)
-                            local = platform->second.erase(local);
-                        else
-                            ++local;
-                    }
-                    if (platform->second.empty()) platform = side_logs->second.erase(platform);
-                    else ++platform;
-                }
-            }
+            // GR-014 2.4: individual platform custody expires independently.
+            if (auto side_logs = platform_contacts.find(viewer_side);
+                side_logs != platform_contacts.end())
+                game_sensor_evidence::expire(side_logs->second, sim_time, CONTACT_DROP_SEC);
             for (const auto& target : entities) {
                 if (!target.alive || target.side == viewer_side) continue;
                 bool radar_detected = false;
@@ -2117,10 +2086,10 @@ private:
                 double measured_radar_range = 0.0;
                 const Entity* radar_reporter = nullptr;
                 const RadarSensorRuntime* reporting_radar = nullptr;
-                std::vector<RadarObservation> successful_radar_observations;
-                std::vector<SonarObservation> successful_sonar_observations;
-                std::vector<SonarObservation> successful_active_sonar_observations;
-                std::vector<game_esm::Bearing> observations;
+                game_sensor_evidence::FreshObservations fresh;
+                const auto& successful_radar_observations = fresh.radar;
+                const auto& successful_sonar_observations = fresh.passive_sonar;
+                const auto& successful_active_sonar_observations = fresh.active_sonar;
                 const auto prior = contacts.find(target.id);
                 bool between_scans = false;
 
@@ -2149,7 +2118,6 @@ private:
                     for (const auto& hit : detected.radar) {
                         const auto& radar = sensor.radars[hit.radar_index];
                         const auto& observation = hit.observation;
-                        successful_radar_observations.push_back(observation);
                         // Contact processing selects a primary report but
                         // retains every independent successful observation.
                         if (!reporting_radar || observation.detection_probability > best_radar_probability ||
@@ -2163,166 +2131,19 @@ private:
                             best_radar_probability = observation.detection_probability;
                         }
                     }
-                    successful_sonar_observations.insert(successful_sonar_observations.end(),
-                        detected.passive_sonar.begin(), detected.passive_sonar.end());
-                    successful_active_sonar_observations.insert(successful_active_sonar_observations.end(),
-                        detected.active_sonar.begin(), detected.active_sonar.end());
-                    observations.insert(observations.end(), detected.esm.begin(), detected.esm.end());
+                    fresh.append(detected);
                 }
 
-                // Persist every successful observation in the detecting
-                // platform's own custody log before fusing the current phase.
-                // A platform that did not detect this target receives no update
-                // merely because another friendly platform did.
+                // GR-014 2.4: record fresh platform-local evidence, retire
+                // missed ESM samples, then hand evidence to contact processing.
                 auto& platform_logs = platform_contacts[viewer_side];
-                for (const auto& observation : successful_radar_observations) {
-                    auto& local = platform_logs[observation.observer_id][target.id];
-                    local.target_id = target.id;
-                    local.observer_id = observation.observer_id;
-                    if (local.created_sec < 0.0) local.created_sec = sim_time;
-                    local.last_evidence_sec = sim_time;
-                    local.radar_observations.erase(std::remove_if(
-                        local.radar_observations.begin(), local.radar_observations.end(),
-                        [&](const RadarObservation& old) {
-                            return old.sensor_id == observation.sensor_id;
-                        }), local.radar_observations.end());
-                    local.radar_observations.push_back(observation);
-                    if (local.radar_observations.size() > 32) {
-                        std::sort(local.radar_observations.begin(), local.radar_observations.end(),
-                            [](const RadarObservation& a, const RadarObservation& b) {
-                                return a.time_sec > b.time_sec;
-                            });
-                        local.radar_observations.resize(32);
-                    }
-                }
-                for (const auto& observation : successful_sonar_observations) {
-                    auto& local = platform_logs[observation.observer_id][target.id];
-                    local.target_id = target.id;
-                    local.observer_id = observation.observer_id;
-                    if (local.created_sec < 0.0) local.created_sec = sim_time;
-                    local.last_evidence_sec = sim_time;
-                    local.sonar_observations.erase(std::remove_if(
-                        local.sonar_observations.begin(), local.sonar_observations.end(),
-                        [&](const SonarObservation& old) {
-                            return old.sensor_id == observation.sensor_id;
-                        }), local.sonar_observations.end());
-                    local.sonar_observations.push_back(observation);
-                    if (local.sonar_observations.size() > 32) {
-                        std::sort(local.sonar_observations.begin(), local.sonar_observations.end(),
-                            [](const SonarObservation& a, const SonarObservation& b) {
-                                return a.time_sec > b.time_sec;
-                            });
-                        local.sonar_observations.resize(32);
-                    }
-                }
-                for (const auto& observation : successful_active_sonar_observations) {
-                    auto& local = platform_logs[observation.observer_id][target.id];
-                    local.target_id = target.id; local.observer_id = observation.observer_id;
-                    if (local.created_sec < 0.0) local.created_sec = sim_time;
-                    local.last_evidence_sec = sim_time;
-                    local.active_sonar_observations.erase(std::remove_if(local.active_sonar_observations.begin(),
-                        local.active_sonar_observations.end(), [&](const SonarObservation& old) {
-                            return old.sensor_id == observation.sensor_id;
-                        }), local.active_sonar_observations.end());
-                    local.active_sonar_observations.push_back(observation);
-                    if (local.active_sonar_observations.size() > 32) {
-                        std::sort(local.active_sonar_observations.begin(), local.active_sonar_observations.end(),
-                            [](const SonarObservation& a, const SonarObservation& b) { return a.time_sec > b.time_sec; });
-                        local.active_sonar_observations.resize(32);
-                    }
-                }
-                for (const auto& observation : observations) {
-                    auto& local = platform_logs[observation.observer][target.id];
-                    local.target_id = target.id;
-                    local.observer_id = observation.observer;
-                    if (local.created_sec == 0.0) local.created_sec = sim_time;
-                    local.last_evidence_sec = sim_time;
-                    local.esm_observations.erase(std::remove_if(
-                        local.esm_observations.begin(), local.esm_observations.end(),
-                        [&](const game_esm::Bearing& old) {
-                            return old.receiver_sensor_id == observation.receiver_sensor_id;
-                        }), local.esm_observations.end());
-                    local.esm_observations.push_back(observation);
-                    if (local.esm_observations.size() > 32) {
-                        std::sort(local.esm_observations.begin(), local.esm_observations.end(),
-                            [](const game_esm::Bearing& a, const game_esm::Bearing& b) {
-                                return a.time_sec > b.time_sec;
-                            });
-                        local.esm_observations.resize(32);
-                    }
-                }
+                game_sensor_evidence::record_target(platform_logs, target.id, fresh);
+                game_sensor_evidence::invalidate_missed_esm(
+                    platform_logs, target.id, fresh.esm, entities, sim_time);
+                auto observations = game_sensor_evidence::esm_for_contact_processing(
+                    platform_logs, target.id, fresh.esm, entities, sim_time);
 
-                // A scheduled receiver owns the validity boundary for its
-                // retained sample. If it scanned this phase and did not produce
-                // a new observation for this target, invalidate that receiver's
-                // old platform-local sample now. Otherwise the stale sample can
-                // be reused on the following non-scan tick and resurrect a lost
-                // emitter.
-                for (auto& [observer_id, targets] : platform_logs) {
-                    auto local_it = targets.find(target.id);
-                    if (local_it == targets.end()) continue;
-                    const auto observer_it = std::find_if(entities.begin(), entities.end(),
-                        [observer_id](const Entity& e) { return e.id == observer_id; });
-                    if (observer_it == entities.end()) continue;
-                    auto& local_esm = local_it->second.esm_observations;
-                    local_esm.erase(std::remove_if(local_esm.begin(), local_esm.end(),
-                        [&](const game_esm::Bearing& old) {
-                            const auto receiver_it = std::find_if(
-                                observer_it->esm_receivers.begin(), observer_it->esm_receivers.end(),
-                                [&](const ESMReceiverRuntime& receiver) {
-                                    return receiver.sensor_id == old.receiver_sensor_id;
-                                });
-                            if (receiver_it == observer_it->esm_receivers.end() ||
-                                !receiver_it->scan_due)
-                                return false;
-                            return !std::any_of(observations.begin(), observations.end(),
-                                [&](const game_esm::Bearing& current) {
-                                    return current.observer == observer_id &&
-                                        current.receiver_sensor_id == old.receiver_sensor_id &&
-                                        std::abs(current.time_sec - sim_time) <= 1e-9;
-                                });
-                        }), local_esm.end());
-                }
-
-                // A receiver that is between scheduled scans contributes its
-                // most recent still-valid observation. "Not scheduled now" is
-                // not evidence that the emitter stopped transmitting.
-                // Keep each sample through that receiver's next scheduled scan;
-                // a due scan that fails to observe the emitter naturally
-                // replaces/invalidates it below instead of creating tick-rate
-                // FIX/LOST flapping.
-                if (auto side_logs_it = platform_contacts.find(viewer_side);
-                    side_logs_it != platform_contacts.end()) {
-                    for (const auto& [observer_id, targets] : side_logs_it->second) {
-                        const auto local_it = targets.find(target.id);
-                        if (local_it == targets.end()) continue;
-                        const auto observer_it = std::find_if(entities.begin(), entities.end(),
-                            [observer_id](const Entity& e) { return e.id == observer_id; });
-                        if (observer_it == entities.end() || !observer_it->alive) continue;
-                        for (const auto& old : local_it->second.esm_observations) {
-                            const auto receiver_it = std::find_if(
-                                observer_it->esm_receivers.begin(), observer_it->esm_receivers.end(),
-                                [&](const ESMReceiverRuntime& receiver) {
-                                    return receiver.sensor_id == old.receiver_sensor_id;
-                                });
-                            if (receiver_it == observer_it->esm_receivers.end() ||
-                                receiver_it->scan_due || receiver_it->next_scan_sec < 0.0 ||
-                                sim_time > receiver_it->next_scan_sec + 1e-9)
-                                continue;
-                            const bool already_current = std::any_of(
-                                observations.begin(), observations.end(),
-                                [&](const game_esm::Bearing& current) {
-                                    return current.observer == old.observer &&
-                                        current.receiver_sensor_id == old.receiver_sensor_id;
-                                });
-                            if (already_current) continue;
-                            auto retained = old;
-                            retained.time_sec = sim_time; // current for fusion only; geometry remains sampled.
-                            observations.push_back(retained);
-                        }
-                    }
-                }
-
+                // Block 3: existing side contact and fusion logic.
                 const auto fix = game_esm::select(observations, sim_time);
                 const auto raw_esm_count = fix.count;
                 // Fusion considers the complete current observation set. The
@@ -2381,26 +2202,10 @@ private:
                 // receiver scans, but they are not new evidence. Only a fresh
                 // radar return or a receiver that actually scanned and
                 // observed the emitter may advance evidence timestamps.
-                const bool fresh_esm_observation = std::any_of(
-                    observations.begin(), observations.end(),
-                    [&](const game_esm::Bearing& observation) {
-                        if (std::abs(observation.time_sec - sim_time) > 1e-9) return false;
-                        const auto observer_it = std::find_if(entities.begin(), entities.end(),
-                            [&](const Entity& observer) { return observer.id == observation.observer; });
-                        if (observer_it == entities.end()) return false;
-                        // Legacy synthetic fixtures have no physical receiver
-                        // catalog and intentionally observe every phase.
-                        if (observer_it->esm_receivers.empty())
-                            return observer_it->esm_range_nm > 0.0;
-                        return std::any_of(observer_it->esm_receivers.begin(),
-                            observer_it->esm_receivers.end(),
-                            [&](const ESMReceiverRuntime& receiver) {
-                                return receiver.sensor_id == observation.receiver_sensor_id &&
-                                    receiver.scan_due;
-                            });
-                    });
-                const bool fresh_sonar_observation = !successful_sonar_observations.empty();
-                if (radar_detected || fresh_esm_observation || fresh_sonar_observation)
+                const bool fresh_esm_observation = !fresh.esm.empty();
+                // Every fresh measurement family, including an active-only
+                // sonar echo, refreshes the evidence clock. Held geometry does not.
+                if (fresh.has_fresh_evidence())
                     contact.last_evidence_sec = sim_time;
                 if (fresh_esm_observation)
                     contact.last_esm_observation_sec = sim_time;

@@ -244,6 +244,112 @@ int main() {
         check(source.sonars.front().scan_due && source.sonars.front().next_scan_sec == sonar_next);
     }
 
+    // GR-014 Stage 4: test platform-local evidence without contact fusion.
+    {
+        PlatformEvidenceLogs logs;
+        game_sensor_evidence::FreshObservations batch;
+        constexpr uint32_t observer_a = 701, observer_b = 702, target_id = 703;
+        game_sensor_evidence::record_target(logs, target_id, batch);
+        check(logs.empty() && !batch.has_fresh_evidence());
+
+        // A first ESM observation at time zero has a real creation time,
+        // distinct from the uninitialized sentinel. Other platforms receive nothing.
+        game_sensor_detection::PairDetections detections;
+        game_esm::Bearing bearing{};
+        bearing.observer = observer_a;
+        bearing.receiver_sensor_id = 9;
+        bearing.time_sec = 0.0;
+        detections.esm.push_back(bearing);
+        batch.append(detections);
+        check(batch.has_fresh_evidence());
+        game_sensor_evidence::record_target(logs, target_id, batch);
+        check(logs.size() == 1 && logs.count(observer_b) == 0);
+        const auto& local = logs.at(observer_a).at(target_id);
+        check(local.target_id == target_id && local.observer_id == observer_a);
+        check(local.created_sec == 0.0 && local.last_evidence_sec == 0.0);
+        check(!local.classified && !local.platform_identified);
+        check(local.affiliation == ContactAffiliation::Unknown && local.contact_type == "unknown");
+
+        // Every family has its own sample slot even when identifiers match.
+        RadarObservation radar{};
+        radar.observer_id = observer_a;
+        radar.sensor_id = 9;
+        radar.time_sec = 1.0;
+        SonarObservation sonar{};
+        sonar.observer_id = observer_a;
+        sonar.sensor_id = 9;
+        sonar.time_sec = 1.0;
+        sonar.kind = SonarObservationKind::Bearing;
+        SonarObservation echo = sonar;
+        echo.kind = SonarObservationKind::ActiveEcho;
+        bearing.time_sec = 1.0;
+        batch = {};
+        batch.radar.push_back(radar);
+        batch.passive_sonar.push_back(sonar);
+        batch.active_sonar.push_back(echo);
+        batch.esm.push_back(bearing);
+        game_sensor_evidence::record_target(logs, target_id, batch);
+        check(local.created_sec == 0.0 && local.last_evidence_sec == 1.0);
+        check(local.radar_observations.size() == 1);
+        check(local.sonar_observations.size() == 1);
+        check(local.active_sonar_observations.size() == 1);
+        check(local.esm_observations.size() == 1);
+        check(local.esm_observations[0].time_sec == 1.0);
+
+        // Retained ESM can be supplied for contact processing but must never
+        // update the stored sample, creation time or last-evidence clock.
+        Entity receiver_platform{};
+        receiver_platform.id = observer_a;
+        ESMReceiverRuntime receiver{};
+        receiver.sensor_id = 9;
+        receiver.next_scan_sec = 5.0;
+        receiver.scan_due = false;
+        receiver_platform.esm_receivers.push_back(receiver);
+        std::deque<Entity> platforms{receiver_platform};
+        batch = {};
+        game_sensor_evidence::record_target(logs, target_id, batch);
+        game_sensor_evidence::invalidate_missed_esm(logs, target_id, batch.esm, platforms, 2.0);
+        const auto held = game_sensor_evidence::esm_for_contact_processing(
+            logs, target_id, batch.esm, platforms, 2.0);
+        check(held.size() == 1 && held[0].time_sec == 2.0);
+        check(!batch.has_fresh_evidence());
+        check(local.esm_observations[0].time_sec == 1.0 && local.last_evidence_sec == 1.0);
+        check(game_sensor_evidence::esm_for_contact_processing(
+            logs, target_id, batch.esm, platforms, 6.0).empty());
+        platforms[0].esm_receivers[0].scan_due = true;
+        game_sensor_evidence::invalidate_missed_esm(logs, target_id, batch.esm, platforms, 5.0);
+        check(local.esm_observations.empty());
+        check(local.radar_observations.size() == 1 && local.last_evidence_sec == 1.0);
+        check(game_sensor_evidence::esm_for_contact_processing(
+            logs, target_id, batch.esm, platforms, 6.0).empty());
+
+        // Bound history per family and observer; a second observer's evidence
+        // does not refresh the first record or fabricate another target.
+        batch = {};
+        radar.observer_id = observer_b;
+        radar.time_sec = 10.0;
+        batch.radar.push_back(radar);
+        for (size_t i = 1; i <= game_sensor_evidence::max_samples_per_family + 2; ++i) {
+            radar.sensor_id = static_cast<int>(100 + i);
+            radar.time_sec = 10.0 + i;
+            batch.radar.push_back(radar);
+        }
+        game_sensor_evidence::record_target(logs, target_id, batch);
+        const auto& second = logs.at(observer_b).at(target_id);
+        check(second.radar_observations.size() == game_sensor_evidence::max_samples_per_family);
+        check(second.created_sec == 10.0);
+        check(second.last_evidence_sec == 10.0 + game_sensor_evidence::max_samples_per_family + 2);
+        check(std::none_of(second.radar_observations.begin(), second.radar_observations.end(),
+            [](const RadarObservation& sample) { return sample.sensor_id == 9; }));
+        check(local.last_evidence_sec == 1.0 && logs.at(observer_a).size() == 1);
+        game_sensor_evidence::expire(logs, 181.0, 180.0);
+        check(logs.count(observer_a) == 1);
+        game_sensor_evidence::expire(logs, 182.0, 180.0);
+        check(logs.count(observer_a) == 0 && logs.count(observer_b) == 1);
+        game_sensor_evidence::expire(logs, 225.0, 180.0);
+        check(logs.empty());
+    }
+
     // GR-014 Block 5 is read-only: building/publishing a plot snapshot must
     // never mutate simulation knowledge or tactical track state.
     SideContact publishOnly{};
@@ -1119,10 +1225,12 @@ int main() {
         check(echo.fcs_quality == FireControlQuality::Positional);
         check(echo.active_sonar_observations.size() == 1);
         check(echo.active_sonar_observations.front().kind == SonarObservationKind::ActiveEcho);
+        check(echo.last_evidence_sec == activeSonar.sim_time);
         check(echo.active_sonar_observations.front().measured_range_nm > 0.0);
         const auto& localEcho = activeSonar.platform_contacts.at(Side::Blue).at(listener.id).at(target.id);
         check(localEcho.active_sonar_observations.size() == 1);
         check(localEcho.sonar_observations.empty());
+        check(localEcho.created_sec == activeSonar.sim_time && localEcho.last_evidence_sec == activeSonar.sim_time);
         Entity unknown = target; unknown.id = 8893;
         unknown.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Unknown;
         Simulation noStrength; noStrength.entities = {listener, unknown}; noStrength.tick(1.0);

@@ -56,7 +56,11 @@ Execute the four modules in order: Environment → Availability → Detection �
 
 **Stage 3 implementation:** [game_sensor_detection.hpp](../shared/game_sensor_detection.hpp) generates RADAR, ESM, passive SONAR and active SONAR observations from read-only observer/target state, pair environment and prepared availability. It contains no contact ownership, classification, affiliation, identification, fusion, or plotting logic. It returns a batch of independent observations with physical sensor provenance; the existing contact processor selects the primary radar report. Numeric range limits, probability/measurement functions and deterministic rolls are unchanged; the environment result now carries the existing scenario visibility and ESM weather modifiers explicitly.
 
-Stage 4 must separate evidence recording from the existing contact-processing function; track continuity, retained evidence and fusion still reside there. Vertical movement, equipment-specific mast controls, acoustic environment, CI and live acceptance remain outstanding. Regression status is tracked in the 2.4 roadmap.
+**Stage 3 acceptance:** The project owner confirmed the native regression run passed on Viking.
+
+**Stage 4 implementation:** [game_sensor_evidence.hpp](../shared/game_sensor_evidence.hpp) records individual observations under the actual observer and target, replaces only that sensor's latest sample in its family, bounds custody history, expires stale records, and invalidates an ESM sample when its receiver scans without a replacement. Fresh observations remain separate from retained ESM geometry. Temporary compatibility copies of valid held samples are provided to the existing contact processor without mutating the recorded observation timestamps. Recording also uses a consistent creation-time sentinel for ESM-only custody and counts fresh active sonar echoes in the evidence freshness clock.
+
+All four detection responsibilities now have independent modules. The existing per-target engine orchestration still interleaves the handoff to side fusion with detection/recording for other targets; fully separating and ordering Block 3 platform assessment, side fusion, and track processing remains follow-up work. Vertical movement, equipment-specific mast controls, acoustic environment, CI and live acceptance remain outstanding. Regression status is tracked in the 2.4 roadmap.
 
 ### 3. Contact processing
 #### 3A. Individual platform knowledge
