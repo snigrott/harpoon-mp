@@ -1,7 +1,7 @@
 #!/bin/sh
 #
 # build_and_run.sh
-# Update, clean-build, test, and launch a complete local Harpoon MP 2.4 session.
+# Update, clean-build, test, and launch Harpoon MP with desktop clients and browser gateway.
 #
 # Run from anywhere inside the checkout:
 #   ./build_and_run.sh
@@ -34,6 +34,10 @@ if ! command -v git >/dev/null 2>&1; then
 fi
 if ! command -v cmake >/dev/null 2>&1; then
     echo "ERROR: cmake is not installed or not in PATH. See docs/BUILDING.md." >&2
+    exit 1
+fi
+if ! command -v curl >/dev/null 2>&1; then
+    echo "ERROR: curl is required to check the browser gateway health endpoint." >&2
     exit 1
 fi
 
@@ -205,10 +209,14 @@ WEB_LOG_STAMP=$(date +%Y%m%d-%H%M%S)
     >"logs/web-gateway-$WEB_LOG_STAMP.log" 2>&1 &
 WEB_GATEWAY_PID=$!
 
+case "$WEB_GATEWAY_BIND" in
+    0.0.0.0|127.0.0.1) WEB_HEALTH_HOST=127.0.0.1 ;;
+    *) WEB_HEALTH_HOST="$WEB_GATEWAY_BIND" ;;
+esac
 WEB_READY=0
 WEB_ATTEMPT=0
 while [ "$WEB_ATTEMPT" -lt 10 ]; do
-    if curl -fsS "http://127.0.0.1:$WEB_GATEWAY_PORT/health" >/dev/null 2>&1; then
+    if curl -fsS "http://$WEB_HEALTH_HOST:$WEB_GATEWAY_PORT/health" >/dev/null 2>&1; then
         WEB_READY=1
         break
     fi
@@ -244,5 +252,7 @@ cleanup() {
     kill "$WEB_GATEWAY_PID" "$BLUE_PID" "$RED_PID" "$NEUTRAL_PID" 2>/dev/null || true
     wait "$WEB_GATEWAY_PID" "$BLUE_PID" "$RED_PID" "$NEUTRAL_PID" 2>/dev/null || true
 }
-trap cleanup EXIT HUP INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' HUP TERM
 "./$BUILD_DIR/sim_server" --debug-view "$SCENARIO"
