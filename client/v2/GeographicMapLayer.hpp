@@ -25,6 +25,8 @@ private:
     void rebuildProjectedPaths();
     std::vector<Polygon> geographicPolygons_;
     std::vector<QPainterPath> paths_;
+    std::vector<QRectF> pathBoundsNm_;
+    std::vector<double> pathElevationMinM_;
     double centerLatitude_{0.0}, centerLongitude_{0.0};
     bool originValid_{false}, loaded_{false};
 };
