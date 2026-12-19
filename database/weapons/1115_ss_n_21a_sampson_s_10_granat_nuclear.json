@@ -19,6 +19,21 @@
     ],
     "min_range_nm": 50,
     "max_range_nm": 1600,
-    "guidance": "INS navigation"
+    "guidance": "INS navigation",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": null,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Record identifies INS navigation and a land target, but does not document target-coordinate programming, midcourse updates, or terminal guidance details. Treat as coordinate-targeted inertial weapon; BOL eligibility is not established."
+    }
   }
 }
