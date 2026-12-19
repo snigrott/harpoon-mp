@@ -22,7 +22,11 @@
     "scan_interval_sec": 15,
     "min_detection_range_nm": 0,
     "max_detection_range_nm": 40,
-    "capabilities": [],
-    "notes": "Range and scan interval transcribed from the CMO platform sensor table; where the source shows zero range for ECM this is an equipment entry, not a detection sensor."
+    "capabilities": [
+      "submarine_search",
+      "surface_search",
+      "hull_mounted"
+    ],
+    "notes": "Horse Jaw [Polinom] is an active/passive hull sonar search and track system."
   }
 }
