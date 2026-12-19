@@ -43,6 +43,10 @@ int main() {
     CHECK(p.elevation_color(-1) == root.at("below_sea_level").get<std::string>());
     CHECK(p.elevation_color(std::numeric_limits<double>::quiet_NaN()) == p.no_data);
     CHECK(p.depth_color(-1) == p.no_data);
+    CHECK(p.depth_color(0, MapColorScheme::ONC) == "#8FB7C8");
+    CHECK(p.depth_color(200, MapColorScheme::ONC) == "#3D789B");
+    CHECK(p.depth_color(1000, MapColorScheme::ONC) == "#285B7D");
+    CHECK(p.depth_color(0, MapColorScheme::DefaultMap) == "#345A76");
     CHECK(p.band_color(p.depth, std::numeric_limits<double>::quiet_NaN()) == p.no_data);
 
     auto temp = std::filesystem::temp_directory_path() /
