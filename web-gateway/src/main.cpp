@@ -217,7 +217,7 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
 void web_session(int fd,std::string request,std::string server_host,uint16_t udp_port) {
     if(!websocket_upgrade(fd,request)){::close(fd);return;}
     WsInput input; bool joined=false; Side side=Side::Neutral; ENetHost* host=nullptr; ENetPeer* peer=nullptr;
-    std::vector<uint32_t> own_ids; uint64_t last_event=0; bool join_requested=false;
+    std::vector<uint32_t> own_ids; uint64_t last_event=0; bool join_requested=false; bool transport_connected=false;
     auto emit=[&](const json& j){return ws_send(fd,j);};
     emit({{"type","status"},{"state","connecting"},{"message","Connecting to simulation"}});
     host=enet_host_create(nullptr,1,2,0,0);
@@ -237,7 +237,7 @@ void web_session(int fd,std::string request,std::string server_host,uint16_t udp
           try{auto j=json::parse(msg);if(j.value("type","")=="join"&&!joined&&j.contains("side")){
             Side requested;if(!parse_player_side(lower(j["side"].get<std::string>()),requested)){
               emit({{"type","join_result"},{"accepted",false},{"reason","Invalid side"}});continue;}
-            side=requested;join_requested=true;
+            side=requested;join_requested=true;if(transport_connected){JoinPacket p{PacketType::JoinSide,side};ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);join_requested=false;}
           } else if(j.value("type","")=="command"&&joined){
             if(!send_command(host,peer,j,own_ids))emit({{"type","command_result"},{"accepted",false},{"reason","Invalid order or unit is not owned by this side"}});
             else emit({{"type","command_result"},{"accepted",true}});
@@ -248,6 +248,7 @@ void web_session(int fd,std::string request,std::string server_host,uint16_t udp
       ENetEvent ev{};
       while(enet_host_service(host,&ev,0)>0){
         if(ev.type==ENET_EVENT_TYPE_CONNECT){
+          transport_connected=true;
           emit({{"type","status"},{"state","transport_connected"},{"message","Waiting for side acceptance"}});
           if(join_requested){JoinPacket p{PacketType::JoinSide,side};ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);join_requested=false;}
         }else if(ev.type==ENET_EVENT_TYPE_RECEIVE){
