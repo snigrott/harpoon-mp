@@ -36,6 +36,15 @@
       ],
       "confidence": "high",
       "notes": "Command-to-line-of-sight guidance requires the launching system to track the target and missile and provide steering commands throughout engagement. A compatible air-target tracking/command director is required; exact director identity and channel count are platform-fit data."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "command_guided"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "Command-to-line-of-sight guidance uses external tracking and command guidance. The missile receives steering commands; no onboard radar seeker emission is identified. ESM may detect applicable platform/director emissions, not a missile seeker transmission."
     }
   }
 }

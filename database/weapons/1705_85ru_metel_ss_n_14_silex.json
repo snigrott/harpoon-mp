@@ -36,6 +36,17 @@
       ],
       "confidence": "low",
       "notes": "Current record describes radio-command guidance followed by a terminal acoustic-homing torpedo. The command-guidance phase implies a continuing link and target tracking, but the exact weapon director, update path, and payload seeker model/sequence are not sufficiently specified. The surface and subsurface modes may have different requirements."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "command_guided",
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "low",
+      "notes": "The record describes radio-command support and a terminal acoustic-homing torpedo payload. The command link is a separate guidance/support path, not a modeled missile-borne radar seeker emission; acoustic homing is not detectable by RF ESM. Exact link and payload details remain uncertain."
     }
   }
 }

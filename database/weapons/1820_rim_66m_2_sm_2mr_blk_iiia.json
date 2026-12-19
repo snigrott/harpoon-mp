@@ -36,6 +36,15 @@
       ],
       "confidence": "medium",
       "notes": "Inertial midcourse plus semi-active radar homing. Requires a combat-system-quality track and compatible midcourse guidance; terminal SARH requires an illuminator. Exact update architecture and number of simultaneous illuminations depend on the SM-2 variant and ship combat-system baseline (e.g. Aegis/NTU) and must be specified by platform fit."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "semi_active_radar"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "medium",
+      "notes": "Inertial midcourse plus semi-active radar homing. Terminal SARH depends on external radar illumination; the missile does not radiate its own radar seeker signal. ESM can detect the illuminating platform/director."
     }
   }
 }

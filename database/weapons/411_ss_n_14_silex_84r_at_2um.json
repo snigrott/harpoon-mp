@@ -34,6 +34,16 @@
       ],
       "confidence": "low",
       "notes": "Record identifies an ASW SS-N-14 variant with AT-2UM torpedo payload, but does not provide missile guidance, payload seeker details, or launcher fire-control requirements. Acoustic homing is inferred from the torpedo family and remains provisional; verify exact 84R/AT-2UM configuration against CMO/OSINT before simulation use."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "low",
+      "notes": "This record identifies an ASW missile with an acoustic-homing torpedo payload, but does not specify missile-borne radar guidance. Acoustic seeker activity is outside the RF ESM model; payload seeker details remain provisional."
     }
   }
 }

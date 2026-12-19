@@ -31,6 +31,15 @@
       ],
       "confidence": "high",
       "notes": "INS midcourse navigation with autonomous active-radar terminal seeker. No shipboard FCR illumination or continuous target tracking is required after launch. Harpoon V permits BOL for inertial/GPS weapons with terminal homing; NAVAIR confirms active radar terminal guidance. This is the RGM-84D IC record, not a later Block II+ network-enabled update variant."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "active_radar"
+      ],
+      "rf_emission_mode": "active_radar",
+      "rf_emission_activation_phase": "terminal_acquisition",
+      "confidence": "high",
+      "notes": "INS midcourse navigation with autonomous active-radar terminal homing. The missile RF emission begins in the terminal-acquisition phase; the exact activation range/timing is not specified by this record."
     }
   }
 }

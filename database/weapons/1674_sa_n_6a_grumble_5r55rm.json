@@ -37,6 +37,15 @@
       ],
       "confidence": "high",
       "notes": "Semi-active radar homing requires a compatible target illuminator/director to illuminate the target through the terminal engagement. Launch requires a weapon-quality track and an available compatible engagement channel. Exact director model and channel capacity belong to the platform/sensor fit, not this weapon record."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "semi_active_radar"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "Semi-active radar homing receives energy from an external illuminator; the missile seeker does not transmit its own radar signal. ESM may detect the illuminating platform/director, not an emission from this missile."
     }
   }
 }
