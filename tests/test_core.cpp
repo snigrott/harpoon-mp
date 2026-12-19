@@ -805,7 +805,7 @@ int main() {
     const auto& initialScan = scheduled.blue_contacts.at(202);
     check(initialScan.previous_radar_update_sec == 6.0);
     check(!initialScan.motion_known);
-    check(initialScan.fcs_quality == FireControlQuality::Positional);
+    check(initialScan.fcs_quality == FireControlQuality::BearingOnly);
     check(initialScan.affiliation == ContactAffiliation::Unknown);
     scheduled.tick(1.0);
     check(initialScan.previous_radar_update_sec == 6.0);
