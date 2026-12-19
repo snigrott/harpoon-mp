@@ -19,8 +19,13 @@
     "max_detection_range_nm": 64,
     "capabilities": [
       "fire_control",
-      "weapon_director"
-    ]
+      "weapon_director",
+      "surface_tracking",
+      "air_tracking",
+      "radar_illumination",
+      "gun"
+    ],
+    "notes": "Harpoon-MP director-role mapping: surface_tracking, air_tracking, radar_illumination, gun."
   },
   "derived_attributes": {
     "status": "calculated",
