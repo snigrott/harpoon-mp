@@ -92,6 +92,11 @@ void TacticalPlotWidget::setMapStyle(MapStyle style) {
     update();
 }
 
+void TacticalPlotWidget::setMapColorScheme(MapColorScheme scheme) {
+    bathymetry_.setColorScheme(scheme);
+    update();
+}
+
 void TacticalPlotWidget::setContactDisplayOptions(const ContactDisplayOptions& options) {
     contactDisplayOptions_ = options;
     update();
@@ -147,7 +152,11 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setBackgroundMode(Qt::TransparentMode);
     p.setRenderHint(QPainter::Antialiasing, true);
-    const QColor mapBackground(QString::fromStdString(palette_.base_colors(mapStyle_).water));
+    const auto mapBase = palette_.base_colors(mapStyle_);
+    const QColor mapBackground(QString::fromStdString(
+        mapStyle_ == MapStyle::Bathymetric
+            ? palette_.depth_color(0.0, MapColorScheme::DefaultMap)
+            : mapBase.water));
     p.fillRect(rect(), mapBackground);
 
     // Geographic graticule: simulation coordinates are nautical miles relative
