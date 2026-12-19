@@ -16,10 +16,11 @@
   "source_parameters": {
     "scan_interval_sec": 1,
     "max_detection_range_nm": 40,
-    "notes": "Kite Screech B radar component is catalogued as a fire-control radar director; no broad-area search role is asserted.",
+    "notes": "Kite Screech B radar component is catalogued as a fire-control radar director; no broad-area search role is asserted. Harpoon-MP director-role mapping: gun.",
     "capabilities": [
       "fire_control",
-      "weapon_director"
+      "weapon_director",
+      "gun"
     ]
   }
 }
