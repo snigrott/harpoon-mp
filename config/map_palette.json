@@ -54,12 +54,32 @@
       "color": "#345A76"
     },
     {
+      "from_m": 10,
+      "color": "#2D506B"
+    },
+    {
+      "from_m": 50,
+      "color": "#24445E"
+    },
+    {
       "from_m": 200,
       "color": "#1B354B"
     },
     {
       "from_m": 1000,
       "color": "#142B40"
+    },
+    {
+      "from_m": 2000,
+      "color": "#10263A"
+    },
+    {
+      "from_m": 3000,
+      "color": "#0D2233"
+    },
+    {
+      "from_m": 6000,
+      "color": "#061522"
     }
   ],
   "styles": {
@@ -80,12 +100,32 @@
         "color": "#8FB7C8"
       },
       {
+        "from_m": 10,
+        "color": "#79AFC4"
+      },
+      {
+        "from_m": 50,
+        "color": "#5E9BB7"
+      },
+      {
         "from_m": 200,
         "color": "#3D789B"
       },
       {
         "from_m": 1000,
         "color": "#285B7D"
+      },
+      {
+        "from_m": 2000,
+        "color": "#1D4566"
+      },
+      {
+        "from_m": 3000,
+        "color": "#153650"
+      },
+      {
+        "from_m": 6000,
+        "color": "#0B2238"
       }
     ]
   }
