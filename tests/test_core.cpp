@@ -61,6 +61,19 @@ int main() {
         platform.radar_active = false;
         check(!game_fire_control::has_compatible_director(
             platform, {"surface_tracking"}, 25.0));
+
+        // A search radar remains a valid positional-solution source, but it
+        // must not be mistaken for a weapon director merely because it has
+        // range/bearing and a coincidentally matching role label.
+        Entity search_only{};
+        search_only.radar_active = true;
+        RadarSensorRuntime search_radar{};
+        search_radar.surface_search = true;
+        search_radar.nominal_range_nm = 100.0;
+        search_radar.fire_control_roles = {"surface_tracking"};
+        search_only.radars.push_back(search_radar);
+        check(!game_fire_control::has_compatible_director(
+            search_only, {"surface_tracking"}, 20.0));
     }
 
     // GR-014 Stage 2: independently exercise availability without detection,
