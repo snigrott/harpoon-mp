@@ -159,7 +159,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
                 ring.radius_nm * pixelsPerNm_, 0, 0, width(), height());
             const char* state = ring.state == RangeRingState::Available
                 ? (onScreen ? "shown" : "off-screen") : ring_state_name(ring.state);
-            statuses << QString("%1: %2").arg(QString::fromLatin1(ring.label), QString::fromLatin1(state));
+            statuses << QString("%1: %2").arg(QString::fromStdString(ring.label), QString::fromLatin1(state));
         }
         const QRect bounds(10, 8, width() - 20, 48);
         p.fillRect(bounds, QColor(12, 19, 25, 210));
@@ -221,7 +221,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     bool ringVisible = false;
     if (ownRings) {
         for (const auto& ring : selected_range_rings(t, rangeDisplayOptions_))
-            ringVisible |= ring.state == RangeRingState::Available &&
+            ringVisible |= (ring.state == RangeRingState::Available || ring.state == RangeRingState::Inactive) &&
                 ring_intersects_viewport(pos.x(), pos.y(), ring.radius_nm * pixelsPerNm_,
                                          0, 0, width(), height());
     }
@@ -258,19 +258,17 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     // bright green, surface weapons dark red. Every current own-side
     // platform draws enabled rings, independently of selection.
     if (ownRings) {
-        const Qt::PenStyle sensorStyle =
-            t.radar_emcon == EmconMode::Intermittent ? Qt::DashLine : Qt::SolidLine;
         struct RingAnnotation { QRectF bounds; QString text; QColor color; };
         std::vector<RingAnnotation> annotations;
         const QRectF labelViewport = QRectF(rect()).adjusted(6, 6, -6, -32);
         const QFontMetricsF metrics(p.font());
-        auto drawRing = [&](double rangeNm, const char* category, const QPen& pen) {
+        auto drawRing = [&](double rangeNm, const std::string& category, const QPen& pen) {
             if (!std::isfinite(rangeNm) || rangeNm <= 0.0) return;
             const double r = rangeNm * pixelsPerNm_;
             p.setPen(pen);
             p.drawEllipse(pos, r, r);
 
-            const QString label = QString::fromStdString(map_range_ring_label(category, rangeNm));
+            const QString label = QString::fromStdString(map_range_ring_label(category.c_str(), rangeNm));
             const QSizeF size(metrics.horizontalAdvance(label) + 8, metrics.height() + 4);
             // Try several edges of the actual ring instead of placing every
             // annotation at the same bearing. Keep labels on screen and
@@ -291,14 +289,15 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             }
         };
         for (const auto& ring : selected_range_rings(t, rangeDisplayOptions_)) {
-            if (ring.state != RangeRingState::Available ||
+            if ((ring.state != RangeRingState::Available && ring.state != RangeRingState::Inactive) ||
                 !ring_intersects_viewport(pos.x(), pos.y(), ring.radius_nm * pixelsPerNm_,
                                           0, 0, width(), height())) continue;
+            const bool inactive = ring.state == RangeRingState::Inactive;
             switch (ring.kind) {
                 case RangeRingKind::Radar:
-                    drawRing(ring.radius_nm, ring.label, QPen(QColor(245, 215, 55, 190), 1.4, sensorStyle)); break;
+                    drawRing(ring.radius_nm, ring.label, QPen(QColor(245, 215, 55, inactive ? 85 : 190), 1.4, inactive ? Qt::DashLine : Qt::SolidLine)); break;
                 case RangeRingKind::Sonar:
-                    drawRing(ring.radius_nm, ring.label, QPen(QColor(80, 255, 120, 170), 1.2)); break;
+                    drawRing(ring.radius_nm, ring.label, QPen(QColor(80, 255, 120, inactive ? 75 : 170), 1.2, inactive ? Qt::DashLine : Qt::SolidLine)); break;
                 case RangeRingKind::Gun:
                     drawRing(ring.radius_nm, ring.label, QPen(QColor(150, 45, 45, 180), 1.1)); break;
                 case RangeRingKind::WeaponLimit:
