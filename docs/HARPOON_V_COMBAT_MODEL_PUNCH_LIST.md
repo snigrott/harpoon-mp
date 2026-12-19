@@ -42,7 +42,15 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 - Complete detection and record evidence for every side and target before assessing any platform knowledge. Complete all private assessments before running existing side contact fusion and tracking.
 - Preserve the existing primary-report selection, between-scan continuity and side contact behavior. Detailed organic positional fusion, evidence association beyond existing target keys, and new classification, affiliation and PID promotion rules are not implemented by this structural change.
 - Regression coverage proves private knowledge isolation, invalid classification normalization, preservation of evidence and affiliation, and the global phase order. All six standalone C++20 regressions pass; native CTest and live acceptance pending.
-- Next: Block 3B side knowledge separation, followed by Block 3C track management separation.
+- Block 3A structural separation accepted: owner confirmed native regression pass on Viking.
+
+## December 18, 2026 — GR-014 Block 3B side knowledge and fusion separation
+
+- [game_side_knowledge.hpp](../shared/game_side_knowledge.hpp) owns side-local aggregation of existing private knowledge, primary radar selection, preparation of retained side evidence, and existing radar, ESM and sonar fusion. Side preparation completes globally before tactical track updates.
+- Read only prior side-owned sensor history; no tactical position, motion, uncertainty or track clock is modified by preparation. Keep existing sensor provenance, retention limits, expired-track exclusion, ESM sharing and sonar sharing eligibility. Retained estimates and hold decisions remain in the track processor.
+- Project already assessed classification and PID onto existing or newly created side contacts after legacy track application; retain manual affiliation and event ordering. No new association, datalink, or knowledge-promotion rules; existing target keys remain internal.
+- Tests cover side isolation, deterministic report selection, read-only fused measurements, prior history expiry, manual affiliation, and phase order. Six standalone C++20 regressions pass; native CTest and live acceptance pending.
+- Next: Block 3C track management module extraction.
 
 ## December 17, 2026 — GR-012 independent radar observations and fused contacts (IMPLEMENTED; CI/LIVE ACCEPTANCE PENDING)
 

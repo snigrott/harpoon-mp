@@ -62,7 +62,7 @@ Execute the four modules in order: Environment → Availability → Detection �
 
 **Stage 4 acceptance:** The project owner confirmed native regression pass on Viking.
 
-All four detection responsibilities now have independent modules. Block 2 completes globally before Block 3A, and all private platform assessments complete before the existing combined Block 3B/3C processor. Vertical movement, equipment-specific mast controls, acoustic environment, CI and live acceptance remain outstanding. Regression status is tracked in the 2.4 roadmap.
+All four detection responsibilities now have independent modules. Block 2 completes globally before Block 3A, then Block 3B prepares the shared evidence and knowledge globally before Block 3C applies tactical track updates. Vertical movement, equipment-specific mast controls, acoustic environment, CI and live acceptance remain outstanding. Regression status is tracked in the 2.4 roadmap.
 
 ### 3. Contact processing
 #### 3A. Individual platform knowledge
@@ -76,7 +76,7 @@ For each observing platform and target:
 
 A platform must not gain knowledge solely because another friendly platform detected the target.
 
-**Block 3A structural implementation:** [game_platform_knowledge.hpp](../shared/game_platform_knowledge.hpp) processes only the existing private observer records and preserves the prior classification normalization, affiliation placeholder, and PID guard. The orchestrator now explicitly sequences evidence recording, private assessment, and legacy side contact processing. Association still uses existing internal target keys; organic positional fusion and evidence-driven classification, affiliation, and PID promotion remain follow-up work. Block 3B/3C remain combined pending their respective refactors.
+**Block 3A structural implementation:** [game_platform_knowledge.hpp](../shared/game_platform_knowledge.hpp) processes only the existing private observer records and preserves the prior classification normalization, affiliation placeholder, and PID guard. The orchestrator now explicitly sequences evidence recording, private assessment, and legacy side contact processing. Association still uses existing internal target keys; organic positional fusion and evidence-driven classification, affiliation, and PID promotion remain follow-up work. Block 3A structural separation was accepted by the owner after native regression testing.
 
 #### 3B. Side knowledge
 - Share eligible platform reports according to current datalink rules.
@@ -85,6 +85,8 @@ A platform must not gain knowledge solely because another friendly platform dete
 - Reassess **CLASSIFICATION**.
 - Reassess **AFFILIATION**.
 - Reassess **PID / IDENTIFICATION**.
+
+**Block 3B structural implementation:** [game_side_knowledge.hpp](../shared/game_side_knowledge.hpp) prepares side reports with the existing target association and sharing rules, selects primary radar reports, produces fused measurements and retains independent sensor samples. Shared classification and PID assessments are computed from the side's private records before tactical track updates. Existing manual affiliation is preserved; already assessed knowledge is attached to established/new contacts after track application for compatibility with current event ordering. The preparation step does not mutate tactical tracks. Expanded datalink, ambiguous association, and evidence-promotion policies are deferred.
 
 #### 3C. Track management
 - Maintain one side-owned tactical track estimate per associated contact.

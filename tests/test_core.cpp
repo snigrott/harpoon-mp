@@ -390,6 +390,66 @@ int main() {
         check(custody.at(Side::Blue).at(702).size() == 1);
     }
 
+    // GR-014 Block 3B: side report preparation is read-only, preserves
+    // independent sensor samples and does not create or update a tactical track.
+    {
+        Entity a{}, b{}, target{};
+        a.id = 801; b.id = 802; target.id = 803;
+        RadarSensorRuntime ar{}, br{};
+        ar.sensor_id = 1; br.sensor_id = 2;
+        game_side_knowledge::TargetEvidenceReport<Entity> report{&target, {}, {}};
+        // Supply equal-probability synthetic reports in reverse observer order.
+        report.radar_sources = {{&b, &br, 1.0, 0.5}, {&a, &ar, 1.0, 0.5}};
+        RadarObservation oa{}, ob{};
+        oa.observer_id = a.id; oa.sensor_id = ar.sensor_id;
+        oa.observer_x_nm = 2.0; oa.measured_range_nm = 1.0;
+        oa.measured_bearing_deg = 0.0; oa.time_sec = 200.0;
+        ob = oa; ob.observer_id = b.id; ob.sensor_id = br.sensor_id;
+        ob.observer_x_nm = 4.0;
+        report.fresh.radar = {oa, ob};
+        std::vector<game_side_knowledge::TargetEvidenceReport<Entity>> reports{report};
+        PlatformEvidenceStore custody;
+        auto& earlier = custody[Side::Blue][a.id][target.id];
+        earlier.classified = true; earlier.contact_type = "surface";
+        auto& later = custody[Side::Blue][b.id][target.id];
+        later.classified = true; later.contact_type = "air"; later.platform_identified = true;
+        custody[Side::Blue][b.id][999].classified = true;
+        auto& other = custody[Side::Red][b.id][target.id];
+        other.contact_type = "unknown";
+        std::map<uint32_t, SideContact> tracks;
+        auto& old = tracks[target.id];
+        old.estimated_x_nm = 50.0;
+        old.last_evidence_sec = 20.0; // Exactly at retention boundary.
+        old.affiliation = ContactAffiliation::Neutral;
+        old.affiliation_manually_assigned = true;
+        RadarObservation retained = oa;
+        retained.sensor_id = 9; retained.time_sec = 20.0;
+        old.radar_observations.push_back(retained);
+        std::deque<Entity> platforms{a,b,target};
+        const auto shared = game_side_knowledge::prepare(reports, custody.at(Side::Blue),
+            tracks, platforms, 200.0, 180.0);
+        check(shared.targets.size() == 1);
+        const auto& update = shared.targets.front();
+        check(update.primary && update.primary->observer->id == a.id);
+        check(std::abs(update.radar.x - 3.0) < 1e-9);
+        check(std::abs(update.radar.y - 1.0) < 1e-9);
+        check(update.radar.primary_x == 2.0 && update.radar.primary_range == 1.0);
+        check(update.retained_radar.size() == 3);
+        check(old.estimated_x_nm == 50.0 && old.radar_observations.size() == 1);
+        check(!old.classified && !old.platform_identified);
+        check(!game_side_knowledge::assess(custody.at(Side::Red)).at(target.id).classified);
+        check(shared.knowledge.at(target.id).contact_type == "surface");
+        check(shared.knowledge.at(target.id).platform_identified);
+        game_side_knowledge::apply(shared.knowledge, tracks);
+        check(old.classified && old.platform_identified && old.contact_type == "surface");
+        check(old.affiliation == ContactAffiliation::Neutral && old.affiliation_manually_assigned);
+        check(old.estimated_x_nm == 50.0 && tracks.size() == 1);
+        check(later.contact_type == "air" && !earlier.platform_identified);
+        const auto expired = game_side_knowledge::prepare(reports, custody.at(Side::Blue),
+            tracks, platforms, 201.0, 180.0);
+        check(expired.targets.front().retained_radar.size() == 2);
+    }
+
     // GR-014 Block 5 is read-only: building/publishing a plot snapshot must
     // never mutate simulation knowledge or tactical track state.
     SideContact publishOnly{};
@@ -462,7 +522,8 @@ int main() {
     const std::vector<ContactProcessingPhase> expectedContactPhases{
         ContactProcessingPhase::DetectionAndEvidence,
         ContactProcessingPhase::IndividualPlatformKnowledge,
-        ContactProcessingPhase::SideContactProcessing
+        ContactProcessingPhase::SideKnowledgeAndFusion,
+        ContactProcessingPhase::TrackManagement
     };
     check(ordered.last_contact_phases == expectedContactPhases);
     check(ordered.last_tick_phases == expectedPhases);

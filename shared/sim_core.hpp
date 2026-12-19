@@ -9,6 +9,7 @@
 #include "game_sensor_detection.hpp"
 #include "game_sensor_evidence.hpp"
 #include "game_platform_knowledge.hpp"
+#include "game_side_knowledge.hpp"
 #include <nlohmann/json.hpp>
 #include <vector>
 #include <deque>
@@ -225,7 +226,7 @@ enum class TickPhase : uint8_t {
 };
 
 enum class ContactProcessingPhase : uint8_t {
-    DetectionAndEvidence, IndividualPlatformKnowledge, SideContactProcessing
+    DetectionAndEvidence, IndividualPlatformKnowledge, SideKnowledgeAndFusion, TrackManagement
 };
 
 class Simulation {
@@ -1763,77 +1764,10 @@ private:
 public:
     // Pure SONAR geometry result/helper is public so deterministic geometry
     // regression tests can validate it without reaching through simulation state.
-    struct SonarBearingFix {
-        bool valid = false;
-        double x_nm = 0.0, y_nm = 0.0;
-        double uncertainty_major_nm = 0.0, uncertainty_minor_nm = 0.0;
-        SonarObservation first{}, second{};
-    };
-
-    // One bearing per observing platform: multiple arrays on a single ship
-    // are evidence, but cannot manufacture a second geometric baseline.
+    using SonarBearingFix = game_side_knowledge::SonarBearingFix;
     static SonarBearingFix select_sonar_bearing_fix(
         const std::vector<SonarObservation>& source, double now_sec) {
-        constexpr double MAX_AGE_SEC = 30.0, MAX_SKEW_SEC = 15.0;
-        constexpr double MIN_CROSSING_DEG = 15.0;
-        constexpr double RAD = 3.14159265358979323846 / 180.0;
-        std::vector<SonarObservation> candidates;
-        for (const auto& o : source) {
-            if ((o.kind != SonarObservationKind::Bearing &&
-                 o.kind != SonarObservationKind::BearingRange) ||
-                !o.sharing_eligible || !o.observer_id ||
-                !std::isfinite(o.time_sec) || now_sec - o.time_sec < -1e-9 ||
-                now_sec - o.time_sec > MAX_AGE_SEC ||
-                !std::isfinite(o.measured_bearing_deg)) continue;
-            candidates.push_back(o);
-        }
-        std::sort(candidates.begin(), candidates.end(),
-            [](const SonarObservation& a, const SonarObservation& b) {
-                if (a.observer_id != b.observer_id) return a.observer_id < b.observer_id;
-                if (a.time_sec != b.time_sec) return a.time_sec > b.time_sec;
-                return a.bearing_sigma_deg < b.bearing_sigma_deg;
-            });
-        std::vector<SonarObservation> independent;
-        for (const auto& o : candidates)
-            if (independent.empty() || independent.back().observer_id != o.observer_id)
-                independent.push_back(o);
-
-        SonarBearingFix best{};
-        double best_geometry = -1.0;
-        for (size_t i = 0; i < independent.size(); ++i) {
-            for (size_t j = i + 1; j < independent.size(); ++j) {
-                const auto& a = independent[i]; const auto& b = independent[j];
-                if (std::abs(a.time_sec - b.time_sec) > MAX_SKEW_SEC) continue;
-                const double aa = a.measured_bearing_deg * RAD;
-                const double ba = b.measured_bearing_deg * RAD;
-                const double adx = std::sin(aa), ady = std::cos(aa);
-                const double bdx = std::sin(ba), bdy = std::cos(ba);
-                const double cross = adx * bdy - ady * bdx;
-                const double acute = std::asin(std::min(1.0, std::abs(cross))) / RAD;
-                if (acute < MIN_CROSSING_DEG) continue;
-                const double qx = b.observer_x_nm - a.observer_x_nm;
-                const double qy = b.observer_y_nm - a.observer_y_nm;
-                if (std::abs(cross) < 1e-9) continue;
-                const double ta = (qx * bdy - qy * bdx) / cross;
-                const double tb = (qx * ady - qy * adx) / cross;
-                if (!(ta > 0.0) || !(tb > 0.0) ||
-                    !std::isfinite(ta) || !std::isfinite(tb)) continue;
-                const double geometry = std::abs(cross);
-                if (geometry <= best_geometry) continue;
-                best_geometry = geometry;
-                best.valid = true;
-                best.x_nm = a.observer_x_nm + ta * adx;
-                best.y_nm = a.observer_y_nm + ta * ady;
-                const double sa = std::max(0.1, a.bearing_sigma_deg) * RAD;
-                const double sb = std::max(0.1, b.bearing_sigma_deg) * RAD;
-                const double sigma = std::max(0.15,
-                    (ta * sa + tb * sb) / std::max(geometry, 0.1));
-                best.uncertainty_major_nm = std::min(50.0, sigma);
-                best.uncertainty_minor_nm = std::min(50.0, sigma * 0.5);
-                best.first = a; best.second = b;
-            }
-        }
-        return best;
+        return game_side_knowledge::select_sonar_bearing_fix(source, now_sec);
     }
 
 private:
@@ -1860,49 +1794,6 @@ private:
         c.estimated_x_nm = c.bearing_origin_x_nm + anchor * std::sin(c.bearing_deg * game_esm::rad);
         c.estimated_y_nm = c.bearing_origin_y_nm + anchor * std::cos(c.bearing_deg * game_esm::rad);
         c.uncertainty_major_nm = c.uncertainty_minor_nm = 0;
-    }
-
-    void assess_side_classification(Side viewer_side) {
-        auto& contacts = viewer_side == Side::Blue ? blue_contacts :
-            viewer_side == Side::Red ? red_contacts : neutral_contacts;
-        const auto logs = platform_contacts.find(viewer_side);
-        if (logs == platform_contacts.end()) return;
-        for (auto& [target_id, side_contact] : contacts) {
-            for (const auto& [observer_id, targets] : logs->second) {
-                (void)observer_id;
-                const auto local = targets.find(target_id);
-                if (local == targets.end() || !local->second.classified) continue;
-                side_contact.classified = true;
-                side_contact.contact_type = local->second.contact_type;
-                break;
-            }
-        }
-    }
-    void assess_side_affiliation(Side viewer_side) {
-        (void)viewer_side; // Preserve current manual side assessment.
-    }
-    void assess_side_pid(Side viewer_side) {
-        auto& contacts = viewer_side == Side::Blue ? blue_contacts :
-            viewer_side == Side::Red ? red_contacts : neutral_contacts;
-        const auto logs = platform_contacts.find(viewer_side);
-        if (logs == platform_contacts.end()) return;
-        for (auto& [target_id, side_contact] : contacts) {
-            for (const auto& [observer_id, targets] : logs->second) {
-                (void)observer_id;
-                const auto local = targets.find(target_id);
-                if (local != targets.end() && local->second.platform_identified) {
-                    side_contact.platform_identified = true;
-                    break;
-                }
-            }
-        }
-    }
-    void process_side_contact_knowledge() {
-        for (Side side : {Side::Blue, Side::Red, Side::Neutral}) {
-            assess_side_classification(side);
-            assess_side_affiliation(side);
-            assess_side_pid(side);
-        }
     }
 
     void maintain_side_tracks() {
@@ -1950,18 +1841,10 @@ private:
     // Phase-local metadata identifies a successful physical radar without
     // choosing a primary solution until side contact processing. References
     // are valid because entities/equipment are not mutated between these phases.
-    struct RadarReportSource {
-        const Entity* observer;
-        const RadarSensorRuntime* radar;
-        double distance_nm;
-        double probability;
-    };
-    struct TargetEvidenceReport {
-        const Entity* target;
-        game_sensor_evidence::FreshObservations fresh;
-        std::vector<RadarReportSource> radar_sources;
-    };
+    using TargetEvidenceReport = game_side_knowledge::TargetEvidenceReport<Entity>;
     using DetectionEvidencePhase = std::map<Side, std::vector<TargetEvidenceReport>>;
+    using SideKnowledgePhase = std::map<Side, game_side_knowledge::SideReports<Entity>>;
+    static constexpr double CONTACT_DROP_SEC = 180.0;
 
     // Block 2: finish all detection and platform evidence recording before
     // reading or modifying any side tracks.
@@ -1975,7 +1858,6 @@ private:
         auto availability = game_sensor_availability::prepare(
             entities, platform_environment, sim_time);
         active_sonar_emissions = std::move(availability.sonar_emissions);
-        constexpr double CONTACT_DROP_SEC = 180.0;
         DetectionEvidencePhase reports;
         for (Side viewer_side : {Side::Blue, Side::Red, Side::Neutral}) {
             auto& side_reports = reports[viewer_side];
@@ -2009,11 +1891,24 @@ private:
         return reports;
     }
 
-    // Block 3B/3C: legacy side association, fusion, aging and track updates.
-    // This phase remains grouped pending its own refactor, but now runs only
-    // after every platform has completed its Block 3A assessment.
-    void process_side_contacts(const DetectionEvidencePhase& reports) {
-        constexpr double CONTACT_DROP_SEC = 180.0;
+    // Block 3B: prepare side-owned reports and fused measurements globally.
+    SideKnowledgePhase prepare_side_knowledge(const DetectionEvidencePhase& reports) const {
+        SideKnowledgePhase result;
+        for (Side side : {Side::Blue, Side::Red, Side::Neutral}) {
+            const auto& contacts = side == Side::Blue ? blue_contacts :
+                side == Side::Red ? red_contacts : neutral_contacts;
+            const auto logs = platform_contacts.find(side);
+            const PlatformEvidenceLogs empty;
+            result.emplace(side, game_side_knowledge::prepare(
+                reports.at(side), logs == platform_contacts.end() ? empty : logs->second,
+                contacts, entities, sim_time, CONTACT_DROP_SEC));
+        }
+        return result;
+    }
+
+    // Block 3C: legacy tactical track aging, continuity and measurement
+    // application; consumes the already prepared side reports.
+    void process_side_contacts(const SideKnowledgePhase& reports) {
         // GR-011: debounce marginal cross-fix geometry. This does not create a
         // new position; it only holds the last accepted fix while two fresh
         // LOBs continue to be observed. Persistent bad geometry still demotes.
@@ -2109,9 +2004,9 @@ private:
                         c.fcs_quality = std::min(c.fcs_quality, c.radar_only_quality);
                 }
             }
-            for (const auto& report : reports.at(viewer_side)) {
-                const auto& target = *report.target;
-                const auto& fresh = report.fresh;
+            for (const auto& prepared : reports.at(viewer_side).targets) {
+                const auto& target = *prepared.input->target;
+                const auto& fresh = prepared.input->fresh;
                 const auto& successful_radar_observations = fresh.radar;
                 const auto& successful_sonar_observations = fresh.passive_sonar;
                 const auto& successful_active_sonar_observations = fresh.active_sonar;
@@ -2132,30 +2027,12 @@ private:
                     }
                 }
 
-                bool radar_detected = false;
-                double radar_range = 0.0;
-                double best_radar_probability = -1.0;
+                const bool radar_detected = prepared.primary != nullptr;
+                const double radar_range = radar_detected ? prepared.primary->distance_nm : 0.0;
                 double measured_radar_range = 0.0;
-                const Entity* radar_reporter = nullptr;
-                const RadarSensorRuntime* reporting_radar = nullptr;
-                for (const auto& source : report.radar_sources) {
-                    if (!reporting_radar || source.probability > best_radar_probability ||
-                        (source.probability == best_radar_probability &&
-                         std::tie(source.observer->id, source.radar->sensor_id) <
-                         std::tie(radar_reporter->id, reporting_radar->sensor_id))) {
-                        radar_detected = true;
-                        radar_range = source.distance_nm;
-                        radar_reporter = source.observer;
-                        reporting_radar = source.radar;
-                        best_radar_probability = source.probability;
-                    }
-                }
-
-                const auto& platform_logs = platform_contacts.at(viewer_side);
-                auto observations = game_sensor_evidence::esm_for_contact_processing(
-                    platform_logs, target.id, fresh.esm, entities, sim_time);
-
-                const auto fix = game_esm::select(observations, sim_time);
+                const Entity* radar_reporter = radar_detected ? prepared.primary->observer : nullptr;
+                const RadarSensorRuntime* reporting_radar = radar_detected ? prepared.primary->radar : nullptr;
+                const auto& fix = prepared.esm;
                 const auto raw_esm_count = fix.count;
                 // Fusion considers the complete current observation set. The
                 // v6 wire/display format publishes only the selected best pair.
@@ -2284,13 +2161,6 @@ private:
                 // Retain the latest independent observation from every sonar.
                 // A sonar LOB is not an ESM LOB and is never written into ESM custody.
                 for (const auto& observation : successful_sonar_observations) {
-                    contact.sonar_observations.erase(std::remove_if(
-                        contact.sonar_observations.begin(), contact.sonar_observations.end(),
-                        [&](const SonarObservation& old) {
-                            return old.observer_id == observation.observer_id &&
-                                   old.sensor_id == observation.sensor_id;
-                        }), contact.sonar_observations.end());
-                    contact.sonar_observations.push_back(observation);
                     const std::string designation = contact_designators.format(
                         contact.contact_type, contact.track_number);
                     char client_msg[256]{}, server_msg[384]{};
@@ -2304,11 +2174,6 @@ private:
                     log_side_sensor_event(viewer_side, client_msg, server_msg);
                 }
                 for (const auto& observation : successful_active_sonar_observations) {
-                    contact.active_sonar_observations.erase(std::remove_if(contact.active_sonar_observations.begin(),
-                        contact.active_sonar_observations.end(), [&](const SonarObservation& old) {
-                            return old.observer_id == observation.observer_id && old.sensor_id == observation.sensor_id;
-                        }), contact.active_sonar_observations.end());
-                    contact.active_sonar_observations.push_back(observation);
                     const std::string designation = contact_designators.format(contact.contact_type, contact.track_number);
                     char client_msg[256]{}, server_msg[384]{};
                     std::snprintf(client_msg, sizeof(client_msg), "ACTIVE SONAR ECHO [%s]: %s — sensor %d",
@@ -2319,53 +2184,14 @@ private:
                         observation.sensor_id, target.id, target.name);
                     log_side_sensor_event(viewer_side, client_msg, server_msg);
                 }
-                contact.active_sonar_observations.erase(std::remove_if(contact.active_sonar_observations.begin(),
-                    contact.active_sonar_observations.end(), [&](const SonarObservation& old) {
-                        return sim_time - old.time_sec > 30.0;
-                    }), contact.active_sonar_observations.end());
-                if (contact.active_sonar_observations.size() > 64) {
-                    std::sort(contact.active_sonar_observations.begin(), contact.active_sonar_observations.end(),
-                        [](const SonarObservation& a, const SonarObservation& b) { return a.time_sec > b.time_sec; });
-                    contact.active_sonar_observations.resize(64);
-                }
-                constexpr double SONAR_OBSERVATION_RETENTION_SEC = 30.0;
-                contact.sonar_observations.erase(std::remove_if(
-                    contact.sonar_observations.begin(), contact.sonar_observations.end(),
-                    [&](const SonarObservation& old) { return sim_time - old.time_sec > SONAR_OBSERVATION_RETENTION_SEC; }),
-                    contact.sonar_observations.end());
-                const SonarBearingFix sonar_fix = select_sonar_bearing_fix(contact.sonar_observations, sim_time);
-                const SonarObservation* active_echo = nullptr;
-                double active_echo_variance = std::numeric_limits<double>::infinity();
-                for (const auto& observation : successful_active_sonar_observations) {
-                    const double sigma = observation.bearing_sigma_deg * 3.14159265358979323846 / 180.0;
-                    const double cross = observation.measured_range_nm * sigma;
-                    const double variance = observation.range_sigma_nm * observation.range_sigma_nm + cross * cross;
-                    if (std::isfinite(variance) && variance < active_echo_variance) {
-                        active_echo = &observation; active_echo_variance = variance;
-                    }
-                }
-                constexpr size_t MAX_SONAR_OBSERVATIONS = 64;
-                if (contact.sonar_observations.size() > MAX_SONAR_OBSERVATIONS) {
-                    std::sort(contact.sonar_observations.begin(), contact.sonar_observations.end(),
-                        [](const SonarObservation& a, const SonarObservation& b) {
-                            return a.time_sec > b.time_sec;
-                        });
-                    contact.sonar_observations.resize(MAX_SONAR_OBSERVATIONS);
-                }
+                contact.sonar_observations = prepared.sonar.passive;
+                contact.active_sonar_observations = prepared.sonar.active;
+                const auto& sonar_fix = prepared.sonar.fix;
+                const auto* active_echo = prepared.sonar.echo;
+                const double active_echo_variance = prepared.sonar.echo_variance;
 
                 if (radar_detected && radar_reporter) {
-                    // Retain the latest successful observation from every radar
-                    // independently. Replace only that sensor's prior sample;
-                    // keep the record set bounded for long-running sessions.
-                    for (const auto& observation : successful_radar_observations) {
-                        auto& retained = contact.radar_observations;
-                        retained.erase(std::remove_if(retained.begin(), retained.end(),
-                            [&](const RadarObservation& old) {
-                                return old.observer_id == observation.observer_id &&
-                                       old.sensor_id == observation.sensor_id;
-                            }), retained.end());
-                        retained.push_back(observation);
-                    }
+                    contact.radar_observations = prepared.retained_radar;
                     // Publish one side-private event per successful sensor. The
                     // fused contact remains singular; these records explain which
                     // physical radars contributed to the observation update.
@@ -2382,53 +2208,12 @@ private:
                             observation.sensor_id, target.id, target.name);
                         log_side_sensor_event(viewer_side, client_msg, server_msg);
                     }
-                    constexpr size_t MAX_RADAR_OBSERVATION_SENSORS = 32;
-                    if (contact.radar_observations.size() > MAX_RADAR_OBSERVATION_SENSORS) {
-                        std::sort(contact.radar_observations.begin(), contact.radar_observations.end(),
-                            [](const RadarObservation& a, const RadarObservation& b) {
-                                return a.time_sec > b.time_sec;
-                            });
-                        contact.radar_observations.resize(MAX_RADAR_OBSERVATION_SENSORS);
-                    }
-
-                    // Convert every successful, co-timed radar measurement to
-                    // the common game coordinate frame and fuse by inverse
-                    // measurement variance. Range/bearing noise is independent
-                    // per sensor; platform navigation error/correlation is not
-                    // yet modeled, so this is a provisional scalar-weighted
-                    // Cartesian fusion rather than a full covariance filter.
-                    double weighted_x = 0.0, weighted_y = 0.0, total_weight = 0.0;
-                    double primary_x = 0.0, primary_y = 0.0;
-                    double primary_range = 0.0;
-                    for (const auto& observation : successful_radar_observations) {
-                        const double angle = observation.measured_bearing_deg *
-                            3.14159265358979323846 / 180.0;
-                        const double estimate_x = observation.observer_x_nm +
-                            observation.measured_range_nm * std::sin(angle);
-                        const double estimate_y = observation.observer_y_nm +
-                            observation.measured_range_nm * std::cos(angle);
-                        const double bearing_sigma_rad = observation.bearing_sigma_deg *
-                            3.14159265358979323846 / 180.0;
-                        const double cross_track_sigma =
-                            observation.measured_range_nm * bearing_sigma_rad;
-                        const double variance = std::max(1.0e-6,
-                            observation.range_sigma_nm * observation.range_sigma_nm +
-                            cross_track_sigma * cross_track_sigma);
-                        const double weight = 1.0 / variance;
-                        weighted_x += estimate_x * weight;
-                        weighted_y += estimate_y * weight;
-                        total_weight += weight;
-                        if (observation.observer_id == radar_reporter->id &&
-                            observation.sensor_id == reporting_radar->sensor_id) {
-                            primary_x = estimate_x;
-                            primary_y = estimate_y;
-                            primary_range = observation.measured_range_nm;
-                        }
-                    }
+                    const auto& fused = prepared.radar;
+                    const double total_weight = fused.total_weight;
                     if (total_weight <= 0.0) continue;
-                    const double estimate_x = weighted_x / total_weight;
-                    const double estimate_y = weighted_y / total_weight;
-                    measured_radar_range = primary_range;
+                    const double estimate_x = fused.x, estimate_y = fused.y;
+                    const double primary_x = fused.primary_x, primary_y = fused.primary_y;
+                    measured_radar_range = fused.primary_range;
 
                     // Maintain a separate continuity history for every radar
                     // that produced a successful observation this phase. The
@@ -2752,17 +2537,22 @@ private:
         }
     }
 
-    // Complete Block 2 globally, then Block 3A globally, then hand reports
-    // to the existing Block 3B/C implementation. Combat remains downstream.
+    // Complete each phase globally before starting the next.
     void evaluate_sensors() {
         last_contact_phases.clear();
         last_contact_phases.push_back(ContactProcessingPhase::DetectionAndEvidence);
         const auto reports = collect_detection_evidence();
         last_contact_phases.push_back(ContactProcessingPhase::IndividualPlatformKnowledge);
         game_platform_knowledge::process(platform_contacts, contact_designators);
-        last_contact_phases.push_back(ContactProcessingPhase::SideContactProcessing);
-        process_side_contacts(reports);
-        process_side_contact_knowledge();
+        last_contact_phases.push_back(ContactProcessingPhase::SideKnowledgeAndFusion);
+        const auto shared = prepare_side_knowledge(reports);
+        last_contact_phases.push_back(ContactProcessingPhase::TrackManagement);
+        process_side_contacts(shared);
+        // Attach already assessed side knowledge to existing/new contacts.
+        // Preserve legacy event ordering and manual affiliation.
+        game_side_knowledge::apply(shared.at(Side::Blue).knowledge, blue_contacts);
+        game_side_knowledge::apply(shared.at(Side::Red).knowledge, red_contacts);
+        game_side_knowledge::apply(shared.at(Side::Neutral).knowledge, neutral_contacts);
     }
 
     static const char* posture_str(DoctrinePosture p) {
