@@ -115,6 +115,76 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     p.setRenderHint(QPainter::Antialiasing, true);
     p.fillRect(rect(), QColor(QString::fromStdString(palette_.base_colors(mapStyle_).water)));
 
+    // Geographic graticule: simulation coordinates are nautical miles relative
+    // to the scenario map origin. Longitude uses the same center-latitude
+    // approximation as scenario loading, keeping the grid aligned with units.
+    const SnapshotPacket& geographicSource =
+        debugView_ && haveDebugTruth_ ? debugTruth_ : snapshot_;
+    const double centerLat = geographicSource.map_center_lat;
+    const double centerLon = geographicSource.map_center_lon;
+    const double lonNmPerDegree = 60.0 * std::cos(centerLat * Pi / 180.0);
+    const double centerX = rect().center().x();
+    const double centerY = rect().center().y();
+    const double leftNm = panNm_.x() - centerX / pixelsPerNm_;
+    const double rightNm = panNm_.x() + (width() - centerX) / pixelsPerNm_;
+    const double topNm = panNm_.y() + centerY / pixelsPerNm_;
+    const double bottomNm = panNm_.y() - (height() - centerY) / pixelsPerNm_;
+    const double minLat = centerLat + bottomNm / 60.0;
+    const double maxLat = centerLat + topNm / 60.0;
+    const QColor gridColor(242, 239, 224, 105);
+    const QColor gridLabelColor(248, 245, 232, 190);
+    p.save();
+    p.setClipRect(rect());
+    p.setPen(QPen(gridColor, 0.8, Qt::SolidLine));
+    QFont gridFont = p.font();
+    gridFont.setPointSizeF(std::max(7.0, gridFont.pointSizeF() - 1.0));
+    p.setFont(gridFont);
+    const QFontMetricsF gridMetrics(gridFont);
+    auto latitudeLabel = [](double latitude) {
+        if (std::abs(latitude) < 0.0001) return QStringLiteral("0°");
+        return QString("%1°%2").arg(std::abs(latitude), 0, 'f', 0)
+            .arg(latitude > 0.0 ? "N" : "S");
+    };
+    auto longitudeLabel = [](double longitude) {
+        if (std::abs(longitude) < 0.0001) return QStringLiteral("0°");
+        return QString("%1°%2").arg(std::abs(longitude), 0, 'f', 0)
+            .arg(longitude > 0.0 ? "E" : "W");
+    };
+    const int firstLat = static_cast<int>(std::ceil(minLat / 10.0));
+    const int lastLat = static_cast<int>(std::floor(maxLat / 10.0));
+    for (int degree = firstLat; degree <= lastLat; ++degree) {
+        const double latitude = degree * 10.0;
+        const double yNm = (latitude - centerLat) * 60.0;
+        const double y = centerY - (yNm - panNm_.y()) * pixelsPerNm_;
+        p.setPen(QPen(gridColor, 0.8, Qt::SolidLine));
+        p.drawLine(QPointF(0, y), QPointF(width(), y));
+        const QString label = latitudeLabel(latitude);
+        p.setPen(gridLabelColor);
+        p.drawText(QPointF(5, y - 3), label);
+        p.drawText(QPointF(width() - gridMetrics.horizontalAdvance(label) - 5, y - 3), label);
+    }
+    if (std::abs(lonNmPerDegree) > 1.0e-6) {
+        const double minLon = centerLon + leftNm / lonNmPerDegree;
+        const double maxLon = centerLon + rightNm / lonNmPerDegree;
+        const double lowLon = std::min(minLon, maxLon);
+        const double highLon = std::max(minLon, maxLon);
+        const int firstLon = static_cast<int>(std::ceil(lowLon / 10.0));
+        const int lastLon = static_cast<int>(std::floor(highLon / 10.0));
+        for (int degree = firstLon; degree <= lastLon; ++degree) {
+            const double longitude = degree * 10.0;
+            const double xNm = (longitude - centerLon) * lonNmPerDegree;
+            const double x = centerX + (xNm - panNm_.x()) * pixelsPerNm_;
+            p.setPen(QPen(gridColor, 0.8, Qt::SolidLine));
+            p.drawLine(QPointF(x, 0), QPointF(x, height()));
+            const QString label = longitudeLabel(longitude);
+            const double labelX = x - gridMetrics.horizontalAdvance(label) / 2.0;
+            p.setPen(gridLabelColor);
+            p.drawText(QPointF(labelX, gridMetrics.ascent() + 4), label);
+            p.drawText(QPointF(labelX, height() - 43), label);
+        }
+    }
+    p.restore();
+
     if (debugView_) {
         if (haveDebugTruth_) {
             for (size_t i = 0; i < debugTruth_.track_count; ++i)
