@@ -30,6 +30,7 @@ public:
     void setControlledId(uint64_t id);
     bool reloadMapPalette(QString& error);
     void setMapStyle(MapStyle style);
+    void setMapColorScheme(MapColorScheme scheme);
     void setContactDisplayOptions(const ContactDisplayOptions& options);
     ContactDisplayOptions contactDisplayOptions() const { return contactDisplayOptions_; }
     void setRangeDisplayOptions(const RangeDisplayOptions& options);
