@@ -52,7 +52,7 @@ int main() {
     {
         ContactDesignationCatalog catalog;
         std::string error;
-        check(catalog.load("config/contact_designators.json", error));
+        check(catalog.load(std::filesystem::path(HARPOON_SOURCE_DIR) / "config/contact_designators.json", error));
         Entity observer{};
         observer.id = 701; observer.side = Side::Blue;
         RadarSensorRuntime surface{}; surface.sensor_id = 11; surface.surface_search = true;

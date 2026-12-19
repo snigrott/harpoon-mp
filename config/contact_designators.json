@@ -1,69 +1,27 @@
 {
   "schema_version": "1.0",
-  "description": "Runtime contact designators. These are player-facing track labels, not a complete statement of affiliation or identification.",
   "numbering": {
     "scope": "observer_side",
-    "format": "{designator}-{number:03d}",
-    "start": 1,
-    "reuse_numbers": false
+    "retain_initial_track_number": true
   },
   "progression": {
     "stages_1_through_3": {
-      "display": "contact_designator",
       "retain_initial_designator": true,
-      "description": "Keep the contact-type brevity word and track number through detection, classification, and further classification."
+      "display": "contact_designator"
     },
     "stages_4_and_5": {
-      "display": "identified_platform_name",
       "require_positive_identification": true,
-      "description": "Replace the brevity label with the actual platform or unit name only after the identification model confirms all required conditions."
+      "display": "identified_platform_name"
     }
   },
   "contact_types": {
-    "surface": {
-      "designator": "SKUNK",
-      "description": "Unidentified surface contact."
-    },
-    "air": {
-      "designator": "BOGEY",
-      "description": "Unidentified air contact."
-    },
-    "subsurface": {
-      "designator": "GOBLIN",
-      "description": "Submarine or other submerged contact."
-    },
-    "hostile_anti_ship_missile": {
-      "designator": "VAMPIRE",
-      "description": "Hostile anti-ship guided missile. Do not use for an unidentified missile before hostile anti-ship identity is established."
-    },
-    "unknown_missile": {
-      "designator": "MISSILE",
-      "description": "Missile contact when its role or hostility is not yet established; generic game label."
-    },
-    "land": {
-      "designator": "LAND",
-      "description": "Land installation or ground contact; generic game label, not asserted as a universal NATO brevity word."
-    },
-    "emitter": {
-      "designator": "EMITTER",
-      "description": "Uncorrelated electronic emitter contact; generic game label."
-    },
-    "unknown": {
-      "designator": "CONTACT",
-      "description": "Fallback when the contact domain cannot yet be assessed."
-    }
-  },
-  "assessment": {
-    "description": "The simulation determines the contact domain from available sensor evidence and platform characteristics. Do not infer a domain from affiliation.",
-    "priority": [
-      "hostile_anti_ship_missile",
-      "unknown_missile",
-      "subsurface",
-      "air",
-      "surface",
-      "land",
-      "emitter",
-      "unknown"
-    ]
+    "surface": { "designator": "SKUNK" },
+    "air": { "designator": "BOGEY" },
+    "subsurface": { "designator": "GOBLIN" },
+    "hostile_anti_ship_missile": { "designator": "VAMPIRE" },
+    "unknown_missile": { "designator": "MISSILE" },
+    "land": { "designator": "MOVER" },
+    "emitter": { "designator": "EMITTER" },
+    "unknown": { "designator": "CONTACT" }
   }
 }
