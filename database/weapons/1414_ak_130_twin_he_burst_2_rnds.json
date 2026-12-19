@@ -15,25 +15,42 @@
       "surface",
       "land"
     ],
-    "min_range_nm": 0.0,
-    "max_range_nm": 11.0,
-    "reload_sec": 2.0,
+    "min_range_nm": 0,
+    "max_range_nm": 11,
+    "reload_sec": 2,
     "rounds_per_salvo": 2,
-    "damage_dp": 8.0,
+    "damage_dp": 8,
     "caliber_mm": 130,
-    "role": "gun"
+    "role": "gun",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "AK-130 is normally integrated with a dedicated gun fire-control system/director (commonly MR-184/Lev-218 family depending on installation). This weapon record alone does not identify the fitted director or whether local optical control is available; platform mount records must resolve compatibility."
+    }
   },
   "source_parameters": {
     "cmo_surface_max_km": 20.4,
-    "cmo_surface_max_nm_rounded": 11.0,
+    "cmo_surface_max_nm_rounded": 11,
     "mount_capacity_rounds": 90,
-    "mount_fire_interval_sec": 2.0,
+    "mount_fire_interval_sec": 2,
     "burst_rounds": 2,
     "notes": "Range, mount capacity, fire interval and burst size are transcribed from the public CMO/CMANO DB3000 platform and weapon records."
   },
   "derived_attributes": {
     "status": "provisional_gameplay",
-    "damage_dp": 8.0,
+    "damage_dp": 8,
     "method": "Harpoon-MP provisional damage value aligned with the existing 127 mm-class game fixture; it is not a CMO value.",
     "notes": "CMO projectile effects are not reproduced by this simplified damage-point engine."
   }
