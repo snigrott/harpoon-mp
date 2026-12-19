@@ -68,27 +68,37 @@ int main() {
         RadarObservation radar{}; radar.observer_id = observer.id; radar.sensor_id = 11;
         local.radar_observations.push_back(radar);
         game_platform_knowledge::assess(local, catalog, platforms, 10.0);
+        check(!local.classified && local.contact_type == "unknown");
+        // A single bearing observation is not enough to promote a contact.
+        local.radar_observation_counts[11] = 2;
+        game_platform_knowledge::assess(local, catalog, platforms, 10.0);
         check(local.classified && local.contact_type == "surface");
         check(local.classification_reason.find("RADAR#11 surface-search") != std::string::npos);
         check(local.affiliation == ContactAffiliation::Unknown && !local.platform_identified);
 
-        local.radar_observations.clear(); radar.sensor_id = 12;
+        local.radar_observations.clear(); local.radar_observation_counts.clear();
+        radar.sensor_id = 12;
         local.radar_observations.push_back(radar);
+        local.radar_observation_counts[12] = 2;
         game_platform_knowledge::assess(local, catalog, platforms, 11.0);
         check(local.contact_type == "air");
         check(local.classification_history.size() == 2);
 
-        local.radar_observations.clear(); radar.sensor_id = 13;
+        local.radar_observations.clear(); local.radar_observation_counts.clear();
+        radar.sensor_id = 13;
         local.radar_observations.push_back(radar);
+        local.radar_observation_counts[13] = 2;
         game_platform_knowledge::assess(local, catalog, platforms, 12.0);
         check(!local.classified && local.contact_type == "unknown");
         check(local.classification_reason.empty());
 
         // Conflicting exclusive-domain observations remain ambiguous, and
         // classification never overwrites independent operator/IFF or PID state.
-        local.radar_observations.clear();
+        local.radar_observations.clear(); local.radar_observation_counts.clear();
         radar.sensor_id = 11; local.radar_observations.push_back(radar);
         radar.sensor_id = 12; local.radar_observations.push_back(radar);
+        local.radar_observation_counts[11] = 2;
+        local.radar_observation_counts[12] = 2;
         local.affiliation = ContactAffiliation::Hostile;
         local.platform_identified = true;
         game_platform_knowledge::assess(local, catalog, platforms, 12.5);
