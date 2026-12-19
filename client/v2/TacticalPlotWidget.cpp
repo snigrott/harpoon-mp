@@ -113,7 +113,8 @@ void TacticalPlotWidget::setDebugTruth(const SnapshotPacket& snapshot) {
 void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setRenderHint(QPainter::Antialiasing, true);
-    p.fillRect(rect(), QColor(QString::fromStdString(palette_.base_colors(mapStyle_).water)));
+    const QColor mapBackground(QString::fromStdString(palette_.base_colors(mapStyle_).water));
+    p.fillRect(rect(), mapBackground);
 
     // Geographic graticule: simulation coordinates are nautical miles relative
     // to the scenario map origin. Longitude uses the same center-latitude
@@ -234,7 +235,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     const double scaleY = height() - 48.0;
     if (scaleX >= 12.0 && scaleY >= 12.0) {
         const QRectF panel(scaleX - 10.0, scaleY - 18.0, scaleWidth + 20.0, 38.0);
-        p.fillRect(panel, QColor(12, 19, 25, 220));
+        p.fillRect(panel, mapBackground);
         p.setPen(QPen(QColor(235, 240, 242), 2.0));
         p.drawLine(QPointF(scaleX, scaleY), QPointF(scaleX + scaleWidth, scaleY));
         for (int nm = 0; nm <= 60; nm += 20) {
@@ -263,7 +264,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
             statuses << QString("%1: %2").arg(QString::fromStdString(ring.label), QString::fromLatin1(state));
         }
         const QRect bounds(10, 8, width() - 20, 48);
-        p.fillRect(bounds, QColor(12, 19, 25, 210));
+        p.fillRect(bounds, mapBackground);
         p.setPen(QColor(185, 211, 220));
         p.drawText(bounds.adjusted(6, 3, -6, -3), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap,
                    QString::fromUtf8(t.label) + " rings | " + statuses.join("  |  "));
@@ -339,7 +340,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     bool ringVisible = false;
     if (ownRings) {
         for (const auto& ring : selected_range_rings(t, rangeDisplayOptions_))
-            ringVisible |= (ring.state == RangeRingState::Available || ring.state == RangeRingState::Inactive) &&
+            ringVisible |= range_ring_should_draw(ring) &&
                 ring_intersects_viewport(pos.x(), pos.y(), ring.radius_nm * pixelsPerNm_,
                                          0, 0, width(), height());
     }
@@ -407,13 +408,13 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             }
         };
         for (const auto& ring : selected_range_rings(t, rangeDisplayOptions_)) {
-            if ((ring.state != RangeRingState::Available && ring.state != RangeRingState::Inactive) ||
+            if (!range_ring_should_draw(ring) ||
                 !ring_intersects_viewport(pos.x(), pos.y(), ring.radius_nm * pixelsPerNm_,
                                           0, 0, width(), height())) continue;
             const bool inactive = ring.state == RangeRingState::Inactive;
             switch (ring.kind) {
                 case RangeRingKind::Radar:
-                    drawRing(ring.radius_nm, ring.label, QPen(QColor(245, 215, 55, inactive ? 85 : 190), 1.4, inactive ? Qt::DashLine : Qt::SolidLine)); break;
+                    drawRing(ring.radius_nm, ring.label, QPen(QColor(245, 215, 55, 190), 1.4)); break;
                 case RangeRingKind::Sonar:
                     drawRing(ring.radius_nm, ring.label, QPen(QColor(80, 255, 120, inactive ? 75 : 170), 1.2, inactive ? Qt::DashLine : Qt::SolidLine)); break;
                 case RangeRingKind::Gun:
@@ -426,7 +427,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         for (const auto& annotation : annotations) {
             p.save();
             p.setPen(Qt::NoPen);
-            p.setBrush(QColor(12, 19, 25, 225));
+            p.setBrush(QColor(QString::fromStdString(palette_.base_colors(mapStyle_).water)));
             p.drawRoundedRect(annotation.bounds, 3, 3);
             p.setPen(annotation.color);
             p.drawText(annotation.bounds, Qt::AlignCenter, annotation.text);

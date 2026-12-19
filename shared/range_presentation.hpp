@@ -22,6 +22,13 @@ struct RangeRing {
     RangeRingState state;
 };
 
+inline bool range_ring_should_draw(const RangeRing& ring) {
+    if (ring.state == RangeRingState::Available) return true;
+    // Silent radar does not have a current detection envelope. Retain the
+    // inactive state for the status strip, but never paint its circle.
+    return ring.state == RangeRingState::Inactive && ring.kind != RangeRingKind::Radar;
+}
+
 inline bool valid_ring_radius(double radius) {
     return std::isfinite(radius) && radius > 0.0;
 }
@@ -44,9 +51,9 @@ inline std::vector<RangeRing> selected_range_rings(
         return RangeRingState::Available;
     };
 
-    // A separate ring is retained for every radar and sonar entry in the
-    // platform's sensor fit. Inactive emitters remain visible as dashed rings:
-    // EMCON changes current availability, not the equipment's nominal reach.
+    // A separate status is retained for every radar and sonar entry in the
+    // platform's sensor fit. The renderer omits inactive radar envelopes:
+    // nominal radar reach is not a current detection envelope under passive EMCON.
     for (size_t i = 0; i < t.sensor_count && i < MAX_TRACK_SENSORS; ++i) {
         const auto& sensor = t.sensors[i];
         if (sensor.family != SensorFamily::Radar && sensor.family != SensorFamily::Sonar)

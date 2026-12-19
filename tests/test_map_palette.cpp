@@ -105,6 +105,7 @@ int main() {
     CHECK(rings.size() == 5);
     CHECK(rings[0].kind == RangeRingKind::Radar && std::abs(rings[0].radius_nm - 56.2) < 0.001);
     CHECK(rings[0].state == RangeRingState::Inactive);
+    CHECK(!range_ring_should_draw(rings[0]));
     CHECK(rings[0].label.find("Air Search") != std::string::npos);
     CHECK(rings[1].kind == RangeRingKind::Radar && rings[1].state == RangeRingState::Available);
     CHECK(rings[2].kind == RangeRingKind::Sonar && std::abs(rings[2].radius_nm - 3.0) < 0.001);

@@ -29,6 +29,16 @@ inline std::string snapshot_picture_summary(const SnapshotPacket& snapshot) {
             << " Q=" << contact_quality_name(t.fcs_quality)
             << " LOB=" << static_cast<unsigned>(t.esm_live_bearing_count)
             << "/" << static_cast<unsigned>(t.esm_bearing_count);
+        if (t.is_missile && t.solution == ContactSolution::Exact) {
+            out << std::fixed << std::setprecision(2)
+                << " pos=(" << t.x_nm << "," << t.y_nm << ")"
+                << std::setprecision(1) << " speed=" << t.speed_kts << "kt";
+            if (std::isfinite(t.missile_estimated_impact_sec) &&
+                t.missile_estimated_impact_sec >= 0.0f)
+                out << " impact=" << t.missile_estimated_impact_sec << "s";
+            else
+                out << " impact=unknown";
+        }
         if (t.solution == ContactSolution::Exact) {
             // Some friendly/legacy snapshots legitimately have no displayable
             // sensor or weapon ranges. Never index the range list until its

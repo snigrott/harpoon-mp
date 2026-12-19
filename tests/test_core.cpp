@@ -37,6 +37,42 @@ int main() {
                       sizeof(picture.tracks[0].label), "Own ship");
         const auto summary = snapshot_picture_summary(picture);
         check(summary.find("radar=unavailable") != std::string::npos);
+        picture.tracks[0].is_missile = 1;
+        picture.tracks[0].x_nm = 12.25f;
+        picture.tracks[0].y_nm = -3.5f;
+        picture.tracks[0].speed_kts = 600.0f;
+        picture.tracks[0].missile_estimated_impact_sec = 42.5f;
+        const auto missileSummary = snapshot_picture_summary(picture);
+        check(missileSummary.find("pos=(12.25,-3.50)") != std::string::npos);
+        check(missileSummary.find("speed=600.0kt") != std::string::npos);
+        check(missileSummary.find("impact=42.5s") != std::string::npos);
+    }
+
+    // Friendly missile snapshots publish a side-safe straight-line impact
+    // estimate for diagnostics; foreign snapshots do not expose that truth.
+    {
+        Simulation etaSimulation;
+        Entity missile{};
+        missile.id = 800;
+        missile.side = Side::Blue;
+        missile.is_missile = true;
+        missile.alive = true;
+        missile.x_nm = 0.0;
+        missile.y_nm = 0.0;
+        missile.speed_kts = 600.0;
+        missile.target_id = 801;
+        Entity target{};
+        target.id = 801;
+        target.side = Side::Neutral;
+        target.alive = true;
+        target.x_nm = 10.0;
+        target.y_nm = 0.0;
+        etaSimulation.entities = {missile, target};
+        const auto etaPicture = etaSimulation.build_snapshot(Side::Blue);
+        const auto missileTrack = std::find_if(etaPicture.tracks.begin(), etaPicture.tracks.end(),
+            [](const TrackState& track) { return track.id == 800; });
+        check(missileTrack != etaPicture.tracks.end());
+        check(std::abs(missileTrack->missile_estimated_impact_sec - 60.0f) < 0.01f);
     }
 
     // Weapon-specific FCR matching is independent of search-radar/ESM/sonar
@@ -1865,6 +1901,7 @@ int main() {
     auto rings = selected_range_rings(ringTrack);
     check(rings.size() == 3);
     check(rings[0].kind == RangeRingKind::Radar && rings[0].state == RangeRingState::Inactive);
+    check(!range_ring_should_draw(rings[0]));
     check(rings[0].radius_nm == 10);
     check(rings[1].kind == RangeRingKind::Gun && rings[1].state == RangeRingState::Unavailable);
     check(rings[2].kind == RangeRingKind::WeaponLimit && rings[2].state == RangeRingState::Available);
@@ -1872,6 +1909,7 @@ int main() {
     check(unavailable_range_categories(ringTrack) == "GUN");
     ringTrack.sensors[0].emitting = 1;
     check(selected_range_rings(ringTrack)[0].state == RangeRingState::Available);
+    check(range_ring_should_draw(selected_range_rings(ringTrack)[0]));
     ringTrack.sensors[0].emitting = 0;
     check(selected_range_rings(ringTrack)[0].state == RangeRingState::Inactive);
     RangeDisplayOptions ringOptions;

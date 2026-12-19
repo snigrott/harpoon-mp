@@ -1710,6 +1710,15 @@ private:
                 t.speed_kts = static_cast<float>(friendly ? e.speed_kts :
                     (persisted_contact && persisted_contact->motion_known
                         ? persisted_contact->estimated_speed_kts : 0.0));
+                t.missile_estimated_impact_sec = -1.0f;
+                if (friendly && e.is_missile && e.speed_kts > 0.0) {
+                    if (const Entity* target = find_by_id(e.target_id); target && target->alive) {
+                        const double distance_nm = std::hypot(target->x_nm - e.x_nm,
+                                                              target->y_nm - e.y_nm);
+                        t.missile_estimated_impact_sec = static_cast<float>(
+                            distance_nm / e.speed_kts * 3600.0);
+                    }
+                }
                 t.dp = static_cast<int16_t>(friendly ? e.dp : 0);
                 t.max_dp = static_cast<int16_t>(friendly ? e.max_dp : 0);
                 t.chaff_count = static_cast<uint8_t>(friendly ? e.chaff_count : 0);
@@ -2132,6 +2141,10 @@ private:
     }
     Entity* find_by_id(uint32_t id) {
         for (auto& e : entities) if (e.id == id) return &e;
+        return nullptr;
+    }
+    const Entity* find_by_id(uint32_t id) const {
+        for (const auto& e : entities) if (e.id == id) return &e;
         return nullptr;
     }
     Entity* find_ship(Side s) {

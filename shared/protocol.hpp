@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 14;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 15;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -226,6 +226,9 @@ struct TrackState {
     float y_nm;
     float heading_deg;
     float speed_kts;
+    // Friendly missiles only: current straight-line time to the assigned
+    // target at missile speed. Negative means unavailable/not applicable.
+    float missile_estimated_impact_sec = -1.0f;
     int16_t dp;
     int16_t max_dp;
     uint8_t chaff_count;
