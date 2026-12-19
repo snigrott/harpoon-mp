@@ -1580,7 +1580,7 @@ int main() {
     check(slava.platform_source_id == 593);
     check(slava.radars.size() == 6); // Includes four non-search radar records.
     check(std::count_if(slava.radars.begin(), slava.radars.end(),
-        [](const RadarSensorRuntime& radar) { return radar.surface_search || radar.air_search; }) == 2);
+        [](const RadarSensorRuntime& radar) { return radar.surface_search || radar.air_search; }) == 3);
     const RadarSensorRuntime* palmFrond = nullptr;
     for (const auto& radar : slava.radars)
         if (radar.sensor_id == 1581) palmFrond = &radar;
@@ -1604,10 +1604,15 @@ int main() {
     check(slavaTrack.active_sonar_range_nm == 0.0f);
     check(std::abs(slavaTrack.gun_range_nm - 11.0f) < 1e-5f);
     const auto slavaRings = selected_range_rings(slavaTrack);
-    check(slavaRings[0].state == RangeRingState::Available);
-    check(slavaRings[1].state == RangeRingState::Unavailable);
-    check(slavaRings[2].state == RangeRingState::Available);
-    check(unavailable_range_categories(slavaTrack) == "SONAR");
+    check(std::count_if(slavaRings.begin(), slavaRings.end(),
+        [](const RangeRing& ring) { return ring.kind == RangeRingKind::Radar; }) == slava.radars.size());
+    check(std::count_if(slavaRings.begin(), slavaRings.end(),
+        [](const RangeRing& ring) { return ring.kind == RangeRingKind::Sonar; }) == slava.sonars.size());
+    check(std::count_if(slavaRings.begin(), slavaRings.end(),
+        [](const RangeRing& ring) { return ring.kind == RangeRingKind::Gun; }) == 1);
+    check(std::count_if(slavaRings.begin(), slavaRings.end(),
+        [](const RangeRing& ring) { return ring.kind == RangeRingKind::WeaponLimit; }) == 1);
+    check(unavailable_range_categories(slavaTrack).empty());
 
     // Fixed legacy and SI fixtures are equivalent independently of edits to
     // the playable default scenario.
@@ -1779,7 +1784,12 @@ int main() {
     // Generic range-overlay tests use synthetic display records only.
     TrackState ringTrack{};
     ringTrack.solution = ContactSolution::Exact;
-    ringTrack.surface_radar_range_nm[1] = 10;
+    ringTrack.sensor_count = 1;
+    ringTrack.sensors[0].family = SensorFamily::Radar;
+    std::snprintf(ringTrack.sensors[0].name, sizeof(ringTrack.sensors[0].name), "Test Radar");
+    ringTrack.sensors[0].range_nm = 10;
+    ringTrack.sensors[0].range_requires_emission = 1;
+    ringTrack.sensors[0].emitting = 0;
     ringTrack.active_sonar_range_nm = 0;
     ringTrack.gun_range_nm = 0;
     ringTrack.weapon_range_nm = 20;
@@ -1797,22 +1807,22 @@ int main() {
     secondOwn.solution = ContactSolution::RadarTrack;
     check(!own_range_ring_eligible(secondOwn));
     auto rings = selected_range_rings(ringTrack);
-    check(rings[0].state == RangeRingState::Inactive);
-    check(rings[1].state == RangeRingState::Unavailable);
-    check(rings[2].state == RangeRingState::Unavailable);
-    check(rings[3].state == RangeRingState::Available);
-    check(rings[3].radius_nm == 10);
-    check(unavailable_range_categories(ringTrack) == "SONAR, GUN");
-    ringTrack.radar_active = 1;
+    check(rings.size() == 3);
+    check(rings[0].kind == RangeRingKind::Radar && rings[0].state == RangeRingState::Inactive);
+    check(rings[0].radius_nm == 10);
+    check(rings[1].kind == RangeRingKind::Gun && rings[1].state == RangeRingState::Unavailable);
+    check(rings[2].kind == RangeRingKind::WeaponLimit && rings[2].state == RangeRingState::Available);
+    check(rings[2].radius_nm == 10);
+    check(unavailable_range_categories(ringTrack) == "GUN");
+    ringTrack.sensors[0].emitting = 1;
     check(selected_range_rings(ringTrack)[0].state == RangeRingState::Available);
-    ringTrack.radar_damaged = 1;
+    ringTrack.sensors[0].emitting = 0;
     check(selected_range_rings(ringTrack)[0].state == RangeRingState::Inactive);
     RangeDisplayOptions ringOptions;
     ringOptions.weapon_limit = false;
-    check(selected_range_rings(ringTrack, ringOptions)[3].state == RangeRingState::Hidden);
+    check(selected_range_rings(ringTrack, ringOptions)[2].state == RangeRingState::Hidden);
     ringTrack.solution = ContactSolution::RadarTrack;
-    check(selected_range_rings(ringTrack)[3].state == RangeRingState::Unavailable);
-    check(selected_range_rings(ringTrack)[3].radius_nm == 0);
+    check(selected_range_rings(ringTrack).empty());
     check(unavailable_range_categories(ringTrack).empty());
     check(ring_intersects_viewport(50, 50, 10, 0, 0, 100, 100));
     check(!ring_intersects_viewport(50, 50, 100, 0, 0, 100, 100));
