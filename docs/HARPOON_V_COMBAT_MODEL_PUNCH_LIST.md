@@ -19,7 +19,14 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 - One phase snapshot supplies current radar emissions, independent active sonar emissions and due ESM receivers. Scheduling runs once per physical sensor, independent of target and viewing side. EMCON command/clock advancement remains in Platform Actions.
 - Preserve legacy synthetic receiver/emitter compatibility, current detection probability/range inputs, existing acoustic role selection, observation history and track logic. No catalog performance values or new propagation rules.
 - Targeted coverage verifies independent equipment clocks, override behavior, damage, mast/submerged restrictions, passive listening, missed-scan coalescing, invalid cadence, and pair-role eligibility. Stage 3 separates the detection algorithms; Stage 4 separates evidence recording. Vertical transitions and acoustic environment remain follow-up work.
-- All six standalone C++20 regression executables pass. Native CTest and live acceptance for Stage 2 remain pending.
+- All six standalone C++20 regression executables pass. Project owner confirmed Stage 2 compiles and runs on Viking; native CTest result was not separately reported.
+
+## December 18, 2026 — GR-014 Stage 3 sensor detection
+
+- Extract existing measurement generation and abstract gameplay detection functions to [game_sensor_detection.hpp](../shared/game_sensor_detection.hpp).
+- RADAR, ESM, passive SONAR and active SONAR return independent observations from read-only observer/target, environment, and availability inputs. The module cannot mutate sensor cadence or contact knowledge. Environment output now includes the existing scenario visibility and ESM weather inputs.
+- Primary RADAR report selection and between-scan track continuity remain in the contact processor. Evidence recording, retained observations and fusion are unchanged and await Stage 4 separation.
+- Added direct synthetic tests for deterministic measurements, independent sensor identity, electromagnetic path/weather/visibility restrictions, acoustic independence and unchanged scan clocks. No game performance tuning or new propagation model. All six standalone C++20 regression executables pass; native CTest and live acceptance pending.
 
 ## December 17, 2026 — GR-012 independent radar observations and fused contacts (IMPLEMENTED; CI/LIVE ACCEPTANCE PENDING)
 

@@ -138,6 +138,112 @@ int main() {
         check(!pair.radar_due(overridden) && !pair.esm_path);
     }
 
+    // GR-014 Stage 3: the detector consumes read-only prepared availability
+    // and environment inputs, returns independent measurements, and does not
+    // require (or mutate) a Simulation or any contact history.
+    {
+        Entity observer{}, target{};
+        observer.id = 601;
+        observer.side = Side::Blue;
+        observer.radar_active = true;
+        target.id = 602;
+        target.side = Side::Red;
+        target.x_nm = 0.25;
+        target.radar_active = true;
+        target.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Loud;
+        target.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Large;
+
+        // Deliberately synthetic game equipment, not catalog performance data.
+        RadarSensorRuntime radar{};
+        radar.sensor_id = 11;
+        radar.surface_search = true;
+        for (auto& value : radar.surface_detection_nm) value = 10.0;
+        observer.radars.push_back(radar);
+        radar.sensor_id = 12;
+        observer.radars.push_back(radar);
+        radar.sensor_id = 21;
+        target.radars.push_back(radar);
+        radar.sensor_id = 22;
+        target.radars.push_back(radar);
+
+        ESMReceiverRuntime receiver{};
+        receiver.sensor_id = 31;
+        receiver.nominal_range_nm = 10.0;
+        observer.esm_receivers.push_back(receiver);
+        receiver.sensor_id = 32;
+        observer.esm_receivers.push_back(receiver);
+
+        SonarSensorRuntime sonar{};
+        sonar.sensor_id = 41;
+        sonar.surface_search = true;
+        sonar.active_capable = true;
+        sonar.passive_capable = true;
+        sonar.active_emitting = true;
+        sonar.active_range_nm = 10.0;
+        sonar.passive_range_nm = 10.0;
+        observer.sonars.push_back(sonar);
+
+        std::deque<Entity> platforms{observer, target};
+        std::vector<GamePlatformEnvironment> platform_env;
+        for (const auto& platform : platforms)
+            platform_env.push_back(evaluate_platform_environment(platform.vertical));
+        const auto prepared = game_sensor_availability::prepare(platforms, platform_env, 1.0);
+        const auto& source = platforms.front();
+        const auto& object = platforms.back();
+        const double radar_next = source.radars.front().next_scan_sec;
+        const double esm_next = source.esm_receivers.front().next_scan_sec;
+        const double sonar_next = source.sonars.front().next_scan_sec;
+        GameDetectionEnvironment path{OperatingDomain::Surface, OperatingDomain::Surface,
+            true, 1.0, 1.0, 1.0, 10.0};
+        auto detect = [&](const GameDetectionEnvironment& environment) {
+            return game_sensor_detection::evaluate_pair(source, object, 0.25, 1.0,
+                environment, game_sensor_availability::evaluate_pair(environment, false), prepared);
+        };
+        const auto observations = detect(path);
+        const auto repeated = detect(path);
+        check(observations.radar.size() == 2 && repeated.radar.size() == 2);
+        check(observations.radar[0].radar_index == 0 && observations.radar[1].radar_index == 1);
+        check(observations.radar[0].observation.observer_id == source.id);
+        check(observations.radar[0].observation.sensor_id == 11);
+        check(observations.radar[1].observation.sensor_id == 12);
+        check(observations.radar[0].observation.time_sec == 1.0);
+        check(observations.radar[0].observation.detection_roll == repeated.radar[0].observation.detection_roll);
+        check(observations.radar[0].observation.measured_bearing_deg == repeated.radar[0].observation.measured_bearing_deg);
+        check(observations.radar[0].observation.measured_range_nm == repeated.radar[0].observation.measured_range_nm);
+
+        // Two current emitters do not manufacture extra bearing sources.
+        check(prepared.radar_emissions.at(object.id).size() == 2);
+        check(observations.esm.size() == 2 && repeated.esm.size() == 2);
+        check(observations.esm[0].receiver_sensor_id == 31);
+        check(observations.esm[1].receiver_sensor_id == 32);
+        check(observations.esm[0].degrees == repeated.esm[0].degrees);
+        check(observations.passive_sonar.size() == 1 && observations.active_sonar.size() == 1);
+        check(observations.passive_sonar[0].kind == SonarObservationKind::Bearing);
+        check(observations.passive_sonar[0].measured_range_nm == 0.0);
+        check(observations.active_sonar[0].kind == SonarObservationKind::ActiveEcho);
+        check(observations.active_sonar[0].measured_range_nm == repeated.active_sonar[0].measured_range_nm);
+
+        // Environmental gates only restrict their existing sensor families.
+        path.electromagnetic_path = false;
+        const auto blocked = detect(path);
+        check(blocked.radar.empty() && blocked.esm.empty());
+        check(blocked.passive_sonar.size() == 1 && blocked.active_sonar.size() == 1);
+        path.electromagnetic_path = true;
+        path.radar_weather = 0.0;
+        path.esm_weather = 0.0;
+        const auto weather_blocked = detect(path);
+        check(weather_blocked.radar.empty() && weather_blocked.esm.empty());
+        check(weather_blocked.passive_sonar.size() == 1 && weather_blocked.active_sonar.size() == 1);
+        path.radar_weather = 1.0;
+        path.esm_weather = 1.0;
+        path.radar_visibility_limit_nm = 0.0;
+        const auto visibility_blocked = detect(path);
+        check(visibility_blocked.radar.empty() && visibility_blocked.esm.size() == 2);
+        check(source.radars.front().scan_due && source.radars.front().next_scan_sec == radar_next);
+        check(source.esm_receivers.front().scan_due && source.esm_receivers.front().next_scan_sec == esm_next);
+        check(source.sonars.front().scan_due && source.sonars.front().next_scan_sec == sonar_next);
+    }
+
     // GR-014 Block 5 is read-only: building/publishing a plot snapshot must
     // never mutate simulation knowledge or tactical track state.
     SideContact publishOnly{};

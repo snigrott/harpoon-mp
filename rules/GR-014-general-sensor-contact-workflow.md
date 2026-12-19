@@ -52,7 +52,11 @@ Execute the four modules in order: Environment → Availability → Detection �
 
 **Stage 2 implementation:** [game_sensor_availability.hpp](../shared/game_sensor_availability.hpp) owns physical sensor eligibility, the shared cadence scheduler, independent radar/sonar emission lists and due passive receiver state. A per-platform environment pass precedes equipment scheduling. Observer/target environment paths are evaluated on demand (without an all-pairs cache), then passed through pair availability before detection. EMCON order and elapsed-clock updates remain in Block 1; availability reads the resulting operating states. Emission snapshots are prepared once per detection phase rather than per viewing side. No observations, contact updates or probability rolls occur in the availability module.
 
-The detection/evidence code still shares its existing engine function until Stages 3 and 4. Numeric range limits and detection modifiers remain unchanged. Vertical movement, equipment-specific mast controls, acoustic environment, CI and live acceptance remain outstanding. Regression status is tracked in the 2.4 roadmap.
+**Stage 2 acceptance:** The project owner confirmed successful compilation and execution on Viking; all six standalone regressions passed locally. A separate native CTest result was not reported.
+
+**Stage 3 implementation:** [game_sensor_detection.hpp](../shared/game_sensor_detection.hpp) generates RADAR, ESM, passive SONAR and active SONAR observations from read-only observer/target state, pair environment and prepared availability. It contains no contact ownership, classification, affiliation, identification, fusion, or plotting logic. It returns a batch of independent observations with physical sensor provenance; the existing contact processor selects the primary radar report. Numeric range limits, probability/measurement functions and deterministic rolls are unchanged; the environment result now carries the existing scenario visibility and ESM weather modifiers explicitly.
+
+Stage 4 must separate evidence recording from the existing contact-processing function; track continuity, retained evidence and fusion still reside there. Vertical movement, equipment-specific mast controls, acoustic environment, CI and live acceptance remain outstanding. Regression status is tracked in the 2.4 roadmap.
 
 ### 3. Contact processing
 #### 3A. Individual platform knowledge

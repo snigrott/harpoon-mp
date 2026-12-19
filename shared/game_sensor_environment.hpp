@@ -86,6 +86,16 @@ struct GameDetectionEnvironment {
     double esm_terrain;
     double radar_weather;
     double horizon_nm;
+    double radar_visibility_scale = 1.0;
+    double radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
+    double esm_weather = 1.0;
+
+    double radar_range(double envelope) const {
+        return std::min(envelope * radar_visibility_scale, radar_visibility_limit_nm);
+    }
+    double esm_range(double envelope) const {
+        return envelope * esm_weather;
+    }
 };
 
 struct GameHorizonPath {
