@@ -1,13 +1,14 @@
 name: Web Gateway build and checks
 on:
   push:
-    branches: [version-2.4]
+    branches: [version-2.5]
     paths:
       - "web-gateway/**"
       - "web-ui/**"
       - "build_and_run.sh"
       - ".github/workflows/web-gateway.yml"
   pull_request:
+    branches: [version-2.5]
     paths:
       - "web-gateway/**"
       - "web-ui/**"
