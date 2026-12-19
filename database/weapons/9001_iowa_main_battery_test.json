@@ -16,6 +16,23 @@
     "max_range_nm": 10,
     "damage_dp": 40,
     "caliber_mm": 406,
-    "role": "gun"
+    "role": "gun",
+    "fire_control": {
+      "status": "unknown",
+      "launch_solution": "unknown",
+      "bearing_only_launch": null,
+      "director_required": null,
+      "director_roles": [
+        "unknown"
+      ],
+      "post_launch_support": [
+        "unknown"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "unknown",
+      "notes": "Harpoon-MP test-only weapon record. No source documentation identifies the intended fire-control director, local-control capability, or solution requirement. Must be populated from the associated test mount/platform design before it is used for realistic fire-control behavior."
+    }
   }
 }
