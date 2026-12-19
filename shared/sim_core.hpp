@@ -1043,6 +1043,18 @@ public:
             ? ship.alt_weapon_director_roles : ship.weapon_director_roles;
 
         if (ammo_ref <= 0) return false;
+
+        // The implemented missile engagement model is surface-strike only.
+        // A submerged submarine is not a valid target, even if stale or
+        // otherwise valid contact/fire-control data still exists. Enforce
+        // this against authoritative operating state at the launch boundary
+        // so both manual and doctrine-triggered launches are covered.
+        if (enemy.vertical.domain == OperatingDomain::Submerged) {
+            log_event("LAUNCH REJECTED: [%s] %s cannot engage a submerged target",
+                      side_str(ship.side), w_name);
+            return false;
+        }
+
         double d = contact_range_nm(ship.side, ship, enemy);
         // A surface strike requires a side-owned positional solution.
         // This can come from any friendly radar or from a multi-receiver
