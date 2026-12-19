@@ -146,6 +146,11 @@ inline void process(PlatformEvidenceStore& store,
                     contact.platform_identified = false;
                 }
                 contact.classified = contact.contact_type != "unknown";
+                // A generic/unknown designation cannot carry a positive
+                // platform identity, regardless of stale caller state.
+                if (!contact.classified) {
+                    contact.platform_identified = false;
+                }
             }
         }
     }
