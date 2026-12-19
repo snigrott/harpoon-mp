@@ -99,3 +99,12 @@ The map defaults to the current validated side snapshot. Lost contacts retained 
 ### Diagnostic God Mode (protocol 11)
 
 The local test launcher starts the server with `--debug-view`. In a joined client, G (or View → Toggle God Mode) requests a separate live server-truth stream on demand. The map shows current alive entities, including missiles, with authoritative side, entity ID, name, position, course and speed, without interpolation or contact-history overlays. Press G again to stop the stream and return to the independently maintained normal picture. The truth map is read-only: no contact selection or commands, and the server rejects orders from subscribed clients. Available rings are shown using existing options. Regular server launches do not enable the feature; do not enable it for competitive play. The banner reports the existing 512-record cap if exceeded. Only the map is omniscient, not the player inspector or side event log. Regression tests cover wire separation and permission checks; native three-client acceptance remains pending.
+
+
+## December 19, 2026 — browser gateway integration and 4.5 handoff
+
+The standalone browser gateway and tactical UI are now merged into the main `version-2.4` branch (PR #19, merge commit `749bd1a`). A clean clone contains `web-gateway/` and `web-ui/`; no separate checkout is required. The gateway remains a separate process and translates the existing ENet simulation protocol to browser JSON API v1. It does not modify the simulation server, shared wire protocol or Qt client.
+
+The gateway and main 2.4 build/test workflows passed on the PR head. This is build/syntax CI evidence only; live browser/server runtime acceptance, session isolation, reconnect, failure handling and security deployment remain open. See [Project Status and Handoff](PROJECT_STATUS_2.4.md).
+
+Version 2.4 remains the stabilization baseline. The consolidated [4.5 development punchlist](PUNCHLIST_4.5.md) carries forward outstanding sensor, contact, weapon, asynchronous, SI/geographic, browser and platform work. Debian/Linux and macOS remain the active test platforms. Windows is an optional, unverified contributor target; compiler settings and known portability blockers are documented in [BUILDING.md](BUILDING.md).
