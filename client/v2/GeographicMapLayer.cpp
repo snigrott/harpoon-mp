@@ -129,7 +129,7 @@ void GeographicMapLayer::rebuildProjectedPaths() {
 void GeographicMapLayer::draw(QPainter& painter,const QRectF& viewport,const QPointF& panNm,
                               double pixelsPerNm,const QColor& landColor,
                               const QColor& coastlineColor,
-                              const MapPalette& palette) const {
+                              const MapPalette& palette, bool fillPolygons) const {
     if (!loaded_ || !originValid_ || paths_.empty() ||
         !std::isfinite(pixelsPerNm) || pixelsPerNm<=0.0) return;
     painter.save();
@@ -144,7 +144,7 @@ void GeographicMapLayer::draw(QPainter& painter,const QRectF& viewport,const QPo
         const QColor fill=elevationMinM>=0.0
             ? QColor(QString::fromStdString(palette.elevation_color(elevationMinM)))
             : landColor;
-        painter.setBrush(fill);
+        painter.setBrush(fillPolygons ? QBrush(fill) : QBrush(Qt::NoBrush));
         painter.drawPath(paths_[i]);
     }
     painter.restore();
