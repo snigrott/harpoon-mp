@@ -26,6 +26,106 @@ const QColor Friendly(70, 185, 255);
 const QColor Hostile(255, 75, 75);
 const QColor Unknown(255, 226, 103);
 const QColor Neutral(80, 220, 128);
+
+void draw2525ContactSymbol(QPainter& p, const QPointF& center, double r,
+                           const QColor& color, ContactAffiliation affiliation,
+                           PlatformDomain domain) {
+    p.save();
+    p.setPen(QPen(color, 2.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+    p.setBrush(Qt::NoBrush);
+
+    // Affiliation frame: friend circle, hostile diamond, neutral square,
+    // unknown quatrefoil. Air opens at the bottom; subsurface opens at top.
+    const bool openTop = domain == PlatformDomain::Subsurface;
+    const bool openBottom = domain == PlatformDomain::Air;
+    QPainterPath frame;
+    if (affiliation == ContactAffiliation::Friendly) {
+        const QRectF bounds(center.x() - r, center.y() - r, 2*r, 2*r);
+        const int start = openBottom ? 315 : (openTop ? 135 : 0);
+        const int sweep = (openTop || openBottom) ? 270 : 360;
+        frame.arcMoveTo(bounds, start);
+        frame.arcTo(bounds, start, sweep);
+    } else {
+        QPolygonF points;
+        if (affiliation == ContactAffiliation::Hostile) {
+            points << QPointF(center.x(), center.y()-r)
+                   << QPointF(center.x()+r, center.y())
+                   << QPointF(center.x(), center.y()+r)
+                   << QPointF(center.x()-r, center.y());
+        } else if (affiliation == ContactAffiliation::Neutral) {
+            points << QPointF(center.x()-r*0.78, center.y()-r*0.78)
+                   << QPointF(center.x()+r*0.78, center.y()-r*0.78)
+                   << QPointF(center.x()+r*0.78, center.y()+r*0.78)
+                   << QPointF(center.x()-r*0.78, center.y()+r*0.78);
+        } else {
+            // Four-lobed unknown frame, deliberately distinct from neutral.
+            frame.moveTo(center.x(), center.y()-r);
+            frame.cubicTo(center.x()+r*0.22, center.y()-r*0.55,
+                          center.x()+r*0.78, center.y()-r*0.78,
+                          center.x()+r, center.y());
+            frame.cubicTo(center.x()+r*0.55, center.y()+r*0.22,
+                          center.x()+r*0.78, center.y()+r*0.78,
+                          center.x(), center.y()+r);
+            frame.cubicTo(center.x()-r*0.22, center.y()+r*0.55,
+                          center.x()-r*0.78, center.y()+r*0.78,
+                          center.x()-r, center.y());
+            frame.cubicTo(center.x()-r*0.55, center.y()-r*0.22,
+                          center.x()-r*0.78, center.y()-r*0.78,
+                          center.x(), center.y()-r);
+            p.drawPath(frame);
+            p.restore();
+            return;
+        }
+        for (int i=0; i<points.size(); ++i) {
+            const QPointF a=points[i], b=points[(i+1)%points.size()];
+            const double midY=(a.y()+b.y())*0.5;
+            if ((openTop && midY < center.y()-r*0.35) ||
+                (openBottom && midY > center.y()+r*0.35)) continue;
+            frame.moveTo(a); frame.lineTo(b);
+        }
+    }
+    p.drawPath(frame);
+
+    // Minimal maritime-domain icons; course/heading remains a separate vector.
+    if (domain == PlatformDomain::Surface) {
+        p.drawLine(QPointF(center.x()-r*0.52, center.y()+r*0.18),
+                   QPointF(center.x()+r*0.52, center.y()+r*0.18));
+        p.drawLine(QPointF(center.x()-r*0.42, center.y()+r*0.18),
+                   QPointF(center.x()-r*0.27, center.y()+r*0.43));
+        p.drawLine(QPointF(center.x()-r*0.27, center.y()+r*0.43),
+                   QPointF(center.x()+r*0.38, center.y()+r*0.43));
+        p.drawLine(QPointF(center.x()+r*0.38, center.y()+r*0.43),
+                   QPointF(center.x()+r*0.52, center.y()+r*0.18));
+        p.drawLine(QPointF(center.x(), center.y()-r*0.42),
+                   QPointF(center.x(), center.y()+r*0.16));
+        p.drawLine(QPointF(center.x()-r*0.16, center.y()-r*0.16),
+                   QPointF(center.x()+r*0.16, center.y()-r*0.16));
+    } else if (domain == PlatformDomain::Air) {
+        p.drawLine(QPointF(center.x(), center.y()-r*0.48),
+                   QPointF(center.x(), center.y()+r*0.48));
+        p.drawLine(QPointF(center.x()-r*0.58, center.y()-r*0.02),
+                   QPointF(center.x()+r*0.58, center.y()-r*0.02));
+        p.drawLine(QPointF(center.x()-r*0.28, center.y()+r*0.34),
+                   QPointF(center.x()+r*0.28, center.y()+r*0.34));
+        p.drawLine(QPointF(center.x()-r*0.28, center.y()+r*0.34),
+                   QPointF(center.x(), center.y()+r*0.48));
+        p.drawLine(QPointF(center.x()+r*0.28, center.y()+r*0.34),
+                   QPointF(center.x(), center.y()+r*0.48));
+    } else if (domain == PlatformDomain::Subsurface) {
+        p.drawLine(QPointF(center.x()-r*0.58, center.y()),
+                   QPointF(center.x()+r*0.58, center.y()));
+        p.drawLine(QPointF(center.x()-r*0.58, center.y()),
+                   QPointF(center.x()-r*0.40, center.y()+r*0.20));
+        p.drawLine(QPointF(center.x()-r*0.40, center.y()+r*0.20),
+                   QPointF(center.x()+r*0.40, center.y()+r*0.20));
+        p.drawLine(QPointF(center.x()+r*0.40, center.y()+r*0.20),
+                   QPointF(center.x()+r*0.58, center.y()));
+        p.drawRect(QRectF(center.x()-r*0.12, center.y()-r*0.22, r*0.24, r*0.22));
+    } else {
+        p.drawEllipse(center, r*0.12, r*0.12);
+    }
+    p.restore();
+}
 }
 
 TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
@@ -96,6 +196,11 @@ void TacticalPlotWidget::setMapStyle(MapStyle style) {
 void TacticalPlotWidget::setMapColorScheme(MapColorScheme scheme) {
     mapColorScheme_ = scheme;
     bathymetry_.setColorScheme(scheme);
+    update();
+}
+
+void TacticalPlotWidget::setContactSymbolStyle(ContactSymbolStyle style) {
+    contactSymbolStyle_ = style;
     update();
 }
 
@@ -607,6 +712,14 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                       QPointF(pos.x() - radius, pos.y() + radius),
                       QPointF(pos.x() + radius, pos.y() + radius)};
         p.drawPolygon(tri);
+    } else if (contactSymbolStyle_ == ContactSymbolStyle::MilStd2525) {
+        const ContactAffiliation symbolAffiliation = debugView_
+            ? (t.side == Side::Blue ? ContactAffiliation::Friendly :
+               t.side == Side::Red ? ContactAffiliation::Hostile : ContactAffiliation::Unknown)
+            : t.affiliation;
+        const PlatformDomain domain = t.is_submarine ? PlatformDomain::Subsurface :
+            t.is_aircraft ? PlatformDomain::Air : t.platform_domain;
+        draw2525ContactSymbol(p, pos, radius, color, symbolAffiliation, domain);
     } else if (t.is_submarine && t.solution == ContactSolution::Exact) {
         // Friendly submarine: flat upper edge with a lower semicircular hull.
         QPainterPath submarine;
