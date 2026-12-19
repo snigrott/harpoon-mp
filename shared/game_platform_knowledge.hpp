@@ -129,6 +129,28 @@ void assess(PlatformContactRecord& contact,
     assess_identification(contact);
 }
 
+// Compatibility/normalization-only entry point retained for callers that
+// do not provide the observer platform catalogue. It validates already-held
+// knowledge but deliberately performs no evidence assessment or promotion.
+inline void process(PlatformEvidenceStore& store,
+                    const ContactDesignationCatalog& designators) {
+    for (auto& [side, observers] : store) {
+        (void)side;
+        for (auto& [observer_id, targets] : observers) {
+            (void)observer_id;
+            for (auto& [target_id, contact] : targets) {
+                (void)target_id;
+                if (!designators.contains(contact.contact_type)) {
+                    contact.contact_type = "unknown";
+                    contact.classification_reason.clear();
+                    contact.platform_identified = false;
+                }
+                contact.classified = contact.contact_type != "unknown";
+            }
+        }
+    }
+}
+
 // Each observer is assessed independently. Side fusion happens later under
 // the existing sharing policy; no observer receives another observer's data.
 template<class Platforms>
