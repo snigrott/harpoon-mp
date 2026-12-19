@@ -104,6 +104,8 @@ void GeographicMapLayer::setOrigin(double latitude,double longitude) {
 
 void GeographicMapLayer::rebuildProjectedPaths() {
     paths_.clear();
+    pathBoundsNm_.clear();
+    pathElevationMinM_.clear();
     if (!loaded_ || !originValid_) return;
     // Exactly matches the existing scenario-centered NM display approximation.
     const double lonScale=60.0*std::cos(centerLatitude_*3.14159265358979323846/180.0);
@@ -123,7 +125,11 @@ void GeographicMapLayer::rebuildProjectedPaths() {
             }
             path.closeSubpath();
         }
-        if (!path.isEmpty()) paths_.push_back(std::move(path));
+        if (!path.isEmpty()) {
+            pathBoundsNm_.push_back(path.boundingRect());
+            pathElevationMinM_.push_back(polygon.elevationMinM);
+            paths_.push_back(std::move(path));
+        }
     }
 }
 
@@ -138,10 +144,15 @@ void GeographicMapLayer::draw(QPainter& painter,const QRectF& viewport,const QPo
     painter.translate(viewport.center().x()-panNm.x()*pixelsPerNm,
                       viewport.center().y()+panNm.y()*pixelsPerNm);
     painter.scale(pixelsPerNm,-pixelsPerNm);
+    const QRectF visibleNm(panNm.x()-viewport.width()/(2.0*pixelsPerNm),
+                           panNm.y()-viewport.height()/(2.0*pixelsPerNm),
+                           viewport.width()/pixelsPerNm,
+                           viewport.height()/pixelsPerNm);
     QPen coast(coastlineColor); coast.setWidthF(0.65); coast.setCosmetic(true);
     painter.setPen(coast); painter.setBrush(landColor);
     for (size_t i=0;i<paths_.size();++i) {
-        const double elevationMinM=geographicPolygons_[i].elevationMinM;
+        if (!pathBoundsNm_[i].intersects(visibleNm)) continue;
+        const double elevationMinM=pathElevationMinM_[i];
         const QColor fill=elevationMinM>=0.0
             ? QColor(QString::fromStdString(palette.elevation_color(elevationMinM)))
             : landColor;
