@@ -347,6 +347,19 @@ void MainWindow::buildInterface() {
         action->setChecked(style == MapStyle::Tactical);
         connect(action, &QAction::triggered, this, [this, style]() { plot_->setMapStyle(style); });
     }
+    auto* colorSchemeMenu = viewMenu->addMenu("Map Colour Scheme");
+    auto* colorSchemeGroup = new QActionGroup(colorSchemeMenu);
+    colorSchemeGroup->setExclusive(true);
+    for (const auto scheme : {MapColorScheme::DefaultMap, MapColorScheme::ONC}) {
+        const QString label = scheme == MapColorScheme::ONC ? "ONC" : "Default Map";
+        QAction* action = colorSchemeMenu->addAction(label);
+        action->setCheckable(true);
+        colorSchemeGroup->addAction(action);
+        action->setChecked(scheme == MapColorScheme::DefaultMap);
+        connect(action, &QAction::triggered, this, [this, scheme]() {
+            plot_->setMapColorScheme(scheme);
+        });
+    }
     QAction* reloadPalette = viewMenu->addAction("Reload Map Palette");
     connect(reloadPalette, &QAction::triggered, this, [this]() {
         QString error;
