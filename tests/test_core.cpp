@@ -84,6 +84,19 @@ int main() {
         check(!local.classified && local.contact_type == "unknown");
         check(local.classification_reason.empty());
 
+        // Conflicting exclusive-domain observations remain ambiguous, and
+        // classification never overwrites independent operator/IFF or PID state.
+        local.radar_observations.clear();
+        radar.sensor_id = 11; local.radar_observations.push_back(radar);
+        radar.sensor_id = 12; local.radar_observations.push_back(radar);
+        local.affiliation = ContactAffiliation::Hostile;
+        local.platform_identified = true;
+        game_platform_knowledge::assess(local, catalog, platforms, 12.5);
+        check(!local.classified && local.contact_type == "unknown");
+        check(local.affiliation == ContactAffiliation::Hostile && local.platform_identified);
+        local.platform_identified = false;
+        local.affiliation = ContactAffiliation::Unknown;
+
         local.radar_observations.clear(); local.esm_observations.push_back(game_esm::Bearing{});
         game_platform_knowledge::assess(local, catalog, platforms, 13.0);
         check(local.classified && local.contact_type == "emitter");
