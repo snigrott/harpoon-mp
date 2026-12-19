@@ -30,13 +30,13 @@ struct MapPalette {
     BaseColors topographic{"#527E9C", "#405A3D"};
     // The 0 m depth band is the shallow-water base. Deeper Natural Earth
     // polygons are nested and overlay this color in increasing depth order.
-    BaseColors bathymetric{"#527E9C", "#514735"};
+    BaseColors bathymetric{"#345A76", "#514735"};
     std::string below_sea_level = "#344E43";
     std::vector<Band> elevation{{0,"#405A3D"},{100,"#596E45"},{200,"#747B4D"},
         {300,"#8B8857"},{600,"#A28E65"},{1200,"#927957"},{1800,"#82644B"},
         {2700,"#967A64"},{3600,"#AD9D91"},{5000,"#D7D7D7"}};
-    std::vector<Band> depth{{0,"#527E9C"},{10,"#416B88"},{50,"#305570"},
-        {200,"#23425A"},{1000,"#183247"},{2000,"#142C40"},{3000,"#102739"},{6000,"#081B2A"}};
+    std::vector<Band> depth{{0,"#345A76"},{10,"#2D506B"},{50,"#24445E"},
+        {200,"#1B354B"},{1000,"#142B40"},{2000,"#10263A"},{3000,"#0D2233"},{6000,"#061522"}};
 
     static std::string read_color(const nlohmann::json& v) {
         const auto color = v.get<std::string>();
