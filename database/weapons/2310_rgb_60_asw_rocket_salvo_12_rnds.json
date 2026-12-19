@@ -15,6 +15,23 @@
     "max_range_nm": 3.1,
     "speed_kts": 600,
     "damage_dp": 35,
-    "guidance": "Unguided ballistic"
+    "guidance": "Unguided ballistic",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "asw_fire_control"
+      ],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Unguided ballistic ASW rocket salvo is fired at a predicted datum, so it needs a usable sonar-derived positional solution and ASW weapon-control computation, not a missile guidance link. Exact RBU launcher fire-control integration is platform-fit data."
+    }
   }
 }
