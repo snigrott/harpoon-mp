@@ -77,6 +77,7 @@ private:
     QComboBox* weaponControl_{nullptr};
     QTableWidget* weaponTable_{nullptr};
     QTableWidget* sensorTable_{nullptr};
+    QLabel* sensorShipLabel_{nullptr};
     QPushButton* engageButton_{nullptr};
     QDoubleSpinBox* salvoSize_{nullptr};
     QDoubleSpinBox* maxRange_{nullptr};

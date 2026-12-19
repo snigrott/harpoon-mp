@@ -103,7 +103,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     // free-panning/zooming with contact symbols and weapon/sensor range rings.
 
     for (const auto& [id, record] : history_.records) {
-        if (!record.current) drawTrack(p, record.track, true, history_.fadeAlpha(record));
+        if (show_historical_contact(record.current, contactDisplayOptions_)) drawTrack(p, record.track, true, history_.fadeAlpha(record));
     }
     for (size_t i = 0; i < snapshot_.track_count; ++i) {
         drawTrack(p, snapshot_.tracks[i], false);
@@ -180,10 +180,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         bearingVisible(firstBearing.x, firstBearing.y, firstBearing.degrees);
     const bool secondVisible = showLobs && t.esm_bearing_count >= 2 &&
         bearingVisible(secondBearing.x, secondBearing.y, secondBearing.degrees);
-    const bool selectedOwn = controlledId_ == t.id && t.solution == ContactSolution::Exact &&
-                             !t.is_missile && !historical;
+    const bool ownRings = own_range_ring_eligible(t, historical);
     bool ringVisible = false;
-    if (selectedOwn) {
+    if (ownRings) {
         for (const auto& ring : selected_range_rings(t, rangeDisplayOptions_))
             ringVisible |= ring.state == RangeRingState::Available &&
                 ring_intersects_viewport(pos.x(), pos.y(), ring.radius_nm * pixelsPerNm_,
@@ -218,9 +217,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     }
 
     // CMO-style range-ring palette: surface sensors yellow, active sonar
-    // bright green, surface weapons dark red. Only the selected friendly
-    // platform draws rings so the tactical display remains readable.
-    if (selectedOwn) {
+    // bright green, surface weapons dark red. Every current own-side
+    // platform draws enabled rings, independently of selection.
+    if (ownRings) {
         const Qt::PenStyle sensorStyle =
             t.radar_emcon == EmconMode::Intermittent ? Qt::DashLine : Qt::SolidLine;
         struct RingAnnotation { QRectF bounds; QString text; QColor color; };
@@ -237,7 +236,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             const QSizeF size(metrics.horizontalAdvance(label) + 8, metrics.height() + 4);
             // Try several edges of the actual ring instead of placing every
             // annotation at the same bearing. Keep labels on screen and
-            // avoid overlap with the selected unit's other ring annotations.
+            // avoid overlap with the unit's other ring annotations.
             for (double deg : {-90.0, -135.0, 135.0, 90.0, -45.0, 45.0, 180.0, 0.0}) {
                 const double angle = deg * Pi / 180.0;
                 const QPointF anchor = pos + QPointF(std::cos(angle) * r, std::sin(angle) * r);
@@ -428,7 +427,7 @@ uint64_t TacticalPlotWidget::hitTest(const QPointF& point) const {
     for (size_t i = 0; i < snapshot_.track_count; ++i)
         consider(snapshot_.tracks[i], snapshot_.tracks[i].id, false);
     for (const auto& [id, record] : history_.records) {
-        if (!record.current) consider(record.track, id, true);
+        if (show_historical_contact(record.current, contactDisplayOptions_)) consider(record.track, id, true);
     }
     return found;
 }

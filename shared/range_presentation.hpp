@@ -26,9 +26,14 @@ inline bool valid_ring_radius(double radius) {
     return std::isfinite(radius) && radius > 0.0;
 }
 
+// Exact tracks have already passed the joined-side snapshot guard.
+inline bool own_range_ring_eligible(const TrackState& t, bool historical = false) {
+    return t.solution == ContactSolution::Exact && !t.is_missile && !historical;
+}
+
 inline std::array<RangeRing, 4> selected_range_rings(
         const TrackState& t, const RangeDisplayOptions& options = {}) {
-    const bool own = t.solution == ContactSolution::Exact && !t.is_missile;
+    const bool own = own_range_ring_eligible(t);
     auto state = [&](double radius, bool enabled, bool active = true) {
         if (!own || !valid_ring_radius(radius)) return RangeRingState::Unavailable;
         if (!enabled) return RangeRingState::Hidden;

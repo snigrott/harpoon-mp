@@ -731,3 +731,11 @@ Do not interpret this architecture section as a claim that the work is implement
 - Pair constraints: 30-second observation freshness, 15-second maximum time skew, at least 15-degree crossing geometry, and forward intersection along both bearings.
 - Accepted fixes update the existing side-owned track conservatively and remain distinct from ESM fix/bearing state. Individual platform/sensor custody is preserved.
 - Added deterministic unit coverage for valid geometry and rejection cases. CI/live acceptance still required.
+
+#### Tactical client visual acceptance — side picture and overlays
+
+- [ ] In BLUE, RED and NEUTRAL clients, confirm only own exact tracks and the current side's published contacts appear on the plot; lost historical contacts are hidden by default and cannot be clicked until enabled.
+- [ ] Confirm all current own-side ships draw enabled available rings, regardless of selection; foreign contacts never draw own-platform rings. Preserve the existing radar mode/damage and missing-data behavior.
+- [ ] Confirm the default-visible Sensors / EMCON dock on the left shows the controlled ship's sensor inventory, updates on friendly selection, and clears on disconnect. View → Sensors / EMCON reopens it if closed.
+
+Client-only changes; no simulation or protocol changes.

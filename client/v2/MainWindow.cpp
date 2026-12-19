@@ -134,22 +134,35 @@ void MainWindow::buildInterface() {
     connect(weaponTable_, &QTableWidget::itemSelectionChanged,
             this, &MainWindow::refreshWeaponControls);
     layout->addWidget(weapons);
-    auto* sensors = new QGroupBox("Sensors / EMCON", panel);
+    layout->addStretch(1);
+    commandDock->setWidget(panel);
+    addDockWidget(Qt::RightDockWidgetArea, commandDock);
+
+    // Independent dock: do not bury the sensor list below the command form
+    // and magazine on a laptop-sized display.
+    auto* sensorDock = new QDockWidget("Sensors / EMCON", this);
+    sensorDock->setObjectName("SensorDock");
+    auto* sensors = new QWidget(sensorDock);
     auto* sensorLayout = new QVBoxLayout(sensors);
+    sensorShipLabel_ = new QLabel("No controlled ship", sensors);
+    sensorShipLabel_->setWordWrap(true);
+    sensorLayout->addWidget(sensorShipLabel_);
     sensorTable_ = new QTableWidget(0, 3, sensors);
     sensorTable_->setHorizontalHeaderLabels({"Sensor", "Type", "EMCON"});
     sensorTable_->verticalHeader()->setVisible(false);
     sensorTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     sensorTable_->setSelectionMode(QAbstractItemView::NoSelection);
     sensorTable_->setAlternatingRowColors(true);
-    sensorTable_->setMinimumHeight(110); sensorTable_->setMaximumHeight(240);
+    sensorTable_->setMinimumHeight(110);
+    sensorTable_->setMinimumWidth(240);
+    sensorTable_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     sensorTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     sensorTable_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     sensorTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-    sensorLayout->addWidget(sensorTable_); layout->addWidget(sensors);
-    layout->addStretch(1);
-    commandDock->setWidget(panel);
-    addDockWidget(Qt::RightDockWidgetArea, commandDock);
+    sensorLayout->addWidget(sensorTable_);
+    sensorDock->setWidget(sensors);
+    addDockWidget(Qt::LeftDockWidgetArea, sensorDock);
+    resizeDocks({sensorDock}, {270}, Qt::Horizontal);
 
     auto* logDock = new QDockWidget("Message & Event Log", this);
     logDock->setObjectName("EventLogDock");
@@ -266,6 +279,7 @@ void MainWindow::buildInterface() {
 
     auto* viewMenu = menuBar()->addMenu("&View");
     viewMenu->addAction(commandDock->toggleViewAction());
+    viewMenu->addAction(sensorDock->toggleViewAction());
     viewMenu->addAction(logDock->toggleViewAction());
     QAction* inspectorAction = viewMenu->addAction("Contact Inspector");
     connect(inspectorAction, &QAction::triggered, this, [this]() {
@@ -310,6 +324,7 @@ void MainWindow::buildInterface() {
     displayToggle("Show Contributing ESM Bearings", &ContactDisplayOptions::contributing_bearings);
     displayToggle("Show Bearing-error Boundaries", &ContactDisplayOptions::bearing_error_boundaries);
     displayToggle("Show Course and Speed Vectors", &ContactDisplayOptions::course_vectors);
+    displayToggle("Show Historical Contacts", &ContactDisplayOptions::historical_contacts);
     auto* styleMenu = viewMenu->addMenu("Map Style");
     auto* styleGroup = new QActionGroup(styleMenu);
     styleGroup->setExclusive(true);
@@ -477,6 +492,8 @@ void MainWindow::pollNetwork() {
             syncedOrders_ = false;
             radar_->setEnabled(false);
             radarEmission_->setText("Disconnected");
+            sensorTable_->setRowCount(0);
+            sensorShipLabel_->setText("Disconnected");
             lastEventSequence_ = 0;
             snapshot_ = SnapshotPacket{};
             history_.clear();
@@ -504,6 +521,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         plot_->setWorldState(snapshot_, history_);
         weaponTable_->setRowCount(0);
         sensorTable_->setRowCount(0);
+        sensorShipLabel_->setText("Contact picture rejected");
         inspectorDialog_->hide();
         inspectorText_->setText("Contact picture rejected.");
         radar_->setEnabled(false);
@@ -598,16 +616,21 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     }
     if (controlled) {
         const auto& own = *controlled;
+        sensorShipLabel_->setText(QString::fromUtf8(own.label) +
+            (own.sensor_count ? QString(" — %1 fitted sensors").arg(own.sensor_count) :
+                                QString(" — no fitted sensors reported")));
         bool rebuild = sensorTable_->rowCount() != own.sensor_count;
         for (uint8_t i = 0; !rebuild && i < own.sensor_count; ++i) {
             const auto* item = sensorTable_->item(i, 0);
-            rebuild = !item || item->data(Qt::UserRole).toUInt() != own.sensors[i].sensor_id;
+            rebuild = !item || item->data(Qt::UserRole).toUInt() != own.sensors[i].sensor_id ||
+                item->text() != QString::fromUtf8(own.sensors[i].name);
         }
         if (rebuild) {
             sensorTable_->setRowCount(own.sensor_count);
             for (uint8_t i = 0; i < own.sensor_count; ++i) {
                 const auto& sensor = own.sensors[i];
                 auto* name = new QTableWidgetItem(QString::fromUtf8(sensor.name)); name->setData(Qt::UserRole, sensor.sensor_id);
+                name->setToolTip(QString::fromUtf8(sensor.name));
                 sensorTable_->setItem(i, 0, name);
                 sensorTable_->setItem(i, 1, new QTableWidgetItem(sensor.family == SensorFamily::Radar ? "Radar" : sensor.family == SensorFamily::Sonar ? "Sonar" : "ESM"));
                 auto* button = new QPushButton(sensorTable_); sensorTable_->setCellWidget(i, 2, button);
@@ -631,7 +654,10 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
             else if (sensor.mode == EmconMode::Intermittent) { button->setText("INT"); button->setStyleSheet("QPushButton { background-color: #d29922; color: black; font-weight: bold; }"); }
             else { button->setText("OFF"); button->setStyleSheet("QPushButton { background-color: #da3633; color: white; font-weight: bold; }"); }
         }
-    } else sensorTable_->setRowCount(0);
+    } else {
+        sensorTable_->setRowCount(0);
+        sensorShipLabel_->setText("No controlled ship");
+    }
     refreshWeaponControls();
 
     if (!syncedOrders_) {

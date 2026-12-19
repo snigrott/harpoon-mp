@@ -71,7 +71,12 @@ struct ContactDisplayOptions {
     bool contributing_bearings = false;
     bool bearing_error_boundaries = false;
     bool course_vectors = true;
+    bool historical_contacts = false;
 };
+
+inline bool show_historical_contact(bool current, const ContactDisplayOptions& options = {}) {
+    return !current && options.historical_contacts;
+}
 
 // The default map draws only geometry needed to represent the selected solution.
 inline bool show_esm_geometry(const TrackState& track, const ContactDisplayOptions& options = {}) {
