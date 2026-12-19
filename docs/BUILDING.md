@@ -90,7 +90,7 @@ The gateway defaults to `127.0.0.1:8088` and simulation UDP `127.0.0.1:7777`. Se
 
 ## 8. Continuous integration
 
-The main `Build and test 2.5` workflow builds/tests on Debian 13 (GCC/C++20) and macOS 15 (Apple Clang/C++20, Homebrew Qt 6). The `Web Gateway Prototype` workflow builds the standalone gateway and checks browser JavaScript syntax. CI success does not replace live browser/server acceptance.
+The main `Build and test 2.5` workflow builds/tests on Debian 13 (GCC/C++20) and macOS 15 (Apple Clang/C++20, Homebrew Qt 6). The `Web Gateway build and checks` workflow builds the standalone gateway and checks browser JavaScript syntax. CI success does not replace live browser/server acceptance.
 
 ## 9. Clean rebuild and troubleshooting
 
