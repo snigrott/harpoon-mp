@@ -20,6 +20,21 @@
     "min_range_nm": 0,
     "max_range_nm": 1,
     "countermeasure_type": "other",
-    "role": "countermeasure"
+    "role": "countermeasure",
+    "fire_control": {
+      "status": "complete",
+      "launch_solution": "none",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "high",
+      "notes": "Submarine countermeasure/decoy. It is not a target-engaging weapon and has no fire-control solution requirement."
+    }
   }
 }
