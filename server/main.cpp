@@ -120,6 +120,28 @@ static void install_crash_handlers() {
         (void)sigaction(signal_number, &action, nullptr);
 }
 
+struct ClientConnection {
+    Side side = Side::Neutral;
+    bool joined = false;
+    std::string endpoint;
+    bool debug_truth = false;
+    SnapshotDiagnosticSampler picture_diagnostics;
+};
+
+static std::string peer_endpoint(const ENetPeer* peer) {
+    if (!peer) return "unknown";
+    char host[64] = {};
+    if (enet_address_get_host_ip(&peer->address, host, sizeof(host)) != 0)
+        std::snprintf(host, sizeof(host), "unknown");
+    return std::string(host) + ":" + std::to_string(peer->address.port);
+}
+
+static std::string client_label(const ClientConnection& client) {
+    const char* side = client.side == Side::Blue ? "BLUE" :
+                       client.side == Side::Red ? "RED" : "NEUTRAL";
+    return std::string(client.joined ? side : "UNASSIGNED") + " " + client.endpoint;
+}
+
 static constexpr double LIVE_LOG_WINDOW_SEC = 600.0; // 10 minutes
 static std::ofstream diagnostic_log;
 static std::filesystem::path diagnostic_log_path;
