@@ -1,43 +1,40 @@
 # Harpoon MP — Development Workflow and Branch Policy
 
-> **AUTHORITATIVE BASELINE: `version-2.4` ONLY.**
+> **ACTIVE DEVELOPMENT BASELINE: `version-2.5` ONLY.**
 
-This policy applies to every contributor, automated agent, code change, test, rule update, issue implementation, and project document.
+This policy applies to every contributor, automated agent, code change, test, rule update, issue implementation, generated-data commit, and project document.
 
 ## Mandatory branch selection
 
-- All development work MUST start from `version-2.4`.
-- All code, test, schema, scenario, rules, roadmap, punch-list, and documentation commits MUST target `version-2.4`.
+- All new development work MUST start from `version-2.5`.
+- All code, test, schema, scenario, rules, roadmap, punch-list, documentation, and automated generated-data commits MUST target `version-2.5`.
 - Before inspecting or editing files, verify the selected branch and current HEAD:
   ```sh
   git fetch origin
-  git switch version-2.4
-  git pull --ff-only origin version-2.4
-  test "$(git branch --show-current)" = "version-2.4"
+  git switch version-2.5
+  git pull --ff-only origin version-2.5
+  test "$(git branch --show-current)" = "version-2.5"
   git status --short --branch
   ```
-- If a local checkout is on any other branch, stop and switch to `version-2.4` before doing work. Never silently continue on the current branch.
-- When using GitHub APIs or other remote tools, every file read must explicitly specify `ref=version-2.4` and every write must explicitly specify `branch=version-2.4`. Never rely on the repository default branch.
+- The root `build_and_run.sh` enforces this branch, fetches and fast-forward-pulls it, and refuses detached HEAD, local modifications, divergent history, or any other branch.
+- When using GitHub APIs or other remote tools, every file read must explicitly specify `ref=version-2.5` and every write must explicitly specify `branch=version-2.5`. Never rely on the repository default branch until it has been switched and verified.
+- Pull requests for active development must target `version-2.5`. Do not commit directly to historical branches.
 
-## Historical branches and documents
+## Historical versions
 
-- `version-2.3` and its archive are historical snapshots only. Do not commit to them, cherry-pick from them, compare against them for current implementation, or use them as the active specification unless the project owner explicitly requests historical investigation.
-- Version 2.2 and 2.3 documents are retained for provenance and historical context. They are not active work plans or implementation authority.
-- Do not infer current behavior from an old document. Verify the current 2.4 code, tests, rules, and roadmap.
-- The current authoritative planning sources are:
-  1. [Implementation Roadmap 2.4](IMPLEMENTATION_ROADMAP_2.4.md)
-  2. [Harpoon V Combat Model Punch List](HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md)
-  3. [Game Logic and Rules Reference](../rules/README.md)
-  4. [Codebase Audit 2.4](CODEBASE_AUDIT_2.4.md), as a dated audit rather than a substitute for current code review.
+- `archive/version-2.3` and `archive/version-2.4` are immutable historical snapshots.
+- `version-2.3` and `version-2.4` are retired development lines. Do not commit to them, cherry-pick from them, or use them as active specifications unless the project owner explicitly requests historical investigation.
+- Version 2.2, 2.3 and 2.4 documents are retained for provenance and historical context. Verify current 2.5 code, tests, rules, and roadmap before treating any older document as authoritative.
+- The 2.5 development baseline was created from the final 2.4 handoff commit. The archive branch preserves that baseline unchanged.
 
 ## Required completion discipline
 
 - Keep implementation, tests, and documentation synchronized in the same work package.
 - Update the relevant roadmap/punch-list status when work starts, changes scope, passes tests, or is deferred.
-- Record the exact commit, tests run, and any known limitations when reporting completion.
-- Do not claim a change is implemented until it is committed to `version-2.4` and its relevant tests have passed.
-- Do not change the active baseline without explicit project-owner direction.
+- Record the exact commit, tests run, and known limitations when reporting completion.
+- Do not claim a change is implemented until it is committed to `version-2.5` and its relevant tests have passed.
+- New version work must preserve generalized, data-driven mechanics; avoid platform-, ship-, weapon-, or scenario-specific code exceptions.
 
 ## Branch verification before every write
 
-Confirm the destination is `version-2.4` before creating or updating any file. A commit to another branch is out of scope and must not be made.
+Confirm the destination is `version-2.5` before creating or updating any file. A commit to another branch is out of scope and must not be made.
