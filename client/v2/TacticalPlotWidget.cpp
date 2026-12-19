@@ -146,14 +146,19 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
             .arg(latitude > 0.0 ? "N" : "S");
     };
     auto longitudeLabel = [](double longitude) {
-        if (std::abs(longitude) < 0.0001) return QStringLiteral("0°");
-        return QString("%1°%2").arg(std::abs(longitude), 0, 'f', 0)
-            .arg(longitude > 0.0 ? "E" : "W");
+        double wrapped = std::fmod(longitude + 180.0, 360.0);
+        if (wrapped < 0.0) wrapped += 360.0;
+        wrapped -= 180.0;
+        if (std::abs(wrapped) < 0.0001) return QStringLiteral("0°");
+        if (std::abs(std::abs(wrapped) - 180.0) < 0.0001) return QStringLiteral("180°");
+        return QString("%1°%2").arg(std::abs(wrapped), 0, 'f', 0)
+            .arg(wrapped > 0.0 ? "E" : "W");
     };
     const int firstLat = static_cast<int>(std::ceil(minLat / 10.0));
     const int lastLat = static_cast<int>(std::floor(maxLat / 10.0));
     for (int degree = firstLat; degree <= lastLat; ++degree) {
         const double latitude = degree * 10.0;
+        if (latitude < -90.0 || latitude > 90.0) continue;
         const double yNm = (latitude - centerLat) * 60.0;
         const double y = centerY - (yNm - panNm_.y()) * pixelsPerNm_;
         p.setPen(QPen(gridColor, 0.8, Qt::SolidLine));
