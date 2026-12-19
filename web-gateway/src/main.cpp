@@ -216,7 +216,7 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
 void web_session(int fd,std::string request,std::string server_host,uint16_t udp_port) {
     if(!websocket_upgrade(fd,request)){::close(fd);return;}
     WsInput input; bool joined=false; Side side=Side::Neutral; ENetHost* host=nullptr; ENetPeer* peer=nullptr;
-    std::vector<uint32_t> own_ids; uint64_t last_event=0;
+    std::vector<uint32_t> own_ids; uint64_t last_event=0; bool join_requested=false;
     auto emit=[&](const json& j){return ws_send(fd,j);};
     emit({{"type","status"},{"state","connecting"},{"message","Connecting to simulation"}});
     host=enet_host_create(nullptr,1,2,0,0);
@@ -236,8 +236,7 @@ void web_session(int fd,std::string request,std::string server_host,uint16_t udp
           try{auto j=json::parse(msg);if(j.value("type","")=="join"&&!joined&&j.contains("side")){
             Side requested;if(!parse_player_side(lower(j["side"].get<std::string>()),requested)){
               emit({{"type","join_result"},{"accepted",false},{"reason","Invalid side"}});continue;}
-            side=requested;JoinPacket p{PacketType::JoinSide,side};ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);
-            if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);
+            side=requested;join_requested=true;
           } else if(j.value("type","")=="command"&&joined){
             if(!send_command(host,peer,j,own_ids))emit({{"type","command_result"},{"accepted",false},{"reason","Invalid order or unit is not owned by this side"}});
             else emit({{"type","command_result"},{"accepted",true}});
@@ -249,6 +248,7 @@ void web_session(int fd,std::string request,std::string server_host,uint16_t udp
       while(enet_host_service(host,&ev,0)>0){
         if(ev.type==ENET_EVENT_TYPE_CONNECT){
           emit({{"type","status"},{"state","transport_connected"},{"message","Waiting for side acceptance"}});
+          if(join_requested){JoinPacket p{PacketType::JoinSide,side};ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);join_requested=false;}
         }else if(ev.type==ENET_EVENT_TYPE_RECEIVE){
           const auto* data=ev.packet->data;const size_t n=ev.packet->dataLength;
           if(n==sizeof(JoinResultPacket)&&data[0]==static_cast<uint8_t>(PacketType::JoinResult)){
@@ -259,7 +259,7 @@ void web_session(int fd,std::string request,std::string server_host,uint16_t udp
             SnapshotPacket snap;
             if(decode_snapshot(data,n,snap)&&snapshot_matches_viewer(snap,side)){
               own_ids.clear();json tracks=json::array();
-              for(size_t i=0;i<snap.track_count;++i){const auto&t=snap.tracks[i];if(t.solution==ContactSolution::Exact&&t.side==side)if(t.id<=UINT32_MAX)if(t.id<=UINT32_MAX)own_ids.push_back(static_cast<uint32_t>(t.id));tracks.push_back(track_json(t));}
+              for(size_t i=0;i<snap.track_count;++i){const auto&t=snap.tracks[i];if(t.solution==ContactSolution::Exact&&t.side==side&&t.id<=UINT32_MAX)own_ids.push_back(static_cast<uint32_t>(t.id));tracks.push_back(track_json(t));}
               emit({{"type","snapshot"},{"sim_time_sec",snap.sim_time_sec},{"map_center_lat",snap.map_center_lat},
                 {"map_center_lon",snap.map_center_lon},{"track_count",snap.track_count},
                 {"total_visible_tracks",snap.total_visible_tracks},{"truncated",snap.truncated()},{"tracks",std::move(tracks)}});
