@@ -4,6 +4,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLineF>
 #include <QPainter>
 #include <QPen>
 #include <QFont>
@@ -52,9 +53,8 @@ bool BathymetryMapLayer::load(const QString& path, const MapPalette& palette, QS
             }
             if(first) return;
             parsedContours.push_back({depth,linePath});
-            // The bundled GeoJSON stores the clipped source polygon rings as
-            // closed line strings. Reuse those rings to reconstruct filled
-            // bathymetry polygons; odd-even fill preserves interior holes.
+            // Source rings are closed boundaries of nested Natural Earth
+            // polygons. Odd-even filling retains holes within each feature.
             if (QLineF(firstPoint,lastPoint).length() < 1.0e-8) {
                 linePath.closeSubpath();
                 areaPath.addPath(linePath);
@@ -99,8 +99,9 @@ void BathymetryMapLayer::draw(QPainter& painter,const QRectF& viewport,double ce
     painter.scale(lonScale*pixelsPerNm,-60.0*pixelsPerNm);
     painter.translate(-centerLongitude,-centerLatitude);
 
-    // Fill the depth polygons first, shallow to deep, then redraw the
-    // contour boundaries above them for crisp and readable depth lines.
+    // The bathymetric map background represents the 0 m layer (shallow
+    // water). Natural Earth's nested 200/1000/2000/3000 m polygons overlay it
+    // from shallow to deep, producing successively darker depth bands.
     painter.setPen(Qt::NoPen);
     for(const auto& area:areas_){
         if(!area.path.boundingRect().intersects(visible)) continue;
