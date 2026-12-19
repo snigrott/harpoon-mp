@@ -20,6 +20,23 @@
     "min_range_nm": 2,
     "max_range_nm": 50,
     "guidance": "Semi-active radar homing",
-    "role": "surface_to_air"
+    "role": "surface_to_air",
+    "fire_control": {
+      "status": "complete",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "radar_illumination"
+      ],
+      "post_launch_support": [
+        "continuous_radar_illumination"
+      ],
+      "terminal_seeker": [
+        "semi_active_radar"
+      ],
+      "confidence": "high",
+      "notes": "Semi-active radar homing requires a compatible target illuminator/director to illuminate the target through the terminal engagement. Launch requires a weapon-quality track and an available compatible engagement channel. Exact director model and channel capacity belong to the platform/sensor fit, not this weapon record."
+    }
   }
 }
