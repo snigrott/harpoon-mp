@@ -133,6 +133,7 @@ void draw2525ContactSymbol(QPainter& p, const QPointF& center, double r,
     }
     p.restore();
 }
+}
 
 TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     setMinimumSize(480, 360);
