@@ -27,8 +27,93 @@
 #include <sys/ioctl.h>
 #include <netdb.h>
 #include <arpa/inet.h>
+#include <csignal>
+#include <execinfo.h>
+#include <fcntl.h>
 
 static bool terminal_dashboard = false;
+
+enum class CrashCheckpoint : sig_atomic_t {
+    Startup = 0,
+    NetworkEvents,
+    SimulationTick,
+    EventLog,
+    SideEvents,
+    SnapshotBuild,
+    SnapshotEncode,
+    NetworkSend,
+    NetworkFlush,
+    Dashboard
+};
+
+// Only a small signal-safe integer is changed during normal execution. The
+// handler maps it to a static string and never inspects Simulation or STL state.
+static volatile sig_atomic_t crash_checkpoint =
+    static_cast<sig_atomic_t>(CrashCheckpoint::Startup);
+
+static const char* crash_checkpoint_name(sig_atomic_t value) {
+    switch (static_cast<CrashCheckpoint>(value)) {
+        case CrashCheckpoint::NetworkEvents: return "network event processing";
+        case CrashCheckpoint::SimulationTick: return "simulation.tick (in progress)";
+        case CrashCheckpoint::EventLog: return "simulation event-log drain";
+        case CrashCheckpoint::SideEvents: return "side-event transmission";
+        case CrashCheckpoint::SnapshotBuild: return "snapshot construction";
+        case CrashCheckpoint::SnapshotEncode: return "snapshot encoding";
+        case CrashCheckpoint::NetworkSend: return "ENet packet creation/send";
+        case CrashCheckpoint::NetworkFlush: return "ENet host flush";
+        case CrashCheckpoint::Dashboard: return "terminal dashboard update";
+        case CrashCheckpoint::Startup: return "startup or unclassified";
+    }
+    return "unknown";
+}
+
+static void set_crash_checkpoint(CrashCheckpoint checkpoint) {
+    crash_checkpoint = static_cast<sig_atomic_t>(checkpoint);
+}
+
+static void crash_signal_handler(int signal_number) {
+    // open/write/close/_exit are async-signal-safe. backtrace() is best-effort
+    // diagnostic support supplied by execinfo on macOS and Linux; it is not
+    // used to resume execution.
+    const int fd = ::open("logs/harpoon-crash.log", O_WRONLY | O_CREAT | O_APPEND, 0644);
+    if (fd >= 0) {
+        const char prefix[] = "\n=== HARPOON SERVER FATAL SIGNAL ===\nSignal: ";
+        (void)::write(fd, prefix, sizeof(prefix) - 1);
+        char number[16];
+        size_t count = 0;
+        unsigned int value = signal_number < 0
+            ? static_cast<unsigned int>(-signal_number)
+            : static_cast<unsigned int>(signal_number);
+        do {
+            number[count++] = static_cast<char>('0' + (value % 10));
+            value /= 10;
+        } while (value != 0 && count < sizeof(number));
+        if (signal_number < 0) (void)::write(fd, "-", 1);
+        while (count > 0) (void)::write(fd, &number[--count], 1);
+        (void)::write(fd, "\nLast server checkpoint: ", 25);
+        const char* checkpoint = crash_checkpoint_name(crash_checkpoint);
+        size_t length = 0;
+        while (checkpoint[length] != '\0') ++length;
+        (void)::write(fd, checkpoint, length);
+        (void)::write(fd, "\nNative backtrace (best effort):\n", 34);
+        void* frames[64];
+        const int frame_count = ::backtrace(frames, 64);
+        if (frame_count > 0) ::backtrace_symbols_fd(frames, frame_count, fd);
+        (void)::write(fd, "=== END FATAL SIGNAL ===\n", 26);
+        (void)::close(fd);
+    }
+    _exit(128 + signal_number);
+}
+
+static void install_crash_handlers() {
+    struct sigaction action{};
+    action.sa_handler = crash_signal_handler;
+    sigemptyset(&action.sa_mask);
+    action.sa_flags = SA_RESETHAND;
+    for (const int signal_number : {SIGSEGV, SIGABRT, SIGBUS, SIGILL})
+        (void)sigaction(signal_number, &action, nullptr);
+}
+
 static constexpr int DASHBOARD_ROWS = 5;
 static constexpr double LIVE_LOG_WINDOW_SEC = 600.0; // 10 minutes
 static std::ofstream diagnostic_log;
@@ -225,6 +310,8 @@ int main(int argc, char** argv) {
     }
 
     init_diagnostic_log();
+    install_crash_handlers();
+    set_crash_checkpoint(CrashCheckpoint::Startup);
     setup_dashboard();
     if (!terminal_dashboard)
         log_line(std::string("Harpoon MP Release ") + HARPOON_MP_VERSION +
@@ -303,6 +390,7 @@ int main(int argc, char** argv) {
     auto last_tick_time = std::chrono::steady_clock::now();
 
     while (true) {
+        set_crash_checkpoint(CrashCheckpoint::NetworkEvents);
         ENetEvent event;
         for (size_t processed = 0; processed < MAX_NETWORK_EVENTS_PER_TICK &&
              enet_host_service(server, &event, processed == 0 ? 10 : 0) > 0; ++processed) {
@@ -363,8 +451,10 @@ int main(int argc, char** argv) {
         double dt_sec = std::chrono::duration<double>(now - last_tick_time).count();
         last_tick_time = now;
         dt_sec = std::clamp(dt_sec, 0.0, 0.25);
+        set_crash_checkpoint(CrashCheckpoint::SimulationTick);
         sim.tick(dt_sec);
 
+        set_crash_checkpoint(CrashCheckpoint::EventLog);
         for (const auto& line : sim.event_log) {
             log_line(line, sim.sim_time);
         }
@@ -372,6 +462,7 @@ int main(int argc, char** argv) {
 
         for (auto& [peer, client] : clients) {
             if (!client.joined) continue;
+            set_crash_checkpoint(CrashCheckpoint::SideEvents);
 
             // Events use ENet's reliable ordered channel 1. Snapshots on
             // channel 0 are intentionally lossy, so they cannot deliver an
@@ -391,6 +482,7 @@ int main(int argc, char** argv) {
                 client.last_side_event_sequence = entry.sequence;
             }
 
+            set_crash_checkpoint(CrashCheckpoint::SnapshotBuild);
             SnapshotPacket snap = sim.build_snapshot(client.side);
             if (!snapshot_matches_viewer(snap, client.side)) {
                 log_line("[NET] Suppressed wrongly scoped snapshot for " + client_label(client));
@@ -398,8 +490,10 @@ int main(int argc, char** argv) {
             }
             if (const auto line = client.picture_diagnostics.sample(snap); !line.empty())
                 log_line("[PICTURE TX " + client_label(client) + "] " + line, sim.sim_time);
+            set_crash_checkpoint(CrashCheckpoint::SnapshotEncode);
             const auto bytes = encode_snapshot(snap);
             if (bytes.empty()) continue;
+            set_crash_checkpoint(CrashCheckpoint::NetworkSend);
             ENetPacket* pkt = enet_packet_create(bytes.data(), bytes.size(), ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT);
             if (pkt && enet_peer_send(peer, 0, pkt) != 0) enet_packet_destroy(pkt);
             if (allow_debug_view && client.debug_truth) {
@@ -411,7 +505,9 @@ int main(int argc, char** argv) {
                 }
             }
         }
+        set_crash_checkpoint(CrashCheckpoint::NetworkFlush);
         enet_host_flush(server);
+        set_crash_checkpoint(CrashCheckpoint::Dashboard);
         update_status(sim, clients);
         std::this_thread::sleep_for(std::chrono::milliseconds(90));
     }
