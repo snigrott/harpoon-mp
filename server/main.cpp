@@ -117,7 +117,6 @@ static void install_crash_handlers() {
         (void)sigaction(signal_number, &action, nullptr);
 }
 
-static constexpr int DASHBOARD_ROWS = 5;
 static constexpr double LIVE_LOG_WINDOW_SEC = 600.0; // 10 minutes
 static std::ofstream diagnostic_log;
 static std::filesystem::path diagnostic_log_path;
@@ -139,129 +138,192 @@ static const char* terminal_style_for(const std::string& line) {
         line.find("DESTROYED") != std::string::npos ||
         line.find("[ERROR]") != std::string::npos ||
         line.find("ERROR:") != std::string::npos)
-        return "\033[1;31m"; // bold red
+        return "\033[1;31m";
     if (line.find("[WARN]") != std::string::npos ||
         line.find("WARNING") != std::string::npos ||
         line.find("REJECTED") != std::string::npos)
-        return "\033[1;33m"; // bold yellow
+        return "\033[1;33m";
     if (line.find("[WEAPON]") != std::string::npos ||
         line.find("LAUNCH") != std::string::npos ||
         line.find("GUNFIRE:") != std::string::npos ||
         line.find("MISSILE SPLASH") != std::string::npos)
-        return "\033[1;35m"; // bold magenta
+        return "\033[1;35m";
     if (line.find("CLASSIFIED") != std::string::npos ||
         line.find("AFFILIATION") != std::string::npos)
-        return "\033[1;36m"; // bold cyan
+        return "\033[1;36m";
     if (line.find("[NET]") != std::string::npos ||
         line.find("CONNECTED") != std::string::npos ||
         line.find("JOINED") != std::string::npos ||
         line.find("DISCONNECTED") != std::string::npos)
-        return "\033[1;32m"; // bold green
+        return "\033[1;32m";
     if (line.find("EMCON:") != std::string::npos ||
         line.find("SENSOR") != std::string::npos ||
         line.find("ACQUIRED") != std::string::npos ||
         line.find("TRACK") != std::string::npos)
-        return "\033[36m"; // cyan
+        return "\033[36m";
     return "";
 }
 
 static int terminal_rows() {
     struct winsize ws{};
-    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_row >= 7) return ws.ws_row;
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_row >= 14) return ws.ws_row;
     return 24;
 }
 
-static const char* side_name(Side side) {
-    if (side == Side::Blue) return "BLUE";
-    if (side == Side::Red) return "RED";
-    return "NEUTRAL";
+static int terminal_columns() {
+    struct winsize ws{};
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col >= 80) return ws.ws_col;
+    return 100;
 }
 
-struct ClientConnection {
-    Side side = Side::Neutral;
-    bool joined = false;
-    std::string endpoint;
-    uint64_t last_side_event_sequence = 0;
-    SnapshotDiagnosticSampler picture_diagnostics;
-    bool debug_truth = false;
-};
-
-static std::string peer_endpoint(const ENetPeer* peer) {
-    char ip[64] = "unknown";
-    if (enet_address_get_host_ip(&peer->address, ip, sizeof(ip)) != 0)
-        std::snprintf(ip, sizeof(ip), "unknown");
-
-    char host[NI_MAXHOST] = {};
-    sockaddr_in sa{};
-    sa.sin_family = AF_INET;
-    sa.sin_port = htons(peer->address.port);
-    sa.sin_addr.s_addr = peer->address.host;
-    const int rc = getnameinfo(reinterpret_cast<const sockaddr*>(&sa), sizeof(sa),
-                               host, sizeof(host), nullptr, 0, NI_NAMEREQD);
-    std::ostringstream out;
-    if (rc == 0 && host[0] != '\0' && std::string(host) != ip)
-        out << host << " (" << ip << ")";
-    else
-        out << ip;
-    out << ":" << peer->address.port;
-    return out.str();
+static std::string fit_terminal_text(const std::string& value, size_t width) {
+    if (value.size() <= width) return value;
+    if (width < 4) return value.substr(0, width);
+    return value.substr(0, width - 3) + "...";
 }
 
-static std::string client_label(const ClientConnection& client) {
-    return std::string(client.joined ? side_name(client.side) : "UNASSIGNED") +
-           " " + client.endpoint;
+static std::string dashboard_border(size_t width, size_t split) {
+    std::string line(width, '-');
+    if (width >= 3 && split > 1 && split < width - 1) {
+        line.front() = '+';
+        line[split] = '+';
+        line.back() = '+';
+    }
+    return line;
+}
+
+static std::string dashboard_panel_row(size_t width, size_t split,
+                                       const std::string& left, const std::string& right) {
+    if (width < 5 || split < 3 || split >= width - 1) return fit_terminal_text(left + " | " + right, width);
+    const size_t left_width = split - 2;
+    const size_t right_width = width - split - 3;
+    return "|" + fit_terminal_text(left, left_width) +
+           std::string(left_width - std::min(left_width, left.size()), ' ') +
+           "|" + fit_terminal_text(right, right_width) +
+           std::string(right_width - std::min(right_width, right.size()), ' ') + "|";
 }
 
 static void setup_dashboard() {
-    // Keep a fixed operator/status area at the top of an interactive terminal
-    // and reserve the remainder for normal scrolling event output.
-    terminal_dashboard = isatty(STDOUT_FILENO) && terminal_rows() > DASHBOARD_ROWS + 2;
+    // The interactive console uses fixed ANSI panels. Redirected output keeps
+    // the original plain-text, line-oriented logging behavior.
+    terminal_dashboard = isatty(STDOUT_FILENO) &&
+                         terminal_rows() >= 14 && terminal_columns() >= 80;
     if (!terminal_dashboard) return;
-    const int rows = terminal_rows();
-    std::printf("\033[2J\033[H");
-    std::printf("\033[1;1HHarpoon MP Release %s | Commit %s | SERVER: STARTING | UDP 7777\033[K",
-                HARPOON_MP_VERSION, HARPOON_GIT_COMMIT);
-    std::printf("\033[2;1HPlayers: 0\033[K");
-    std::printf("\033[3;1HSimulation: initializing\033[K");
-    std::printf("\033[4;1HEvents: scrolling below | Log: initializing\033[K");
-    std::printf("\033[5;1H--------------------------------------------------------------------------------\033[K");
-    std::printf("\033[6;%dr", rows);
-    std::printf("\033[%d;1H", rows);
+    std::printf("\033[2J\033[H\033[?25l");
     std::fflush(stdout);
 }
 
 static void update_status(const Simulation& sim, const std::unordered_map<ENetPeer*, ClientConnection>& peers) {
     if (!terminal_dashboard) return;
-    int blue = 0, red = 0, neutral = 0, unassigned = 0;
-    std::string clients = "Players: " + std::to_string(peers.size());
+
+    static auto last_render = std::chrono::steady_clock::time_point{};
+    const auto now = std::chrono::steady_clock::now();
+    if (last_render.time_since_epoch().count() != 0 &&
+        now - last_render < std::chrono::milliseconds(200))
+        return;
+    last_render = now;
+
+    const size_t width = static_cast<size_t>(terminal_columns());
+    const int height = terminal_rows();
+    if (width < 80 || height < 14) {
+        terminal_dashboard = false;
+        std::printf("\033[?25h\033[2J\033[H");
+        std::printf("[INFO] Terminal too small for dashboard; continuing with plain event output.\n");
+        return;
+    }
+
+    size_t units[3] = {0, 0, 0};
+    size_t missiles[3] = {0, 0, 0};
+    size_t destroyed = 0;
+    for (const auto& entity : sim.entities) {
+        const size_t side = entity.side == Side::Blue ? 0 :
+                            entity.side == Side::Red ? 1 : 2;
+        if (!entity.alive) {
+            if (!entity.is_missile) ++destroyed;
+            continue;
+        }
+        if (entity.is_missile) ++missiles[side];
+        else ++units[side];
+    }
+
+    int blue_clients = 0, red_clients = 0, neutral_clients = 0, unassigned = 0;
     for (const auto& [peer, client] : peers) {
         (void)peer;
         if (!client.joined) ++unassigned;
-        else if (client.side == Side::Blue) ++blue;
-        else if (client.side == Side::Red) ++red;
-        else ++neutral;
-        clients += " | " + client_label(client);
+        else if (client.side == Side::Blue) ++blue_clients;
+        else if (client.side == Side::Red) ++red_clients;
+        else ++neutral_clients;
     }
 
-    size_t alive_units = 0, missiles = 0;
-    for (const auto& entity : sim.entities) {
-        if (!entity.alive) continue;
-        if (entity.is_missile) ++missiles;
-        else ++alive_units;
+    const size_t split = width / 2;
+    std::vector<std::string> screen(static_cast<size_t>(height), std::string(width, ' '));
+    auto put = [&](size_t row, const std::string& value) {
+        if (row < screen.size())
+            screen[row].replace(0, std::min(width, value.size()), value.substr(0, width));
+    };
+
+    std::ostringstream title;
+    title << " HARPOON MP " << HARPOON_MP_VERSION << " | " << HARPOON_GIT_COMMIT
+          << " | SERVER: RUNNING | UDP 7777 | T+" << std::fixed << std::setprecision(1)
+          << sim.sim_time << "s";
+    put(0, fit_terminal_text(title.str(), width));
+    std::ostringstream summary;
+    summary << " UNITS " << (units[0] + units[1] + units[2])
+            << "  MISSILES " << (missiles[0] + missiles[1] + missiles[2])
+            << "  DESTROYED " << destroyed
+            << "  CLIENTS " << peers.size()
+            << "  [BLUE " << blue_clients << " / RED " << red_clients
+            << " / NEUTRAL " << neutral_clients << " / UNASSIGNED " << unassigned << "]";
+    put(1, fit_terminal_text(summary.str(), width));
+
+    put(2, dashboard_border(width, split));
+    put(3, dashboard_panel_row(width, split, " FORCES", " CONNECTED CLIENTS"));
+    std::ostringstream blue_force, red_force, neutral_force;
+    blue_force << " BLUE     Units " << units[0] << " | Missiles " << missiles[0];
+    red_force << " RED      Units " << units[1] << " | Missiles " << missiles[1];
+    neutral_force << " NEUTRAL  Units " << units[2] << " | Missiles " << missiles[2];
+    put(4, dashboard_panel_row(width, split, blue_force.str(), ""));
+    put(5, dashboard_panel_row(width, split, red_force.str(), ""));
+    put(6, dashboard_panel_row(width, split, neutral_force.str(), ""));
+    put(7, dashboard_border(width, split));
+
+    const size_t event_top = 8;
+    put(event_top, "+" + std::string(width - 2, '-') + "+");
+    put(event_top + 1, "| RECENT EVENTS" + std::string(width > 17 ? width - 17 : 0, ' ') + "|");
+
+    std::vector<std::string> client_lines;
+    client_lines.reserve(peers.size());
+    for (const auto& [peer, client] : peers) {
+        (void)peer;
+        client_lines.push_back(" " + client_label(client));
+    }
+    const size_t panel_content_rows = 3;
+    for (size_t i = 0; i < panel_content_rows; ++i) {
+        const std::string client = i < client_lines.size() ? client_lines[i] : "";
+        put(4 + i, dashboard_panel_row(width, split,
+            i == 0 ? blue_force.str() : i == 1 ? red_force.str() : neutral_force.str(), client));
     }
 
-    std::printf("\0337");
-    std::printf("\033[1;1HHarpoon MP Release %s | Commit %s | SERVER: RUNNING | UDP 7777 | T+%06.1fs\033[K",
-                HARPOON_MP_VERSION, HARPOON_GIT_COMMIT, sim.sim_time);
-    std::printf("\033[2;1H%s\033[K", clients.c_str());
-    std::printf("\033[3;1HSimulation: Units %zu | Missiles %zu | Players B:%d R:%d N:%d U:%d\033[K",
-                alive_units, missiles, blue, red, neutral, unassigned);
-    std::printf("\033[4;1HEvents: scrolling below | Log: %s\033[K",
-                diagnostic_log_path.empty() ? "initializing" : diagnostic_log_path.string().c_str());
-    std::printf("\0338");
+    const size_t event_rows = height > event_top + 3 ? static_cast<size_t>(height) - event_top - 3 : 0;
+    const size_t available = std::min(event_rows, rolling_log.size());
+    auto it = rolling_log.end();
+    std::advance(it, -static_cast<std::ptrdiff_t>(available));
+    size_t row = event_top + 2;
+    for (; it != rolling_log.end() && row < static_cast<size_t>(height - 1); ++it, ++row) {
+        std::ostringstream event_line;
+        event_line << " T+" << std::fixed << std::setprecision(1) << it->first << "  " << it->second;
+        put(row, fit_terminal_text(event_line.str(), width));
+    }
+    put(static_cast<size_t>(height - 1), "+" + std::string(width - 2, '-') + "+");
+
+    for (size_t i = 0; i < screen.size(); ++i) {
+        const std::string& line = screen[i];
+        const char* style = (i >= event_top + 2 && i < static_cast<size_t>(height - 1))
+            ? terminal_style_for(line) : "";
+        std::printf("\033[%zu;1H%s%s\033[0m\033[K", i + 1, style, line.c_str());
+    }
     std::fflush(stdout);
 }
-
 static void init_diagnostic_log() {
     std::filesystem::create_directories("logs");
     const auto now = std::chrono::system_clock::now();
@@ -283,12 +345,14 @@ static void log_line(const std::string& line, double sim_time = 0.0) {
     while (!rolling_log.empty() && sim_time - rolling_log.front().first > LIVE_LOG_WINDOW_SEC)
         rolling_log.pop_front();
 
-    const char* style = terminal_style_for(line);
-    if (style[0] != '\0')
-        std::printf("%s%s\033[0m\n", style, line.c_str());
-    else
-        std::printf("%s\n", line.c_str());
-    std::fflush(stdout);
+    if (!terminal_dashboard) {
+        const char* style = terminal_style_for(line);
+        if (style[0] != '\0')
+            std::printf("%s%s\033[0m\n", style, line.c_str());
+        else
+            std::printf("%s\n", line.c_str());
+        std::fflush(stdout);
+    }
 }
 
 int main(int argc, char** argv) {
