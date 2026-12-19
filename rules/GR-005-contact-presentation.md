@@ -126,3 +126,31 @@ absence can mean intentionally unmodeled or not carried, not necessarily
 a catalog error.
 
 The user confirmed Slava's rings appeared after the 2.4 catalog update at baf8731. This confirms visibility only. See [GR-011](GR-011-passive-esm.md) for passive ellipse orientation, nominal LOB reach and radar precedence.
+
+## Contact symbology styles
+
+View > Contact Symbology selects the local map presentation. The default is
+**Existing Harpoon Symbols**, which preserves the pre-existing renderer.
+**MIL-STD-2525 Style** is an optional native vector rendering for the same
+surface, air and subsurface contact domains:
+
+- Affiliation frame: friendly circle, hostile diamond, neutral square,
+  unknown quatrefoil; existing affiliation colors are retained.
+- Domain frame: surface closed, air open at the bottom, subsurface open at
+  the top. The center icon is a compact vector ship, aircraft or submarine
+  glyph; heading/course remains the independent game vector.
+- Domain is transmitted only when known from the friendly platform record or
+  the receiving side's own sensor-assessed classification. ESM-only emitters
+  and unclassified contacts remain domain-unknown; no true target class is
+  disclosed from authoritative world state.
+- Missiles and the existing Goblin-specific contact markers retain their
+  current rendering. Bearing-only contacts still have no positional symbol.
+- The setting is client-local and session-only. It does not alter track
+  classification, affiliation, detection, correlation, solution quality,
+  uncertainty, or weapon behavior.
+
+The optional renderer is 2525-inspired and intentionally limited to Harpoon's
+maritime contact domains; it is not a full SIDC parser or a certified
+MIL-STD-2525-compliant implementation. Adding the side-assessed domain field
+advances the network protocol to 17; server and clients must be rebuilt
+together.
