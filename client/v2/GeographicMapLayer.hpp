@@ -16,7 +16,7 @@ public:
     void draw(class QPainter& painter, const QRectF& viewport,
               const QPointF& panNm, double pixelsPerNm,
               const QColor& landColor, const QColor& coastlineColor,
-              const MapPalette& palette) const;
+              const MapPalette& palette, bool fillPolygons = true) const;
     bool isLoaded() const { return loaded_; }
     int polygonCount() const { return static_cast<int>(paths_.size()); }
 private:
