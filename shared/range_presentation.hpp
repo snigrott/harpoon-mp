@@ -52,6 +52,11 @@ inline std::vector<RangeRing> selected_range_rings(
         if (sensor.family != SensorFamily::Radar && sensor.family != SensorFamily::Sonar)
             continue;
         const bool radar = sensor.family == SensorFamily::Radar;
+        // Passive sonar has no meaningful fixed circular detection radius.
+        // Keep passive bearings/contacts in the tactical picture, but omit
+        // the passive sensor's nominal range from the range-ring overlay.
+        if (!radar && sensor.range_requires_emission == 0)
+            continue;
         const double radius = sensor.range_nm;
         const std::string name = sensor.name[0] ? sensor.name : (radar ? "Radar" : "Sonar");
         const std::string label = std::string(radar ? "RADAR: " : "SONAR: ") + name;
