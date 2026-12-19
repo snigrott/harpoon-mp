@@ -24,7 +24,8 @@
       "fire_control",
       "surface_tracking",
       "air_tracking",
-      "gun"
+      "gun",
+      "weapon_director"
     ],
     "scan_interval_sec": 1,
     "min_detection_range_nm": 0.2,
