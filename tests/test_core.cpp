@@ -1133,6 +1133,62 @@ int main() {
     check(mixedSearch.blue_contacts.at(214).radar_observations.size() == 1);
     check(mixedSearch.blue_contacts.at(214).radar_observations.front().sensor_id == 52);
 
+    // GR-014 original Step 3: an airborne missile body is an ordinary radar
+    // target. It is not a radar platform and does not need to radiate; the
+    // sensor's air-search envelope, target signature, environment and normal
+    // deterministic probability roll govern acquisition.
+    Simulation missileBodyRadar;
+    Entity missileObserver = mixedObserver;
+    missileObserver.id = 2160;
+    missileObserver.emcon_mode = EmconMode::Active;
+    missileObserver.radar_active = true;
+    missileObserver.radars = {surfaceOnly, airOnly};
+    Entity radarDetectedMissile{};
+    radarDetectedMissile.id = 2161;
+    radarDetectedMissile.side = Side::Red;
+    radarDetectedMissile.alive = true;
+    radarDetectedMissile.is_missile = true;
+    radarDetectedMissile.contact_type = "unknown_missile";
+    radarDetectedMissile.vertical.domain = OperatingDomain::Air;
+    radarDetectedMissile.radar_signature = RadarSignature::VerySmall;
+    radarDetectedMissile.x_nm = 1.0;
+    radarDetectedMissile.radar_active = false;
+    radarDetectedMissile.missile_seeker_emitting = false;
+    missileBodyRadar.entities = {missileObserver, radarDetectedMissile};
+    missileBodyRadar.tick(1.0);
+    check(missileBodyRadar.blue_contacts.count(radarDetectedMissile.id) == 1);
+    const auto& missileBodyContact =
+        missileBodyRadar.blue_contacts.at(radarDetectedMissile.id);
+    check(missileBodyContact.radar_observations.size() == 1);
+    check(missileBodyContact.radar_observations.front().sensor_id == 52);
+    check(std::abs(missileBodyContact.radar_observations.front().detection_probability -
+        game_radar_detection_probability(1.0, 20.0)) < 1e-9);
+    check(!missileBodyContact.classified);
+    check(missileBodyContact.contact_type == "unknown");
+    check(!missileBodyRadar.entities[1].radar_active);
+    check(!missileBodyRadar.entities[1].missile_seeker_emitting);
+    const auto missileBodySnapshot = missileBodyRadar.build_snapshot(Side::Blue);
+    bool foundMissileBodyTrack = false;
+    for (size_t i = 0; i < missileBodySnapshot.track_count; ++i) {
+        const auto& track = missileBodySnapshot.tracks[i];
+        if (track.id != missileBodyContact.public_handle) continue;
+        foundMissileBodyTrack = true;
+        check(track.is_missile == 0);
+        check(track.is_aircraft == 0);
+        check(track.classified == 0);
+    }
+    check(foundMissileBodyTrack);
+
+    // A surface-search-only radar cannot borrow its larger surface envelope
+    // to detect the airborne missile; the air-search radar above is the sole
+    // contributor despite the surface sensor's 200 nm configured range.
+    Simulation missileWrongDomain;
+    Entity wrongDomainObserver = missileObserver;
+    wrongDomainObserver.radars = {surfaceOnly};
+    missileWrongDomain.entities = {wrongDomainObserver, radarDetectedMissile};
+    missileWrongDomain.tick(1.0);
+    check(missileWrongDomain.blue_contacts.empty());
+
     Simulation multiTarget;
     scanObserver.radars.clear();
     scan.surface_search = true;
@@ -2812,7 +2868,13 @@ int main() {
     check(generationRange.blue_contacts.at(generationEmitter.id).esm_live_bearing_count == 1);
     generationRange.entities[1].x_nm = 28.0;
     generationRange.entities[0].esm_generation = Generation::Enhanced;
+    // Detection is probabilistic at the extended envelope. Advance independent
+    // receiver scans until the deterministic per-scan roll produces a hit.
     generationRange.tick(1.0);
+    for (int attempt = 0; attempt < 24 &&
+         generationRange.blue_contacts.at(generationEmitter.id).esm_live_bearing_count != 1;
+         ++attempt)
+        generationRange.tick(1.0);
     check(generationRange.blue_contacts.at(generationEmitter.id).esm_live_bearing_count == 1);
     generationRange.entities[0].esm_generation = Generation::Standard;
     generationRange.tick(1.0);

@@ -2110,6 +2110,11 @@ private:
             if (auto side_logs = platform_contacts.find(viewer_side);
                 side_logs != platform_contacts.end())
                 game_sensor_evidence::expire(side_logs->second, sim_time, CONTACT_DROP_SEC);
+            // Missile entities remain eligible TARGETS here. Only the sensor
+            // platform loop below excludes missiles: a missile has no platform
+            // search radar, but its body is measured by ordinary air-search
+            // radars using its VerySmall signature and the standard probability
+            // / environment / evidence path.
             for (const auto& target : entities) {
                 if (!target.alive || target.side == viewer_side) continue;
                 TargetEvidenceReport report{&target, {}, {}};
