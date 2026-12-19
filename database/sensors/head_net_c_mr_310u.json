@@ -17,6 +17,25 @@
   "source_parameters": {
     "scan_interval_sec": 5,
     "max_detection_range_nm": 100,
-    "notes": "CMO DB3000 sensor record 3789."
+    "notes": "CMO DB3000 sensor 3789 identifies Head Net C [MR-310U Angara-M] as a 3D medium-range air-search radar; source range 0.3-100 nm and 5 sec scan.",
+    "min_detection_range_nm": 0.3,
+    "capabilities": [
+      "air_search",
+      "3d",
+      "medium_range"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Fourth-root RCS scaling from the CMO 100 nm maximum range using Harpoon-MP radar signature classes.",
+    "model_version": "harpoon-mp-radar-v1",
+    "air_detection_range_nm": {
+      "large": 100,
+      "medium": 56.2,
+      "small": 31.6,
+      "very_small": 17.8,
+      "stealthy": 10
+    },
+    "notes": "The 100 nm reference is CMO source data; signature-class ranges are Harpoon-MP calculations, not CMO-provided detection values."
   }
 }
