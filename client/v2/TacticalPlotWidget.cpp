@@ -503,6 +503,21 @@ uint64_t TacticalPlotWidget::hitTest(const QPointF& point) const {
             const auto displayed = historical ? DisplayMotion::Point{t.x_nm, t.y_nm}
                 : displayMotion_.position(t, renderClock_.elapsed());
             anchor = worldToScreen(displayed.x, displayed.y);
+            if (t.is_missile && !historical) {
+                const SnapshotPacket& source = debugView_ && haveDebugTruth_ ? debugTruth_ : snapshot_;
+                size_t peers = 0, index = 0;
+                for (size_t i = 0; i < source.track_count; ++i) {
+                    const auto& other = source.tracks[i];
+                    if (!other.is_missile || other.x_nm != t.x_nm || other.y_nm != t.y_nm) continue;
+                    if (other.id < t.id) ++index;
+                    ++peers;
+                }
+                if (peers > 1) {
+                    const double angle = (2.0 * Pi * static_cast<double>(index)) / static_cast<double>(peers);
+                    const double spread = 10.0 + 2.0 * static_cast<double>(peers - 2);
+                    anchor += QPointF(std::cos(angle) * spread, std::sin(angle) * spread);
+                }
+            }
         }
         const QPointF d = anchor - point;
         const double distance = d.x() * d.x() + d.y() * d.y();
