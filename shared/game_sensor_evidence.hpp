@@ -30,6 +30,9 @@ struct PlatformContactRecord {
     std::string classification_reason;
     std::vector<std::string> classification_history;
     std::vector<RadarObservation> radar_observations;
+    // Confirmation count per physical radar; capped at the two observations
+    // needed before a search-role vote can contribute to classification.
+    std::map<int, uint32_t> radar_observation_counts;
     std::vector<game_esm::Bearing> esm_observations;
     std::vector<SonarObservation> sonar_observations;
     std::vector<SonarObservation> active_sonar_observations;
@@ -94,9 +97,20 @@ void record_sample(PlatformEvidenceLogs& logs, uint32_t observer_id,
 inline void record_target(PlatformEvidenceLogs& logs, uint32_t target_id,
         const FreshObservations& fresh) {
     const auto sensor_key = [](const auto& sample) { return sample.sensor_id; };
-    for (const auto& sample : fresh.radar)
+    for (const auto& sample : fresh.radar) {
+        auto& local = logs[sample.observer_id][target_id];
+        const auto previous = std::find_if(local.radar_observations.begin(),
+            local.radar_observations.end(), [&](const RadarObservation& old) {
+                return old.sensor_id == sample.sensor_id;
+            });
+        if (previous == local.radar_observations.end() ||
+            sample.time_sec > previous->time_sec + 1e-9) {
+            auto& count = local.radar_observation_counts[sample.sensor_id];
+            if (count < 2) ++count;
+        }
         record_sample(logs, sample.observer_id, target_id, sample,
             &PlatformContactRecord::radar_observations, sensor_key);
+    }
     for (const auto& sample : fresh.passive_sonar)
         record_sample(logs, sample.observer_id, target_id, sample,
             &PlatformContactRecord::sonar_observations, sensor_key);
