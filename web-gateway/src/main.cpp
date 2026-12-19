@@ -125,7 +125,7 @@ template<class T> json arr(const T* p,size_t n){json a=json::array();for(size_t 
 json track_json(const TrackState& t) {
     auto safe=[](const char* p,size_t n){return std::string(p,std::find(p,p+n,'\0'));};
     json j={
-      {"id",t.id},{"side",side_text(t.side)},{"affiliation",static_cast<int>(t.affiliation)},
+      {"id",std::to_string(t.id)},{"side",side_text(t.side)},{"affiliation",static_cast<int>(t.affiliation)},
       {"missile",bool(t.is_missile)},{"submarine",bool(t.is_submarine)},{"aircraft",bool(t.is_aircraft)},
       {"domain",static_cast<int>(t.platform_domain)},{"radar_active",bool(t.radar_active)},
       {"classified",bool(t.classified)},{"identified",bool(t.platform_identified)},{"motion_known",bool(t.motion_known)},
@@ -177,7 +177,7 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
     c.target_speed_kts=number("speed_kts",0.0f);
     if(!std::isfinite(c.target_heading_deg)||!std::isfinite(c.target_speed_kts)||
        c.target_heading_deg<0||c.target_heading_deg>=360||c.target_speed_kts<0||c.target_speed_kts>1000)return false;
-    if(j.contains("target_handle")&&j["target_handle"].is_number_unsigned())c.target_contact_handle=j["target_handle"].get<uint64_t>();
+    if(j.contains("target_handle")){try{c.target_contact_handle=j["target_handle"].is_string()?std::stoull(j["target_handle"].get<std::string>()):j["target_handle"].get<uint64_t>();}catch(...){return false;}}
     if(j.contains("emcon_order")&&j["emcon_order"].is_number_integer())c.emcon_order=static_cast<EmconModeOrder>(std::clamp(j["emcon_order"].get<int>(),0,3));
     if(j.contains("action")&&j["action"].is_string()){
       const auto a=j["action"].get<std::string>();
@@ -258,7 +258,7 @@ void web_session(int fd,std::string request,std::string server_host,uint16_t udp
             SnapshotPacket snap;
             if(decode_snapshot(data,n,snap)&&snapshot_matches_viewer(snap,side)){
               own_ids.clear();json tracks=json::array();
-              for(size_t i=0;i<snap.track_count;++i){const auto&t=snap.tracks[i];if(t.solution==ContactSolution::Exact&&t.side==side)own_ids.push_back(static_cast<uint32_t>(t.id));tracks.push_back(track_json(t));}
+              for(size_t i=0;i<snap.track_count;++i){const auto&t=snap.tracks[i];if(t.solution==ContactSolution::Exact&&t.side==side)if(t.id<=UINT32_MAX)own_ids.push_back(static_cast<uint32_t>(t.id));tracks.push_back(track_json(t));}
               emit({{"type","snapshot"},{"sim_time_sec",snap.sim_time_sec},{"map_center_lat",snap.map_center_lat},
                 {"map_center_lon",snap.map_center_lon},{"track_count",snap.track_count},
                 {"total_visible_tracks",snap.total_visible_tracks},{"truncated",snap.truncated()},{"tracks",std::move(tracks)}});
@@ -305,7 +305,7 @@ int main(int argc,char**argv) {
       else{std::cerr<<"Unknown option: "<<a<<"\n";return 2;}}
     if(enet_initialize()!=0){std::cerr<<"ENet initialization failed\n";return 1;}
     signal(SIGINT,[](int){running=false;});signal(SIGTERM,[](int){running=false;});
-    int listener=socket(AF_INET,SOCK_STREAM,0);if(listener<0){perror("socket");enet_deinitialize();return 1;}
+    std::vector<std::thread> workers;\n    int listener=socket(AF_INET,SOCK_STREAM,0);if(listener<0){perror("socket");enet_deinitialize();return 1;}
     int yes=1;setsockopt(listener,SOL_SOCKET,SO_REUSEADDR,&yes,sizeof(yes));
     sockaddr_in addr{};addr.sin_family=AF_INET;addr.sin_port=htons(listen_port);
     if(inet_pton(AF_INET,bind_host.c_str(),&addr.sin_addr)!=1){std::cerr<<"--bind must be an IPv4 address\n";close(listener);enet_deinitialize();return 2;}
@@ -314,8 +314,8 @@ int main(int argc,char**argv) {
     log("Static UI root: "+root.string());
     while(running){fd_set f;FD_ZERO(&f);FD_SET(listener,&f);timeval tv{0,250000};int n=select(listener+1,&f,nullptr,nullptr,&tv);
       if(n>0&&FD_ISSET(listener,&f)){sockaddr_in client{};socklen_t len=sizeof(client);int fd=accept(listener,reinterpret_cast<sockaddr*>(&client),&len);
-        if(fd>=0)std::thread(handle_http,fd,sim_host,sim_port,root).detach();}
+        if(fd>=0)workers.emplace_back(handle_http,fd,sim_host,sim_port,root);}
       else if(n<0&&errno!=EINTR)break;
     }
-    close(listener);enet_deinitialize();return 0;
+    close(listener);for(auto& worker:workers)if(worker.joinable())worker.join();enet_deinitialize();return 0;
 }
