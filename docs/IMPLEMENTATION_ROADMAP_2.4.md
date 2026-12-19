@@ -2,10 +2,40 @@
 
 # Harpoon MP 2.4 — SI and geographic architecture roadmap
 
-Baseline: preserve version-2.3 at its existing branch. 2.4 is a development
-branch, not an accepted release. The five-event architecture remains unchanged.
+## Current assessment — December 19, 2026
 
-## Sensor carryover from 2.3
+**Active baseline:** `version-2.4` only. Last owner-validated runtime commit: [4bfe358](https://github.com/snigrott/harpoon-mp/commit/4bfe358336f2b9cb387e04174ffb60afc6446bcd). All older versions and dated implementation notes are historical, not current acceptance evidence.
+
+### Accepted stabilization
+
+The project owner confirmed all eleven checks: matched server/client rebuild; BLUE/RED missile movement; God mode missile movement; missile diagnostics; passive radar rings hidden; active rings and individual overrides; three-side EMCON; map label backgrounds; contact smoothing; six CTest suites; Debian 13 and macOS CI. These are owner-reported results, not independently rerun in this documentation review.
+
+### Current work and next gates
+
+| Workstream | Status / next gate |
+|---|---|
+| JSON loading, ordered tick, staged orders, side-owned pictures | Implemented baseline |
+| EMCON and diagnostic display (#18) | Owner-accepted stabilization |
+| RADAR (#7 / GR-012) | Baseline implemented; specialized acceptance and provisional model validation remain |
+| ESM (#8) | Independent observations and custody implemented; remaining dedicated acceptance open |
+| SONAR (GR-013) | Initial runtime and regression coverage present; functional acceptance open |
+| Contact processing (GR-014 / #14) | Separate internal phases present; classification/PID and boundary validation remain |
+| Deterministic replay (#11/#16) | Open; simulation core still contains independently seeded random generators |
+| SI migration | Partial; complete coordinated runtime/wire conversion |
+| Remaining game mechanics (#5/#6/#9) | Open; retain existing issue-specific requirements |
+| Geographic layers | Deferred until sensor/contact backlog is complete |
+| Asynchronous multiplayer (#15) | Open; persistence, decision windows and notifications |
+| Integrated acceptance (#16) | Open; final cross-platform and mode-parity gate |
+
+Next: finish outstanding RADAR/ESM acceptance, basic SONAR, then classification/PID and deterministic replay. Preserve the existing scoped acceptance criteria; the stabilization pass does not certify every specialized sensor or game-mechanics requirement. The current assessment is a partial static review of the simulation core, core tests, CMake and issue tracker, not an exhaustive source audit.
+
+## Historical implementation notes
+
+The following original entries are retained for provenance. Their pending/accepted labels describe their dates and are superseded where the current assessment above explicitly records newer evidence.
+
+Version 2.4 is the sole active development branch, not a final accepted release. Older branches are historical only.
+
+## Earlier sensor implementation notes
 
 #4, #10, #13 and the #7 radar baseline are complete. **GR-012 independent radar observations, per-platform sensor custody, co-temporal multi-radar fusion, per-sensor continuity, mixed surface/air coverage, and the separation of terrain eligibility from weather-based detection degradation are implemented**; Debian/macOS CI and live multiplayer acceptance remain. Complete [#8 passive ESM](../rules/GR-011-passive-esm.md) verification next. The platform-owned custody model now provides the sensor-evidence foundation; implement #14 evidence-based classification only after radar/ESM CI and live acceptance. Coastline work waits for completion of all remaining sensor and contact work. See the [master punch list](HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md) and [GR-012 rule](../rules/GR-012-independent-radar-observations.md).
 
