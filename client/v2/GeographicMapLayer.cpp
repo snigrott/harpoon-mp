@@ -1,5 +1,6 @@
 #include "GeographicMapLayer.hpp"
 #include <QFile>
+#include <QBrush>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
