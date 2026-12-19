@@ -626,12 +626,14 @@ int main() {
         emitter.id = 400;
         emitter.side = Side::Red;
         emitter.x_nm = 2.0;
+        emitter.emcon_mode = EmconMode::Active;
         emitter.radar_active = true;
         passiveReceiver.entities.push_back(receiver);
         passiveReceiver.entities.push_back(emitter);
         passiveReceiver.tick(1.0);
         check(passiveReceiver.blue_contacts.count(emitter.id) == 1);
         check(passiveReceiver.blue_contacts.at(emitter.id).kind == ContactKind::EsmLob);
+        passiveReceiver.entities[1].emcon_mode = EmconMode::Passive;
         passiveReceiver.entities[1].radar_active = false;
         passiveReceiver.tick(1.0);
         check(passiveReceiver.blue_contacts.at(emitter.id).esm_live_bearing_count == 0);
@@ -641,6 +643,7 @@ int main() {
     Entity weatherObserver{};
     weatherObserver.id = 401;
     weatherObserver.side = Side::Blue;
+    weatherObserver.emcon_mode = EmconMode::Active;
     weatherObserver.radar_active = true;
     weatherObserver.esm_range_nm = 4;
     RadarSensorRuntime weatherRadar{};
@@ -654,6 +657,7 @@ int main() {
     weatherTarget.id = 402;
     weatherTarget.side = Side::Red;
     weatherTarget.x_nm = 3;
+    weatherTarget.emcon_mode = EmconMode::Active;
     weatherTarget.radar_active = true;
     gameWeather.entities.push_back(weatherObserver);
     gameWeather.entities.push_back(weatherTarget);
@@ -1189,6 +1193,7 @@ int main() {
     radarObserver.id = 1;
     radarObserver.side = Side::Blue;
     radarObserver.alive = true;
+    radarObserver.emcon_mode = EmconMode::Active;
     radarObserver.radar_active = true;
     RadarSensorRuntime testRadar{};
     testRadar.surface_search = true;
@@ -1374,6 +1379,7 @@ int main() {
 
     // Natural contact expiry invalidates the old handle. Reacquisition
     // receives a fresh value, and the old handle cannot mutate the new track.
+    radarTrackScenario.entities[0].emcon_mode = EmconMode::Passive;
     radarTrackScenario.entities[0].radar_active = false;
     for (int second = 0; second < 61; ++second)
         radarTrackScenario.tick(1.0);
@@ -1386,6 +1392,7 @@ int main() {
         radarTrackScenario.tick(1.0);
     check(radarTrackScenario.blue_contacts.find(radarTarget.id) ==
           radarTrackScenario.blue_contacts.end());
+    radarTrackScenario.entities[0].emcon_mode = EmconMode::Active;
     radarTrackScenario.entities[0].radar_active = true;
     radarTrackScenario.tick(1.0);
     const uint64_t reacquiredHandle =
@@ -1459,6 +1466,7 @@ int main() {
     emitter.id = 13;
     emitter.side = Side::Red;
     emitter.alive = true;
+    emitter.emcon_mode = EmconMode::Active;
     emitter.radar_active = true;
     emitter.x_nm = 20.0;
     emitter.y_nm = 5.0;
@@ -1550,6 +1558,7 @@ int main() {
     check(foundHeld);
     check(passiveScenario.events_for_side(Side::Blue).back().text.find("FIX NO LONGER VALID") !=
           std::string::npos);
+    passiveScenario.entities[2].emcon_mode = EmconMode::Passive;
     passiveScenario.entities[2].radar_active = false;
     passiveScenario.tick(1.0);
     check(passiveScenario.blue_contacts.at(emitter.id).esm_live_bearing_count == 0);
@@ -1592,6 +1601,7 @@ int main() {
     check(downgraded.last_update_sec == 182.0);
     for (const auto& event : heldIdentity.events_for_side(Side::Blue))
         check(event.text.find("TRACK [BLUE]: LOST") == std::string::npos);
+    heldIdentity.entities[2].emcon_mode = EmconMode::Passive;
     heldIdentity.entities[2].radar_active = false;
     for (int second = 0; second < 181; ++second) heldIdentity.tick(1.0);
     check(heldIdentity.blue_contacts.count(emitter.id) == 0);
@@ -1607,6 +1617,7 @@ int main() {
     fusionSensor.scan_interval_sec = 5.0;
     for (double& range : fusionSensor.surface_detection_nm) range = 100.0;
     fusionRadar.radars.push_back(fusionSensor);
+    fusionRadar.emcon_mode = EmconMode::Active;
     fusionRadar.radar_active = true;
     fusionScenario.entities.push_back(fusionRadar);
     fusionScenario.entities.push_back(esmTwo);
@@ -1620,6 +1631,7 @@ int main() {
 
     // The radar is still young: once the emitter goes silent, the cached
     // ESM bearings must not authorize positional FCS.
+    fusionScenario.entities[2].emcon_mode = EmconMode::Passive;
     fusionScenario.entities[2].radar_active = false;
     fusionScenario.tick(1.0);
     const auto& radarOnly = fusionScenario.blue_contacts.at(emitter.id);
@@ -1735,6 +1747,7 @@ int main() {
     check(trio.blue_contacts.at(emitter.id).last_valid_esm_fix_sec < trio.sim_time);
     // Remove the emitter next; with no fresh observations the retained
     // positional solution must age and eventually fall back normally.
+    trio.entities[3].emcon_mode = EmconMode::Passive;
     trio.entities[3].radar_active = false;
     for (int i = 0; i < 180; ++i) trio.tick(1.0);
     const auto& staleFix = trio.blue_contacts.at(emitter.id);
@@ -1832,6 +1845,7 @@ int main() {
     Entity generationEmitter = emitter;
     generationEmitter.id = 22;
     generationEmitter.platform_source_id = 123;
+    generationEmitter.emcon_mode = EmconMode::Active;
     generationEmitter.radar_active = true;
     generationEmitter.x_nm = 25.0;
     generationEmitter.y_nm = 0.0;
@@ -1869,6 +1883,7 @@ int main() {
     multiReceiver.esm_receivers = {shortReceiver, longReceiver};
     Entity activeEmitter = emitter;
     activeEmitter.id = 32;
+    activeEmitter.emcon_mode = EmconMode::Active;
     activeEmitter.radar_active = true;
     activeEmitter.platform_source_id = 123;
     activeEmitter.radars.clear();
@@ -1924,6 +1939,7 @@ int main() {
     esmHoldBetweenScans.tick(1.0);
     check(esmHoldBetweenScans.blue_contacts.at(holdEmitter.id).esm_live_bearing_count == 1);
     check(esmHoldBetweenScans.events_for_side(Side::Blue).size() == holdEventCount);
+    esmHoldBetweenScans.entities[1].emcon_mode = EmconMode::Passive;
     esmHoldBetweenScans.entities[1].radar_active = false;
     esmHoldBetweenScans.tick(1.0);
     check(esmHoldBetweenScans.blue_contacts.at(holdEmitter.id).esm_live_bearing_count == 0);
@@ -2102,6 +2118,7 @@ int main() {
     Entity custodyTarget = activeEmitter;
     custodyTarget.id = 43;
     custodyTarget.x_nm = 20.0;
+    custodyTarget.emcon_mode = EmconMode::Active;
     custodyTarget.radar_active = true;
     platformCustody.entities = {custodyA, custodyB, custodyTarget};
     platformCustody.tick(1.0);
@@ -2126,6 +2143,7 @@ int main() {
 
     // An intermittent transmitter in its off interval is absent from the
     // phase-local emission list, so no ESM receiver is evaluated against it.
+    individualReceivers.entities[1].emcon_mode = EmconMode::Passive;
     individualReceivers.entities[1].radar_active = false;
     individualReceivers.tick(1.0);
     check(individualReceivers.blue_contacts.at(activeEmitter.id).last_evidence_sec == 1.0);
