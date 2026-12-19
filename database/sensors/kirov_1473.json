@@ -25,8 +25,9 @@
     "capabilities": [
       "fire_control",
       "weapon_director",
-      "surface_to_surface"
+      "surface_to_surface",
+      "surface_tracking"
     ],
-    "notes": "Eye Bowl [Sprut] is a surface-to-surface fire-control radar director, not a broad-area search radar."
+    "notes": "Eye Bowl [Sprut] is a surface-to-surface fire-control radar director, not a broad-area search radar. Harpoon-MP director-role mapping: surface_tracking."
   }
 }
