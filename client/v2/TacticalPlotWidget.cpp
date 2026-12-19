@@ -145,6 +145,7 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     setMouseTracking(true);
     QString error;
     if (!reloadMapPalette(error)) qWarning() << "Map palette: using built-in defaults:" << error;
+    bathymetry_.setColorScheme(mapColorScheme_);
 
     QString landPath = QStringLiteral("maps/regional/ne_50m_land.geojson");
 #ifdef HARPOON_SOURCE_DIR
