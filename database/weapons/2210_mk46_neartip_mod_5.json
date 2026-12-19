@@ -15,6 +15,22 @@
     "max_range_nm": 6,
     "speed_kts": 45,
     "damage_dp": 88,
-    "guidance": "Active/passive acoustic homing"
+    "guidance": "Active/passive acoustic homing",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": null,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "confidence": "medium",
+      "notes": "Active/passive acoustic homing torpedo; autonomous terminal seeker means no radar FCR/illumination is required after launch. Initial datum and any wire-guidance capability are not specified in this record, so do not assume wire guidance or BOL."
+    }
   }
 }
