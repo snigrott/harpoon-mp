@@ -1,269 +1,97 @@
-> **Branch policy:** All current work and updates must use `version-2.4` only. Follow the [Development Workflow](DEVELOPMENT_WORKFLOW.md).
-
 # Building Harpoon MP 2.4
 
-This page is a complete start-to-finish guide for obtaining, building, testing, and updating Harpoon MP 2.4 on Linux or macOS. The active development branch is `version-2.4`.
+**Active branch:** `version-2.4`. Follow the [Development Workflow](DEVELOPMENT_WORKFLOW.md).
 
-## 1. Get the source code
+This guide covers the full repository: authoritative server, Qt desktop client, regression tests, independent browser gateway and browser UI. A fresh clone of the main repository includes all components.
 
-Choose a directory where you want to keep the project, then clone Harpoon MP directly from the active `version-2.4` branch:
+## 1. Get the complete source
 
-```sh
-git clone --branch version-2.4 --single-branch https://github.com/snigrott/harpoon-mp.git
-cd harpoon-mp
-```
+`git clone --branch version-2.4 --single-branch https://github.com/snigrott/harpoon-mp.git`  
+`cd harpoon-mp`
 
-Confirm that you are on the correct branch:
+The branch should be `version-2.4`. The gateway is included in the same clone under `web-gateway/` and `web-ui/`; no separate web repository checkout is required.
 
-```sh
-git branch --show-current
-```
+For an existing checkout: `git switch version-2.4`, then `git pull --ff-only origin version-2.4`. Check `git status` before updating. CMake embeds the current seven-character Git commit in the server/client build; reconfigure after updating to refresh it.
 
-The command should print:
+## 2. Dependencies
 
-```text
-version-2.4
-```
-
-You can also confirm the current revision with:
-
-```sh
-git log -1 --oneline
-```
-
-CMake embeds the current seven-character Git commit in the server/client build alongside the Harpoon MP release version. Re-run the CMake configure step after pulling a new commit so the displayed build identifier is refreshed.
-
-If you already cloned the repository without selecting a branch, use:
-
-```sh
-cd harpoon-mp
-git fetch origin
-git switch version-2.4
-git pull --ff-only origin version-2.4
-```
-
-## 2. Install dependencies
-
-
-Harpoon MP requires:
-
-| Dependency | Requirement | Purpose |
-| --- | --- | --- |
-| CMake | 3.20+ | Build configuration |
-| C++ compiler | C++20 capable | Server, client, and tests |
+| Dependency | Requirement | Used by |
+|---|---|---|
+| CMake | 3.20+ | All CMake builds |
+| Compiler | C++20 | Server, desktop client, gateway and tests |
 | Qt | Qt 6 Widgets 6.2+ | Desktop client |
-| Git | Current supported version | Source checkout and CMake dependency retrieval |
-| Python | Python 3 | Scenario/integration tooling |
-| ENet | 1.3.18 | Networking; fetched automatically by CMake |
-| nlohmann/json | 3.11.3 | JSON handling; fetched automatically by CMake |
+| Git | Current supported version | Checkout and CMake FetchContent |
+| Python | Python 3 | Scenario/map tooling |
+| ENet | 1.3.18 | Networking; fetched by CMake |
+| nlohmann/json | 3.11.3 | JSON; fetched by CMake |
+| OpenSSL | 3.x development files | Gateway WebSocket handshake |
 
-The first CMake configure requires network access because ENet and nlohmann/json are downloaded with CMake `FetchContent`.
+Initial CMake configuration needs network access to fetch ENet and nlohmann/json from GitHub.
 
-### Linux
+## 3. Debian 13 / Linux
 
-The project CI builds against Debian 13. Debian 13 or a current Ubuntu release is recommended for local Linux development.
+Install: `sudo apt update && sudo apt install -y build-essential ca-certificates cmake git python3 qt6-base-dev libssl-dev curl`.
 
-#### Debian 13 / Debian-based systems
+Desktop/server configure, build and test:
+- `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON`
+- `cmake --build build --parallel`
+- `ctest --test-dir build --output-on-failure`
 
-Install the required packages:
+Gateway build (also performed by the integrated launcher):
+- `cmake -S web-gateway -B build-web-gateway -DCMAKE_BUILD_TYPE=Release`
+- `cmake --build build-web-gateway --parallel`
 
-```sh
-sudo apt update
-sudo apt install -y \
-  build-essential \
-  ca-certificates \
-  cmake \
-  git \
-  python3 \
-  qt6-base-dev
-```
+## 4. macOS
 
-Verify the main tools:
+Install: `brew update && brew install cmake git python qt openssl@3`; install Apple's command-line tools with `xcode-select --install` if needed.
 
-```sh
-cmake --version
-c++ --version
-python3 --version
-git --version
-```
+Desktop/server configure, build and test:
+- `cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON`
+- `cmake --build build --parallel`
+- `ctest --test-dir build --output-on-failure`
 
-##### Configure
+Gateway build:
+- `cmake -S web-gateway -B build-web-gateway -DCMAKE_BUILD_TYPE=Release -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"`
+- `cmake --build build-web-gateway --parallel`
 
-From the repository root:
+The gateway requires OpenSSL 3 and uses POSIX networking APIs. The integrated launcher detects Homebrew Qt and OpenSSL prefixes automatically.
 
-```sh
-cmake -S . -B build \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DBUILD_TESTING=ON
-```
+## 5. Optional Windows compiler configuration (not maintainer-tested)
 
-##### Build
+Windows is a planned optional contributor build target. Debian/Linux and macOS remain the maintainer's active development and acceptance platforms. The following documents the intended desktop/server toolchain; it is not evidence of a successful Windows build.
 
-```sh
-cmake --build build --parallel
-```
+**Intended toolchain:** Windows 10/11 x64; Visual Studio 2022 (17.x), Desktop development with C++; MSVC v143 x64; Windows 10/11 SDK; CMake 3.20+; Qt 6 Widgets built for MSVC 2022 x64; C++20; ENet 1.3.18 and nlohmann/json 3.11.3 through FetchContent.
 
-##### Test
+From a Visual Studio Developer PowerShell with the matching Qt MSVC kit installed, the intended configure/build/test commands are:
 
-```sh
-ctest --test-dir build --output-on-failure
-```
+- `cmake -S . -B build-win -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.x/msvc2022_64" -DBUILD_TESTING=ON`
+- `cmake --build build-win --config Release --parallel`
+- `ctest --test-dir build-win -C Release --output-on-failure`
 
-### macOS
+Replace the Qt path with the installed MSVC Qt 6 kit. Visual Studio is multi-configuration: select the configuration at build/test time with `--config Release` and `-C Release`. Qt and compiler ABI must match; do not mix MinGW Qt binaries with MSVC. Use the runtime expected by the installed Qt kit.
 
-The supported macOS build uses Homebrew for Qt 6 and the required build tools.
+**Known blockers:** the browser gateway includes POSIX socket headers/APIs and is not Windows-ready; `build_and_run.sh` is POSIX-only; server/client/shared code still require a Windows portability audit for POSIX APIs, signals, paths and compiler flags; Qt runtime deployment (`windeployqt`), data paths, firewall rules and packaging need a Windows procedure. Windows is not in project CI and will not be tested as part of the maintainer's development effort. Until independently ported and verified, describe it as an optional, unverified contributor target—not supported/tested.
 
-If Homebrew is not already installed, install it from the official Homebrew project before continuing.
+## 6. Targets and tests
 
-Install the required packages:
+Primary targets:
+- `sim_server` — authoritative simulation server.
+- `sim_client` — Qt 6 desktop tactical client.
+- `test_network_state`, `test_units`, `test_core`, `test_display_history`, `test_map_palette`, `test_geographic_map_layer`, `test_contact_symbols`, `test_platform_import` — regression tests.
+- `harpoon_web_gateway` — separate browser gateway, configured from `web-gateway/CMakeLists.txt`.
 
-```sh
-brew update
-brew install cmake git python qt
-```
+The root CMake project builds server/client/tests. The gateway has its own CMake project to preserve independent process boundaries.
 
-Apple's Command Line Tools provide the C/C++ compiler. Install them if needed:
+## 7. Integrated build/test/run
 
-```sh
-xcode-select --install
-```
+On Debian/Linux and macOS, run `./build_and_run.sh` from the repository root. It requires Git, CMake, curl and a clean working tree. It fetches and fast-forward-pulls the currently checked-out named branch, refuses detached HEAD/divergent/local changes, clean-builds desktop and gateway, runs CTest, starts gateway and desktop clients, then runs the server in the foreground. It does not switch branches.
 
-Verify the main tools:
+The gateway defaults to `127.0.0.1:8088` and simulation UDP `127.0.0.1:7777`. See [RUNNING.md](RUNNING.md) for environment overrides.
 
-```sh
-cmake --version
-clang++ --version
-python3 --version
-git --version
-brew --prefix qt
-```
+## 8. Continuous integration
 
-### Configure
+The main `Build and test 2.4` workflow builds/tests on Debian 13 (GCC/C++20) and macOS 15 (Apple Clang/C++20, Homebrew Qt 6). The `Web Gateway Prototype` workflow builds the standalone gateway and checks browser JavaScript syntax. CI success does not replace live browser/server acceptance.
 
-From the repository root:
+## 9. Clean rebuild and troubleshooting
 
-```sh
-cmake -S . -B build \
-  -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DBUILD_TESTING=ON
-```
-
-### Build
-
-```sh
-cmake --build build --parallel
-```
-
-### Test
-
-```sh
-ctest --test-dir build --output-on-failure
-```
-
-## 3. Update an existing installation
-
-To pull the newest Harpoon MP 2.4 source later, enter the repository and make sure you are on the active branch:
-
-```sh
-cd harpoon-mp
-git switch version-2.4
-git pull --ff-only origin version-2.4
-```
-
-Then re-run the platform's CMake configure command, rebuild, and test:
-
-```sh
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
-```
-
-Reconfiguring after an update is recommended even when dependencies did not change because the configure step refreshes the embedded Git commit shown in the live server status header.
-
-To see whether your checkout contains local changes before pulling:
-
-```sh
-git status
-```
-
-The `--ff-only` option intentionally prevents Git from creating an unexpected merge commit in a normal user checkout. If Git refuses to pull because you have local changes or divergent commits, review `git status` rather than deleting or overwriting your work.
-
-## 4. Clean rebuild
-
-
-When CMake configuration, compiler, or Qt changes, a clean rebuild is often useful:
-
-```sh
-rm -rf build
-```
-
-Then repeat the configure, build, and test commands for your platform.
-
-## 5. Build targets
-
-The main CMake targets are:
-
-- `sim_server` — multiplayer simulation server.
-- `sim_client` — Qt 6 desktop client.
-- `test_units` — scenario unit conversion and validation tests.
-- `test_map_palette` — palette parsing and presentation configuration tests.
-- `test_core` — core simulation/contact-model regression tests.
-- `test_display_history` — display-history regression tests.
-- `test_platform_import` — platform/reference-data import tests.
-
-Build a single target with:
-
-```sh
-cmake --build build --target sim_server
-```
-
-or:
-
-```sh
-cmake --build build --target sim_client
-```
-
-## 6. Continuous integration
-
-The `Build and test 2.4` GitHub Actions workflow performs clean builds on both:
-
-- Debian 13 with GCC/C++20.
-- macOS 15 with Apple Clang/C++20 and Homebrew Qt 6.
-
-CI configures with `BUILD_TESTING=ON`, builds the server, client, and registered test targets, then runs CTest.
-
-## 7. Troubleshooting
-
-### Qt 6 not found on macOS
-
-Make sure CMake receives the Homebrew Qt prefix:
-
-```sh
-cmake -S . -B build \
-  -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DBUILD_TESTING=ON
-```
-
-### Dependency download fails
-
-ENet and nlohmann/json are fetched during CMake configuration. Confirm that the machine has Internet access and can reach GitHub, then remove the incomplete build directory and configure again:
-
-```sh
-rm -rf build
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-```
-
-On macOS, include the Qt `CMAKE_PREFIX_PATH` option shown above.
-
-### Show failing test output
-
-```sh
-ctest --test-dir build --output-on-failure
-```
-
-For more detail:
-
-```sh
-ctest --test-dir build --verbose
-```
+When compiler, Qt, CMake configuration or fetched dependencies change, remove `build/` and `build-web-gateway/`, then repeat the platform configure/build/test commands. If Qt is not found on macOS, pass `-DCMAKE_PREFIX_PATH="$(brew --prefix qt)"`. If gateway OpenSSL is not found, install `openssl@3` and pass `-DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"`. If FetchContent fails, verify GitHub network access and retry after cleaning the affected build directory.
