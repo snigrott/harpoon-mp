@@ -6,6 +6,8 @@
 #include <QJsonObject>
 #include <QPainter>
 #include <QPen>
+#include <QFont>
+#include <array>
 #include <cmath>
 bool BathymetryMapLayer::load(const QString& path, const MapPalette& palette, QString& error) {
     QFile file(path);
@@ -47,15 +49,42 @@ void BathymetryMapLayer::draw(QPainter& painter,const QRectF& viewport,double ce
     const double lonScale=60.0*std::cos(centerLatitude*3.14159265358979323846/180.0);
     if(std::abs(lonScale)<1.0e-6) return;
     const QPointF center=viewport.center(); painter.save(); painter.setClipRect(viewport,Qt::IntersectClip);
+    const double leftNm=panNm.x()-viewport.width()/(2.0*pixelsPerNm);
+    const double rightNm=panNm.x()+viewport.width()/(2.0*pixelsPerNm);
+    const double bottomNm=panNm.y()-viewport.height()/(2.0*pixelsPerNm);
+    const double topNm=panNm.y()+viewport.height()/(2.0*pixelsPerNm);
+    const double west=centerLongitude+leftNm/lonScale, east=centerLongitude+rightNm/lonScale;
+    const double south=centerLatitude+bottomNm/60.0, north=centerLatitude+topNm/60.0;
+    const QRectF visible(QPointF(std::min(west,east),std::min(south,north)),
+                         QPointF(std::max(west,east),std::max(south,north)));
     painter.translate(center.x()-panNm.x()*pixelsPerNm,center.y()+panNm.y()*pixelsPerNm);
     painter.scale(lonScale*pixelsPerNm,-60.0*pixelsPerNm); painter.translate(-centerLongitude,-centerLatitude);
     const QColor base(QString::fromStdString(palette_.depth_contour));
+    constexpr std::array<double,6> levels{10,50,200,500,1000,3000};
+    std::array<bool,6> labelled{};
+    std::vector<std::pair<QPointF,QString>> labels;
     for(const auto& contour:contours_){
+        if(!contour.path.boundingRect().intersects(visible)) continue;
         QColor color=base;
         if(contour.depthMetres>=1000) color=base.lighter(135);
         else if(contour.depthMetres<=50) color=base.darker(115);
         QPen pen(color); pen.setWidthF(contour.depthMetres==200?0.85:0.55); pen.setCosmetic(true);
         painter.setPen(pen); painter.setBrush(Qt::NoBrush); painter.drawPath(contour.path);
+        for(size_t i=0;i<levels.size();++i){
+            if(labelled[i] || std::abs(contour.depthMetres-levels[i])>0.1 || contour.path.length()<0.12) continue;
+            const QPointF labelScreen=painter.transform().map(contour.path.pointAtPercent(0.5));
+            if(viewport.adjusted(8,8,-8,-8).contains(labelScreen)){
+                labels.emplace_back(labelScreen,QString("%1 m").arg(static_cast<int>(levels[i])));
+                labelled[i]=true;
+            }
+            break;
+        }
+    }
+    painter.resetTransform();
+    QFont labelFont=painter.font(); labelFont.setPointSizeF(8.0); painter.setFont(labelFont);
+    for(const auto& [point,text]:labels){
+        painter.setPen(QPen(QColor(5,25,45,220),3.0)); painter.drawText(point+QPointF(1,1),text);
+        painter.setPen(QPen(QColor(210,235,245,230),1.0)); painter.drawText(point,text);
     }
     painter.restore();
 }
