@@ -29,5 +29,18 @@
       "heading_information"
     ],
     "notes": "CMO DB3000 platform sensor listing. Source maximum range and scan interval are preserved; Harpoon-MP detection behavior remains separately modeled."
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Fourth-root RCS scaling from the CMO 20 nm maximum range using Harpoon-MP radar signature classes.",
+    "model_version": "harpoon-mp-radar-v1",
+    "surface_detection_range_nm": {
+      "large": 20,
+      "medium": 11.2,
+      "small": 6.3,
+      "very_small": 3.6,
+      "stealthy": 2
+    },
+    "notes": "The 20 nm reference is CMO source data; signature-class ranges are Harpoon-MP calculations."
   }
 }
