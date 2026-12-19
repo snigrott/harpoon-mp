@@ -322,7 +322,34 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
     neutral_force << " NEUTRAL  Units " << units[2] << " | Missiles " << missiles[2];
     put(7, dashboard_border(width, split));
 
-    const size_t event_top = 8;
+    // Keep current contact provenance in a fixed panel above recent events.
+    // Reserve at least two event rows even on a small terminal.
+    const auto lineage = sim.contact_lineage_diagnostics();
+    std::vector<std::string> provenance_rows;
+    for (const auto& line : lineage) {
+        const size_t chunk = width - 4;
+        for (size_t offset = 0; offset < line.size(); offset += chunk)
+            provenance_rows.push_back("  " + line.substr(offset, chunk));
+    }
+    const size_t provenance_capacity = std::min(
+        static_cast<size_t>(height - 13),
+        std::max<size_t>(1, static_cast<size_t>(height - 10) / 2));
+    const size_t provenance_count = std::min(provenance_capacity,
+        std::max<size_t>(1, provenance_rows.size()));
+    put(8, fit_terminal_text(" CONTACT PROVENANCE | " +
+        std::to_string(lineage.size()) + " contacts", width));
+    for (size_t i = 0; i < provenance_count; ++i) {
+        if (provenance_rows.empty())
+            put(9 + i, "  No contacts");
+        else if (i + 1 == provenance_count && provenance_rows.size() > provenance_count)
+            put(9 + i, fit_terminal_text("  ... " +
+                std::to_string(provenance_rows.size() - i) +
+                " provenance rows not shown; enlarge terminal", width));
+        else
+            put(9 + i, provenance_rows[i]);
+    }
+
+    const size_t event_top = 9 + provenance_count;
     put(event_top, "+" + std::string(width - 2, '-') + "+");
     put(event_top + 1, "| RECENT EVENTS" + std::string(width > 17 ? width - 17 : 0, ' ') + "|");
 
