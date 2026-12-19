@@ -22,7 +22,9 @@
     "scan_interval_sec": 2,
     "min_detection_range_nm": 0,
     "max_detection_range_nm": 40,
-    "capabilities": [],
-    "notes": "Range and scan interval transcribed from the CMO platform sensor table; where the source shows zero range for ECM this is an equipment entry, not a detection sensor."
+    "capabilities": [
+      "air_traffic_control"
+    ],
+    "notes": "CMO identifies Fly Screen B as an air-traffic-control / helicopter-control radar; no general air-search role is asserted."
   }
 }
