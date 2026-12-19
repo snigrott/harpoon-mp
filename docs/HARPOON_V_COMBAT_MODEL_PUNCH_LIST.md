@@ -11,7 +11,15 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 - Domain state and common environmental horizon path added for AIR, SURFACE, PERISCOPE and SUBMERGED; legacy surface scale preserved. Very Low is a provisional original game profile; no physical calibration.
 - Remove submarine height categories and initialize the sonar fixture explicitly submerged. Radar and ESM require electromagnetic exposure; sonar emissions are independent of radar emissions.
 - Targeted synthetic domain/horizon and sonar checks added to core. Updated stale Slava and Perry fixture IDs, moved positive sonar catalog coverage to a fixture with a declared fit, and aligned the cadence regression with the existing radar retention rule. All six standalone C++20 regression executables pass. Native CMake/CTest and live acceptance pending. No runtime or catalog data tuning in the regression follow-up.
-- Next: finish environment, availability, detection and evidence scheduling boundaries; vertical transitions and acoustic environment are separate follow-up work.
+- Stage 1 accepted after the project owner confirmed all six native CTest regressions pass on Viking. Live acceptance remains pending.
+
+## December 18, 2026 — GR-014 Stage 2 sensor availability
+
+- Centralize physical sensor availability and cadence in [game_sensor_availability.hpp](../shared/game_sensor_availability.hpp). Platform environment restrictions precede scheduling; per-pair environment restrictions precede per-pair availability.
+- One phase snapshot supplies current radar emissions, independent active sonar emissions and due ESM receivers. Scheduling runs once per physical sensor, independent of target and viewing side. EMCON command/clock advancement remains in Platform Actions.
+- Preserve legacy synthetic receiver/emitter compatibility, current detection probability/range inputs, existing acoustic role selection, observation history and track logic. No catalog performance values or new propagation rules.
+- Targeted coverage verifies independent equipment clocks, override behavior, damage, mast/submerged restrictions, passive listening, missed-scan coalescing, invalid cadence, and pair-role eligibility. Stage 3 separates the detection algorithms; Stage 4 separates evidence recording. Vertical transitions and acoustic environment remain follow-up work.
+- All six standalone C++20 regression executables pass. Native CTest and live acceptance for Stage 2 remain pending.
 
 ## December 17, 2026 — GR-012 independent radar observations and fused contacts (IMPLEMENTED; CI/LIVE ACCEPTANCE PENDING)
 

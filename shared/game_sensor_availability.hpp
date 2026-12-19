@@ -1,0 +1,244 @@
+#pragma once
+
+#include "protocol.hpp"
+#include "game_esm.hpp"
+#include "game_sensor_environment.hpp"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <map>
+#include <stdexcept>
+#include <vector>
+
+// GR-014 2.2 — physical sensor runtime and independent availability.
+// Only equipment state, scan scheduling and existing game eligibility live here.
+// No measurement generation, probability calculations, contacts or plot state.
+struct RadarSensorRuntime {
+    int sensor_id = 0;
+    char name[48]{};
+    bool surface_search = false;
+    bool air_search = false;
+    double scan_interval_sec = 1.0; // Generic game default when unspecified.
+    double next_scan_sec = -1.0;
+    bool scan_due = false;
+    // Per-physical-radar EMCON; otherwise inherit platform default.
+    EmconMode operating_mode = EmconMode::Active;
+    bool mode_overridden = false;
+    double emcon_period_sec = 60.0;
+    double emcon_duration_sec = 30.0;
+    double emcon_elapsed_sec = 0.0;
+    bool active_emitting = false;
+    game_esm::Emission emission = game_esm::Emission::Standard;
+    double surface_detection_nm[5]{};
+    double air_detection_nm[5]{}; // Explicit game envelope only; never copied from surface data.
+};
+
+struct ESMReceiverRuntime {
+    int sensor_id = 0;
+    char name[48]{};
+    double nominal_range_nm = 0.0;
+    double bearing_error_deg = 1.0;
+    double scan_interval_sec = 1.0; // Generic passive observation cadence when unspecified.
+    double next_scan_sec = -1.0;
+    bool scan_due = false;
+    game_esm::Generation generation = game_esm::Generation::Standard;
+};
+
+struct ActiveEmitter {
+    uint32_t target_id = 0;
+    int transmitter_sensor_id = 0;
+    game_esm::Emission profile = game_esm::Emission::Standard;
+    double detectability_factor = 1.0;
+};
+
+struct ActiveSonarEmitter {
+    uint32_t emitter_id = 0;
+    Side side = Side::Neutral;
+    int transmitter_sensor_id = 0;
+    double active_range_nm = 0.0;
+    bool surface_search = false;
+    bool submarine_search = false;
+    double emitted_at_sec = 0.0;
+};
+
+enum class SonarArrayType : uint8_t { Unknown = 0, Hull = 1, Towed = 2, Flank = 3, VariableDepth = 4, Dipping = 5, Sonobuoy = 6 };
+struct SonarSensorRuntime {
+    int sensor_id = 0;
+    char name[48]{};
+    bool active_capable = false;
+    bool passive_capable = false;
+    double scan_interval_sec = 1.0; // Provisional game scheduling default.
+    double next_scan_sec = -1.0;
+    bool scan_due = false;
+    double active_range_nm = 0.0;
+    double passive_range_nm = 0.0;
+    SonarArrayType array_type = SonarArrayType::Unknown;
+    double bearing_error_deg = 1.0; // Provisional until equipment data is validated.
+    bool can_range_passively = false;
+    bool surface_search = false;
+    bool submarine_search = false;
+    // Sonar EMCON is independent of radar EMCON and belongs to each physical
+    // sonar. Passive-capable arrays continue listening in every mode; this
+    // state controls only active transmission and the sensor's scan eligibility.
+    EmconMode operating_mode = EmconMode::Passive;
+    double emcon_period_sec = 60.0;
+    double emcon_duration_sec = 30.0;
+    double emcon_elapsed_sec = 0.0;
+    bool active_emitting = false;
+};
+
+namespace game_sensor_availability {
+
+template<class Platform>
+bool radar_operational(const Platform& platform, bool electromagnetic_exposed) {
+    return platform.alive && !platform.is_missile &&
+        !platform.radar_damaged && electromagnetic_exposed;
+}
+
+template<class Platform>
+bool radar_transmitting(const Platform& platform, const RadarSensorRuntime& radar) {
+    return radar.mode_overridden ? radar.active_emitting : platform.radar_active;
+}
+
+template<class Platform>
+bool has_current_radar_emission(const Platform& platform) {
+    if (!radar_operational(platform, platform.vertical.electromagnetic_exposed()))
+        return false;
+    if (platform.radars.empty()) return platform.radar_active;
+    for (const auto& radar : platform.radars)
+        if (radar_transmitting(platform, radar)) return true;
+    return false;
+}
+
+inline bool active_sonar_transmitting(const SonarSensorRuntime& sonar) {
+    return sonar.active_capable && sonar.active_emitting;
+}
+
+// One cadence rule for each physical sensor. Missed scan boundaries
+// coalesce to the current phase; unavailable equipment restarts on recovery.
+template<class Sensor>
+void schedule_scan(Sensor& sensor, bool available, double now_sec) {
+    sensor.scan_due = false;
+    if (!available || !(sensor.scan_interval_sec > 0.0) ||
+        !std::isfinite(sensor.scan_interval_sec)) {
+        sensor.next_scan_sec = -1.0;
+        return;
+    }
+    if (sensor.next_scan_sec < 0.0) sensor.next_scan_sec = now_sec;
+    if (now_sec + 1e-9 < sensor.next_scan_sec) return;
+    sensor.scan_due = true;
+    const double skipped = std::max(0.0, now_sec - sensor.next_scan_sec);
+    sensor.next_scan_sec +=
+        (std::floor(skipped / sensor.scan_interval_sec) + 1.0) * sensor.scan_interval_sec;
+    if (sensor.next_scan_sec <= now_sec + 1e-9)
+        sensor.next_scan_sec = now_sec + sensor.scan_interval_sec;
+}
+
+struct Phase {
+    std::map<uint32_t, std::vector<ActiveEmitter>> radar_emissions;
+    std::vector<ActiveSonarEmitter> sonar_emissions;
+    // Due receivers are copied once per phase; their authoritative cadence
+    // remains on the physical runtime, for evidence retention between scans.
+    std::map<uint32_t, std::vector<ESMReceiverRuntime>> due_esm_receivers;
+
+    const std::vector<ESMReceiverRuntime>& receivers_for(uint32_t observer_id) const {
+        static const std::vector<ESMReceiverRuntime> empty;
+        const auto it = due_esm_receivers.find(observer_id);
+        return it == due_esm_receivers.end() ? empty : it->second;
+    }
+};
+
+// The environment stage supplies one platform restriction per entity in
+// iteration order. Scan decisions are independent of target and viewing side.
+template<class Platforms>
+Phase prepare(Platforms& platforms, const std::vector<GamePlatformEnvironment>& environment,
+              double now_sec) {
+    if (environment.size() != platforms.size())
+        throw std::logic_error("sensor availability requires one environment result per platform");
+    Phase phase;
+    size_t index = 0;
+    for (auto& platform : platforms) {
+        const auto& conditions = environment[index++];
+        const bool operational = platform.alive && !platform.is_missile;
+        const bool electromagnetic = operational && conditions.electromagnetic_exposed;
+        const bool radar_ready = radar_operational(platform, conditions.electromagnetic_exposed);
+
+        for (auto& radar : platform.radars) {
+            const bool emitting = radar_ready && radar_transmitting(platform, radar);
+            schedule_scan(radar, emitting, now_sec);
+            // Emission is independent of the receiver's scan cadence.
+            if (emitting) {
+                const double factor = game_esm::emission_factor(radar.emission);
+                if (factor > 0.0)
+                    phase.radar_emissions[platform.id].push_back({platform.id,
+                        radar.sensor_id, radar.emission, factor});
+            }
+        }
+        // Legacy in-memory game fixtures retain their synthetic emitter.
+        if (radar_ready && platform.radars.empty() && platform.platform_source_id == 0 &&
+            platform.radar_active)
+            phase.radar_emissions[platform.id].push_back({platform.id, 0,
+                game_esm::Emission::Standard,
+                game_esm::emission_factor(game_esm::Emission::Standard)});
+
+        for (auto& receiver : platform.esm_receivers) {
+            schedule_scan(receiver, electromagnetic, now_sec);
+            if (receiver.scan_due)
+                phase.due_esm_receivers[platform.id].push_back(receiver);
+        }
+        // Same compatibility receiver as the previous detection loop.
+        if (electromagnetic && platform.esm_receivers.empty() && platform.esm_range_nm > 0.0) {
+            ESMReceiverRuntime fallback{};
+            fallback.nominal_range_nm = platform.esm_range_nm;
+            fallback.bearing_error_deg = platform.esm_error_deg;
+            fallback.generation = platform.esm_generation;
+            fallback.scan_due = true;
+            std::snprintf(fallback.name, sizeof(fallback.name), "%s",
+                platform.esm_sensor_name[0] ? platform.esm_sensor_name : "ESM");
+            phase.due_esm_receivers[platform.id].push_back(fallback);
+        }
+
+        for (auto& sonar : platform.sonars) {
+            const bool emitting = operational && active_sonar_transmitting(sonar);
+            schedule_scan(sonar, operational && (sonar.passive_capable || emitting), now_sec);
+            // Acoustics never require radar, electromagnetic exposure or a mast.
+            if (emitting && sonar.active_range_nm > 0.0)
+                phase.sonar_emissions.push_back({platform.id, platform.side, sonar.sensor_id,
+                    sonar.active_range_nm, sonar.surface_search, sonar.submarine_search, now_sec});
+        }
+    }
+    return phase;
+}
+
+// Path-specific environmental restrictions are consumed before any sensor
+// evaluates a detection. Retain the existing sonar search-role convention;
+// this is eligibility only, not the detection algorithm.
+struct Pair {
+    bool radar_path = false;
+    bool esm_path = false;
+    bool airborne = false;
+    bool submarine_target = false;
+
+    bool radar_due(const RadarSensorRuntime& radar) const {
+        return radar.scan_due && radar_path &&
+            (airborne ? radar.air_search : radar.surface_search);
+    }
+
+    bool sonar_role(const SonarSensorRuntime& sonar) const {
+        return submarine_target ? sonar.submarine_search : sonar.surface_search;
+    }
+    bool passive_sonar_due(const SonarSensorRuntime& sonar) const {
+        return sonar.scan_due && sonar.passive_capable && sonar_role(sonar);
+    }
+    bool active_sonar_due(const SonarSensorRuntime& sonar) const {
+        return sonar.scan_due && active_sonar_transmitting(sonar) && sonar_role(sonar);
+    }
+};
+
+inline Pair evaluate_pair(const GameDetectionEnvironment& environment, bool submarine_target) {
+    return {environment.electromagnetic_path && environment.radar_terrain > 0.0,
+        environment.electromagnetic_path && environment.esm_terrain > 0.0,
+        environment.target_domain == OperatingDomain::Air, submarine_target};
+}
+
+} // namespace game_sensor_availability

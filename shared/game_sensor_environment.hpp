@@ -67,6 +67,27 @@ struct GameVerticalState {
     }
 };
 
+// Per-platform restrictions precede equipment scheduling. Pair conditions
+// are evaluated on demand before pair eligibility, without an O(N²) cache.
+struct GamePlatformEnvironment {
+    OperatingDomain domain;
+    bool electromagnetic_exposed;
+};
+
+inline GamePlatformEnvironment evaluate_platform_environment(const GameVerticalState& vertical) {
+    return {vertical.domain, vertical.electromagnetic_exposed()};
+}
+
+struct GameDetectionEnvironment {
+    OperatingDomain observer_domain;
+    OperatingDomain target_domain;
+    bool electromagnetic_path;
+    double radar_terrain;
+    double esm_terrain;
+    double radar_weather;
+    double horizon_nm;
+};
+
 struct GameHorizonPath {
     bool applicable = false;
     bool near_surface_pair = false;

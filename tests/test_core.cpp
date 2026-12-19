@@ -24,6 +24,120 @@ int main() {
     auto snap = s.build_snapshot(Side::Blue);
     check(snap.track_count <= MAX_SNAPSHOT_TRACKS);
 
+    // GR-014 Stage 2: independently exercise availability without detection,
+    // contacts, random rolls, or a viewing-side loop.
+    {
+        Entity platform{};
+        platform.id = 501;
+        platform.side = Side::Blue;
+        platform.radar_active = true;
+        RadarSensorRuntime inherited{}, overridden{};
+        inherited.sensor_id = 1;
+        inherited.surface_search = true;
+        inherited.scan_interval_sec = 4.0;
+        overridden.sensor_id = 2;
+        overridden.air_search = true;
+        overridden.mode_overridden = true;
+        overridden.active_emitting = false;
+        overridden.scan_interval_sec = 2.0;
+        ESMReceiverRuntime receiver{};
+        receiver.sensor_id = 3;
+        receiver.scan_interval_sec = 3.0;
+        SonarSensorRuntime dual{};
+        dual.sensor_id = 4;
+        dual.active_capable = true;
+        dual.passive_capable = true;
+        dual.active_emitting = true;
+        dual.active_range_nm = 1.0; // Synthetic game fixture only.
+        dual.submarine_search = true;
+        dual.scan_interval_sec = 5.0;
+        platform.radars = {inherited, overridden};
+        platform.esm_receivers = {receiver};
+        platform.sonars = {dual};
+        std::deque<Entity> platforms{platform};
+        auto phase_at = [&](double time) {
+            std::vector<GamePlatformEnvironment> environment;
+            for (const auto& p : platforms)
+                environment.push_back(evaluate_platform_environment(p.vertical));
+            return game_sensor_availability::prepare(platforms, environment, time);
+        };
+        auto& p = platforms.front();
+        auto phase = phase_at(1.0);
+        check(p.radars[0].scan_due && !p.radars[1].scan_due);
+        check(p.radars[0].next_scan_sec == 5.0);
+        check(p.radars[1].next_scan_sec == -1.0);
+        check(phase.radar_emissions.at(p.id).size() == 1);
+        check(phase.radar_emissions.at(p.id).front().transmitter_sensor_id == inherited.sensor_id);
+        check(phase.receivers_for(p.id).size() == 1);
+        check(p.sonars.front().scan_due && phase.sonar_emissions.size() == 1);
+        phase = phase_at(2.0);
+        check(!p.radars[0].scan_due && phase.radar_emissions.at(p.id).size() == 1);
+        check(phase.receivers_for(p.id).empty());
+        check(!p.sonars.front().scan_due && phase.sonar_emissions.size() == 1);
+
+        // An independent override can transmit while the platform radar is off.
+        p.radar_active = false;
+        p.radars[1].active_emitting = true;
+        phase = phase_at(3.0);
+        check(!p.radars[0].scan_due && p.radars[1].scan_due);
+        check(phase.radar_emissions.at(p.id).front().transmitter_sensor_id == overridden.sensor_id);
+        // Radar damage must not disable ESM or independently active sonar.
+        p.radar_damaged = true;
+        phase = phase_at(4.0);
+        check(phase.radar_emissions.empty() && !p.radars[1].scan_due);
+        check(phase.receivers_for(p.id).size() == 1);
+        check(phase.sonar_emissions.size() == 1);
+
+        // Operating domain and mast exposure are environment inputs, not EMCON.
+        p.radar_damaged = false;
+        p.vertical.domain = OperatingDomain::Periscope;
+        phase = phase_at(5.0);
+        check(phase.radar_emissions.empty() && phase.receivers_for(p.id).empty());
+        check(p.radars[1].next_scan_sec == -1.0 && p.esm_receivers[0].next_scan_sec == -1.0);
+        check(phase.sonar_emissions.size() == 1);
+        p.vertical.em_mast_deployed = true;
+        phase = phase_at(6.0);
+        check(p.radars[1].scan_due && phase.receivers_for(p.id).size() == 1);
+        check(p.sonars.front().scan_due);
+        p.vertical.domain = OperatingDomain::Submerged;
+        phase = phase_at(7.0);
+        check(phase.radar_emissions.empty() && phase.receivers_for(p.id).empty());
+        check(phase.sonar_emissions.size() == 1); // Even if not due to scan.
+
+        // A passive-capable array continues listening after emission ceases.
+        p.sonars.front().active_emitting = false;
+        phase = phase_at(21.0);
+        check(p.sonars.front().scan_due && p.sonars.front().next_scan_sec == 26.0);
+        check(phase.sonar_emissions.empty());
+        p.sonars.front().scan_interval_sec = std::numeric_limits<double>::quiet_NaN();
+        phase = phase_at(22.0);
+        check(!p.sonars.front().scan_due && p.sonars.front().next_scan_sec == -1.0);
+        p.alive = false;
+        phase = phase_at(23.0);
+        check(phase.radar_emissions.empty() && phase.sonar_emissions.empty());
+        check(phase.receivers_for(p.id).empty());
+
+        // Pair-specific restrictions precede detection; they never gate
+        // the independently eligible acoustic sensor.
+        GameDetectionEnvironment blocked{OperatingDomain::Surface, OperatingDomain::Submerged,
+            false, 0.0, 0.0, 1.0, 0.0};
+        auto pair = game_sensor_availability::evaluate_pair(blocked, true);
+        inherited.scan_due = true;
+        dual.scan_due = true;
+        check(!pair.radar_due(inherited) && !pair.esm_path);
+        check(pair.passive_sonar_due(dual) && pair.active_sonar_due(dual));
+        GameDetectionEnvironment air{OperatingDomain::Surface, OperatingDomain::Air,
+            true, 1.0, 1.0, 1.0, 10.0};
+        pair = game_sensor_availability::evaluate_pair(air, false);
+        overridden.scan_due = true;
+        check(pair.radar_due(overridden) && !pair.radar_due(inherited) && pair.esm_path);
+        check(!pair.passive_sonar_due(dual));
+        air.esm_terrain = 0.0;
+        air.radar_terrain = 0.0;
+        pair = game_sensor_availability::evaluate_pair(air, false);
+        check(!pair.radar_due(overridden) && !pair.esm_path);
+    }
+
     // GR-014 Block 5 is read-only: building/publishing a plot snapshot must
     // never mutate simulation knowledge or tactical track state.
     SideContact publishOnly{};

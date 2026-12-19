@@ -48,7 +48,11 @@ Execute the four modules in order: Environment → Availability → Detection �
 
 **Stage 1 implementation:** The runtime now stores AIR, SURFACE, PERISCOPE and SUBMERGED operating domains independently of contact classification. The environmental module computes one abstract horizon path from two operating states. PERISCOPE uses the original provisional `very_low` game profile (4 game metres, between Waterline and Low) when the electromagnetic mast is deployed. The Victor III fixture explicitly starts SUBMERGED; submarine records no longer declare a horizon category. Radar/ESM require electromagnetic exposure; SONAR emission collection and detection remain independent. Existing surface horizon scalar names and zero/omitted opt-out behavior remain for old scenarios. Air entities without an authored altitude retain their legacy uncapped envelope; explicit altitude uses the existing abstract game profile, not physical propagation.
  
-Stage 1 does not implement vertical movement, equipment-specific mast controls, acoustic environment, or the full Environment → Availability → Detection → Evidence scheduling split. Those remain subsequent stages. Regression status is tracked in the 2.4 roadmap; CI and live acceptance remain pending.
+**Stage 1 acceptance:** The project owner confirmed all six native CTest regressions passed on Viking.
+
+**Stage 2 implementation:** [game_sensor_availability.hpp](../shared/game_sensor_availability.hpp) owns physical sensor eligibility, the shared cadence scheduler, independent radar/sonar emission lists and due passive receiver state. A per-platform environment pass precedes equipment scheduling. Observer/target environment paths are evaluated on demand (without an all-pairs cache), then passed through pair availability before detection. EMCON order and elapsed-clock updates remain in Block 1; availability reads the resulting operating states. Emission snapshots are prepared once per detection phase rather than per viewing side. No observations, contact updates or probability rolls occur in the availability module.
+
+The detection/evidence code still shares its existing engine function until Stages 3 and 4. Numeric range limits and detection modifiers remain unchanged. Vertical movement, equipment-specific mast controls, acoustic environment, CI and live acceptance remain outstanding. Regression status is tracked in the 2.4 roadmap.
 
 ### 3. Contact processing
 #### 3A. Individual platform knowledge

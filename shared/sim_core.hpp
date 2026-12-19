@@ -5,6 +5,7 @@
 #include "game_horizon.hpp"
 #include "game_esm.hpp"
 #include "game_sensor_environment.hpp"
+#include "game_sensor_availability.hpp"
 #include <nlohmann/json.hpp>
 #include <vector>
 #include <deque>
@@ -194,55 +195,6 @@ struct SideContact {
     double track_state_sec = -1.0;
 };
 
-struct RadarSensorRuntime {
-    int sensor_id = 0;
-    char name[48]{};
-    bool surface_search = false;
-    bool air_search = false;
-    double scan_interval_sec = 1.0; // Generic game default when unspecified.
-    double next_scan_sec = -1.0;
-    bool scan_due = false;
-    // Per-physical-radar EMCON; otherwise inherit platform default.
-    EmconMode operating_mode = EmconMode::Active;
-    bool mode_overridden = false;
-    double emcon_period_sec = 60.0;
-    double emcon_duration_sec = 30.0;
-    double emcon_elapsed_sec = 0.0;
-    bool active_emitting = false;
-    game_esm::Emission emission = game_esm::Emission::Standard;
-    double surface_detection_nm[5]{};
-    double air_detection_nm[5]{}; // Explicit game envelope only; never copied from surface data.
-};
-
-struct ESMReceiverRuntime {
-    int sensor_id = 0;
-    char name[48]{};
-    double nominal_range_nm = 0.0;
-    double bearing_error_deg = 1.0;
-    double scan_interval_sec = 1.0; // Generic passive observation cadence when unspecified.
-    double next_scan_sec = -1.0;
-    bool scan_due = false;
-    game_esm::Generation generation = game_esm::Generation::Standard;
-};
-
-struct ActiveEmitter {
-    uint32_t target_id = 0;
-    int transmitter_sensor_id = 0;
-    game_esm::Emission profile = game_esm::Emission::Standard;
-    double detectability_factor = 1.0;
-};
-
-struct ActiveSonarEmitter {
-    uint32_t emitter_id = 0;
-    Side side = Side::Neutral;
-    int transmitter_sensor_id = 0;
-    double active_range_nm = 0.0;
-    bool surface_search = false;
-    bool submarine_search = false;
-    double emitted_at_sec = 0.0;
-};
-
-enum class SonarArrayType : uint8_t { Unknown = 0, Hull = 1, Towed = 2, Flank = 3, VariableDepth = 4, Dipping = 5, Sonobuoy = 6 };
 enum class SonarObservationKind : uint8_t { Presence = 0, Bearing = 1, BearingRange = 2, ActiveEcho = 3, AcousticIntercept = 4 };
 
 // One successful sonar observation, retained as evidence rather than truth.
@@ -262,31 +214,6 @@ struct SonarObservation {
     bool sharing_eligible = true;
     double detection_probability = 0.0;
     double detection_roll = 0.0;
-};
-
-struct SonarSensorRuntime {
-    int sensor_id = 0;
-    char name[48]{};
-    bool active_capable = false;
-    bool passive_capable = false;
-    double scan_interval_sec = 1.0; // Provisional game scheduling default.
-    double next_scan_sec = -1.0;
-    bool scan_due = false;
-    double active_range_nm = 0.0;
-    double passive_range_nm = 0.0;
-    SonarArrayType array_type = SonarArrayType::Unknown;
-    double bearing_error_deg = 1.0; // Provisional until equipment data is validated.
-    bool can_range_passively = false;
-    bool surface_search = false;
-    bool submarine_search = false;
-    // Sonar EMCON is independent of radar EMCON and belongs to each physical
-    // sonar. Passive-capable arrays continue listening in every mode; this
-    // state controls only active transmission and the sensor's scan eligibility.
-    EmconMode operating_mode = EmconMode::Passive;
-    double emcon_period_sec = 60.0;
-    double emcon_duration_sec = 30.0;
-    double emcon_elapsed_sec = 0.0;
-    bool active_emitting = false;
 };
 
 // A platform's private sensor custody for one target. These records are the
@@ -370,13 +297,7 @@ struct Entity {
     // radar_active is the current emission state, not merely a requested mode.
     // The tick's pre-detection EMCON/damage phase clears it before sensors run.
     bool has_current_radar_emission() const {
-        if (!alive || is_missile || radar_damaged || !vertical.electromagnetic_exposed()) return false;
-        if (radars.empty()) return radar_active;
-        for (const auto& radar : radars) {
-            const bool emitting = radar.mode_overridden ? radar.active_emitting : radar_active;
-            if (emitting) return true;
-        }
-        return false;
+        return game_sensor_availability::has_current_radar_emission(*this);
     }
 
     // Doctrines (Defensive + Offensive WRA)
@@ -690,7 +611,7 @@ public:
     // Load scenario-owned state from JSON. Ship definitions are resolved from
     // database/ships by ship_id; runtime data is JSON-only.
     bool load_scenario(const char* scenario_json_path, const std::filesystem::path& data_project_root = {}) {
-        load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); next_id = 1;
+        load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); next_id = 1;
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         event_log.clear(); last_event_line.clear();
         blue_client_event_line.clear(); red_client_event_line.clear(); neutral_client_event_line.clear();
@@ -2040,84 +1961,6 @@ private:
         return envelope * game_sensor_environment.weather.esm;
     }
 
-    // Mark a scan once per physical sensor per observation phase, not once
-    // per target or viewer. Missed boundaries coalesce to the current phase;
-    // no fabricated historical observations are generated.
-    void schedule_radar_scans() {
-        for (auto& observer : entities) {
-            for (auto& radar : observer.radars) {
-                radar.scan_due = false;
-                const bool transmitting = radar.mode_overridden ? radar.active_emitting : observer.radar_active;
-                if (!observer.alive || observer.is_missile || !observer.vertical.electromagnetic_exposed() || !transmitting ||
-                    observer.radar_damaged || !(radar.scan_interval_sec > 0.0) ||
-                    !std::isfinite(radar.scan_interval_sec)) {
-                    radar.next_scan_sec = -1.0;
-                    continue;
-                }
-                if (radar.next_scan_sec < 0.0) radar.next_scan_sec = sim_time;
-                if (sim_time + 1e-9 < radar.next_scan_sec) continue;
-                radar.scan_due = true;
-                const double skipped = std::max(0.0, sim_time - radar.next_scan_sec);
-                radar.next_scan_sec += (std::floor(skipped / radar.scan_interval_sec) + 1.0) * radar.scan_interval_sec;
-                // Protect against floating-point near-boundary and overflow.
-                if (radar.next_scan_sec <= sim_time + 1e-9)
-                    radar.next_scan_sec = sim_time + radar.scan_interval_sec;
-            }
-        }
-    }
-
-    // Passive receivers and sonars own cadence independently of the
-    // simulation tick. Missed boundaries coalesce into one current observation
-    // phase; we never fabricate historical sensor observations.
-    void schedule_esm_scans() {
-        for (auto& observer : entities) {
-            for (auto& receiver : observer.esm_receivers) {
-                receiver.scan_due = false;
-                if (!observer.alive || observer.is_missile || !observer.vertical.electromagnetic_exposed() ||
-                    !(receiver.scan_interval_sec > 0.0) ||
-                    !std::isfinite(receiver.scan_interval_sec)) {
-                    receiver.next_scan_sec = -1.0;
-                    continue;
-                }
-                if (receiver.next_scan_sec < 0.0) receiver.next_scan_sec = sim_time;
-                if (sim_time + 1e-9 < receiver.next_scan_sec) continue;
-                receiver.scan_due = true;
-                const double skipped = std::max(0.0, sim_time - receiver.next_scan_sec);
-                receiver.next_scan_sec +=
-                    (std::floor(skipped / receiver.scan_interval_sec) + 1.0) *
-                    receiver.scan_interval_sec;
-                if (receiver.next_scan_sec <= sim_time + 1e-9)
-                    receiver.next_scan_sec = sim_time + receiver.scan_interval_sec;
-            }
-        }
-    }
-
-    void schedule_sonar_scans() {
-        for (auto& observer : entities) {
-            for (auto& sonar : observer.sonars) {
-                sonar.scan_due = false;
-                const bool can_listen = sonar.passive_capable;
-                const bool can_active_scan = sonar.active_capable && sonar.active_emitting;
-                if (!observer.alive || observer.is_missile ||
-                    (!can_listen && !can_active_scan) ||
-                    !(sonar.scan_interval_sec > 0.0) ||
-                    !std::isfinite(sonar.scan_interval_sec)) {
-                    sonar.next_scan_sec = -1.0;
-                    continue;
-                }
-                if (sonar.next_scan_sec < 0.0) sonar.next_scan_sec = sim_time;
-                if (sim_time + 1e-9 < sonar.next_scan_sec) continue;
-                sonar.scan_due = true;
-                const double skipped = std::max(0.0, sim_time - sonar.next_scan_sec);
-                sonar.next_scan_sec +=
-                    (std::floor(skipped / sonar.scan_interval_sec) + 1.0) *
-                    sonar.scan_interval_sec;
-                if (sonar.next_scan_sec <= sim_time + 1e-9)
-                    sonar.next_scan_sec = sim_time + sonar.scan_interval_sec;
-            }
-        }
-    }
-
 public:
     // Pure SONAR geometry result/helper is public so deterministic geometry
     // regression tests can validate it without reaching through simulation state.
@@ -2317,17 +2160,7 @@ private:
     }
 
     // GR-014 2.1: phase-local environmental inputs, independent of sensor rolls.
-    struct DetectionEnvironment {
-        OperatingDomain observer_domain;
-        OperatingDomain target_domain;
-        bool electromagnetic_path;
-        double radar_terrain;
-        double esm_terrain;
-        double radar_weather;
-        double horizon_nm;
-    };
-
-    DetectionEnvironment evaluate_detection_environment(
+    GameDetectionEnvironment evaluate_detection_environment(
             const Entity& observer, const Entity& target) const {
         const auto horizon = GameSensorEnvironment::evaluate_horizon(
             observer.vertical, observer.game_horizon_category,
@@ -2342,9 +2175,16 @@ private:
     }
 
     void evaluate_sensors() {
-        schedule_radar_scans();
-        schedule_esm_scans();
-        schedule_sonar_scans();
+        // GR-014 2.1 -> 2.2: platform environment first, independent
+        // equipment cadence and emission snapshot second, then detections.
+        std::vector<GamePlatformEnvironment> platform_environment;
+        platform_environment.reserve(entities.size());
+        for (const auto& platform : entities)
+            platform_environment.push_back(evaluate_platform_environment(platform.vertical));
+        auto availability = game_sensor_availability::prepare(
+            entities, platform_environment, sim_time);
+        active_sonar_emissions = std::move(availability.sonar_emissions);
+        const auto& active_emissions = availability.radar_emissions;
         constexpr double CONTACT_DROP_SEC = 180.0;
         // GR-011: debounce marginal cross-fix geometry. This does not create a
         // new position; it only holds the last accepted fix while two fresh
@@ -2457,38 +2297,6 @@ private:
                     else ++platform;
                 }
             }
-            // Snapshot the actual transmitting radar emitters for this detection
-            // phase. ESM receivers consume this phase-local signal list rather
-            // than treating every scenario entity as a possible emitter.
-            std::map<uint32_t, std::vector<ActiveEmitter>> active_emissions;
-            active_sonar_emissions.clear();
-            for (const auto& emitter : entities) {
-                // Acoustic emissions do not depend on radar, mast exposure or
-                // the electromagnetic horizon.
-                if (!emitter.alive || emitter.is_missile) continue;
-                for (const auto& sonar : emitter.sonars) {
-                    if (sonar.active_capable && sonar.active_emitting && sonar.active_range_nm > 0.0)
-                        active_sonar_emissions.push_back({emitter.id, emitter.side, sonar.sensor_id,
-                            sonar.active_range_nm, sonar.surface_search, sonar.submarine_search, sim_time});
-                }
-                if (!emitter.has_current_radar_emission()) continue;
-                if (emitter.radars.empty() && emitter.platform_source_id == 0) {
-                    active_emissions[emitter.id].push_back({emitter.id, 0,
-                        game_esm::Emission::Standard,
-                        game_esm::emission_factor(game_esm::Emission::Standard)});
-                    continue;
-                }
-                for (const auto& transmitter : emitter.radars) {
-                    const bool transmitting = transmitter.mode_overridden
-                        ? transmitter.active_emitting : emitter.radar_active;
-                    if (!transmitting) continue;
-                    const double factor = game_esm::emission_factor(transmitter.emission);
-                    if (factor <= 0.0) continue;
-                    active_emissions[emitter.id].push_back({emitter.id,
-                        transmitter.sensor_id, transmitter.emission, factor});
-                }
-            }
-
             for (const auto& target : entities) {
                 if (!target.alive || target.side == viewer_side) continue;
                 bool radar_detected = false;
@@ -2509,6 +2317,8 @@ private:
                     const double d = distance(sensor, target);
                     const size_t signature = static_cast<size_t>(target.radar_signature);
                     const auto environment = evaluate_detection_environment(sensor, target);
+                    const auto pair_availability = game_sensor_availability::evaluate_pair(
+                        environment, target.is_submarine);
                     for (const auto& radar : sensor.radars) {
                         if (!radar.scan_due) {
                             if (prior != contacts.end() && radar.next_scan_sec > sim_time &&
@@ -2518,19 +2328,12 @@ private:
                                 between_scans = true;
                             continue;
                         }
-                        if (!environment.electromagnetic_path) continue;
-                        const bool airborne = environment.target_domain == OperatingDomain::Air;
-                        // Domain eligibility is internal game truth, never classification evidence.
-                        double envelope = 0.0;
-                        if (airborne && radar.air_search)
-                            envelope = radar.air_detection_nm[signature];
-                        else if (!airborne && radar.surface_search)
-                            envelope = radar.surface_detection_nm[signature];
-                        // Terrain is an eligibility condition, not a weather
-                        // probability modifier. A zero factor is a hard block
-                        // (for example, an island); partial factors reduce the
-                        // path's effective envelope.
-                        if (environment.radar_terrain <= 0.0) continue;
+                        if (!pair_availability.radar_due(radar)) continue;
+                        // Availability selected the role; detection applies the
+                        // existing game envelope and environmental modifiers.
+                        double envelope = pair_availability.airborne
+                            ? radar.air_detection_nm[signature]
+                            : radar.surface_detection_nm[signature];
                         envelope = game_radar_range(envelope * environment.radar_terrain);
                         const double eligible_range = std::min(envelope, environment.horizon_nm);
                         if (eligible_range <= 0.0 || d > eligible_range + 1e-9) continue;
@@ -2594,10 +2397,7 @@ private:
                     // Only target-noise evidence is consumed here; active echoes
                     // and AIR intercepts are separate later work packages.
                     for (const auto& sonar : sensor.sonars) {
-                        if (!sonar.scan_due || !sonar.passive_capable) continue;
-                        const bool domain_eligible = target.is_submarine
-                            ? sonar.submarine_search : sonar.surface_search;
-                        if (!domain_eligible) continue;
+                        if (!pair_availability.passive_sonar_due(sonar)) continue;
                         const double probability = game_passive_sonar_detection_probability(
                             d, sonar.passive_range_nm, target);
                         if (probability <= 0.0) continue;
@@ -2643,9 +2443,7 @@ private:
 
                     // Active echo evaluation is distinct from passive listening.
                     for (const auto& sonar : sensor.sonars) {
-                        if (!sonar.scan_due || !sonar.active_capable || !sonar.active_emitting) continue;
-                        const bool eligible = target.is_submarine ? sonar.submarine_search : sonar.surface_search;
-                        if (!eligible) continue;
+                        if (!pair_availability.active_sonar_due(sonar)) continue;
                         const double probability = game_active_sonar_detection_probability(d, sonar.active_range_nm, target);
                         if (probability <= 0.0) continue;
                         const double roll = game_active_sonar_detection_roll(target.id, sensor.id, sonar.sensor_id, sim_time);
@@ -2675,24 +2473,8 @@ private:
                     // list. Each physical receiver independently evaluates each
                     // active signal; the receiver's own radar mode is irrelevant.
                     const auto signals = active_emissions.find(target.id);
-                    if (!environment.electromagnetic_path || signals == active_emissions.end() || d <= 0) continue;
-                    // Compatibility for older in-memory test fixtures and
-                    // synthetic entities that predate per-receiver catalog data.
-                    std::vector<ESMReceiverRuntime> legacy_receiver;
-                    const std::vector<ESMReceiverRuntime>* receiver_list = &sensor.esm_receivers;
-                    if (receiver_list->empty() && sensor.esm_range_nm > 0.0) {
-                        ESMReceiverRuntime fallback{};
-                        fallback.nominal_range_nm = sensor.esm_range_nm;
-                        fallback.bearing_error_deg = sensor.esm_error_deg;
-                        fallback.generation = sensor.esm_generation;
-                        fallback.scan_due = true; // Legacy fixtures observe every phase.
-                        std::snprintf(fallback.name, sizeof(fallback.name), "%s",
-                            sensor.esm_sensor_name[0] ? sensor.esm_sensor_name : "ESM");
-                        legacy_receiver.push_back(fallback);
-                        receiver_list = &legacy_receiver;
-                    }
-                    for (const auto& receiver : *receiver_list) {
-                        if (!receiver.scan_due) continue;
+                    if (!pair_availability.esm_path || signals == active_emissions.end() || d <= 0) continue;
+                    for (const auto& receiver : availability.receivers_for(sensor.id)) {
                         const double nominal_esm = game_esm_range(receiver.nominal_range_nm);
                         if (nominal_esm <= 0.0) continue;
                         const double esm_horizon = environment.horizon_nm *
