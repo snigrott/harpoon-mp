@@ -753,6 +753,38 @@ public:
                         ent.inventory_only_weapons.push_back(info);
                     }
                 }
+                // Audit explicit external-director requirements against the
+                // actual sensor fit. Warn rather than aborting scenario load:
+                // incomplete catalogue fits remain inspectable, while launch
+                // authorization still refuses an incompatible weapon.
+                for (const auto& ref : ship.value("weapons", nlohmann::json::array())) {
+                    const int weapon_id = ref.at("weapon_id").get<int>();
+                    const auto weapon_it = weapons.find(weapon_id);
+                    if (weapon_it == weapons.end()) continue;
+                    const auto weapon_ga = weapon_it->second.value(
+                        "game_attributes", nlohmann::json::object());
+                    const std::string weapon_category =
+                        weapon_it->second.value("category", std::string{});
+                    const auto fc = weapon_ga.value(
+                        "fire_control", nlohmann::json::object());
+                    const bool requires_director =
+                        fc.contains("director_required") &&
+                        fc.at("director_required").is_boolean() &&
+                        fc.at("director_required").get<bool>();
+                    if (!requires_director || weapon_category != "missile") continue;
+                    std::vector<std::string> required_roles;
+                    if (fc.contains("director_roles") && fc.at("director_roles").is_array())
+                        for (const auto& role : fc.at("director_roles"))
+                            if (role.is_string()) required_roles.push_back(role.get<std::string>());
+                    if (!game_fire_control::has_fitted_compatible_director(
+                            ent.radars, required_roles, 0.0)) {
+                        const std::string weapon_name =
+                            weapon_it->second.value("name", std::string("unknown weapon"));
+                        std::fprintf(stderr,
+                            "FIRE CONTROL FIT WARNING: ship %d (%s) carries %s but has no fitted director matching its required roles\\n",
+                            ship_id, ent.name, weapon_name.c_str());
+                    }
+                }
                 const auto emcon = unit.value("emcon", nlohmann::json::object());
                 const std::string radar = emcon.value("radar", std::string("passive"));
                 const auto radar_overrides = emcon.value("radars", nlohmann::json::object());
