@@ -22,7 +22,7 @@ This policy applies to every contributor, automated agent, code change, test, ru
 
 ## Historical versions
 
-- `archive/version-2.3` and `archive/version-2.4` are immutable historical snapshots.
+- `archive/version-2.3` and `archive/version-2.4` are retained historical snapshots.
 - `version-2.3` and `version-2.4` are retired development lines. Do not commit to them, cherry-pick from them, or use them as active specifications unless the project owner explicitly requests historical investigation.
 - Version 2.2, 2.3 and 2.4 documents are retained for provenance and historical context. Verify current 2.5 code, tests, rules, and roadmap before treating any older document as authoritative.
 - The 2.5 development baseline was created from the final 2.4 handoff commit. The archive branch preserves that baseline unchanged.
