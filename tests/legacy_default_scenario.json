@@ -43,7 +43,7 @@
   "units": [
     {
       "unit_id": 1,
-      "ship_id": 2104,
+      "ship_id": 1769,
       "name": "USS Smitty",
       "side": "BLUE",
       "position": {
@@ -65,7 +65,7 @@
     },
     {
       "unit_id": 2,
-      "ship_id": 2104,
+      "ship_id": 1769,
       "name": "USS Ivanator",
       "side": "BLUE",
       "position": {

@@ -10,7 +10,7 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 
 - Domain state and common environmental horizon path added for AIR, SURFACE, PERISCOPE and SUBMERGED; legacy surface scale preserved. Very Low is a provisional original game profile; no physical calibration.
 - Remove submarine height categories and initialize the sonar fixture explicitly submerged. Radar and ESM require electromagnetic exposure; sonar emissions are independent of radar emissions.
-- Targeted synthetic domain/horizon and sonar checks added to core; full core run reaches an unrelated stale Slava source-ID assertion. Remaining five standalone test executables pass. Full native CMake/CTest and live acceptance pending.
+- Targeted synthetic domain/horizon and sonar checks added to core. Updated stale Slava and Perry fixture IDs, moved positive sonar catalog coverage to a fixture with a declared fit, and aligned the cadence regression with the existing radar retention rule. All six standalone C++20 regression executables pass. Native CMake/CTest and live acceptance pending. No runtime or catalog data tuning in the regression follow-up.
 - Next: finish environment, availability, detection and evidence scheduling boundaries; vertical transitions and acoustic environment are separate follow-up work.
 
 ## December 17, 2026 — GR-012 independent radar observations and fused contacts (IMPLEMENTED; CI/LIVE ACCEPTANCE PENDING)

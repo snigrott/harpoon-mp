@@ -830,6 +830,32 @@ int main() {
         if (entity.platform_source_id == 130) victorAcoustic = &entity;
     }
     check(krivakAcoustic && victorAcoustic);
+    // Positive sonar catalog-to-runtime coverage belongs to the fixture
+    // with a declared sonar fit, rather than to the changed Slava record.
+    const SonarSensorRuntime* catalogHullSonar = nullptr;
+    for (const auto& sonar : krivakAcoustic->sonars)
+        if (sonar.sensor_id == 1363) catalogHullSonar = &sonar;
+    check(catalogHullSonar != nullptr);
+    check(catalogHullSonar->active_capable && catalogHullSonar->passive_capable);
+    check(catalogHullSonar->array_type == SonarArrayType::Hull);
+    std::ifstream hullSonarInput(projectRoot / "database" / "sensors" / "mg_332_titan_2t.json");
+    nlohmann::json hullSonarRecord;
+    hullSonarInput >> hullSonarRecord;
+    const auto declaredSonarRange = hullSonarRecord.at("game_attributes").at("max_range_nm").get<double>();
+    check(declaredSonarRange > 0.0);
+    check(catalogHullSonar->active_range_nm == declaredSonarRange);
+    check(catalogHullSonar->passive_range_nm == declaredSonarRange);
+    const auto sonarCatalogSnapshot = sonarAcoustic.build_snapshot(krivakAcoustic->side);
+    bool foundSonarTrack = false;
+    for (size_t i = 0; i < sonarCatalogSnapshot.track_count; ++i) {
+        const auto& track = sonarCatalogSnapshot.tracks[i];
+        if (track.id != krivakAcoustic->id) continue;
+        check(std::abs(track.active_sonar_range_nm -
+                       static_cast<float>(krivakAcoustic->active_sonar_range_nm)) < 1e-5f);
+        foundSonarTrack = true;
+    }
+    check(foundSonarTrack);
+
     check(krivakAcoustic->vertical.domain == OperatingDomain::Surface);
     check(victorAcoustic->vertical.domain == OperatingDomain::Submerged);
     check(!victorAcoustic->vertical.em_mast_deployed);
@@ -999,8 +1025,11 @@ int main() {
     check(slavaCatalog.load_scenario((projectRoot / "tests" / "slava_cmo_catalog.json").string().c_str()));
     check(slavaCatalog.entities.size() == 1);
     const auto& slava = slavaCatalog.entities.front();
-    check(slava.platform_source_id == 87);
-    check(slava.radars.size() == 2); // Top Pair plus Palm Frond.
+    // The fixture now selects catalog record 593, not the retired 87.
+    check(slava.platform_source_id == 593);
+    check(slava.radars.size() == 6); // Includes four non-search radar records.
+    check(std::count_if(slava.radars.begin(), slava.radars.end(),
+        [](const RadarSensorRuntime& radar) { return radar.surface_search || radar.air_search; }) == 2);
     const RadarSensorRuntime* palmFrond = nullptr;
     for (const auto& radar : slava.radars)
         if (radar.sensor_id == 1581) palmFrond = &radar;
@@ -1009,17 +1038,10 @@ int main() {
     check(std::abs(palmFrond->scan_interval_sec - 3.0) < 1e-9);
     check(std::abs(palmFrond->surface_detection_nm[0] - 25.0) < 1e-9);
     check(std::abs(palmFrond->surface_detection_nm[1] - 14.1) < 1e-9);
-    check(std::abs(slava.active_sonar_range_nm - 15.0) < 1e-9);
-    check(!slava.sonars.empty());
-    const SonarSensorRuntime* slavaActivePassiveSonar = nullptr;
-    for (const auto& sonar : slava.sonars)
-        if (sonar.sensor_id == 1362) slavaActivePassiveSonar = &sonar;
-    check(slavaActivePassiveSonar != nullptr);
-    check(slavaActivePassiveSonar->active_capable);
-    check(slavaActivePassiveSonar->passive_capable);
-    check(slavaActivePassiveSonar->array_type == SonarArrayType::Hull);
-    check(std::abs(slavaActivePassiveSonar->active_range_nm - 15.0) < 1e-9);
-    check(std::abs(slavaActivePassiveSonar->passive_range_nm - 15.0) < 1e-9);
+    // The current JSON fit has no modeled sonar equipment records.
+    // Do not infer a sensor or a range merely from the platform's class.
+    check(slava.sonars.empty());
+    check(slava.active_sonar_range_nm == 0.0);
     check(std::abs(slava.gun_range_nm - 11.0) < 1e-9);
     check(std::abs(slava.gun_reload_sec - 2.0) < 1e-9);
     check(slava.gun_rounds_per_salvo == 2);
@@ -1028,13 +1050,13 @@ int main() {
     check(slavaSnapshot.track_count == 1);
     const auto& slavaTrack = slavaSnapshot.tracks[0];
     check(std::abs(slavaTrack.surface_radar_range_nm[1] - 14.1f) < 1e-5f);
-    check(std::abs(slavaTrack.active_sonar_range_nm - 15.0f) < 1e-5f);
+    check(slavaTrack.active_sonar_range_nm == 0.0f);
     check(std::abs(slavaTrack.gun_range_nm - 11.0f) < 1e-5f);
     const auto slavaRings = selected_range_rings(slavaTrack);
     check(slavaRings[0].state == RangeRingState::Available);
-    check(slavaRings[1].state == RangeRingState::Available);
+    check(slavaRings[1].state == RangeRingState::Unavailable);
     check(slavaRings[2].state == RangeRingState::Available);
-    check(unavailable_range_categories(slavaTrack).empty());
+    check(unavailable_range_categories(slavaTrack) == "SONAR");
 
     // Fixed legacy and SI fixtures are equivalent independently of edits to
     // the playable default scenario.
@@ -2248,7 +2270,15 @@ int main() {
     }
     for (double& r : cadence.entities[0].radars[0].surface_detection_nm) r = 0;
     cadence.tick(1.0);
-    check(primary.kind == ContactKind::PassiveFix && primary.last_update_sec == 6.0);
+    // A missed scan preserves the existing radar solution during its
+    // configured grace period, while fresh passive evidence keeps arriving.
+    check(primary.kind == ContactKind::ActiveRadar && primary.last_update_sec == 1.0);
+    check(primary.last_evidence_sec == 6.0);
+    cadence.tick(55.0);
+    check(primary.kind == ContactKind::ActiveRadar && primary.last_update_sec == 1.0);
+    check(primary.last_evidence_sec == 61.0);
+    cadence.tick(1.0);
+    check(primary.kind == ContactKind::PassiveFix && primary.last_update_sec == 62.0);
     cadence.tick(1.0);
     check(primary.kind == ContactKind::PassiveFix);
     for (int i = 0; i < 181; ++i) fusionScenario.tick(1.0);
