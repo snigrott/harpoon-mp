@@ -18,7 +18,10 @@
 #include <filesystem>
 #include <string>
 #include <algorithm>
+#include <cstddef>
 #include <deque>
+#include <iterator>
+#include <vector>
 #include <fstream>
 #include <iomanip>
 #include <sstream>
@@ -166,13 +169,13 @@ static const char* terminal_style_for(const std::string& line) {
 
 static int terminal_rows() {
     struct winsize ws{};
-    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_row >= 14) return ws.ws_row;
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_row > 0) return ws.ws_row;
     return 24;
 }
 
 static int terminal_columns() {
     struct winsize ws{};
-    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col >= 80) return ws.ws_col;
+    if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0) return ws.ws_col;
     return 100;
 }
 
@@ -195,8 +198,8 @@ static std::string dashboard_border(size_t width, size_t split) {
 static std::string dashboard_panel_row(size_t width, size_t split,
                                        const std::string& left, const std::string& right) {
     if (width < 5 || split < 3 || split >= width - 1) return fit_terminal_text(left + " | " + right, width);
-    const size_t left_width = split - 2;
-    const size_t right_width = width - split - 3;
+    const size_t left_width = split - 1;
+    const size_t right_width = width - split - 2;
     return "|" + fit_terminal_text(left, left_width) +
            std::string(left_width - std::min(left_width, left.size()), ' ') +
            "|" + fit_terminal_text(right, right_width) +
@@ -282,9 +285,6 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
     blue_force << " BLUE     Units " << units[0] << " | Missiles " << missiles[0];
     red_force << " RED      Units " << units[1] << " | Missiles " << missiles[1];
     neutral_force << " NEUTRAL  Units " << units[2] << " | Missiles " << missiles[2];
-    put(4, dashboard_panel_row(width, split, blue_force.str(), ""));
-    put(5, dashboard_panel_row(width, split, red_force.str(), ""));
-    put(6, dashboard_panel_row(width, split, neutral_force.str(), ""));
     put(7, dashboard_border(width, split));
 
     const size_t event_top = 8;
