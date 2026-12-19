@@ -159,10 +159,10 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     else
         qWarning() << "1:50m geographic land layer unavailable:" << landError;
 
-    QString elevationPath = QStringLiteral("maps/regional/ne_10m_norwegian_sea_elevation_bands.geojson");
+    QString elevationPath = QStringLiteral("maps/regional/etopo2022_norwegian_sea_onc_elevation_bands.geojson");
 #ifdef HARPOON_SOURCE_DIR
     if (!QFile::exists(elevationPath))
-        elevationPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/regional/ne_10m_norwegian_sea_elevation_bands.geojson");
+        elevationPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/regional/etopo2022_norwegian_sea_onc_elevation_bands.geojson");
 #endif
     QString elevationError;
     if (elevationMap_.load(elevationPath, elevationError))
