@@ -2270,13 +2270,18 @@ int main() {
     radarTrackScenario.queue_command(Side::Blue, markHostile);
     radarTrackScenario.tick(1.0);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).affiliation == ContactAffiliation::Unknown);
-    // Classification stages retain the current side-owned designator; no authoritative domain is inferred.
-    radarTrackScenario.blue_contacts.at(radarTarget.id).classified = true;
-    radarTrackScenario.tick(1.0); // A later sensor update must not erase classification.
-    check(radarTrackScenario.blue_contacts.at(radarTarget.id).classified);
+    // Two independent observations from this exclusive surface-search radar
+    // support a surface-domain classification. The side-owned designator
+    // advances from CONTACT to SKUNK without revealing platform identity.
+    radarTrackScenario.tick(1.0);
+    const auto& classifiedContact =
+        radarTrackScenario.blue_contacts.at(radarTarget.id);
+    check(classifiedContact.classified);
+    check(classifiedContact.contact_type == "surface");
     const auto classifiedSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
     const TrackState* classifiedTrack = findRadarTrack(classifiedSnapshot);
-    check(classifiedTrack != nullptr && std::string(classifiedTrack->label) == "CONTACT-001");
+    check(classifiedTrack != nullptr && classifiedTrack->classified == 1 &&
+          std::string(classifiedTrack->label) == "SKUNK-001");
     // Only positive platform identification replaces the brevity designation.
     radarTrackScenario.blue_contacts.at(radarTarget.id).platform_identified = true;
     const auto identifiedSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
