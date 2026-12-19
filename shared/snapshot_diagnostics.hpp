@@ -29,8 +29,17 @@ inline std::string snapshot_picture_summary(const SnapshotPacket& snapshot) {
             << " Q=" << contact_quality_name(t.fcs_quality)
             << " LOB=" << static_cast<unsigned>(t.esm_live_bearing_count)
             << "/" << static_cast<unsigned>(t.esm_bearing_count);
-        if (t.solution == ContactSolution::Exact)
-            out << " radar=" << ring_state_name(selected_range_rings(t)[0].state);
+        if (t.solution == ContactSolution::Exact) {
+            // Some friendly/legacy snapshots legitimately have no displayable
+            // sensor or weapon ranges. Never index the range list until its
+            // contents have been checked: this diagnostic runs on every
+            // connected client's snapshot and must not take down the server.
+            const auto rings = selected_range_rings(t);
+            if (!rings.empty())
+                out << " radar=" << ring_state_name(rings.front().state);
+            else
+                out << " radar=unavailable";
+        }
     }
     return out.str();
 }
