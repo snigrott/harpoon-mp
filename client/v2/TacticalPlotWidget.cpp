@@ -1,9 +1,11 @@
 #include "TacticalPlotWidget.hpp"
+#include "GeographicMapLayer.hpp"
 #include "contact_presentation.hpp"
 #include "game_esm.hpp"
 
 #include <QPainter>
 #include <QDebug>
+#include <QFile>
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <QPaintEvent>
@@ -34,6 +36,18 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     setMouseTracking(true);
     QString error;
     if (!reloadMapPalette(error)) qWarning() << "Map palette: using built-in defaults:" << error;
+
+    QString mapPath = QStringLiteral("maps/global/ne_110m_land.geojson");
+#ifdef HARPOON_SOURCE_DIR
+    if (!QFile::exists(mapPath))
+        mapPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/global/ne_110m_land.geojson");
+#endif
+    QString mapError;
+    if (geographicMap_.load(mapPath, mapError))
+        qInfo() << "Geographic land layer loaded:" << mapPath
+                << "(" << geographicMap_.polygonCount() << "polygons)";
+    else
+        qWarning() << "Geographic land layer unavailable:" << mapError;
 }
 
 bool TacticalPlotWidget::reloadMapPalette(QString& error) {
@@ -123,6 +137,11 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         debugView_ && haveDebugTruth_ ? debugTruth_ : snapshot_;
     const double centerLat = geographicSource.map_center_lat;
     const double centerLon = geographicSource.map_center_lon;
+    geographicMap_.setOrigin(centerLat, centerLon);
+    const auto mapColors = palette_.base_colors(mapStyle_);
+    geographicMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
+                        QColor(QString::fromStdString(mapColors.land)),
+                        QColor(QString::fromStdString(palette_.coastline)));
     const double lonNmPerDegree = 60.0 * std::cos(centerLat * Pi / 180.0);
     const double centerX = rect().center().x();
     const double centerY = rect().center().y();

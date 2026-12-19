@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "layers": [
+    {
+      "id": "global_land_110m",
+      "name": "Natural Earth 1:110m land polygons",
+      "file": "global/ne_110m_land.geojson",
+      "format": "GeoJSON",
+      "source": "Natural Earth",
+      "source_version": "4.0.0",
+      "source_revision": "ca96624a56bd078437bca8184e78163e5039ad19",
+      "license": "Public domain",
+      "coordinate_reference": "WGS84 / CRS84; GeoJSON coordinates are longitude, latitude",
+      "purpose": "Generalized global land fill for tactical display only",
+      "navigational_use": false
+    }
+  ]
+}

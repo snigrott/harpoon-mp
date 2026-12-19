@@ -4,6 +4,7 @@
 #include "display_history.hpp"
 #include "display_motion.hpp"
 #include "map_palette.hpp"
+#include "GeographicMapLayer.hpp"
 #include "contact_presentation.hpp"
 #include "range_presentation.hpp"
 
@@ -52,6 +53,7 @@ private:
     ContactDisplayOptions contactDisplayOptions_{};
     RangeDisplayOptions rangeDisplayOptions_{};
     MapPalette palette_{};
+    GeographicMapLayer geographicMap_{};
     MapStyle mapStyle_{MapStyle::Tactical};
     SnapshotPacket snapshot_{};
     SnapshotPacket debugTruth_{};
