@@ -43,6 +43,17 @@
       ],
       "confidence": "medium",
       "notes": "CMO source_parameters explicitly lists INS navigation and bearing_only_launch; source also identifies an IR seeker for the surface-attack missile and a UMGT-1 torpedo payload for ASW. The payload's detailed acoustic mode and whether a dedicated platform director is required are not fully specified. BOL flag applies to the missile launch, not proof of all ASW employment modes."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "infrared",
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "medium",
+      "notes": "The surface-attack missile is identified with an IR seeker; the ASW payload is an acoustic-homing torpedo. Neither is an RF radar emission detectable by ESM. The payload's exact acoustic modes remain provisional as noted in fire_control."
     }
   },
   "source_parameters": {

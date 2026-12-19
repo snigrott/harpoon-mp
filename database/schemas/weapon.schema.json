@@ -294,6 +294,70 @@
               "type": "string"
             }
           }
+        },
+        "seeker_emission": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Explicit weapon seeker and missile-borne RF emission metadata. This is separate from external platform illumination, command-guidance links, and non-RF acoustic/IR/EO sensing. RF ESM can detect only an active RF emitter.",
+          "required": [
+            "seeker_types",
+            "rf_emission_mode",
+            "rf_emission_activation_phase",
+            "confidence",
+            "notes"
+          ],
+          "properties": {
+            "seeker_types": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "active_radar",
+                  "semi_active_radar",
+                  "passive_radar",
+                  "passive_anti_radiation",
+                  "infrared",
+                  "electro_optical",
+                  "command_guided",
+                  "inertial",
+                  "active_acoustic",
+                  "passive_acoustic",
+                  "wake",
+                  "none",
+                  "unknown"
+                ]
+              }
+            },
+            "rf_emission_mode": {
+              "enum": [
+                "active_radar",
+                "non_radiating",
+                "unknown"
+              ],
+              "description": "Whether the missile itself transmits an RF radar signal. External illumination and command links are not missile seeker emissions."
+            },
+            "rf_emission_activation_phase": {
+              "enum": [
+                "launch",
+                "midcourse",
+                "terminal_acquisition",
+                "never",
+                "unknown"
+              ],
+              "description": "Flight phase when the missile-borne RF emission is active. Use never for passive, semi-active, IR/EO, acoustic, inertial, and command-guided receivers."
+            },
+            "confidence": {
+              "enum": [
+                "high",
+                "medium",
+                "low",
+                "unknown"
+              ]
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
         }
       }
     },

@@ -34,6 +34,15 @@
       ],
       "confidence": "medium",
       "notes": "Record identifies INS navigation and a land target, but does not document target-coordinate programming, midcourse updates, or terminal guidance details. Treat as coordinate-targeted inertial weapon; BOL eligibility is not established."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "inertial"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "medium",
+      "notes": "The record identifies INS navigation and no terminal seeker. No missile-borne RF seeker emission is represented. Target-coordinate programming and any unlisted update link remain outside this record."
     }
   }
 }
