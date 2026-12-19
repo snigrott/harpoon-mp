@@ -1,4 +1,5 @@
 #include "map_palette.hpp"
+#include "range_presentation.hpp"
 #include <iostream>
 #define CHECK(expr) do { if (!(expr)) { std::cerr << "Failed: " << #expr << "\n"; return 1; } } while (false)
 #include <limits>
@@ -74,4 +75,30 @@ int main() {
     CHECK(p.elevation_color(200) == "#747B4D");
     std::filesystem::remove(temp);
     CHECK(!p.load(temp, error) && p.water == "#112233");
+
+    // Each fitted radar and sonar has its own display ring. Radar rings remain
+    // visible but are marked inactive while their transmitters are silent.
+    TrackState own{};
+    own.solution = ContactSolution::Exact;
+    own.sensor_count = 3;
+    own.sensors[0].family = SensorFamily::Radar;
+    std::snprintf(own.sensors[0].name, sizeof(own.sensors[0].name), "Air Search");
+    own.sensors[0].range_nm = 56.2f;
+    own.sensors[0].range_requires_emission = 1;
+    own.sensors[0].emitting = 0;
+    own.sensors[1].family = SensorFamily::Radar;
+    std::snprintf(own.sensors[1].name, sizeof(own.sensors[1].name), "Surface Search");
+    own.sensors[1].range_nm = 14.1f;
+    own.sensors[1].range_requires_emission = 1;
+    own.sensors[1].emitting = 1;
+    own.sensors[2].family = SensorFamily::Sonar;
+    std::snprintf(own.sensors[2].name, sizeof(own.sensors[2].name), "Hull Sonar");
+    own.sensors[2].range_nm = 3.0f;
+    const auto rings = selected_range_rings(own);
+    CHECK(rings.size() == 5);
+    CHECK(rings[0].kind == RangeRingKind::Radar && rings[0].radius_nm == 56.2);
+    CHECK(rings[0].state == RangeRingState::Inactive);
+    CHECK(rings[0].label.find("Air Search") != std::string::npos);
+    CHECK(rings[1].kind == RangeRingKind::Radar && rings[1].state == RangeRingState::Available);
+    CHECK(rings[2].kind == RangeRingKind::Sonar && rings[2].radius_nm == 3.0);
 }
