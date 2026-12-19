@@ -90,16 +90,19 @@ static void crash_signal_handler(int signal_number) {
         } while (value != 0 && count < sizeof(number));
         if (signal_number < 0) (void)::write(fd, "-", 1);
         while (count > 0) (void)::write(fd, &number[--count], 1);
-        (void)::write(fd, "\nLast server checkpoint: ", 25);
+        static constexpr char checkpoint_prefix[] = "\nLast server checkpoint: ";
+        (void)::write(fd, checkpoint_prefix, sizeof(checkpoint_prefix) - 1);
         const char* checkpoint = crash_checkpoint_name(crash_checkpoint);
         size_t length = 0;
         while (checkpoint[length] != '\0') ++length;
         (void)::write(fd, checkpoint, length);
-        (void)::write(fd, "\nNative backtrace (best effort):\n", 34);
+        static constexpr char backtrace_prefix[] = "\nNative backtrace (best effort):\n";
+        (void)::write(fd, backtrace_prefix, sizeof(backtrace_prefix) - 1);
         void* frames[64];
         const int frame_count = ::backtrace(frames, 64);
         if (frame_count > 0) ::backtrace_symbols_fd(frames, frame_count, fd);
-        (void)::write(fd, "=== END FATAL SIGNAL ===\n", 26);
+        static constexpr char suffix[] = "=== END FATAL SIGNAL ===\n";
+        (void)::write(fd, suffix, sizeof(suffix) - 1);
         (void)::close(fd);
     }
     _exit(128 + signal_number);
