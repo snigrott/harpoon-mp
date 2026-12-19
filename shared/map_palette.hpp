@@ -10,6 +10,7 @@
 #include <utility>
 
 enum class MapStyle { Tactical, Topographic, Bathymetric };
+enum class MapColorScheme { DefaultMap, ONC };
 
 // Client presentation only. Values are not terrain data or navigation limits.
 struct MapPalette {
@@ -37,6 +38,12 @@ struct MapPalette {
         {2700,"#967A64"},{3600,"#AD9D91"},{5000,"#D7D7D7"}};
     std::vector<Band> depth{{0,"#345A76"},{10,"#2D506B"},{50,"#24445E"},
         {200,"#1B354B"},{1000,"#142B40"},{2000,"#10263A"},{3000,"#0D2233"},{6000,"#061522"}};
+    std::vector<Band> depth_onc{{0,"#8FB7C8"},{10,"#79AFC4"},{50,"#5E9BB7"},
+        {200,"#3D789B"},{1000,"#285B7D"},{2000,"#1D4566"},{3000,"#153650"},{6000,"#0B2238"}};
+
+    const std::vector<Band>& depth_bands(MapColorScheme scheme) const {
+        return scheme == MapColorScheme::ONC ? depth_onc : depth;
+    }
 
     static std::string read_color(const nlohmann::json& v) {
         const auto color = v.get<std::string>();
@@ -97,6 +104,9 @@ struct MapPalette {
             next.no_data = read_color(root.at("no_data"));
             next.elevation = read_bands(root.at("elevation_bands"));
             next.depth = read_bands(root.at("depth_bands"));
+            next.depth_onc = root.contains("depth_schemes") &&
+                root.at("depth_schemes").contains("onc")
+                    ? read_bands(root.at("depth_schemes").at("onc")) : next.depth;
             if (root.at("schema_version") == 2) {
                 const auto& styles = root.at("styles");
                 next.topographic = read_base_colors(styles.at("topographic"));
@@ -122,8 +132,8 @@ struct MapPalette {
         return band_color(elevation, metres);
     }
 
-    const std::string& depth_color(double metres) const {
-        return band_color(depth, metres);
+    const std::string& depth_color(double metres, MapColorScheme scheme = MapColorScheme::DefaultMap) const {
+        return band_color(depth_bands(scheme), metres);
     }
 
     // Lower bound inclusive; no data is explicit, never converted to zero.
