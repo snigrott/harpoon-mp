@@ -91,6 +91,11 @@ if(BUILD_TESTING)
     target_link_libraries(test_geographic_map_layer PRIVATE sim_core Qt6::Widgets)
     add_test(NAME geographic_map_layer COMMAND test_geographic_map_layer)
 
+    add_executable(test_contact_symbols tests/test_contact_symbols.cpp)
+    target_include_directories(test_contact_symbols PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
+    target_link_libraries(test_contact_symbols PRIVATE sim_core Qt6::Widgets)
+    add_test(NAME contact_symbols COMMAND test_contact_symbols)
+
     add_executable(test_platform_import tests/test_platform_import.cpp)
     target_link_libraries(test_platform_import PRIVATE sim_core)
     add_test(NAME platform_import COMMAND test_platform_import)

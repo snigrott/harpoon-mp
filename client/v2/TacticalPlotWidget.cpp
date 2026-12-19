@@ -2,6 +2,7 @@
 #include "GeographicMapLayer.hpp"
 #include "BathymetryMapLayer.hpp"
 #include "contact_presentation.hpp"
+#include "ContactSymbolRenderer.hpp"
 #include "game_esm.hpp"
 
 #include <QPainter>
@@ -11,7 +12,6 @@
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <QPaintEvent>
-#include <QPainterPath>
 #include <QFontMetricsF>
 #include <QStringList>
 #include <QTimer>
@@ -27,88 +27,7 @@ const QColor Hostile(255, 75, 75);
 const QColor Unknown(255, 226, 103);
 const QColor Neutral(80, 220, 128);
 
-void draw2525ContactSymbol(QPainter& p, const QPointF& center, double r,
-                           const QColor& color, ContactAffiliation affiliation,
-                           PlatformDomain domain) {
-    p.save();
-    p.setPen(QPen(color, 2.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-    p.setBrush(Qt::NoBrush);
 
-    // MIL-STD-2525 affiliation frame is independent of platform domain.
-    // Keep the complete affiliation border around every maritime domain.
-    QPainterPath frame;
-    if (affiliation == ContactAffiliation::Friendly) {
-        frame.addEllipse(QRectF(center.x()-r, center.y()-r, 2*r, 2*r));
-    } else if (affiliation == ContactAffiliation::Hostile) {
-        frame.moveTo(center.x(), center.y()-r);
-        frame.lineTo(center.x()+r, center.y());
-        frame.lineTo(center.x(), center.y()+r);
-        frame.lineTo(center.x()-r, center.y());
-        frame.closeSubpath();
-    } else if (affiliation == ContactAffiliation::Neutral) {
-        frame.addRect(QRectF(center.x()-r*0.78, center.y()-r*0.78,
-                             r*1.56, r*1.56));
-    } else {
-        // Unknown-affiliation quatrefoil frame.
-        frame.moveTo(center.x(), center.y()-r);
-        frame.cubicTo(center.x()+r*0.22, center.y()-r*0.55,
-                      center.x()+r*0.78, center.y()-r*0.78,
-                      center.x()+r, center.y());
-        frame.cubicTo(center.x()+r*0.55, center.y()+r*0.22,
-                      center.x()+r*0.78, center.y()+r*0.78,
-                      center.x(), center.y()+r);
-        frame.cubicTo(center.x()-r*0.22, center.y()+r*0.55,
-                      center.x()-r*0.78, center.y()+r*0.78,
-                      center.x()-r, center.y());
-        frame.cubicTo(center.x()-r*0.55, center.y()-r*0.22,
-                      center.x()-r*0.78, center.y()-r*0.78,
-                      center.x(), center.y()-r);
-        frame.closeSubpath();
-    }
-    // Draw the affiliation frame after the internal glyph so it remains
-    // continuous and visibly encloses the complete domain symbol.
-
-    // Compact vector domain icons; heading/course remains a separate vector.
-    if (domain == PlatformDomain::Surface) {
-        p.drawLine(QPointF(center.x()-r*0.52, center.y()+r*0.18),
-                   QPointF(center.x()+r*0.52, center.y()+r*0.18));
-        p.drawLine(QPointF(center.x()-r*0.42, center.y()+r*0.18),
-                   QPointF(center.x()-r*0.27, center.y()+r*0.43));
-        p.drawLine(QPointF(center.x()-r*0.27, center.y()+r*0.43),
-                   QPointF(center.x()+r*0.38, center.y()+r*0.43));
-        p.drawLine(QPointF(center.x()+r*0.38, center.y()+r*0.43),
-                   QPointF(center.x()+r*0.52, center.y()+r*0.18));
-        p.drawLine(QPointF(center.x(), center.y()-r*0.42),
-                   QPointF(center.x(), center.y()+r*0.16));
-        p.drawLine(QPointF(center.x()-r*0.16, center.y()-r*0.16),
-                   QPointF(center.x()+r*0.16, center.y()-r*0.16));
-    } else if (domain == PlatformDomain::Air) {
-        p.drawLine(QPointF(center.x(), center.y()-r*0.48),
-                   QPointF(center.x(), center.y()+r*0.48));
-        p.drawLine(QPointF(center.x()-r*0.58, center.y()-r*0.02),
-                   QPointF(center.x()+r*0.58, center.y()-r*0.02));
-        p.drawLine(QPointF(center.x()-r*0.28, center.y()+r*0.34),
-                   QPointF(center.x()+r*0.28, center.y()+r*0.34));
-        p.drawLine(QPointF(center.x()-r*0.28, center.y()+r*0.34),
-                   QPointF(center.x(), center.y()+r*0.48));
-        p.drawLine(QPointF(center.x()+r*0.28, center.y()+r*0.34),
-                   QPointF(center.x(), center.y()+r*0.48));
-    } else if (domain == PlatformDomain::Subsurface) {
-        p.drawLine(QPointF(center.x()-r*0.58, center.y()),
-                   QPointF(center.x()+r*0.58, center.y()));
-        p.drawLine(QPointF(center.x()-r*0.58, center.y()),
-                   QPointF(center.x()-r*0.40, center.y()+r*0.20));
-        p.drawLine(QPointF(center.x()-r*0.40, center.y()+r*0.20),
-                   QPointF(center.x()+r*0.40, center.y()+r*0.20));
-        p.drawLine(QPointF(center.x()+r*0.40, center.y()+r*0.20),
-                   QPointF(center.x()+r*0.58, center.y()));
-        p.drawRect(QRectF(center.x()-r*0.12, center.y()-r*0.22, r*0.24, r*0.22));
-    } else {
-        p.drawEllipse(center, r*0.12, r*0.12);
-    }
-    p.drawPath(frame);
-    p.restore();
-}
 }
 
 TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {

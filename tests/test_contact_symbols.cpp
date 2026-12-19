@@ -1,0 +1,68 @@
+#include "ContactSymbolRenderer.hpp"
+#include <QImage>
+#include <cstdio>
+#include <cstdlib>
+
+static void check(bool ok, const char* message) {
+    if (!ok) {
+        std::fprintf(stderr, "Contact symbol: %s\n", message);
+        std::abort();
+    }
+}
+
+static QImage render(ContactAffiliation affiliation, PlatformDomain domain,
+                     const QColor& fill, double radius = 16.0) {
+    QImage image(64, 64, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::transparent);
+    QPainter painter(&image);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(QPen(Qt::magenta, 3.0));
+    painter.setBrush(Qt::cyan);
+    const QPen originalPen = painter.pen();
+    const QBrush originalBrush = painter.brush();
+    draw2525ContactSymbol(painter, QPointF(32, 32), radius, fill, affiliation, domain);
+    check(painter.pen() == originalPen && painter.brush() == originalBrush,
+          "renderer must restore painter state");
+    check(!painter.hasClipping(), "renderer must restore clipping");
+    painter.end();
+    return image;
+}
+
+int main() {
+    const ContactAffiliation affiliations[] = {ContactAffiliation::Friendly,
+        ContactAffiliation::Hostile, ContactAffiliation::Neutral, ContactAffiliation::Unknown};
+    const QColor colors[] = {QColor(70,185,255), QColor(255,75,75),
+        QColor(80,220,128), QColor(255,226,103)};
+    const PlatformDomain domains[] = {PlatformDomain::Surface, PlatformDomain::Air,
+        PlatformDomain::Subsurface, PlatformDomain::Unknown};
+    for (int i = 0; i < 4; ++i) {
+        for (auto domain : domains) {
+            for (double radius : {7.0, 8.0, 16.0}) {
+                const auto picture = render(affiliations[i], domain, colors[i], radius);
+                int fillPixels = 0, inkPixels = 0;
+                for (int y = 0; y < picture.height(); ++y) {
+                    for (int x = 0; x < picture.width(); ++x) {
+                        const auto pixel = picture.pixelColor(x, y);
+                        if (pixel == colors[i]) ++fillPixels;
+                        if (pixel.alpha() > 200 && pixel.red() < 35 &&
+                            pixel.green() < 35 && pixel.blue() < 35) ++inkPixels;
+                    }
+                }
+                check(fillPixels > 5, "visible affiliation-color interior");
+                check(inkPixels > 5, "visible contrasting outline and glyph");
+                check(picture.pixelColor(0, 0).alpha() == 0, "outside remains transparent");
+            }
+        }
+    }
+    const auto air = contact2525Frame(ContactAffiliation::Friendly, PlatformDomain::Air);
+    const auto sub = contact2525Frame(ContactAffiliation::Friendly, PlatformDomain::Subsurface);
+    const auto surface = contact2525Frame(ContactAffiliation::Friendly, PlatformDomain::Surface);
+    check(air != sub && air != surface && sub != surface, "domain frame shapes differ");
+    check(render(ContactAffiliation::Hostile, PlatformDomain::Air, colors[1]) !=
+          render(ContactAffiliation::Hostile, PlatformDomain::Subsurface, colors[1]),
+          "air and subsurface symbols differ");
+    const auto faded = render(ContactAffiliation::Friendly, PlatformDomain::Surface,
+                              QColor(70,185,255,80));
+    check(faded.pixelColor(37, 25).alpha() > 0 &&
+          faded.pixelColor(37, 25).alpha() < 255, "historical fill remains translucent");
+}
