@@ -24,6 +24,11 @@ struct PlatformContactRecord {
     ContactAffiliation affiliation = ContactAffiliation::Unknown;
     bool platform_identified = false;
     std::string contact_type = "unknown";
+    // Evidence that actually supported the current classification, plus a
+    // chronological record of each knowledge transition. These are local to
+    // this observer and never contain authoritative target attributes.
+    std::string classification_reason;
+    std::vector<std::string> classification_history;
     std::vector<RadarObservation> radar_observations;
     std::vector<game_esm::Bearing> esm_observations;
     std::vector<SonarObservation> sonar_observations;
