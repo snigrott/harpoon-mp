@@ -75,6 +75,12 @@ pkill -x sim_server 2>/dev/null || true
 pkill -x sim_client 2>/dev/null || true
 sleep 1
 
+# Clear the old server dashboard before CMake writes compiler/test output.
+# Reset attributes as well as clearing the visible screen and returning home.
+if [ -t 1 ]; then
+    printf '\\033[0m\\033[2J\\033[H'
+fi
+
 echo
 echo "== Removing existing local build =="
 # Delete only the fixed generated build directory, not the checkout,
