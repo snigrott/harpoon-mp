@@ -21,6 +21,7 @@
     ],
     "min_range_nm": 2,
     "max_range_nm": 30,
+    "speed_kts": 560,
     "damage_dp": 185,
     "guidance": "INS navigation with IR seeker; deploys UMGT-1 torpedo payload",
     "role": "dual_role",

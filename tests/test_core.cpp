@@ -1432,6 +1432,11 @@ int main() {
         std::fprintf(stderr, "scenario load error: %s\n", scenario.load_error.c_str());
     check(!scenario.load_error.size());
     check(!scenario.entities.empty());
+    const auto petrov = std::find_if(scenario.entities.begin(), scenario.entities.end(),
+        [](const Entity& entity) { return entity.id == 3; });
+    check(petrov != scenario.entities.end());
+    check(std::string(petrov->weapon_name).find("SS-N-14 Silex") != std::string::npos);
+    check(petrov->weapon_speed_kts == 560.0);
     check(scenario.game_horizon_catalog.height_m(GameHorizonCategory::Frigate) == 26.0);
     check(scenario.game_horizon_catalog.height_m(GameHorizonCategory::Cruiser) == 30.0);
     // Verify scenario-owned settings reach the runtime without catalog data.

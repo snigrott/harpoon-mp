@@ -725,16 +725,24 @@ public:
                                (ga.value("role", std::string{}) == "anti_ship" ||
                                 ga.value("role", std::string{}) == "dual_role") &&
                                missile_slot < 2) {
+                        const double weapon_range_nm = optional_number(ga, "max_range_nm", 0.0);
+                        const double weapon_speed_kts = optional_number(ga, "speed_kts", 0.0);
+                        if (!std::isfinite(weapon_range_nm) || weapon_range_nm <= 0.0 ||
+                            !std::isfinite(weapon_speed_kts) || weapon_speed_kts <= 0.0) {
+                            throw std::runtime_error("launchable surface weapon " +
+                                std::to_string(weapon_id) + " (" + wname +
+                                ") requires positive max_range_nm and speed_kts");
+                        }
                         char* dst_name = missile_slot == 0 ? ent.weapon_name : ent.alt_weapon_name;
                         std::snprintf(dst_name, 32, "%s", wname.c_str());
                         if (missile_slot == 0) {
-                            ent.weapon_range_nm=optional_number(ga, "max_range_nm", 0.0); ent.weapon_speed_kts=optional_number(ga, "speed_kts", 0.0);
+                            ent.weapon_range_nm=weapon_range_nm; ent.weapon_speed_kts=weapon_speed_kts;
                             ent.weapon_damage_dp=static_cast<int>(std::lround(optional_number(ga, "damage_dp", 0.0))); ent.ammo=ent.max_ammo=quantity;
                             ent.weapon_director_required = director_required;
                             ent.weapon_launch_solution = launch_solution;
                             ent.weapon_director_roles = director_roles;
                         } else {
-                            ent.alt_weapon_range_nm=optional_number(ga, "max_range_nm", 0.0); ent.alt_weapon_speed_kts=optional_number(ga, "speed_kts", 0.0);
+                            ent.alt_weapon_range_nm=weapon_range_nm; ent.alt_weapon_speed_kts=weapon_speed_kts;
                             ent.alt_weapon_damage_dp=static_cast<int>(std::lround(optional_number(ga, "damage_dp", 0.0))); ent.alt_ammo=ent.alt_max_ammo=quantity;
                             ent.alt_weapon_director_required = director_required;
                             ent.alt_weapon_launch_solution = launch_solution;
