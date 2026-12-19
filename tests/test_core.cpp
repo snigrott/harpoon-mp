@@ -814,6 +814,10 @@ int main() {
     scheduled.tick(4.0);
     check(initialScan.previous_radar_update_sec == 11.0);
     check(initialScan.motion_known);
+    // The second continuous radar plot upgrades the initial bearing-only
+    // detection to positional immediately; no 180-second wait is required.
+    check(initialScan.radar_only_quality == FireControlQuality::Positional);
+    check(initialScan.fcs_quality == FireControlQuality::Positional);
     // Exercise an actual EMCON interruption. radar_active is derived state
     // and must not be used as a surrogate command.
     scheduled.entities[0].emcon_mode = EmconMode::Passive;
