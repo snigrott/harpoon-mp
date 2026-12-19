@@ -154,11 +154,8 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setBackgroundMode(Qt::TransparentMode);
     p.setRenderHint(QPainter::Antialiasing, true);
-    const auto mapBase = palette_.base_colors(mapStyle_);
     const QColor mapBackground(QString::fromStdString(
-        mapStyle_ == MapStyle::Bathymetric
-            ? palette_.depth_color(0.0, mapColorScheme_)
-            : mapBase.water));
+        palette_.depth_color(0.0, mapColorScheme_)));
     p.fillRect(rect(), mapBackground);
 
     // Geographic graticule: simulation coordinates are nautical miles relative
