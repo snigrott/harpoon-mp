@@ -17,6 +17,9 @@
   "source_parameters": {
     "scan_interval_sec": 5,
     "max_detection_range_nm": 270,
-    "notes": "CMO DB3000 sensor record 3301."
+    "notes": "CMO platform 593 identifies Front Door C [Argon 1164] as a missile-tracking radar (MTR), not a broad-area air/surface search radar.",
+    "capabilities": [
+      "missile_tracking"
+    ]
   }
 }
