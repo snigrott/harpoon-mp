@@ -2793,6 +2793,10 @@ int main() {
         SonarSensorRuntime passiveOnly{}; passiveOnly.sensor_id = id * 10 + 4;
         passiveOnly.passive_capable = true; passiveOnly.operating_mode = EmconMode::Passive; passiveOnly.scan_interval_sec = 9.0;
         ship.sonars = {activeSonar, passiveOnly};
+        ESMReceiverRuntime passiveEsm{};
+        passiveEsm.sensor_id = id * 10 + 5;
+        passiveEsm.scan_interval_sec = 5.0;
+        ship.esm_receivers.push_back(passiveEsm);
         return ship;
     };
     shipEmcon.entities = {makeEmconShip(700, Side::Blue), makeEmconShip(701, Side::Blue),
@@ -2829,6 +2833,15 @@ int main() {
     const TrackState* activeTrack = findOwnEmconTrack(activePicture, 700);
     check(activeTrack != nullptr);
     check(summarize_ship_emcon(activeTrack->sensors, activeTrack->sensor_count) == EmconDisplayMode::Active);
+    bool passiveEsmRetained = false;
+    for (uint8_t i = 0; i < activeTrack->sensor_count; ++i) {
+        const auto& sensor = activeTrack->sensors[i];
+        if (sensor.family != SensorFamily::ESM) continue;
+        passiveEsmRetained = true;
+        check(sensor.mode == EmconMode::Passive && !sensor.controllable);
+        check(sensor.sensor_id == 7005);
+    }
+    check(passiveEsmRetained);
 
     // An individual order remains independent and yields a derived Mixed state.
     CommandPacket oneSensorOff{}; oneSensorOff.controlled_id = 700; oneSensorOff.set_sensor_emcon = 1;
