@@ -34,62 +34,36 @@ void draw2525ContactSymbol(QPainter& p, const QPointF& center, double r,
     p.setPen(QPen(color, 2.0, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
     p.setBrush(Qt::NoBrush);
 
+    // MIL-STD-2525 affiliation frame is independent of platform domain.
+    // Keep the complete affiliation border around every maritime domain.
     QPainterPath frame;
-    const bool surface = domain == PlatformDomain::Surface || domain == PlatformDomain::Unknown;
-    if (surface) {
-        if (affiliation == ContactAffiliation::Friendly) {
-            frame.addEllipse(QRectF(center.x()-r, center.y()-r, 2*r, 2*r));
-        } else if (affiliation == ContactAffiliation::Hostile) {
-            frame.moveTo(center.x(), center.y()-r);
-            frame.lineTo(center.x()+r, center.y());
-            frame.lineTo(center.x(), center.y()+r);
-            frame.lineTo(center.x()-r, center.y());
-            frame.closeSubpath();
-        } else if (affiliation == ContactAffiliation::Neutral) {
-            frame.addRect(QRectF(center.x()-r*0.78, center.y()-r*0.78,
-                                 r*1.56, r*1.56));
-        } else {
-            // Unknown-affiliation quatrefoil frame.
-            frame.moveTo(center.x(), center.y()-r);
-            frame.cubicTo(center.x()+r*0.22, center.y()-r*0.55,
-                          center.x()+r*0.78, center.y()-r*0.78,
-                          center.x()+r, center.y());
-            frame.cubicTo(center.x()+r*0.55, center.y()+r*0.22,
-                          center.x()+r*0.78, center.y()+r*0.78,
-                          center.x(), center.y()+r);
-            frame.cubicTo(center.x()-r*0.22, center.y()+r*0.55,
-                          center.x()-r*0.78, center.y()+r*0.78,
-                          center.x()-r, center.y());
-            frame.cubicTo(center.x()-r*0.55, center.y()-r*0.22,
-                          center.x()-r*0.78, center.y()-r*0.78,
-                          center.x(), center.y()-r);
-        }
-    } else if (domain == PlatformDomain::Air) {
-        if (affiliation == ContactAffiliation::Hostile) {
-            // Air hostile: upward chevron.
-            frame.moveTo(center.x()-r, center.y()+r*0.48);
-            frame.lineTo(center.x(), center.y()-r*0.55);
-            frame.lineTo(center.x()+r, center.y()+r*0.48);
-        } else {
-            // Air friend/neutral/unknown: rectangular frame open at bottom.
-            frame.moveTo(center.x()-r*0.78, center.y()+r*0.48);
-            frame.lineTo(center.x()-r*0.78, center.y()-r*0.62);
-            frame.lineTo(center.x()+r*0.78, center.y()-r*0.62);
-            frame.lineTo(center.x()+r*0.78, center.y()+r*0.48);
-        }
-    } else if (domain == PlatformDomain::Subsurface) {
-        if (affiliation == ContactAffiliation::Hostile) {
-            // Subsurface hostile: downward chevron.
-            frame.moveTo(center.x()-r, center.y()-r*0.48);
-            frame.lineTo(center.x(), center.y()+r*0.55);
-            frame.lineTo(center.x()+r, center.y()-r*0.48);
-        } else {
-            // Subsurface friend/neutral/unknown: rectangular frame open at top.
-            frame.moveTo(center.x()-r*0.78, center.y()-r*0.48);
-            frame.lineTo(center.x()-r*0.78, center.y()+r*0.62);
-            frame.lineTo(center.x()+r*0.78, center.y()+r*0.62);
-            frame.lineTo(center.x()+r*0.78, center.y()-r*0.48);
-        }
+    if (affiliation == ContactAffiliation::Friendly) {
+        frame.addEllipse(QRectF(center.x()-r, center.y()-r, 2*r, 2*r));
+    } else if (affiliation == ContactAffiliation::Hostile) {
+        frame.moveTo(center.x(), center.y()-r);
+        frame.lineTo(center.x()+r, center.y());
+        frame.lineTo(center.x(), center.y()+r);
+        frame.lineTo(center.x()-r, center.y());
+        frame.closeSubpath();
+    } else if (affiliation == ContactAffiliation::Neutral) {
+        frame.addRect(QRectF(center.x()-r*0.78, center.y()-r*0.78,
+                             r*1.56, r*1.56));
+    } else {
+        // Unknown-affiliation quatrefoil frame.
+        frame.moveTo(center.x(), center.y()-r);
+        frame.cubicTo(center.x()+r*0.22, center.y()-r*0.55,
+                      center.x()+r*0.78, center.y()-r*0.78,
+                      center.x()+r, center.y());
+        frame.cubicTo(center.x()+r*0.55, center.y()+r*0.22,
+                      center.x()+r*0.78, center.y()+r*0.78,
+                      center.x(), center.y()+r);
+        frame.cubicTo(center.x()-r*0.22, center.y()+r*0.55,
+                      center.x()-r*0.78, center.y()+r*0.78,
+                      center.x()-r, center.y());
+        frame.cubicTo(center.x()-r*0.55, center.y()-r*0.22,
+                      center.x()-r*0.78, center.y()-r*0.78,
+                      center.x(), center.y()-r);
+        frame.closeSubpath();
     }
     p.drawPath(frame);
 
@@ -711,22 +685,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     p.setPen(QPen(color, 2.0));
     p.setBrush(Qt::NoBrush);
 
-    const GoblinSymbolStyle goblinStyle = goblin_symbol_style(t);
-    if (goblinStyle == GoblinSymbolStyle::HostileV) {
-        // Hostile subsurface contact: open V, colored by hostile affiliation.
-        p.drawLine(QPointF(pos.x() - radius, pos.y() - radius * 0.65),
-                   QPointF(pos.x(), pos.y() + radius * 0.65));
-        p.drawLine(QPointF(pos.x(), pos.y() + radius * 0.65),
-                   QPointF(pos.x() + radius, pos.y() - radius * 0.65));
-    } else if (goblinStyle == GoblinSymbolStyle::HalfSquare) {
-        // Unknown/neutral subsurface contact: upper half of a square frame.
-        p.drawLine(QPointF(pos.x() - radius, pos.y() - radius),
-                   QPointF(pos.x() + radius, pos.y() - radius));
-        p.drawLine(QPointF(pos.x() - radius, pos.y() - radius),
-                   QPointF(pos.x() - radius, pos.y()));
-        p.drawLine(QPointF(pos.x() + radius, pos.y() - radius),
-                   QPointF(pos.x() + radius, pos.y()));
-    } else if (t.is_missile) {
+    if (t.is_missile) {
         QPolygonF tri{QPointF(pos.x(), pos.y() - radius),
                       QPointF(pos.x() - radius, pos.y() + radius),
                       QPointF(pos.x() + radius, pos.y() + radius)};
@@ -736,8 +695,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             ? (t.side == Side::Blue ? ContactAffiliation::Friendly :
                t.side == Side::Red ? ContactAffiliation::Hostile : ContactAffiliation::Unknown)
             : t.affiliation;
-        const PlatformDomain domain = t.is_submarine ? PlatformDomain::Subsurface :
-            t.is_aircraft ? PlatformDomain::Air : t.platform_domain;
+        const PlatformDomain domain = map_contact_domain(t);
         draw2525ContactSymbol(p, pos, radius, color, symbolAffiliation, domain);
     } else if (t.is_submarine && t.solution == ContactSolution::Exact) {
         // Friendly submarine: flat upper edge with a lower semicircular hull.
