@@ -60,7 +60,9 @@ Execute the four modules in order: Environment → Availability → Detection �
 
 **Stage 4 implementation:** [game_sensor_evidence.hpp](../shared/game_sensor_evidence.hpp) records individual observations under the actual observer and target, replaces only that sensor's latest sample in its family, bounds custody history, expires stale records, and invalidates an ESM sample when its receiver scans without a replacement. Fresh observations remain separate from retained ESM geometry. Temporary compatibility copies of valid held samples are provided to the existing contact processor without mutating the recorded observation timestamps. Recording also uses a consistent creation-time sentinel for ESM-only custody and counts fresh active sonar echoes in the evidence freshness clock.
 
-All four detection responsibilities now have independent modules. The existing per-target engine orchestration still interleaves the handoff to side fusion with detection/recording for other targets; fully separating and ordering Block 3 platform assessment, side fusion, and track processing remains follow-up work. Vertical movement, equipment-specific mast controls, acoustic environment, CI and live acceptance remain outstanding. Regression status is tracked in the 2.4 roadmap.
+**Stage 4 acceptance:** The project owner confirmed native regression pass on Viking.
+
+All four detection responsibilities now have independent modules. Block 2 completes globally before Block 3A, and all private platform assessments complete before the existing combined Block 3B/3C processor. Vertical movement, equipment-specific mast controls, acoustic environment, CI and live acceptance remain outstanding. Regression status is tracked in the 2.4 roadmap.
 
 ### 3. Contact processing
 #### 3A. Individual platform knowledge
@@ -73,6 +75,8 @@ For each observing platform and target:
 - Update the platform-private contact record.
 
 A platform must not gain knowledge solely because another friendly platform detected the target.
+
+**Block 3A structural implementation:** [game_platform_knowledge.hpp](../shared/game_platform_knowledge.hpp) processes only the existing private observer records and preserves the prior classification normalization, affiliation placeholder, and PID guard. The orchestrator now explicitly sequences evidence recording, private assessment, and legacy side contact processing. Association still uses existing internal target keys; organic positional fusion and evidence-driven classification, affiliation, and PID promotion remain follow-up work. Block 3B/3C remain combined pending their respective refactors.
 
 #### 3B. Side knowledge
 - Share eligible platform reports according to current datalink rules.

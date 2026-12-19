@@ -350,6 +350,46 @@ int main() {
         check(logs.empty());
     }
 
+    // GR-014 Block 3A: an observer's private interpretation must never
+    // inherit another platform's knowledge, or alter recorded evidence.
+    {
+        ContactDesignationCatalog catalog;
+        std::string error;
+        check(catalog.load(std::filesystem::path(HARPOON_SOURCE_DIR) /
+            "config" / "contact_designators.json", error));
+        check(catalog.contains("surface"));
+        PlatformEvidenceStore custody;
+        auto& known = custody[Side::Blue][701][703];
+        known.contact_type = "surface";
+        known.platform_identified = true;
+        known.affiliation = ContactAffiliation::Hostile;
+        known.last_evidence_sec = 12.0;
+        known.created_sec = 4.0;
+        RadarObservation observation{};
+        observation.time_sec = 12.0;
+        known.radar_observations.push_back(observation);
+        auto& unknown = custody[Side::Blue][702][703];
+        unknown.platform_identified = true;
+        auto& invalid = custody[Side::Red][704][703];
+        invalid.contact_type = "invalid test designation";
+        invalid.classified = true;
+        invalid.platform_identified = true;
+        game_platform_knowledge::process(custody, catalog);
+        check(known.classified && known.platform_identified);
+        check(known.affiliation == ContactAffiliation::Hostile);
+        check(known.last_evidence_sec == 12.0 && known.created_sec == 4.0);
+        check(known.radar_observations.size() == 1 &&
+            known.radar_observations.front().time_sec == 12.0);
+        check(!unknown.classified && !unknown.platform_identified);
+        check(unknown.contact_type == "unknown");
+        check(unknown.affiliation == ContactAffiliation::Unknown);
+        check(!invalid.classified && !invalid.platform_identified);
+        check(invalid.contact_type == "unknown");
+        check(custody.size() == 2 && custody.at(Side::Blue).size() == 2);
+        check(custody.at(Side::Blue).at(701).size() == 1);
+        check(custody.at(Side::Blue).at(702).size() == 1);
+    }
+
     // GR-014 Block 5 is read-only: building/publishing a plot snapshot must
     // never mutate simulation knowledge or tactical track state.
     SideContact publishOnly{};
@@ -411,6 +451,7 @@ int main() {
     check(!ordered.entities.front().radar_active);
     ordered.tick(0.0);
     check(ordered.last_tick_phases.empty());
+    check(ordered.last_contact_phases.empty());
     check(ordered.blue_contacts.empty());
     ordered.tick(1.0);
     const std::vector<TickPhase> expectedPhases{
@@ -418,6 +459,12 @@ int main() {
         TickPhase::PlannedActions, TickPhase::DetectionAndContacts,
         TickPhase::ReactionActions, TickPhase::WeaponResolution
     };
+    const std::vector<ContactProcessingPhase> expectedContactPhases{
+        ContactProcessingPhase::DetectionAndEvidence,
+        ContactProcessingPhase::IndividualPlatformKnowledge,
+        ContactProcessingPhase::SideContactProcessing
+    };
+    check(ordered.last_contact_phases == expectedContactPhases);
     check(ordered.last_tick_phases == expectedPhases);
     check(ordered.entities.front().heading_deg == 90.0);
     check(std::abs(ordered.entities.front().x_nm - 0.01) < 1e-9);
@@ -435,6 +482,7 @@ int main() {
     ordered.tick(1.0);
     check(std::abs(ordered.entities.front().x_nm - 0.02) < 1e-9);
     check(ordered.last_tick_phases == expectedPhases);
+    check(ordered.last_contact_phases == expectedContactPhases);
     for (size_t i = oldEventCount; i < ordered.event_log.size(); ++i)
         check(ordered.event_log[i].find("WEAPON RELEASE REJECTED") == std::string::npos);
 

@@ -34,7 +34,15 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 - Fresh detections are accumulated separately from retained ESM samples. Contact processing receives temporary compatibility copies of valid held geometry; stored timestamps and custody records are not refreshed by these copies.
 - Correct the initial ESM-only custody creation timestamp and include fresh active-only sonar echoes in the existing side evidence freshness clock. No new sensor performance values, detection probabilities or fusion rules.
 - Direct synthetic tests cover observer and sensor isolation, bounded history, creation and freshness clocks, missed scans, held sample timestamps and independent expiry. All six standalone C++20 regression executables pass; native CTest and live acceptance pending.
-- Next: separate and order Block 3 platform knowledge, side knowledge and track processing. Four Block 2 modules now have separate code responsibilities, but the current per-target orchestration still includes side fusion within the engine function.
+- Stage 4 accepted: owner confirmed native regression pass on Viking. Live acceptance remains pending.
+
+## December 18, 2026 — GR-014 Block 3A platform knowledge separation
+
+- [game_platform_knowledge.hpp](../shared/game_platform_knowledge.hpp) owns platform-private classification normalization, affiliation assessment placeholder and identification guard; no authoritative target entity or side track is passed to this module.
+- Complete detection and record evidence for every side and target before assessing any platform knowledge. Complete all private assessments before running existing side contact fusion and tracking.
+- Preserve the existing primary-report selection, between-scan continuity and side contact behavior. Detailed organic positional fusion, evidence association beyond existing target keys, and new classification, affiliation and PID promotion rules are not implemented by this structural change.
+- Regression coverage proves private knowledge isolation, invalid classification normalization, preservation of evidence and affiliation, and the global phase order. All six standalone C++20 regressions pass; native CTest and live acceptance pending.
+- Next: Block 3B side knowledge separation, followed by Block 3C track management separation.
 
 ## December 17, 2026 — GR-012 independent radar observations and fused contacts (IMPLEMENTED; CI/LIVE ACCEPTANCE PENDING)
 

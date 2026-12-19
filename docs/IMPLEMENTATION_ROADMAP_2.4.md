@@ -16,8 +16,10 @@ branch, not an accepted release. The five-event architecture remains unchanged.
 | GR-014 Stage 1 operating domains and unified environmental horizon | Accepted: all six native CTest regressions passed on Viking; live acceptance pending |
 | GR-014 Stage 2 independent sensor availability module | Owner confirmed Viking compile and run; all six standalone C++20 regressions pass; native CTest result not separately reported |
 | GR-014 Stage 3 independent sensor detection module | Accepted: owner confirmed native regression pass on Viking; live acceptance pending |
-| GR-014 Stage 4 independent sensor evidence recording module | Implemented; all six standalone C++20 regression executables pass; native CTest and live acceptance pending |
-| GR-014 Block 3 platform knowledge, side fusion and track-processing separation/order | Pending |
+| GR-014 Stage 4 independent sensor evidence recording module | Implemented; six standalone regressions pass; owner confirmed native CTest pass; live acceptance pending |
+| GR-014 Block 3A private platform knowledge and global phase ordering | Structural separation implemented; all six standalone C++20 regressions pass; native CTest and live acceptance pending; organic fusion and evidence-promotion rules remain pending |
+| GR-014 Block 3B side knowledge and fusion separation | Pending |
+| GR-014 Block 3C track-processing separation | Pending |
 | Dual-unit scenario authoring and explicit legacy adapter | Implemented |
 | Ordinary platform movement SI helper | Implemented; legacy state boundary retained |
 | Database catalog mapping with source provenance | Pending |

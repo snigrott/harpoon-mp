@@ -8,6 +8,7 @@
 #include "game_sensor_availability.hpp"
 #include "game_sensor_detection.hpp"
 #include "game_sensor_evidence.hpp"
+#include "game_platform_knowledge.hpp"
 #include <nlohmann/json.hpp>
 #include <vector>
 #include <deque>
@@ -223,10 +224,15 @@ enum class TickPhase : uint8_t {
     ReactionActions, WeaponResolution
 };
 
+enum class ContactProcessingPhase : uint8_t {
+    DetectionAndEvidence, IndividualPlatformKnowledge, SideContactProcessing
+};
+
 class Simulation {
 public:
     // The most recent completed tick's phase order, for regression diagnostics.
     std::vector<TickPhase> last_tick_phases;
+    std::vector<ContactProcessingPhase> last_contact_phases;
     std::vector<ActiveSonarEmitter> active_sonar_emissions;
 
     double sim_time = 0.0;
@@ -404,7 +410,7 @@ public:
     // Load scenario-owned state from JSON. Ship definitions are resolved from
     // database/ships by ship_id; runtime data is JSON-only.
     bool load_scenario(const char* scenario_json_path, const std::filesystem::path& data_project_root = {}) {
-        load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); next_id = 1;
+        load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); next_id = 1;
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         event_log.clear(); last_event_line.clear();
         blue_client_event_line.clear(); red_client_event_line.clear(); neutral_client_event_line.clear();
@@ -1856,33 +1862,6 @@ private:
         c.uncertainty_major_nm = c.uncertainty_minor_nm = 0;
     }
 
-    // GR-014: interpret each observer's organic knowledge before side fusion.
-    // Detailed promotion rules remain deliberately separate from this refactor.
-    void assess_platform_classification(PlatformContactRecord& contact) {
-        if (!contact_designators.contains(contact.contact_type))
-            contact.contact_type = "unknown";
-        contact.classified = contact.contact_type != "unknown";
-    }
-    void assess_platform_affiliation(PlatformContactRecord& contact) {
-        (void)contact; // Future evidence/IFF/operator rules enter here.
-    }
-    void assess_platform_pid(PlatformContactRecord& contact) {
-        if (!contact.classified) contact.platform_identified = false;
-    }
-    void process_platform_contact_knowledge() {
-        for (auto& [side, observers] : platform_contacts) {
-            (void)side;
-            for (auto& [observer_id, targets] : observers) {
-                (void)observer_id;
-                for (auto& [target_id, contact] : targets) {
-                    (void)target_id;
-                    assess_platform_classification(contact);
-                    assess_platform_affiliation(contact);
-                    assess_platform_pid(contact);
-                }
-            }
-        }
-    }
     void assess_side_classification(Side viewer_side) {
         auto& contacts = viewer_side == Side::Blue ? blue_contacts :
             viewer_side == Side::Red ? red_contacts : neutral_contacts;
@@ -1968,7 +1947,25 @@ private:
             game_radar_visibility_limit_nm, game_sensor_environment.weather.esm};
     }
 
-    void evaluate_sensors() {
+    // Phase-local metadata identifies a successful physical radar without
+    // choosing a primary solution until side contact processing. References
+    // are valid because entities/equipment are not mutated between these phases.
+    struct RadarReportSource {
+        const Entity* observer;
+        const RadarSensorRuntime* radar;
+        double distance_nm;
+        double probability;
+    };
+    struct TargetEvidenceReport {
+        const Entity* target;
+        game_sensor_evidence::FreshObservations fresh;
+        std::vector<RadarReportSource> radar_sources;
+    };
+    using DetectionEvidencePhase = std::map<Side, std::vector<TargetEvidenceReport>>;
+
+    // Block 2: finish all detection and platform evidence recording before
+    // reading or modifying any side tracks.
+    DetectionEvidencePhase collect_detection_evidence() {
         // GR-014 2.1 -> 2.2: platform environment first, independent
         // equipment cadence and emission snapshot second, then detections.
         std::vector<GamePlatformEnvironment> platform_environment;
@@ -1978,6 +1975,44 @@ private:
         auto availability = game_sensor_availability::prepare(
             entities, platform_environment, sim_time);
         active_sonar_emissions = std::move(availability.sonar_emissions);
+        constexpr double CONTACT_DROP_SEC = 180.0;
+        DetectionEvidencePhase reports;
+        for (Side viewer_side : {Side::Blue, Side::Red, Side::Neutral}) {
+            auto& side_reports = reports[viewer_side];
+            if (auto side_logs = platform_contacts.find(viewer_side);
+                side_logs != platform_contacts.end())
+                game_sensor_evidence::expire(side_logs->second, sim_time, CONTACT_DROP_SEC);
+            for (const auto& target : entities) {
+                if (!target.alive || target.side == viewer_side) continue;
+                TargetEvidenceReport report{&target, {}, {}};
+                for (const auto& sensor : entities) {
+                    if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
+                    const double d = distance(sensor, target);
+                    const auto environment = evaluate_detection_environment(sensor, target);
+                    const auto pair_availability = game_sensor_availability::evaluate_pair(
+                        environment, target.is_submarine);
+                    const auto detected = game_sensor_detection::evaluate_pair(
+                        sensor, target, d, sim_time, environment, pair_availability, availability);
+                    for (const auto& hit : detected.radar)
+                        report.radar_sources.push_back({&sensor, &sensor.radars[hit.radar_index],
+                            d, hit.observation.detection_probability});
+                    report.fresh.append(detected);
+                }
+
+                auto& platform_logs = platform_contacts[viewer_side];
+                game_sensor_evidence::record_target(platform_logs, target.id, report.fresh);
+                game_sensor_evidence::invalidate_missed_esm(
+                    platform_logs, target.id, report.fresh.esm, entities, sim_time);
+                side_reports.push_back(std::move(report));
+            }
+        }
+        return reports;
+    }
+
+    // Block 3B/3C: legacy side association, fusion, aging and track updates.
+    // This phase remains grouped pending its own refactor, but now runs only
+    // after every platform has completed its Block 3A assessment.
+    void process_side_contacts(const DetectionEvidencePhase& reports) {
         constexpr double CONTACT_DROP_SEC = 180.0;
         // GR-011: debounce marginal cross-fix geometry. This does not create a
         // new position; it only holds the last accepted fix while two fresh
@@ -2074,76 +2109,52 @@ private:
                         c.fcs_quality = std::min(c.fcs_quality, c.radar_only_quality);
                 }
             }
-            // GR-014 2.4: individual platform custody expires independently.
-            if (auto side_logs = platform_contacts.find(viewer_side);
-                side_logs != platform_contacts.end())
-                game_sensor_evidence::expire(side_logs->second, sim_time, CONTACT_DROP_SEC);
-            for (const auto& target : entities) {
-                if (!target.alive || target.side == viewer_side) continue;
+            for (const auto& report : reports.at(viewer_side)) {
+                const auto& target = *report.target;
+                const auto& fresh = report.fresh;
+                const auto& successful_radar_observations = fresh.radar;
+                const auto& successful_sonar_observations = fresh.passive_sonar;
+                const auto& successful_active_sonar_observations = fresh.active_sonar;
+                const auto prior = contacts.find(target.id);
+                bool between_scans = false;
+                // Track continuity is a side-owned decision, not a new
+                // observation. Check the prior reporting sensor after aging.
+                if (prior != contacts.end() &&
+                    prior->second.radar_valid_until_sec > sim_time + 1e-9) {
+                    for (const auto& sensor : entities) {
+                        if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side ||
+                            prior->second.previous_radar_observer_id != sensor.id) continue;
+                        for (const auto& radar : sensor.radars) {
+                            if (!radar.scan_due && radar.next_scan_sec > sim_time &&
+                                prior->second.previous_radar_sensor_id == radar.sensor_id)
+                                between_scans = true;
+                        }
+                    }
+                }
+
                 bool radar_detected = false;
                 double radar_range = 0.0;
                 double best_radar_probability = -1.0;
                 double measured_radar_range = 0.0;
                 const Entity* radar_reporter = nullptr;
                 const RadarSensorRuntime* reporting_radar = nullptr;
-                game_sensor_evidence::FreshObservations fresh;
-                const auto& successful_radar_observations = fresh.radar;
-                const auto& successful_sonar_observations = fresh.passive_sonar;
-                const auto& successful_active_sonar_observations = fresh.active_sonar;
-                const auto prior = contacts.find(target.id);
-                bool between_scans = false;
-
-                for (const auto& sensor : entities) {
-                    if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
-                    const double d = distance(sensor, target);
-                    const auto environment = evaluate_detection_environment(sensor, target);
-                    const auto pair_availability = game_sensor_availability::evaluate_pair(
-                        environment, target.is_submarine);
-
-                    // Track continuity is not a new detection. Preserve the
-                    // existing reporting sensor's between-scan validity here.
-                    for (const auto& radar : sensor.radars) {
-                        if (!radar.scan_due && prior != contacts.end() &&
-                            radar.next_scan_sec > sim_time &&
-                            prior->second.radar_valid_until_sec > sim_time + 1e-9 &&
-                            prior->second.previous_radar_observer_id == sensor.id &&
-                            prior->second.previous_radar_sensor_id == radar.sensor_id)
-                            between_scans = true;
+                for (const auto& source : report.radar_sources) {
+                    if (!reporting_radar || source.probability > best_radar_probability ||
+                        (source.probability == best_radar_probability &&
+                         std::tie(source.observer->id, source.radar->sensor_id) <
+                         std::tie(radar_reporter->id, reporting_radar->sensor_id))) {
+                        radar_detected = true;
+                        radar_range = source.distance_nm;
+                        radar_reporter = source.observer;
+                        reporting_radar = source.radar;
+                        best_radar_probability = source.probability;
                     }
-
-                    // GR-014 2.3: pure measurement generation. Step 2.4
-                    // and Block 3 below still own recording and fusion.
-                    const auto detected = game_sensor_detection::evaluate_pair(
-                        sensor, target, d, sim_time, environment, pair_availability, availability);
-                    for (const auto& hit : detected.radar) {
-                        const auto& radar = sensor.radars[hit.radar_index];
-                        const auto& observation = hit.observation;
-                        // Contact processing selects a primary report but
-                        // retains every independent successful observation.
-                        if (!reporting_radar || observation.detection_probability > best_radar_probability ||
-                            (observation.detection_probability == best_radar_probability &&
-                             std::tie(sensor.id, radar.sensor_id) <
-                             std::tie(radar_reporter->id, reporting_radar->sensor_id))) {
-                            radar_detected = true;
-                            radar_range = d;
-                            radar_reporter = &sensor;
-                            reporting_radar = &radar;
-                            best_radar_probability = observation.detection_probability;
-                        }
-                    }
-                    fresh.append(detected);
                 }
 
-                // GR-014 2.4: record fresh platform-local evidence, retire
-                // missed ESM samples, then hand evidence to contact processing.
-                auto& platform_logs = platform_contacts[viewer_side];
-                game_sensor_evidence::record_target(platform_logs, target.id, fresh);
-                game_sensor_evidence::invalidate_missed_esm(
-                    platform_logs, target.id, fresh.esm, entities, sim_time);
+                const auto& platform_logs = platform_contacts.at(viewer_side);
                 auto observations = game_sensor_evidence::esm_for_contact_processing(
                     platform_logs, target.id, fresh.esm, entities, sim_time);
 
-                // Block 3: existing side contact and fusion logic.
                 const auto fix = game_esm::select(observations, sim_time);
                 const auto raw_esm_count = fix.count;
                 // Fusion considers the complete current observation set. The
@@ -2739,13 +2750,20 @@ private:
                 }
             }
         }
-    
-        // GR-014: every due observation for this phase now exists. Process
-        // organic platform knowledge first, then reassess the shared side
-        // picture. Reaction/combat code runs only after this completes.
-        process_platform_contact_knowledge();
+    }
+
+    // Complete Block 2 globally, then Block 3A globally, then hand reports
+    // to the existing Block 3B/C implementation. Combat remains downstream.
+    void evaluate_sensors() {
+        last_contact_phases.clear();
+        last_contact_phases.push_back(ContactProcessingPhase::DetectionAndEvidence);
+        const auto reports = collect_detection_evidence();
+        last_contact_phases.push_back(ContactProcessingPhase::IndividualPlatformKnowledge);
+        game_platform_knowledge::process(platform_contacts, contact_designators);
+        last_contact_phases.push_back(ContactProcessingPhase::SideContactProcessing);
+        process_side_contacts(reports);
         process_side_contact_knowledge();
-}
+    }
 
     static const char* posture_str(DoctrinePosture p) {
         if (p == DoctrinePosture::Hold)      return "HOLD";
