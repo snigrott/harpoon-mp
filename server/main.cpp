@@ -373,6 +373,10 @@ int main(int argc, char** argv) {
             }
 
             SnapshotPacket snap = sim.build_snapshot(client.side);
+            if (!snapshot_matches_viewer(snap, client.side)) {
+                log_line("[NET] Suppressed wrongly scoped snapshot for " + client_label(client));
+                continue;
+            }
             const auto bytes = encode_snapshot(snap);
             if (bytes.empty()) continue;
             ENetPacket* pkt = enet_packet_create(bytes.data(), bytes.size(), ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT);

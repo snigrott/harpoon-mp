@@ -25,6 +25,7 @@
 #include <QVBoxLayout>
 #include <QWidget>
 #include <cmath>
+#include <cstdio>
 #include <QDateTime>
 #include <QDialogButtonBox>
 #include <QMessageBox>
@@ -487,10 +488,31 @@ void MainWindow::pollNetwork() {
 }
 
 void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
+    if (!snapshot_matches_viewer(incoming, side_)) {
+        std::fprintf(stderr, "Rejected snapshot with foreign exact tracks for %s player\n",
+                     player_side_name(side_));
+        snapshot_ = SnapshotPacket{};
+        history_.clear();
+        receivedSnapshot_ = false;
+        syncedOrders_ = false;
+        selectedId_ = controlledId_ = 0;
+        plot_->setSelectedId(0);
+        plot_->setWorldState(snapshot_, history_);
+        weaponTable_->setRowCount(0);
+        sensorTable_->setRowCount(0);
+        inspectorDialog_->hide();
+        inspectorText_->setText("Contact picture rejected.");
+        radar_->setEnabled(false);
+        radarEmission_->setText("Snapshot side mismatch");
+        refreshWeaponControls();
+        connectionLabel_->setText("Snapshot side mismatch — contact picture rejected");
+        return;
+    }
     if (receivedSnapshot_ && incoming.sim_time_sec < snapshot_.sim_time_sec) return;
     snapshot_ = incoming;
     history_.update(snapshot_);
     receivedSnapshot_ = true;
+    connectionLabel_->setText("Joined — " + QString::fromLatin1(player_side_name(side_)));
     plot_->setWorldState(snapshot_, history_);
 
     // Keep a stable controlled platform. Selecting another friendly ship

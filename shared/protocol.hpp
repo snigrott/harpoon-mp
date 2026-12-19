@@ -5,8 +5,26 @@
 #include <cmath>
 #include <vector>
 #include <utility>
+#include <string_view>
 
 enum class Side : uint8_t { Neutral = 0, Blue = 1, Red = 2 };
+
+// Match explicit launcher arguments; invalid side text must not default BLUE.
+inline bool parse_player_side(std::string_view name, Side& side) {
+    if (name == "blue" || name == "BLUE") side = Side::Blue;
+    else if (name == "red" || name == "RED") side = Side::Red;
+    else if (name == "neutral" || name == "NEUTRAL") side = Side::Neutral;
+    else return false;
+    return true;
+}
+inline const char* player_side_name(Side side) {
+    switch (side) {
+        case Side::Blue: return "BLUE";
+        case Side::Red: return "RED";
+        case Side::Neutral: return "NEUTRAL";
+    }
+    return "INVALID";
+}
 
 // Player/side-owned assessment of a detected contact. This is deliberately
 // separate from authoritative Entity.side: UNKNOWN must never be encoded as
@@ -230,6 +248,21 @@ struct SnapshotPacket : SnapshotWireHeader {
     std::vector<TrackState> tracks = std::vector<TrackState>(16);
     bool truncated() const { return total_visible_tracks > track_count; }
 };
+
+// Defense in depth: exact tracks may only belong to the joined side.
+// Foreign tracks must carry the existing side-neutral wire placeholder.
+inline bool snapshot_matches_viewer(const SnapshotPacket& snapshot, Side side) {
+    if (side != Side::Blue && side != Side::Red && side != Side::Neutral) return false;
+    if (snapshot.track_count > snapshot.tracks.size() ||
+        snapshot.track_count > MAX_SNAPSHOT_TRACKS) return false;
+    for (size_t i = 0; i < snapshot.track_count; ++i) {
+        const auto& t = snapshot.tracks[i];
+        if (t.solution == ContactSolution::Exact) {
+            if (t.side != side || t.affiliation != ContactAffiliation::Friendly) return false;
+        } else if (t.side != Side::Neutral) return false;
+    }
+    return true;
+}
 
 inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot) {
     if (snapshot.track_count > MAX_SNAPSHOT_TRACKS ||

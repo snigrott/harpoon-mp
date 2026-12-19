@@ -68,6 +68,13 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 - Interpolation uses a presentation-only 800 ms transition for non-own positional contacts; existing tactical estimates, track prediction scheduling, and game rules are unchanged. Live macOS visual acceptance remains required; server-side prediction and calibration remain follow-up.
 - Native client and server must be rebuilt together for protocol v9.
 
+## December 18, 2026 — Neutral player isolation follow-up
+
+- Owner reported a neutral client displaying exact BLUE identities and locations while RED was absent. Root cause not reproduced from the available log (which predates this observation and contained no neutral join).
+- Parse explicit side arguments before Qt processes argv and reject unknown side text instead of silently selecting BLUE; preserve the no-argument BLUE default. Preserve per-client timestamped logs, including the requested side.
+- Server suppresses snapshots containing exact tracks outside the joined side; client independently rejects and clears wrongly scoped contact pictures. No changes to detection or visibility rules, and no wire-format change.
+- Network regressions exercise all three side joins, exact own-side snapshots, cross-side rejection and neutral contacts for both foreign sides without authoritative names or positions. Native GUI/live acceptance and latest server/client logs remain required.
+
 ## December 17, 2026 — GR-012 independent radar observations and fused contacts (IMPLEMENTED; CI/LIVE ACCEPTANCE PENDING)
 
 **Work package GR-012 — Independent radar observations and fused contacts.** This follows the radar/EMCON baseline and precedes evidence-based classification (#14). Preserve one side-owned contact per target while treating each installed radar as an independent sensor.

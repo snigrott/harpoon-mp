@@ -38,6 +38,66 @@ int main() {
         SnapshotWireHeader bad{}; bad.track_count = MAX_SNAPSHOT_TRACKS+1;
         CHECK(!decode_snapshot(&bad, sizeof bad, decoded));
     }
+    // Each player side owns only its own exact tracks. Both foreign sides
+    // remain absent until independently observed by that viewer.
+    {
+        Side parsed = Side::Blue;
+        CHECK(parse_player_side("neutral", parsed) && parsed == Side::Neutral);
+        CHECK(parse_player_side("RED", parsed) && parsed == Side::Red);
+        CHECK(!parse_player_side("neutrl", parsed) && parsed == Side::Red);
+        for (Side side : {Side::Blue, Side::Red, Side::Neutral}) {
+            JoinPacket request{PacketType::JoinSide, side};
+            CHECK(evaluate_join(request, false) == JoinResultCode::Accepted);
+        }
+        Simulation privacy;
+        Entity blue{}, red{}, neutral{};
+        blue.id = 1; blue.side = Side::Blue; blue.x_nm = 11;
+        red.id = 2; red.side = Side::Red; red.x_nm = 22;
+        neutral.id = 3; neutral.side = Side::Neutral; neutral.x_nm = 33;
+        std::snprintf(blue.name, sizeof blue.name, "Blue own unit");
+        std::snprintf(red.name, sizeof red.name, "Red own unit");
+        std::snprintf(neutral.name, sizeof neutral.name, "Neutral own unit");
+        privacy.entities = {blue, red, neutral};
+        for (Side side : {Side::Blue, Side::Red, Side::Neutral}) {
+            auto snapshot = privacy.build_snapshot(side);
+            CHECK(snapshot.track_count == 1);
+            CHECK(snapshot.tracks[0].solution == ContactSolution::Exact);
+            CHECK(snapshot.tracks[0].side == side);
+            CHECK(snapshot_matches_viewer(snapshot, side));
+            for (Side other : {Side::Blue, Side::Red, Side::Neutral})
+                if (other != side) CHECK(!snapshot_matches_viewer(snapshot, other));
+        }
+        // Neutral reports for BOTH foreign sides, with independent estimates,
+        // may be shown, but cannot disclose either side's own-unit identity.
+        unsigned next_handle = 1001;
+        for (const Entity& entity : {blue, red}) {
+            SideContact contact{};
+            contact.target_id = entity.id;
+            contact.public_handle = next_handle++;
+            contact.track_number = entity.id;
+            contact.kind = ContactKind::ActiveRadar;
+            contact.estimated_x_nm = entity.x_nm + 0.5;
+            privacy.neutral_contacts[entity.id] = contact;
+        }
+        auto snapshot = privacy.build_snapshot(Side::Neutral);
+        CHECK(snapshot.track_count == 3);
+        CHECK(snapshot_matches_viewer(snapshot, Side::Neutral));
+        for (size_t i = 0; i < snapshot.track_count; ++i) {
+            const auto& track = snapshot.tracks[i];
+            if (track.solution == ContactSolution::Exact) {
+                CHECK(track.id == neutral.id && track.x_nm == neutral.x_nm);
+                CHECK(std::string(track.label) == "Neutral own unit");
+            } else {
+                CHECK(track.side == Side::Neutral && !track.platform_identified);
+                CHECK(std::string(track.label) != "Blue own unit");
+                CHECK(std::string(track.label) != "Red own unit");
+                CHECK((track.id == 1001 && track.x_nm == 11.5f) ||
+                      (track.id == 1002 && track.x_nm == 22.5f));
+            }
+        }
+        CHECK(privacy.build_snapshot(Side::Blue).track_count == 1);
+        CHECK(privacy.build_snapshot(Side::Red).track_count == 1);
+    }
     JoinPacket join{PacketType::JoinSide, Side::Blue};
     CHECK(evaluate_join(join,false) == JoinResultCode::Accepted);
     CHECK(evaluate_join(join,true) == JoinResultCode::AlreadyJoined);
