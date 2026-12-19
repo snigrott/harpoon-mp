@@ -128,6 +128,7 @@ struct Entity {
     bool weapon_director_required = false;
     std::string weapon_launch_solution = "unknown";
     std::vector<std::string> weapon_director_roles;
+    std::vector<std::string> weapon_target_domains;
 
     // Secondary weapon (heavy Russian anti-ship missile for Red)
     char alt_weapon_name[32]{};
@@ -139,6 +140,7 @@ struct Entity {
     bool alt_weapon_director_required = false;
     std::string alt_weapon_launch_solution = "unknown";
     std::vector<std::string> alt_weapon_director_roles;
+    std::vector<std::string> alt_weapon_target_domains;
 
     // Database-declared weapons not yet supported by the surface engagement
     // engine. Keep them visible in the own-ship inventory, but non-fireable.
@@ -844,12 +846,18 @@ public:
                             ent.weapon_director_required = director_required;
                             ent.weapon_launch_solution = launch_solution;
                             ent.weapon_director_roles = director_roles;
+                            ent.weapon_target_domains.clear();
+                            for (const auto& domain : domains)
+                                if (domain.is_string()) ent.weapon_target_domains.push_back(domain.get<std::string>());
                         } else {
                             ent.alt_weapon_range_nm=weapon_range_nm; ent.alt_weapon_speed_kts=weapon_speed_kts;
                             ent.alt_weapon_damage_dp=static_cast<int>(std::lround(optional_number(ga, "damage_dp", 0.0))); ent.alt_ammo=ent.alt_max_ammo=quantity;
                             ent.alt_weapon_director_required = director_required;
                             ent.alt_weapon_launch_solution = launch_solution;
                             ent.alt_weapon_director_roles = director_roles;
+                            ent.alt_weapon_target_domains.clear();
+                            for (const auto& domain : domains)
+                                if (domain.is_string()) ent.alt_weapon_target_domains.push_back(domain.get<std::string>());
                         }
                         ++missile_slot;
                     } else if (category == "missile" && !wname.empty() &&
@@ -1041,17 +1049,25 @@ public:
             ? ship.alt_weapon_director_required : ship.weapon_director_required;
         const auto& director_roles = use_alt
             ? ship.alt_weapon_director_roles : ship.weapon_director_roles;
+        const auto& target_domains = use_alt
+            ? ship.alt_weapon_target_domains : ship.weapon_target_domains;
 
         if (ammo_ref <= 0) return false;
 
-        // The implemented missile engagement model is surface-strike only.
-        // A submerged submarine is not a valid target, even if stale or
-        // otherwise valid contact/fire-control data still exists. Enforce
-        // this against authoritative operating state at the launch boundary
-        // so both manual and doctrine-triggered launches are covered.
-        if (enemy.vertical.domain == OperatingDomain::Submerged) {
-            log_event("LAUNCH REJECTED: [%s] %s cannot engage a submerged target",
-                      side_str(ship.side), w_name);
+        // Weapon target_domains are authoritative for every launcher type
+        // (ship, aircraft, or other platform). A surface-only weapon cannot
+        // attack a submerged target; subsurface-capable weapons can. Treat
+        // periscope depth as subsurface, not surface.
+        const char* target_domain = "unknown";
+        switch (enemy.vertical.domain) {
+            case OperatingDomain::Air: target_domain = "air"; break;
+            case OperatingDomain::Surface: target_domain = "surface"; break;
+            case OperatingDomain::Periscope: target_domain = "subsurface"; break;
+            case OperatingDomain::Submerged: target_domain = "subsurface"; break;
+        }
+        if (std::find(target_domains.begin(), target_domains.end(), target_domain) == target_domains.end()) {
+            log_event("LAUNCH REJECTED: [%s] %s is not rated for %s targets",
+                      side_str(ship.side), w_name, target_domain);
             return false;
         }
 
