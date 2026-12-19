@@ -903,10 +903,10 @@ public:
         if (side_fcs_quality(ship.side, enemy) < FireControlQuality::Positional || d > w_range + 0.01) return false;
 
         // A director is required only when the weapon record explicitly says
-        // so, or when its normal launch solution is fire-control quality.
-        // Otherwise any valid positional solution from radar, ESM or sonar
-        // remains sufficient; do not impose a ship-wide FCR requirement.
-        if (director_required || launch_solution == "fire_control") {
+        // director_required=true. A fire-control-quality solution and an
+        // external director are separate concepts: absent that explicit
+        // requirement, radar, ESM or sonar may provide the launch solution.
+        if (director_required) {
             if (!game_fire_control::has_compatible_director(ship, director_roles, d)) {
                 log_event("LAUNCH REJECTED: [%s] %s requires an active compatible fire-control director (%s)",
                           side_str(ship.side), w_name,
