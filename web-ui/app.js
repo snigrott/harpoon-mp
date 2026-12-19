@@ -24,7 +24,7 @@ function refresh(){
  if(old&&ownships.some(t=>String(t.id)===old))ownSelect.value=old;else if(ownships.length)ownSelect.value=String(ownships[0].id);
  selectedOwnship=ownSelect.value||"";const ship=byId(selectedOwnship);
  $("ownshipSummary").textContent=ship?(ship.label||"Own unit")+" · "+ship.dp+"/"+ship.max_dp+" DP · "+ship.speed_kts.toFixed(1)+" kt · HDG "+ship.heading_deg.toFixed(0)+"°":"No friendly unit in this picture.";
- if(ship){$("heading").value=Math.round(ship.heading_deg)%360;$("speed").value=Math.round(ship.speed_kts);$("headingValue").textContent=String(Math.round(ship.heading_deg)).padStart(3,"0")+"°";$("speedValue").textContent=ship.speed_kts.toFixed(1)+" kt";}
+ if(ship){$("speed").max=ship.aircraft?1000:100;$("heading").value=Math.round(ship.heading_deg)%360;$("speed").value=Math.min(Number($("speed").max),Math.round(ship.speed_kts));$("headingValue").textContent=String(Math.round(ship.heading_deg)).padStart(3,"0")+"°";$("speedValue").textContent=ship.speed_kts.toFixed(1)+" kt";}
  const selected=tracks.find(t=>String(t.id)===String(selectedContact));
  $("contactSummary").textContent=selected?(selected.label||"Contact")+" · "+typeName(selected)+" · "+(solutions[selected.solution]||"Unknown solution")+" · "+(selected.classified?"Classified":"Unclassified"):"Select a contact on the plot or list.";
  $("affiliation").value=selected?String(selected.affiliation):"0";$("tracks").innerHTML="";
@@ -32,7 +32,7 @@ function refresh(){
  if(!tracks.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.className="empty";td.textContent="Waiting for a side picture…";tr.append(td);$("tracks").append(tr)}
  const weapon=$("weapon");weapon.innerHTML="";(ship?.weapons||[]).filter(w=>w.type===1).forEach(w=>{const o=document.createElement("option");o.value=w.id;o.textContent=w.name+" · "+w.ammo+"/"+w.max_ammo+(w.ready?"":" · unavailable");weapon.append(o)});
  if(!weapon.options.length){const o=document.createElement("option");o.value="0";o.textContent="No missile inventory";weapon.append(o)}
- const enabled=connected&&!!ship;["sendNav","chaff","sendEmcon"].forEach(id=>$(id).disabled=!enabled);const canTarget=enabled&&!!selected&&selected.solution!==0;$("fire").disabled=!canTarget;$("gun").disabled=!canTarget;$("setAffiliation").disabled=!(connected&&selected&&selected.solution!==0);draw();
+ const enabled=connected&&!!ship;const canTarget=enabled&&!!selected&&selected.solution!==0;const selectedWeapon=(ship?.weapons||[]).find(w=>String(w.id)===String(weapon.value));$("sendNav").disabled=!enabled;$("chaff").disabled=!(enabled&&ship.chaff_count>0);$("sendEmcon").disabled=!enabled;$("fire").disabled=!(canTarget&&selectedWeapon&&selectedWeapon.ready&&selectedWeapon.ammo>0);$("gun").disabled=!(canTarget&&ship.gun_ammo>0);$("setAffiliation").disabled=!(connected&&selected&&selected.solution!==0);draw();
 }
 function draw(){
  const canvas=$("plot"),rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;canvas.width=Math.max(1,Math.floor(rect.width*dpr));canvas.height=Math.max(1,Math.floor(rect.height*dpr));const c=canvas.getContext("2d");c.scale(dpr,dpr);const w=rect.width,h=rect.height;c.fillStyle="#09131b";c.fillRect(0,0,w,h);
@@ -51,7 +51,7 @@ function draw(){
  const ownship=byId(selectedOwnship);if(ownship){const x=cx+(ownship.x_nm||0)*scale,y=cy-(ownship.y_nm||0)*scale;c.strokeStyle="#fff";c.setLineDash([3,3]);c.beginPath();c.arc(x,y,15,0,Math.PI*2);c.stroke();c.setLineDash([])}
 }
 function order(extra={}){const ship=byId(selectedOwnship);if(!ship)return;send(Object.assign({type:"command",controlled_id:String(ship.id),heading_deg:Number($("heading").value),speed_kts:Number($("speed").value)},extra))}
-$("connect").onclick=connect;$("side").onchange=()=>{if(ws)ws.close();connect()};$("ownship").onchange=()=>{selectedOwnship=$("ownship").value;refresh()};
+$("connect").onclick=connect;$("side").onchange=()=>{if(ws)ws.close();connect()};$("ownship").onchange=()=>{selectedOwnship=$("ownship").value;refresh()};$("weapon").onchange=refresh;
 $("heading").oninput=()=>{$("headingValue").textContent=String($("heading").value).padStart(3,"0")+"°"};$("speed").oninput=()=>{$("speedValue").textContent=$("speed").value+" kt"};
 $("sendNav").onclick=()=>order();$("fire").onclick=()=>{if(selectedContact)order({action:"fire_missile",weapon_slot:Number($("weapon").value),target_handle:String(selectedContact)})};$("gun").onclick=()=>{if(selectedContact)order({action:"gun",target_handle:String(selectedContact)})};$("chaff").onclick=()=>order({action:"chaff"});$("sendEmcon").onclick=()=>order({emcon_order:Number($("emcon").value)});
 $("setAffiliation").onclick=()=>{if(selectedContact)order({affiliation:{handle:String(selectedContact),value:Number($("affiliation").value)}})};
