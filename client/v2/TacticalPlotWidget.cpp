@@ -158,7 +158,6 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     const double centerLat = geographicSource.map_center_lat;
     const double centerLon = geographicSource.map_center_lon;
     geographicMap_.setOrigin(centerLat, centerLon);
-    geographicMapDetail_.setOrigin(centerLat, centerLon);
     const auto mapColors = palette_.base_colors(mapStyle_);
     // GEBCO depth tint and isobaths are a presentation-only layer beneath
     // the Natural Earth 1:50m coastline. They do not feed simulation logic.

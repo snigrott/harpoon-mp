@@ -5,6 +5,7 @@
 #include <QImage>
 #include <QPainterPath>
 #include <QRectF>
+#include <QPointF>
 #include <QString>
 #include <vector>
 

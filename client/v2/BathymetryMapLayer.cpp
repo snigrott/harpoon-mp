@@ -19,7 +19,7 @@ bool BathymetryMapLayer::readAsciiGrid(const QString& path, AsciiGrid& grid, QSt
     QTextStream stream(&file);
     AsciiGrid parsed;
     bool haveColumns = false, haveRows = false, haveX = false, haveY = false;
-    bool haveCell = false, haveNoData = false;
+    bool haveCell = false, haveNoData = false, xCenter = false, yCenter = false;
     for (int i = 0; i < 6; ++i) {
         QString key, raw;
         stream >> key >> raw;
@@ -37,17 +37,15 @@ bool BathymetryMapLayer::readAsciiGrid(const QString& path, AsciiGrid& grid, QSt
         if (key == QStringLiteral("ncols")) { parsed.columns = static_cast<int>(value); haveColumns = true; }
         else if (key == QStringLiteral("nrows")) { parsed.rows = static_cast<int>(value); haveRows = true; }
         else if (key == QStringLiteral("xllcorner")) { parsed.xllcorner = value; haveX = true; }
-        else if (key == QStringLiteral("xllcenter")) { parsed.xllcorner = value; haveX = true; }
+        else if (key == QStringLiteral("xllcenter")) { parsed.xllcorner = value; haveX = true; xCenter = true; }
         else if (key == QStringLiteral("yllcorner")) { parsed.yllcorner = value; haveY = true; }
-        else if (key == QStringLiteral("yllcenter")) { parsed.yllcorner = value; haveY = true; }
+        else if (key == QStringLiteral("yllcenter")) { parsed.yllcorner = value; haveY = true; yCenter = true; }
         else if (key == QStringLiteral("cellsize")) { parsed.cellSize = value; haveCell = true; }
         else if (key == QStringLiteral("nodata_value")) { parsed.noData = value; haveNoData = true; }
         else {
             error = QStringLiteral("%1: unsupported ESRI ASCII Grid header key %2").arg(path, key);
             return false;
         }
-        if (key == QStringLiteral("xllcenter") || key == QStringLiteral("yllcenter"))
-            parsed.cellSize = parsed.cellSize; // converted after the complete header is read
     }
     if (!haveColumns || !haveRows || !haveX || !haveY || !haveCell ||
         parsed.columns <= 0 || parsed.rows <= 0 || parsed.cellSize <= 0.0 ||
@@ -56,16 +54,6 @@ bool BathymetryMapLayer::readAsciiGrid(const QString& path, AsciiGrid& grid, QSt
         return false;
     }
     // ESRI center-origin headers identify the center of the lower-left cell.
-    // Convert to corner coordinates after cellsize has been read.
-    // (The flags are detected from the original header keys above.)
-    file.seek(0);
-    QTextStream header(&file);
-    bool xCenter = false, yCenter = false;
-    for (int i = 0; i < 6; ++i) {
-        QString key, raw; header >> key >> raw;
-        if (key.compare(QStringLiteral("xllcenter"), Qt::CaseInsensitive) == 0) xCenter = true;
-        if (key.compare(QStringLiteral("yllcenter"), Qt::CaseInsensitive) == 0) yCenter = true;
-    }
     if (xCenter) parsed.xllcorner -= parsed.cellSize / 2.0;
     if (yCenter) parsed.yllcorner -= parsed.cellSize / 2.0;
     if (!haveNoData) parsed.noData = -32767.0;
