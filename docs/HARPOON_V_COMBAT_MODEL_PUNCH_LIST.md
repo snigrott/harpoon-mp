@@ -2,6 +2,37 @@
 
 # Harpoon V Combat Model Punch List
 
+## Current assessment — December 19, 2026
+
+**Active baseline:** `version-2.4` only. Last owner-validated runtime commit: [4bfe358](https://github.com/snigrott/harpoon-mp/commit/4bfe358336f2b9cb387e04174ffb60afc6446bcd). All older versions and dated implementation notes are historical, not current acceptance evidence.
+
+### Accepted stabilization
+
+The project owner confirmed all eleven checks: matched server/client rebuild; BLUE/RED missile movement; God mode missile movement; missile diagnostics; passive radar rings hidden; active rings and individual overrides; three-side EMCON; map label backgrounds; contact smoothing; six CTest suites; Debian 13 and macOS CI. These are owner-reported results, not independently rerun in this documentation review.
+
+### Current work and next gates
+
+| Workstream | Status / next gate |
+|---|---|
+| JSON loading, ordered tick, staged orders, side-owned pictures | Implemented baseline |
+| EMCON and diagnostic display (#18) | Owner-accepted stabilization |
+| RADAR (#7 / GR-012) | Baseline implemented; specialized acceptance and provisional model validation remain |
+| ESM (#8) | Independent observations and custody implemented; remaining dedicated acceptance open |
+| SONAR (GR-013) | Initial runtime and regression coverage present; functional acceptance open |
+| Contact processing (GR-014 / #14) | Separate internal phases present; classification/PID and boundary validation remain |
+| Deterministic replay (#11/#16) | Open; simulation core still contains independently seeded random generators |
+| SI migration | Partial; complete coordinated runtime/wire conversion |
+| Remaining game mechanics (#5/#6/#9) | Open; retain existing issue-specific requirements |
+| Geographic layers | Deferred until sensor/contact backlog is complete |
+| Asynchronous multiplayer (#15) | Open; persistence, decision windows and notifications |
+| Integrated acceptance (#16) | Open; final cross-platform and mode-parity gate |
+
+Next: finish outstanding RADAR/ESM acceptance, basic SONAR, then classification/PID and deterministic replay. Preserve the existing scoped acceptance criteria; the stabilization pass does not certify every specialized sensor or game-mechanics requirement. The current assessment is a partial static review of the simulation core, core tests, CMake and issue tracker, not an exhaustive source audit.
+
+## Historical implementation notes
+
+The following original entries are retained for provenance. Their pending/accepted labels describe their dates and are superseded where the current assessment above explicitly records newer evidence.
+
 This document tracks the immediate Harpoon V fidelity work identified during the December 2026 sensor, ESM, weapons-release, missile-defense, and saturation testing.
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
@@ -119,7 +150,7 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 
 ## Current 2.4 handoff — December 17, 2026
 
-This status supersedes the dated implementation notes below. #4 and #10 are complete. #13 is closed for logical event order. #7 is closed for the game radar baseline. The six earlier Qt checks passed on 6a01b62 and Slava ring visibility was confirmed after baf8731. Neither result validates the new ESM model.
+Historical handoff; superseded by the December 19 assessment above. #4 and #10 are complete. #13 is closed for logical event order. #7 is closed for the game radar baseline. The six earlier Qt checks passed on 6a01b62 and Slava ring visibility was confirmed after baf8731. Neither result validates the new ESM model.
 
 **Current gate** — GR-012 implementation and automated regressions are complete; finish its Debian/macOS CI and live multiplayer acceptance. Then #8 live verification and tuning under [GR-011](../rules/GR-011-passive-esm.md), including independent platform custody and side fusion, followed by #14 evidence-based classification, then #5, #6 and #9. Defer coastline work until all sensor and contact work is complete. Keep #15 and #16 on the wider #11 roadmap.
 
