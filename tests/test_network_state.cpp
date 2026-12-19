@@ -26,10 +26,14 @@ int main() {
         for (unsigned i = 0; i < decoded.track_count; ++i) CHECK(decoded.tracks[i].id == i+1);
         if (snap.track_count) {
             snap.tracks[0].fcs_quality = FireControlQuality::Positional;
+            snap.tracks[0].esm_observer1_id = 5;
+            snap.tracks[0].esm_receiver1_id = 19;
             auto quality_bytes = encode_snapshot(snap);
             SnapshotPacket quality_decoded;
             CHECK(decode_snapshot(quality_bytes.data(), quality_bytes.size(), quality_decoded));
             CHECK(quality_decoded.tracks[0].fcs_quality == FireControlQuality::Positional);
+            CHECK(quality_decoded.tracks[0].esm_observer1_id == 5);
+            CHECK(quality_decoded.tracks[0].esm_receiver1_id == 19);
         }
         CHECK(!decode_snapshot(bytes.data(), bytes.size()-1, decoded));
         CHECK(decoded.track_count == snap.track_count);

@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 9;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 10;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -183,6 +183,9 @@ struct TrackState {
     float bearing_origin_y_nm;
     uint8_t esm_bearing_count;       // Persisted geometry for plotting/history
     uint8_t esm_live_bearing_count;  // Current valid observations (0, 1 or 2)
+    // Side-owned receiver provenance for display-only line continuity.
+    uint32_t esm_observer1_id = 0, esm_observer2_id = 0;
+    int32_t esm_receiver1_id = 0, esm_receiver2_id = 0;
     float esm_lob_max_range_nm;
     float esm_bearing2_deg;
     float esm_bearing2_origin_x_nm;

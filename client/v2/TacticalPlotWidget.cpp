@@ -71,6 +71,7 @@ void TacticalPlotWidget::setRangeDisplayOptions(const RangeDisplayOptions& optio
 
 void TacticalPlotWidget::setWorldState(const SnapshotPacket& snapshot, const DisplayHistory& history) {
     displayMotion_.update(snapshot, renderClock_.elapsed());
+    bearingMotion_.update(snapshot, renderClock_.elapsed());
     snapshot_ = snapshot;
     history_ = history;
     update();
@@ -78,6 +79,12 @@ void TacticalPlotWidget::setWorldState(const SnapshotPacket& snapshot, const Dis
 
 void TacticalPlotWidget::setSelectedId(uint64_t id) {
     selectedId_ = id;
+    update();
+}
+
+void TacticalPlotWidget::setControlledId(uint64_t id) {
+    if (controlledId_ == id) return;
+    controlledId_ = id;
     update();
 }
 
@@ -106,7 +113,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     // even when the selected symbol itself is out of view.
     for (size_t i = 0; i < snapshot_.track_count; ++i) {
         const auto& t = snapshot_.tracks[i];
-        if (t.id != selectedId_ || t.solution != ContactSolution::Exact || t.is_missile) continue;
+        if (t.id != controlledId_ || t.solution != ContactSolution::Exact || t.is_missile) continue;
         const auto displayed = displayMotion_.position(t, renderClock_.elapsed());
         const QPointF center = worldToScreen(displayed.x, displayed.y);
         QStringList statuses;
@@ -165,11 +172,15 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         return QRectF(origin, end).normalized().adjusted(-4, -4, 4, 4)
             .intersects(QRectF(rect()));
     };
+    const auto firstBearing = historical ? DisplayBearingMotion::raw(t, 0)
+        : bearingMotion_.position(t, 0, renderClock_.elapsed());
+    const auto secondBearing = historical ? DisplayBearingMotion::raw(t, 1)
+        : bearingMotion_.position(t, 1, renderClock_.elapsed());
     const bool firstVisible = showLobs && t.esm_bearing_count >= 1 &&
-        bearingVisible(t.bearing_origin_x_nm, t.bearing_origin_y_nm, t.bearing_deg);
+        bearingVisible(firstBearing.x, firstBearing.y, firstBearing.degrees);
     const bool secondVisible = showLobs && t.esm_bearing_count >= 2 &&
-        bearingVisible(t.esm_bearing2_origin_x_nm, t.esm_bearing2_origin_y_nm, t.esm_bearing2_deg);
-    const bool selectedOwn = selectedId_ == t.id && t.solution == ContactSolution::Exact &&
+        bearingVisible(secondBearing.x, secondBearing.y, secondBearing.degrees);
+    const bool selectedOwn = controlledId_ == t.id && t.solution == ContactSolution::Exact &&
                              !t.is_missile && !historical;
     bool ringVisible = false;
     if (selectedOwn) {
@@ -298,11 +309,11 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             return origin + (end - origin) * 0.18;
         };
         // A remaining live first LOB may coexist with a retained passive fix.
-        const QPointF labelPos = drawBearing(t.bearing_origin_x_nm, t.bearing_origin_y_nm,
-            t.bearing_deg, !historical && t.esm_live_bearing_count >= 1);
+        const QPointF labelPos = drawBearing(firstBearing.x, firstBearing.y,
+            firstBearing.degrees, !historical && t.esm_live_bearing_count >= 1);
         if (t.esm_bearing_count >= 2)
-            drawBearing(t.esm_bearing2_origin_x_nm, t.esm_bearing2_origin_y_nm,
-                t.esm_bearing2_deg, !historical && t.esm_live_bearing_count >= 2);
+            drawBearing(secondBearing.x, secondBearing.y,
+                secondBearing.degrees, !historical && t.esm_live_bearing_count >= 2);
         if (bearingOnly) {
             p.setPen(color); // Affiliation remains independent of sensor geometry.
             p.drawText(labelPos + QPointF(8, -6),
@@ -369,7 +380,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     }
     p.setPen(color);
     // Only the primary positional solution controls the map label.
-    const QString nameLine = QString::fromStdString(map_contact_name(t, historical));
+    const QString nameLine = QString::fromStdString(map_contact_name(t, historical)) +
+        QString::fromLatin1(map_track_quality_suffix(t, historical));
     const QString detailLine = bearingOnly
         ? (t.esm_live_bearing_count > 0
             ? QString("LOB %1°  Range UNKNOWN").arg(t.bearing_deg, 0, 'f', 0)
@@ -396,11 +408,13 @@ uint64_t TacticalPlotWidget::hitTest(const QPointF& point) const {
         QPointF anchor;
         if (t.solution == ContactSolution::BearingOnly) {
             if (!show_esm_geometry(t, contactDisplayOptions_) || t.esm_bearing_count == 0) return;
-            const double br = t.bearing_deg * Pi / 180.0;
+            const auto bearing = historical ? DisplayBearingMotion::raw(t, 0)
+                : bearingMotion_.position(t, 0, renderClock_.elapsed());
+            const double br = bearing.degrees * Pi / 180.0;
             const double length = std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
-            const QPointF origin = worldToScreen(t.bearing_origin_x_nm, t.bearing_origin_y_nm);
-            const QPointF end = worldToScreen(t.bearing_origin_x_nm + length * std::sin(br),
-                                             t.bearing_origin_y_nm + length * std::cos(br));
+            const QPointF origin = worldToScreen(bearing.x, bearing.y);
+            const QPointF end = worldToScreen(bearing.x + length * std::sin(br),
+                                             bearing.y + length * std::cos(br));
             anchor = origin + (end - origin) * 0.18 + QPointF(8, 0);
         } else {
             const auto displayed = historical ? DisplayMotion::Point{t.x_nm, t.y_nm}

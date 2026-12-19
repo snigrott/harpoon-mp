@@ -2,6 +2,7 @@
 #include "protocol.hpp"
 #include <algorithm>
 #include <map>
+#include <tuple>
 
 // Render-only interpolation. Never feeds displayed coordinates back into
 // network commands, sensor evidence, track state or game eligibility.
@@ -48,5 +49,62 @@ private:
                 s.from.y + (s.to.y - s.from.y) * alpha};
     }
     std::map<uint64_t, Segment> states_;
+    double last_sim_sec_ = -1.0;
+};
+
+// Draw-only transitions keyed by the observer/receiver that generated a
+// bearing. A source switch is not an angular motion and never interpolates
+// across two different observers or from a held to a fresh bearing.
+class DisplayBearingMotion {
+public:
+    struct Bearing { double x, y, degrees; };
+    static Bearing raw(const TrackState& t, unsigned slot) {
+        return slot == 0 ? Bearing{t.bearing_origin_x_nm, t.bearing_origin_y_nm, t.bearing_deg}
+            : Bearing{t.esm_bearing2_origin_x_nm, t.esm_bearing2_origin_y_nm, t.esm_bearing2_deg};
+    }
+    void update(const SnapshotPacket& snapshot, double now_ms) {
+        if (snapshot.sim_time_sec < last_sim_sec_) states_.clear();
+        std::map<Key, Segment> next;
+        for (size_t i = 0; i < snapshot.track_count; ++i) {
+            const auto& t = snapshot.tracks[i];
+            for (unsigned slot = 0; slot < std::min<unsigned>(2, t.esm_bearing_count); ++slot) {
+                const auto key = source(t, slot);
+                if (std::get<1>(key) == 0) continue; // Unknown provenance: use raw line.
+                const auto target = raw(t, slot);
+                const bool live = slot < t.esm_live_bearing_count;
+                const auto old = states_.find(key);
+                if (old == states_.end() || old->second.live != live || !live)
+                    next.emplace(key, Segment{target, target, now_ms, live});
+                else if (same(old->second.to, target))
+                    next.emplace(key, old->second);
+                else
+                    next.emplace(key, Segment{sample(old->second, now_ms), target, now_ms, live});
+            }
+        }
+        states_ = std::move(next);
+        last_sim_sec_ = snapshot.sim_time_sec;
+    }
+    Bearing position(const TrackState& t, unsigned slot, double now_ms) const {
+        const auto found = states_.find(source(t, slot));
+        if (found == states_.end()) return raw(t, slot);
+        return sample(found->second, now_ms);
+    }
+private:
+    using Key = std::tuple<uint64_t, uint32_t, int32_t>;
+    struct Segment { Bearing from, to; double start_ms; bool live; };
+    static Key source(const TrackState& t, unsigned slot) {
+        return slot == 0 ? Key{t.id, t.esm_observer1_id, t.esm_receiver1_id}
+            : Key{t.id, t.esm_observer2_id, t.esm_receiver2_id};
+    }
+    static bool same(Bearing a, Bearing b) {
+        return a.x == b.x && a.y == b.y && a.degrees == b.degrees;
+    }
+    static Bearing sample(const Segment& s, double now_ms) {
+        const double u = std::clamp((now_ms - s.start_ms) / 800.0, 0.0, 1.0);
+        const double angle = s.from.degrees + std::remainder(s.to.degrees - s.from.degrees, 360.0) * u;
+        return {s.from.x + (s.to.x-s.from.x)*u, s.from.y + (s.to.y-s.from.y)*u,
+                std::fmod(angle+360.0, 360.0)};
+    }
+    std::map<Key, Segment> states_;
     double last_sim_sec_ = -1.0;
 };

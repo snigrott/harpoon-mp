@@ -56,6 +56,14 @@ inline const char* contact_quality_reason(const TrackState* track) {
     return "Track quality condition met (server checks remaining conditions)";
 }
 
+// A plot position is not the server's engagement-quality assessment.
+// Keep the second map label line available for motion/position information.
+inline const char* map_track_quality_suffix(const TrackState& t, bool historical = false) {
+    if (historical || t.solution == ContactSolution::Exact ||
+        t.solution == ContactSolution::BearingOnly) return "";
+    return contact_quality_allows_engagement(&t) ? "" : " [QUALITY LOW]";
+}
+
 // Local map preferences do not affect the selected solution or sensor records.
 struct ContactDisplayOptions {
     bool uncertainty_areas = true;

@@ -2,6 +2,7 @@
 
 #include "protocol.hpp"
 #include "display_history.hpp"
+#include "snapshot_diagnostics.hpp"
 
 #include <QMainWindow>
 #include <enet/enet.h>
@@ -57,6 +58,7 @@ private:
     bool syncedOrders_{false};
     SnapshotPacket snapshot_{};
     DisplayHistory history_{};
+    SnapshotDiagnosticSampler pictureDiagnostics_{};
     uint64_t selectedId_{0};
     uint32_t controlledId_{0};
     uint64_t lastEventSequence_{0};

@@ -546,6 +546,24 @@ int main() {
         }
     }
 
+    // Acceptance trace is server-only and does not manufacture evidence.
+    {
+        Simulation trace;
+        trace.trace_contact_pipeline = true;
+        Entity blue{}, red{};
+        blue.id = 1; blue.side = Side::Blue;
+        red.id = 2; red.side = Side::Red;
+        trace.entities = {blue, red};
+        trace.tick(15.0);
+        bool saw = false;
+        for (const auto& line : trace.event_log)
+            if (line.find("CONTACT TRACE [BLUE] target #2 fresh15s radar=0 esm=0") != std::string::npos)
+                saw = true;
+        check(saw);
+        check(trace.events_for_side(Side::Blue).empty());
+        check(trace.blue_contacts.empty());
+    }
+
     // GR-014 Block 5 is read-only: building/publishing a plot snapshot must
     // never mutate simulation knowledge or tactical track state.
     SideContact publishOnly{};

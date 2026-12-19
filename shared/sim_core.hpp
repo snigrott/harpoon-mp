@@ -163,6 +163,8 @@ public:
     std::vector<ActiveSonarEmitter> active_sonar_emissions;
 
     double sim_time = 0.0;
+    bool trace_contact_pipeline = false; // Authoritative server log only.
+
     // Optional scenario game modifiers. No real-world propagation inference.
     double game_radar_visibility_scale = 1.0;
     double game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
@@ -337,6 +339,7 @@ public:
     // Load scenario-owned state from JSON. Ship definitions are resolved from
     // database/ships by ship_id; runtime data is JSON-only.
     bool load_scenario(const char* scenario_json_path, const std::filesystem::path& data_project_root = {}) {
+        contact_trace_counts.clear(); next_contact_trace_sec = 15.0;
         load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); next_id = 1;
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         event_log.clear(); last_event_line.clear();
@@ -1531,6 +1534,14 @@ public:
                 t.esm_bearing_count = esm_bearing_count;
                 t.esm_live_bearing_count = persisted_contact
                     ? persisted_contact->esm_live_bearing_count : 0;
+                if (persisted_contact && esm_bearing_count >= 1) {
+                    t.esm_observer1_id = persisted_contact->esm_sensor1_id;
+                    t.esm_receiver1_id = persisted_contact->esm_receiver1_id;
+                }
+                if (persisted_contact && esm_bearing_count >= 2) {
+                    t.esm_observer2_id = persisted_contact->esm_sensor2_id;
+                    t.esm_receiver2_id = persisted_contact->esm_receiver2_id;
+                }
                 t.esm_lob_max_range_nm = static_cast<float>(esm_lob_max_range);
                 t.esm_bearing2_deg = static_cast<float>(bearing2_deg);
                 t.esm_bearing2_origin_x_nm = static_cast<float>(bearing2_origin_x);
@@ -1762,6 +1773,54 @@ private:
         }
     }
 
+    // Diagnostic evidence counters, not inputs to detection or tracking.
+    struct ContactTraceCount {
+        size_t radar = 0, esm = 0, sonar = 0, active_sonar = 0;
+        size_t esm_eligible = 0, esm_fused = 0;
+    };
+    std::map<Side, std::map<uint32_t, ContactTraceCount>> contact_trace_counts;
+    double next_contact_trace_sec = 15.0;
+
+    void trace_contact_reports(const SideKnowledgePhase& shared) {
+        if (!trace_contact_pipeline) return;
+        for (const auto& [side, reports] : shared) {
+            for (const auto& p : reports.targets) {
+                auto& count = contact_trace_counts[side][p.input->target->id];
+                const auto& fresh = p.input->fresh;
+                count.radar += fresh.radar.size();
+                count.esm += fresh.esm.size();
+                count.sonar += fresh.passive_sonar.size();
+                count.active_sonar += fresh.active_sonar.size();
+                count.esm_eligible = p.esm.eligible_observation_count;
+                count.esm_fused = p.esm.count;
+            }
+        }
+        if (sim_time < next_contact_trace_sec) return;
+        next_contact_trace_sec = sim_time + 15.0;
+        size_t emitted = 0;
+        for (const auto& [side, targets] : contact_trace_counts) {
+            const auto logs = platform_contacts.find(side);
+            for (const auto& [target, count] : targets) {
+                if (emitted >= 96) break; // Keep diagnostic volume bounded.
+                size_t records = 0;
+                if (logs != platform_contacts.end())
+                    for (const auto& [observer, custody] : logs->second) {
+                        (void)observer;
+                        records += custody.count(target);
+                    }
+                const auto* track = contact_for(side, target);
+                log_event("CONTACT TRACE [%s] target #%u fresh15s radar=%zu esm=%zu sonar=%zu active=%zu custody=%zu fusion ESM=%zu/%zu track=%d quality=%d",
+                    side_str(side), target, count.radar, count.esm,
+                    count.sonar, count.active_sonar, records,
+                    count.esm_fused, count.esm_eligible,
+                    track ? static_cast<int>(track->kind) : 0,
+                    track ? static_cast<int>(track->fcs_quality) : 0);
+                ++emitted;
+            }
+        }
+        contact_trace_counts.clear();
+    }
+
     // Complete each phase globally before starting the next.
     void evaluate_sensors() {
         last_contact_phases.clear();
@@ -1778,6 +1837,7 @@ private:
         game_side_knowledge::apply(shared.at(Side::Blue).knowledge, blue_contacts);
         game_side_knowledge::apply(shared.at(Side::Red).knowledge, red_contacts);
         game_side_knowledge::apply(shared.at(Side::Neutral).knowledge, neutral_contacts);
+        trace_contact_reports(shared);
     }
 
     static const char* posture_str(DoctrinePosture p) {

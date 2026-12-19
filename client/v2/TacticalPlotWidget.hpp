@@ -23,6 +23,7 @@ public:
     explicit TacticalPlotWidget(QWidget* parent = nullptr);
     void setWorldState(const SnapshotPacket& snapshot, const DisplayHistory& history);
     void setSelectedId(uint64_t id);
+    void setControlledId(uint64_t id);
     bool reloadMapPalette(QString& error);
     void setMapStyle(MapStyle style);
     void setContactDisplayOptions(const ContactDisplayOptions& options);
@@ -52,10 +53,12 @@ private:
     MapStyle mapStyle_{MapStyle::Tactical};
     SnapshotPacket snapshot_{};
     DisplayMotion displayMotion_{};
+    DisplayBearingMotion bearingMotion_{};
     DisplayHistory history_{};
     QTimer renderTimer_{};
     QElapsedTimer renderClock_{};
     uint64_t selectedId_{0};
+    uint64_t controlledId_{0};
     QPointF panNm_{30.0, 0.0};
     double pixelsPerNm_{6.5};
     bool panning_{false};

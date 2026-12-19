@@ -1,0 +1,59 @@
+#pragma once
+#include "protocol.hpp"
+#include "contact_presentation.hpp"
+#include "range_presentation.hpp"
+#include <iomanip>
+#include <sstream>
+#include <string>
+
+// Side-safe diagnostic output uses the same published data on both ends;
+// never look up true target names or positions for foreign contacts.
+inline const char* snapshot_solution_name(ContactSolution solution) {
+    switch (solution) {
+        case ContactSolution::Exact: return "OWN";
+        case ContactSolution::BearingOnly: return "LOB";
+        case ContactSolution::PassiveFix: return "FIX";
+        case ContactSolution::RadarTrack: return "RADAR";
+        case ContactSolution::ActiveSonarEcho: return "SONAR";
+    }
+    return "UNKNOWN";
+}
+
+inline std::string snapshot_picture_summary(const SnapshotPacket& snapshot) {
+    std::ostringstream out;
+    out << "tracks=" << snapshot.track_count << "/" << snapshot.total_visible_tracks;
+    for (size_t i = 0; i < snapshot.track_count && i < snapshot.tracks.size(); ++i) {
+        const auto& t = snapshot.tracks[i];
+        out << " | " << std::string(t.label, std::find(t.label, t.label + sizeof t.label, '\0'))
+            << " #" << t.id << " " << snapshot_solution_name(t.solution)
+            << " Q=" << contact_quality_name(t.fcs_quality)
+            << " LOB=" << static_cast<unsigned>(t.esm_live_bearing_count)
+            << "/" << static_cast<unsigned>(t.esm_bearing_count);
+        if (t.solution == ContactSolution::Exact)
+            out << " radar=" << ring_state_name(selected_range_rings(t)[0].state);
+    }
+    return out.str();
+}
+
+// Log at most once a second even when a contact alternates state every tick;
+// periodically repeat an unchanged picture to establish end-to-end continuity.
+class SnapshotDiagnosticSampler {
+public:
+    std::string sample(const SnapshotPacket& snapshot) {
+        const double now = snapshot.sim_time_sec;
+        if (now < last_time_) clear();
+        if (last_time_ >= 0.0 && now - last_time_ < 1.0) return {};
+        const auto summary = snapshot_picture_summary(snapshot);
+        if (last_time_ >= 0.0 && summary == last_summary_ && now - last_time_ < 15.0)
+            return {};
+        last_time_ = now;
+        last_summary_ = summary;
+        std::ostringstream out;
+        out << std::fixed << std::setprecision(1) << "T+" << now << " " << summary;
+        return out.str();
+    }
+    void clear() { last_time_ = -1.0; last_summary_.clear(); }
+private:
+    double last_time_ = -1.0;
+    std::string last_summary_;
+};

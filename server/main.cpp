@@ -1,4 +1,5 @@
 #include "sim_core.hpp"
+#include "snapshot_diagnostics.hpp"
 #include "database_maintenance.hpp"
 #include "range_presentation.hpp"
 
@@ -93,6 +94,7 @@ struct ClientConnection {
     bool joined = false;
     std::string endpoint;
     uint64_t last_side_event_sequence = 0;
+    SnapshotDiagnosticSampler picture_diagnostics;
 };
 
 static std::string peer_endpoint(const ENetPeer* peer) {
@@ -264,6 +266,7 @@ int main(int argc, char** argv) {
     log_line("Harpoon Server listening on UDP 7777; loading scenario...");
 
     Simulation sim;
+    sim.trace_contact_pipeline = true;
     if (!sim.load_scenario(scenario_json_path.string().c_str(), data_root_arg)) {
         std::fprintf(stderr, "Failed to load scenario JSON: %s\n", sim.load_error.c_str());
         enet_host_destroy(server);
@@ -377,6 +380,8 @@ int main(int argc, char** argv) {
                 log_line("[NET] Suppressed wrongly scoped snapshot for " + client_label(client));
                 continue;
             }
+            if (const auto line = client.picture_diagnostics.sample(snap); !line.empty())
+                log_line("[PICTURE TX " + client_label(client) + "] " + line, sim.sim_time);
             const auto bytes = encode_snapshot(snap);
             if (bytes.empty()) continue;
             ENetPacket* pkt = enet_packet_create(bytes.data(), bytes.size(), ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT);

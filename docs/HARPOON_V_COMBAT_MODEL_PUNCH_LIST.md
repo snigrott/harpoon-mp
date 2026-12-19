@@ -75,6 +75,14 @@ Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform
 - Server suppresses snapshots containing exact tracks outside the joined side; client independently rejects and clears wrongly scoped contact pictures. No changes to detection or visibility rules, and no wire-format change.
 - Network regressions exercise all three side joins, exact own-side snapshots, cross-side rejection and neutral contacts for both foreign sides without authoritative names or positions. Native GUI/live acceptance and latest server/client logs remain required.
 
+## December 18, 2026 — Acceptance freeze: contact trace and display corrections
+
+- Latest three-client logs confirm all three side joins. BLUE recorded a passive ESM fix on Petrov and RADAR observations of a merchant only; NEUTRAL recorded RADAR observations of both RED ships. No submitted engagements appear in that run. Reported live display differs from the server's recorded picture.
+- Server-only 15-second contact traces count existing fresh observation samples, platform custody, current ESM fusion result and resulting track/quality. New per-side picture TX/RX logs report side-safe published labels, solution, quality, live/retained LOB counts and own RADAR ring availability. Summaries are throttled to avoid frame-rate log spam.
+- Keep own range rings attached to the controlled platform rather than losing them upon target selection; display low game track quality on positional contact labels. Missing ring data is not fabricated, and only controlled own-unit rings are shown.
+- Protocol v10 carries existing side-owned ESM observer/receiver provenance so the renderer can interpolate consecutive lines from the same source (including circular angle wrap). Held or switched-source bearings are not blended; drawing and hit testing use the same displayed geometry. No evidence, geometry selection, sensor parameters or engagement policies are changed.
+- Feature development remains frozen until native client/server rebuild and three-side acceptance complete. Track-quality progression and server-side prediction remain open.
+
 ## December 17, 2026 — GR-012 independent radar observations and fused contacts (IMPLEMENTED; CI/LIVE ACCEPTANCE PENDING)
 
 **Work package GR-012 — Independent radar observations and fused contacts.** This follows the radar/EMCON baseline and precedes evidence-based classification (#14). Preserve one side-owned contact per target while treating each installed radar as an independent sensor.

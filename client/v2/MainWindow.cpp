@@ -480,6 +480,8 @@ void MainWindow::pollNetwork() {
             lastEventSequence_ = 0;
             snapshot_ = SnapshotPacket{};
             history_.clear();
+            pictureDiagnostics_.clear();
+            plot_->setControlledId(0);
             plot_->setWorldState(snapshot_, history_);
             connectionLabel_->setText("Disconnected from server");
             refreshWeaponControls();
@@ -496,6 +498,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         receivedSnapshot_ = false;
         syncedOrders_ = false;
         selectedId_ = controlledId_ = 0;
+        pictureDiagnostics_.clear();
+        plot_->setControlledId(0);
         plot_->setSelectedId(0);
         plot_->setWorldState(snapshot_, history_);
         weaponTable_->setRowCount(0);
@@ -510,6 +514,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     }
     if (receivedSnapshot_ && incoming.sim_time_sec < snapshot_.sim_time_sec) return;
     snapshot_ = incoming;
+    if (const auto line = pictureDiagnostics_.sample(snapshot_); !line.empty())
+        std::fprintf(stderr, "[PICTURE RX %s] %s\n", player_side_name(side_), line.c_str());
     history_.update(snapshot_);
     receivedSnapshot_ = true;
     connectionLabel_->setText("Joined — " + QString::fromLatin1(player_side_name(side_)));
@@ -532,6 +538,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     }
 
     if (!controlled) controlledId_ = 0;
+    plot_->setControlledId(controlledId_);
     if (!controlled || controlledId_ != previousControlledId) syncedOrders_ = false;
     // Reconcile the visible table with the controlled platform inventory.
     if (controlled) {

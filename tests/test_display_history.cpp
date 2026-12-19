@@ -1,5 +1,6 @@
 #include "display_history.hpp"
 #include "display_motion.hpp"
+#include "snapshot_diagnostics.hpp"
 #include "contact_presentation.hpp"
 #include <cstdlib>
 #include <cstdio>
@@ -43,6 +44,48 @@ int main() {
         assert(contact_quality_allows_engagement(&frame.tracks[0]));
         frame.tracks[0].solution = ContactSolution::Exact;
         assert(!contact_quality_allows_engagement(&frame.tracks[0]));
+    }
+    // Render-only ESM interpolation follows the same physical source,
+    // handles north crossing, and never sweeps between different receivers.
+    {
+        SnapshotPacket frame{};
+        frame.track_count = frame.total_visible_tracks = 1;
+        frame.sim_time_sec = 1.0;
+        auto& t = frame.tracks[0];
+        t.id = 77;
+        t.solution = ContactSolution::BearingOnly;
+        t.esm_bearing_count = t.esm_live_bearing_count = 1;
+        t.esm_observer1_id = 5;
+        t.esm_receiver1_id = 19;
+        t.bearing_deg = 350;
+        DisplayBearingMotion motion;
+        motion.update(frame, 0);
+        t.bearing_deg = 10;
+        frame.sim_time_sec = 2;
+        motion.update(frame, 1000);
+        assert(std::abs(motion.position(t, 0, 1400).degrees) < 1e-8);
+        assert(t.bearing_deg == 10);
+        t.esm_observer1_id = 6;
+        t.bearing_deg = 125;
+        motion.update(frame, 1400);
+        assert(motion.position(t, 0, 1400).degrees == 125);
+        t.esm_live_bearing_count = 0;
+        t.bearing_deg = 124;
+        motion.update(frame, 1500);
+        assert(motion.position(t, 0, 1500).degrees == 124);
+        t.solution = ContactSolution::RadarTrack;
+        t.fcs_quality = FireControlQuality::BearingOnly;
+        assert(std::string(map_track_quality_suffix(t)) == " [QUALITY LOW]");
+        t.fcs_quality = FireControlQuality::Positional;
+        assert(std::string(map_track_quality_suffix(t)).empty());
+        SnapshotDiagnosticSampler sampler;
+        std::snprintf(t.label, sizeof(t.label), "CONTACT-001");
+        auto text = sampler.sample(frame);
+        assert(text.find("CONTACT-001") != std::string::npos);
+        assert(text.find("POSITIONAL") != std::string::npos);
+        assert(sampler.sample(frame).empty());
+        frame.sim_time_sec += 15;
+        assert(!sampler.sample(frame).empty());
     }
     DisplayHistory h; SnapshotPacket s{}; s.sim_time_sec=1; s.track_count=1;
     s.tracks[0].id=7; s.tracks[0].x_nm=4; s.tracks[0].max_dp=100; s.tracks[0].dp=50;
