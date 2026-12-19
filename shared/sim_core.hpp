@@ -170,6 +170,8 @@ public:
     std::vector<ActiveSonarEmitter> active_sonar_emissions;
 
     double sim_time = 0.0;
+    double map_center_lat = 0.0;
+    double map_center_lon = 0.0;
     bool trace_contact_pipeline = false; // Authoritative server log only.
 
     // Optional scenario game modifiers. No real-world propagation inference.
@@ -392,6 +394,11 @@ public:
                 scenario_name = root["scenario"].value("title", root["scenario"].value("id", scenario_name));
             const auto map = root.value("map", nlohmann::json::object());
             const double center_lat = map.value("center_lat", 0.0), center_lon = map.value("center_lon", 0.0);
+            if (!std::isfinite(center_lat) || center_lat < -90.0 || center_lat > 90.0 ||
+                !std::isfinite(center_lon) || center_lon < -180.0 || center_lon > 180.0)
+                throw std::runtime_error("scenario map center latitude/longitude is invalid");
+            map_center_lat = center_lat;
+            map_center_lon = center_lon;
             const double lon_nm_per_deg = 60.0 * std::cos(center_lat * 3.14159265358979323846 / 180.0);
             const auto project_root = data_project_root.empty() ? scenario_path.parent_path().parent_path() : data_project_root;
             std::string designator_error;
@@ -1591,6 +1598,8 @@ private:
         SnapshotPacket snap{};
         if (debug_truth) snap.type = PacketType::DebugTruthSnapshot;
         snap.sim_time_sec = sim_time;
+        snap.map_center_lat = map_center_lat;
+        snap.map_center_lon = map_center_lon;
 
         const std::string& client_event =
             viewer_side == Side::Blue ? blue_client_event_line :
