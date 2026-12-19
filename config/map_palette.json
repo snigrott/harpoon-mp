@@ -51,35 +51,35 @@
   "depth_bands": [
     {
       "from_m": 0,
-      "color": "#527E9C"
+      "color": "#345A76"
     },
     {
       "from_m": 10,
-      "color": "#416B88"
+      "color": "#2D506B"
     },
     {
       "from_m": 50,
-      "color": "#305570"
+      "color": "#24445E"
     },
     {
       "from_m": 200,
-      "color": "#23425A"
+      "color": "#1B354B"
     },
     {
       "from_m": 1000,
-      "color": "#183247"
+      "color": "#142B40"
     },
     {
       "from_m": 2000,
-      "color": "#142C40"
+      "color": "#10263A"
     },
     {
       "from_m": 3000,
-      "color": "#102739"
+      "color": "#0D2233"
     },
     {
       "from_m": 6000,
-      "color": "#081B2A"
+      "color": "#061522"
     }
   ],
   "styles": {
@@ -88,7 +88,7 @@
       "land": "#405A3D"
     },
     "bathymetric": {
-      "water": "#527E9C",
+      "water": "#345A76",
       "land": "#514735"
     }
   },
