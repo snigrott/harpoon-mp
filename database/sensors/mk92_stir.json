@@ -21,8 +21,12 @@
       "fire_control",
       "surface_to_air",
       "surface_to_surface",
-      "short_range"
-    ]
+      "short_range",
+      "weapon_director",
+      "radar_illumination",
+      "air_tracking"
+    ],
+    "notes": "STIR is a target illuminator / CW fire-control radar; Harpoon-MP role mapping: air_tracking and radar_illumination."
   },
   "derived_attributes": {
     "status": "calculated",
