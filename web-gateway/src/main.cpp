@@ -218,7 +218,7 @@ void web_session(int fd,std::string request,std::string server_host,uint16_t udp
     if(!websocket_upgrade(fd,request)){::close(fd);return;}
     WsInput input; bool joined=false; Side side=Side::Neutral; ENetHost* host=nullptr; ENetPeer* peer=nullptr;
     std::vector<uint32_t> own_ids; uint64_t last_event=0; bool join_requested=false; bool transport_connected=false;
-    auto emit=[&](const json& j){return ws_send(fd,j);};
+    auto emit=[&](json j){j["api_version"]=1;return ws_send(fd,j);};
     emit({{"type","status"},{"state","connecting"},{"message","Connecting to simulation"}});
     host=enet_host_create(nullptr,1,2,0,0);
     if(!host){emit({{"type","error"},{"message","Could not create ENet client"}});::close(fd);return;}
@@ -234,7 +234,7 @@ void web_session(int fd,std::string request,std::string server_host,uint16_t udp
         if(!input.read_ready(fd)){socket_open=false;break;}
         std::string msg;bool closed=false;
         while(input.next(msg,closed)){
-          try{auto j=json::parse(msg);if(j.value("type","")=="join"&&!joined&&j.contains("side")){
+          try{auto j=json::parse(msg);if(j.contains("api_version")&&j["api_version"]!=1){emit({{"type","error"},{"message","Unsupported browser API version"}});continue;}if(j.value("type","")=="join"&&!joined&&j.contains("side")){
             Side requested;if(!parse_player_side(lower(j["side"].get<std::string>()),requested)){
               emit({{"type","join_result"},{"accepted",false},{"reason","Invalid side"}});continue;}
             side=requested;join_requested=true;if(transport_connected){JoinPacket p{PacketType::JoinSide,side};ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);join_requested=false;}
