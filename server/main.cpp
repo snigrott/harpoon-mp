@@ -399,14 +399,33 @@ int main(int argc, char** argv) {
         else if (arg == "--color=always") color_mode = ColorMode::Always;
         else if (arg == "--color=never") color_mode = ColorMode::Never;
         else if (arg == "--debug-view") allow_debug_view = true;
+        else if (arg == "--scenario" || arg.rfind("--scenario=", 0) == 0) {
+            if (!scenario_arg.empty()) {
+                std::fprintf(stderr, "Specify only one scenario path.\n");
+                return 2;
+            }
+            if (arg == "--scenario") {
+                if (i + 1 >= argc || argv[i + 1][0] == '-' || argv[i + 1][0] == '\0') {
+                    std::fprintf(stderr, "--scenario requires a path.\n");
+                    return 2;
+                }
+                scenario_arg = argv[++i];
+            } else {
+                if (arg.size() == 11) {
+                    std::fprintf(stderr, "--scenario requires a path.\n");
+                    return 2;
+                }
+                scenario_arg = arg.substr(11);
+            }
+        }
         else if (arg.rfind("--data-root=", 0) == 0 && arg.size() > 12) data_root_arg = arg.substr(12);
         else if (!arg.empty() && arg[0] == '-') {
-            std::fprintf(stderr, "Unknown option: %s\nUsage: %s [--color=auto|always|never] [--data-root=PATH] [--debug-view] [scenario.json]\n",
+            std::fprintf(stderr, "Unknown option: %s\nUsage: %s [--color=auto|always|never] [--data-root=PATH] [--debug-view] [--scenario PATH | scenario.json]\n",
                          arg.c_str(), argv[0]);
             return 2;
         } else if (scenario_arg.empty()) scenario_arg = arg;
         else {
-            std::fprintf(stderr, "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--debug-view] [scenario.json]\n", argv[0]);
+            std::fprintf(stderr, "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--debug-view] [--scenario PATH | scenario.json]\n", argv[0]);
             return 2;
         }
     }
