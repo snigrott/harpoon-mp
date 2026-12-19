@@ -5,6 +5,7 @@
 #include "display_motion.hpp"
 #include "map_palette.hpp"
 #include "GeographicMapLayer.hpp"
+#include "BathymetryMapLayer.hpp"
 #include "contact_presentation.hpp"
 #include "range_presentation.hpp"
 
@@ -54,7 +55,7 @@ private:
     RangeDisplayOptions rangeDisplayOptions_{};
     MapPalette palette_{};
     GeographicMapLayer geographicMap_{};
-    GeographicMapLayer geographicMapDetail_{};
+    BathymetryMapLayer bathymetry_{};
     MapStyle mapStyle_{MapStyle::Tactical};
     SnapshotPacket snapshot_{};
     SnapshotPacket debugTruth_{};
@@ -69,7 +70,8 @@ private:
     uint64_t selectedId_{0};
     uint64_t controlledId_{0};
     QPointF panNm_{30.0, 0.0};
-    double pixelsPerNm_{6.5};
+    double pixelsPerNm_{5.8};
+    QString depthStatus_{QStringLiteral("Depth: dataset unavailable")};
     bool panning_{false};
     QPointF lastMousePosition_{};
     QPointF rightPressPosition_{};

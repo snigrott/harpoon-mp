@@ -51,6 +51,8 @@ add_executable(sim_client
     client/v2/TacticalPlotWidget.cpp
     client/v2/GeographicMapLayer.hpp
     client/v2/GeographicMapLayer.cpp
+    client/v2/BathymetryMapLayer.hpp
+    client/v2/BathymetryMapLayer.cpp
 )
 set_target_properties(sim_client PROPERTIES AUTOMOC ON)
 target_include_directories(sim_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)

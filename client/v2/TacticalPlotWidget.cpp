@@ -1,5 +1,6 @@
 #include "TacticalPlotWidget.hpp"
 #include "GeographicMapLayer.hpp"
+#include "BathymetryMapLayer.hpp"
 #include "contact_presentation.hpp"
 #include "game_esm.hpp"
 
@@ -37,30 +38,36 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     QString error;
     if (!reloadMapPalette(error)) qWarning() << "Map palette: using built-in defaults:" << error;
 
-    QString mapPath = QStringLiteral("maps/global/ne_110m_land.geojson");
+    QString landPath = QStringLiteral("maps/regional/ne_50m_land.geojson");
 #ifdef HARPOON_SOURCE_DIR
-    if (!QFile::exists(mapPath))
-        mapPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/global/ne_110m_land.geojson");
+    if (!QFile::exists(landPath))
+        landPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/regional/ne_50m_land.geojson");
 #endif
-    QString mapError;
-    if (geographicMap_.load(mapPath, mapError))
-        qInfo() << "Global geographic land layer loaded:" << mapPath
+    QString landError;
+    if (geographicMap_.load(landPath, landError))
+        qInfo() << "1:50m geographic land layer loaded:" << landPath
                 << "(" << geographicMap_.polygonCount() << "polygons)";
     else
-        qWarning() << "Global geographic land layer unavailable:" << mapError;
+        qWarning() << "1:50m geographic land layer unavailable:" << landError;
 
-    QString detailMapPath = QStringLiteral("maps/regional/ne_50m_land.geojson");
+    QString bathymetryPath = QStringLiteral("maps/regional/gebco_2026_norwegian_sea_elevation.asc");
+    QString bathymetryTidPath = QStringLiteral("maps/regional/gebco_2026_norwegian_sea_tid.asc");
 #ifdef HARPOON_SOURCE_DIR
-    if (!QFile::exists(detailMapPath))
-        detailMapPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/regional/ne_50m_land.geojson");
+    if (!QFile::exists(bathymetryPath)) {
+        const QString root = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/regional/");
+        bathymetryPath = root + QStringLiteral("gebco_2026_norwegian_sea_elevation.asc");
+        bathymetryTidPath = root + QStringLiteral("gebco_2026_norwegian_sea_tid.asc");
+    }
 #endif
-    QString detailMapError;
-    if (geographicMapDetail_.load(detailMapPath, detailMapError))
-        qInfo() << "Regional geographic land layer loaded:" << detailMapPath
-                << "(" << geographicMapDetail_.polygonCount() << "polygons)";
-    else
-        qWarning() << "Regional geographic land layer unavailable:" << detailMapError
-                   << "- retaining global layer";
+    QString bathymetryError;
+    if (bathymetry_.load(bathymetryPath, bathymetryTidPath, palette_, bathymetryError)) {
+        depthStatus_ = QStringLiteral("Move cursor for depth");
+        qInfo() << "GEBCO 2026 Norwegian Sea bathymetry loaded:"
+                << bathymetryPath << "(" << bathymetry_.columns() << "x" << bathymetry_.rows() << ")";
+    } else {
+        depthStatus_ = QStringLiteral("Depth: dataset unavailable");
+        qWarning() << "GEBCO 2026 bathymetry unavailable:" << bathymetryError;
+    }
 }
 
 bool TacticalPlotWidget::reloadMapPalette(QString& error) {
@@ -153,15 +160,12 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     geographicMap_.setOrigin(centerLat, centerLon);
     geographicMapDetail_.setOrigin(centerLat, centerLon);
     const auto mapColors = palette_.base_colors(mapStyle_);
-    // The 1:50m layer is intended for closer regional views. Keep the
-    // lightweight 1:110m global layer at low zoom and fall back to it if
-    // the regional dataset is unavailable.
-    const GeographicMapLayer& activeGeographicMap =
-        pixelsPerNm_ >= 4.0 && geographicMapDetail_.isLoaded()
-            ? geographicMapDetail_ : geographicMap_;
-    activeGeographicMap.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
-                             QColor(QString::fromStdString(mapColors.land)),
-                             QColor(QString::fromStdString(palette_.coastline)));
+    // GEBCO depth tint and isobaths are a presentation-only layer beneath
+    // the Natural Earth 1:50m coastline. They do not feed simulation logic.
+    bathymetry_.draw(p, QRectF(rect()), centerLat, centerLon, panNm_, pixelsPerNm_);
+    geographicMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
+                        QColor(QString::fromStdString(mapColors.land)),
+                        QColor(QString::fromStdString(palette_.coastline)));
     const double lonNmPerDegree = 60.0 * std::cos(centerLat * Pi / 180.0);
     const double centerX = rect().center().x();
     const double centerY = rect().center().y();
@@ -313,10 +317,10 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     p.setPen(QColor(135, 165, 175));
     p.drawText(QRect(12, height() - 28, width() - 24, 18),
                Qt::AlignLeft | Qt::AlignVCenter,
-               QString("%1 MAP   |   %2 contacts   |   %3 px/nm%4")
+               QString("%1 MAP   |   %2 contacts   |   %3 px/nm   |   %4")
                    .arg(QString::fromLatin1(MapPalette::style_name(mapStyle_)).toUpper())
                    .arg(snapshot_.track_count).arg(pixelsPerNm_, 0, 'f', 1)
-                   .arg(mapStyle_ == MapStyle::Tactical ? QString{} : QStringLiteral("   |   Relief data not loaded")));
+                   .arg(depthStatus_));
 }
 
 void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical, double fadeAlpha) const {
@@ -680,6 +684,33 @@ void TacticalPlotWidget::mouseMoveEvent(QMouseEvent* e) {
         update();
         e->accept();
         return;
+    }
+
+    if (bathymetry_.isLoaded()) {
+        const SnapshotPacket& source = debugView_ && haveDebugTruth_ ? debugTruth_ : snapshot_;
+        const double centerLat = source.map_center_lat;
+        const double centerLon = source.map_center_lon;
+        const double xNm = panNm_.x() + (e->position().x() - rect().center().x()) / pixelsPerNm_;
+        const double yNm = panNm_.y() - (e->position().y() - rect().center().y()) / pixelsPerNm_;
+        const double cosine = std::cos(centerLat * Pi / 180.0);
+        if (std::abs(cosine) > 1.0e-6) {
+            const double latitude = centerLat + yNm / 60.0;
+            const double longitude = centerLon + xNm / (60.0 * cosine);
+            double elevation = 0.0;
+            int tid = 71;
+            if (bathymetry_.sampleAt(latitude, longitude, elevation, tid)) {
+                if (elevation < 0.0) {
+                    depthStatus_ = QString("Depth %1 m | %2")
+                        .arg(-elevation, 0, 'f', 0)
+                        .arg(QString::fromStdString(BathymetryMapLayer::sourceDescription(tid)));
+                } else {
+                    depthStatus_ = QStringLiteral("Land");
+                }
+            } else {
+                depthStatus_ = QStringLiteral("Depth: no coverage");
+            }
+        }
+        update();
     }
     QWidget::mouseMoveEvent(e);
 }

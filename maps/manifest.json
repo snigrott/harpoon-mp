@@ -2,19 +2,6 @@
   "schema_version": 1,
   "layers": [
     {
-      "id": "global_land_110m",
-      "name": "Natural Earth 1:110m land polygons",
-      "file": "global/ne_110m_land.geojson",
-      "format": "GeoJSON",
-      "source": "Natural Earth",
-      "source_version": "4.0.0",
-      "source_revision": "ca96624a56bd078437bca8184e78163e5039ad19",
-      "license": "Public domain",
-      "coordinate_reference": "WGS84 / CRS84; GeoJSON coordinates are longitude, latitude",
-      "purpose": "Generalized global land fill for tactical display only",
-      "navigational_use": false
-    },
-    {
       "id": "regional_land_50m",
       "name": "Natural Earth 1:50m land polygons",
       "file": "regional/ne_50m_land.geojson",
@@ -24,9 +11,33 @@
       "source_revision": "ca96624a56bd078437bca8184e78163e5039ad19",
       "license": "Public domain",
       "coordinate_reference": "WGS84 / CRS84; GeoJSON coordinates are longitude, latitude",
-      "purpose": "More detailed regional land fill for closer tactical-display views",
+      "purpose": "Coastline presentation at all tactical map zoom levels",
+      "navigational_use": false
+    },
+    {
+      "id": "norwegian_sea_bathymetry_gebco_2026",
+      "name": "GEBCO 2026 Norwegian Sea bathymetry",
+      "files": [
+        "regional/gebco_2026_norwegian_sea_elevation.asc",
+        "regional/gebco_2026_norwegian_sea_tid.asc"
+      ],
+      "format": "ESRI ASCII Grid",
+      "source": "GEBCO Bathymetric Compilation Group 2026",
+      "source_version": "GEBCO_2026",
+      "source_doi": "10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa",
+      "license": "Public domain",
+      "coordinate_reference": "WGS84 geographic latitude/longitude",
+      "coverage": {
+        "west": 0,
+        "east": 10,
+        "south": 58,
+        "north": 65
+      },
+      "source_resolution_arc_seconds": 15,
+      "runtime_resolution_arc_seconds": 30,
+      "quality_layer": "GEBCO Type Identifier grid",
       "navigational_use": false,
-      "selection": "Automatic when pixelsPerNm >= 4.0; otherwise global 1:110m layer"
+      "note": "Regional runtime rasters are generated locally from the official GEBCO 2026 elevation and TID GeoTIFF subset downloads."
     }
   ]
 }
