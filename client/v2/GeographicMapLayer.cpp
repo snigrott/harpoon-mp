@@ -128,7 +128,8 @@ void GeographicMapLayer::rebuildProjectedPaths() {
 
 void GeographicMapLayer::draw(QPainter& painter,const QRectF& viewport,const QPointF& panNm,
                               double pixelsPerNm,const QColor& landColor,
-                              const QColor& coastlineColor) const {
+                              const QColor& coastlineColor,
+                              const MapPalette& palette) const {
     if (!loaded_ || !originValid_ || paths_.empty() ||
         !std::isfinite(pixelsPerNm) || pixelsPerNm<=0.0) return;
     painter.save();
