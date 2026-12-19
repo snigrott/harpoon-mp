@@ -374,6 +374,7 @@ int main() {
     Entity airTarget = multiRadarTarget;
     airTarget.id = 214;
     airTarget.contact_type = "air";
+    airTarget.vertical.domain = OperatingDomain::Air;
     airTarget.x_nm = 2.0;
     mixedSearch.entities = {mixedObserver, airTarget};
     mixedSearch.tick(1.0);
@@ -472,6 +473,57 @@ int main() {
     check(catalog.contribution(GameHorizonCategory::High) >
           catalog.contribution(GameHorizonCategory::Standard));
 
+    // GR-014 stage 1: operating domain is separate from classification;
+    // use synthetic game profiles and leave legacy unspecified altitude uncapped.
+    check(parse_operating_domain("AIR") == OperatingDomain::Air);
+    check(parse_operating_domain("SURFACE") == OperatingDomain::Surface);
+    check(parse_operating_domain("PERISCOPE") == OperatingDomain::Periscope);
+    check(parse_operating_domain("SUBMERGED") == OperatingDomain::Submerged);
+    bool invalidDomainRejected = false;
+    try { (void)parse_operating_domain("invalid"); }
+    catch (const std::runtime_error&) { invalidDomainRejected = true; }
+    check(invalidDomainRejected);
+    check(catalog.height_m(GameHorizonCategory::VeryLow) > 0);
+    check(catalog.height_m(GameHorizonCategory::VeryLow) < catalog.height_m(GameHorizonCategory::Low));
+    GameVerticalState surfaceVertical, airVertical, periscopeVertical, submergedVertical;
+    airVertical.domain = OperatingDomain::Air;
+    periscopeVertical.domain = OperatingDomain::Periscope;
+    submergedVertical.domain = OperatingDomain::Submerged;
+    auto path = [&](const GameVerticalState& a, const GameVerticalState& b, double scale = 1.0) {
+        return GameSensorEnvironment::evaluate_horizon(a, GameHorizonCategory::Standard,
+            b, GameHorizonCategory::Standard, catalog, scale);
+    };
+    check(path(surfaceVertical, surfaceVertical).applicable);
+    check(path(surfaceVertical, surfaceVertical).limit_nm == 2.0);
+    check(!path(surfaceVertical, submergedVertical).applicable);
+    check(!path(submergedVertical, surfaceVertical, 0.0).applicable);
+    check(!path(submergedVertical, submergedVertical).applicable);
+    check(!path(periscopeVertical, surfaceVertical).applicable);
+    check(!path(surfaceVertical, periscopeVertical).applicable);
+    periscopeVertical.em_mast_deployed = true;
+    check(path(periscopeVertical, surfaceVertical).applicable);
+    check(path(surfaceVertical, periscopeVertical).near_surface_pair);
+    check(path(periscopeVertical, surfaceVertical).limit_nm ==
+          path(surfaceVertical, periscopeVertical).limit_nm);
+    check(path(surfaceVertical, periscopeVertical).limit_nm ==
+          1.0 + catalog.contribution(GameHorizonCategory::VeryLow));
+    check(std::isinf(path(surfaceVertical, airVertical).limit_nm));
+    check(!path(surfaceVertical, airVertical).near_surface_pair);
+    airVertical.altitude_m = GAME_HORIZON_REFERENCE_HEIGHT_M;
+    check(path(surfaceVertical, airVertical).limit_nm == 2.0);
+    check(path(airVertical, surfaceVertical).limit_nm == 2.0);
+    check(std::isinf(path(surfaceVertical, airVertical, 0.0).limit_nm));
+    check(!path(airVertical, submergedVertical).applicable);
+    check(!path(submergedVertical, periscopeVertical).applicable);
+    Entity testMast{};
+    testMast.radar_active = true;
+    testMast.vertical = submergedVertical;
+    check(!testMast.has_current_radar_emission());
+    testMast.vertical = periscopeVertical;
+    check(testMast.has_current_radar_emission());
+    testMast.vertical.em_mast_deployed = false;
+    check(!testMast.has_current_radar_emission());
+
     // #7: categorical surface horizon. Use only synthetic game categories,
     // not equipment measurements. Detection must still obey scan cadence.
     Simulation horizon;
@@ -516,13 +568,33 @@ int main() {
     check(horizon.blue_contacts.at(horizonObject.id).last_update_sec == 36.0);
     check(horizon.blue_contacts.at(horizonObject.id).public_handle == horizonHandle);
 
-    // Surface-only cap does not silently replace existing air-domain rules.
+    // Runtime gating uses operating state, not contact_type. A submerged
+    // synthetic target cannot produce fresh electromagnetic observations.
+    Simulation verticalGate;
+    Entity verticalObserver = scanObserver;
+    Entity verticalTarget = scanObject;
+    verticalTarget.x_nm = 1.0;
+    verticalTarget.vertical.domain = OperatingDomain::Submerged;
+    verticalGate.entities = {verticalObserver, verticalTarget};
+    verticalGate.tick(1.0);
+    check(verticalGate.blue_contacts.empty());
+    verticalGate.entities[1].vertical.domain = OperatingDomain::Periscope;
+    verticalGate.entities[1].vertical.em_mast_deployed = false;
+    verticalGate.tick(5.0);
+    check(verticalGate.blue_contacts.empty());
+    verticalGate.entities[1].vertical.em_mast_deployed = true;
+    verticalGate.tick(5.0);
+    check(verticalGate.blue_contacts.count(verticalTarget.id) == 1);
+
+    // A legacy airborne entity without a scenario altitude keeps its old
+    // search envelope until an explicit altitude is available.
     Simulation horizonAir;
     horizonAir.game_surface_horizon_scale_nm = 1.0;
     horizonObserver.radars.front().surface_search = false;
     horizonObserver.radars.front().air_search = true;
     for (auto& value : horizonObserver.radars.front().air_detection_nm) value = 10.0;
     horizonObject.contact_type = "air";
+    horizonObject.vertical.domain = OperatingDomain::Air;
     horizonObject.x_nm = 3.0;
     horizonAir.entities.push_back(horizonObserver);
     horizonAir.entities.push_back(horizonObject);
@@ -707,6 +779,7 @@ int main() {
     check(gameWeather.blue_contacts.at(402).esm_live_bearing_count == 0);
     // The surface-only screen must not become an implicit air-altitude model.
     gameWeather.entities[1].contact_type = "air";
+    gameWeather.entities[1].vertical.domain = OperatingDomain::Air;
     gameWeather.tick(1.0);
     check(gameWeather.blue_contacts.at(402).previous_radar_update_sec > weatherRadarAge);
 
@@ -757,6 +830,10 @@ int main() {
         if (entity.platform_source_id == 130) victorAcoustic = &entity;
     }
     check(krivakAcoustic && victorAcoustic);
+    check(krivakAcoustic->vertical.domain == OperatingDomain::Surface);
+    check(victorAcoustic->vertical.domain == OperatingDomain::Submerged);
+    check(!victorAcoustic->vertical.em_mast_deployed);
+    check(!victorAcoustic->has_current_radar_emission());
     check(krivakAcoustic->passive_acoustic_noise_class == PassiveAcousticNoiseClass::Noisy);
     check(krivakAcoustic->active_acoustic_target_strength_class == ActiveAcousticTargetStrengthClass::Medium);
     check(krivakAcoustic->acoustic_propulsion_type == AcousticPropulsionType::GasTurbine);

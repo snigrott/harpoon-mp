@@ -3,7 +3,7 @@
 # GR-002 — Aircraft altitude: continuous state, discrete gameplay bands
 
 **Date:** 2026-12-17  
-**Status:** Design decision; not implemented
+**Status:** Initial scenario altitude and operating-domain state added in GR-014 Stage 1; aircraft movement and gameplay bands remain design-only.
 
 ## Decision
 
@@ -19,4 +19,4 @@ The alternative of storing only an altitude category loses information needed fo
 
 ## Scope
 
-This is a design reference, not an aircraft implementation. The current surface horizon update neither adds aircraft state nor modifies air-search or weapon behavior. No altitude band boundaries, real sensor performance values, or original proprietary rule tables are imported. Air horizon and flight behavior require their own implementation and acceptance work.
+This is not a full aircraft implementation. GR-014 Stage 1 accepts optional nonnegative `altitude_m` (MSL) for AIR and uses it in the existing abstract game horizon when both profiles are defined. Legacy airborne entities without altitude retain the previous uncapped air envelope. Flight dynamics, altitude band boundaries, physical propagation and acceptance work remain deferred. No real sensor performance values or proprietary rule tables are imported.

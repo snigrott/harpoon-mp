@@ -472,6 +472,16 @@
               }
             }
           },
+          "operating_domain": {
+            "enum": ["AIR", "SURFACE", "PERISCOPE", "SUBMERGED"]
+          },
+          "altitude_m": {
+            "type": "number",
+            "minimum": 0
+          },
+          "em_mast_deployed": {
+            "type": "boolean"
+          },
           "game_horizon_category": {
             "type": "string"
           }

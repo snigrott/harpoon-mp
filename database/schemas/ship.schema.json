@@ -93,6 +93,7 @@
           "type": "string",
           "enum": [
             "waterline",
+            "very_low",
             "low",
             "standard",
             "high",
@@ -118,8 +119,7 @@
             "container_ship",
             "large_container_ship",
             "cruise_ship",
-            "ferry",
-            "submarine"
+            "ferry"
           ],
           "description": "Game Horizon height profile category used by the simulation."
         },

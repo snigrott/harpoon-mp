@@ -354,6 +354,7 @@ struct Entity {
     std::vector<RadarSensorRuntime> radars;
     // GR-001: independent game category, never inferred from signature.
     GameHorizonCategory game_horizon_category = GameHorizonCategory::Standard;
+    GameVerticalState vertical;
 
     // Minimal EMCON scheduler for periodic short radar transmissions.
     EmconMode emcon_mode = EmconMode::Passive;
@@ -369,7 +370,7 @@ struct Entity {
     // radar_active is the current emission state, not merely a requested mode.
     // The tick's pre-detection EMCON/damage phase clears it before sensors run.
     bool has_current_radar_emission() const {
-        if (!alive || is_missile || radar_damaged) return false;
+        if (!alive || is_missile || radar_damaged || !vertical.electromagnetic_exposed()) return false;
         if (radars.empty()) return radar_active;
         for (const auto& radar : radars) {
             const bool emitting = radar.mode_overridden ? radar.active_emitting : radar_active;
@@ -805,16 +806,37 @@ public:
                 const auto nav = unit.value("navigation", nlohmann::json::object()); ent.heading_deg = nav.value("heading_deg", nav.value("course_deg",0.0)); ent.speed_kts = nav.value("speed_kts",0.0);
                 const auto attrs = ship.value("game_attributes", nlohmann::json::object());
                 ent.esm_share = unit.value("esm_share", true);
-                // Submerged platforms do not require a surface horizon category.
-                // Until explicit vertical operating states are implemented, submarine
-                // catalog entries are treated as submerged for scenario loading.
-                if (ent.is_submarine &&
-                    attrs.value("game_horizon_category", std::string("standard")) == "submarine" &&
-                    !unit.contains("game_horizon_category") &&
-                    !unit.contains("game_horizon_elevation"))
-                    ent.game_horizon_category = GameHorizonCategory::Waterline;
-                else
+                // Initial vertical state is authoritative simulation state, not
+                // a contact classification or an electromagnetic height category.
+                ent.vertical.domain = ent.is_submarine ? OperatingDomain::Submerged :
+                    (ent.contact_type == "air" ? OperatingDomain::Air : OperatingDomain::Surface);
+                if (unit.contains("operating_domain"))
+                    ent.vertical.domain = parse_operating_domain(unit.at("operating_domain").get<std::string>());
+                if ((ent.vertical.domain == OperatingDomain::Periscope ||
+                     ent.vertical.domain == OperatingDomain::Submerged) && !ent.is_submarine)
+                    throw std::runtime_error("underwater operating domain requires a submarine");
+                if (ent.is_submarine && ent.vertical.domain == OperatingDomain::Air)
+                    throw std::runtime_error("submarine cannot use AIR operating domain");
+                if (unit.contains("altitude_m")) {
+                    scenario_units::validate_number(unit, "altitude_m", 0.0,
+                        std::numeric_limits<double>::infinity());
+                    if (ent.vertical.domain != OperatingDomain::Air)
+                        throw std::runtime_error("altitude_m requires AIR operating domain");
+                    ent.vertical.altitude_m = unit.at("altitude_m").get<double>();
+                }
+                ent.vertical.em_mast_deployed = unit.value("em_mast_deployed", false);
+                if (ent.vertical.em_mast_deployed && ent.vertical.domain != OperatingDomain::Periscope)
+                    throw std::runtime_error("em_mast_deployed requires PERISCOPE operating domain");
+                if (unit.contains("game_horizon_elevation"))
+                    throw std::runtime_error("game_horizon_elevation retired; use game_horizon_category");
+                if (ent.vertical.domain == OperatingDomain::Surface) {
+                    // The same catalog applies to every surfaced platform.
                     ent.game_horizon_category = resolve_game_horizon_category(attrs, unit);
+                } else if (unit.contains("game_horizon_category")) {
+                    // Validate explicit legacy data, but it does not set the
+                    // operating height for AIR, PERISCOPE or SUBMERGED.
+                    (void)parse_game_horizon_category(unit.at("game_horizon_category").get<std::string>());
+                }
                 if (attrs.contains("max_speed_kts") && !attrs["max_speed_kts"].is_null()) ent.base_max_speed_kts = attrs["max_speed_kts"].get<double>();
                 if (attrs.contains("damage_points") && !attrs["damage_points"].is_null()) ent.max_dp = attrs["damage_points"].get<int>();
                 ent.max_speed_kts=ent.base_max_speed_kts; ent.dp=ent.max_dp;
@@ -1186,6 +1208,7 @@ public:
         m.id = next_id++;
         m.side = ship.side;
         m.is_missile = true;
+        m.vertical.domain = OperatingDomain::Air;
         m.contact_type = "unknown_missile";
         // A missile seeker is not the launching platform's search radar.
         // Until seeker activation/emitter characteristics are modeled from the
@@ -2017,16 +2040,6 @@ private:
         return envelope * game_sensor_environment.weather.esm;
     }
 
-    // GR-001: each participant contributes an original gameplay amount.
-    // No physical propagation or measured height is inferred.
-    double game_surface_horizon_nm(const Entity& observer, const Entity& target) const {
-        if (game_surface_horizon_scale_nm == 0.0)
-            return std::numeric_limits<double>::infinity();
-        return game_surface_horizon_scale_nm *
-            (game_horizon_catalog.contribution(observer.game_horizon_category) +
-             game_horizon_catalog.contribution(target.game_horizon_category));
-    }
-
     // Mark a scan once per physical sensor per observation phase, not once
     // per target or viewer. Missed boundaries coalesce to the current phase;
     // no fabricated historical observations are generated.
@@ -2035,7 +2048,7 @@ private:
             for (auto& radar : observer.radars) {
                 radar.scan_due = false;
                 const bool transmitting = radar.mode_overridden ? radar.active_emitting : observer.radar_active;
-                if (!observer.alive || observer.is_missile || !transmitting ||
+                if (!observer.alive || observer.is_missile || !observer.vertical.electromagnetic_exposed() || !transmitting ||
                     observer.radar_damaged || !(radar.scan_interval_sec > 0.0) ||
                     !std::isfinite(radar.scan_interval_sec)) {
                     radar.next_scan_sec = -1.0;
@@ -2060,7 +2073,7 @@ private:
         for (auto& observer : entities) {
             for (auto& receiver : observer.esm_receivers) {
                 receiver.scan_due = false;
-                if (!observer.alive || observer.is_missile ||
+                if (!observer.alive || observer.is_missile || !observer.vertical.electromagnetic_exposed() ||
                     !(receiver.scan_interval_sec > 0.0) ||
                     !std::isfinite(receiver.scan_interval_sec)) {
                     receiver.next_scan_sec = -1.0;
@@ -2305,28 +2318,27 @@ private:
 
     // GR-014 2.1: phase-local environmental inputs, independent of sensor rolls.
     struct DetectionEnvironment {
-        bool airborne;
-        bool surface_pair;
+        OperatingDomain observer_domain;
+        OperatingDomain target_domain;
+        bool electromagnetic_path;
         double radar_terrain;
         double esm_terrain;
         double radar_weather;
-        double surface_horizon_nm;
+        double horizon_nm;
     };
 
     DetectionEnvironment evaluate_detection_environment(
             const Entity& observer, const Entity& target) const {
-        const bool airborne = target.is_missile || target.contact_type == "air" ||
-            target.contact_type == "unknown_missile" ||
-            target.contact_type == "hostile_anti_ship_missile";
-        const bool surface_pair = !target.is_missile &&
-            target.contact_type == "surface" && observer.contact_type == "surface";
+        const auto horizon = GameSensorEnvironment::evaluate_horizon(
+            observer.vertical, observer.game_horizon_category,
+            target.vertical, target.game_horizon_category,
+            game_horizon_catalog, game_surface_horizon_scale_nm);
         const auto terrain = game_sensor_environment.terrain_factors(
-            observer.x_nm, observer.y_nm, target.x_nm, target.y_nm, surface_pair);
-        return {airborne, surface_pair, terrain.radar, terrain.esm,
+            observer.x_nm, observer.y_nm, target.x_nm, target.y_nm, horizon.near_surface_pair);
+        return {observer.vertical.domain, target.vertical.domain, horizon.applicable,
+            terrain.radar, terrain.esm,
             std::clamp(game_sensor_environment.weather.radar, 0.0, 1.0),
-            !airborne && target.contact_type == "surface"
-                ? game_surface_horizon_nm(observer, target)
-                : std::numeric_limits<double>::infinity()};
+            horizon.limit_nm};
     }
 
     void evaluate_sensors() {
@@ -2451,6 +2463,14 @@ private:
             std::map<uint32_t, std::vector<ActiveEmitter>> active_emissions;
             active_sonar_emissions.clear();
             for (const auto& emitter : entities) {
+                // Acoustic emissions do not depend on radar, mast exposure or
+                // the electromagnetic horizon.
+                if (!emitter.alive || emitter.is_missile) continue;
+                for (const auto& sonar : emitter.sonars) {
+                    if (sonar.active_capable && sonar.active_emitting && sonar.active_range_nm > 0.0)
+                        active_sonar_emissions.push_back({emitter.id, emitter.side, sonar.sensor_id,
+                            sonar.active_range_nm, sonar.surface_search, sonar.submarine_search, sim_time});
+                }
                 if (!emitter.has_current_radar_emission()) continue;
                 if (emitter.radars.empty() && emitter.platform_source_id == 0) {
                     active_emissions[emitter.id].push_back({emitter.id, 0,
@@ -2466,11 +2486,6 @@ private:
                     if (factor <= 0.0) continue;
                     active_emissions[emitter.id].push_back({emitter.id,
                         transmitter.sensor_id, transmitter.emission, factor});
-                }
-                for (const auto& sonar : emitter.sonars) {
-                    if (sonar.active_capable && sonar.active_emitting && sonar.active_range_nm > 0.0)
-                        active_sonar_emissions.push_back({emitter.id, emitter.side, sonar.sensor_id,
-                            sonar.active_range_nm, sonar.surface_search, sonar.submarine_search, sim_time});
                 }
             }
 
@@ -2503,12 +2518,13 @@ private:
                                 between_scans = true;
                             continue;
                         }
-                        const bool airborne = environment.airborne;
+                        if (!environment.electromagnetic_path) continue;
+                        const bool airborne = environment.target_domain == OperatingDomain::Air;
                         // Domain eligibility is internal game truth, never classification evidence.
                         double envelope = 0.0;
                         if (airborne && radar.air_search)
                             envelope = radar.air_detection_nm[signature];
-                        else if (!airborne && target.contact_type == "surface" && radar.surface_search)
+                        else if (!airborne && radar.surface_search)
                             envelope = radar.surface_detection_nm[signature];
                         // Terrain is an eligibility condition, not a weather
                         // probability modifier. A zero factor is a hard block
@@ -2516,9 +2532,7 @@ private:
                         // path's effective envelope.
                         if (environment.radar_terrain <= 0.0) continue;
                         envelope = game_radar_range(envelope * environment.radar_terrain);
-                        const double eligible_range = !airborne && target.contact_type == "surface"
-                            ? std::min(envelope, environment.surface_horizon_nm)
-                            : envelope;
+                        const double eligible_range = std::min(envelope, environment.horizon_nm);
                         if (eligible_range <= 0.0 || d > eligible_range + 1e-9) continue;
 
                         // Weather is evaluated only after geometric/range
@@ -2661,7 +2675,7 @@ private:
                     // list. Each physical receiver independently evaluates each
                     // active signal; the receiver's own radar mode is irrelevant.
                     const auto signals = active_emissions.find(target.id);
-                    if (signals == active_emissions.end() || d <= 0) continue;
+                    if (!environment.electromagnetic_path || signals == active_emissions.end() || d <= 0) continue;
                     // Compatibility for older in-memory test fixtures and
                     // synthetic entities that predate per-receiver catalog data.
                     std::vector<ESMReceiverRuntime> legacy_receiver;
@@ -2681,10 +2695,8 @@ private:
                         if (!receiver.scan_due) continue;
                         const double nominal_esm = game_esm_range(receiver.nominal_range_nm);
                         if (nominal_esm <= 0.0) continue;
-                        const double esm_horizon = environment.surface_pair
-                            ? environment.surface_horizon_nm *
-                                game_esm::horizon_factor(receiver.generation)
-                            : std::numeric_limits<double>::infinity();
+                        const double esm_horizon = environment.horizon_nm *
+                            game_esm::horizon_factor(receiver.generation);
                         const double cap = std::min(receiver.nominal_range_nm, esm_horizon);
                         double eligible_esm = 0.0;
                         // Multiple transmitters on one platform are distinct

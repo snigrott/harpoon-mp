@@ -6,6 +6,13 @@ This document tracks the immediate Harpoon V fidelity work identified during the
 
 Harpoon V is the rules/model authority. CMO/DB3000 remains a source for platform, sensor, and weapon parameters where appropriate. Source values and Harpoon-MP derived/game values must remain explicitly separated.
 
+## December 18, 2026 — GR-014 Stage 1 environmental horizon
+
+- Domain state and common environmental horizon path added for AIR, SURFACE, PERISCOPE and SUBMERGED; legacy surface scale preserved. Very Low is a provisional original game profile; no physical calibration.
+- Remove submarine height categories and initialize the sonar fixture explicitly submerged. Radar and ESM require electromagnetic exposure; sonar emissions are independent of radar emissions.
+- Targeted synthetic domain/horizon and sonar checks added to core; full core run reaches an unrelated stale Slava source-ID assertion. Remaining five standalone test executables pass. Full native CMake/CTest and live acceptance pending.
+- Next: finish environment, availability, detection and evidence scheduling boundaries; vertical transitions and acoustic environment are separate follow-up work.
+
 ## December 17, 2026 — GR-012 independent radar observations and fused contacts (IMPLEMENTED; CI/LIVE ACCEPTANCE PENDING)
 
 **Work package GR-012 — Independent radar observations and fused contacts.** This follows the radar/EMCON baseline and precedes evidence-based classification (#14). Preserve one side-owned contact per target while treating each installed radar as an independent sensor.

@@ -46,7 +46,9 @@ Execute the four modules in order: Environment → Availability → Detection �
 - Record observations under the individual observing platform, including source sensor, observation time, measurement type and uncertainty.
 - Pass platform-local evidence to Block 3; do not create side-level knowledge here.
 
-The Very Low numerical horizon value, submarine operating-state transitions and module boundaries require implementation and regression validation. The two-ship passive SONAR fixture should initialize the Victor III submerged. This workflow is normative design, not a claim that the current engine already implements every boundary.
+**Stage 1 implementation:** The runtime now stores AIR, SURFACE, PERISCOPE and SUBMERGED operating domains independently of contact classification. The environmental module computes one abstract horizon path from two operating states. PERISCOPE uses the original provisional `very_low` game profile (4 game metres, between Waterline and Low) when the electromagnetic mast is deployed. The Victor III fixture explicitly starts SUBMERGED; submarine records no longer declare a horizon category. Radar/ESM require electromagnetic exposure; SONAR emission collection and detection remain independent. Existing surface horizon scalar names and zero/omitted opt-out behavior remain for old scenarios. Air entities without an authored altitude retain their legacy uncapped envelope; explicit altitude uses the existing abstract game profile, not physical propagation.
+ 
+Stage 1 does not implement vertical movement, equipment-specific mast controls, acoustic environment, or the full Environment → Availability → Detection → Evidence scheduling split. Those remain subsequent stages. Regression status is tracked in the 2.4 roadmap; CI and live acceptance remain pending.
 
 ### 3. Contact processing
 #### 3A. Individual platform knowledge

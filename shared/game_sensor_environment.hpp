@@ -1,6 +1,9 @@
 #pragma once
 
+#include "game_horizon.hpp"
 #include <algorithm>
+#include <optional>
+#include <limits>
 #include <cmath>
 #include <stdexcept>
 #include <string>
@@ -40,7 +43,68 @@ struct GameTerrainScreen {
     }
 };
 
+// Operating state is independent of contact classification and sensor mode.
+enum class OperatingDomain { Air, Surface, Periscope, Submerged };
+
+inline OperatingDomain parse_operating_domain(const std::string& name) {
+    if (name == "AIR") return OperatingDomain::Air;
+    if (name == "SURFACE") return OperatingDomain::Surface;
+    if (name == "PERISCOPE") return OperatingDomain::Periscope;
+    if (name == "SUBMERGED") return OperatingDomain::Submerged;
+    throw std::runtime_error("unknown operating domain: " + name);
+}
+
+struct GameVerticalState {
+    OperatingDomain domain = OperatingDomain::Surface;
+    // MSL game altitude. Unspecified legacy air entities retain the old
+    // uncapped air-search envelope; do not invent altitude for them.
+    std::optional<double> altitude_m;
+    bool em_mast_deployed = false;
+
+    bool electromagnetic_exposed() const {
+        return domain != OperatingDomain::Submerged &&
+            (domain != OperatingDomain::Periscope || em_mast_deployed);
+    }
+};
+
+struct GameHorizonPath {
+    bool applicable = false;
+    bool near_surface_pair = false;
+    double limit_nm = std::numeric_limits<double>::infinity();
+};
+
 struct GameSensorEnvironment {
+    // Original game profile calculation; not physical propagation.
+    static GameHorizonPath evaluate_horizon(
+            const GameVerticalState& observer, GameHorizonCategory observer_category,
+            const GameVerticalState& target, GameHorizonCategory target_category,
+            const GameHorizonCatalog& catalog, double scale_nm) {
+        GameHorizonPath path;
+        if (!observer.electromagnetic_exposed() || !target.electromagnetic_exposed())
+            return path;
+        path.applicable = true;
+        path.near_surface_pair = observer.domain != OperatingDomain::Air &&
+            target.domain != OperatingDomain::Air;
+        if (scale_nm == 0.0) return path;
+        auto height = [&](const GameVerticalState& state, GameHorizonCategory category)
+                -> std::optional<double> {
+            switch (state.domain) {
+                case OperatingDomain::Air: return state.altitude_m;
+                case OperatingDomain::Surface: return catalog.height_m(category);
+                case OperatingDomain::Periscope: return catalog.height_m(GameHorizonCategory::VeryLow);
+                case OperatingDomain::Submerged: return std::nullopt;
+            }
+            return std::nullopt;
+        };
+        const auto a = height(observer, observer_category);
+        const auto b = height(target, target_category);
+        if (a && b)
+            path.limit_nm = scale_nm *
+                (std::sqrt(*a / GAME_HORIZON_REFERENCE_HEIGHT_M) +
+                 std::sqrt(*b / GAME_HORIZON_REFERENCE_HEIGHT_M));
+        return path;
+    }
+
     std::string rain = "none";
     GameSensorFactors weather{};
     std::vector<GameTerrainScreen> terrain_screens;

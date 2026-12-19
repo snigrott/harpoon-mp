@@ -61,6 +61,7 @@
     {
       "unit_id": 2,
       "ship_id": 130,
+      "operating_domain": "SUBMERGED",
       "name": "PLA-671RTMK Victor III",
       "side": "RED",
       "position": {

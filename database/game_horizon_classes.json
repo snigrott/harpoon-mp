@@ -3,6 +3,7 @@
   "description": "Original provisional gameplay profile heights in game metres; not measured antenna installations or published detection ranges.",
   "heights_m": {
     "waterline": 0,
+    "very_low": 4,
     "low": 9,
     "standard": 16,
     "high": 25,

@@ -207,7 +207,6 @@
     }
   ],
   "game_attributes": {
-    "game_horizon_category": "submarine",
     "damage_points": 390,
     "radar_signature": "small",
     "max_speed_kts": 30,

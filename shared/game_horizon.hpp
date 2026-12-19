@@ -17,7 +17,7 @@ enum class GameHorizonCategory : uint8_t {
     AmphibiousAssault, AircraftCarrier, FishingCraft, SmallMerchant,
     GeneralCargo, Reefer, BulkCarrier, ProductTanker, CrudeTanker,
     LpgCarrier, LngCarrier, Roro, VehicleCarrier, ContainerShip,
-    LargeContainerShip, CruiseShip, Ferry
+    LargeContainerShip, CruiseShip, Ferry, VeryLow
 };
 
 struct GameHorizonClass {
@@ -28,6 +28,7 @@ struct GameHorizonClass {
 // Supported category keys. Numerical class defaults live in the game database.
 inline constexpr GameHorizonClass GAME_HORIZON_CLASSES[] = {
     {GameHorizonCategory::Waterline, "waterline"},
+    {GameHorizonCategory::VeryLow, "very_low"},
     {GameHorizonCategory::Low, "low"},
     {GameHorizonCategory::Standard, "standard"},
     {GameHorizonCategory::High, "high"},
@@ -70,6 +71,7 @@ inline constexpr double GAME_HORIZON_REFERENCE_HEIGHT_M = 16.0;
 class GameHorizonCatalog {
     std::map<GameHorizonCategory, double> heights_{
         {GameHorizonCategory::Waterline, 0},
+        {GameHorizonCategory::VeryLow, 4},
         {GameHorizonCategory::Low, 9},
         {GameHorizonCategory::Standard, GAME_HORIZON_REFERENCE_HEIGHT_M},
         {GameHorizonCategory::High, 25}
@@ -102,6 +104,9 @@ public:
         for (const auto& entry : GAME_HORIZON_CLASSES)
             if (!parsed.count(entry.category))
                 throw std::runtime_error("missing game height for " + std::string(entry.name));
+        if (!(parsed.at(GameHorizonCategory::VeryLow) > 0 &&
+              parsed.at(GameHorizonCategory::VeryLow) < parsed.at(GameHorizonCategory::Low)))
+            throw std::runtime_error("very_low must be between waterline and low");
         // Preserve exact legacy override semantics.
         if (parsed.at(GameHorizonCategory::Waterline) != 0 ||
             parsed.at(GameHorizonCategory::Low) != 9 ||

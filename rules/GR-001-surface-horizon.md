@@ -6,6 +6,10 @@
 **Status:** Implemented; live acceptance pending  
 **Issue:** [#7](https://github.com/snigrott/harpoon-mp/issues/7)
 
+## GR-014 Stage 1 update
+
+The surface-specific runtime calculation is replaced by a domain-driven environmental path shared by radar and ESM. This rule's surface profile catalog and legacy scalar remain as compatibility inputs, not a separate surface horizon subsystem. The new `very_low` entry is an original provisional game height of 4 game metres; it is not a measured mast height. SUBMERGED has no electromagnetic path, and PERISCOPE uses Very Low only when a mast is exposed. See [GR-014](GR-014-general-sensor-contact-workflow.md) for the current workflow. The historical surface behavior below remains applicable to two surface platforms.
+
 ## Decision
 
 Use platform-level, explicitly authored game horizon categories instead of individual measured antenna installation heights. Class-level categories approximate vessel profiles for gameplay; they remain independent of radar signature. Both surface participants contribute to a target-specific game visibility cap during eligible radar scans. The existing envelope, visibility modifiers and capability gates still apply. The horizon does not grant detection by itself.
