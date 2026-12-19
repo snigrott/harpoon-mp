@@ -2773,7 +2773,7 @@ int main() {
     check(sensorSnapshot.tracks[0].sensors[0].sensor_id == 65001);
     check(sensorSnapshot.tracks[0].sensors[1].sensor_id == 65002);
 
-    // Ship-level EMCON replaces applicable individual modes while
+    // Issue #18: ship-level EMCON replaces applicable individual modes while
     // preserving passive-only receivers, scan cadence and other ships.
     Simulation shipEmcon;
     auto makeEmconShip = [](uint32_t id, Side side) {
