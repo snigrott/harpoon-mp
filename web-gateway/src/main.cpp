@@ -63,7 +63,7 @@ bool send_all(int fd,const void* ptr,size_t n) {
 void http_reply(int fd,int code,const std::string& status,const std::string& type,const std::string& body) {
     std::ostringstream h; h<<"HTTP/1.1 "<<code<<" "<<status<<"\r\nContent-Type: "<<type
       <<"\r\nContent-Length: "<<body.size()<<"\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n";
-    send_all(fd,h.str().data(),h.str().size()); send_all(fd,body.data(),body.size());
+    const std::string header=h.str(); send_all(fd,header.data(),header.size()); send_all(fd,body.data(),body.size());
 }
 std::string read_file(const std::filesystem::path& p) {
     std::ifstream f(p,std::ios::binary); if(!f)return {};
@@ -168,8 +168,9 @@ json track_json(const TrackState& t) {
     return j;
 }
 bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<uint32_t>& own_ids) {
-    if(!j.is_object() || !j.contains("controlled_id") || !j["controlled_id"].is_number_unsigned())return false;
-    const auto id=j["controlled_id"].get<uint32_t>();
+    if(!j.is_object() || !j.contains("controlled_id"))return false;
+    uint64_t parsed_id=0; try { parsed_id=j["controlled_id"].is_string()?std::stoull(j["controlled_id"].get<std::string>()):j["controlled_id"].get<uint64_t>(); } catch(...) { return false; }
+    if(parsed_id>UINT32_MAX)return false; const auto id=static_cast<uint32_t>(parsed_id);
     if(std::find(own_ids.begin(),own_ids.end(),id)==own_ids.end())return false;
     CommandPacket c{};c.controlled_id=id;
     auto number=[&](const char*k,float fallback){return j.contains(k)&&j[k].is_number()?j[k].get<float>():fallback;};
@@ -258,7 +259,7 @@ void web_session(int fd,std::string request,std::string server_host,uint16_t udp
             SnapshotPacket snap;
             if(decode_snapshot(data,n,snap)&&snapshot_matches_viewer(snap,side)){
               own_ids.clear();json tracks=json::array();
-              for(size_t i=0;i<snap.track_count;++i){const auto&t=snap.tracks[i];if(t.solution==ContactSolution::Exact&&t.side==side)if(t.id<=UINT32_MAX)own_ids.push_back(static_cast<uint32_t>(t.id));tracks.push_back(track_json(t));}
+              for(size_t i=0;i<snap.track_count;++i){const auto&t=snap.tracks[i];if(t.solution==ContactSolution::Exact&&t.side==side)if(t.id<=UINT32_MAX)if(t.id<=UINT32_MAX)own_ids.push_back(static_cast<uint32_t>(t.id));tracks.push_back(track_json(t));}
               emit({{"type","snapshot"},{"sim_time_sec",snap.sim_time_sec},{"map_center_lat",snap.map_center_lat},
                 {"map_center_lon",snap.map_center_lon},{"track_count",snap.track_count},
                 {"total_visible_tracks",snap.total_visible_tracks},{"truncated",snap.truncated()},{"tracks",std::move(tracks)}});
@@ -305,7 +306,8 @@ int main(int argc,char**argv) {
       else{std::cerr<<"Unknown option: "<<a<<"\n";return 2;}}
     if(enet_initialize()!=0){std::cerr<<"ENet initialization failed\n";return 1;}
     signal(SIGINT,[](int){running=false;});signal(SIGTERM,[](int){running=false;});
-    std::vector<std::thread> workers;\n    int listener=socket(AF_INET,SOCK_STREAM,0);if(listener<0){perror("socket");enet_deinitialize();return 1;}
+    std::vector<std::thread> workers;
+    int listener=socket(AF_INET,SOCK_STREAM,0);if(listener<0){perror("socket");enet_deinitialize();return 1;}
     int yes=1;setsockopt(listener,SOL_SOCKET,SO_REUSEADDR,&yes,sizeof(yes));
     sockaddr_in addr{};addr.sin_family=AF_INET;addr.sin_port=htons(listen_port);
     if(inet_pton(AF_INET,bind_host.c_str(),&addr.sin_addr)!=1){std::cerr<<"--bind must be an IPv4 address\n";close(listener);enet_deinitialize();return 2;}
