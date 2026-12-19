@@ -176,28 +176,6 @@ fi
 
 echo
 mkdir -p logs
-CLIENT_LOG_STAMP=$(date +%Y%m%d-%H%M%S)
-echo "== Starting BLUE client =="
-"./$BUILD_DIR/sim_client" blue "$SERVER_HOST" >"logs/client-blue-$CLIENT_LOG_STAMP.log" 2>&1 &
-BLUE_PID=$!
-
-echo "== Starting RED client =="
-"./$BUILD_DIR/sim_client" red "$SERVER_HOST" >"logs/client-red-$CLIENT_LOG_STAMP.log" 2>&1 &
-RED_PID=$!
-
-echo "== Starting NEUTRAL client =="
-"./$BUILD_DIR/sim_client" neutral "$SERVER_HOST" >"logs/client-neutral-$CLIENT_LOG_STAMP.log" 2>&1 &
-NEUTRAL_PID=$!
-
-echo
-echo "Harpoon MP clients started."
-echo "  Revision:    $(git rev-parse --short HEAD)"
-echo "  Blue PID:    $BLUE_PID"
-echo "  Red PID:     $RED_PID"
-echo "  Neutral PID: $NEUTRAL_PID"
-echo "  Client logs: logs/client-{blue,red,neutral}-$CLIENT_LOG_STAMP.log"
-echo
-echo
 echo "== Starting browser gateway =="
 WEB_LOG_STAMP=$(date +%Y%m%d-%H%M%S)
 "./$WEB_BUILD_DIR/harpoon_web_gateway" \
@@ -239,6 +217,29 @@ echo "  PID:       $WEB_GATEWAY_PID"
 echo "  Log:       logs/web-gateway-$WEB_LOG_STAMP.log"
 echo "  Sim host:  $WEB_GATEWAY_SERVER:$WEB_GATEWAY_UDP_PORT/udp"
 echo "  Bind:      $WEB_GATEWAY_BIND"
+
+CLIENT_LOG_STAMP=$(date +%Y%m%d-%H%M%S)
+echo "== Starting BLUE client =="
+"./$BUILD_DIR/sim_client" blue "$SERVER_HOST" >"logs/client-blue-$CLIENT_LOG_STAMP.log" 2>&1 &
+BLUE_PID=$!
+
+echo "== Starting RED client =="
+"./$BUILD_DIR/sim_client" red "$SERVER_HOST" >"logs/client-red-$CLIENT_LOG_STAMP.log" 2>&1 &
+RED_PID=$!
+
+echo "== Starting NEUTRAL client =="
+"./$BUILD_DIR/sim_client" neutral "$SERVER_HOST" >"logs/client-neutral-$CLIENT_LOG_STAMP.log" 2>&1 &
+NEUTRAL_PID=$!
+
+echo
+echo "Harpoon MP clients started."
+echo "  Revision:    $(git rev-parse --short HEAD)"
+echo "  Blue PID:    $BLUE_PID"
+echo "  Red PID:     $RED_PID"
+echo "  Neutral PID: $NEUTRAL_PID"
+echo "  Client logs: logs/client-{blue,red,neutral}-$CLIENT_LOG_STAMP.log"
+echo
+echo
 echo
 echo "== Starting live server console =="
 echo "The server remains attached to this terminal for the fixed dashboard,"
