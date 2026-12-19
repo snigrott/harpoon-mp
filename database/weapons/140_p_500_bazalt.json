@@ -16,6 +16,24 @@
     "speed_kts": 1650,
     "damage_dp": 500,
     "guidance": "Command/inertial with terminal radar homing",
-    "role": "anti_ship"
+    "role": "anti_ship",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": null,
+      "director_required": null,
+      "director_roles": [
+        "surface_tracking",
+        "command_guidance"
+      ],
+      "post_launch_support": [
+        "command_link"
+      ],
+      "terminal_seeker": [
+        "active_radar"
+      ],
+      "confidence": "low",
+      "notes": "Existing record says command/inertial with terminal radar homing. Command guidance implies post-launch support, but the exact P-500 variant's command-link architecture, required shipboard director, and BOL compatibility are not established by this record. Do not treat it as autonomous Harpoon-like guidance without resolving the variant."
+    }
   }
 }
