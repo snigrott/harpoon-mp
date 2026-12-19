@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 12;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 13;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -90,7 +90,7 @@ enum class WeaponControlStatus : uint8_t {
 };
 
 #pragma pack(push, 1)
-struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; uint8_t controllable = 0; char name[48]{}; };
+struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; uint8_t controllable = 0; char name[48]{}; float range_nm = 0.0f; uint8_t range_requires_emission = 0; };
 
 enum class EmconDisplayMode : uint8_t { Active = 0, Passive = 1, Intermittent = 2, Mixed = 3, Unavailable = 4 };
 
