@@ -1,12 +1,12 @@
-# Harpoon MP 2.4 (development)
+# Harpoon MP 2.5 (development)
 
-> **ACTIVE DEVELOPMENT — `version-2.4` ONLY.** All 2.4 work, tests, rules and documentation changes are based on `version-2.4`. See [Development Workflow](docs/DEVELOPMENT_WORKFLOW.md).
+> **ACTIVE DEVELOPMENT — `version-2.5` ONLY.** All 2.5 work, tests, rules and documentation changes are based on `version-2.5`. See [Development Workflow](docs/DEVELOPMENT_WORKFLOW.md).
 
 Harpoon MP is a multiplayer naval combat simulation with a Qt desktop client and an integrated, independently running browser gateway.
 
 ## Project status
 
-The `version-2.4` branch is the authoritative stabilization baseline. The Web Gateway and browser tactical UI were integrated into this repository by PR #19 (merge commit `749bd1a`). A fresh clone contains the complete project; no separate web module checkout is required.
+The `version-2.5` branch is the authoritative stabilization baseline. The Web Gateway and browser tactical UI were integrated into this repository by PR #19 (merge commit `749bd1a`). A fresh clone contains the complete project; no separate web module checkout is required.
 
 Main components:
 - `server/` — authoritative multiplayer simulation server.
@@ -47,7 +47,7 @@ See [Running Harpoon MP](docs/RUNNING.md) for server/client commands, integrated
 
 The quick desktop build commands are: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON`, `cmake --build build --parallel`, and `ctest --test-dir build --output-on-failure`.
 
-The integrated `./build_and_run.sh` launcher also builds the gateway, runs CTest, starts the gateway and desktop clients, and runs the simulation server in the foreground. It updates the currently checked-out named branch fast-forward-only and refuses to run with local modifications.
+The integrated `./build_and_run.sh` launcher also builds the gateway, runs CTest, starts the gateway and desktop clients, and runs the simulation server in the foreground. It updates the `version-2.5` branch fast-forward-only and refuses to run with local modifications.
 
 ## Game logic and rules reference
 
