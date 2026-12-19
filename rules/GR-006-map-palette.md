@@ -30,6 +30,15 @@ JOG is a historical/inactive specification, not a universal CADRG color requirem
 
 These references inform the original game's dark cartographic palette; exact GCCS values were not verified. The sRGB colors and broad height/depth intervals are game visualization choices, not a certified military or ECDIS palette, navigational safety limits, or a claim of MIL-STD-2525 compliance. Keep tactical affiliation colors independent of geography.
 
+## Bathymetric colour schemes
+
+The View menu exposes two client-side presets under **Map Colour Scheme**:
+
+- **Default Map** retains the dark blue depth palette.
+- **ONC** uses a lighter coastal/shelf blue that transitions to progressively darker blue offshore, with the existing depth contour labels in metres.
+
+Both schemes use the same source geometry and depth thresholds. The available vector boundaries are 200, 1,000, 2,000 and 3,000 m; intermediate tint thresholds (0, 10, 50, 200, 1,000, 2,000, 3,000 and 6,000 m) are palette bands, not additional measured contours. ONC is an inspired visual preset, not an official ONC bathymetric colour specification.
+
 ## User configuration
 
 The default style is Tactical. Select **View > Map Style > Tactical / Topographic / Bathymetric**. The style is client-local, persists across reloads within the current session, and resets to Tactical on restart. Tactical uses muted flat geography; Topographic is intended for land elevation shading; Bathymetric is intended for water depth shading. All preserve the same tactical symbols and affiliation colors. The open-water background responds to the selected style now; the last two styles explicitly report that geographic data is not loaded.
