@@ -103,12 +103,14 @@ case "$(uname -s)" in
         fi
         QT_PREFIX=$(brew --prefix qt)
         cmake -S . -B "$BUILD_DIR" \
+            -G "Unix Makefiles" \
             -DCMAKE_PREFIX_PATH="$QT_PREFIX" \
             -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_TESTING=ON
         ;;
     Linux)
         cmake -S . -B "$BUILD_DIR" \
+            -G "Unix Makefiles" \
             -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_TESTING=ON
         ;;
