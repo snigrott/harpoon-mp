@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <utility>
 bool BathymetryMapLayer::load(const QString& path, const MapPalette& palette, QString& error) {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) { error = QStringLiteral("cannot open %1: %2").arg(path, file.errorString()); return false; }
