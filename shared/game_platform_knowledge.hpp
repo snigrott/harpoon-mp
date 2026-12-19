@@ -35,6 +35,9 @@ std::vector<EvidenceVote> domain_votes(const PlatformContactRecord& contact,
     // A radar observation supports a domain only when its installed search
     // role is exclusive. Dual-role and fire-control-only radars are ambiguous.
     for (const auto& sample : contact.radar_observations) {
+        const auto confirmations = contact.radar_observation_counts.find(sample.sensor_id);
+        if (confirmations == contact.radar_observation_counts.end() ||
+            confirmations->second < 2) continue;
         const auto sensor = std::find_if(observer->radars.begin(), observer->radars.end(),
             [&](const RadarSensorRuntime& radar) { return radar.sensor_id == sample.sensor_id; });
         if (sensor == observer->radars.end()) continue;
