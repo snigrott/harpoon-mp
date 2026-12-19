@@ -15,33 +15,35 @@
       "navigational_use": false
     },
     {
-      "id": "norwegian_sea_bathymetry_emodnet_2024",
-      "name": "EMODnet 2024 Norwegian Sea vector depth contours",
-      "file": "regional/emodnet_2024_norwegian_sea_contours.geojson",
+      "id": "norwegian_sea_bathymetry_ne_10m",
+      "name": "Natural Earth 1:10m Norwegian Sea vector bathymetry",
+      "file": "regional/ne_10m_norwegian_sea_bathymetry.geojson",
       "format": "GeoJSON",
-      "source": "EMODnet Bathymetry Consortium",
-      "source_version": "Bathymetric Contours 2024",
-      "source_service": "https://ows.emodnet-bathymetry.eu/wfs",
-      "source_feature_type": "emodnet:contours",
-      "license": "CC BY 4.0",
-      "coordinate_reference": "WGS84 geographic longitude/latitude",
+      "source": "Natural Earth",
+      "source_version": "4.1.0",
+      "source_repository": "https://github.com/nvkelso/natural-earth-vector",
+      "source_layers": [
+        "ne_10m_bathymetry_K_200",
+        "ne_10m_bathymetry_J_1000",
+        "ne_10m_bathymetry_I_2000",
+        "ne_10m_bathymetry_H_3000"
+      ],
+      "license": "Public domain",
+      "coordinate_reference": "WGS84 / CRS84; GeoJSON coordinates are longitude, latitude",
       "coverage": {
-        "west": 0,
-        "east": 10,
-        "south": 58,
-        "north": 65
+        "west": -10,
+        "east": 20,
+        "south": 55,
+        "north": 72
       },
       "contours_depth_metres": [
-        50,
-        100,
         200,
-        500,
         1000,
         2000,
-        5000
+        3000
       ],
-      "navigational_use": false,
-      "note": "Native vector features retrieved directly from EMODnet WFS; no raster processing."
+      "geometry": "Vector contour boundaries derived from Natural Earth nested bathymetry polygons",
+      "navigational_use": false
     }
   ]
 }

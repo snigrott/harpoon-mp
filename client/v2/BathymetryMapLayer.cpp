@@ -62,8 +62,8 @@ void BathymetryMapLayer::draw(QPainter& painter,const QRectF& viewport,double ce
     painter.translate(center.x()-panNm.x()*pixelsPerNm,center.y()+panNm.y()*pixelsPerNm);
     painter.scale(lonScale*pixelsPerNm,-60.0*pixelsPerNm); painter.translate(-centerLongitude,-centerLatitude);
     const QColor base(QString::fromStdString(palette_.depth_contour));
-    constexpr std::array<double,7> levels{50,100,200,500,1000,2000,5000};
-    std::array<bool,7> labelled{};
+    constexpr std::array<double,4> levels{200,1000,2000,3000};
+    std::array<bool,4> labelled{};
     std::vector<std::pair<QPointF,QString>> labels;
     for(const auto& contour:contours_){
         if(!contour.path.boundingRect().intersects(visible)) continue;

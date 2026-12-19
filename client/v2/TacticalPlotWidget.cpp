@@ -50,21 +50,21 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     else
         qWarning() << "1:50m geographic land layer unavailable:" << landError;
 
-    QString bathymetryPath = QStringLiteral("maps/regional/emodnet_2024_norwegian_sea_contours.geojson");
+    QString bathymetryPath = QStringLiteral("maps/regional/ne_10m_norwegian_sea_bathymetry.geojson");
 #ifdef HARPOON_SOURCE_DIR
     if (!QFile::exists(bathymetryPath)) {
         const QString root = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/regional/");
-        bathymetryPath = root + QStringLiteral("emodnet_2024_norwegian_sea_contours.geojson");
+        bathymetryPath = root + QStringLiteral("ne_10m_norwegian_sea_bathymetry.geojson");
     }
 #endif
     QString bathymetryError;
     if (bathymetry_.load(bathymetryPath, palette_, bathymetryError)) {
-        depthStatus_ = QStringLiteral("EMODNET 2024 VECTOR CONTOURS");
-        qInfo() << "EMODnet 2024 Norwegian Sea vector contours loaded:"
+        depthStatus_ = QStringLiteral("NATURAL EARTH 10M VECTOR BATHYMETRY");
+        qInfo() << "Natural Earth 10m Norwegian Sea vector bathymetry loaded:"
                 << bathymetryPath << "(" << bathymetry_.contourCount() << " contour features)";
     } else {
         depthStatus_ = QStringLiteral("Depth: vector dataset unavailable");
-        qWarning() << "EMODnet vector bathymetry unavailable:" << bathymetryError;
+        qWarning() << "Natural Earth vector bathymetry unavailable:" << bathymetryError;
     }
 }
 
