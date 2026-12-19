@@ -645,16 +645,13 @@ void process(Side viewer_side, const char* side_label,
                 log_side_sensor_event(viewer_side, client_msg, server_msg);
             }
 
-            // Provisional progression is expressed in elapsed tactical
-            // time so it can be replaced by the exact Harpoon V turn
-            // schedule without changing the contact data model.
-            const double track_age = sim_time - contact.radar_track_started_sec;
-            // Keep the existing provisional game progression; do not
-            // substitute continuous frame time for a new observation.
-            contact.radar_only_quality = track_age >= 360.0
-                ? FireControlQuality::FireControl
-                : track_age >= 180.0 ? FireControlQuality::Positional
-                                    : FireControlQuality::BearingOnly;
+            // A successful search-radar observation includes measured
+            // range and bearing, so it establishes a positional solution
+            // immediately. Do not impose an elapsed-time queue before
+            // promoting a radar contact: this is the same quality stage
+            // reached by a valid two-bearing ESM fix. FireControl quality
+            // remains reserved for an actual fire-control-quality solution.
+            contact.radar_only_quality = FireControlQuality::Positional;
             contact.fcs_quality = contact.radar_only_quality;
             if (esm_count >= 2)
                 contact.fcs_quality = std::max(contact.fcs_quality, FireControlQuality::Positional);
