@@ -781,7 +781,7 @@ public:
                         const std::string weapon_name =
                             weapon_it->second.value("name", std::string("unknown weapon"));
                         std::fprintf(stderr,
-                            "FIRE CONTROL FIT WARNING: ship %d (%s) carries %s but has no fitted director matching its required roles\\n",
+                            "FIRE CONTROL FIT WARNING: ship %d (%s) carries %s but has no fitted director matching its required roles\n",
                             ship_id, ent.name, weapon_name.c_str());
                     }
                 }
