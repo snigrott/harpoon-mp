@@ -782,3 +782,8 @@ Client-only changes; no simulation or protocol changes.
 - Fixed 16-bit narrowing of 32-bit catalog sensor IDs in snapshot publication and the client command path. Merchant navigation radar ID 999000019 now round-trips unchanged. Regression exercises neutral radar OFF/ON, independent ship control and foreign-side rejection. No wire-layout or protocol-version change.
 - The platform radar selector is labelled Radar default; individual sensor overrides retain precedence. Sensor buttons show commanded mode and their tooltip reports actual emission state.
 - [ ] Native acceptance: select each neutral merchant ship, cycle its individual radar OFF / INT / ON, and verify server EMCON events and god-mode position/range presentation.
+
+
+## 4.5 project-wide carry-forward
+
+The 2.4 stabilization and browser gateway integration are summarized in [Project Status and Handoff](PROJECT_STATUS_2.4.md). The consolidated [Harpoon MP 4.5 development punchlist](PUNCHLIST_4.5.md) carries forward open combat, sensor, contact, asynchronous, deterministic replay, SI/geographic, browser-gateway and optional Windows build work. Existing issue acceptance criteria in this document remain authoritative; the 4.5 punchlist groups them into a project-wide execution sequence.
