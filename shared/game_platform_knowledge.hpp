@@ -95,9 +95,15 @@ void assess_classification(PlatformContactRecord& contact,
     if (!designators.contains(assessed)) assessed = "unknown";
     if (contact.contact_type != assessed) {
         std::ostringstream transition;
+        const auto brevity = [&](const std::string& type) {
+            std::string value = designators.format(type, 1);
+            const auto suffix = value.rfind('-');
+            if (suffix != std::string::npos) value.erase(suffix);
+            return value;
+        };
         transition << "T+" << now_sec << " "
-                   << designators.format(contact.contact_type, 1) << " -> "
-                   << designators.format(assessed, 1);
+                   << brevity(contact.contact_type) << " -> "
+                   << brevity(assessed);
         if (!reason.empty()) transition << " [" << reason << "]";
         contact.classification_history.push_back(transition.str());
         contact.contact_type = assessed;
