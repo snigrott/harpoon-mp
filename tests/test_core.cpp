@@ -3308,10 +3308,12 @@ int main() {
     removedContact.entities.pop_back();
     removedContact.tick(1.0);
     check(removedContact.blue_contacts.at(emitter.id).esm_live_bearing_count == 0);
+    check(removedContact.blue_contacts.at(emitter.id).classified);
+    check(removedContact.blue_contacts.at(emitter.id).contact_type == "emitter");
     removedContact.tick(180.0);
     check(removedContact.blue_contacts.empty());
     const auto& removedEvents = removedContact.events_for_side(Side::Blue);
-    check(removedEvents.back().text.find("LOST CONTACT-001") != std::string::npos);
+    check(removedEvents.back().text.find("LOST EMITTER-001") != std::string::npos);
     check(removedEvents.back().text.find("ENTITY #") == std::string::npos);
 
     // The client event stream must be complete, ordered, side-isolated and
