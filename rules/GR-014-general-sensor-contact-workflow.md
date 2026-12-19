@@ -26,6 +26,8 @@ Execute the four modules in order: Environment → Availability → Detection �
 - Establish current environmental conditions and observer/target vertical operating domains before evaluating sensor availability.
 - Supported domains: AIR, SURFACE, PERISCOPE, SUBMERGED. Domain is independent of platform classification.
 - AIR uses actual altitude; SURFACE uses the platform horizon category; PERISCOPE uses Very Low for deployed, exposed electromagnetic sensor masts; SUBMERGED has no electromagnetic surface horizon.
+- Use one unified environmental horizon evaluation driven by both observer and target operating domains, replacing the surface-specific horizon implementation. Retain the platform height catalog, but require height only where an applicable electromagnetic path needs it.
+- Determine whether the propagation path is applicable before evaluating horizon. A submerged platform does not require a surface height category; remove the interim Waterline loader workaround when explicit operating domains are implemented.
 - Evaluate applicable altitude/depth, horizon, line of sight, terrain, weather, atmospheric, sea-state and underwater conditions.
 - Produce sensor-specific eligibility restrictions and modifiers. Electromagnetic horizon restrictions must not block underwater SONAR.
 - Do not generate observations or perform detection rolls here.
