@@ -16,6 +16,7 @@
 struct RadarSensorRuntime {
     int sensor_id = 0;
     char name[48]{};
+    double nominal_range_nm = 0.0; // Display fallback for fire-control / specialist radars.
     bool surface_search = false;
     bool air_search = false;
     double scan_interval_sec = 1.0; // Generic game default when unspecified.
