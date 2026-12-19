@@ -21,7 +21,10 @@
       "speed_information",
       "heading_information",
       "target_indicator",
-      "fire_control"
+      "fire_control",
+      "surface_tracking",
+      "air_tracking",
+      "gun"
     ],
     "scan_interval_sec": 1,
     "min_detection_range_nm": 0.2,
