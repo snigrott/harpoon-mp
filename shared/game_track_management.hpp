@@ -86,6 +86,68 @@ namespace game_track_management {
 
 inline constexpr double contact_retention_sec = 180.0;
 
+// First-stage sensor filter: smooth each physical radar independently.
+// The time-based gain adapts to scan cadence without treating a long gap as
+// continuity; callers only use this when the sensor track is continuous.
+inline double sensor_position_gain(double elapsed_sec) {
+    constexpr double SENSOR_FILTER_TIME_CONSTANT_SEC = 6.0;
+    if (!std::isfinite(elapsed_sec) || elapsed_sec <= 0.0) return 1.0;
+    return std::clamp(elapsed_sec /
+        (elapsed_sec + SENSOR_FILTER_TIME_CONSTANT_SEC), 0.20, 0.85);
+}
+
+inline std::pair<double, double> smooth_sensor_position(
+        double previous_x, double previous_y,
+        double measured_x, double measured_y, double elapsed_sec) {
+    const double gain = sensor_position_gain(elapsed_sec);
+    return {
+        previous_x + (measured_x - previous_x) * gain,
+        previous_y + (measured_y - previous_y) * gain
+    };
+}
+
+// Second-stage side filter: apply every positional sensor family to the same
+// maintained side contact. Uncertainty grows during the interval between
+// solutions, then a scalar Kalman-style gain weights the new measurement
+// against the existing estimate. Bearing-only anchors must initialize rather
+// than pull a positional solution toward an arbitrary plot point.
+inline void correct_position(SideContact& contact, double measured_x,
+        double measured_y, double measurement_sigma_nm, double sim_time) {
+    const bool initialize = contact.track_state_sec < 0.0 ||
+        contact.kind == ContactKind::None ||
+        contact.kind == ContactKind::EsmLob ||
+        contact.kind == ContactKind::SonarBearing;
+    const double measurement_sigma = std::max(0.05,
+        std::isfinite(measurement_sigma_nm) ? measurement_sigma_nm : 50.0);
+    if (initialize) {
+        contact.estimated_x_nm = measured_x;
+        contact.estimated_y_nm = measured_y;
+        contact.uncertainty_major_nm = measurement_sigma;
+        contact.uncertainty_minor_nm = measurement_sigma;
+        contact.track_state_sec = sim_time;
+        return;
+    }
+
+    const double elapsed = std::max(0.0, sim_time - contact.track_state_sec);
+    const double prior_sigma = std::max(0.05,
+        contact.uncertainty_major_nm + elapsed * 0.002);
+    const double prior_variance = prior_sigma * prior_sigma;
+    const double measurement_variance = measurement_sigma * measurement_sigma;
+    const double gain = std::clamp(
+        prior_variance / (prior_variance + measurement_variance), 0.15, 0.80);
+    contact.estimated_x_nm += (measured_x - contact.estimated_x_nm) * gain;
+    contact.estimated_y_nm += (measured_y - contact.estimated_y_nm) * gain;
+    const double posterior_sigma = std::max(0.05,
+        std::sqrt((1.0 - gain) * prior_variance));
+    contact.uncertainty_major_nm = posterior_sigma;
+    contact.uncertainty_minor_nm = std::max(0.05,
+        std::min(contact.uncertainty_minor_nm > 0.0
+            ? contact.uncertainty_minor_nm + elapsed * 0.001
+            : prior_sigma, posterior_sigma));
+    contact.track_state_sec = sim_time;
+}
+
+
 inline void select_sonar_bearing_only(SideContact& c) {
     c.kind = ContactKind::SonarBearing;
     c.motion_known = false;
@@ -491,10 +553,10 @@ void process(Side viewer_side, const char* side_label,
                 log_side_sensor_event(viewer_side, client_msg, server_msg);
             }
             const auto& fused = prepared.radar;
-            const double total_weight = fused.total_weight;
-            if (total_weight <= 0.0) continue;
-            const double estimate_x = fused.x, estimate_y = fused.y;
-            const double primary_x = fused.primary_x, primary_y = fused.primary_y;
+            double total_weight = 0.0;
+            double weighted_x = 0.0, weighted_y = 0.0;
+            double estimate_x = 0.0, estimate_y = 0.0;
+            double primary_x = 0.0, primary_y = 0.0;
             measured_radar_range = fused.primary_range;
 
             // Maintain a separate continuity history for every radar
@@ -551,6 +613,15 @@ void process(Side viewer_side, const char* side_label,
                 const double sensor_y =
                     observation.observer_y_nm +
                     observation.measured_range_nm * std::cos(bearing_rad);
+                double filtered_x = sensor_x, filtered_y = sensor_y;
+                if (continuous) {
+                    const double elapsed = sim_time - sensor_track->last_update_sec;
+                    const auto filtered = smooth_sensor_position(
+                        sensor_track->estimated_x_nm, sensor_track->estimated_y_nm,
+                        sensor_x, sensor_y, elapsed);
+                    filtered_x = filtered.first;
+                    filtered_y = filtered.second;
+                }
 
                 if (observation.observer_id == radar_reporter->id &&
                     observation.sensor_id == reporting_radar->sensor_id) {
@@ -560,12 +631,32 @@ void process(Side viewer_side, const char* side_label,
                     primary_previous_update_sec = sensor_track->last_update_sec;
                     primary_previous_x_nm = sensor_track->estimated_x_nm;
                     primary_previous_y_nm = sensor_track->estimated_y_nm;
+                    primary_x = filtered_x;
+                    primary_y = filtered_y;
                 }
 
+                // Rebuild the side fusion from independently filtered sensor
+                // positions. Weight each source by its own bearing/range error.
+                const double bearing_sigma_rad = observation.bearing_sigma_deg *
+                    3.14159265358979323846 / 180.0;
+                const double cross_track_sigma =
+                    observation.measured_range_nm * bearing_sigma_rad;
+                const double variance = std::max(1.0e-6,
+                    observation.range_sigma_nm * observation.range_sigma_nm +
+                    cross_track_sigma * cross_track_sigma);
+                const double weight = 1.0 / variance;
+                weighted_x += filtered_x * weight;
+                weighted_y += filtered_y * weight;
+                total_weight += weight;
+
                 sensor_track->last_update_sec = sim_time;
-                sensor_track->estimated_x_nm = sensor_x;
-                sensor_track->estimated_y_nm = sensor_y;
+                sensor_track->estimated_x_nm = filtered_x;
+                sensor_track->estimated_y_nm = filtered_y;
             }
+
+            if (total_weight <= 0.0) continue;
+            estimate_x = weighted_x / total_weight;
+            estimate_y = weighted_y / total_weight;
 
             if (primary_track_found) {
                 contact.radar_track_started_sec = primary_track_started_sec;
@@ -611,13 +702,9 @@ void process(Side viewer_side, const char* side_label,
             contact.previous_estimated_y_nm = primary_y;
             contact.previous_radar_update_sec = sim_time;
             contact.radar_valid_until_sec = reporting_radar->next_scan_sec;
-            contact.estimated_x_nm = estimate_x;
-            contact.estimated_y_nm = estimate_y;
-            contact.track_state_sec = sim_time;
-            contact.kind = ContactKind::ActiveRadar;
             const double fused_sigma = std::sqrt(1.0 / total_weight);
-            contact.uncertainty_major_nm = std::max(0.05, fused_sigma);
-            contact.uncertainty_minor_nm = std::max(0.05, fused_sigma);
+            correct_position(contact, estimate_x, estimate_y, fused_sigma, sim_time);
+            contact.kind = ContactKind::ActiveRadar;
 
             // Track age and radar motion are not domain, missile, or affiliation
             // evidence. In particular, do not read target.is_missile,
@@ -676,39 +763,17 @@ void process(Side viewer_side, const char* side_label,
                     contact.fcs_quality = std::max(contact.radar_only_quality, FireControlQuality::Positional);
             } else if (esm_count == 2) {
                 if (!hold_prior_fix) {
-                    if (!existed || old_kind == ContactKind::EsmLob ||
-                        contact.track_state_sec < 0.0) {
-                        // First positional solution initializes the track.
-                        contact.estimated_x_nm = fix.x;
-                        contact.estimated_y_nm = fix.y;
-                    } else {
-                        // A passive triangulation is a noisy measurement,
-                        // not the plot coordinate. Correct the maintained
-                        // track conservatively instead of teleporting it.
-                        constexpr double ESM_POSITION_GAIN = 0.25;
-                        contact.estimated_x_nm +=
-                            (fix.x - contact.estimated_x_nm) * ESM_POSITION_GAIN;
-                        contact.estimated_y_nm +=
-                            (fix.y - contact.estimated_y_nm) * ESM_POSITION_GAIN;
-                    }
-                    contact.uncertainty_major_nm = fix.major;
-                    contact.uncertainty_minor_nm = fix.minor;
-                    contact.track_state_sec = sim_time;
+                    // ESM triangulation enters the same final side-level
+                    // correction stage as radar and sonar positional fixes.
+                    correct_position(contact, fix.x, fix.y,
+                        std::max(fix.major, fix.minor), sim_time);
                 }
                 contact.kind=ContactKind::PassiveFix;
                 contact.fcs_quality=FireControlQuality::Positional;
             } else if (sonar_fix.valid) {
-                if (!existed || old_kind == ContactKind::SonarBearing || old_kind == ContactKind::EsmLob || contact.track_state_sec < 0.0) {
-                    contact.estimated_x_nm = sonar_fix.x_nm;
-                    contact.estimated_y_nm = sonar_fix.y_nm;
-                } else {
-                    constexpr double SONAR_POSITION_GAIN = 0.25;
-                    contact.estimated_x_nm += (sonar_fix.x_nm - contact.estimated_x_nm) * SONAR_POSITION_GAIN;
-                    contact.estimated_y_nm += (sonar_fix.y_nm - contact.estimated_y_nm) * SONAR_POSITION_GAIN;
-                }
-                contact.uncertainty_major_nm = sonar_fix.uncertainty_major_nm;
-                contact.uncertainty_minor_nm = sonar_fix.uncertainty_minor_nm;
-                contact.track_state_sec = sim_time;
+                correct_position(contact, sonar_fix.x_nm, sonar_fix.y_nm,
+                    std::max(sonar_fix.uncertainty_major_nm,
+                             sonar_fix.uncertainty_minor_nm), sim_time);
                 contact.motion_known = false;
                 contact.kind = ContactKind::SonarFix;
                 contact.fcs_quality = FireControlQuality::Positional;
@@ -716,17 +781,9 @@ void process(Side viewer_side, const char* side_label,
                 const double angle = active_echo->measured_bearing_deg * 3.14159265358979323846 / 180.0;
                 const double echo_x = active_echo->observer_x_nm + active_echo->measured_range_nm * std::sin(angle);
                 const double echo_y = active_echo->observer_y_nm + active_echo->measured_range_nm * std::cos(angle);
-                if (!existed || old_kind == ContactKind::SonarBearing || old_kind == ContactKind::EsmLob ||
-                    old_kind == ContactKind::ActiveSonarEcho || contact.track_state_sec < 0.0) {
-                    contact.estimated_x_nm = echo_x; contact.estimated_y_nm = echo_y;
-                } else {
-                    constexpr double ACTIVE_ECHO_GAIN = 0.25;
-                    contact.estimated_x_nm += (echo_x - contact.estimated_x_nm) * ACTIVE_ECHO_GAIN;
-                    contact.estimated_y_nm += (echo_y - contact.estimated_y_nm) * ACTIVE_ECHO_GAIN;
-                }
                 const double sigma = std::sqrt(std::max(1.0e-6, active_echo_variance));
-                contact.uncertainty_major_nm = sigma; contact.uncertainty_minor_nm = sigma;
-                contact.track_state_sec = sim_time; contact.motion_known = false;
+                correct_position(contact, echo_x, echo_y, sigma, sim_time);
+                contact.motion_known = false;
                 contact.kind = ContactKind::ActiveSonarEcho;
                 contact.fcs_quality = FireControlQuality::Positional;
             } else if (esm_count == 1) {
