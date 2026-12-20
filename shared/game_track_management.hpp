@@ -128,9 +128,10 @@ inline void correct_position(SideContact& contact, double measured_x,
         return;
     }
 
-    const double elapsed = std::max(0.0, sim_time - contact.track_state_sec);
+    // age_tracks() already advances uncertainty on every aging pass. Do not
+    // add elapsed time again here or uncertainty would grow twice as fast.
     const double prior_sigma = std::max(0.05,
-        contact.uncertainty_major_nm + elapsed * 0.002);
+        contact.uncertainty_major_nm);
     const double prior_variance = prior_sigma * prior_sigma;
     const double measurement_variance = measurement_sigma * measurement_sigma;
     const double gain = std::clamp(
@@ -140,10 +141,7 @@ inline void correct_position(SideContact& contact, double measured_x,
     const double posterior_sigma = std::max(0.05,
         std::sqrt((1.0 - gain) * prior_variance));
     contact.uncertainty_major_nm = posterior_sigma;
-    contact.uncertainty_minor_nm = std::max(0.05,
-        std::min(contact.uncertainty_minor_nm > 0.0
-            ? contact.uncertainty_minor_nm + elapsed * 0.001
-            : prior_sigma, posterior_sigma));
+    contact.uncertainty_minor_nm = posterior_sigma;
     contact.track_state_sec = sim_time;
 }
 
