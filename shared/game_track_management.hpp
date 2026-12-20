@@ -421,6 +421,29 @@ void process(Side viewer_side, const char* side_label,
         const Entity* radar_reporter = radar_detected ? prepared.primary->observer : nullptr;
         const RadarSensorRuntime* reporting_radar = radar_detected ? prepared.primary->radar : nullptr;
         auto fix = prepared.esm;
+        // Determine whether the prior fix should be held before creating a
+        // new contact. This keeps empty sensor phases from manufacturing tracks.
+        const size_t current_fusion_sources = fix.eligible_observation_count;
+        const bool hold_prior_fix =
+            fix.count < 2 && current_fusion_sources >= 2 &&
+            prior != contacts.end() &&
+            prior->second.esm_live_bearing_count == 2 &&
+            prior->second.last_valid_esm_fix_sec >= 0.0 &&
+            sim_time - prior->second.last_valid_esm_fix_sec <= ESM_FIX_HOLD_SEC;
+        if (!radar_detected && fix.count == 0 && !hold_prior_fix &&
+            successful_sonar_observations.empty() &&
+            successful_active_sonar_observations.empty()) {
+            if (prior != contacts.end() &&
+                prior->second.esm_live_bearing_count != 0)
+                update_esm_state(viewer_side, side_label, prior->second, target, 0,
+                    contact_designators, log_side_sensor_event);
+            continue;
+        }
+
+        const bool existed = prior != contacts.end();
+        SideContact& contact = existed ? prior->second : contacts[target.id];
+        const ContactKind old_kind = contact.kind;
+
         // Filter each ESM receiver's bearing independently before the
         // geometric solution is consumed by the side-level estimator.
         if (fix.count > 0) {
@@ -441,15 +464,6 @@ void process(Side viewer_side, const char* side_label,
             fix.eligible_observation_count = eligible;
         }
         const auto raw_esm_count = fix.count;
-        // Fusion considers the complete current observation set. The
-        // v6 wire/display format publishes only the selected best pair.
-        const size_t current_fusion_sources = fix.eligible_observation_count;
-        const bool hold_prior_fix =
-            raw_esm_count < 2 && current_fusion_sources >= 2 &&
-            prior != contacts.end() &&
-            prior->second.esm_live_bearing_count == 2 &&
-            prior->second.last_valid_esm_fix_sec >= 0.0 &&
-            sim_time - prior->second.last_valid_esm_fix_sec <= ESM_FIX_HOLD_SEC;
         // A held fix reuses the last accepted geometry/position. Fresh
         // LOBs keep the emitter observed, but rejected noisy geometry
         // is never promoted into a new fix.
@@ -464,19 +478,6 @@ void process(Side viewer_side, const char* side_label,
             : std::max(fix.first.nominal, fix.second.nominal);
         const auto esm_sensor1_id = hold_prior_fix ? prior->second.esm_sensor1_id : fix.first.observer;
         const auto esm_sensor2_id = hold_prior_fix ? prior->second.esm_sensor2_id : fix.second.observer;
-        if (!radar_detected && esm_count == 0 && successful_sonar_observations.empty() &&
-            successful_active_sonar_observations.empty()) {
-            const auto existing = contacts.find(target.id);
-            if (existing != contacts.end() &&
-                existing->second.esm_live_bearing_count != 0)
-                update_esm_state(viewer_side, side_label, existing->second, target, 0,
-                    contact_designators, log_side_sensor_event);
-            continue;
-        }
-        const bool existed = contacts.find(target.id) != contacts.end();
-        SideContact& contact = contacts[target.id];
-        const ContactKind old_kind = contact.kind;
-
         // Track fusion must not replace a better persisted positional
         // solution with a poorer instantaneous observation. If a
         // passive fix temporarily falls back to one ESM receiver,
