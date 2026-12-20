@@ -456,8 +456,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     else if (t.affiliation == ContactAffiliation::Neutral) color = Neutral;
     if (historical) color.setAlphaF(std::clamp(fadeAlpha, 0.0, 1.0) * 0.65);
 
-    const double symbolScale = contactSymbolStyle_ == ContactSymbolStyle::MilStd2525 ? 1.25 : 1.0;
-    const double radius = (t.is_missile ? 7.0 : 8.0) * symbolScale;
+    const double radius = contactSymbolStyle_ == ContactSymbolStyle::MilStd2525
+        ? (t.is_missile ? 10.0 : 12.0) : (t.is_missile ? 7.0 : 8.0);
     p.save();
     p.setPen(QPen(color, historical ? 1.3 : 2.0));
     p.setBrush(Qt::NoBrush);
@@ -679,7 +679,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                 : QString("CRS ---   SPD ---"));
     // Use two explicit text baselines: QPainter::drawText(QPointF, text)
     // cannot be relied upon to render embedded newlines as separate rows.
-    const double labelOffset = 12.0 * symbolScale;
+    const double labelOffset = radius + 4.0;
     p.drawText(pos + QPointF(labelOffset, -8), nameLine);
     p.drawText(pos + QPointF(labelOffset, 8), detailLine);
     p.restore();
