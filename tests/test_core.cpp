@@ -737,6 +737,29 @@ int main() {
         check(contact.last_evidence_sec == 1.0 && contact.track_state_sec == 1.0);
         check(!contact.classified && contact.contact_type == "unknown");
         check(contact.affiliation == ContactAffiliation::Unknown);
+
+        // Two-stage filtering: an individual sensor is smoothed before its
+        // report joins the side fusion, then the fused measurement is
+        // corrected against the maintained side track.
+        const auto sensor_smoothed = game_track_management::smooth_sensor_position(
+            0.0, 0.0, 10.0, 0.0, 6.0);
+        check(std::abs(sensor_smoothed.first - 5.0) < 1e-9);
+        check(std::abs(sensor_smoothed.second) < 1e-9);
+        SideContact filter_test{};
+        filter_test.kind = ContactKind::ActiveRadar;
+        filter_test.track_state_sec = 1.0;
+        filter_test.estimated_x_nm = 0.0;
+        filter_test.estimated_y_nm = 0.0;
+        filter_test.uncertainty_major_nm = 1.0;
+        filter_test.uncertainty_minor_nm = 1.0;
+        game_track_management::correct_position(
+            filter_test, 10.0, 0.0, 1.0, 2.0);
+        check(filter_test.estimated_x_nm > 0.0 &&
+              filter_test.estimated_x_nm < 10.0);
+        check(std::abs(filter_test.estimated_x_nm - 5.0) < 1e-6);
+        check(filter_test.track_state_sec == 2.0);
+        check(filter_test.uncertainty_major_nm < 1.0);
+
         const double uncertainty = contact.uncertainty_major_nm;
         contact.fcs_quality = FireControlQuality::FireControl;
         contact.radar_only_quality = FireControlQuality::FireControl;
