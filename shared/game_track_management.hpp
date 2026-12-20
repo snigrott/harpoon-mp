@@ -100,9 +100,9 @@ namespace game_track_management {
 
 inline constexpr double contact_retention_sec = 180.0;
 
-// First-stage sensor filter: smooth each physical radar independently.
-// The time-based gain adapts to scan cadence without treating a long gap as
-// continuity; callers only use this when the sensor track is continuous.
+// First-stage sensor filters: each physical radar, ESM receiver and sonar
+// array owns an independent history. The time-based gain adapts to scan
+// cadence without treating a long gap as continuity.
 inline double sensor_position_gain(double elapsed_sec) {
     constexpr double SENSOR_FILTER_TIME_CONSTANT_SEC = 6.0;
     if (!std::isfinite(elapsed_sec) || elapsed_sec <= 0.0) return 1.0;
@@ -620,6 +620,19 @@ void process(Side viewer_side, const char* side_label,
             active_echo = &active_echo_copy;
         }
         const double active_echo_variance = prepared.sonar.echo_variance;
+        std::erase_if(contact.polar_sensor_tracks,
+            [&](const SensorPolarTrack& track) {
+                return track.last_update_sec >= 0.0 &&
+                    sim_time - track.last_update_sec > 60.0;
+            });
+        if (contact.polar_sensor_tracks.size() > 96) {
+            std::sort(contact.polar_sensor_tracks.begin(),
+                contact.polar_sensor_tracks.end(),
+                [](const SensorPolarTrack& a, const SensorPolarTrack& b) {
+                    return a.last_update_sec > b.last_update_sec;
+                });
+            contact.polar_sensor_tracks.resize(96);
+        }
 
         if (radar_detected && radar_reporter) {
             contact.radar_observations = prepared.retained_radar;
@@ -782,21 +795,6 @@ void process(Side viewer_side, const char* side_label,
                     });
                 contact.radar_sensor_tracks.resize(32);
             }
-            // Polar filter state is bounded independently from radar history.
-            std::erase_if(contact.polar_sensor_tracks,
-                [&](const SensorPolarTrack& track) {
-                    return track.last_update_sec >= 0.0 &&
-                        sim_time - track.last_update_sec > 60.0;
-                });
-            if (contact.polar_sensor_tracks.size() > 96) {
-                std::sort(contact.polar_sensor_tracks.begin(),
-                    contact.polar_sensor_tracks.end(),
-                    [](const SensorPolarTrack& a, const SensorPolarTrack& b) {
-                        return a.last_update_sec > b.last_update_sec;
-                    });
-                contact.polar_sensor_tracks.resize(96);
-            }
-
             contact.previous_radar_observer_id = radar_reporter->id;
             contact.previous_radar_sensor_id = reporting_radar->sensor_id;
             contact.previous_estimated_x_nm = primary_x;
