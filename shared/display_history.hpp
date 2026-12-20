@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <algorithm>
 #include "protocol.hpp"
+#include "contact_presentation.hpp"
 
 // Presentation-only history; never supplies simulation or command inputs.
 class DisplayHistory {
@@ -36,9 +37,7 @@ public:
             record.time = last_time;
             record.current = true;
             record.lost_since = -1.0;
-            if (t.solution == ContactSolution::Exact ||
-                t.solution == ContactSolution::PassiveFix ||
-                t.solution == ContactSolution::RadarTrack) {
+            if (is_positional_display_solution(t.solution)) {
                 record.last_positional_track = t;
                 record.has_positional_fix = true;
             }
@@ -46,7 +45,7 @@ public:
 
         // When a contact disappears, retain its best previously observed
         // position. An ESM bearing may be the latest cue, but it must not
-        // erase a position that was established earlier by radar.
+        // erase a position that was established earlier by any positional solution.
         for (auto it = records.begin(); it != records.end();) {
             auto& record = it->second;
             const bool destroyed = record.track.max_dp > 0 && record.track.dp <= 0;

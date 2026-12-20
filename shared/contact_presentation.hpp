@@ -13,8 +13,9 @@ enum class EsmPresentationState {
 };
 
 inline EsmPresentationState esm_presentation_state(const TrackState& track) {
-    if (track.esm_bearing_count == 0) return track.solution == ContactSolution::PassiveFix
-        ? EsmPresentationState::FixHeld : EsmPresentationState::None;
+    // PassiveFix is shared by sonar and ESM; the solution enum alone
+    // cannot establish ESM provenance or live/held status.
+    if (track.esm_bearing_count == 0) return EsmPresentationState::None;
     if (track.esm_live_bearing_count >= 2) return EsmPresentationState::FixLive;
     if (track.solution == ContactSolution::PassiveFix || track.esm_bearing_count >= 2)
         return EsmPresentationState::FixHeld;
@@ -62,6 +63,20 @@ inline const char* map_track_quality_suffix(const TrackState& t, bool historical
     if (historical || t.solution == ContactSolution::Exact ||
         t.solution == ContactSolution::BearingOnly) return "";
     return contact_quality_allows_engagement(&t) ? "" : " [QUALITY LOW]";
+}
+
+// Positional presentation includes every positional solution published by
+// the server. This helper does not decide track or engagement quality.
+inline bool is_positional_display_solution(ContactSolution solution) {
+    return solution == ContactSolution::Exact ||
+           solution == ContactSolution::PassiveFix ||
+           solution == ContactSolution::RadarTrack ||
+           solution == ContactSolution::ActiveSonarEcho;
+}
+
+inline const char* passive_fix_display_label(const TrackState& track) {
+    if (track.esm_bearing_count == 0) return "Fix";
+    return track.esm_live_bearing_count >= 2 ? "Fix" : "Held fix";
 }
 
 // Local map preferences do not affect the selected solution or sensor records.
@@ -136,6 +151,7 @@ inline bool show_position_uncertainty(const TrackState& track, bool historical =
                                      const ContactDisplayOptions& options = {}) {
     return options.uncertainty_areas && track.uncertainty_major_nm > 0.0f && track.uncertainty_minor_nm > 0.0f &&
         (track.solution == ContactSolution::PassiveFix ||
+         track.solution == ContactSolution::ActiveSonarEcho ||
          (track.solution == ContactSolution::RadarTrack &&
           (historical || radar_position_stale(track))));
 }

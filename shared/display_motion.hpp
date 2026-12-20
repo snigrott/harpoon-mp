@@ -12,19 +12,24 @@ public:
     void update(const SnapshotPacket& snapshot, double now_ms) {
         if (snapshot.sim_time_sec < last_sim_sec_) states_.clear();
         const double own_ms = std::clamp((snapshot.sim_time_sec - last_sim_sec_) * 1000.0, 1.0, 250.0);
+        // A truncated snapshot does not establish that an omitted contact is lost.
         std::map<uint64_t, Segment> next;
-        for (size_t i = 0; i < snapshot.track_count; ++i) {
+        if (snapshot.truncated()) next = states_;
+        for (size_t i = 0; i < snapshot.track_count && i < snapshot.tracks.size(); ++i) {
             const auto& t = snapshot.tracks[i];
-            if (t.solution == ContactSolution::BearingOnly) continue;
+            if (t.solution == ContactSolution::BearingOnly) {
+                next.erase(t.id); // a reported bearing is not a position
+                continue;
+            }
             const Point target{t.x_nm, t.y_nm};
             const auto it = states_.find(t.id);
             if (it == states_.end() || (it->second.own != (t.solution == ContactSolution::Exact))) {
-                next.emplace(t.id, Segment{target, target, now_ms, 1.0, t.solution == ContactSolution::Exact});
+                next.insert_or_assign(t.id, Segment{target, target, now_ms, 1.0, t.solution == ContactSolution::Exact});
             } else if (it->second.to.x == target.x && it->second.to.y == target.y) {
-                next.emplace(t.id, it->second); // identical reports never restart an animation
+                next.insert_or_assign(t.id, it->second); // identical reports never restart an animation
             } else {
                 const bool own = t.solution == ContactSolution::Exact;
-                next.emplace(t.id, Segment{sample(it->second, now_ms), target, now_ms,
+                next.insert_or_assign(t.id, Segment{sample(it->second, now_ms), target, now_ms,
                                            own ? own_ms : 800.0, own});
             }
         }

@@ -87,6 +87,67 @@ int main() {
         frame.sim_time_sec += 15;
         assert(!sampler.sample(frame).empty());
     }
+    // A passive position without ESM evidence must not acquire an ESM
+    // label. Active sonar echoes use the same positional presentation path.
+    {
+        TrackState t{};
+        t.solution = ContactSolution::PassiveFix;
+        assert(esm_presentation_state(t) == EsmPresentationState::None);
+        assert(std::string(map_esm_suffix(t)).empty());
+        assert(std::string(passive_fix_display_label(t)) == "Fix");
+        t.solution = ContactSolution::ActiveSonarEcho;
+        t.uncertainty_major_nm = 2;
+        t.uncertainty_minor_nm = 1;
+        assert(is_positional_display_solution(t.solution));
+        assert(show_position_uncertainty(t));
+        DisplayHistory history;
+        SnapshotPacket packet{};
+        packet.sim_time_sec = 1;
+        packet.track_count = 1;
+        t.id = 19;
+        t.x_nm = 4;
+        packet.tracks[0] = t;
+        history.update(packet);
+        packet.tracks[0].solution = ContactSolution::BearingOnly;
+        packet.tracks[0].x_nm = 99;
+        packet.sim_time_sec = 2;
+        history.update(packet);
+        packet.track_count = 0;
+        packet.sim_time_sec = 3;
+        history.update(packet);
+        const auto& record = history.records.at(19);
+        assert(record.track.solution == ContactSolution::ActiveSonarEcho);
+        assert(record.track.x_nm == 4);
+    }
+    // A partial packet must not reset an ongoing display animation.
+    {
+        DisplayMotion motion;
+        SnapshotPacket frame{};
+        frame.track_count = frame.total_visible_tracks = 1;
+        auto& t = frame.tracks[0];
+        t.id = 42;
+        t.solution = ContactSolution::ActiveSonarEcho;
+        frame.sim_time_sec = 1;
+        motion.update(frame, 0);
+        t.x_nm = 8;
+        frame.sim_time_sec = 2;
+        motion.update(frame, 1000);
+        frame.track_count = 0; // truncated, not lost
+        frame.sim_time_sec = 2.1;
+        motion.update(frame, 1100);
+        frame.track_count = 1;
+        t.solution = ContactSolution::PassiveFix;
+        t.x_nm = 12;
+        frame.sim_time_sec = 2.2;
+        motion.update(frame, 1200);
+        assert(motion.position(t, 1200).x == 2.0);
+        assert(t.x_nm == 12);
+        frame.track_count = 0;
+        frame.total_visible_tracks = 0; // complete, contact is absent
+        frame.sim_time_sec = 3;
+        motion.update(frame, 2000);
+        assert(motion.position(t, 2000).x == 12);
+    }
     DisplayHistory h; SnapshotPacket s{}; s.sim_time_sec=1; s.track_count=1;
     s.tracks[0].id=7; s.tracks[0].x_nm=4; s.tracks[0].max_dp=100; s.tracks[0].dp=50;
     h.update(s); assert(!std::strcmp(h.status(h.records.at(7)),"DAMAGED"));

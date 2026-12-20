@@ -405,9 +405,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     }
     const bool bearingOnly = t.solution == ContactSolution::BearingOnly;
     const bool passiveFix = t.solution == ContactSolution::PassiveFix;
-    const bool positional = t.solution == ContactSolution::Exact ||
-                            t.solution == ContactSolution::PassiveFix ||
-                            t.solution == ContactSolution::RadarTrack;
+    const bool positional = is_positional_display_solution(t.solution);
     const bool showLobs = show_esm_geometry(t, contactDisplayOptions_);
     const bool showArea = show_position_uncertainty(t, historical, contactDisplayOptions_);
     const bool symbolVisible = rect().adjusted(-40, -40, 40, 40).contains(pos.toPoint());
@@ -671,7 +669,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             : QString("Last LOB %1°  NO EMISSION").arg(t.bearing_deg, 0, 'f', 0))
         : passiveFix
             ? QString("%1 ±%2/%3 nm")
-                .arg(t.esm_live_bearing_count == 2 ? "Fix" : "Held fix")
+                .arg(QString::fromLatin1(passive_fix_display_label(t)))
                 .arg(t.uncertainty_major_nm, 0, 'f', 2)
                 .arg(t.uncertainty_minor_nm, 0, 'f', 2)
             : (t.motion_known
