@@ -1,6 +1,7 @@
 #include "display_history.hpp"
 #include "display_motion.hpp"
 #include "snapshot_diagnostics.hpp"
+#include "display_diagnostics.hpp"
 #include "contact_presentation.hpp"
 #include <cstdlib>
 #include <cstdio>
@@ -86,6 +87,48 @@ int main() {
         assert(sampler.sample(frame).empty());
         frame.sim_time_sec += 15;
         assert(!sampler.sample(frame).empty());
+    }
+    // Published and rendered game positions share a frame key, but a
+    // bearing-only placeholder never appears as a position in either log.
+    {
+        SnapshotPacket f{};
+        f.track_count = f.total_visible_tracks = 2;
+        f.sim_time_sec = 1.0;
+        auto& t = f.tracks[0];
+        t.id = 42;
+        t.solution = ContactSolution::PassiveFix;
+        auto& lob = f.tracks[1];
+        lob.id = 43;
+        lob.solution = ContactSolution::BearingOnly;
+        lob.x_nm = 999;
+        DisplayMotion motion;
+        DisplayDiagnosticSampler diagnostics;
+        motion.update(f, 0);
+        auto first = diagnostics.sample(f, motion, 0);
+        assert(first.find("frame=1.000000") != std::string::npos);
+        assert(first.find("#43 LOB LOB=0/0 pos=unavailable") != std::string::npos);
+        assert(first.find("999") == std::string::npos);
+        assert(diagnostics.sample(f, motion, 50).empty());
+        f.sim_time_sec = 2.0;
+        t.x_nm = 8;
+        motion.update(f, 600);
+        auto line = diagnostics.sample(f, motion, 1000);
+        assert(line.find("rx=(8.000,0.000)") != std::string::npos);
+        assert(line.find("plot=(4.000,0.000)") != std::string::npos);
+        assert(line.find("display_gap=4.000") != std::string::npos);
+        assert(line.find("rx_step=8.000") != std::string::npos);
+        assert(line.find("plot_step=4.000") != std::string::npos);
+        SnapshotDiagnosticSampler tx, rx;
+        const auto published = tx.sample(f);
+        assert(published == rx.sample(f));
+        assert(published.find("frame=2.000000") != std::string::npos);
+        assert(published.find("pos=(8.000,0.000)") != std::string::npos);
+        assert(published.find("#43 LOB") != std::string::npos);
+        assert(published.find("999") == std::string::npos);
+        assert(t.x_nm == 8);
+        f.sim_time_sec = 0; // a new scenario must reset diagnostic history
+        const auto reset = diagnostics.sample(f, motion, 1010);
+        assert(reset.find("plot_step=unavailable") != std::string::npos);
     }
     // A passive position without ESM evidence must not acquire an ESM
     // label. Active sonar echoes use the same positional presentation path.

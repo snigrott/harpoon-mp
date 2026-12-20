@@ -5,6 +5,7 @@
 #include <iomanip>
 #include <sstream>
 #include <string>
+#include <locale>
 
 // Side-safe diagnostic output uses the same published data on both ends;
 // never look up true target names or positions for foreign contacts.
@@ -19,8 +20,18 @@ inline const char* snapshot_solution_name(ContactSolution solution) {
     return "UNKNOWN";
 }
 
+// Use the same simulation-frame key on TX, RX and paint diagnostics.
+// The side and public track handle complete the correlation key.
+inline std::string snapshot_frame_key(const SnapshotPacket& snapshot) {
+    std::ostringstream out;
+    out.imbue(std::locale::classic());
+    out << std::fixed << std::setprecision(6) << snapshot.sim_time_sec;
+    return out.str();
+}
+
 inline std::string snapshot_picture_summary(const SnapshotPacket& snapshot) {
     std::ostringstream out;
+    out.imbue(std::locale::classic());
     out << "tracks=" << snapshot.track_count << "/" << snapshot.total_visible_tracks;
     for (size_t i = 0; i < snapshot.track_count && i < snapshot.tracks.size(); ++i) {
         const auto& t = snapshot.tracks[i];
@@ -29,6 +40,17 @@ inline std::string snapshot_picture_summary(const SnapshotPacket& snapshot) {
             << " Q=" << contact_quality_name(t.fcs_quality)
             << " LOB=" << static_cast<unsigned>(t.esm_live_bearing_count)
             << "/" << static_cast<unsigned>(t.esm_bearing_count);
+        // A bearing-only placeholder is not a published position.
+        if (!t.is_missile && is_positional_display_solution(t.solution)) {
+            out << std::fixed << std::setprecision(3)
+                << " pos=(" << t.x_nm << "," << t.y_nm << ")";
+        } else if (!t.is_missile) {
+            out << " pos=unavailable";
+        }
+        if (!t.is_missile && t.solution != ContactSolution::Exact) {
+            out << std::fixed << std::setprecision(2)
+                << " solution_age=" << t.solution_age_sec << "s";
+        }
         if (t.is_missile && t.solution == ContactSolution::Exact) {
             out << std::fixed << std::setprecision(2)
                 << " pos=(" << t.x_nm << "," << t.y_nm << ")"
@@ -70,7 +92,9 @@ public:
         last_time_ = now;
         last_summary_ = summary;
         std::ostringstream out;
-        out << std::fixed << std::setprecision(1) << "T+" << now << " " << summary;
+        out.imbue(std::locale::classic());
+        out << std::fixed << std::setprecision(1) << "T+" << now
+            << " frame=" << snapshot_frame_key(snapshot) << " " << summary;
         return out.str();
     }
     void clear() { last_time_ = -1.0; last_summary_.clear(); }

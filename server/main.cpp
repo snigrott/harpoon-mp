@@ -656,14 +656,16 @@ int main(int argc, char** argv) {
                 log_line("[NET] Suppressed wrongly scoped snapshot for " + client_label(client));
                 continue;
             }
-            if (const auto line = client.picture_diagnostics.sample(snap); !line.empty())
-                log_line("[PICTURE TX " + client_label(client) + "] " + line, sim.sim_time);
             set_crash_checkpoint(CrashCheckpoint::SnapshotEncode);
             const auto bytes = encode_snapshot(snap);
             if (bytes.empty()) continue;
             set_crash_checkpoint(CrashCheckpoint::NetworkSend);
             ENetPacket* pkt = enet_packet_create(bytes.data(), bytes.size(), ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT);
-            if (pkt && enet_peer_send(peer, 0, pkt) != 0) enet_packet_destroy(pkt);
+            if (pkt) {
+                if (enet_peer_send(peer, 0, pkt) != 0) enet_packet_destroy(pkt);
+                else if (const auto line = client.picture_diagnostics.sample(snap); !line.empty())
+                    log_line("[PICTURE TX " + client_label(client) + "] " + line, sim.sim_time);
+            }
             if (allow_debug_view && client.debug_truth) {
                 const auto truth_bytes = encode_snapshot(sim.build_debug_truth_snapshot(), PacketType::DebugTruthSnapshot);
                 if (!truth_bytes.empty()) {

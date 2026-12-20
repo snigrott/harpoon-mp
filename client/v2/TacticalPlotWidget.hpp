@@ -3,6 +3,7 @@
 #include "protocol.hpp"
 #include "display_history.hpp"
 #include "display_motion.hpp"
+#include "display_diagnostics.hpp"
 #include "map_palette.hpp"
 #include "GeographicMapLayer.hpp"
 #include "BathymetryMapLayer.hpp"
@@ -74,6 +75,8 @@ private:
     DisplayHistory history_{};
     QTimer renderTimer_{};
     QElapsedTimer renderClock_{};
+    double paintFrameMs_ = 0.0;
+    DisplayDiagnosticSampler displayDiagnostics_{};
     uint64_t selectedId_{0};
     uint64_t controlledId_{0};
     QPointF panNm_{30.0, 0.0};

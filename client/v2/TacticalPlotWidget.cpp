@@ -19,6 +19,7 @@
 #include <vector>
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace {
 constexpr double Pi = 3.14159265358979323846;
@@ -171,6 +172,8 @@ void TacticalPlotWidget::setDebugTruth(const SnapshotPacket& snapshot) {
 }
 
 void TacticalPlotWidget::paintEvent(QPaintEvent*) {
+    // Every draw in this frame samples interpolation at the same time.
+    paintFrameMs_ = renderClock_.elapsed();
     QPainter p(this);
     p.setBackgroundMode(Qt::TransparentMode);
     p.setRenderHint(QPainter::Antialiasing, true);
@@ -299,6 +302,11 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         return;
     }
 
+    // Normal side-view diagnostics only; debug-truth rendering returns above.
+    if (const auto line = displayDiagnostics_.sample(snapshot_, displayMotion_, paintFrameMs_);
+        !line.empty())
+        std::fprintf(stderr, "[PICTURE PLOT] %s\n", line.c_str());
+
     // Grid and axis overlays are intentionally omitted. The plot remains
     // free-panning/zooming with contact symbols and weapon/sensor range rings.
 
@@ -384,7 +392,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
 void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical, double fadeAlpha) const {
     const auto displayWorld = historical || debugView_
         ? DisplayMotion::Point{t.x_nm, t.y_nm}
-        : displayMotion_.position(t, renderClock_.elapsed());
+        : displayMotion_.position(t, paintFrameMs_);
     QPointF pos = worldToScreen(displayWorld.x, displayWorld.y);
     // Salvos often share identical coordinates and trajectories. Spread only
     // coincident missile markers in screen space so every weapon remains visible.
@@ -428,9 +436,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             .intersects(QRectF(rect()));
     };
     const auto firstBearing = historical ? DisplayBearingMotion::raw(t, 0)
-        : bearingMotion_.position(t, 0, renderClock_.elapsed());
+        : bearingMotion_.position(t, 0, paintFrameMs_);
     const auto secondBearing = historical ? DisplayBearingMotion::raw(t, 1)
-        : bearingMotion_.position(t, 1, renderClock_.elapsed());
+        : bearingMotion_.position(t, 1, paintFrameMs_);
     const bool firstVisible = showLobs && t.esm_bearing_count >= 1 &&
         bearingVisible(firstBearing.x, firstBearing.y, firstBearing.degrees);
     const bool secondVisible = showLobs && t.esm_bearing_count >= 2 &&
