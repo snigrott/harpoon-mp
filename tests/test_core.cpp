@@ -745,6 +745,27 @@ int main() {
             0.0, 0.0, 10.0, 0.0, 6.0);
         check(std::abs(sensor_smoothed.first - 5.0) < 1e-9);
         check(std::abs(sensor_smoothed.second) < 1e-9);
+        SideContact polar_filter_test{};
+        const auto bearing_first = game_track_management::smooth_sensor_polar(
+            polar_filter_test, SensorFilterFamily::Esm, 10, 1, 1.0,
+            359.0, 0.0, false);
+        const auto bearing_next = game_track_management::smooth_sensor_polar(
+            polar_filter_test, SensorFilterFamily::Esm, 10, 1, 7.0,
+            1.0, 0.0, false);
+        check(std::abs(bearing_first.first - 359.0) < 1e-9);
+        check(bearing_next.first < 1.0 || bearing_next.first > 359.0);
+        const auto independent_bearing = game_track_management::smooth_sensor_polar(
+            polar_filter_test, SensorFilterFamily::Esm, 11, 1, 7.0,
+            180.0, 0.0, false);
+        check(std::abs(independent_bearing.first - 180.0) < 1e-9);
+        const auto active_echo_first = game_track_management::smooth_sensor_polar(
+            polar_filter_test, SensorFilterFamily::ActiveSonar, 10, 3, 1.0,
+            45.0, 20.0, true);
+        const auto active_echo_next = game_track_management::smooth_sensor_polar(
+            polar_filter_test, SensorFilterFamily::ActiveSonar, 10, 3, 7.0,
+            45.0, 26.0, true);
+        check(std::abs(active_echo_first.second - 20.0) < 1e-9);
+        check(std::abs(active_echo_next.second - 23.0) < 1e-9);
         SideContact filter_test{};
         filter_test.kind = ContactKind::ActiveRadar;
         filter_test.track_state_sec = 1.0;
