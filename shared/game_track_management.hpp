@@ -17,6 +17,17 @@ struct RadarSensorTrack {
     double estimated_y_nm = 0.0;
 };
 
+enum class SensorFilterFamily : uint8_t { Esm = 1, PassiveSonar = 2, ActiveSonar = 3 };
+
+struct SensorPolarTrack {
+    uint32_t observer_id = 0;
+    int sensor_id = 0;
+    SensorFilterFamily family = SensorFilterFamily::Esm;
+    double last_update_sec = -1.0;
+    double filtered_bearing_deg = 0.0;
+    double filtered_range_nm = 0.0;
+};
+
 struct SideContact {
     uint32_t target_id = 0; // Server-only authoritative Entity.id; never serialized.
     uint64_t public_handle = 0; // Random, side-scoped protocol handle; never derived from target_id.
@@ -37,6 +48,9 @@ struct SideContact {
     // radar. Both collections are server-side and bounded.
     std::vector<RadarObservation> radar_observations;
     std::vector<RadarSensorTrack> radar_sensor_tracks;
+    // Per-receiver/per-array filtered polar measurements. These are side-local
+    // histories; a sensor never borrows another sensor's smoothing state.
+    std::vector<SensorPolarTrack> polar_sensor_tracks;
     std::vector<SonarObservation> sonar_observations;
     std::vector<SonarObservation> active_sonar_observations;
     double previous_estimated_x_nm = 0.0;
@@ -104,6 +118,36 @@ inline std::pair<double, double> smooth_sensor_position(
         previous_x + (measured_x - previous_x) * gain,
         previous_y + (measured_y - previous_y) * gain
     };
+}
+
+inline std::pair<double, double> smooth_sensor_polar(
+        SideContact& contact, SensorFilterFamily family,
+        uint32_t observer_id, int sensor_id, double measurement_time_sec,
+        double measured_bearing_deg, double measured_range_nm,
+        bool range_is_measured = true) {
+    auto it = std::find_if(contact.polar_sensor_tracks.begin(),
+        contact.polar_sensor_tracks.end(), [&](const SensorPolarTrack& track) {
+            return track.family == family && track.observer_id == observer_id &&
+                track.sensor_id == sensor_id;
+        });
+    if (it == contact.polar_sensor_tracks.end()) {
+        contact.polar_sensor_tracks.push_back({observer_id, sensor_id, family,
+            measurement_time_sec, measured_bearing_deg, measured_range_nm});
+        return {measured_bearing_deg, measured_range_nm};
+    }
+    if (measurement_time_sec > it->last_update_sec + 1e-9) {
+        const double gain = sensor_position_gain(
+            measurement_time_sec - it->last_update_sec);
+        const double bearing_delta = std::remainder(
+            measured_bearing_deg - it->filtered_bearing_deg, 360.0);
+        it->filtered_bearing_deg = std::fmod(
+            it->filtered_bearing_deg + bearing_delta * gain + 360.0, 360.0);
+        if (range_is_measured)
+            it->filtered_range_nm +=
+                (measured_range_nm - it->filtered_range_nm) * gain;
+        it->last_update_sec = measurement_time_sec;
+    }
+    return {it->filtered_bearing_deg, it->filtered_range_nm};
 }
 
 // Second-stage side filter: apply every positional sensor family to the same
@@ -376,7 +420,26 @@ void process(Side viewer_side, const char* side_label,
         double measured_radar_range = 0.0;
         const Entity* radar_reporter = radar_detected ? prepared.primary->observer : nullptr;
         const RadarSensorRuntime* reporting_radar = radar_detected ? prepared.primary->radar : nullptr;
-        const auto& fix = prepared.esm;
+        auto fix = prepared.esm;
+        // Filter each ESM receiver's bearing independently before the
+        // geometric solution is consumed by the side-level estimator.
+        if (fix.count > 0) {
+            std::vector<game_esm::Bearing> filtered_bearings;
+            auto filter_esm_bearing = [&](game_esm::Bearing bearing) {
+                const double measured_at = bearing.measurement_time_sec >= 0.0
+                    ? bearing.measurement_time_sec : bearing.time_sec;
+                const auto filtered = smooth_sensor_polar(contact, SensorFilterFamily::Esm,
+                    bearing.observer, bearing.receiver_sensor_id, measured_at,
+                    bearing.degrees, 0.0, false);
+                bearing.degrees = filtered.first;
+                filtered_bearings.push_back(bearing);
+            };
+            filter_esm_bearing(fix.first);
+            if (fix.count >= 2) filter_esm_bearing(fix.second);
+            const size_t eligible = fix.eligible_observation_count;
+            fix = game_esm::select(filtered_bearings, sim_time);
+            fix.eligible_observation_count = eligible;
+        }
         const auto raw_esm_count = fix.count;
         // Fusion considers the complete current observation set. The
         // v6 wire/display format publishes only the selected best pair.
@@ -528,8 +591,33 @@ void process(Side viewer_side, const char* side_label,
         }
         contact.sonar_observations = prepared.sonar.passive;
         contact.active_sonar_observations = prepared.sonar.active;
-        const auto& sonar_fix = prepared.sonar.fix;
-        const auto* active_echo = prepared.sonar.echo;
+        auto sonar_fix = prepared.sonar.fix;
+        if (sonar_fix.valid) {
+            auto filter_sonar_bearing = [&](SonarObservation& observation) {
+                const auto filtered = smooth_sensor_polar(contact,
+                    SensorFilterFamily::PassiveSonar, observation.observer_id,
+                    observation.sensor_id, observation.time_sec,
+                    observation.measured_bearing_deg, 0.0, false);
+                observation.measured_bearing_deg = filtered.first;
+            };
+            filter_sonar_bearing(sonar_fix.first);
+            filter_sonar_bearing(sonar_fix.second);
+            sonar_fix = game_side_knowledge::select_sonar_bearing_fix(
+                {sonar_fix.first, sonar_fix.second}, sim_time);
+        }
+        SonarObservation active_echo_copy{};
+        const SonarObservation* active_echo = prepared.sonar.echo;
+        if (active_echo) {
+            active_echo_copy = *active_echo;
+            const auto filtered = smooth_sensor_polar(contact,
+                SensorFilterFamily::ActiveSonar, active_echo_copy.observer_id,
+                active_echo_copy.sensor_id, active_echo_copy.time_sec,
+                active_echo_copy.measured_bearing_deg,
+                active_echo_copy.measured_range_nm, true);
+            active_echo_copy.measured_bearing_deg = filtered.first;
+            active_echo_copy.measured_range_nm = filtered.second;
+            active_echo = &active_echo_copy;
+        }
         const double active_echo_variance = prepared.sonar.echo_variance;
 
         if (radar_detected && radar_reporter) {
@@ -692,6 +780,20 @@ void process(Side viewer_side, const char* side_label,
                         return a.last_update_sec > b.last_update_sec;
                     });
                 contact.radar_sensor_tracks.resize(32);
+            }
+            // Polar filter state is bounded independently from radar history.
+            std::erase_if(contact.polar_sensor_tracks,
+                [&](const SensorPolarTrack& track) {
+                    return track.last_update_sec >= 0.0 &&
+                        sim_time - track.last_update_sec > 60.0;
+                });
+            if (contact.polar_sensor_tracks.size() > 96) {
+                std::sort(contact.polar_sensor_tracks.begin(),
+                    contact.polar_sensor_tracks.end(),
+                    [](const SensorPolarTrack& a, const SensorPolarTrack& b) {
+                        return a.last_update_sec > b.last_update_sec;
+                    });
+                contact.polar_sensor_tracks.resize(96);
             }
 
             contact.previous_radar_observer_id = radar_reporter->id;
