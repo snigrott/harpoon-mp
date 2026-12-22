@@ -173,6 +173,12 @@
       "label": "USET-80K",
       "quantity": null,
       "notes": "Bespoke Harpoon-MP torpedo profile; CMO platform record 130 explicitly identifies this 533mm TT payload."
+    },
+    {
+      "weapon_id": 3624,
+      "label": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
+      "quantity": null,
+      "notes": "CMO DB3000 weapon 3624; platform 130 identifies the 12-round SA-N-8 mast launcher."
     }
   ],
   "mounts": [
@@ -183,8 +189,14 @@
     },
     {
       "label": "SA-N-8 Gremlin [9K34 Strela-3] Mast Launcher",
-      "weapons": [],
-      "notes": "Twelve-round launcher capacity; exact CMO weapon payload ID not verified."
+      "weapons": [
+        {
+          "weapon_id": 3624,
+          "label": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
+          "quantity": null
+        }
+      ],
+      "notes": "Twelve-round launcher capacity; payload linked to CMO DB3000 weapon 3624 (SA-14 Gremlin [9M36])."
     },
     {
       "label": "533mm TT (MG-74)",
@@ -259,10 +271,10 @@
         "comments": null,
         "payloads": [
           {
-            "model": "SA-N-8 Gremlin [9K34 Strela-3]",
-            "original_id": null,
-            "status": "unresolved",
-            "notes": "Exact CMO weapon record not verified."
+            "model": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
+            "original_id": 3624,
+            "status": "verified",
+            "notes": "CMO DB3000 weapon 3624 identifies the 9M36/SA-14 missile; CMO submarine platform 130 confirms the SA-N-8 mast launcher."
           }
         ]
       },

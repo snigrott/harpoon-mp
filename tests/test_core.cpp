@@ -2139,7 +2139,7 @@ int main() {
     const auto& slava = slavaCatalog.entities.front();
     // The fixture now selects catalog record 593, not the retired 87.
     check(slava.platform_source_id == 593);
-    check(slava.radars.size() == 6); // Includes four non-search radar records.
+    check(slava.radars.size() == 7); // Includes the added Top Dome director and four non-search radar records.
     check(std::count_if(slava.radars.begin(), slava.radars.end(),
         [](const RadarSensorRuntime& radar) { return radar.surface_search || radar.air_search; }) == 3);
     const RadarSensorRuntime* palmFrond = nullptr;

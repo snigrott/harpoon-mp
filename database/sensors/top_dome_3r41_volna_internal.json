@@ -1,0 +1,42 @@
+{
+  "sensor_id": 999000025,
+  "name": "Top Dome [3R41 Volna]",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "platform_record_ids": [
+      593
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/ship/593"
+  },
+  "description": "Single trainable azimuth/elevation X-band engagement and missile-guidance radar for the Slava-class S-300F Fort / SA-N-6 system.",
+  "notes": "One director only on the selected Project 1164 Slava configuration, mounted above the aft helicopter hangar. Do not copy the two-director Kirov arrangement. Forward superstructure/mast masking creates a forward blind sector. The exact azimuth limits are not established by the available source material and must not be replaced with an invented fixed angle. Search radars can continue detecting and tracking targets inside this director shadow, but they cannot substitute for the SA-N-6 missile guidance/illumination channel.",
+  "game_attributes": {
+    "max_range_nm": 90,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "generation": "Early 1980s",
+    "scan_interval_sec": 2,
+    "min_detection_range_nm": 0.1,
+    "max_detection_range_nm": 90,
+    "capabilities": [
+      "fire_control",
+      "weapon_director",
+      "air_tracking",
+      "radar_illumination",
+      "command_guidance",
+      "continuous_tracking"
+    ],
+    "notes": "CMO DB3000 Slava platform 593 lists one Top Dome [3R41 Volna], 0.10–90.00 nm, 2-second scan interval. USNI Proceedings (August 1984) describes a single Top Dome atop the helicopter hangar, trainable in azimuth and elevation. The forward obstruction sector is documented qualitatively; exact bearing limits remain unverified."
+  },
+  "derived_attributes": {
+    "status": "pending",
+    "method": "No search-detection envelope derived: this is a dedicated engagement/fire-control director, not a general surveillance radar.",
+    "model_version": "pending",
+    "notes": "Director capability and geometric obstruction are modeled separately from ship search-radar coverage."
+  }
+}
