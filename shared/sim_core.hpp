@@ -914,7 +914,7 @@ public:
                         item.max_range_nm = optional_number(ga, "max_range_nm", 0.0);
                         item.speed_kts = optional_number(ga, "speed_kts", 0.0);
                         item.damage_dp = optional_number(ga, "damage_dp", 0.0);
-                        item.reload_sec = optional_number(weapon, "reload_sec", 0.0);
+                        item.reload_sec = optional_number(ga, "reload_sec", 0.0);
                         item.rounds_per_salvo = optional_number(weapon, "rounds_per_salvo", 0);
                         item.director_required = director_required;
                         item.launch_solution = launch_solution;

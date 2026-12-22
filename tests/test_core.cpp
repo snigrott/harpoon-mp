@@ -2166,8 +2166,16 @@ int main() {
     check(std::any_of(slava.weapon_inventory.begin(), slava.weapon_inventory.end(),
         [](const WeaponInventoryItem& item) {
             return item.category == WeaponInventoryCategory::Gun &&
-                   item.name.find("76mm") != std::string::npos;
+                   item.name.find("AK-130") != std::string::npos;
         }));
+    const auto slavaGun = std::find_if(slava.weapon_inventory.begin(), slava.weapon_inventory.end(),
+        [](const WeaponInventoryItem& item) {
+            return item.category == WeaponInventoryCategory::Gun &&
+                   item.name.find("AK-130") != std::string::npos;
+        });
+    check(slavaGun != slava.weapon_inventory.end());
+    check(std::abs(slavaGun->reload_sec - 2.0) < 1e-9);
+    check(slavaGun->rounds_per_salvo == 2);
     const auto slavaSnapshot = slavaCatalog.build_snapshot(Side::Red);
     check(slavaSnapshot.track_count == 1);
     const auto& slavaTrack = slavaSnapshot.tracks[0];
