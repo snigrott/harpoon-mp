@@ -245,9 +245,10 @@
       "quantity": 8
     },
     {
-      "weapon_id": 1760,
-      "label": "SA-N-4b Gecko [9M33M Osa-2M]",
-      "quantity": 2
+      "weapon_id": 3698,
+      "label": "SA-N-4b Gecko [9M33M3 Osa-2M]",
+      "quantity": 2,
+      "notes": "Canonical CMO DB3000 weapon 3698 for the selected SA-N-4b / Osa-2M launcher fit."
     },
     {
       "weapon_id": 2310,
@@ -295,8 +296,8 @@
       "label": "SA-N-4b Gecko Twin Rail",
       "weapons": [
         {
-          "weapon_id": 1760,
-          "label": "SA-N-4b Gecko [9M33M Osa-2M]",
+          "weapon_id": 3698,
+          "label": "SA-N-4b Gecko [9M33M3 Osa-2M]",
           "quantity": null
         }
       ]
@@ -426,9 +427,10 @@
         "comments": "1981",
         "payloads": [
           {
-            "model": "SA-N-4b Gecko [9M33M Osa-2M]",
-            "original_id": 1760,
-            "status": "verified"
+            "model": "SA-N-4b Gecko [9M33M3 Osa-2M]",
+            "original_id": 3698,
+            "status": "verified",
+            "notes": "Canonical CMO DB3000 weapon 3698 identifies the 9M33M3 SA-N-4b variant used by the platform's Osa-2M twin-rail launcher."
           }
         ]
       },
