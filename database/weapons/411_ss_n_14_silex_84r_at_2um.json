@@ -9,7 +9,7 @@
     "url": "https://cmo-db.com/en/cmo/weapon/411"
   },
   "description": "Submarine-targeting anti-submarine missile with torpedo payload.",
-  "notes": "CMO weapon record 411 lists the 1980 Kirov configuration as a user. The CMO platform record 153 also lists an SS-N-14 Silex Twin Rail launcher, but the public carried/used-by table does not explicitly expose that exact platform-record association; treat it as a matching model, not a confirmed record-153 link.",
+  "notes": "CMO weapon record 411 lists the 1980 Kirov configuration as a user. The CMO platform record 153 also lists an SS-N-14 Silex Twin Rail launcher, but the public carried/used-by table does not explicitly expose that exact platform-record association; treat it as a matching model, not a confirmed record-153 link. CMO weapon 411 identifies AT-2UM as payload weapon ID 410; the separate torpedo payload profile is catalogued as weapon 410.",
   "game_attributes": {
     "target_domains": [
       "subsurface"
@@ -45,5 +45,22 @@
       "confidence": "low",
       "notes": "This record identifies an ASW missile with an acoustic-homing torpedo payload, but does not specify missile-borne radar guidance. Acoustic seeker activity is outside the RF ESM model; payload seeker details remain provisional."
     }
+  },
+  "source_parameters": {
+    "warheads": [
+      {
+        "sequence": 1,
+        "model": "AT-2UM Torpedo Payload",
+        "type": "weapon payload",
+        "payload_weapon_id": 410,
+        "cmo_damage_points_field": 410,
+        "note": "CMO weapon 411 encodes the payload weapon ID (410) in its Damage Points field."
+      }
+    ],
+    "capabilities": [
+      "bearing_only_launch",
+      "ins_navigation"
+    ],
+    "source_note": "Payload association transcribed from CMO DB3000 weapon 411; physical torpedo parameters supplemented from the legacy public CMANO-DB AT-2UM entry (legacy reference ID 410)."
   }
 }
