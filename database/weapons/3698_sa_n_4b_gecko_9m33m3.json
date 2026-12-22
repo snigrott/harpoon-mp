@@ -1,0 +1,68 @@
+{
+  "weapon_id": 3698,
+  "name": "SA-N-4b Gecko [9M33M3 Osa-2M]",
+  "category": "missile",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 3698,
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/weapon/3698"
+  },
+  "description": "Short-range naval surface-to-air missile for the 9K33M Osa-2M / ZIF-122 twin-rail launcher.",
+  "notes": "CMO DB3000 weapon catalogue identifies weapon 3698 as SA-N-4b Gecko [9M33M3]. The selected Kirov, Krivak I and Slava platform records identify the SA-N-4b / Osa-2M twin-rail launcher. This is distinct from the earlier SA-N-4a 9M33 and 9M33M variants.",
+  "game_attributes": {
+    "target_domains": [
+      "air",
+      "surface"
+    ],
+    "min_range_nm": 1,
+    "max_range_nm": 8,
+    "speed_kts": 980,
+    "damage_dp": 5.25,
+    "guidance": "Semi-active radar homing",
+    "role": "surface_to_air",
+    "fire_control": {
+      "status": "complete",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "radar_illumination"
+      ],
+      "post_launch_support": [
+        "continuous_radar_illumination"
+      ],
+      "terminal_seeker": [
+        "semi_active_radar"
+      ],
+      "confidence": "high",
+      "notes": "Semi-active radar homing requires compatible target illumination throughout terminal engagement. Launch requires a weapon-quality track and available compatible illumination channel."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "semi_active_radar"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "The missile uses semi-active radar homing and does not transmit its own radar seeker signal; the ship's illuminator is the RF emitter."
+    }
+  },
+  "source_parameters": {
+    "length_m": 3.16,
+    "diameter_m": 0.21,
+    "span_m": 0.65,
+    "weight_kg": 126,
+    "climb_rate_m_per_sec": 505,
+    "air_range_min_nm": 1,
+    "air_range_max_nm": 8,
+    "surface_range_min_nm": 1,
+    "surface_range_max_nm": 8,
+    "target_altitude_max_m": 6096,
+    "target_speed_max_kts": 980,
+    "air_hit_rate_percent": 75,
+    "warhead_mass_kg": 14,
+    "warhead_type": "Prefragmented fragmentation",
+    "source_note": "Public CMO detail for SA-N-4b Gecko [9M33M3], CMO record 1422; current CMO DB3000 catalogue listing identifies this variant as weapon 3698."
+  }
+}
