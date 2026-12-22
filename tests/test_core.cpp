@@ -1900,6 +1900,50 @@ int main() {
               game_sonar_detection_roll(8802, 8801, 882, 1.0));
     }
 
+    // GR-013: acoustic sensors only engage surface/subsurface targets. Air
+    // targets (aircraft and missiles) are never passive-sonar noise sources
+    // or active-echo targets, even when the array declares surface_search.
+    {
+        Simulation acousticAir;
+        Entity listener{};
+        listener.id = 8801;
+        listener.side = Side::Blue;
+        SonarSensorRuntime sonar{};
+        sonar.sensor_id = 883;
+        sonar.passive_capable = true;
+        sonar.active_capable = true;
+        sonar.passive_range_nm = 20.0;
+        sonar.active_range_nm = 20.0;
+        sonar.surface_search = true;
+        sonar.submarine_search = true;
+        sonar.active_emitting = true;
+        sonar.operating_mode = EmconMode::Active;
+        listener.sonars = {sonar};
+        Entity aircraft{};
+        aircraft.id = 8804;
+        aircraft.side = Side::Red;
+        aircraft.contact_type = "air";
+        aircraft.vertical.domain = OperatingDomain::Air;
+        aircraft.vertical.altitude_m = 1000.0;
+        aircraft.x_nm = 5.0;
+        aircraft.speed_kts = 300.0;
+        aircraft.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Loud;
+        aircraft.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Large;
+        acousticAir.entities = {listener, aircraft};
+        acousticAir.tick(1.0);
+        check(acousticAir.blue_contacts.count(aircraft.id) == 0);
+
+        sonar.scan_due = true;
+        const GameDetectionEnvironment airEnvironment{OperatingDomain::Surface,
+            OperatingDomain::Air, true, 1.0, 1.0, 1.0, 100.0};
+        const auto airPair = game_sensor_availability::evaluate_pair(airEnvironment, false);
+        check(!airPair.passive_sonar_due(sonar) && !airPair.active_sonar_due(sonar));
+        const GameDetectionEnvironment surfaceEnvironment{OperatingDomain::Surface,
+            OperatingDomain::Surface, true, 1.0, 1.0, 1.0, 100.0};
+        const auto surfacePair = game_sensor_availability::evaluate_pair(surfaceEnvironment, false);
+        check(surfacePair.passive_sonar_due(sonar) && surfacePair.active_sonar_due(sonar));
+    }
+
     // GR-013 Step 4: passive sonar fix needs two fresh, forward-intersecting
     // bearings from distinct observer platforms. Extra arrays on one hull do
     // not create a second triangulation baseline.

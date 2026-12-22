@@ -249,6 +249,9 @@ struct Pair {
     bool esm_path = false;
     bool airborne = false;
     bool submarine_target = false;
+    // Acoustic sensors only engage surface/subsurface targets. Aircraft and
+    // missiles in the AIR domain are never sonar targets.
+    bool acoustic_target = true;
 
     bool radar_due(const RadarSensorRuntime& radar) const {
         return radar.scan_due && radar_path &&
@@ -256,6 +259,7 @@ struct Pair {
     }
 
     bool sonar_role(const SonarSensorRuntime& sonar) const {
+        if (!acoustic_target) return false;
         return submarine_target ? sonar.submarine_search : sonar.surface_search;
     }
     bool passive_sonar_due(const SonarSensorRuntime& sonar) const {
@@ -269,7 +273,8 @@ struct Pair {
 inline Pair evaluate_pair(const GameDetectionEnvironment& environment, bool submarine_target) {
     return {environment.electromagnetic_path && environment.radar_terrain > 0.0,
         environment.electromagnetic_path && environment.esm_terrain > 0.0,
-        environment.target_domain == OperatingDomain::Air, submarine_target};
+        environment.target_domain == OperatingDomain::Air, submarine_target,
+        environment.target_domain != OperatingDomain::Air};
 }
 
 } // namespace game_sensor_availability

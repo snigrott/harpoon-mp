@@ -15,6 +15,11 @@ struct RadarSensorTrack {
     double track_started_sec = -1.0;
     double estimated_x_nm = 0.0;
     double estimated_y_nm = 0.0;
+    // Unfiltered position from the most recent observation. Display/fusion
+    // uses the smoothed estimate above; motion is differenced from raw
+    // measurements so the smoothing lag does not understate target speed.
+    double measured_x_nm = 0.0;
+    double measured_y_nm = 0.0;
 };
 
 enum class SensorFilterFamily : uint8_t { Esm = 1, PassiveSonar = 2, ActiveSonar = 3 };
@@ -672,8 +677,9 @@ void process(Side viewer_side, const char* side_label,
             bool primary_track_continuous = false;
             bool any_continuous_radar_track = false;
             double primary_previous_update_sec = -1.0;
-            double primary_previous_x_nm = 0.0;
-            double primary_previous_y_nm = 0.0;
+            double primary_measured_x_nm = 0.0, primary_measured_y_nm = 0.0;
+            double primary_previous_measured_x_nm = 0.0;
+            double primary_previous_measured_y_nm = 0.0;
 
             for (const auto& observation : successful_radar_observations) {
                 RadarSensorTrack* sensor_track = nullptr;
@@ -687,7 +693,7 @@ void process(Side viewer_side, const char* side_label,
                 if (!sensor_track) {
                     contact.radar_sensor_tracks.push_back(
                         {observation.observer_id, observation.sensor_id,
-                         -1.0, -1.0, 0.0, 0.0});
+                         -1.0, -1.0, 0.0, 0.0, 0.0, 0.0});
                     sensor_track = &contact.radar_sensor_tracks.back();
                 }
 
@@ -729,8 +735,10 @@ void process(Side viewer_side, const char* side_label,
                     primary_track_started_sec = sensor_track->track_started_sec;
                     primary_track_continuous = continuous;
                     primary_previous_update_sec = sensor_track->last_update_sec;
-                    primary_previous_x_nm = sensor_track->estimated_x_nm;
-                    primary_previous_y_nm = sensor_track->estimated_y_nm;
+                    primary_measured_x_nm = sensor_x;
+                    primary_measured_y_nm = sensor_y;
+                    primary_previous_measured_x_nm = sensor_track->measured_x_nm;
+                    primary_previous_measured_y_nm = sensor_track->measured_y_nm;
                     primary_x = filtered_x;
                     primary_y = filtered_y;
                 }
@@ -752,6 +760,8 @@ void process(Side viewer_side, const char* side_label,
                 sensor_track->last_update_sec = sim_time;
                 sensor_track->estimated_x_nm = filtered_x;
                 sensor_track->estimated_y_nm = filtered_y;
+                sensor_track->measured_x_nm = sensor_x;
+                sensor_track->measured_y_nm = sensor_y;
             }
 
             if (total_weight <= 0.0) continue;
@@ -763,8 +773,13 @@ void process(Side viewer_side, const char* side_label,
                 if (primary_track_continuous) {
                     const double elapsed =
                         sim_time - primary_previous_update_sec;
-                    const double mx = primary_x - primary_previous_x_nm;
-                    const double my = primary_y - primary_previous_y_nm;
+                    // Differencing raw measurements avoids the first-stage
+                    // smoothing lag; the filtered position is for display and
+                    // fusion only.
+                    const double mx =
+                        primary_measured_x_nm - primary_previous_measured_x_nm;
+                    const double my =
+                        primary_measured_y_nm - primary_previous_measured_y_nm;
                     const double distance_nm = std::hypot(mx, my);
                     contact.estimated_speed_kts =
                         distance_nm * 3600.0 / elapsed;

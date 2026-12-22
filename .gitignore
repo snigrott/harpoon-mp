@@ -9,5 +9,7 @@ build-*/
 imgui.ini
 .vscode/
 .idea/
+Harpoon 5 Reference/
+reference/
 CMakeCache.txt
 CMakeFiles/
