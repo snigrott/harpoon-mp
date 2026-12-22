@@ -10,10 +10,10 @@
       664
     ],
     "database_version": 519,
-    "url": "https://cmo-db.com/en/cmo/weapon/1468"
+    "url": "https://cmo-db.com/en/cmo/weapon/1136"
   },
   "description": "400mm lightweight acoustic-homing torpedo payload associated with the SS-N-14 Silex 85RU anti-submarine missile.",
-  "notes": "CMO DB3000 weapon record 1136 identifies its second-stage UMGT-1 Torpedo Payload as weapon ID 1468. The public CMO-derived weapon reference identifies ID 1468 as AT-3 [UMGT-1 Orlan, NATO E40-79A], a 1982-era active-acoustic homing torpedo. Kirov (CMO platform 153) and Krivak I (CMO platform 664) carry the dual-role SS-N-14 Silex. This is the terminal torpedo payload, not an independently tube-launched weapon on those ships.",
+  "notes": "CMO DB3000 weapon record 1136 explicitly identifies its second-stage UMGT-1 Torpedo Payload as weapon ID 1468 (the CMO warhead row uses the Damage Points field to carry the payload weapon ID). The public CMO-derived weapon reference identifies ID 1468 as AT-3 [UMGT-1 Orlan, NATO E40-79A], a 1982-era active-acoustic homing torpedo. Kirov (CMO platform 153) and Krivak I (CMO platform 664) carry the dual-role SS-N-14 Silex 85RU. This is the terminal torpedo payload, not an independently tube-launched weapon on those ships.",
   "game_attributes": {
     "target_domains": [
       "subsurface"
