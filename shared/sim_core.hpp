@@ -63,6 +63,7 @@ struct CountermeasureInventoryItem {
     std::string countermeasure_type;
     int quantity = 0;
     int max_quantity = 0;
+    nlohmann::json catalogue_attributes = nlohmann::json::object();
 };
 
 struct Entity {
@@ -890,6 +891,7 @@ public:
                                 ? ga.at("countermeasure_type").get<std::string>() : "unknown";
                         store.quantity = quantity;
                         store.max_quantity = quantity;
+                        store.catalogue_attributes = ga;
                         ent.countermeasure_inventory.push_back(std::move(store));
                     } else {
                         WeaponInventoryItem item{};
