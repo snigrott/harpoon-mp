@@ -17,7 +17,7 @@
     ],
     "min_range_nm": 1,
     "max_range_nm": 8,
-    "speed_kts": 980,
+    "speed_kts": null,
     "damage_dp": 5.25,
     "guidance": "Semi-active radar homing",
     "role": "surface_to_air",
