@@ -1,7 +1,7 @@
 {
   "weapon_id": 411,
   "name": "SS-N-14 Silex [84R, AT-2UM]",
-  "category": "asw_weapon",
+  "category": "missile",
   "source": {
     "system": "CMO DB3000 public viewer",
     "original_id": 411,

@@ -1,7 +1,7 @@
 {
   "weapon_id": 1136,
   "name": "SS-N-14 Silex [85RU, Dual-Role, UMGT-1 Torpedo + 185kg Unitary]",
-  "category": "asw_weapon",
+  "category": "missile",
   "source": {
     "system": "CMO DB3000",
     "original_id": 1136,

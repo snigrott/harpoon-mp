@@ -1857,6 +1857,11 @@ int main() {
     check(petrov != scenario.entities.end());
     check(std::string(petrov->weapon_name).find("SS-N-14 Silex") != std::string::npos);
     check(petrov->weapon_speed_kts == 560.0);
+    check(std::any_of(petrov->weapon_inventory.begin(), petrov->weapon_inventory.end(),
+        [](const WeaponInventoryItem& item) {
+            return item.category == WeaponInventoryCategory::Missile &&
+                   item.name.find("Silex") != std::string::npos;
+        }));
     check(scenario.game_horizon_catalog.height_m(GameHorizonCategory::Frigate) == 26.0);
     check(scenario.game_horizon_catalog.height_m(GameHorizonCategory::Cruiser) == 30.0);
     // Verify scenario-owned settings reach the runtime without catalog data.
@@ -2158,6 +2163,11 @@ int main() {
     check(std::abs(slava.gun_reload_sec - 2.0) < 1e-9);
     check(slava.gun_rounds_per_salvo == 2);
     check(slava.gun_ammo == 90 && slava.gun_max_ammo == 90);
+    check(std::any_of(slava.weapon_inventory.begin(), slava.weapon_inventory.end(),
+        [](const WeaponInventoryItem& item) {
+            return item.category == WeaponInventoryCategory::Gun &&
+                   item.name.find("76mm") != std::string::npos;
+        }));
     const auto slavaSnapshot = slavaCatalog.build_snapshot(Side::Red);
     check(slavaSnapshot.track_count == 1);
     const auto& slavaTrack = slavaSnapshot.tracks[0];

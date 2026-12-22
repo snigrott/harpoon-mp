@@ -30,6 +30,41 @@
 #include <map>
 #include <set>
 
+// Canonical catalogue-backed platform inventory. Countermeasures are
+// deliberately separate defensive stores; ASW is represented by role and
+// target domains, never by a weapon category.
+enum class WeaponInventoryCategory : uint8_t { Gun = 1, Missile = 2, Torpedo = 3 };
+
+struct WeaponInventoryItem {
+    int catalogue_id = 0;
+    WeaponInventoryCategory category = WeaponInventoryCategory::Missile;
+    std::string name;
+    std::string role;
+    std::vector<std::string> target_domains;
+    int quantity = 0;
+    int max_quantity = 0;
+    double min_range_nm = 0.0;
+    double max_range_nm = 0.0;
+    double speed_kts = 0.0;
+    double damage_dp = 0.0;
+    double reload_sec = 0.0;
+    int rounds_per_salvo = 0;
+    bool director_required = false;
+    std::string launch_solution = "unknown";
+    std::vector<std::string> director_roles;
+    std::string guidance;
+    bool supported_by_current_employment_model = false;
+    nlohmann::json catalogue_attributes = nlohmann::json::object();
+};
+
+struct CountermeasureInventoryItem {
+    int catalogue_id = 0;
+    std::string name;
+    std::string countermeasure_type;
+    int quantity = 0;
+    int max_quantity = 0;
+};
+
 struct Entity {
     uint32_t id = 0;
     int platform_source_id = 0;
@@ -136,6 +171,7 @@ struct Entity {
     // Terminal Defenses (Harpoon V point-defense + chaff)
     int chaff_count = 0;
     double chaff_timer_sec = 0.0; // > 0 means chaff bloom active
+    std::vector<CountermeasureInventoryItem> countermeasure_inventory;
     char point_defense_name[48]{};
     double point_defense_aa_strength = 0.0;
     bool point_defense_autonomous = false;
@@ -176,8 +212,11 @@ struct Entity {
     std::vector<std::string> alt_weapon_director_roles;
     std::vector<std::string> alt_weapon_target_domains;
 
-    // Database-declared weapons not yet supported by the surface engagement
-    // engine. Keep them visible in the own-ship inventory, but non-fireable.
+    // Canonical inventory populated from every gun, missile, and torpedo fit.
+    // Legacy firing slots remain as compatibility adapters until later steps.
+    std::vector<WeaponInventoryItem> weapon_inventory;
+    // Legacy snapshot adapter for weapons not yet supported by the current
+    // surface engagement engine.
     std::vector<WeaponState> inventory_only_weapons;
 
     // Missile flight attributes
@@ -822,6 +861,13 @@ public:
                     const auto& weapon = it->second;
                     const auto ga = weapon.value("game_attributes", nlohmann::json::object());
                     const std::string category = weapon.value("category", std::string{});
+                    if (category != "gun" && category != "missile" &&
+                        category != "torpedo" && category != "countermeasure") {
+                        throw std::runtime_error("weapon " + std::to_string(weapon_id) +
+                            " (" + weapon.value("name", std::string("unnamed")) +
+                            ") has unsupported category '" + category +
+                            "'; expected gun, missile, torpedo, or countermeasure");
+                    }
                     const int quantity = optional_number(ref, "quantity", 0);
                     const auto domains = ga.value("target_domains", nlohmann::json::array());
                     const bool surface_capable = std::find(domains.begin(), domains.end(), "surface") != domains.end();
@@ -833,6 +879,62 @@ public:
                         fire_control.at("director_required").get<bool>();
                     const std::string launch_solution =
                         fire_control.value("launch_solution", std::string("unknown"));
+
+                    if (category == "countermeasure") {
+                        CountermeasureInventoryItem store{};
+                        store.catalogue_id = weapon_id;
+                        store.name = wname;
+                        store.countermeasure_type =
+                            ga.contains("countermeasure_type") &&
+                            ga.at("countermeasure_type").is_string()
+                                ? ga.at("countermeasure_type").get<std::string>() : "unknown";
+                        store.quantity = quantity;
+                        store.max_quantity = quantity;
+                        ent.countermeasure_inventory.push_back(std::move(store));
+                    } else {
+                        WeaponInventoryItem item{};
+                        item.catalogue_id = weapon_id;
+                        item.category = category == "gun"
+                            ? WeaponInventoryCategory::Gun
+                            : category == "torpedo"
+                                ? WeaponInventoryCategory::Torpedo
+                                : WeaponInventoryCategory::Missile;
+                        item.name = wname;
+                        item.role = ga.contains("role") && ga.at("role").is_string()
+                            ? ga.at("role").get<std::string>() : std::string{};
+                        item.target_domains.reserve(domains.size());
+                        for (const auto& domain : domains)
+                            if (domain.is_string())
+                                item.target_domains.push_back(domain.get<std::string>());
+                        item.quantity = quantity;
+                        item.max_quantity = quantity;
+                        item.min_range_nm = optional_number(ga, "min_range_nm", 0.0);
+                        item.max_range_nm = optional_number(ga, "max_range_nm", 0.0);
+                        item.speed_kts = optional_number(ga, "speed_kts", 0.0);
+                        item.damage_dp = optional_number(ga, "damage_dp", 0.0);
+                        item.reload_sec = optional_number(weapon, "reload_sec", 0.0);
+                        item.rounds_per_salvo = optional_number(weapon, "rounds_per_salvo", 0);
+                        item.director_required = director_required;
+                        item.launch_solution = launch_solution;
+                        item.guidance = ga.contains("guidance") && ga.at("guidance").is_string()
+                            ? ga.at("guidance").get<std::string>() : std::string{};
+                        item.catalogue_attributes = ga;
+                        if (fire_control.contains("director_roles") &&
+                            fire_control.at("director_roles").is_array()) {
+                            for (const auto& role : fire_control.at("director_roles"))
+                                if (role.is_string())
+                                    item.director_roles.push_back(role.get<std::string>());
+                        }
+                        const bool anti_ship_role =
+                            item.role == "anti_ship" || item.role == "dual_role";
+                        item.supported_by_current_employment_model =
+                            (item.category == WeaponInventoryCategory::Gun &&
+                             surface_capable && item.max_range_nm > 0.0) ||
+                            (item.category == WeaponInventoryCategory::Missile &&
+                             surface_capable && anti_ship_role && missile_slot < 2);
+                        ent.weapon_inventory.push_back(std::move(item));
+                    }
+
                     auto parse_seeker_profile = [](const nlohmann::json& attributes,
                                                    double weapon_range_nm) {
                         MissileSeekerRuntime profile{};
@@ -889,7 +991,7 @@ public:
                         ent.gun_reload_sec = optional_number(ga, "reload_sec", 0.0);
                         ent.gun_rounds_per_salvo = std::max(1, optional_number(ga, "rounds_per_salvo", 10));
                         ent.gun_ammo = ent.gun_max_ammo = quantity;
-                    } else if ((category == "missile" || category == "asw_weapon") &&
+                    } else if (category == "missile" &&
                                surface_capable &&
                                (ga.value("role", std::string{}) == "anti_ship" ||
                                 ga.value("role", std::string{}) == "dual_role") &&

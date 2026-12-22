@@ -1,7 +1,7 @@
 {
   "weapon_id": 2310,
   "name": "RGB-60 ASW Rocket Salvo [12 rnds]",
-  "category": "asw_weapon",
+  "category": "missile",
   "source": {
     "system": "CMO",
     "original_id": 2310

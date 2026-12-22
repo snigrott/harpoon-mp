@@ -1,7 +1,7 @@
 {
   "weapon_id": 1705,
   "name": "85RU Metel [SS-N-14 Silex]",
-  "category": "asw_weapon",
+  "category": "missile",
   "source": {
     "system": "CMO",
     "original_id": 1705

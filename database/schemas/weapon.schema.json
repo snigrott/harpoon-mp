@@ -24,10 +24,9 @@
         "missile",
         "torpedo",
         "gun",
-        "asw_weapon",
-        "countermeasure",
-        "other"
-      ]
+        "countermeasure"
+      ],
+      "description": "Physical weapon class is gun, missile, or torpedo. Countermeasures remain catalogue records but are stored in the separate defensive-stores inventory; ASW is represented by role/target_domains, not a category. ASW rockets are temporarily classified as missiles until a dedicated rocket category and employment model are introduced."
     },
     "source": {
       "type": "object",
