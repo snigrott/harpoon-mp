@@ -173,6 +173,12 @@
       "label": "Bass Tilt [TV Camera]",
       "quantity": 1,
       "notes": "Physical visual component of the Bass Tilt fire-control group."
+    },
+    {
+      "sensor_id": 999000025,
+      "label": "Top Dome [3R41 Volna]",
+      "quantity": 1,
+      "notes": "Single SA-N-6 fire-control director, mounted above the aft helicopter hangar. Forward superstructure/mast masks a forward sector; exact azimuth limits are unverified."
     }
   ],
   "weapons": [
@@ -243,7 +249,16 @@
           "label": "SA-N-6 Grumble [5R55RM]",
           "quantity": null
         }
-      ]
+      ],
+      "sensors": [
+        {
+          "sensor_id": 999000025,
+          "label": "Top Dome [3R41 Volna]",
+          "quantity": 1,
+          "notes": "Only one director supports this SA-N-6 battery on Slava; forward blind sector from intervening superstructure."
+        }
+      ],
+      "notes": "Eight octuple VLS groups (64 missiles total) are supported by one aft-mounted 3R41 Volna / Top Dome director. Director has a forward superstructure/mast blind sector; do not model this battery with the two Top Dome directors fitted to Kirov. Targets in the shadow may remain detected by Top Pair/Top Steer search radars but cannot receive Top Dome missile guidance/illumination through the blocked sector."
     },
     {
       "label": "SS-N-12 Sandbox [P-500 Bazalt] Twin Tube Battery",
