@@ -161,7 +161,7 @@ inline JoinResultCode evaluate_join(const JoinPacket& request, bool joined) {
 
 struct WeaponState {
     uint8_t weapon_id;       // Stable per-platform inventory index
-    uint8_t weapon_type;     // 1 = missile, 2 = gun
+    uint8_t weapon_type;     // 1 = surface missile, 2 = gun, 3 = carried inventory-only, 4 = torpedo (reserved)
     uint8_t ammo;
     uint8_t ready;
     uint16_t max_ammo;
@@ -197,6 +197,10 @@ struct CommandPacket {
 };
 
 enum class PlatformDomain : uint8_t { Unknown = 0, Surface = 1, Air = 2, Subsurface = 3 };
+
+// Reserved weapon-entity classification for the unified inventory model.
+// Not yet connected to Entity or simulation behavior.
+enum class WeaponKind : uint8_t { None = 0, Missile = 1, Torpedo = 2 };
 
 struct TrackState {
     uint64_t id; // Own units: Entity.id. Non-friendly contacts: opaque side-scoped handle.

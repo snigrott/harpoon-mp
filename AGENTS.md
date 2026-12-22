@@ -1,0 +1,74 @@
+# AGENTS.md — Harpoon MP
+
+Multiplayer naval combat sim: authoritative C++20 server, Qt 6 desktop client, standalone C++ browser gateway, and a self-contained browser UI. Header-heavy simulation lives in `shared/`.
+
+## Branch policy (non-negotiable)
+
+- All work targets `version-2.5`. Verify before editing: `git branch --show-current`.
+- Do not commit to `version-2.3`/`version-2.4` or `archive/*`; treat them as historical. PRs target `version-2.5`.
+- `build_and_run.sh` enforces this: it refuses other branches, detached HEAD, local changes, or a branch ahead of origin.
+
+## Build & test
+
+```sh
+# Configure (macOS needs the Qt prefix; Debian/Linux does not)
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+# macOS: cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+```
+
+- Run one test: `ctest --test-dir build -R core --output-on-failure`, or run the binary directly: `./build/test_core`.
+- Registered CTest names: `network_state`, `units`, `core`, `display_history`, `map_palette`, `geographic_map_layer`, `contact_symbols`, `platform_import`.
+- Tests are plain executables with their own `main` and `CHECK` macros; a failure aborts (non-zero exit). There is no unit-test framework.
+- CMake fetches ENet and nlohmann/json from GitHub at configure time (network needed). Delete `build/` after toolchain/Qt/dependency changes.
+- CMake embeds the short git commit into the server/client build — reconfigure after pulling to refresh it.
+
+## Run
+
+```sh
+./build/sim_server --scenario scenarios/default.json
+./build/sim_client blue 127.0.0.1     # sides: blue|red|neutral
+```
+
+- Simulation: ENet/UDP 7777. Gateway: HTTP/WS/TCP 8088 (`/ws`, `/health`).
+- Do not run `./build_and_run.sh` casually from an agent: it deletes `build/` and `build-web-gateway/`, fast-forward-pulls origin, then launches GUI clients and a foreground server. Use `cmake`/`ctest` directly for verification.
+- Server logs go to `logs/`; fatal diagnostics to `logs/harpoon-crash.log`.
+
+## Gateway (separate project)
+
+- Own CMake project and build dir: `cmake -S web-gateway -B build-web-gateway -DCMAKE_BUILD_TYPE=Release` then `cmake --build build-web-gateway --parallel`.
+- Requires OpenSSL 3 (WebSocket handshake); macOS needs `-DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"`.
+- It is an independent process that joins the sim as a normal ENet client and translates the packed protocol into browser JSON API v1. It must not require changes to `server/`, `shared/protocol.hpp`, or the Qt client. Keep the browser JSON contract stable/additive; put protocol translation in `web-gateway/`.
+- No built-in auth/TLS; binds localhost by default. Never expose its plain HTTP listener to untrusted networks.
+
+## Architecture / code map
+
+- `server/main.cpp` — authoritative server, tick loop, side-scoped snapshots, dashboard, crash handling.
+- `shared/sim_core.hpp` — header-only `Simulation` core; the bulk of game logic. `shared/protocol.hpp` defines the wire structs and `NETWORK_PROTOCOL_VERSION`.
+- `client/v2/` — Qt 6 desktop client (map layers, tactical plot, symbols).
+- `web-gateway/src/main.cpp` + `web-ui/` — gateway and browser UI.
+- `database/` — ships/aircraft/sensors/weapons JSON catalogs + `schemas/` + `id_registry.json`.
+- `scenarios/` — scenario JSON and authoring schema; `config/` — runtime catalogs (contact designators, map palette); `maps/` — committed GeoJSON; `tools/map_import/` — Python map generation.
+- `rules/` — authoritative gameplay decision records (GR-001..GR-014); `docs/` — build/run/roadmap/status.
+
+## Gotchas that docs get wrong
+
+- Protocol version in docs (`v12`) is stale. Trust `shared/protocol.hpp`: `NETWORK_PROTOCOL_VERSION` is currently `17`. Server and desktop clients must be rebuilt together to match.
+- Many docs and `rules/README.md`, `docs/SCENARIO_JSON_REFERENCE.md`, `database/ships/CLASS_PROFILE_POLICY.md` still say `version-2.4`/2.4 in headers. The code and branch are `version-2.5`; verify against code, treat 2.2/2.3 docs as history.
+- `CMakeLists.txt` still declares `project(... VERSION 2.4)` while the active line is 2.5.
+
+## Data / scenario conventions
+
+- Scenario `schema_version` is `"1.0"` or `"1.1"`. Each unit needs `ship_id` resolving to `database/ships` or `database/aircraft`; missing references fail load.
+- The loader derives the project root from `scenario_path.parent_path().parent_path()`, so scenarios must live one level under the repo root (e.g. `scenarios/`) to find `database/` and `config/`. Use `--data-root=PATH` for external scenarios.
+- Tests receive data paths via compile definitions (`HARPOON_TEST_DATABASE`, `HARPOON_TEST_PALETTE`); scenario-based tests resolve the repo root the same way.
+- Catalog IDs: use a verified CMO DB3000 ID, else a bespoke ID in `999000000–999999999` registered in `database/id_registry.json`. Never guess a CMO ID; never reuse/recycle IDs.
+- Do not hand-edit generated map data in `maps/regional/`; `etopo2022_norwegian_sea_onc_elevation_bands.geojson` is produced by `tools/map_import/generate_elevation_bands.py` via CI.
+
+## Gameplay rules
+
+- New combat behavior must be data-driven and reusable across platforms; no ship/platform/scenario-specific special cases.
+- Keep knowledge dimensions distinct: detection, classification, affiliation, positive identification, position quality, and fire-control quality are separate — do not collapse them.
+- The side-owned contact model must never encode UNKNOWN affiliation as world-truth NEUTRAL.
+- SI is the target internal standard (GR-009), but the runtime still uses nautical-mile/knots; convert explicitly rather than assuming SI.
