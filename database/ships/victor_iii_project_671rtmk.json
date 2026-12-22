@@ -167,6 +167,12 @@
       "weapon_id": 1680,
       "label": "65-76 Kit WH",
       "quantity": null
+    },
+    {
+      "weapon_id": 999000024,
+      "label": "USET-80K",
+      "quantity": null,
+      "notes": "Bespoke Harpoon-MP torpedo profile; CMO platform record 130 explicitly identifies this 533mm TT payload."
     }
   ],
   "mounts": [
@@ -192,8 +198,14 @@
     },
     {
       "label": "533mm TT (USET-80K)",
-      "weapons": [],
-      "notes": "USET-80K payload identified by CMO fit; exact weapon catalogue ID not verified."
+      "weapons": [
+        {
+          "weapon_id": 999000024,
+          "label": "USET-80K",
+          "quantity": null
+        }
+      ],
+      "notes": "CMO DB3000 platform record 130 identifies USET-80K as a 533mm TT payload."
     },
     {
       "label": "650mm TT",
@@ -276,8 +288,8 @@
           {
             "model": "USET-80K",
             "original_id": null,
-            "status": "unresolved",
-            "notes": "Exact CMO weapon record not verified."
+            "status": "verified",
+            "notes": "CMO platform record 130 confirms USET-80K; linked to bespoke Harpoon-MP weapon record 999000024 because a distinct CMO weapon ID was not verified."
           }
         ]
       },
