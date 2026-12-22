@@ -89,7 +89,9 @@
         "sequence": 2,
         "model": "UMGT-1 Torpedo Payload",
         "type": "weapon payload",
-        "damage_points": 1468
+        "damage_points": 1468,
+        "payload_weapon_id": 1468,
+        "payload_reference_note": "CMO weapon 1136 encodes the payload weapon ID in its Damage Points field (Weapon DP=Weapon ID); 1468 is the linked UMGT-1 torpedo record, not 1,468 damage points."
       }
     ],
     "fuel": {
