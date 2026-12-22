@@ -11,7 +11,7 @@
     "url": "https://cmo-db.com/en/cmo/submarine/130"
   },
   "description": "533mm Soviet/Russian dual-purpose heavyweight torpedo for anti-submarine and anti-surface use.",
-  "notes": "Bespoke catalogue record because a distinct CMO DB3000 weapon record ID could not be verified. CMO DB3000 submarine record 130 explicitly identifies USET-80K in the Victor III 533mm torpedo-tube fit. Public CMO-derived reference material describes a 1990-era 2,000 kg, 7.9 m torpedo with active/passive acoustic and wake-homing seeker capability, bearing-only launch and re-attack. CMO platform data lists two-way torpedo wire control; wire guidance is represented as a platform-supported capability, not as a separately verified USET-80K-specific parameter. The 5 nm nominal range is consistent with the CMO manual's stated 5 nm default USET-80K range; exact speed and warhead damage are not asserted.",
+  "notes": "Bespoke Harpoon-MP catalogue record because a distinct current CMO DB3000 weapon-record ID could not be verified. CMO DB3000 submarine record 130 explicitly identifies USET-80K in the 1992 Victor III 533mm torpedo-tube fit. Public legacy CMO-derived reference material describes the 1990-era 2,000 kg, 7.9 m torpedo with active/passive acoustic and wake-homing seeker capability, bearing-only launch and re-attack. CMO platform record 130 lists two-way torpedo wire control; wire guidance is represented as a platform-supported capability, not as a separately verified USET-80K-specific parameter. The nominal 5 nm range is consistent with the reference's 9.3 km range; exact speed and warhead damage are not asserted.",
   "game_attributes": {
     "target_domains": [
       "surface",
@@ -54,6 +54,8 @@
       "passive_acoustic",
       "wake"
     ],
-    "source_note": "Dimensions and nominal range from public CMO-derived weapon reference; platform fit and wire-control capability from CMO DB3000 submarine record 130. Exact weapon-level CMO record ID not established."
+    "source_note": "CMO DB3000 submarine platform record 130 explicitly lists USET-80K in its 533mm TT fit. Physical dimensions, seeker modes, and nominal range are supplemented from the legacy public CMANO-DB USET-80K entry (legacy reference ID 2178); that legacy ID is not treated as a current DB3000 weapon ID. Exact CMO DB3000 weapon-level ID is unverified.",
+    "legacy_reference_id": 2178,
+    "legacy_reference_database": "CMANO-DB legacy public reference (not asserted as a current CMO DB3000 weapon ID)"
   }
 }
