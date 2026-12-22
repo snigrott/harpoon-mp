@@ -1,0 +1,59 @@
+{
+  "weapon_id": 410,
+  "name": "AT-2UM [SS-N-14 Silex Torpedo Payload]",
+  "category": "torpedo",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 410,
+    "platform_record_ids": [
+      153,
+      664
+    ],
+    "database_version": 519,
+    "url": "https://cmo-db.com/en/cmo/weapon/411"
+  },
+  "description": "533mm active/passive acoustic-homing torpedo payload carried by the SS-N-14 Silex 84R anti-submarine missile.",
+  "notes": "CMO DB3000 weapon 411 explicitly identifies AT-2UM as its torpedo payload and gives payload weapon ID 410 in the Damage Points field (Weapon DP=Weapon ID). The CMO 411 carried/used-by table includes the 1980 Kirov and 1973/1981 Krivak I fits. Physical data and seeker details are supplemented from the legacy public CMANO-DB AT-2UM entry (legacy reference ID 410); the legacy reference is not treated as a separate current DB3000 weapon source.",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 1,
+    "speed_kts": null,
+    "damage_dp": null,
+    "guidance": "Active/passive acoustic homing",
+    "role": "asw",
+    "caliber_mm": 533,
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "none",
+      "bearing_only_launch": true,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "confidence": "medium",
+      "notes": "Autonomous torpedo payload released by the SS-N-14 Silex 84R. Legacy CMO-derived reference describes active/passive acoustic homing, search pattern, bearing-only launch and re-attack. It does not require an external shipboard radar director. Detailed post-release support and terminal acquisition behavior remain simplified."
+    }
+  },
+  "source_parameters": {
+    "reference_model": "AT-2UM (1975, SS-N-14 payload)",
+    "length_m": 4.6,
+    "diameter_m": 0.533,
+    "weight_kg": 800,
+    "max_range_km": 1.9,
+    "seeker_modes": [
+      "active_acoustic",
+      "passive_acoustic"
+    ],
+    "legacy_reference_id": 410,
+    "legacy_reference_database": "CMANO-DB legacy public reference",
+    "source_note": "Payload ID 410 is explicitly referenced by current CMO DB3000 weapon 411. Physical parameters and seeker description are supplemented from the legacy public CMANO-DB entry."
+  }
+}
