@@ -413,7 +413,8 @@ void process(Side viewer_side, const char* side_label,
                 if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side ||
                     prior->second.previous_radar_observer_id != sensor.id) continue;
                 for (const auto& radar : sensor.radars) {
-                    if (!radar.scan_due && radar.next_scan_sec > sim_time &&
+                    if (!radar.scan_due && !radar.schedule_unavailable &&
+                        radar.next_scan_sec > sim_time &&
                         prior->second.previous_radar_sensor_id == radar.sensor_id)
                         between_scans = true;
                 }
@@ -537,9 +538,10 @@ void process(Side viewer_side, const char* side_label,
         const ContactAffiliation prior_affiliation = contact.affiliation;
         contact.last_update_sec=sim_time;
         contact.last_age_update_sec=sim_time;
-        if (hold_prior_fix) {
+        if (hold_prior_fix && !radar_detected) {
             // Fresh bearings are evidence, but the held position is not
             // a new solution. Preserve its observation/aging clocks.
+            // A fresh radar detection is a new solution and must refresh them.
             contact.last_update_sec = prior_solution_update_sec;
             contact.last_age_update_sec = prior_age_update_sec;
         }

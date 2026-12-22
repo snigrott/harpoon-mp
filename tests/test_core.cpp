@@ -301,19 +301,26 @@ int main() {
         check(phase.sonar_emissions.size() == 1);
 
         // Operating domain and mast exposure are environment inputs, not EMCON.
+        // Unavailability skips due scans without resetting the cadence phase,
+        // so recovery does not grant an immediate extra scan.
         p.radar_damaged = false;
         p.vertical.domain = OperatingDomain::Periscope;
         phase = phase_at(5.0);
         check(phase.radar_emissions.empty() && phase.receivers_for(p.id).empty());
-        check(p.radars[1].next_scan_sec == -1.0 && p.esm_receivers[0].next_scan_sec == -1.0);
+        check(!p.radars[0].scan_due && !p.radars[1].scan_due);
+        check(p.radars[0].next_scan_sec == 9.0 && p.radars[1].next_scan_sec == 7.0);
+        check(p.esm_receivers[0].next_scan_sec == 7.0);
         check(phase.sonar_emissions.size() == 1);
         p.vertical.em_mast_deployed = true;
         phase = phase_at(6.0);
-        check(p.radars[1].scan_due && phase.receivers_for(p.id).size() == 1);
+        check(!p.radars[0].scan_due && !p.radars[1].scan_due);
+        check(phase.radar_emissions.size() == 1); // Emission is not the scan.
+        check(phase.receivers_for(p.id).empty());
         check(p.sonars.front().scan_due);
         p.vertical.domain = OperatingDomain::Submerged;
         phase = phase_at(7.0);
         check(phase.radar_emissions.empty() && phase.receivers_for(p.id).empty());
+        check(p.esm_receivers[0].next_scan_sec == 10.0);
         check(phase.sonar_emissions.size() == 1); // Even if not due to scan.
 
         // A passive-capable array continues listening after emission ceases.
@@ -348,6 +355,46 @@ int main() {
         air.radar_terrain = 0.0;
         pair = game_sensor_availability::evaluate_pair(air, false);
         check(!pair.radar_due(overridden) && !pair.esm_path);
+    }
+
+    // #7: intermittent/unavailable gaps preserve each sensor's configured
+    // scan cadence. Recovery never scans early, and a boundary missed while
+    // unavailable is skipped rather than creating extra or catch-up scans.
+    {
+        RadarSensorRuntime intermittent{};
+        intermittent.scan_interval_sec = 20.0;
+        int scans = 0;
+        double last_boundary = -1.0;
+        auto step = [&](double time, bool available) {
+            game_sensor_availability::schedule_scan(intermittent, available, time);
+            if (intermittent.scan_due) {
+                ++scans;
+                last_boundary = intermittent.scheduled_scan_sec;
+            }
+        };
+        step(1.0, true); // First availability starts the scan clock.
+        check(scans == 1 && intermittent.scan_due);
+        check(last_boundary == 1.0 && intermittent.next_scan_sec == 21.0);
+        step(5.0, false); // Off window does not reset the schedule.
+        step(11.0, true); // On window does not trigger an immediate scan.
+        check(scans == 1 && !intermittent.scan_due);
+        check(intermittent.next_scan_sec == 21.0);
+        step(21.0, false); // Boundary skipped while unavailable.
+        check(scans == 1 && !intermittent.scan_due);
+        check(intermittent.next_scan_sec == 41.0);
+        step(25.0, true); // Recovery after a missed boundary does not catch up.
+        check(scans == 1 && !intermittent.scan_due);
+        check(intermittent.next_scan_sec == 41.0);
+        step(41.0, true);
+        check(scans == 2 && intermittent.scan_due);
+        check(last_boundary == 41.0 && intermittent.next_scan_sec == 61.0);
+        step(61.0, false);
+        step(62.0, true);
+        check(scans == 2 && !intermittent.scan_due);
+        check(intermittent.next_scan_sec == 81.0);
+        step(81.0, true);
+        check(scans == 3 && intermittent.scan_due);
+        check(last_boundary == 81.0 && intermittent.next_scan_sec == 101.0);
     }
 
     // GR-014 Stage 3: the detector consumes read-only prepared availability
@@ -804,6 +851,72 @@ int main() {
         check(tracks.empty() && events == 4 && handles == 1);
     }
 
+    // A held ESM geometry fix must not roll back a fresh radar solution's
+    // observation clock when both arrive in the same processing phase.
+    {
+        ContactDesignationCatalog catalog;
+        std::string error;
+        check(catalog.load(std::filesystem::path(HARPOON_SOURCE_DIR) /
+            "config" / "contact_designators.json", error));
+        Entity observer_a{}, observer_b{}, target{};
+        observer_a.id = 911; observer_a.side = Side::Blue;
+        observer_b.id = 912; observer_b.side = Side::Blue;
+        observer_b.y_nm = 10.0;
+        target.id = 913; target.side = Side::Red; target.contact_type = "surface";
+        target.x_nm = 20.0; target.y_nm = 0.0;
+        RadarSensorRuntime radar{};
+        radar.sensor_id = 5; radar.surface_search = true;
+        std::deque<Entity> platforms{observer_a, observer_b, target};
+        std::map<uint32_t, SideContact> tracks;
+        auto& prior = tracks[target.id];
+        prior.kind = ContactKind::ActiveRadar;
+        prior.esm_live_bearing_count = 2;
+        prior.esm_bearing_count = 2;
+        prior.last_valid_esm_fix_sec = 5.0;
+        prior.last_update_sec = 5.0;
+        prior.last_evidence_sec = 5.0;
+        prior.public_handle = 777;
+        prior.track_number = 1;
+
+        game_side_knowledge::TargetEvidenceReport<Entity> report{&platforms.back(), {}, {}};
+        report.radar_sources = {{&platforms[0], &radar, 20.0, 0.5}};
+        RadarObservation radar_obs{};
+        radar_obs.observer_id = observer_a.id;
+        radar_obs.sensor_id = radar.sensor_id;
+        radar_obs.measured_bearing_deg = 90.0;
+        radar_obs.measured_range_nm = 20.0;
+        radar_obs.bearing_sigma_deg = 1.0;
+        radar_obs.range_sigma_nm = 0.5;
+        radar_obs.time_sec = 6.0;
+        report.fresh.radar = {radar_obs};
+        game_esm::Bearing first{};
+        first.observer = observer_a.id;
+        first.x = observer_a.x_nm; first.y = observer_a.y_nm;
+        first.degrees = 85.0; first.error = 1.0;
+        first.nominal = 30.0; first.limit = 50.0;
+        first.time_sec = 6.0; first.measurement_time_sec = 6.0;
+        first.receiver_sensor_id = 11;
+        // Almost parallel bearings keep two eligible observers but fail the
+        // geometric fix cut, triggering the six-second held-fix debounce.
+        game_esm::Bearing second = first;
+        second.observer = observer_b.id;
+        second.x = observer_b.x_nm; second.y = observer_b.y_nm;
+        second.degrees = 88.0; second.limit = 80.0;
+        second.receiver_sensor_id = 12;
+        report.fresh.esm = {first, second};
+        std::vector<game_side_knowledge::TargetEvidenceReport<Entity>> reports{report};
+        const auto prepared = game_side_knowledge::prepare(reports, PlatformEvidenceLogs{},
+            tracks, platforms, 6.0, game_track_management::contact_retention_sec);
+        uint32_t number = 2;
+        auto log = [](Side, const char*, const char*) {};
+        auto allocate = []() -> uint64_t { return 777; };
+        game_track_management::process(Side::Blue, "BLUE", tracks, prepared, platforms,
+            6.0, game_track_management::contact_retention_sec, number, catalog, log, allocate);
+        const auto& refreshed = tracks.at(target.id);
+        check(refreshed.kind == ContactKind::ActiveRadar);
+        check(refreshed.last_update_sec == 6.0);
+    }
+
     // Publish actual side-owned quality, not an inference from the radar symbol.
     {
         Simulation publication;
@@ -1061,7 +1174,11 @@ int main() {
     scheduled.entities[0].emcon_mode = EmconMode::Active;
     scheduled.entities[0].radar_active = true;
     scheduled.tick(1.0);
-    check(initialScan.previous_radar_update_sec == 13.0);
+    // The radar returns between scan boundaries at 11 s and 16 s; reactivation
+    // preserves its cadence rather than scanning immediately at 13 s.
+    check(initialScan.previous_radar_update_sec == 11.0);
+    scheduled.tick(3.0);
+    check(initialScan.previous_radar_update_sec == 16.0);
 
     Simulation visibility;
     visibility.game_radar_visibility_limit_nm = 0.5;
@@ -1305,8 +1422,47 @@ int main() {
     multiTarget.tick(20.0); // Coalesce skipped intervals: no historical observations.
     check(multiTarget.blue_contacts.at(202).last_update_sec == 21.0);
     check(multiTarget.entities.front().radars.front().next_scan_sec == 26.0);
+    check(std::abs(multiTarget.blue_contacts.at(202).radar_observations.front().detection_roll -
+          game_radar_detection_roll(202, 201, 0, 21.0)) < 1e-12);
     multiTarget.tick(1.0);
     check(multiTarget.blue_contacts.at(202).last_update_sec == 21.0);
+
+    // Real-time tick jitter must not change a due scan's deterministic roll.
+    // Both simulations observe the same scheduled boundary (6 s) even though
+    // one processes it exactly at 6 s and the other on a 0.1 s-late tick.
+    Simulation tickJitterExact, tickJitterLate;
+    Entity jitterObserver{};
+    jitterObserver.id = 221;
+    jitterObserver.side = Side::Blue;
+    jitterObserver.emcon_mode = EmconMode::Active;
+    jitterObserver.radar_active = true;
+    RadarSensorRuntime jitterRadar{};
+    jitterRadar.sensor_id = 71;
+    jitterRadar.surface_search = true;
+    jitterRadar.scan_interval_sec = 5.0;
+    for (double& range : jitterRadar.surface_detection_nm) range = 10.0;
+    jitterObserver.radars.push_back(jitterRadar);
+    Entity jitterTarget{};
+    jitterTarget.id = 222;
+    jitterTarget.side = Side::Red;
+    tickJitterExact.entities = {jitterObserver, jitterTarget};
+    tickJitterLate.entities = {jitterObserver, jitterTarget};
+    tickJitterExact.tick(1.0);
+    tickJitterLate.tick(1.0);
+    tickJitterExact.tick(5.0); // Scheduled scan boundary at 6 s.
+    tickJitterLate.tick(4.9);
+    check(tickJitterLate.blue_contacts.at(222).radar_observations.front().time_sec < 6.0);
+    tickJitterLate.tick(0.2); // Actual processing time 6.1 s; boundary still 6 s.
+    const auto& exactScan = tickJitterExact.blue_contacts.at(222).radar_observations.front();
+    const auto& lateScan = tickJitterLate.blue_contacts.at(222).radar_observations.front();
+    const double expectedBoundaryRoll = game_radar_detection_roll(222, 221, 71, 6.0);
+    check(std::abs(exactScan.detection_roll - expectedBoundaryRoll) < 1e-12);
+    check(std::abs(lateScan.detection_roll - expectedBoundaryRoll) < 1e-12);
+    check(exactScan.detection_roll == lateScan.detection_roll);
+    check(exactScan.measured_range_nm == lateScan.measured_range_nm);
+    check(exactScan.measured_bearing_deg == lateScan.measured_bearing_deg);
+    check(std::abs(exactScan.time_sec - 6.0) < 1e-9);
+    check(std::abs(lateScan.time_sec - 6.1) < 1e-9);
 
     // GR-001 category parsing and override precedence are independent of
     // signature or hardware source values.

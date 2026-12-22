@@ -221,6 +221,16 @@ struct PairDetections {
     std::vector<game_esm::Bearing> esm;
 };
 
+// A due scan's deterministic roll/measurement key uses its scheduled boundary,
+// not the later tick timestamp that noticed the scan was due. This keeps scan
+// outcomes stable under real-time tick jitter; observation timestamps remain
+// the actual processing time.
+template<class Sensor>
+inline double scheduled_scan_time(const Sensor& sensor, double fallback_sec) {
+    return sensor.scheduled_scan_sec >= 0.0
+        ? sensor.scheduled_scan_sec : fallback_sec;
+}
+
 // These functions consume read-only inputs and the current simulation time.
 // Availability is checked before entering each existing detection algorithm.
 template<class Observer, class Target>
@@ -250,7 +260,8 @@ std::optional<RadarObservation> evaluate_radar(
             weather_detection_factor,
         0.0, 1.0);
     const double detection_roll = game_radar_detection_roll(
-        target.id, sensor.id, radar.sensor_id, sim_time);
+        target.id, sensor.id, radar.sensor_id,
+        scheduled_scan_time(radar, sim_time));
     if (detection_roll >= detection_probability) return std::nullopt;
 
     // Every radar that succeeds contributes its own event.
@@ -289,8 +300,9 @@ std::optional<SonarObservation> evaluate_passive_sonar(
     const double probability = game_passive_sonar_detection_probability(
         d, sonar.passive_range_nm, target);
     if (probability <= 0.0) return std::nullopt;
+    const double scan_time = scheduled_scan_time(sonar, sim_time);
     const double roll = game_sonar_detection_roll(
-        target.id, sensor.id, sonar.sensor_id, sim_time);
+        target.id, sensor.id, sonar.sensor_id, scan_time);
     if (roll >= probability) return std::nullopt;
 
     const double true_bearing = std::fmod(
@@ -301,7 +313,7 @@ std::optional<SonarObservation> evaluate_passive_sonar(
         (static_cast<uint64_t>(target.id) << 32) ^
         (static_cast<uint64_t>(sensor.id) << 16) ^
         static_cast<uint32_t>(sonar.sensor_id) ^
-        static_cast<uint64_t>(std::floor(sim_time * 1000.0 + 0.5));
+        static_cast<uint64_t>(std::floor(scan_time * 1000.0 + 0.5));
     const double bearing_error =
         (static_cast<int>(noise_key % 5u) - 2) *
         sonar.bearing_error_deg * 0.5;
@@ -336,14 +348,15 @@ std::optional<SonarObservation> evaluate_active_sonar(
     if (!pair_availability.active_sonar_due(sonar)) return std::nullopt;
     const double probability = game_active_sonar_detection_probability(d, sonar.active_range_nm, target);
     if (probability <= 0.0) return std::nullopt;
-    const double roll = game_active_sonar_detection_roll(target.id, sensor.id, sonar.sensor_id, sim_time);
+    const double scan_time = scheduled_scan_time(sonar, sim_time);
+    const double roll = game_active_sonar_detection_roll(target.id, sensor.id, sonar.sensor_id, scan_time);
     if (roll >= probability) return std::nullopt;
     const double true_bearing = std::fmod(
         std::atan2(target.x_nm - sensor.x_nm, target.y_nm - sensor.y_nm) /
             game_esm::rad + 360.0, 360.0);
     const uint64_t key = (static_cast<uint64_t>(target.id) << 32) ^
         (static_cast<uint64_t>(sensor.id) << 16) ^ static_cast<uint32_t>(sonar.sensor_id) ^
-        static_cast<uint64_t>(std::floor(sim_time * 1000.0 + 0.5)) ^ 0xA5A5A5A55A5A5A5Aull;
+        static_cast<uint64_t>(std::floor(scan_time * 1000.0 + 0.5)) ^ 0xA5A5A5A55A5A5A5Aull;
     SonarObservation observation{};
     observation.observer_id = sensor.id; observation.sensor_id = sonar.sensor_id;
     observation.time_sec = sim_time; observation.kind = SonarObservationKind::ActiveEcho;
@@ -388,9 +401,10 @@ std::optional<game_esm::Bearing> evaluate_esm(
     // and prevents sensor iteration order from changing the result.
     const double detection_probability = std::clamp(
         game_radar_detection_probability(d, eligible_esm), 0.0, 1.0);
+    const double scan_time = scheduled_scan_time(receiver, sim_time);
     const int esm_roll_sensor = receiver.sensor_id ^ static_cast<int>(0x40000000u);
     const double detection_roll = game_radar_detection_roll(
-        target.id, sensor.id, esm_roll_sensor, sim_time);
+        target.id, sensor.id, esm_roll_sensor, scan_time);
     if (detection_roll >= detection_probability) return std::nullopt;
 
     const double angle = std::atan2(target.x_nm - sensor.x_nm,
@@ -402,7 +416,7 @@ std::optional<game_esm::Bearing> evaluate_esm(
     bearing.x = sensor.x_nm;
     bearing.y = sensor.y_nm;
     bearing.degrees = game_esm::measure(angle, receiver.bearing_error_deg,
-        measurement_key, sim_time);
+        measurement_key, scan_time);
     bearing.error = receiver.bearing_error_deg;
     bearing.nominal = nominal_esm;
     bearing.limit = eligible_esm;

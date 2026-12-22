@@ -25,7 +25,9 @@ struct RadarSensorRuntime {
     std::vector<std::string> fire_control_roles;
     double scan_interval_sec = 1.0; // Generic game default when unspecified.
     double next_scan_sec = -1.0;
+    double scheduled_scan_sec = -1.0; // Due boundary for the current scan; stable under tick jitter.
     bool scan_due = false;
+    bool schedule_unavailable = false; // Last prepare saw this sensor unavailable.
     // Per-physical-radar EMCON; otherwise inherit platform default.
     EmconMode operating_mode = EmconMode::Active;
     bool mode_overridden = false;
@@ -45,7 +47,9 @@ struct ESMReceiverRuntime {
     double bearing_error_deg = 1.0;
     double scan_interval_sec = 1.0; // Generic passive observation cadence when unspecified.
     double next_scan_sec = -1.0;
+    double scheduled_scan_sec = -1.0;
     bool scan_due = false;
+    bool schedule_unavailable = false;
     game_esm::Generation generation = game_esm::Generation::Standard;
 };
 
@@ -87,7 +91,9 @@ struct SonarSensorRuntime {
     bool passive_capable = false;
     double scan_interval_sec = 1.0; // Provisional game scheduling default.
     double next_scan_sec = -1.0;
+    double scheduled_scan_sec = -1.0;
     bool scan_due = false;
+    bool schedule_unavailable = false;
     double active_range_nm = 0.0;
     double passive_range_nm = 0.0;
     SonarArrayType array_type = SonarArrayType::Unknown;
@@ -132,24 +138,53 @@ inline bool active_sonar_transmitting(const SonarSensorRuntime& sonar) {
     return sonar.active_capable && sonar.active_emitting;
 }
 
-// One cadence rule for each physical sensor. Missed scan boundaries
-// coalesce to the current phase; unavailable equipment restarts on recovery.
+// One cadence rule for each physical sensor. Missed boundaries coalesce to
+// the latest due boundary without catching up. EMCON/damage unavailability
+// skips due scans but preserves the schedule phase, so recovery never grants
+// an extra scan or shortens the configured scan interval.
 template<class Sensor>
 void schedule_scan(Sensor& sensor, bool available, double now_sec) {
     sensor.scan_due = false;
-    if (!available || !(sensor.scan_interval_sec > 0.0) ||
+    sensor.scheduled_scan_sec = -1.0;
+    if (!(sensor.scan_interval_sec > 0.0) ||
         !std::isfinite(sensor.scan_interval_sec)) {
         sensor.next_scan_sec = -1.0;
+        sensor.schedule_unavailable = false;
         return;
     }
-    if (sensor.next_scan_sec < 0.0) sensor.next_scan_sec = now_sec;
+    const double interval = sensor.scan_interval_sec;
+    auto next_after = [&](double boundary) {
+        const double skipped = std::max(0.0, now_sec - boundary);
+        return boundary +
+            (std::floor(skipped / interval + 1e-9) + 1.0) * interval;
+    };
+    if (!available) {
+        sensor.schedule_unavailable = true;
+        if (sensor.next_scan_sec >= 0.0 &&
+            now_sec + 1e-9 >= sensor.next_scan_sec)
+            sensor.next_scan_sec = next_after(sensor.next_scan_sec);
+        return;
+    }
+    const bool was_unavailable = sensor.schedule_unavailable;
+    sensor.schedule_unavailable = false;
+    if (sensor.next_scan_sec < 0.0) {
+        // A sensor starts its cadence on first availability. Once scheduled,
+        // the boundary is retained across later unavailable periods.
+        sensor.next_scan_sec = now_sec;
+    } else if (was_unavailable &&
+               now_sec > sensor.next_scan_sec + 1e-9) {
+        // The boundary passed while the sensor was unavailable. Skip the
+        // missed opportunity rather than scanning on recovery.
+        sensor.next_scan_sec = next_after(sensor.next_scan_sec);
+        return;
+    }
     if (now_sec + 1e-9 < sensor.next_scan_sec) return;
+    const double steps = std::floor(
+        std::max(0.0, now_sec - sensor.next_scan_sec + 1e-9) / interval);
+    const double scheduled_sec = sensor.next_scan_sec + steps * interval;
+    sensor.scheduled_scan_sec = scheduled_sec;
+    sensor.next_scan_sec = scheduled_sec + interval;
     sensor.scan_due = true;
-    const double skipped = std::max(0.0, now_sec - sensor.next_scan_sec);
-    sensor.next_scan_sec +=
-        (std::floor(skipped / sensor.scan_interval_sec) + 1.0) * sensor.scan_interval_sec;
-    if (sensor.next_scan_sec <= now_sec + 1e-9)
-        sensor.next_scan_sec = now_sec + sensor.scan_interval_sec;
 }
 
 struct Phase {

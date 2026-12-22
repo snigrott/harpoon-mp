@@ -215,7 +215,8 @@ std::vector<game_esm::Bearing> esm_for_contact_processing(
                     return receiver.sensor_id == old.receiver_sensor_id;
                 });
             if (receiver_it == observer_it->esm_receivers.end() ||
-                receiver_it->scan_due || receiver_it->next_scan_sec < 0.0 ||
+                receiver_it->schedule_unavailable || receiver_it->scan_due ||
+                receiver_it->next_scan_sec < 0.0 ||
                 now_sec > receiver_it->next_scan_sec + 1e-9)
                 continue;
             const bool already_current = std::any_of(
