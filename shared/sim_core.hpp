@@ -43,6 +43,7 @@ struct WeaponInventoryItem {
     std::vector<std::string> target_domains;
     int quantity = 0;
     int max_quantity = 0;
+    std::string magazine_id;
     double min_range_nm = 0.0;
     double max_range_nm = 0.0;
     double speed_kts = 0.0;
@@ -63,6 +64,7 @@ struct CountermeasureInventoryItem {
     std::string countermeasure_type;
     int quantity = 0;
     int max_quantity = 0;
+    std::string magazine_id;
     nlohmann::json catalogue_attributes = nlohmann::json::object();
 };
 
@@ -173,6 +175,9 @@ struct Entity {
     int chaff_count = 0;
     double chaff_timer_sec = 0.0; // > 0 means chaff bloom active
     std::vector<CountermeasureInventoryItem> countermeasure_inventory;
+    // Runtime expenditure only. Capacities and initial allocations remain in platform JSON.
+    std::map<std::string, int> magazine_expenditures;
+    void record_magazine_expenditure(const std::string& magazine_id, int rounds) { if (!magazine_id.empty() && rounds > 0) magazine_expenditures[magazine_id] += rounds; }
     char point_defense_name[48]{};
     double point_defense_aa_strength = 0.0;
     bool point_defense_autonomous = false;
@@ -854,6 +859,43 @@ public:
                             ent.active_sonar_range_nm = std::max(ent.active_sonar_range_nm, runtime.active_range_nm);
                     }
                 }
+                // Database-owned magazine capacities and initial allocations; runtime tracks expenditure only.
+                std::map<int, std::string> weapon_magazine_ids;
+                const auto equipment_fit = ship.value("equipment_fit", nlohmann::json::object());
+                std::set<std::string> declared_magazine_ids;
+                for (const auto& magazine : equipment_fit.value("magazines", nlohmann::json::array())) {
+                    if (!magazine.contains("magazine_id")) continue;
+                    if (!magazine.at("magazine_id").is_string() || magazine.at("magazine_id").get<std::string>().empty()) throw std::runtime_error("ship " + std::to_string(ship_id) + " has invalid magazine_id");
+                    const std::string magazine_id = magazine.at("magazine_id").get<std::string>();
+                    if (!declared_magazine_ids.insert(magazine_id).second) throw std::runtime_error("ship " + std::to_string(ship_id) + " has duplicate magazine_id " + magazine_id);
+                    if (!magazine.contains("capacity") || !magazine.at("capacity").is_number_integer() || magazine.at("capacity").get<int>() < 0) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " has invalid capacity");
+                    const int capacity = magazine.at("capacity").get<int>(); int allocated = 0;
+                    const auto allowed_categories = magazine.value("compatible_categories", nlohmann::json::array());
+                    for (const auto& content : magazine.value("contents", nlohmann::json::array())) {
+                        if (!content.contains("weapon_id") || !content.at("weapon_id").is_number_integer() || !content.contains("quantity") || !content.at("quantity").is_number_integer() || content.at("quantity").get<int>() < 0) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " content requires weapon_id and non-negative quantity");
+                        const int weapon_id = content.at("weapon_id").get<int>(); const int quantity = content.at("quantity").get<int>();
+                        const auto weapon_it = weapons.find(weapon_id);
+                        if (weapon_it == weapons.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " references missing weapon_id " + std::to_string(weapon_id));
+                        const std::string weapon_category = weapon_it->second.value("category", std::string{});
+                        if (!allowed_categories.empty() && std::find(allowed_categories.begin(), allowed_categories.end(), weapon_category) == allowed_categories.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " incompatible weapon category " + weapon_category);
+                        allocated += quantity;
+                        if (allocated > capacity) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " load " + std::to_string(allocated) + " exceeds database capacity " + std::to_string(capacity));
+                        const auto prior = weapon_magazine_ids.find(weapon_id);
+                        if (prior != weapon_magazine_ids.end() && prior->second != magazine_id) throw std::runtime_error("ship " + std::to_string(ship_id) + " weapon assigned to multiple magazines");
+                        weapon_magazine_ids[weapon_id] = magazine_id;
+                        int platform_quantity = -1;
+                        for (const auto& platform_ref : ship.value("weapons", nlohmann::json::array())) if (platform_ref.value("weapon_id", 0) == weapon_id) { platform_quantity = optional_number(platform_ref, "quantity", 0); break; }
+                        if (platform_quantity != quantity) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " allocation for weapon " + std::to_string(weapon_id) + " does not match platform weapons quantity");
+                    }
+                }
+                for (const auto& platform_ref : ship.value("weapons", nlohmann::json::array())) {
+                    const int weapon_id = platform_ref.at("weapon_id").get<int>();
+                    if (platform_ref.contains("magazine_id")) {
+                        if (!platform_ref.at("magazine_id").is_string() || !declared_magazine_ids.count(platform_ref.at("magazine_id").get<std::string>())) throw std::runtime_error("ship " + std::to_string(ship_id) + " weapon " + std::to_string(weapon_id) + " references undeclared magazine");
+                        const std::string declared = platform_ref.at("magazine_id").get<std::string>();
+                        if (!weapon_magazine_ids.count(weapon_id) || weapon_magazine_ids.at(weapon_id) != declared) throw std::runtime_error("ship " + std::to_string(ship_id) + " weapon " + std::to_string(weapon_id) + " magazine assignment mismatch");
+                    }
+                }
                 int missile_slot = 0;
                 for (const auto& ref : ship.value("weapons", nlohmann::json::array())) {
                     const int weapon_id = ref.at("weapon_id").get<int>();
@@ -891,6 +933,7 @@ public:
                                 ? ga.at("countermeasure_type").get<std::string>() : "unknown";
                         store.quantity = quantity;
                         store.max_quantity = quantity;
+                        if (weapon_magazine_ids.count(weapon_id)) store.magazine_id = weapon_magazine_ids.at(weapon_id);
                         store.catalogue_attributes = ga;
                         ent.countermeasure_inventory.push_back(std::move(store));
                     } else {
@@ -910,6 +953,7 @@ public:
                                 item.target_domains.push_back(domain.get<std::string>());
                         item.quantity = quantity;
                         item.max_quantity = quantity;
+                        if (weapon_magazine_ids.count(weapon_id)) item.magazine_id = weapon_magazine_ids.at(weapon_id);
                         item.min_range_nm = optional_number(ga, "min_range_nm", 0.0);
                         item.max_range_nm = optional_number(ga, "max_range_nm", 0.0);
                         item.speed_kts = optional_number(ga, "speed_kts", 0.0);
@@ -1179,6 +1223,7 @@ public:
         }
         if (ship.chaff_count > 0 && ship.chaff_timer_sec <= 0.0) {
             ship.chaff_count--;
+            for (auto& store : ship.countermeasure_inventory) if (store.countermeasure_type == "chaff" && store.quantity > 0) { --store.quantity; ship.record_magazine_expenditure(store.magazine_id, 1); break; }
             ship.chaff_timer_sec = 25.0;
             log_event("COUNTERMEASURES%s: [%s] %s deployed CHAFF SALVO (%d remaining)",
                       auto_triggered ? " [AUTO]" : "",
@@ -1192,6 +1237,7 @@ public:
                         double d, bool auto_triggered) {
         if (weapon.quantity < weapon.rounds_per_salvo || weapon.rounds_per_salvo <= 0) return;
         weapon.quantity = std::max(0, weapon.quantity - weapon.rounds_per_salvo);
+        ship.record_magazine_expenditure(weapon.magazine_id, weapon.rounds_per_salvo);
         ship.gun_ammo = weapon.quantity; // Compatibility/display adapter.
         ship.gun_cooldown_sec = std::max(0.0, weapon.reload_sec);
 
@@ -1250,6 +1296,7 @@ public:
         }
 
         --weapon.quantity;
+        ship.record_magazine_expenditure(weapon.magazine_id, 1);
         // Keep the legacy primary/alternate quantities synchronized only as
         // compatibility fields; canonical inventory remains authoritative.
         if (ship.weapon_name[0] && weapon.name == ship.weapon_name) ship.ammo = weapon.quantity;
