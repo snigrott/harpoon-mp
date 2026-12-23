@@ -610,6 +610,10 @@
                   ]
                 },
                 "then": {
+                  "required": [
+                    "caliber_mm",
+                    "compatible_categories"
+                  ],
                   "properties": {
                     "contents": {
                       "items": {
