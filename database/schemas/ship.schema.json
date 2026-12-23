@@ -504,6 +504,10 @@
                     }
                   }
                 }
+              },
+              "magazine_id": {
+                "type": "string",
+                "minLength": 1
               }
             }
           }
@@ -593,7 +597,28 @@
                 },
                 "uniqueItems": true
               }
-            }
+            },
+            "allOf": [
+              {
+                "if": {
+                  "required": [
+                    "magazine_id"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "contents": {
+                      "items": {
+                        "required": [
+                          "weapon_id",
+                          "quantity"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            ]
           }
         },
         "datalinks": {
