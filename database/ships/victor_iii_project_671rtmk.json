@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/130"
   },
-  "notes": "Representative late-service Project 671RTMK Victor III profile using CMO DB3000 platform record 130 (1992 Russian configuration). This is the standard 1992 profile, not the separate 2017 Kalibr modernization. The 1988 record 240's SS-N-21a loadout is not carried forward because it is absent from the selected 130 record. Research-only class-context and source-speed fields were removed; selected 1992 platform identity and gameplay-relevant characteristics remain. No embarked aircraft; submarine aviation facilities are not fitted.",
+  "notes": "Representative late-service Project 671RTMK Victor III profile using CMO DB3000 platform record 130 (1992 Russian configuration). This is the standard 1992 profile, not the separate 2017 Kalibr modernization. The 1988 record 240's SS-N-21a loadout is not carried forward because it is absent from the selected 130 record. Research-only class-context and source-speed fields were removed; selected 1992 platform identity and gameplay-relevant characteristics remain. No embarked aircraft; submarine aviation facilities are not fitted. Game scenario loadout is explicitly configured from the user-specified tube and magazine allocation: two 650mm bow tubes with six 65-76 Kit WH total; four 533mm bow tubes with an 18-item shared mixed magazine; two MG-74 decoys consume two of those 18 spaces; 16 USET-80K fill the remaining 533mm magazine; six SA-N-8 missiles are carried for the surfaced mast launcher.",
   "class_name": "Project 671RTMK",
   "hull_number": null,
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -160,74 +160,74 @@
     {
       "weapon_id": 114,
       "label": "MG-74",
-      "quantity": null,
-      "notes": "CMO identifies MG-74 as an expendable decoy despite the 533mm TT launcher comment."
+      "quantity": 2,
+      "notes": "Two MG-74 expendable acoustic decoys; tube-launched and counted against the shared 18-item 533mm magazine (not an independent external magazine)."
     },
     {
       "weapon_id": 1680,
       "label": "65-76 Kit WH",
-      "quantity": null
+      "quantity": 6,
+      "notes": "Six 65-76 Kit WH heavy torpedoes in the dedicated six-item 650mm magazine; two 650mm bow tubes."
     },
     {
       "weapon_id": 999000024,
       "label": "USET-80K",
-      "quantity": null,
-      "notes": "Bespoke Harpoon-MP torpedo profile; CMO platform record 130 explicitly identifies this 533mm TT payload."
+      "quantity": 16,
+      "notes": "Sixteen USET-80K torpedoes in this representative loadout; shares the 18-item 533mm magazine with two MG-74 decoys. Other 533mm-compatible weapons can replace items within this same pool."
     },
     {
       "weapon_id": 3624,
       "label": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
-      "quantity": null,
-      "notes": "CMO DB3000 weapon 3624; platform 130 identifies the 12-round SA-N-8 mast launcher."
+      "quantity": 6,
+      "notes": "Six SA-N-8 missiles loaded for the surfaced mast/bridge launcher. User-specified game load; this profile does not use the 12-round launcher maximum as the carried quantity."
     }
   ],
   "mounts": [
     {
-      "label": "Signal Ejector",
-      "weapons": [],
-      "notes": "Two-round signal/decoy ejector; exact expendable model not identified."
-    },
-    {
-      "label": "SA-N-8 Gremlin [9K34 Strela-3] Mast Launcher",
-      "weapons": [
-        {
-          "weapon_id": 3624,
-          "label": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
-          "quantity": null
-        }
-      ],
-      "notes": "Twelve-round launcher capacity; payload linked to CMO DB3000 weapon 3624 (SA-14 Gremlin [9M36])."
-    },
-    {
-      "label": "533mm TT (MG-74)",
-      "weapons": [
-        {
-          "weapon_id": 114,
-          "label": "MG-74",
-          "quantity": null
-        }
-      ]
-    },
-    {
-      "label": "533mm TT (USET-80K)",
-      "weapons": [
-        {
-          "weapon_id": 999000024,
-          "label": "USET-80K",
-          "quantity": null
-        }
-      ],
-      "notes": "CMO DB3000 platform record 130 identifies USET-80K as a 533mm TT payload."
-    },
-    {
-      "label": "650mm TT",
+      "label": "650mm Bow Torpedo Tubes",
+      "quantity": 2,
+      "capacity": 1,
+      "magazine_id": "victor_650mm",
       "weapons": [
         {
           "weapon_id": 1680,
           "label": "65-76 Kit WH",
-          "quantity": null
+          "quantity": 6
         }
-      ]
+      ],
+      "notes": "Two 650mm bow tubes; dedicated 650mm magazine capacity 6 total."
+    },
+    {
+      "label": "533mm Bow Torpedo Tubes",
+      "quantity": 4,
+      "capacity": 1,
+      "magazine_id": "victor_533mm",
+      "weapons": [
+        {
+          "weapon_id": 999000024,
+          "label": "USET-80K",
+          "quantity": 16
+        },
+        {
+          "weapon_id": 114,
+          "label": "MG-74 Korund acoustic decoy",
+          "quantity": 2
+        }
+      ],
+      "notes": "Four 533mm bow tubes draw from one shared 18-item pool. This load carries 16 USET-80K plus 2 MG-74 decoys. Other compatible 533mm ordnance can replace items within the same pool."
+    },
+    {
+      "label": "SA-N-8 Gremlin Mast/Bridge Launcher",
+      "quantity": 1,
+      "capacity": 6,
+      "weapons": [
+        {
+          "weapon_id": 3624,
+          "label": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
+          "quantity": 6
+        }
+      ],
+      "notes": "Six missiles carried for surfaced use, per user-specified game load."
     }
   ],
   "game_attributes": {
@@ -252,68 +252,51 @@
     },
     "launchers": [
       {
-        "model": "Signal Ejector",
+        "model": "650mm Bow Torpedo Tubes",
         "capacity": 2,
         "fire_interval_sec": 5,
-        "comments": "1980s.",
+        "comments": "Two bow tubes; dedicated six-item magazine.",
+        "magazine_id": "victor_650mm",
         "payloads": [
           {
-            "model": "Torpedo decoy (specific model not stated)",
-            "original_id": null,
-            "status": "unresolved"
-          }
-        ]
-      },
-      {
-        "model": "SA-N-8 Gremlin [9K34 Strela-3] Mast Launcher",
-        "capacity": 12,
-        "fire_interval_sec": 5,
-        "comments": null,
-        "payloads": [
-          {
-            "model": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
-            "original_id": 3624,
-            "status": "verified",
-            "notes": "CMO DB3000 weapon 3624 identifies the 9M36/SA-14 missile; CMO submarine platform 130 confirms the SA-N-8 mast launcher."
-          }
-        ]
-      },
-      {
-        "model": "533mm TT",
-        "capacity": 1,
-        "fire_interval_sec": 5,
-        "comments": "1992, SSN, Victor III.",
-        "payloads": [
-          {
-            "model": "MG-74",
-            "original_id": 114,
+            "model": "65-76 Kit WH",
+            "original_id": 1680,
+            "quantity": 6,
             "status": "verified"
           }
         ]
       },
       {
-        "model": "533mm TT",
-        "capacity": 1,
+        "model": "533mm Bow Torpedo Tubes",
+        "capacity": 4,
         "fire_interval_sec": 5,
-        "comments": "1992, SSN, Victor III.",
+        "comments": "Four bow tubes; shared 18-item magazine.",
+        "magazine_id": "victor_533mm",
         "payloads": [
           {
             "model": "USET-80K",
             "original_id": null,
-            "status": "verified",
-            "notes": "CMO platform record 130 confirms USET-80K; linked to bespoke Harpoon-MP weapon record 999000024 because a distinct CMO weapon ID was not verified."
+            "quantity": 16,
+            "status": "verified"
+          },
+          {
+            "model": "MG-74 Korund",
+            "original_id": 114,
+            "quantity": 2,
+            "status": "verified"
           }
         ]
       },
       {
-        "model": "650mm TT",
-        "capacity": 1,
+        "model": "SA-N-8 Gremlin Mast/Bridge Launcher",
+        "capacity": 6,
         "fire_interval_sec": 5,
-        "comments": "1992, SSN, Victor III.",
+        "comments": "Six missiles carried for surfaced employment.",
         "payloads": [
           {
-            "model": "65-76 Kit WH",
-            "original_id": 1680,
+            "model": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
+            "original_id": 3624,
+            "quantity": 6,
             "status": "verified"
           }
         ]
@@ -321,26 +304,36 @@
     ],
     "magazines": [
       {
-        "model": "Torpedo Decoys",
-        "capacity": 20,
-        "comments": "1980s.",
+        "model": "Victor III 650mm Torpedo Magazine",
+        "capacity": 6,
+        "comments": "Dedicated heavy-torpedo magazine for two 650mm bow tubes.",
+        "magazine_id": "victor_650mm",
         "contents": [
           {
-            "model": "Torpedo decoy (specific model not stated)",
-            "original_id": null,
-            "status": "unresolved"
+            "model": "65-76 Kit WH",
+            "original_id": 1680,
+            "quantity": 6,
+            "status": "verified"
           }
         ]
       },
       {
-        "model": "Victor III",
-        "capacity": 22,
-        "comments": "1992.",
+        "model": "Victor III 533mm Mixed Ordnance Magazine",
+        "capacity": 18,
+        "comments": "One shared pool for all 533mm-compatible torpedoes, missiles, and tube-launched decoys. Current game load: 16 USET-80K + 2 MG-74.",
+        "magazine_id": "victor_533mm",
         "contents": [
           {
-            "model": "Mixed torpedo/weapon load not itemized by the platform record",
+            "model": "USET-80K",
             "original_id": null,
-            "status": "unresolved"
+            "quantity": 16,
+            "status": "verified"
+          },
+          {
+            "model": "MG-74 Korund",
+            "original_id": 114,
+            "quantity": 2,
+            "status": "verified"
           }
         ]
       }
