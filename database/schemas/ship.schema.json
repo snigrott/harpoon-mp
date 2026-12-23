@@ -288,6 +288,10 @@
               "string",
               "null"
             ]
+          },
+          "magazine_id": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "additionalProperties": false
@@ -334,6 +338,10 @@
                     "string",
                     "null"
                   ]
+                },
+                "magazine_id": {
+                  "type": "string",
+                  "minLength": 1
                 }
               },
               "additionalProperties": false
@@ -379,6 +387,18 @@
               "string",
               "null"
             ]
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "capacity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "magazine_id": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "required": [
@@ -544,9 +564,34 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "weapon_id": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   }
                 }
+              },
+              "magazine_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "compatible_categories": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "gun",
+                    "missile",
+                    "torpedo",
+                    "countermeasure"
+                  ]
+                },
+                "uniqueItems": true
               }
             }
           }
