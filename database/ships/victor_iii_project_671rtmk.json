@@ -322,7 +322,8 @@
         ],
         "compatible_categories": [
           "torpedo"
-        ]
+        ],
+        "caliber_mm": 650
       },
       {
         "model": "Victor III 533mm Mixed Ordnance Magazine",
@@ -348,7 +349,8 @@
         "compatible_categories": [
           "torpedo",
           "countermeasure"
-        ]
+        ],
+        "caliber_mm": 533
       }
     ],
     "datalinks": [
