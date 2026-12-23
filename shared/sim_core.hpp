@@ -1581,8 +1581,8 @@ private:
             return nullptr;
         };
 
-        if (cmd.fire_gun || (cmd.fire_missile && cmd.weapon_slot == 2)) {
-            WeaponInventoryItem* gun = cmd.fire_missile
+        if (cmd.fire_gun || cmd.fire_missile) {
+            WeaponInventoryItem* selected = cmd.fire_missile
                 ? weapon_for_slot(cmd.weapon_slot)
                 : [&]() -> WeaponInventoryItem* {
                     auto it = std::find_if(ship->weapon_inventory.begin(), ship->weapon_inventory.end(),
@@ -1591,50 +1591,45 @@ private:
                         });
                     return it == ship->weapon_inventory.end() ? nullptr : &*it;
                 }();
-            if (!gun || gun->category != WeaponInventoryCategory::Gun) {
-                log_event("GUNFIRE REJECTED: [%s] no compatible gun inventory selected", side_str(side));
-            } else if (ship->gun_cooldown_sec > 0.0) {
-                log_event("GUNFIRE REJECTED: [%s] %s reloading (%.0fs left)",
-                          side_str(side), gun->name.c_str(), std::ceil(ship->gun_cooldown_sec));
-            } else if (gun->quantity < gun->rounds_per_salvo || gun->rounds_per_salvo <= 0) {
-                log_event("GUNFIRE REJECTED: [%s] %s out of ammunition",
-                          side_str(side), gun->name.c_str());
-            } else {
-                Entity* enemy = resolve_contact_target(side, cmd.target_contact_handle);
-                if (!enemy) {
-                    log_event("GUNFIRE REJECTED: [%s] unavailable contact", side_str(side));
-                } else {
-                    const double d = contact_range_nm(side, *ship, *enemy);
-                    if (side_fcs_quality(side, *enemy) < FireControlQuality::Positional)
-                        log_contact_solution_rejection("GUNFIRE REJECTED", side, enemy->id);
-                    else if (d > gun->max_range_nm)
-                        log_event("GUNFIRE REJECTED: [%s] %s out of range (%.1f > %.1f nm)",
-                                  side_str(side), gun->name.c_str(), d, gun->max_range_nm);
-                    else
-                        fire_gun_salvo(*ship, *enemy, *gun, d, false);
-                }
-            }
-        }
-
-        if (cmd.fire_missile && cmd.weapon_slot != 2) {
             Entity* target = resolve_contact_target(side, cmd.target_contact_handle);
-            WeaponInventoryItem* weapon = weapon_for_slot(cmd.weapon_slot);
-            if (!target) {
+            if (!selected) {
+                log_event("WEAPON RELEASE REJECTED: [%s] no inventory item selected", side_str(side));
+            } else if (!target) {
                 log_event("WEAPON RELEASE REJECTED: [%s] unavailable contact", side_str(side));
-            } else if (!weapon || weapon->category != WeaponInventoryCategory::Missile ||
-                       !weapon->supported_by_current_employment_model) {
-                log_event("WEAPON RELEASE REJECTED: [%s] selected weapon is not currently employable",
-                          side_str(side));
-            } else if (side_fcs_quality(side, *target) < FireControlQuality::Positional) {
-                log_contact_solution_rejection("WEAPON RELEASE REJECTED", side, target->id);
-            } else if (weapon->quantity <= 0) {
-                log_event("LAUNCH REJECTED: [%s] %s out of ammunition",
-                          side_str(side), weapon->name.c_str());
-            } else if (contact_range_nm(side, *ship, *target) > weapon->max_range_nm) {
-                log_event("LAUNCH REJECTED: [%s] %s out of range",
-                          side_str(side), weapon->name.c_str());
+            } else if (selected->category == WeaponInventoryCategory::Gun) {
+                if (ship->gun_cooldown_sec > 0.0) {
+                    log_event("GUNFIRE REJECTED: [%s] %s reloading (%.0fs left)",
+                              side_str(side), selected->name.c_str(), std::ceil(ship->gun_cooldown_sec));
+                } else if (selected->quantity < selected->rounds_per_salvo ||
+                           selected->rounds_per_salvo <= 0) {
+                    log_event("GUNFIRE REJECTED: [%s] %s out of ammunition",
+                              side_str(side), selected->name.c_str());
+                } else {
+                    const double d = contact_range_nm(side, *ship, *target);
+                    if (side_fcs_quality(side, *target) < FireControlQuality::Positional)
+                        log_contact_solution_rejection("GUNFIRE REJECTED", side, target->id);
+                    else if (d > selected->max_range_nm)
+                        log_event("GUNFIRE REJECTED: [%s] %s out of range (%.1f > %.1f nm)",
+                                  side_str(side), selected->name.c_str(), d, selected->max_range_nm);
+                    else
+                        fire_gun_salvo(*ship, *target, *selected, d, false);
+                }
+            } else if (selected->category == WeaponInventoryCategory::Missile &&
+                       selected->supported_by_current_employment_model) {
+                if (side_fcs_quality(side, *target) < FireControlQuality::Positional) {
+                    log_contact_solution_rejection("WEAPON RELEASE REJECTED", side, target->id);
+                } else if (selected->quantity <= 0) {
+                    log_event("LAUNCH REJECTED: [%s] %s out of ammunition",
+                              side_str(side), selected->name.c_str());
+                } else if (contact_range_nm(side, *ship, *target) > selected->max_range_nm) {
+                    log_event("LAUNCH REJECTED: [%s] %s out of range",
+                              side_str(side), selected->name.c_str());
+                } else {
+                    launch_single_missile(*ship, *target, *selected, false);
+                }
             } else {
-                launch_single_missile(*ship, *target, *weapon, false);
+                log_event("WEAPON RELEASE REJECTED: [%s] selected inventory item has no employment model",
+                          side_str(side));
             }
         }
     }
