@@ -1945,6 +1945,19 @@ int main() {
     check(krivakTorpedo != krivakAcoustic->weapon_inventory.end());
     check(krivakTorpedo->supported_by_current_employment_model);
     check(krivakTorpedo->speed_kts == 40.0 && krivakTorpedo->damage_dp == 220.0);
+    bool torpedoPublishedReady = false;
+    for (size_t i = 0; i < sonarCatalogSnapshot.track_count; ++i) {
+        const auto& track = sonarCatalogSnapshot.tracks[i];
+        if (track.id != krivakAcoustic->id) continue;
+        for (uint8_t w = 0; w < track.weapon_count; ++w) {
+            if (track.weapons[w].weapon_type == 4 &&
+                std::string(track.weapons[w].name).find("SET-65M") != std::string::npos) {
+                torpedoPublishedReady = track.weapons[w].ready != 0 &&
+                    track.weapons[w].speed_kts == 40.0f;
+            }
+        }
+    }
+    check(torpedoPublishedReady);
     const auto victorTorpedo = std::find_if(
         victorAcoustic->weapon_inventory.begin(), victorAcoustic->weapon_inventory.end(),
         [](const WeaponInventoryItem& item) {

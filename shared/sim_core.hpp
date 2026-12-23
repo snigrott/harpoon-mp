@@ -930,11 +930,14 @@ public:
                         }
                         const bool anti_ship_role =
                             item.role == "anti_ship" || item.role == "dual_role";
+                        const bool torpedo_domain_supported =
+                            std::find(item.target_domains.begin(), item.target_domains.end(), "surface") != item.target_domains.end() ||
+                            std::find(item.target_domains.begin(), item.target_domains.end(), "subsurface") != item.target_domains.end();
                         const bool torpedo_employment_data_complete =
                             item.category == WeaponInventoryCategory::Torpedo &&
                             item.max_range_nm > 0.0 && item.speed_kts > 0.0 &&
                             item.damage_dp > 0.0 && launch_solution == "positional" &&
-                            !item.target_domains.empty();
+                            torpedo_domain_supported;
                         item.supported_by_current_employment_model =
                             (item.category == WeaponInventoryCategory::Gun &&
                              surface_capable && item.max_range_nm > 0.0) ||
@@ -1236,7 +1239,8 @@ public:
             case OperatingDomain::Periscope:
             case OperatingDomain::Submerged: target_domain = "subsurface"; break;
         }
-        if (std::find(weapon.target_domains.begin(), weapon.target_domains.end(),
+        if (std::string(target_domain) == "air" ||
+            std::find(weapon.target_domains.begin(), weapon.target_domains.end(),
                       target_domain) == weapon.target_domains.end()) {
             log_event("TORPEDO RELEASE REJECTED: [%s] %s is not rated for %s targets",
                       side_str(ship.side), weapon.name.c_str(), target_domain);
@@ -1400,7 +1404,7 @@ public:
                 (ship.defense.posture == DoctrinePosture::Free) ? 4.0 : 3.0;
 
             for (const auto& m : entities) {
-                if (!m.alive || !m.is_missile || m.target_id != ship.id) continue;
+                if (!m.alive || !m.is_missile || m.is_torpedo || m.target_id != ship.id) continue;
                 if (distance(ship, m) <= chaff_trigger_nm) {
                     if (try_deploy_chaff(ship, true, true)) {
                         break;

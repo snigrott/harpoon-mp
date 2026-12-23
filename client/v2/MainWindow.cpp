@@ -235,9 +235,7 @@ void MainWindow::buildInterface() {
             const uint32_t weaponId = weaponTable_->item(row, 0)->data(Qt::UserRole).toUInt();
             for (uint8_t i = 0; i < own->weapon_count; ++i) {
                 if (own->weapons[i].weapon_id == weaponId) {
-                    weaponReady = (own->weapons[i].weapon_type == 1 ||
-                                   own->weapons[i].weapon_type == 2 ||
-                                   own->weapons[i].weapon_type == 4) &&
+                    weaponReady = (own->weapons[i].weapon_type == 1 || own->weapons[i].weapon_type == 2) &&
                                   own->weapons[i].ready && own->weapons[i].ammo > 0;
                     break;
                 }
@@ -717,9 +715,11 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 }
                 auto* nameItem = new QTableWidgetItem(QString::fromUtf8(weapon.name));
                 nameItem->setData(Qt::UserRole, weapon.weapon_id);
-                const bool unavailable = weapon.weapon_type == 3;
+                const bool unavailable = weapon.weapon_type == 3 || weapon.weapon_type == 4;
                 if (unavailable)
-                    nameItem->setToolTip("Carried aboard; this weapon is not supported by the current employment model.");
+                    nameItem->setToolTip(weapon.weapon_type == 4
+                        ? "Torpedo inventory is present; torpedo employment is not implemented yet."
+                        : "Carried aboard; this missile role is not supported by the current employment model.");
                 else if (!weapon.ready || weapon.ammo == 0)
                     nameItem->setToolTip("Unavailable, empty, or reloading");
                 weaponTable_->setItem(row, 0, nameItem);
@@ -728,7 +728,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 weaponTable_->setItem(row, 2,
                     new QTableWidgetItem(weapon.range_nm > 0
                         ? QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1) : QString("—")));
-                const QString status = weapon.weapon_type == 3 ? "Not yet employable" :
+                const QString status = weapon.weapon_type == 4 ? "Not yet employable" :
+                    weapon.weapon_type == 3 ? "Not yet employable" :
                     (weapon.ready && weapon.ammo ? "Ready" : "Unavailable");
                 weaponTable_->setItem(row, 3, new QTableWidgetItem(status));
                 ++row;
