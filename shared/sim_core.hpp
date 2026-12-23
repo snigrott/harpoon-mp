@@ -877,6 +877,13 @@ public:
                         const auto weapon_it = weapons.find(weapon_id);
                         if (weapon_it == weapons.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " references missing weapon_id " + std::to_string(weapon_id));
                         const std::string weapon_category = weapon_it->second.value("category", std::string{});
+                        const auto weapon_attributes = weapon_it->second.value("game_attributes", nlohmann::json::object());
+                        if (magazine.contains("caliber_mm")) {
+                            if (!weapon_attributes.contains("caliber_mm") || !weapon_attributes.at("caliber_mm").is_number() ||
+                                std::abs(weapon_attributes.at("caliber_mm").get<double>() - magazine.at("caliber_mm").get<double>()) > 0.01)
+                                throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id +
+                                    " caliber is incompatible with weapon " + std::to_string(weapon_id));
+                        }
                         if (!allowed_categories.empty() && std::find(allowed_categories.begin(), allowed_categories.end(), weapon_category) == allowed_categories.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " incompatible weapon category " + weapon_category);
                         allocated += quantity;
                         if (allocated > capacity) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " load " + std::to_string(allocated) + " exceeds database capacity " + std::to_string(capacity));
