@@ -2130,15 +2130,33 @@ private:
                         w.damage_dp = static_cast<int16_t>(damage);
                         std::snprintf(w.name, sizeof(w.name), "%s", name);
                     };
-                    add_weapon(0, 1, e.weapon_name, e.ammo, e.max_ammo, e.weapon_range_nm,
-                               e.weapon_speed_kts, e.weapon_damage_dp, 0.0);
-                    add_weapon(1, 1, e.alt_weapon_name, e.alt_ammo, e.alt_max_ammo, e.alt_weapon_range_nm,
-                               e.alt_weapon_speed_kts, e.alt_weapon_damage_dp, 0.0);
-                    add_weapon(2, 2, e.gun_name, e.gun_ammo, e.gun_max_ammo,
-                               e.gun_range_nm, 0.0, e.gun_damage_dp, e.gun_cooldown_sec);
-                    for (const auto& inventory : e.inventory_only_weapons) {
-                        if (t.weapon_count >= MAX_TRACK_WEAPONS) break;
-                        t.weapons[t.weapon_count++] = inventory;
+                    // Publish the canonical catalogue-backed inventory. The
+                    // legacy launch slots retain IDs 0/1/2 for the currently
+                    // implemented anti-ship missile, alternate missile and gun.
+                    // Other missiles and all torpedoes remain visible but are
+                    // explicitly unavailable until their employment models land.
+                    uint8_t next_inventory_id = 3;
+                    for (const auto& item : e.weapon_inventory) {
+                        if (t.weapon_count >= MAX_TRACK_WEAPONS || next_inventory_id == 255) break;
+                        WeaponState w{};
+                        const bool primary = item.name == e.weapon_name && e.weapon_name[0] != '\0';
+                        const bool alternate = item.name == e.alt_weapon_name && e.alt_weapon_name[0] != '\0';
+                        const bool gun = item.name == e.gun_name && e.gun_name[0] != '\0';
+                        const bool supported = item.supported_by_current_employment_model &&
+                                               item.quantity > 0 && (primary || alternate || gun);
+                        w.weapon_id = primary ? 0 : alternate ? 1 : gun ? 2 : next_inventory_id++;
+                        w.weapon_type = item.category == WeaponInventoryCategory::Gun ? 2 :
+                                        item.category == WeaponInventoryCategory::Torpedo ? 4 :
+                                        supported ? 1 : 3;
+                        w.ammo = static_cast<uint8_t>(std::clamp(item.quantity, 0, 255));
+                        w.max_ammo = static_cast<uint16_t>(std::clamp(item.max_quantity, 0, 65535));
+                        w.ready = supported ? 1 : 0;
+                        w.range_nm = static_cast<float>(item.max_range_nm);
+                        w.speed_kts = static_cast<float>(item.speed_kts);
+                        w.damage_dp = static_cast<int16_t>(std::clamp(
+                            static_cast<int>(std::lround(item.damage_dp)), -32768, 32767));
+                        std::snprintf(w.name, sizeof(w.name), "%s", item.name.c_str());
+                        t.weapons[t.weapon_count++] = w;
                     }
                 }
                 t.defense = friendly ? e.defense : DefenseDoctrine{};

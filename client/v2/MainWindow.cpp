@@ -655,52 +655,98 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         if (weaponTable_->currentRow() >= 0 && weaponTable_->item(weaponTable_->currentRow(), 0))
             previousId = weaponTable_->item(weaponTable_->currentRow(), 0)->data(Qt::UserRole).toInt();
 
-        bool rebuild = weaponTable_->rowCount() != own.weapon_count;
-        for (uint8_t w = 0; !rebuild && w < own.weapon_count; ++w) {
-            const auto* nameItem = weaponTable_->item(w, 0);
-            const auto* magazineItem = weaponTable_->item(w, 1);
-            const auto* rangeItem = weaponTable_->item(w, 2);
-            const auto* statusItem = weaponTable_->item(w, 3);
-            const auto& weapon = own.weapons[w];
-            const QString status = weapon.weapon_type == 3 ? "AA / unavailable" :
-                (weapon.ready && weapon.ammo ? "Ready" : "Unavailable");
-            rebuild = !nameItem || !magazineItem || !rangeItem || !statusItem ||
-                nameItem->data(Qt::UserRole).toUInt() != weapon.weapon_id ||
-                nameItem->text() != QString::fromUtf8(weapon.name) ||
-                magazineItem->text() != QString("%1/%2").arg(weapon.ammo).arg(weapon.max_ammo) ||
-                rangeItem->text() != QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1) ||
+        // Group by physical inventory category, independent of catalogue order.
+        auto categoryOrder = [](uint8_t type) { return type == 2 ? 0 : type == 4 ? 2 : 1; };
+        std::vector<const WeaponState*> ordered;
+        ordered.reserve(own.weapon_count);
+        for (uint8_t w = 0; w < own.weapon_count; ++w) ordered.push_back(&own.weapons[w]);
+        std::stable_sort(ordered.begin(), ordered.end(), [&](const auto* a, const auto* b) {
+            return categoryOrder(a->weapon_type) < categoryOrder(b->weapon_type);
+        });
+        int desiredRows = static_cast<int>(ordered.size());
+        for (int i = 0; i < static_cast<int>(ordered.size()); ++i)
+            if (i == 0 || categoryOrder(ordered[i]->weapon_type) != categoryOrder(ordered[i-1]->weapon_type))
+                ++desiredRows;
+        bool rebuild = weaponTable_->rowCount() != desiredRows;
+        int compareRow = 0;
+        int previousCategory = -1;
+        for (const auto* weapon : ordered) {
+            const int category = categoryOrder(weapon->weapon_type);
+            if (category != previousCategory) { ++compareRow; previousCategory = category; }
+            const auto* nameItem = weaponTable_->item(compareRow, 0);
+            const auto* magazineItem = weaponTable_->item(compareRow, 1);
+            const auto* rangeItem = weaponTable_->item(compareRow, 2);
+            const auto* statusItem = weaponTable_->item(compareRow, 3);
+            const QString status = weapon->weapon_type == 4 ? "Torpedo — not yet employable" :
+                weapon->weapon_type == 3 ? "Carried — not yet employable" :
+                (weapon->ready && weapon->ammo ? "Ready" : "Unavailable");
+            rebuild = rebuild || !nameItem || !magazineItem || !rangeItem || !statusItem ||
+                nameItem->data(Qt::UserRole).toUInt() != weapon->weapon_id ||
+                nameItem->text() != QString::fromUtf8(weapon->name) ||
+                magazineItem->text() != QString("%1/%2").arg(weapon->ammo).arg(weapon->max_ammo) ||
+                rangeItem->text() != (weapon->range_nm > 0 ? QString("%1 nm").arg(weapon->range_nm, 0, 'f', 1) : QString("—")) ||
                 statusItem->text() != status;
+            ++compareRow;
         }
 
         if (rebuild) {
             const QSignalBlocker blocker(weaponTable_);
-            weaponTable_->setRowCount(own.weapon_count);
-            for (uint8_t w = 0; w < own.weapon_count; ++w) {
-                const auto& weapon = own.weapons[w];
+            weaponTable_->setRowCount(desiredRows);
+            int row = 0;
+            previousCategory = -1;
+            for (const auto* weaponPtr : ordered) {
+                const auto& weapon = *weaponPtr;
+                const int category = categoryOrder(weapon.weapon_type);
+                if (category != previousCategory) {
+                    previousCategory = category;
+                    const QString heading = category == 0 ? "GUNS" : category == 1 ? "MISSILES" : "TORPEDOES";
+                    auto* group = new QTableWidgetItem(heading);
+                    group->setFlags(Qt::ItemIsEnabled);
+                    group->setBackground(QColor(48, 58, 68));
+                    group->setForeground(QColor(220, 230, 238));
+                    weaponTable_->setItem(row, 0, group);
+                    for (int col = 1; col < 4; ++col) {
+                        auto* blank = new QTableWidgetItem();
+                        blank->setFlags(Qt::ItemIsEnabled);
+                        weaponTable_->setItem(row, col, blank);
+                    }
+                    ++row;
+                }
                 auto* nameItem = new QTableWidgetItem(QString::fromUtf8(weapon.name));
                 nameItem->setData(Qt::UserRole, weapon.weapon_id);
-                if (weapon.weapon_type == 3)
-                    nameItem->setToolTip("Carried aboard; air-defense missile engagement is not yet implemented.");
+                const bool unavailable = weapon.weapon_type == 3 || weapon.weapon_type == 4;
+                if (unavailable)
+                    nameItem->setToolTip(weapon.weapon_type == 4
+                        ? "Torpedo inventory is present; torpedo employment is not implemented yet."
+                        : "Carried aboard; this missile role is not supported by the current employment model.");
                 else if (!weapon.ready || weapon.ammo == 0)
                     nameItem->setToolTip("Unavailable, empty, or reloading");
-                weaponTable_->setItem(w, 0, nameItem);
-                weaponTable_->setItem(w, 1,
+                weaponTable_->setItem(row, 0, nameItem);
+                weaponTable_->setItem(row, 1,
                     new QTableWidgetItem(QString("%1/%2").arg(weapon.ammo).arg(weapon.max_ammo)));
-                weaponTable_->setItem(w, 2,
-                    new QTableWidgetItem(QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1)));
-                const QString status = weapon.weapon_type == 3 ? "AA / unavailable" :
+                weaponTable_->setItem(row, 2,
+                    new QTableWidgetItem(weapon.range_nm > 0
+                        ? QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1) : QString("—")));
+                const QString status = weapon.weapon_type == 4 ? "Not yet employable" :
+                    weapon.weapon_type == 3 ? "Not yet employable" :
                     (weapon.ready && weapon.ammo ? "Ready" : "Unavailable");
-                weaponTable_->setItem(w, 3, new QTableWidgetItem(status));
+                weaponTable_->setItem(row, 3, new QTableWidgetItem(status));
+                ++row;
             }
             int restoreRow = -1;
-            for (int row = 0; row < weaponTable_->rowCount(); ++row) {
-                if (weaponTable_->item(row, 0)->data(Qt::UserRole).toInt() == previousId) {
-                    restoreRow = row;
+            for (int candidate = 0; candidate < weaponTable_->rowCount(); ++candidate) {
+                if (weaponTable_->item(candidate, 0)->data(Qt::UserRole).toUInt() == previousId) {
+                    restoreRow = candidate;
                     break;
                 }
             }
             if (restoreRow >= 0) weaponTable_->selectRow(restoreRow);
-            else if (weaponTable_->rowCount() > 0) weaponTable_->selectRow(0);
+            else {
+                for (int candidate = 0; candidate < weaponTable_->rowCount(); ++candidate)
+                    if (weaponTable_->item(candidate, 0)->data(Qt::UserRole).isValid()) {
+                        weaponTable_->selectRow(candidate); break;
+                    }
+            }
         }
     }
     if (controlled) {
@@ -894,7 +940,7 @@ void MainWindow::launchMissile() {
     for (uint8_t i = 0; i < own->weapon_count; ++i) {
         const auto& weapon = own->weapons[i];
         if (weapon.weapon_id == weaponId)
-            selectable = weapon.weapon_type != 3 && weapon.ready && weapon.ammo > 0;
+            selectable = (weapon.weapon_type == 1 || weapon.weapon_type == 2) && weapon.ready && weapon.ammo > 0;
     }
     if (!selectable) {
         statusBar()->showMessage("Selected weapon is carried but is not available for this engagement", 4000);
@@ -952,7 +998,7 @@ void MainWindow::refreshWeaponControls() {
         for (uint8_t i = 0; i < own->weapon_count; ++i) {
             const auto& weapon = own->weapons[i];
             if (weapon.weapon_id == weaponId) {
-                ready = weapon.weapon_type != 3 && weapon.ready && weapon.ammo > 0;
+                ready = (weapon.weapon_type == 1 || weapon.weapon_type == 2) && weapon.ready && weapon.ammo > 0;
                 break;
             }
         }

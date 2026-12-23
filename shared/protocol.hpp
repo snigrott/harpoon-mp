@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 17;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 18;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -172,7 +172,7 @@ struct WeaponState {
     char name[32];
 };
 
-constexpr uint8_t MAX_TRACK_WEAPONS = 16;
+constexpr uint8_t MAX_TRACK_WEAPONS = 64;
 
 struct CommandPacket {
     PacketType type = PacketType::CommandOrder;
