@@ -870,7 +870,11 @@ public:
                     if (!declared_magazine_ids.insert(magazine_id).second) throw std::runtime_error("ship " + std::to_string(ship_id) + " has duplicate magazine_id " + magazine_id);
                     if (!magazine.contains("capacity") || !magazine.at("capacity").is_number_integer() || magazine.at("capacity").get<int>() < 0) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " has invalid capacity");
                     const int capacity = magazine.at("capacity").get<int>(); int allocated = 0;
+                    if (!magazine.contains("caliber_mm") || !magazine.at("caliber_mm").is_number() || magazine.at("caliber_mm").get<double>() <= 0.0)
+                        throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " requires a positive database caliber_mm");
                     const auto allowed_categories = magazine.value("compatible_categories", nlohmann::json::array());
+                    if (!allowed_categories.is_array() || allowed_categories.empty())
+                        throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " requires compatible_categories");
                     for (const auto& content : magazine.value("contents", nlohmann::json::array())) {
                         if (!content.contains("weapon_id") || !content.at("weapon_id").is_number_integer() || !content.contains("quantity") || !content.at("quantity").is_number_integer() || content.at("quantity").get<int>() < 0) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " content requires weapon_id and non-negative quantity");
                         const int weapon_id = content.at("weapon_id").get<int>(); const int quantity = content.at("quantity").get<int>();
@@ -903,6 +907,15 @@ public:
                         if (!weapon_magazine_ids.count(weapon_id) || weapon_magazine_ids.at(weapon_id) != declared) throw std::runtime_error("ship " + std::to_string(ship_id) + " weapon " + std::to_string(weapon_id) + " magazine assignment mismatch");
                     }
                 }
+                auto validate_mount_magazine = [&](const nlohmann::json& mounts, const char* field) {
+                    for (const auto& mount : mounts) if (mount.contains("magazine_id")) {
+                        const auto& id = mount.at("magazine_id");
+                        if (!id.is_string() || !declared_magazine_ids.count(id.get<std::string>()))
+                            throw std::runtime_error("ship " + std::to_string(ship_id) + " " + field + " references undeclared magazine");
+                    }
+                };
+                validate_mount_magazine(ship.value("mounts", nlohmann::json::array()), "mount");
+                validate_mount_magazine(equipment_fit.value("launchers", nlohmann::json::array()), "launcher");
                 int missile_slot = 0;
                 for (const auto& ref : ship.value("weapons", nlohmann::json::array())) {
                     const int weapon_id = ref.at("weapon_id").get<int>();
