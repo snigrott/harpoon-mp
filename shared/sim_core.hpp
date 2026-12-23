@@ -2149,6 +2149,19 @@ private:
                         std::snprintf(w.name, sizeof(w.name), "%s", item.name.c_str());
                         t.weapons[t.weapon_count++] = w;
                     }
+                    // Countermeasures remain defensive stores, not weapon
+                    // categories, but are published so the loadout is visible.
+                    for (const auto& store : e.countermeasure_inventory) {
+                        if (t.weapon_count >= MAX_TRACK_WEAPONS || next_inventory_id == 255) break;
+                        WeaponState w{};
+                        w.weapon_id = next_inventory_id++;
+                        w.weapon_type = 5; // Defensive store / countermeasure.
+                        w.ammo = static_cast<uint8_t>(std::clamp(store.quantity, 0, 255));
+                        w.max_ammo = static_cast<uint16_t>(std::clamp(store.max_quantity, 0, 65535));
+                        w.ready = 0;
+                        std::snprintf(w.name, sizeof(w.name), "%s", store.name.c_str());
+                        t.weapons[t.weapon_count++] = w;
+                    }
                 }
                 t.defense = friendly ? e.defense : DefenseDoctrine{};
                 t.offense = friendly ? e.offense : OffenseDoctrine{};
