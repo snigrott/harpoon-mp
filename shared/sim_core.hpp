@@ -2139,7 +2139,7 @@ private:
                         const bool alternate = item.name == e.alt_weapon_name && e.alt_weapon_name[0] != '\0';
                         const bool gun = item.name == e.gun_name && e.gun_name[0] != '\0';
                         const bool supported = item.supported_by_current_employment_model &&
-                                               item.quantity > 0 && (primary || alternate || gun);
+                                               item.quantity > 0;
                         w.weapon_id = primary ? 0 : alternate ? 1 : gun ? 2 : next_inventory_id++;
                         w.weapon_type = item.category == WeaponInventoryCategory::Gun ? 2 :
                                         item.category == WeaponInventoryCategory::Torpedo ? 4 :
