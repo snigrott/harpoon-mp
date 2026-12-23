@@ -596,6 +596,10 @@
                   ]
                 },
                 "uniqueItems": true
+              },
+              "caliber_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
               }
             },
             "allOf": [
