@@ -1592,10 +1592,10 @@ private:
                     return it == ship->weapon_inventory.end() ? nullptr : &*it;
                 }();
             Entity* target = resolve_contact_target(side, cmd.target_contact_handle);
-            if (!selected) {
-                log_event("WEAPON RELEASE REJECTED: [%s] no inventory item selected", side_str(side));
-            } else if (!target) {
+            if (!target) {
                 log_event("WEAPON RELEASE REJECTED: [%s] unavailable contact", side_str(side));
+            } else if (!selected) {
+                log_event("WEAPON RELEASE REJECTED: [%s] no inventory item selected", side_str(side));
             } else if (selected->category == WeaponInventoryCategory::Gun) {
                 if (ship->gun_cooldown_sec > 0.0) {
                     log_event("GUNFIRE REJECTED: [%s] %s reloading (%.0fs left)",
