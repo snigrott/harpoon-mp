@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/685"
   },
-  "notes": "Representative late Improved Los Angeles / 688i profile using CMO DB3000 platform record 685 (2021 configuration). The 2005 record 549 fit is not carried forward where it differs. Historical commissioning date for USS Columbia remains 1995; CMO configuration year is recorded separately. Research-only public_class_context and source-speed commentary were removed; platform identity and source provenance remain in source and notes. No embarked aircraft; submarine aviation facilities are not fitted.",
+  "notes": "Representative late Improved Los Angeles / 688i profile using CMO DB3000 platform record 685 (2021 configuration). The 2005 record 549 fit is not carried forward where it differs. Historical commissioning date for USS Columbia remains 1995; CMO configuration year is recorded separately. Research-only public_class_context and source-speed commentary were removed; platform identity and source provenance remain in source and notes. No embarked aircraft; submarine aviation facilities are not fitted. The 2021 CMO 685 configuration includes a 533mm Mk67 torpedo-tube launcher identified for Mk48. The exact Mk48 variant and embarked quantity are not stated; the catalogue links a representative Mod 7 CBASS entry while keeping the platform load quantity explicitly unspecified.",
   "class_name": "Improved Los Angeles",
   "hull_number": "SSN 771",
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -98,13 +98,25 @@
       "label": "ADC Mk4 Mod 0 Sonar Jammer",
       "quantity": 7,
       "notes": "Identified in the 2021 CMO 685 CSA Mk2 Mod 4 launcher comment."
+    },
+    {
+      "weapon_id": 999000025,
+      "label": "Mk48 Mod 7 ADCAP CBASS (representative variant)",
+      "quantity": 0,
+      "notes": "CMO platform 685 confirms a 533mm Mk67 TT with Mk48 payload but does not specify the variant or carried count. The catalogue links a representative Mod 7 CBASS profile; quantity remains 0/unspecified rather than inventing a magazine allocation."
     }
   ],
   "mounts": [
     {
       "label": "533mm Mk67 TT",
-      "weapons": [],
-      "notes": "Mk48 torpedo launcher; exact payload variant not verified."
+      "weapons": [
+        {
+          "weapon_id": 999000025,
+          "label": "Mk48 Mod 7 ADCAP CBASS (representative variant)",
+          "quantity": 0
+        }
+      ],
+      "notes": "CMO 2021 configuration: one 533mm Mk67 torpedo-tube launcher; CMO platform record says Mk48 but does not identify exact variant or ready-round count. Representative Mod 7 CBASS profile linked for catalogue display; load quantity remains unspecified."
     },
     {
       "label": "Mk45 VLS [12 Cells]",
@@ -155,10 +167,11 @@
         "comments": "2021, SSN, Mk48.",
         "payloads": [
           {
-            "model": "Mk48 torpedo (variant not stated)",
+            "model": "Mk48 Mod 7 ADCAP CBASS (representative variant)",
             "original_id": null,
-            "status": "unresolved",
-            "notes": "CMO 685 launcher comment identifies Mk48; exact variant/weapon ID not verified."
+            "quantity": 0,
+            "status": "variant_inferred",
+            "notes": "CMO platform 685 says Mk48 without variant; Mod 7 CBASS is linked as a representative modern-service profile, not a confirmed Columbia-specific variant."
           }
         ]
       },
