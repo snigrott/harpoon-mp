@@ -114,18 +114,26 @@ void MainWindow::buildInterface() {
     doctrineForm->addRow("", autoGuns_);
     layout->addWidget(doctrineGroup);
 
-    auto* weapons = new QGroupBox("Weapons", panel);
+    layout->addStretch(1);
+    commandDock->setWidget(panel);
+    addDockWidget(Qt::RightDockWidgetArea, commandDock);
+
+    // Keep the catalogue-backed inventory in its own wide dock. This gives
+    // long weapon names and all four column headers room on the first paint.
+    auto* weaponDock = new QDockWidget("Weapons & Defensive Stores", this);
+    weaponDock->setObjectName("WeaponInventoryDock");
+    auto* weapons = new QWidget(weaponDock);
     auto* weaponLayout = new QVBoxLayout(weapons);
     weaponTable_ = new QTableWidget(0, 4, weapons);
-    weaponTable_->setHorizontalHeaderLabels({"Weapon", "Magazine", "Range", "Status"});
+    weaponTable_->setHorizontalHeaderLabels({"Weapon / Store", "Magazine", "Range", "Status"});
     weaponTable_->verticalHeader()->setVisible(false);
     weaponTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
     weaponTable_->setSelectionMode(QAbstractItemView::SingleSelection);
     weaponTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     weaponTable_->setAlternatingRowColors(true);
-    weaponTable_->setMinimumHeight(125);
-    weaponTable_->setMaximumHeight(220);
+    weaponTable_->setMinimumSize(560, 230);
     weaponTable_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    weaponTable_->horizontalHeader()->setMinimumSectionSize(90);
     weaponTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     weaponTable_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     weaponTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
@@ -141,10 +149,10 @@ void MainWindow::buildInterface() {
     connect(chaffButton, &QPushButton::clicked, this, &MainWindow::deployChaff);
     connect(weaponTable_, &QTableWidget::itemSelectionChanged,
             this, &MainWindow::refreshWeaponControls);
-    layout->addWidget(weapons);
-    layout->addStretch(1);
-    commandDock->setWidget(panel);
-    addDockWidget(Qt::RightDockWidgetArea, commandDock);
+    weaponDock->setWidget(weapons);
+    addDockWidget(Qt::RightDockWidgetArea, weaponDock);
+    splitDockWidget(commandDock, weaponDock, Qt::Vertical);
+    resizeDocks({commandDock, weaponDock}, {330, 330}, Qt::Vertical);
 
     // Independent dock: do not bury the sensor list below the command form
     // and magazine on a laptop-sized display.
@@ -657,7 +665,9 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
             previousId = weaponTable_->item(weaponTable_->currentRow(), 0)->data(Qt::UserRole).toInt();
 
         // Group by physical inventory category, independent of catalogue order.
-        auto categoryOrder = [](uint8_t type) { return type == 2 ? 0 : type == 4 ? 2 : 1; };
+        auto categoryOrder = [](uint8_t type) {
+            return type == 2 ? 0 : type == 4 ? 2 : type == 5 ? 3 : 1;
+        };
         std::vector<const WeaponState*> ordered;
         ordered.reserve(own.weapon_count);
         for (uint8_t w = 0; w < own.weapon_count; ++w) ordered.push_back(&own.weapons[w]);
@@ -678,13 +688,17 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
             const auto* magazineItem = weaponTable_->item(compareRow, 1);
             const auto* rangeItem = weaponTable_->item(compareRow, 2);
             const auto* statusItem = weaponTable_->item(compareRow, 3);
-            const QString status = weapon->weapon_type == 4 ? "Torpedo — not yet employable" :
+            const QString status = weapon->weapon_type == 5 ? "Defensive store" :
+                weapon->weapon_type == 4 ? "Torpedo — not yet employable" :
                 weapon->weapon_type == 3 ? "Carried — not yet employable" :
                 (weapon->ready && weapon->ammo ? "Ready" : "Unavailable");
+            const QString magazine = weapon->max_ammo > 0
+                ? QString("%1/%2").arg(weapon->ammo).arg(weapon->max_ammo)
+                : QString("—");
             rebuild = rebuild || !nameItem || !magazineItem || !rangeItem || !statusItem ||
                 nameItem->data(Qt::UserRole).toUInt() != weapon->weapon_id ||
                 nameItem->text() != QString::fromUtf8(weapon->name) ||
-                magazineItem->text() != QString("%1/%2").arg(weapon->ammo).arg(weapon->max_ammo) ||
+                magazineItem->text() != magazine ||
                 rangeItem->text() != (weapon->range_nm > 0 ? QString("%1 nm").arg(weapon->range_nm, 0, 'f', 1) : QString("—")) ||
                 statusItem->text() != status;
             ++compareRow;
@@ -700,7 +714,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 const int category = categoryOrder(weapon.weapon_type);
                 if (category != previousCategory) {
                     previousCategory = category;
-                    const QString heading = category == 0 ? "GUNS" : category == 1 ? "MISSILES" : "TORPEDOES";
+                    const QString heading = category == 0 ? "GUNS" : category == 1 ? "MISSILES" : category == 2 ? "TORPEDOES" : "COUNTERMEASURES";
                     auto* group = new QTableWidgetItem(heading);
                     group->setFlags(Qt::ItemIsEnabled);
                     group->setBackground(QColor(48, 58, 68));
@@ -715,20 +729,25 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 }
                 auto* nameItem = new QTableWidgetItem(QString::fromUtf8(weapon.name));
                 nameItem->setData(Qt::UserRole, weapon.weapon_id);
-                const bool unavailable = weapon.weapon_type == 3 || weapon.weapon_type == 4;
+                const bool unavailable = weapon.weapon_type == 3 || weapon.weapon_type == 4 || weapon.weapon_type == 5;
                 if (unavailable)
-                    nameItem->setToolTip(weapon.weapon_type == 4
-                        ? "Torpedo inventory is present; torpedo employment is not implemented yet."
-                        : "Carried aboard; this missile role is not supported by the current employment model.");
+                    nameItem->setToolTip(weapon.weapon_type == 5
+                        ? "Defensive store retained separately from weapon employment."
+                        : weapon.weapon_type == 4
+                            ? "Torpedo inventory is present; torpedo employment is not implemented yet."
+                            : "Carried aboard; this missile role is not supported by the current employment model.");
                 else if (!weapon.ready || weapon.ammo == 0)
                     nameItem->setToolTip("Unavailable, empty, or reloading");
                 weaponTable_->setItem(row, 0, nameItem);
                 weaponTable_->setItem(row, 1,
-                    new QTableWidgetItem(QString("%1/%2").arg(weapon.ammo).arg(weapon.max_ammo)));
+                    new QTableWidgetItem(weapon.max_ammo > 0
+                        ? QString("%1/%2").arg(weapon.ammo).arg(weapon.max_ammo)
+                        : QString("—")));
                 weaponTable_->setItem(row, 2,
                     new QTableWidgetItem(weapon.range_nm > 0
                         ? QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1) : QString("—")));
-                const QString status = weapon.weapon_type == 4 ? "Not yet employable" :
+                const QString status = weapon.weapon_type == 5 ? "Defensive store" :
+                    weapon.weapon_type == 4 ? "Not yet employable" :
                     weapon.weapon_type == 3 ? "Not yet employable" :
                     (weapon.ready && weapon.ammo ? "Ready" : "Unavailable");
                 weaponTable_->setItem(row, 3, new QTableWidgetItem(status));
@@ -1254,7 +1273,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
             for (uint8_t i = 0; i < own->weapon_count; ++i) {
                 const auto& weapon = own->weapons[i];
                 if (weapon.weapon_id == slot)
-                    weaponAvailable = weapon.weapon_type != 3 && weapon.ready && weapon.ammo > 0;
+                    weaponAvailable = (weapon.weapon_type == 1 || weapon.weapon_type == 2) && weapon.ready && weapon.ammo > 0;
             }
         }
         selectedWeapon->setEnabled(weaponAvailable);
