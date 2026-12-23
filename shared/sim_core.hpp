@@ -933,7 +933,7 @@ public:
                             (item.category == WeaponInventoryCategory::Gun &&
                              surface_capable && item.max_range_nm > 0.0) ||
                             (item.category == WeaponInventoryCategory::Missile &&
-                             surface_capable && anti_ship_role && missile_slot < 2);
+                             surface_capable && anti_ship_role);
                         ent.weapon_inventory.push_back(std::move(item));
                     }
 
@@ -1188,125 +1188,118 @@ public:
         return false;
     }
 
-    void fire_gun_salvo(Entity& ship, Entity& enemy, double d, bool auto_triggered) {
-        ship.gun_ammo = std::max(0, ship.gun_ammo - ship.gun_rounds_per_salvo);
-        ship.gun_cooldown_sec = ship.gun_reload_sec;
+    void fire_gun_salvo(Entity& ship, Entity& enemy, WeaponInventoryItem& weapon,
+                        double d, bool auto_triggered) {
+        if (weapon.quantity < weapon.rounds_per_salvo || weapon.rounds_per_salvo <= 0) return;
+        weapon.quantity = std::max(0, weapon.quantity - weapon.rounds_per_salvo);
+        ship.gun_ammo = weapon.quantity; // Compatibility/display adapter.
+        ship.gun_cooldown_sec = std::max(0.0, weapon.reload_sec);
 
-        double range_factor = 1.0 - (d / (ship.gun_range_nm * 1.25));
-        double hit_prob = std::clamp(0.35 + range_factor * 0.50, 0.25, 0.85);
+        const double range = weapon.max_range_nm;
+        const double range_factor = range > 0.0 ? 1.0 - (d / (range * 1.25)) : -1.0;
+        const double hit_prob = std::clamp(0.35 + range_factor * 0.50, 0.25, 0.85);
         static thread_local std::mt19937 gun_rng{std::random_device{}()};
         std::uniform_real_distribution<double> roll(0.0, 1.0);
 
         if (roll(gun_rng) <= hit_prob) {
             log_event("GUNFIRE HIT%s: [%s] %s scored direct hits on %s at %.1f nm (Ammo: %d)",
-                      auto_triggered ? " [AUTO]" : "",
-                      side_str(ship.side), ship.gun_name, enemy.name, d, ship.gun_ammo);
-            apply_hull_damage(enemy, ship.gun_damage_dp, ship.gun_name);
+                      auto_triggered ? " [AUTO]" : "", side_str(ship.side),
+                      weapon.name.c_str(), enemy.name, d, weapon.quantity);
+            apply_hull_damage(enemy, static_cast<int>(std::lround(weapon.damage_dp)),
+                              weapon.name.c_str());
         } else {
             log_event("GUNFIRE MISS%s: [%s] %s bracketed %s at %.1f nm (Ammo: %d)",
-                      auto_triggered ? " [AUTO]" : "",
-                      side_str(ship.side), ship.gun_name, enemy.name, d, ship.gun_ammo);
+                      auto_triggered ? " [AUTO]" : "", side_str(ship.side),
+                      weapon.name.c_str(), enemy.name, d, weapon.quantity);
         }
     }
 
-    bool launch_single_missile(Entity& ship, Entity& enemy, bool use_alt, bool auto_triggered) {
-        int& ammo_ref = use_alt ? ship.alt_ammo : ship.ammo;
-        const char* w_name = use_alt ? ship.alt_weapon_name : ship.weapon_name;
-        double w_range = use_alt ? ship.alt_weapon_range_nm : ship.weapon_range_nm;
-        double w_speed = use_alt ? ship.alt_weapon_speed_kts : ship.weapon_speed_kts;
-        int w_dmg = use_alt ? ship.alt_weapon_damage_dp : ship.weapon_damage_dp;
-        const bool director_required = use_alt
-            ? ship.alt_weapon_director_required : ship.weapon_director_required;
-        const auto& director_roles = use_alt
-            ? ship.alt_weapon_director_roles : ship.weapon_director_roles;
-        const auto& target_domains = use_alt
-            ? ship.alt_weapon_target_domains : ship.weapon_target_domains;
-        const auto& seeker_profile = use_alt
-            ? ship.alt_weapon_seeker : ship.weapon_seeker;
+    bool launch_single_missile(Entity& ship, Entity& enemy,
+                                WeaponInventoryItem& weapon, bool auto_triggered) {
+        if (weapon.category != WeaponInventoryCategory::Missile || weapon.quantity <= 0 ||
+            weapon.max_range_nm <= 0.0 || weapon.speed_kts <= 0.0) return false;
 
-        if (ammo_ref <= 0) return false;
-
-        // Weapon target_domains are authoritative for every launcher type
-        // (ship, aircraft, or other platform). A surface-only weapon cannot
-        // attack a submerged target; subsurface-capable weapons can. Treat
-        // periscope depth as subsurface, not surface.
         const char* target_domain = "unknown";
         switch (enemy.vertical.domain) {
             case OperatingDomain::Air: target_domain = "air"; break;
             case OperatingDomain::Surface: target_domain = "surface"; break;
-            case OperatingDomain::Periscope: target_domain = "subsurface"; break;
+            case OperatingDomain::Periscope:
             case OperatingDomain::Submerged: target_domain = "subsurface"; break;
         }
-        if (std::find(target_domains.begin(), target_domains.end(), target_domain) == target_domains.end()) {
+        if (std::find(weapon.target_domains.begin(), weapon.target_domains.end(),
+                      target_domain) == weapon.target_domains.end()) {
             log_event("LAUNCH REJECTED: [%s] %s is not rated for %s targets",
-                      side_str(ship.side), w_name, target_domain);
+                      side_str(ship.side), weapon.name.c_str(), target_domain);
             return false;
         }
 
-        double d = contact_range_nm(ship.side, ship, enemy);
-        // A surface strike requires a side-owned positional solution.
-        // This can come from any friendly radar or from a multi-receiver
-        // passive ESM fix; a single LOB is never sufficient.
-        if (side_fcs_quality(ship.side, enemy) < FireControlQuality::Positional || d > w_range + 0.01) return false;
-
-        // A director is required only when the weapon record explicitly says
-        // director_required=true. A fire-control-quality solution and an
-        // external director are separate concepts: absent that explicit
-        // requirement, radar, ESM or sonar may provide the launch solution.
-        if (director_required) {
-            if (!game_fire_control::has_compatible_director(ship, director_roles, d)) {
-                std::string required_roles_text;
-                if (director_roles.empty()) {
-                    required_roles_text = "director role not catalogued";
-                } else {
-                    for (size_t i = 0; i < director_roles.size(); ++i) {
-                        if (i) required_roles_text += ", ";
-                        required_roles_text += director_roles[i];
-                    }
-                }
-                log_event("LAUNCH REJECTED: [%s] %s requires an active compatible fire-control director (%s)",
-                          side_str(ship.side), w_name, required_roles_text.c_str());
-                return false;
+        const double d = contact_range_nm(ship.side, ship, enemy);
+        if (side_fcs_quality(ship.side, enemy) < FireControlQuality::Positional ||
+            d > weapon.max_range_nm + 0.01) return false;
+        if (weapon.director_required &&
+            !game_fire_control::has_compatible_director(ship, weapon.director_roles, d)) {
+            std::string roles;
+            for (const auto& role : weapon.director_roles) {
+                if (!roles.empty()) roles += ", ";
+                roles += role;
             }
+            if (roles.empty()) roles = "director role not catalogued";
+            log_event("LAUNCH REJECTED: [%s] %s requires an active compatible fire-control director (%s)",
+                      side_str(ship.side), weapon.name.c_str(), roles.c_str());
+            return false;
         }
 
-        ammo_ref--;
-        Entity m{};
-        m.id = next_id++;
-        m.side = ship.side;
-        m.is_missile = true;
-        m.vertical.domain = OperatingDomain::Air;
-        m.contact_type = "unknown_missile";
-        // Missile seeker RF is independent of the launcher's radar. Copy only
-        // the explicit weapon metadata; absent/unknown metadata stays silent.
-        m.radar_active = false;
-        m.missile_seeker = seeker_profile;
-        m.radar_signature = RadarSignature::VerySmall;
-        std::snprintf(m.name, sizeof(m.name), "%s", w_name);
-        m.x_nm = ship.x_nm;
-        m.y_nm = ship.y_nm;
-        m.speed_kts = w_speed;
-        m.missile_damage_dp = w_dmg;
-        m.fuel_remaining_nm = w_range * 1.15;
-        m.missile_initial_fuel_nm = m.fuel_remaining_nm;
-        m.target_id = enemy.id;
-        m.update_missile_seeker_emission(d);
-        entities.push_back(m);
+        --weapon.quantity;
+        // Keep the legacy primary/alternate quantities synchronized only as
+        // compatibility fields; canonical inventory remains authoritative.
+        if (ship.weapon_name[0] && weapon.name == ship.weapon_name) ship.ammo = weapon.quantity;
+        if (ship.alt_weapon_name[0] && weapon.name == ship.alt_weapon_name) ship.alt_ammo = weapon.quantity;
+
+        MissileSeekerRuntime seeker{};
+        const auto seeker_data = weapon.catalogue_attributes.value(
+            "seeker_emission", nlohmann::json::object());
+        seeker.active_radar = seeker_data.value("rf_emission_mode", std::string("unknown")) == "active_radar";
+        const auto activation = seeker_data.value(
+            "rf_emission_activation_phase", std::string("unknown"));
+        if (activation == "launch") seeker.activation_phase = MissileSeekerActivationPhase::Launch;
+        else if (activation == "midcourse") seeker.activation_phase = MissileSeekerActivationPhase::Midcourse;
+        else if (activation == "terminal_acquisition") seeker.activation_phase = MissileSeekerActivationPhase::TerminalAcquisition;
+        else if (activation == "never") seeker.activation_phase = MissileSeekerActivationPhase::Never;
+        else seeker.activation_phase = MissileSeekerActivationPhase::Unknown;
+        seeker.terminal_activation_range_nm = std::max(2.0, weapon.max_range_nm * 0.25);
+        seeker.midcourse_activation_distance_nm = weapon.max_range_nm * 0.5;
+
+        Entity missile{};
+        missile.id = next_id++;
+        missile.side = ship.side;
+        missile.is_missile = true;
+        missile.vertical.domain = OperatingDomain::Air;
+        missile.contact_type = "unknown_missile";
+        missile.radar_active = false;
+        missile.missile_seeker = seeker;
+        missile.radar_signature = RadarSignature::VerySmall;
+        std::snprintf(missile.name, sizeof(missile.name), "%s", weapon.name.c_str());
+        missile.x_nm = ship.x_nm;
+        missile.y_nm = ship.y_nm;
+        missile.speed_kts = weapon.speed_kts;
+        missile.missile_damage_dp = static_cast<int>(std::lround(weapon.damage_dp));
+        missile.fuel_remaining_nm = weapon.max_range_nm * 1.15;
+        missile.missile_initial_fuel_nm = missile.fuel_remaining_nm;
+        missile.target_id = enemy.id;
+        missile.update_missile_seeker_emission(d);
+        entities.push_back(missile);
         log_event("LAUNCH%s: [%s] %s fired #%u %s at #%u %s (Range: %.1f nm, Ammo left: %d)",
-                  auto_triggered ? " [AUTO]" : "",
-                  side_str(ship.side), ship.name, m.id, m.name, enemy.id, enemy.name, d, ammo_ref);
-        // The launcher knows its own weapon and measured solution, but not
-        // necessarily the enemy's authoritative identity.
+                  auto_triggered ? " [AUTO]" : "", side_str(ship.side), ship.name,
+                  missile.id, missile.name, enemy.id, enemy.name, d, weapon.quantity);
         const SideContact* observed_target = contact_for(ship.side, enemy.id);
-        const std::string target_designation = observed_target
+        const std::string designation = observed_target
             ? contact_designators.format(observed_target->contact_type, observed_target->track_number)
             : "CONTACT-UNKNOWN";
         char safe_launch[384]{};
         std::snprintf(safe_launch, sizeof(safe_launch),
                       "[T+%06.1fs] LAUNCH%s: [%s] %s fired %s at %s (Est Range: %.1f nm, Ammo left: %d)",
-                      sim_time, auto_triggered ? " [AUTO]" : "",
-                      side_str(ship.side), ship.name, m.name,
-                      target_designation.c_str(), d, ammo_ref);
+                      sim_time, auto_triggered ? " [AUTO]" : "", side_str(ship.side),
+                      ship.name, missile.name, designation.c_str(), d, weapon.quantity);
         queue_side_event(ship.side, safe_launch);
         return true;
     }
@@ -1372,11 +1365,16 @@ public:
 
         if (candidates.empty()) return;
 
-        if (ship.offense.auto_guns && ship.gun_cooldown_sec <= 0.0 &&
-            ship.gun_ammo > 0) {
+        if (ship.offense.auto_guns && ship.gun_cooldown_sec <= 0.0) {
             for (const auto& candidate : candidates) {
-                if (candidate.range <= ship.gun_range_nm) {
-                    fire_gun_salvo(ship, *candidate.target, candidate.range, true);
+                auto gun = std::find_if(ship.weapon_inventory.begin(), ship.weapon_inventory.end(),
+                    [](const WeaponInventoryItem& item) {
+                        return item.category == WeaponInventoryCategory::Gun &&
+                               item.quantity >= item.rounds_per_salvo &&
+                               item.rounds_per_salvo > 0 && item.max_range_nm > 0.0;
+                    });
+                if (gun != ship.weapon_inventory.end() && candidate.range <= gun->max_range_nm) {
+                    fire_gun_salvo(ship, *candidate.target, *gun, candidate.range, true);
                     break;
                 }
             }
@@ -1389,30 +1387,25 @@ public:
         const int salvo_size =
             std::clamp(static_cast<int>(ship.offense.missile_salvo_size), 1, 4);
 
-        // Each target is evaluated against the weapon systems loaded for the ship.
         for (const auto& candidate : candidates) {
             Entity& target = *candidate.target;
             int fired = 0;
-
-            auto employ_missile = [&](bool alternate, double weapon_range) {
-                int& ammunition = alternate ? ship.alt_ammo : ship.ammo;
-                const double release_range = weapon_range * range_pct;
-                const int available = std::max(0, ammunition - reserve);
-                const int rounds = std::min(salvo_size, available);
-                if (candidate.range > release_range + 0.01 || rounds <= 0) return;
-                for (int n = 0; n < rounds; ++n) {
-                    if (launch_single_missile(ship, target, alternate, true)) ++fired;
-                }
-            };
-
-            if (ship.weapon_name[0] != '\0')
-                employ_missile(false, ship.weapon_range_nm);
-            if (ship.alt_weapon_name[0] != '\0')
-                employ_missile(true, ship.alt_weapon_range_nm);
-
+            for (auto& weapon : ship.weapon_inventory) {
+                if (weapon.category != WeaponInventoryCategory::Missile ||
+                    !weapon.supported_by_current_employment_model ||
+                    weapon.quantity <= reserve || weapon.max_range_nm <= 0.0) continue;
+                if (candidate.range > weapon.max_range_nm * range_pct + 0.01) continue;
+                if (std::find(weapon.target_domains.begin(), weapon.target_domains.end(),
+                              target.vertical.domain == OperatingDomain::Air ? "air" :
+                              (target.vertical.domain == OperatingDomain::Surface ? "surface" : "subsurface"))
+                    == weapon.target_domains.end()) continue;
+                const int rounds = std::min(salvo_size, weapon.quantity - reserve);
+                for (int n = 0; n < rounds; ++n)
+                    if (launch_single_missile(ship, target, weapon, true)) ++fired;
+            }
             if (fired > 0) {
                 ship.salvo_cooldown_sec = 20.0;
-                break; // Allocate this salvo to one target; reassess next cycle.
+                break;
             }
         }
     }
@@ -1576,69 +1569,72 @@ private:
             }
         }
 
-        if (cmd.fire_gun) {
-            if (ship->gun_cooldown_sec > 0.0) {
+        auto weapon_for_slot = [&](uint8_t slot) -> WeaponInventoryItem* {
+            uint8_t next_id = 3;
+            for (auto& item : ship->weapon_inventory) {
+                const bool primary = ship->weapon_name[0] && item.name == ship->weapon_name;
+                const bool alternate = ship->alt_weapon_name[0] && item.name == ship->alt_weapon_name;
+                const bool gun = ship->gun_name[0] && item.name == ship->gun_name;
+                const uint8_t id = primary ? 0 : alternate ? 1 : gun ? 2 : next_id++;
+                if (id == slot) return &item;
+            }
+            return nullptr;
+        };
+
+        if (cmd.fire_gun || (cmd.fire_missile && cmd.weapon_slot == 2)) {
+            WeaponInventoryItem* gun = cmd.fire_missile
+                ? weapon_for_slot(cmd.weapon_slot)
+                : [&]() -> WeaponInventoryItem* {
+                    auto it = std::find_if(ship->weapon_inventory.begin(), ship->weapon_inventory.end(),
+                        [](const WeaponInventoryItem& item) {
+                            return item.category == WeaponInventoryCategory::Gun;
+                        });
+                    return it == ship->weapon_inventory.end() ? nullptr : &*it;
+                }();
+            if (!gun || gun->category != WeaponInventoryCategory::Gun) {
+                log_event("GUNFIRE REJECTED: [%s] no compatible gun inventory selected", side_str(side));
+            } else if (ship->gun_cooldown_sec > 0.0) {
                 log_event("GUNFIRE REJECTED: [%s] %s reloading (%.0fs left)",
-                          side_str(side), ship->gun_name, std::ceil(ship->gun_cooldown_sec));
-            } else if (ship->gun_ammo <= 0) {
-                log_event("GUNFIRE REJECTED: [%s] %s out of shells!",
-                          side_str(side), ship->gun_name);
+                          side_str(side), gun->name.c_str(), std::ceil(ship->gun_cooldown_sec));
+            } else if (gun->quantity < gun->rounds_per_salvo || gun->rounds_per_salvo <= 0) {
+                log_event("GUNFIRE REJECTED: [%s] %s out of ammunition",
+                          side_str(side), gun->name.c_str());
             } else {
                 Entity* enemy = resolve_contact_target(side, cmd.target_contact_handle);
                 if (!enemy) {
                     log_event("GUNFIRE REJECTED: [%s] unavailable contact", side_str(side));
                 } else {
-                    const FireControlQuality quality = side_fcs_quality(side, *enemy);
                     const double d = contact_range_nm(side, *ship, *enemy);
-                    if (quality < FireControlQuality::Positional) {
+                    if (side_fcs_quality(side, *enemy) < FireControlQuality::Positional)
                         log_contact_solution_rejection("GUNFIRE REJECTED", side, enemy->id);
-                    } else if (d > ship->gun_range_nm) {
+                    else if (d > gun->max_range_nm)
                         log_event("GUNFIRE REJECTED: [%s] %s out of range (%.1f > %.1f nm)",
-                                  side_str(side), ship->gun_name, d, ship->gun_range_nm);
-                    } else {
-                        fire_gun_salvo(*ship, *enemy, d, false);
-                    }
+                                  side_str(side), gun->name.c_str(), d, gun->max_range_nm);
+                    else
+                        fire_gun_salvo(*ship, *enemy, *gun, d, false);
                 }
             }
         }
 
-        if (cmd.fire_missile) {
+        if (cmd.fire_missile && cmd.weapon_slot != 2) {
             Entity* target = resolve_contact_target(side, cmd.target_contact_handle);
+            WeaponInventoryItem* weapon = weapon_for_slot(cmd.weapon_slot);
             if (!target) {
                 log_event("WEAPON RELEASE REJECTED: [%s] unavailable contact", side_str(side));
+            } else if (!weapon || weapon->category != WeaponInventoryCategory::Missile ||
+                       !weapon->supported_by_current_employment_model) {
+                log_event("WEAPON RELEASE REJECTED: [%s] selected weapon is not currently employable",
+                          side_str(side));
+            } else if (side_fcs_quality(side, *target) < FireControlQuality::Positional) {
+                log_contact_solution_rejection("WEAPON RELEASE REJECTED", side, target->id);
+            } else if (weapon->quantity <= 0) {
+                log_event("LAUNCH REJECTED: [%s] %s out of ammunition",
+                          side_str(side), weapon->name.c_str());
+            } else if (contact_range_nm(side, *ship, *target) > weapon->max_range_nm) {
+                log_event("LAUNCH REJECTED: [%s] %s out of range",
+                          side_str(side), weapon->name.c_str());
             } else {
-                const double d = contact_range_nm(side, *ship, *target);
-                const FireControlQuality fcs_quality = side_fcs_quality(side, *target);
-                if (fcs_quality < FireControlQuality::Positional) {
-                    log_contact_solution_rejection("WEAPON RELEASE REJECTED", side, target->id);
-                } else if (cmd.weapon_slot == 0) {
-                    if (ship->ammo <= 0)
-                        log_event("LAUNCH REJECTED: [%s] %s out of ammunition", side_str(side), ship->weapon_name);
-                    else if (d > ship->weapon_range_nm)
-                        log_event("LAUNCH REJECTED: [%s] %s out of range (%.1f > %.1f nm)",
-                                  side_str(side), ship->weapon_name, d, ship->weapon_range_nm);
-                    else
-                        launch_single_missile(*ship, *target, false, false);
-                } else if (cmd.weapon_slot == 1) {
-                    if (ship->alt_weapon_name[0] == '\0' || ship->alt_ammo <= 0)
-                        log_event("LAUNCH REJECTED: [%s] Secondary weapon unavailable or out of ammunition", side_str(side));
-                    else if (d > ship->alt_weapon_range_nm)
-                        log_event("LAUNCH REJECTED: [%s] %s out of range (%.1f > %.1f nm)",
-                                  side_str(side), ship->alt_weapon_name, d, ship->alt_weapon_range_nm);
-                    else
-                        launch_single_missile(*ship, *target, true, false);
-                } else if (cmd.weapon_slot == 2) {
-                    if (ship->gun_ammo <= 0 || ship->gun_cooldown_sec > 0.0)
-                        log_event("GUNFIRE REJECTED: [%s] %s unavailable or reloading", side_str(side), ship->gun_name);
-                    else if (d > ship->gun_range_nm)
-                        log_event("GUNFIRE REJECTED: [%s] %s out of range (%.1f > %.1f nm)",
-                                  side_str(side), ship->gun_name, d, ship->gun_range_nm);
-                    else
-                        fire_gun_salvo(*ship, *target, d, false);
-                } else {
-                    log_event("WEAPON RELEASE REJECTED: [%s] Unsupported platform weapon index %u",
-                              side_str(side), cmd.weapon_slot);
-                }
+                launch_single_missile(*ship, *target, *weapon, false);
             }
         }
     }
