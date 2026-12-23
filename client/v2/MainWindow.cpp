@@ -19,6 +19,7 @@
 #include <QCheckBox>
 #include <QTableWidget>
 #include <QHeaderView>
+#include <QColor>
 #include <QPushButton>
 #include <QStatusBar>
 #include <QSignalBlocker>
@@ -234,7 +235,7 @@ void MainWindow::buildInterface() {
             const uint32_t weaponId = weaponTable_->item(row, 0)->data(Qt::UserRole).toUInt();
             for (uint8_t i = 0; i < own->weapon_count; ++i) {
                 if (own->weapons[i].weapon_id == weaponId) {
-                    weaponReady = own->weapons[i].weapon_type != 3 &&
+                    weaponReady = (own->weapons[i].weapon_type == 1 || own->weapons[i].weapon_type == 2) &&
                                   own->weapons[i].ready && own->weapons[i].ammo > 0;
                     break;
                 }
