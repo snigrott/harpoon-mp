@@ -10,18 +10,18 @@
     ],
     "url": "https://cmo-db.com/en/cmo/submarine/130"
   },
-  "description": "533mm Soviet/Russian dual-purpose heavyweight torpedo for anti-submarine and anti-surface use.",
-  "notes": "Bespoke Harpoon-MP catalogue record because a distinct current CMO DB3000 weapon-record ID could not be verified. CMO DB3000 submarine record 130 explicitly identifies USET-80K in the 1992 Victor III 533mm torpedo-tube fit. Public legacy CMO-derived reference material describes the 1990-era 2,000 kg, 7.9 m torpedo with active/passive acoustic and wake-homing seeker capability, bearing-only launch and re-attack. CMO platform record 130 lists two-way torpedo wire control; wire guidance is represented as a platform-supported capability, not as a separately verified USET-80K-specific parameter. The nominal 5 nm range is consistent with the reference's 9.3 km range; exact speed and warhead damage are not asserted.",
+  "description": "533mm Soviet/Russian dual-purpose heavyweight torpedo for anti-submarine and anti-surface use, with active/passive acoustic and acoustic wake-homing modes.",
+  "notes": "Bespoke Harpoon-MP catalogue record because a distinct current CMO DB3000 weapon-record ID could not be verified. CMO DB3000 submarine record 130 identifies USET-80K in the 1992 Victor III 533mm torpedo-tube fit. Updated game performance values use the supplied Harpoon V/reference profile: 43 kt cruise, 48 kt maximum, and approximately 18 km (9.7 nmi) cruise range. Damage is a derived contact-fuze estimate using a representative 250 kg charge and TE 1.25; the source material gives a 200–300 kg warhead range rather than a verified exact USET-80K charge mass. Magnetic influence-fuze damage is not yet represented by the current single-value damage model. USET-80K is not wire-guided; do not inherit the Victor III platform's generic two-way wire-control capability as a weapon attribute.",
   "game_attributes": {
     "target_domains": [
       "surface",
       "subsurface"
     ],
     "min_range_nm": 0,
-    "max_range_nm": 5,
-    "speed_kts": null,
-    "damage_dp": null,
-    "guidance": "Active/passive acoustic and wake homing",
+    "max_range_nm": 9.7,
+    "speed_kts": 43,
+    "damage_dp": 82,
+    "guidance": "Passive/active acoustic homing against submarines; acoustic wake homing against surface ships (Keramika seeker); no wire guidance",
     "role": "dual_role",
     "caliber_mm": 533,
     "fire_control": {
@@ -31,7 +31,7 @@
       "director_required": false,
       "director_roles": [],
       "post_launch_support": [
-        "wire_guidance"
+        "none"
       ],
       "terminal_seeker": [
         "active_acoustic",
@@ -39,23 +39,65 @@
         "wake"
       ],
       "confidence": "medium",
-      "notes": "CMO-derived reference data identifies active/passive acoustic and wake-homing seeker modes, bearing-only launch and re-attack. The Victor III platform record lists two-way torpedo wire control. Exact USET-80K wire-control compatibility and launch datum requirements are not independently confirmed here; do not infer a required external weapon director."
+      "notes": "Autonomous acoustic and wake-homing seeker modes; no wire guidance or external weapon director. Reference profile reports bearing-only launch capability, but the current Harpoon-MP torpedo employment path still requires a positional launch solution. The game model does not yet simulate acoustic search patterns, seeker acquisition, re-attack, or distinct influence-fuze effects."
     }
   },
   "source_parameters": {
-    "reference_model": "USET-80K (1990)",
+    "reference_model": "USET-80K",
     "length_m": 7.9,
     "diameter_m": 0.533,
     "weight_kg": 2000,
     "seeker_detection_range_km": 2.8,
-    "nominal_range_km": 9.3,
+    "nominal_range_km": 18,
+    "cruise_speed_kts": 43,
+    "maximum_speed_kts": 48,
+    "seeker": "Keramika",
     "seeker_modes": [
       "active_acoustic",
       "passive_acoustic",
       "wake"
     ],
-    "source_note": "CMO DB3000 submarine platform record 130 explicitly lists USET-80K in its 533mm TT fit. Physical dimensions, seeker modes, and nominal range are supplemented from the legacy public CMANO-DB USET-80K entry (legacy reference ID 2178); that legacy ID is not treated as a current DB3000 weapon ID. Exact CMO DB3000 weapon-level ID is unverified.",
+    "wire_guidance": false,
+    "launch_depth_max_m": 400,
+    "target_depth_max_m": 1000,
+    "warhead_charge_weight_kg": {
+      "minimum": 200,
+      "representative": 250,
+      "maximum": 300,
+      "confidence": "estimated range; exact USET-80K charge mass not verified"
+    },
+    "fuzes": [
+      "contact",
+      "magnetic_influence"
+    ],
+    "source_note": "Performance and seeker profile updated from the user-provided Harpoon V/subsim and Weaponsystems reference summary. Existing physical dimensions and legacy reference association retained. The 18 km range is approximately 9.7 nmi. Depth values are represented as reference envelope data and are not yet enforced by the runtime employment model.",
     "legacy_reference_id": 2178,
     "legacy_reference_database": "CMANO-DB legacy public reference (not asserted as a current CMO DB3000 weapon ID)"
+  },
+  "derived_attributes": {
+    "contact_fuze_damage": {
+      "formula": "12.1 * (W_kg * TNT_equivalence)^(1/3)",
+      "representative_charge_weight_kg": 250,
+      "tnt_equivalence": 1.25,
+      "damage_points_unrounded": 82.11,
+      "damage_points": 82,
+      "assumption": "Representative midpoint charge with aluminized-fill TNT equivalence; gameplay DP rounded to nearest integer.",
+      "sensitivity": {
+        "200kg_at_TE_1_0": 71,
+        "200kg_at_TE_1_25": 76,
+        "200kg_at_TE_1_30": 77,
+        "250kg_at_TE_1_0": 76,
+        "250kg_at_TE_1_25": 82,
+        "250kg_at_TE_1_30": 83,
+        "300kg_at_TE_1_0": 81,
+        "300kg_at_TE_1_25": 87,
+        "300kg_at_TE_1_30": 88
+      }
+    },
+    "magnetic_influence_fuze": {
+      "present": true,
+      "damage_model": "not_implemented",
+      "notes": "Influence-fuze under-keel effects require a separate damage calculation and hull-girder/critical-damage treatment; do not silently apply the contact-fuze DP value to this mode."
+    }
   }
 }
