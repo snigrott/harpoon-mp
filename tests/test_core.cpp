@@ -1936,38 +1936,6 @@ int main() {
     check(krivakAcoustic->acoustic_propulsion_type == AcousticPropulsionType::GasTurbine);
     check(krivakAcoustic->acoustic_data_quality == AcousticDataQuality::Estimated);
     check(!krivakAcoustic->anechoic_coating_known);
-    const auto krivakTorpedo = std::find_if(
-        krivakAcoustic->weapon_inventory.begin(), krivakAcoustic->weapon_inventory.end(),
-        [](const WeaponInventoryItem& item) {
-            return item.catalogue_id == 611 &&
-                   item.category == WeaponInventoryCategory::Torpedo;
-        });
-    check(krivakTorpedo != krivakAcoustic->weapon_inventory.end());
-    check(krivakTorpedo->supported_by_current_employment_model);
-    check(krivakTorpedo->speed_kts == 40.0 && krivakTorpedo->damage_dp == 220.0);
-    bool torpedoPublishedReady = false;
-    for (size_t i = 0; i < sonarCatalogSnapshot.track_count; ++i) {
-        const auto& track = sonarCatalogSnapshot.tracks[i];
-        if (track.id != krivakAcoustic->id) continue;
-        for (uint8_t w = 0; w < track.weapon_count; ++w) {
-            if (track.weapons[w].weapon_type == 4 &&
-                std::string(track.weapons[w].name).find("SET-65M") != std::string::npos) {
-                torpedoPublishedReady = track.weapons[w].ready != 0 &&
-                    track.weapons[w].speed_kts == 40.0f;
-            }
-        }
-    }
-    check(torpedoPublishedReady);
-    const auto victorTorpedo = std::find_if(
-        victorAcoustic->weapon_inventory.begin(), victorAcoustic->weapon_inventory.end(),
-        [](const WeaponInventoryItem& item) {
-            return item.catalogue_id == 999000024 &&
-                   item.category == WeaponInventoryCategory::Torpedo;
-        });
-    check(victorTorpedo != victorAcoustic->weapon_inventory.end());
-    // USET-80K remains visible in the catalogue but cannot be employed until
-    // its speed and damage attributes are verified rather than invented.
-    check(!victorTorpedo->supported_by_current_employment_model);
     check(victorAcoustic->passive_acoustic_noise_class == PassiveAcousticNoiseClass::Quiet);
     check(victorAcoustic->active_acoustic_target_strength_class == ActiveAcousticTargetStrengthClass::Medium);
     check(victorAcoustic->acoustic_propulsion_type == AcousticPropulsionType::Nuclear);

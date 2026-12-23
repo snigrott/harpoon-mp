@@ -161,7 +161,7 @@ inline JoinResultCode evaluate_join(const JoinPacket& request, bool joined) {
 
 struct WeaponState {
     uint8_t weapon_id;       // Stable per-platform inventory index
-    uint8_t weapon_type;     // 1 = surface missile, 2 = gun, 3 = carried inventory-only, 4 = torpedo (reserved)
+    uint8_t weapon_type;     // 1 = missile, 2 = gun, 3 = inventory-only, 4 = torpedo
     uint8_t ammo;
     uint8_t ready;
     uint16_t max_ammo;
