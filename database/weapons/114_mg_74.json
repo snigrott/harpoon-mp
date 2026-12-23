@@ -12,7 +12,7 @@
     "url": "https://cmo-db.com/en/cmo/weapon/114"
   },
   "description": "Expendable submarine-launched acoustic decoy.",
-  "notes": "CMO classifies this as Decoy (Expendable), although the Victor III platform record associates it with a 533mm torpedo tube. Do not model as a conventional torpedo.",
+  "notes": "CMO classifies this as Decoy (Expendable), although the Victor III platform record associates it with a 533mm torpedo tube. Do not model as a conventional torpedo. The 533mm tube-launch diameter is represented as a game compatibility attribute for the Victor III fit.",
   "game_attributes": {
     "target_domains": [
       "subsurface"
@@ -35,6 +35,7 @@
       ],
       "confidence": "high",
       "notes": "Submarine countermeasure/decoy. It is not a target-engaging weapon and has no fire-control solution requirement."
-    }
+    },
+    "caliber_mm": 533
   }
 }
