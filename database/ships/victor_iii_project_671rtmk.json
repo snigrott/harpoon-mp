@@ -161,19 +161,22 @@
       "weapon_id": 114,
       "label": "MG-74",
       "quantity": 2,
-      "notes": "Two MG-74 expendable acoustic decoys; tube-launched and counted against the shared 18-item 533mm magazine (not an independent external magazine)."
+      "notes": "Two MG-74 expendable acoustic decoys; tube-launched and counted against the shared 18-item 533mm magazine (not an independent external magazine).",
+      "magazine_id": "victor_533mm"
     },
     {
       "weapon_id": 1680,
       "label": "65-76 Kit WH",
       "quantity": 6,
-      "notes": "Six 65-76 Kit WH heavy torpedoes in the dedicated six-item 650mm magazine; two 650mm bow tubes."
+      "notes": "Six 65-76 Kit WH heavy torpedoes in the dedicated six-item 650mm magazine; two 650mm bow tubes.",
+      "magazine_id": "victor_650mm"
     },
     {
       "weapon_id": 999000024,
       "label": "USET-80K",
       "quantity": 16,
-      "notes": "Sixteen USET-80K torpedoes in this representative loadout; shares the 18-item 533mm magazine with two MG-74 decoys. Other 533mm-compatible weapons can replace items within this same pool."
+      "notes": "Sixteen USET-80K torpedoes in this representative loadout; shares the 18-item 533mm magazine with two MG-74 decoys. Other 533mm-compatible weapons can replace items within this same pool.",
+      "magazine_id": "victor_533mm"
     },
     {
       "weapon_id": 3624,
@@ -313,8 +316,12 @@
             "model": "65-76 Kit WH",
             "original_id": 1680,
             "quantity": 6,
-            "status": "verified"
+            "status": "verified",
+            "weapon_id": 1680
           }
+        ],
+        "compatible_categories": [
+          "torpedo"
         ]
       },
       {
@@ -327,14 +334,20 @@
             "model": "USET-80K",
             "original_id": null,
             "quantity": 16,
-            "status": "verified"
+            "status": "verified",
+            "weapon_id": 999000024
           },
           {
             "model": "MG-74 Korund",
             "original_id": 114,
             "quantity": 2,
-            "status": "verified"
+            "status": "verified",
+            "weapon_id": 114
           }
+        ],
+        "compatible_categories": [
+          "torpedo",
+          "countermeasure"
         ]
       }
     ],
