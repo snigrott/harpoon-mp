@@ -71,6 +71,7 @@ struct Entity {
     int platform_source_id = 0;
     Side side = Side::Neutral;
     bool is_missile = false;
+    bool is_torpedo = false;
     bool is_submarine = false; // Internal search-domain eligibility; never copied to contact knowledge.
     std::string contact_type = "surface";
     bool radar_active = false;
@@ -929,11 +930,17 @@ public:
                         }
                         const bool anti_ship_role =
                             item.role == "anti_ship" || item.role == "dual_role";
+                        const bool torpedo_employment_data_complete =
+                            item.category == WeaponInventoryCategory::Torpedo &&
+                            item.max_range_nm > 0.0 && item.speed_kts > 0.0 &&
+                            item.damage_dp > 0.0 && launch_solution == "positional" &&
+                            !item.target_domains.empty();
                         item.supported_by_current_employment_model =
                             (item.category == WeaponInventoryCategory::Gun &&
                              surface_capable && item.max_range_nm > 0.0) ||
                             (item.category == WeaponInventoryCategory::Missile &&
-                             surface_capable && anti_ship_role);
+                             surface_capable && anti_ship_role) ||
+                            torpedo_employment_data_complete;
                         ent.weapon_inventory.push_back(std::move(item));
                     }
 
@@ -1212,6 +1219,86 @@ public:
                       auto_triggered ? " [AUTO]" : "", side_str(ship.side),
                       weapon.name.c_str(), enemy.name, d, weapon.quantity);
         }
+    }
+
+    bool launch_single_torpedo(Entity& ship, Entity& enemy,
+                                WeaponInventoryItem& weapon, bool auto_triggered) {
+        if (weapon.category != WeaponInventoryCategory::Torpedo ||
+            !weapon.supported_by_current_employment_model || weapon.quantity <= 0 ||
+            weapon.max_range_nm <= 0.0 || weapon.speed_kts <= 0.0 ||
+            weapon.damage_dp <= 0.0 || weapon.launch_solution != "positional")
+            return false;
+
+        const char* target_domain = "unknown";
+        switch (enemy.vertical.domain) {
+            case OperatingDomain::Air: target_domain = "air"; break;
+            case OperatingDomain::Surface: target_domain = "surface"; break;
+            case OperatingDomain::Periscope:
+            case OperatingDomain::Submerged: target_domain = "subsurface"; break;
+        }
+        if (std::find(weapon.target_domains.begin(), weapon.target_domains.end(),
+                      target_domain) == weapon.target_domains.end()) {
+            log_event("TORPEDO RELEASE REJECTED: [%s] %s is not rated for %s targets",
+                      side_str(ship.side), weapon.name.c_str(), target_domain);
+            return false;
+        }
+
+        const double d = contact_range_nm(ship.side, ship, enemy);
+        if (side_fcs_quality(ship.side, enemy) < FireControlQuality::Positional) {
+            log_contact_solution_rejection("TORPEDO RELEASE REJECTED", ship.side, enemy.id);
+            return false;
+        }
+        if (d + 1e-9 < weapon.min_range_nm || d > weapon.max_range_nm + 0.01) {
+            log_event("TORPEDO RELEASE REJECTED: [%s] %s outside launch envelope (%.1f nm; %.1f-%.1f nm)",
+                      side_str(ship.side), weapon.name.c_str(), d,
+                      weapon.min_range_nm, weapon.max_range_nm);
+            return false;
+        }
+        if (weapon.director_required &&
+            !game_fire_control::has_compatible_director(ship, weapon.director_roles, d)) {
+            log_event("TORPEDO RELEASE REJECTED: [%s] %s requires an active compatible torpedo director",
+                      side_str(ship.side), weapon.name.c_str());
+            return false;
+        }
+
+        --weapon.quantity;
+        Entity torpedo{};
+        torpedo.id = next_id++;
+        torpedo.side = ship.side;
+        torpedo.is_missile = true; // Existing contact/track transport treats moving weapons uniformly.
+        torpedo.is_torpedo = true;
+        torpedo.vertical.domain = OperatingDomain::Submerged;
+        torpedo.contact_type = "torpedo";
+        torpedo.radar_active = false;
+        torpedo.missile_seeker_emitting = false;
+        torpedo.radar_signature = RadarSignature::VerySmall;
+        std::snprintf(torpedo.name, sizeof(torpedo.name), "%s", weapon.name.c_str());
+        torpedo.x_nm = ship.x_nm;
+        torpedo.y_nm = ship.y_nm;
+        torpedo.speed_kts = weapon.speed_kts;
+        torpedo.missile_damage_dp = static_cast<int>(std::lround(weapon.damage_dp));
+        torpedo.fuel_remaining_nm = weapon.max_range_nm;
+        torpedo.missile_initial_fuel_nm = weapon.max_range_nm;
+        torpedo.target_id = enemy.id;
+        torpedo.heading_deg = std::fmod(
+            std::atan2(enemy.x_nm - ship.x_nm, enemy.y_nm - ship.y_nm) * 180.0 /
+                3.14159265358979323846 + 360.0, 360.0);
+        entities.push_back(torpedo);
+
+        const SideContact* observed_target = contact_for(ship.side, enemy.id);
+        const std::string designation = observed_target
+            ? contact_designators.format(observed_target->contact_type, observed_target->track_number)
+            : "CONTACT-UNKNOWN";
+        char safe_launch[384]{};
+        std::snprintf(safe_launch, sizeof(safe_launch),
+                      "[T+%06.1fs] TORPEDO LAUNCH%s: [%s] %s released %s toward %s (Est Range: %.1f nm, Ammo left: %d)",
+                      sim_time, auto_triggered ? " [AUTO]" : "", side_str(ship.side),
+                      ship.name, torpedo.name, designation.c_str(), d, weapon.quantity);
+        queue_side_event(ship.side, safe_launch);
+        log_event("TORPEDO LAUNCH%s: [%s] %s released #%u %s toward #%u %s (Range: %.1f nm, Ammo left: %d)",
+                  auto_triggered ? " [AUTO]" : "", side_str(ship.side), ship.name,
+                  torpedo.id, torpedo.name, enemy.id, enemy.name, d, weapon.quantity);
+        return true;
     }
 
     bool launch_single_missile(Entity& ship, Entity& enemy,
@@ -1627,6 +1714,9 @@ private:
                 } else {
                     launch_single_missile(*ship, *target, *selected, false);
                 }
+            } else if (selected->category == WeaponInventoryCategory::Torpedo &&
+                       selected->supported_by_current_employment_model) {
+                launch_single_torpedo(*ship, *target, *selected, false);
             } else {
                 log_event("WEAPON RELEASE REJECTED: [%s] selected inventory item has no employment model",
                           side_str(side));
@@ -1783,6 +1873,27 @@ public:
                 double dy = tgt->y_nm - e.y_nm;
                 double dist = std::hypot(dx, dy);
 
+                if (e.is_torpedo) {
+                    if (dist <= 0.10) {
+                        const SideContact* target_contact = contact_for(e.side, tgt->id);
+                        const std::string designation = target_contact
+                            ? contact_designators.format(target_contact->contact_type,
+                                                         target_contact->track_number)
+                            : "CONTACT-UNKNOWN";
+                        char impact_report[384]{};
+                        std::snprintf(impact_report, sizeof(impact_report),
+                                      "[T+%06.1fs] TORPEDO IMPACT: [%s] Weapon struck %s (damage unconfirmed)",
+                                      sim_time, side_str(e.side), designation.c_str());
+                        queue_side_event(e.side, impact_report);
+                        log_event("TORPEDO HIT: [%s] %s struck #%u %s at %.2f nm",
+                                  side_str(e.side), e.name, tgt->id, tgt->name, dist);
+                        e.alive = false;
+                        apply_hull_damage(*tgt, e.missile_damage_dp, e.name);
+                        continue;
+                    }
+                    e.heading_deg = std::fmod(
+                        std::atan2(dx, dy) * RAD2DEG + 360.0, 360.0);
+                } else {
                 if (dist <= 2.5 && tgt->chaff_timer_sec > 0.0) {
                     if (roll(rng) < 0.25) {
                         log_event("SOFT-KILL: [%s] %s chaff seduced #%u %s at %.2f nm!",
@@ -1854,13 +1965,21 @@ public:
                 }
 
                 e.heading_deg = std::fmod(std::atan2(dx, dy) * RAD2DEG + 360.0, 360.0);
+                }
             }
 
             double dist_nm = e.speed_kts * (dt_sec / 3600.0);
             e.x_nm += std::sin(e.heading_deg * DEG2RAD) * dist_nm;
             e.y_nm += std::cos(e.heading_deg * DEG2RAD) * dist_nm;
 
-            if (e.is_missile) {
+            if (e.is_torpedo) {
+                e.missile_distance_travelled_nm += dist_nm;
+                e.fuel_remaining_nm -= dist_nm;
+                if (e.fuel_remaining_nm <= 0.0) {
+                    log_event("TORPEDO EXPIRED: #%u %s exhausted its run", e.id, e.name);
+                    e.alive = false;
+                }
+            } else if (e.is_missile) {
                 e.missile_distance_travelled_nm += dist_nm;
                 const Entity* seeker_target = find_by_id(e.target_id);
                 if (seeker_target && seeker_target->alive) {
