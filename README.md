@@ -16,7 +16,7 @@ Main components:
 - `shared/`, `rules/`, `database/`, `scenarios/`, `maps/`, `config/` — simulation logic, gameplay rules, reference data, scenarios and map resources.
 - `tests/` and `.github/workflows/` — regression tests and CI.
 
-The gateway remains a separate process and does not require changes to `sim_server`, `shared/protocol.hpp`, or the Qt client. It translates the existing side-scoped simulation protocol into browser JSON API v1. The current desktop/server network protocol is v12; rebuild matching server and clients together.
+The gateway remains a separate process and does not require changes to `sim_server`, `shared/protocol.hpp`, or the Qt client. It translates the existing side-scoped simulation protocol into browser JSON API v1. The protocol version is `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`; rebuild the server and clients together so that they match.
 
 ## Current assessment
 
@@ -33,6 +33,7 @@ For full project-wide status, completed work, outstanding acceptance gates, plat
 - [Codebase audit](docs/CODEBASE_AUDIT_2.4.md)
 - [Project-wide status and handoff](docs/PROJECT_STATUS_2.4.md)
 - [4.5 development punchlist](docs/PUNCHLIST_4.5.md)
+- [Building](docs/BUILDING.md), [running](docs/RUNNING.md) and [Windows 11 guide](docs/WINDOWS.md)
 - [Development workflow](docs/DEVELOPMENT_WORKFLOW.md)
 - [Gameplay rules index](rules/README.md)
 - [Scenario JSON reference](docs/SCENARIO_JSON_REFERENCE.md)
@@ -41,11 +42,11 @@ Documents labeled 2.2 or 2.3 are historical context unless explicitly referenced
 
 ## Building and running
 
-See [Building Harpoon MP](docs/BUILDING.md) for Debian/Linux and macOS dependencies, clean clone/build/test instructions, separate gateway build, and Windows 11 setup.
+See [Building Harpoon MP](docs/BUILDING.md) for Debian/Linux and macOS dependencies, clean clone/build/test instructions and the separate gateway build. On Windows 11, follow [Compile and run on Windows 11](docs/WINDOWS.md).
 
 See [Running Harpoon MP](docs/RUNNING.md) for server/client commands, integrated launcher behavior, browser gateway options, local/remote multiplayer examples and security notes.
 
-The quick desktop build commands are: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON`, `cmake --build build --parallel`, and `ctest --test-dir build --output-on-failure`.
+The quick desktop build commands on Debian/Linux are: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON`, `cmake --build build --parallel`, and `ctest --test-dir build --output-on-failure`. macOS and Windows also need the Qt location; see the guides above.
 
 The integrated `./build_and_run.sh` launcher (`.\build_and_run.cmd` on Windows) also builds the gateway, runs CTest, starts the gateway and desktop clients, and runs the simulation server in the foreground. It updates the `version-2.5` branch fast-forward-only and refuses to run with local modifications.
 
@@ -65,4 +66,4 @@ New combat behavior should be data-driven and reusable across platforms rather t
 
 ## Platform support
 
-Debian 13/Linux and macOS are the primary build and test platforms. Windows 11 x64 (MSVC) is supported by the server, desktop client, browser gateway and launcher, and is checked by project CI; see [Building Harpoon MP](docs/BUILDING.md#5-windows-11).
+Debian 13/Linux and macOS are the primary build and test platforms. Windows 11 x64 (MSVC) is supported by the server, desktop client, browser gateway and launcher, and is checked by project CI; see the [Windows 11 guide](docs/WINDOWS.md).

@@ -1,6 +1,6 @@
 # Running Harpoon MP 2.5
 
-This guide covers the simulation server, Qt desktop clients and integrated browser gateway. Run commands from the repository root after following [BUILDING.md](BUILDING.md).
+This guide covers the simulation server, Qt desktop clients and integrated browser gateway. Run commands from the repository root after following [BUILDING.md](BUILDING.md). Windows users can start with the [Windows 11 guide](WINDOWS.md); the `./build/...` commands below also work in PowerShell.
 
 ## Executables and ports
 
@@ -23,7 +23,7 @@ Start desktop clients in separate terminals:
 - `./build/sim_client red 127.0.0.1`
 - `./build/sim_client neutral 127.0.0.1`
 
-The client defaults to BLUE and localhost. For remote clients, replace the host with the server's reachable hostname/IP and permit UDP 7777 through the server firewall. Server and desktop clients must use matching protocol versions (v12 on the 2.5 baseline).
+The client defaults to BLUE and localhost. For remote clients, replace the host with the server's reachable hostname/IP and permit UDP 7777 through the server firewall. Server and desktop clients must be built from the same version. The protocol version is `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`.
 
 ## Browser gateway
 
@@ -49,8 +49,8 @@ Browser JSON envelope is API v1. Keep protocol-specific translation in `web-gate
 ## Integrated local session
 
 On Debian/Linux and macOS, the recommended workflow is `./build_and_run.sh`; on Windows it is `.\build_and_run.cmd`. It:
-1. Requires a clean Git working tree and a named branch (not detached HEAD).
-2. Fetches and fast-forward-pulls `version-2.5`; it refuses to run on another branch.
+1. Requires a clean Git working tree on `version-2.5`.
+2. Fetches and fast-forward-pulls `version-2.5`; it refuses to run on another branch or a detached HEAD.
 3. Clean-builds desktop/server and standalone gateway.
 4. Runs registered CTest regression tests.
 5. Starts the browser gateway, desktop clients and simulation server; server remains in foreground for its dashboard.

@@ -26,7 +26,7 @@ A new platform should be usable by supplying its platform, sensor, weapon, launc
 7. Master catalogue data describes static/undamaged capabilities. Scenario/runtime state owns damage, current equipment status, ammunition and other mutable state.
 8. Keep Harpoon V rules values distinct from CMO/DB3000 source values and from explicitly identified provisional Harpoon-MP estimates.
 9. Determinism is a simulation property: random outcomes must be reproducible from scenario, seed, accepted orders and event history.
-10. Debian 13 and macOS are the maintained/tested platforms. Windows remains an optional contributor target until independently tested.
+10. Debian 13 and macOS are the maintained/tested platforms. Windows 11 is also built and tested by CI; acceptance on a Windows 11 PC is outstanding.
 11. The browser gateway remains an isolated process and versioned API boundary; it must not become coupled to the Qt client or simulation internals.
 
 ## 3. Current baseline — what is and is not established
@@ -297,7 +297,7 @@ The initial torpedo scope is deliberately limited to surface-target torpedoes an
 - [ ] State clearly that Windows is a community/contributor build, not maintainer-tested or CI-verified.
 - [ ] Do not mark Windows verified until independent Windows CI/test ownership exists.
 
-**Progress:** the port (server, client, gateway, launcher, CI jobs, documentation) is implemented; see [BUILDING.md](BUILDING.md#5-windows-11). Check the items above off once the Windows CI jobs pass and a session has been played on a Windows 11 host.
+**Progress:** the port (server, client, gateway, launcher, CI jobs, documentation) is implemented; see [WINDOWS.md](WINDOWS.md). Check the items above off once the Windows CI jobs pass and a session has been played on a Windows 11 host.
 
 ### Gate 11 — operations and scale (P3)
 

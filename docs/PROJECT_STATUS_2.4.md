@@ -4,6 +4,8 @@
 **Active branch:** `version-2.4`  
 **Next planned line:** 4.5 (planning only; implementation has not started).
 
+> Build, run and platform statements below were refreshed on December 24, 2026 for `version-2.5`. The rest describes the 2.4 handoff. For current instructions use [BUILDING.md](BUILDING.md), [RUNNING.md](RUNNING.md) and [WINDOWS.md](WINDOWS.md).
+
 ## Repository and distribution
 
 The browser gateway integration was merged into `version-2.4` by PR #19 (merge commit `749bd1a`). A fresh clone of the main repository now contains the desktop simulation, server, gateway, browser UI, data, scenarios, tests, rules, and documentation. No separate Web Server checkout is required.
@@ -18,7 +20,7 @@ The gateway remains an independent C++ process. It joins the simulation as a nor
 | Desktop client | Qt 6 Widgets tactical client; BLUE/RED/NEUTRAL; map, contact presentation, ownship controls, sensor/EMCON controls and diagnostics. |
 | Browser gateway | Independent HTTP/WebSocket gateway; one normal simulation connection per browser session; side selection; JSON translation; static assets and health endpoint. |
 | Browser UI | Self-contained tactical station with plot, track list, ownship navigation, contact assessment, EMCON, weapon/defence commands and event log. Initial play-support client, not a full Qt replacement. |
-| Networking | Existing packed ENet protocol; current 2.4 protocol v12. Gateway translates it to browser JSON API v1. Rebuild matching server and desktop clients together. |
+| Networking | Existing packed ENet protocol; protocol v12 at the 2.4 handoff (2.5 uses `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`). Gateway translates it to browser JSON API v1. Rebuild matching server and desktop clients together. |
 | Rules and data | GR-001 through GR-014; ship, sensor, weapon and aircraft JSON catalogs; schemas, ID registry, scenarios and import notes. |
 | Mapping | Palette framework and initial Norwegian Sea vector/elevation/bathymetry data and import tooling. Full geographic display/gameplay remains incomplete. |
 | Tests and CI | Eight registered CTest targets; main Debian/macOS build-and-test workflow; separate gateway build and JavaScript syntax workflow. |
@@ -52,16 +54,16 @@ See [2.4 roadmap](IMPLEMENTATION_ROADMAP_2.4.md), [combat-model punch list](HARP
 
 - **Linux:** Debian 13 is the reference CI/build environment (GCC, C++20, Qt 6).
 - **macOS:** macOS 15 CI/build environment (Apple Clang, C++20, Homebrew Qt 6).
-- **Windows:** not currently a tested or supported release platform. The 4.5 plan includes an optional Windows build configuration for contributors. Compiler settings are documented in [BUILDING.md](BUILDING.md); no Windows CI or runtime test is implied.
+- **Windows:** Windows 11 x64 build (MSVC v143, C++20, Qt 6 MSVC kit), built and tested by CI on Windows Server 2022. See [WINDOWS.md](WINDOWS.md). Play acceptance on a Windows 11 PC is outstanding.
 
-The integrated `build_and_run.sh` launcher updates the currently checked-out named branch using fast-forward-only Git operations, clean-builds the desktop project and gateway, runs CTest, and starts the gateway, desktop clients and server. It requires a clean working tree and does not switch branches. See [BUILDING.md](BUILDING.md) and [RUNNING.md](RUNNING.md).
+The integrated launcher (`build_and_run.sh`, or `build_and_run.cmd` on Windows) runs only on `version-2.5`, updates it using fast-forward-only Git operations, clean-builds the desktop project and gateway, runs CTest, and starts the gateway, desktop clients and server. It requires a clean working tree and does not switch branches. See [BUILDING.md](BUILDING.md) and [RUNNING.md](RUNNING.md).
 
 ## Security and operational limits
 
 - Simulation side selection is not authentication.
 - Browser sessions occupy normal server connection slots.
 - Browser gateway defaults to `127.0.0.1:8088`; simulation traffic uses UDP 7777.
-- The browser gateway currently targets POSIX systems (Linux/macOS) and uses IPv4/POSIX socket APIs.
+- The browser gateway runs on Linux, macOS and Windows and listens on IPv4 only.
 - Do not expose the unauthenticated gateway listener directly to the public internet.
 - God Mode is diagnostic and must not be enabled for competitive/public play.
 

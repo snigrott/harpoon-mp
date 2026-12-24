@@ -58,29 +58,18 @@ The gateway requires OpenSSL 3. The integrated launcher detects Homebrew Qt and 
 
 ## 5. Windows 11
 
-Windows 11 x64 (and Windows 10 1903 or newer) uses Visual Studio's MSVC compiler. The server, desktop client, browser gateway and launcher all run natively; WSL is not needed. Debian/Linux and macOS remain the maintainer's primary platforms; the Windows build is checked by CI.
+Windows 11 x64 uses Visual Studio's MSVC compiler and a matching Qt MSVC kit. **Follow [Compile and run Harpoon MP on Windows 11](WINDOWS.md)** for installation, firewall setup and troubleshooting.
 
-**Install once**, from a terminal:
-
-- `winget install Git.Git Kitware.CMake Python.Python.3.13`
-- Visual Studio 2022 or newer (Community or Build Tools) with the **Desktop development with C++** workload.
-- Qt 6 for MSVC x64, either with the Qt online installer (choose "MSVC 2022 64-bit") or with:
-  - `py -m pip install aqtinstall`
-  - `py -m aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 --outputdir C:\Qt`
-
-OpenSSL is not needed on Windows. Do not use a MinGW Qt kit with MSVC.
-
-**Build, test and run everything:** `.\build_and_run.cmd`. Add `-QtPath C:\path\to\msvc2022_64` if Qt is not below `C:\Qt`.
-
-**Or build by hand**, in PowerShell:
-
+Desktop/server configure, build and test, in PowerShell:
 - `cmake -S . -B build -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64" -DBUILD_TESTING=ON`
 - `cmake --build build --config Release --parallel`
 - `ctest --test-dir build -C Release --output-on-failure`
+
+Gateway build:
 - `cmake -S web-gateway -B build-web-gateway -A x64`
 - `cmake --build build-web-gateway --config Release --parallel`
 
-Programs are written directly to `build\` and `build-web-gateway\` for every configuration, so use separate build directories to keep Debug and Release side by side. The build copies the Qt DLLs beside `sim_client.exe`. Programs load `scenarios/`, `database/`, `config/` and `maps/` from the checkout; there is no standalone installer or package yet.
+Visual Studio selects the configuration at build time, so use `--config Release` and `-C Release` instead of `CMAKE_BUILD_TYPE`. Debian/Linux and macOS remain the maintainer's primary platforms; CI also builds and tests Windows.
 
 ## 6. Targets and tests
 
