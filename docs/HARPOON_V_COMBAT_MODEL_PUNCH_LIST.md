@@ -460,6 +460,8 @@ Architectural rules:
 
 ## P0 — Missile guidance and terminal seekers — Issue #5
 
+Status: **Implemented for active-radar anti-ship missiles** under [GR-015](../rules/GR-015-missile-guidance.md). The items below remain for other seeker types.
+
 Current problem:
 - Missiles home continuously on authoritative target coordinates.
 - Missiles self-destruct immediately when their assigned target is no longer available.

@@ -178,10 +178,12 @@ Build on the existing GR-012/GR-013/GR-014 structure. Preserve separate sensor c
 
 #### Anti-ship missile guidance and seekers (#5)
 
-- [ ] Model launch aim point and midcourse/inertial guidance rather than continuous homing on authoritative target coordinates.
-- [ ] Implement seeker activation, search, acquisition, terminal track, reacquisition, miss and lost-track states using weapon characteristics.
-- [ ] Define target-loss behavior; do not destroy a missile immediately solely because its original target entity disappears.
-- [ ] Treat active seeker emissions as ESM-detectable when applicable.
+Implemented for active-radar seekers under [GR-015](../rules/GR-015-missile-guidance.md), including bearing-only launch. Infrared, acoustic and command-guided weapons still use direct homing.
+
+- [x] Model launch aim point and midcourse/inertial guidance rather than continuous homing on authoritative target coordinates.
+- [x] Implement seeker activation, search, acquisition, terminal track, reacquisition, miss and lost-track states using weapon characteristics.
+- [x] Define target-loss behavior; do not destroy a missile immediately solely because its original target entity disappears.
+- [x] Treat active seeker emissions as ESM-detectable when applicable.
 - [ ] Test target movement, target loss, decoys, seeker activation timing, reacquisition and terminal resolution.
 
 #### Surface-to-surface torpedoes

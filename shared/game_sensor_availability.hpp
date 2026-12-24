@@ -64,6 +64,13 @@ struct MissileSeekerRuntime {
     MissileSeekerActivationPhase activation_phase = MissileSeekerActivationPhase::Unknown;
     double midcourse_activation_distance_nm = 0.0;
     double terminal_activation_range_nm = 0.0;
+    // GR-015: reach against a Large target, and the seeker's own scan cadence.
+    double detection_range_nm = 0.0;
+    double scan_interval_sec = 1.0;
+    double next_scan_sec = -1.0;
+    double scheduled_scan_sec = -1.0;
+    bool scan_due = false;
+    bool schedule_unavailable = false;
 };
 
 struct ActiveEmitter {

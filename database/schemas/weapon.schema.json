@@ -164,6 +164,28 @@
           "minimum": 0,
           "description": "Game flight altitude in metres MSL used by the radar/ESM horizon for the launched missile. Omit or null to use the Very Low game profile."
         },
+        "terminal_profile": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "speed_kts"
+          ],
+          "description": "Low-level flight after seeker activation, for weapons that cruise high and attack low. Omit when speed and altitude do not change.",
+          "properties": {
+            "speed_kts": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "altitude_m": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "description": "Metres MSL; null uses the Very Low game profile."
+            }
+          }
+        },
         "sea_skimmer_capable": {
           "type": [
             "boolean",
@@ -342,6 +364,14 @@
                 "unknown"
               ],
               "description": "Whether the missile itself transmits an RF radar signal. External illumination and command links are not missile seeker emissions."
+            },
+            "seeker_range_nm": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0,
+              "description": "Game reach of an active-radar seeker against a Large radar signature. Omit or null to use the terminal activation convention (a quarter of weapon range, at least 2 nm)."
             },
             "rf_emission_activation_phase": {
               "enum": [

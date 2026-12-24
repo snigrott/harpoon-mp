@@ -958,20 +958,24 @@ void MainWindow::launchMissile() {
     const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
     if (!own) return;
     bool selectable = false;
+    const WeaponState* selectedWeapon = nullptr;
     for (uint8_t i = 0; i < own->weapon_count; ++i) {
         const auto& weapon = own->weapons[i];
-        if (weapon.weapon_id == weaponId)
-            selectable = (weapon.weapon_type == 1 || weapon.weapon_type == 2) && weapon.ready && weapon.ammo > 0;
+        if (weapon.weapon_id != weaponId) continue;
+        selectedWeapon = &weapon;
+        selectable = (weapon.weapon_type == 1 || weapon.weapon_type == 2) && weapon.ready && weapon.ammo > 0;
     }
     if (!selectable) {
         statusBar()->showMessage("Selected weapon is carried but is not available for this engagement", 4000);
         return;
     }
     const TrackState* target = findTrack(selectedId_);
-    if (!contact_quality_allows_engagement(target)) {
+    if (!weapon_allows_engagement(target, selectedWeapon)) {
         statusBar()->showMessage(QString::fromLatin1(contact_quality_reason(target)), 4000);
         return;
     }
+    if (is_bearing_only_launch(target, selectedWeapon))
+        statusBar()->showMessage("Bearing-only launch: range unknown; the seeker may lock any ship along the line", 6000);
     sendCommand(1, weaponId, selectedId_);
 }
 void MainWindow::deployChaff() { sendCommand(2); }
@@ -1014,21 +1018,26 @@ void MainWindow::refreshWeaponControls() {
     const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
     const int row = weaponTable_->currentRow();
     bool ready = false;
+    const WeaponState* selectedWeapon = nullptr;
     if (own && row >= 0 && weaponTable_->item(row, 0)) {
         const uint32_t weaponId = weaponTable_->item(row, 0)->data(Qt::UserRole).toUInt();
         for (uint8_t i = 0; i < own->weapon_count; ++i) {
             const auto& weapon = own->weapons[i];
             if (weapon.weapon_id == weaponId) {
+                selectedWeapon = &weapon;
                 ready = (weapon.weapon_type == 1 || weapon.weapon_type == 2) && weapon.ready && weapon.ammo > 0;
                 break;
             }
         }
     }
     const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
-    const bool targetValid = contact_quality_allows_engagement(target);
+    const bool targetValid = weapon_allows_engagement(target, selectedWeapon);
+    const bool bearingLaunch = is_bearing_only_launch(target, selectedWeapon);
+    engageButton_->setText(bearingLaunch ? "Launch Down Bearing" : "Engage Selected Target");
     engageButton_->setEnabled(!debugView_ && connected_ && ready && targetValid);
     engageButton_->setToolTip(!targetValid ? QString::fromLatin1(contact_quality_reason(target))
         : !ready ? QStringLiteral("Select an available weapon")
+        : bearingLaunch ? QStringLiteral("Range unknown: the seeker searches along the bearing and may lock any ship it finds")
         : QStringLiteral("Server validates the command"));
 }
 
@@ -1213,8 +1222,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         QMenu* engage = menu.addMenu("Engage Target…");
         QAction* selectedWeapon = engage->addAction("Engage selected target with selected weapon");
         const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
-        selectedWeapon->setEnabled(contact_quality_allows_engagement(target) &&
-                                   engageButton_ && engageButton_->isEnabled());
+        selectedWeapon->setEnabled(target && engageButton_ && engageButton_->isEnabled());
         connect(selectedWeapon, &QAction::triggered, this, &MainWindow::launchMissile);
         future(&menu, "Cease Engagement");
         menu.addSeparator();

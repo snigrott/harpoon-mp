@@ -8,7 +8,7 @@ A ship does not need an external fire-control radar merely because it is launchi
 - A valid multi-receiver ESM fix.
 - A valid sonar positional solution.
 
-A bearing-only contact is still insufficient for the current surface-strike launch model.
+A bearing-only contact is sufficient only for a weapon that supports bearing-only launch and has a modelled active-radar seeker, fired on the launching ship's own line of bearing. See [GR-015](../rules/GR-015-missile-guidance.md).
 
 ## Weapon declaration
 
@@ -46,7 +46,7 @@ For a weapon with `director_required: true`, the launching platform must have at
 3. Is currently transmitting and operational.
 4. Has sufficient nominal range for the target engagement.
 
-The target must still have a positional solution from the side's existing sensor-fusion picture. The director check does not create a contact from nothing; it represents the director acquiring/servicing an already known target.
+Except for a bearing-only launch, the target must still have a positional solution from the side's existing sensor-fusion picture. The director check does not create a contact from nothing; it represents the director acquiring/servicing an already known target.
 
 For weapons without an explicit external-director requirement, the launch path does not check for an FCR.
 

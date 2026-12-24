@@ -1,0 +1,62 @@
+# GR-015 — Missile launch solution, seeker search and bearing-only launch
+
+**Date:** 2026-12-24
+**Status:** Implemented for active-radar anti-ship missiles; live acceptance pending
+**Issue:** [#5](https://github.com/snigrott/harpoon-mp/issues/5)
+**Implementation:** [game_missile_guidance.hpp](../shared/game_missile_guidance.hpp), [sim_core.hpp](../shared/sim_core.hpp)
+
+## Decision
+
+A missile with a modelled active-radar seeker flies on the launch solution and then on its own seeker returns. It never reads the assigned target's true position. Terminal homing starts only after the seeker detects a ship through the same radar detection path that platform radars use.
+
+| State | Steering | Seeker |
+|---|---|---|
+| Midcourse | To the frozen aim point, or along the launch bearing | Silent |
+| Search | Same course | Radiating, no lock |
+| Terminal | On the seeker's measured bearing | Radiating, locked |
+
+This applies to weapons whose `seeker_emission` declares `active_radar` with a known activation phase. Other missiles (infrared, acoustic, command, or unknown activation) keep the legacy direct homing until their seekers are modelled.
+
+## Launch
+
+- **Positional:** the aim point is the side's own track, led by the track's own measured motion. It is frozen at release.
+- **Bearing-only:** allowed when the contact is bearing-only quality, `fire_control.bearing_only_launch` is `true`, `director_required` is not `true`, and the seeker is modelled. A null permission is unverified and is refused.
+- A bearing-only launch uses the firing platform's own newest ESM, sonar or first-plot radar bearing, at most 30 seconds old (or the ESM sample's validity under GR-011). Another platform's bearing starts elsewhere and cannot be used.
+- Refusals use only the side's classification, never the target's true domain or range.
+- Bearing-only launch is a manual order. Automatic doctrine still requires a positional solution.
+
+## Seeker activation
+
+The catalogue's `rf_emission_activation_phase` decides when the seeker radiates. Once on, it stays on.
+
+- `launch`: at release.
+- `midcourse`: after half the weapon's maximum range, or at the terminal distance if that comes first.
+- `terminal_acquisition`: a quarter of maximum range (at least 2 nm) from the aim point. This is the existing convention, now measured to the aim point and not to the true target.
+- A bearing-only launch has no range, so terminal activation occurs once the missile passes the weapon's minimum range (at least 2 nm). The whole line is searched, at the cost of an earlier ESM warning.
+
+Emissions enter the normal ESM path (GR-011).
+
+A weapon with a `terminal_profile` cruises at `speed_kts` and `flight_altitude_m`, then changes to its terminal speed and altitude when the seeker activates. A bearing-only launch therefore flies low for almost the whole line. The change is instantaneous; climb and descent are not modelled.
+
+## Seeker detection
+
+Each one-second scan evaluates ships with the shared radar rules: signature envelope, scenario visibility, game horizon from the missile's altitude (GR-001, GR-002), the GR-012 probability curve, the GR-004 rain factor and a deterministic roll. Terrain screens still do not apply to airborne paths (GR-004).
+
+- Reach against a Large signature is `seeker_emission.seeker_range_nm`, or the terminal activation distance when it is not authored. Smaller signatures use the catalogue's existing envelope scaling.
+- The field of view is 45 degrees either side of the heading.
+- Only surfaced targets are eligible.
+- A return must fall inside the search gate: 3 sigma of launch uncertainty (at least 3 nm) around the aim point or either side of the bearing line, plus 35 kt of possible target movement since launch.
+- **The seeker has no identification.** It may lock a neutral or friendly ship inside the gate. A positional shot takes the return nearest the aim point; a bearing-only shot takes the nearest return along the line. The launching ship is excluded.
+- Three consecutive missed scans, or the target's destruction, end the lock. The missile searches again on its current heading until it runs out of fuel. It does not self-destruct because its target disappeared.
+
+## Knowledge boundaries
+
+Seeker activation, lock and loss are server-log diagnostics only; the firing side receives the launch and impact reports. The published time to impact is measured to the aim point until lock, and is unavailable for a bearing-only launch until lock. Point defence and chaff still act against the ship the missile has locked.
+
+## Provisional values and limits
+
+The field of view, scan interval, gate, assumed target speed and default seeker reach are original game values, not equipment data or a Harpoon V table. Operator-selected seeker turn-on range, search patterns, passive/home-on-jam modes, datalink updates and seeker-aware countermeasures (#6) are not implemented.
+
+## Acceptance
+
+[Core tests](../tests/test_core.cpp) cover activation, gates, lead, own-bearing selection, catalogue permission, end-to-end bearing-only and positional engagements, bystanders, a target that leaves the area, lock loss, detection-rule reuse and event privacy. Live multiplayer acceptance remains.

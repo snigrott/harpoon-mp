@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 18;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 19;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -170,6 +170,7 @@ struct WeaponState {
     float speed_kts;
     int16_t damage_dp;
     char name[32];
+    uint8_t bearing_only_launch = 0; // 1 when the weapon may be fired down a line of bearing
 };
 
 constexpr uint8_t MAX_TRACK_WEAPONS = 64;

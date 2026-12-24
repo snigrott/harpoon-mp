@@ -50,11 +50,11 @@ ctest --test-dir build --output-on-failure
 - `web-gateway/src/main.cpp` + `web-ui/` — gateway and browser UI.
 - `database/` — ships/aircraft/sensors/weapons JSON catalogs + `schemas/` + `id_registry.json`.
 - `scenarios/` — scenario JSON and authoring schema; `config/` — runtime catalogs (contact designators, map palette); `maps/` — committed GeoJSON; `tools/map_import/` — Python map generation.
-- `rules/` — authoritative gameplay decision records (GR-001..GR-014); `docs/` — build/run/roadmap/status.
+- `rules/` — authoritative gameplay decision records (GR-001..GR-015); `docs/` — build/run/roadmap/status.
 
 ## Gotchas that docs get wrong
 
-- Protocol version in docs (`v12`) is stale. Trust `shared/protocol.hpp`: `NETWORK_PROTOCOL_VERSION` is currently `17`. Server and desktop clients must be rebuilt together to match.
+- Protocol version in docs (`v12`) is stale. Trust `shared/protocol.hpp`: `NETWORK_PROTOCOL_VERSION` is currently `19`. Server and desktop clients must be rebuilt together to match.
 - Many docs and `rules/README.md`, `docs/SCENARIO_JSON_REFERENCE.md`, `database/ships/CLASS_PROFILE_POLICY.md` still say `version-2.4`/2.4 in headers. The code and branch are `version-2.5`; verify against code, treat 2.2/2.3 docs as history.
 - `CMakeLists.txt` still declares `project(... VERSION 2.4)` while the active line is 2.5.
 

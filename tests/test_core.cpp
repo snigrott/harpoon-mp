@@ -4158,8 +4158,36 @@ int main() {
             Simulation sim;
             check(load(sim, scenario));
             for (const auto& weapon : sim.entities[0].weapon_inventory)
-                if (weapon.catalogue_id == 109) // Speed is not catalogued: carried, not launchable.
-                    check(!weapon.supported_by_current_employment_model && weapon.quantity == 20);
+                if (weapon.catalogue_id == 109) {
+                    check(weapon.supported_by_current_employment_model && weapon.quantity == 20);
+                    check(weapon.bearing_only_launch && weapon.damage_dp > 0.0);
+                    // High, fast cruise; slower at sea level once the seeker is on.
+                    check(weapon.speed_kts == 1435.0 && *weapon.flight_altitude_m == 14000.0);
+                    sim.tick(0.1);
+                    Entity& kirov = sim.entities[0];
+                    Entity& target = sim.entities[1];
+                    target.x_nm = kirov.x_nm + 150.0; target.y_nm = kirov.y_nm;
+                    target.point_defense_aa_strength = 0.0; target.chaff_count = 0;
+                    target.offense.wcs = WeaponControlStatus::Hold;
+                    auto& contact = sim.blue_contacts[target.id];
+                    contact.target_id = target.id; contact.public_handle = 0x100000002ULL;
+                    contact.kind = ContactKind::PassiveFix; contact.fcs_quality = FireControlQuality::Positional;
+                    contact.estimated_x_nm = target.x_nm; contact.estimated_y_nm = target.y_nm;
+                    contact.last_evidence_sec = contact.last_update_sec = sim.sim_time;
+                    auto granit = weapon;
+                    check(sim.launch_single_missile(kirov, target, granit, false));
+                    const int before = target.dp;
+                    bool cruised = false, attacked = false;
+                    for (int i = 0; i < 9000 && sim.entities.back().alive; ++i) {
+                        sim.tick(0.1);
+                        const Entity& missile = sim.entities.back();
+                        const bool low = missile.missile_guidance != MissileGuidance::Midcourse;
+                        check(missile.speed_kts == (low ? 1025.0 : 1435.0));
+                        check(*missile.vertical.altitude_m == (low ? 4.0 : 14000.0));
+                        cruised = cruised || !low; attacked = attacked || low;
+                    }
+                    check(cruised && attacked && target.dp == std::max(0, before - 410));
+                }
         }
 
         auto scenario = base;
@@ -4192,5 +4220,264 @@ int main() {
         check(engagement.launch_single_missile(shooter, engagement.entities[1], *weapon, false));
         check(engagement.entities.back().vertical.altitude_m == 9000.0);
         std::filesystem::remove_all(dir);
+    }
+
+    // ---- GR-015: bearing-only launch and active-radar seeker guidance ----
+    {
+        namespace guidance = game_missile_guidance;
+        // Activation: by distance to the aim point, or after the enable
+        // distance when the launch gave no range.
+        MissileLaunchSolution point{}; point.aim_x_nm = 50.0;
+        check(guidance::activation_distance(point, 30.0, 0.0, 30.0, 3.0) == 20.0);
+        MissileLaunchSolution line{}; line.bearing_only = true;
+        line.bearing_deg = 90.0; line.bearing_sigma_deg = 1.0;
+        check(std::isinf(guidance::activation_distance(line, 2.9, 0.0, 2.9, 3.0)));
+        check(guidance::activation_distance(line, 3.0, 0.0, 3.0, 3.0) == 0.0);
+
+        // Gates use only launch knowledge, and widen with time.
+        check(guidance::gate_offset(point, 52.0, 0.0, 0.0).has_value());
+        check(!guidance::gate_offset(point, 54.0, 0.0, 0.0).has_value());
+        check(guidance::gate_offset(point, 54.0, 0.0, 360.0).has_value());
+        check(guidance::gate_offset(line, 40.0, 2.5, 0.0).has_value());
+        check(!guidance::gate_offset(line, 40.0, 6.0, 0.0).has_value());
+        check(!guidance::gate_offset(line, -5.0, 0.0, 0.0).has_value());
+
+        const auto lead = guidance::predicted_aim_point(0, 0, 50, 0, true, 0.0, 30.0, 500.0);
+        check(std::abs(lead.second - 30.0 * std::hypot(lead.first, lead.second) / 500.0) < 1e-3);
+        const auto still = guidance::predicted_aim_point(0, 0, 50, 0, false, 0.0, 30.0, 500.0);
+        check(still.first == 50.0 && still.second == 0.0);
+
+        // Newest own bearing wins; stale bearings and other sources do not help.
+        PlatformContactRecord custody{};
+        check(!guidance::own_bearing(custody, 100.0));
+        game_esm::Bearing esm{}; esm.degrees = 80.0; esm.error = 1.0; esm.measurement_time_sec = 95.0;
+        SonarObservation sonar{}; sonar.kind = SonarObservationKind::Bearing;
+        sonar.measured_bearing_deg = 82.0; sonar.bearing_sigma_deg = 2.0; sonar.time_sec = 98.0;
+        custody.esm_observations = {esm}; custody.sonar_observations = {sonar};
+        check(guidance::own_bearing(custody, 100.0)->degrees == 82.0);
+        check(!guidance::own_bearing(custody, 140.0));
+
+        // Catalogue gate: permission AND a seeker that can find the target.
+        const nlohmann::json radar_seeker = {{"rf_emission_mode", "active_radar"},
+            {"rf_emission_activation_phase", "terminal_acquisition"}};
+        const nlohmann::json infrared = {{"rf_emission_mode", "non_radiating"},
+            {"rf_emission_activation_phase", "never"}};
+        auto supports = [&](const nlohmann::json& bol, const nlohmann::json& director, const nlohmann::json& seeker) {
+            return guidance::supports_bearing_only_launch({{"fire_control",
+                {{"bearing_only_launch", bol}, {"director_required", director}}}, {"seeker_emission", seeker}}, 75.0);
+        };
+        check(supports(true, false, radar_seeker));
+        check(!supports(nullptr, false, radar_seeker) && !supports(false, false, radar_seeker));
+        check(!supports(true, true, radar_seeker) && !supports(true, false, infrared));
+    }
+
+    // End-to-end engagements with a synthetic active-radar weapon.
+    {
+        auto ship = [](uint32_t id, Side side, double x, double y, bool emitting) {
+            Entity e{};
+            e.id = id; e.side = side; e.x_nm = x; e.y_nm = y;
+            e.dp = e.max_dp = 1000; e.radar_signature = RadarSignature::Large;
+            e.emcon_mode = emitting ? EmconMode::Active : EmconMode::Passive;
+            e.defense.posture = DoctrinePosture::Hold;
+            return e;
+        };
+        auto shooter = [&](uint32_t id, double x, double y) {
+            Entity e = ship(id, Side::Blue, x, y, false);
+            ESMReceiverRuntime receiver{};
+            receiver.sensor_id = 501; receiver.nominal_range_nm = 200.0; receiver.bearing_error_deg = 1.0;
+            e.esm_receivers = {receiver};
+            WeaponInventoryItem weapon{};
+            weapon.catalogue_id = 1; weapon.name = "Test ASM"; weapon.role = "anti_ship";
+            weapon.target_domains = {"surface"}; weapon.quantity = weapon.max_quantity = 4;
+            weapon.min_range_nm = 3.0; weapon.max_range_nm = 75.0; weapon.speed_kts = 500.0;
+            weapon.damage_dp = 10.0; weapon.supported_by_current_employment_model = true;
+            weapon.bearing_only_launch = true;
+            weapon.catalogue_attributes = {{"seeker_emission", {{"rf_emission_mode", "active_radar"},
+                {"rf_emission_activation_phase", "terminal_acquisition"}}}};
+            e.weapon_inventory = {weapon};
+            std::snprintf(e.weapon_name, sizeof(e.weapon_name), "Test ASM");
+            return e;
+        };
+        auto fire = [](Simulation& sim, uint32_t shooter_id, uint32_t target_id) {
+            CommandPacket command{};
+            command.controlled_id = shooter_id;
+            command.fire_missile = 1;
+            command.target_contact_handle = sim.blue_contacts.at(target_id).public_handle;
+            const size_t before = sim.entities.size();
+            check(sim.queue_command(Side::Blue, command));
+            sim.tick(0.1);
+            return sim.entities.size() > before;
+        };
+        auto logged = [](const Simulation& sim, const char* text) {
+            return std::any_of(sim.event_log.begin(), sim.event_log.end(), [&](const std::string& line) {
+                return line.find(text) != std::string::npos; });
+        };
+
+        // Fired down an ESM bearing with range unknown: silent past launch,
+        // radiating from the enable distance, locking on its own returns.
+        Simulation bol;
+        bol.next_id = 100;
+        bol.entities = {shooter(1, 0, 0), ship(2, Side::Red, 40.0, 0.0, true)};
+        bol.entities[1].heading_deg = 0.0; bol.entities[1].speed_kts = 20.0;
+        bol.tick(1.0);
+        check(bol.blue_contacts.at(2).fcs_quality == FireControlQuality::BearingOnly);
+        const auto picture = bol.build_snapshot(Side::Blue);
+        const auto own = std::find_if(picture.tracks.begin(), picture.tracks.end(),
+            [](const TrackState& t) { return t.id == 1; });
+        check(own->weapons[0].bearing_only_launch == 1);
+        const auto target_track = std::find_if(picture.tracks.begin(), picture.tracks.end(),
+            [&](const TrackState& t) { return t.id == bol.blue_contacts.at(2).public_handle; });
+        check(!contact_quality_allows_engagement(&*target_track));
+        check(weapon_allows_engagement(&*target_track, &own->weapons[0]));
+        check(fire(bol, 1, 2));
+        {
+            const Entity& missile = bol.entities.back();
+            check(missile.missile_guidance == MissileGuidance::Midcourse && missile.target_id == 0);
+            check(!missile.missile_seeker_emitting && missile.missile_launch.bearing_only);
+            check(std::abs(std::remainder(missile.heading_deg - 90.0, 360.0)) <= 1.5);
+            const auto snapshot = bol.build_snapshot(Side::Blue);
+            for (size_t i = 0; i < snapshot.track_count; ++i)
+                if (snapshot.tracks[i].is_missile) check(snapshot.tracks[i].missile_estimated_impact_sec < 0.0f);
+        }
+        // The target stops radiating, so ESM can no longer help anyone.
+        bol.entities[1].emcon_mode = EmconMode::Passive;
+        const double launch_heading = bol.entities.back().heading_deg;
+        double enabled_at = -1.0, locked_range = -1.0;
+        for (int i = 0; i < 6000 && bol.entities.back().alive; ++i) {
+            bol.tick(0.1);
+            const Entity& missile = bol.entities.back();
+            if (enabled_at < 0.0 && missile.missile_seeker_emitting) enabled_at = missile.missile_distance_travelled_nm;
+            if (missile.missile_guidance == MissileGuidance::Terminal) {
+                if (locked_range < 0.0) locked_range = std::hypot(
+                    missile.x_nm - bol.entities[1].x_nm, missile.y_nm - bol.entities[1].y_nm);
+                check(missile.target_id == 2);
+            } else if (missile.alive) {
+                check(missile.target_id == 0 && missile.heading_deg == launch_heading);
+            }
+        }
+        check(enabled_at > 2.999 && enabled_at < 3.1);
+        check(locked_range > 10.0 && locked_range < 18.76);
+        check(bol.entities[1].dp == 990); // Hit a target that had moved off the launch bearing.
+
+        // No own bearing: another ship's line of bearing is not enough.
+        Simulation borrowed;
+        borrowed.next_id = 100;
+        borrowed.entities = {shooter(1, 0, 0), shooter(3, 0, 10), ship(2, Side::Red, 40.0, 0.0, true)};
+        borrowed.entities[0].esm_receivers.clear();
+        borrowed.tick(1.0);
+        check(!fire(borrowed, 1, 2) && borrowed.entities[0].weapon_inventory[0].quantity == 4);
+        check(logged(borrowed, "no current line of bearing of its own"));
+
+        // The same shot is refused for a weapon without the permission.
+        Simulation refused;
+        refused.next_id = 100;
+        refused.entities = {shooter(1, 0, 0), ship(2, Side::Red, 40.0, 0.0, true)};
+        refused.entities[0].weapon_inventory[0].bearing_only_launch = false;
+        refused.tick(1.0);
+        check(!fire(refused, 1, 2));
+
+        // The seeker cannot identify ships: a neutral on the line is hit first,
+        // while one well off the line is ignored.
+        Simulation bystander;
+        bystander.next_id = 100;
+        bystander.entities = {shooter(1, 0, 0), ship(2, Side::Red, 40.0, 0.0, true),
+            ship(3, Side::Neutral, 20.0, 0.5, false), ship(4, Side::Neutral, 15.0, 9.0, false)};
+        bystander.tick(1.0);
+        check(fire(bystander, 1, 2));
+        for (int i = 0; i < 6000 && bystander.entities.back().alive; ++i) bystander.tick(0.1);
+        check(bystander.entities[2].dp == 990 && bystander.entities[1].dp == 1000 &&
+              bystander.entities[3].dp == 1000);
+
+        // Positional launch: flies to the frozen aim point. A target that has
+        // gone is searched for and missed, never followed by its true position.
+        for (const bool target_leaves : {false, true}) {
+            Simulation positional;
+            positional.next_id = 100;
+            positional.entities = {shooter(1, 0, 0), ship(2, Side::Red, 60.0, 0.0, false)};
+            auto& contact = positional.blue_contacts[2];
+            contact.target_id = 2; contact.public_handle = 0x100000001ULL; contact.track_number = 1;
+            contact.kind = ContactKind::PassiveFix; contact.fcs_quality = FireControlQuality::Positional;
+            contact.estimated_x_nm = 60.0; contact.uncertainty_major_nm = 0.5;
+            check(fire(positional, 1, 2));
+            if (target_leaves) positional.entities[1].y_nm = 30.0;
+            double activation = -1.0;
+            for (int i = 0; i < 9000 && positional.entities.back().alive; ++i) {
+                positional.tick(0.1);
+                const Entity& missile = positional.entities.back();
+                if (activation < 0.0 && missile.missile_seeker_emitting) activation = 60.0 - missile.x_nm;
+                if (missile.missile_guidance == MissileGuidance::Midcourse)
+                    check(std::abs(missile.y_nm) < 1e-6 && missile.target_id == 0);
+            }
+            check(activation > 18.6 && activation < 18.76);
+            check(positional.entities[1].dp == (target_leaves ? 1000 : 990));
+            check(logged(positional, target_leaves ? "MISSILE SPLASH" : "SEEKER LOCK"));
+        }
+
+        // Losing the target after lock returns the missile to search instead
+        // of destroying it.
+        Simulation loss;
+        loss.next_id = 100;
+        loss.entities = {shooter(1, 0, 0), ship(2, Side::Red, 40.0, 0.0, true)};
+        loss.tick(1.0);
+        check(fire(loss, 1, 2));
+        for (int i = 0; i < 6000 && loss.entities.back().missile_guidance != MissileGuidance::Terminal; ++i)
+            loss.tick(0.1);
+        loss.entities[1].alive = false;
+        loss.tick(0.1);
+        check(loss.entities.back().alive && loss.entities.back().target_id == 0 &&
+              loss.entities.back().missile_guidance == MissileGuidance::Search);
+        check(!logged(loss, "SELF-DESTRUCT"));
+        // Seeker state names ships, so it stays in the server log.
+        for (const auto& event : loss.events_for_side(Side::Blue))
+            check(event.text.find("SEEKER") == std::string::npos);
+    }
+
+    // Shared detection rules apply to the seeker: horizon, rain, signature,
+    // field of view and no submerged targets.
+    {
+        Entity missile{}, target{};
+        missile.id = 1; missile.is_missile = true; missile.heading_deg = 90.0;
+        missile.missile_seeker.detection_range_nm = 20.0;
+        target.id = 2; target.x_nm = 10.0; target.radar_signature = RadarSignature::Large;
+        GameDetectionEnvironment clear{OperatingDomain::Air, OperatingDomain::Surface, true, 1.0, 1.0, 1.0, 100.0};
+        auto hits = [&](const GameDetectionEnvironment& environment) {
+            int count = 0;
+            for (int t = 0; t < 4000; ++t) {
+                missile.missile_seeker.scheduled_scan_sec = t;
+                if (game_missile_guidance::seeker_look(missile, target, environment, t)) ++count;
+            }
+            return count / 4000.0;
+        };
+        check(std::abs(hits(clear) - game_radar_detection_probability(10.0, 20.0)) < 0.03);
+        auto rain = clear; rain.radar_weather = 0.5;
+        check(std::abs(hits(rain) - 0.5 * game_radar_detection_probability(10.0, 20.0)) < 0.03);
+        auto low = clear; low.horizon_nm = 9.0;
+        check(hits(low) == 0.0);
+        target.radar_signature = RadarSignature::Small; // 6.3 nm reach.
+        check(hits(clear) == 0.0);
+        target.radar_signature = RadarSignature::Large;
+        missile.heading_deg = 0.0;
+        check(hits(clear) == 0.0);
+        missile.heading_deg = 90.0; target.vertical.domain = OperatingDomain::Submerged;
+        check(hits(clear) == 0.0);
+    }
+
+    // Catalogue: exactly the documented weapons are offered for this launch.
+    {
+        const std::filesystem::path root(HARPOON_SOURCE_DIR);
+        int offered = 0;
+        for (const auto& file : std::filesystem::directory_iterator(root / "database" / "weapons")) {
+            if (file.path().extension() != ".json") continue;
+            std::ifstream input(file.path());
+            nlohmann::json weapon;
+            input >> weapon;
+            const auto& attributes = weapon.at("game_attributes");
+            const double range = attributes.contains("max_range_nm") && attributes.at("max_range_nm").is_number()
+                ? attributes.at("max_range_nm").get<double>() : 0.0;
+            if (!game_missile_guidance::supports_bearing_only_launch(attributes, range)) continue;
+            ++offered;
+            check(weapon.at("weapon_id") == 1912 || weapon.at("weapon_id") == 109);
+        }
+        check(offered == 2); // Harpoon and Granit.
     }
 }

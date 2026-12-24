@@ -47,7 +47,7 @@ The sensor IDs below are the IDs linked from the CMO platform record. Repeated i
 
 ## Verified weapon associations
 
-- [SS-N-19 Shipwreck [P-700 Granit], weapon 109](https://cmo-db.com/en/cmo/weapon/109): CMO carried/used-by list includes the 1980 Kirov configuration; platform capacity 20.
+- [SS-N-19 Shipwreck [P-700 Granit], weapon 109](https://cmo-db.com/en/cmo/weapon/109): CMO carried/used-by list includes the 1980 Kirov configuration; platform capacity 20. Speeds are owner-supplied; cruise altitude and damage are provisional game estimates (see the record's notes).
 - [SS-N-14 Silex [84R, AT-2UM], weapon 411](https://cmo-db.com/en/cmo/weapon/411): CMO carried/used-by list explicitly includes the separately described 1980 Kirov fit. Platform record 153 also lists an SS-N-14 Silex twin-rail launcher, but the public carried/used-by table does not explicitly expose a link to record 153; this is recorded as a model match, not a confirmed platform-record association.
 - [SA-N-6a Grumble [5R55RM], weapon 1674](https://cmo-db.com/en/cmo/weapon/1674): CMO carried/used-by list includes Kirov platform record 153.
 - [SET-65M Enot-2, weapon 611](https://cmo-db.com/en/cmo/weapon/611): CMO carried/used-by list includes Kirov 1980 through its 533mm Quint TT and magazine.

@@ -40,6 +40,16 @@ inline bool contact_quality_allows_engagement(const TrackState* track) {
         !track->is_missile && (track->fcs_quality == FireControlQuality::Positional ||
                              track->fcs_quality == FireControlQuality::FireControl);
 }
+// Launching down a line of bearing needs only bearing quality, but only for
+// weapons the server marks as capable of it.
+inline bool is_bearing_only_launch(const TrackState* track, const WeaponState* weapon) {
+    return track && weapon && track->solution != ContactSolution::Exact && !track->is_missile &&
+        track->fcs_quality == FireControlQuality::BearingOnly &&
+        weapon->weapon_type == 1 && weapon->bearing_only_launch == 1;
+}
+inline bool weapon_allows_engagement(const TrackState* track, const WeaponState* weapon) {
+    return contact_quality_allows_engagement(track) || is_bearing_only_launch(track, weapon);
+}
 inline const char* contact_quality_name(FireControlQuality quality) {
     switch (quality) {
         case FireControlQuality::BearingOnly: return "BEARING ONLY";

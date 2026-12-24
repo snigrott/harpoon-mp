@@ -12,15 +12,22 @@
     "url": "https://cmo-db.com/en/cmo/weapon/109"
   },
   "description": "Long-range supersonic anti-ship cruise missile.",
-  "notes": "CMO weapon record 109 lists the 1980 Kirov configuration (platform record 153) as a user. The platform fit lists 20 missiles.",
+  "notes": "CMO weapon record 109 lists the 1980 Kirov configuration (platform record 153) as a user. The platform fit lists 20 missiles. Speeds supplied by the project owner (2026-12-24): Mach 2.5 at high altitude, Mach 1.5 to 1.6 at low/sea-skimming altitude; public references agree. Converted as Mach 2.5 at the stratospheric speed of sound (574 kt) = 1435 kt and Mach 1.55 at sea level (661 kt) = 1025 kt. PROVISIONAL GAME ESTIMATES, not source data: cruise altitude 14000 m, and damage 410 DP, interpolated by warhead weight (750 kg) between this catalogue's Harpoon (185 DP) and P-500 (500 DP).",
   "game_attributes": {
     "target_domains": [
       "surface"
     ],
     "min_range_nm": 10,
     "max_range_nm": 300,
+    "speed_kts": 1435,
+    "flight_altitude_m": 14000,
+    "terminal_profile": {
+      "speed_kts": 1025,
+      "altitude_m": null
+    },
+    "damage_dp": 410,
     "guidance": "Inertial navigation with active/passive radar terminal seeker",
-    "sea_skimmer_capable": false,
+    "sea_skimmer_capable": true,
     "role": "anti_ship",
     "fire_control": {
       "status": "complete",
