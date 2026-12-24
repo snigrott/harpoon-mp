@@ -2,17 +2,17 @@
 #include "rate_limiter.hpp"
 #include <enet/enet.h>
 #include <nlohmann/json.hpp>
-#include <openssl/sha.h>
+#include "platform.hpp"
 
 #include <algorithm>
 #include <array>
 #include <atomic>
-#include <cerrno>
 #include <chrono>
 #include <cctype>
 #include <cmath>
 #include <csignal>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -24,12 +24,6 @@
 #include <string>
 #include <thread>
 #include <vector>
-
-#include <arpa/inet.h>
-#include <netinet/in.h>
-#include <poll.h>
-#include <sys/socket.h>
-#include <unistd.h>
 
 using json = nlohmann::json;
 namespace {
@@ -53,7 +47,8 @@ struct Config {
     std::filesystem::path root;
     std::vector<std::string> allowed_hosts;
 };
-struct SocketCloser { int fd; ~SocketCloser(){::close(fd);} };
+using platform::Socket;
+struct SocketCloser { Socket fd; ~SocketCloser(){platform::close_socket(fd);} };
 struct SessionSlot {
     bool held;
     SessionSlot():held(web_sessions.fetch_add(1)<MAX_WEB_SESSIONS){if(!held)web_sessions.fetch_sub(1);}
@@ -87,12 +82,12 @@ std::string base64(const unsigned char* data, size_t len) {
     }
     return out;
 }
-bool send_all(int fd,const void* ptr,size_t n) {
+bool send_all(Socket fd,const void* ptr,size_t n) {
     const char* p=static_cast<const char*>(ptr);
-    while(n) { const auto k=::send(fd,p,n,0); if(k<=0)return false; p+=k;n-=static_cast<size_t>(k); }
+    while(n) { const auto k=platform::send_some(fd,p,n); if(k<=0)return false; p+=k;n-=static_cast<size_t>(k); }
     return true;
 }
-void http_reply(int fd,int code,const std::string& status,const std::string& type,const std::string& body) {
+void http_reply(Socket fd,int code,const std::string& status,const std::string& type,const std::string& body) {
     std::ostringstream h; h<<"HTTP/1.1 "<<code<<" "<<status<<"\r\nContent-Type: "<<type
       <<"\r\nContent-Length: "<<body.size()<<"\r\nConnection: close\r\nCache-Control: no-store"
       <<"\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer"
@@ -132,14 +127,17 @@ bool host_allowed(const std::string& header,const std::vector<std::string>& allo
 bool resolve_static(const std::filesystem::path& root,const std::string& target,std::filesystem::path& file) {
     if(target.empty()||target.front()!='/'||target.find('\\')!=std::string::npos||target.find('\0')!=std::string::npos)return false;
     const std::filesystem::path relative=target.substr(1);
-    if(relative.empty()||relative.is_absolute())return false;
+    if(relative.empty()||relative.is_absolute()||relative.has_root_path())return false;
+#ifdef _WIN32
+    if(target.find(':')!=std::string::npos)return false; // Drive letters and alternate data streams.
+#endif
     std::error_code error;
     const auto base=std::filesystem::canonical(root,error);if(error)return false;
     file=std::filesystem::canonical(base/relative,error);if(error)return false;
     const auto inside=file.lexically_relative(base);
     return !inside.empty()&&*inside.begin()!=".."&&std::filesystem::is_regular_file(file,error)&&!error;
 }
-bool websocket_upgrade(int fd,const std::string& request) {
+bool websocket_upgrade(Socket fd,const std::string& request) {
     std::istringstream in(request); std::string line,key,host_header,origin;
     while(std::getline(in,line)) {
         auto colon=line.find(':');
@@ -158,12 +156,12 @@ bool websocket_upgrade(int fd,const std::string& request) {
     const auto origin_host=origin.substr(scheme+3,authority_end==std::string::npos?std::string::npos:authority_end-(scheme+3));
     if(lower(origin_host)!=lower(host_header)) return false;
     const std::string input=key+"258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
-    unsigned char digest[SHA_DIGEST_LENGTH]; SHA1(reinterpret_cast<const unsigned char*>(input.data()),input.size(),digest);
-    const std::string accept=base64(digest,sizeof(digest));
+    const auto digest=platform::sha1(input);
+    const std::string accept=base64(digest.data(),digest.size());
     const std::string response="HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: "+accept+"\r\n\r\n";
     return send_all(fd,response.data(),response.size());
 }
-bool ws_send(int fd,const json& value) {
+bool ws_send(Socket fd,const json& value) {
     // Names and errors may hold truncated or hostile bytes; never throw on them.
     const std::string payload=value.dump(-1,' ',false,json::error_handler_t::replace);
     std::vector<uint8_t> frame; frame.push_back(0x81);
@@ -176,8 +174,8 @@ bool ws_send(int fd,const json& value) {
 class WsInput {
     std::vector<uint8_t> bytes_;
 public:
-    bool read_ready(int fd) {
-        uint8_t b[4096]; const auto n=::recv(fd,b,sizeof(b),0);
+    bool read_ready(Socket fd) {
+        uint8_t b[4096]; const auto n=platform::receive_some(fd,b,sizeof(b));
         if(n<=0)return false; bytes_.insert(bytes_.end(),b,b+n); return true;
     }
     // Returns the next text frame. Control frames are consumed on the way;
@@ -307,7 +305,7 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
     if(enet_peer_send(peer,0,p)!=0){enet_packet_destroy(p);return false;}
     enet_host_flush(host);return true;
 }
-void web_session(int fd,const std::string& request,const Config& config) {
+void web_session(Socket fd,const std::string& request,const Config& config) {
     const SessionSlot slot;
     if(!slot.held){http_reply(fd,503,"Service Unavailable","text/plain","Too many browser sessions");return;}
     if(!websocket_upgrade(fd,request))return;
@@ -328,9 +326,7 @@ void web_session(int fd,const std::string& request,const Config& config) {
       emit({{"type","error"},{"message","Could not connect to simulation endpoint"}});return;
     }
     while(running&&socket_open) {
-      // poll() has no FD_SETSIZE limit; select() corrupts memory above it.
-      pollfd readable{fd,POLLIN,0};
-      const int ready=poll(&readable,1,10);
+      const int ready=platform::wait_readable(fd,10);
       if(!joined&&Clock::now()>join_deadline){emit({{"type","error"},{"message","No side joined in time"}});break;}
       if(ready>0){
         if(!input.read_ready(fd)){socket_open=false;break;}
@@ -347,7 +343,7 @@ void web_session(int fd,const std::string& request,const Config& config) {
           }}catch(const std::exception&e){emit({{"type","error"},{"message",std::string("Invalid message: ")+e.what()}});}
         }
         if(closed){socket_open=false;break;}
-      } else if(ready<0&&errno!=EINTR){socket_open=false;break;}
+      } else if(ready<0&&!platform::interrupted()){socket_open=false;break;}
       ENetEvent ev{};
       while(enet_host_service(host,&ev,0)>0){
         if(ev.type==ENET_EVENT_TYPE_CONNECT){
@@ -379,12 +375,12 @@ void web_session(int fd,const std::string& request,const Config& config) {
       enet_host_flush(host);
     }
 }
-void handle_http(int fd,const Config& config) {
+void handle_http(Socket fd,const Config& config) {
     std::string request;char buf[4096];const auto deadline=Clock::now()+REQUEST_DEADLINE;
     while(request.find("\r\n\r\n")==std::string::npos&&request.size()<16384){
       if(Clock::now()>deadline||!running)return; // Total limit, so a trickle cannot hold a slot.
-      pollfd readable{fd,POLLIN,0};if(poll(&readable,1,250)<=0)continue;
-      auto n=recv(fd,buf,sizeof(buf),0);if(n<=0)return;request.append(buf,n);
+      if(platform::wait_readable(fd,250)<=0)continue;
+      const auto n=platform::receive_some(fd,buf,sizeof(buf));if(n<=0)return;request.append(buf,static_cast<size_t>(n));
     }
     std::istringstream in(request);std::string method,path,version;in>>method>>path>>version;
     if(!host_allowed(header_value(request,"host"),config.allowed_hosts)){
@@ -405,7 +401,7 @@ void handle_http(int fd,const Config& config) {
     http_reply(fd,200,"OK",type,body);
 }
 // One connection's failure must never end the process.
-void serve(int fd,const Config& config) noexcept {
+void serve(Socket fd,const Config& config) noexcept {
     const SocketCloser closer{fd};
     try{handle_http(fd,config);}
     catch(const std::exception& e){try{log(std::string("Connection closed after error: ")+e.what());}catch(...){}}
@@ -428,32 +424,36 @@ int main(int argc,char**argv) {
       else if(a=="--help"){std::cout<<"harpoon_web_gateway [--server HOST] [--udp-port 7777] [--bind ADDRESS] [--http-port 8088] [--web-root PATH] [--allowed-host NAME[,NAME...]]\n";return 0;}
       else{std::cerr<<"Unknown option: "<<a<<"\n";return 2;}}
     if(enet_initialize()!=0){std::cerr<<"ENet initialization failed\n";return 1;}
-    signal(SIGINT,[](int){running=false;});signal(SIGTERM,[](int){running=false;});signal(SIGPIPE,SIG_IGN);
+    signal(SIGINT,[](int){running=false;});signal(SIGTERM,[](int){running=false;});
+#ifdef _WIN32
+    signal(SIGBREAK,[](int){running=false;}); // Ctrl-Break, or the console window closing.
+#else
+    signal(SIGPIPE,SIG_IGN);
+#endif
     std::list<Worker> workers;
-    int listener=socket(AF_INET,SOCK_STREAM,0);if(listener<0){perror("socket");enet_deinitialize();return 1;}
-    int yes=1;setsockopt(listener,SOL_SOCKET,SO_REUSEADDR,&yes,sizeof(yes));
+    const Socket listener=socket(AF_INET,SOCK_STREAM,0);if(!platform::valid(listener)){platform::print_socket_error("socket");enet_deinitialize();return 1;}
+    platform::prepare_listener(listener);
     sockaddr_in addr{};addr.sin_family=AF_INET;addr.sin_port=htons(listen_port);
-    if(inet_pton(AF_INET,bind_host.c_str(),&addr.sin_addr)!=1){std::cerr<<"--bind must be an IPv4 address\n";close(listener);enet_deinitialize();return 2;}
-    if(bind(listener,reinterpret_cast<sockaddr*>(&addr),sizeof(addr))<0||listen(listener,32)<0){perror("bind/listen");close(listener);enet_deinitialize();return 1;}
+    if(inet_pton(AF_INET,bind_host.c_str(),&addr.sin_addr)!=1){std::cerr<<"--bind must be an IPv4 address\n";platform::close_socket(listener);enet_deinitialize();return 2;}
+    if(bind(listener,reinterpret_cast<sockaddr*>(&addr),sizeof(addr))<0||listen(listener,32)<0){platform::print_socket_error("bind/listen");platform::close_socket(listener);enet_deinitialize();return 1;}
     log("Listening on "+bind_host+":"+std::to_string(listen_port)+", ENet upstream "+config.sim_host+":"+std::to_string(config.sim_port));
     log("Static UI root: "+config.root.string());
     if(bind_host.rfind("127.",0)!=0)log("WARNING: listening beyond this computer without authentication or TLS; restrict access with a firewall or VPN");
     while(running){
-      pollfd ready{listener,POLLIN,0};const int n=poll(&ready,1,250);
+      const int n=platform::wait_readable(listener,250);const bool interrupted=n<0&&platform::interrupted();
       for(auto it=workers.begin();it!=workers.end();)
         if(it->done->load()){it->thread.join();it=workers.erase(it);}else ++it;
-      if(n<0&&errno!=EINTR)break;
+      if(n<0&&!interrupted)break;
       if(n<=0)continue;
-      const int fd=accept(listener,nullptr,nullptr);
-      if(fd<0){std::this_thread::sleep_for(std::chrono::milliseconds(10));continue;} // e.g. out of descriptors
-      timeval timeout{5,0};setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));
-      setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout));
-      if(workers.size()>=static_cast<size_t>(MAX_HTTP_CONNECTIONS)){::close(fd);continue;}
+      const Socket fd=accept(listener,nullptr,nullptr);
+      if(!platform::valid(fd)){std::this_thread::sleep_for(std::chrono::milliseconds(10));continue;} // e.g. out of descriptors
+      platform::set_timeouts(fd,5);
+      if(workers.size()>=static_cast<size_t>(MAX_HTTP_CONNECTIONS)){platform::close_socket(fd);continue;}
       try{
         auto done=std::make_shared<std::atomic<bool>>(false);
         workers.push_back({std::thread{},done});
         workers.back().thread=std::thread([fd,&config,done]{serve(fd,config);done->store(true);});
-      }catch(const std::exception& e){::close(fd);if(!workers.empty()&&!workers.back().thread.joinable())workers.pop_back();log(std::string("Cannot start worker: ")+e.what());}
+      }catch(const std::exception& e){platform::close_socket(fd);if(!workers.empty()&&!workers.back().thread.joinable())workers.pop_back();log(std::string("Cannot start worker: ")+e.what());}
     }
-    close(listener);for(auto& worker:workers)if(worker.thread.joinable())worker.thread.join();enet_deinitialize();return 0;
+    platform::close_socket(listener);for(auto& worker:workers)if(worker.thread.joinable())worker.thread.join();enet_deinitialize();return 0;
 }

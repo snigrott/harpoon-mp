@@ -16,6 +16,8 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 # macOS: cmake -S . -B build -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
+# Windows (PowerShell): add -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64" to configure,
+# --config Release to build, and -C Release to ctest.
 ```
 
 - Run one test: `ctest --test-dir build -R core --output-on-failure`, or run the binary directly: `./build/test_core`.
@@ -38,9 +40,16 @@ ctest --test-dir build --output-on-failure
 ## Gateway (separate project)
 
 - Own CMake project and build dir: `cmake -S web-gateway -B build-web-gateway -DCMAKE_BUILD_TYPE=Release` then `cmake --build build-web-gateway --parallel`.
-- Requires OpenSSL 3 (WebSocket handshake); macOS needs `-DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"`.
+- Requires OpenSSL 3 (WebSocket handshake) except on Windows, which uses the system's SHA-1; macOS needs `-DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"`.
 - It is an independent process that joins the sim as a normal ENet client and translates the packed protocol into browser JSON API v1. It must not require changes to `server/`, `shared/protocol.hpp`, or the Qt client. Keep the browser JSON contract stable/additive; put protocol translation in `web-gateway/`.
 - No built-in auth/TLS; binds localhost by default. Never expose its plain HTTP listener to untrusted networks.
+
+## Windows
+
+- Keep platform differences in `server/windows_support.hpp`, `web-gateway/src/platform.hpp` and `cmake/WindowsSupport.cmake`, not in `shared/`.
+- `build_and_run.ps1` mirrors `build_and_run.sh`; change both. Keep it ASCII and compatible with Windows PowerShell 5.1.
+- New executables need `harpoon_windows_executable(target)` (UTF-8 paths).
+- Close files before renaming or deleting them.
 
 ## Architecture / code map
 

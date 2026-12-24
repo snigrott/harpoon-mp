@@ -24,7 +24,7 @@ For an existing checkout: `git switch version-2.5`, then `git pull --ff-only ori
 | Python | Python 3 | Scenario/map tooling |
 | ENet | 1.3.18 | Networking; fetched by CMake |
 | nlohmann/json | 3.11.3 | JSON; fetched by CMake |
-| OpenSSL | 3.x development files | Gateway WebSocket handshake |
+| OpenSSL | 3.x development files (not on Windows) | Gateway WebSocket handshake |
 
 Initial CMake configuration needs network access to fetch ENet and nlohmann/json from GitHub.
 
@@ -54,23 +54,33 @@ Gateway build:
 - `cmake -S web-gateway -B build-web-gateway -DCMAKE_BUILD_TYPE=Release -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"`
 - `cmake --build build-web-gateway --parallel`
 
-The gateway requires OpenSSL 3 and uses POSIX networking APIs. The integrated launcher detects Homebrew Qt and OpenSSL prefixes automatically.
+The gateway requires OpenSSL 3. The integrated launcher detects Homebrew Qt and OpenSSL prefixes automatically.
 
-## 5. Optional Windows compiler configuration (not maintainer-tested)
+## 5. Windows 11
 
-Windows is a planned optional contributor build target. Debian/Linux and macOS remain the maintainer's active development and acceptance platforms. The following documents the intended desktop/server toolchain; it is not evidence of a successful Windows build.
+Windows 11 x64 (and Windows 10 1903 or newer) uses Visual Studio's MSVC compiler. The server, desktop client, browser gateway and launcher all run natively; WSL is not needed. Debian/Linux and macOS remain the maintainer's primary platforms; the Windows build is checked by CI.
 
-**Intended toolchain:** Windows 10/11 x64; Visual Studio 2022 (17.x), Desktop development with C++; MSVC v143 x64; Windows 10/11 SDK; CMake 3.20+; Qt 6 Widgets built for MSVC 2022 x64; C++20; ENet 1.3.18 and nlohmann/json 3.11.3 through FetchContent.
+**Install once**, from a terminal:
 
-From a Visual Studio Developer PowerShell with the matching Qt MSVC kit installed, the intended configure/build/test commands are:
+- `winget install Git.Git Kitware.CMake Python.Python.3.13`
+- Visual Studio 2022 or newer (Community or Build Tools) with the **Desktop development with C++** workload.
+- Qt 6 for MSVC x64, either with the Qt online installer (choose "MSVC 2022 64-bit") or with:
+  - `py -m pip install aqtinstall`
+  - `py -m aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 --outputdir C:\Qt`
 
-- `cmake -S . -B build-win -G "Visual Studio 17 2022" -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.x/msvc2022_64" -DBUILD_TESTING=ON`
-- `cmake --build build-win --config Release --parallel`
-- `ctest --test-dir build-win -C Release --output-on-failure`
+OpenSSL is not needed on Windows. Do not use a MinGW Qt kit with MSVC.
 
-Replace the Qt path with the installed MSVC Qt 6 kit. Visual Studio is multi-configuration: select the configuration at build/test time with `--config Release` and `-C Release`. Qt and compiler ABI must match; do not mix MinGW Qt binaries with MSVC. Use the runtime expected by the installed Qt kit.
+**Build, test and run everything:** `.\build_and_run.cmd`. Add `-QtPath C:\path\to\msvc2022_64` if Qt is not below `C:\Qt`.
 
-**Known blockers:** the browser gateway includes POSIX socket headers/APIs and is not Windows-ready; `build_and_run.sh` is POSIX-only; server/client/shared code still require a Windows portability audit for POSIX APIs, signals, paths and compiler flags; Qt runtime deployment (`windeployqt`), data paths, firewall rules and packaging need a Windows procedure. Windows is not in project CI and will not be tested as part of the maintainer's development effort. Until independently ported and verified, describe it as an optional, unverified contributor target—not supported/tested.
+**Or build by hand**, in PowerShell:
+
+- `cmake -S . -B build -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64" -DBUILD_TESTING=ON`
+- `cmake --build build --config Release --parallel`
+- `ctest --test-dir build -C Release --output-on-failure`
+- `cmake -S web-gateway -B build-web-gateway -A x64`
+- `cmake --build build-web-gateway --config Release --parallel`
+
+Programs are written directly to `build\` and `build-web-gateway\` for every configuration, so use separate build directories to keep Debug and Release side by side. The build copies the Qt DLLs beside `sim_client.exe`. Programs load `scenarios/`, `database/`, `config/` and `maps/` from the checkout; there is no standalone installer or package yet.
 
 ## 6. Targets and tests
 
@@ -84,13 +94,13 @@ The root CMake project builds server/client/tests. The gateway has its own CMake
 
 ## 7. Integrated build/test/run
 
-On Debian/Linux and macOS, run `./build_and_run.sh` from the repository root. It requires Git, CMake, curl and a clean working tree. It fetches and fast-forward-pulls the `version-2.5` branch, refuses detached HEAD/divergent/local changes, clean-builds desktop and gateway, runs CTest, starts gateway and desktop clients, then runs the server in the foreground. It refuses to run on any branch other than `version-2.5`.
+On Debian/Linux and macOS, run `./build_and_run.sh` from the repository root; on Windows, run `.\build_and_run.cmd`. It requires Git, CMake, curl (not on Windows) and a clean working tree. It fetches and fast-forward-pulls the `version-2.5` branch, refuses detached HEAD/divergent/local changes, clean-builds desktop and gateway, runs CTest, starts gateway and desktop clients, then runs the server in the foreground. It refuses to run on any branch other than `version-2.5`.
 
 The gateway defaults to `127.0.0.1:8088` and simulation UDP `127.0.0.1:7777`. See [RUNNING.md](RUNNING.md) for environment overrides.
 
 ## 8. Continuous integration
 
-The main `Build and test 2.5` workflow builds/tests on Debian 13 (GCC/C++20) and macOS 15 (Apple Clang/C++20, Homebrew Qt 6). The `Web Gateway build and checks` workflow builds the standalone gateway and checks browser JavaScript syntax. CI success does not replace live browser/server acceptance.
+The main `Build and test 2.5` workflow builds/tests on Debian 13 (GCC/C++20), macOS 15 (Apple Clang/C++20, Homebrew Qt 6) and Windows Server 2022 (MSVC v143, Qt 6.8). The `Web Gateway build and checks` workflow builds the standalone gateway on Linux and Windows, runs its security regressions and checks browser JavaScript syntax. CI success does not replace live browser/server acceptance.
 
 ## 9. Clean rebuild and troubleshooting
 

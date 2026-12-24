@@ -47,3 +47,30 @@ jobs:
         run: cmake --build build --parallel 3
       - name: Run registered tests
         run: ctest --test-dir build --output-on-failure
+
+  windows:
+    name: Windows x64 / MSVC v143 / C++20
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install Qt 6 (MSVC kit)
+        run: |
+          python -m pip install aqtinstall==3.3.0
+          python -m aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 --outputdir C:\Qt
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64" -DBUILD_TESTING=ON
+      - name: Build server, client, and test targets
+        run: cmake --build build --config Release --parallel
+      - name: Run registered tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Start the server and client without Qt on PATH
+        run: |
+          $server = Start-Process build\sim_server.exe -PassThru -RedirectStandardOutput server.txt
+          Start-Sleep -Seconds 5
+          $client = Start-Process build\sim_client.exe -ArgumentList blue,127.0.0.1 -PassThru
+          Start-Sleep -Seconds 10
+          Get-Content server.txt -TotalCount 40
+          if ($server.HasExited) { throw "sim_server exited with $($server.ExitCode)" }
+          if ($client.HasExited) { throw "sim_client exited with $($client.ExitCode)" }
+          Stop-Process -Force -Id $client.Id, $server.Id
+          if (-not (Select-String -Quiet "BLUE .* JOINED" server.txt)) { throw "The client did not join" }

@@ -15,6 +15,7 @@ if(NOT HARPOON_GIT_COMMIT)
     set(HARPOON_GIT_COMMIT "unknown")
 endif()
 
+include(cmake/WindowsSupport.cmake)
 include(FetchContent)
 
 FetchContent_Declare(nlohmann_json URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
@@ -25,6 +26,7 @@ FetchContent_MakeAvailable(nlohmann_json)
 FetchContent_Declare(enet GIT_REPOSITORY https://github.com/lsalzman/enet.git GIT_TAG 2662c0de09e36f2a2030ccc2c528a3e4c9e8138a)
 FetchContent_MakeAvailable(enet)
 target_include_directories(enet PUBLIC ${enet_SOURCE_DIR}/include)
+harpoon_configure_enet()
 
 find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 
@@ -43,6 +45,9 @@ target_link_libraries(sim_server PRIVATE sim_core enet)
 # build so fatal-signal backtraces can be resolved to useful source locations.
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(sim_server PRIVATE -g -fno-omit-frame-pointer)
+elseif(MSVC)
+    target_compile_options(sim_server PRIVATE /Zi)
+    target_link_options(sim_server PRIVATE /DEBUG /OPT:REF /OPT:ICF)
 endif()
 
 add_executable(sim_client
@@ -59,6 +64,8 @@ add_executable(sim_client
 set_target_properties(sim_client PROPERTIES AUTOMOC ON)
 target_include_directories(sim_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
 target_link_libraries(sim_client PRIVATE sim_core enet Qt6::Widgets)
+harpoon_windows_executable(sim_server sim_client)
+harpoon_deploy_qt(sim_client)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -101,4 +108,7 @@ if(BUILD_TESTING)
     add_executable(test_platform_import tests/test_platform_import.cpp)
     target_link_libraries(test_platform_import PRIVATE sim_core)
     add_test(NAME platform_import COMMAND test_platform_import)
+
+    harpoon_windows_executable(test_network_state test_units test_core test_display_history
+        test_map_palette test_geographic_map_layer test_contact_symbols test_platform_import)
 endif()

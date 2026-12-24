@@ -4,6 +4,7 @@
 Usage: test_security.py PATH_TO_GATEWAY. No simulation server is needed.
 """
 import os
+import signal
 import socket
 import struct
 import subprocess
@@ -113,9 +114,13 @@ def main():
         secret = os.path.join(tmp, "secret.txt")
         with open(secret, "w") as f:
             f.write("TOPSECRET")
-        os.symlink(secret, os.path.join(root, "link.txt"))
+        try:
+            os.symlink(secret, os.path.join(root, "link.txt"))
+        except OSError:  # Windows needs Developer Mode or administrator rights.
+            print("note: symlinks unavailable; the link check only sees a missing file")
         gateway = subprocess.Popen([sys.argv[1], "--http-port", str(PORT), "--udp-port", str(free_port()),
-                                    "--web-root", root, "--allowed-host", "play.example"])
+                                    "--web-root", root, "--allowed-host", "play.example"],
+                                   creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
         try:
             for _ in range(50):
                 try:
@@ -125,9 +130,10 @@ def main():
                     time.sleep(0.1)
             check("serves index with security headers",
                   b"<p>index</p>" in get("/") and b"Content-Security-Policy" in get("/?v=1"))
-            for target in ("/" + secret, "//etc/passwd", "/../secret.txt", "/link.txt", "/.", "/nul\\x"):
+            for target in ("/" + secret.replace("\\", "/"), "//etc/passwd", "/../secret.txt", "/link.txt", "/.", "/nul\\x",
+                           "/C:/Windows/win.ini", "/C:secret.txt", "/index.html::$DATA", "/nul"):
                 reply = get(target)
-                check(f"refuses {target if target != '/' + secret else 'absolute path'}",
+                check(f"refuses {'absolute path' if target.endswith('/secret.txt') and '..' not in target else target}",
                       b" 404 " in reply and b"TOPSECRET" not in reply and b"root:" not in reply)
             request(b"GET\r\n\r\n")
             request(f"GET\r\nHost: {LOCAL}\r\n\r\n".encode())
@@ -174,7 +180,8 @@ def main():
                 s.close()
             check("still running", gateway.poll() is None)
         finally:
-            gateway.terminate()
+            # terminate() cannot be caught on Windows; Ctrl-Break can.
+            gateway.send_signal(getattr(signal, "CTRL_BREAK_EVENT", signal.SIGTERM))
             code = gateway.wait(timeout=10)
         check("clean shutdown", code == 0)
 

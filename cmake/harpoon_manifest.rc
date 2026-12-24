@@ -1,0 +1,2 @@
+/* MinGW only; MSVC embeds harpoon.manifest through its own manifest tool. */
+1 24 "harpoon.manifest"

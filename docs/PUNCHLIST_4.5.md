@@ -297,7 +297,7 @@ The initial torpedo scope is deliberately limited to surface-target torpedoes an
 - [ ] State clearly that Windows is a community/contributor build, not maintainer-tested or CI-verified.
 - [ ] Do not mark Windows verified until independent Windows CI/test ownership exists.
 
-**Intended settings:** Windows 10/11 x64; Visual Studio 2022 17.x; MSVC v143; Windows SDK 10.0.19041 or newer; CMake 3.20+; Qt 6 for MSVC 2022 x64; C++20; Visual Studio 17 2022 generator with `-A x64`. The current gateway uses POSIX socket APIs and is not Windows-ready.
+**Progress:** the port (server, client, gateway, launcher, CI jobs, documentation) is implemented; see [BUILDING.md](BUILDING.md#5-windows-11). Check the items above off once the Windows CI jobs pass and a session has been played on a Windows 11 host.
 
 ### Gate 11 — operations and scale (P3)
 

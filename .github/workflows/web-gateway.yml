@@ -4,19 +4,23 @@ on:
     branches: [version-2.5]
     paths:
       - "web-gateway/**"
+      - "cmake/**"
       - "shared/protocol.hpp"
       - "shared/rate_limiter.hpp"
       - "web-ui/**"
       - "build_and_run.sh"
+      - "build_and_run.ps1"
       - ".github/workflows/web-gateway.yml"
   pull_request:
     branches: [version-2.5]
     paths:
       - "web-gateway/**"
+      - "cmake/**"
       - "shared/protocol.hpp"
       - "shared/rate_limiter.hpp"
       - "web-ui/**"
       - "build_and_run.sh"
+      - "build_and_run.ps1"
       - ".github/workflows/web-gateway.yml"
   workflow_dispatch:
 
@@ -44,3 +48,21 @@ jobs:
         run: sh -n build_and_run.sh
       - name: Check browser JavaScript syntax
         run: node --check web-ui/app.js
+
+  windows:
+    name: Windows x64 / MSVC v143
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Configure standalone gateway
+        run: cmake -S web-gateway -B build-web-gateway -A x64
+      - name: Build standalone gateway
+        run: cmake --build build-web-gateway --config Release --parallel
+      - name: Run gateway security regressions
+        run: python web-gateway/tests/test_security.py build-web-gateway/harpoon_web_gateway.exe
+      - name: Check launcher syntax with Windows PowerShell
+        shell: powershell
+        run: |
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\build_and_run.ps1", [ref]$null, [ref]$errors)
+          if ($errors) { $errors; exit 1 }
