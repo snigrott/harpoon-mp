@@ -72,7 +72,19 @@ struct Bearing {
     // processing may carry a still-valid LOB between receiver scans by moving
     // time_sec to the current phase; correlation must use the original time.
     double measurement_time_sec = -1.0;
+    // How long this receiver's sample stays usable between its own scans.
+    // Zero for synthetic bearings with no receiver cadence.
+    double valid_sec = 0.0;
 };
+
+// A single missed roll against a still-receivable emitter is not a loss. The
+// last sample survives one missed scan, or the six-second fix-stability hold
+// for fast receivers, whichever is longer (GR-011).
+constexpr double MISSED_SCAN_HOLD_SEC = 6.0;
+inline double sample_valid_sec(double scan_interval_sec) {
+    return std::max(MISSED_SCAN_HOLD_SEC,
+        std::isfinite(scan_interval_sec) ? 2.0 * scan_interval_sec : 0.0);
+}
 
 inline double measure(double degrees, double error, uint32_t observer, double time) {
     // Stable within a game second, independent of frame rate and entity order.

@@ -130,8 +130,8 @@ inline double game_radar_detection_roll(uint32_t target_id, uint32_t observer_id
 }
 
 // GR-013 Step 3: provisional game-only passive-sonar modifiers. The catalogue
-// maximum is an upper bound; target radiated noise and operating state alter
-// the effective search envelope. These values are deliberately not presented
+// maximum is an upper bound; target radiated noise and operating state scale
+// the effective search envelope inside it. These values are deliberately not presented
 // as calibrated Harpoon V equipment performance.
 template<class Target>
 inline double game_passive_sonar_target_noise_factor(const Target& target) {
@@ -161,16 +161,16 @@ inline double game_passive_sonar_detection_probability(
     if (!std::isfinite(range_nm) || !std::isfinite(nominal_range_nm) ||
         range_nm < 0.0 || nominal_range_nm <= 0.0)
         return 0.0;
-    // The source/catalogue maximum is a hard upper bound. Target noise and
-    // operating state change the chance of hearing a target inside that bound;
-    // they never extend the sensor beyond its declared maximum range.
+    // The source/catalogue maximum is a hard upper bound: a loud target is
+    // easier to hear inside it but never extends it.
     if (range_nm > nominal_range_nm) return 0.0;
     const double factor = game_passive_sonar_target_noise_factor(target);
     if (!std::isfinite(factor) || factor <= 0.0) return 0.0;
-    const double ratio = std::clamp(range_nm / nominal_range_nm, 0.0, 1.0);
-    // Provisional base curve: 75% at the sensor's maximum, tending to 100%
-    // at zero range; acoustic detectability is then applied independently.
-    return std::clamp((1.0 - 0.25 * ratio * ratio) * factor, 0.0, 1.0);
+    // Noise scales the envelope, not the per-scan chance. Scans repeat every
+    // few seconds, so a chance-only modifier would let even a very quiet
+    // target be heard at maximum range within a minute or two.
+    // Curve: 75% at the effective edge, tending to 100% at zero range.
+    return game_radar_detection_probability(range_nm, nominal_range_nm * factor);
 }
 
 inline double game_sonar_detection_roll(uint32_t target_id, uint32_t observer_id,
@@ -219,6 +219,9 @@ struct PairDetections {
     std::vector<SonarObservation> passive_sonar;
     std::vector<SonarObservation> active_sonar;
     std::vector<game_esm::Bearing> esm;
+    // Receivers that scanned a receivable signal but failed the roll. This is
+    // not an observation; it only separates a missed scan from a lost signal.
+    std::vector<int> esm_missed_receivers;
 };
 
 // A due scan's deterministic roll/measurement key uses its scheduled boundary,
@@ -348,7 +351,8 @@ std::optional<SonarObservation> evaluate_active_sonar(
     if (!pair_availability.active_sonar_due(sonar)) return std::nullopt;
     const double probability = game_active_sonar_detection_probability(d, sonar.active_range_nm, target);
     if (probability <= 0.0) return std::nullopt;
-    const double scan_time = scheduled_scan_time(sonar, sim_time);
+    const double scan_time = sonar.active_scheduled_scan_sec >= 0.0
+        ? sonar.active_scheduled_scan_sec : sim_time;
     const double roll = game_active_sonar_detection_roll(target.id, sensor.id, sonar.sensor_id, scan_time);
     if (roll >= probability) return std::nullopt;
     const double true_bearing = std::fmod(
@@ -377,7 +381,9 @@ std::optional<game_esm::Bearing> evaluate_esm(
         const Observer& sensor, const Target& target, const ESMReceiverRuntime& receiver,
         const std::vector<ActiveEmitter>& signals, double d, double sim_time,
         const GameDetectionEnvironment& environment,
-        const game_sensor_availability::Pair& pair_availability) {
+        const game_sensor_availability::Pair& pair_availability,
+        bool* missed_roll = nullptr) {
+    if (missed_roll) *missed_roll = false;
     if (!pair_availability.esm_path || !receiver.scan_due || signals.empty() || d <= 0)
         return std::nullopt;
     const double nominal_esm = environment.esm_range(receiver.nominal_range_nm);
@@ -405,7 +411,10 @@ std::optional<game_esm::Bearing> evaluate_esm(
     const int esm_roll_sensor = receiver.sensor_id ^ static_cast<int>(0x40000000u);
     const double detection_roll = game_radar_detection_roll(
         target.id, sensor.id, esm_roll_sensor, scan_time);
-    if (detection_roll >= detection_probability) return std::nullopt;
+    if (detection_roll >= detection_probability) {
+        if (missed_roll) *missed_roll = true;
+        return std::nullopt;
+    }
 
     const double angle = std::atan2(target.x_nm - sensor.x_nm,
         target.y_nm - sensor.y_nm) / game_esm::rad;
@@ -425,6 +434,7 @@ std::optional<game_esm::Bearing> evaluate_esm(
     bearing.time_sec = sim_time;
     bearing.measurement_time_sec = sim_time;
     bearing.receiver_sensor_id = receiver.sensor_id;
+    bearing.valid_sec = game_esm::sample_valid_sec(receiver.scan_interval_sec);
     bearing.detection_probability = detection_probability;
     bearing.detection_roll = detection_roll;
     return bearing;
@@ -452,10 +462,14 @@ PairDetections evaluate_pair(const Observer& sensor, const Target& target,
             result.active_sonar.push_back(*hit);
     const auto signals = availability.radar_emissions.find(target.id);
     if (pair_availability.esm_path && signals != availability.radar_emissions.end() && distance_nm > 0.0)
-        for (const auto& receiver : availability.receivers_for(sensor.id))
+        for (const auto& receiver : availability.receivers_for(sensor.id)) {
+            bool missed_roll = false;
             if (auto hit = evaluate_esm(sensor, target, receiver, signals->second, distance_nm,
-                    now_sec, environment, pair_availability))
+                    now_sec, environment, pair_availability, &missed_roll))
                 result.esm.push_back(*hit);
+            else if (missed_roll)
+                result.esm_missed_receivers.push_back(receiver.sensor_id);
+        }
     return result;
 }
 

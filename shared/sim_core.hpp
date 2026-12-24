@@ -28,6 +28,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <map>
+#include <optional>
 #include <set>
 
 // Canonical catalogue-backed platform inventory. Countermeasures are
@@ -47,6 +48,7 @@ struct WeaponInventoryItem {
     double min_range_nm = 0.0;
     double max_range_nm = 0.0;
     double speed_kts = 0.0;
+    std::optional<double> flight_altitude_m; // Game altitude (MSL); unset uses the Very Low profile.
     double damage_dp = 0.0;
     double reload_sec = 0.0;
     int rounds_per_salvo = 0;
@@ -943,6 +945,19 @@ public:
                     const std::string launch_solution =
                         fire_control.value("launch_solution", std::string("unknown"));
 
+                    // Unknown source performance is not zero performance: carry the
+                    // weapon as inventory only rather than inventing a value or
+                    // rejecting the whole platform.
+                    const auto catalogued = [&](const char* key) {
+                        return ga.contains(key) && !ga.at(key).is_null();
+                    };
+                    const bool has_launch_performance =
+                        catalogued("max_range_nm") && catalogued("speed_kts");
+                    if (category == "missile" && surface_capable && !has_launch_performance)
+                        std::fprintf(stderr,
+                            "WEAPON DATA WARNING: ship %d (%s) carries %s without catalogued range/speed; inventory only, not launchable\n",
+                            ship_id, ent.name, wname.c_str());
+
                     if (category == "countermeasure") {
                         CountermeasureInventoryItem store{};
                         store.catalogue_id = weapon_id;
@@ -985,6 +1000,12 @@ public:
                         item.guidance = ga.contains("guidance") && ga.at("guidance").is_string()
                             ? ga.at("guidance").get<std::string>() : std::string{};
                         item.catalogue_attributes = ga;
+                        if (ga.contains("flight_altitude_m") && !ga.at("flight_altitude_m").is_null()) {
+                            const double altitude = optional_number(ga, "flight_altitude_m", 0.0);
+                            if (!std::isfinite(altitude) || altitude < 0.0)
+                                throw std::runtime_error("invalid flight_altitude_m for weapon " + std::to_string(weapon_id));
+                            item.flight_altitude_m = altitude;
+                        }
                         if (fire_control.contains("director_roles") &&
                             fire_control.at("director_roles").is_array()) {
                             for (const auto& role : fire_control.at("director_roles"))
@@ -997,7 +1018,7 @@ public:
                             (item.category == WeaponInventoryCategory::Gun &&
                              surface_capable && item.max_range_nm > 0.0) ||
                             (item.category == WeaponInventoryCategory::Missile &&
-                             surface_capable && anti_ship_role);
+                             surface_capable && anti_ship_role && has_launch_performance);
                         ent.weapon_inventory.push_back(std::move(item));
                     }
 
@@ -1061,7 +1082,7 @@ public:
                                surface_capable &&
                                (ga.value("role", std::string{}) == "anti_ship" ||
                                 ga.value("role", std::string{}) == "dual_role") &&
-                               missile_slot < 2) {
+                               has_launch_performance && missile_slot < 2) {
                         const double weapon_range_nm = optional_number(ga, "max_range_nm", 0.0);
                         const double weapon_speed_kts = optional_number(ga, "speed_kts", 0.0);
                         if (!std::isfinite(weapon_range_nm) || weapon_range_nm <= 0.0 ||
@@ -1341,6 +1362,12 @@ public:
         missile.side = ship.side;
         missile.is_missile = true;
         missile.vertical.domain = OperatingDomain::Air;
+        // Launched missiles obey the radar/ESM horizon. Without authored data
+        // use the existing Very Low game profile, matching the VLow assumption
+        // in point defence; weapon records may set flight_altitude_m.
+        missile.vertical.altitude_m = weapon.flight_altitude_m
+            ? *weapon.flight_altitude_m
+            : game_horizon_catalog.height_m(GameHorizonCategory::VeryLow);
         missile.contact_type = "unknown_missile";
         missile.radar_active = false;
         missile.missile_seeker = seeker;
@@ -1530,12 +1557,19 @@ private:
             bool found = false;
             if (cmd.sensor_family == SensorFamily::Radar) {
                 for (auto& sensor : ship->radars) if (sensor.sensor_id == cmd.sensor_id) {
-                    sensor.mode_overridden = true; sensor.operating_mode = cmd.sensor_emcon; sensor.emcon_elapsed_sec = 0.0;
+                    // Re-selecting the effective mode never restarts an intermittent
+                    // cycle; a new override continues the platform's cycle (GR-008).
+                    const EmconMode previous = sensor.mode_overridden ? sensor.operating_mode : ship->emcon_mode;
+                    if (!sensor.mode_overridden) sensor.emcon_elapsed_sec = ship->emcon_elapsed_sec;
+                    sensor.mode_overridden = true; sensor.operating_mode = cmd.sensor_emcon;
+                    if (previous == cmd.sensor_emcon) { found = true; break; }
+                    sensor.emcon_elapsed_sec = 0.0;
                     sensor.active_emitting = cmd.sensor_emcon == EmconMode::Active || (cmd.sensor_emcon == EmconMode::Intermittent && sensor.emcon_duration_sec == sensor.emcon_period_sec);
                     found = true; break;
                 }
             } else if (cmd.sensor_family == SensorFamily::Sonar) {
                 for (auto& sensor : ship->sonars) if (sensor.sensor_id == cmd.sensor_id) {
+                    if (sensor.operating_mode == cmd.sensor_emcon) { found = true; break; }
                     sensor.operating_mode = cmd.sensor_emcon; sensor.emcon_elapsed_sec = 0.0;
                     sensor.active_emitting = sensor.active_capable && cmd.sensor_emcon == EmconMode::Active; found = true; break;
                 }
@@ -2321,6 +2355,7 @@ private:
             for (const auto& target : entities) {
                 if (!target.alive || target.side == viewer_side) continue;
                 TargetEvidenceReport report{&target, {}, {}};
+                std::vector<game_sensor_evidence::MissedEsmScan> missed_esm;
                 for (const auto& sensor : entities) {
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
                     const double d = distance(sensor, target);
@@ -2333,12 +2368,14 @@ private:
                         report.radar_sources.push_back({&sensor, &sensor.radars[hit.radar_index],
                             d, hit.observation.detection_probability});
                     report.fresh.append(detected);
+                    for (const int receiver_id : detected.esm_missed_receivers)
+                        missed_esm.push_back({sensor.id, receiver_id});
                 }
 
                 auto& platform_logs = platform_contacts[viewer_side];
                 game_sensor_evidence::record_target(platform_logs, target.id, report.fresh);
                 game_sensor_evidence::invalidate_missed_esm(
-                    platform_logs, target.id, report.fresh.esm, entities, sim_time);
+                    platform_logs, target.id, report.fresh.esm, entities, sim_time, missed_esm);
                 side_reports.push_back(std::move(report));
             }
         }
@@ -2435,6 +2472,27 @@ private:
         contact_trace_counts.clear();
     }
 
+    // Attach Block 3B knowledge and announce each new classification once to
+    // the owning side. Withdrawal to UNKNOWN is not announced.
+    void apply_side_knowledge(Side side, const game_side_knowledge::Assessments& knowledge,
+                              std::map<uint32_t, SideContact>& contacts) {
+        std::map<uint32_t, std::string> previous;
+        for (const auto& [id, contact] : contacts)
+            previous.emplace(id, contact.classified ? contact.contact_type : "unknown");
+        game_side_knowledge::apply(knowledge, contacts);
+        for (const auto& [id, contact] : contacts) {
+            if (!contact.classified || contact.contact_type == previous.at(id)) continue;
+            // The ESM acquisition event already reports an unidentified emitter.
+            if (contact.contact_type == "emitter") continue;
+            const std::string client_msg = std::string("CLASSIFIED [") + side_str(side) + "]: " +
+                contact_designators.format(contact.contact_type, contact.track_number);
+            const Entity* truth = find_by_id(id);
+            const std::string server_msg = client_msg + " [ENTITY #" + std::to_string(id) +
+                " TRUE: " + (truth ? truth->name : "UNKNOWN") + "]";
+            log_side_sensor_event(side, client_msg.c_str(), server_msg.c_str());
+        }
+    }
+
     // Complete each phase globally before starting the next.
     void evaluate_sensors() {
         last_contact_phases.clear();
@@ -2448,9 +2506,9 @@ private:
         process_side_contacts(shared);
         // Attach already assessed side knowledge to existing/new contacts.
         // Preserve legacy event ordering and manual affiliation.
-        game_side_knowledge::apply(shared.at(Side::Blue).knowledge, blue_contacts);
-        game_side_knowledge::apply(shared.at(Side::Red).knowledge, red_contacts);
-        game_side_knowledge::apply(shared.at(Side::Neutral).knowledge, neutral_contacts);
+        apply_side_knowledge(Side::Blue, shared.at(Side::Blue).knowledge, blue_contacts);
+        apply_side_knowledge(Side::Red, shared.at(Side::Red).knowledge, red_contacts);
+        apply_side_knowledge(Side::Neutral, shared.at(Side::Neutral).knowledge, neutral_contacts);
         trace_contact_reports(shared);
     }
 

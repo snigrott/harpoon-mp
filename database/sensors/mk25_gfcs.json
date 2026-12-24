@@ -18,7 +18,7 @@
       "fire_control",
       "weapon_director"
     ],
-    "scan_interval_sec": 0,
+    "scan_interval_sec": null,
     "min_detection_range_nm": 0,
     "max_detection_range_nm": 0,
     "notes": "Fire-control director; transmitter, not a wide-area search radar."

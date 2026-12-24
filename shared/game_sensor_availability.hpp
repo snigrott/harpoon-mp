@@ -109,6 +109,12 @@ struct SonarSensorRuntime {
     double emcon_duration_sec = 30.0;
     double emcon_elapsed_sec = 0.0;
     bool active_emitting = false;
+    // Ping cadence is tracked separately from passive listening: a short
+    // intermittent window may never coincide with the passive scan grid.
+    bool active_scan_due = false;
+    bool active_window_open = false;
+    double last_active_scan_sec = -1.0;
+    double active_scheduled_scan_sec = -1.0;
 };
 
 namespace game_sensor_availability {
@@ -185,6 +191,33 @@ void schedule_scan(Sensor& sensor, bool available, double now_sec) {
     sensor.scheduled_scan_sec = scheduled_sec;
     sensor.next_scan_sec = scheduled_sec + interval;
     sensor.scan_due = true;
+}
+
+// An active array pings when its transmission window opens and then at its
+// configured interval while transmitting. It never pings sooner than one
+// interval after its previous ping, so toggling EMCON gains no extra scans.
+inline void schedule_active_scan(SonarSensorRuntime& sonar, bool emitting, double now_sec) {
+    sonar.active_scan_due = false;
+    sonar.active_scheduled_scan_sec = -1.0;
+    const double interval = sonar.scan_interval_sec;
+    if (!(interval > 0.0) || !std::isfinite(interval)) {
+        sonar.last_active_scan_sec = -1.0;
+        return;
+    }
+    if (!emitting) {
+        sonar.active_window_open = false;
+        return;
+    }
+    const bool opened = !sonar.active_window_open;
+    sonar.active_window_open = true;
+    const double last = sonar.last_active_scan_sec;
+    if (last >= 0.0 && now_sec + 1e-9 < last + interval) return;
+    // Within one window use the exact boundary, stable under tick jitter.
+    const double scheduled = last < 0.0 || opened ? now_sec
+        : last + std::floor((now_sec - last + 1e-9) / interval) * interval;
+    sonar.active_scan_due = true;
+    sonar.active_scheduled_scan_sec = scheduled;
+    sonar.last_active_scan_sec = scheduled;
 }
 
 struct Phase {
@@ -267,6 +300,7 @@ Phase prepare(Platforms& platforms, const std::vector<GamePlatformEnvironment>& 
         for (auto& sonar : platform.sonars) {
             const bool emitting = operational && active_sonar_transmitting(sonar);
             schedule_scan(sonar, operational && (sonar.passive_capable || emitting), now_sec);
+            schedule_active_scan(sonar, emitting, now_sec);
             // Acoustics never require radar, electromagnetic exposure or a mast.
             if (emitting && sonar.active_range_nm > 0.0)
                 phase.sonar_emissions.push_back({platform.id, platform.side, sonar.sensor_id,
@@ -301,7 +335,7 @@ struct Pair {
         return sonar.scan_due && sonar.passive_capable && sonar_role(sonar);
     }
     bool active_sonar_due(const SonarSensorRuntime& sonar) const {
-        return sonar.scan_due && active_sonar_transmitting(sonar) && sonar_role(sonar);
+        return sonar.active_scan_due && active_sonar_transmitting(sonar) && sonar_role(sonar);
     }
 };
 

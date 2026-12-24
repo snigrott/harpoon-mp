@@ -343,6 +343,7 @@ int main() {
         auto pair = game_sensor_availability::evaluate_pair(blocked, true);
         inherited.scan_due = true;
         dual.scan_due = true;
+        dual.active_scan_due = true; // Pings keep their own cadence.
         check(!pair.radar_due(inherited) && !pair.esm_path);
         check(pair.passive_sonar_due(dual) && pair.active_sonar_due(dual));
         GameDetectionEnvironment air{OperatingDomain::Surface, OperatingDomain::Air,
@@ -2095,6 +2096,7 @@ int main() {
         check(acousticAir.blue_contacts.count(aircraft.id) == 0);
 
         sonar.scan_due = true;
+        sonar.active_scan_due = true;
         const GameDetectionEnvironment airEnvironment{OperatingDomain::Surface,
             OperatingDomain::Air, true, 1.0, 1.0, 1.0, 100.0};
         const auto airPair = game_sensor_availability::evaluate_pair(airEnvironment, false);
@@ -3942,5 +3944,253 @@ int main() {
             .at(combinedObserver.id).at(combinedMissile.id);
         check(local.radar_observations.size() == 1);
         check(local.esm_observations.size() == 1);
+    }
+
+    // ---- Sensor-to-track regressions (GR-008, GR-011 to GR-014) ----
+
+    // Bearing-only sonar evidence never replaces a held active-echo position.
+    {
+        Simulation echoes;
+        Entity listener{};
+        listener.id = 9950; listener.side = Side::Blue;
+        SonarSensorRuntime array{};
+        array.sensor_id = 95; array.active_capable = array.passive_capable = true;
+        array.active_range_nm = array.passive_range_nm = 40.0;
+        array.surface_search = true; array.scan_interval_sec = 15.0;
+        array.operating_mode = EmconMode::Active;
+        listener.sonars = {array};
+        Entity target{};
+        target.id = 9951; target.side = Side::Red; target.x_nm = 30.0; target.speed_kts = 5.0;
+        target.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Noisy;
+        target.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Medium;
+        echoes.entities = {listener, target};
+        bool located = false;
+        int bearing_only_scans = 0;
+        for (int i = 0; i < 1800; ++i) {
+            echoes.tick(1.0);
+            const auto it = echoes.blue_contacts.find(target.id);
+            if (it == echoes.blue_contacts.end()) continue;
+            located = located || it->second.kind == ContactKind::ActiveSonarEcho;
+            if (!located) continue;
+            check(it->second.kind == ContactKind::ActiveSonarEcho);
+            check(std::hypot(it->second.estimated_x_nm - echoes.entities[1].x_nm,
+                             it->second.estimated_y_nm - echoes.entities[1].y_nm) < 3.0);
+            const auto& c = it->second;
+            if (c.last_evidence_sec == echoes.sim_time && c.last_update_sec < echoes.sim_time)
+                ++bearing_only_scans;
+        }
+        check(located && bearing_only_scans > 0); // The missed-echo case really occurred.
+    }
+
+    // Established radar tracks are predicted, so a fast target does not trail.
+    {
+        Simulation fast;
+        Entity observer{};
+        observer.id = 9960; observer.side = Side::Blue; observer.emcon_mode = EmconMode::Active;
+        RadarSensorRuntime radar{};
+        radar.sensor_id = 96; radar.air_search = true; radar.scan_interval_sec = 5.0;
+        for (auto& value : radar.air_detection_nm) value = 100.0;
+        observer.radars = {radar};
+        Entity target{};
+        target.id = 9961; target.side = Side::Red; target.vertical.domain = OperatingDomain::Air;
+        target.x_nm = 60.0; target.heading_deg = 270.0; target.speed_kts = 1500.0;
+        fast.entities = {observer, target};
+        double between_x = 0.0;
+        for (int i = 0; i < 1000; ++i) {
+            fast.tick(0.1);
+            const auto it = fast.blue_contacts.find(target.id);
+            if (i < 300 || it == fast.blue_contacts.end()) continue;
+            check(std::hypot(it->second.estimated_x_nm - fast.entities[1].x_nm,
+                             it->second.estimated_y_nm - fast.entities[1].y_nm) < 1.0);
+            if (i > 300) check(it->second.estimated_x_nm != between_x); // Advances every tick.
+            between_x = it->second.estimated_x_nm;
+        }
+        check(fast.blue_contacts.count(target.id) == 1);
+    }
+
+    // Two ESM ships on a steady emitter: misses do not flap the fix, held
+    // bearings are applied once, and real silence still ends it at once.
+    {
+        Simulation esm;
+        auto listener = [](uint32_t id, double x) {
+            Entity e{};
+            e.id = id; e.side = Side::Blue; e.x_nm = x;
+            ESMReceiverRuntime receiver{};
+            receiver.sensor_id = 97; receiver.nominal_range_nm = 30.0;
+            e.esm_receivers = {receiver};
+            return e;
+        };
+        Entity emitter{};
+        emitter.id = 9972; emitter.side = Side::Red; emitter.y_nm = 25.0;
+        emitter.emcon_mode = EmconMode::Active;
+        esm.entities = {listener(9970, -10.0), listener(9971, 10.0), emitter};
+        for (int i = 0; i < 3000; ++i) {
+            esm.tick(0.1);
+            if (i < 100) continue;
+            const auto& c = esm.blue_contacts.at(emitter.id);
+            check(c.kind == ContactKind::PassiveFix && c.esm_live_bearing_count == 2);
+            check(c.uncertainty_major_nm > 0.15);
+            check(std::hypot(c.estimated_x_nm, c.estimated_y_nm - 25.0) < 3.0 * c.uncertainty_major_nm);
+        }
+        esm.entities[2].emcon_mode = EmconMode::Passive;
+        esm.tick(1.0);
+        check(esm.blue_contacts.at(emitter.id).esm_live_bearing_count == 0);
+    }
+
+    // Missed-roll retention is bounded, and is not granted to a lost signal.
+    {
+        Entity platform{};
+        platform.id = 1;
+        ESMReceiverRuntime receiver{};
+        receiver.sensor_id = 7; receiver.scan_interval_sec = 20.0; receiver.scan_due = true;
+        platform.esm_receivers = {receiver};
+        std::vector<Entity> platforms{platform};
+        auto remains = [&](double now, bool missed_roll) {
+            PlatformEvidenceLogs logs;
+            game_esm::Bearing old{};
+            old.observer = 1; old.receiver_sensor_id = 7; old.measurement_time_sec = 0.0;
+            logs[1][2].esm_observations = {old};
+            std::vector<game_sensor_evidence::MissedEsmScan> missed;
+            if (missed_roll) missed.push_back({1, 7});
+            game_sensor_evidence::invalidate_missed_esm(logs, 2, {}, platforms, now, missed);
+            return !logs[1][2].esm_observations.empty();
+        };
+        check(remains(20.0, true) && !remains(20.0, false) && !remains(60.0, true));
+        // A valid slow-receiver bearing still correlates with a later radar plot.
+        game_esm::Bearing slow{};
+        slow.degrees = 90.0; slow.error = 1.0; slow.limit = 50.0;
+        slow.measurement_time_sec = 100.0; slow.time_sec = 118.0;
+        slow.valid_sec = game_esm::sample_valid_sec(20.0);
+        check(game_side_knowledge::correlate_radar_esm({slow}, 10.0, 0.0, 118.0, 118.0).second.qualified());
+        slow.valid_sec = 0.0;
+        check(!game_side_knowledge::correlate_radar_esm({slow}, 10.0, 0.0, 118.0, 118.0).second.qualified());
+    }
+
+    // One observer's ESM-only record cannot downgrade another's domain assessment.
+    {
+        PlatformEvidenceLogs logs;
+        logs[1][5].classified = logs[2][5].classified = true;
+        logs[1][5].contact_type = "emitter";
+        logs[2][5].contact_type = "surface";
+        check(game_side_knowledge::assess(logs).at(5).contact_type == "surface");
+        std::swap(logs[1][5].contact_type, logs[2][5].contact_type);
+        check(game_side_knowledge::assess(logs).at(5).contact_type == "surface");
+    }
+
+    // Noise class scales passive reach within the catalogue maximum.
+    {
+        Entity quiet{}, noisy{};
+        quiet.speed_kts = noisy.speed_kts = 5.0;
+        quiet.passive_acoustic_noise_class = PassiveAcousticNoiseClass::ExtremelyQuiet;
+        noisy.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Noisy;
+        check(game_passive_sonar_detection_probability(35.9, 100.0, quiet) > 0.75);
+        check(game_passive_sonar_detection_probability(36.1, 100.0, quiet) == 0.0);
+        check(game_passive_sonar_detection_probability(100.0, 100.0, noisy) > 0.75);
+        check(game_passive_sonar_detection_probability(100.1, 100.0, noisy) == 0.0);
+    }
+
+    // A short window off the passive grid still pings, but never early.
+    {
+        SonarSensorRuntime sonar{};
+        sonar.scan_interval_sec = 15.0;
+        auto ping = [&](double now, bool emitting) {
+            game_sensor_availability::schedule_active_scan(sonar, emitting, now);
+            return sonar.active_scan_due;
+        };
+        check(!ping(1.0, false) && ping(47.0, true) && !ping(50.0, true));
+        check(!ping(51.0, false) && !ping(52.0, true)); // Toggling gains nothing.
+        check(ping(62.3, true) && sonar.active_scheduled_scan_sec == 62.0);
+        check(!ping(63.0, false) && ping(107.0, true));
+    }
+
+    // Re-selecting Intermittent on one sensor does not restart its cycle.
+    {
+        Simulation emcon;
+        Entity ship{};
+        ship.id = 9980; ship.side = Side::Blue; ship.emcon_mode = EmconMode::Passive;
+        RadarSensorRuntime radar{};
+        radar.sensor_id = 98;
+        ship.radars = {radar};
+        SonarSensorRuntime sonar{};
+        sonar.sensor_id = 99; sonar.active_capable = true;
+        ship.sonars = {sonar};
+        emcon.entities = {ship};
+        auto order = [&](SensorFamily family, int id) {
+            CommandPacket command{};
+            command.controlled_id = ship.id;
+            command.set_sensor_emcon = 1;
+            command.sensor_family = family;
+            command.sensor_id = id;
+            command.sensor_emcon = EmconMode::Intermittent;
+            check(emcon.queue_command(Side::Blue, command));
+        };
+        order(SensorFamily::Radar, 98); order(SensorFamily::Sonar, 99);
+        for (int i = 0; i < 25; ++i) emcon.tick(1.0);
+        order(SensorFamily::Radar, 98); order(SensorFamily::Sonar, 99);
+        emcon.tick(1.0);
+        check(emcon.entities[0].radars[0].emcon_elapsed_sec == 26.0);
+        check(emcon.entities[0].sonars[0].emcon_elapsed_sec == 26.0);
+    }
+
+    // Every ship record loads. A launched missile gets a horizon-limited
+    // altitude, and a new classification is announced once to its own side.
+    {
+        const std::filesystem::path root(HARPOON_SOURCE_DIR);
+        const auto dir = std::filesystem::temp_directory_path() / "harpoon_core_sensor_regression";
+        std::filesystem::create_directories(dir);
+        std::ifstream base_input(root / "scenarios" / "twoship.json");
+        nlohmann::json base;
+        base_input >> base;
+        auto load = [&](Simulation& sim, const nlohmann::json& scenario) {
+            const auto path = dir / "scenario.json";
+            std::ofstream(path) << scenario.dump();
+            const bool ok = sim.load_scenario(path.string().c_str(), root);
+            if (!ok) std::fprintf(stderr, "load error: %s\n", sim.load_error.c_str());
+            return ok;
+        };
+        for (const auto& file : std::filesystem::directory_iterator(root / "database" / "ships")) {
+            if (file.path().extension() != ".json") continue;
+            std::ifstream input(file.path());
+            nlohmann::json ship;
+            input >> ship;
+            auto scenario = base;
+            scenario["units"][0]["ship_id"] = ship.at("ship_id");
+            Simulation sim;
+            check(load(sim, scenario));
+            for (const auto& weapon : sim.entities[0].weapon_inventory)
+                if (weapon.catalogue_id == 109) // Speed is not catalogued: carried, not launchable.
+                    check(!weapon.supported_by_current_employment_model && weapon.quantity == 20);
+        }
+
+        auto scenario = base;
+        scenario["units"][0]["emcon"]["radar"] = "active";
+        Simulation engagement;
+        check(load(engagement, scenario));
+        int classified = 0;
+        for (int i = 0; i < 60; ++i) engagement.tick(1.0);
+        for (const auto& event : engagement.events_for_side(Side::Blue)) {
+            if (event.text.find("CLASSIFIED [BLUE]") == std::string::npos) continue;
+            ++classified;
+            check(event.text.find("TRUE:") == std::string::npos);
+        }
+        check(classified == 1); // Announced once, not per scan.
+        for (const auto& event : engagement.events_for_side(Side::Red))
+            check(event.text.find("CLASSIFIED [BLUE]") == std::string::npos);
+
+        Entity& shooter = engagement.entities[0];
+        auto weapon = std::find_if(shooter.weapon_inventory.begin(), shooter.weapon_inventory.end(),
+            [](const WeaponInventoryItem& item) {
+                return item.supported_by_current_employment_model &&
+                    item.category == WeaponInventoryCategory::Missile && item.speed_kts > 0.0;
+            });
+        check(weapon != shooter.weapon_inventory.end());
+        weapon->director_required = false;
+        check(engagement.launch_single_missile(shooter, engagement.entities[1], *weapon, false));
+        check(engagement.entities.back().is_missile);
+        check(engagement.entities.back().vertical.altitude_m == 4.0);
+        weapon->flight_altitude_m = 9000.0;
+        check(engagement.launch_single_missile(shooter, engagement.entities[1], *weapon, false));
+        check(engagement.entities.back().vertical.altitude_m == 9000.0);
+        std::filesystem::remove_all(dir);
     }
 }

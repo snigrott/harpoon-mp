@@ -156,6 +156,14 @@
             "null"
           ]
         },
+        "flight_altitude_m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Game flight altitude in metres MSL used by the radar/ESM horizon for the launched missile. Omit or null to use the Very Low game profile."
+        },
         "sea_skimmer_capable": {
           "type": [
             "boolean",

@@ -75,7 +75,7 @@ aliases; new scenarios should use Active, Passive and Intermittent.
 - Individual sensor orders remain independent until a new master selection clears radar overrides and resets applicable modes.
 - Intermittent windows change current emission, not the selected mode; each sensor's configured scan cadence and timing parameters remain intact.
 - Unrelated orders preserve the selected mode.
-- Switching into Intermittent starts a fresh cycle; selecting it again does not.
+- Switching into Intermittent starts a fresh cycle; selecting it again does not. This applies to ship-level and individual sensor orders. A radar that already inherits Intermittent continues the ship's cycle when it is individually ordered to Intermittent.
 - A damaged radar does not resume emissions.
 - A passive ESM receiver detects an emitting target and stops receiving new
   evidence when that target stops transmitting.

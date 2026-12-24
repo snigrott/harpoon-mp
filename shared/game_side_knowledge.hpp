@@ -18,7 +18,8 @@ struct Assessment {
 using Assessments = std::map<uint32_t, Assessment>;
 
 // Existing sharing policy: platform records are partitioned by observing
-// side. Preserve first classified observer (ordered by ID) and any local PID.
+// side. Preserve first classified observer (ordered by ID, any domain before
+// "emitter") and any local PID.
 // Affiliation is still manually assessed; never infer it from target truth.
 inline Assessments assess(const PlatformEvidenceLogs& logs) {
     Assessments result;
@@ -26,7 +27,11 @@ inline Assessments assess(const PlatformEvidenceLogs& logs) {
         (void)observer_id;
         for (const auto& [target_id, local] : targets) {
             auto& shared = result[target_id];
-            if (!shared.classified && local.classified) {
+            // A domain assessment outranks a bare "emitter" from an observer
+            // that only holds ESM, whatever the observer order.
+            const bool more_specific = shared.classified &&
+                shared.contact_type == "emitter" && local.contact_type != "emitter";
+            if (local.classified && (!shared.classified || more_specific)) {
                 shared.classified = true;
                 shared.contact_type = local.contact_type;
             }
@@ -114,8 +119,11 @@ correlate_radar_esm(const std::vector<game_esm::Bearing>& observations,
             ? bearing.measurement_time_sec : bearing.time_sec;
         if (!std::isfinite(measured_at) || !std::isfinite(radar_time_sec) ||
             now_sec - measured_at < -1e-9 ||
-            now_sec - measured_at > MAX_MEASUREMENT_AGE_SEC ||
-            std::abs(measured_at - radar_time_sec) > MAX_TIME_SKEW_SEC)
+            // A slow receiver's sample stays usable until it is replaced or
+            // invalidated; the angular gate below still has to agree.
+            now_sec - measured_at > std::max(MAX_MEASUREMENT_AGE_SEC, bearing.valid_sec) ||
+            std::abs(measured_at - radar_time_sec) >
+                std::max(MAX_TIME_SKEW_SEC, bearing.valid_sec))
             continue;
         ++result.candidates;
         const double dx = radar_x_nm - bearing.x;

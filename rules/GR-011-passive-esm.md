@@ -73,6 +73,14 @@ Each observing platform maintains its own contact custody record for every targe
    physical receiver, per whole simulation second. Preserve receiver identity,
    observation time and error. Use same-side samples for the same target from
    this phase only.
+   A receiver inside its effective reach detects with the same provisional
+   range-shaped probability as radar (75% at the edge, rising to 100% at zero
+   range), using an independent deterministic roll per target, observer,
+   receiver and scheduled scan. One failed roll against a signal that is still
+   receivable is a missed scan, not a loss: keep that receiver's last sample
+   for up to two scan intervals or six seconds, whichever is longer, without
+   refreshing its timestamps. A silent, masked or out-of-reach emitter is
+   dropped at the next scan as before.
 4. Collect **all current eligible ESM observations** for the side and target,
    regardless of platform type (ship, aircraft, ground site, or other future
    receiver). Test all distinct sharing pairs from that N-observer set. Receivers
@@ -104,6 +112,11 @@ Each observing platform maintains its own contact custody record for every targe
    hold. If valid geometry returns, refresh normally; if the geometry remains
    invalid beyond the hold, demote once to the current single-LOB solution. A
    true loss of a receiver or emitter is not debounced.
+8. **Held bearings are not new measurements.** Correct the side position and
+   advance its observation time only when at least one contributing bearing was
+   measured in this phase. Between scans the fix keeps its position and ages.
+   When a radar plot arrives, a slow receiver's bearing remains eligible for
+   correlation for the validity period in step 3; the angular gate still applies.
 
 ## Verification
 

@@ -52,11 +52,13 @@ Observations from different scan times are **not** silently treated as simultane
 
 Each platform's local radar log retains its own observations. The fused side contact retains motion continuity and track-start time separately for each observer/sensor pair. The selected primary observation is the successful observation with the highest detection probability (stable ID tie-break). A change of primary sensor does not compare unrelated measurement histories: motion is unavailable until that sensor supplies a second observation within the 60-second continuity window.
 
+Per-sensor smoothing estimates velocity as well as position, so it does not trail a moving target. Between scans the side track is dead-reckoned from its last measured motion until that motion expires (60 seconds without radar).
+
 Loss, removal or temporary ineligibility of one radar does not delete the contact or erase another radar's observation/continuity. Old per-sensor motion state expires after 60 seconds. The side contact continues to age under the existing contact persistence rules.
 
 ## Privacy and classification boundary
 
-Platform custody records, fused radar observation records and authoritative target IDs remain server-side. Clients receive side-scoped contact handles and side-private observation event text; no authoritative target ID, true position, affiliation or platform classification is added to the radar event. Sensor role/domain eligibility may use authoritative target domain internally, but it is not itself classification evidence.
+Platform custody records, fused radar observation records and authoritative target IDs remain server-side. Clients receive side-scoped contact handles and side-private observation event text; no authoritative target ID, true position, affiliation or platform classification is added to the radar event. Sensor role/domain eligibility may use authoritative target domain internally; the eligibility decision itself is never copied into side knowledge. An observing platform may classify domain (surface, air or subsurface) from two or more observations by a physical sensor with one exclusive search role. Dual-role and fire-control-only sensors, and conflicting roles, leave the contact unclassified. This is domain evidence only: it never establishes affiliation, missile status or PID. Because detection is domain-gated, exclusive-role classification is currently error-free; misclassification is not modelled.
 
 ## Acceptance
 

@@ -3,7 +3,7 @@
 # GR-013 — Sonar observations, acoustic detection and contact fusion
 
 **Decision date:** December 17, 2026  
-**Status:** Steps 1–2 implemented; detection and contact fusion pending  
+**Status:** Steps 1–5 implemented (provisional game model); AIR interception, presence-only presentation and advanced propagation pending; live acceptance pending  
 **Implementation branch:** `version-2.4`
 
 ## Purpose and architectural decision
@@ -26,7 +26,7 @@ Each installed sonar has an independent runtime record containing sensor ID/name
 
 The source catalogue's `game_attributes.active` and `game_attributes.passive` are capability flags, not the current operating mode. Each physical sonar runtime now carries its own `operating_mode`, active-emission state and intermittent timing. Scenario `emcon.sonar` applies the platform default independently of radar EMCON; optional `emcon.sonars` entries keyed by physical sensor ID override that default for individual arrays. `sonar_period_sec` and `sonar_on_sec` configure each intermittent array's cycle (defaults: 60 seconds and 30 seconds). The accepted values are `active`, `passive` and `intermittent`. An override referencing a sensor not fitted to the unit is rejected. Per-array clocks are independent.
 
-Passive-capable arrays continue listening in all three modes. Active-capable arrays transmit continuously in active mode, remain silent in passive mode, and transmit only during their own intermittent window in intermittent mode. A passive-only array never transmits, even if the platform setting is active. The per-sensor scan scheduler runs passive listeners continuously on their individual cadence and active-only arrays only while active emission is enabled. Radar EMCON does not alter sonar state. AIR remains a passive listener and is not gated by the receiving platform's sonar or radar mode.
+Passive-capable arrays continue listening in all three modes. Active-capable arrays transmit continuously in active mode, remain silent in passive mode, and transmit only during their own intermittent window in intermittent mode. A passive-only array never transmits, even if the platform setting is active. The per-sensor scan scheduler runs passive listeners continuously on their individual cadence and active-only arrays only while active emission is enabled. Pings use a separate cadence: one when a transmission window opens, then one per scan interval while transmitting, and never sooner than one interval after the previous ping. A transmitting array therefore always gets an echo opportunity in a window that opens at least one interval after its last ping. Radar EMCON does not alter sonar state. AIR remains a passive listener and is not gated by the receiving platform's sonar or radar mode.
 
 ## Acoustic model and staged assumptions
 
@@ -40,7 +40,8 @@ The first detection increment uses open-water paths only. It must expose a propa
 - Sonar observations are bounded and replaced only according to the same physical sensor's observation history; another sonar's record is not overwritten.
 - Any successful sonar evidence refreshes the side-level contact's evidence time, including presence-only and bearing-only evidence.
 - Presence-only evidence can create/refresh a contact but contributes no geometry.
-- One bearing creates/refreshes a bearing-level contact; it does not create a position fix.
+- One bearing creates/refreshes a bearing-level contact; it does not create a position fix, and it does not replace a position already held from any sensor family. The held position ages until a new positional observation or the stale timeout.
+- A retained-bearing intersection corrects the track only when one of its bearings is new in this phase.
 - Multiple fresh, geometrically suitable bearings from distinct observer platforms may support a passive fix. Multiple receivers on one platform do not create independent baselines.
 - Active echo bearing/range is a positional observation, subject to its own provisional measurement uncertainty.
 - AIR bearings describe the location of an active acoustic emitter and remain separately attributable from passive target-noise observations.
@@ -81,7 +82,7 @@ This step does not implement detection probability, speed/cavitation adjustments
 ## Step 3 implementation — passive sonar search (December 18, 2026)
 
 - Each due physical passive-capable sonar independently evaluates each opposing target. The sensor must declare the matching surface/submarine search capability; submarine-domain eligibility is derived internally from the platform record and is not copied into side-owned contact knowledge.
-- Passive detection uses the target's Step 2 radiated-noise class plus runtime speed, ultra-quiet and cavitation state. Unknown noise signatures do not receive a fabricated default.
+- Passive detection uses the target's Step 2 radiated-noise class plus runtime speed, ultra-quiet and cavitation state. Unknown noise signatures do not receive a fabricated default. The combined noise factor scales the effective envelope: 75% per scan at `nominal range x factor`, rising to 100% at zero range, and zero beyond the smaller of that distance and the catalogue maximum. Loud targets are easier to hear inside the catalogue maximum but never extend it.
 - A successful scan creates a deterministic sensor-specific bearing observation. Passive range is included only when the sensor fit explicitly declares passive-ranging capability.
 - Each observation is retained in the detecting platform's private custody and in the single fused side-level contact. Multiple arrays do not create multiple contacts and are not misfiled as ESM.
 - A sonar-only detection creates a bearing-level contact with no inferred range, position fix, motion, classification, affiliation or PID. The plot anchor is a display-only point along the LOB, not a range estimate.

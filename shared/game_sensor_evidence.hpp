@@ -50,6 +50,11 @@ inline constexpr size_t max_samples_per_family = 32;
 
 // Only current detection results are admitted here. A held sample may be
 // offered to contact processing but must not be included in this fresh batch.
+struct MissedEsmScan {
+    uint32_t observer_id = 0;
+    int receiver_sensor_id = 0;
+};
+
 struct FreshObservations {
     std::vector<RadarObservation> radar;
     std::vector<SonarObservation> passive_sonar;
@@ -163,10 +168,13 @@ inline void expire(PlatformEvidenceLogs& logs, double now_sec, double max_age_se
 
 // A receiver that scanned without observing this target invalidates its old
 // sample. A non-scan is not a failed observation; keep existing validity.
+// Nor is one missed roll against a signal that is still receivable: keep that
+// sample for its bounded validity. A silent, masked or out-of-reach emitter is
+// not reported as missed and is still dropped at once (GR-011).
 template<class Platforms>
 void invalidate_missed_esm(PlatformEvidenceLogs& logs, uint32_t target_id,
         const std::vector<game_esm::Bearing>& fresh, const Platforms& platforms,
-        double now_sec) {
+        double now_sec, const std::vector<MissedEsmScan>& missed = {}) {
     for (auto& [observer_id, targets] : logs) {
         auto local_it = targets.find(target_id);
         if (local_it == targets.end()) continue;
@@ -182,6 +190,16 @@ void invalidate_missed_esm(PlatformEvidenceLogs& logs, uint32_t target_id,
                         return receiver.sensor_id == old.receiver_sensor_id;
                     });
                 if (receiver_it == observer_it->esm_receivers.end() || !receiver_it->scan_due)
+                    return false;
+                const double measured_at = old.measurement_time_sec >= 0.0
+                    ? old.measurement_time_sec : old.time_sec;
+                const bool missed_roll = std::any_of(missed.begin(), missed.end(),
+                    [&](const MissedEsmScan& scan) {
+                        return scan.observer_id == observer_id &&
+                            scan.receiver_sensor_id == old.receiver_sensor_id;
+                    });
+                if (missed_roll && now_sec - measured_at <=
+                        game_esm::sample_valid_sec(receiver_it->scan_interval_sec) + 1e-9)
                     return false;
                 return !std::any_of(fresh.begin(), fresh.end(),
                     [&](const game_esm::Bearing& current) {
@@ -215,7 +233,7 @@ std::vector<game_esm::Bearing> esm_for_contact_processing(
                     return receiver.sensor_id == old.receiver_sensor_id;
                 });
             if (receiver_it == observer_it->esm_receivers.end() ||
-                receiver_it->schedule_unavailable || receiver_it->scan_due ||
+                receiver_it->schedule_unavailable ||
                 receiver_it->next_scan_sec < 0.0 ||
                 now_sec > receiver_it->next_scan_sec + 1e-9)
                 continue;

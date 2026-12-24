@@ -20,6 +20,10 @@ struct RadarSensorTrack {
     // measurements so the smoothing lag does not understate target speed.
     double measured_x_nm = 0.0;
     double measured_y_nm = 0.0;
+    // Filtered velocity (nm/s), so smoothing does not trail a moving target.
+    double velocity_x = 0.0;
+    double velocity_y = 0.0;
+    bool velocity_known = false;
 };
 
 enum class SensorFilterFamily : uint8_t { Esm = 1, PassiveSonar = 2, ActiveSonar = 3 };
@@ -160,8 +164,14 @@ inline std::pair<double, double> smooth_sensor_polar(
 // solutions, then a scalar Kalman-style gain weights the new measurement
 // against the existing estimate. Bearing-only anchors must initialize rather
 // than pull a positional solution toward an arbitrary plot point.
+// GR-014 3C: radar corrects strongly (higher minimum gain, and an innovation
+// the prior cannot explain widens the prior). Other families keep the low
+// minimum gain so triangulation jitter does not drag an established track.
+inline constexpr double MIN_POSITION_GAIN = 0.15;
+inline constexpr double MIN_RADAR_POSITION_GAIN = 0.35;
 inline void correct_position(SideContact& contact, double measured_x,
-        double measured_y, double measurement_sigma_nm, double sim_time) {
+        double measured_y, double measurement_sigma_nm, double sim_time,
+        bool strong = false) {
     const bool initialize = contact.track_state_sec < 0.0 ||
         contact.kind == ContactKind::None ||
         contact.kind == ContactKind::EsmLob ||
@@ -181,14 +191,26 @@ inline void correct_position(SideContact& contact, double measured_x,
     // add elapsed time again here or uncertainty would grow twice as fast.
     const double prior_sigma = std::max(0.05,
         contact.uncertainty_major_nm);
-    const double prior_variance = prior_sigma * prior_sigma;
+    double prior_variance = prior_sigma * prior_sigma;
     const double measurement_variance = measurement_sigma * measurement_sigma;
+    if (strong) {
+        // Newly established motion or a manoeuvre: more than three sigma off
+        // means the prior was overconfident, not that the radar is wrong.
+        const double innovation = std::hypot(measured_x - contact.estimated_x_nm,
+                                             measured_y - contact.estimated_y_nm);
+        if (innovation * innovation > 9.0 * (prior_variance + measurement_variance))
+            prior_variance = innovation * innovation - measurement_variance;
+    }
     const double gain = std::clamp(
-        prior_variance / (prior_variance + measurement_variance), 0.15, 0.80);
+        prior_variance / (prior_variance + measurement_variance),
+        strong ? MIN_RADAR_POSITION_GAIN : MIN_POSITION_GAIN, 0.80);
     contact.estimated_x_nm += (measured_x - contact.estimated_x_nm) * gain;
     contact.estimated_y_nm += (measured_y - contact.estimated_y_nm) * gain;
     const double posterior_sigma = std::max(0.05,
-        std::sqrt((1.0 - gain) * prior_variance));
+        // Valid for any gain, including a clamped one: repeated corrections
+        // converge to an honest residual instead of shrinking without limit.
+        std::sqrt((1.0 - gain) * (1.0 - gain) * prior_variance +
+                  gain * gain * measurement_variance));
     contact.uncertainty_major_nm = posterior_sigma;
     contact.uncertainty_minor_nm = posterior_sigma;
     contact.track_state_sec = sim_time;
@@ -220,9 +242,9 @@ inline void select_bearing_only(SideContact& c) {
     c.uncertainty_major_nm = c.uncertainty_minor_nm = 0;
 }
 
-// Existing optional predictor, extracted but not newly scheduled. The
-// current tick still uses the legacy aging/measurement path. Scheduling
-// prediction requires coordinating track-state and uncertainty clocks.
+// Dead-reckon established tracks to the current tick before new measurements
+// correct them. age_tracks() owns uncertainty growth and withdraws motion_known
+// after 60 s without radar, which bounds how long a track can coast.
 inline void predict(std::map<uint32_t, SideContact>& contacts, double sim_time) {
     constexpr double DEG2RAD_TRACK = 3.14159265358979323846 / 180.0;
     for (auto& [target_id, contact] : contacts) {
@@ -240,8 +262,6 @@ inline void predict(std::map<uint32_t, SideContact>& contacts, double sim_time) 
             const double heading_rad = contact.estimated_heading_deg * DEG2RAD_TRACK;
             contact.estimated_x_nm += std::sin(heading_rad) * distance_nm;
             contact.estimated_y_nm += std::cos(heading_rad) * distance_nm;
-            contact.uncertainty_major_nm += dt * 0.002;
-            contact.uncertainty_minor_nm += dt * 0.001;
         }
         contact.track_state_sec = sim_time;
     }
@@ -397,6 +417,7 @@ void process(Side viewer_side, const char* side_label,
     constexpr double ESM_FIX_HOLD_SEC = 6.0;
     age_tracks(viewer_side, side_label, contacts, entities, sim_time, contact_drop_sec,
                contact_designators, log_side_sensor_event);
+    predict(contacts, sim_time);
     for (const auto& prepared : reports.targets) {
         const auto& target = *prepared.input->target;
         const auto& fresh = prepared.input->fresh;
@@ -484,19 +505,6 @@ void process(Side viewer_side, const char* side_label,
             : std::max(fix.first.nominal, fix.second.nominal);
         const auto esm_sensor1_id = hold_prior_fix ? prior->second.esm_sensor1_id : fix.first.observer;
         const auto esm_sensor2_id = hold_prior_fix ? prior->second.esm_sensor2_id : fix.second.observer;
-        // Track fusion must not replace a better persisted positional
-        // solution with a poorer instantaneous observation. If a
-        // passive fix temporarily falls back to one ESM receiver,
-        // retain the fix and let normal track aging/degradation handle
-        // its quality until a new fix/radar update or stale timeout.
-        const bool preserve_better_fix =
-            existed && !radar_detected &&
-            (esm_count == 1 || (between_scans && old_kind == ContactKind::ActiveRadar) ||
-             (old_kind == ContactKind::ActiveRadar &&
-              sim_time - contact.last_update_sec <= 60.0)) &&
-            sim_time - contact.last_update_sec <= contact_drop_sec &&
-            (contact.kind == ContactKind::PassiveFix || contact.kind == ContactKind::SonarFix ||
-             contact.kind == ContactKind::ActiveRadar);
         const double prior_solution_update_sec = contact.last_update_sec;
         const double prior_age_update_sec = contact.last_age_update_sec;
         contact.target_id=target.id;
@@ -534,7 +542,6 @@ void process(Side viewer_side, const char* side_label,
         if (existed) update_esm_state(viewer_side, side_label, contact, target, esm_count,
             contact_designators, log_side_sensor_event);
         else contact.esm_live_bearing_count = esm_count;
-        const bool was_classified = contact.classified;
         const ContactAffiliation prior_affiliation = contact.affiliation;
         contact.last_update_sec=sim_time;
         contact.last_age_update_sec=sim_time;
@@ -626,6 +633,35 @@ void process(Side viewer_side, const char* side_label,
             active_echo_copy.measured_range_nm = filtered.second;
             active_echo = &active_echo_copy;
         }
+        // A retained-bearing intersection is a new measurement only when one
+        // of its bearings was taken this tick; never re-apply old geometry.
+        const auto measured_now = [sim_time](double measured_at) {
+            return std::abs(sim_time - measured_at) <= 1e-9;
+        };
+        const bool fresh_sonar_fix = sonar_fix.valid &&
+            (measured_now(sonar_fix.first.time_sec) ||
+             measured_now(sonar_fix.second.time_sec));
+        const auto esm_measured_now = [&](const game_esm::Bearing& bearing) {
+            return measured_now(bearing.measurement_time_sec >= 0.0
+                ? bearing.measurement_time_sec : bearing.time_sec);
+        };
+        const bool fresh_esm_fix = !hold_prior_fix && esm_count == 2 &&
+            (esm_measured_now(fix.first) || esm_measured_now(fix.second));
+        // Bearing-only evidence (one ESM or sonar LOB) must not replace a
+        // position held from any sensor family. Recent radar also outranks
+        // passive fixes and echoes. The kept position ages normally until a
+        // new positional observation or the stale timeout.
+        const bool holds_position =
+            contact.kind == ContactKind::PassiveFix || contact.kind == ContactKind::SonarFix ||
+            contact.kind == ContactKind::ActiveRadar ||
+            contact.kind == ContactKind::ActiveSonarEcho;
+        const bool new_position = esm_count == 2 || fresh_sonar_fix || active_echo;
+        const bool preserve_better_fix =
+            existed && !radar_detected && holds_position &&
+            sim_time - prior_solution_update_sec <= contact_drop_sec &&
+            (!new_position ||
+             (old_kind == ContactKind::ActiveRadar &&
+              (between_scans || sim_time - prior_solution_update_sec <= 60.0)));
         const double active_echo_variance = prepared.sonar.echo_variance;
         std::erase_if(contact.polar_sensor_tracks,
             [&](const SensorPolarTrack& track) {
@@ -704,8 +740,10 @@ void process(Side viewer_side, const char* side_label,
                     sensor_track->last_update_sec < sim_time - 1e-9 &&
                     sensor_track->last_update_sec >=
                         sim_time - RADAR_TRACK_CONTINUITY_SEC;
-                if (!continuous)
+                if (!continuous) {
                     sensor_track->track_started_sec = sim_time;
+                    sensor_track->velocity_known = false;
+                }
                 // Every successful radar observation contributes its own
                 // continuity evidence. The selected primary radar is only
                 // the display/motion reference and must not gate track quality.
@@ -724,11 +762,27 @@ void process(Side viewer_side, const char* side_label,
                 double filtered_x = sensor_x, filtered_y = sensor_y;
                 if (continuous) {
                     const double elapsed = sim_time - sensor_track->last_update_sec;
+                    // Smooth around the predicted position. The first pair
+                    // of samples seeds velocity; later ones refine it.
+                    if (!sensor_track->velocity_known) {
+                        sensor_track->velocity_x =
+                            (sensor_x - sensor_track->measured_x_nm) / elapsed;
+                        sensor_track->velocity_y =
+                            (sensor_y - sensor_track->measured_y_nm) / elapsed;
+                        sensor_track->velocity_known = true;
+                    }
+                    const double predicted_x = sensor_track->estimated_x_nm +
+                        sensor_track->velocity_x * elapsed;
+                    const double predicted_y = sensor_track->estimated_y_nm +
+                        sensor_track->velocity_y * elapsed;
                     const auto filtered = smooth_sensor_position(
-                        sensor_track->estimated_x_nm, sensor_track->estimated_y_nm,
-                        sensor_x, sensor_y, elapsed);
+                        predicted_x, predicted_y, sensor_x, sensor_y, elapsed);
                     filtered_x = filtered.first;
                     filtered_y = filtered.second;
+                    const double alpha = sensor_position_gain(elapsed);
+                    const double beta = alpha * alpha / (2.0 - alpha);
+                    sensor_track->velocity_x += beta * (sensor_x - predicted_x) / elapsed;
+                    sensor_track->velocity_y += beta * (sensor_y - predicted_y) / elapsed;
                 }
 
                 if (observation.observer_id == radar_reporter->id &&
@@ -819,7 +873,7 @@ void process(Side viewer_side, const char* side_label,
             contact.previous_radar_update_sec = sim_time;
             contact.radar_valid_until_sec = reporting_radar->next_scan_sec;
             const double fused_sigma = std::sqrt(1.0 / total_weight);
-            correct_position(contact, estimate_x, estimate_y, fused_sigma, sim_time);
+            correct_position(contact, estimate_x, estimate_y, fused_sigma, sim_time, true);
             contact.kind = ContactKind::ActiveRadar;
 
             // Track age and radar motion are not domain, missile, or affiliation
@@ -829,18 +883,9 @@ void process(Side viewer_side, const char* side_label,
             // side-owned classification/operator assessment already made.
             // Issue #7 will supply eligible radar-role/geometry evidence;
             // Issue #8 will supply emitter recognition. Until then a
-            // radar-only detection remains CONTACT-nnn [UNKNOWN].
-            if (!was_classified && contact.classified) {
-                const std::string designation =
-                    contact_designators.format(contact.contact_type, contact.track_number);
-                char client_msg[256]{}, server_msg[384]{};
-                std::snprintf(client_msg, sizeof(client_msg),
-                              "CLASSIFIED [%s]: %s", side_label, designation.c_str());
-                std::snprintf(server_msg, sizeof(server_msg),
-                              "CLASSIFIED [%s]: %s [ENTITY #%u TRUE: %s]",
-                              side_label, designation.c_str(), target.id, target.name);
-                log_side_sensor_event(viewer_side, client_msg, server_msg);
-            }
+            // radar-only detection remains CONTACT-nnn [UNKNOWN]. The
+            // simulation announces CLASSIFIED when it attaches Block 3B
+            // knowledge, which happens after this function.
             if (prior_affiliation != contact.affiliation) {
                 const std::string designation =
                     contact_designators.format(contact.contact_type, contact.track_number);
@@ -878,7 +923,13 @@ void process(Side viewer_side, const char* side_label,
                 if (esm_count == 2)
                     contact.fcs_quality = std::max(contact.radar_only_quality, FireControlQuality::Positional);
             } else if (esm_count == 2) {
-                if (!hold_prior_fix) {
+                // Held geometry is not a new measurement. Apply it once if it
+                // is taking over from another solution, then let it age.
+                const bool takeover = contact.kind != ContactKind::PassiveFix;
+                if (!hold_prior_fix && !fresh_esm_fix && !takeover) {
+                    contact.last_update_sec = prior_solution_update_sec;
+                    contact.last_age_update_sec = prior_age_update_sec;
+                } else if (!hold_prior_fix) {
                     // ESM triangulation enters the same final side-level
                     // correction stage as radar and sonar positional fixes.
                     correct_position(contact, fix.x, fix.y,
@@ -886,7 +937,7 @@ void process(Side viewer_side, const char* side_label,
                 }
                 contact.kind=ContactKind::PassiveFix;
                 contact.fcs_quality=FireControlQuality::Positional;
-            } else if (sonar_fix.valid) {
+            } else if (fresh_sonar_fix) {
                 correct_position(contact, sonar_fix.x_nm, sonar_fix.y_nm,
                     std::max(sonar_fix.uncertainty_major_nm,
                              sonar_fix.uncertainty_minor_nm), sim_time);
