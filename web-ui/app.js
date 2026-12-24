@@ -2,7 +2,8 @@
 "use strict";
 const $=id=>document.getElementById(id);
 let ws=null,snapshot=null,selectedContact=null,selectedOwnship="",connected=false;
-const TRACK_SYMBOL_SCALE=1.15; // Uniform 15% enlargement for all 2525 track symbols.\nconst colors={1:"#4ca9ef",2:"#62c994",3:"#ed6666",0:"#e7c76d"};
+const TRACK_SYMBOL_SCALE=1.15; // Uniform 15% enlargement for all 2525 track symbols.
+const colors={1:"#4ca9ef",2:"#62c994",3:"#ed6666",0:"#e7c76d"};
 const solutions=["Exact","Bearing only","Passive fix","Radar track","Active sonar"];
 const affiliations=["Unknown","Friendly","Neutral","Hostile"];
 const domains=["Unknown","Surface","Air","Subsurface"];

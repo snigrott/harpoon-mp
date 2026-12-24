@@ -362,6 +362,18 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
     decoded.tracks.resize(header.track_count);
     if (header.track_count) std::memcpy(decoded.tracks.data(), static_cast<const uint8_t*>(data) + sizeof(header),
                                        header.track_count * sizeof(TrackState));
+    // The sender is untrusted: every consumer indexes these arrays by count
+    // and reads these names as C strings.
+    decoded.recent_event[sizeof(decoded.recent_event) - 1] = '\0';
+    for (auto& track : decoded.tracks) {
+        if (track.sensor_count > MAX_TRACK_SENSORS) track.sensor_count = MAX_TRACK_SENSORS;
+        if (track.weapon_count > MAX_TRACK_WEAPONS) track.weapon_count = MAX_TRACK_WEAPONS;
+        track.label[sizeof(track.label) - 1] = '\0';
+        track.weapon_name[sizeof(track.weapon_name) - 1] = '\0';
+        track.alt_weapon_name[sizeof(track.alt_weapon_name) - 1] = '\0';
+        for (auto& sensor : track.sensors) sensor.name[sizeof(sensor.name) - 1] = '\0';
+        for (auto& weapon : track.weapons) weapon.name[sizeof(weapon.name) - 1] = '\0';
+    }
     if (expected == PacketType::DebugTruthSnapshot && !snapshot_is_debug_truth(decoded)) return false;
     output = std::move(decoded);
     return true;

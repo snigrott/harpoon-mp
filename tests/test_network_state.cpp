@@ -1,5 +1,6 @@
 #include "sim_core.hpp"
 #include "display_history.hpp"
+#include "rate_limiter.hpp"
 #include <cstdlib>
 #include <cstdio>
 #include <filesystem>
@@ -196,4 +197,32 @@ int main() {
     reload.queue_side_event(Side::Blue, "previous session marker");
     CHECK(reload.load_scenario(scenario.string().c_str(), scenario.parent_path().parent_path()));
     for (const auto& event : reload.events_for_side(Side::Blue)) CHECK(event.text != "previous session marker");
+
+    // A hostile sender cannot make consumers index past the fixed arrays or
+    // read names that are not terminated.
+    {
+        SnapshotPacket hostile;
+        hostile.track_count = 1; hostile.total_visible_tracks = 1;
+        TrackState track{};
+        track.sensor_count = 255; track.weapon_count = 255;
+        std::memset(track.label, 'A', sizeof(track.label));
+        for (auto& sensor : track.sensors) std::memset(sensor.name, 'B', sizeof(sensor.name));
+        for (auto& weapon : track.weapons) std::memset(weapon.name, 'C', sizeof(weapon.name));
+        hostile.tracks = {track};
+        const auto wire = encode_snapshot(hostile);
+        SnapshotPacket safe;
+        CHECK(decode_snapshot(wire.data(), wire.size(), safe));
+        const auto& t = safe.tracks[0];
+        CHECK(t.sensor_count == MAX_TRACK_SENSORS && t.weapon_count == MAX_TRACK_WEAPONS);
+        CHECK(std::strlen(t.label) == sizeof(t.label) - 1);
+        CHECK(std::strlen(t.sensors[MAX_TRACK_SENSORS - 1].name) == sizeof(t.sensors[0].name) - 1);
+        CHECK(std::strlen(t.weapons[MAX_TRACK_WEAPONS - 1].name) == sizeof(t.weapons[0].name) - 1);
+    }
+    {
+        const auto start = RateLimiter::Clock::time_point{} + std::chrono::hours(1);
+        RateLimiter limiter(10.0, 3.0, start);
+        CHECK(limiter.allow(start) && limiter.allow(start) && limiter.allow(start) && !limiter.allow(start));
+        CHECK(limiter.allow(start + std::chrono::milliseconds(101)));
+        CHECK(!limiter.allow(start + std::chrono::milliseconds(102)));
+    }
 }

@@ -162,6 +162,7 @@ void MainWindow::buildInterface() {
     auto* sensors = new QWidget(sensorDock);
     auto* sensorLayout = new QVBoxLayout(sensors);
     sensorShipLabel_ = new QLabel("No controlled ship", sensors);
+    sensorShipLabel_->setTextFormat(Qt::PlainText);
     sensorShipLabel_->setWordWrap(true);
     sensorLayout->addWidget(sensorShipLabel_);
     sensorTable_ = new QTableWidget(0, 3, sensors);
@@ -785,7 +786,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
             for (uint8_t i = 0; i < own.sensor_count; ++i) {
                 const auto& sensor = own.sensors[i];
                 auto* name = new QTableWidgetItem(QString::fromUtf8(sensor.name)); name->setData(Qt::UserRole, sensor.sensor_id);
-                name->setToolTip(QString::fromUtf8(sensor.name));
+                name->setToolTip(QString("<span>%1</span>").arg(QString::fromUtf8(sensor.name).toHtmlEscaped()));
                 sensorTable_->setItem(i, 0, name);
                 sensorTable_->setItem(i, 1, new QTableWidgetItem(sensor.family == SensorFamily::Radar ? "Radar" : sensor.family == SensorFamily::Sonar ? "Sonar" : "ESM"));
                 auto* button = new QPushButton(sensorTable_); sensorTable_->setCellWidget(i, 2, button);
@@ -1087,7 +1088,7 @@ void MainWindow::refreshInspector() {
     }
 
     QString details;
-    details += QString("<b>%1</b><br>").arg(QString::fromUtf8(track->label));
+    details += QString("<b>%1</b><br>").arg(QString::fromUtf8(track->label).toHtmlEscaped());
     // Non-friendly TrackState.id is a random side-scoped public handle.
     // Never display it; own-unit IDs remain authoritative to their owner.
     if (friendly)

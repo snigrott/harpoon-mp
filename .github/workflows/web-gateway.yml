@@ -4,6 +4,8 @@ on:
     branches: [version-2.5]
     paths:
       - "web-gateway/**"
+      - "shared/protocol.hpp"
+      - "shared/rate_limiter.hpp"
       - "web-ui/**"
       - "build_and_run.sh"
       - ".github/workflows/web-gateway.yml"
@@ -11,6 +13,8 @@ on:
     branches: [version-2.5]
     paths:
       - "web-gateway/**"
+      - "shared/protocol.hpp"
+      - "shared/rate_limiter.hpp"
       - "web-ui/**"
       - "build_and_run.sh"
       - ".github/workflows/web-gateway.yml"
@@ -20,17 +24,22 @@ concurrency:
   group: web-gateway-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake build-essential libssl-dev
       - name: Configure standalone gateway
         run: cmake -S web-gateway -B build-web-gateway -DCMAKE_BUILD_TYPE=Release
       - name: Build standalone gateway
         run: cmake --build build-web-gateway --parallel 2
+      - name: Run gateway security regressions
+        run: python3 web-gateway/tests/test_security.py build-web-gateway/harpoon_web_gateway
       - name: Check launcher shell syntax
         run: sh -n build_and_run.sh
       - name: Check browser JavaScript syntax

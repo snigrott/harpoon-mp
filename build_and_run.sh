@@ -17,6 +17,8 @@ WEB_GATEWAY_SERVER="${WEB_GATEWAY_SERVER:-127.0.0.1}"
 WEB_GATEWAY_BIND="${WEB_GATEWAY_BIND:-127.0.0.1}"
 WEB_GATEWAY_PORT="${WEB_GATEWAY_PORT:-8088}"
 WEB_GATEWAY_UDP_PORT="${WEB_GATEWAY_UDP_PORT:-7777}"
+WEB_GATEWAY_ALLOWED_HOSTS="${WEB_GATEWAY_ALLOWED_HOSTS:-}"
+SIM_SERVER_BIND="${SIM_SERVER_BIND:-0.0.0.0}"
 SCENARIO="scenarios/default.json"
 SERVER_HOST="127.0.0.1"
 SERVER_LOG="server.log"
@@ -189,6 +191,7 @@ WEB_LOG_STAMP=$(date +%Y%m%d-%H%M%S)
     --bind "$WEB_GATEWAY_BIND" \
     --http-port "$WEB_GATEWAY_PORT" \
     --web-root "$SCRIPT_DIR/web-ui" \
+    --allowed-host "$WEB_GATEWAY_ALLOWED_HOSTS" \
     >"logs/web-gateway-$WEB_LOG_STAMP.log" 2>&1 &
 WEB_GATEWAY_PID=$!
 
@@ -261,4 +264,4 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' HUP TERM
-"./$BUILD_DIR/sim_server" --debug-view "$SCENARIO"
+"./$BUILD_DIR/sim_server" "--bind=$SIM_SERVER_BIND" --debug-view "$SCENARIO"

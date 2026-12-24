@@ -2,6 +2,7 @@
 #include "snapshot_diagnostics.hpp"
 #include "database_maintenance.hpp"
 #include "range_presentation.hpp"
+#include "rate_limiter.hpp"
 
 #ifndef HARPOON_MP_VERSION
 #define HARPOON_MP_VERSION "2.2"
@@ -28,7 +29,6 @@
 #include <ctime>
 #include <unistd.h>
 #include <sys/ioctl.h>
-#include <netdb.h>
 #include <arpa/inet.h>
 #include <csignal>
 #include <execinfo.h>
@@ -127,27 +127,28 @@ struct ClientConnection {
     uint64_t last_side_event_sequence = 0;
     SnapshotDiagnosticSampler picture_diagnostics;
     bool debug_truth = false;
+    bool debug_allowed = false;
+    std::chrono::steady_clock::time_point connected_at = std::chrono::steady_clock::now();
+    std::chrono::steady_clock::time_point last_limit_log{};
+    RateLimiter messages{30.0, 60.0}; // Far above interactive use.
 };
+
+// Connections that never join must not hold the server's limited slots.
+static constexpr auto JOIN_DEADLINE = std::chrono::seconds(20);
+static constexpr size_t MAX_ROLLING_LOG_LINES = 20000;
+
+static bool peer_is_loopback(const ENetPeer* peer) {
+    return (ntohl(peer->address.host) >> 24) == 127;
+}
 
 static std::string peer_endpoint(const ENetPeer* peer) {
     char ip[64] = "unknown";
     if (enet_address_get_host_ip(&peer->address, ip, sizeof(ip)) != 0)
         std::snprintf(ip, sizeof(ip), "unknown");
 
-    char host[NI_MAXHOST] = {};
-    sockaddr_in sa{};
-    sa.sin_family = AF_INET;
-    sa.sin_port = htons(peer->address.port);
-    sa.sin_addr.s_addr = peer->address.host;
-    const int rc = getnameinfo(reinterpret_cast<const sockaddr*>(&sa), sizeof(sa),
-                               host, sizeof(host), nullptr, 0, NI_NAMEREQD);
-    std::ostringstream out;
-    if (rc == 0 && host[0] != '\0' && std::string(host) != ip)
-        out << host << " (" << ip << ")";
-    else
-        out << ip;
-    out << ":" << peer->address.port;
-    return out.str();
+    // Numeric only: a reverse lookup would block the simulation loop on a DNS
+    // server that the connecting party may control.
+    return std::string(ip) + ":" + std::to_string(peer->address.port);
 }
 
 static std::string client_label(const ClientConnection& client) {
@@ -417,7 +418,8 @@ static void log_line(const std::string& line, double sim_time = 0.0) {
         diagnostic_log.flush();
     }
     rolling_log.emplace_back(sim_time, line);
-    while (!rolling_log.empty() && sim_time - rolling_log.front().first > LIVE_LOG_WINDOW_SEC)
+    while (!rolling_log.empty() && (sim_time - rolling_log.front().first > LIVE_LOG_WINDOW_SEC ||
+                                    rolling_log.size() > MAX_ROLLING_LOG_LINES))
         rolling_log.pop_front();
 
     if (!terminal_dashboard) {
@@ -432,13 +434,16 @@ static void log_line(const std::string& line, double sim_time = 0.0) {
 
 int main(int argc, char** argv) {
     std::filesystem::path scenario_arg, data_root_arg;
-    bool allow_debug_view = false;
+    bool allow_debug_view = false, allow_remote_debug_view = false;
+    std::string bind_address = "0.0.0.0";
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--color=auto") color_mode = ColorMode::Auto;
         else if (arg == "--color=always") color_mode = ColorMode::Always;
         else if (arg == "--color=never") color_mode = ColorMode::Never;
         else if (arg == "--debug-view") allow_debug_view = true;
+        else if (arg == "--debug-view-remote") allow_debug_view = allow_remote_debug_view = true;
+        else if (arg.rfind("--bind=", 0) == 0 && arg.size() > 7) bind_address = arg.substr(7);
         else if (arg == "--scenario" || arg.rfind("--scenario=", 0) == 0) {
             if (!scenario_arg.empty()) {
                 std::fprintf(stderr, "Specify only one scenario path.\n");
@@ -460,12 +465,12 @@ int main(int argc, char** argv) {
         }
         else if (arg.rfind("--data-root=", 0) == 0 && arg.size() > 12) data_root_arg = arg.substr(12);
         else if (!arg.empty() && arg[0] == '-') {
-            std::fprintf(stderr, "Unknown option: %s\nUsage: %s [--color=auto|always|never] [--data-root=PATH] [--debug-view] [--scenario PATH | scenario.json]\n",
+            std::fprintf(stderr, "Unknown option: %s\nUsage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--scenario PATH | scenario.json]\n",
                          arg.c_str(), argv[0]);
             return 2;
         } else if (scenario_arg.empty()) scenario_arg = arg;
         else {
-            std::fprintf(stderr, "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--debug-view] [--scenario PATH | scenario.json]\n", argv[0]);
+            std::fprintf(stderr, "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--scenario PATH | scenario.json]\n", argv[0]);
             return 2;
         }
     }
@@ -506,6 +511,11 @@ int main(int argc, char** argv) {
         return 1;
     }
     ENetAddress address{ENET_HOST_ANY, 7777};
+    if (enet_address_set_host_ip(&address, bind_address.c_str()) != 0) {
+        std::fprintf(stderr, "--bind must be an IPv4 address: %s\n", bind_address.c_str());
+        enet_deinitialize();
+        return 2;
+    }
     ENetHost* server = enet_host_create(&address, MAX_CONNECTIONS, 2, 0, 0);
     if (!server) {
         std::fprintf(stderr, "Failed to create ENet server on UDP port 7777. The port may already be in use or unavailable.\n");
@@ -513,8 +523,13 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+    // ENet's 32 MiB defaults let each unauthenticated peer pin large buffers.
+    // The packet limit also covers sending, so it must fit the largest snapshot.
+    server->maximumPacketSize = sizeof(SnapshotWireHeader) + MAX_SNAPSHOT_TRACKS * sizeof(TrackState);
+    server->maximumWaitingData = 64 * 1024;
+
     std::unordered_map<ENetPeer*, ClientConnection> clients;
-    log_line("Harpoon Server listening on UDP 7777; loading scenario...");
+    log_line("Harpoon server listening on UDP " + bind_address + ":7777; loading scenario...");
 
     Simulation sim;
     sim.trace_contact_pipeline = true;
@@ -542,7 +557,8 @@ int main(int argc, char** argv) {
         }
     }
     log_line(std::string("Scenario ready: ") + scenario_json_path.string());
-    if (allow_debug_view) log_line("[DEBUG] Server-truth view enabled for joined clients; not for competitive play");
+    if (allow_debug_view) log_line("[DEBUG] Server-truth view enabled for joined clients" +
+        std::string(allow_remote_debug_view ? " on ANY address" : " on this computer only") + "; not for competitive play");
     update_status(sim, clients);
 
     // Normal simulation speed is real time. Use the monotonic clock rather
@@ -557,10 +573,23 @@ int main(int argc, char** argv) {
         for (size_t processed = 0; processed < MAX_NETWORK_EVENTS_PER_TICK &&
              enet_host_service(server, &event, processed == 0 ? 10 : 0) > 0; ++processed) {
             if (event.type == ENET_EVENT_TYPE_CONNECT) {
-                clients[event.peer] = ClientConnection{Side::Neutral, false, peer_endpoint(event.peer)};
+                auto& client = clients[event.peer] = ClientConnection{};
+                client.endpoint = peer_endpoint(event.peer);
+                client.debug_allowed = allow_debug_view &&
+                    (allow_remote_debug_view || peer_is_loopback(event.peer));
                 log_line("[NET] UNASSIGNED " + clients[event.peer].endpoint + " CONNECTED");
             } else if (event.type == ENET_EVENT_TYPE_RECEIVE) {
-                if (event.packet->dataLength >= 1) {
+                const auto sender = clients.find(event.peer);
+                const bool within_limit = sender != clients.end() && sender->second.messages.allow();
+                if (sender != clients.end() && !within_limit) {
+                    const auto limited_at = std::chrono::steady_clock::now();
+                    if (limited_at - sender->second.last_limit_log > std::chrono::seconds(10)) {
+                        sender->second.last_limit_log = limited_at;
+                        log_line("[NET] Message rate limit reached; dropping input from " +
+                                 client_label(sender->second), sim.sim_time);
+                    }
+                }
+                if (within_limit && event.packet->dataLength >= 1) {
                     auto type = static_cast<PacketType>(event.packet->data[0]);
                     if (type == PacketType::JoinSide && event.packet->dataLength == sizeof(JoinPacket)) {
                         JoinPacket request{};
@@ -570,7 +599,7 @@ int main(int argc, char** argv) {
                             JoinResultPacket result{};
                             result.side = request.side;
                             result.result = evaluate_join(request, it->second.joined);
-                            result.debug_view_available = allow_debug_view ? 1 : 0;
+                            result.debug_view_available = it->second.debug_allowed ? 1 : 0;
                             ENetPacket* reply = enet_packet_create(&result, sizeof(result), ENET_PACKET_FLAG_RELIABLE);
                             if (reply) {
                                 if (enet_peer_send(event.peer, 1, reply) != 0) enet_packet_destroy(reply);
@@ -587,7 +616,7 @@ int main(int argc, char** argv) {
                         std::memcpy(&request, event.packet->data, sizeof(request));
                         const auto it = clients.find(event.peer);
                         if (it != clients.end() &&
-                            debug_view_request_allowed(request, allow_debug_view, it->second.joined)) {
+                            debug_view_request_allowed(request, it->second.debug_allowed, it->second.joined)) {
                             it->second.debug_truth = request.enabled != 0;
                             log_line("[DEBUG] " + client_label(it->second) +
                                      (it->second.debug_truth ? " TRUTH VIEW ON" : " TRUTH VIEW OFF"));
@@ -610,6 +639,12 @@ int main(int argc, char** argv) {
         }
 
         const auto now = std::chrono::steady_clock::now();
+        for (auto& [peer, client] : clients)
+            if (!client.joined && now - client.connected_at > JOIN_DEADLINE) {
+                log_line("[NET] " + client_label(client) + " did not join in time; disconnecting", sim.sim_time);
+                client.connected_at = now; // The disconnect event removes the entry.
+                enet_peer_disconnect(peer, 0);
+            }
         double dt_sec = std::chrono::duration<double>(now - last_tick_time).count();
         last_tick_time = now;
         dt_sec = std::clamp(dt_sec, 0.0, 0.25);
@@ -666,7 +701,7 @@ int main(int argc, char** argv) {
                 else if (const auto line = client.picture_diagnostics.sample(snap); !line.empty())
                     log_line("[PICTURE TX " + client_label(client) + "] " + line, sim.sim_time);
             }
-            if (allow_debug_view && client.debug_truth) {
+            if (client.debug_allowed && client.debug_truth) {
                 const auto truth_bytes = encode_snapshot(sim.build_debug_truth_snapshot(), PacketType::DebugTruthSnapshot);
                 if (!truth_bytes.empty()) {
                     ENetPacket* truth = enet_packet_create(truth_bytes.data(), truth_bytes.size(),

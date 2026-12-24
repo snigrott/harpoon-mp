@@ -38,7 +38,10 @@ Options:
 - `--bind IPv4` — gateway listen address (default `127.0.0.1`).
 - `--http-port PORT` — browser HTTP/WebSocket port (default `8088`).
 - `--web-root PATH` — browser asset directory (defaults to repository `web-ui/`).
+- `--allowed-host NAME[,NAME...]` — extra hostnames browsers may use. IP addresses and `localhost` always work; any other `Host` gets HTTP 403, which blocks DNS-rebinding attacks. Required for a reverse proxy or LAN hostname.
 - `--help` — print command options.
+
+Limits: 16 browser sessions, 64 HTTP connections, 64 KiB per message, 20 messages/second per session (bursts of 40), and 15 seconds to join a side.
 
 Browser JSON envelope is API v1. Keep protocol-specific translation in `web-gateway/` and the browser-facing JSON contract stable/additive.
 
@@ -62,6 +65,8 @@ Gateway environment overrides:
 | `WEB_GATEWAY_UDP_PORT` | `7777` | Simulation ENet UDP port |
 | `WEB_GATEWAY_BIND` | `127.0.0.1` | Gateway listen address |
 | `WEB_GATEWAY_PORT` | `8088` | Browser HTTP/WebSocket port |
+| `WEB_GATEWAY_ALLOWED_HOSTS` | empty | Comma-separated extra browser hostnames |
+| `SIM_SERVER_BIND` | `0.0.0.0` | Simulation listen address; `127.0.0.1` for this computer only |
 
 For trusted LAN-only access, `WEB_GATEWAY_BIND=0.0.0.0 ./build_and_run.sh` listens on all interfaces. Restrict access with firewall/VPN policy.
 
@@ -69,7 +74,11 @@ For trusted LAN-only access, `WEB_GATEWAY_BIND=0.0.0.0 ./build_and_run.sh` liste
 
 The gateway has no built-in user authentication or TLS. It requires same-origin WebSocket upgrades and binds to localhost by default. Do not expose its plain HTTP listener directly to the public internet. For remote browser access, use an authenticated HTTPS reverse proxy that preserves the public Host header and forwards WebSocket upgrades, protected by firewall/VPN policy.
 
-Simulation side selection is not authentication. God Mode is a diagnostic truth view and must not be enabled for competitive/public play.
+Simulation side selection is not authentication: anyone who can reach UDP 7777 can join any side, so restrict that port to people you trust. ENet traffic is not encrypted.
+
+God Mode (`--debug-view`) is a diagnostic truth view, offered only to clients on the server computer. `--debug-view-remote` offers it to every client and must not be used for competitive/public play. A gateway on the server computer never requests it.
+
+The server disconnects peers that do not join within 20 seconds and drops input above 30 messages/second per client (bursts of 60).
 
 ## Stop processes
 
@@ -80,7 +89,7 @@ Use executable-specific process names:
 
 ## Server command line
 
-`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--debug-view] [--scenario PATH | scenario.json]`
+`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--scenario PATH | scenario.json]`
 
 With no scenario argument, the server loads `scenarios/default.json`. Use `--data-root=/path/to/harpoon-mp` for external scenarios that need project `database/` and `config/` resources.
 

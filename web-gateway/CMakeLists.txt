@@ -6,14 +6,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(FetchContent)
+# ENet v1.3.18, pinned by commit because tags can be moved.
 FetchContent_Declare(enet
     GIT_REPOSITORY https://github.com/lsalzman/enet.git
-    GIT_TAG v1.3.18)
+    GIT_TAG 2662c0de09e36f2a2030ccc2c528a3e4c9e8138a)
 FetchContent_MakeAvailable(enet)
 target_include_directories(enet PUBLIC ${enet_SOURCE_DIR}/include)
 
 FetchContent_Declare(nlohmann_json
-    URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz)
+    URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+    URL_HASH SHA256=d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d)
 FetchContent_MakeAvailable(nlohmann_json)
 
 find_package(OpenSSL REQUIRED)

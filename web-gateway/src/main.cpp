@@ -1,4 +1,5 @@
 #include "protocol.hpp"
+#include "rate_limiter.hpp"
 #include <enet/enet.h>
 #include <nlohmann/json.hpp>
 #include <openssl/sha.h>
@@ -16,6 +17,8 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <list>
+#include <memory>
 #include <mutex>
 #include <sstream>
 #include <string>
@@ -24,7 +27,7 @@
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
-#include <sys/select.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -32,6 +35,34 @@ using json = nlohmann::json;
 namespace {
 std::atomic<bool> running{true};
 std::mutex log_mutex;
+using Clock=std::chrono::steady_clock;
+
+// Limits on unauthenticated input. The simulation has 32 slots in total, so
+// browsers may use at most half of them and desktop clients keep the rest.
+constexpr int MAX_HTTP_CONNECTIONS=64;
+constexpr int MAX_WEB_SESSIONS=16;
+constexpr size_t MAX_WS_MESSAGE=64*1024;
+constexpr auto REQUEST_DEADLINE=std::chrono::seconds(10);
+constexpr auto JOIN_DEADLINE=std::chrono::seconds(15);
+constexpr double MESSAGES_PER_SECOND=20.0,MESSAGE_BURST=40.0;
+std::atomic<int> web_sessions{0};
+
+struct Config {
+    std::string sim_host="127.0.0.1";
+    uint16_t sim_port=7777;
+    std::filesystem::path root;
+    std::vector<std::string> allowed_hosts;
+};
+struct SocketCloser { int fd; ~SocketCloser(){::close(fd);} };
+struct SessionSlot {
+    bool held;
+    SessionSlot():held(web_sessions.fetch_add(1)<MAX_WEB_SESSIONS){if(!held)web_sessions.fetch_sub(1);}
+    ~SessionSlot(){if(held)web_sessions.fetch_sub(1);}
+};
+struct EnetClient {
+    ENetHost* host=nullptr; ENetPeer* peer=nullptr;
+    ~EnetClient(){if(peer)enet_peer_disconnect_now(peer,0);if(host)enet_host_destroy(host);}
+};
 
 void log(const std::string& s) {
     std::lock_guard<std::mutex> lock(log_mutex);
@@ -63,12 +94,50 @@ bool send_all(int fd,const void* ptr,size_t n) {
 }
 void http_reply(int fd,int code,const std::string& status,const std::string& type,const std::string& body) {
     std::ostringstream h; h<<"HTTP/1.1 "<<code<<" "<<status<<"\r\nContent-Type: "<<type
-      <<"\r\nContent-Length: "<<body.size()<<"\r\nConnection: close\r\nCache-Control: no-store\r\n\r\n";
+      <<"\r\nContent-Length: "<<body.size()<<"\r\nConnection: close\r\nCache-Control: no-store"
+      <<"\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nReferrer-Policy: no-referrer"
+      <<"\r\nContent-Security-Policy: default-src 'self'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
+      <<"\r\n\r\n";
     const std::string header=h.str(); send_all(fd,header.data(),header.size()); send_all(fd,body.data(),body.size());
 }
 std::string read_file(const std::filesystem::path& p) {
     std::ifstream f(p,std::ios::binary); if(!f)return {};
     std::ostringstream s;s<<f.rdbuf();return s.str();
+}
+std::string header_value(const std::string& request,const std::string& wanted) {
+    std::istringstream in(request);std::string line,found;std::getline(in,line); // Skip the request line.
+    while(std::getline(in,line)) {
+        const auto colon=line.find(':');
+        if(colon!=std::string::npos&&lower(trim(line.substr(0,colon)))==wanted)found=trim(line.substr(colon+1));
+    }
+    return found;
+}
+// DNS rebinding makes Origin and Host agree on an attacker's own name, so the
+// same-origin check alone is not enough. IP literals and localhost cannot be
+// rebound; any other name must be configured with --allowed-host.
+bool host_allowed(const std::string& header,const std::vector<std::string>& allowed) {
+    std::string host=lower(header);
+    if(!host.empty()&&host.front()=='['){
+        const auto end=host.find(']');if(end==std::string::npos)return false;
+        in6_addr v6{};return inet_pton(AF_INET6,host.substr(1,end-1).c_str(),&v6)==1;
+    }
+    host=host.substr(0,host.find(':'));
+    if(host.empty())return false;
+    in_addr v4{};
+    return host=="localhost"||inet_pton(AF_INET,host.c_str(),&v4)==1||
+        std::find(allowed.begin(),allowed.end(),host)!=allowed.end();
+}
+// Resolve a request target to a regular file inside the web root. Absolute
+// paths, parent references and symlinks that lead outside it are refused.
+bool resolve_static(const std::filesystem::path& root,const std::string& target,std::filesystem::path& file) {
+    if(target.empty()||target.front()!='/'||target.find('\\')!=std::string::npos||target.find('\0')!=std::string::npos)return false;
+    const std::filesystem::path relative=target.substr(1);
+    if(relative.empty()||relative.is_absolute())return false;
+    std::error_code error;
+    const auto base=std::filesystem::canonical(root,error);if(error)return false;
+    file=std::filesystem::canonical(base/relative,error);if(error)return false;
+    const auto inside=file.lexically_relative(base);
+    return !inside.empty()&&*inside.begin()!=".."&&std::filesystem::is_regular_file(file,error)&&!error;
 }
 bool websocket_upgrade(int fd,const std::string& request) {
     std::istringstream in(request); std::string line,key,host_header,origin;
@@ -95,7 +164,8 @@ bool websocket_upgrade(int fd,const std::string& request) {
     return send_all(fd,response.data(),response.size());
 }
 bool ws_send(int fd,const json& value) {
-    const std::string payload=value.dump();
+    // Names and errors may hold truncated or hostile bytes; never throw on them.
+    const std::string payload=value.dump(-1,' ',false,json::error_handler_t::replace);
     std::vector<uint8_t> frame; frame.push_back(0x81);
     if(payload.size()<126) frame.push_back(static_cast<uint8_t>(payload.size()));
     else if(payload.size()<=65535) {frame.push_back(126);frame.push_back((payload.size()>>8)&255);frame.push_back(payload.size()&255);}
@@ -110,26 +180,37 @@ public:
         uint8_t b[4096]; const auto n=::recv(fd,b,sizeof(b),0);
         if(n<=0)return false; bytes_.insert(bytes_.end(),b,b+n); return true;
     }
-    bool next(std::string& text,bool& closed) {
+    // Returns the next text frame. Control frames are consumed on the way;
+    // a ping's payload is handed to on_ping so it can be answered.
+    template<class OnPing> bool next(std::string& text,bool& closed,OnPing on_ping) {
+        while(!closed){
+            uint8_t opcode=0;
+            if(!frame(opcode,text,closed))return false;
+            if(opcode==1)return true;
+            if(opcode==9)on_ping(text);
+            else if(opcode!=10){closed=true;return false;}
+        }
+        return false;
+    }
+private:
+    bool frame(uint8_t& opcode,std::string& text,bool& closed) {
         closed=false;
         if(bytes_.size()<2)return false;
-        const uint8_t a=bytes_[0],b=bytes_[1]; const uint8_t opcode=a&15;
-        if((a&0x80)==0) {closed=true;return false;}
+        const uint8_t a=bytes_[0],b=bytes_[1]; opcode=a&15;
+        // Clients must send complete, masked frames without extensions (RFC 6455).
+        if((a&0xF0)!=0x80||(b&0x80)==0) {closed=true;return false;}
         uint64_t len=b&127; size_t pos=2;
         if(len==126){if(bytes_.size()<4)return false;len=(uint64_t(bytes_[2])<<8)|bytes_[3];pos=4;}
         else if(len==127){if(bytes_.size()<10)return false;len=0;for(int i=0;i<8;++i)len=(len<<8)|bytes_[2+i];pos=10;}
-        const bool masked=(b&0x80)!=0;
-        if(masked)pos+=4;
-        if(len>1024*1024){closed=true;return false;}
+        pos+=4;
+        if(len>MAX_WS_MESSAGE||(opcode>=8&&len>125)){closed=true;return false;}
         if(bytes_.size()<pos+len)return false;
         if(opcode==8){closed=true;bytes_.erase(bytes_.begin(),bytes_.begin()+static_cast<long>(pos+len));return false;}
-        if(opcode==1) {
-            uint8_t mask[4]{}; if(masked)std::copy_n(bytes_.begin()+static_cast<long>(pos-4),4,mask);
-            text.resize(static_cast<size_t>(len));
-            for(size_t i=0;i<len;++i)text[i]=static_cast<char>(bytes_[pos+i]^(masked?mask[i%4]:0));
-        }
+        uint8_t mask[4]{}; std::copy_n(bytes_.begin()+static_cast<long>(pos-4),4,mask);
+        text.resize(static_cast<size_t>(len));
+        for(size_t i=0;i<len;++i)text[i]=static_cast<char>(bytes_[pos+i]^mask[i%4]);
         bytes_.erase(bytes_.begin(),bytes_.begin()+static_cast<long>(pos+len));
-        return opcode==1;
+        return true;
     }
 };
 const char* side_text(Side s){return s==Side::Blue?"BLUE":s==Side::Red?"RED":"NEUTRAL";}
@@ -225,26 +306,36 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
     if(enet_peer_send(peer,0,p)!=0){enet_packet_destroy(p);return false;}
     enet_host_flush(host);return true;
 }
-void web_session(int fd,std::string request,std::string server_host,uint16_t udp_port) {
-    if(!websocket_upgrade(fd,request)){::close(fd);return;}
-    WsInput input; bool joined=false; Side side=Side::Neutral; ENetHost* host=nullptr; ENetPeer* peer=nullptr;
+void web_session(int fd,const std::string& request,const Config& config) {
+    const SessionSlot slot;
+    if(!slot.held){http_reply(fd,503,"Service Unavailable","text/plain","Too many browser sessions");return;}
+    if(!websocket_upgrade(fd,request))return;
+    WsInput input; bool joined=false; Side side=Side::Neutral; EnetClient enet;
+    ENetHost*& host=enet.host; ENetPeer*& peer=enet.peer;
+    RateLimiter messages(MESSAGES_PER_SECOND,MESSAGE_BURST);
+    const auto join_deadline=Clock::now()+JOIN_DEADLINE;
+    bool socket_open=true;
     std::vector<uint32_t> own_ids; uint64_t last_event=0; bool join_requested=false; bool transport_connected=false;
-    auto emit=[&](json j){j["api_version"]=1;return ws_send(fd,j);};
+    // A failed or timed-out send means the browser is gone or not reading.
+    auto emit=[&](json j){j["api_version"]=1;if(!ws_send(fd,j))socket_open=false;return socket_open;};
+    auto pong=[&](const std::string& p){std::string f{static_cast<char>(0x8A),static_cast<char>(p.size())};f+=p;if(!send_all(fd,f.data(),f.size()))socket_open=false;};
     emit({{"type","status"},{"state","connecting"},{"message","Connecting to simulation"}});
     host=enet_host_create(nullptr,1,2,0,0);
-    if(!host){emit({{"type","error"},{"message","Could not create ENet client"}});::close(fd);return;}
-    ENetAddress address{};address.port=udp_port;
-    if(enet_address_set_host(&address,server_host.c_str())!=0 || !(peer=enet_host_connect(host,&address,2,0))){
-      emit({{"type","error"},{"message","Could not connect to simulation endpoint"}});enet_host_destroy(host);::close(fd);return;
+    if(!host){emit({{"type","error"},{"message","Could not create ENet client"}});return;}
+    ENetAddress address{};address.port=config.sim_port;
+    if(enet_address_set_host(&address,config.sim_host.c_str())!=0 || !(peer=enet_host_connect(host,&address,2,0))){
+      emit({{"type","error"},{"message","Could not connect to simulation endpoint"}});return;
     }
-    std::vector<uint8_t> pending; bool socket_open=true;
     while(running&&socket_open) {
-      fd_set readfds;FD_ZERO(&readfds);FD_SET(fd,&readfds);timeval tv{0,10000};
-      const int ready=select(fd+1,&readfds,nullptr,nullptr,&tv);
-      if(ready>0&&FD_ISSET(fd,&readfds)){
+      // poll() has no FD_SETSIZE limit; select() corrupts memory above it.
+      pollfd readable{fd,POLLIN,0};
+      const int ready=poll(&readable,1,10);
+      if(!joined&&Clock::now()>join_deadline){emit({{"type","error"},{"message","No side joined in time"}});break;}
+      if(ready>0){
         if(!input.read_ready(fd)){socket_open=false;break;}
         std::string msg;bool closed=false;
-        while(input.next(msg,closed)){
+        while(socket_open&&input.next(msg,closed,pong)){
+          if(!messages.allow()){emit({{"type","command_result"},{"accepted",false},{"reason","Too many messages; slow down"}});continue;}
           try{auto j=json::parse(msg);if(j.contains("api_version")&&j["api_version"]!=1){emit({{"type","error"},{"message","Unsupported browser API version"}});continue;}if(j.value("type","")=="join"&&!joined&&j.contains("side")){
             Side requested;if(!parse_player_side(lower(j["side"].get<std::string>()),requested)){
               emit({{"type","join_result"},{"accepted",false},{"reason","Invalid side"}});continue;}
@@ -286,51 +377,82 @@ void web_session(int fd,std::string request,std::string server_host,uint16_t udp
       }
       enet_host_flush(host);
     }
-    if(peer)enet_peer_disconnect_now(peer,0);enet_host_destroy(host);::close(fd);
 }
-void handle_http(int fd,const std::string& host,uint16_t udp_port,const std::filesystem::path& root) {
-    std::string request;char buf[4096];
+void handle_http(int fd,const Config& config) {
+    std::string request;char buf[4096];const auto deadline=Clock::now()+REQUEST_DEADLINE;
     while(request.find("\r\n\r\n")==std::string::npos&&request.size()<16384){
-      auto n=recv(fd,buf,sizeof(buf),0);if(n<=0){::close(fd);return;}request.append(buf,n);
+      if(Clock::now()>deadline||!running)return; // Total limit, so a trickle cannot hold a slot.
+      pollfd readable{fd,POLLIN,0};if(poll(&readable,1,250)<=0)continue;
+      auto n=recv(fd,buf,sizeof(buf),0);if(n<=0)return;request.append(buf,n);
     }
     std::istringstream in(request);std::string method,path,version;in>>method>>path>>version;
-    if(path=="/health"){http_reply(fd,200,"OK","application/json",R"({"status":"ok","service":"harpoon-web-gateway"})");::close(fd);return;}
+    if(!host_allowed(header_value(request,"host"),config.allowed_hosts)){
+      http_reply(fd,403,"Forbidden","text/plain","Host not allowed. Start the gateway with --allowed-host NAME to use this hostname.");return;}
+    if(path=="/health"){http_reply(fd,200,"OK","application/json",R"({"status":"ok","service":"harpoon-web-gateway"})");return;}
     if(path=="/ws"&&lower(request).find("upgrade: websocket")!=std::string::npos){
-      web_session(fd,request,host,udp_port);return;
+      web_session(fd,request,config);return;
     }
-    if(method!="GET"){http_reply(fd,405,"Method Not Allowed","text/plain","GET only");::close(fd);return;}
+    if(method!="GET"){http_reply(fd,405,"Method Not Allowed","text/plain","GET only");return;}
+    path=path.substr(0,path.find_first_of("?#"));
     if(path=="/")path="/index.html";
-    if(path.find("..")!=std::string::npos||path.find('\\')!=std::string::npos){http_reply(fd,400,"Bad Request","text/plain","Invalid path");::close(fd);return;}
-    auto file=root/path.substr(1);auto body=read_file(file);
-    if(body.empty()){http_reply(fd,404,"Not Found","text/plain","Not found");::close(fd);return;}
+    std::filesystem::path file;std::string body;
+    if(resolve_static(config.root,path,file))body=read_file(file);
+    if(body.empty()){http_reply(fd,404,"Not Found","text/plain","Not found");return;}
     std::string type="text/plain; charset=utf-8";
     if(file.extension()==".html")type="text/html; charset=utf-8";else if(file.extension()==".js")type="text/javascript; charset=utf-8";
     else if(file.extension()==".css")type="text/css; charset=utf-8";else if(file.extension()==".svg")type="image/svg+xml";
-    http_reply(fd,200,"OK",type,body);::close(fd);
+    http_reply(fd,200,"OK",type,body);
 }
+// One connection's failure must never end the process.
+void serve(int fd,const Config& config) noexcept {
+    const SocketCloser closer{fd};
+    try{handle_http(fd,config);}
+    catch(const std::exception& e){try{log(std::string("Connection closed after error: ")+e.what());}catch(...){}}
+    catch(...){}
+}
+uint16_t parse_port(const std::string& text) {
+    size_t used=0;int value=0;try{value=std::stoi(text,&used);}catch(...){used=0;}
+    if(used==0||used!=text.size()||value<1||value>65535){std::cerr<<"Invalid port: "<<text<<"\n";std::exit(2);}
+    return static_cast<uint16_t>(value);
+}
+struct Worker { std::thread thread; std::shared_ptr<std::atomic<bool>> done; };
 }
 int main(int argc,char**argv) {
-    std::string sim_host="127.0.0.1";uint16_t sim_port=7777,listen_port=8088;std::string bind_host="127.0.0.1";
-    std::filesystem::path root=HARPOON_WEB_ROOT;
+    Config config;config.root=HARPOON_WEB_ROOT;uint16_t listen_port=8088;std::string bind_host="127.0.0.1";
     for(int i=1;i<argc;++i){std::string a=argv[i];auto value=[&](){if(i+1>=argc){std::cerr<<"Missing value for "<<a<<"\n";std::exit(2);}return std::string(argv[++i]);};
-      if(a=="--server")sim_host=value();else if(a=="--udp-port")sim_port=static_cast<uint16_t>(std::stoi(value()));
-      else if(a=="--http-port")listen_port=static_cast<uint16_t>(std::stoi(value()));else if(a=="--bind")bind_host=value();
-      else if(a=="--web-root")root=value();else if(a=="--help"){std::cout<<"harpoon_web_gateway [--server HOST] [--udp-port 7777] [--bind ADDRESS] [--http-port 8088] [--web-root PATH]\n";return 0;}
+      if(a=="--server")config.sim_host=value();else if(a=="--udp-port")config.sim_port=parse_port(value());
+      else if(a=="--http-port")listen_port=parse_port(value());else if(a=="--bind")bind_host=value();
+      else if(a=="--web-root")config.root=value();
+      else if(a=="--allowed-host"){std::istringstream names(value());std::string name;while(std::getline(names,name,','))if(!trim(name).empty())config.allowed_hosts.push_back(lower(trim(name)));}
+      else if(a=="--help"){std::cout<<"harpoon_web_gateway [--server HOST] [--udp-port 7777] [--bind ADDRESS] [--http-port 8088] [--web-root PATH] [--allowed-host NAME[,NAME...]]\n";return 0;}
       else{std::cerr<<"Unknown option: "<<a<<"\n";return 2;}}
     if(enet_initialize()!=0){std::cerr<<"ENet initialization failed\n";return 1;}
     signal(SIGINT,[](int){running=false;});signal(SIGTERM,[](int){running=false;});signal(SIGPIPE,SIG_IGN);
-    std::vector<std::thread> workers;
+    std::list<Worker> workers;
     int listener=socket(AF_INET,SOCK_STREAM,0);if(listener<0){perror("socket");enet_deinitialize();return 1;}
     int yes=1;setsockopt(listener,SOL_SOCKET,SO_REUSEADDR,&yes,sizeof(yes));
     sockaddr_in addr{};addr.sin_family=AF_INET;addr.sin_port=htons(listen_port);
     if(inet_pton(AF_INET,bind_host.c_str(),&addr.sin_addr)!=1){std::cerr<<"--bind must be an IPv4 address\n";close(listener);enet_deinitialize();return 2;}
     if(bind(listener,reinterpret_cast<sockaddr*>(&addr),sizeof(addr))<0||listen(listener,32)<0){perror("bind/listen");close(listener);enet_deinitialize();return 1;}
-    log("Listening on "+bind_host+":"+std::to_string(listen_port)+", ENet upstream "+sim_host+":"+std::to_string(sim_port));
-    log("Static UI root: "+root.string());
-    while(running){fd_set f;FD_ZERO(&f);FD_SET(listener,&f);timeval tv{0,250000};int n=select(listener+1,&f,nullptr,nullptr,&tv);
-      if(n>0&&FD_ISSET(listener,&f)){sockaddr_in client{};socklen_t len=sizeof(client);int fd=accept(listener,reinterpret_cast<sockaddr*>(&client),&len);
-        if(fd>=0){timeval timeout{5,0};setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));workers.emplace_back(handle_http,fd,sim_host,sim_port,root);}}
-      else if(n<0&&errno!=EINTR)break;
+    log("Listening on "+bind_host+":"+std::to_string(listen_port)+", ENet upstream "+config.sim_host+":"+std::to_string(config.sim_port));
+    log("Static UI root: "+config.root.string());
+    if(bind_host.rfind("127.",0)!=0)log("WARNING: listening beyond this computer without authentication or TLS; restrict access with a firewall or VPN");
+    while(running){
+      pollfd ready{listener,POLLIN,0};const int n=poll(&ready,1,250);
+      for(auto it=workers.begin();it!=workers.end();)
+        if(it->done->load()){it->thread.join();it=workers.erase(it);}else ++it;
+      if(n<0&&errno!=EINTR)break;
+      if(n<=0)continue;
+      const int fd=accept(listener,nullptr,nullptr);
+      if(fd<0){std::this_thread::sleep_for(std::chrono::milliseconds(10));continue;} // e.g. out of descriptors
+      timeval timeout{5,0};setsockopt(fd,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));
+      setsockopt(fd,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout));
+      if(workers.size()>=static_cast<size_t>(MAX_HTTP_CONNECTIONS)){::close(fd);continue;}
+      try{
+        auto done=std::make_shared<std::atomic<bool>>(false);
+        workers.push_back({std::thread{},done});
+        workers.back().thread=std::thread([fd,&config,done]{serve(fd,config);done->store(true);});
+      }catch(const std::exception& e){::close(fd);if(!workers.empty()&&!workers.back().thread.joinable())workers.pop_back();log(std::string("Cannot start worker: ")+e.what());}
     }
-    close(listener);for(auto& worker:workers)if(worker.joinable())worker.join();enet_deinitialize();return 0;
+    close(listener);for(auto& worker:workers)if(worker.thread.joinable())worker.thread.join();enet_deinitialize();return 0;
 }
