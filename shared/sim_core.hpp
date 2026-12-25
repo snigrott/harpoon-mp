@@ -163,7 +163,7 @@ struct Entity {
     std::vector<RadarSensorRuntime> radars;
     std::vector<VisualSensorRuntime> visual_sensors; // GR-016; catalogue platforms only.
     // GR-021 visual size, light and firing.
-    double displacement_t = 0.0;       // Zero when not catalogued.
+    double displacement_t = 0.0;       // GR-024 size displacement; zero when not catalogued.
     bool maritime_patrol = false;      // More trained observers.
     double visual_flash_until_sec = -1.0;
     int visual_flash_steps = 0;
@@ -904,14 +904,23 @@ public:
                 if (attrs.contains("max_speed_kts") && !attrs["max_speed_kts"].is_null()) ent.base_max_speed_kts = attrs["max_speed_kts"].get<double>();
                 if (attrs.contains("damage_points") && !attrs["damage_points"].is_null()) ent.max_dp = attrs["damage_points"].get<int>();
                 ent.max_speed_kts=ent.base_max_speed_kts; ent.dp=ent.max_dp;
-                if (const auto body = ship.find("characteristics"); body != ship.end() && body->is_object())
-                    for (const char* key : {"displacement_full_t", "displacement_standard_t"})
-                        if (body->contains(key) && (*body)[key].is_number())
-                            ent.displacement_t = (*body)[key].get<double>(); // Standard when known.
+                if (const auto body = ship.find("characteristics"); body != ship.end() && body->is_object()) {
+                    const auto tonnes = [&](const char* key) {
+                        return body->contains(key) && (*body)[key].is_number() ? (*body)[key].get<double>() : 0.0;
+                    };
+                    ent.displacement_t = game_visual::size_displacement_t(tonnes("displacement_standard_t"),
+                        tonnes("displacement_full_t"), tonnes("displacement_empty_t"), ent.is_submarine);
+                }
                 ent.maritime_patrol = attrs.contains("role") && attrs["role"].is_string() &&
                     attrs["role"].get<std::string>() == "maritime_patrol";
-                ent.radar_signature = radar_signature_from_string(
-                    attrs.value("radar_signature", std::string("medium")));
+                // GR-024: size sets the radar and sonar echo unless the record gives an exception.
+                if (attrs.contains("radar_signature") || ent.displacement_t <= 0.0)
+                    ent.radar_signature = radar_signature_from_string(
+                        attrs.value("radar_signature", std::string("medium")));
+                else
+                    ent.radar_signature = radar_signature_for_hull(ent.displacement_t, ent.is_submarine);
+                if (ent.displacement_t > 0.0 && ent.vertical.domain != OperatingDomain::Air)
+                    ent.active_acoustic_target_strength_class = echo_strength_for_hull(ent.displacement_t);
 
                 // Missing acoustic data remains Unknown. Dynamic cavitation
                 // and ultra-quiet state are never inferred from catalogue data.

@@ -31,10 +31,8 @@
     "game_horizon_category": "crude_tanker",
     "max_speed_kts": 15,
     "damage_points": 900,
-    "radar_signature": "large",
     "acoustic_model": {
       "passive_noise_class": "noisy",
-      "active_target_strength_class": "large",
       "propulsion_type": "diesel",
       "anechoic_coating": null,
       "data_quality": "estimated",

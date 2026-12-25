@@ -8,7 +8,7 @@
 
 ## Range
 
-- **Size class** A to G follows standard displacement, or full displacement when that is all the catalogue has. Submarines count one class smaller. Without a displacement the radar size stands in, as it does for aircraft.
+- **Size class** A to G follows displacement ([GR-024](GR-024-ship-size-classes.md)). Submarines count one class smaller. Without a displacement the radar size stands in, as it does for aircraft.
 - **Clear-weather range** depends on both sizes for ships, and on the target for aircraft. A class A ship sees another at 40,000 yards (19.7 nm). Aircraft are seen at 4,000 or 8,000 yards.
 - **Visibility** (2–100%) multiplies that range. The published tables are rounded products of the two, so the game calculates continuously. Masts have their own, flatter table.
 - Visibility comes from the scenario, or from light, moon and rain by the Sighting Conditions table.

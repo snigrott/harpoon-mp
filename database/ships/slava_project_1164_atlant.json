@@ -347,14 +347,12 @@
     "game_horizon_category": "cruiser",
     "max_speed_kts": 32,
     "damage_points": 1390,
-    "radar_signature": "large",
     "acoustic_model": {
       "passive_noise_class": "noisy",
-      "active_target_strength_class": "large",
       "propulsion_type": "gas_turbine",
       "anechoic_coating": null,
       "data_quality": "estimated",
-      "notes": "Provisional large surface-combatant classification. Prairie-Masker capability remains in source characteristics; its acoustic benefit is not quantified here and is not conflated with anechoic coating."
+      "notes": "Provisional surface-combatant noise classification. Prairie-Masker capability remains in source characteristics; its acoustic benefit is not quantified here and is not conflated with anechoic coating."
     }
   },
   "equipment_fit": {

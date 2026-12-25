@@ -31,6 +31,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-021](GR-021-visual-detection.md) | Visual detection by size, light and weather | Implemented; live acceptance pending |
 | [GR-022](GR-022-sonar-detection.md) | Sonar ranges, propagation and acoustic classification | Implemented; live acceptance pending |
 | [GR-023](GR-023-range-rings.md) | Range rings that follow current conditions | Implemented; live acceptance pending |
+| [GR-024](GR-024-ship-size-classes.md) | Ship size classes from displacement | Implemented; live acceptance pending |
 
 The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.4.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
 

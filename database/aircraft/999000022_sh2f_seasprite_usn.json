@@ -8,7 +8,7 @@
     "original_id": null
   },
   "description": "U.S. Navy shipborne LAMPS Mark I anti-submarine helicopter used by short-hull Oliver Hazard Perry-class frigates.",
-  "notes": "Bespoke Harpoon-MP catalogue identity. CMO DB3000 record 966 is a later New Zealand SH-2F configuration and is not reused as the USN aircraft identity. USN short-hull Perry ships carried one SH-2F; two-aircraft complements belong to other class configurations/variants. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. MAD stays descriptive: the engine has no MAD model. 2026-12-25 rules audit: 7 m/s climb rate (GR-018). 2026-12-25 rules audit: 2 x Mk46 NEARTIP Mod 5 fitted (listed as a payload option). The quantity is a representative game load.",
+  "notes": "Bespoke Harpoon-MP catalogue identity. CMO DB3000 record 966 is a later New Zealand SH-2F configuration and is not reused as the USN aircraft identity. USN short-hull Perry ships carried one SH-2F; two-aircraft complements belong to other class configurations/variants. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. MAD stays descriptive: the engine has no MAD model. 2026-12-25 rules audit: 7 m/s climb rate (GR-018). 2026-12-25 rules audit: 2 x Mk46 NEARTIP Mod 5 fitted (listed as a payload option). The quantity is a representative game load. 2026-12-25 size review (GR-024): Small radar signature, estimated from the similar-sized SH-60B.",
   "characteristics": {
     "crew": 3,
     "length_m": 12.2,
@@ -29,7 +29,7 @@
     "max_altitude_ft": 22500,
     "damage_points": 3,
     "agility": 1,
-    "radar_signature": "very_small",
+    "radar_signature": "small",
     "role": "anti_submarine_warfare",
     "climb_rate_mps": 7
   },

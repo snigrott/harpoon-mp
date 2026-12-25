@@ -25,6 +25,14 @@ inline int size_class(double displacement_t) {
         displacement_t > 350 ? 3 : displacement_t > 100 ? 4 : 5;
 }
 
+// GR-024: the displacement that sets a hull's size. Ships count at standard
+// displacement, submarines submerged, which the catalogue stores as full.
+// Missing figures use the published conversions. Zero means unknown.
+inline double size_displacement_t(double standard_t, double full_t, double empty_t, bool submarine) {
+    if (submarine && full_t > 0.0) return full_t;
+    return standard_t > 0.0 ? standard_t : full_t > 0.0 ? full_t * 0.85 : std::max(0.0, empty_t * 1.13);
+}
+
 template<size_t N>
 double interpolate(const std::array<std::pair<double, double>, N>& points, double x) {
     if (x <= points.front().first) return points.front().second;

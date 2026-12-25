@@ -65,8 +65,7 @@
       "additionalProperties": false,
       "required": [
         "max_speed_kts",
-        "damage_points",
-        "radar_signature"
+        "damage_points"
       ],
       "properties": {
         "max_depth_m": {
@@ -92,7 +91,7 @@
             "very_small",
             "stealthy"
           ],
-          "description": "Harpoon V radar contact signature category used to select the derived radar detection range."
+          "description": "Exception only: how large the ship looks to radar when shaping or materials make that differ from its size. Omit it and the game works it out from displacement (GR-024)."
         },
         "game_horizon_category": {
           "type": "string",
@@ -133,7 +132,6 @@
           "additionalProperties": false,
           "required": [
             "passive_noise_class",
-            "active_target_strength_class",
             "propulsion_type",
             "anechoic_coating",
             "data_quality",
@@ -162,7 +160,7 @@
                 "very_small",
                 "unknown"
               ],
-              "description": "Harpoon V active target-strength class: +3,+2,+1,-1."
+              "description": "Exception only: echo to active sonar, +3,+2,+1,-1. Omit it and the game works it out from displacement (GR-024)."
             },
             "propulsion_type": {
               "type": "string",
