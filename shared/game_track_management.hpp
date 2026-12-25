@@ -7,12 +7,13 @@
 
 // Shared tactical contact state. Keep existing public type/enum names and
 // protocol values for the simulation, presentation and regression consumers.
-enum class ContactKind : uint8_t { None = 0, EsmLob = 1, PassiveFix = 2, ActiveRadar = 3, SonarBearing = 4, SonarFix = 5, ActiveSonarEcho = 6 };
+enum class ContactKind : uint8_t { None = 0, EsmLob = 1, PassiveFix = 2, ActiveRadar = 3, SonarBearing = 4, SonarFix = 5, ActiveSonarEcho = 6, VisualSighting = 7 };
 
 // Solutions that hold a position, as opposed to a line of bearing.
 inline bool is_positional(ContactKind kind) {
     return kind == ContactKind::PassiveFix || kind == ContactKind::ActiveRadar ||
-        kind == ContactKind::SonarFix || kind == ContactKind::ActiveSonarEcho;
+        kind == ContactKind::SonarFix || kind == ContactKind::ActiveSonarEcho ||
+        kind == ContactKind::VisualSighting;
 }
 // A line of bearing from any sensor other than ESM. Its geometry is stored
 // apart from the ESM bearings, which carry their own receiver provenance.
@@ -496,7 +497,7 @@ void process(Side viewer_side, const char* side_label,
             sim_time - prior->second.last_valid_esm_fix_sec <= ESM_FIX_HOLD_SEC;
         if (!radar_detected && fix.count == 0 && !hold_prior_fix &&
             successful_sonar_observations.empty() &&
-            successful_active_sonar_observations.empty()) {
+            successful_active_sonar_observations.empty() && fresh.visual.empty()) {
             if (prior != contacts.end() &&
                 prior->second.esm_live_bearing_count != 0)
                 update_esm_state(viewer_side, side_label, prior->second, target, 0,
@@ -678,6 +679,12 @@ void process(Side viewer_side, const char* side_label,
                 std::sqrt(std::max(1.0e-6, prepared.sonar.echo_variance)),
                 ContactKind::ActiveSonarEcho});
         }
+        if (const auto* sighting = prepared.visual) {
+            const double angle = sighting->measured_bearing_deg * game_esm::rad;
+            offer({sighting->observer_x_nm + sighting->measured_range_nm * std::sin(angle),
+                sighting->observer_y_nm + sighting->measured_range_nm * std::cos(angle),
+                sighting->range_sigma_nm, ContactKind::VisualSighting});
+        }
         // Bearing-only evidence (one ESM or sonar LOB) must not replace a
         // position held from any sensor family. Recent radar also outranks
         // passive fixes and echoes. The kept position ages normally until a
@@ -837,7 +844,12 @@ void process(Side viewer_side, const char* side_label,
             } else if (esm_count == 1) {
                 select_bearing_only(contact);
             } else if (!successful_sonar_observations.empty()) {
-                const auto& sonar_observation = successful_sonar_observations.front();
+                // The most accurate bearing of the phase, not the first array fitted.
+                const auto& sonar_observation = *std::min_element(
+                    successful_sonar_observations.begin(), successful_sonar_observations.end(),
+                    [](const SonarObservation& a, const SonarObservation& b) {
+                        return a.bearing_sigma_deg < b.bearing_sigma_deg;
+                    });
                 select_non_esm_bearing(contact, ContactKind::SonarBearing,
                     sonar_observation.measured_bearing_deg,
                     sonar_observation.observer_x_nm, sonar_observation.observer_y_nm);
@@ -871,9 +883,34 @@ void process(Side viewer_side, const char* side_label,
                     "PASSIVE SONAR [%s]: POSITIONAL FIX observers #%u and #%u [ENTITY #%u TRUE: %s]",
                     side_label, sonar_fix.first.observer_id, sonar_fix.second.observer_id,
                     target.id, target.name);
+            } else if (contact.kind == ContactKind::VisualSighting && prepared.visual) {
+                const auto& sighting = *prepared.visual;
+                const char* platform_name = "UNKNOWN PLATFORM";
+                const char* sensor_name = "Lookout";
+                for (const auto& entity : entities) {
+                    if (entity.id != sighting.observer_id) continue;
+                    platform_name = entity.name;
+                    for (const auto& fitted : entity.visual_sensors)
+                        if (fitted.sensor_id == sighting.sensor_id) sensor_name = fitted.name;
+                    break;
+                }
+                std::snprintf(client_msg, sizeof(client_msg),
+                    "%s / %s: SIGHTED %s (bearing %.0f deg, about %.0f nm)",
+                    platform_name, sensor_name, client_target.c_str(),
+                    sighting.measured_bearing_deg, sighting.measured_range_nm);
+                std::snprintf(server_msg, sizeof(server_msg),
+                    "%s / %s: SIGHTED #%u %s [TRUE: %s] (bearing %.0f deg, about %.0f nm)",
+                    platform_name, sensor_name, target.id, nato.c_str(), target.name,
+                    sighting.measured_bearing_deg, sighting.measured_range_nm);
             } else if (contact.kind == ContactKind::SonarBearing &&
                        !successful_sonar_observations.empty()) {
-                const auto& observation = successful_sonar_observations.front();
+                const auto& observation = *std::min_element(
+                    successful_sonar_observations.begin(), successful_sonar_observations.end(),
+                    [](const SonarObservation& a, const SonarObservation& b) {
+                        return a.bearing_sigma_deg < b.bearing_sigma_deg;
+                    });
+                const char* method = observation.kind == SonarObservationKind::AcousticIntercept
+                    ? "ACOUSTIC INTERCEPT" : "PASSIVE SONAR";
                 const Entity* sonar_observer = nullptr;
                 const char* sonar_name = "Sonar";
                 for (const auto& entity : entities) {
@@ -885,12 +922,12 @@ void process(Side viewer_side, const char* side_label,
                 }
                 const char* platform_name = sonar_observer ? sonar_observer->name : "UNKNOWN PLATFORM";
                 std::snprintf(client_msg, sizeof(client_msg),
-                    "%s / %s: ACQUIRED %s via PASSIVE SONAR (LOB %.1f deg)",
-                    platform_name, sonar_name, client_target.c_str(),
+                    "%s / %s: ACQUIRED %s via %s (LOB %.1f deg)",
+                    platform_name, sonar_name, client_target.c_str(), method,
                     observation.measured_bearing_deg);
                 std::snprintf(server_msg, sizeof(server_msg),
-                    "%s / %s: ACQUIRED #%u %s [TRUE: %s] via PASSIVE SONAR (LOB %.1f deg)",
-                    platform_name, sonar_name, target.id, nato.c_str(), target.name,
+                    "%s / %s: ACQUIRED #%u %s [TRUE: %s] via %s (LOB %.1f deg)",
+                    platform_name, sonar_name, target.id, nato.c_str(), target.name, method,
                     observation.measured_bearing_deg);
             } else {
                 const Entity* esm1 = nullptr;

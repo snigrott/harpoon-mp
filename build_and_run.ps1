@@ -174,6 +174,7 @@ try {
 
     foreach ($side in "blue", "red", "neutral") {
         Write-Host "Starting $side client"
+        $env:HARPOON_CLIENT_LOG = Join-Path $logs "client-$side-$stamp.log"
         $children += Start-Logged $ClientExe @($side, "127.0.0.1") (Join-Path $logs "client-$side-$stamp")
     }
 

@@ -206,6 +206,41 @@ inline double game_active_sonar_detection_roll(uint32_t target_id, uint32_t obse
 }
 
 
+// GR-016: one successful sighting. `recognized` means the observer was close
+// enough to make out which platform it is. The name itself is not stored here.
+struct VisualObservation {
+    uint32_t observer_id = 0;
+    int sensor_id = 0;
+    double time_sec = 0.0;
+    double observer_x_nm = 0.0;
+    double observer_y_nm = 0.0;
+    double measured_bearing_deg = 0.0;
+    double measured_range_nm = 0.0; // Estimated by eye.
+    double bearing_sigma_deg = 0.0;
+    double range_sigma_nm = 0.0;
+    bool airborne = false;
+    bool recognized = false;
+    double detection_probability = 0.0;
+    double detection_roll = 0.0;
+};
+
+// Provisional clear-weather sighting ranges. The radar size class stands in
+// for apparent size until the catalogue has a visual one.
+inline double game_visual_sighting_range(RadarSignature size) {
+    switch (size) {
+        case RadarSignature::Large: return 12.0;
+        case RadarSignature::Medium: return 10.0;
+        case RadarSignature::Small: return 7.0;
+        case RadarSignature::VerySmall: return 3.0;
+        case RadarSignature::Stealthy: return 5.0;
+    }
+    return 0.0;
+}
+inline constexpr double GAME_VISUAL_RECOGNITION_FRACTION = 0.4;
+// A ping travels one way to an intercept receiver but there and back to the
+// sonar that sent it, so it is heard well beyond that sonar's own reach.
+inline constexpr double GAME_ACOUSTIC_INTERCEPT_ADVANTAGE = 2.0;
+
 namespace game_sensor_detection {
 
 // The index is phase-local provenance for the existing contact processor;
@@ -219,6 +254,7 @@ struct PairDetections {
     std::vector<RadarDetection> radar;
     std::vector<SonarObservation> passive_sonar;
     std::vector<SonarObservation> active_sonar;
+    std::vector<VisualObservation> visual;
     std::vector<game_esm::Bearing> esm;
     // Receivers that scanned a receivable signal but failed the roll. This is
     // not an observation; it only separates a missed scan from a lost signal.
@@ -380,6 +416,91 @@ std::optional<SonarObservation> evaluate_active_sonar(
 }
 
 template<class Observer, class Target>
+double true_bearing_deg(const Observer& sensor, const Target& target) {
+    return std::fmod(std::atan2(target.x_nm - sensor.x_nm, target.y_nm - sensor.y_nm) /
+        game_esm::rad + 360.0, 360.0);
+}
+
+// GR-013: passive bearing on another platform's active sonar transmission.
+// It gives no range, domain or identity.
+template<class Observer, class Target>
+std::optional<SonarObservation> evaluate_acoustic_intercept(
+        const Observer& sensor, const Target& target, const SonarSensorRuntime& receiver,
+        const std::vector<ActiveSonarEmitter>& emissions, double d, double sim_time,
+        const game_sensor_availability::Pair& pair_availability) {
+    if (!pair_availability.acoustic_intercept_due(receiver)) return std::nullopt;
+    double reach = 0.0;
+    for (const auto& emission : emissions)
+        if (emission.emitter_id == target.id)
+            reach = std::max(reach, emission.active_range_nm * GAME_ACOUSTIC_INTERCEPT_ADVANTAGE);
+    const double probability = game_radar_detection_probability(
+        d, std::min(reach, receiver.passive_range_nm));
+    if (probability <= 0.0) return std::nullopt;
+    const double scan_time = scheduled_scan_time(receiver, sim_time);
+    const auto draw = [&](uint32_t salt) {
+        return game_radar_detection_roll(target.id, sensor.id,
+            receiver.sensor_id ^ static_cast<int>(salt), scan_time);
+    };
+    const double roll = draw(0x50000000u);
+    if (roll >= probability) return std::nullopt;
+    SonarObservation observation{};
+    observation.observer_id = sensor.id;
+    observation.sensor_id = receiver.sensor_id;
+    observation.time_sec = sim_time;
+    observation.kind = SonarObservationKind::AcousticIntercept;
+    observation.observer_x_nm = sensor.x_nm;
+    observation.observer_y_nm = sensor.y_nm;
+    observation.measured_bearing_deg = std::fmod(true_bearing_deg(sensor, target) +
+        receiver.bearing_error_deg * (2.0 * draw(0x48000000u) - 1.0) + 360.0, 360.0);
+    observation.bearing_sigma_deg = receiver.bearing_error_deg;
+    observation.sharing_eligible = true;
+    observation.detection_probability = probability;
+    observation.detection_roll = roll;
+    return observation;
+}
+
+// GR-016: sighting by a lookout or a fitted optic.
+template<class Observer, class Target>
+std::optional<VisualObservation> evaluate_visual(
+        const Observer& sensor, const Target& target, const VisualSensorRuntime& visual,
+        double d, double sim_time, const GameDetectionEnvironment& environment,
+        const game_sensor_availability::Pair& pair_availability) {
+    if (!visual.scan_due || !pair_availability.visual_path) return std::nullopt;
+    double reach = game_visual_sighting_range(target.radar_signature) * environment.visual_weather;
+    if (visual.max_range_nm > 0.0) reach = std::min(reach, visual.max_range_nm);
+    const double limit = std::min(reach, environment.visual_horizon_nm);
+    const double probability = game_radar_detection_probability(d, limit);
+    if (probability <= 0.0) return std::nullopt;
+    const double scan_time = scheduled_scan_time(visual, sim_time);
+    const auto draw = [&](uint32_t salt) {
+        return game_radar_detection_roll(target.id, sensor.id,
+            visual.sensor_id ^ static_cast<int>(salt), scan_time);
+    };
+    const double roll = draw(0x30000000u);
+    if (roll >= probability) return std::nullopt;
+    VisualObservation observation{};
+    observation.observer_id = sensor.id;
+    observation.sensor_id = visual.sensor_id;
+    observation.time_sec = sim_time;
+    observation.observer_x_nm = sensor.x_nm;
+    observation.observer_y_nm = sensor.y_nm;
+    observation.bearing_sigma_deg = 1.0;
+    observation.range_sigma_nm = std::max(0.2, d * 0.15);
+    // Uniform errors with the stated one-sigma value.
+    constexpr double UNIFORM_LIMIT = 1.7320508075688772;
+    observation.measured_bearing_deg = std::fmod(true_bearing_deg(sensor, target) +
+        observation.bearing_sigma_deg * UNIFORM_LIMIT * (2.0 * draw(0x31000000u) - 1.0) + 360.0, 360.0);
+    observation.measured_range_nm = std::max(0.0, d +
+        observation.range_sigma_nm * UNIFORM_LIMIT * (2.0 * draw(0x32000000u) - 1.0));
+    observation.airborne = pair_availability.airborne;
+    // A missile in flight is seen but offers nothing to identify it by.
+    observation.recognized = !target.is_missile && d <= reach * GAME_VISUAL_RECOGNITION_FRACTION;
+    observation.detection_probability = probability;
+    observation.detection_roll = roll;
+    return observation;
+}
+
+template<class Observer, class Target>
 std::optional<game_esm::Bearing> evaluate_esm(
         const Observer& sensor, const Target& target, const ESMReceiverRuntime& receiver,
         const std::vector<ActiveEmitter>& signals, double d, double sim_time,
@@ -463,6 +584,14 @@ PairDetections evaluate_pair(const Observer& sensor, const Target& target,
         if (auto hit = evaluate_active_sonar(sensor, target, sonar, distance_nm,
                 now_sec, pair_availability))
             result.active_sonar.push_back(*hit);
+    for (const auto& receiver : sensor.sonars)
+        if (auto hit = evaluate_acoustic_intercept(sensor, target, receiver,
+                availability.sonar_emissions, distance_nm, now_sec, pair_availability))
+            result.passive_sonar.push_back(*hit);
+    for (const auto& visual : sensor.visual_sensors)
+        if (auto hit = evaluate_visual(sensor, target, visual, distance_nm, now_sec,
+                environment, pair_availability))
+            result.visual.push_back(*hit);
     const auto signals = availability.radar_emissions.find(target.id);
     if (pair_availability.esm_path && signals != availability.radar_emissions.end() && distance_nm > 0.0)
         for (const auto& receiver : availability.receivers_for(sensor.id)) {

@@ -35,6 +35,10 @@ navigation, other radars to standard. The generic merchant radar explicitly
 uses navigation. Reduced is an optional low-intercept game profile. No catalog
 equipment was assigned a speculative reduced profile.
 
+A receiver listing `hf_df` without `radar_warning` or `emitter_detection`
+covers communication bands only. Those emissions are not modelled, so the set is
+loaded but never detects a radar.
+
 | Emitter profile | Harpoon-MP emission factor |
 |---|---:|
 | standard | 1.00 |

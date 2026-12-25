@@ -228,15 +228,15 @@ echo "  Bind:      $WEB_GATEWAY_BIND"
 
 CLIENT_LOG_STAMP=$(date +%Y%m%d-%H%M%S)
 echo "== Starting BLUE client =="
-"./$BUILD_DIR/sim_client" blue "$SERVER_HOST" >"logs/client-blue-$CLIENT_LOG_STAMP.log" 2>&1 &
+HARPOON_CLIENT_LOG="logs/client-blue-$CLIENT_LOG_STAMP.log" "./$BUILD_DIR/sim_client" blue "$SERVER_HOST" >"logs/client-blue-$CLIENT_LOG_STAMP.log" 2>&1 &
 BLUE_PID=$!
 
 echo "== Starting RED client =="
-"./$BUILD_DIR/sim_client" red "$SERVER_HOST" >"logs/client-red-$CLIENT_LOG_STAMP.log" 2>&1 &
+HARPOON_CLIENT_LOG="logs/client-red-$CLIENT_LOG_STAMP.log" "./$BUILD_DIR/sim_client" red "$SERVER_HOST" >"logs/client-red-$CLIENT_LOG_STAMP.log" 2>&1 &
 RED_PID=$!
 
 echo "== Starting NEUTRAL client =="
-"./$BUILD_DIR/sim_client" neutral "$SERVER_HOST" >"logs/client-neutral-$CLIENT_LOG_STAMP.log" 2>&1 &
+HARPOON_CLIENT_LOG="logs/client-neutral-$CLIENT_LOG_STAMP.log" "./$BUILD_DIR/sim_client" neutral "$SERVER_HOST" >"logs/client-neutral-$CLIENT_LOG_STAMP.log" 2>&1 &
 NEUTRAL_PID=$!
 
 echo

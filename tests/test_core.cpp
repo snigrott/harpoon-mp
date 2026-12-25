@@ -61,6 +61,16 @@ int main() {
         lines = lineage.contact_lineage_diagnostics();
         check(lines[0].find("CONTACT-081 > SKUNK-081 > HOSTILE[operator] > Sink Me") != std::string::npos);
         check(lines[0].find("RADAR#3@7") != std::string::npos);
+        const auto progress = lineage.contact_progress();
+        check(progress.size() == 1 && progress[0].evidence == "radar");
+        check(progress[0].text == "CONTACT 81 > SKUNK 81 > Sink Me (HOSTILE)");
+        assessed.platform_identified = false;
+        assessed.affiliation = ContactAffiliation::Unknown;
+        check(lineage.contact_progress()[0].text ==
+              "CONTACT 81 > SKUNK 81 > not identified (UNKNOWN)");
+        assessed.classified = false;
+        check(lineage.contact_progress()[0].text ==
+              "CONTACT 81 > unclassified > not identified (UNKNOWN)");
         check(lineage.red_contacts.empty() && lineage.neutral_contacts.empty());
     }
 
@@ -4166,6 +4176,156 @@ int main() {
         }
         check(hits > 200 && std::abs(sum / hits) < 0.03);
         check(low < -0.15 && low >= -0.2 && high > 0.15 && high <= 0.2);
+    }
+
+    // An acoustic intercept receiver hears a ping beyond the sonar's own reach.
+    // It gives a bearing on an emitter, never range, domain or identity.
+    {
+        Simulation intercept;
+        Entity listener{};
+        listener.id = 9700; listener.side = Side::Blue;
+        SonarSensorRuntime receiver{};
+        receiver.sensor_id = 60; receiver.passive_capable = true;
+        receiver.passive_range_nm = 15.0; receiver.acoustic_intercept = true;
+        receiver.scan_interval_sec = 5.0;
+        listener.sonars = {receiver};
+        Entity pinger{};
+        pinger.id = 9701; pinger.side = Side::Red; pinger.x_nm = 12.0;
+        SonarSensorRuntime active{};
+        active.sensor_id = 61; active.active_capable = true; active.active_range_nm = 8.0;
+        active.surface_search = true; active.operating_mode = EmconMode::Passive;
+        pinger.sonars = {active};
+        intercept.entities = {listener, pinger};
+        for (int i = 0; i < 60; ++i) intercept.tick(1.0);
+        check(intercept.blue_contacts.empty()); // Silent sonar.
+        intercept.entities[1].sonars[0].operating_mode = EmconMode::Active;
+        for (int i = 0; i < 60; ++i) intercept.tick(1.0);
+        check(intercept.blue_contacts.count(pinger.id) == 1);
+        const auto& c = intercept.blue_contacts.at(pinger.id);
+        check(c.kind == ContactKind::SonarBearing);
+        check(c.fcs_quality == FireControlQuality::BearingOnly);
+        check(angular_error_deg(c.lob_bearing_deg, 90.0) <= 1.0);
+        check(c.contact_type == "emitter" && !c.platform_identified);
+        check(c.affiliation == ContactAffiliation::Unknown);
+        check(intercept.red_contacts.empty()); // 12 nm is beyond an 8 nm sonar.
+        check(intercept.contact_progress()[0].evidence == "intercept");
+        // Beyond twice the sonar's reach there is nothing to hear.
+        Simulation far = Simulation{};
+        intercept.entities[1].x_nm = 14.0;
+        intercept.entities[1].sonars[0].active_range_nm = 6.0;
+        far.entities = intercept.entities;
+        for (int i = 0; i < 60; ++i) far.tick(1.0);
+        check(far.blue_contacts.empty());
+    }
+
+    // Visual detection: sighting classifies, recognition identifies, and
+    // affiliation stays with the operator (GR-016).
+    {
+        const auto lookout_at = [](double target_x, OperatingDomain domain, bool missile = false) {
+            Simulation sim;
+            Entity watcher{};
+            watcher.id = 9710; watcher.side = Side::Blue;
+            watcher.visual_sensors = {VisualSensorRuntime{}};
+            Entity target{};
+            target.id = 9711; target.side = Side::Red; target.x_nm = target_x;
+            target.vertical.domain = domain;
+            target.is_submarine = domain == OperatingDomain::Submerged;
+            target.is_missile = missile;
+            target.radar_signature = RadarSignature::Large;
+            std::snprintf(target.name, sizeof(target.name), "SS Neverskink");
+            sim.entities = {watcher, target};
+            return sim;
+        };
+        auto run = [](Simulation& sim, int seconds) {
+            for (int i = 0; i < seconds; ++i) sim.tick(1.0);
+        };
+        auto far = lookout_at(9.0, OperatingDomain::Surface);
+        run(far, 60);
+        check(far.blue_contacts.count(9711) == 1);
+        const auto& c = far.blue_contacts.at(9711);
+        check(c.kind == ContactKind::VisualSighting && c.contact_type == "surface");
+        check(!c.platform_identified && c.affiliation == ContactAffiliation::Unknown);
+        check(std::hypot(c.estimated_x_nm - 9.0, c.estimated_y_nm) < 3.0);
+        check(far.contact_progress()[0].text ==
+              "CONTACT 01 > SKUNK 01 > not identified (UNKNOWN)");
+        const auto before = far.build_snapshot(Side::Blue);
+        for (size_t i = 0; i < before.track_count; ++i)
+            check(std::string(before.tracks[i].label).find("Neverskink") == std::string::npos);
+        for (const auto& event : far.events_for_side(Side::Blue))
+            check(event.text.find("Neverskink") == std::string::npos);
+        // Close in: identified, still not assigned to a side.
+        far.entities[1].x_nm = 4.0;
+        run(far, 60);
+        check(c.platform_identified && c.affiliation == ContactAffiliation::Unknown);
+        check(far.contact_progress()[0].text ==
+              "CONTACT 01 > SKUNK 01 > SS Neverskink (UNKNOWN)");
+        int announced = 0;
+        for (const auto& event : far.events_for_side(Side::Blue))
+            announced += event.text.find("IDENTIFIED [BLUE]: SKUNK-001 is SS Neverskink") != std::string::npos;
+        check(announced == 1);
+        // Identification survives the target opening the range again.
+        far.entities[1].x_nm = 9.0;
+        run(far, 60);
+        check(c.platform_identified);
+
+        auto beyond = lookout_at(13.0, OperatingDomain::Surface);
+        run(beyond, 120);
+        check(beyond.blue_contacts.empty());
+        auto rain = lookout_at(9.0, OperatingDomain::Surface);
+        rain.game_sensor_environment.weather.visual = 0.4;
+        run(rain, 120);
+        check(rain.blue_contacts.empty());
+        auto dived = lookout_at(1.0, OperatingDomain::Submerged);
+        run(dived, 120);
+        check(dived.blue_contacts.empty());
+        auto aircraft = lookout_at(9.0, OperatingDomain::Air);
+        run(aircraft, 60);
+        check(aircraft.blue_contacts.count(9711) == 1);
+        check(aircraft.blue_contacts.at(9711).contact_type == "air");
+
+        // At periscope depth only the optic sees; submerged, nothing does.
+        for (const bool optic : {false, true}) {
+            auto periscope = lookout_at(5.0, OperatingDomain::Surface);
+            periscope.entities[0].is_submarine = true;
+            periscope.entities[0].vertical.domain = OperatingDomain::Periscope;
+            periscope.entities[0].visual_sensors[0].lookout = !optic;
+            run(periscope, 60);
+            check(periscope.blue_contacts.empty() == !optic);
+        }
+    }
+
+    // Catalogue roles reach the runtime: HF/DF never hears radar, intercept
+    // receivers are recognized, and every crewed platform has a lookout.
+    {
+        const std::filesystem::path root(HARPOON_SOURCE_DIR);
+        Simulation loaded;
+        const auto scenario = root / "scenarios" / "default.json";
+        check(loaded.load_scenario(scenario.string().c_str()));
+        int hf_only = 0, intercept_receivers = 0, optics = 0;
+        for (const auto& entity : loaded.entities) {
+            check(!entity.visual_sensors.empty() && entity.visual_sensors[0].lookout);
+            for (const auto& receiver : entity.esm_receivers) hf_only += !receiver.radar_band;
+            for (const auto& sonar : entity.sonars) intercept_receivers += sonar.acoustic_intercept;
+            for (const auto& visual : entity.visual_sensors) optics += !visual.lookout;
+        }
+        check(hf_only == 1 && intercept_receivers == 2 && optics == 2);
+
+        Simulation listening;
+        Entity listener{};
+        listener.id = 9720; listener.side = Side::Blue;
+        ESMReceiverRuntime receiver{};
+        receiver.sensor_id = 1502; receiver.nominal_range_nm = 500.0;
+        receiver.radar_band = false;
+        listener.esm_receivers = {receiver};
+        Entity emitter{};
+        emitter.id = 9721; emitter.side = Side::Red; emitter.x_nm = 5.0;
+        emitter.emcon_mode = EmconMode::Active;
+        listening.entities = {listener, emitter};
+        for (int i = 0; i < 60; ++i) listening.tick(1.0);
+        check(listening.blue_contacts.empty());
+        listening.entities[0].esm_receivers[0].radar_band = true;
+        for (int i = 0; i < 60; ++i) listening.tick(1.0);
+        check(listening.blue_contacts.count(emitter.id) == 1);
     }
 
     // Missed-roll retention is bounded, and is not granted to a lost signal.

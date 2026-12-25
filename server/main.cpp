@@ -21,7 +21,9 @@
 #include <algorithm>
 #include <cstddef>
 #include <deque>
+#include <initializer_list>
 #include <iterator>
+#include <map>
 #include <vector>
 #include <fstream>
 #include <iomanip>
@@ -189,37 +191,44 @@ static bool terminal_color_enabled() {
            (color_mode == ColorMode::Auto && terminal_ansi_supported && stdout_is_terminal());
 }
 
+// Every style sets both text and background, so the console is readable on
+// light and dark terminal themes alike. 256-colour codes only: some terminals,
+// macOS Terminal among them, misread 24-bit colour codes.
+#define CONSOLE_STYLE(text) "\033[0;48;5;234;38;5;" text "m"
+static constexpr const char* STYLE_NORMAL = CONSOLE_STYLE("252");
+static constexpr const char* STYLE_HEADING = "\033[0;1;48;5;24;38;5;231m";
+static constexpr const char* STYLE_ALERT = CONSOLE_STYLE("210");
+static constexpr const char* STYLE_WARNING = CONSOLE_STYLE("215");
+static constexpr const char* STYLE_WEAPON = CONSOLE_STYLE("219");
+static constexpr const char* STYLE_KNOWLEDGE = CONSOLE_STYLE("123");
+static constexpr const char* STYLE_NETWORK = CONSOLE_STYLE("157");
+static constexpr const char* STYLE_SENSOR = CONSOLE_STYLE("153");
+#undef CONSOLE_STYLE
+
+// The affiliation colours of the tactical plot, on the console background.
+static const char* affiliation_style(ContactAffiliation affiliation) {
+    switch (affiliation) {
+        case ContactAffiliation::Friendly: return "\033[0;48;5;234;38;5;117m";
+        case ContactAffiliation::Neutral: return "\033[0;48;5;234;38;5;120m";
+        case ContactAffiliation::Hostile: return "\033[0;48;5;234;38;5;210m";
+        case ContactAffiliation::Unknown: break;
+    }
+    return "\033[0;48;5;234;38;5;228m";
+}
+
 static const char* terminal_style_for(const std::string& line) {
     if (!terminal_color_enabled()) return "";
-    if (line.find("[DAMAGE]") != std::string::npos ||
-        line.find("IMPACT:") != std::string::npos ||
-        line.find("SUNK") != std::string::npos ||
-        line.find("DESTROYED") != std::string::npos ||
-        line.find("[ERROR]") != std::string::npos ||
-        line.find("ERROR:") != std::string::npos)
-        return "\033[1;31m";
-    if (line.find("[WARN]") != std::string::npos ||
-        line.find("WARNING") != std::string::npos ||
-        line.find("REJECTED") != std::string::npos)
-        return "\033[1;33m";
-    if (line.find("[WEAPON]") != std::string::npos ||
-        line.find("LAUNCH") != std::string::npos ||
-        line.find("GUNFIRE:") != std::string::npos ||
-        line.find("MISSILE SPLASH") != std::string::npos)
-        return "\033[1;35m";
-    if (line.find("CLASSIFIED") != std::string::npos ||
-        line.find("AFFILIATION") != std::string::npos)
-        return "\033[1;36m";
-    if (line.find("[NET]") != std::string::npos ||
-        line.find("CONNECTED") != std::string::npos ||
-        line.find("JOINED") != std::string::npos ||
-        line.find("DISCONNECTED") != std::string::npos)
-        return "\033[1;32m";
-    if (line.find("EMCON:") != std::string::npos ||
-        line.find("SENSOR") != std::string::npos ||
-        line.find("ACQUIRED") != std::string::npos ||
-        line.find("TRACK") != std::string::npos)
-        return "\033[36m";
+    const auto has = [&](std::initializer_list<const char*> words) {
+        return std::any_of(words.begin(), words.end(), [&](const char* word) {
+            return line.find(word) != std::string::npos;
+        });
+    };
+    if (has({"[DAMAGE]", "IMPACT:", "SUNK", "DESTROYED", "[ERROR]", "ERROR:"})) return STYLE_ALERT;
+    if (has({"[WARN]", "WARNING", "REJECTED"})) return STYLE_WARNING;
+    if (has({"[WEAPON]", "LAUNCH", "GUNFIRE:", "MISSILE SPLASH"})) return STYLE_WEAPON;
+    if (has({"CLASSIFIED", "IDENTIFIED", "AFFILIATION", "[PROGRESS"})) return STYLE_KNOWLEDGE;
+    if (has({"[NET]", "CONNECTED", "JOINED", "DISCONNECTED"})) return STYLE_NETWORK;
+    if (has({"EMCON:", "SENSOR", "ACQUIRED", "SIGHTED", "TRACK"})) return STYLE_SENSOR;
     return "";
 }
 
@@ -353,45 +362,40 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
     neutral_force << " NEUTRAL  Units " << units[2] << " | Missiles " << missiles[2];
     put(7, dashboard_border(width, split));
 
-    // Keep current contact provenance in a fixed panel above recent events.
-    // Reserve at least two event rows even on a small terminal.
-    const auto lineage = sim.contact_lineage_diagnostics();
-    std::vector<std::string> provenance_rows;
-    std::vector<const char*> provenance_styles;
-    for (const auto& line : lineage) {
-        // Match the tactical plot affiliation colors, not the observing side.
-        const auto header = line.substr(0, line.find(" | "));
-        const char* style = "\033[38;2;255;226;103m"; // Unknown
-        if (header.find(" > FRIENDLY") != std::string::npos) style = "\033[38;2;70;185;255m";
-        else if (header.find(" > HOSTILE") != std::string::npos) style = "\033[38;2;255;75;75m";
-        else if (header.find(" > NEUTRAL") != std::string::npos) style = "\033[38;2;80;220;128m";
-        const size_t chunk = width - 4;
-        for (size_t offset = 0; offset < line.size(); offset += chunk) {
-            provenance_rows.push_back("  " + line.substr(offset, chunk));
-            provenance_styles.push_back(style);
-        }
+    // One line per contact: how far it has progressed. The full evidence
+    // lineage goes to the log file. Keep at least two event rows visible.
+    const auto contacts = sim.contact_progress();
+    std::vector<std::string> contact_rows;
+    size_t text_width = 0;
+    for (const auto& contact : contacts) text_width = std::max(text_width, contact.text.size());
+    for (const auto& contact : contacts) {
+        std::string row = std::string("  ") + player_side_name(contact.side);
+        row.resize(11, ' ');
+        row += contact.text + std::string(text_width - contact.text.size(), ' ');
+        if (!contact.evidence.empty()) row += "   [" + contact.evidence + "]";
+        contact_rows.push_back(fit_terminal_text(row, width));
     }
-    const size_t provenance_capacity = std::min(
+    const size_t contact_capacity = std::min(
         static_cast<size_t>(height - 13),
         std::max<size_t>(1, static_cast<size_t>(height - 10) / 2));
-    const size_t provenance_count = std::min(provenance_capacity,
-        std::max<size_t>(1, provenance_rows.size()));
-    put(8, fit_terminal_text(" CONTACT PROVENANCE | " +
-        std::to_string(lineage.size()) + " contacts", width));
-    for (size_t i = 0; i < provenance_count; ++i) {
-        if (provenance_rows.empty())
+    const size_t contact_count = std::min(contact_capacity,
+        std::max<size_t>(1, contact_rows.size()));
+    const bool contacts_cut = contact_rows.size() > contact_count;
+    put(8, fit_terminal_text(" CONTACTS " + std::to_string(contacts.size()) +
+        " | seen by, detected > classified > identified (affiliation) [evidence held]", width));
+    for (size_t i = 0; i < contact_count; ++i) {
+        if (contact_rows.empty())
             put(9 + i, "  No contacts");
-        else if (i + 1 == provenance_count && provenance_rows.size() > provenance_count)
-            put(9 + i, fit_terminal_text("  ... " +
-                std::to_string(provenance_rows.size() - i) +
-                " provenance rows not shown; enlarge terminal", width));
+        else if (i + 1 == contact_count && contacts_cut)
+            put(9 + i, fit_terminal_text("  ... " + std::to_string(contact_rows.size() - i) +
+                " more contacts; enlarge the terminal", width));
         else
-            put(9 + i, provenance_rows[i]);
+            put(9 + i, contact_rows[i]);
     }
 
-    const size_t event_top = 9 + provenance_count;
+    const size_t event_top = 9 + contact_count;
     put(event_top, "+" + std::string(width - 2, '-') + "+");
-    put(event_top + 1, "| RECENT EVENTS" + std::string(width > 17 ? width - 17 : 0, ' ') + "|");
+    put(event_top + 1, "| RECENT EVENTS" + std::string(width > 16 ? width - 16 : 0, ' ') + "|");
 
     std::vector<std::string> client_lines;
     client_lines.reserve(peers.size());
@@ -420,13 +424,20 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
 
     for (size_t i = 0; i < screen.size(); ++i) {
         const std::string& line = screen[i];
-        const char* style = (i >= event_top + 2 && i < static_cast<size_t>(height - 1))
-            ? terminal_style_for(line) : "";
-        if (terminal_color_enabled() && i >= 9 && i < event_top &&
-            i - 9 < provenance_styles.size() &&
-            !(i + 1 == event_top && provenance_rows.size() > provenance_count))
-            style = provenance_styles[i - 9];
-        std::printf("\033[%zu;1H%s%s\033[0m\033[K", i + 1, style, line.c_str());
+        if (!terminal_color_enabled()) {
+            std::printf("\033[%zu;1H%s\033[K", i + 1, line.c_str());
+            continue;
+        }
+        const char* style = STYLE_NORMAL;
+        if (i == 0 || i == 3 || i == 8 || i == event_top + 1) style = STYLE_HEADING;
+        else if (i >= event_top + 2 && i + 1 < static_cast<size_t>(height)) {
+            const char* event_style = terminal_style_for(line);
+            if (event_style[0] != '\0') style = event_style;
+        } else if (i >= 9 && i - 9 < contacts.size() && i < event_top &&
+                   !(contacts_cut && i + 1 == event_top))
+            style = affiliation_style(contacts[i - 9].affiliation);
+        // Clear with the style active, so the background fills the row.
+        std::printf("\033[%zu;1H%s%s\033[K\033[0m", i + 1, style, line.c_str());
     }
     std::fflush(stdout);
 }
@@ -446,11 +457,22 @@ static void init_diagnostic_log() {
     diagnostic_log.open(diagnostic_log_path, std::ios::out | std::ios::app);
 }
 
-static void log_line(const std::string& line, double sim_time = 0.0) {
+static void log_to_file(const std::string& line) {
     if (diagnostic_log.is_open()) {
         diagnostic_log << line << '\n';
         diagnostic_log.flush();
     }
+}
+
+// Periodic traces and per-scan observations would push real events off the console. The file has them.
+static bool is_file_only(const std::string& line) {
+    return line.rfind("CONTACT TRACE", 0) == 0 || line.find("] CONTACT TRACE") != std::string::npos ||
+        line.rfind("[PICTURE TX", 0) == 0 || line.find(" — observer #") != std::string::npos;
+}
+
+static void log_line(const std::string& line, double sim_time = 0.0) {
+    log_to_file(line);
+    if (is_file_only(line)) return;
     rolling_log.emplace_back(sim_time, line);
     while (!rolling_log.empty() && (sim_time - rolling_log.front().first > LIVE_LOG_WINDOW_SEC ||
                                     rolling_log.size() > MAX_ROLLING_LOG_LINES))
@@ -608,6 +630,7 @@ int main(int argc, char** argv) {
     // sleep/wake, or temporary stall cannot fast-forward the scenario.
     auto last_tick_time = std::chrono::steady_clock::now();
     double next_contact_lineage_report_sec = 15.0;
+    std::map<std::pair<Side, uint32_t>, std::string> reported_progress;
 
     while (true) {
         set_crash_checkpoint(CrashCheckpoint::NetworkEvents);
@@ -695,7 +718,7 @@ int main(int argc, char** argv) {
 
         if (sim.sim_time + 1e-9 >= next_contact_lineage_report_sec) {
             for (const auto& lineage : sim.contact_lineage_diagnostics())
-                log_line(lineage, sim.sim_time);
+                log_to_file(lineage);
             next_contact_lineage_report_sec = sim.sim_time + 15.0;
         }
 
@@ -704,6 +727,13 @@ int main(int argc, char** argv) {
             log_line(line, sim.sim_time);
         }
         sim.event_log.clear();
+        for (const auto& contact : sim.contact_progress()) {
+            auto& last = reported_progress[{contact.side, contact.track_number}];
+            if (last == contact.text) continue;
+            last = contact.text;
+            log_line(std::string("[PROGRESS ") + player_side_name(contact.side) + "] " + contact.text,
+                sim.sim_time);
+        }
 
         for (auto& [peer, client] : clients) {
             if (!client.joined) continue;
