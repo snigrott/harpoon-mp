@@ -1353,6 +1353,9 @@ void MainWindow::refreshInspector() {
                        .arg(static_cast<int>(track->esm_bearing_count));
     }
 
+    if (!friendly && track->elevation_known)
+        details += QString("Measured altitude: about %1 ft<br>")
+                       .arg(std::round(track->elevation_m / 0.3048 / 100.0) * 100.0, 0, 'f', 0);
     if (passiveFix || track->solution == ContactSolution::RadarTrack ||
         track->solution == ContactSolution::ActiveSonarEcho) {
         details += QString("Uncertainty: ±%1 / %2 nm<br>")

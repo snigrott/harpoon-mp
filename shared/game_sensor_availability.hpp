@@ -20,6 +20,8 @@ struct RadarSensorRuntime {
     double nominal_range_nm = 0.0; // Display fallback for fire-control / specialist radars.
     bool surface_search = false;
     bool air_search = false;
+    bool height_finding = false; // 3D radar: measures the height of air contacts.
+    int generation = 3; // Harpoon V clutter-resistance generation.
     // Director roles are separate from broad-area search capability.
     bool fire_control_director = false;
     std::vector<std::string> fire_control_roles;
@@ -352,10 +354,12 @@ struct Pair {
     // missiles in the AIR domain are never sonar targets.
     bool acoustic_target = true;
     bool visual_path = false;
+    bool very_low_target = false; // Sea-skimming flight, visible to surface search.
 
     bool radar_due(const RadarSensorRuntime& radar) const {
         return radar.scan_due && radar_path &&
-            (airborne ? radar.air_search : radar.surface_search);
+            (airborne ? radar.air_search || (very_low_target && radar.surface_search)
+                      : radar.surface_search);
     }
 
     bool sonar_role(const SonarSensorRuntime& sonar) const {
@@ -377,7 +381,8 @@ inline Pair evaluate_pair(const GameDetectionEnvironment& environment, bool subm
     return {environment.electromagnetic_path && environment.radar_terrain > 0.0,
         environment.electromagnetic_path && environment.esm_terrain > 0.0,
         environment.target_domain == OperatingDomain::Air, submarine_target,
-        environment.target_domain != OperatingDomain::Air, environment.visual_path};
+        environment.target_domain != OperatingDomain::Air, environment.visual_path,
+        environment.target_very_low};
 }
 
 } // namespace game_sensor_availability

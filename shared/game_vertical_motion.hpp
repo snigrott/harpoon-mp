@@ -85,4 +85,18 @@ inline void advance(GameVerticalState& state, const Limits& limits, double speed
     if (state.domain != OperatingDomain::Periscope) state.em_mast_deployed = false;
 }
 
+// Missiles climb at up to 30 degrees and dive at up to 45, steeper only when
+// that is needed to reach the target. seconds_to_impact < 0 means no target.
+inline void advance_missile(GameVerticalState& state, double speed_mps, double dt_sec,
+                            double seconds_to_impact) {
+    if (!state.ordered_elevation_m || !state.altitude_m || dt_sec <= 0.0) return;
+    const double error = *state.ordered_elevation_m - *state.altitude_m;
+    double rate = speed_mps * (error > 0.0 ? 0.5 : 0.70710678118654752);
+    if (error < 0.0 && seconds_to_impact >= 0.0)
+        rate = std::max(rate, -error / std::max(seconds_to_impact, dt_sec));
+    const double step = std::clamp(error, -rate * dt_sec, rate * dt_sec);
+    state.vertical_rate_mps = step / dt_sec;
+    state.altitude_m = *state.altitude_m + step;
+}
+
 } // namespace game_vertical_motion

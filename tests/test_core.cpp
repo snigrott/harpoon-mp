@@ -4442,6 +4442,93 @@ int main() {
         }
     }
 
+    // GR-017 stage 2: physical horizon, clutter, height finding, masts.
+    {
+        namespace alt = game_radar_altitude;
+        // The formula reproduces the Harpoon V 5.2.8 table to within 6%.
+        const auto horizon = [](double a, double b) {
+            return 8.8 * (std::sqrt(a / GAME_HORIZON_REFERENCE_HEIGHT_M) +
+                          std::sqrt(b / GAME_HORIZON_REFERENCE_HEIGHT_M));
+        };
+        struct Row { double a, b, table; };
+        for (const Row& row : {Row{40, 500, 65}, Row{30, 5000, 170}, Row{40, 30, 26}, Row{20, 20, 19},
+                               Row{30, 500, 60}, Row{10000, 10000, 445}, Row{10, 30, 19}})
+            check(std::abs(horizon(row.a, row.b) / row.table - 1.0) < 0.06);
+        // Sea state 3, doubled for a ship: 10 against second-generation 5.
+        check(alt::very_low_air_search_factor(3, 2, false) == 0.40);
+        check(alt::very_low_air_search_factor(3, 2, true) == 1.0);
+        check(alt::very_low_air_search_factor(9, 1, false) == 0.0);
+        check(alt::generation_from_text("Early 1960s") == 2 && alt::generation_from_text("Late 1970s") == 3);
+        check(alt::generation_from_text("unknown") == 3);
+
+        const auto look = [&](double altitude, double range, int sea, bool air, bool surface, bool height) {
+            Simulation sim;
+            sim.game_surface_horizon_scale_nm = 8.8;
+            sim.sea_state = sea;
+            Entity ship{};
+            ship.id = 9900; ship.side = Side::Blue; ship.radar_active = true;
+            ship.emcon_mode = EmconMode::Active;
+            RadarSensorRuntime radar{};
+            radar.sensor_id = 77; radar.air_search = air; radar.surface_search = surface;
+            radar.height_finding = height; radar.generation = 2;
+            for (auto& value : radar.air_detection_nm) value = 100.0;
+            for (auto& value : radar.surface_detection_nm) value = 50.0;
+            ship.radars = {radar};
+            Entity plane{};
+            plane.id = 9901; plane.side = Side::Red; plane.x_nm = range;
+            plane.contact_type = "air";
+            plane.vertical.domain = OperatingDomain::Air; plane.vertical.altitude_m = altitude;
+            sim.entities = {ship, plane};
+            for (int i = 0; i < 40; ++i) sim.tick(1.0);
+            return sim;
+        };
+        check(look(3000, 60, 3, true, false, false).blue_contacts.size() == 1);
+        check(look(25, 60, 3, true, false, false).blue_contacts.empty());  // Below the horizon.
+        check(look(25, 10, 3, true, false, false).blue_contacts.size() == 1);
+        check(look(25, 10, 7, true, false, false).blue_contacts.empty());  // Lost in sea clutter.
+        check(look(3000, 10, 7, true, false, false).blue_contacts.size() == 1);
+        check(look(25, 4, 3, false, true, false).blue_contacts.size() == 1); // One tenth of 50 nm.
+        check(look(25, 6, 3, false, true, false).blue_contacts.empty());
+        check(look(3000, 4, 3, false, true, false).blue_contacts.empty());
+        // Overhead at 100 nm slant range is out of reach even at zero ground range.
+        check(look(200000, 0.5, 0, true, false, false).blue_contacts.empty());
+
+        // Only a 3D radar reports height, and it reports a measurement.
+        const auto flat = look(3000, 40, 3, true, false, false).build_snapshot(Side::Blue);
+        const auto tall = look(3000, 40, 3, true, false, true).build_snapshot(Side::Blue);
+        for (const auto* shot : {&flat, &tall}) {
+            check(shot->track_count == 2);
+            const auto& track = shot->tracks[0].solution == ContactSolution::Exact ? shot->tracks[1] : shot->tracks[0];
+            const bool measured = shot == &tall;
+            check(track.elevation_known == (measured ? 1 : 0));
+            if (measured) {
+                check(track.elevation_m != 3000.0f);
+                check(std::abs(track.elevation_m - 3000.0) <= alt::height_error_limit_m(41.0));
+            } else check(track.elevation_m == 0.0f);
+        }
+
+        // A mast is a stealthy target, and disappears above sea state 4.
+        for (const int sea : {4, 5}) {
+            Simulation sim;
+            sim.sea_state = sea;
+            Entity ship{};
+            ship.id = 9910; ship.side = Side::Blue; ship.radar_active = true;
+            ship.emcon_mode = EmconMode::Active;
+            RadarSensorRuntime radar{};
+            radar.sensor_id = 78; radar.surface_search = true;
+            for (auto& value : radar.surface_detection_nm) value = 50.0;
+            radar.surface_detection_nm[4] = 5.0;
+            ship.radars = {radar};
+            Entity boat{};
+            boat.id = 9911; boat.side = Side::Red; boat.is_submarine = true; boat.x_nm = 4.0;
+            boat.vertical.domain = OperatingDomain::Periscope;
+            boat.vertical.em_mast_deployed = true;
+            sim.entities = {ship, boat};
+            for (int i = 0; i < 40; ++i) sim.tick(1.0);
+            check(sim.blue_contacts.size() == (sea == 4 ? 1u : 0u));
+        }
+    }
+
     // Missed-roll retention is bounded, and is not granted to a lost signal.
     {
         Entity platform{};
@@ -4583,14 +4670,21 @@ int main() {
                     check(sim.launch_single_missile(kirov, target, granit, false));
                     const int before = target.dp;
                     bool cruised = false, attacked = false;
+                    double previousHeight = 4.0, highest = 0.0;
                     for (int i = 0; i < 9000 && sim.entities.back().alive; ++i) {
                         sim.tick(0.1);
                         const Entity& missile = sim.entities.back();
                         const bool low = missile.missile_guidance != MissileGuidance::Midcourse;
                         check(missile.speed_kts == (low ? 1025.0 : 1435.0));
-                        check(*missile.vertical.altitude_m == (low ? 4.0 : 14000.0));
+                        // It climbs to cruise height and dives; it never jumps.
+                        const double height = *missile.vertical.altitude_m;
+                        check(std::abs(height - previousHeight) <= 80.0);
+                        check(low ? height <= previousHeight : height >= previousHeight);
+                        highest = std::max(highest, height);
+                        previousHeight = height;
                         cruised = cruised || !low; attacked = attacked || low;
                     }
+                    check(highest == 14000.0 && previousHeight < 100.0);
                     check(cruised && attacked && target.dp == std::max(0, before - 410));
                 }
         }
@@ -4623,7 +4717,8 @@ int main() {
         check(engagement.entities.back().vertical.altitude_m == 4.0);
         weapon->flight_altitude_m = 9000.0;
         check(engagement.launch_single_missile(shooter, engagement.entities[1], *weapon, false));
-        check(engagement.entities.back().vertical.altitude_m == 9000.0);
+        check(engagement.entities.back().vertical.altitude_m == 4.0);
+        check(engagement.entities.back().vertical.ordered_elevation_m == 9000.0);
         std::filesystem::remove_all(dir);
     }
 

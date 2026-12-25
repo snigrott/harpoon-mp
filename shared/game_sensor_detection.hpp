@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game_radar_altitude.hpp"
 #include "game_sensor_availability.hpp"
 #include "game_sensor_environment.hpp"
 #include "game_esm.hpp"
@@ -81,6 +82,8 @@ struct RadarObservation {
     double bearing_sigma_deg = 0.12;
     double detection_probability = 0.0;
     double detection_roll = 0.0;
+    std::optional<double> measured_height_m; // 3D radars only.
+    double height_error_m = 0.0;
 };
 
 enum class SonarObservationKind : uint8_t { Presence = 0, Bearing = 1, BearingRange = 2, ActiveEcho = 3, AcousticIntercept = 4 };
@@ -279,15 +282,30 @@ std::optional<RadarObservation> evaluate_radar(
         double d, double sim_time, const GameDetectionEnvironment& environment,
         const game_sensor_availability::Pair& pair_availability) {
     if (!pair_availability.radar_due(radar)) return std::nullopt;
-    const size_t signature = static_cast<size_t>(target.radar_signature);
+    size_t signature = static_cast<size_t>(target.radar_signature);
+    // Harpoon V 5.2.2: a mast is a stealthy-sized target, lost in a rough sea.
+    if (environment.target_domain == OperatingDomain::Periscope) {
+        if (environment.sea_state > game_radar_altitude::MAX_MAST_DETECTION_SEA_STATE) return std::nullopt;
+        signature = 4;
+    }
     // Availability selected the role; detection applies the
     // existing game envelope and environmental modifiers.
     double envelope = pair_availability.airborne
-        ? radar.air_detection_nm[signature]
+        ? (radar.air_search ? radar.air_detection_nm[signature] : 0.0)
         : radar.surface_detection_nm[signature];
+    if (pair_availability.airborne && environment.target_very_low) {
+        envelope *= game_radar_altitude::very_low_air_search_factor(environment.sea_state,
+            radar.generation, environment.observer_domain == OperatingDomain::Air);
+        if (radar.surface_search)
+            envelope = std::max(envelope, radar.surface_detection_nm[signature] *
+                game_radar_altitude::SURFACE_SEARCH_VERY_LOW_SCALE);
+    }
     envelope = environment.radar_range(envelope * environment.radar_terrain);
     const double eligible_range = std::min(envelope, environment.horizon_nm);
-    if (eligible_range <= 0.0 || d > eligible_range + 1e-9) return std::nullopt;
+    // Power depends on slant range; the horizon is measured along the surface.
+    const double slant = game_radar_altitude::slant_range_nm(d, environment.height_difference_m);
+    if (eligible_range <= 0.0 || d > environment.horizon_nm + 1e-9 || slant > envelope + 1e-9)
+        return std::nullopt;
 
     // Weather is evaluated only after geometric/range
     // eligibility. It degrades the chance of a return but
@@ -296,7 +314,7 @@ std::optional<RadarObservation> evaluate_radar(
     const double weather_detection_factor =
         environment.radar_weather;
     const double detection_probability = std::clamp(
-        game_radar_detection_probability(d, eligible_range) *
+        game_radar_detection_probability(std::min(slant, eligible_range), eligible_range) *
             weather_detection_factor,
         0.0, 1.0);
     const double detection_roll = game_radar_detection_roll(
@@ -331,6 +349,11 @@ std::optional<RadarObservation> evaluate_radar(
         true_bearing + bearing_error_deg + 360.0, 360.0);
     observation.detection_probability = detection_probability;
     observation.detection_roll = detection_roll;
+    if (radar.height_finding && pair_availability.airborne && target.vertical.altitude_m) {
+        observation.height_error_m = game_radar_altitude::height_error_limit_m(slant);
+        observation.measured_height_m = std::max(0.0, *target.vertical.altitude_m +
+            uniform_error(0x04000000u, observation.height_error_m));
+    }
     return observation;
 }
 

@@ -229,7 +229,7 @@ json track_json(const TrackState& t) {
       {"esm_bearing2_origin_x_nm",t.esm_bearing2_origin_x_nm},{"esm_bearing2_origin_y_nm",t.esm_bearing2_origin_y_nm},
       {"x_nm",t.x_nm},{"y_nm",t.y_nm},{"heading_deg",t.heading_deg},{"speed_kts",t.speed_kts},
       {"missile_impact_sec",t.missile_estimated_impact_sec},
-      {"elevation_controllable",bool(t.elevation_controllable)},{"elevation_m",t.elevation_m},
+      {"elevation_known",bool(t.elevation_known)},{"elevation_controllable",bool(t.elevation_controllable)},{"elevation_m",t.elevation_m},
       {"ordered_elevation_m",t.ordered_elevation_m},{"vertical_rate_mps",t.vertical_rate_mps},
       {"min_elevation_m",t.min_elevation_m},{"max_elevation_m",t.max_elevation_m},{"em_mast",bool(t.em_mast_deployed)},
      {"dp",t.dp},{"max_dp",t.max_dp},

@@ -279,6 +279,7 @@ public:
     double game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
     // Zero disables the optional surface-only gameplay horizon.
     double game_surface_horizon_scale_nm = 0.0;
+    int sea_state = 0;
     GameHorizonCatalog game_horizon_catalog;
     GameSensorEnvironment game_sensor_environment;
     std::deque<Entity> entities; // Appending preserves references to existing entities.
@@ -617,6 +618,7 @@ public:
         game_radar_visibility_scale = 1.0;
         game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
         game_surface_horizon_scale_nm = 0.0;
+        sea_state = 0;
         game_sensor_environment = {};
         try {
             const std::filesystem::path scenario_path(scenario_json_path);
@@ -640,6 +642,13 @@ public:
                 game_surface_horizon_scale_nm = environment.at("game_surface_horizon_scale_nm").get<double>();
             if (!std::isfinite(game_surface_horizon_scale_nm) || game_surface_horizon_scale_nm < 0.0)
                 throw std::runtime_error("invalid game surface horizon scale");
+            if (environment.contains("sea_state") && !environment["sea_state"].is_null()) {
+                if (!environment["sea_state"].is_number_integer())
+                    throw std::runtime_error("sea_state must be a whole number from 0 to 9");
+                sea_state = environment["sea_state"].get<int>();
+                if (sea_state < 0 || sea_state > 9)
+                    throw std::runtime_error("sea_state must be a whole number from 0 to 9");
+            }
             if (!std::isfinite(game_radar_visibility_scale) || game_radar_visibility_scale < 0.0 ||
                 game_radar_visibility_scale > 1.0 || std::isnan(game_radar_visibility_limit_nm) ||
                 game_radar_visibility_limit_nm < 0.0)
@@ -872,6 +881,10 @@ public:
                         runtime.nominal_range_nm = range;
                         runtime.surface_search = has("surface_search") || has("navigation");
                         runtime.air_search = has("air_search");
+                        runtime.height_finding = has("3d") || has("altitude_information") || has("height_finding");
+                        if (source.contains("generation") && source["generation"].is_string())
+                            runtime.generation = game_radar_altitude::generation_from_text(
+                                source["generation"].get<std::string>());
                         runtime.fire_control_director = has("fire_control") && has("weapon_director");
                         auto add_role = [&](const char* role) {
                             if (std::find(runtime.fire_control_roles.begin(),
@@ -1522,9 +1535,9 @@ public:
         // Launched missiles obey the radar/ESM horizon. Without authored data
         // use the existing Very Low game profile, matching the VLow assumption
         // in point defence; weapon records may set flight_altitude_m.
-        missile.vertical.altitude_m = weapon.flight_altitude_m
-            ? *weapon.flight_altitude_m
-            : game_horizon_catalog.height_m(GameHorizonCategory::VeryLow);
+        const double launch_height = game_horizon_catalog.height_m(GameHorizonCategory::VeryLow);
+        missile.vertical.ordered_elevation_m = weapon.flight_altitude_m.value_or(launch_height);
+        missile.vertical.altitude_m = std::min(launch_height, *missile.vertical.ordered_elevation_m);
         missile.contact_type = "unknown_missile";
         missile.radar_active = false;
         missile.missile_seeker = seeker;
@@ -1985,7 +1998,7 @@ private:
             missile.missile_guidance = MissileGuidance::Search;
             if (missile.missile_terminal_speed_kts > 0.0) {
                 missile.speed_kts = missile.missile_terminal_speed_kts;
-                missile.vertical.altitude_m = missile.missile_terminal_altitude_m;
+                missile.vertical.ordered_elevation_m = missile.missile_terminal_altitude_m;
             }
             log_event("SEEKER ACTIVE: #%u %s searching after %.1f nm",
                       missile.id, missile.name, missile.missile_distance_travelled_nm);
@@ -2276,6 +2289,9 @@ public:
             double dist_nm = e.speed_kts * (dt_sec / 3600.0);
             e.x_nm += std::sin(e.heading_deg * DEG2RAD) * dist_nm;
             e.y_nm += std::cos(e.heading_deg * DEG2RAD) * dist_nm;
+            game_vertical_motion::advance_missile(e.vertical, units::knots_to_mps(e.speed_kts), dt_sec,
+                tgt && e.speed_kts > 0.0
+                    ? std::hypot(tgt->x_nm - e.x_nm, tgt->y_nm - e.y_nm) / e.speed_kts * 3600.0 : -1.0);
 
             if (e.is_missile) {
                 e.missile_distance_travelled_nm += dist_nm;
@@ -2473,6 +2489,7 @@ private:
                 if (friendly && !e.is_missile &&
                     (e.vertical_limits.controllable || e.vertical.altitude_m)) {
                     const double elevation = game_vertical_motion::elevation_m(e.vertical);
+                    t.elevation_known = 1;
                     t.elevation_controllable = e.vertical_limits.controllable ? 1 : 0;
                     t.em_mast_deployed = e.vertical.em_mast_deployed ? 1 : 0;
                     t.elevation_m = static_cast<float>(elevation);
@@ -2481,6 +2498,12 @@ private:
                     t.vertical_rate_mps = static_cast<float>(e.vertical.vertical_rate_mps);
                     t.min_elevation_m = static_cast<float>(e.vertical_limits.min_elevation_m);
                     t.max_elevation_m = static_cast<float>(e.vertical_limits.max_elevation_m);
+                }
+                constexpr double HEIGHT_VALID_SEC = 60.0;
+                if (!friendly && persisted_contact && persisted_contact->height_time_sec >= 0.0 &&
+                    sim_time - persisted_contact->height_time_sec <= HEIGHT_VALID_SEC) {
+                    t.elevation_known = 1;
+                    t.elevation_m = static_cast<float>(persisted_contact->height_m);
                 }
                 if (friendly && e.is_missile && e.speed_kts > 0.0) {
                     // Before lock, estimate to the launch aim point. A bearing-only
@@ -2676,13 +2699,24 @@ private:
         sight.applicable = sight.applicable && target_shape.domain != OperatingDomain::Periscope;
         const auto terrain = game_sensor_environment.terrain_factors(
             observer.x_nm, observer.y_nm, target.x_nm, target.y_nm, horizon.near_surface_pair);
-        return {observer.vertical.domain, target.vertical.domain, horizon.applicable,
+        GameDetectionEnvironment result{observer.vertical.domain, target.vertical.domain, horizon.applicable,
             terrain.radar, terrain.esm,
             std::clamp(game_sensor_environment.weather.radar, 0.0, 1.0),
             horizon.limit_nm, game_radar_visibility_scale,
             game_radar_visibility_limit_nm, game_sensor_environment.weather.esm,
             sight.applicable && terrain.radar > 0.0, sight.limit_nm,
             game_sensor_environment.weather.visual};
+        result.sea_state = sea_state;
+        if (target.vertical.domain == OperatingDomain::Air && target.vertical.altitude_m) {
+            result.target_very_low =
+                *target.vertical.altitude_m <= game_vertical_motion::VERY_LOW_ALTITUDE_M;
+            result.height_difference_m = *target.vertical.altitude_m -
+                (observer.vertical.domain == OperatingDomain::Air
+                    ? observer.vertical.altitude_m.value_or(*target.vertical.altitude_m) : 0.0);
+        } else if (observer.vertical.domain == OperatingDomain::Air) {
+            result.height_difference_m = observer.vertical.altitude_m.value_or(0.0);
+        }
+        return result;
     }
 
     // Phase-local metadata identifies a successful physical radar without

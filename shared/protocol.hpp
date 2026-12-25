@@ -244,7 +244,9 @@ struct TrackState {
     // Friendly missiles only: current straight-line time to the assigned
     // target at missile speed. Negative means unavailable/not applicable.
     float missile_estimated_impact_sec = -1.0f;
-    // Own units only (GR-017); a contact's height or depth is never sent.
+    // GR-017. For a contact only elevation_known and elevation_m may be set, and
+    // only from a 3D radar measurement; the remaining fields are for own units.
+    uint8_t elevation_known = 0;
     uint8_t elevation_controllable = 0;
     uint8_t em_mast_deployed = 0;
     float elevation_m = 0.0f;

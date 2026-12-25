@@ -98,6 +98,10 @@ struct GameDetectionEnvironment {
     bool visual_path = false;
     double visual_horizon_nm = std::numeric_limits<double>::infinity();
     double visual_weather = 1.0;
+    // GR-017 stage 2. Height data is absent for legacy air units without altitude.
+    int sea_state = 0;
+    bool target_very_low = false;
+    double height_difference_m = 0.0;
 
     double radar_range(double envelope) const {
         return std::min(envelope * radar_visibility_scale, radar_visibility_limit_nm);
