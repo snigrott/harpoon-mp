@@ -45,6 +45,7 @@
   "notes": "2026-12-25 data review: salvo size (4-round burst) and 3 s fire interval added from the CMO burst name and the CMO 1769 launcher record. Without a salvo size the engine reports the gun as out of ammunition. 2026-12-25 published values: max_range_nm 8.8 to 9.9, harpoon_aa_strength None to 3.9, sea_skimmer_capable None to False (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Doyle sheet). Damage is unchanged.",
   "harpoon_v": {
     "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "source_url": "https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart",
     "range_bands": [
       {
         "band": "short",

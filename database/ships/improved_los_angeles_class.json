@@ -302,5 +302,36 @@
     ]
   },
   "aircraft": [],
-  "contact_type": "subsurface"
+  "contact_type": "subsurface",
+  "harpoon_v": {
+    "source": "Admiralty Trilogy 2012 Standard Damage Point Summary, 17 February 2015, Admiralty Trilogy Group (Harpoon section; predates Harpoon V)",
+    "source_url": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf",
+    "listed_as": "Improved Los Angeles (7177 t)",
+    "size_class": "B",
+    "displacement_t": 7177,
+    "displacement_basis": "submerged",
+    "damage_modifiers_pct": {
+      "submarine": -50
+    },
+    "damage_steps": [
+      {
+        "damage_points": 0
+      },
+      {
+        "damage_points": 40
+      },
+      {
+        "damage_points": 80
+      },
+      {
+        "damage_points": 119
+      },
+      {
+        "damage_points": 143
+      },
+      {
+        "damage_points": 159
+      }
+    ]
+  }
 }

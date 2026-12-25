@@ -49,6 +49,7 @@
   "notes": "2026-12-25 data review: sea-skimming flag recorded; flight altitude stays on the Very Low game profile. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; seeker range is a quarter of maximum range (GR-015); 4 m flight height (Very Low profile, GR-001). 2026-12-25 published values: max_range_nm 75 to 80, speed_kts 500 to 561 (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Doyle sheet). Damage is unchanged.",
   "harpoon_v": {
     "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "source_url": "https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart",
     "min_range_nm": 3,
     "max_range_nm": 80,
     "speed_kts": 561,
