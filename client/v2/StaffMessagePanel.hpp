@@ -14,6 +14,7 @@ class StaffMessagePanel final : public QWidget {
 public:
     explicit StaffMessagePanel(QWidget* map);
     void post(const staff::Alert& alert);
+    void refreshTheme(); // Recolors the messages already shown.
     void clear();
     bool dismissNewest(); // False when no message was showing.
 

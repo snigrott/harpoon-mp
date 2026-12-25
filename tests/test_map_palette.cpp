@@ -49,6 +49,11 @@ int main() {
     CHECK(p.depth_color(200, MapColorScheme::ONC) == "#3D789B");
     CHECK(p.depth_color(1000, MapColorScheme::ONC) == "#285B7D");
     CHECK(p.depth_color(0, MapColorScheme::DefaultMap) == "#345A76");
+    for (const auto& [key, scheme] : {std::pair{"cmo", MapColorScheme::Cmo}, std::pair{"harpoon", MapColorScheme::Harpoon}}) {
+        CHECK(p.depth_color(0, scheme) == root.at(key).at("depth_bands").at(0).at("color").get<std::string>());
+        CHECK(p.for_scheme(scheme).land == root.at(key).at("land").get<std::string>());
+        CHECK(p.for_scheme(scheme).land == MapPalette{}.for_scheme(scheme).land); // File and built-in agree.
+    }
     // Night comes from its own section and replaces the land colors too.
     CHECK(p.depth_color(200, MapColorScheme::Night) == root.at("night").at("depth_bands").at(3).at("color").get<std::string>());
     CHECK(p.for_scheme(MapColorScheme::ONC).land == p.land);

@@ -1,74 +1,158 @@
 #pragma once
+#include "map_palette.hpp"
 #include <QApplication>
 #include <QColor>
+#include <QPainter>
 #include <QPalette>
-#include <QStyleFactory>
+#include <QPixmap>
+#include <QProxyStyle>
+#include <QString>
+#include <array>
 
-// The one place that defines the client's look. Red is kept for hostile units
-// and warnings; a sensor that is merely switched off is grey.
+// The one place that defines the client's look. Every widget and the map read
+// the current theme, so that it can be changed while playing.
+struct Theme {
+    const char* key;      // Stored in the settings.
+    const char* name;     // Shown in the menu.
+    MapColorScheme chart; // Map colors that belong to it.
+
+    QColor window, field, alternate, raised, title, line, border;
+    QColor text, quiet, disabled;
+    QColor accent, accentText, selection, warning;
+    // GR-005 affiliation colors on the map, and on the background of a list.
+    QColor friendly, hostile, unknown, neutral;
+    QColor listFriendly, listHostile, listUnknown, listNeutral;
+    QColor ringRadar, ringSonar, ringGun, ringWeapon;
+};
+
 namespace theme {
-inline const QColor Window{0x16, 0x1f, 0x24};
-inline const QColor Field{0x10, 0x17, 0x1b};
-inline const QColor Raised{0x24, 0x31, 0x38};
-inline const QColor Border{0x3a, 0x4b, 0x53};
-inline const QColor Text{0xdc, 0xe5, 0xe8};
-inline const QColor Quiet{0x9a, 0xaa, 0xb1};
-inline const QColor Disabled{0x6f, 0x7f, 0x87};
-inline const QColor Accent{0x7c, 0xc7, 0xf5};
-inline const QColor Warning{0xff, 0x7a, 0x7a};
-
-// GR-005 affiliation colours, shared by the map and the unit list.
-inline const QColor Friendly{70, 185, 255};
-inline const QColor Hostile{255, 75, 75};
-inline const QColor Unknown{255, 226, 103};
-inline const QColor Neutral{80, 220, 128};
-
-inline QString button(const char* background, const char* text) {
-    return QString("QPushButton { background: %1; color: %2; border: 1px solid #3a4b53; border-radius: 3px; font-weight: bold; }"
-                   "QPushButton:hover:enabled { border-color: #7cc7f5; }").arg(background, text);
+inline const std::array<Theme, 3>& all() {
+    static const std::array<Theme, 3> themes{{
+        // Charcoal panels with bright blue accents. Rings: yellow surface radar,
+        // green sonar and red weapons.
+        {"cmo", "CMO Style", MapColorScheme::Cmo,
+         "#3a3e43", "#2b2f33", "#32363a", "#54585c", "#5f6266", "#4a4e52", "#74787c",
+         "#f2f2f2", "#c8ccd0", "#90959a",
+         "#1e9ce4", "#04141e", "#176fa5", "#ff9a9a",
+         {70, 185, 255}, {255, 75, 75}, {255, 226, 103}, {80, 220, 128},
+         "#6cc4ff", "#ff8a8a", "#ffe267", "#6fe39a",
+         "#f0e05a", "#46ff5a", "#e05a5a", "#e05a5a"},
+        // Classic grey dialogs and white lists. Rings: yellow for active sensors
+        // and red for weapons.
+        {"harpoon", "Harpoon Style", MapColorScheme::Harpoon,
+         "#c0c0c0", "#ffffff", "#f1f1f1", "#d6d3cc", "#a9adb5", "#a0a0a0", "#707070",
+         "#000000", "#303030", "#666666",
+         "#000080", "#ffffff", "#000080", "#a00000",
+         {170, 222, 255}, {255, 90, 90}, {255, 236, 90}, {120, 240, 140},
+         "#0000be", "#be0000", "#7a5600", "#006e00",
+         "#ffff3c", "#ffff3c", "#ff5050", "#ff5050"},
+        // The first dark look of version 2.5.
+        {"night", "Night", MapColorScheme::Night,
+         "#161f24", "#10171b", "#141c21", "#243138", "#1d282e", "#28343a", "#3a4b53",
+         "#dce5e8", "#9aaab1", "#6f7f87",
+         "#7cc7f5", "#0c1a22", "#2f5a74", "#ff7a7a",
+         {70, 185, 255}, {255, 75, 75}, {255, 226, 103}, {80, 220, 128},
+         {70, 185, 255}, "#ff6b6b", {255, 226, 103}, {80, 220, 128},
+         "#cdd8dd", "#50ff78", "#deb894", "#f0954c"},
+    }};
+    return themes;
 }
-inline QString stateOn() { return button("#7cc7f5", "#0c1a22"); }
-inline QString stateIntermittent() { return button("#e3b04b", "#1a1408"); }
-inline QString stateOff() { return button("#243138", "#b9c6cb"); }
-inline QString stateFixed() { return button("#161f24", "#9aaab1"); }
 
-inline void apply(QApplication& app) {
-    // Fusion looks the same on Windows, macOS and Linux and follows the palette.
-    app.setStyle(QStyleFactory::create("Fusion"));
+inline const Theme*& active() {
+    static const Theme* theme = &all().front();
+    return theme;
+}
+inline const Theme& current() { return *active(); }
+
+inline const Theme& find(const QString& key) {
+    for (const Theme& theme : all())
+        if (key == QLatin1String(theme.key)) return theme;
+    return all().front();
+}
+
+// Fills @name with a color of the current theme.
+inline QString styled(QString css) {
+    const Theme& t = current();
+    // "Accent text" comes before "accent" because one name contains the other.
+    const std::pair<const char*, QColor> names[] = {
+        {"@window", t.window}, {"@field", t.field}, {"@raised", t.raised}, {"@title", t.title},
+        {"@line", t.line}, {"@border", t.border}, {"@text", t.text}, {"@quiet", t.quiet},
+        {"@disabled", t.disabled}, {"@accentText", t.accentText}, {"@accent", t.accent},
+        {"@selection", t.selection}};
+    for (const auto& [name, color] : names) css.replace(QLatin1String(name), color.name());
+    return css;
+}
+
+inline QString stateButton(const QString& background, const QString& text) {
+    return styled(QString("QPushButton { background: %1; color: %2; border: 1px solid @border; border-radius: 3px; font-weight: bold; }"
+                          "QPushButton:hover:enabled { border-color: @accent; }").arg(background, text));
+}
+inline QString stateActive() { return stateButton("@accent", "@accentText"); }
+inline QString stateIntermittent() { return stateButton("#e3b04b", "#1a1408"); }
+inline QString statePassive() { return stateButton("@raised", "@text"); }
+inline QString stateFixed() { return stateButton("@window", "@quiet"); }
+
+// Fusion looks the same on Windows, macOS and Linux and follows the palette.
+// Its own panel title buttons vanish on mid-grey, so draw them in the text color.
+class ClientStyle : public QProxyStyle {
+public:
+    ClientStyle() : QProxyStyle("Fusion") {}
+    QIcon standardIcon(StandardPixmap which, const QStyleOption* option, const QWidget* widget) const override {
+        const bool close = which == SP_TitleBarCloseButton || which == SP_DockWidgetCloseButton;
+        if (!close && which != SP_TitleBarNormalButton) return QProxyStyle::standardIcon(which, option, widget);
+        QPixmap pixmap(32, 32);
+        pixmap.fill(Qt::transparent);
+        QPainter p(&pixmap);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(QPen(current().text, 3.0));
+        if (close) {
+            p.drawLine(8, 8, 24, 24);
+            p.drawLine(24, 8, 8, 24);
+        } else {
+            p.drawRect(6, 12, 14, 14);
+            p.drawPolyline(QPolygonF({{12, 12}, {12, 6}, {26, 6}, {26, 20}, {20, 20}}));
+        }
+        return pixmap;
+    }
+};
+
+inline void apply(QApplication& app, const Theme& t) {
+    active() = &t;
     QPalette p;
-    p.setColor(QPalette::Window, Window);
-    p.setColor(QPalette::WindowText, Text);
-    p.setColor(QPalette::Base, Field);
-    p.setColor(QPalette::AlternateBase, QColor(0x14, 0x1c, 0x21));
-    p.setColor(QPalette::Text, Text);
-    p.setColor(QPalette::PlaceholderText, Quiet);
-    p.setColor(QPalette::Button, Raised);
-    p.setColor(QPalette::ButtonText, Text);
-    p.setColor(QPalette::BrightText, Warning);
-    p.setColor(QPalette::ToolTipBase, Raised);
-    p.setColor(QPalette::ToolTipText, Text);
-    p.setColor(QPalette::Highlight, QColor(0x2f, 0x5a, 0x74));
+    p.setColor(QPalette::Window, t.window);
+    p.setColor(QPalette::WindowText, t.text);
+    p.setColor(QPalette::Base, t.field);
+    p.setColor(QPalette::AlternateBase, t.alternate);
+    p.setColor(QPalette::Text, t.text);
+    p.setColor(QPalette::PlaceholderText, t.quiet);
+    p.setColor(QPalette::Button, t.raised);
+    p.setColor(QPalette::ButtonText, t.text);
+    p.setColor(QPalette::BrightText, t.warning);
+    p.setColor(QPalette::ToolTipBase, t.raised);
+    p.setColor(QPalette::ToolTipText, t.text);
+    p.setColor(QPalette::Highlight, t.selection);
     p.setColor(QPalette::HighlightedText, Qt::white);
-    p.setColor(QPalette::Link, Accent);
+    p.setColor(QPalette::Link, t.accent);
     for (const auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
-        p.setColor(QPalette::Disabled, role, Disabled);
-    p.setColor(QPalette::Disabled, QPalette::Highlight, Border);
-    p.setColor(QPalette::Disabled, QPalette::Light, Window); // No embossed edge on disabled text.
+        p.setColor(QPalette::Disabled, role, t.disabled);
+    p.setColor(QPalette::Disabled, QPalette::Highlight, t.border);
+    p.setColor(QPalette::Disabled, QPalette::Light, t.window); // No embossed edge on disabled text.
+    app.setStyle(new ClientStyle); // A new one also redraws the title buttons.
     app.setPalette(p);
-    app.setStyleSheet(
-        "QMenuBar { background: #161f24; }"
+    app.setStyleSheet(styled(
+        "QMenuBar { background: @window; }"
         "QMenuBar::item { padding: 5px 10px; background: transparent; }"
-        "QMenuBar::item:selected { background: #2f5a74; }"
-        "QToolTip { background: #243138; color: #dce5e8; border: 1px solid #3a4b53; padding: 3px; }"
-        "QDockWidget::title { background: #1d282e; padding: 6px 8px; }"
-        "QHeaderView::section { background: #1d282e; color: #9aaab1; border: 0;"
-        " border-bottom: 1px solid #3a4b53; padding: 4px 6px; }"
-        "QTableWidget { gridline-color: #243138; border: 1px solid #28343a; }"
-        "QCheckBox::indicator { width: 13px; height: 13px; border: 1px solid #9aaab1; border-radius: 2px; background: #10171b; }"
-        "QCheckBox::indicator:checked { border-color: #7cc7f5; background: #7cc7f5; }"
-        "QCheckBox::indicator:disabled { border-color: #4a5a62; }"
-        "QCheckBox::indicator:checked:disabled { background: #4a5a62; }"
-        "QMainWindow::separator { background: #28343a; width: 4px; height: 4px; }"
-        "QMainWindow::separator:hover { background: #7cc7f5; }");
+        "QMenuBar::item:selected { background: @selection; color: white; }"
+        "QToolTip { background: @raised; color: @text; border: 1px solid @border; padding: 3px; }"
+        "QDockWidget::title { background: @title; padding: 6px 8px; }"
+        "QHeaderView::section { background: @title; color: @text; border: 0;"
+        " border-bottom: 1px solid @border; padding: 4px 6px; }"
+        "QTableWidget { gridline-color: @line; border: 1px solid @line; }"
+        "QCheckBox::indicator { width: 13px; height: 13px; border: 1px solid @quiet; border-radius: 2px; background: @field; }"
+        "QCheckBox::indicator:checked { border-color: @accent; background: @accent; }"
+        "QCheckBox::indicator:disabled { border-color: @disabled; }"
+        "QCheckBox::indicator:checked:disabled { background: @disabled; }"
+        "QMainWindow::separator { background: @line; width: 4px; height: 4px; }"
+        "QMainWindow::separator:hover { background: @accent; }"));
 }
 }

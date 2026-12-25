@@ -10,7 +10,7 @@
 #include <utility>
 
 enum class MapStyle { Tactical, Topographic, Bathymetric };
-enum class MapColorScheme { DefaultMap, ONC, Night };
+enum class MapColorScheme { DefaultMap, ONC, Night, Cmo, Harpoon };
 
 // Client presentation only. Values are not terrain data or navigation limits.
 struct MapPalette {
@@ -41,35 +41,53 @@ struct MapPalette {
     std::vector<Band> depth_onc{{0,"#8FB7C8"},{10,"#79AFC4"},{50,"#5E9BB7"},
         {200,"#3D789B"},{1000,"#285B7D"},{2000,"#1D4566"},{3000,"#153650"},{6000,"#0B2238"}};
 
-    // Night: a quiet dark chart, so that units and range rings stand out.
-    // Unlike the other schemes it also replaces the land colors.
-    struct Night {
-        std::string land = "#2D302C";
-        std::string topographic_land = "#33402F";
-        std::string coastline = "#7A8074";
-        std::string below_sea_level = "#272C2A";
-        std::vector<Band> elevation{{0,"#2D302C"},{100,"#32342E"},{200,"#383930"},
-            {300,"#3E3D33"},{600,"#454236"},{1200,"#4B473A"},{1800,"#514C3F"},
-            {2700,"#585347"},{3600,"#625E54"},{5000,"#737069"}};
-        std::vector<Band> depth{{0,"#203D4C"},{10,"#1D3846"},{50,"#1A3240"},
-            {200,"#152A36"},{1000,"#12242F"},{2000,"#0F1F29"},{3000,"#0D1B24"},{6000,"#0A161D"}};
-    } night;
+    // A chart that belongs to a client theme. Unlike the depth-only schemes
+    // above it also replaces the land colors.
+    struct Chart {
+        std::string land, topographic_land, coastline, below_sea_level;
+        std::vector<Band> elevation, depth;
+    };
+    Chart night{"#2D302C", "#33402F", "#7A8074", "#272C2A",
+        {{0,"#2D302C"},{100,"#32342E"},{200,"#383930"},{300,"#3E3D33"},{600,"#454236"},
+         {1200,"#4B473A"},{1800,"#514C3F"},{2700,"#585347"},{3600,"#625E54"},{5000,"#737069"}},
+        {{0,"#203D4C"},{10,"#1D3846"},{50,"#1A3240"},{200,"#152A36"},
+         {1000,"#12242F"},{2000,"#0F1F29"},{3000,"#0D1B24"},{6000,"#0A161D"}}};
+    Chart cmo{"#2F3A2A", "#35462D", "#8A8F45", "#28322A",
+        {{0,"#2F3A2A"},{100,"#36402C"},{200,"#3D462F"},{300,"#454B32"},{600,"#4D5036"},
+         {1200,"#55543B"},{1800,"#5D5942"},{2700,"#66614B"},{3600,"#726D5B"},{5000,"#86826F"}},
+        {{0,"#12305C"},{10,"#102B54"},{50,"#0E274D"},{200,"#0B2145"},
+         {1000,"#091C3B"},{2000,"#071732"},{3000,"#06132B"},{6000,"#050F24"}}};
+    Chart harpoon{"#3F8A3F", "#3F8A3F", "#0A2A0A", "#357535",
+        {{0,"#3F8A3F"},{100,"#468E41"},{200,"#4E9243"},{300,"#579546"},{600,"#64974A"},
+         {1200,"#74984F"},{1800,"#849655"},{2700,"#94955E"},{3600,"#A39B73"},{5000,"#BDB79A"}},
+        {{0,"#285CBE"},{10,"#2657B6"},{50,"#2352AE"},{200,"#1E489F"},
+         {1000,"#1A4092"},{2000,"#163884"},{3000,"#123077"},{6000,"#0E286A"}}};
+
+    const Chart* chart(MapColorScheme scheme) const {
+        switch (scheme) {
+            case MapColorScheme::Night: return &night;
+            case MapColorScheme::Cmo: return &cmo;
+            case MapColorScheme::Harpoon: return &harpoon;
+            default: return nullptr;
+        }
+    }
 
     // The palette with the land colors of one scheme in place.
     MapPalette for_scheme(MapColorScheme scheme) const {
         MapPalette result = *this;
-        if (scheme != MapColorScheme::Night) return result;
-        result.land = result.bathymetric.land = night.land;
-        result.topographic.land = night.topographic_land;
-        result.coastline = night.coastline;
-        result.below_sea_level = night.below_sea_level;
-        result.elevation = night.elevation;
+        const Chart* colors = chart(scheme);
+        if (!colors) return result;
+        result.land = result.bathymetric.land = colors->land;
+        result.topographic.land = colors->topographic_land;
+        result.coastline = colors->coastline;
+        result.below_sea_level = colors->below_sea_level;
+        result.elevation = colors->elevation;
         return result;
     }
 
     const std::vector<Band>& depth_bands(MapColorScheme scheme) const {
-        return scheme == MapColorScheme::Night ? night.depth
-            : scheme == MapColorScheme::ONC ? depth_onc : depth;
+        if (const Chart* colors = chart(scheme)) return colors->depth;
+        return scheme == MapColorScheme::ONC ? depth_onc : depth;
     }
 
     static std::string read_color(const nlohmann::json& v) {
@@ -134,15 +152,17 @@ struct MapPalette {
             next.depth_onc = root.contains("depth_schemes") &&
                 root.at("depth_schemes").contains("onc")
                     ? read_bands(root.at("depth_schemes").at("onc")) : next.depth;
-            // Optional, so that a palette edited before this scheme existed still loads.
-            if (root.contains("night")) {
-                const auto& v = root.at("night");
-                next.night.land = read_color(v.at("land"));
-                next.night.topographic_land = read_color(v.at("topographic_land"));
-                next.night.coastline = read_color(v.at("coastline"));
-                next.night.below_sea_level = read_color(v.at("below_sea_level"));
-                next.night.elevation = read_bands(v.at("elevation_bands"));
-                next.night.depth = read_bands(v.at("depth_bands"));
+            // Optional, so that a palette edited before these existed still loads.
+            for (const auto& [key, colors] : {std::pair{"night", &next.night}, std::pair{"cmo", &next.cmo},
+                                              std::pair{"harpoon", &next.harpoon}}) {
+                if (!root.contains(key)) continue;
+                const auto& v = root.at(key);
+                colors->land = read_color(v.at("land"));
+                colors->topographic_land = read_color(v.at("topographic_land"));
+                colors->coastline = read_color(v.at("coastline"));
+                colors->below_sea_level = read_color(v.at("below_sea_level"));
+                colors->elevation = read_bands(v.at("elevation_bands"));
+                colors->depth = read_bands(v.at("depth_bands"));
             }
             if (root.at("schema_version") == 2) {
                 const auto& styles = root.at("styles");

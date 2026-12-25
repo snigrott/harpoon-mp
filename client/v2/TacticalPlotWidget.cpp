@@ -27,10 +27,6 @@
 
 namespace {
 constexpr double Pi = 3.14159265358979323846;
-using theme::Friendly;
-using theme::Hostile;
-using theme::Unknown;
-using theme::Neutral;
 const QColor ToolInk(255, 255, 255);
 const QColor LabelEdge(6, 14, 19, 215);
 
@@ -248,7 +244,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     // ONC-derived annotation colors: muted blue for graticule overprints,
     // brighter blue-gray for coordinate lettering. The dark halo is a
     // screen adaptation for this dark water palette, not printed ink values.
-    const bool night = mapColorScheme_ == MapColorScheme::Night;
+    const bool night = palette_.chart(mapColorScheme_) != nullptr; // A theme's own chart.
     const QColor gridColor = night ? QColor(150, 175, 185, 45) : mapColorScheme_ == MapColorScheme::ONC
         ? QColor(91, 139, 166, 125) : QColor(242, 239, 224, 105);
     const QColor gridLabelColor = night ? QColor(150, 172, 182, 210) : mapColorScheme_ == MapColorScheme::ONC
@@ -409,7 +405,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     drawOverview(p);
 
     if (!depthStatus_.isEmpty()) { // Say so only when map data is missing.
-        p.setPen(theme::Quiet);
+        p.setPen(QColor(200, 210, 215));
         p.drawText(QRect(12, height() - 26, width() - 24, 18), Qt::AlignLeft | Qt::AlignVCenter, depthStatus_);
     }
 }
@@ -557,6 +553,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                 break;
             }
         };
+        const Theme& colors = theme::current();
+        const auto ringInk = [](QColor ink, int alpha) { ink.setAlpha(alpha); return ink; };
         for (const auto& ring : rings) {
             // God mode: the catalogue range beside the current one.
             if (ringOptions.theoretical && std::abs(ring.nominal_nm - ring.radius_nm) > 0.05 &&
@@ -568,13 +566,13 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             const bool inactive = ring.state == RangeRingState::Inactive;
             switch (ring.kind) {
                 case RangeRingKind::Radar:
-                    drawRing(ring.radius_nm, ring.label, QPen(QColor(205, 216, 221, 165), 1.2, Qt::DashLine)); break;
+                    drawRing(ring.radius_nm, ring.label, QPen(ringInk(colors.ringRadar, 165), 1.2, Qt::DashLine)); break;
                 case RangeRingKind::Sonar:
-                    drawRing(ring.radius_nm, ring.label, QPen(QColor(80, 255, 120, inactive ? 75 : 170), 1.2, ring.listening ? Qt::DotLine : inactive ? Qt::DashLine : Qt::SolidLine)); break;
+                    drawRing(ring.radius_nm, ring.label, QPen(ringInk(colors.ringSonar, inactive ? 75 : 170), 1.2, ring.listening ? Qt::DotLine : inactive ? Qt::DashLine : Qt::SolidLine)); break;
                 case RangeRingKind::Gun:
-                    drawRing(ring.radius_nm, ring.label, QPen(QColor(222, 184, 148, inactive ? 95 : 200), 1.2, inactive ? Qt::DashLine : Qt::DashDotLine)); break;
+                    drawRing(ring.radius_nm, ring.label, QPen(ringInk(colors.ringGun, inactive ? 95 : 200), 1.2, inactive ? Qt::DashLine : Qt::DashDotLine)); break;
                 case RangeRingKind::WeaponLimit:
-                    drawRing(ring.radius_nm, ring.label, QPen(QColor(240, 149, 76, inactive ? 95 : 200), 1.3, inactive ? Qt::DashLine : Qt::SolidLine)); break;
+                    drawRing(ring.radius_nm, ring.label, QPen(ringInk(colors.ringWeapon, inactive ? 95 : 200), 1.3, inactive ? Qt::DashLine : Qt::SolidLine)); break;
             }
         }
         // Paint labels without a background so map features remain visible.
@@ -1057,11 +1055,11 @@ std::optional<QPointF> TacticalPlotWidget::trackPosition(const TrackState& track
 }
 
 QColor TacticalPlotWidget::trackColor(const TrackState& t) const {
-    if (debugView_) return t.side == Side::Blue ? Friendly : t.side == Side::Red ? Hostile : Unknown;
-    if (t.solution == ContactSolution::Exact || t.affiliation == ContactAffiliation::Friendly) return Friendly;
-    if (t.affiliation == ContactAffiliation::Hostile) return Hostile;
-    if (t.affiliation == ContactAffiliation::Neutral) return Neutral;
-    return Unknown;
+    if (debugView_) return t.side == Side::Blue ? theme::current().friendly : t.side == Side::Red ? theme::current().hostile : theme::current().unknown;
+    if (t.solution == ContactSolution::Exact || t.affiliation == ContactAffiliation::Friendly) return theme::current().friendly;
+    if (t.affiliation == ContactAffiliation::Hostile) return theme::current().hostile;
+    if (t.affiliation == ContactAffiliation::Neutral) return theme::current().neutral;
+    return theme::current().unknown;
 }
 
 void TacticalPlotWidget::setTool(MapTool tool) {

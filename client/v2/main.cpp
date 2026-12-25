@@ -4,6 +4,7 @@
 #include "harpoon_version.hpp"
 
 #include <QApplication>
+#include <QSettings>
 #include <QMessageBox>
 #include <cstdio>
 
@@ -21,7 +22,7 @@ int main(int argc, char** argv) {
     QApplication::setApplicationName("Harpoon MP");
     QApplication::setApplicationVersion(QStringLiteral(HARPOON_MP_VERSION));
 
-    theme::apply(app);
+    theme::apply(app, theme::find(QSettings("Harpoon MP", "Client").value("theme").toString()));
 
     MainWindow window(side, host);
     window.show();

@@ -120,8 +120,12 @@ if(BUILD_TESTING)
     target_include_directories(test_map_mouse PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
     target_link_libraries(test_map_mouse PRIVATE sim_core Qt6::Widgets)
     add_test(NAME map_mouse COMMAND test_map_mouse)
+    add_executable(test_theme tests/test_theme.cpp client/v2/Theme.hpp)
+    target_include_directories(test_theme PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
+    target_link_libraries(test_theme PRIVATE sim_core Qt6::Widgets)
+    add_test(NAME theme COMMAND test_theme)
     if(NOT WIN32) # Windows deployments carry only the normal platform plugin.
-        set_tests_properties(map_mouse PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        set_tests_properties(map_mouse theme PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
 
     add_executable(test_platform_import tests/test_platform_import.cpp)
@@ -134,5 +138,5 @@ if(BUILD_TESTING)
     add_test(NAME staff_picture COMMAND test_staff_picture)
 
     harpoon_windows_executable(test_staff_picture test_network_state test_units test_core test_display_history
-        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_platform_import)
+        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import)
 endif()

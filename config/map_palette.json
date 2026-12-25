@@ -210,5 +210,169 @@
         "color": "#0A161D"
       }
     ]
+  },
+  "cmo": {
+    "land": "#2F3A2A",
+    "topographic_land": "#35462D",
+    "coastline": "#8A8F45",
+    "below_sea_level": "#28322A",
+    "elevation_bands": [
+      {
+        "from_m": 0,
+        "color": "#2F3A2A"
+      },
+      {
+        "from_m": 100,
+        "color": "#36402C"
+      },
+      {
+        "from_m": 200,
+        "color": "#3D462F"
+      },
+      {
+        "from_m": 300,
+        "color": "#454B32"
+      },
+      {
+        "from_m": 600,
+        "color": "#4D5036"
+      },
+      {
+        "from_m": 1200,
+        "color": "#55543B"
+      },
+      {
+        "from_m": 1800,
+        "color": "#5D5942"
+      },
+      {
+        "from_m": 2700,
+        "color": "#66614B"
+      },
+      {
+        "from_m": 3600,
+        "color": "#726D5B"
+      },
+      {
+        "from_m": 5000,
+        "color": "#86826F"
+      }
+    ],
+    "depth_bands": [
+      {
+        "from_m": 0,
+        "color": "#12305C"
+      },
+      {
+        "from_m": 10,
+        "color": "#102B54"
+      },
+      {
+        "from_m": 50,
+        "color": "#0E274D"
+      },
+      {
+        "from_m": 200,
+        "color": "#0B2145"
+      },
+      {
+        "from_m": 1000,
+        "color": "#091C3B"
+      },
+      {
+        "from_m": 2000,
+        "color": "#071732"
+      },
+      {
+        "from_m": 3000,
+        "color": "#06132B"
+      },
+      {
+        "from_m": 6000,
+        "color": "#050F24"
+      }
+    ]
+  },
+  "harpoon": {
+    "land": "#3F8A3F",
+    "topographic_land": "#3F8A3F",
+    "coastline": "#0A2A0A",
+    "below_sea_level": "#357535",
+    "elevation_bands": [
+      {
+        "from_m": 0,
+        "color": "#3F8A3F"
+      },
+      {
+        "from_m": 100,
+        "color": "#468E41"
+      },
+      {
+        "from_m": 200,
+        "color": "#4E9243"
+      },
+      {
+        "from_m": 300,
+        "color": "#579546"
+      },
+      {
+        "from_m": 600,
+        "color": "#64974A"
+      },
+      {
+        "from_m": 1200,
+        "color": "#74984F"
+      },
+      {
+        "from_m": 1800,
+        "color": "#849655"
+      },
+      {
+        "from_m": 2700,
+        "color": "#94955E"
+      },
+      {
+        "from_m": 3600,
+        "color": "#A39B73"
+      },
+      {
+        "from_m": 5000,
+        "color": "#BDB79A"
+      }
+    ],
+    "depth_bands": [
+      {
+        "from_m": 0,
+        "color": "#285CBE"
+      },
+      {
+        "from_m": 10,
+        "color": "#2657B6"
+      },
+      {
+        "from_m": 50,
+        "color": "#2352AE"
+      },
+      {
+        "from_m": 200,
+        "color": "#1E489F"
+      },
+      {
+        "from_m": 1000,
+        "color": "#1A4092"
+      },
+      {
+        "from_m": 2000,
+        "color": "#163884"
+      },
+      {
+        "from_m": 3000,
+        "color": "#123077"
+      },
+      {
+        "from_m": 6000,
+        "color": "#0E286A"
+      }
+    ]
   }
 }
