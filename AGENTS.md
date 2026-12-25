@@ -48,7 +48,7 @@ ctest --test-dir build --output-on-failure
 
 - User-facing instructions live in `docs/WINDOWS.md`; keep them in step with `build_and_run.ps1` and CI.
 - Keep platform differences in `server/windows_support.hpp`, `web-gateway/src/platform.hpp` and `cmake/WindowsSupport.cmake`, not in `shared/`.
-- `build_and_run.ps1` mirrors `build_and_run.sh`; change both. Keep it ASCII and compatible with Windows PowerShell 5.1.
+- macOS and Linux come first: until both run out of the box, `build_and_run.ps1` need not follow every `build_and_run.sh` change (automatic dependency setup is not in it yet). Keep it ASCII and compatible with Windows PowerShell 5.1.
 - New executables need `harpoon_windows_executable(target)` (UTF-8 paths).
 - Close files before renaming or deleting them.
 
