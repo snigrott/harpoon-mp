@@ -108,7 +108,7 @@ struct SideContact {
     uint32_t esm_sensor1_id = 0; // Observer platform IDs.
     uint32_t esm_sensor2_id = 0;
     double esm_bearing_error_deg = 0.0, esm_bearing2_error_deg = 0.0; // Half-widths.
-    std::array<char, 48> emitter{}; // Radar type last named by ESM.
+    std::array<char, 48> emitter{}; // Radar or sonar last named by an intercept.
     int esm_receiver1_id = 0;
     int esm_receiver2_id = 0;
     bool observed_radar_active = false;
@@ -687,9 +687,16 @@ void process(Side viewer_side, const char* side_label,
         if (fresh_esm_fix)
             offer({esm_position.x, esm_position.y,
                 std::max(esm_position.major, esm_position.minor), ContactKind::PassiveFix});
-        if (fresh_sonar_fix)
-            offer({sonar_fix.x_nm, sonar_fix.y_nm, std::max(sonar_fix.uncertainty_major_nm,
+        if (fresh_sonar_fix) {
+            // Intercept bearings carry a slow bias like ESM bearings do, so
+            // repeated fixes from them add little accuracy.
+            const bool biased = sonar_fix.first.kind == SonarObservationKind::AcousticIntercept ||
+                sonar_fix.second.kind == SonarObservationKind::AcousticIntercept;
+            const double repeated = biased && existed && is_positional(contact.kind) && contact.last_position_sec >= 0.0
+                ? std::sqrt(std::max(1.0, ESM_BIAS_CORRELATION_SEC / std::max(0.1, sim_time - contact.last_position_sec))) : 1.0;
+            offer({sonar_fix.x_nm, sonar_fix.y_nm, repeated * std::max(sonar_fix.uncertainty_major_nm,
                 sonar_fix.uncertainty_minor_nm), ContactKind::SonarFix});
+        }
         if (active_echo) {
             const double angle = active_echo->measured_bearing_deg * game_esm::rad;
             offer({active_echo->observer_x_nm + active_echo->measured_range_nm * std::sin(angle),
@@ -703,6 +710,9 @@ void process(Side viewer_side, const char* side_label,
                 sighting->observer_y_nm + sighting->measured_range_nm * std::cos(angle),
                 sighting->range_sigma_nm, ContactKind::VisualSighting});
         }
+        if (esm_count == 0) // ESM names the radar; otherwise an intercept names the sonar.
+            for (const auto& heard : fresh.passive_sonar)
+                if (heard.emitter[0]) { contact.emitter = heard.emitter; break; }
         // Bearing-only evidence (one ESM or sonar LOB) must not replace a
         // position held from any sensor family. Recent radar also outranks
         // passive fixes and echoes. The kept position ages normally until a

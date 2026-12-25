@@ -140,6 +140,26 @@
           "maximum": 360,
           "description": "Radar coverage centred on the platform's heading (GR-020). Default 360."
         },
+        "sonar": {
+          "type": "object",
+          "description": "Harpoon V sonar ratings, as Annex K gives them (GR-022). Required for sonars.",
+          "additionalProperties": false,
+          "required": ["generation", "mounting", "data_quality"],
+          "properties": {
+            "generation": { "type": "integer", "minimum": 1, "maximum": 7 },
+            "mounting": { "enum": ["all_round", "bow", "keel", "flank", "aft_deck"] },
+            "active_range_nm": { "type": "number", "exclusiveMinimum": 0, "description": "Range for a 50% chance before modifiers." },
+            "active_band": { "enum": ["LF", "LMF", "MF", "HF"] },
+            "passive_range_nm": {
+              "type": "object",
+              "description": "Range for a 50% chance before modifiers, for each band the set listens in.",
+              "propertyNames": { "enum": ["VLF", "LF", "LMF", "MF", "HF"] },
+              "additionalProperties": { "type": "number", "exclusiveMinimum": 0 }
+            },
+            "high_speed_array": { "type": "boolean", "description": "Towed array that ignores 7 knots of its ship's speed." },
+            "data_quality": { "enum": ["estimated", "rulebook"] }
+          }
+        },
         "radar_generation": {
           "type": "integer",
           "minimum": 1,

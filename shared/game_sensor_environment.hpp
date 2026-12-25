@@ -2,6 +2,7 @@
 
 #include "game_horizon.hpp"
 #include "game_acoustic_layer.hpp"
+#include "game_sonar.hpp"
 #include "game_radar_altitude.hpp"
 #include <algorithm>
 #include <optional>
@@ -101,6 +102,7 @@ struct GameDetectionEnvironment {
     bool target_very_low = false;
     double height_difference_m = 0.0;
     ThermalLayer thermal_layer = ThermalLayer::None; // GR-018 stage 3.
+    game_sonar::Conditions sonar;                    // GR-022.
     // GR-020 radar and ESM.
     int rain_clutter = 0;
     int land_clutter = 0;

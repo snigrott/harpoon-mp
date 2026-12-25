@@ -166,9 +166,9 @@
       "passive_noise_class": "very_quiet",
       "active_target_strength_class": "medium",
       "propulsion_type": "nuclear",
-      "anechoic_coating": null,
+      "anechoic_coating": true,
       "data_quality": "estimated",
-      "notes": "Provisional estimate for a late Improved Los Angeles SSN. CMO sonar detection-range signatures are retained separately and are not converted into target-noise modifiers. Anechoic-coating fit is not established by this record."
+      "notes": "Provisional estimate for a late Improved Los Angeles SSN. CMO sonar detection-range signatures are retained separately and are not converted into target-noise modifiers. Anechoic coating: the rulebook example gives this class one."
     },
     "game_horizon_category": "low"
   },

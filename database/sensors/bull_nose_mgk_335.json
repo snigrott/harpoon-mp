@@ -14,7 +14,17 @@
     "max_range_nm": 15,
     "active": true,
     "passive": true,
-    "bearing_error_deg": 1.0
+    "bearing_error_deg": 1.0,
+    "sonar": {
+      "generation": 4,
+      "mounting": "bow",
+      "active_range_nm": 4.3,
+      "active_band": "MF",
+      "passive_range_nm": {
+        "MF": 2.3
+      },
+      "data_quality": "estimated"
+    }
   },
   "source_parameters": {
     "generation": "Late 1970s",
@@ -36,5 +46,5 @@
     ],
     "notes": "CMO DB3000 sensor record 1362. Associated in the 1983 Slava record with the Mare Tail and Steer Hide systems. The 15 nm value is the CMO maximum detection range; runtime use is currently simplified."
   },
-  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit). 2026-12-25 rules audit: band label corrected to match the 4,500-5,500 Hz limits. 2026-12-25 rules audit: surface_search added so the set can also hear ships (GR-013). CMO lists submarine search only; ranges unchanged."
+  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit). 2026-12-25 rules audit: band label corrected to match the 4,500-5,500 Hz limits. 2026-12-25 rules audit: surface_search added so the set can also hear ships (GR-013). CMO lists submarine search only; ranges unchanged. 2026-12-25 sonar review (GR-022): Generation 4 is given in the rulebook. Active and passive figures are estimates from tools/sonar_base_ranges.py until Annex K is available."
 }

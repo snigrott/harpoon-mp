@@ -7,6 +7,8 @@
 #include <cmath>
 #include <cstdio>
 #include <map>
+#include <set>
+#include <tuple>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -116,12 +118,18 @@ struct ActiveSonarEmitter {
     double emitted_at_sec = 0.0;
     AcousticBand band = AcousticBand::LMF;
     bool streamed = false;
+    std::string name;
 };
 
 enum class SonarArrayType : uint8_t { Unknown = 0, Hull = 1, Towed = 2, Flank = 3, VariableDepth = 4, Dipping = 5, Sonobuoy = 6 };
 inline bool sonar_streamed(SonarArrayType type) {
-    return type == SonarArrayType::Towed || type == SonarArrayType::VariableDepth;
+    return type == SonarArrayType::Towed || type == SonarArrayType::VariableDepth ||
+        type == SonarArrayType::Dipping;
 }
+struct SonarBand {
+    AcousticBand band = AcousticBand::LMF;
+    double half_range_nm = 0.0;
+};
 struct SonarSensorRuntime {
     int sensor_id = 0;
     char name[48]{};
@@ -132,10 +140,16 @@ struct SonarSensorRuntime {
     double scheduled_scan_sec = -1.0;
     bool scan_due = false;
     bool schedule_unavailable = false;
+    // GR-022: range in miles for a 50% chance before modifiers.
     double active_range_nm = 0.0;
-    double passive_range_nm = 0.0;
+    double passive_range_nm = 0.0;        // Best of the passive bands.
+    std::vector<SonarBand> passive_bands; // Empty: `band` at passive_range_nm.
+    int generation = 5;                   // Harpoon V sonar or intercept receiver generation.
+    game_sonar::Mounting mounting = game_sonar::Mounting::AllRound;
+    bool high_speed_array = false;
+    bool array_ready = true;              // False while an array cannot be in the water.
     SonarArrayType array_type = SonarArrayType::Unknown;
-    AcousticBand band = AcousticBand::LMF; // Provisional when the catalogue gives none.
+    AcousticBand band = AcousticBand::LMF; // Transmitting band.
     double bearing_error_deg = 1.0; // Provisional until equipment data is validated.
     bool can_range_passively = false;
     bool surface_search = false;
@@ -267,6 +281,9 @@ struct Phase {
     // Due receivers are copied once per phase; their authoritative cadence
     // remains on the physical runtime, for evidence retention between scans.
     std::map<uint32_t, std::vector<ESMReceiverRuntime>> due_esm_receivers;
+    // Observer, sonar and target: a stronger contact on nearly the same bearing
+    // drowns this one out (GR-022).
+    std::set<std::tuple<uint32_t, int, uint32_t>> masked_sonar;
 
     const std::vector<ESMReceiverRuntime>& receivers_for(uint32_t observer_id) const {
         static const std::vector<ESMReceiverRuntime> empty;
@@ -294,6 +311,11 @@ Phase prepare(Platforms& platforms, const std::vector<GamePlatformEnvironment>& 
         // radar. Its lifecycle is controlled by the weapon metadata and missile
         // flight state; never infer an emission from the launcher's radar.
         if (platform.is_missile) {
+            // A homing torpedo pings, which warns intercept receivers.
+            if (platform.alive && platform.pinging_torpedo())
+                phase.sonar_emissions.push_back({platform.id, platform.side, 0,
+                    platform.munition.seeker_range_nm, true, true, now_sec, AcousticBand::HF, false,
+                    "Torpedo seeker"});
             if (platform.alive && platform.missile_seeker_emitting &&
                 conditions.electromagnetic_exposed) {
                 phase.radar_emissions[platform.id].push_back({platform.id, 0,
@@ -341,14 +363,14 @@ Phase prepare(Platforms& platforms, const std::vector<GamePlatformEnvironment>& 
                 !(visual.lookout && conditions.domain == OperatingDomain::Periscope), now_sec);
 
         for (auto& sonar : platform.sonars) {
-            const bool emitting = operational && active_sonar_transmitting(sonar);
-            schedule_scan(sonar, operational && (sonar.passive_capable || emitting), now_sec);
+            const bool emitting = operational && sonar.array_ready && active_sonar_transmitting(sonar);
+            schedule_scan(sonar, operational && sonar.array_ready && (sonar.passive_capable || emitting), now_sec);
             schedule_active_scan(sonar, emitting, now_sec);
             // Acoustics never require radar, electromagnetic exposure or a mast.
             if (emitting && sonar.active_range_nm > 0.0)
                 phase.sonar_emissions.push_back({platform.id, platform.side, sonar.sensor_id,
                     sonar.active_range_nm, sonar.surface_search, sonar.submarine_search, now_sec,
-                    sonar.band, sonar_streamed(sonar.array_type)});
+                    sonar.band, sonar_streamed(sonar.array_type), sonar.name});
         }
     }
     return phase;
@@ -367,6 +389,7 @@ struct Pair {
     bool acoustic_target = true;
     bool visual_path = false;
     bool very_low_target = false; // Sea-skimming flight, visible to surface search.
+    bool audible_aircraft = false; // Low enough for VLF and LF arrays to hear.
 
     bool radar_due(const RadarSensorRuntime& radar) const {
         return radar.scan_due && radar_path &&
@@ -379,7 +402,10 @@ struct Pair {
         return submarine_target ? sonar.submarine_search : sonar.surface_search;
     }
     bool passive_sonar_due(const SonarSensorRuntime& sonar) const {
-        return sonar.scan_due && sonar.passive_capable && sonar_role(sonar);
+        // Up to generation 4 a sonar either pings or listens.
+        return sonar.scan_due && sonar.passive_capable &&
+            (sonar_role(sonar) || (audible_aircraft && (sonar.surface_search || sonar.submarine_search))) &&
+            (sonar.generation >= 5 || !active_sonar_transmitting(sonar));
     }
     bool acoustic_intercept_due(const SonarSensorRuntime& sonar) const {
         return sonar.scan_due && sonar.passive_capable && sonar.acoustic_intercept && acoustic_target;

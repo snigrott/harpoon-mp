@@ -343,6 +343,15 @@
             }
           ]
         },
+        "water_depth_m": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0,
+          "description": "Typical depth (GR-022). 200 m or less is shallow water; 2,100 m or more allows convergence zones."
+        },
+        "shipping": { "enum": ["light", "moderate", "heavy", null] },
+        "ice": { "enum": ["none", "marginal", "pack", null] },
+        "sea_bottom": { "enum": ["soft", "rocky", null], "description": "Rocky, flat ground allows bottom bounce (GR-022)." },
+        "ocean": { "enum": ["open", "mediterranean", null], "description": "Sets convergence-zone spacing (GR-022)." },
         "thermal_layer": {
           "enum": [
             "none",

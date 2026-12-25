@@ -51,7 +51,7 @@ public:
             }
             static const char* required[] = {
                 "surface", "air", "subsurface", "hostile_anti_ship_missile",
-                "unknown_missile", "land", "emitter", "unknown"
+                "unknown_missile", "torpedo", "land", "emitter", "unknown"
             };
             for (const char* key : required)
                 if (parsed.find(key) == parsed.end())

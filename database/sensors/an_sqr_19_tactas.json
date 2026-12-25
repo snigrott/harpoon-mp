@@ -14,7 +14,16 @@
     "max_range_nm": 70,
     "active": false,
     "passive": true,
-    "bearing_error_deg": 1.0
+    "bearing_error_deg": 1.0,
+    "sonar": {
+      "generation": 5,
+      "mounting": "all_round",
+      "passive_range_nm": {
+        "VLF": 4.3,
+        "LF": 4.3
+      },
+      "data_quality": "estimated"
+    }
   },
   "source_parameters": {
     "generation": "Late 1980s",
@@ -31,5 +40,5 @@
     ],
     "notes": "CMO DB3000 sensor record 4578. Towed-array system; passive-only. No active capability is modeled."
   },
-  "notes": "2026-12-25 data review: array type added (towed). 2026-12-25 rules audit: 1 degree bearing error (engine default made explicit). 2026-12-25 rules audit: surface_search added so the set can also hear ships (GR-013). CMO lists submarine search only; ranges unchanged."
+  "notes": "2026-12-25 data review: array type added (towed). 2026-12-25 rules audit: 1 degree bearing error (engine default made explicit). 2026-12-25 rules audit: surface_search added so the set can also hear ships (GR-013). CMO lists submarine search only; ranges unchanged. 2026-12-25 sonar review (GR-022): Rated like the TB-16A in the rulebook examples (same CMO maximum)."
 }

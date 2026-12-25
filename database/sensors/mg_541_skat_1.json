@@ -14,7 +14,16 @@
     "max_range_nm": 70,
     "active": false,
     "passive": true,
-    "bearing_error_deg": 1.0
+    "bearing_error_deg": 1.0,
+    "sonar": {
+      "generation": 4,
+      "mounting": "all_round",
+      "passive_range_nm": {
+        "VLF": 4.3,
+        "LF": 4.3
+      },
+      "data_quality": "estimated"
+    }
   },
   "source_parameters": {
     "generation": "Early 1980s",
@@ -28,5 +37,5 @@
     ],
     "notes": "CMO source maximum range and scan interval; maximum range is reference data, not a guaranteed detection distance. Runtime sonar fidelity is implemented separately."
   },
-  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit)."
+  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit). 2026-12-25 sonar review (GR-022): Rated like the TB-16A in the rulebook examples (same CMO maximum)."
 }

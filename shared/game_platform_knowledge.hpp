@@ -13,6 +13,18 @@
 // identity, speed, altitude, or weapon assignment.
 namespace game_platform_knowledge {
 
+inline const char* propulsion_name(AcousticPropulsionType type) {
+    switch (type) {
+        case AcousticPropulsionType::Diesel: return "diesel";
+        case AcousticPropulsionType::DieselElectric: return "diesel-electric";
+        case AcousticPropulsionType::GasTurbine: return "gas turbine";
+        case AcousticPropulsionType::SteamTurbine: return "steam turbine";
+        case AcousticPropulsionType::Nuclear: return "nuclear";
+        case AcousticPropulsionType::Combined: return "combined plant";
+        default: return "other plant";
+    }
+}
+
 struct EvidenceVote {
     std::string contact_type;
     std::string source;
@@ -48,8 +60,19 @@ std::vector<EvidenceVote> domain_votes(const PlatformContactRecord& contact,
         }
     }
 
-    // Sonar can distinguish surface from submerged only when the recorded
-    // array has one exclusive search role. A dual-role array is not decisive.
+    // GR-022: sound tells the nature of a contact once an operator has
+    // classified it. Hearing it is not enough, whatever the array's role.
+    const auto& sound = contact.best_sonar_classification;
+    if (sound.classification_level > 0) {
+        const auto nature = sound.nature;
+        std::string source = std::string(sound.kind == SonarObservationKind::AcousticIntercept
+            ? "INTERCEPT#" : "SONAR-P#") + std::to_string(sound.sensor_id) + " signature";
+        if (sound.propulsion != AcousticPropulsionType::Unknown) source += std::string(", ") + propulsion_name(sound.propulsion);
+        votes.push_back({nature == game_sonar::Nature::Torpedo ? "torpedo"
+            : nature == game_sonar::Nature::Submarine ? "subsurface" : "surface", source});
+    }
+
+    // An echo shows depth only from an array that searches for submarines alone.
     const auto add_sonar = [&](const std::vector<SonarObservation>& samples,
                                const std::map<int, uint32_t>& confirmations,
                                const char* family) {
@@ -68,7 +91,6 @@ std::vector<EvidenceVote> domain_votes(const PlatformContactRecord& contact,
             }
         }
     };
-    add_sonar(contact.sonar_observations, contact.passive_sonar_observation_counts, "SONAR-P");
     add_sonar(contact.active_sonar_observations, contact.active_sonar_observation_counts, "SONAR-A");
 
     // One look tells a flying target from one on the water.
@@ -85,12 +107,16 @@ void assess_classification(PlatformContactRecord& contact,
     const auto votes = domain_votes(contact, platforms);
     std::set<std::string> domains;
     for (const auto& vote : votes) domains.insert(vote.contact_type);
+    // A surfaced submarine looks like a surface contact to radar and eyes;
+    // its sound settles the matter.
+    if (contact.best_sonar_classification.nature == game_sonar::Nature::Submarine) domains.erase("surface");
 
     std::string assessed = "unknown";
     std::string reason;
     if (domains.size() == 1) {
         assessed = *domains.begin();
         for (const auto& vote : votes) {
+            if (vote.contact_type != assessed) continue;
             if (!reason.empty()) reason += ",";
             reason += vote.source;
         }
@@ -144,6 +170,11 @@ inline void assess_identification(PlatformContactRecord& contact) {
         contact.platform_identified = true;
         contact.identification_reason = "VISUAL#" + std::to_string(sample.sensor_id) + " recognition";
         return;
+    }
+    if (contact.best_sonar_classification.classification_level >= 3) {
+        contact.platform_identified = true;
+        contact.identification_reason = "SONAR-P#" +
+            std::to_string(contact.best_sonar_classification.sensor_id) + " signature match";
     }
 }
 

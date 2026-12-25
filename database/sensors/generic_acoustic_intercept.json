@@ -16,7 +16,12 @@
     "max_range_nm": 36,
     "active": false,
     "passive": true,
-    "bearing_error_deg": 1.0
+    "bearing_error_deg": 15.0,
+    "sonar": {
+      "generation": 2,
+      "mounting": "all_round",
+      "data_quality": "estimated"
+    }
   },
   "source_parameters": {
     "generation": "Late 1970s",
@@ -29,5 +34,5 @@
     ],
     "notes": "CMO DB3000 platform sensor listing. Source maximum range and scan interval are preserved; Harpoon-MP detection behavior remains separately modeled."
   },
-  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit)."
+  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit). 2026-12-25 sonar review (GR-022): Second-generation intercept receiver: bearing error 15 degrees."
 }
