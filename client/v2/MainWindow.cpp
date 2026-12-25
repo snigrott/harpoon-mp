@@ -2,6 +2,7 @@
 #include "TacticalPlotWidget.hpp"
 #include "database_maintenance.hpp"
 #include "contact_presentation.hpp"
+#include "StaffMessagePanel.hpp"
 
 #include <enet/enet.h>
 #include <QDockWidget>
@@ -19,6 +20,12 @@
 #include <QCheckBox>
 #include <QTableWidget>
 #include <QHeaderView>
+#include <QApplication>
+#include <QFont>
+#include <QInputDialog>
+#include <QScrollArea>
+#include <QSettings>
+#include <QSpinBox>
 #include <QColor>
 #include <QPushButton>
 #include <QStatusBar>
@@ -63,6 +70,15 @@ void MainWindow::buildInterface() {
     connect(plot_, &TacticalPlotWidget::contactSelected, this, &MainWindow::inspectContact);
     connect(plot_, &TacticalPlotWidget::contextMenuRequested,
             this, &MainWindow::showTacticalContextMenu);
+    staffPanel_ = new StaffMessagePanel(plot_);
+    connect(staffPanel_, &StaffMessagePanel::showRequested, this, [this](uint64_t id) {
+        if (debugView_ || !findTrack(id)) {
+            statusBar()->showMessage("That contact is no longer held", 3000);
+            return;
+        }
+        selectContact(id);
+        if (!plot_->centerOnTrack(id)) statusBar()->showMessage("This contact has a bearing but no position yet", 4000);
+    });
 
     auto* commandDock = new QDockWidget("Ship Status & Command", this);
     commandDock_ = commandDock;
@@ -90,7 +106,7 @@ void MainWindow::buildInterface() {
     statusForm->addRow("Radar emission", radarEmission_);
     layout->addWidget(statusGroup);
 
-    auto* doctrineGroup = new QGroupBox("Weapons & Doctrine", panel);
+    auto* doctrineGroup = new QGroupBox("Weapons && Doctrine", panel);
     auto* doctrineForm = new QFormLayout(doctrineGroup);
     defensePosture_ = new QComboBox(doctrineGroup);
     defensePosture_->addItems({"HOLD", "DEFENSIVE", "FREE"});
@@ -115,7 +131,13 @@ void MainWindow::buildInterface() {
     layout->addWidget(doctrineGroup);
 
     layout->addStretch(1);
-    commandDock->setWidget(panel);
+    // Scroll on a short window instead of drawing over the dock below.
+    auto* commandScroll = new QScrollArea(commandDock);
+    commandScroll->setWidgetResizable(true);
+    commandScroll->setFrameShape(QFrame::NoFrame);
+    commandScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    commandScroll->setWidget(panel);
+    commandDock->setWidget(commandScroll);
     addDockWidget(Qt::RightDockWidgetArea, commandDock);
 
     // Keep the catalogue-backed inventory in its own wide dock. This gives
@@ -138,21 +160,21 @@ void MainWindow::buildInterface() {
     weaponTable_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     weaponTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
     weaponTable_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
-    auto* engageButton = new QPushButton("Engage Selected Target", weapons);
+    auto* engageButton = new QPushButton("Engage Selected Target…", weapons);
     engageButton_ = engageButton;
     engageButton_->setEnabled(false);
     auto* chaffButton = new QPushButton("Deploy Chaff", weapons);
     weaponLayout->addWidget(weaponTable_);
     weaponLayout->addWidget(engageButton);
     weaponLayout->addWidget(chaffButton);
-    connect(engageButton, &QPushButton::clicked, this, &MainWindow::launchMissile);
+    connect(engageButton, &QPushButton::clicked, this, [this] { allocateWeapons(); });
     connect(chaffButton, &QPushButton::clicked, this, &MainWindow::deployChaff);
     connect(weaponTable_, &QTableWidget::itemSelectionChanged,
             this, &MainWindow::refreshWeaponControls);
     weaponDock->setWidget(weapons);
     addDockWidget(Qt::RightDockWidgetArea, weaponDock);
     splitDockWidget(commandDock, weaponDock, Qt::Vertical);
-    resizeDocks({commandDock, weaponDock}, {330, 330}, Qt::Vertical);
+    resizeDocks({commandDock, weaponDock}, {460, 300}, Qt::Vertical);
 
     // Independent dock: do not bury the sensor list below the command form
     // and magazine on a laptop-sized display.
@@ -180,6 +202,44 @@ void MainWindow::buildInterface() {
     sensorLayout->addWidget(sensorTable_);
     sensorDock->setWidget(sensors);
     addDockWidget(Qt::LeftDockWidgetArea, sensorDock);
+    unitDock_ = new QDockWidget("Order of Battle", this);
+    unitDock_->setObjectName("UnitListDock");
+    unitTable_ = new QTableWidget(0, 4, unitDock_);
+    unitTable_->setHorizontalHeaderLabels({"Unit / Contact", "Brg", "nm", "kt"});
+    unitTable_->verticalHeader()->setVisible(false);
+    unitTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    unitTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    unitTable_->setSelectionMode(QAbstractItemView::SingleSelection);
+    unitTable_->setMinimumHeight(110);
+    unitTable_->setToolTip("Click an own unit to command it or a contact to select it. Double-click to center the map. Range and bearing are from the unit under command, shown in bold.");
+    unitTable_->horizontalHeader()->setMinimumSectionSize(34);
+    unitTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    for (int column = 1; column < 4; ++column)
+        unitTable_->horizontalHeader()->setSectionResizeMode(column, QHeaderView::ResizeToContents);
+    unitTable_->setContextMenuPolicy(Qt::CustomContextMenu);
+    const auto unitAt = [this](int row) {
+        const auto* item = row >= 0 ? unitTable_->item(row, 0) : nullptr;
+        return item ? static_cast<uint64_t>(item->data(Qt::UserRole).toULongLong()) : uint64_t{0};
+    };
+    connect(unitTable_, &QTableWidget::itemSelectionChanged, this, [this, unitAt] {
+        const uint64_t id = unitTable_->selectedItems().isEmpty() ? 0 : unitAt(unitTable_->currentRow());
+        // Passing over an own unit with the arrow keys must not change command.
+        if (id && id != selectedId_) selectContact(id, false);
+    });
+    const auto takeCommand = [this, unitAt](int row, int) { if (const uint64_t id = unitAt(row)) selectContact(id); };
+    connect(unitTable_, &QTableWidget::cellClicked, this, takeCommand);
+    connect(unitTable_, &QTableWidget::cellActivated, this, takeCommand);
+    connect(unitTable_, &QTableWidget::cellDoubleClicked, this, [this, unitAt](int row, int) {
+        if (const uint64_t id = unitAt(row)) { selectContact(id); centerOnSelected(); }
+    });
+    connect(unitTable_, &QTableWidget::customContextMenuRequested, this, [this, unitAt](const QPoint& position) {
+        const auto* item = unitTable_->itemAt(position);
+        if (const uint64_t id = item ? unitAt(item->row()) : 0)
+            showTacticalContextMenu(id, unitTable_->viewport()->mapToGlobal(position));
+    });
+    unitDock_->setWidget(unitTable_);
+    addDockWidget(Qt::LeftDockWidgetArea, unitDock_);
+    splitDockWidget(sensorDock, unitDock_, Qt::Vertical);
     resizeDocks({sensorDock}, {270}, Qt::Horizontal);
 
     auto* logDock = new QDockWidget("Message & Event Log", this);
@@ -190,7 +250,7 @@ void MainWindow::buildInterface() {
     eventLog_->setStyleSheet("QPlainTextEdit { background: #07131b; color: #b8d5df; font-family: monospace; }");
     logDock->setWidget(eventLog_);
     addDockWidget(Qt::BottomDockWidgetArea, logDock);
-    resizeDocks({logDock}, {180}, Qt::Vertical);
+    resizeDocks({logDock}, {110}, Qt::Vertical);
 
     // Keep the contact inspector in a separate top-level window. Docking it
     // beside the command panel caused Qt to split the same narrow area and
@@ -198,6 +258,8 @@ void MainWindow::buildInterface() {
     inspectorDialog_ = new QDialog(this, Qt::Window);
     inspectorDialog_->setWindowTitle("Contact Inspector");
     inspectorDialog_->setModal(false);
+    // Appearing must not take the keyboard away from the map.
+    inspectorDialog_->setAttribute(Qt::WA_ShowWithoutActivating);
     inspectorDialog_->setMinimumWidth(340);
     auto* inspectorLayout = new QVBoxLayout(inspectorDialog_);
     inspectorText_ = new QLabel("Select a contact on the tactical display.", inspectorDialog_);
@@ -211,109 +273,136 @@ void MainWindow::buildInterface() {
     // Qt otherwise exports it to the global macOS menu bar.
     menuBar()->setNativeMenuBar(false);
 
-    // Stable top-level command structure. Future functions are intentionally
-    // visible but disabled so new features have an obvious home as they are built.
-    auto addFutureAction = [](QMenu* menu, const QString& text) {
+    // Menus list only what works. Keys follow Harpoon Classic where the same
+    // function exists. F-keys and Ctrl keys work anywhere in the window; single
+    // keys work while the map has focus, so they never interfere with typing.
+    auto command = [this](QMenu* menu, const QString& text, const QList<QKeySequence>& keys, auto&& slot) {
         QAction* action = menu->addAction(text);
-        action->setEnabled(false);
+        action->setShortcuts(keys);
+        action->setAutoRepeat(false);
+        connect(action, &QAction::triggered, this, slot);
+        return action;
+    };
+    auto mapCommand = [this](QMenu* menu, const QString& text, const QList<QKeySequence>& keys, auto&& slot) {
+        QAction* action = menu->addAction(text);
+        action->setShortcuts(keys);
+        action->setShortcutContext(Qt::WidgetShortcut);
+        plot_->addAction(action);
+        connect(action, &QAction::triggered, this, slot);
         return action;
     };
 
     auto* gameMenu = menuBar()->addMenu("&Game");
-    addFutureAction(gameMenu, "Load Scenario…");
-    addFutureAction(gameMenu, "Connect…");
-    addFutureAction(gameMenu, "Disconnect");
-    gameMenu->addSeparator();
     QAction* exitAction = gameMenu->addAction("Exit");
     connect(exitAction, &QAction::triggered, this, &QWidget::close);
 
     auto* ordersMenu = menuBar()->addMenu("&Orders");
-    addFutureAction(ordersMenu, "Plot Course…");
-    addFutureAction(ordersMenu, "Set Course…");
-    addFutureAction(ordersMenu, "Set Speed…");
+    command(ordersMenu, "Engage Selected Contact…", {QKeySequence("F1"), QKeySequence("Ctrl+1")},
+            [this] { allocateWeapons(); });
+    command(ordersMenu, "Fire Selected Weapon Once", {QKeySequence("Shift+F1")}, [this] { launchMissile(); });
     ordersMenu->addSeparator();
-    QAction* engageMenuAction = ordersMenu->addAction("Engage Selected Contact");
-    engageMenuAction->setEnabled(false);
-    connect(engageMenuAction, &QAction::triggered, this, &MainWindow::launchMissile);
-    connect(ordersMenu, &QMenu::aboutToShow, this, [this, engageMenuAction]() {
-        const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
-        const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
-        bool weaponReady = false;
-        const int row = weaponTable_ ? weaponTable_->currentRow() : -1;
-        if (own && row >= 0 && weaponTable_->item(row, 0)) {
-            const uint32_t weaponId = weaponTable_->item(row, 0)->data(Qt::UserRole).toUInt();
-            for (uint8_t i = 0; i < own->weapon_count; ++i) {
-                if (own->weapons[i].weapon_id == weaponId) {
-                    weaponReady = (own->weapons[i].weapon_type == 1 || own->weapons[i].weapon_type == 2) &&
-                                  own->weapons[i].ready && own->weapons[i].ammo > 0;
-                    break;
-                }
-            }
-        }
-        engageMenuAction->setEnabled(!debugView_ && weaponReady && target && target->solution != ContactSolution::Exact && !target->is_missile);
-    });
-    addFutureAction(ordersMenu, "Disengage");
+    command(ordersMenu, "Set Speed…", {QKeySequence("F2"), QKeySequence("Ctrl+2")}, [this] { askSpeed(); });
+    command(ordersMenu, "Plot Course on Map", {QKeySequence("F3"), QKeySequence("Ctrl+3")},
+            [this] { beginPlotCourse(); });
+    command(ordersMenu, "Set Course…", {QKeySequence("Shift+F3")}, [this] { askCourse(); });
+    command(ordersMenu, "All Stop", {}, [this] { if (canCommand()) speed_->setValue(0.0); });
     ordersMenu->addSeparator();
-    addFutureAction(ordersMenu, "Hold Position");
+    command(ordersMenu, "Deploy Chaff", {}, [this] { deployChaff(); });
 
     auto* sensorsMenu = menuBar()->addMenu("&Sensors");
-    auto* emconMenu = sensorsMenu->addMenu("EMCON");
-    auto* emconActions = new QActionGroup(emconMenu);
-    for (int i = 0; i < emcon_->count(); ++i) {
-        auto* action = emconMenu->addAction(emcon_->itemText(i));
-        emconActions->addAction(action);
-        action->setCheckable(true);
-        connect(action, &QAction::triggered, this, [this, i] {
-            if (syncedOrders_ && i >= 0 && i < 3) emcon_->setCurrentIndex(i);
-        });
-    }
-    connect(emconMenu, &QMenu::aboutToShow, this, [this, emconActions] {
-        const auto actions = emconActions->actions();
-        for (int i = 0; i < actions.size(); ++i) {
-            actions[i]->setEnabled(i < 3 && !debugView_ && connected_ && syncedOrders_ && emcon_->isEnabled());
-            actions[i]->setChecked(i == emcon_->currentIndex());
-        }
+    addChoiceMenu(sensorsMenu, "EMCON", emcon_, 3); // Mixed is a derived status, not an order.
+    command(sensorsMenu, "Show Sensor Panel", {QKeySequence("F9"), QKeySequence("Ctrl+9")}, [this, sensorDock] {
+        sensorDock->show();
+        sensorDock->raise();
+        sensorTable_->setFocus();
     });
-    auto* sonarMenu = sensorsMenu->addMenu("Sonar");
-    addFutureAction(sonarMenu, "Active");
-    addFutureAction(sonarMenu, "Intermittent");
-    addFutureAction(sonarMenu, "Passive");
-    addFutureAction(sensorsMenu, "ESM");
-    addFutureAction(sensorsMenu, "ECM");
 
-    auto* doctrineMenu = menuBar()->addMenu("&Doctrine");
-    auto* wcsMenu = doctrineMenu->addMenu("Weapons Control");
-    addFutureAction(wcsMenu, "HOLD");
-    addFutureAction(wcsMenu, "TIGHT");
-    addFutureAction(wcsMenu, "FREE");
-    auto* postureMenu = doctrineMenu->addMenu("Defensive Posture");
-    addFutureAction(postureMenu, "HOLD");
-    addFutureAction(postureMenu, "DEFENSIVE");
-    addFutureAction(postureMenu, "FREE");
-    doctrineMenu->addSeparator();
-    addFutureAction(doctrineMenu, "Automatic Chaff");
-    addFutureAction(doctrineMenu, "Automatic Point Defense");
-    addFutureAction(doctrineMenu, "Automatic Guns");
+    addDoctrineItems(menuBar()->addMenu("&Doctrine"));
 
     auto* viewMenu = menuBar()->addMenu("&View");
     viewMenu->addAction(commandDock->toggleViewAction());
+    viewMenu->addAction(weaponDock->toggleViewAction());
     viewMenu->addAction(sensorDock->toggleViewAction());
+    viewMenu->addAction(unitDock_->toggleViewAction());
     viewMenu->addAction(logDock->toggleViewAction());
-    QAction* godModeAction = viewMenu->addAction("Toggle God Mode (Server Truth)");
-    godModeAction->setShortcut(QKeySequence(Qt::Key_G));
-    godModeAction->setShortcutContext(Qt::ApplicationShortcut);
-    godModeAction->setAutoRepeat(false);
-    connect(godModeAction, &QAction::triggered, this, &MainWindow::toggleDebugView);
-    QAction* inspectorAction = viewMenu->addAction("Contact Inspector");
-    connect(inspectorAction, &QAction::triggered, this, [this]() {
+    command(viewMenu, "Contact Inspector", {}, [this] {
         refreshInspector();
-        inspectorDialog_->adjustSize();
-        inspectorDialog_->show();
-        inspectorDialog_->raise();
+        showInspector();
         inspectorDialog_->activateWindow();
     });
+    viewMenu->addSeparator();
+
+    auto* moveMenu = viewMenu->addMenu("Map Position");
+    mapCommand(moveMenu, "Center on Selected Unit", {QKeySequence("C"), QKeySequence("5")}, [this] { centerOnSelected(); });
+    followAction_ = mapCommand(moveMenu, "Follow Selected Unit", {QKeySequence("F")}, [this] {
+        const uint64_t id = plot_->followedId() ? 0 : selectedId_ ? selectedId_ : controlledId_;
+        followUnit(id);
+    });
+    followAction_->setCheckable(true);
+    connect(plot_, &TacticalPlotWidget::followChanged, this, [this](uint64_t id) { followAction_->setChecked(id != 0); });
+    mapCommand(moveMenu, "Show All Units", {QKeySequence("Home"), QKeySequence("A")}, [this] { plot_->showAllUnits(); });
+    moveMenu->addSeparator();
+    mapCommand(moveMenu, "Zoom In", {QKeySequence("Z")}, [this] { plot_->zoomBy(1.25); });
+    mapCommand(moveMenu, "Zoom Out", {QKeySequence("X")}, [this] { plot_->zoomBy(0.8); });
+    mapCommand(moveMenu, "Pan Left", {QKeySequence("Left")}, [this] { plot_->panBy(-0.1, 0.0); });
+    mapCommand(moveMenu, "Pan Right", {QKeySequence("Right")}, [this] { plot_->panBy(0.1, 0.0); });
+    mapCommand(moveMenu, "Pan Up", {QKeySequence("Up")}, [this] { plot_->panBy(0.0, 0.1); });
+    mapCommand(moveMenu, "Pan Down", {QKeySequence("Down")}, [this] { plot_->panBy(0.0, -0.1); });
+    auto* selectMenu = viewMenu->addMenu("Select Unit");
+    mapCommand(selectMenu, "Next Contact", {QKeySequence("Space")}, [this] { stepSelection(1, false); });
+    mapCommand(selectMenu, "Previous Contact", {QKeySequence("Backspace")}, [this] { stepSelection(-1, false); });
+    mapCommand(selectMenu, "Command Next Own Unit", {QKeySequence("U")}, [this] { stepSelection(1, true); });
+    command(viewMenu, "Measure Range and Bearing", {QKeySequence("Ctrl+F")}, [this] {
+        if (debugView_) return;
+        plot_->setTool(MapTool::Measure);
+        plot_->setFocus();
+    });
+    auto* overviewAction = viewMenu->addAction("Overview Map");
+    overviewAction->setCheckable(true);
+    overviewAction->setChecked(plot_->overviewVisible());
+    overviewAction->setShortcut(QKeySequence("Ctrl+M"));
+    connect(overviewAction, &QAction::toggled, plot_, &TacticalPlotWidget::setOverviewVisible);
+
+    // Esc backs out one step at a time and returns the keys to the map.
+    auto* cancelAction = new QAction("Cancel", this);
+    cancelAction->setShortcut(QKeySequence("Esc"));
+    addAction(cancelAction);
+    connect(cancelAction, &QAction::triggered, this, [this] {
+        plot_->setFocus();
+        if (plot_->tool() != MapTool::Select) {
+            plot_->clearMeasurement();
+            plot_->setTool(MapTool::Select);
+        } else if (!plot_->clearMeasurement()) {
+            staffPanel_->dismissNewest();
+        }
+    });
+    connect(plot_, &TacticalPlotWidget::toolChanged, this, [this](MapTool tool) {
+        toolLabel_->setText(tool == MapTool::PlotCourse ? "PLOT COURSE: click a destination, Esc to cancel"
+            : tool == MapTool::Measure ? "MEASURE: click start and end, Esc to cancel" : QString());
+        toolLabel_->setVisible(tool != MapTool::Select);
+    });
+    connect(plot_, &TacticalPlotWidget::coursePlotted, this, &MainWindow::orderCourseTo);
 
     viewMenu->addSeparator();
+    auto* staffMenu = viewMenu->addMenu("Staff Messages");
+    const QSettings settings("Harpoon MP", "Client");
+    auto staffOption = [&](const QString& text, const QString& key, bool initially, bool StaffOptions::*field) {
+        auto* action = staffMenu->addAction(text);
+        action->setCheckable(true);
+        staffOptions_.*field = settings.value(key, initially).toBool();
+        action->setChecked(staffOptions_.*field);
+        connect(action, &QAction::toggled, this, [this, key, field](bool enabled) {
+            staffOptions_.*field = enabled;
+            QSettings("Harpoon MP", "Client").setValue(key, enabled);
+        });
+    };
+    staffOption("New Contacts", "staff/contacts", true, &StaffOptions::contacts);
+    staffOption("Missiles and Own Damage", "staff/threats", true, &StaffOptions::threats);
+    staffOption("Weapon Impacts", "staff/weapons", true, &StaffOptions::weapons);
+    staffOption("Refused Orders", "staff/refused", true, &StaffOptions::refused);
+    staffMenu->addSeparator();
+    staffOption("Sound for Missiles and Own Damage", "staff/sound", false, &StaffOptions::sound);
+
     auto* rangeMenu = viewMenu->addMenu("Range Rings");
     auto rangeToggle = [this, rangeMenu](const QString& text, bool RangeDisplayOptions::*field) {
         auto* action = rangeMenu->addAction(text);
@@ -329,8 +418,6 @@ void MainWindow::buildInterface() {
     rangeToggle("Show Sonar Ring", &RangeDisplayOptions::sonar);
     rangeToggle("Show Gun Ring", &RangeDisplayOptions::gun);
     rangeToggle("Show Weapon-limit Ring", &RangeDisplayOptions::weapon_limit);
-    addFutureAction(viewMenu, "Track History");
-    addFutureAction(viewMenu, "Map Layers");
     auto* contactDisplayMenu = viewMenu->addMenu("Contact Display");
     auto displayToggle = [this, contactDisplayMenu](const QString& text, bool ContactDisplayOptions::*field) {
         auto* action = contactDisplayMenu->addAction(text);
@@ -395,36 +482,53 @@ void MainWindow::buildInterface() {
             QMessageBox::warning(this, "Map Palette", "Keeping the previous palette.\n" + error);
     });
 
-    auto* reportsMenu = menuBar()->addMenu("&Reports");
-    addFutureAction(reportsMenu, "Own Ship Status");
-    addFutureAction(reportsMenu, "Contact Report");
-    addFutureAction(reportsMenu, "Damage Report");
-    addFutureAction(reportsMenu, "Weapons Expenditure");
-    addFutureAction(reportsMenu, "Detection Report");
+    viewMenu->addSeparator();
+    QAction* godModeAction = viewMenu->addAction("Toggle God Mode (Server Truth)");
+    // A plain letter here was too easy to press by accident.
+    godModeAction->setShortcut(QKeySequence("Ctrl+Shift+G"));
+    godModeAction->setAutoRepeat(false);
+    connect(godModeAction, &QAction::triggered, this, &MainWindow::toggleDebugView);
 
-    auto* editorMenu = menuBar()->addMenu("&Editor");
-    addFutureAction(editorMenu, "Scenario Properties…");
-    addFutureAction(editorMenu, "Sides…");
-    addFutureAction(editorMenu, "Units…");
-    addFutureAction(editorMenu, "Weather…");
-    addFutureAction(editorMenu, "Events…");
+    auto* reportsMenu = menuBar()->addMenu("&Reports");
+    command(reportsMenu, "Order of Battle", {QKeySequence("Ctrl+B")}, [this] {
+        unitDock_->show();
+        unitDock_->raise();
+        unitTable_->setFocus();
+    });
+    command(reportsMenu, "Own Ship Status", {}, [this] { if (controlledId_) inspectContact(controlledId_); });
+    command(reportsMenu, "Contact Report", {}, [this] {
+        if (selectedId_) inspectContact(selectedId_);
+        else statusBar()->showMessage("Select a contact first", 3000);
+    });
 
     auto* maintenanceMenu = menuBar()->addMenu("&Maintenance");
     QAction* databaseMaintenanceAction = maintenanceMenu->addAction("Database Maintenance…");
     connect(databaseMaintenanceAction, &QAction::triggered, this, &MainWindow::showDatabaseMaintenance);
 
     auto* helpMenu = menuBar()->addMenu("&Help");
-    addFutureAction(helpMenu, "Keyboard Shortcuts");
+    command(helpMenu, "Keyboard Shortcuts", {QKeySequence("Ctrl+/")}, [this] { showKeyboardShortcuts(); });
     QAction* aboutAction = helpMenu->addAction("About Harpoon-MP");
     connect(aboutAction, &QAction::triggered, this, [this]() {
         QMessageBox::about(this, "About Harpoon-MP",
             QStringLiteral("Harpoon-MP Version ") + QStringLiteral(HARPOON_MP_VERSION));
     });
+    toolLabel_ = new QLabel(this);
+    toolLabel_->setStyleSheet("font-weight: bold;");
+    toolLabel_->hide();
+    timeLabel_ = new QLabel(this);
     connectionLabel_ = new QLabel("Not connected", this);
+    statusBar()->addPermanentWidget(toolLabel_);
+    statusBar()->addPermanentWidget(timeLabel_);
     statusBar()->addPermanentWidget(connectionLabel_);
     statusBar()->showMessage(QStringLiteral("Version ") + QStringLiteral(HARPOON_MP_VERSION) + QStringLiteral(" Qt client — waiting for server"));
+    plot_->setFocus();
 
-    // Real-time control: every user adjustment immediately sends the current
+    // Send a typed value once it is complete (Enter, Tab or leaving the field).
+    // Otherwise typing 270 would order 2, then 27, then 270.
+    for (QDoubleSpinBox* field : {heading_, speed_, salvoSize_, maxRange_, chaffReserve_, missileReserve_})
+        field->setKeyboardTracking(false);
+
+    // Real-time control: every completed adjustment immediately sends the current
     // ship settings. Initial values are populated with signals blocked above.
     connect(heading_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             [this](double) { if (syncedOrders_) sendCommand(); });
@@ -504,6 +608,7 @@ void MainWindow::pollNetwork() {
                     connectionLabel_->setText("Server protocol version mismatch");
                 } else if (reply.result == JoinResultCode::Accepted && reply.side == side_) {
                     connected_ = true;
+                    statusBar()->clearMessage();
                     debugViewAvailable_ = reply.debug_view_available == 1;
                     const char* name = side_ == Side::Blue ? "BLUE" : side_ == Side::Red ? "RED" : "NEUTRAL";
                     connectionLabel_->setText("Joined — " + QString::fromLatin1(name));
@@ -545,6 +650,16 @@ void MainWindow::pollNetwork() {
                             static_cast<qulonglong>(incoming.sequence - lastEventSequence_ - 1)));
                     lastEventSequence_ = incoming.sequence;
                     appendEvent(QString::fromUtf8(incoming.text));
+                    if (auto alert = staff::alert_from_event(incoming.text)) {
+                        // Offer "Show" when the message names a held contact.
+                        for (size_t i = 0; i < snapshot_.track_count && !alert->track_id; ++i) {
+                            const auto& track = snapshot_.tracks[i];
+                            if (track.solution != ContactSolution::Exact && track.label[0] &&
+                                (alert->text + " ").find(staff::track_name(track) + " ") != std::string::npos)
+                                alert->track_id = track.id;
+                        }
+                        postAlert(*alert);
+                    }
                 }
             }
             enet_packet_destroy(event.packet);
@@ -562,8 +677,17 @@ void MainWindow::pollNetwork() {
             snapshot_ = SnapshotPacket{};
             history_.clear();
             pictureDiagnostics_.clear();
+            pictureWatch_.reset();
+            staffPanel_->clear();
+            selectedId_ = controlledId_ = 0;
+            plot_->clearMeasurement();
+            plot_->setTool(MapTool::Select);
+            plot_->setFollowedId(0);
+            plot_->setSelectedId(0);
+            timeLabel_->clear();
             plot_->setControlledId(0);
             plot_->setWorldState(snapshot_, history_);
+            refreshUnitList();
             connectionLabel_->setText("Disconnected from server");
             refreshWeaponControls();
         }
@@ -595,7 +719,11 @@ void MainWindow::toggleDebugView() {
     enet_host_flush(client_);
     if (request.enabled) {
         debugView_ = true;
+        plot_->setTool(MapTool::Select);
+        plot_->clearMeasurement();
         plot_->setDebugView(true);
+        staffPanel_->clear();
+        refreshUnitList();
         inspectorDialog_->hide();
         commandDock_->setEnabled(false);
         sensorDock_->setEnabled(false);
@@ -637,6 +765,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     receivedSnapshot_ = true;
     connectionLabel_->setText("Joined — " + QString::fromLatin1(player_side_name(side_)));
     plot_->setWorldState(snapshot_, history_);
+    for (const auto& alert : pictureWatch_.update(snapshot_)) postAlert(alert);
 
     // Keep a stable controlled platform. Selecting another friendly ship
     // changes both the command panel and the inventory shown here.
@@ -873,9 +1002,11 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
 
     // Event history is delivered independently as ordered, reliable packets.
     // Snapshot.recent_event is legacy-only and intentionally ignored here.
-    statusBar()->showMessage(QString("T+%1 s   |   %2 tracks")
+    // A permanent label, so that it does not overwrite status messages.
+    timeLabel_->setText(QString("T+%1 s   |   %2 tracks")
         .arg(snapshot_.sim_time_sec, 0, 'f', 1).arg(snapshot_.track_count)
         + (snapshot_.truncated() ? QString(" / %1 visible — snapshot limit reached").arg(snapshot_.total_visible_tracks) : QString()));
+    refreshUnitList();
     refreshInspector();
 }
 
@@ -988,11 +1119,11 @@ void MainWindow::fireGun() {
     sendCommand(3, 2, selectedId_);
 }
 
-void MainWindow::inspectContact(uint64_t id) {
+void MainWindow::selectContact(uint64_t id, bool takeCommand) {
     if (debugView_) return;
     selectedId_ = id;
     const TrackState* selected = findTrack(id);
-    if (selected && selected->solution == ContactSolution::Exact && !selected->is_missile && controlledId_ != id) {
+    if (takeCommand && selected && selected->solution == ContactSolution::Exact && !selected->is_missile && controlledId_ != id) {
         controlledId_ = id;
         syncedOrders_ = false;
         weaponTable_->setRowCount(0);
@@ -1001,10 +1132,19 @@ void MainWindow::inspectContact(uint64_t id) {
     plot_->setSelectedId(id);
     refreshInspector();
     refreshWeaponControls();
+    refreshUnitList();
+}
+
+void MainWindow::showInspector() {
     inspectorDialog_->adjustSize();
     inspectorDialog_->show();
     inspectorDialog_->raise();
-    inspectorDialog_->activateWindow();
+}
+
+void MainWindow::inspectContact(uint64_t id) {
+    if (debugView_) return;
+    selectContact(id);
+    showInspector();
 }
 
 const TrackState* MainWindow::findTrack(uint64_t id) const {
@@ -1033,7 +1173,7 @@ void MainWindow::refreshWeaponControls() {
     const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
     const bool targetValid = weapon_allows_engagement(target, selectedWeapon);
     const bool bearingLaunch = is_bearing_only_launch(target, selectedWeapon);
-    engageButton_->setText(bearingLaunch ? "Launch Down Bearing" : "Engage Selected Target");
+    engageButton_->setText(bearingLaunch ? "Launch Down Bearing…" : "Engage Selected Target…");
     engageButton_->setEnabled(!debugView_ && connected_ && ready && targetValid);
     engageButton_->setToolTip(!targetValid ? QString::fromLatin1(contact_quality_reason(target))
         : !ready ? QStringLiteral("Select an available weapon")
@@ -1197,112 +1337,48 @@ void MainWindow::showDatabaseMaintenance() {
 
 void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPosition) {
     if (debugView_) return;
+    if (id) selectContact(id);
     QMenu menu(this);
-    auto future = [](QMenu* parent, const QString& text) {
-        QAction* action = parent->addAction(text);
-        action->setEnabled(false);
-        return action;
-    };
-
     const TrackState* track = id ? findTrack(id) : nullptr;
     if (!track) {
-        future(&menu, "Plot Course Here");
+        const QPointF here = plot_->worldFromGlobal(globalPosition);
+        QAction* course = menu.addAction("Set Course Here");
+        course->setEnabled(canCommand());
+        connect(course, &QAction::triggered, this, [this, here] { orderCourseTo(here.x(), here.y()); });
         menu.addSeparator();
-        future(&menu, "Range / Bearing From Here");
-        menu.addSeparator();
-        future(&menu, "Center Map Here");
-        future(&menu, "Place Reference Point");
+        connect(menu.addAction("Range / Bearing From Here"), &QAction::triggered, this,
+                [this, here] { plot_->startMeasurement(here); });
+        connect(menu.addAction("Center Map Here"), &QAction::triggered, this, [this, here] { plot_->centerOn(here); });
+        connect(menu.addAction("Show All Units"), &QAction::triggered, this, [this] { plot_->showAllUnits(); });
         menu.exec(globalPosition);
         return;
     }
 
-    QAction* title = menu.addAction(QString::fromUtf8(track->label));
-    title->setEnabled(false);
+    menu.addAction(QString::fromUtf8(track->label))->setEnabled(false);
     menu.addSeparator();
+    const bool own = track->solution == ContactSolution::Exact;
+    const bool positional = is_positional_display_solution(track->solution);
+    const QPointF position(track->x_nm, track->y_nm);
 
-    if (track->solution == ContactSolution::Exact && !track->is_missile) {
-        QMenu* engage = menu.addMenu("Engage Target…");
-        QAction* selectedWeapon = engage->addAction("Engage selected target with selected weapon");
-        const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
-        selectedWeapon->setEnabled(target && engageButton_ && engageButton_->isEnabled());
-        connect(selectedWeapon, &QAction::triggered, this, &MainWindow::launchMissile);
-        future(&menu, "Cease Engagement");
+    if (own && !track->is_missile) {
+        QMenu* movement = menu.addMenu("Course and Speed");
+        connect(movement->addAction("Plot Course on Map"), &QAction::triggered, this, [this] { beginPlotCourse(); });
+        connect(movement->addAction("Set Course…"), &QAction::triggered, this, [this] { askCourse(); });
+        connect(movement->addAction("Set Speed…"), &QAction::triggered, this, [this] { askSpeed(); });
+        connect(movement->addAction("All Stop"), &QAction::triggered, this,
+                [this] { if (canCommand()) speed_->setValue(0.0); });
+        movement->setEnabled(canCommand());
+        addChoiceMenu(&menu, "EMCON", emcon_, 3);
+        addDoctrineItems(menu.addMenu("Doctrine"));
         menu.addSeparator();
-
-        QMenu* movement = menu.addMenu("Course & Speed");
-        future(movement, "Plot Course…");
-        future(movement, "Set Course…");
-        future(movement, "Set Speed…");
-        future(movement, "Stop / Hold Position");
-        menu.addSeparator();
-
-        QMenu* sensors = menu.addMenu("Sensors");
-        QMenu* emconMenu = sensors->addMenu("EMCON");
-        auto* emconActions = new QActionGroup(emconMenu);
-        for (int i = 0; i < emcon_->count(); ++i) {
-            auto* action = emconMenu->addAction(emcon_->itemText(i));
-            emconActions->addAction(action);
-            action->setCheckable(true);
-            action->setChecked(id == controlledId_ && i == emcon_->currentIndex());
-            action->setEnabled(i < 3 && id == controlledId_ && syncedOrders_ && emcon_->isEnabled());
-            connect(action, &QAction::triggered, this, [this, id, i] {
-                if (id == controlledId_ && syncedOrders_ && i >= 0 && i < 3) emcon_->setCurrentIndex(i);
-            });
-        }
-        QMenu* sonar = sensors->addMenu("Sonar");
-        future(sonar, "Active");
-        future(sonar, "Intermittent");
-        future(sonar, "Passive");
-        future(sensors, "ESM");
-        future(sensors, "ECM");
-
-        QMenu* doctrine = menu.addMenu("Doctrine");
-        QMenu* wcs = doctrine->addMenu("Weapons Control");
-        future(wcs, "HOLD"); future(wcs, "TIGHT"); future(wcs, "FREE");
-        QMenu* posture = doctrine->addMenu("Defensive Posture");
-        future(posture, "HOLD"); future(posture, "DEFENSIVE"); future(posture, "FREE");
-        doctrine->addSeparator();
-        future(doctrine, "Automatic Chaff");
-        future(doctrine, "Automatic Point Defense");
-        future(doctrine, "Automatic Guns");
-        menu.addSeparator();
-
-        QAction* status = menu.addAction("Ship Status…");
-        connect(status, &QAction::triggered, this, [this, id]() { inspectContact(id); });
-        future(&menu, "Weapons & Magazines…");
-        future(&menu, "Sensor Status…");
-        future(&menu, "Damage Report…");
-    } else {
-        QMenu* engage = menu.addMenu("Engage With…");
-        QAction* selectedWeapon = engage->addAction("Controlled ship / selected weapon");
-        bool weaponAvailable = false;
-        const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
-        if (own && weaponTable_ && weaponTable_->currentRow() >= 0 &&
-            weaponTable_->item(weaponTable_->currentRow(), 0)) {
-            const uint32_t slot = weaponTable_->item(weaponTable_->currentRow(), 0)
-                ->data(Qt::UserRole).toUInt();
-            for (uint8_t i = 0; i < own->weapon_count; ++i) {
-                const auto& weapon = own->weapons[i];
-                if (weapon.weapon_id == slot)
-                    weaponAvailable = (weapon.weapon_type == 1 || weapon.weapon_type == 2) && weapon.ready && weapon.ammo > 0;
-            }
-        }
-        selectedWeapon->setEnabled(weaponAvailable);
-        connect(selectedWeapon, &QAction::triggered, this, [this, id]() {
-            selectedId_ = id;
-            plot_->setSelectedId(id);
-            launchMissile();
-        });
-        menu.addSeparator();
-
-        QAction* report = menu.addAction("Contact Report…");
-        connect(report, &QAction::triggered, this, [this, id]() { inspectContact(id); });
-        future(&menu, "Sensor / Emitter Information…");
-        menu.addSeparator();
-        future(&menu, "Range / Bearing");
-        future(&menu, "Center on Contact");
-        future(&menu, "Track Contact");
-        menu.addSeparator();
+        connect(menu.addAction("Ship Status…"), &QAction::triggered, this, [this, id] { inspectContact(id); });
+    } else if (!own) {
+        QAction* engage = menu.addAction("Engage…");
+        engage->setEnabled(canCommand());
+        connect(engage, &QAction::triggered, this, [this] { allocateWeapons(); });
+        QAction* course = menu.addAction("Set Course Toward Contact");
+        course->setEnabled(canCommand() && positional);
+        connect(course, &QAction::triggered, this, [this, position] { orderCourseTo(position.x(), position.y()); });
         QMenu* mark = menu.addMenu("Mark Contact");
         auto addAffiliation = [this, mark, id, track](const QString& text, ContactAffiliation affiliation) {
             QAction* action = mark->addAction(text);
@@ -1316,11 +1392,336 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         addAffiliation("Friendly", ContactAffiliation::Friendly);
         addAffiliation("Neutral", ContactAffiliation::Neutral);
         addAffiliation("Hostile", ContactAffiliation::Hostile);
+        menu.addSeparator();
+        connect(menu.addAction("Contact Report…"), &QAction::triggered, this, [this, id] { inspectContact(id); });
     }
 
     menu.addSeparator();
-    future(&menu, "Range / Bearing Tool");
-    future(&menu, track->solution == ContactSolution::Exact ? "Center on Ship" : "Center on Contact");
-    future(&menu, track->solution == ContactSolution::Exact ? "Track Ship" : "Track Contact");
+    QAction* measure = menu.addAction("Range / Bearing From Here");
+    measure->setEnabled(positional);
+    connect(measure, &QAction::triggered, this, [this, position, id] { plot_->startMeasurement(position, id); });
+    QAction* center = menu.addAction("Center on Map");
+    center->setEnabled(positional);
+    connect(center, &QAction::triggered, this, [this] { centerOnSelected(); });
+    QAction* follow = menu.addAction("Follow on Map");
+    follow->setEnabled(positional);
+    follow->setCheckable(true);
+    follow->setChecked(plot_->followedId() == id);
+    connect(follow, &QAction::triggered, this, [this, id](bool on) { followUnit(on ? id : 0); });
     menu.exec(globalPosition);
+}
+
+bool MainWindow::canCommand() const {
+    return connected_ && !debugView_ && syncedOrders_ && controlledId_ != 0;
+}
+
+// Menu items that mirror a panel control, so both always agree and the control
+// remains the only place that sends the order.
+void MainWindow::addChoiceMenu(QMenu* parent, const QString& title, QComboBox* source, int count) {
+    QMenu* menu = parent->addMenu(title);
+    auto* group = new QActionGroup(menu);
+    for (int i = 0; i < count; ++i) {
+        QAction* action = menu->addAction(source->itemText(i));
+        action->setCheckable(true);
+        group->addAction(action);
+        connect(action, &QAction::triggered, this, [this, source, i] {
+            if (canCommand() && source->isEnabled()) source->setCurrentIndex(i);
+        });
+    }
+    group->setExclusionPolicy(QActionGroup::ExclusionPolicy::ExclusiveOptional);
+    connect(menu, &QMenu::aboutToShow, this, [this, group, source] {
+        const auto actions = group->actions();
+        for (int i = 0; i < actions.size(); ++i) {
+            actions[i]->setEnabled(canCommand() && source->isEnabled());
+            actions[i]->setChecked(i == source->currentIndex());
+        }
+    });
+}
+
+void MainWindow::addDoctrineItems(QMenu* menu) {
+    addChoiceMenu(menu, "Weapon Control", weaponControl_, weaponControl_->count());
+    addChoiceMenu(menu, "Defense Posture", defensePosture_, defensePosture_->count());
+    menu->addSeparator();
+    for (QCheckBox* source : {autoChaff_, autoCiws_, autoGuns_}) {
+        QAction* action = menu->addAction(source->text());
+        action->setCheckable(true);
+        connect(action, &QAction::triggered, this, [this, source](bool on) { if (canCommand()) source->setChecked(on); });
+        connect(menu, &QMenu::aboutToShow, action, [this, action, source] {
+            action->setEnabled(canCommand());
+            action->setChecked(source->isChecked());
+        });
+    }
+}
+
+void MainWindow::beginPlotCourse() {
+    if (!canCommand()) {
+        statusBar()->showMessage("No ship under command", 3000);
+        return;
+    }
+    plot_->setTool(MapTool::PlotCourse);
+    plot_->setFocus();
+}
+
+void MainWindow::orderCourseTo(double xNm, double yNm) {
+    const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
+    if (!canCommand() || !own) return;
+    const double course = staff::orderable_course(
+        staff::range_bearing(own->x_nm, own->y_nm, xNm, yNm).bearing_deg);
+    heading_->setValue(course); // Sends the order when it changes.
+    statusBar()->showMessage(QString("%1: course %2°%3").arg(QString::fromUtf8(own->label))
+        .arg(course, 5, 'f', 1, QChar('0'))
+        .arg(speed_->value() > 0.0 ? QString() : QStringLiteral(" — ship is stopped, press F2 to set speed")), 5000);
+}
+
+void MainWindow::askCourse() {
+    if (!canCommand()) return;
+    const uint32_t ship = controlledId_;
+    bool accepted = false;
+    const double course = QInputDialog::getDouble(this, "Set Course", "Course (degrees true):",
+        heading_->value(), 0.0, 359.9, 1, &accepted);
+    if (accepted && canCommand() && controlledId_ == ship) heading_->setValue(course);
+}
+
+void MainWindow::askSpeed() {
+    if (!canCommand()) return;
+    const uint32_t ship = controlledId_;
+    bool accepted = false;
+    const double speed = QInputDialog::getDouble(this, "Set Speed", "Speed (knots):",
+        speed_->value(), speed_->minimum(), speed_->maximum(), 1, &accepted);
+    if (accepted && canCommand() && controlledId_ == ship) speed_->setValue(speed);
+}
+
+void MainWindow::centerOnSelected() {
+    if (debugView_) return;
+    const uint64_t id = selectedId_ ? selectedId_ : controlledId_;
+    if (id && !plot_->centerOnTrack(id))
+        statusBar()->showMessage("This contact has no position yet", 3000);
+}
+
+void MainWindow::followUnit(uint64_t id) {
+    if (debugView_) id = 0;
+    if (id && !plot_->centerOnTrack(id)) {
+        statusBar()->showMessage("This contact has no position yet", 3000);
+        id = 0;
+    }
+    plot_->setFollowedId(id);
+    followAction_->setChecked(plot_->followedId() != 0);
+}
+
+// Contacts and own units are stepped separately, because selecting an own unit
+// changes which one is under command.
+void MainWindow::stepSelection(int step, bool ownUnits) {
+    if (debugView_) return;
+    auto order = staff::unit_order(snapshot_);
+    order.erase(std::remove_if(order.begin(), order.end(), [this, ownUnits](uint64_t id) {
+        const TrackState* track = findTrack(id);
+        return !track || (track->solution == ContactSolution::Exact) != ownUnits;
+    }), order.end());
+    const uint64_t id = staff::step_unit(order, ownUnits ? controlledId_ : selectedId_, step);
+    if (!id) return;
+    selectContact(id);
+    plot_->ensureTrackVisible(id);
+}
+
+void MainWindow::allocateWeapons() {
+    if (!canCommand()) return;
+    const uint64_t targetId = selectedId_;
+    const uint32_t shooterId = controlledId_;
+    const TrackState* own = findTrack(shooterId);
+    const TrackState* target = findTrack(targetId);
+    if (!own || !target || target->solution == ContactSolution::Exact) {
+        statusBar()->showMessage("Select a contact to engage first", 4000);
+        return;
+    }
+    auto employable = [](const WeaponState& weapon) { return weapon.weapon_type == 1 || weapon.weapon_type == 2; };
+
+    QDialog dialog(this);
+    dialog.setWindowTitle("Engage " + QString::fromUtf8(target->label));
+    auto* form = new QFormLayout(&dialog);
+    auto* situation = new QLabel(&dialog);
+    auto* weaponChoice = new QComboBox(&dialog);
+    auto* quantity = new QSpinBox(&dialog);
+    auto* assessment = new QLabel(&dialog);
+    assessment->setWordWrap(true);
+    assessment->setMinimumWidth(330);
+    form->addRow("Target", situation);
+    form->addRow("Weapon", weaponChoice);
+    form->addRow("Fire", quantity);
+    form->addRow(assessment);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
+    QPushButton* fire = buttons->addButton("Fire", QDialogButtonBox::AcceptRole);
+    fire->setDefault(true);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+    const int row = weaponTable_->currentRow();
+    const QVariant chosen = row >= 0 && weaponTable_->item(row, 0) ? weaponTable_->item(row, 0)->data(Qt::UserRole) : QVariant();
+    // Start on a weapon that can be fired now; keep the panel's choice if it can.
+    const double targetRange = is_positional_display_solution(target->solution)
+        ? staff::range_bearing(own->x_nm, own->y_nm, target->x_nm, target->y_nm).range_nm : 0.0;
+    int preferred = -1;
+    bool chosenUsable = false;
+    for (uint8_t i = 0; i < own->weapon_count; ++i) {
+        const auto& weapon = own->weapons[i];
+        if (!employable(weapon) || weapon.ammo == 0) continue;
+        weaponChoice->addItem(QString::fromUtf8(weapon.name), static_cast<uint>(weapon.weapon_id));
+        const bool usable = weapon.ready && weapon_allows_engagement(target, &weapon) && targetRange <= weapon.range_nm;
+        if (chosen.isValid() && chosen.toUInt() == weapon.weapon_id) {
+            weaponChoice->setCurrentIndex(weaponChoice->count() - 1);
+            chosenUsable = usable;
+        }
+        if (preferred < 0 && usable) preferred = weaponChoice->count() - 1;
+    }
+    if (!weaponChoice->count()) {
+        statusBar()->showMessage("No weapon with ammunition can engage a contact", 4000);
+        return;
+    }
+    if (!chosenUsable && preferred >= 0) weaponChoice->setCurrentIndex(preferred);
+
+    // The game keeps running while this is open, so everything is looked up
+    // again each time instead of being remembered.
+    auto refresh = [&] {
+        const TrackState* ship = findTrack(shooterId);
+        const TrackState* contact = findTrack(targetId);
+        const WeaponState* weapon = nullptr;
+        if (ship)
+            for (uint8_t i = 0; i < ship->weapon_count; ++i)
+                if (ship->weapons[i].weapon_id == weaponChoice->currentData().toUInt()) weapon = &ship->weapons[i];
+        QString problem;
+        QString outlook;
+        if (!canCommand() || controlledId_ != shooterId || !ship) problem = "The firing ship is no longer under command.";
+        else if (!contact) problem = "The contact has been lost.";
+        else if (!weapon || weapon->ammo == 0) problem = "No ammunition left.";
+        else if (!weapon->ready) problem = "This weapon is reloading.";
+        else if (!weapon_allows_engagement(contact, weapon)) problem = "The track is not good enough for this weapon.";
+        if (contact && ship) {
+            const bool ranged = is_positional_display_solution(contact->solution);
+            const auto line = staff::range_bearing(ship->x_nm, ship->y_nm, contact->x_nm, contact->y_nm);
+            situation->setText(QString::fromUtf8(contact->label) + (ranged
+                ? QString("   %1°   %2 nm (estimated)").arg(line.bearing_deg, 0, 'f', 0).arg(line.range_nm, 0, 'f', 1)
+                : QString("   bearing %1°, range unknown").arg(contact->bearing_deg, 0, 'f', 0)));
+            if (weapon && problem.isEmpty()) {
+                if (is_bearing_only_launch(contact, weapon))
+                    outlook = "Bearing-only launch: the seeker may lock any ship along the line.";
+                else if (ranged && line.range_nm > weapon->range_nm)
+                    problem = QString("Out of range: this weapon reaches %1 nm.").arg(weapon->range_nm, 0, 'f', 1);
+                else {
+                    outlook = QString("Maximum range %1 nm.").arg(weapon->range_nm, 0, 'f', 1);
+                    const double minutes = staff::travel_minutes(line.range_nm, weapon->speed_kts);
+                    if (weapon->weapon_type == 1 && minutes >= 0.0)
+                        outlook += QString(" Flight time about %1 min %2 s.").arg(static_cast<int>(minutes))
+                            .arg(static_cast<int>(minutes * 60.0) % 60);
+                }
+            }
+        }
+        if (weapon) {
+            const bool gun = weapon->weapon_type == 2; // One order fires one gun salvo, then it reloads.
+            quantity->setRange(1, gun ? 1 : std::clamp<int>(weapon->ammo, 1, 8));
+            quantity->setSuffix(gun ? QString(" salvo") : QString(" of %1").arg(weapon->ammo));
+        }
+        assessment->setText(problem.isEmpty() ? outlook : problem);
+        assessment->setStyleSheet(problem.isEmpty() ? QString() : QStringLiteral("color: #da3633; font-weight: bold;"));
+        fire->setEnabled(problem.isEmpty());
+    };
+    refresh();
+    connect(weaponChoice, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [&](int) { refresh(); });
+    QTimer live;
+    connect(&live, &QTimer::timeout, &dialog, [&] { refresh(); });
+    live.start(250);
+
+    if (dialog.exec() != QDialog::Accepted) return;
+    refresh();
+    if (!fire->isEnabled()) {
+        statusBar()->showMessage("Not fired: " + assessment->text(), 5000);
+        return;
+    }
+    const auto weaponId = static_cast<uint8_t>(weaponChoice->currentData().toUInt());
+    for (int i = 0; i < quantity->value(); ++i) sendCommand(1, weaponId, targetId); // The server checks each round.
+}
+
+void MainWindow::postAlert(const staff::Alert& alert) {
+    using staff::AlertKind;
+    const bool threat = alert.kind == AlertKind::IncomingMissile || alert.kind == AlertKind::OwnDamage;
+    const bool wanted = threat ? staffOptions_.threats
+        : alert.kind == AlertKind::NewContact ? staffOptions_.contacts
+        : alert.kind == AlertKind::WeaponResult ? staffOptions_.weapons : staffOptions_.refused;
+    if (!wanted || debugView_) return;
+    staffPanel_->post(alert);
+    if (threat && staffOptions_.sound) QApplication::beep();
+}
+
+void MainWindow::refreshUnitList() {
+    const auto order = debugView_ ? std::vector<uint64_t>{} : staff::unit_order(snapshot_);
+    const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
+    const QSignalBlocker blocker(unitTable_);
+    if (unitTable_->rowCount() != static_cast<int>(order.size())) unitTable_->setRowCount(static_cast<int>(order.size()));
+    int selectedRow = -1;
+    for (int row = 0; row < unitTable_->rowCount(); ++row) {
+        const TrackState* track = findTrack(order[static_cast<size_t>(row)]);
+        if (!track) continue;
+        const bool friendly = track->solution == ContactSolution::Exact;
+        QString bearing = "—", range = "—";
+        if (track->solution == ContactSolution::BearingOnly) {
+            bearing = QString::number(track->bearing_deg, 'f', 0) + "°";
+        } else if (own && own != track) {
+            const auto line = staff::range_bearing(own->x_nm, own->y_nm, track->x_nm, track->y_nm);
+            bearing = QString::number(line.bearing_deg, 'f', 0) + "°";
+            range = QString::number(line.range_nm, 'f', 1);
+        }
+        const QString cells[] = {QString::fromUtf8(track->label), bearing, range,
+                                 track->motion_known ? QString::number(track->speed_kts, 'f', 0) : QString("—")};
+        const QColor color = friendly || track->affiliation == ContactAffiliation::Friendly ? QColor(20, 110, 190)
+            : track->affiliation == ContactAffiliation::Hostile || staff::is_missile_contact(*track) ? QColor(200, 35, 35)
+            : track->affiliation == ContactAffiliation::Neutral ? QColor(30, 130, 65) : QColor(140, 100, 0);
+        for (int column = 0; column < 4; ++column) {
+            auto* item = unitTable_->item(row, column);
+            if (!item) unitTable_->setItem(row, column, item = new QTableWidgetItem);
+            if (item->text() != cells[column]) item->setText(cells[column]);
+            if (item->foreground().color() != color) item->setForeground(color);
+            const Qt::Alignment side = (column ? Qt::AlignRight : Qt::AlignLeft) | Qt::AlignVCenter;
+            if (item->textAlignment() != static_cast<int>(side)) item->setTextAlignment(side);
+        }
+        auto* name = unitTable_->item(row, 0);
+        name->setData(Qt::UserRole, static_cast<qulonglong>(track->id));
+        QFont font = name->font();
+        if (font.bold() != (track == own)) { font.setBold(track == own); name->setFont(font); }
+        if (track->id == selectedId_) selectedRow = row;
+    }
+    if (selectedRow < 0) unitTable_->clearSelection();
+    else if (unitTable_->currentRow() != selectedRow || !unitTable_->item(selectedRow, 0)->isSelected())
+        unitTable_->selectRow(selectedRow);
+}
+
+void MainWindow::showKeyboardShortcuts() {
+    QString rows;
+    const auto add = [&](const QString& key, const QString& text) {
+        rows += "<tr><td><b>" + key + "</b>&nbsp;&nbsp;&nbsp;</td><td>" + text + "</td></tr>";
+    };
+    const auto heading = [&](const QString& text) { rows += "<tr><td colspan=2><br><i>" + text + "</i></td></tr>"; };
+    const QString ctrl = QKeySequence("Ctrl+F").toString(QKeySequence::NativeText).chopped(1); // Shows the Mac symbol there.
+    heading("Orders");
+    add("F1 or " + ctrl + "1", "Engage the selected contact");
+    add("Shift+F1", "Fire the selected weapon once, without the dialog");
+    add("F2 or " + ctrl + "2", "Set speed");
+    add("F3 or " + ctrl + "3", "Plot a course: click the destination");
+    add("Shift+F3", "Type a course");
+    add("F9 or " + ctrl + "9", "Sensor panel");
+    heading("Map (click the map or press Esc first)");
+    add("Space / Backspace", "Next / previous contact");
+    add("U", "Command the next own unit");
+    add("C or 5", "Center on the selected unit");
+    add("F", "Follow the selected unit");
+    add("A or Home", "Show all units");
+    add("Z / X", "Zoom in / out");
+    add("Arrow keys", "Move the map");
+    heading("Tools");
+    add(ctrl + "F", "Measure range and bearing");
+    add(ctrl + "B", "Order of battle");
+    add(ctrl + "M", "Overview map");
+    add("Esc", "Cancel a tool, clear a measurement or dismiss a staff message");
+    add(QKeySequence("Ctrl+Shift+G").toString(QKeySequence::NativeText), "God Mode (server truth), when the server allows it");
+    QMessageBox box(QMessageBox::NoIcon, "Keyboard Shortcuts", "<table>" + rows + "</table>", QMessageBox::Close, this);
+    box.setTextFormat(Qt::RichText);
+    box.exec();
 }
