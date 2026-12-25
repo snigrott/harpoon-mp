@@ -5,6 +5,7 @@
 #include "ContactSymbolRenderer.hpp"
 #include "game_esm.hpp"
 #include "StaffPicture.hpp"
+#include "Theme.hpp"
 
 #include <QPainter>
 #include <QPainterPath>
@@ -25,11 +26,12 @@
 
 namespace {
 constexpr double Pi = 3.14159265358979323846;
-const QColor Friendly(70, 185, 255);
-const QColor Hostile(255, 75, 75);
-const QColor Unknown(255, 226, 103);
-const QColor Neutral(80, 220, 128);
+using theme::Friendly;
+using theme::Hostile;
+using theme::Unknown;
+using theme::Neutral;
 const QColor ToolInk(255, 255, 255);
+const QColor LabelEdge(6, 14, 19, 215);
 
 // Drawing, culling and clicking must agree on how long a line of bearing is. A
 // sonar bearing has no published reach, so it is drawn to its plot anchor.
@@ -50,6 +52,7 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     setFocusPolicy(Qt::StrongFocus);
     setMouseTracking(true);
     QString error;
+    shownPalette_ = palette_.for_scheme(mapColorScheme_);
     if (!reloadMapPalette(error)) qWarning() << "Map palette: using built-in defaults:" << error;
     bathymetry_.setColorScheme(mapColorScheme_);
 
@@ -86,7 +89,7 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
 #endif
     QString bathymetryError;
     if (bathymetry_.load(bathymetryPath, palette_, bathymetryError)) {
-        depthStatus_ = QStringLiteral("NATURAL EARTH 10M VECTOR BATHYMETRY");
+        depthStatus_.clear();
         qInfo() << "Natural Earth 10m Norwegian Sea vector bathymetry loaded:"
                 << bathymetryPath << "(" << bathymetry_.contourCount() << " contour features)";
     } else {
@@ -108,6 +111,8 @@ bool TacticalPlotWidget::reloadMapPalette(QString& error) {
         return false;
     }
     bathymetry_.setPalette(palette_);
+    shownPalette_ = palette_.for_scheme(mapColorScheme_);
+    overviewMap_ = QPixmap(); // Redraw it with the new colors.
     error.clear();
     qInfo() << "Map palette loaded:" << QString::fromStdString(path.string());
     update();
@@ -121,6 +126,7 @@ void TacticalPlotWidget::setMapStyle(MapStyle style) {
 
 void TacticalPlotWidget::setMapColorScheme(MapColorScheme scheme) {
     mapColorScheme_ = scheme;
+    shownPalette_ = palette_.for_scheme(scheme);
     bathymetry_.setColorScheme(scheme);
     update();
 }
@@ -190,7 +196,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     p.setBackgroundMode(Qt::TransparentMode);
     p.setRenderHint(QPainter::Antialiasing, true);
     const QColor mapBackground(QString::fromStdString(
-        palette_.depth_color(0.0, mapColorScheme_)));
+        shownPalette_.depth_color(0.0, mapColorScheme_)));
     p.fillRect(rect(), mapBackground);
 
     // Geographic graticule: simulation coordinates are nautical miles relative
@@ -201,7 +207,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     const double centerLat = geographicSource.map_center_lat;
     const double centerLon = geographicSource.map_center_lon;
     geographicMap_.setOrigin(centerLat, centerLon);
-    const auto mapColors = palette_.base_colors(mapStyle_);
+    const auto mapColors = shownPalette_.base_colors(mapStyle_);
     // GEBCO depth tint and isobaths are a presentation-only layer beneath
     // the Natural Earth 1:50m coastline. They do not feed simulation logic.
     bathymetry_.draw(p, QRectF(rect()), centerLat, centerLon, panNm_, pixelsPerNm_);
@@ -212,15 +218,15 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     const QColor baseLand(QString::fromStdString(mapColors.land));
     const QColor noOutline(0,0,0,0);
     geographicMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
-                        baseLand, noOutline, palette_, true);
+                        baseLand, noOutline, shownPalette_, true);
     elevationMap_.setOrigin(centerLat, centerLon);
     elevationMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
-                       baseLand, noOutline, palette_, true,
+                       baseLand, noOutline, shownPalette_, true,
                        &geographicMap_.landMaskPathNm());
     // The authoritative coastline remains the final geographic stroke.
     geographicMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
-                        baseLand, QColor(QString::fromStdString(palette_.coastline)),
-                        palette_, false);
+                        baseLand, QColor(QString::fromStdString(shownPalette_.coastline)),
+                        shownPalette_, false);
     const double lonNmPerDegree = 60.0 * std::cos(centerLat * Pi / 180.0);
     const double centerX = rect().center().x();
     const double centerY = rect().center().y();
@@ -233,9 +239,10 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     // ONC-derived annotation colors: muted blue for graticule overprints,
     // brighter blue-gray for coordinate lettering. The dark halo is a
     // screen adaptation for this dark water palette, not printed ink values.
-    const QColor gridColor = mapColorScheme_ == MapColorScheme::ONC
+    const bool night = mapColorScheme_ == MapColorScheme::Night;
+    const QColor gridColor = night ? QColor(150, 175, 185, 45) : mapColorScheme_ == MapColorScheme::ONC
         ? QColor(91, 139, 166, 125) : QColor(242, 239, 224, 105);
-    const QColor gridLabelColor = mapColorScheme_ == MapColorScheme::ONC
+    const QColor gridLabelColor = night ? QColor(150, 172, 182, 210) : mapColorScheme_ == MapColorScheme::ONC
         ? QColor(190, 216, 229, 220) : QColor(248, 245, 232, 190);
     p.save();
     p.setClipRect(rect());
@@ -289,16 +296,23 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
             const double labelX = x - gridMetrics.horizontalAdvance(label) / 2.0;
             p.setPen(gridLabelColor);
             p.drawText(QPointF(labelX, gridMetrics.ascent() + 4), label);
-            p.drawText(QPointF(labelX, height() - 43), label);
+            p.drawText(QPointF(labelX, height() - 8), label);
         }
     }
     p.restore();
+
+    labels_.clear();
+    labelObstacles_.clear();
+    if (const QRectF overview = overviewRect(); !overview.isEmpty())
+        labelObstacles_.push_back({overview.x(), overview.y(), overview.width(), overview.height()});
+    hoveredId_ = !debugView_ && !panning_ && underMouse() ? hitTest(cursor_) : 0;
 
     if (debugView_) {
         if (haveDebugTruth_) {
             for (size_t i = 0; i < debugTruth_.track_count; ++i)
                 drawTrack(p, debugTruth_.tracks[i], false);
         }
+        drawLabels(p);
         const QRect banner(8, 8, width() - 16, 56);
         p.setPen(QColor(255, 222, 140));
         QString status = "Waiting for server truth";
@@ -335,6 +349,8 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         if (snapshot_.tracks[i].is_missile) drawTrack(p, snapshot_.tracks[i], false);
     }
 
+    drawLabels(p);
+
     // Adaptive nautical-mile scale: keep it compact at close zoom levels
     // instead of imposing a zoom ceiling to fit a fixed 60 nm bar.
     const double scaleLimitPx = std::max(120.0, width() * 0.32);
@@ -345,7 +361,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     }
     const double scaleWidth = scaleNm * pixelsPerNm_;
     const double scaleX = width() - scaleWidth - 24.0;
-    const double scaleY = height() - 58.0;
+    const double scaleY = height() - 20.0;
     if (scaleX >= 12.0 && scaleY >= 12.0) {
         p.save();
 
@@ -368,43 +384,28 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
             p.setPen(QPen(scaleText, 1.8, Qt::SolidLine, Qt::SquareCap));
             p.drawLine(QPointF(x, scaleY - 5.0), QPointF(x, scaleY + 5.0));
 
-            const QString label = QString::number(nm, 'f', std::floor(nm) == nm ? 0 : 1);
-            const double half = tick == 0 ? 4.0 : 12.0;
+            const QString label = QString::number(nm, 'f', std::floor(nm) == nm ? 0 : 1) +
+                (tick == 2 ? QStringLiteral(" nm") : QString());
+            const double half = tick == 2 ? p.fontMetrics().horizontalAdvance(label) - 5.0
+                : p.fontMetrics().horizontalAdvance(label) / 2.0;
             p.setPen(scaleInk);
             p.drawText(QPointF(x - half + 1.0, scaleY - 7.0 + 1.0), label);
             p.setPen(scaleText);
             p.drawText(QPointF(x - half, scaleY - 7.0), label);
         }
-
-        QFont scaleFont = p.font();
-        scaleFont.setPointSizeF(std::max(7.0, scaleFont.pointSizeF() - 1.0));
-        scaleFont.setLetterSpacing(QFont::AbsoluteSpacing, 0.7);
-        p.setFont(scaleFont);
-        const QString scaleCaption = QStringLiteral("SCALE BAR  |  NAUTICAL MILES");
-        const QFontMetricsF scaleMetrics(scaleFont);
-        const double captionX = scaleX + (scaleWidth - scaleMetrics.horizontalAdvance(scaleCaption)) / 2.0;
-        const double captionY = scaleY + 24.0;
-        p.setPen(scaleInk);
-        p.drawText(QPointF(captionX + 1.0, captionY + 1.0), scaleCaption);
-        p.setPen(scaleText);
-        p.drawText(QPointF(captionX, captionY), scaleCaption);
         p.restore();
     }
 
     drawTools(p);
     drawOverview(p);
 
-    p.setPen(mapColorScheme_ == MapColorScheme::ONC
-        ? QColor(166, 194, 207, 215) : QColor(135, 165, 175));
-    p.drawText(QRect(12, height() - 28, width() - 24, 18),
-               Qt::AlignLeft | Qt::AlignVCenter,
-               QString("%1 MAP   |   %2 contacts   |   %3 px/nm   |   %4")
-                   .arg(QString::fromLatin1(MapPalette::style_name(mapStyle_)).toUpper())
-                   .arg(snapshot_.track_count).arg(pixelsPerNm_, 0, 'f', 1)
-                   .arg(depthStatus_));
+    if (!depthStatus_.isEmpty()) { // Say so only when map data is missing.
+        p.setPen(theme::Quiet);
+        p.drawText(QRect(12, height() - 26, width() - 24, 18), Qt::AlignLeft | Qt::AlignVCenter, depthStatus_);
+    }
 }
 
-void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical, double fadeAlpha) const {
+void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical, double fadeAlpha) {
     const auto displayWorld = historical || debugView_
         ? DisplayMotion::Point{t.x_nm, t.y_nm}
         : displayMotion_.position(t, paintFrameMs_);
@@ -430,6 +431,19 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     const bool passiveFix = t.solution == ContactSolution::PassiveFix;
     const bool positional = is_positional_display_solution(t.solution);
     const bool showLobs = show_esm_geometry(t, contactDisplayOptions_);
+    // Every unit shows its name. Details appear for the one being looked at.
+    const bool focus = !debugView_ && (t.id == selectedId_ || t.id == hoveredId_);
+    const bool fullLabel = debugView_ || focus || contactDisplayOptions_.full_labels;
+    const auto addLabel = [&](const QPointF& at, double keepClear, const QStringList& lines, const QColor& ink) {
+        if (!rect().contains(at.toPoint())) return;
+        LabelRequest request;
+        request.id = t.id;
+        request.x = at.x();
+        request.y = at.y();
+        request.radius = keepClear;
+        request.priority = t.id == selectedId_ ? 4 : t.id == hoveredId_ ? 3 : t.id == controlledId_ ? 2 : t.is_missile ? 1 : 0;
+        labels_.push_back({request, lines, ink, focus, t.is_missile && !fullLabel});
+    };
     const bool showArea = show_position_uncertainty(t, historical, contactDisplayOptions_);
     const bool symbolVisible = rect().adjusted(-40, -40, 40, 40).contains(pos.toPoint());
     // An uncertainty area can remain visible even with its center off screen.
@@ -458,12 +472,16 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         bearingVisible(firstBearing.x, firstBearing.y, firstBearing.degrees);
     const bool secondVisible = showLobs && t.esm_bearing_count >= 2 &&
         bearingVisible(secondBearing.x, secondBearing.y, secondBearing.degrees);
-    const bool ownRings = own_range_ring_eligible(t, historical);
+    // Rings follow the unit under command, so they stay while a contact is selected.
+    const bool ownRings = !debugView_ && own_range_ring_eligible(t, historical);
+    const double visibleNm = std::hypot(std::max(pos.x(), width() - pos.x()),
+                                        std::max(pos.y(), height() - pos.y())) / pixelsPerNm_;
+    const auto rings = ownRings ? map_range_rings(t, t.id == controlledId_, rangeDisplayOptions_, visibleNm)
+        : std::vector<RangeRing>{};
     bool ringVisible = false;
     if (ownRings) {
-        for (const auto& ring : selected_range_rings(t, rangeDisplayOptions_))
-            ringVisible |= range_ring_should_draw(ring) &&
-                ring_intersects_viewport(pos.x(), pos.y(), ring.radius_nm * pixelsPerNm_,
+        for (const auto& ring : rings)
+            ringVisible |= ring_intersects_viewport(pos.x(), pos.y(), ring.radius_nm * pixelsPerNm_,
                                          0, 0, width(), height());
     }
     if (!ringVisible &&
@@ -491,9 +509,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         p.setPen(QPen(color, 2.0));
     }
 
-    // CMO-style range-ring palette: surface sensors yellow, active sonar
-    // bright green, surface weapons dark red. Every current own-side
-    // platform draws enabled rings, independently of selection.
+    // Ring colors avoid the affiliation colors: yellow would read as an unknown
+    // contact and red as a hostile one.
     if (ownRings) {
         struct RingAnnotation { QRectF bounds; QString text; QColor color; };
         std::vector<RingAnnotation> annotations;
@@ -510,40 +527,46 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             // Try several edges of the actual ring instead of placing every
             // annotation at the same bearing. Keep labels on screen and
             // avoid overlap with the unit's other ring annotations.
-            for (double deg : {-90.0, -135.0, 135.0, 90.0, -45.0, 45.0, 180.0, 0.0}) {
+            for (double deg : {-90.0, -135.0, 135.0, 90.0, -45.0, 45.0, 180.0, 0.0,
+                               -65.0, 65.0, -25.0, 25.0, 115.0, -115.0, 155.0, -155.0}) {
                 const double angle = deg * Pi / 180.0;
                 const QPointF anchor = pos + QPointF(std::cos(angle) * r, std::sin(angle) * r);
                 const QRectF bounds(anchor - QPointF(size.width() / 2, size.height() / 2), size);
-                if (!labelViewport.contains(bounds) ||
+                if (!labelViewport.contains(bounds) || overviewRect().intersects(bounds) ||
                     bounds.intersects(QRectF(pos.x() - 18, pos.y() - 18, 36, 36)) ||
                     std::any_of(annotations.begin(), annotations.end(),
                         [&](const RingAnnotation& used) { return used.bounds.adjusted(-3, -3, 3, 3).intersects(bounds); }))
                     continue;
-                QColor labelColor = pen.color().lighter(145);
+                QColor labelColor = pen.color().lighter(115);
                 labelColor.setAlpha(255);
                 annotations.push_back({bounds, label, labelColor});
+                labelObstacles_.push_back({bounds.x(), bounds.y(), bounds.width(), bounds.height()});
                 break;
             }
         };
-        for (const auto& ring : selected_range_rings(t, rangeDisplayOptions_)) {
-            if (!range_ring_should_draw(ring) ||
-                !ring_intersects_viewport(pos.x(), pos.y(), ring.radius_nm * pixelsPerNm_,
+        for (const auto& ring : rings) {
+            if (!ring_intersects_viewport(pos.x(), pos.y(), ring.radius_nm * pixelsPerNm_,
                                           0, 0, width(), height())) continue;
             const bool inactive = ring.state == RangeRingState::Inactive;
             switch (ring.kind) {
                 case RangeRingKind::Radar:
-                    drawRing(ring.radius_nm, ring.label, QPen(QColor(245, 215, 55, 190), 1.4)); break;
+                    drawRing(ring.radius_nm, ring.label, QPen(QColor(205, 216, 221, 165), 1.2, Qt::DashLine)); break;
                 case RangeRingKind::Sonar:
                     drawRing(ring.radius_nm, ring.label, QPen(QColor(80, 255, 120, inactive ? 75 : 170), 1.2, inactive ? Qt::DashLine : Qt::SolidLine)); break;
                 case RangeRingKind::Gun:
-                    drawRing(ring.radius_nm, ring.label, QPen(QColor(150, 45, 45, 180), 1.1)); break;
+                    drawRing(ring.radius_nm, ring.label, QPen(QColor(222, 184, 148, 200), 1.2, Qt::DashDotLine)); break;
                 case RangeRingKind::WeaponLimit:
-                    drawRing(ring.radius_nm, ring.label, QPen(QColor(150, 45, 45, 150), 1.1)); break;
+                    drawRing(ring.radius_nm, ring.label, QPen(QColor(240, 149, 76, 200), 1.3)); break;
             }
         }
         // Paint labels without a background so map features remain visible.
         for (const auto& annotation : annotations) {
             p.save();
+            // A dark edge separates the text from the ring it sits on.
+            p.setPen(LabelEdge);
+            for (const QPointF& offset : {QPointF(-1, 0), QPointF(1, 0), QPointF(0, -1), QPointF(0, 1),
+                                          QPointF(-2, 0), QPointF(2, 0)})
+                p.drawText(annotation.bounds.translated(offset), Qt::AlignCenter, annotation.text);
             p.setPen(annotation.color);
             p.drawText(annotation.bounds, Qt::AlignCenter, annotation.text);
             p.restore();
@@ -588,11 +611,11 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             drawBearing(secondBearing.x, secondBearing.y,
                 secondBearing.degrees, t.esm_bearing2_error_deg, !historical && t.esm_live_bearing_count >= 2);
         if (bearingOnly) {
-            p.setPen(color); // Affiliation remains independent of sensor geometry.
-            p.drawText(labelPos + QPointF(8, -6),
-                       QString::fromStdString(map_contact_name(t, historical)));
-            p.drawText(labelPos + QPointF(8, 10),
-                       QString("BRG %1°   RNG ---").arg(t.bearing_deg, 0, 'f', 0));
+            // Affiliation remains independent of sensor geometry.
+            QStringList lines{QString::fromStdString(fullLabel ? map_contact_name(t, historical)
+                                                               : map_contact_short_name(t, historical))};
+            if (fullLabel) lines << QString("BRG %1°   RNG ---").arg(t.bearing_deg, 0, 'f', 0);
+            addLabel(labelPos, 4.0, lines, color);
             p.restore();
             return;
         }
@@ -673,15 +696,21 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     if (show_course_vector(t, contactDisplayOptions_)) {
         const double radians = t.heading_deg * Pi / 180.0;
         const double vectorLength = 12.0 + t.speed_kts * 0.4;
-        p.drawLine(pos, QPointF(pos.x() + std::sin(radians) * vectorLength,
-                                pos.y() - std::cos(radians) * vectorLength));
+        const QPointF along(std::sin(radians), -std::cos(radians));
+        p.drawLine(pos, pos + along * vectorLength);
+        // Labels keep clear of the visible part of the line.
+        for (double d = radius + 3.0; d < vectorLength; d += 6.0) {
+            const QPointF at = pos + along * d;
+            labelObstacles_.push_back({at.x() - 3.0, at.y() - 3.0, 6.0, 6.0});
+        }
     }
     p.setPen(color);
     // Only the primary positional solution controls the map label.
     const QString nameLine = (debugView_ ? QString("[%1 #%2] ").arg(QString::fromLatin1(player_side_name(t.side))).arg(static_cast<qulonglong>(t.id)) : QString{}) +
-        (t.is_missile ? QString("#%1 ").arg(static_cast<qulonglong>(t.id)) : QString{}) +
-        QString::fromStdString(map_contact_name(t, historical)) +
-        QString::fromLatin1(map_track_quality_suffix(t, historical));
+        (t.is_missile && fullLabel ? QString("#%1 ").arg(static_cast<qulonglong>(t.id)) : QString{}) +
+        (fullLabel ? QString::fromStdString(map_contact_name(t, historical)) +
+                     QString::fromLatin1(map_track_quality_suffix(t, historical))
+                   : QString::fromStdString(map_contact_short_name(t, historical)));
     const QString detailLine = t.is_missile
         ? QString("%1T  %2 kt").arg(t.heading_deg, 3, 'f', 0).arg(t.speed_kts, 0, 'f', 0)
         : bearingOnly
@@ -696,11 +725,73 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             : (t.motion_known
                 ? QString("%1T  %2 kt").arg(t.heading_deg, 3, 'f', 0).arg(t.speed_kts, 0, 'f', 0)
                 : QString("CRS ---   SPD ---"));
-    // Use two explicit text baselines: QPainter::drawText(QPointF, text)
-    // cannot be relied upon to render embedded newlines as separate rows.
-    const double labelOffset = radius + 4.0;
-    p.drawText(pos + QPointF(labelOffset, -8), nameLine);
-    p.drawText(pos + QPointF(labelOffset, 8), detailLine);
+    addLabel(pos, radius, fullLabel ? QStringList{nameLine, detailLine} : QStringList{nameLine}, color);
+    p.restore();
+}
+
+void TacticalPlotWidget::drawLabels(QPainter& p) {
+    // A salvo flying together gets one counted label instead of a stack.
+    std::vector<MapLabel> labels;
+    std::vector<int> counts;
+    for (auto& label : labels_) {
+        size_t same = labels.size();
+        if (label.missile)
+            for (size_t i = 0; i < labels.size(); ++i)
+                if (labels[i].missile && labels[i].lines == label.lines && labels[i].color == label.color &&
+                    std::hypot(labels[i].request.x - label.request.x, labels[i].request.y - label.request.y) < 40.0) {
+                    same = i;
+                    break;
+                }
+        if (same < labels.size()) { ++counts[same]; continue; }
+        labels.push_back(std::move(label));
+        counts.push_back(1);
+    }
+    labels_.clear();
+
+    p.save();
+    const QFont plain = p.font();
+    QFont bold = plain;
+    bold.setBold(true);
+    std::vector<LabelRequest> requests;
+    for (size_t i = 0; i < labels.size(); ++i) {
+        auto& label = labels[i];
+        if (counts[i] > 1) label.lines[0] += QString(" ×%1").arg(counts[i]);
+        const QFontMetricsF metrics(label.bold ? bold : plain);
+        for (const QString& line : label.lines)
+            label.request.w = std::max(label.request.w, metrics.horizontalAdvance(line));
+        label.request.h = metrics.height() * label.lines.size();
+        requests.push_back(label.request);
+    }
+    const LabelBox view{4.0, 4.0, width() - 8.0, height() - 8.0};
+    for (const auto& placed : labelLayout_.place(requests, labelObstacles_, view)) {
+        const auto& label = labels[placed.request];
+        const QFontMetricsF metrics(label.bold ? bold : plain);
+        const LabelBox& box = placed.box;
+        if (placed.leader) {
+            const QPointF from(label.request.x, label.request.y);
+            const QPointF to(std::clamp(from.x(), box.x, box.x + box.w), std::clamp(from.y(), box.y, box.y + box.h));
+            const double length = std::hypot(to.x() - from.x(), to.y() - from.y());
+            if (length > label.request.radius + 4.0) {
+                QColor line = label.color;
+                line.setAlphaF(line.alphaF() * 0.6);
+                p.setPen(QPen(line, 1.0));
+                p.drawLine(from + (to - from) * ((label.request.radius + 1.0) / length), to);
+            }
+        }
+        p.setFont(label.bold ? bold : plain);
+        // Dark edge keeps the text readable over land, rings and light charts.
+        QColor edge = LabelEdge;
+        edge.setAlphaF(edge.alphaF() * label.color.alphaF());
+        double y = box.y + metrics.ascent();
+        for (const QString& line : label.lines) {
+            p.setPen(edge);
+            for (const QPointF& offset : {QPointF(-1, 0), QPointF(1, 0), QPointF(0, -1), QPointF(0, 1)})
+                p.drawText(QPointF(box.x, y) + offset, line);
+            p.setPen(label.color);
+            p.drawText(QPointF(box.x, y), line);
+            y += metrics.height();
+        }
+    }
     p.restore();
 }
 
@@ -1039,7 +1130,7 @@ void TacticalPlotWidget::setOverviewVisible(bool visible) {
 QRectF TacticalPlotWidget::overviewRect() const {
     // Hide it when it would cover a large part of a small map.
     if (!overviewVisible_ || debugView_ || width() < 560 || height() < 420) return {};
-    return QRectF(10, height() - 36 - 150, 200, 150);
+    return QRectF(10, height() - 30 - 150, 200, 150);
 }
 
 void TacticalPlotWidget::drawOverview(QPainter& p) {
@@ -1068,12 +1159,12 @@ void TacticalPlotWidget::drawOverview(QPainter& p) {
         overviewPixelRatio_ = ratio;
         overviewMap_ = QPixmap((area.size() * ratio).toSize());
         overviewMap_.setDevicePixelRatio(ratio);
-        overviewMap_.fill(QColor(QString::fromStdString(palette_.depth_color(0.0, mapColorScheme_))).darker(125));
+        overviewMap_.fill(QColor(QString::fromStdString(shownPalette_.depth_color(0.0, mapColorScheme_))).darker(125));
         QPainter map(&overviewMap_);
         map.setRenderHint(QPainter::Antialiasing, true);
         geographicMap_.draw(map, QRectF(QPointF(0, 0), area.size()), center, overviewPixelsPerNm_,
-                            QColor(QString::fromStdString(palette_.base_colors(mapStyle_).land)),
-                            QColor(QString::fromStdString(palette_.coastline)), palette_, true);
+                            QColor(QString::fromStdString(shownPalette_.base_colors(mapStyle_).land)),
+                            QColor(QString::fromStdString(shownPalette_.coastline)), shownPalette_, true);
     }
     const auto place = [&](const QPointF& worldNm) {
         const QPointF offset = (worldNm - overviewCenterNm_) * overviewPixelsPerNm_;

@@ -46,6 +46,10 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd whe
 
 Single keys work while the map has focus: click it or press Esc. Typed courses, speeds and doctrine values are sent when you press Enter or leave the field.
 
+Each unit on the map shows its name. Select it or point at it for course, speed and fix details; **View > Contact Display > Show Full Details on Every Label** shows them all. `(held)` and `(stale)` mark positions that are no longer being updated.
+
+Range rings belong to the unit under command: one radar, one active sonar, the gun and the weapon limit. **View > Range Rings** adds every fitted radar and sonar, or the rings of all own units. **View > Map Colour Scheme** offers Night (the default), ONC and Dark Blue.
+
 Staff messages report new contacts, missiles, damage, weapon impacts and refused orders without pausing the game. Choose which ones appear, and turn on sound, under **View > Staff Messages**. The event log still records every message.
 
 ## Browser gateway

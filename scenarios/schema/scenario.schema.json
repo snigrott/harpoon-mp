@@ -581,6 +581,12 @@
               }
             }
           },
+          "loadout": {
+            "description": "Starting stores. Only the database default exists until the scenario editor adds others.",
+            "enum": [
+              "default"
+            ]
+          },
           "operating_domain": {
             "enum": [
               "AIR",

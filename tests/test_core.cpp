@@ -5078,6 +5078,21 @@ int main() {
             if (!ok) std::fprintf(stderr, "load error: %s\n", sim.load_error.c_str());
             return ok;
         };
+        { // GR-019: "default" is the only loadout a scenario may name.
+            auto scenario = base;
+            scenario["units"][0]["loadout"] = "default";
+            Simulation accepted;
+            check(load(accepted, scenario));
+            for (const char* key : {"loadout", "weapons", "magazines", "stores", "ammo", "countermeasures"}) {
+                scenario = base;
+                scenario["units"][0][key] = nlohmann::json::array();
+                const auto path = dir / "scenario.json";
+                std::ofstream(path) << scenario.dump();
+                Simulation refused;
+                check(!refused.load_scenario(path.string().c_str(), root));
+                check(refused.load_error.find("loadout") != std::string::npos);
+            }
+        }
         for (const auto& file : std::filesystem::directory_iterator(root / "database" / "ships")) {
             if (file.path().extension() != ".json") continue;
             std::ifstream input(file.path());
@@ -5087,6 +5102,14 @@ int main() {
             scenario["units"][0]["ship_id"] = ship.at("ship_id");
             Simulation sim;
             check(load(sim, scenario));
+            // GR-019: the unit starts with exactly the catalogued stores.
+            std::map<int, int> catalogued, carried;
+            for (const auto& ref : ship.value("weapons", nlohmann::json::array()))
+                catalogued[ref.at("weapon_id").get<int>()] +=
+                    ref.contains("quantity") && ref.at("quantity").is_number() ? ref.at("quantity").get<int>() : 0;
+            for (const auto& item : sim.entities[0].weapon_inventory) carried[item.catalogue_id] += item.quantity;
+            for (const auto& item : sim.entities[0].countermeasure_inventory) carried[item.catalogue_id] += item.quantity;
+            check(carried == catalogued);
             // A gun with no salvo size reports "out of ammunition" forever.
             for (const auto& weapon : sim.entities[0].weapon_inventory)
                 if (weapon.category == WeaponInventoryCategory::Gun)

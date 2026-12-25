@@ -26,6 +26,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-016](GR-016-visual-detection-and-identification.md) | Visual detection and positive identification | Implemented; live acceptance pending |
 | [GR-017](GR-017-sam-torpedo-asw-employment.md) | SAM, torpedo and anti-submarine weapon employment | Implemented; live acceptance pending |
 | [GR-018](GR-018-altitude-and-depth.md) | Altitude, depth and vertical motion | Stages 1–3 implemented; live acceptance pending |
+| [GR-019](GR-019-starting-loadouts.md) | Starting loadouts | Implemented |
 | [GR-020](GR-020-radar-and-esm-detection.md) | Radar clutter, ducting and electronic support | Implemented; live acceptance pending |
 | [GR-021](GR-021-visual-detection.md) | Visual detection by size, light and weather | Implemented; live acceptance pending |
 

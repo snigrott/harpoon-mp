@@ -81,6 +81,10 @@ Example of alternative navigation inputs (use one):
 {"heading_deg": 90, "speed_mps": 10.28888888888889}
 ```
 
+Units start with the default loadout from their database record. A unit may state
+`"loadout": "default"`; any other loadout or a list of its own stores is refused
+([GR-019](../rules/GR-019-starting-loadouts.md)).
+
 The authoring schema is [scenario.schema.json](../scenarios/schema/scenario.schema.json).
 It rejects structural and unit-alias errors; the executable additionally
 enforces cross-field limits, unique IDs and catalog references. Use

@@ -154,3 +154,25 @@ maritime contact domains; it is not a full SIDC parser or a certified
 MIL-STD-2525-compliant implementation. Adding the side-assessed domain field
 advances the network protocol to 17; server and clients must be rebuilt
 together.
+
+## 2.5 map decluttering (2026-12-25)
+
+Presentation only. No detection, tracking, release, protocol or database change.
+
+- **Rings** follow the unit under command, so they stay on while a contact is
+  selected. This replaces the interim display of every own unit's rings; that
+  view remains under View > Range Rings > Show Rings for All Own Units.
+- One radar and one active sonar ring are drawn: the longest transmitting set
+  whose circle still reaches the view, labelled with its name. Show Every
+  Radar and Sonar draws each one.
+- Ring colors no longer match an affiliation: radar pale grey dashed, active
+  sonar green, gun tan dash-dot, weapon limit orange. Yellow stays with unknown
+  contacts and red with hostile ones.
+- **Labels** show the name only. The selected unit, and the one under the
+  pointer, also show course, speed, fix and quality text. Unselected positions
+  that are not being updated carry `(held)`, `(stale)` or `(lost)`, replacing
+  the longer bracketed text above. Show Full Details on Every Label restores it.
+- Labels are placed clear of symbols, course vectors, ring labels and each
+  other, with a thin line when one has to sit further away. Missiles flying
+  together share one counted label.
+- God Mode keeps full labels and draws no rings.
