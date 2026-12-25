@@ -9,6 +9,7 @@
 #include <optional>
 #include <vector>
 #include <QByteArray>
+#include <QElapsedTimer>
 #include <QMainWindow>
 #include <enet/enet.h>
 #include <QTimer>
@@ -17,6 +18,7 @@
 class TacticalPlotWidget;
 class QDockWidget;
 class QCloseEvent;
+struct Theme;
 class QPlainTextEdit;
 class QLabel;
 class QDoubleSpinBox;
@@ -75,6 +77,11 @@ private:
     void addChoiceMenu(QMenu* parent, const QString& title, QComboBox* source, int count);
     void addDoctrineItems(QMenu* menu);
     void addSensorItems(QMenu* menu);
+    void addSpeedItems(QMenu* menu);
+    void setTheme(const Theme& choice);
+    void applyMapScheme();
+    int mapScheme_{-1}; // A MapColorScheme, or -1 to follow the theme.
+    QElapsedTimer lastOrder_;
     void beginPlotCourse();
     void orderCourseTo(double xNm, double yNm);
     void askCourse();

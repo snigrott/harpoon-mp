@@ -161,9 +161,9 @@ void MainWindow::buildInterface() {
     auto* doctrineGroup = new QWidget(doctrineDock_);
     auto* doctrineForm = new QFormLayout(doctrineGroup);
     defensePosture_ = new QComboBox(doctrineGroup);
-    defensePosture_->addItems({"HOLD", "DEFENSIVE", "FREE"});
+    defensePosture_->addItems({"Hold", "Defensive", "Free"});
     weaponControl_ = new QComboBox(doctrineGroup);
-    weaponControl_->addItems({"HOLD", "TIGHT", "FREE"});
+    weaponControl_->addItems({"Hold", "Tight", "Free"});
     salvoSize_ = new QDoubleSpinBox(doctrineGroup); salvoSize_->setRange(1, 4); salvoSize_->setDecimals(0);
     maxRange_ = new QDoubleSpinBox(doctrineGroup); maxRange_->setRange(25, 100); maxRange_->setSuffix(" %");
     chaffReserve_ = new QDoubleSpinBox(doctrineGroup); chaffReserve_->setRange(0, 5); chaffReserve_->setDecimals(0);
@@ -171,7 +171,7 @@ void MainWindow::buildInterface() {
     autoChaff_ = new QCheckBox("Automatic chaff", doctrineGroup);
     autoCiws_ = new QCheckBox("Automatic point defense", doctrineGroup);
     autoGuns_ = new QCheckBox("Automatic guns", doctrineGroup);
-    doctrineForm->addRow("Defense posture", defensePosture_);
+    doctrineForm->addRow("Self-defense", defensePosture_);
     doctrineForm->addRow("Weapon control", weaponControl_);
     doctrineForm->addRow("Missile salvo", salvoSize_);
     doctrineForm->addRow("Max release range", maxRange_);
@@ -198,7 +198,7 @@ void MainWindow::buildInterface() {
     auto* weapons = new QWidget(weaponDock);
     auto* weaponLayout = new QVBoxLayout(weapons);
     weaponTable_ = new QTableWidget(0, 4, weapons);
-    weaponTable_->setHorizontalHeaderLabels({"Weapon", "Left", "Range", "Status"});
+    weaponTable_->setHorizontalHeaderLabels({"Weapon", "Magazine", "Range", "Status"});
     weaponTable_->verticalHeader()->setVisible(false);
     weaponTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
     weaponTable_->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -211,7 +211,7 @@ void MainWindow::buildInterface() {
     weaponTable_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     weaponTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
     weaponTable_->horizontalHeader()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
-    auto* engageButton = new QPushButton("Engage Selected Target…", weapons);
+    auto* engageButton = new QPushButton("Engage Contact…", weapons);
     engageButton_ = engageButton;
     engageButton_->setEnabled(false);
     auto* chaffButton = new QPushButton("Deploy Chaff", weapons);
@@ -291,7 +291,7 @@ void MainWindow::buildInterface() {
     eventLog_->setMaximumBlockCount(1000);
     logDock->setWidget(eventLog_);
 
-    contactDock_ = new QDockWidget("Contact", this);
+    contactDock_ = new QDockWidget("Contact Report", this);
     contactDock_->setObjectName("ContactDock");
     auto* contactPanel = new QWidget(contactDock_);
     auto* contactLayout = new QVBoxLayout(contactPanel);
@@ -299,7 +299,7 @@ void MainWindow::buildInterface() {
     inspectorText_->setWordWrap(true);
     inspectorText_->setTextInteractionFlags(Qt::TextSelectableByMouse);
     contactLayout->addWidget(inspectorText_);
-    contactEngage_ = new QPushButton("Engage…", contactPanel);
+    contactEngage_ = new QPushButton("Engage Contact…", contactPanel);
     contactEngage_->setToolTip("Choose a weapon and quantity (F1, or double-click the contact)");
     connect(contactEngage_, &QPushButton::clicked, this, [this] { allocateWeapons(); });
     contactLayout->addWidget(contactEngage_);
@@ -351,22 +351,22 @@ void MainWindow::buildInterface() {
     connect(exitAction, &QAction::triggered, this, &QWidget::close);
 
     auto* ordersMenu = menuBar()->addMenu("&Orders");
-    command(ordersMenu, "Engage Selected Contact…", {QKeySequence("F1"), QKeySequence("Ctrl+1")},
+    command(ordersMenu, "Engage Contact…", {QKeySequence("F1"), QKeySequence("Ctrl+1")},
             [this] { allocateWeapons(); });
     command(ordersMenu, "Fire Selected Weapon Once", {QKeySequence("Shift+F1")}, [this] { launchMissile(); });
     ordersMenu->addSeparator();
     command(ordersMenu, "Set Speed…", {QKeySequence("F2"), QKeySequence("Ctrl+2")}, [this] { askSpeed(); });
+    addSpeedItems(ordersMenu->addMenu("Speed"));
     command(ordersMenu, "Plot Course on Map", {QKeySequence("F3"), QKeySequence("Ctrl+3")},
             [this] { beginPlotCourse(); });
     command(ordersMenu, "Set Course…", {QKeySequence("Shift+F3")}, [this] { askCourse(); });
-    command(ordersMenu, "All Stop", {}, [this] { if (canCommand()) speed_->setValue(0.0); });
     ordersMenu->addSeparator();
     command(ordersMenu, "Deploy Chaff", {}, [this] { deployChaff(); });
 
     auto* sensorsMenu = menuBar()->addMenu("&Sensors");
     addChoiceMenu(sensorsMenu, "EMCON", emcon_, 3); // Mixed is a derived status, not an order.
     addSensorItems(sensorsMenu->addMenu("Fitted Sensors"));
-    command(sensorsMenu, "Show Sensor Panel", {QKeySequence("F9"), QKeySequence("Ctrl+9")}, [this] {
+    command(sensorsMenu, "Sensors Panel", {QKeySequence("F9"), QKeySequence("Ctrl+9")}, [this] {
         showPanel(sensorDock_);
         sensorTable_->setFocus();
     });
@@ -546,22 +546,39 @@ void MainWindow::buildInterface() {
         });
     }
 
-    const auto shownScheme = static_cast<MapColorScheme>(
-        storedChoice("map/scheme", static_cast<int>(MapColorScheme::Night), 3));
-    plot_->setMapColorScheme(shownScheme);
-    auto* colorSchemeMenu = mapMenu->addMenu("Map Colour Scheme");
+    auto* themeMenu = mapMenu->addMenu("Theme");
+    auto* themeGroup = new QActionGroup(themeMenu);
+    for (const Theme& choice : theme::all()) {
+        QAction* action = themeMenu->addAction(choice.name);
+        action->setCheckable(true);
+        themeGroup->addAction(action);
+        action->setChecked(&choice == &theme::current());
+        connect(action, &QAction::triggered, this, [this, &choice] { setTheme(choice); });
+    }
+
+    // The map follows the theme unless the player chooses its colors separately.
+    // Before themes existed, only ONC and Dark Blue were a choice of their own.
+    const int earlier = settings.value("map/scheme", -1).toInt();
+    mapScheme_ = settings.value("map/colors", earlier == 0 || earlier == 1 ? earlier : -1).toInt();
+    if (mapScheme_ < -1 || mapScheme_ > static_cast<int>(MapColorScheme::Harpoon)) mapScheme_ = -1;
+    applyMapScheme();
+    auto* colorSchemeMenu = mapMenu->addMenu("Map Color Scheme");
     auto* colorSchemeGroup = new QActionGroup(colorSchemeMenu);
-    colorSchemeGroup->setExclusive(true);
-    for (const auto scheme : {MapColorScheme::Night, MapColorScheme::ONC, MapColorScheme::DefaultMap}) {
-        const QString label = scheme == MapColorScheme::Night ? "Night"
-            : scheme == MapColorScheme::ONC ? "ONC" : "Dark Blue";
-        QAction* action = colorSchemeMenu->addAction(label);
+    const std::pair<const char*, int> schemes[] = {{"Match Theme", -1},
+        {"CMO Style", static_cast<int>(MapColorScheme::Cmo)},
+        {"Harpoon Style", static_cast<int>(MapColorScheme::Harpoon)},
+        {"Night", static_cast<int>(MapColorScheme::Night)},
+        {"ONC", static_cast<int>(MapColorScheme::ONC)},
+        {"Dark Blue", static_cast<int>(MapColorScheme::DefaultMap)}};
+    for (const auto& [text, scheme] : schemes) {
+        QAction* action = colorSchemeMenu->addAction(text);
         action->setCheckable(true);
         colorSchemeGroup->addAction(action);
-        action->setChecked(scheme == shownScheme);
-        connect(action, &QAction::triggered, this, [this, scheme]() {
-            plot_->setMapColorScheme(scheme);
-            QSettings("Harpoon MP", "Client").setValue("map/scheme", static_cast<int>(scheme));
+        action->setChecked(scheme == mapScheme_);
+        connect(action, &QAction::triggered, this, [this, scheme = scheme] {
+            mapScheme_ = scheme;
+            applyMapScheme();
+            QSettings("Harpoon MP", "Client").setValue("map/colors", scheme);
         });
     }
     QAction* reloadPalette = mapMenu->addAction("Reload Map Palette");
@@ -960,6 +977,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         if (rebuild) {
             const QSignalBlocker blocker(weaponTable_);
             weaponTable_->setRowCount(desiredRows);
+            weaponTable_->clearSpans();
             int row = 0;
             previousCategory = -1;
             for (const auto* weaponPtr : ordered) {
@@ -970,14 +988,15 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                     const QString heading = category == 0 ? "GUNS" : category == 1 ? "MISSILES" : category == 2 ? "TORPEDOES" : "COUNTERMEASURES";
                     auto* group = new QTableWidgetItem(heading);
                     group->setFlags(Qt::ItemIsEnabled);
-                    group->setBackground(theme::Raised);
-                    group->setForeground(theme::Quiet);
+                    group->setBackground(theme::current().raised);
+                    group->setForeground(theme::current().text);
                     weaponTable_->setItem(row, 0, group);
                     for (int col = 1; col < 4; ++col) {
                         auto* blank = new QTableWidgetItem();
                         blank->setFlags(Qt::ItemIsEnabled);
                         weaponTable_->setItem(row, col, blank);
                     }
+                    weaponTable_->setSpan(row, 0, 1, 4);
                     ++row;
                 }
                 auto* nameItem = new QTableWidgetItem(QString::fromUtf8(weapon.name));
@@ -1058,11 +1077,11 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
             button->setToolTip(QString("Sensor ID: %1 | %2. %3")
                 .arg(sensor.sensor_id)
                 .arg(sensor.emitting ? "Transmitting" : "Not transmitting")
-                .arg(sensor.controllable ? "Click to cycle ON / OFF / INT" : "Read only"));
+                .arg(sensor.controllable ? "Click for Passive, Intermittent or Active" : "Read only"));
             if (!sensor.controllable) { button->setText(sensor.family == SensorFamily::Radar ? "UNAVAILABLE" : "PASSIVE"); button->setStyleSheet(theme::stateFixed()); }
-            else if (sensor.mode == EmconMode::Active) { button->setText("ON"); button->setStyleSheet(theme::stateOn()); }
-            else if (sensor.mode == EmconMode::Intermittent) { button->setText("INT"); button->setStyleSheet(theme::stateIntermittent()); }
-            else { button->setText("OFF"); button->setStyleSheet(theme::stateOff()); }
+            else if (sensor.mode == EmconMode::Active) { button->setText("ACTIVE"); button->setStyleSheet(theme::stateActive()); }
+            else if (sensor.mode == EmconMode::Intermittent) { button->setText("INTERMITTENT"); button->setStyleSheet(theme::stateIntermittent()); }
+            else { button->setText("PASSIVE"); button->setStyleSheet(theme::statePassive()); }
         }
     } else {
         sensorTable_->setRowCount(0);
@@ -1106,6 +1125,13 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         }
     }
 
+    // A ship may be slower than ordered. Show its real speed once the order has
+    // had time to arrive, unless a new value is being typed.
+    if (controlled && syncedOrders_ && !speed_->hasFocus() && lastOrder_.isValid() && lastOrder_.elapsed() > 1500 &&
+        controlled->speed_kts < speed_->value() - 0.05) {
+        const QSignalBlocker blocker(speed_);
+        speed_->setValue(controlled->speed_kts);
+    }
     refreshElevation(controlled);
     if (controlled) {
         const auto summary = summarize_ship_emcon(controlled->sensors, controlled->sensor_count);
@@ -1178,6 +1204,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
         return;
     }
     enet_host_flush(client_);
+    lastOrder_.start();
     if (action == 0) statusBar()->showMessage("Ship control updated", 1200);
 }
 
@@ -1328,6 +1355,20 @@ void MainWindow::selectContact(uint64_t id, bool takeCommand) {
     refreshUnitList();
 }
 
+void MainWindow::applyMapScheme() {
+    plot_->setMapColorScheme(mapScheme_ < 0 ? theme::current().chart : static_cast<MapColorScheme>(mapScheme_));
+}
+
+void MainWindow::setTheme(const Theme& choice) {
+    theme::apply(*qApp, choice);
+    QSettings("Harpoon MP", "Client").setValue("theme", choice.key);
+    applyMapScheme();
+    staffPanel_->refreshTheme();
+    // Lists carry their own colors: fill them again.
+    weaponTable_->setRowCount(0);
+    if (receivedSnapshot_) handleSnapshot(snapshot_);
+}
+
 // Default arrangement: one column on the right with two stacks of tabs.
 void MainWindow::stackPanels() {
     for (auto* group : {&upperPanels_, &lowerPanels_})
@@ -1342,7 +1383,7 @@ void MainWindow::stackPanels() {
     }
     commandDock_->raise(); // Until something is selected.
     unitDock_->raise();
-    resizeDocks({unitDock_}, {350}, Qt::Horizontal);
+    resizeDocks({unitDock_}, {410}, Qt::Horizontal);
     resizeDocks({unitDock_, commandDock_}, {330, 500}, Qt::Vertical);
 }
 
@@ -1425,7 +1466,7 @@ void MainWindow::refreshWeaponControls() {
     const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
     const bool targetValid = weapon_allows_engagement(target, selectedWeapon);
     const bool bearingLaunch = is_bearing_only_launch(target, selectedWeapon);
-    engageButton_->setText(bearingLaunch ? "Launch Down Bearing…" : "Engage Selected Target…");
+    engageButton_->setText(bearingLaunch ? "Launch Down Bearing…" : "Engage Contact…");
     engageButton_->setEnabled(!debugView_ && connected_ && ready && targetValid);
     contactEngage_->setVisible(target && target->solution != ContactSolution::Exact && !target->is_missile);
     contactEngage_->setEnabled(canCommand());
@@ -1625,8 +1666,8 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         connect(movement->addAction("Plot Course on Map"), &QAction::triggered, this, [this] { beginPlotCourse(); });
         connect(movement->addAction("Set Course…"), &QAction::triggered, this, [this] { askCourse(); });
         connect(movement->addAction("Set Speed…"), &QAction::triggered, this, [this] { askSpeed(); });
-        connect(movement->addAction("All Stop"), &QAction::triggered, this,
-                [this] { if (canCommand()) speed_->setValue(0.0); });
+        movement->addSeparator();
+        addSpeedItems(movement);
         movement->setEnabled(canCommand());
         if (elevation_->isEnabled()) {
             QMenu* elevation = menu.addMenu(elevationIsDepth_ ? "Depth" : "Altitude");
@@ -1645,7 +1686,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         menu.addSeparator();
         connect(menu.addAction("Ship Panel"), &QAction::triggered, this, [this] { showPanel(commandDock_); });
     } else if (!own) {
-        QAction* engage = menu.addAction("Engage…");
+        QAction* engage = menu.addAction("Engage Contact…");
         engage->setEnabled(canCommand());
         connect(engage, &QAction::triggered, this, [this] { allocateWeapons(); });
         QAction* course = menu.addAction("Set Course Toward Contact");
@@ -1665,7 +1706,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         addAffiliation("Neutral", ContactAffiliation::Neutral);
         addAffiliation("Hostile", ContactAffiliation::Hostile);
         menu.addSeparator();
-        connect(menu.addAction("Contact Panel"), &QAction::triggered, this, [this, id] { inspectContact(id); });
+        connect(menu.addAction("Contact Report"), &QAction::triggered, this, [this, id] { inspectContact(id); });
     }
 
     menu.addSeparator();
@@ -1685,6 +1726,20 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
 
 bool MainWindow::canCommand() const {
     return connected_ && !debugView_ && syncedOrders_ && controlledId_ != 0;
+}
+
+// Speeds by name, as in Harpoon. The server holds a ship to what it can do, so
+// Flank asks for the most and the panel then shows the speed it really makes.
+void MainWindow::addSpeedItems(QMenu* menu) {
+    const std::pair<const char*, double> speeds[] = {
+        {"Stop", 0.0}, {"Creep (5 kt)", 5.0}, {"Cruise (15 kt)", 15.0}, {"Flank (maximum)", -1.0}};
+    for (const auto& [text, knots] : speeds) {
+        QAction* action = menu->addAction(text);
+        connect(action, &QAction::triggered, this, [this, knots = knots] {
+            if (canCommand()) speed_->setValue(knots < 0.0 ? speed_->maximum() : knots);
+        });
+        connect(menu, &QMenu::aboutToShow, action, [this, action] { action->setEnabled(canCommand()); });
+    }
 }
 
 // Menu items that mirror a panel control, so both always agree and the control
@@ -1712,7 +1767,7 @@ void MainWindow::addChoiceMenu(QMenu* parent, const QString& title, QComboBox* s
 
 void MainWindow::addDoctrineItems(QMenu* menu) {
     addChoiceMenu(menu, "Weapon Control", weaponControl_, weaponControl_->count());
-    addChoiceMenu(menu, "Defense Posture", defensePosture_, defensePosture_->count());
+    addChoiceMenu(menu, "Self-Defense", defensePosture_, defensePosture_->count());
     menu->addSeparator();
     for (QCheckBox* source : {autoChaff_, autoCiws_, autoGuns_}) {
         QAction* action = menu->addAction(source->text());
@@ -1736,7 +1791,7 @@ void MainWindow::addSensorItems(QMenu* menu) {
             if (!sensor.controllable) continue;
             QMenu* choices = menu->addMenu(QString::fromUtf8(sensor.name).replace("&", "&&"));
             const std::pair<const char*, EmconMode> modes[] = {
-                {"On", EmconMode::Active}, {"Off", EmconMode::Passive}, {"Intermittent", EmconMode::Intermittent}};
+                {"Active", EmconMode::Active}, {"Passive", EmconMode::Passive}, {"Intermittent", EmconMode::Intermittent}};
             for (const auto& [text, mode] : modes) {
                 QAction* action = choices->addAction(text);
                 action->setCheckable(true);
@@ -1932,7 +1987,7 @@ void MainWindow::allocateWeapons() {
             quantity->setSuffix(gun ? QString(" salvo") : QString(" of %1").arg(weapon->ammo));
         }
         assessment->setText(problem.isEmpty() ? outlook : problem);
-        assessment->setStyleSheet(problem.isEmpty() ? QString() : QString("color: %1; font-weight: bold;").arg(theme::Warning.name()));
+        assessment->setStyleSheet(problem.isEmpty() ? QString() : QString("color: %1; font-weight: bold;").arg(theme::current().warning.name()));
         fire->setEnabled(problem.isEmpty());
     };
     refresh();
@@ -1982,9 +2037,9 @@ void MainWindow::refreshUnitList() {
         }
         const QString cells[] = {QString::fromUtf8(track->label), bearing, range,
                                  track->motion_known ? QString::number(track->speed_kts, 'f', 0) : QString("—")};
-        const QColor color = friendly || track->affiliation == ContactAffiliation::Friendly ? theme::Friendly
-            : track->affiliation == ContactAffiliation::Hostile || staff::is_missile_contact(*track) ? theme::Hostile
-            : track->affiliation == ContactAffiliation::Neutral ? theme::Neutral : theme::Unknown;
+        const QColor color = friendly || track->affiliation == ContactAffiliation::Friendly ? theme::current().listFriendly
+            : track->affiliation == ContactAffiliation::Hostile || staff::is_missile_contact(*track) ? theme::current().listHostile
+            : track->affiliation == ContactAffiliation::Neutral ? theme::current().listNeutral : theme::current().listUnknown;
         for (int column = 0; column < 4; ++column) {
             auto* item = unitTable_->item(row, column);
             if (!item) unitTable_->setItem(row, column, item = new QTableWidgetItem);
@@ -2025,7 +2080,7 @@ void MainWindow::showKeyboardShortcuts() {
     add("F2 or " + ctrl + "2", "Set speed");
     add("F3 or " + ctrl + "3", "Plot a course: click the destination");
     add("Shift+F3", "Type a course");
-    add("F9 or " + ctrl + "9", "Sensor panel");
+    add("F9 or " + ctrl + "9", "Sensors panel");
     heading("Map (click the map or press Esc first)");
     add("Space / Backspace", "Next / previous contact");
     add("U", "Command the next own unit");

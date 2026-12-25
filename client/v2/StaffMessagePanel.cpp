@@ -1,4 +1,5 @@
 #include "StaffMessagePanel.hpp"
+#include "Theme.hpp"
 
 #include <QEvent>
 #include <QFrame>
@@ -21,6 +22,14 @@ Style style_for(staff::AlertKind kind) {
     }
     return {"#ffe267", 15};
 }
+
+QString card_style(const QString& stripe) {
+    return theme::styled(
+        "#StaffCard { background: @window; border: 1px solid @border; border-left: 5px solid " + stripe + "; }"
+        "QLabel { color: @text; }"
+        "QPushButton { background: @raised; color: @text; border: 1px solid @border; padding: 2px 9px; }"
+        "QPushButton:hover { border-color: @accent; }");
+}
 }
 
 StaffMessagePanel::StaffMessagePanel(QWidget* map) : QWidget(map) {
@@ -29,6 +38,10 @@ StaffMessagePanel::StaffMessagePanel(QWidget* map) : QWidget(map) {
     layout_->setSpacing(4);
     map->installEventFilter(this);
     hide();
+}
+
+void StaffMessagePanel::refreshTheme() {
+    for (QFrame* card : cards_) card->setStyleSheet(card_style(card->property("stripe").toString()));
 }
 
 void StaffMessagePanel::post(const staff::Alert& alert) {
@@ -48,11 +61,8 @@ void StaffMessagePanel::post(const staff::Alert& alert) {
     card->setObjectName("StaffCard");
     card->setProperty("message", message);
     card->setProperty("count", 1);
-    card->setStyleSheet(QString(
-        "#StaffCard { background: rgba(22, 31, 36, 240); border: 1px solid #3a4b53; border-left: 5px solid %1; }"
-        "QLabel { color: #dce5e8; }"
-        "QPushButton { background: #243138; color: #dce5e8; border: 1px solid #3a4b53; padding: 2px 9px; }"
-        "QPushButton:hover { background: #2f5a74; }").arg(QString::fromLatin1(style.color)));
+    card->setProperty("stripe", QString::fromLatin1(style.color));
+    card->setStyleSheet(card_style(QString::fromLatin1(style.color)));
     auto* row = new QHBoxLayout(card);
     row->setContentsMargins(9, 5, 6, 5);
     auto* text = new QLabel(message, card);

@@ -115,7 +115,7 @@ private:
     GeographicMapLayer elevationMap_{};
     BathymetryMapLayer bathymetry_{};
     MapStyle mapStyle_{MapStyle::Tactical};
-    MapColorScheme mapColorScheme_{MapColorScheme::Night};
+    MapColorScheme mapColorScheme_{MapColorScheme::Cmo};
     ContactSymbolStyle contactSymbolStyle_{ContactSymbolStyle::MilStd2525};
     SnapshotPacket snapshot_{};
     SnapshotPacket debugTruth_{};
@@ -155,6 +155,6 @@ private:
     QPointF overviewCenterNm_{};
     double overviewPixelsPerNm_{0.0};
     double overviewLat_{0.0}, overviewLon_{0.0}, overviewPixelRatio_{0.0};
-    MapColorScheme overviewScheme_{MapColorScheme::Night};
+    MapColorScheme overviewScheme_{MapColorScheme::Cmo};
     MapStyle overviewStyle_{MapStyle::Tactical};
 };

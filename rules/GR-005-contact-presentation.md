@@ -189,3 +189,15 @@ Presentation only. No detection, tracking, release, protocol or database change.
 - Dragging from an own ship orders a course, by the same path as Plot Course.
   Selecting, panning and double-clicking send no order. A double-click on a
   contact opens the Engage window; nothing fires without its Fire button.
+
+## 2.5 themes and wording (2026-12-25)
+
+- Unit and ring colors come from the client theme (GR-006). In CMO Style and
+  Harpoon Style the radar ring is yellow and weapon rings are red, as those
+  games draw them; this replaces the ring colors listed above, which remain in
+  the Night theme. Rings are dashed or labelled, so they are not told apart
+  from contacts by color alone.
+- Wording follows CMO and Harpoon: Contact Report, Magazine, Active and Passive
+  for every sensor, and Stop, Creep, Cruise and Flank for speed. The defense
+  posture is shown as **Self-defense**, because CMO uses posture for whether a
+  contact is friendly or hostile. The rule text and the code keep their names.

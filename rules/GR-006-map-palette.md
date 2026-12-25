@@ -30,11 +30,19 @@ JOG is a historical/inactive specification, not a universal CADRG color requirem
 
 These references inform the original game's dark cartographic palette; exact GCCS values were not verified. The sRGB colors and broad height/depth intervals are game visualization choices, not a certified military or ECDIS palette, navigational safety limits, or a claim of MIL-STD-2525 compliance. Keep tactical affiliation colors independent of geography.
 
-## Bathymetric colour schemes
+## Themes and map color schemes
 
-The Map menu exposes three client-side presets under **Map Colour Scheme**:
+The client has three themes under **Map > Theme** (2.5, 2026-12-25): CMO Style, the
+default, Harpoon Style, and Night. A theme sets the panels, lists, unit colors, range
+rings and map together; see `client/v2/Theme.hpp`. Harpoon Style takes its ring colors
+from the Harpoon Classic 97 manual (weapons red, active sensors yellow); its sea, land and
+panel colors are an approximation. `test_theme` checks that every theme is readable.
 
-- **Night** is the startup default from 2.5 (2026-12-25). It is a low-contrast dark chart, so units, rings and labels are the brightest things on the map. It keeps the full depth sequence and also replaces the land, coastline and elevation colors. Its values are in the optional `night` section of the palette file; a file without that section still loads and uses the built-in values.
+**Map > Map Color Scheme** follows the theme, or is one of:
+
+- **CMO Style** and **Harpoon Style** replace depth, land, coastline and elevation colors. Their values are in the optional `cmo` and `harpoon` sections of the palette file.
+
+- **Night** is a low-contrast dark chart, so units, rings and labels are the brightest things on the map. It keeps the full depth sequence and also replaces the land, coastline and elevation colors. Its values are in the optional `night` section of the palette file; a file without that section still loads and uses the built-in values.
 - **Dark Blue** (formerly listed as Default Map) retains the original dark blue depth palette.
 - **ONC** uses a lighter coastal/shelf blue that transitions to progressively darker blue offshore. Its graticule is a restrained blue overprint, coordinate labels and scale lettering use a pale blue-gray ink with a dark contrast stroke. Tactical contact colours remain independent.
 
