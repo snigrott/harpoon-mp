@@ -228,7 +228,11 @@ json track_json(const TrackState& t) {
       {"esm_lob_max_range_nm",t.esm_lob_max_range_nm},{"esm_bearing2_deg",t.esm_bearing2_deg},
       {"esm_bearing2_origin_x_nm",t.esm_bearing2_origin_x_nm},{"esm_bearing2_origin_y_nm",t.esm_bearing2_origin_y_nm},
       {"x_nm",t.x_nm},{"y_nm",t.y_nm},{"heading_deg",t.heading_deg},{"speed_kts",t.speed_kts},
-      {"missile_impact_sec",t.missile_estimated_impact_sec},{"dp",t.dp},{"max_dp",t.max_dp},
+      {"missile_impact_sec",t.missile_estimated_impact_sec},
+      {"elevation_controllable",bool(t.elevation_controllable)},{"elevation_m",t.elevation_m},
+      {"ordered_elevation_m",t.ordered_elevation_m},{"vertical_rate_mps",t.vertical_rate_mps},
+      {"min_elevation_m",t.min_elevation_m},{"max_elevation_m",t.max_elevation_m},{"em_mast",bool(t.em_mast_deployed)},
+     {"dp",t.dp},{"max_dp",t.max_dp},
       {"chaff_count",t.chaff_count},{"chaff_active",bool(t.chaff_active)},{"gun_cooldown_sec",t.gun_cooldown_sec},
       {"gun_range_nm",t.gun_range_nm},{"missile_ammo",t.missile_ammo},{"alt_missile_ammo",t.alt_missile_ammo},
       {"gun_ammo",t.gun_ammo},{"salvo_cooldown_sec",t.salvo_cooldown_sec},{"weapon_range_nm",t.weapon_range_nm},
@@ -271,6 +275,12 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
     if(!std::isfinite(c.target_heading_deg)||!std::isfinite(c.target_speed_kts)||
        c.target_heading_deg<0||c.target_heading_deg>=360||c.target_speed_kts<0||c.target_speed_kts>1000)return false;
     if(j.contains("target_handle")){try{c.target_contact_handle=j["target_handle"].is_string()?std::stoull(j["target_handle"].get<std::string>()):j["target_handle"].get<uint64_t>();}catch(...){return false;}}
+    if(j.contains("elevation_m")&&j["elevation_m"].is_number()){
+      c.target_elevation_m=j["elevation_m"].get<float>();
+      if(!std::isfinite(c.target_elevation_m))return false;
+      c.set_elevation=1;
+    }
+    if(j.contains("raise_mast")&&j["raise_mast"].is_boolean())c.mast_order=j["raise_mast"].get<bool>()?MastOrder::Raise:MastOrder::Lower;
     if(j.contains("emcon_order")&&j["emcon_order"].is_number_integer())c.emcon_order=static_cast<EmconModeOrder>(std::clamp(j["emcon_order"].get<int>(),0,3));
     if(j.contains("action")&&j["action"].is_string()){
       const auto a=j["action"].get<std::string>();

@@ -4328,6 +4328,109 @@ int main() {
         check(listening.blue_contacts.count(emitter.id) == 1);
     }
 
+    // GR-017: climb and dive follow physical limits and level off as ordered.
+    {
+        namespace vm = game_vertical_motion;
+        const auto settle = [](GameVerticalState& state, const vm::Limits& limits,
+                               double speed_mps, double dt, double limit_sec) {
+            double fastest = 0.0, previous = vm::elevation_m(state);
+            for (double t = 0.0; t < limit_sec; t += dt) {
+                vm::advance(state, limits, speed_mps, dt);
+                const double now = vm::elevation_m(state);
+                fastest = std::max(fastest, std::abs(now - previous) / dt);
+                previous = now;
+                if (now == *state.ordered_elevation_m) return std::pair{t + dt, fastest};
+            }
+            return std::pair{-1.0, fastest};
+        };
+        const auto boat = vm::submarine_limits(400.0);
+        double slow_time = 0.0;
+        for (const double knots : {5.0, 20.0}) {
+            GameVerticalState state{};
+            state.domain = OperatingDomain::Periscope;
+            state.depth_m = vm::PERISCOPE_DEPTH_M;
+            state.em_mast_deployed = true;
+            state.ordered_elevation_m = -200.0;
+            const auto [seconds, fastest] = settle(state, boat, units::knots_to_mps(knots), 0.1, 2000.0);
+            check(seconds > 0.0 && state.depth_m == 200.0 && state.vertical_rate_mps == 0.0);
+            check(fastest <= units::knots_to_mps(knots) * 0.2589 + 1e-6);
+            check(state.domain == OperatingDomain::Submerged && !state.em_mast_deployed);
+            if (slow_time > 0.0) check(seconds < slow_time / 2.0); // Speed drives the planes.
+            slow_time = seconds;
+        }
+        // Tick length does not change the outcome, and neither overshoots.
+        for (const double dt : {0.05, 1.0}) {
+            GameVerticalState state{};
+            state.domain = OperatingDomain::Air;
+            state.altitude_m = 150.0;
+            state.ordered_elevation_m = 1000.0;
+            const auto limits = vm::aircraft_limits(3000.0, 7.0);
+            const auto [seconds, fastest] = settle(state, limits, 40.0, dt, 400.0);
+            check(std::abs(seconds - 850.0 / 7.0) < 10.0 && fastest <= 7.0 + 1e-6);
+            check(*state.altitude_m == 1000.0);
+        }
+        // No order, no motion: scenario states are left exactly as authored.
+        GameVerticalState idle{};
+        idle.domain = OperatingDomain::Submerged;
+        vm::advance(idle, boat, 5.0, 1.0);
+        check(idle.domain == OperatingDomain::Submerged && idle.depth_m == 0.0);
+    }
+
+    // GR-017 through player orders: limits, masts, and privacy.
+    {
+        Simulation dive;
+        Entity boat{};
+        boat.id = 9800; boat.side = Side::Blue; boat.is_submarine = true;
+        boat.max_speed_kts = 30.0; boat.speed_kts = 10.0;
+        boat.vertical.domain = OperatingDomain::Submerged; boat.vertical.depth_m = 60.0;
+        boat.vertical_limits = game_vertical_motion::submarine_limits(300.0);
+        Entity watcher{};
+        watcher.id = 9801; watcher.side = Side::Red; watcher.x_nm = 3.0;
+        watcher.visual_sensors = {VisualSensorRuntime{}};
+        dive.entities = {boat, watcher};
+        const auto order = [&](std::optional<float> elevation, MastOrder mast, uint32_t id = 9800) {
+            CommandPacket command{};
+            command.controlled_id = id;
+            command.target_heading_deg = 0.0f; command.target_speed_kts = 10.0f;
+            command.set_elevation = elevation ? 1 : 0;
+            command.target_elevation_m = elevation.value_or(0.0f);
+            command.mast_order = mast;
+            command.defense = DefenseDoctrine{}; command.offense = OffenseDoctrine{};
+            dive.queue_command(Side::Blue, command);
+            dive.tick(1.0);
+        };
+        const auto run = [&](int seconds) { for (int i = 0; i < seconds; ++i) dive.tick(1.0); };
+        auto& state = dive.entities[0].vertical;
+        order(std::nullopt, MastOrder::Raise);
+        check(!state.em_mast_deployed); // Too deep.
+        order(-18.0f, MastOrder::Preserve);
+        check(state.domain == OperatingDomain::Submerged); // Takes time.
+        run(240);
+        check(state.depth_m == 18.0 && state.domain == OperatingDomain::Periscope);
+        order(std::nullopt, MastOrder::Raise);
+        check(state.em_mast_deployed && state.electromagnetic_exposed());
+        check(dive.red_contacts.empty());
+        order(0.0f, MastOrder::Preserve);
+        run(240);
+        check(state.domain == OperatingDomain::Surface && dive.red_contacts.count(9800) == 1);
+        order(-9000.0f, MastOrder::Preserve); // Held at the limit.
+        run(900);
+        check(state.depth_m == 300.0 && !state.em_mast_deployed);
+        order(std::numeric_limits<float>::quiet_NaN(), MastOrder::Preserve); // Rejected.
+        check(state.ordered_elevation_m == -300.0);
+        // The owner sees depth; an opponent never does.
+        const auto own = dive.build_snapshot(Side::Blue);
+        check(own.tracks[0].elevation_controllable == 1 && own.tracks[0].elevation_m == -300.0f);
+        order(0.0f, MastOrder::Preserve);
+        run(1200);
+        const auto theirs = dive.build_snapshot(Side::Red);
+        for (size_t i = 0; i < theirs.track_count; ++i) {
+            if (theirs.tracks[i].id == watcher.id) continue;
+            check(theirs.tracks[i].elevation_controllable == 0 && theirs.tracks[i].max_elevation_m == 0.0f);
+            check(theirs.tracks[i].elevation_m == 0.0f && theirs.tracks[i].min_elevation_m == 0.0f);
+        }
+    }
+
     // Missed-roll retention is bounded, and is not granted to a lost signal.
     {
         Entity platform{};

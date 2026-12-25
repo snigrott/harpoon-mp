@@ -69,6 +69,11 @@
         "radar_signature"
       ],
       "properties": {
+        "max_depth_m": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 20,
+          "description": "Submarines only. Deepest depth that can be ordered, in metres. Omit or null to use the provisional game default."
+        },
         "max_speed_kts": {
           "type": "number",
           "exclusiveMinimum": 0,

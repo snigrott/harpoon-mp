@@ -61,6 +61,10 @@ struct GameVerticalState {
     // uncapped air-search envelope; do not invent altitude for them.
     std::optional<double> altitude_m;
     bool em_mast_deployed = false;
+    double depth_m = 0.0; // Submarines only; positive down.
+    // GR-017 vertical order and motion; elevation is negative below the sea.
+    std::optional<double> ordered_elevation_m;
+    double vertical_rate_mps = 0.0; // Positive up.
 
     bool electromagnetic_exposed() const {
         return domain != OperatingDomain::Submerged &&

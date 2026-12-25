@@ -1,4 +1,5 @@
 #include "MainWindow.hpp"
+#include "../../shared/game_vertical_motion.hpp"
 #include "TacticalPlotWidget.hpp"
 #include "database_maintenance.hpp"
 #include "contact_presentation.hpp"
@@ -14,6 +15,7 @@
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QDoubleSpinBox>
+#include <QScrollArea>
 #include <QComboBox>
 #include <QStandardItemModel>
 #include <QCheckBox>
@@ -85,6 +87,18 @@ void MainWindow::buildInterface() {
     radarEmission_ = new QLabel("No controlled ship", statusGroup);
     statusForm->addRow("Course", heading_);
     statusForm->addRow("Speed", speed_);
+    elevationPreset_ = new QComboBox(statusGroup);
+    elevation_ = new QDoubleSpinBox(statusGroup);
+    elevation_->setDecimals(0); elevation_->setSuffix(" m"); elevation_->setSingleStep(10);
+    elevation_->setKeyboardTracking(false); // Order the finished number, not each digit.
+    elevationStatus_ = new QLabel("Surface", statusGroup);
+    mast_ = new QCheckBox("Raise mast (periscope depth only)", statusGroup);
+    mast_->setToolTip("Needed for radar and ESM at periscope depth. Lowered automatically when the submarine leaves it.");
+    statusForm->addRow("Go to", elevationPreset_);
+    statusForm->addRow("Depth / altitude", elevation_);
+    statusForm->addRow("Current", elevationStatus_);
+    statusForm->addRow(mast_);
+    refreshElevation(nullptr);
     statusForm->addRow("EMCON", emcon_);
     emcon_->setToolTip("Ship-level EMCON for fitted radars and active-capable sonars. Mixed is a derived status, not an order.");
     statusForm->addRow("Radar emission", radarEmission_);
@@ -115,7 +129,14 @@ void MainWindow::buildInterface() {
     layout->addWidget(doctrineGroup);
 
     layout->addStretch(1);
-    commandDock->setWidget(panel);
+    // Scroll rather than overlap the docks below when the window is short.
+    auto* commandScroll = new QScrollArea(commandDock);
+    commandScroll->setWidgetResizable(true);
+    commandScroll->setFrameShape(QFrame::NoFrame);
+    commandScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    commandScroll->setWidget(panel);
+    commandScroll->setMinimumWidth(panel->minimumSizeHint().width());
+    commandDock->setWidget(commandScroll);
     addDockWidget(Qt::RightDockWidgetArea, commandDock);
 
     // Keep the catalogue-backed inventory in its own wide dock. This gives
@@ -430,6 +451,20 @@ void MainWindow::buildInterface() {
             [this](double) { if (syncedOrders_) sendCommand(); });
     connect(speed_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             [this](double) { if (syncedOrders_) sendCommand(); });
+    connect(elevation_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [this](double value) {
+        if (!syncedOrders_ || !elevation_->isEnabled()) return;
+        pendingElevation_ = static_cast<float>((elevationIsDepth_ ? -value : value) / elevationUnitsPerMetre_);
+        sendCommand();
+    });
+    connect(elevationPreset_, qOverload<int>(&QComboBox::activated), this, [this](int index) {
+        const QVariant value = elevationPreset_->itemData(index);
+        if (value.isValid()) elevation_->setValue(value.toDouble());
+        elevationPreset_->setCurrentIndex(0);
+    });
+    connect(mast_, &QCheckBox::clicked, this, [this](bool raise) {
+        pendingMast_ = raise ? MastOrder::Raise : MastOrder::Lower;
+        sendCommand();
+    });
     connect(emcon_, qOverload<int>(&QComboBox::currentIndexChanged), this,
             [this](int i) {
                 if (syncedOrders_ && connected_ && i >= 0 && i <= 2)
@@ -837,7 +872,9 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 const QSignalBlocker b11(missileReserve_);
                 const QSignalBlocker b12(autoGuns_);
                 heading_->setValue(t.heading_deg);
+                speed_->setMaximum(t.is_aircraft ? 1000.0 : 60.0);
                 speed_->setValue(t.speed_kts);
+                configureElevation(t);
                 emcon_->setCurrentIndex(static_cast<int>(t.radar_emcon));
                 defensePosture_->setCurrentIndex(static_cast<int>(t.defense.posture));
                 autoChaff_->setChecked(t.defense.auto_chaff != 0);
@@ -854,6 +891,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         }
     }
 
+    refreshElevation(controlled);
     if (controlled) {
         const auto summary = summarize_ship_emcon(controlled->sensors, controlled->sensor_count);
         const int displayedMode = summary == EmconDisplayMode::Unavailable
@@ -881,6 +919,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
 
 void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t targetHandle, EmconModeOrder emconOrder,
                              SensorFamily sensorFamily, uint32_t sensorId, EmconMode sensorMode) {
+    const auto elevation = std::exchange(pendingElevation_, std::nullopt);
+    const auto mast = std::exchange(pendingMast_, MastOrder::Preserve);
     if (debugView_) return;
     if (!connected_ || !peer_) {
         statusBar()->showMessage("No server connection — command not sent", 3000);
@@ -891,6 +931,9 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     command.controlled_id = controlledId_;
     command.target_heading_deg = static_cast<float>(heading_->value());
     command.target_speed_kts = static_cast<float>(speed_->value());
+    command.set_elevation = elevation ? 1 : 0;
+    command.target_elevation_m = elevation.value_or(0.0f);
+    command.mast_order = mast;
     command.target_contact_handle = targetHandle;
     command.emcon_order = emconOrder;
     command.sensor_family = sensorFamily; command.set_sensor_emcon = sensorFamily != SensorFamily::None;
@@ -917,6 +960,59 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     }
     enet_host_flush(client_);
     if (action == 0) statusBar()->showMessage("Ship control updated", 1200);
+}
+
+// Set up the depth or altitude controls for a newly selected own unit.
+void MainWindow::configureElevation(const TrackState& own) {
+    const QSignalBlocker block(elevation_);
+    elevationIsDepth_ = own.is_submarine != 0;
+    elevationUnitsPerMetre_ = elevationIsDepth_ ? 1.0 : 1.0 / 0.3048;
+    elevation_->setSuffix(elevationIsDepth_ ? " m" : " ft");
+    elevation_->setSingleStep(elevationIsDepth_ ? 10 : 100);
+    elevationPreset_->clear();
+    elevationPreset_->addItem("Choose...");
+    if (!own.elevation_controllable) return;
+    const auto add = [this](const QString& name, double value) {
+        if (value < elevation_->minimum() || value > elevation_->maximum()) return;
+        elevationPreset_->addItem(QString("%1 (%2%3)").arg(name).arg(value, 0, 'f', 0).arg(elevation_->suffix()), value);
+    };
+    if (elevationIsDepth_) {
+        elevation_->setRange(0.0, std::floor(-own.min_elevation_m));
+        add("Surface", 0); add("Periscope", game_vertical_motion::PERISCOPE_DEPTH_M); add("Shallow", 60); add("Deep", 200);
+        add("Maximum depth", elevation_->maximum());
+    } else {
+        elevation_->setRange(std::ceil(own.min_elevation_m * elevationUnitsPerMetre_),
+                             std::floor(own.max_elevation_m * elevationUnitsPerMetre_));
+        add("Very low", 100); add("Low", 500); add("Medium", 3000); add("High", 10000);
+        add("Ceiling", elevation_->maximum());
+    }
+    elevation_->setValue(std::abs(own.ordered_elevation_m) * elevationUnitsPerMetre_);
+}
+
+void MainWindow::refreshElevation(const TrackState* own) {
+    const bool controllable = own && own->elevation_controllable && connected_ && !debugView_;
+    elevation_->setEnabled(controllable);
+    elevationPreset_->setEnabled(controllable);
+    const bool submarine = own && own->is_submarine;
+    const bool periscope = submarine &&
+        game_vertical_motion::domain_at_depth(-own->elevation_m) == OperatingDomain::Periscope;
+    {
+        const QSignalBlocker block(mast_);
+        mast_->setChecked(own && own->em_mast_deployed);
+    }
+    mast_->setEnabled(controllable && periscope);
+    if (!own) elevationStatus_->setText("No controlled unit");
+    else if (!own->elevation_controllable) elevationStatus_->setText("Surface");
+    else {
+        const double scale = submarine ? 1.0 : 1.0 / 0.3048;
+        const QString unit = submarine ? "m" : "ft";
+        const double rate = own->vertical_rate_mps;
+        const QString motion = std::abs(rate) < 0.05 ? QString("level")
+            : submarine ? QString("%1 %2 m/s").arg(rate > 0 ? "rising" : "diving").arg(std::abs(rate), 0, 'f', 1)
+            : QString("%1 %2 ft/min").arg(rate > 0 ? "climbing" : "descending").arg(std::abs(rate) * scale * 60, 0, 'f', 0);
+        elevationStatus_->setText(QString("%1 %2 %3, %4").arg(std::abs(own->elevation_m) * scale, 0, 'f', 0)
+            .arg(unit).arg(submarine ? "deep" : "high").arg(motion));
+    }
 }
 
 void MainWindow::setContactAffiliation(uint64_t targetHandle, ContactAffiliation affiliation) {

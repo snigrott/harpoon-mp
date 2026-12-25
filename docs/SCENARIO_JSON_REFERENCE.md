@@ -45,13 +45,17 @@ positions currently project onto the existing local flat map; this is not
 spherical navigation. Negative local coordinates are valid.
 `visibility_nm` / `visibility_m`, `sea_state`, time metadata, side lists,
 sonar, OECM and EMCON inheritance are reserved or descriptive in the present
-runtime; accepting them does not mean they affect simulation. Aircraft altitude,
-submarine depth and other future fields must not be treated as implemented.
+runtime; accepting them does not mean they affect simulation. Other future fields
+must not be treated as implemented.
+
+`altitude_m` (aircraft) and `depth_m` (submarines) set the starting height or
+depth in metres; see [GR-017](../rules/GR-017-altitude-and-depth.md). `depth_m`
+must agree with `operating_domain` when both are given.
 
 `scenarios/twoship_sonar.json` is a prepared passive-sonar ASW fixture using a
 Krivak I and Victor III at 5 nm. It records the intended passive sonar EMCON
-settings, but is not yet an executable sonar test: sonar detection, sonar EMCON
-loading and submarine depth are not implemented in the current runtime. Keep it
+settings, but is not yet an executable sonar test: sonar EMCON
+loading is not implemented in the current runtime. Keep it
 separate from `scenarios/twoship.json`, which remains the radar/ESM test.
 
 Example of alternative navigation inputs (use one):

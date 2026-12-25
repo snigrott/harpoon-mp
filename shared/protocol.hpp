@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 19;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 20;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -175,6 +175,7 @@ struct WeaponState {
 
 constexpr uint8_t MAX_TRACK_WEAPONS = 64;
 
+enum class MastOrder : uint8_t { Preserve = 0, Lower = 1, Raise = 2 };
 struct CommandPacket {
     PacketType type = PacketType::CommandOrder;
     uint32_t controlled_id;     // Friendly platform receiving this command
@@ -194,6 +195,10 @@ struct CommandPacket {
     ContactAffiliation contact_affiliation = ContactAffiliation::Unknown;
     DefenseDoctrine defense;
     OffenseDoctrine offense;
+    // GR-017. Elevation is metres above (+) or below (-) mean sea level.
+    uint8_t set_elevation = 0;
+    float target_elevation_m = 0.0f;
+    MastOrder mast_order = MastOrder::Preserve;
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
@@ -239,6 +244,14 @@ struct TrackState {
     // Friendly missiles only: current straight-line time to the assigned
     // target at missile speed. Negative means unavailable/not applicable.
     float missile_estimated_impact_sec = -1.0f;
+    // Own units only (GR-017); a contact's height or depth is never sent.
+    uint8_t elevation_controllable = 0;
+    uint8_t em_mast_deployed = 0;
+    float elevation_m = 0.0f;
+    float ordered_elevation_m = 0.0f;
+    float vertical_rate_mps = 0.0f;
+    float min_elevation_m = 0.0f;
+    float max_elevation_m = 0.0f;
     int16_t dp;
     int16_t max_dp;
     uint8_t chaff_count;

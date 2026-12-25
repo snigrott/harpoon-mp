@@ -4,6 +4,7 @@
 #include "display_history.hpp"
 #include "snapshot_diagnostics.hpp"
 
+#include <optional>
 #include <QMainWindow>
 #include <enet/enet.h>
 #include <QTimer>
@@ -77,6 +78,17 @@ private:
     QLabel* connectionLabel_{nullptr};
     QDoubleSpinBox* heading_{nullptr};
     QDoubleSpinBox* speed_{nullptr};
+    // GR-017: a positive depth or altitude in metres, whichever applies.
+    QDoubleSpinBox* elevation_{nullptr};
+    QComboBox* elevationPreset_{nullptr};
+    QLabel* elevationStatus_{nullptr};
+    QCheckBox* mast_{nullptr};
+    bool elevationIsDepth_{false};
+    double elevationUnitsPerMetre_{1.0}; // Aircraft altitude is shown in feet (GR-009).
+    std::optional<float> pendingElevation_;
+    MastOrder pendingMast_{MastOrder::Preserve};
+    void configureElevation(const TrackState& own);
+    void refreshElevation(const TrackState* own);
     QComboBox* emcon_{nullptr};
     QLabel* radarEmission_{nullptr};
     QComboBox* defensePosture_{nullptr};

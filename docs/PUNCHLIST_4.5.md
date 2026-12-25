@@ -267,7 +267,10 @@ The initial torpedo scope is deliberately limited to surface-target torpedoes an
 - [ ] Keep chart palettes/depth bands consistent with the selected chart model, including ONC-like and dark equivalents and the agreed smaller-scale chart representation.
 - [ ] Add geographic gameplay effects only after display geometry and source data are accepted.
 - [ ] Review catalogue provenance, schema coverage, ID registry, duplicate records, missing fields, invalid fits and scenario references.
-- [ ] Add GR-002 aircraft altitude behavior as an explicit rules/implementation/acceptance item.
+- [x] Altitude and depth stage 1 (GR-017): motion, limits, orders and controls.
+- [ ] Live acceptance of GR-017 stage 1 by players.
+- [ ] Altitude and depth stage 2: physical horizon, slant range, low-altitude clutter, 3D radar height, missile climb and descent.
+- [ ] Altitude and depth stage 3: thermal layer, array depth, cavitation, weapon depth limits.
 - [ ] Ensure GR-013 and GR-014 are correctly indexed and cross-referenced in the rules index.
 - [ ] Expand scenario validation without ship-specific gameplay exceptions.
 

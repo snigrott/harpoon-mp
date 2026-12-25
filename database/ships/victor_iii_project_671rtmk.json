@@ -236,6 +236,7 @@
   "game_attributes": {
     "damage_points": 390,
     "radar_signature": "small",
+    "max_depth_m": 400,
     "max_speed_kts": 30,
     "acoustic_model": {
       "passive_noise_class": "quiet",

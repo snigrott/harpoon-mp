@@ -1,4 +1,5 @@
 #pragma once
+#include "game_vertical_motion.hpp"
 #include "protocol.hpp"
 #include "scenario_units.hpp"
 #include "contact_designator.hpp"
@@ -136,6 +137,7 @@ struct Entity {
     // GR-001: independent game category, never inferred from signature.
     GameHorizonCategory game_horizon_category = GameHorizonCategory::Standard;
     GameVerticalState vertical;
+    game_vertical_motion::Limits vertical_limits{}; // GR-017; set for catalogue aircraft and submarines.
 
     // Minimal EMCON scheduler for periodic short radar transmissions.
     EmconMode emcon_mode = EmconMode::Passive;
@@ -760,6 +762,42 @@ public:
                         throw std::runtime_error("altitude_m requires AIR operating domain");
                     ent.vertical.altitude_m = unit.at("altitude_m").get<double>();
                 }
+                if (ent.is_submarine) {
+                    double max_depth = game_vertical_motion::DEFAULT_MAX_DEPTH_M;
+                    if (attrs.contains("max_depth_m") && !attrs["max_depth_m"].is_null())
+                        max_depth = attrs["max_depth_m"].get<double>();
+                    if (!std::isfinite(max_depth) || max_depth <= game_vertical_motion::PERISCOPE_LIMIT_M)
+                        throw std::runtime_error("invalid max_depth_m for ship " + std::to_string(ship_id));
+                    ent.vertical_limits = game_vertical_motion::submarine_limits(max_depth);
+                    if (unit.contains("depth_m")) {
+                        scenario_units::validate_number(unit, "depth_m", 0.0, max_depth);
+                        ent.vertical.depth_m = unit.at("depth_m").get<double>();
+                        const auto domain = game_vertical_motion::domain_at_depth(ent.vertical.depth_m);
+                        if (unit.contains("operating_domain") && domain != ent.vertical.domain)
+                            throw std::runtime_error("depth_m does not match operating_domain");
+                        ent.vertical.domain = domain;
+                    } else {
+                        ent.vertical.depth_m =
+                            ent.vertical.domain == OperatingDomain::Surface ? 0.0 :
+                            ent.vertical.domain == OperatingDomain::Periscope
+                                ? game_vertical_motion::PERISCOPE_DEPTH_M
+                                : std::min(max_depth, game_vertical_motion::DEFAULT_SUBMERGED_DEPTH_M);
+                    }
+                } else if (unit.contains("depth_m")) {
+                    throw std::runtime_error("depth_m requires a submarine");
+                }
+                if (ent.vertical.domain == OperatingDomain::Air) {
+                    double ceiling = game_vertical_motion::DEFAULT_CEILING_M, climb = 7.0;
+                    if (attrs.contains("max_altitude_ft") && attrs["max_altitude_ft"].is_number())
+                        ceiling = attrs["max_altitude_ft"].get<double>() * 0.3048;
+                    if (attrs.contains("climb_rate_mps") && attrs["climb_rate_mps"].is_number())
+                        climb = attrs["climb_rate_mps"].get<double>();
+                    if (!std::isfinite(ceiling) || ceiling <= game_vertical_motion::MIN_FLIGHT_ALTITUDE_M ||
+                        !std::isfinite(climb) || climb <= 0.0)
+                        throw std::runtime_error("invalid ceiling or climb rate for aircraft " + std::to_string(ship_id));
+                    ent.vertical_limits = game_vertical_motion::aircraft_limits(
+                        std::max(ceiling, ent.vertical.altitude_m.value_or(0.0)), climb);
+                }
                 ent.vertical.em_mast_deployed = unit.value("em_mast_deployed", false);
                 if (ent.vertical.em_mast_deployed && ent.vertical.domain != OperatingDomain::Periscope)
                     throw std::runtime_error("em_mast_deployed requires PERISCOPE operating domain");
@@ -768,6 +806,8 @@ public:
                 if (ent.vertical.domain == OperatingDomain::Surface) {
                     // The same catalog applies to every surfaced platform.
                     ent.game_horizon_category = resolve_game_horizon_category(attrs, unit);
+                } else if (ent.is_submarine) {
+                    ent.game_horizon_category = resolve_game_horizon_category(attrs, unit); // For surfacing.
                 } else if (unit.contains("game_horizon_category")) {
                     // Validate explicit legacy data, but it does not set the
                     // operating height for AIR, PERISCOPE or SUBMERGED.
@@ -1689,6 +1729,8 @@ private:
             cmd.defense.auto_chaff > 1 || cmd.defense.auto_ciws > 1 || cmd.offense.auto_guns > 1 ||
             cmd.defense.chaff_reserve > 5 || cmd.offense.missile_reserve > 3 ||
             cmd.offense.missile_salvo_size < 1 || cmd.offense.missile_salvo_size > 4 ||
+            cmd.set_elevation > 1 || static_cast<unsigned>(cmd.mast_order) > 2 ||
+            (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m)) ||
             cmd.offense.max_range_pct < 25 || cmd.offense.max_range_pct > 100) return nullptr;
         Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
         if (!ship || !ship->alive || ship->is_missile || ship->side != side) return nullptr;
@@ -1807,8 +1849,35 @@ private:
 
         ship->heading_deg = cmd.target_heading_deg;
         ship->speed_kts = std::fmin(std::fmax(0.0, cmd.target_speed_kts), ship->max_speed_kts);
+        apply_vertical_order(*ship, cmd);
 
         return ship;
+    }
+
+    // GR-017: an order outside the platform's limits is held at the limit.
+    void apply_vertical_order(Entity& unit, const CommandPacket& cmd) {
+        auto& vertical = unit.vertical;
+        if (cmd.set_elevation && unit.vertical_limits.controllable) {
+            const double ordered = std::clamp(static_cast<double>(cmd.target_elevation_m),
+                unit.vertical_limits.min_elevation_m, unit.vertical_limits.max_elevation_m);
+            // Its altitude was never specified, so there is nothing to climb from.
+            if (vertical.domain == OperatingDomain::Air && !vertical.altitude_m)
+                vertical.altitude_m = ordered;
+            if (vertical.ordered_elevation_m != ordered) {
+                vertical.ordered_elevation_m = ordered;
+                log_event("HELM: [%s] %s ordered to %s %.0f m", side_str(unit.side), unit.name,
+                    vertical.domain == OperatingDomain::Air ? "altitude" : "depth", std::abs(ordered));
+            }
+        }
+        if (cmd.mast_order == MastOrder::Preserve) return;
+        const bool raise = cmd.mast_order == MastOrder::Raise;
+        if (raise && vertical.domain != OperatingDomain::Periscope) {
+            log_event("HELM: [%s] %s cannot raise a mast away from periscope depth",
+                side_str(unit.side), unit.name);
+        } else if (vertical.em_mast_deployed != raise) {
+            vertical.em_mast_deployed = raise;
+            log_event("HELM: [%s] %s mast %s", side_str(unit.side), unit.name, raise ? "raised" : "lowered");
+        }
     }
 
     // Manual actions use the already-persisted contact picture, before this
@@ -2078,6 +2147,8 @@ public:
                 units::knots_to_mps(e.speed_kts), dt_sec);
             e.x_nm = units::m_to_nm(next.x_m);
             e.y_nm = units::m_to_nm(next.y_m);
+            game_vertical_motion::advance(e.vertical, e.vertical_limits,
+                units::knots_to_mps(e.speed_kts), dt_sec);
         }
 
         last_tick_phases.push_back(TickPhase::PlannedActions);
@@ -2391,6 +2462,18 @@ private:
                     (persisted_contact && persisted_contact->motion_known
                         ? persisted_contact->estimated_speed_kts : 0.0));
                 t.missile_estimated_impact_sec = -1.0f;
+                if (friendly && !e.is_missile &&
+                    (e.vertical_limits.controllable || e.vertical.altitude_m)) {
+                    const double elevation = game_vertical_motion::elevation_m(e.vertical);
+                    t.elevation_controllable = e.vertical_limits.controllable ? 1 : 0;
+                    t.em_mast_deployed = e.vertical.em_mast_deployed ? 1 : 0;
+                    t.elevation_m = static_cast<float>(elevation);
+                    t.ordered_elevation_m = static_cast<float>(
+                        e.vertical.ordered_elevation_m.value_or(elevation));
+                    t.vertical_rate_mps = static_cast<float>(e.vertical.vertical_rate_mps);
+                    t.min_elevation_m = static_cast<float>(e.vertical_limits.min_elevation_m);
+                    t.max_elevation_m = static_cast<float>(e.vertical_limits.max_elevation_m);
+                }
                 if (friendly && e.is_missile && e.speed_kts > 0.0) {
                     // Before lock, estimate to the launch aim point. A bearing-only
                     // launch has no range, so it has no estimate either.
