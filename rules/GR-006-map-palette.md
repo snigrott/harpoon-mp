@@ -32,7 +32,7 @@ These references inform the original game's dark cartographic palette; exact GCC
 
 ## Bathymetric colour schemes
 
-The View menu exposes three client-side presets under **Map Colour Scheme**:
+The Map menu exposes three client-side presets under **Map Colour Scheme**:
 
 - **Night** is the startup default from 2.5 (2026-12-25). It is a low-contrast dark chart, so units, rings and labels are the brightest things on the map. It keeps the full depth sequence and also replaces the land, coastline and elevation colors. Its values are in the optional `night` section of the palette file; a file without that section still loads and uses the built-in values.
 - **Dark Blue** (formerly listed as Default Map) retains the original dark blue depth palette.
@@ -44,9 +44,9 @@ The bathymetry palette retains the full sequence of depth tints (0, 10, 50, 200,
 
 ## User configuration
 
-The default style is Tactical. Select **View > Map Style > Tactical / Topographic / Bathymetric**. The style is client-local, persists across reloads within the current session, and resets to Tactical on restart. Tactical uses muted flat geography; Topographic is intended for land elevation shading; Bathymetric is intended for water depth shading. All preserve the same tactical symbols and affiliation colors. The open-water background responds to the selected style now; the last two styles explicitly report that geographic data is not loaded.
+The default style is Tactical. Select **Map > Map Style > Tactical / Topographic / Bathymetric**. The style and colour scheme are client-local and are kept between sessions (since 2.5). Tactical uses muted flat geography; Topographic is intended for land elevation shading; Bathymetric is intended for water depth shading. All preserve the same tactical symbols and affiliation colors. The open-water background responds to the selected style now; the last two styles explicitly report that geographic data is not loaded.
 
-Edit [config/map_palette.json](../config/map_palette.json) on each client; loaded at client startup or use View > Reload Map Palette. Client first looks in the process working directory's config folder, then the build-time source folder if not found. Malformed or missing files retain the last good values (built-ins at startup). Reload errors display a warning. No server restart, network changes, or game behavior changes. Use opaque #RRGGBB strings; palettes should retain adequate contrast for existing plot labels and tracks.
+Edit [config/map_palette.json](../config/map_palette.json) on each client; loaded at client startup or use Map > Reload Map Palette. Client first looks in the process working directory's config folder, then the build-time source folder if not found. Malformed or missing files retain the last good values (built-ins at startup). Reload errors display a warning. No server restart, network changes, or game behavior changes. Use opaque #RRGGBB strings; palettes should retain adequate contrast for existing plot labels and tracks.
 
 Schema version 2 keeps the top-level water and land values for Tactical, adds independent base water/land colors for Topographic and Bathymetric under `styles`, and an explicit `below_sea_level` land color. Coastline, contour and no-data colors are shared. Schema version 1 still loads without losing user-defined bands or base colors; all three styles use the v1 base colors until upgraded. Reload is transactional.
 

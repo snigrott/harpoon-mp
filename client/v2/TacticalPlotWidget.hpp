@@ -51,6 +51,7 @@ public:
     MapTool tool() const { return tool_; }
     // Start measuring from a point, or from a track that may move.
     void startMeasurement(const QPointF& worldNm, uint64_t trackId = 0);
+    bool cancelDrag();       // Drops a course being dragged. False when there was none.
     bool clearMeasurement(); // False when there was nothing to clear.
     QPointF worldFromGlobal(const QPoint& globalPosition) const;
     void centerOn(const QPointF& worldNm);
@@ -66,6 +67,7 @@ public:
 
 signals:
     void contactSelected(uint64_t id);
+    void contactActivated(uint64_t id); // Double-clicked.
     void coursePlotted(double worldXNm, double worldYNm);
     void toolChanged(MapTool tool);
     void followChanged(uint64_t id);
@@ -76,6 +78,8 @@ protected:
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
+    void mouseDoubleClickEvent(QMouseEvent* event) override;
+    void leaveEvent(QEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
 
 private:
@@ -88,6 +92,8 @@ private:
     QRectF overviewRect() const;
     void drawToolLine(QPainter& painter, const QPointF& fromNm, const QPointF& toNm, const QString& label) const;
     void drawTools(QPainter& painter);
+    void panByPixels(const QPointF& delta);
+    void updatePointer();
     void drawOverview(QPainter& painter);
     void drawTrack(QPainter& painter, const TrackState& track, bool historical, double fadeAlpha = 1.0);
     void drawLabels(QPainter& painter);
@@ -130,6 +136,11 @@ private:
     QPointF lastMousePosition_{};
     QPointF rightPressPosition_{};
     bool rightDragged_{false};
+    // Left button: a press on an own ship may become a course, and a press on
+    // open water may become a pan. Neither starts until the pointer has moved.
+    enum class LeftDrag : uint8_t { None, MayPlot, Plotting, MayPan, Panning };
+    LeftDrag leftDrag_{LeftDrag::None};
+    QPointF leftPressPosition_{};
 
     struct Anchor { QPointF worldNm; uint64_t trackId{0}; }; // Follows its track while that is held.
     MapTool tool_{MapTool::Select};

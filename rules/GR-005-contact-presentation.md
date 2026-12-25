@@ -176,3 +176,14 @@ Presentation only. No detection, tracking, release, protocol or database change.
   other, with a thin line when one has to sit further away. Missiles flying
   together share one counted label.
 - God Mode keeps full labels and draws no rings.
+
+## 2.5 map window and mouse orders (2026-12-25)
+
+- The map fills the main window. Panels are stacked tabs that can be popped out.
+- The former View menu is now **Map** (rings, contact display, symbols, style,
+  colours) and **Panels**. Read "View >" above accordingly.
+- Range ring, contact display and symbol choices are now kept between sessions
+  on each client. This replaces "session-local" above.
+- Dragging from an own ship orders a course, by the same path as Plot Course.
+  Selecting, panning and double-clicking send no order. A double-click on a
+  contact opens the Engage window; nothing fires without its Fire button.
