@@ -8,7 +8,7 @@
     "url": "https://cmano-db.com/ship/664/"
   },
   "description": "Single 76 mm dual-purpose gun.",
-  "notes": "2026-12-25 data review: 6 nm surface range, 2-round burst and 1 s interval are published CMO values; damage 2 is the CMO value for the equivalent H/PJ-26 two-round burst. PROVISIONAL: AA strength 3.9 copies the catalogue AK-726. Exact CMO weapon ID unverified, so a Harpoon-MP ID is used.",
+  "notes": "2026-12-25 data review: 6 nm surface range, 2-round burst and 1 s interval are published CMO values; damage 2 is the CMO value for the equivalent H/PJ-26 two-round burst. PROVISIONAL: AA strength 3.9 copies the catalogue AK-726. Exact CMO weapon ID unverified, so a Harpoon-MP ID is used. 2026-12-25 published values: max_range_nm 6 to 7.4, harpoon_aa_strength 3.9 to 3.0 (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet). Damage is unchanged.",
   "game_attributes": {
     "target_domains": [
       "air",
@@ -16,11 +16,11 @@
       "land"
     ],
     "min_range_nm": 0,
-    "max_range_nm": 6,
+    "max_range_nm": 7.4,
     "damage_dp": 2,
     "rounds_per_salvo": 2,
     "reload_sec": 1,
-    "harpoon_aa_strength": 3.9,
+    "harpoon_aa_strength": 3.0,
     "autonomous_ciws": false,
     "sea_skimmer_capable": false,
     "caliber_mm": 76,
@@ -42,5 +42,33 @@
       "confidence": "medium",
       "notes": "Director-controlled gunfire; not a guided projectile."
     }
+  },
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "range_bands": [
+      {
+        "band": "short",
+        "to_kyd": 4.5,
+        "damage": 17
+      },
+      {
+        "band": "medium",
+        "to_kyd": 9,
+        "damage": 14
+      },
+      {
+        "band": "long",
+        "to_kyd": 12,
+        "damage": 12
+      },
+      {
+        "band": "extreme",
+        "to_kyd": 15,
+        "damage": 11
+      }
+    ],
+    "max_altitude": "high",
+    "air_range_kyd": 7,
+    "aa_strength": 3.0
   }
 }

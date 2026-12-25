@@ -1,0 +1,35 @@
+{
+  "sensor_id": 999000046,
+  "name": "Monolit-T",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Active channel of the Monolit-T targeting complex [Band Stand]",
+  "game_attributes": {
+    "max_range_nm": 80,
+    "active": true,
+    "passive": false,
+    "radar_generation": 3
+  },
+  "source_parameters": {
+    "scan_interval_sec": 3,
+    "capabilities": [
+      "surface_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "published",
+    "method": "Read from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Rassvet sheet.",
+    "model_version": "harpoon-v-2026-03",
+    "surface_detection_range_nm": {
+      "large": 80,
+      "medium": 80,
+      "small": 61,
+      "very_small": 34,
+      "stealthy": 19
+    }
+  },
+  "notes": "Ranges and generation: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Rassvet sheet. The 3 s scan interval is an estimate."
+}

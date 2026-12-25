@@ -1,0 +1,71 @@
+{
+  "weapon_id": 999000054,
+  "name": "9M33M2 Osa-MA [SA-N-4 Gecko]",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Short-range naval SAM, improved Osa-M",
+  "game_attributes": {
+    "target_domains": [
+      "air",
+      "surface"
+    ],
+    "min_range_nm": 0.5,
+    "max_range_nm": 6.5,
+    "speed_kts": 1650,
+    "damage_dp": 14,
+    "guidance": "CLOS (Command to Line-of-Sight)",
+    "role": "surface_to_air",
+    "fire_control": {
+      "status": "complete",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "air_tracking",
+        "command_guidance"
+      ],
+      "post_launch_support": [
+        "command_link",
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "high",
+      "notes": "Command-to-line-of-sight guidance requires the launching system to track the target and missile and provide steering commands throughout engagement. A compatible air-target tracking/command director is required; exact director identity and channel count are platform-fit data."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "command_guided"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "Command-to-line-of-sight guidance uses external tracking and command guidance. The missile receives steering commands; no onboard radar seeker emission is identified. ESM may detect applicable platform/director emissions, not a missile seeker transmission."
+    },
+    "radar_signature": "very_small",
+    "hit_probability": 0.7,
+    "reload_sec": 5,
+    "sea_skimmer_capable": false,
+    "target_altitude_max_m": 5000
+  },
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "min_range_nm": 0.5,
+    "max_range_nm": 6.5,
+    "speed_kts": 1650,
+    "air_to_air_rating": 2.5,
+    "anti_ship": {
+      "min_range_nm": 0.5,
+      "max_range_nm": 6.5,
+      "damage": "18+D6/3",
+      "seeker_generation": 2
+    },
+    "radar_size": "very_small",
+    "altitude_envelope": "partial sea-skimmer to medium"
+  },
+  "notes": "Range and speed: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Rassvet sheet. Damage is an estimate on the catalogue's current scale; harpoon_v holds the published figure for the planned conversion. The rest matches the catalogue's Osa-M. The published partial ability against sea-skimmers is not modelled."
+}

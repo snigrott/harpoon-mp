@@ -1,0 +1,251 @@
+{
+  "ship_id": 999000058,
+  "name": "MRK Rassvet [Pr.1234.1 Nanuchka III, Monolit-T / Osa-MA]",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "notes": "Project 1234.1 rocket cutter Rassvet as fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Length and damage points (160) are CMO values for platform 68, seen in a search result for a mirror site that is offline. Loads marked as estimates are not on the sheet. harpoon_v holds the published points for the planned conversion.",
+  "class_name": "Nanuchka III / Project 1234.1",
+  "ship_type": "Guided Missile Corvette",
+  "operator_country": "Soviet Union",
+  "characteristics": {
+    "displacement_standard_t": 639,
+    "crew": 65,
+    "year_commissioned": 1977,
+    "length_m": 59.3,
+    "propulsion": {
+      "name": "Diesels",
+      "controllable_pitch": false
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000046,
+      "label": "Monolit-T [Band Stand]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000048,
+      "label": "Monolit-T (passive)",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000044,
+      "label": "Pechora 1",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 5009,
+      "label": "Pop Group [MPZ-301]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 3410,
+      "label": "Bass Tilt [MR-123]",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000053,
+      "label": "P-120 Malakhit [SS-N-9 Siren]",
+      "quantity": 6
+    },
+    {
+      "weapon_id": 999000054,
+      "label": "9M33M2 Osa-MA [SA-N-4 Gecko]",
+      "quantity": 20
+    },
+    {
+      "weapon_id": 999000027,
+      "label": "AK-176 76mm/60 HE Burst [2 rnds]",
+      "quantity": 152,
+      "notes": "Estimated load, as on the Krivak I."
+    },
+    {
+      "weapon_id": 999000026,
+      "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
+      "quantity": 5,
+      "notes": "Estimated load."
+    },
+    {
+      "weapon_id": 2540,
+      "label": "TSP-60U Chaff",
+      "quantity": 20,
+      "notes": "Estimated load."
+    },
+    {
+      "weapon_id": 2542,
+      "label": "TST-60U Flare",
+      "quantity": 12,
+      "notes": "Estimated load."
+    }
+  ],
+  "mounts": [
+    {
+      "label": "P-120 triple launchers (2)",
+      "weapons": [
+        {
+          "weapon_id": 999000053,
+          "label": "P-120 Malakhit [SS-N-9 Siren]",
+          "quantity": 6
+        }
+      ]
+    },
+    {
+      "label": "Osa twin launcher",
+      "weapons": [
+        {
+          "weapon_id": 999000054,
+          "label": "9M33M2 Osa-MA [SA-N-4 Gecko]",
+          "quantity": 20
+        }
+      ]
+    },
+    {
+      "label": "AK-176 76mm",
+      "weapons": [
+        {
+          "weapon_id": 999000027,
+          "label": "AK-176 76mm/60 HE Burst [2 rnds]",
+          "quantity": 152
+        }
+      ]
+    },
+    {
+      "label": "AK-630 30mm",
+      "weapons": [
+        {
+          "weapon_id": 999000026,
+          "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
+          "quantity": 5
+        }
+      ]
+    }
+  ],
+  "game_attributes": {
+    "game_horizon_category": "corvette",
+    "max_speed_kts": 32,
+    "damage_points": 160,
+    "acoustic_model": {
+      "passive_noise_class": "noisy",
+      "propulsion_type": "diesel",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Noise class as published. No measured value or anechoic fit is asserted."
+    }
+  },
+  "aircraft": [],
+  "contact_type": "surface",
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "sheet": "Rassvet",
+    "class_size": 19,
+    "in_service": [
+      1977,
+      null
+    ],
+    "configuration_year": 1989,
+    "size_class": "D",
+    "displacement_t": 639,
+    "crew": 65,
+    "radar_size": "small",
+    "noise": "noisy",
+    "armor_rating": 0,
+    "damage_modifiers_pct": {
+      "aluminum_superstructure": -15,
+      "national": -10
+    },
+    "damage_steps": [
+      {
+        "damage_points": 0,
+        "max_speed_kts": 32
+      },
+      {
+        "damage_points": 12,
+        "max_speed_kts": 24
+      },
+      {
+        "damage_points": 24,
+        "max_speed_kts": 16
+      },
+      {
+        "damage_points": 35,
+        "max_speed_kts": 8
+      },
+      {
+        "damage_points": 42,
+        "max_speed_kts": 0
+      },
+      {
+        "damage_points": 47,
+        "max_speed_kts": null
+      }
+    ],
+    "maneuver": {
+      "standard_turn": {
+        "advance_yd": 200,
+        "speed_loss_kts": 1
+      },
+      "hard_turn": {
+        "advance_yd": 100,
+        "speed_loss_kts": 2
+      },
+      "acceleration_kts": {
+        "to_75_percent": 12,
+        "above_75_percent": 6
+      },
+      "deceleration_kts": 15
+    },
+    "controllable_pitch": false,
+    "single_shaft": false,
+    "combat_system": {
+      "generation": 4,
+      "automation": "semi-automatic"
+    },
+    "fire_control_generation_gs": 6,
+    "esm_generation": 3,
+    "electronic_countermeasures": {
+      "generation": 2,
+      "jammer": true,
+      "decoys": true
+    },
+    "acoustic_countermeasures": null,
+    "mounts": [
+      {
+        "name": "P-120 Malakhit",
+        "arc": "PB&SB",
+        "tubes": 3,
+        "mounts": 2
+      },
+      {
+        "name": "Osa-MA",
+        "arc": "F",
+        "tubes": 2,
+        "mounts": 1,
+        "magazine": 20,
+        "directors": "MPZ-301 Baza"
+      },
+      {
+        "name": "AK-176 76mm/59",
+        "arc": "A",
+        "tubes": 1,
+        "mounts": 1,
+        "directors": "MR-123",
+        "aa_strength": 3.0
+      },
+      {
+        "name": "AK-630 30mm",
+        "arc": "A",
+        "tubes": "rotary",
+        "mounts": 1,
+        "directors": "MR-123",
+        "aa_strength": 3.8
+      }
+    ],
+    "special_rules": [
+      "The AK-176 and AK-630 share one director and must fire at the same target."
+    ]
+  }
+}

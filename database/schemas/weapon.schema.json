@@ -502,6 +502,19 @@
       "type": "object",
       "description": "Harpoon-MP-derived values and model outputs, not source-database facts.",
       "additionalProperties": true
+    },
+    "harpoon_v": {
+      "type": "object",
+      "required": [
+        "source"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "Edition and publisher."
+        }
+      },
+      "description": "Every field of the Harpoon V data sheet, as published. Reference data: the simulation reads game_attributes and characteristics, not this block."
     }
   },
   "allOf": [

@@ -1,0 +1,35 @@
+{
+  "sensor_id": 999000040,
+  "name": "AN/SPS-40E",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Long-range two-dimensional air-search radar",
+  "game_attributes": {
+    "max_range_nm": 225,
+    "active": true,
+    "passive": false,
+    "radar_generation": 4
+  },
+  "source_parameters": {
+    "scan_interval_sec": 4,
+    "capabilities": [
+      "air_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "published",
+    "method": "Read from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet.",
+    "model_version": "harpoon-v-2026-03",
+    "air_detection_range_nm": {
+      "large": 225,
+      "medium": 198,
+      "small": 141,
+      "very_small": 57,
+      "stealthy": 17
+    }
+  },
+  "notes": "Ranges and generation: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. The 4 s scan interval is an estimate."
+}

@@ -1,0 +1,36 @@
+{
+  "sensor_id": 999000044,
+  "name": "Pechora 1",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Navigation radar of the Nanuchka III",
+  "game_attributes": {
+    "max_range_nm": 32,
+    "active": true,
+    "passive": false,
+    "radar_generation": 2
+  },
+  "source_parameters": {
+    "scan_interval_sec": 3,
+    "capabilities": [
+      "surface_search",
+      "navigation"
+    ]
+  },
+  "derived_attributes": {
+    "status": "published",
+    "method": "Read from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet.",
+    "model_version": "harpoon-v-2026-03",
+    "surface_detection_range_nm": {
+      "large": 32,
+      "medium": 21,
+      "small": 12,
+      "very_small": 7,
+      "stealthy": 3.8
+    }
+  },
+  "notes": "Ranges and generation: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet. The 3 s scan interval is an estimate."
+}

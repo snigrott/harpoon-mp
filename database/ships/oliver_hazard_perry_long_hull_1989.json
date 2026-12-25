@@ -1,0 +1,310 @@
+{
+  "ship_id": 999000056,
+  "name": "FFG 39 Doyle [Oliver Hazard Perry Long Hull, 1989]",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "notes": "Long-hull Perry as USS Doyle was fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Loads marked as estimates are not on the sheet. damage_points is an estimate on the catalogue's current scale; harpoon_v holds the published points for the planned conversion.",
+  "class_name": "Oliver Hazard Perry",
+  "hull_number": "FFG 39",
+  "ship_type": "Guided Missile Frigate",
+  "operator_country": "United States",
+  "characteristics": {
+    "displacement_standard_t": 3470,
+    "crew": 250,
+    "year_commissioned": 1977,
+    "year_decommissioned": 2015,
+    "propulsion": {
+      "name": "2x General Electric LM-2500 gas turbines (COGAG)",
+      "shaft_count": 1,
+      "controllable_pitch": true
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000049,
+      "label": "AN/SPS-49(V)2",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1488,
+      "label": "AN/SPS-55",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1615,
+      "label": "Mk92 CAS",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1622,
+      "label": "STIR",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1380,
+      "label": "AN/SQS-56",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 4578,
+      "label": "AN/SQR-19(V)2 TACTAS",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 3012,
+      "label": "AN/SLQ-32(V)2 [ESM]",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000031,
+      "label": "RIM-66E6 SM-1MR Blk VIB",
+      "quantity": 36,
+      "notes": "The sheet names Block VI."
+    },
+    {
+      "weapon_id": 1912,
+      "label": "RGM-84D Harpoon IC",
+      "quantity": 4
+    },
+    {
+      "weapon_id": 1410,
+      "label": "76mm/62 HE-PD Burst [4 rnds]",
+      "quantity": 200,
+      "notes": "Estimated load, as on the short-hull Perry."
+    },
+    {
+      "weapon_id": 2210,
+      "label": "Mk46 NEARTIP Mod 5",
+      "quantity": 18
+    },
+    {
+      "weapon_id": 999000020,
+      "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
+      "quantity": 5,
+      "notes": "Estimated load, as on the short-hull Perry."
+    },
+    {
+      "weapon_id": 2501,
+      "label": "Mk214 Sea Gnat Chaff [Seduction]",
+      "quantity": 12,
+      "notes": "Estimated load, as on the short-hull Perry."
+    },
+    {
+      "weapon_id": 2504,
+      "label": "Mk245 GIANT Flare",
+      "quantity": 12,
+      "notes": "Estimated load, as on the short-hull Perry."
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Mk13 single-arm launcher",
+      "weapons": [
+        {
+          "weapon_id": 999000031,
+          "label": "RIM-66E6 SM-1MR Blk VIB",
+          "quantity": 36
+        },
+        {
+          "weapon_id": 1912,
+          "label": "RGM-84D Harpoon IC",
+          "quantity": 4
+        }
+      ]
+    },
+    {
+      "label": "76mm/62 Mk75",
+      "weapons": [
+        {
+          "weapon_id": 1410,
+          "label": "76mm/62 HE-PD Burst [4 rnds]",
+          "quantity": 80
+        }
+      ]
+    },
+    {
+      "label": "Mk15 Phalanx Blk 0",
+      "weapons": [
+        {
+          "weapon_id": 999000020,
+          "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
+          "quantity": 5
+        }
+      ]
+    },
+    {
+      "label": "Mk32 triple torpedo tubes (2)",
+      "weapons": [
+        {
+          "weapon_id": 2210,
+          "label": "Mk46 NEARTIP Mod 5",
+          "quantity": 6
+        }
+      ]
+    }
+  ],
+  "game_attributes": {
+    "game_horizon_category": "frigate",
+    "max_speed_kts": 29,
+    "damage_points": 380,
+    "acoustic_model": {
+      "passive_noise_class": "quiet",
+      "propulsion_type": "gas_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Noise class as published. No measured value or anechoic fit is asserted."
+    }
+  },
+  "aircraft": [
+    {
+      "aircraft_id": 7542,
+      "quantity": 2,
+      "role": "shipborne ASW / LAMPS III"
+    }
+  ],
+  "contact_type": "surface",
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "sheet": "USS Doyle",
+    "class_size": 51,
+    "in_service": [
+      1977,
+      2015
+    ],
+    "configuration_year": 1989,
+    "size_class": "C",
+    "displacement_t": 3470,
+    "crew": 250,
+    "radar_size": "small",
+    "noise": "quiet",
+    "armor_rating": 0,
+    "component_armor": {
+      "rating": 2,
+      "covers": [
+        "Mk13",
+        "76mm",
+        "engineering",
+        "sensors",
+        "CIC"
+      ]
+    },
+    "damage_modifiers_pct": {
+      "aluminum_superstructure": -15
+    },
+    "damage_steps": [
+      {
+        "damage_points": 0,
+        "max_speed_kts": 29
+      },
+      {
+        "damage_points": 42,
+        "max_speed_kts": 22
+      },
+      {
+        "damage_points": 83,
+        "max_speed_kts": 14
+      },
+      {
+        "damage_points": 125,
+        "max_speed_kts": 7
+      },
+      {
+        "damage_points": 149,
+        "max_speed_kts": 0
+      },
+      {
+        "damage_points": 166,
+        "max_speed_kts": null
+      }
+    ],
+    "maneuver": {
+      "standard_turn": {
+        "advance_yd": 300,
+        "speed_loss_kts": 1
+      },
+      "hard_turn": {
+        "advance_yd": 200,
+        "speed_loss_kts": 2
+      },
+      "acceleration_kts": {
+        "to_75_percent": 18,
+        "above_75_percent": 9
+      },
+      "deceleration_kts": 18
+    },
+    "controllable_pitch": true,
+    "single_shaft": true,
+    "combat_system": {
+      "generation": 4,
+      "automation": "semi-automatic"
+    },
+    "fire_control_generation_gs": 6,
+    "esm_generation": 3,
+    "electronic_countermeasures": {
+      "generation": 3,
+      "jammer": false,
+      "decoys": true
+    },
+    "acoustic_countermeasures": {
+      "generation": 2,
+      "towed": true
+    },
+    "mounts": [
+      {
+        "name": "Mk75 76mm/62",
+        "arc": "P&S",
+        "tubes": 1,
+        "mounts": 1,
+        "directors": "Mk92 CAS",
+        "aa_strength": 3.9
+      },
+      {
+        "name": "Mk13",
+        "arc": "F",
+        "tubes": 1,
+        "mounts": 1,
+        "magazine": 40,
+        "normal_load": {
+          "SM-1MR Blk VI": 36,
+          "Harpoon IC": 4
+        },
+        "directors": "STIR"
+      },
+      {
+        "name": "Mk15 Phalanx Blk 0",
+        "arc": "A",
+        "tubes": "rotary",
+        "mounts": 1,
+        "aa_strength": 6.3,
+        "autonomous": true
+      },
+      {
+        "name": "Mk32 324mm",
+        "arc": "PB/SB",
+        "tubes": 3,
+        "mounts": 2,
+        "load": "Mk46 Mod 5",
+        "total_torpedoes": 18
+      },
+      {
+        "name": "Aft pad",
+        "arc": "aft",
+        "tubes": 1,
+        "mounts": 2,
+        "load": "SH-60B"
+      }
+    ],
+    "long_hull_ships": "FFG 36-43 and 45-61",
+    "special_rules": [
+      "The Mk92 CAS can guide a second SM-1, with half the intercepts of the STIR.",
+      "While it guides an SM-1 in the Point Defense band, the CAS cannot direct the 76 mm gun.",
+      "The STIR can direct either an SM-1 or the 76 mm gun, against air targets only.",
+      "Single shaft: engineering critical hits count double.",
+      "Fin stabilizers on long-hull ships."
+    ]
+  }
+}

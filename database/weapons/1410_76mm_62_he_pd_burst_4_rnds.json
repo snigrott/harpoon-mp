@@ -14,7 +14,7 @@
       "land"
     ],
     "min_range_nm": 0.1,
-    "max_range_nm": 8.8,
+    "max_range_nm": 9.9,
     "speed_kts": 1800,
     "damage_dp": 2.6,
     "guidance": "Command / Fire Control Radar",
@@ -38,7 +38,37 @@
     "rounds_per_salvo": 4,
     "reload_sec": 3,
     "role": "gun",
-    "caliber_mm": 76
+    "caliber_mm": 76,
+    "harpoon_aa_strength": 3.9,
+    "sea_skimmer_capable": false
   },
-  "notes": "2026-12-25 data review: salvo size (4-round burst) and 3 s fire interval added from the CMO burst name and the CMO 1769 launcher record. Without a salvo size the engine reports the gun as out of ammunition."
+  "notes": "2026-12-25 data review: salvo size (4-round burst) and 3 s fire interval added from the CMO burst name and the CMO 1769 launcher record. Without a salvo size the engine reports the gun as out of ammunition. 2026-12-25 published values: max_range_nm 8.8 to 9.9, harpoon_aa_strength None to 3.9, sea_skimmer_capable None to False (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Doyle sheet). Damage is unchanged.",
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "range_bands": [
+      {
+        "band": "short",
+        "to_kyd": 6,
+        "damage": 18
+      },
+      {
+        "band": "medium",
+        "to_kyd": 12.1,
+        "damage": 15
+      },
+      {
+        "band": "long",
+        "to_kyd": 16.1,
+        "damage": 14
+      },
+      {
+        "band": "extreme",
+        "to_kyd": 20.1,
+        "damage": 12
+      }
+    ],
+    "max_altitude": "high",
+    "air_range_kyd": 7,
+    "aa_strength": 3.9
+  }
 }

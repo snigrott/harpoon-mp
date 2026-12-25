@@ -1,0 +1,73 @@
+{
+  "weapon_id": 999000052,
+  "name": "127mm/54 Mk42 HE Burst [2 rnds]",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Single 5-inch dual-purpose gun",
+  "game_attributes": {
+    "target_domains": [
+      "air",
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 12.8,
+    "damage_dp": 8,
+    "rounds_per_salvo": 2,
+    "reload_sec": 3,
+    "harpoon_aa_strength": 1.4,
+    "autonomous_ciws": false,
+    "sea_skimmer_capable": false,
+    "caliber_mm": 127,
+    "role": "gun",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Director-controlled gunfire; not a guided projectile."
+    }
+  },
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "range_bands": [
+      {
+        "band": "short",
+        "to_kyd": 7.8,
+        "damage": 26
+      },
+      {
+        "band": "medium",
+        "to_kyd": 15.5,
+        "damage": 22
+      },
+      {
+        "band": "long",
+        "to_kyd": 20.7,
+        "damage": 20
+      },
+      {
+        "band": "extreme",
+        "to_kyd": 25.9,
+        "damage": 18
+      }
+    ],
+    "max_altitude": "high",
+    "air_range_kyd": 10.4,
+    "aa_strength": 1.4
+  },
+  "notes": "Range and anti-air strength: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. The two-round burst every 3 s follows the gun's 40 rounds a minute. Damage is an estimate on the catalogue's current scale; harpoon_v holds the published figure for the planned conversion."
+}

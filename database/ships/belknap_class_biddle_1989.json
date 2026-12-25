@@ -1,0 +1,333 @@
+{
+  "ship_id": 999000055,
+  "name": "CG 34 Biddle [Belknap Class, 1989]",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "notes": "Belknap-class cruiser as USS Biddle was fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Loads marked as estimates are not on the sheet. damage_points is an estimate on the catalogue's current scale; harpoon_v holds the published points for the planned conversion.",
+  "class_name": "Belknap",
+  "hull_number": "CG 34",
+  "ship_type": "Guided Missile Cruiser",
+  "operator_country": "United States",
+  "characteristics": {
+    "displacement_standard_t": 6570,
+    "crew": 492,
+    "year_commissioned": 1964,
+    "year_decommissioned": 1995,
+    "propulsion": {
+      "name": "Steam turbines",
+      "controllable_pitch": false
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 1606,
+      "label": "AN/SPS-67",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000040,
+      "label": "AN/SPS-40E",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000041,
+      "label": "AN/SPS-48E",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 3473,
+      "label": "AN/SPS-59 (LN-66)",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000042,
+      "label": "AN/SPG-55B",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 999000014,
+      "label": "AN/SPG-53",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000043,
+      "label": "AN/SQS-26",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000018,
+      "label": "AN/SLQ-32(V)3 ESM",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000050,
+      "label": "RIM-67 SM-2ER Blk II",
+      "quantity": 52
+    },
+    {
+      "weapon_id": 999000051,
+      "label": "RUR-5A ASROC [Mk46 Mod 5]",
+      "quantity": 8
+    },
+    {
+      "weapon_id": 1912,
+      "label": "RGM-84D Harpoon IC",
+      "quantity": 8
+    },
+    {
+      "weapon_id": 999000052,
+      "label": "127mm/54 Mk42 HE Burst [2 rnds]",
+      "quantity": 600,
+      "notes": "Estimated magazine, in rounds."
+    },
+    {
+      "weapon_id": 999000020,
+      "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
+      "quantity": 10,
+      "notes": "Two mounts, five bursts each, as on the short-hull Perry."
+    },
+    {
+      "weapon_id": 2210,
+      "label": "Mk46 NEARTIP Mod 5",
+      "quantity": 18,
+      "notes": "6 in tubes, 12 reloads."
+    },
+    {
+      "weapon_id": 2501,
+      "label": "Mk214 Sea Gnat Chaff [Seduction]",
+      "quantity": 12,
+      "notes": "Estimated load, as on the short-hull Perry."
+    },
+    {
+      "weapon_id": 2504,
+      "label": "Mk245 GIANT Flare",
+      "quantity": 12,
+      "notes": "Estimated load, as on the short-hull Perry."
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Mk10 twin launcher",
+      "weapons": [
+        {
+          "weapon_id": 999000050,
+          "label": "RIM-67 SM-2ER Blk II",
+          "quantity": 52
+        },
+        {
+          "weapon_id": 999000051,
+          "label": "RUR-5A ASROC [Mk46 Mod 5]",
+          "quantity": 8
+        }
+      ]
+    },
+    {
+      "label": "Mk141 quad launchers (2)",
+      "weapons": [
+        {
+          "weapon_id": 1912,
+          "label": "RGM-84D Harpoon IC",
+          "quantity": 8
+        }
+      ]
+    },
+    {
+      "label": "Mk42 127mm/54",
+      "weapons": [
+        {
+          "weapon_id": 999000052,
+          "label": "127mm/54 Mk42 HE Burst [2 rnds]",
+          "quantity": 40
+        }
+      ]
+    },
+    {
+      "label": "Mk15 Phalanx Blk 0 (2)",
+      "weapons": [
+        {
+          "weapon_id": 999000020,
+          "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
+          "quantity": 10
+        }
+      ]
+    },
+    {
+      "label": "Mk32 triple torpedo tubes (2)",
+      "weapons": [
+        {
+          "weapon_id": 2210,
+          "label": "Mk46 NEARTIP Mod 5",
+          "quantity": 6
+        }
+      ]
+    }
+  ],
+  "game_attributes": {
+    "game_horizon_category": "cruiser",
+    "max_speed_kts": 33,
+    "damage_points": 870,
+    "acoustic_model": {
+      "passive_noise_class": "noisy",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Noise class as published. No measured value or anechoic fit is asserted."
+    }
+  },
+  "aircraft": [
+    {
+      "aircraft_id": 999000022,
+      "quantity": 1,
+      "role": "shipborne ASW / LAMPS I"
+    }
+  ],
+  "contact_type": "surface",
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "sheet": "USS Biddle",
+    "class_size": 9,
+    "in_service": [
+      1964,
+      1995
+    ],
+    "configuration_year": 1989,
+    "size_class": "B",
+    "displacement_t": 6570,
+    "crew": 492,
+    "radar_size": "medium",
+    "noise": "noisy",
+    "armor_rating": 0,
+    "damage_modifiers_pct": {
+      "aluminum_superstructure": -15
+    },
+    "damage_steps": [
+      {
+        "damage_points": 0,
+        "max_speed_kts": 33
+      },
+      {
+        "damage_points": 64,
+        "max_speed_kts": 25
+      },
+      {
+        "damage_points": 127,
+        "max_speed_kts": 16
+      },
+      {
+        "damage_points": 191,
+        "max_speed_kts": 8
+      },
+      {
+        "damage_points": 229,
+        "max_speed_kts": 0
+      },
+      {
+        "damage_points": 254,
+        "max_speed_kts": null
+      }
+    ],
+    "maneuver": {
+      "standard_turn": {
+        "advance_yd": 300,
+        "speed_loss_kts": 2
+      },
+      "hard_turn": {
+        "advance_yd": 200,
+        "speed_loss_kts": 3
+      },
+      "acceleration_kts": {
+        "to_75_percent": 10,
+        "above_75_percent": 5
+      },
+      "deceleration_kts": 12
+    },
+    "controllable_pitch": false,
+    "single_shaft": false,
+    "combat_system": {
+      "generation": 5,
+      "automation": "human"
+    },
+    "fire_control_generation_gs": 6,
+    "esm_generation": 3,
+    "electronic_countermeasures": {
+      "generation": 3,
+      "jammer": true,
+      "decoys": true
+    },
+    "acoustic_countermeasures": {
+      "generation": 2,
+      "towed": true
+    },
+    "mounts": [
+      {
+        "name": "Mk10",
+        "arc": "F",
+        "tubes": 2,
+        "mounts": 1,
+        "magazine": 60,
+        "normal_load": {
+          "SM-2ER Blk II": 52,
+          "ASROC": 8
+        },
+        "limits": {
+          "ASROC": 20,
+          "SM-2ER": 40
+        },
+        "directors": "2 SPG-55"
+      },
+      {
+        "name": "Mk141",
+        "arc": "PB/SQ",
+        "tubes": 4,
+        "mounts": 2,
+        "load": "Harpoon IC"
+      },
+      {
+        "name": "Mk42 5in/54",
+        "arc": "A",
+        "tubes": 1,
+        "mounts": 1,
+        "directors": "SPG-53",
+        "aa_strength": 1.4
+      },
+      {
+        "name": "Mk15 Phalanx Blk 0",
+        "arc": "P/S",
+        "tubes": "rotary",
+        "mounts": 2,
+        "aa_strength": 6.3,
+        "autonomous": true
+      },
+      {
+        "name": "Mk32 324mm",
+        "arc": "PB/SB",
+        "tubes": 3,
+        "mounts": 2,
+        "load": "Mk46 Mod 5",
+        "reloads": 12
+      },
+      {
+        "name": "Aft pad",
+        "arc": "aft",
+        "tubes": 1,
+        "mounts": 1,
+        "load": "SH-2F"
+      }
+    ],
+    "sister_ships": [
+      "Belknap",
+      "Josephus Daniels",
+      "Wainwright",
+      "Jouett",
+      "Horne",
+      "Sterett",
+      "William H. Standley",
+      "Fox",
+      "Biddle"
+    ]
+  }
+}

@@ -6242,6 +6242,32 @@ int main() {
                     [&](const SonarSensorRuntime& s) { return near(s.active_range_nm, 3.0) && s.generation == 5; }));
             }
 
+            { // The Harpoon V data-sheet platforms are complete enough to fight.
+                Simulation sim;
+                check(sim.load_scenario((root / "scenarios/guardian.json").string().c_str(), root));
+                check(sim.entities.size() == 5);
+                for (const Entity& unit : sim.entities) {
+                    check(!unit.radars.empty() && !unit.esm_receivers.empty());
+                    for (const auto& item : unit.weapon_inventory) {
+                        check(item.supported_by_current_employment_model || item.name.find("Phalanx") != std::string::npos);
+                        if (item.surface_to_air) check(game_fire_control::has_fitted_compatible_director(unit.radars, item.director_roles, 3.0));
+                    }
+                }
+                Entity& rassvet = sim.entities[4]; Entity& biddle = sim.entities[0];
+                check(rassvet.radar_signature == Radar::Small && rassvet.visual_size() == 3);
+                check(biddle.radar_signature == Radar::Medium && biddle.visual_size() == 1);
+                auto& contact = sim.red_contacts[biddle.id];
+                contact.target_id = biddle.id; contact.public_handle = 0x100000002ULL;
+                contact.kind = ContactKind::PassiveFix; contact.fcs_quality = FireControlQuality::Positional;
+                contact.estimated_x_nm = biddle.x_nm; contact.estimated_y_nm = biddle.y_nm;
+                rassvet.x_nm = biddle.x_nm; rassvet.y_nm = biddle.y_nm + 40.0;
+                auto malakhit = std::find_if(rassvet.weapon_inventory.begin(), rassvet.weapon_inventory.end(),
+                    [](const WeaponInventoryItem& item) { return item.name.find("P-120") != std::string::npos; });
+                check(malakhit != rassvet.weapon_inventory.end());
+                check(sim.launch_single_missile(rassvet, biddle, *malakhit, false));
+                check(sim.entities.back().is_missile && malakhit->quantity == 5);
+            }
+
             // A record may state an exception, for example for a stealthy hull.
             const auto copy = dir / "exception";
             std::filesystem::create_directories(copy);

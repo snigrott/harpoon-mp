@@ -1,0 +1,152 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "guardian",
+    "title": "Guardian: Norwegian Sea, May 1989",
+    "description": "Based on the example scenario in the Harpoon V Jumpstart (1 March 2026, Admiralty Trilogy Group). USS Doyle escorts USS Biddle south at 8 knots while two Nanuchka III rocket cutters close from the north. Unlike the original, Biddle starts undamaged, one of Doyle's helicopters is already flying, there is no coastline and the cutters start about 65 nm away. RED Rassvet transmits its Monolit-T radar."
+  },
+  "time": {
+    "start_time_utc": null,
+    "elapsed_sec": 0,
+    "duration_min": null,
+    "tick_sec": null
+  },
+  "environment": {
+    "sea_state": 4,
+    "visibility_nm": null,
+    "game_sensor_environment": {
+      "rain": "none",
+      "terrain_screens": [],
+      "radar_duct": "evaporative",
+      "radar_duct_size": "small"
+    },
+    "game_surface_horizon_scale_nm": 8.8,
+    "visibility_percent": 80,
+    "thermal_layer": "moderate"
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 66.0,
+    "center_lon": 8.0,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Blue"
+    },
+    {
+      "id": "RED",
+      "name": "Red"
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 999000055,
+      "name": "USS Biddle",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 0,
+        "y_nm": 0
+      },
+      "navigation": {
+        "course_deg": 180,
+        "heading_deg": 180,
+        "speed_kts": 8
+      },
+      "emcon": {
+        "inherit": false,
+        "radar": "passive",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 999000056,
+      "name": "USS Doyle",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -5,
+        "y_nm": 0
+      },
+      "navigation": {
+        "course_deg": 180,
+        "heading_deg": 180,
+        "speed_kts": 8
+      },
+      "emcon": {
+        "inherit": false,
+        "radar": "passive",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 7542,
+      "name": "Pirate 1",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -5,
+        "y_nm": 8
+      },
+      "navigation": {
+        "course_deg": 0,
+        "heading_deg": 0,
+        "speed_kts": 100
+      },
+      "emcon": {
+        "inherit": false,
+        "radar": "passive",
+        "sonar": "passive",
+        "oecm": "passive"
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 100
+    },
+    {
+      "unit_id": 4,
+      "ship_id": 999000057,
+      "name": "MRK Aysberg",
+      "side": "RED",
+      "position": {
+        "x_nm": -10,
+        "y_nm": 65
+      },
+      "navigation": {
+        "course_deg": 180,
+        "heading_deg": 180,
+        "speed_kts": 24
+      },
+      "emcon": {
+        "inherit": false,
+        "radar": "passive",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    },
+    {
+      "unit_id": 5,
+      "ship_id": 999000058,
+      "name": "MRK Rassvet",
+      "side": "RED",
+      "position": {
+        "x_nm": 0,
+        "y_nm": 65
+      },
+      "navigation": {
+        "course_deg": 180,
+        "heading_deg": 180,
+        "speed_kts": 24
+      },
+      "emcon": {
+        "inherit": false,
+        "radar": "active",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    }
+  ]
+}

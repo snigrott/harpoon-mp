@@ -12,7 +12,7 @@
       "subsurface"
     ],
     "min_range_nm": 0.2,
-    "max_range_nm": 6,
+    "max_range_nm": 5.9,
     "speed_kts": 45,
     "damage_dp": 88,
     "guidance": "Active/passive acoustic homing",
@@ -38,5 +38,24 @@
     "acoustic_seeker_range_nm": 1.0,
     "target_depth_max_m": 450
   },
-  "notes": "2026-12-25 data review: role and calibre added. 2026-12-25 rules audit: 80% hit chance (GR-017); 1 nm seeker range (GR-017); depth limit 450 m (weaponsystems.net, Mk 46)."
+  "notes": "2026-12-25 data review: role and calibre added. 2026-12-25 rules audit: 80% hit chance (GR-017); 1 nm seeker range (GR-017); depth limit 450 m (weaponsystems.net, Mk 46). 2026-12-25 published values: max_range_nm 6 to 5.9 (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Doyle sheet). Damage is unchanged.",
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "diameter_mm": 324,
+    "weight_kg": 231,
+    "settings": [
+      {
+        "range_kyd": 12,
+        "speed_kts": 45
+      },
+      {
+        "range_kyd": 16,
+        "speed_kts": 30
+      }
+    ],
+    "damage_submarine": 52,
+    "max_depth_band": "intermediate_5",
+    "seeker": "active/passive",
+    "generation": 3
+  }
 }

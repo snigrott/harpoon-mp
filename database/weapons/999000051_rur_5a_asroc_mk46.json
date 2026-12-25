@@ -1,0 +1,66 @@
+{
+  "weapon_id": 999000051,
+  "name": "RUR-5A ASROC [Mk46 Mod 5]",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Anti-submarine rocket carrying a lightweight torpedo",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "min_range_nm": 0.5,
+    "max_range_nm": 5,
+    "role": "asw",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": null,
+      "director_required": null,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "confidence": "low",
+      "notes": "Unguided rocket aimed at the sonar datum; no director is modelled."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "low",
+      "notes": "The rocket has no seeker; the torpedo homes acoustically."
+    },
+    "speed_kts": 660,
+    "guidance": "Ballistic; releases a Mk46 torpedo",
+    "flight_altitude_m": 400,
+    "payload": {
+      "weapon_id": 2210,
+      "carrier_altitude_m": 400,
+      "run_nm": 5.9
+    },
+    "radar_signature": "very_small",
+    "damage_dp": 88
+  },
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "min_range_nm": 0.5,
+    "max_range_nm": 5,
+    "speed_kts": 660,
+    "payload": "Mk46 Mod 5",
+    "nuclear_variant": {
+      "min_range_nm": 1.8,
+      "warhead": "5 kT W44"
+    }
+  },
+  "notes": "Range, speed and payload: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. The torpedo's 5.9 nm run is its published 12,000 yards. PROVISIONAL: 400 m flight height copies the catalogue's Metel. Damage is the torpedo's."
+}

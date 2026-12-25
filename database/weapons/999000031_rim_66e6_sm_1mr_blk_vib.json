@@ -8,15 +8,15 @@
     "url": "https://cmano-db.com/ship/1769/"
   },
   "description": "Medium-range semi-active homing SAM for the Mk 13 / Mk 92 Perry fit.",
-  "notes": "2026-12-25 data review: CMO platform 1769 lists this missile; Wikipedia (RIM-66 Standard) ties SM-1 Block VI, not SM-2, to US Perry-class ships with Mk 92. Range, speed and damage are carried over unchanged from the record previously linked to the ship (1820). Exact CMO weapon ID unverified, so a Harpoon-MP ID is used. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; 70% hit chance and 5 s launch interval (GR-017); not rated for sea-skimmers (GR-017 default); altitude limit 24.4 km (alternatewars.com, SM-1MR Block VI).",
+  "notes": "2026-12-25 data review: CMO platform 1769 lists this missile; Wikipedia (RIM-66 Standard) ties SM-1 Block VI, not SM-2, to US Perry-class ships with Mk 92. Range, speed and damage are carried over unchanged from the record previously linked to the ship (1820). Exact CMO weapon ID unverified, so a Harpoon-MP ID is used. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; 70% hit chance and 5 s launch interval (GR-017); not rated for sea-skimmers (GR-017 default); altitude limit 24.4 km (alternatewars.com, SM-1MR Block VI). 2026-12-25 published values: min_range_nm 1.5 to 2.0, speed_kts 2250 to 1650 (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Doyle sheet). Damage is unchanged.",
   "game_attributes": {
     "target_domains": [
       "air",
       "surface"
     ],
-    "min_range_nm": 1.5,
+    "min_range_nm": 2.0,
     "max_range_nm": 25,
-    "speed_kts": 2250,
+    "speed_kts": 1650,
     "damage_dp": 42,
     "guidance": "Monopulse semi-active radar homing; no midcourse guidance",
     "role": "surface_to_air",
@@ -52,5 +52,20 @@
     "reload_sec": 5,
     "sea_skimmer_capable": false,
     "target_altitude_max_m": 24400
+  },
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "min_range_nm": 2,
+    "max_range_nm": 25,
+    "speed_kts": 1650,
+    "air_to_air_rating": 2.5,
+    "anti_ship": {
+      "min_range_nm": 2,
+      "max_range_nm": 25,
+      "damage": "25+D6/2",
+      "seeker_generation": 3
+    },
+    "radar_size": "very_small",
+    "altitude_envelope": "partial sea-skimmer to very high"
   }
 }

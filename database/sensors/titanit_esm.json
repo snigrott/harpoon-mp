@@ -1,0 +1,24 @@
+{
+  "sensor_id": 999000047,
+  "name": "Titanit",
+  "category": "esm",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Passive channel of a missile targeting complex",
+  "game_attributes": {
+    "max_range_nm": 500,
+    "active": false,
+    "passive": true,
+    "esm_generation": 2,
+    "bearing_error_deg": 13
+  },
+  "source_parameters": {
+    "scan_interval_sec": 20,
+    "capabilities": [
+      "direction_finding"
+    ]
+  },
+  "notes": "Generation: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet. Bearing error follows GR-020 for the generation; the 20 s interval and 500 nm nominal range match the other receivers."
+}
