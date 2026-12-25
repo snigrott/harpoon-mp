@@ -31,6 +31,12 @@ const QColor Unknown(255, 226, 103);
 const QColor Neutral(80, 220, 128);
 const QColor ToolInk(255, 255, 255);
 
+// Drawing, culling and clicking must agree on how long a line of bearing is. A
+// sonar bearing has no published reach, so it is drawn to its plot anchor.
+double bearing_line_nm(const TrackState& t) {
+    return has_non_esm_bearing(t) ? 10.0 : std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
+}
+
 constexpr double MinPixelsPerNm = 2.5;
 constexpr double MaxPixelsPerNm = 120.0;
 }
@@ -438,7 +444,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     auto bearingVisible = [&](double x, double y, double degrees) {
         const QPointF origin = worldToScreen(x, y);
         const double br = degrees * Pi / 180.0;
-        const double length = std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
+        const double length = bearing_line_nm(t);
         const QPointF end = worldToScreen(x + length * std::sin(br),
                                          y + length * std::cos(br));
         return QRectF(origin, end).normalized().adjusted(-4, -4, 4, 4)
@@ -448,7 +454,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         : bearingMotion_.position(t, 0, paintFrameMs_);
     const auto secondBearing = historical ? DisplayBearingMotion::raw(t, 1)
         : bearingMotion_.position(t, 1, paintFrameMs_);
-    const bool firstVisible = showLobs && t.esm_bearing_count >= 1 &&
+    const bool firstVisible = showLobs && (t.esm_bearing_count >= 1 || has_non_esm_bearing(t)) &&
         bearingVisible(firstBearing.x, firstBearing.y, firstBearing.degrees);
     const bool secondVisible = showLobs && t.esm_bearing_count >= 2 &&
         bearingVisible(secondBearing.x, secondBearing.y, secondBearing.degrees);
@@ -554,9 +560,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     };
     const bool otherBearing = has_non_esm_bearing(t);
     if (showLobs && (t.esm_bearing_count > 0 || otherBearing)) {
-        // A sonar bearing has no published reach; draw it to its plot anchor.
-        const double lobNm = otherBearing ? 10.0
-            : std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
+        const double lobNm = bearing_line_nm(t);
         const bool firstLive = !historical &&
             (otherBearing ? t.solution_age_sec <= 30.0f : t.esm_live_bearing_count >= 1);
         auto drawBearing = [&](double x, double y, double degrees, bool live) {
@@ -706,11 +710,12 @@ uint64_t TacticalPlotWidget::hitTest(const QPointF& point) const {
     auto consider = [&](const TrackState& t, uint64_t id, bool historical) {
         QPointF anchor;
         if (t.solution == ContactSolution::BearingOnly) {
-            if (!show_esm_geometry(t, contactDisplayOptions_) || t.esm_bearing_count == 0) return;
+            if (!show_esm_geometry(t, contactDisplayOptions_) ||
+                (t.esm_bearing_count == 0 && !has_non_esm_bearing(t))) return;
             const auto bearing = historical ? DisplayBearingMotion::raw(t, 0)
                 : bearingMotion_.position(t, 0, renderClock_.elapsed());
             const double br = bearing.degrees * Pi / 180.0;
-            const double length = std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
+            const double length = bearing_line_nm(t);
             const QPointF origin = worldToScreen(bearing.x, bearing.y);
             const QPointF end = worldToScreen(bearing.x + length * std::sin(br),
                                              bearing.y + length * std::cos(br));
