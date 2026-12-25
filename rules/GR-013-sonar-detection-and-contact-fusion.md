@@ -6,6 +6,8 @@
 **Status:** Steps 1–6 implemented (provisional game model); presence-only presentation and advanced propagation pending; live acceptance pending  
 **Implementation branch:** `version-2.4`
 
+> **Superseded in part by [GR-022](GR-022-sonar-detection.md):** detection chances and ranges in Steps 3 and 5, and the intercept range in Step 6. Custody, scheduling, EMCON and fusion below still apply.
+
 ## Purpose and architectural decision
 
 Sonar is a sensor family in the existing detection-and-contact phase, not a separate contact system. Each fitted physical sonar is represented independently at runtime. Successful observations are retained in the detecting platform's private custody record, then contribute to the same side-level fused contact used by radar and ESM. A target detected by several sonars or platforms still produces one side-owned contact.

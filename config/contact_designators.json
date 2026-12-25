@@ -20,6 +20,7 @@
     "subsurface": { "designator": "GOBLIN" },
     "hostile_anti_ship_missile": { "designator": "VAMPIRE" },
     "unknown_missile": { "designator": "MISSILE" },
+    "torpedo": { "designator": "TORPEDO" },
     "land": { "designator": "MOVER" },
     "emitter": { "designator": "EMITTER" },
     "unknown": { "designator": "CONTACT" }

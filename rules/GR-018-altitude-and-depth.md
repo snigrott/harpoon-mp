@@ -45,8 +45,8 @@ An order carries a signed elevation (negative is depth) and an optional mast ord
 
 ## Stage 3 — depth effects
 
-- **Thermal layer:** `environment.thermal_layer` is `none`, `shallow` (25 m), `moderate` (50 m) or `deep` (100 m). The Layer Modifiers and Detection Range Modifiers tables (5-10, 5-11) scale passive, active and intercept reach. The catalogue maximum range stays an upper bound. No layer is allowed at sea state 6 or above.
-- **Frequency:** towed arrays are VLF; other arrays use their catalogued centre frequency, or LMF when there is none (provisional).
+- **Thermal layer:** `environment.thermal_layer` is `none`, `shallow` (25 m), `moderate` (50 m) or `deep` (100 m). The Layer Modifiers and Detection Range Modifiers tables (5-10, 5-11) scale passive, active and intercept reach. No layer is allowed at sea state 6 or above or under ice, and no deep one in water of 200 m or less.
+- **Frequency:** each sonar record lists its bands ([GR-022](GR-022-sonar-detection.md)).
 - **Array depth:** a streamed array hangs one band below a submarine, or one band below the layer for a surface ship. Towed and variable-depth arrays are treated as always streamed.
 - **Cavitation:** follows speed, depth and noise class from the Cavitation Speeds table (5.4.6.5). An unknown noise class never cavitates. Pump-jets are not in the catalogue and are not modelled.
 - **Missile launch depth:** 50 m or shallower.

@@ -1,0 +1,37 @@
+{
+  "sensor_id": 999000039,
+  "name": "Elk Tail [Oka-2]",
+  "category": "sonar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Helicopter dipping sonar, active/passive.",
+  "game_attributes": {
+    "max_range_nm": 3,
+    "active": true,
+    "passive": true,
+    "bearing_error_deg": 1.0,
+    "sonar": {
+      "generation": 3,
+      "mounting": "all_round",
+      "active_range_nm": 2.9,
+      "active_band": "HF",
+      "passive_range_nm": {
+        "HF": 1.6
+      },
+      "data_quality": "estimated"
+    }
+  },
+  "source_parameters": {
+    "scan_interval_sec": 15,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 3,
+    "capabilities": [
+      "submarine_search",
+      "surface_search",
+      "dipping"
+    ]
+  },
+  "notes": "2026-12-25 sonar review (GR-022): works only from a hover. HF follows the rulebook remark that most dipping sonars are HF; the frequency was not found. Active and passive figures are estimates from tools/sonar_base_ranges.py until Annex K is available."
+}

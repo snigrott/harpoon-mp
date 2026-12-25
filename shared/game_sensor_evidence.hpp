@@ -34,7 +34,8 @@ struct PlatformContactRecord {
     // Confirmation counts per physical sensor; a single hit is insufficient
     // to promote a search-domain classification. Counts are observer-local.
     std::map<int, uint32_t> radar_observation_counts;
-    std::map<int, uint32_t> passive_sonar_observation_counts;
+    // GR-022: best acoustic classification so far, with the array that made it.
+    SonarObservation best_sonar_classification;
     std::map<int, uint32_t> active_sonar_observation_counts;
     std::vector<game_esm::Bearing> esm_observations;
     std::vector<SonarObservation> sonar_observations;
@@ -130,8 +131,8 @@ inline void record_target(PlatformEvidenceLogs& logs, uint32_t target_id,
             });
         if (previous == local.sonar_observations.end() ||
             sample.time_sec > previous->time_sec + 1e-9) {
-            auto& count = local.passive_sonar_observation_counts[sample.sensor_id];
-            if (count < 2) ++count;
+            if (sample.classification_level > local.best_sonar_classification.classification_level)
+                local.best_sonar_classification = sample;
         }
         record_sample(logs, sample.observer_id, target_id, sample,
             &PlatformContactRecord::sonar_observations, sensor_key);

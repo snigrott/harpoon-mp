@@ -5,6 +5,7 @@
 #include "game_sensor_availability.hpp"
 #include "game_sensor_environment.hpp"
 #include "game_esm.hpp"
+#include "game_weapon_employment.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -13,6 +14,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include <array>
 
 // GR-014 2.3: existing abstract gameplay detection and observation generation.
 // The module reads environmental and availability outputs; it does not own
@@ -107,6 +109,12 @@ struct SonarObservation {
     bool sharing_eligible = true;
     double detection_probability = 0.0;
     double detection_roll = 0.0;
+    // GR-022: what the operator worked out from the sound. Nothing here is
+    // filled in beyond the level reached.
+    int classification_level = 0; // 1 nature, 2 propulsion, 3 class.
+    game_sonar::Nature nature = game_sonar::Nature::Unknown;
+    AcousticPropulsionType propulsion = AcousticPropulsionType::Unknown;
+    std::array<char, 48> emitter{}; // Intercepts: the sonar or its band.
 };
 
 // Provisional gameplay probability curve: the configured detection envelope
@@ -135,75 +143,12 @@ inline double game_radar_detection_roll(uint32_t target_id, uint32_t observer_id
     return static_cast<double>(x >> 11) * (1.0 / 9007199254740992.0);
 }
 
-// GR-013 Step 3: provisional game-only passive-sonar modifiers. The catalogue
-// maximum is an upper bound; target radiated noise and operating state scale
-// the effective search envelope inside it. These values are deliberately not presented
-// as calibrated Harpoon V equipment performance.
-template<class Target>
-inline double game_passive_sonar_target_noise_factor(const Target& target) {
-    double factor = 0.0;
-    switch (target.passive_acoustic_noise_class) {
-        case PassiveAcousticNoiseClass::ExtremelyQuiet: factor = 0.40; break;
-        case PassiveAcousticNoiseClass::VeryQuiet: factor = 0.65; break;
-        case PassiveAcousticNoiseClass::Quiet: factor = 0.85; break;
-        case PassiveAcousticNoiseClass::Noisy: factor = 1.25; break;
-        case PassiveAcousticNoiseClass::Loud: factor = 1.60; break;
-        case PassiveAcousticNoiseClass::Unknown: return 0.0;
-    }
-    // Speed is an operating-state contribution, not a static platform signature.
-    if (target.speed_kts > 20.0) factor *= 1.50;
-    else if (target.speed_kts > 15.0) factor *= 1.30;
-    else if (target.speed_kts > 10.0) factor *= 1.15;
-    else if (target.speed_kts > 5.0) factor *= 1.05;
-    else factor *= 0.90;
-    if (target.acoustic_ultra_quiet) factor *= 0.50;
-    if (target.acoustic_cavitating) factor *= 1.50;
-    return std::clamp(factor, 0.10, 3.0);
-}
-
-template<class Target>
-inline double game_passive_sonar_detection_probability(
-    double range_nm, double nominal_range_nm, const Target& target, double layer_factor = 1.0) {
-    if (!std::isfinite(range_nm) || !std::isfinite(nominal_range_nm) ||
-        range_nm < 0.0 || nominal_range_nm <= 0.0)
-        return 0.0;
-    // The source/catalogue maximum is a hard upper bound: a loud target is
-    // easier to hear inside it but never extends it.
-    if (range_nm > nominal_range_nm) return 0.0;
-    const double factor = game_passive_sonar_target_noise_factor(target) * layer_factor;
-    if (!std::isfinite(factor) || factor <= 0.0) return 0.0;
-    // Noise scales the envelope, not the per-scan chance. Scans repeat every
-    // few seconds, so a chance-only modifier would let even a very quiet
-    // target be heard at maximum range within a minute or two.
-    // Curve: 75% at the effective edge, tending to 100% at zero range.
-    return game_radar_detection_probability(range_nm, nominal_range_nm * factor);
-}
-
 inline double game_sonar_detection_roll(uint32_t target_id, uint32_t observer_id,
                                         int sensor_id, double time_sec) {
     return game_radar_detection_roll(target_id, observer_id,
         sensor_id ^ static_cast<int>(0x40000000u), time_sec);
 }
 
-template<class Target>
-inline double game_active_sonar_detection_probability(double range_nm,
-    double nominal_range_nm, const Target& target) {
-    if (!std::isfinite(range_nm) || !std::isfinite(nominal_range_nm) ||
-        range_nm < 0.0 || nominal_range_nm <= 0.0 || range_nm > nominal_range_nm) return 0.0;
-    const int modifier = harpoon_v_active_target_strength_modifier(target.active_acoustic_target_strength_class);
-    if (modifier == 127) return 0.0;
-    // Provisional gameplay factors preserve target-strength class ordering; not a physical sonar equation.
-    double factor = 0.0;
-    switch (target.active_acoustic_target_strength_class) {
-        case ActiveAcousticTargetStrengthClass::VerySmall: factor = 0.55; break;
-        case ActiveAcousticTargetStrengthClass::Small: factor = 0.75; break;
-        case ActiveAcousticTargetStrengthClass::Medium: factor = 0.90; break;
-        case ActiveAcousticTargetStrengthClass::Large: factor = 1.00; break;
-        case ActiveAcousticTargetStrengthClass::Unknown: return 0.0;
-    }
-    const double ratio = std::clamp(range_nm / nominal_range_nm, 0.0, 1.0);
-    return std::clamp((1.0 - 0.25 * ratio * ratio) * factor, 0.0, 1.0);
-}
 inline double game_active_sonar_detection_roll(uint32_t target_id, uint32_t observer_id,
     int sensor_id, double time_sec) {
     return game_sonar_detection_roll(target_id, observer_id,
@@ -229,9 +174,6 @@ struct VisualObservation {
     double detection_roll = 0.0;
 };
 
-// A ping travels one way to an intercept receiver but there and back to the
-// sonar that sent it, so it is heard well beyond that sonar's own reach.
-inline constexpr double GAME_ACOUSTIC_INTERCEPT_ADVANTAGE = 2.0;
 
 namespace game_sensor_detection {
 
@@ -367,35 +309,168 @@ std::optional<RadarObservation> evaluate_radar(
     return observation;
 }
 
-// GR-018 stage 3: how the thermal layer changes a sonar's reach.
-template<class Observer, class Target>
-double acoustic_layer_factor(const Observer& sensor, const Target& target, AcousticBand band,
+// ---- GR-022: sonar ----
+
+inline int acoustic_noise_rank(PassiveAcousticNoiseClass noise) {
+    return noise == PassiveAcousticNoiseClass::Unknown ? -1 : static_cast<int>(noise) / 3 + 2;
+}
+
+template<class Observer>
+double sonar_searcher_speed(const Observer& sensor, const SonarSensorRuntime& sonar) {
+    if (sonar.array_type == SonarArrayType::Dipping) return 0.0;
+    return sonar.high_speed_array
+        ? std::max(0.0, sensor.speed_kts - game_sonar::HIGH_SPEED_ARRAY_KTS) : sensor.speed_kts;
+}
+
+// Layer modifier between an array and a contact's depth.
+template<class Observer>
+int sonar_layer_modifier(const Observer& sensor, double contact_depth_m, AcousticBand band,
         bool streamed, const GameDetectionEnvironment& environment) {
     namespace layer = game_acoustic_layer;
-    return layer::range_factor(layer::modifier(environment.thermal_layer, band,
+    return layer::modifier(environment.thermal_layer, band,
         layer::array_depth_m(environment.thermal_layer, streamed, sensor.is_submarine, sensor.vertical.depth_m),
-        target.vertical.depth_m));
+        contact_depth_m);
+}
+
+// Noise of the contact itself, before speed. Empty when nothing is known.
+template<class Target>
+std::optional<int> sonar_noise(const Target& target, double now_sec) {
+    std::optional<int> noise;
+    if (target.passive_acoustic_noise_class != PassiveAcousticNoiseClass::Unknown)
+        noise = static_cast<int>(target.passive_acoustic_noise_class);
+    if (target.launch_noise_until_sec >= now_sec)
+        noise = std::max(noise.value_or(target.launch_noise), target.launch_noise);
+    if (!noise) return noise;
+    if (target.acoustic_cavitating) *noise += 4;
+    if (target.is_submarine) {
+        const bool conventional = target.acoustic_propulsion_type == AcousticPropulsionType::Diesel ||
+            target.acoustic_propulsion_type == AcousticPropulsionType::DieselElectric;
+        if (target.acoustic_ultra_quiet && target.speed_kts <= 3.0) *noise -= conventional ? 2 : 1;
+        if (conventional && target.vertical.domain == OperatingDomain::Surface) *noise += 3;
+    }
+    return noise;
+}
+
+// Chances for one array this turn, before the alerted-operator bonus.
+struct PassiveLook {
+    double direct = 0.0;
+    double zone = 0.0;
+    double narrowband_direct = 0.0; // VLF and LF only: they can identify a contact.
+    double narrowband_zone = 0.0;
+};
+
+template<class Observer, class Target>
+PassiveLook passive_look(const Observer& sensor, const Target& target, const SonarSensorRuntime& sonar,
+        double range_nm, double now_sec, const GameDetectionEnvironment& environment,
+        const std::vector<ActiveSonarEmitter>& emissions) {
+    namespace rules = game_sonar;
+    PassiveLook look;
+    const double own_speed = sonar_searcher_speed(sensor, sonar);
+    if (rules::blind(own_speed) || rules::in_baffles(sonar.mounting, environment.relative_bearing_deg)) return look;
+    const bool aircraft = environment.target_domain == OperatingDomain::Air;
+    if (aircraft && own_speed > 8.0) return look;
+    const auto own_noise = aircraft
+        ? std::optional<int>(static_cast<int>(PassiveAcousticNoiseClass::VeryQuiet)) : sonar_noise(target, now_sec);
+    const auto listen = [&](AcousticBand band, double half_range_nm) {
+        if (aircraft && band > AcousticBand::LF) return;
+        std::optional<int> noise = own_noise;
+        if (!aircraft)
+            for (const auto& ping : emissions) // Heard in its own band and the next lower one.
+                if (ping.emitter_id == target.id && (ping.band == band ||
+                        static_cast<int>(ping.band) == static_cast<int>(band) + 1))
+                    noise = std::max(noise.value_or(rules::PINGING_NOISE), rules::PINGING_NOISE);
+        if (!noise) return;
+        const int common = *noise + rules::passive_environment_modifier(environment.sea_state, environment.sonar, band) +
+            rules::shallow_modifier(environment.sonar, band) +
+            (aircraft ? 0 : rules::passive_speed_modifier(target.speed_kts, own_speed));
+        const int layer = sonar_layer_modifier(sensor, aircraft ? 0.0 : target.vertical.depth_m, band,
+            sonar_streamed(sonar.array_type), environment);
+        const double direct = rules::chance_at(range_nm,
+            half_range_nm * game_acoustic_layer::range_factor(common + layer));
+        double zone_chance = 0.0;
+        if (!aircraft && rules::zones_possible(environment.sonar, band, sonar.generation)) {
+            const int zone = rules::zone_at(range_nm, environment.sonar.zone_spacing_nm);
+            if (zone > 0 && zone <= rules::passive_zones(acoustic_noise_rank(target.passive_acoustic_noise_class),
+                    band, target.speed_kts, own_speed))
+                zone_chance = rules::long_path_chance(common + rules::generation_modifier(sonar.generation), zone);
+        }
+        look.direct = std::max(look.direct, direct);
+        look.zone = std::max(look.zone, zone_chance);
+        if (band <= AcousticBand::LF) {
+            look.narrowband_direct = std::max(look.narrowband_direct, direct);
+            look.narrowband_zone = std::max(look.narrowband_zone, zone_chance);
+        }
+    };
+    if (sonar.passive_bands.empty()) listen(sonar.band, sonar.passive_range_nm);
+    for (const auto& band : sonar.passive_bands) listen(band.band, band.half_range_nm);
+    return look;
+}
+
+// One roll for each Tactical Turn, held for the turn. Every observer and
+// target pair has turn boundaries of its own, shared by all its sonars.
+inline double sonar_turn(uint32_t target_id, uint32_t observer_id, double time_sec) {
+    constexpr double turn = game_radar_altitude::TACTICAL_TURN_SEC;
+    return std::floor((time_sec + turn * game_radar_detection_roll(target_id, observer_id, 0x53000000, 0.0)) / turn);
+}
+inline double sonar_turn_roll(uint32_t target_id, uint32_t observer_id, int sensor_id, double time_sec) {
+    return game_sonar_detection_roll(target_id, observer_id, sensor_id,
+        1.0e6 + sonar_turn(target_id, observer_id, time_sec));
+}
+inline double alerted_chance(double chance, bool alerted) {
+    return chance > 0.0 ? std::min(game_sonar::MAX_CHANCE, chance + (alerted ? game_sonar::ALERTED_BONUS : 0.0)) : 0.0;
+}
+
+template<class Observer, class Target>
+double true_bearing_deg(const Observer& sensor, const Target& target) {
+    return std::fmod(std::atan2(target.x_nm - sensor.x_nm, target.y_nm - sensor.y_nm) /
+        game_esm::rad + 360.0, 360.0);
+}
+
+template<class Target>
+game_sonar::Nature acoustic_nature(const Target& target) {
+    return target.munition.kind == Munition::Torpedo ? game_sonar::Nature::Torpedo
+        : target.is_submarine ? game_sonar::Nature::Submarine : game_sonar::Nature::Ship;
+}
+
+// 5.4.6.6: worked out from the turn after the first passive detection on.
+template<class Target>
+void classify_by_sound(SonarObservation& observation, const Target& target, double chance,
+        double narrowband_chance, double roll) {
+    namespace rules = game_sonar;
+    const auto nature = acoustic_nature(target);
+    int level = 0;
+    if (nature == rules::Nature::Torpedo) {
+        // Every band knows a torpedo; its machinery makes it easier still.
+        const double bonus = narrowband_chance > 0.0 ? 0.30
+            : target.pinging_torpedo() ? 0.20 : 0.10;
+        level = rules::classification_level(chance + rules::CLASSIFICATION_BONUS + bonus, roll);
+    } else {
+        if (narrowband_chance > 0.0)
+            level = rules::classification_level(narrowband_chance + rules::CLASSIFICATION_BONUS, roll);
+        // Higher bands tell only a ship from a submarine.
+        if (rules::classification_level(chance + rules::CLASSIFICATION_BONUS, roll) > 0) level = std::max(level, 1);
+    }
+    observation.classification_level = level;
+    if (level >= 1) observation.nature = nature;
+    if (level >= 2) observation.propulsion = target.acoustic_propulsion_type;
 }
 
 template<class Observer, class Target>
 std::optional<SonarObservation> evaluate_passive_sonar(
         const Observer& sensor, const Target& target, const SonarSensorRuntime& sonar,
         double d, double sim_time, const GameDetectionEnvironment& environment,
-        const game_sensor_availability::Pair& pair_availability) {
+        const game_sensor_availability::Pair& pair_availability,
+        const game_sensor_availability::Phase& availability) {
     if (!pair_availability.passive_sonar_due(sonar)) return std::nullopt;
-    const double probability = game_passive_sonar_detection_probability(
-        d, sonar.passive_range_nm, target, acoustic_layer_factor(sensor, target, sonar.band,
-            sonar_streamed(sonar.array_type), environment));
-    if (probability <= 0.0) return std::nullopt;
+    auto look = passive_look(sensor, target, sonar, d, sim_time, environment, availability.sonar_emissions);
+    if (availability.masked_sonar.count({sensor.id, sonar.sensor_id, target.id}))
+        look.direct = look.narrowband_direct = 0.0; // Long paths are never masked.
+    const bool alerted = environment.sonar.alerted;
+    const double probability = alerted_chance(std::max(look.direct, look.zone), alerted);
     const double scan_time = scheduled_scan_time(sonar, sim_time);
-    const double roll = game_sonar_detection_roll(
-        target.id, sensor.id, sonar.sensor_id, scan_time);
+    const double roll = sonar_turn_roll(target.id, sensor.id, sonar.sensor_id, scan_time);
     if (roll >= probability) return std::nullopt;
 
-    const double true_bearing = std::fmod(
-        std::atan2(target.x_nm - sensor.x_nm,
-                   target.y_nm - sensor.y_nm) / game_esm::rad + 360.0,
-        360.0);
     const uint64_t noise_key =
         (static_cast<uint64_t>(target.id) << 32) ^
         (static_cast<uint64_t>(sensor.id) << 16) ^
@@ -414,7 +489,7 @@ std::optional<SonarObservation> evaluate_passive_sonar(
     observation.observer_x_nm = sensor.x_nm;
     observation.observer_y_nm = sensor.y_nm;
     observation.measured_bearing_deg = std::fmod(
-        true_bearing + bearing_error + 360.0, 360.0);
+        true_bearing_deg(sensor, target) + bearing_error + 360.0, 360.0);
     observation.bearing_sigma_deg = sonar.bearing_error_deg;
     if (sonar.can_range_passively) {
         const double range_error =
@@ -425,7 +500,56 @@ std::optional<SonarObservation> evaluate_passive_sonar(
     observation.sharing_eligible = true;
     observation.detection_probability = probability;
     observation.detection_roll = roll;
+    if (environment.sonar.contact_held && environment.target_domain != OperatingDomain::Air)
+        classify_by_sound(observation, target, probability,
+            alerted_chance(std::max(look.narrowband_direct, look.narrowband_zone), alerted),
+            sonar_turn_roll(target.id, sensor.id, sonar.sensor_id ^ 0x08000000, scan_time));
     return observation;
+}
+
+// Sum of the active modifiers shared by every propagation path.
+template<class Observer, class Target>
+int active_modifiers(const Observer& sensor, const Target& target, double searcher_kts,
+        const GameDetectionEnvironment& environment) {
+    namespace rules = game_sonar;
+    // Only an intercepting listener can have no known strength; medium then.
+    const auto strength = target.active_acoustic_target_strength_class;
+    return harpoon_v_active_target_strength_modifier(strength == ActiveAcousticTargetStrengthClass::Unknown
+            ? ActiveAcousticTargetStrengthClass::Medium : strength) -
+        (target.anechoic_coating_known && target.anechoic_coating ? 1 : 0) +
+        rules::aspect_modifier(true_bearing_deg(target, sensor) - target.heading_deg) +
+        rules::active_speed_modifier(target.speed_kts, searcher_kts) +
+        rules::active_environment_modifier(environment.sea_state, environment.sonar);
+}
+
+template<class Observer, class Target>
+double active_half_range_nm(const Observer& sensor, const Target& target, double base_nm, AcousticBand band,
+        bool streamed, double searcher_kts, const GameDetectionEnvironment& environment) {
+    return base_nm * game_acoustic_layer::range_factor(active_modifiers(sensor, target, searcher_kts, environment) +
+        game_sonar::shallow_modifier(environment.sonar, band) +
+        sonar_layer_modifier(sensor, target.vertical.depth_m, band, streamed, environment));
+}
+
+template<class Observer, class Target>
+double active_chance(const Observer& sensor, const Target& target, const SonarSensorRuntime& sonar,
+        double range_nm, const GameDetectionEnvironment& environment) {
+    namespace rules = game_sonar;
+    const double own_speed = sonar_searcher_speed(sensor, sonar);
+    if (target.active_acoustic_target_strength_class == ActiveAcousticTargetStrengthClass::Unknown ||
+        target.munition.kind == Munition::Torpedo || // Search sonars are not rated for torpedoes.
+        rules::blind(own_speed) || rules::in_baffles(sonar.mounting, environment.relative_bearing_deg)) return 0.0;
+    double chance = rules::chance_at(range_nm, active_half_range_nm(sensor, target, sonar.active_range_nm,
+        sonar.band, sonar_streamed(sonar.array_type), own_speed, environment));
+    const int total = active_modifiers(sensor, target, own_speed, environment) +
+        rules::generation_modifier(sonar.generation);
+    if (rules::zones_possible(environment.sonar, sonar.band, sonar.generation)) {
+        const int zone = rules::zone_at(range_nm, environment.sonar.zone_spacing_nm);
+        if (zone > 0 && zone <= rules::active_zones(sonar.generation, own_speed))
+            chance = std::max(chance, rules::long_path_chance(total, zone));
+    }
+    if (rules::bottom_bounce_reaches(environment.sonar, sonar.band, sonar.generation, range_nm))
+        chance = std::max(chance, rules::long_path_chance(total));
+    return chance;
 }
 
 template<class Observer, class Target>
@@ -434,18 +558,12 @@ std::optional<SonarObservation> evaluate_active_sonar(
         double d, double sim_time, const GameDetectionEnvironment& environment,
         const game_sensor_availability::Pair& pair_availability) {
     if (!pair_availability.active_sonar_due(sonar)) return std::nullopt;
-    const double probability = game_active_sonar_detection_probability(d,
-        // The catalogue maximum stays an upper bound, as for passive search.
-        sonar.active_range_nm * std::min(1.0, acoustic_layer_factor(sensor, target, sonar.band,
-            sonar_streamed(sonar.array_type), environment)), target);
-    if (probability <= 0.0) return std::nullopt;
+    const double probability = alerted_chance(active_chance(sensor, target, sonar, d, environment),
+        environment.sonar.alerted);
     const double scan_time = sonar.active_scheduled_scan_sec >= 0.0
         ? sonar.active_scheduled_scan_sec : sim_time;
-    const double roll = game_active_sonar_detection_roll(target.id, sensor.id, sonar.sensor_id, scan_time);
+    const double roll = sonar_turn_roll(target.id, sensor.id, sonar.sensor_id ^ 0x20000000, scan_time);
     if (roll >= probability) return std::nullopt;
-    const double true_bearing = std::fmod(
-        std::atan2(target.x_nm - sensor.x_nm, target.y_nm - sensor.y_nm) /
-            game_esm::rad + 360.0, 360.0);
     const uint64_t key = (static_cast<uint64_t>(target.id) << 32) ^
         (static_cast<uint64_t>(sensor.id) << 16) ^ static_cast<uint32_t>(sonar.sensor_id) ^
         static_cast<uint64_t>(std::floor(scan_time * 1000.0 + 0.5)) ^ 0xA5A5A5A55A5A5A5Aull;
@@ -453,7 +571,7 @@ std::optional<SonarObservation> evaluate_active_sonar(
     observation.observer_id = sensor.id; observation.sensor_id = sonar.sensor_id;
     observation.time_sec = sim_time; observation.kind = SonarObservationKind::ActiveEcho;
     observation.observer_x_nm = sensor.x_nm; observation.observer_y_nm = sensor.y_nm;
-    observation.measured_bearing_deg = std::fmod(true_bearing +
+    observation.measured_bearing_deg = std::fmod(true_bearing_deg(sensor, target) +
         (static_cast<int>(key % 5u) - 2) * sonar.bearing_error_deg * 0.5 + 360.0, 360.0);
     observation.bearing_sigma_deg = sonar.bearing_error_deg;
     observation.range_sigma_nm = std::max(0.25, d * 0.01);
@@ -464,14 +582,9 @@ std::optional<SonarObservation> evaluate_active_sonar(
     return observation;
 }
 
-template<class Observer, class Target>
-double true_bearing_deg(const Observer& sensor, const Target& target) {
-    return std::fmod(std::atan2(target.x_nm - sensor.x_nm, target.y_nm - sensor.y_nm) /
-        game_esm::rad + 360.0, 360.0);
-}
-
-// GR-013: passive bearing on another platform's active sonar transmission.
-// It gives no range, domain or identity.
+// 5.4.5: a bearing on another platform's active sonar. The ping travels one
+// way, so it is heard at a multiple of the range where it would find this
+// listener. Within that range it is always heard.
 template<class Observer, class Target>
 std::optional<SonarObservation> evaluate_acoustic_intercept(
         const Observer& sensor, const Target& target, const SonarSensorRuntime& receiver,
@@ -479,21 +592,17 @@ std::optional<SonarObservation> evaluate_acoustic_intercept(
         const GameDetectionEnvironment& environment,
         const game_sensor_availability::Pair& pair_availability) {
     if (!pair_availability.acoustic_intercept_due(receiver)) return std::nullopt;
+    const ActiveSonarEmitter* heard = nullptr;
     double reach = 0.0;
-    for (const auto& emission : emissions)
-        if (emission.emitter_id == target.id)
-            reach = std::max(reach, emission.active_range_nm * GAME_ACOUSTIC_INTERCEPT_ADVANTAGE *
-                acoustic_layer_factor(target, sensor, emission.band, emission.streamed, environment));
-    const double probability = game_radar_detection_probability(
-        d, std::min(reach, receiver.passive_range_nm));
-    if (probability <= 0.0) return std::nullopt;
+    for (const auto& ping : emissions) {
+        if (ping.emitter_id != target.id) continue;
+        const double range = active_half_range_nm(target, sensor, ping.active_range_nm, ping.band, ping.streamed,
+            target.is_missile ? 0.0 : target.speed_kts, environment) *
+            game_sonar::intercept_factor(receiver.generation, ping.band);
+        if (d <= range && range > reach) { reach = range; heard = &ping; }
+    }
+    if (!heard) return std::nullopt;
     const double scan_time = scheduled_scan_time(receiver, sim_time);
-    const auto draw = [&](uint32_t salt) {
-        return game_radar_detection_roll(target.id, sensor.id,
-            receiver.sensor_id ^ static_cast<int>(salt), scan_time);
-    };
-    const double roll = draw(0x50000000u);
-    if (roll >= probability) return std::nullopt;
     SonarObservation observation{};
     observation.observer_id = sensor.id;
     observation.sensor_id = receiver.sensor_id;
@@ -501,12 +610,21 @@ std::optional<SonarObservation> evaluate_acoustic_intercept(
     observation.kind = SonarObservationKind::AcousticIntercept;
     observation.observer_x_nm = sensor.x_nm;
     observation.observer_y_nm = sensor.y_nm;
-    observation.measured_bearing_deg = std::fmod(true_bearing_deg(sensor, target) +
-        receiver.bearing_error_deg * (2.0 * draw(0x48000000u) - 1.0) + 360.0, 360.0);
+    // The error drifts slowly, as for ESM, so waiting does not average it away.
+    observation.measured_bearing_deg = game_esm::measure(true_bearing_deg(sensor, target),
+        receiver.bearing_error_deg, sensor.id * 65537u ^ static_cast<uint32_t>(receiver.sensor_id), scan_time);
     observation.bearing_sigma_deg = receiver.bearing_error_deg;
     observation.sharing_eligible = true;
-    observation.detection_probability = probability;
-    observation.detection_roll = roll;
+    observation.detection_probability = 1.0;
+    if (target.munition.kind == Munition::Torpedo) { // A pinging seeker gives itself away.
+        observation.classification_level = 1;
+        observation.nature = game_sonar::Nature::Torpedo;
+    }
+    if (receiver.generation >= 3 && !heard->name.empty())
+        std::snprintf(observation.emitter.data(), observation.emitter.size(), "%s", heard->name.c_str());
+    else
+        std::snprintf(observation.emitter.data(), observation.emitter.size(), "%s sonar",
+            game_sonar::band_name(heard->band));
     return observation;
 }
 
@@ -661,7 +779,7 @@ PairDetections evaluate_pair(const Observer& sensor, const Target& target,
             result.radar.push_back({i, *hit});
     for (const auto& sonar : sensor.sonars)
         if (auto hit = evaluate_passive_sonar(sensor, target, sonar, distance_nm,
-                now_sec, environment, pair_availability))
+                now_sec, environment, pair_availability, availability))
             result.passive_sonar.push_back(*hit);
     for (const auto& sonar : sensor.sonars)
         if (auto hit = evaluate_active_sonar(sensor, target, sonar, distance_nm,

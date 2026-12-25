@@ -54,7 +54,11 @@ Visual detection (GR-021) reads these optional fields:
 - `environment.clouds` lists layers with `cover` (`scattered`, `intermittent`, `broken`, `solid`), `base_m` and `top_m`.
 
 `environment.sea_state` (whole number 0–9) sets radar sea clutter and mast
-detection. `environment.thermal_layer` is `none`, `shallow`, `moderate` or `deep`.
+detection. `environment.thermal_layer` is `none`, `shallow`, `moderate` or `deep`. Sonar also uses
+`water_depth_m`, `shipping` (`light`, `moderate`, `heavy`), `ice` (`none`,
+`marginal`, `pack`), `sea_bottom` (`soft`, `rocky`) and `ocean` (`open`,
+`mediterranean`); see [GR-022](../rules/GR-022-sonar-detection.md). Without a
+depth the water counts as deep, with no convergence zones or bottom bounce.
 
 `visibility_nm` / `visibility_m`, time metadata other than `start_time_utc`, side lists,
 sonar, OECM and EMCON inheritance are reserved or descriptive in the present

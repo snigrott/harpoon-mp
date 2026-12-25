@@ -142,13 +142,26 @@ int main() {
 
         local.esm_observations.clear(); local.sonar_observations.push_back(SonarObservation{
             .observer_id = observer.id, .sensor_id = 21});
-        // One passive-sonar hit creates evidence but is not enough to classify.
+        // Hearing a contact is not enough to classify it, whatever the array's role.
         game_platform_knowledge::assess(local, catalog, platforms, 14.0);
         check(!local.classified && local.contact_type == "unknown");
-        local.passive_sonar_observation_counts[21] = 2;
+        auto& sound = local.best_sonar_classification;
+        sound.sensor_id = 21; sound.classification_level = 1; sound.nature = game_sonar::Nature::Submarine;
         game_platform_knowledge::assess(local, catalog, platforms, 29.0);
-        check(local.classified && local.contact_type == "subsurface");
-        check(local.classification_reason.find("SONAR-P#21 submarine-search") != std::string::npos);
+        check(local.classified && local.contact_type == "subsurface" && !local.platform_identified);
+        check(local.classification_reason == "SONAR-P#21 signature");
+        // A surfaced submarine still sounds like one.
+        radar.sensor_id = 11; local.radar_observations = {radar}; local.radar_observation_counts[11] = 2;
+        sound.classification_level = 2; sound.propulsion = AcousticPropulsionType::Nuclear;
+        game_platform_knowledge::assess(local, catalog, platforms, 30.0);
+        check(local.contact_type == "subsurface" && local.classification_reason == "SONAR-P#21 signature, nuclear");
+        sound.classification_level = 3;
+        game_platform_knowledge::assess(local, catalog, platforms, 31.0);
+        check(local.platform_identified && local.affiliation == ContactAffiliation::Unknown);
+        sound.nature = game_sonar::Nature::Torpedo;
+        local.radar_observations.clear();
+        game_platform_knowledge::assess(local, catalog, platforms, 32.0);
+        check(local.contact_type == "torpedo");
     }
 
     Simulation s;
@@ -1929,10 +1942,11 @@ int main() {
     std::ifstream hullSonarInput(projectRoot / "database" / "sensors" / "mg_332_titan_2t.json");
     nlohmann::json hullSonarRecord;
     hullSonarInput >> hullSonarRecord;
-    const auto declaredSonarRange = hullSonarRecord.at("game_attributes").at("max_range_nm").get<double>();
-    check(declaredSonarRange > 0.0);
-    check(catalogHullSonar->active_range_nm == declaredSonarRange);
-    check(catalogHullSonar->passive_range_nm == declaredSonarRange);
+    const auto& declaredSonar = hullSonarRecord.at("game_attributes").at("sonar");
+    check(catalogHullSonar->active_range_nm == declaredSonar.at("active_range_nm").get<double>());
+    check(catalogHullSonar->passive_range_nm == declaredSonar.at("passive_range_nm").at("MF").get<double>());
+    check(catalogHullSonar->generation == 3 && catalogHullSonar->band == AcousticBand::MF);
+    check(catalogHullSonar->mounting == game_sonar::Mounting::Bow);
     const auto sonarCatalogSnapshot = sonarAcoustic.build_snapshot(krivakAcoustic->side);
     bool foundSonarTrack = false;
     for (size_t i = 0; i < sonarCatalogSnapshot.track_count; ++i) {
@@ -1956,7 +1970,7 @@ int main() {
     check(victorAcoustic->passive_acoustic_noise_class == PassiveAcousticNoiseClass::Quiet);
     check(victorAcoustic->active_acoustic_target_strength_class == ActiveAcousticTargetStrengthClass::Medium);
     check(victorAcoustic->acoustic_propulsion_type == AcousticPropulsionType::Nuclear);
-    check(!victorAcoustic->anechoic_coating_known);
+    check(victorAcoustic->anechoic_coating_known && victorAcoustic->anechoic_coating);
     check(harpoon_v_passive_noise_modifier(PassiveAcousticNoiseClass::VeryQuiet) == -3);
     check(harpoon_v_passive_noise_modifier(PassiveAcousticNoiseClass::Noisy) == 3);
     check(harpoon_v_active_target_strength_modifier(ActiveAcousticTargetStrengthClass::Large) == 3);
@@ -1997,8 +2011,6 @@ int main() {
         unknown.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Unknown;
         Simulation noStrength; noStrength.entities = {listener, unknown}; noStrength.tick(1.0);
         check(noStrength.blue_contacts.count(unknown.id) == 0);
-        check(game_active_sonar_detection_probability(1.0, 10.0, unknown) == 0.0);
-        check(game_active_sonar_detection_probability(11.0, 10.0, target) == 0.0);
     }
 
     // GR-013 Step 3: each passive sonar independently evaluates target noise,
@@ -2009,7 +2021,7 @@ int main() {
         listener.id = 8801;
         listener.side = Side::Blue;
         SonarSensorRuntime sonarA{};
-        sonarA.sensor_id = 881;
+        sonarA.sensor_id = 887;
         sonarA.passive_capable = true;
         sonarA.passive_range_nm = 20.0;
         sonarA.surface_search = true;
@@ -2056,22 +2068,6 @@ int main() {
         unknownSignature.tick(1.0);
         check(unknownSignature.blue_contacts.count(unknownTarget.id) == 0);
 
-        Entity quietTarget = noisyTarget;
-        quietTarget.passive_acoustic_noise_class = PassiveAcousticNoiseClass::VeryQuiet;
-        Entity loudTarget = noisyTarget;
-        loudTarget.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Loud;
-        check(game_passive_sonar_target_noise_factor(loudTarget) >
-              game_passive_sonar_target_noise_factor(quietTarget));
-        Entity ultraQuietTarget = loudTarget;
-        ultraQuietTarget.acoustic_ultra_quiet = true;
-        check(game_passive_sonar_target_noise_factor(ultraQuietTarget) <
-              game_passive_sonar_target_noise_factor(loudTarget));
-        Entity cavitatingTarget = loudTarget;
-        cavitatingTarget.acoustic_cavitating = true;
-        check(game_passive_sonar_target_noise_factor(cavitatingTarget) >
-              game_passive_sonar_target_noise_factor(loudTarget));
-        check(game_passive_sonar_detection_probability(5.0, 20.0, loudTarget) >
-              game_passive_sonar_detection_probability(5.0, 20.0, quietTarget));
         check(game_sonar_detection_roll(8802, 8801, 881, 1.0) ==
               game_sonar_detection_roll(8802, 8801, 881, 1.0));
         check(game_sonar_detection_roll(8802, 8801, 881, 1.0) !=
@@ -2175,7 +2171,7 @@ int main() {
     check(std::abs(palmFrond->surface_detection_nm[1] - 14.1) < 1e-9);
     // CMO platform 593 lists the MGK-335 Platina hull sonar and Rum Tub ESM.
     check(slava.sonars.size() == 1 && slava.sonars.front().sensor_id == 1362);
-    check(slava.active_sonar_range_nm == 15.0);
+    check(slava.active_sonar_range_nm == 4.3);
     check(slava.esm_receivers.size() == 1);
     check(std::abs(slava.gun_range_nm - 11.0) < 1e-9);
     check(std::abs(slava.gun_reload_sec - 2.0) < 1e-9);
@@ -2198,7 +2194,7 @@ int main() {
     check(slavaSnapshot.track_count == 1);
     const auto& slavaTrack = slavaSnapshot.tracks[0];
     check(std::abs(slavaTrack.surface_radar_range_nm[1] - 14.1f) < 1e-5f);
-    check(slavaTrack.active_sonar_range_nm == 15.0f);
+    check(slavaTrack.active_sonar_range_nm == 4.3f);
     check(std::abs(slavaTrack.gun_range_nm - 11.0f) < 1e-5f);
     const auto slavaRings = selected_range_rings(slavaTrack);
     check(std::count_if(slavaRings.begin(), slavaRings.end(),
@@ -3962,7 +3958,7 @@ int main() {
         listener.id = 9950; listener.side = Side::Blue;
         SonarSensorRuntime array{};
         array.sensor_id = 95; array.active_capable = array.passive_capable = true;
-        array.active_range_nm = array.passive_range_nm = 40.0;
+        array.active_range_nm = 12.0; array.passive_range_nm = 40.0; // Echoes come and go at 30 nm.
         array.surface_search = true; array.scan_interval_sec = 15.0;
         array.operating_mode = EmconMode::Active;
         listener.sonars = {array};
@@ -4877,7 +4873,7 @@ int main() {
             ship.id = 9920; ship.side = Side::Blue;
             SonarSensorRuntime sonar{};
             sonar.sensor_id = 90; sonar.passive_capable = true; sonar.submarine_search = true;
-            sonar.passive_range_nm = 20.0; sonar.array_type = array; sonar.band = band;
+            sonar.passive_range_nm = 10.0; sonar.array_type = array; sonar.band = band;
             ship.sonars = {sonar};
             Entity boat{};
             boat.id = 9921; boat.side = Side::Red; boat.is_submarine = true; boat.x_nm = 10.0;
@@ -4886,8 +4882,8 @@ int main() {
             boat.vertical.depth_m = depth;
             boat.vertical.domain = game_vertical_motion::domain_at_depth(depth);
             sim.entities = {ship, boat};
-            for (int i = 0; i < 40; ++i) sim.tick(1.0);
-            return sim.blue_contacts.size() == 1;
+            for (int i = 0; i < 1200; ++i) sim.tick(1.0); // Several turns, one roll in each.
+            return !sim.sonar_memory.empty();
         };
         check(heard(40.0, SonarArrayType::Hull, B::MF) && !heard(80.0, SonarArrayType::Hull, B::MF));
         check(heard(80.0, SonarArrayType::Towed, B::VLF));
@@ -5007,16 +5003,261 @@ int main() {
         check(game_side_knowledge::assess(logs).at(5).contact_type == "surface");
     }
 
-    // Noise class scales passive reach within the catalogue maximum.
+    // GR-022: Harpoon V sonar tables and worked examples (5.4.6 and 5.4.7).
     {
-        Entity quiet{}, noisy{};
-        quiet.speed_kts = noisy.speed_kts = 5.0;
-        quiet.passive_acoustic_noise_class = PassiveAcousticNoiseClass::ExtremelyQuiet;
-        noisy.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Noisy;
-        check(game_passive_sonar_detection_probability(35.9, 100.0, quiet) > 0.75);
-        check(game_passive_sonar_detection_probability(36.1, 100.0, quiet) == 0.0);
-        check(game_passive_sonar_detection_probability(100.0, 100.0, noisy) > 0.75);
-        check(game_passive_sonar_detection_probability(100.1, 100.0, noisy) == 0.0);
+        namespace so = game_sonar;
+        namespace det = game_sensor_detection;
+        using B = AcousticBand;
+        using L = ThermalLayer;
+        const auto near = [](double a, double b) { return std::abs(a - b) < 1e-9; };
+        // Sonar Range/Probability.
+        check(near(so::chance_at(5.0, 5.0), 0.50) && near(so::chance_at(9.0, 5.0), 0.10) && so::chance_at(9.1, 5.0) == 0.0);
+        check(near(so::chance_at(1.0, 5.0), 0.90) && near(so::chance_at(0.0, 5.0), 0.90) && near(so::chance_at(1.5, 5.0), 0.85));
+        // Relative speed: corners of both tables.
+        check(so::passive_speed_modifier(5, 5) == 0 && so::passive_speed_modifier(5, 28) == -8);
+        check(so::passive_speed_modifier(35, 5) == 5 && so::passive_speed_modifier(22, 17) == 0);
+        check(so::active_speed_modifier(5, 28) == -4 && so::active_speed_modifier(35, 17) == 2 && so::active_speed_modifier(18, 12) == 0);
+        check(so::blind(30.1) && !so::blind(30.0));
+        // Open water uses the noisier of waves with traffic, or rain. Ice replaces both.
+        so::Conditions water;
+        check(so::passive_environment_modifier(1, water, B::MF) == 1 && so::passive_environment_modifier(9, water, B::MF) == -8);
+        water.shipping = 2; check(so::passive_environment_modifier(4, water, B::MF) == -3);
+        water.rain = 1; check(so::passive_environment_modifier(4, water, B::MF) == -3);
+        water.rain = 2; check(so::passive_environment_modifier(4, water, B::MF) == -4);
+        water.ice = so::Ice::Marginal;
+        check(so::passive_environment_modifier(4, water, B::MF) == -4 && so::passive_environment_modifier(4, water, B::VLF) == -3);
+        check(so::active_environment_modifier(4, water) == -4);
+        water.ice = so::Ice::Pack;
+        check(so::passive_environment_modifier(9, water, B::MF) == -3 && so::active_environment_modifier(9, water) == 3);
+        water = {}; water.water_depth_m = 200.0;
+        check(so::shallow_modifier(water, B::LMF) == -3 && so::shallow_modifier(water, B::MF) == -2 && so::shallow_modifier(water, B::HF) == -1);
+        water.water_depth_m = 201.0; check(so::shallow_modifier(water, B::LMF) == 0);
+        // Baffles and aspects.
+        check(so::in_baffles(so::Mounting::Bow, 180) && !so::in_baffles(so::Mounting::Bow, -149) && so::in_baffles(so::Mounting::Keel, -140));
+        check(so::in_baffles(so::Mounting::Flank, 10) && !so::in_baffles(so::Mounting::Flank, 90) && so::in_baffles(so::Mounting::AftDeck, 0));
+        check(!so::in_baffles(so::Mounting::AllRound, 180));
+        check(so::aspect_modifier(10) == -1 && so::aspect_modifier(175) == -1 && so::aspect_modifier(45) == 0 && so::aspect_modifier(-90) == 1);
+
+        // A pair of platforms with the sonar pointing at the target.
+        const auto pair_environment = [](int sea, L layer) {
+            GameDetectionEnvironment environment{OperatingDomain::Surface, OperatingDomain::Submerged, false, 1.0, 1.0, 0.0};
+            environment.sea_state = sea; environment.thermal_layer = layer;
+            return environment;
+        };
+        const auto boat = [](double range, double depth, double speed, PassiveAcousticNoiseClass noise) {
+            Entity e{};
+            e.id = 7702; e.side = Side::Red; e.is_submarine = true; e.y_nm = range; e.speed_kts = speed;
+            e.vertical.depth_m = depth; e.vertical.domain = OperatingDomain::Submerged;
+            e.passive_acoustic_noise_class = noise;
+            e.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Medium;
+            return e;
+        };
+        const auto array = [](SonarArrayType type, double active, B band, std::vector<SonarBand> passive, int generation) {
+            SonarSensorRuntime s{};
+            s.sensor_id = 771; s.active_capable = active > 0.0; s.passive_capable = !passive.empty();
+            s.active_range_nm = active; s.band = band; s.passive_bands = std::move(passive); s.array_type = type;
+            s.generation = generation; s.surface_search = s.submarine_search = true;
+            return s;
+        };
+        { // Page 5-13: Udaloy pings an Improved Los Angeles at 4.2 nm.
+            Entity udaloy{}; udaloy.id = 7701; udaloy.speed_kts = 12.0;
+            auto la = boat(4.2, 75.0, 8.0, PassiveAcousticNoiseClass::VeryQuiet);
+            la.anechoic_coating_known = la.anechoic_coating = true;
+            la.heading_deg = 45.0; // Quarter aspect.
+            const auto environment = pair_environment(3, L::Moderate);
+            const auto hull = array(SonarArrayType::Hull, 5.5, B::LMF, {}, 4);
+            const auto towed = array(SonarArrayType::VariableDepth, 4.5, B::LMF, {}, 4);
+            check(near(det::active_half_range_nm(udaloy, la, 5.5, B::LMF, false, 12.0, environment), 1.65));
+            check(near(det::active_half_range_nm(udaloy, la, 4.5, B::LMF, true, 12.0, environment), 2.7));
+            check(det::active_chance(udaloy, la, hull, 4.2, environment) == 0.0);
+            const double chance = det::active_chance(udaloy, la, towed, 4.2, environment);
+            check(chance > 0.15 && chance < 0.25); // The book's rounded rows give 15%.
+            // Page 5-18: the same pair by bottom bounce at 8.3 nm, broad aspect: 60%.
+            auto deep = environment; deep.sonar.water_depth_m = 2800.0; deep.sonar.rocky_bottom = true;
+            la.y_nm = 8.3; la.heading_deg = 90.0;
+            check(near(det::active_chance(udaloy, la, towed, 8.3, deep), 0.60));
+            deep.sonar.rocky_bottom = false;
+            check(det::active_chance(udaloy, la, towed, 8.3, deep) < 0.10);
+        }
+        { // Page 5-14: Sturgeon tracks a Victor III at 5.2 nm, both below a moderate layer.
+            Entity sturgeon{}; sturgeon.id = 7701; sturgeon.is_submarine = true; sturgeon.speed_kts = 6.0;
+            sturgeon.vertical.depth_m = 75.0; sturgeon.vertical.domain = OperatingDomain::Submerged;
+            const auto victor = boat(5.2, 75.0, 10.0, PassiveAcousticNoiseClass::Quiet);
+            const auto environment = pair_environment(4, L::Moderate);
+            const auto direct = [&](const SonarSensorRuntime& s) {
+                return det::passive_look(sturgeon, victor, s, 5.2, 0.0, environment, {}).direct;
+            };
+            check(direct(array(SonarArrayType::Hull, 0, B::LMF, {{B::LMF, 3.4}}, 4)) == 0.0);
+            const double conformal = direct(array(SonarArrayType::Hull, 0, B::LF, {{B::LF, 2.9}}, 4));
+            check(conformal > 0.10 && conformal < 0.15);
+            const double towed = direct(array(SonarArrayType::Towed, 0, B::VLF, {{B::VLF, 4.3}}, 4));
+            check(towed > 0.39 && towed < 0.41); // 40% in the book.
+        }
+        { // Page 5-16: TB-23 against an Akula at 4 nm. The book finds 20% on its 2.5 nm row.
+            Entity la{}; la.id = 7701; la.is_submarine = true; la.speed_kts = 8.0; la.vertical.depth_m = 75.0;
+            const auto look = det::passive_look(la, boat(4.0, 75.0, 8.0, PassiveAcousticNoiseClass::VeryQuiet),
+                array(SonarArrayType::Towed, 0, B::VLF, {{B::VLF, 6.8}}, 5), 4.0, 0.0, pair_environment(4, L::Moderate), {});
+            check(look.direct > 0.20 && look.direct < 0.30 && look.narrowband_direct == look.direct);
+            check(so::classification_level(0.50, 0.49) == 3 && so::classification_level(0.50, 0.55) == 2);
+            check(so::classification_level(0.50, 0.65) == 1 && so::classification_level(0.50, 0.71) == 0);
+        }
+        { // Page 5-19: a ship at 12 knots and a Noisy submarine at 10 knots.
+            check(so::passive_zones(3, B::LMF, 10, 12) == 1 && so::passive_zones(3, B::VLF, 10, 12) == 2);
+            check(so::passive_zones(1, B::VLF, 5, 5) == 0 && so::passive_zones(-1, B::VLF, 35, 0) == 0);
+            check(so::active_zones(4, 5) == 1 && so::active_zones(4, 12) == 0 && so::active_zones(7, 12) == 2 && so::active_zones(2, 0) == 0);
+            check(so::zone_at(30.0, 30.0) == 1 && so::zone_at(28.4, 30.0) == 0 && so::zone_at(62.9, 30.0) == 2 && so::zone_at(45.0, 30.0) == 0);
+            Entity ship{}; ship.id = 7701; ship.speed_kts = 12.0;
+            const auto noisy = boat(30.0, 150.0, 10.0, PassiveAcousticNoiseClass::Noisy);
+            auto environment = pair_environment(4, L::Deep);
+            environment.sonar.water_depth_m = 3000.0;
+            const auto sonar = array(SonarArrayType::Hull, 0, B::LF, {{B::LF, 1.0}}, 4);
+            const auto zone = [&](double range) {
+                return det::passive_look(ship, noisy, sonar, range, 0.0, environment, {}).zone;
+            };
+            check(near(zone(30.0), 0.65) && zone(20.0) == 0.0);
+            check(zone(60.0) == 0.0); // An LF array reaches only the first zone here.
+            environment.sonar.water_depth_m = 2000.0; check(zone(30.0) == 0.0);
+        }
+        { // Pinging is heard at +8 in the same and the next lower band only.
+            Entity ear{}; ear.id = 7701;
+            const auto quiet = boat(12.0, 0.0, 5.0, PassiveAcousticNoiseClass::VeryQuiet);
+            std::vector<ActiveSonarEmitter> pings(1);
+            pings[0].emitter_id = quiet.id; pings[0].band = B::MF;
+            const auto heard = [&](B band, bool pinging) {
+                return det::passive_look(ear, quiet, array(SonarArrayType::Hull, 0, band, {{band, 2.0}}, 4), 12.0, 0.0,
+                    pair_environment(2, L::None), pinging ? pings : std::vector<ActiveSonarEmitter>{}).direct > 0.0;
+            };
+            check(heard(B::MF, true) && heard(B::LMF, true) && !heard(B::LF, true) && !heard(B::HF, true) && !heard(B::MF, false));
+            // Launch transients, silent running and own speed.
+            auto sub = boat(5.0, 0.0, 3.0, PassiveAcousticNoiseClass::VeryQuiet);
+            check(*det::sonar_noise(sub, 10.0) == -3);
+            sub.make_launch_noise(3, 10.0);
+            check(*det::sonar_noise(sub, 189.0) == 3 && *det::sonar_noise(sub, 191.0) == -3);
+            sub.acoustic_ultra_quiet = true; sub.acoustic_propulsion_type = AcousticPropulsionType::Nuclear;
+            check(*det::sonar_noise(sub, 200.0) == -4);
+            sub.acoustic_propulsion_type = AcousticPropulsionType::DieselElectric;
+            check(*det::sonar_noise(sub, 200.0) == -5);
+            sub.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Unknown;
+            check(!det::sonar_noise(sub, 200.0)); // Nothing is invented.
+            ear.speed_kts = 31.0;
+            check(!heard(B::MF, true));
+        }
+
+        // End to end: a dual-role array hears a submarine, and only after a
+        // Tactical Turn does the operator call it one. This was lost for a while.
+        const auto run = [&](SonarSensorRuntime sonar, Entity target, int seconds, auto&& prepare) {
+            Simulation sim;
+            Entity ship{}; ship.id = 7801; ship.side = Side::Blue; ship.speed_kts = 5.0; ship.heading_deg = 0.0;
+            sonar.scan_interval_sec = 15.0;
+            ship.sonars = {sonar};
+            target.heading_deg = 0.0;
+            sim.entities = {ship, target};
+            std::string error;
+            check(sim.contact_designators.load(std::filesystem::path(HARPOON_SOURCE_DIR) / "config/contact_designators.json", error));
+            prepare(sim);
+            for (int i = 0; i < seconds; ++i) sim.tick(1.0);
+            return sim;
+        };
+        const auto none = [](Simulation&) {};
+        {
+            const auto loud = boat(1.0, 0.0, 5.0, PassiveAcousticNoiseClass::Loud);
+            const auto wideband = array(SonarArrayType::Hull, 0, B::MF, {{B::MF, 5.0}}, 4);
+            const auto narrowband = array(SonarArrayType::Towed, 0, B::VLF, {{B::VLF, 5.0}}, 4);
+            Simulation first = run(wideband, loud, 0, none);
+            bool heard_unclassified = false;
+            double classified_at = -1.0, heard_at = -1.0;
+            for (int i = 0; i < 1500 && classified_at < 0.0; ++i) {
+                first.tick(1.0);
+                const auto it = first.blue_contacts.find(loud.id);
+                if (it == first.blue_contacts.end()) continue;
+                if (heard_at < 0.0) heard_at = first.sim_time;
+                if (!it->second.classified) heard_unclassified = true;
+                else classified_at = first.sim_time;
+            }
+            check(heard_unclassified && classified_at > heard_at);
+            check(first.blue_contacts.at(loud.id).contact_type == "subsurface");
+            check(!first.blue_contacts.at(loud.id).platform_identified); // MF never names the class.
+            check(run(narrowband, loud, 1500, none).blue_contacts.at(loud.id).platform_identified);
+        }
+        { // A louder ship on the same bearing hides the submarine; apart, both are heard.
+            const auto wideband = array(SonarArrayType::Hull, 0, B::MF, {{B::MF, 5.0}}, 4);
+            const auto quiet = boat(6.0, 0.0, 5.0, PassiveAcousticNoiseClass::Noisy);
+            const auto heard_with_tanker_at = [&](double x) {
+                const auto sim = run(wideband, quiet, 1200, [&](Simulation& s) {
+                    Entity tanker{}; tanker.id = 7803; tanker.side = Side::Neutral; tanker.y_nm = 6.0; tanker.x_nm = x;
+                    tanker.speed_kts = 5.0; tanker.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Loud;
+                    s.entities.push_back(tanker);
+                });
+                return sim.sonar_memory.count({7801, quiet.id}) == 1;
+            };
+            check(!heard_with_tanker_at(0.2) && heard_with_tanker_at(6.0));
+        }
+        { // Dipping sonar needs a hover just above the water; streamed arrays need calm seas and depth.
+            Simulation sim;
+            Entity helicopter{}; helicopter.vertical.domain = OperatingDomain::Air;
+            helicopter.vertical.altitude_m = 15.0; helicopter.speed_kts = 0.0;
+            auto dip = array(SonarArrayType::Dipping, 2.9, B::HF, {{B::HF, 1.6}}, 3);
+            check(sim.sonar_array_ready(helicopter, dip));
+            helicopter.speed_kts = 60.0; check(!sim.sonar_array_ready(helicopter, dip));
+            helicopter.speed_kts = 0.0; helicopter.vertical.altitude_m = 150.0; check(!sim.sonar_array_ready(helicopter, dip));
+            Entity ship{};
+            const auto vds = array(SonarArrayType::VariableDepth, 4.5, B::LMF, {}, 4);
+            check(sim.sonar_array_ready(ship, vds));
+            ship.speed_kts = 26.0; check(!sim.sonar_array_ready(ship, vds));
+            ship.speed_kts = 10.0; sim.sea_state = 6; check(!sim.sonar_array_ready(ship, vds));
+            sim.sea_state = 3; sim.sonar_conditions.water_depth_m = 60.0; check(!sim.sonar_array_ready(ship, vds));
+        }
+        { // Up to generation 4 a sonar cannot listen while it pings.
+            auto old_set = array(SonarArrayType::Hull, 5.0, B::MF, {{B::MF, 5.0}}, 4);
+            old_set.scan_due = old_set.active_emitting = true;
+            const auto pair = game_sensor_availability::evaluate_pair(pair_environment(2, L::None), true);
+            check(!pair.passive_sonar_due(old_set));
+            old_set.generation = 5; check(pair.passive_sonar_due(old_set));
+            // Low aircraft are faintly audible to VLF and LF arrays from a slow ship.
+            Entity ear{}; ear.id = 7701; Entity aircraft{}; aircraft.id = 7702; aircraft.y_nm = 1.0;
+            auto overhead = pair_environment(2, L::None); overhead.target_domain = OperatingDomain::Air;
+            const auto hears = [&](B band) {
+                return det::passive_look(ear, aircraft, array(SonarArrayType::Towed, 0, band, {{band, 4.0}}, 5), 1.0, 0.0, overhead, {}).direct > 0.0;
+            };
+            check(hears(B::VLF) && !hears(B::MF));
+            ear.speed_kts = 9.0; check(!hears(B::VLF));
+        }
+        { // A homing torpedo's seeker warns an intercept receiver, by bearing only.
+            Entity listener{}; listener.id = 7701; listener.side = Side::Blue;
+            SonarSensorRuntime ears{}; ears.sensor_id = 772; ears.passive_capable = ears.acoustic_intercept = true;
+            ears.generation = 3; ears.bearing_error_deg = 10.0;
+            listener.sonars = {ears};
+            Entity torpedo{}; torpedo.id = 7702; torpedo.side = Side::Red; torpedo.is_missile = true; torpedo.y_nm = 1.5;
+            torpedo.vertical.domain = OperatingDomain::Submerged;
+            torpedo.munition.kind = Munition::Torpedo; torpedo.munition.seeker_range_nm = 1.0;
+            const auto warned = [&](MissileGuidance guidance) {
+                torpedo.missile_guidance = guidance;
+                std::deque<Entity> all{listener, torpedo};
+                std::vector<GamePlatformEnvironment> places;
+                for (const auto& e : all) places.push_back(evaluate_platform_environment(e.vertical));
+                const auto phase = game_sensor_availability::prepare(all, places, 1.0);
+                const auto environment = pair_environment(2, L::None);
+                return det::evaluate_acoustic_intercept(all[0], all[1], all[0].sonars[0], phase.sonar_emissions, 1.5, 1.0,
+                    environment, game_sensor_availability::evaluate_pair(environment, true));
+            };
+            check(!warned(MissileGuidance::Search));
+            const auto warning = warned(MissileGuidance::Terminal);
+            check(warning && warning->nature == so::Nature::Torpedo && warning->classification_level == 1);
+            check(warning && warning->measured_range_nm == 0.0 && std::string(warning->emitter.data()) == "Torpedo seeker");
+        }
+        { // Scenario conditions are checked when read.
+            const auto parse = [](const char* text, double latitude) {
+                return so::Conditions::parse(nlohmann::json::parse(text), "heavy", latitude);
+            };
+            const auto c = parse(R"({"water_depth_m":3000,"shipping":"heavy","sea_bottom":"rocky","ocean":"mediterranean"})", 35.0);
+            check(c.rain == 3 && c.shipping == 2 && c.rocky_bottom && c.zone_spacing_nm == 20.0);
+            check(parse("{}", 70.0).zone_spacing_nm == 25.0 && parse("{}", 40.0).zone_spacing_nm == 30.0);
+            for (const char* bad : {R"({"water_depth_m":0})", R"({"shipping":"busy"})", R"({"ice":"thin"})", R"({"sea_bottom":"mud"})"}) {
+                bool refused = false;
+                try { parse(bad, 0.0); } catch (const std::exception&) { refused = true; }
+                check(refused);
+            }
+        }
     }
 
     // A short window off the passive grid still pings, but never early.
@@ -5797,7 +6038,7 @@ int main() {
                 const bool radar = category == "radar" && sensor.at(ga).value("active", false);
                 if (radar) need(sensor, ga, "radar_generation");
                 if (category == "esm") { need(sensor, ga, "esm_generation"); need(sensor, ga, "bearing_error_deg"); }
-                if (category == "sonar") need(sensor, ga, "bearing_error_deg");
+                if (category == "sonar") { need(sensor, ga, "bearing_error_deg"); need(sensor, ga, "sonar"); }
                 if (radar || category == "esm" || category == "sonar") {
                     need(sensor, ga, "max_range_nm"); need(sensor, sp, "scan_interval_sec");
                 }

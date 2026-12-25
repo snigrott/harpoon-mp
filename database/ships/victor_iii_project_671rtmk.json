@@ -242,9 +242,9 @@
       "passive_noise_class": "quiet",
       "active_target_strength_class": "medium",
       "propulsion_type": "nuclear",
-      "anechoic_coating": null,
+      "anechoic_coating": true,
       "data_quality": "estimated",
-      "notes": "Provisional quiet-class estimate for a late Victor III nuclear attack submarine; not a measured acoustic signature. CMO sonar detection-range signatures remain source data and are not target-noise modifiers."
+      "notes": "Provisional quiet-class estimate for a late Victor III nuclear attack submarine; not a measured acoustic signature. CMO sonar detection-range signatures remain source data and are not target-noise modifiers. Anechoic coating: published descriptions of the class agree that it had one."
     },
     "game_horizon_category": "low"
   },

@@ -11,7 +11,7 @@ Checked every record against GR-001 to GR-018 and against the fields the engine 
 | Active-radar seeker range, a quarter of maximum range | GR-015 |
 | 4 m flight or attack height for Harpoon and Granit | GR-001 Very Low profile |
 | ESM generation `standard`, 1 degree ESM bearing error | GR-011 defaults |
-| 1-5 kHz for hull and variable-depth sonars with no listed frequency | GR-018 (LMF when unknown) |
+| 1-5 kHz for hull and variable-depth sonars with no listed frequency | GR-018 (LMF when unknown); detection now uses the bands in `game_attributes.sonar` (GR-022) |
 | SPS-49(V)5 radar generation 4 | Sister SPS-49(V)4 record |
 | SPQ-9 marked 3D | CMO listing |
 | Columbia's Type 18 periscope | Existing record; needed by GR-016 |
