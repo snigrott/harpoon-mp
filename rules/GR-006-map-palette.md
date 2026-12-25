@@ -32,10 +32,11 @@ These references inform the original game's dark cartographic palette; exact GCC
 
 ## Bathymetric colour schemes
 
-The View menu exposes two client-side presets under **Map Colour Scheme**:
+The View menu exposes three client-side presets under **Map Colour Scheme**:
 
-- **Default Map** retains the original dark blue depth palette.
-- **ONC** is now the startup default. It uses a lighter coastal/shelf blue that transitions to progressively darker blue offshore. Its graticule is a restrained blue overprint, coordinate labels and scale lettering use a pale blue-gray ink with a dark contrast stroke, and the map status text uses the same neutral chart-annotation family. Tactical contact colours remain independent.
+- **Night** is the startup default from 2.5 (2026-12-25). It is a low-contrast dark chart, so units, rings and labels are the brightest things on the map. It keeps the full depth sequence and also replaces the land, coastline and elevation colors. Its values are in the optional `night` section of the palette file; a file without that section still loads and uses the built-in values.
+- **Dark Blue** (formerly listed as Default Map) retains the original dark blue depth palette.
+- **ONC** uses a lighter coastal/shelf blue that transitions to progressively darker blue offshore. Its graticule is a restrained blue overprint, coordinate labels and scale lettering use a pale blue-gray ink with a dark contrast stroke. Tactical contact colours remain independent.
 
 The historical ONC specification is MIL-O-89102 (now superseded by NGA product specifications). ONC cartography distinguishes black cultural/man-made features, green vegetation, brown relief and blue hydrography; aeronautical information uses purple, while military grid overprints use black or blue. The game uses a dark-screen adaptation: blue-gray for the geographic graticule and readable light blue-gray lettering rather than literal print RGB values. Purple is reserved for future aeronautical overlays, not used for ordinary grid or scale text. The scale bar is a game UI element, not an ONC-prescribed chart marginal item. This is an ONC-inspired display treatment, not a claim of exact ONC print reproduction or compliance.
 

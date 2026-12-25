@@ -1,4 +1,5 @@
 #include "MainWindow.hpp"
+#include "Theme.hpp"
 #include "../../shared/game_vertical_motion.hpp"
 #include "TacticalPlotWidget.hpp"
 #include "database_maintenance.hpp"
@@ -261,7 +262,6 @@ void MainWindow::buildInterface() {
     eventLog_ = new QPlainTextEdit(logDock);
     eventLog_->setReadOnly(true);
     eventLog_->setMaximumBlockCount(1000);
-    eventLog_->setStyleSheet("QPlainTextEdit { background: #07131b; color: #b8d5df; font-family: monospace; }");
     logDock->setWidget(eventLog_);
     addDockWidget(Qt::BottomDockWidgetArea, logDock);
     resizeDocks({logDock}, {110}, Qt::Vertical);
@@ -334,6 +334,9 @@ void MainWindow::buildInterface() {
     addDoctrineItems(menuBar()->addMenu("&Doctrine"));
 
     auto* viewMenu = menuBar()->addMenu("&View");
+    // A single & in a menu marks its access key; these titles need a real one.
+    for (auto* dock : {commandDock, weaponDock, logDock})
+        dock->toggleViewAction()->setText(dock->windowTitle().replace("&", "&&"));
     viewMenu->addAction(commandDock->toggleViewAction());
     viewMenu->addAction(weaponDock->toggleViewAction());
     viewMenu->addAction(sensorDock->toggleViewAction());
@@ -432,6 +435,9 @@ void MainWindow::buildInterface() {
     rangeToggle("Show Sonar Ring", &RangeDisplayOptions::sonar);
     rangeToggle("Show Gun Ring", &RangeDisplayOptions::gun);
     rangeToggle("Show Weapon-limit Ring", &RangeDisplayOptions::weapon_limit);
+    rangeMenu->addSeparator();
+    rangeToggle("Show Every Radar and Sonar", &RangeDisplayOptions::every_sensor);
+    rangeToggle("Show Rings for All Own Units", &RangeDisplayOptions::all_units);
     auto* contactDisplayMenu = viewMenu->addMenu("Contact Display");
     auto displayToggle = [this, contactDisplayMenu](const QString& text, bool ContactDisplayOptions::*field) {
         auto* action = contactDisplayMenu->addAction(text);
@@ -449,6 +455,7 @@ void MainWindow::buildInterface() {
     displayToggle("Show Bearing-error Boundaries", &ContactDisplayOptions::bearing_error_boundaries);
     displayToggle("Show Course and Speed Vectors", &ContactDisplayOptions::course_vectors);
     displayToggle("Show Historical Contacts", &ContactDisplayOptions::historical_contacts);
+    displayToggle("Show Full Details on Every Label", &ContactDisplayOptions::full_labels);
     auto* styleMenu = viewMenu->addMenu("Map Style");
     auto* styleGroup = new QActionGroup(styleMenu);
     styleGroup->setExclusive(true);
@@ -479,12 +486,13 @@ void MainWindow::buildInterface() {
     auto* colorSchemeMenu = viewMenu->addMenu("Map Colour Scheme");
     auto* colorSchemeGroup = new QActionGroup(colorSchemeMenu);
     colorSchemeGroup->setExclusive(true);
-    for (const auto scheme : {MapColorScheme::DefaultMap, MapColorScheme::ONC}) {
-        const QString label = scheme == MapColorScheme::ONC ? "ONC" : "Default Map";
+    for (const auto scheme : {MapColorScheme::Night, MapColorScheme::ONC, MapColorScheme::DefaultMap}) {
+        const QString label = scheme == MapColorScheme::Night ? "Night"
+            : scheme == MapColorScheme::ONC ? "ONC" : "Dark Blue";
         QAction* action = colorSchemeMenu->addAction(label);
         action->setCheckable(true);
         colorSchemeGroup->addAction(action);
-        action->setChecked(scheme == MapColorScheme::ONC);
+        action->setChecked(scheme == MapColorScheme::Night);
         connect(action, &QAction::triggered, this, [this, scheme]() {
             plot_->setMapColorScheme(scheme);
         });
@@ -874,8 +882,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                     const QString heading = category == 0 ? "GUNS" : category == 1 ? "MISSILES" : category == 2 ? "TORPEDOES" : "COUNTERMEASURES";
                     auto* group = new QTableWidgetItem(heading);
                     group->setFlags(Qt::ItemIsEnabled);
-                    group->setBackground(QColor(48, 58, 68));
-                    group->setForeground(QColor(220, 230, 238));
+                    group->setBackground(theme::Raised);
+                    group->setForeground(theme::Quiet);
                     weaponTable_->setItem(row, 0, group);
                     for (int col = 1; col < 4; ++col) {
                         auto* blank = new QTableWidgetItem();
@@ -962,10 +970,10 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 .arg(sensor.sensor_id)
                 .arg(sensor.emitting ? "Transmitting" : "Not transmitting")
                 .arg(sensor.controllable ? "Click to cycle ON / OFF / INT" : "Read only"));
-            if (!sensor.controllable) { button->setText(sensor.family == SensorFamily::Radar ? "UNAVAILABLE" : "PASSIVE"); button->setStyleSheet("QPushButton { background-color: #667085; color: white; font-weight: bold; }"); }
-            else if (sensor.mode == EmconMode::Active) { button->setText("ON"); button->setStyleSheet("QPushButton { background-color: #238636; color: white; font-weight: bold; }"); }
-            else if (sensor.mode == EmconMode::Intermittent) { button->setText("INT"); button->setStyleSheet("QPushButton { background-color: #d29922; color: black; font-weight: bold; }"); }
-            else { button->setText("OFF"); button->setStyleSheet("QPushButton { background-color: #da3633; color: white; font-weight: bold; }"); }
+            if (!sensor.controllable) { button->setText(sensor.family == SensorFamily::Radar ? "UNAVAILABLE" : "PASSIVE"); button->setStyleSheet(theme::stateFixed()); }
+            else if (sensor.mode == EmconMode::Active) { button->setText("ON"); button->setStyleSheet(theme::stateOn()); }
+            else if (sensor.mode == EmconMode::Intermittent) { button->setText("INT"); button->setStyleSheet(theme::stateIntermittent()); }
+            else { button->setText("OFF"); button->setStyleSheet(theme::stateOff()); }
         }
     } else {
         sensorTable_->setRowCount(0);
@@ -1716,7 +1724,7 @@ void MainWindow::allocateWeapons() {
             quantity->setSuffix(gun ? QString(" salvo") : QString(" of %1").arg(weapon->ammo));
         }
         assessment->setText(problem.isEmpty() ? outlook : problem);
-        assessment->setStyleSheet(problem.isEmpty() ? QString() : QStringLiteral("color: #da3633; font-weight: bold;"));
+        assessment->setStyleSheet(problem.isEmpty() ? QString() : QString("color: %1; font-weight: bold;").arg(theme::Warning.name()));
         fire->setEnabled(problem.isEmpty());
     };
     refresh();
@@ -1766,9 +1774,9 @@ void MainWindow::refreshUnitList() {
         }
         const QString cells[] = {QString::fromUtf8(track->label), bearing, range,
                                  track->motion_known ? QString::number(track->speed_kts, 'f', 0) : QString("—")};
-        const QColor color = friendly || track->affiliation == ContactAffiliation::Friendly ? QColor(20, 110, 190)
-            : track->affiliation == ContactAffiliation::Hostile || staff::is_missile_contact(*track) ? QColor(200, 35, 35)
-            : track->affiliation == ContactAffiliation::Neutral ? QColor(30, 130, 65) : QColor(140, 100, 0);
+        const QColor color = friendly || track->affiliation == ContactAffiliation::Friendly ? theme::Friendly
+            : track->affiliation == ContactAffiliation::Hostile || staff::is_missile_contact(*track) ? theme::Hostile
+            : track->affiliation == ContactAffiliation::Neutral ? theme::Neutral : theme::Unknown;
         for (int column = 0; column < 4; ++column) {
             auto* item = unitTable_->item(row, column);
             if (!item) unitTable_->setItem(row, column, item = new QTableWidgetItem);
