@@ -66,6 +66,10 @@ See [rules/](rules/README.md) for versioned gameplay decisions and acceptance st
 
 New combat behavior should be data-driven and reusable across platforms rather than implemented as ship-specific special cases. Detection, classification, affiliation, positive identification, position quality and fire-control quality must remain distinct knowledge dimensions.
 
+## Sources and credits
+
+Game rules and data draw on the Admiralty Trilogy Group's *Harpoon V* and other public references. See [Sources and credits](SOURCES.md) for links, terms and the figures used.
+
 ## Network and browser security
 
 - Simulation server: UDP 7777.

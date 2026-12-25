@@ -6124,6 +6124,10 @@ int main() {
         };
         const char* ga = "game_attributes";
         const char* sp = "source_parameters";
+        for (const auto* records : std::initializer_list<const std::map<int, nlohmann::json>*>{&ships, &aircraft, &weapons}) // Published figures cite their source.
+            for (const auto& [id, record] : *records)
+                if (record.contains("harpoon_v"))
+                    for (const char* key : {"source", "source_url"}) need(record, "harpoon_v", key);
         for (const auto& [id, plane] : aircraft)
             for (const char* key : {"max_speed_kts", "damage_points", "radar_signature", "max_altitude_ft", "climb_rate_mps"})
                 need(plane, ga, key);

@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-25  
 **Status:** Implemented; live acceptance pending  
-**Source:** Harpoon V sections 2.1 and 5.4; conversions from the Admiralty Trilogy Annex Z extract
+**Source:** Harpoon V sections 2.1 and 5.4; conversions from the Damage Point Summary; see [SOURCES.md](../SOURCES.md)
 
 ## Decision
 

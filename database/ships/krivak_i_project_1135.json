@@ -456,5 +456,36 @@
     ]
   },
   "aircraft": [],
-  "contact_type": "surface"
+  "contact_type": "surface",
+  "harpoon_v": {
+    "source": "Admiralty Trilogy 2012 Standard Damage Point Summary, 17 February 2015, Admiralty Trilogy Group (Harpoon section; predates Harpoon V)",
+    "source_url": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf",
+    "listed_as": "Pr. 1135 Burevestnik [Krivak I]",
+    "size_class": "C",
+    "displacement_t": 3075,
+    "displacement_basis": "standard",
+    "damage_modifiers_pct": {
+      "national": -10
+    },
+    "damage_steps": [
+      {
+        "damage_points": 0
+      },
+      {
+        "damage_points": 41
+      },
+      {
+        "damage_points": 81
+      },
+      {
+        "damage_points": 122
+      },
+      {
+        "damage_points": 146
+      },
+      {
+        "damage_points": 162
+      }
+    ]
+  }
 }

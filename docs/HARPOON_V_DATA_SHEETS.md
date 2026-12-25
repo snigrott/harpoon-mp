@@ -1,6 +1,6 @@
 # Harpoon V data sheets in the catalogue
 
-Source: *Harpoon V Jumpstart*, 1 March 2026 edition, Admiralty Trilogy Group,
+Source ([links and terms](../SOURCES.md)): *Harpoon V Jumpstart*, 1 March 2026 edition, Admiralty Trilogy Group,
 by Larry Bond, Chris Carlson and Kevin Martell. It replaces the June 2021
 edition and overrides the October 2021 rulebook where they differ.
 

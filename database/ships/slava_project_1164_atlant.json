@@ -561,5 +561,36 @@
       "notes": "Ka-27PL Helix A; one embarked helicopter."
     }
   ],
-  "contact_type": "surface"
+  "contact_type": "surface",
+  "harpoon_v": {
+    "source": "Admiralty Trilogy 2012 Standard Damage Point Summary, 17 February 2015, Admiralty Trilogy Group (Harpoon section; predates Harpoon V)",
+    "source_url": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf",
+    "listed_as": "Pr. 1164 Atlant",
+    "size_class": "B",
+    "displacement_t": 9500,
+    "displacement_basis": "standard",
+    "damage_modifiers_pct": {
+      "national": -10
+    },
+    "damage_steps": [
+      {
+        "damage_points": 0
+      },
+      {
+        "damage_points": 86
+      },
+      {
+        "damage_points": 172
+      },
+      {
+        "damage_points": 258
+      },
+      {
+        "damage_points": 310
+      },
+      {
+        "damage_points": 344
+      }
+    ]
+  }
 }
