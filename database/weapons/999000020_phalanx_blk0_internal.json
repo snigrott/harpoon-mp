@@ -7,17 +7,17 @@
     "original_id": null
   },
   "description": "Bespoke gameplay profile for the Block 0 Phalanx configuration identified on CMO platform records 1169 and 1769.",
-  "notes": "The CMO platform records identify Mk15 Phalanx Block 0, but the available catalogue weapon entry is Block 1. This internal record uses the existing Block 1 gameplay envelope as a provisional approximation; it does not claim a CMO weapon ID or exact Block 0 performance. 2026-12-25 data review: one inventory unit is one 300-round burst; 4 s is the CMO mount interval. 2026-12-25 data review: air targets only; the Phalanx surface mode arrived with Block 1B.",
+  "notes": "The CMO platform records identify Mk15 Phalanx Block 0, but the available catalogue weapon entry is Block 1. This internal record uses the existing Block 1 gameplay envelope as a provisional approximation; it does not claim a CMO weapon ID or exact Block 0 performance. 2026-12-25 data review: one inventory unit is one 300-round burst; 4 s is the CMO mount interval. 2026-12-25 data review: air targets only; the Phalanx surface mode arrived with Block 1B. 2026-12-25 published values: max_range_nm 1.1 to 1.2, harpoon_aa_strength 9.5 to 6.3 (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Doyle sheet). Damage is unchanged.",
   "game_attributes": {
     "target_domains": [
       "air"
     ],
     "min_range_nm": 0.05,
-    "max_range_nm": 1.1,
+    "max_range_nm": 1.2,
     "speed_kts": 2160,
     "damage_dp": 1.8,
     "guidance": "Closed-Loop Radar Tracking",
-    "harpoon_aa_strength": 9.5,
+    "harpoon_aa_strength": 6.3,
     "autonomous_ciws": true,
     "sea_skimmer_capable": true,
     "caliber_mm": 20,
@@ -39,5 +39,12 @@
     "rounds_per_salvo": 1,
     "reload_sec": 4,
     "role": "gun"
+  },
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "max_altitude": "low",
+    "air_range_kyd": 2.4,
+    "aa_strength": 6.3,
+    "autonomous": true
   }
 }

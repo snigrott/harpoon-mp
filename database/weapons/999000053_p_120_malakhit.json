@@ -1,0 +1,60 @@
+{
+  "weapon_id": 999000053,
+  "name": "P-120 Malakhit [SS-N-9 Siren]",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Medium-range anti-ship missile of the Nanuchka class",
+  "game_attributes": {
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 6,
+    "max_range_nm": 65,
+    "speed_kts": 594,
+    "damage_dp": 220,
+    "guidance": "Inertial + active radar homing",
+    "role": "anti_ship",
+    "fire_control": {
+      "status": "complete",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_radar"
+      ],
+      "confidence": "medium",
+      "notes": "Inertial flight with autonomous active-radar homing. The targeting complex supplies the launch solution."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "active_radar"
+      ],
+      "rf_emission_mode": "active_radar",
+      "rf_emission_activation_phase": "terminal_acquisition",
+      "confidence": "medium",
+      "notes": "Active-radar terminal homing. Seeker range is a quarter of maximum range (GR-015).",
+      "seeker_range_nm": 16.25
+    },
+    "sea_skimmer_capable": false,
+    "radar_signature": "small",
+    "flight_altitude_m": 60
+  },
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "min_range_nm": 6,
+    "max_range_nm": 65,
+    "speed_kts": 594,
+    "damage": "46+D6",
+    "seeker_generation": 2,
+    "radar_size": "small",
+    "cruise_altitude": "very_low"
+  },
+  "notes": "Range, speed, radar size and seeker: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet. Damage is an estimate on the catalogue's current scale; harpoon_v holds the published figure for the planned conversion. It keeps the Harpoon's proportion between the two scales. PROVISIONAL: 60 m cruise height for the published Very Low band. Bearing-only launch is off: the sheet does not mention it."
+}

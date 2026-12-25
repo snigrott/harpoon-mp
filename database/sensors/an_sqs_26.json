@@ -1,0 +1,37 @@
+{
+  "sensor_id": 999000043,
+  "name": "AN/SQS-26",
+  "category": "sonar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Bow-mounted active and passive sonar",
+  "game_attributes": {
+    "max_range_nm": 20,
+    "active": true,
+    "passive": true,
+    "bearing_error_deg": 1.0,
+    "sonar": {
+      "generation": 3,
+      "mounting": "bow",
+      "active_range_nm": 3.8,
+      "active_band": "LMF",
+      "passive_range_nm": {
+        "LMF": 1.7,
+        "MF": 1.7
+      },
+      "data_quality": "rulebook"
+    }
+  },
+  "source_parameters": {
+    "scan_interval_sec": 15,
+    "capabilities": [
+      "submarine_search",
+      "surface_search",
+      "range_information",
+      "hull_mounted"
+    ]
+  },
+  "notes": "Sonar ratings: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. The 20 nm display maximum and 15 s interval are estimates; detection uses the ratings."
+}

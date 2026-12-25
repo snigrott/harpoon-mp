@@ -1,0 +1,28 @@
+{
+  "sensor_id": 999000042,
+  "name": "AN/SPG-55B",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Terrier and Standard ER missile director",
+  "game_attributes": {
+    "max_range_nm": 80,
+    "active": true,
+    "passive": false,
+    "radar_generation": 3,
+    "engagement_channels": 1
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "capabilities": [
+      "fire_control",
+      "weapon_director",
+      "air_tracking",
+      "surface_tracking",
+      "radar_illumination"
+    ]
+  },
+  "notes": "Fitted on the USS Biddle sheet (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group), which gives no range. PROVISIONAL: 80 nm, twice the reach of the missile it guides; generation 3 and the 1 s interval are estimates."
+}

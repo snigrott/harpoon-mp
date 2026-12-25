@@ -10,7 +10,7 @@
     "url": "https://cmo-db.com/en/cmo/aircraft/7542"
   },
   "description": "U.S. Navy shipborne LAMPS Mark III helicopter used for anti-submarine warfare, anti-surface surveillance and targeting, and maritime utility missions.",
-  "notes": "Representative late SH-60B fit from CMO DB3000 record 7542. Performance and equipment are profile-specific; do not conflate this with SH-60F or later MH-60R configurations. The CMO ASW patrol loadout lists a 35 nm combat radius; actual radius varies by payload, fuel tanks, and mission profile. The current Perry catalogue record is short-hull and remains assigned one SH-2F; this SH-60B is available for a future long-hull Perry profile or scenario-specific assignment. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. MAD stays descriptive: the engine has no MAD model. 2026-12-25 data review: radar signature matched to the other catalogue helicopters (it defaulted to medium); range and ceiling are Seahawk family figures from Wikipedia. 2026-12-25 rules audit: 7 m/s climb rate (GR-018). 2026-12-25 rules audit: 2 x Mk46 NEARTIP Mod 5 fitted (listed as a payload option). The quantity is a representative game load. 2026-12-25 size review (GR-024): Small size and radar signature, from the SH-60B data sheet in the Harpoon V Jumpstart.",
+  "notes": "Representative late SH-60B fit from CMO DB3000 record 7542. Performance and equipment are profile-specific; do not conflate this with SH-60F or later MH-60R configurations. The CMO ASW patrol loadout lists a 35 nm combat radius; actual radius varies by payload, fuel tanks, and mission profile. The current Perry catalogue record is short-hull and remains assigned one SH-2F; this SH-60B is available for a future long-hull Perry profile or scenario-specific assignment. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. MAD stays descriptive: the engine has no MAD model. 2026-12-25 data review: radar signature matched to the other catalogue helicopters (it defaulted to medium); range and ceiling are Seahawk family figures from Wikipedia. 2026-12-25 rules audit: 7 m/s climb rate (GR-018). 2026-12-25 rules audit: 2 x Mk46 NEARTIP Mod 5 fitted (listed as a payload option). The quantity is a representative game load. 2026-12-25 size review (GR-024): Small size and radar signature, from the SH-60B data sheet in the Harpoon V Jumpstart. 2026-12-25 published values: speed 155 to 145 kt, range 450 to 300 nm and ceiling 12,000 to 18,996 ft (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, SH-60B sheet).",
   "characteristics": {
     "crew": 3,
     "length_m": 15.24,
@@ -24,14 +24,14 @@
     "fuel_capacity_l": 1810
   },
   "game_attributes": {
-    "max_speed_kts": 155,
+    "max_speed_kts": 145,
     "combat_radius_nm": 35,
     "damage_points": 5,
     "agility": 1,
     "role": "anti_submarine_warfare",
     "radar_signature": "small",
-    "max_range_nm": 450,
-    "max_altitude_ft": 12000,
+    "max_range_nm": 300,
+    "max_altitude_ft": 18996,
     "climb_rate_mps": 7
   },
   "sensor_fit": [
@@ -149,5 +149,98 @@
       "quantity": 2,
       "notes": "Representative load."
     }
-  ]
+  ],
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "variant": "SH-60B Block 0",
+    "in_service": [
+      1984,
+      2015
+    ],
+    "mission": "ASW",
+    "maneuver_rating": {
+      "clean": 2.0,
+      "loaded": 1.5
+    },
+    "damage_value": 18,
+    "size": "small",
+    "radar_size": "small",
+    "bombsight": null,
+    "speeds_kts": {
+      "low": {
+        "cruise": 125,
+        "full_military": 145
+      },
+      "medium": {
+        "cruise": 125,
+        "full_military": 145
+      }
+    },
+    "ceiling_m": 5790,
+    "engine_type": "turboshaft",
+    "cruise_range_nm": 300,
+    "internal_fuel_kg": 1830,
+    "drop_tank": {
+      "capacity_usg": 120,
+      "weight_kg": 370,
+      "added_range_nm": 85
+    },
+    "payload_kg": 1860,
+    "esm_generation": 2,
+    "mad": true,
+    "sonobuoys": {
+      "total": 25,
+      "types": [
+        {
+          "model": "SSQ-53A DIFAR",
+          "count": 15,
+          "generation": 5,
+          "passive_range_nm": 1.8,
+          "bands": "VLF-LMF",
+          "lifetime_hours": [
+            1,
+            4
+          ],
+          "directional": true
+        },
+        {
+          "model": "SSQ-77A VLAD",
+          "count": 4,
+          "generation": 5,
+          "passive_range_nm": 2.6,
+          "bands": "VLF-LMF",
+          "lifetime_hours": [
+            4,
+            8
+          ],
+          "directional": true
+        },
+        {
+          "model": "SSQ-62B DICASS",
+          "count": 6,
+          "generation": 5,
+          "active_range_nm": 1.8,
+          "bands": "MF",
+          "lifetime_hours": [
+            0.5
+          ]
+        }
+      ]
+    },
+    "sonobuoy_processor": {
+      "model": "UYS-1",
+      "buoys": 25,
+      "generation": 6,
+      "channels": {
+        "total": 99,
+        "search": 64,
+        "localization": 18,
+        "active": 14
+      }
+    },
+    "loadouts": [
+      "2 Mk46 Mod 5 torpedoes or 2 drop tanks",
+      "1 drop tank and a second-generation FLIR, some aircraft from 1987"
+    ]
+  }
 }

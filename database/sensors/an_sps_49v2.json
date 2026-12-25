@@ -1,0 +1,35 @@
+{
+  "sensor_id": 999000049,
+  "name": "AN/SPS-49(V)2",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Long-range air-search radar",
+  "game_attributes": {
+    "max_range_nm": 260,
+    "active": true,
+    "passive": false,
+    "radar_generation": 4
+  },
+  "source_parameters": {
+    "scan_interval_sec": 5,
+    "capabilities": [
+      "air_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "published",
+    "method": "Read from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Doyle sheet.",
+    "model_version": "harpoon-v-2026-03",
+    "air_detection_range_nm": {
+      "large": 260,
+      "medium": 210,
+      "small": 150,
+      "very_small": 60,
+      "stealthy": 18
+    }
+  },
+  "notes": "Ranges and generation: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Doyle sheet. The 5 s scan interval is an estimate."
+}

@@ -1,0 +1,71 @@
+{
+  "weapon_id": 999000050,
+  "name": "RIM-67 SM-2ER Blk II",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Extended-range area-defence missile",
+  "game_attributes": {
+    "target_domains": [
+      "air",
+      "surface"
+    ],
+    "min_range_nm": 3.5,
+    "max_range_nm": 40,
+    "speed_kts": 1650,
+    "damage_dp": 42,
+    "guidance": "Inertial mid-course + SARH",
+    "role": "surface_to_air",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "air_tracking",
+        "radar_illumination"
+      ],
+      "post_launch_support": [
+        "midcourse_update",
+        "continuous_radar_illumination"
+      ],
+      "terminal_seeker": [
+        "semi_active_radar"
+      ],
+      "confidence": "medium",
+      "notes": "Inertial midcourse plus semi-active radar homing. Requires a combat-system-quality track and compatible midcourse guidance; terminal SARH requires an illuminator. Exact update architecture and number of simultaneous illuminations depend on the SM-2 variant and ship combat-system baseline (e.g. Aegis/NTU) and must be specified by platform fit."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "semi_active_radar"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "medium",
+      "notes": "Inertial midcourse plus semi-active radar homing. Terminal SARH depends on external radar illumination; the missile does not radiate its own radar seeker signal. ESM can detect the illuminating platform/director."
+    },
+    "radar_signature": "very_small",
+    "hit_probability": 0.7,
+    "reload_sec": 5,
+    "sea_skimmer_capable": false,
+    "target_altitude_max_m": 24400
+  },
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "min_range_nm": 3.5,
+    "max_range_nm": 40,
+    "speed_kts": 1650,
+    "air_to_air_rating": 2.0,
+    "anti_ship": {
+      "min_range_nm": 4.5,
+      "max_range_nm": 25,
+      "damage": "25+D6/2",
+      "seeker_generation": 2
+    },
+    "radar_size": "very_small",
+    "altitude_envelope": "partial sea-skimmer to very high"
+  },
+  "notes": "Range and speed: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. Damage is an estimate on the catalogue's current scale; harpoon_v holds the published figure for the planned conversion. Guidance, hit chance, launch interval and altitude limit are taken from the catalogue's SM-2MR and SM-1MR."
+}

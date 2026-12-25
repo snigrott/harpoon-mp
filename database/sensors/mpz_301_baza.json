@@ -31,7 +31,8 @@
       "short_range",
       "weapon_director",
       "air_tracking",
-      "command_guidance"
+      "command_guidance",
+      "air_search"
     ]
   },
   "derived_attributes": {
@@ -47,5 +48,5 @@
     },
     "notes": null
   },
-  "notes": "Canonicalized to the verified CMO DB3000 sensor record ID. 2026-12-25 data review: director roles added. Pop Group is the tracking and command-guidance radar for SA-N-4; without them no ship carrying this record could guide the missile. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); one guidance channel (GR-017 default). 2026-12-25 published values: Harpoon V Jumpstart, 1 March 2026, Nanuchka III sheet."
+  "notes": "Canonicalized to the verified CMO DB3000 sensor record ID. 2026-12-25 data review: director roles added. Pop Group is the tracking and command-guidance radar for SA-N-4; without them no ship carrying this record could guide the missile. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); one guidance channel (GR-017 default). 2026-12-25 published values: Harpoon V Jumpstart, 1 March 2026, Nanuchka III sheet. Low-altitude air search added: the sheet lists the set as a search radar (LAS) that also guides the missile. The game does not limit it to low targets."
 }

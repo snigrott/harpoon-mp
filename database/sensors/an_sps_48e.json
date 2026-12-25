@@ -1,0 +1,37 @@
+{
+  "sensor_id": 999000041,
+  "name": "AN/SPS-48E",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Three-dimensional air-search radar",
+  "game_attributes": {
+    "max_range_nm": 250,
+    "active": true,
+    "passive": false,
+    "radar_generation": 4
+  },
+  "source_parameters": {
+    "scan_interval_sec": 4,
+    "capabilities": [
+      "air_search",
+      "3d",
+      "altitude_information"
+    ]
+  },
+  "derived_attributes": {
+    "status": "published",
+    "method": "Read from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet.",
+    "model_version": "harpoon-v-2026-03",
+    "air_detection_range_nm": {
+      "large": 250,
+      "medium": 220,
+      "small": 157,
+      "very_small": 63,
+      "stealthy": 19
+    }
+  },
+  "notes": "Ranges and generation: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. The 4 s scan interval is an estimate."
+}

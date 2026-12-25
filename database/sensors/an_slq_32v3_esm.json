@@ -7,10 +7,10 @@
     "original_id": null
   },
   "description": "Passive electronic support",
-  "notes": "Public reference: https://www.cmano-db.com/sensor/3874/. Original Harpoon-MP game fixture, not a full CMO sensor export. CMO group 1575. Nominal range matches the fitted AN/SLQ-32(V)2 record (3012); detection is limited by the radar horizon. Confirmed as the CMO (V)3 value (926 km, cmano-db.com ship 1169). Internal component record for the AN/SLQ-32(V)3 sensor group; component CMO ID is not verified. 2026-12-25 rules audit: scan interval 20 s follows the comparable CMO receivers in this catalogue; not a value found for this set. GR-020: second-generation bearing error of 13 degrees is a provisional spread of the rulebook span.",
+  "notes": "Public reference: https://www.cmano-db.com/sensor/3874/. Original Harpoon-MP game fixture, not a full CMO sensor export. CMO group 1575. Nominal range matches the fitted AN/SLQ-32(V)2 record (3012); detection is limited by the radar horizon. Confirmed as the CMO (V)3 value (926 km, cmano-db.com ship 1169). Internal component record for the AN/SLQ-32(V)3 sensor group; component CMO ID is not verified. 2026-12-25 rules audit: scan interval 20 s follows the comparable CMO receivers in this catalogue; not a value found for this set. GR-020: second-generation bearing error of 13 degrees is a provisional spread of the rulebook span. 2026-12-25 published values: third generation, as the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group rates the receivers of USS Biddle and USS Doyle. Bearing error follows GR-020.",
   "game_attributes": {
-    "esm_generation": "standard",
-    "bearing_error_deg": 13,
+    "esm_generation": 3,
+    "bearing_error_deg": 11,
     "max_range_nm": 500,
     "active": false,
     "passive": true

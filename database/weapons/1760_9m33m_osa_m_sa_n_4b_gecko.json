@@ -12,9 +12,9 @@
       "air",
       "surface"
     ],
-    "min_range_nm": 0.8,
-    "max_range_nm": 6.5,
-    "speed_kts": 1400,
+    "min_range_nm": 0.5,
+    "max_range_nm": 3.8,
+    "speed_kts": 1650,
     "damage_dp": 14,
     "guidance": "CLOS (Command to Line-of-Sight)",
     "role": "surface_to_air",
@@ -52,5 +52,20 @@
     "sea_skimmer_capable": false,
     "target_altitude_max_m": 5000
   },
-  "notes": "2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; 70% hit chance and 5 s launch interval (GR-017); not rated for sea-skimmers (GR-017 default); altitude limit 5 km for early 9M33 (Wikipedia, 9K33 Osa)."
+  "notes": "2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; 70% hit chance and 5 s launch interval (GR-017); not rated for sea-skimmers (GR-017 default); altitude limit 5 km for early 9M33 (Wikipedia, 9K33 Osa). 2026-12-25 published values: min_range_nm 0.8 to 0.5, max_range_nm 6.5 to 3.8, speed_kts 1400 to 1650 (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet). Damage is unchanged.",
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "min_range_nm": 0.5,
+    "max_range_nm": 3.8,
+    "speed_kts": 1650,
+    "air_to_air_rating": 2.0,
+    "anti_ship": {
+      "min_range_nm": 0.5,
+      "max_range_nm": 3.8,
+      "damage": "18+D6/3",
+      "seeker_generation": 2
+    },
+    "radar_size": "very_small",
+    "altitude_envelope": "low to medium"
+  }
 }

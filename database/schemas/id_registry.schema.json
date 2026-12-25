@@ -62,6 +62,7 @@
               "ship",
               "sensor",
               "weapon",
+              "aircraft",
               "other"
             ]
           },

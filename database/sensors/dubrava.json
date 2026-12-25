@@ -1,0 +1,35 @@
+{
+  "sensor_id": 999000045,
+  "name": "Dubrava",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Active channel of the Dubrava/Titanit targeting complex [Peel Pair]",
+  "game_attributes": {
+    "max_range_nm": 20,
+    "active": true,
+    "passive": false,
+    "radar_generation": 2
+  },
+  "source_parameters": {
+    "scan_interval_sec": 3,
+    "capabilities": [
+      "surface_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "published",
+    "method": "Read from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet.",
+    "model_version": "harpoon-v-2026-03",
+    "surface_detection_range_nm": {
+      "large": 20,
+      "medium": 20,
+      "small": 15,
+      "very_small": 9,
+      "stealthy": 4.7
+    }
+  },
+  "notes": "Ranges and generation: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet. The 3 s scan interval is an estimate."
+}

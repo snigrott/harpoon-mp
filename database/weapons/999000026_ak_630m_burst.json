@@ -8,18 +8,18 @@
     "url": "https://cmano-db.com/ship/593/"
   },
   "description": "Six-barrel 30 mm close-in weapon.",
-  "notes": "2026-12-25 data review: ranges, 400-round burst and 8 s interval are published CMO values. PROVISIONAL: damage 1.8 copies the Phalanx burst; AA strength 6.7 is the midpoint of the catalogue AK-726 (3.9) and Phalanx (9.5), not a Harpoon V rating. Needs a Bass Tilt director, so it is not autonomous. Exact CMO weapon ID unverified, so a Harpoon-MP ID is used.",
+  "notes": "2026-12-25 data review: ranges, 400-round burst and 8 s interval are published CMO values. PROVISIONAL: damage 1.8 copies the Phalanx burst; AA strength 6.7 is the midpoint of the catalogue AK-726 (3.9) and Phalanx (9.5), not a Harpoon V rating. Needs a Bass Tilt director, so it is not autonomous. Exact CMO weapon ID unverified, so a Harpoon-MP ID is used. 2026-12-25 published values: max_range_nm 1.5 to 4.4, harpoon_aa_strength 6.7 to 3.8 (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet). Damage is unchanged.",
   "game_attributes": {
     "target_domains": [
       "air",
       "surface"
     ],
     "min_range_nm": 0,
-    "max_range_nm": 1.5,
+    "max_range_nm": 4.4,
     "damage_dp": 1.8,
     "rounds_per_salvo": 1,
     "reload_sec": 8,
-    "harpoon_aa_strength": 6.7,
+    "harpoon_aa_strength": 3.8,
     "autonomous_ciws": false,
     "sea_skimmer_capable": true,
     "caliber_mm": 30,
@@ -41,5 +41,33 @@
       "confidence": "medium",
       "notes": "Director-controlled gunfire; not a guided projectile."
     }
+  },
+  "harpoon_v": {
+    "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
+    "range_bands": [
+      {
+        "band": "short",
+        "to_kyd": 0.4,
+        "damage": 5
+      },
+      {
+        "band": "medium",
+        "to_kyd": 1,
+        "damage": 5
+      },
+      {
+        "band": "long",
+        "to_kyd": 1.9,
+        "damage": 4
+      },
+      {
+        "band": "extreme",
+        "to_kyd": 8.9,
+        "damage": 4
+      }
+    ],
+    "max_altitude": "low",
+    "air_range_kyd": 3.6,
+    "aa_strength": 3.8
   }
 }
