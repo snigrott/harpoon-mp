@@ -18,6 +18,8 @@
 class TacticalPlotWidget;
 class QDockWidget;
 class QCloseEvent;
+class QProgressBar;
+class PanelSection;
 struct Theme;
 class QPlainTextEdit;
 class QLabel;
@@ -67,6 +69,8 @@ private:
     void selectContact(uint64_t id, bool takeCommand = true);
     void stackPanels();
     void showPanel(QDockWidget* dock);
+    void showSection(PanelSection* section);
+    void refreshUnitCard(const TrackState* own);
     void setMapOnly(bool on);
     void restoreLayout(const QByteArray& state);
     bool restoringLayout_{false};
@@ -116,12 +120,22 @@ private:
     QTimer networkTimer_;
     TacticalPlotWidget* plot_{nullptr};
     QDockWidget* commandDock_{nullptr};
-    QDockWidget* sensorDock_{nullptr};
+    PanelSection* movementSection_{nullptr};
+    PanelSection* weaponSection_{nullptr};
+    PanelSection* sensorSection_{nullptr};
+    PanelSection* doctrineSection_{nullptr};
+    std::vector<PanelSection*> sections_{};
+    QLabel* unitName_{nullptr};
+    QLabel* unitType_{nullptr};
+    QLabel* unitCourse_{nullptr};
+    QLabel* unitSpeed_{nullptr};
+    QLabel* unitHull_{nullptr};
+    QLabel* unitWarning_{nullptr};
+    QProgressBar* hullBar_{nullptr};
     QPlainTextEdit* eventLog_{nullptr};
     QDockWidget* contactDock_{nullptr};
-    QDockWidget* doctrineDock_{nullptr};
     std::vector<QDockWidget*> upperPanels_{}, lowerPanels_{};
-    static constexpr int LayoutVersion = 1; // Raise it when the set of panels changes.
+    static constexpr int LayoutVersion = 2; // Raise it when the set of panels changes.
     QByteArray mapOnlyState_{};             // The layout to return to; empty when panels are shown.
     QAction* mapOnlyAction_{nullptr};
     QPushButton* contactEngage_{nullptr};
@@ -156,7 +170,6 @@ private:
     QComboBox* weaponControl_{nullptr};
     QTableWidget* weaponTable_{nullptr};
     QTableWidget* sensorTable_{nullptr};
-    QLabel* sensorShipLabel_{nullptr};
     QPushButton* engageButton_{nullptr};
     QDoubleSpinBox* salvoSize_{nullptr};
     QDoubleSpinBox* maxRange_{nullptr};

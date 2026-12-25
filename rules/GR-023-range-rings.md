@@ -34,7 +34,7 @@ found farther out; sea-skimmers and quiet submarines much closer.
 
 ## Weapon rings
 
-- The unit under command shows the weapon highlighted in the Weapons panel, or
+- The unit under command shows the weapon highlighted in the Weapons section, or
   chosen in the engagement window. Any gun, missile or torpedo has a ring.
 - A weapon that is only held back, for example by a silent fire-control radar,
   keeps its ring: dimmed, at full range, with the reason. An empty weapon has

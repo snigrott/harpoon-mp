@@ -52,7 +52,7 @@ the live Sensors / EMCON controls.
 
 ## Client and compatibility
 
-Own Ship, the Sensors menu and the friendly inspector show ship EMCON
+Unit Status, the Sensors menu and the friendly inspector show ship EMCON
 separately from current transmission status. The EMCON master selector and context menu change only the
 currently controlled ship. The master selector summarizes server-confirmed
 applicable sensor modes: Active, Passive, Intermittent, or derived Mixed. Mixed
