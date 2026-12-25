@@ -3474,6 +3474,9 @@ private:
                         w.ready = supported ? 1 : 0;
                         w.bearing_only_launch = supported && item.bearing_only_launch ? 1 : 0;
                         w.range_nm = static_cast<float>(item.max_range_nm);
+                        const auto reach = weapon_reach(e, item);
+                        w.reach_nm = static_cast<float>(reach.nm);
+                        w.limit = reach.limit;
                         w.speed_kts = static_cast<float>(item.speed_kts);
                         w.damage_dp = static_cast<int16_t>(std::clamp(
                             static_cast<int>(std::lround(item.damage_dp)), -32768, 32767));
@@ -3580,16 +3583,32 @@ private:
         return ring;
     }
 
-    // How far a weapon can be used now; zero when it cannot be fired at all.
-    static double weapon_reach_nm(const Entity& ship, const WeaponInventoryItem& weapon) {
+    // How far a weapon can be used now, by the same rules as a launch, and what
+    // holds it back. Zero reach when it cannot be fired at all.
+    struct WeaponReach { double nm = 0.0; WeaponLimit limit = WeaponLimit::None; };
+    static WeaponReach weapon_reach(const Entity& ship, const WeaponInventoryItem& weapon) {
         const bool gun = weapon.category == WeaponInventoryCategory::Gun;
-        if (weapon.quantity < (gun ? std::max(1, weapon.rounds_per_salvo) : 1)) return 0.0;
-        if (gun ? ship.vertical.depth_m >= game_vertical_motion::SURFACED_DEPTH_M
-                : !weapon.supported_by_current_employment_model ||
-                    ship.vertical.depth_m > game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M) return 0.0;
-        return weapon.director_required
-            ? std::min(weapon.max_range_nm, game_fire_control::director_reach_nm(ship, weapon.director_roles))
-            : weapon.max_range_nm;
+        const bool torpedo = weapon.category == WeaponInventoryCategory::Torpedo;
+        if (weapon.quantity < (gun ? std::max(1, weapon.rounds_per_salvo) : 1) ||
+            (!gun && !weapon.supported_by_current_employment_model)) return {};
+        const bool under_water = ship.vertical.domain == OperatingDomain::Periscope ||
+            ship.vertical.domain == OperatingDomain::Submerged;
+        if (torpedo) {
+            if (ship.vertical.domain == OperatingDomain::Air &&
+                ship.vertical.altitude_m.value_or(0.0) > game_weapon_employment::TORPEDO_DROP_ALTITUDE_M)
+                return {0.0, WeaponLimit::TooHigh};
+        } else if (gun || weapon.surface_to_air || weapon.role == "asw") {
+            if (under_water) return {0.0, WeaponLimit::Submerged};
+        } else if (ship.vertical.depth_m > game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M) {
+            return {0.0, WeaponLimit::TooDeep};
+        }
+        WeaponReach reach{weapon.max_range_nm};
+        const auto cap = [&](double nm, WeaponLimit limit) { if (nm < reach.nm) reach = {nm, limit}; };
+        if (weapon.surface_to_air && !has_working_height_radar(ship))
+            cap(game_radar_altitude::SAM_WITHOUT_HEIGHT_RADAR_NM, WeaponLimit::HeightRadar);
+        if (weapon.director_required)
+            cap(game_fire_control::director_reach_nm(ship, weapon.director_roles), WeaponLimit::FireControlRadar);
+        return reach;
     }
 
     static double gun_reach_nm(const Entity& ship) {
@@ -3598,7 +3617,7 @@ private:
         for (const auto& weapon : ship.weapon_inventory)
             if (weapon.category == WeaponInventoryCategory::Gun &&
                 game_weapon_employment::lists(weapon.target_domains, "surface"))
-                reach = std::max(reach, weapon_reach_nm(ship, weapon));
+                reach = std::max(reach, weapon_reach(ship, weapon).nm);
         return reach;
     }
 
@@ -3608,7 +3627,7 @@ private:
         for (const auto& weapon : ship.weapon_inventory)
             if (weapon.category == WeaponInventoryCategory::Missile &&
                 (weapon.catalogue_id == ship.weapon_catalogue_id || weapon.catalogue_id == ship.alt_weapon_catalogue_id))
-                reach = std::max(reach, weapon_reach_nm(ship, weapon));
+                reach = std::max(reach, weapon_reach(ship, weapon).nm);
         return reach;
     }
 

@@ -5291,8 +5291,38 @@ int main() {
             check(ring(shooter).gun_range_nm == 0.0f && ring(shooter, true).nominal_gun_range_nm == 11.0f);
             shooter.vertical.domain = OperatingDomain::Submerged; shooter.vertical.depth_m = 80.0;
             check(ring(shooter).weapon_range_nm == 0.0f);
-            shooter.vertical = {}; shooter.weapon_inventory[0].quantity = 0;
+            // The selected weapon has the ring. Held back, it stays but is dimmed.
+            RangeDisplayOptions pick;
+            pick.selected_weapon = 2; shooter.gun_catalogue_id = gun.catalogue_id = 6; gun.name = "AK-130 [Twin";
+            shooter.weapon_inventory = {missile, gun};
+            shooter.vertical = {};
+            auto shown = map_range_rings(ring(shooter), true, pick);
+            check(shown.size() == 1 && shown[0].kind == RangeRingKind::Gun && shown[0].state == RangeRingState::Inactive);
+            check(shown[0].radius_nm == 11.0 && shown[0].label == "AK-130, needs fire-control radar, range");
+            shooter.offense.max_range_pct = 100;
+            shown = map_range_rings(ring(shooter), true); // Nothing selected: both, the gun dimmed.
+            check(shown.size() == 2 && shown[0].state == RangeRingState::Inactive && shown[1].radius_nm == 60.0);
+            shooter.radar_active = true;
+            shown = map_range_rings(ring(shooter), true, pick);
+            check(std::any_of(shown.begin(), shown.end(), [](const RangeRing& r) {
+                return r.kind == RangeRingKind::Gun && r.state == RangeRingState::Available && r.radius_nm == 8.0; }));
+            pick.selected_weapon = 0;
+            shooter.offense.wcs = WeaponControlStatus::Hold; shooter.offense.max_range_pct = 50;
+            shown = map_range_rings(ring(shooter), true, pick);
+            check(std::count_if(shown.begin(), shown.end(), [](const RangeRing& r) {
+                return r.kind == RangeRingKind::WeaponLimit && (r.radius_nm == 60.0 || r.radius_nm == 30.0); }) == 2);
+            check(std::none_of(shown.begin(), shown.end(), [](const RangeRing& r) { return r.kind == RangeRingKind::Gun; }));
+            // A surface-to-air missile reaches 15 nm without a height-finding radar.
+            shooter.weapon_inventory[0].surface_to_air = true;
+            check(ring(shooter).weapons[0].reach_nm == 15.0f && ring(shooter).weapons[0].limit == WeaponLimit::HeightRadar);
+            shooter.weapon_inventory[0].surface_to_air = false;
+            shooter.weapon_inventory[0].category = WeaponInventoryCategory::Torpedo; // Any depth will do.
+            shooter.vertical.domain = OperatingDomain::Submerged; shooter.vertical.depth_m = 200.0;
+            check(ring(shooter).weapons[0].reach_nm == 60.0f);
+            shooter.vertical = {}; shooter.weapon_inventory[0] = missile; shooter.weapon_inventory[0].quantity = 0;
             check(ring(shooter).weapon_range_nm == 0.0f);
+            shown = map_range_rings(ring(shooter), true, pick);
+            check(std::none_of(shown.begin(), shown.end(), [](const RangeRing& r) { return r.kind == RangeRingKind::WeaponLimit; }));
         }
         { // A homing torpedo's seeker warns an intercept receiver, by bearing only.
             Entity listener{}; listener.id = 7701; listener.side = Side::Blue;

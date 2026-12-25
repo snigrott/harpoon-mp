@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 22;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 23;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -170,6 +170,8 @@ inline JoinResultCode evaluate_join(const JoinPacket& request, bool joined) {
     return JoinResultCode::Accepted;
 }
 
+// What keeps a loaded weapon from its full range at the moment (GR-023).
+enum class WeaponLimit : uint8_t { None = 0, FireControlRadar = 1, HeightRadar = 2, TooDeep = 3, Submerged = 4, TooHigh = 5 };
 struct WeaponState {
     uint8_t weapon_id;       // Stable per-platform inventory index
     uint8_t weapon_type;     // 1 = missile, 2 = gun, 3 = inventory-only, 4 = torpedo, 5 = defensive store
@@ -181,6 +183,8 @@ struct WeaponState {
     float speed_kts;
     int16_t damage_dp;
     char name[32];
+    float reach_nm = 0.0f;           // Current reach; zero when it cannot be fired.
+    WeaponLimit limit = WeaponLimit::None;
     uint8_t bearing_only_launch = 0; // 1 when the weapon may be fired down a line of bearing
 };
 

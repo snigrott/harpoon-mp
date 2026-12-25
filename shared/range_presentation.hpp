@@ -16,13 +16,14 @@ struct RangeDisplayOptions {
     bool weapon_limit = true;
     bool all_units = false;    // Otherwise only the unit under command.
     bool every_sensor = false; // Otherwise one radar and one sonar.
+    int selected_weapon = -1;  // Weapon id: show this weapon alone, for the unit under command.
     bool theoretical = false;  // God mode: also show catalogue ranges.
 };
 struct RangeRing {
-    RangeRingKind kind;
+    RangeRingKind kind = RangeRingKind::Radar;
     std::string label;
-    double radius_nm;
-    RangeRingState state;
+    double radius_nm = 0.0;
+    RangeRingState state = RangeRingState::Unavailable;
     double nominal_nm = 0.0; // Catalogue range; truth view only.
     bool listening = false;
     RangeBasis basis = RangeBasis::None;
@@ -42,6 +43,34 @@ inline bool valid_ring_radius(double radius) {
 // Exact tracks have already passed the joined-side snapshot guard.
 inline bool own_range_ring_eligible(const TrackState& t, bool historical = false) {
     return t.solution == ContactSolution::Exact && !t.is_missile && !historical;
+}
+
+inline const char* weapon_limit_text(WeaponLimit limit) {
+    switch (limit) {
+        case WeaponLimit::FireControlRadar: return "needs fire-control radar";
+        case WeaponLimit::HeightRadar: return "needs height-finding radar";
+        case WeaponLimit::TooDeep: return "too deep to fire";
+        case WeaponLimit::Submerged: return "cannot fire submerged";
+        case WeaponLimit::TooHigh: return "too high to drop";
+        case WeaponLimit::None: break;
+    }
+    return "";
+}
+
+// A weapon that is only held back keeps its ring, dimmed at full range with
+// the reason. An empty or unusable one has none.
+inline RangeRing weapon_ring(const WeaponState& w, const RangeDisplayOptions& options) {
+    const bool gun = w.weapon_type == 2;
+    RangeRing ring{gun ? RangeRingKind::Gun : RangeRingKind::WeaponLimit, w.name, w.reach_nm, RangeRingState::Available, w.range_nm};
+    if (w.weapon_type == 5 || w.ammo == 0 || (w.reach_nm <= 0.0f && w.limit == WeaponLimit::None) ||
+        !valid_ring_radius(w.range_nm)) ring.state = RangeRingState::Unavailable;
+    else if (!(gun ? options.gun : options.weapon_limit)) ring.state = RangeRingState::Hidden;
+    else if (w.reach_nm <= 0.0f) { ring.radius_nm = w.range_nm; ring.state = RangeRingState::Inactive; }
+    // "AK-130 130mm/54 Twin HE Burst [..." loses its bracketed note.
+    if (const auto note = ring.label.find_first_of("[("); note != std::string::npos && note > 1) ring.label.erase(note - 1);
+    if (w.limit != WeaponLimit::None) ring.label += std::string(", ") + weapon_limit_text(w.limit) +
+        (w.reach_nm > 0.0f ? " beyond" : ", range");
+    return ring;
 }
 
 inline std::vector<RangeRing> selected_range_rings(
@@ -79,20 +108,45 @@ inline std::vector<RangeRing> selected_range_rings(
             sensor.nominal_range_nm, listening, sensor.range_basis});
     }
 
+    if (options.selected_weapon >= 0) {
+        for (size_t i = 0; i < t.weapon_count && i < MAX_TRACK_WEAPONS; ++i) {
+            const auto& w = t.weapons[i];
+            if (w.weapon_id != options.selected_weapon) continue;
+            const auto ring = weapon_ring(w, options);
+            rings.push_back(ring);
+            // Doctrine may hold automatic fire to a shorter range.
+            if (w.weapon_type == 1 && t.offense.max_range_pct < 100 && ring.state == RangeRingState::Available)
+                rings.push_back({ring.kind, "Automatic fire", w.reach_nm * (t.offense.max_range_pct / 100.0), ring.state});
+        }
+        return rings;
+    }
+
     const double gun = t.gun_range_nm;
     // Retain the existing doctrine-scaled illustrative radius; the display
     // option is independent of automatic release permission.
     const double limit = t.weapon_range_nm * (t.offense.max_range_pct / 100.0);
-    rings.push_back({RangeRingKind::Gun, "GUN", gun, state(gun, options.gun, false, true), t.nominal_gun_range_nm});
-    rings.push_back({RangeRingKind::WeaponLimit, "WEAPON LIMIT", limit,
+    // Without a selection: the main gun and the longest anti-ship missile.
+    // One that is only held back stays visible, as above.
+    const auto held_back = [&](int first, int last, double reach, RangeRing ring) {
+        if (!valid_ring_radius(reach) && ring.state == RangeRingState::Unavailable)
+            for (size_t i = 0; i < t.weapon_count && i < MAX_TRACK_WEAPONS; ++i) {
+                const auto candidate = t.weapons[i].weapon_id >= first && t.weapons[i].weapon_id <= last
+                    ? weapon_ring(t.weapons[i], options) : RangeRing{};
+                if (candidate.state == RangeRingState::Inactive && candidate.radius_nm > ring.radius_nm) ring = candidate;
+            }
+        rings.push_back(ring);
+    };
+    held_back(2, 2, gun, {RangeRingKind::Gun, "GUN", gun, state(gun, options.gun, false, true), t.nominal_gun_range_nm});
+    held_back(0, 1, limit, {RangeRingKind::WeaponLimit, "WEAPON LIMIT", limit,
         state(limit, options.weapon_limit, false, true), t.nominal_weapon_range_nm});
     return rings;
 }
 
 // "RADAR: AN/STIR (Modified SPG-60)" becomes "AN/STIR" beside its ring.
 inline std::string short_ring_label(const RangeRing& ring) {
-    if (ring.kind == RangeRingKind::Gun) return "Gun";
-    if (ring.kind == RangeRingKind::WeaponLimit) return "Weapon limit";
+    if (ring.kind == RangeRingKind::Gun && ring.label == "GUN") return "Gun";
+    if (ring.kind == RangeRingKind::WeaponLimit && ring.label == "WEAPON LIMIT") return "Weapon limit";
+    if (ring.kind == RangeRingKind::Gun || ring.kind == RangeRingKind::WeaponLimit) return ring.label;
     std::string name = ring.label;
     if (const auto colon = name.find(": "); colon != std::string::npos) name.erase(0, colon + 2);
     if (const auto note = name.find(" ("); note != std::string::npos && note > 0) name.erase(note);
@@ -113,6 +167,8 @@ inline std::vector<RangeRing> map_range_rings(const TrackState& t, bool under_co
         const RangeDisplayOptions& options = {}, double visible_nm = 1.0e9) {
     std::vector<RangeRing> shown;
     if (!under_command && !options.all_units) return shown;
+    auto wanted = options;
+    if (!under_command) wanted.selected_weapon = -1;
     const auto better = [&](const RangeRing& a, const RangeRing& b) {
         const bool liveA = a.state == RangeRingState::Available, liveB = b.state == RangeRingState::Available;
         if (liveA != liveB) return liveA; // A transmitting set before a silent one.
@@ -120,13 +176,14 @@ inline std::vector<RangeRing> map_range_rings(const TrackState& t, bool under_co
         if (inA != inB) return inA;
         return inA ? a.radius_nm > b.radius_nm : a.radius_nm < b.radius_nm;
     };
-    for (auto& ring : selected_range_rings(t, options)) {
+    for (auto& ring : selected_range_rings(t, wanted)) {
         const bool theory = options.theoretical && ring.state != RangeRingState::Hidden && valid_ring_radius(ring.nominal_nm);
         if (!range_ring_should_draw(ring) && !theory) continue;
         ring.label = short_ring_label(ring);
         const auto same = std::find_if(shown.begin(), shown.end(),
             [&](const RangeRing& other) { return other.kind == ring.kind; });
-        if (options.every_sensor || same == shown.end()) shown.push_back(ring);
+        const bool weapon = ring.kind == RangeRingKind::Gun || ring.kind == RangeRingKind::WeaponLimit;
+        if (options.every_sensor || weapon || same == shown.end()) shown.push_back(ring);
         else if (better(ring, *same)) *same = ring;
     }
     return shown;

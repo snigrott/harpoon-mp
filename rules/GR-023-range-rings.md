@@ -29,11 +29,22 @@ found farther out; sea-skimmers and quiet submarines much closer.
   The ring marks a 50% chance; detection is possible out to 1.8 times that.
   A silent sonar shows its listening range, dotted. No ring above 30 knots or
   while an array cannot be used.
-- **Guns and anti-ship missiles:** ammunition, launch depth, and a radiating
-  director where one is required, out to that director's range. The
-  weapon-limit ring still shows the automatic-fire limit chosen in doctrine.
-  Missiles may be fired past the radar horizon on a shared track, so the
+- **Weapons:** ammunition, launch depth or height, and the radars the weapon
+  needs, out to the director's range.
+
+## Weapon rings
+
+- The unit under command shows the weapon highlighted in the Weapons panel, or
+  chosen in the engagement window. Any gun, missile or torpedo has a ring.
+- A weapon that is only held back, for example by a silent fire-control radar,
+  keeps its ring: dimmed, at full range, with the reason. An empty weapon has
+  none.
+- Weapon control status does not affect rings.
+- If doctrine limits automatic fire to less than full range, a second ring
+  shows that limit.
+- Missiles may be fired past the radar horizon on a shared track, so the
   horizon does not limit them.
+- Other units, when shown, have their main gun and longest anti-ship missile.
 
 ## Not shown
 
@@ -41,7 +52,6 @@ found farther out; sea-skimmers and quiet submarines much closer.
   stay private to the server, so rings ignore them.
 - **Convergence zones, bottom bounce and blind arcs astern.**
 - **ESM:** reach depends on the other side's radar.
-- **Surface-to-air missiles:** they had no ring before and have none now.
 
 ## God mode
 

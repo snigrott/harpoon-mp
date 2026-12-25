@@ -161,6 +161,12 @@ void TacticalPlotWidget::setSelectedId(uint64_t id) {
     update();
 }
 
+void TacticalPlotWidget::setSelectedWeapon(int weaponId) {
+    if (selectedWeapon_ == weaponId) return;
+    selectedWeapon_ = weaponId;
+    update();
+}
+
 void TacticalPlotWidget::setControlledId(uint64_t id) {
     if (controlledId_ == id) return;
     controlledId_ = id;
@@ -479,6 +485,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     const bool ownRings = own_range_ring_eligible(t, historical);
     auto ringOptions = rangeDisplayOptions_;
     ringOptions.theoretical = debugView_;
+    ringOptions.selected_weapon = selectedWeapon_;
     // A larger circle than this shows no more than a corner of itself.
     const double visibleNm = std::max({std::min(pos.x(), width() - pos.x()),
                                        std::min(pos.y(), height() - pos.y()), 0.0}) / pixelsPerNm_;
@@ -565,9 +572,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                 case RangeRingKind::Sonar:
                     drawRing(ring.radius_nm, ring.label, QPen(QColor(80, 255, 120, inactive ? 75 : 170), 1.2, ring.listening ? Qt::DotLine : inactive ? Qt::DashLine : Qt::SolidLine)); break;
                 case RangeRingKind::Gun:
-                    drawRing(ring.radius_nm, ring.label, QPen(QColor(222, 184, 148, 200), 1.2, Qt::DashDotLine)); break;
+                    drawRing(ring.radius_nm, ring.label, QPen(QColor(222, 184, 148, inactive ? 95 : 200), 1.2, inactive ? Qt::DashLine : Qt::DashDotLine)); break;
                 case RangeRingKind::WeaponLimit:
-                    drawRing(ring.radius_nm, ring.label, QPen(QColor(240, 149, 76, 200), 1.3)); break;
+                    drawRing(ring.radius_nm, ring.label, QPen(QColor(240, 149, 76, inactive ? 95 : 200), 1.3, inactive ? Qt::DashLine : Qt::SolidLine)); break;
             }
         }
         // Paint labels without a background so map features remain visible.

@@ -479,8 +479,8 @@ void MainWindow::buildInterface() {
     };
     rangeToggle("Show Radar Ring", "ring_radar", &RangeDisplayOptions::radar);
     rangeToggle("Show Sonar Ring", "ring_sonar", &RangeDisplayOptions::sonar);
-    rangeToggle("Show Gun Ring", "ring_gun", &RangeDisplayOptions::gun);
-    rangeToggle("Show Weapon-limit Ring", "ring_weapon_limit", &RangeDisplayOptions::weapon_limit);
+    rangeToggle("Show Gun Rings", "ring_gun", &RangeDisplayOptions::gun);
+    rangeToggle("Show Missile and Torpedo Rings", "ring_weapon_limit", &RangeDisplayOptions::weapon_limit);
     rangeMenu->addSeparator();
     rangeToggle("Show Every Radar and Sonar", "ring_every_sensor", &RangeDisplayOptions::every_sensor);
     rangeToggle("Show Rings for All Own Units", "ring_all_units", &RangeDisplayOptions::all_units);
@@ -1421,6 +1421,7 @@ void MainWindow::refreshWeaponControls() {
             }
         }
     }
+    plot_->setSelectedWeapon(selectedWeapon ? selectedWeapon->weapon_id : -1); // Its range ring.
     const TrackState* target = selectedId_ ? findTrack(selectedId_) : nullptr;
     const bool targetValid = weapon_allows_engagement(target, selectedWeapon);
     const bool bearingLaunch = is_bearing_only_launch(target, selectedWeapon);
@@ -1880,6 +1881,14 @@ void MainWindow::allocateWeapons() {
         return;
     }
     if (!chosenUsable && preferred >= 0) weaponChoice->setCurrentIndex(preferred);
+    // The panel follows this choice, and the range ring follows the panel.
+    const auto showChoice = [&] {
+        for (int r = 0; r < weaponTable_->rowCount(); ++r)
+            if (const auto* item = weaponTable_->item(r, 0); item && item->data(Qt::UserRole).isValid() &&
+                    item->data(Qt::UserRole).toUInt() == weaponChoice->currentData().toUInt()) weaponTable_->selectRow(r);
+    };
+    showChoice();
+    connect(weaponChoice, &QComboBox::currentIndexChanged, &dialog, showChoice);
 
     // The game keeps running while this is open, so everything is looked up
     // again each time instead of being remembered.
