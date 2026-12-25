@@ -25,6 +25,29 @@ Start desktop clients in separate terminals:
 
 The client defaults to BLUE and localhost. For remote clients, replace the host with the server's reachable hostname/IP and permit UDP 7777 through the server firewall. Server and desktop clients must be built from the same version. The protocol version is `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`.
 
+### Desktop client controls
+
+Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd where Ctrl is shown; F-keys may also need Fn, so the Cmd+number alternatives are often easier.
+
+| Key | Action |
+|---|---|
+| F1 or Ctrl+1 | Engage the selected contact: choose weapon and quantity |
+| Shift+F1 | Fire the selected weapon once, without the dialog |
+| F2 or Ctrl+2 | Set speed |
+| F3 or Ctrl+3 | Plot a course by clicking the destination; Shift+F3 to type it |
+| F9 or Ctrl+9 | Sensor panel |
+| Space / Backspace | Next / previous contact |
+| U | Command the next own unit |
+| C or 5, F, A or Home | Center on the selection, follow it, show all units |
+| Z / X, arrow keys | Zoom, move the map |
+| Ctrl+F, Ctrl+B, Ctrl+M | Measure range and bearing, order of battle, overview map |
+| Esc | Cancel a tool, clear a measurement, dismiss a staff message, return keys to the map |
+| Ctrl+Shift+G | God Mode, when the server allows it |
+
+Single keys work while the map has focus: click it or press Esc. Typed courses, speeds and doctrine values are sent when you press Enter or leave the field.
+
+Staff messages report new contacts, missiles, damage, weapon impacts and refused orders without pausing the game. Choose which ones appear, and turn on sound, under **View > Staff Messages**. The event log still records every message.
+
 ## Browser gateway
 
 With the simulation server running, start the gateway:

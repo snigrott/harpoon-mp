@@ -54,6 +54,9 @@ add_executable(sim_client
     client/v2/main.cpp
     client/v2/MainWindow.hpp
     client/v2/MainWindow.cpp
+    client/v2/StaffPicture.hpp
+    client/v2/StaffMessagePanel.hpp
+    client/v2/StaffMessagePanel.cpp
     client/v2/TacticalPlotWidget.hpp
     client/v2/TacticalPlotWidget.cpp
     client/v2/GeographicMapLayer.hpp
@@ -109,6 +112,11 @@ if(BUILD_TESTING)
     target_link_libraries(test_platform_import PRIVATE sim_core)
     add_test(NAME platform_import COMMAND test_platform_import)
 
-    harpoon_windows_executable(test_network_state test_units test_core test_display_history
+    add_executable(test_staff_picture tests/test_staff_picture.cpp)
+    target_include_directories(test_staff_picture PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
+    target_link_libraries(test_staff_picture PRIVATE sim_core)
+    add_test(NAME staff_picture COMMAND test_staff_picture)
+
+    harpoon_windows_executable(test_staff_picture test_network_state test_units test_core test_display_history
         test_map_palette test_geographic_map_layer test_contact_symbols test_platform_import)
 endif()

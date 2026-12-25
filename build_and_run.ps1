@@ -178,7 +178,7 @@ try {
     }
 
     Section "Starting live server console"
-    Write-Host "Press Ctrl-C to stop the session. Press G in a client to toggle server truth."
+    Write-Host "Press Ctrl-C to stop the session. Press Ctrl+Shift+G in a client to toggle server truth."
     & $ServerExe "--bind=$ServerBind" "--debug-view" (Join-Path $Root "scenarios/default.json")
     $serverExit = $LASTEXITCODE
 } finally {
