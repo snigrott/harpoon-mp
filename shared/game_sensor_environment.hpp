@@ -23,7 +23,7 @@ struct GameSensorFactors {
 struct GameTerrainScreen {
     double min_x_nm, max_x_nm, min_y_nm, max_y_nm;
     GameSensorFactors factors;
-    int land_clutter = 0; // GR-019: value for shipboard surface-search radars.
+    int land_clutter = 0; // GR-020: value for shipboard surface-search radars.
 
     // Intersection in the fictional scenario's flat map coordinates.
     // A boundary touch is inclusive; no geographic/elevation data is used.
@@ -101,14 +101,14 @@ struct GameDetectionEnvironment {
     bool target_very_low = false;
     double height_difference_m = 0.0;
     ThermalLayer thermal_layer = ThermalLayer::None; // GR-018 stage 3.
-    // GR-019 radar and ESM.
+    // GR-020 radar and ESM.
     int rain_clutter = 0;
     int land_clutter = 0;
     double ducted_horizon_nm = 0.0; // Zero when this observer cannot use a duct.
     int radar_size_step = 0;        // Aircraft in company look one or two sizes larger.
     bool target_low = false;
     double relative_bearing_deg = 0.0;
-    // GR-020 visual detection. Visibility already includes lighting and motion.
+    // GR-021 visual detection. Visibility already includes lighting and motion.
     double visibility_percent = 100.0;
     bool night = false;
     bool visually_held = false;  // This platform saw the target on its last looks.

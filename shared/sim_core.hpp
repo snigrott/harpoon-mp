@@ -165,7 +165,7 @@ struct Entity {
     RadarSignature radar_signature = RadarSignature::Medium;
     std::vector<RadarSensorRuntime> radars;
     std::vector<VisualSensorRuntime> visual_sensors; // GR-016; catalogue platforms only.
-    // GR-020 visual size, light and firing.
+    // GR-021 visual size, light and firing.
     double displacement_t = 0.0;       // Zero when not catalogued.
     bool maritime_patrol = false;      // More trained observers.
     double visual_flash_until_sec = -1.0;
@@ -322,7 +322,7 @@ public:
 
     double sim_time = 0.0;
     double map_center_lat = 0.0;
-    game_visual::Conditions sighting; // GR-020 light, visibility and clouds.
+    game_visual::Conditions sighting; // GR-021 light, visibility and clouds.
     double map_center_lon = 0.0;
     bool trace_contact_pipeline = false; // Authoritative server log only.
 
@@ -3505,7 +3505,7 @@ private:
         } else if (observer.vertical.domain == OperatingDomain::Air) {
             result.height_difference_m = observer.vertical.altitude_m.value_or(0.0);
         }
-        // GR-019: clutter, ducting, formations and the radar's arc.
+        // GR-020: clutter, ducting, formations and the radar's arc.
         result.rain_clutter = game_radar_altitude::rain_clutter(game_sensor_environment.rain);
         result.target_low = target.vertical.domain == OperatingDomain::Air && target.vertical.altitude_m &&
             *target.vertical.altitude_m <= game_radar_altitude::LOW_ALTITUDE_M;
@@ -3539,7 +3539,7 @@ private:
         return result;
     }
 
-    // GR-020: light, weather, motion, background, clouds and cueing.
+    // GR-021: light, weather, motion, background, clouds and cueing.
     void evaluate_sighting(const Entity& observer, const Entity& target, GameDetectionEnvironment& result) const {
         namespace sight = game_visual;
         const bool from_air = observer.vertical.domain == OperatingDomain::Air;

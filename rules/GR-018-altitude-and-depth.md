@@ -37,7 +37,7 @@ An order carries a signed elevation (negative is depth) and an optional mast ord
 
 - **Horizon:** 2.2 × (√h₁ + √h₂) nm with heights in metres, written as `game_surface_horizon_scale_nm: 8.8` with the 16 m reference height. It is the 4/3-earth radar horizon and agrees with the Harpoon V line-of-sight table (5.2.8) within 6% at the heights tested.
 - **Slant range:** radar reach is compared with slant range, so a very high target can be out of reach overhead.
-- **Sea-skimmers (30 m or lower):** air-search radar range is reduced by sea clutter for the scenario `sea_state`, doubled for shipboard radars, less the radar's clutter resistance (5.2.9). Surface-search radars see them at one tenth of normal range (5.2.4). Sea clutter against ships is in GR-019.
+- **Sea-skimmers (30 m or lower):** air-search radar range is reduced by sea clutter for the scenario `sea_state`, doubled for shipboard radars, less the radar's clutter resistance (5.2.9). Surface-search radars see them at one tenth of normal range (5.2.4). Sea clutter against ships is in GR-020.
 - **Radar generation:** the rules do not date the generations. Catalogue text is mapped by decade (before 1950 first, 1950s–60s second, 1970s third, 1980s fourth, 1990s fifth, later sixth; unknown third). This mapping is provisional. The result is stored as `game_attributes.radar_generation`, which takes precedence over the text.
 - **Contact height:** only radars catalogued as `3d` or `altitude_information` measure it, with up to 0.3° elevation error (provisional). The measurement expires after 60 s.
 - **Masts:** a periscope or mast is a stealthy-sized radar target and cannot be detected above sea state 4 (5.2.2).

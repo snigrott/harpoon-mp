@@ -1,4 +1,4 @@
-# GR-019 — Radar clutter, ducting and electronic support
+# GR-020 — Radar clutter, ducting and electronic support
 
 **Decision date:** December 25, 2026
 **Status:** Implemented; live acceptance pending

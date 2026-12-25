@@ -2,7 +2,7 @@
 
 # GR-012 — Independent radar observations and fused contacts
 
-> **Changed by [GR-019](GR-019-radar-and-esm-detection.md):** surface contacts inside radar range are always detected, and rain is clutter instead of a probability factor.
+> **Changed by [GR-020](GR-020-radar-and-esm-detection.md):** surface contacts inside radar range are always detected, and rain is clutter instead of a probability factor.
 
 **Decision date:** December 17, 2026  
 **Status:** Implemented; Debian/macOS CI, live multiplayer acceptance and model calibration pending  

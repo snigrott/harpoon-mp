@@ -1,6 +1,6 @@
 # GR-016 — Visual detection and positive identification
 
-> **Changed by [GR-020](GR-020-visual-detection.md):** sighting ranges, chances and recognition now follow Harpoon V 5.8. The Range section below is superseded; the contact steps, lookouts and optics still apply.
+> **Changed by [GR-021](GR-021-visual-detection.md):** sighting ranges, chances and recognition now follow Harpoon V 5.8. The Range section below is superseded; the contact steps, lookouts and optics still apply.
 
 **Decision date:** December 25, 2026
 **Status:** Implemented (provisional game model); live multiplayer acceptance pending

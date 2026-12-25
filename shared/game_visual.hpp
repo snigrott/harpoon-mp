@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-// GR-020: visual detection, Harpoon V 2.1 and 5.8. The published tables are
+// GR-021: visual detection, Harpoon V 2.1 and 5.8. The published tables are
 // rounded products of a clear-weather range and the visibility percentage, so
 // ranges are calculated continuously from the 100% row.
 namespace game_visual {

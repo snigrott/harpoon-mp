@@ -30,5 +30,5 @@
     ],
     "notes": "CMO DB3000 platform sensor listing. Source maximum range and scan interval are preserved; Harpoon-MP detection behavior remains separately modeled."
   },
-  "notes": "2026-12-25 rules audit: standard receiver generation (GR-011 default); bearing error follows GR-019."
+  "notes": "2026-12-25 rules audit: standard receiver generation (GR-011 default); bearing error follows GR-020."
 }

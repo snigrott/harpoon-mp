@@ -1,4 +1,4 @@
-# GR-020 — Visual detection
+# GR-021 — Visual detection
 
 **Decision date:** December 25, 2026
 **Status:** Implemented; live acceptance pending

@@ -3895,7 +3895,7 @@ int main() {
             detected.esm.front().detection_probability);
         check(detected.esm.front().time_sec == 1.0);
 
-        // GR-019: a weapon radar is heard on every scan, even at the outer edge.
+        // GR-020: a weapon radar is heard on every scan, even at the outer edge.
         ESMReceiverRuntime edge_receiver = receiver;
         edge_receiver.scan_due = true;
         for (const double edge_time : {2.0, 200.0, 2000.0}) {
@@ -4279,7 +4279,7 @@ int main() {
         }
     }
 
-    // GR-020: rulebook visual detection.
+    // GR-021: rulebook visual detection.
     {
         namespace sight = game_visual;
         // Continuous ranges match the rounded tables to half a unit.
@@ -4646,7 +4646,7 @@ int main() {
         }
     }
 
-    // GR-019: radar clutter, ducting and electronic support.
+    // GR-020: radar clutter, ducting and electronic support.
     {
         namespace alt = game_radar_altitude;
         // Worked example: second-generation SPS-10, sea state 3, jungle behind
@@ -5398,7 +5398,7 @@ int main() {
             }
             return count / 4000.0;
         };
-        check(hits(clear) == 1.0); // GR-019: a ship inside radar range is always seen.
+        check(hits(clear) == 1.0); // GR-020: a ship inside radar range is always seen.
         auto rain = clear; rain.rain_clutter = 11; // Third generation: net 3, 60% of 20 nm.
         check(hits(rain) == 1.0);
         target.x_nm = 12.1; check(hits(rain) == 0.0 && hits(clear) == 1.0); target.x_nm = 10.0;
@@ -5525,7 +5525,7 @@ int main() {
         }
         check(intercepts > 15 && intercepts < 40); // 70% nominal.
 
-        // GR-019: beyond 15 nm the firing ship needs a working height-finding radar.
+        // GR-020: beyond 15 nm the firing ship needs a working height-finding radar.
         {
             Simulation sim;
             setup(sim, 1769, 593, 60.0);

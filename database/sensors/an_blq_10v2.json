@@ -29,5 +29,5 @@
       "emitter_detection"
     ]
   },
-  "notes": "2026-12-25 rules audit: standard receiver generation (GR-011 default); bearing error follows GR-019."
+  "notes": "2026-12-25 rules audit: standard receiver generation (GR-011 default); bearing error follows GR-020."
 }

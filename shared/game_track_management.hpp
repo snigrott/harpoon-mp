@@ -264,7 +264,7 @@ inline void apply_measurement(SideContact& contact, ContactKind kind, double x_n
         contact.kind != ContactKind::ActiveRadar && kind != ContactKind::ActiveRadar &&
         contact.solution_measured_sec >= 0.0 && sigma_nm > contact.solution_sigma_nm &&
         sim_time - contact.solution_measured_sec <= MAX_COAST_SEC;
-    // Direction-finding error is a slow bias (GR-019): looks taken close
+    // Direction-finding error is a slow bias (GR-020): looks taken close
     // together repeat the same error, so they add little accuracy.
     const double elapsed = std::max(0.1, sim_time - contact.last_position_sec);
     const double repeated = kind == ContactKind::PassiveFix && is_positional(contact.kind) &&

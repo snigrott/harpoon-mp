@@ -35,8 +35,8 @@ platform movement calls the SI helper. The eventual authoritative runtime is SI.
 | environment | `game_radar_visibility_scale` | 0–1, default 1; null uses default |
 | environment | `game_radar_visibility_limit_nm` or `_m` | Nonnegative or null; absent/null means no additional cap |
 | environment | `game_surface_horizon_scale_nm` or `_m` | Nonnegative or null; absent/null disables game horizon |
-| environment.game_sensor_environment | `rain` | none/light/moderate/heavy/torrential; default none. Radar clutter (GR-019) and reduced sight |
-| environment.game_sensor_environment | `radar_duct` | none/evaporative/surface; default none; not allowed with rain (GR-019) |
+| environment.game_sensor_environment | `rain` | none/light/moderate/heavy/torrential; default none. Radar clutter (GR-020) and reduced sight |
+| environment.game_sensor_environment | `radar_duct` | none/evaporative/surface; default none; not allowed with rain (GR-020) |
 | environment.game_sensor_environment | `radar_duct_size` | periscope/very_small/small/medium/large; default small. Largest ship that can use an evaporative duct |
 | environment.game_sensor_environment | `terrain_screens` | Optional array of authored abstract game screens |
 | terrain screen | `min_x_nm`, `max_x_nm`, `min_y_nm`, `max_y_nm` (or corresponding `_m`) | Each bound specified once, finite, min < max |
@@ -46,7 +46,7 @@ platform movement calls the SI helper. The eventual authoritative runtime is SI.
 Only one complete position representation is allowed per unit. Geographic
 positions currently project onto the existing local flat map; this is not
 spherical navigation. Negative local coordinates are valid.
-Visual detection (GR-020) reads these optional fields:
+Visual detection (GR-021) reads these optional fields:
 
 - `environment.visibility_percent` (2–100) overrides everything below.
 - `environment.light` is `day` or `night`. Without it, light follows the sun at the map centre from `time.start_time_utc` (for example `1985-06-01T14:30:00Z`). Without a start time it is day.

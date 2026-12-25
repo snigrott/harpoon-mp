@@ -569,7 +569,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             const QPointF end = worldToScreen(x + lobNm * std::sin(br), y + lobNm * std::cos(br));
             p.setPen(QPen(geometryColor(live ? 1.0 : 0.55), live ? 1.8 : 1.3, Qt::SolidLine));
             p.drawLine(origin, end);
-            // Angular uncertainty reported for this bearing (GR-019), distinct
+            // Angular uncertainty reported for this bearing (GR-020), distinct
             // from the center line and the positional uncertainty area.
             if (show_bearing_error_boundaries(t, contactDisplayOptions_))
             for (double sign : {-1.0, 1.0}) {
