@@ -32,16 +32,17 @@
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "Harpoon-MP generic merchant radar test calibration using fourth-root RCS scaling",
-    "model_version": "harpoon-mp-radar-v1",
+    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
+    "model_version": "harpoon-mp-radar-v2",
+    "reference_size": "medium",
     "surface_detection_range_nm": {
-      "large": 24,
-      "medium": 13.5,
-      "small": 7.6,
-      "very_small": 4.3,
-      "stealthy": 2.4
+      "large": 30.7,
+      "medium": 24.0,
+      "small": 13.7,
+      "very_small": 7.7,
+      "stealthy": 4.3
     },
-    "notes": "Derived test values; not CMO source data."
+    "notes": "Harpoon-MP calculation, not CMO values."
   },
   "notes": "Bespoke generic merchant-radar test profile; no CMO platform or sensor ID is claimed. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
 }

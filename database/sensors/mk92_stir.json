@@ -33,16 +33,17 @@
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "Calibrated fourth-root RCS scaling from CMO max_detection_range_nm using Harpoon surface signature standards",
-    "model_version": "harpoon-mp-radar-v1",
+    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
+    "model_version": "harpoon-mp-radar-v2",
+    "reference_size": "medium",
     "surface_detection_range_nm": {
-      "large": 48,
-      "medium": 27,
-      "small": 15.2,
-      "very_small": 8.5,
-      "stealthy": 4.8
+      "large": 61.4,
+      "medium": 48.0,
+      "small": 27.4,
+      "very_small": 15.4,
+      "stealthy": 8.6
     },
-    "notes": "Harpoon surface RCS standards: Large 3,000,000 m^2; Medium 300,000; Small 30,000; Very Small 3,000; Stealthy 300. CMO max_detection_range_nm is treated as the Large-target calibration/reference range. Derived values are Harpoon-MP calculations, not CMO values."
+    "notes": "Harpoon-MP calculation, not CMO values."
   },
   "notes": "2026-12-25 data review: gun role added; STIR is part of the Mk 92 gun and missile fire-control system. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); one guidance channel (GR-017 default)."
 }

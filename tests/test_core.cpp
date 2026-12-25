@@ -2168,8 +2168,8 @@ int main() {
     check(palmFrond != nullptr);
     check(palmFrond->surface_search);
     check(std::abs(palmFrond->scan_interval_sec - 3.0) < 1e-9);
-    check(std::abs(palmFrond->surface_detection_nm[0] - 25.0) < 1e-9);
-    check(std::abs(palmFrond->surface_detection_nm[1] - 14.1) < 1e-9);
+    check(std::abs(palmFrond->surface_detection_nm[0] - 32.0) < 1e-9);
+    check(std::abs(palmFrond->surface_detection_nm[1] - 25.0) < 1e-9);
     // CMO platform 593 lists the MGK-335 Platina hull sonar and Rum Tub ESM.
     check(slava.sonars.size() == 1 && slava.sonars.front().sensor_id == 1362);
     check(slava.active_sonar_range_nm == 4.3);
@@ -2194,7 +2194,7 @@ int main() {
     const auto slavaSnapshot = slavaCatalog.build_snapshot(Side::Red);
     check(slavaSnapshot.track_count == 1);
     const auto& slavaTrack = slavaSnapshot.tracks[0];
-    check(std::abs(slavaTrack.surface_radar_range_nm[1] - 14.1f) < 1e-5f);
+    check(std::abs(slavaTrack.surface_radar_range_nm[1] - 25.0f) < 1e-5f);
     check(slavaTrack.active_sonar_range_nm == 4.3f);
     check(std::abs(slavaTrack.gun_range_nm - 11.0f) < 1e-5f);
     const auto slavaRings = selected_range_rings(slavaTrack);
@@ -6257,10 +6257,16 @@ int main() {
             scenario["units"][1]["ship_id"] = 593;
             std::ofstream(copy / "scenario.json") << scenario.dump();
             { // The maintenance tool leaves published ranges alone.
-                const auto record = copy / "database/sensors/an_sps_55.json";
-                const auto before = read(record);
+                // It also gives the calculated ranges already in the catalogue.
                 (void)database_maintenance::recalculate_derived_radar_data(copy / "database/sensors");
-                check(read(record) == before);
+                for (const auto& file : std::filesystem::directory_iterator(root / "database/sensors")) {
+                    const auto before = read(file.path());
+                    const auto rating = before.value("derived_attributes", nlohmann::json::object());
+                    const auto status = rating.value("status", std::string{});
+                    if (status != "published" && (status != "calculated" || rating.value("model_version", std::string{}) !=
+                        database_maintenance::kRadarModelVersion)) continue;
+                    check(read(copy / "database/sensors" / file.path().filename()) == before);
+                }
             }
             Simulation shaped;
             check(shaped.load_scenario((copy / "scenario.json").string().c_str(), copy));

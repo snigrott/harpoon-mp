@@ -325,6 +325,10 @@
         "model_version": {
           "type": "string"
         },
+        "reference_size": {
+          "enum": ["large", "medium"],
+          "description": "Target size that the source maximum stands for. Medium for ship radars, large for airborne ones."
+        },
         "surface_detection_range_nm": {
           "$ref": "#/$defs/detectionEnvelope"
         },

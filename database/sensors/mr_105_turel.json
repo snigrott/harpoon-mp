@@ -25,16 +25,17 @@
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "Calibrated fourth-root RCS scaling from CMO max_detection_range_nm using Harpoon surface signature standards",
-    "model_version": "harpoon-mp-radar-v1",
+    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
+    "model_version": "harpoon-mp-radar-v2",
+    "reference_size": "medium",
     "surface_detection_range_nm": {
-      "large": 18,
-      "medium": 10.1,
-      "small": 5.7,
-      "very_small": 3.2,
-      "stealthy": 1.8
+      "large": 23.0,
+      "medium": 18.0,
+      "small": 10.3,
+      "very_small": 5.8,
+      "stealthy": 3.2
     },
-    "notes": "Harpoon surface RCS standards: Large 3,000,000 m^2; Medium 300,000; Small 30,000; Very Small 3,000; Stealthy 300. CMO max_detection_range_nm is treated as the Large-target calibration/reference range. Derived values are Harpoon-MP calculations, not CMO values."
+    "notes": "Harpoon-MP calculation, not CMO values."
   },
   "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
 }

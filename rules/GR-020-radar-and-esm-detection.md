@@ -49,4 +49,18 @@ Radar and ESM follow the Harpoon V rules, evaluated continuously on each sensor'
 
 ## Data limits
 
-Ranges per target size are published figures for the SPS-55, APS-124, Mk92 Mod 2 CAS, MPZ-301 Baza and SPS-49 (the (V)2 standing in for the (V)4), from the Harpoon V Jumpstart of 1 March 2026. Records mark them `published`. All other radars are calculated from catalogue maxima, because the equipment annex is not available. All catalogue ESM receivers are `standard` (generation 2) by default.
+Radar records say where their ranges come from:
+
+- **`published`** — read from Harpoon V data sheets: SPS-49(V)5, SPS-55, SPS-59, SPS-67, APS-124, Mk92 Mod 2 CAS and MPZ-301 Baza. The SPS-49(V)4 borrows the (V)2 figures. All are from the 1 March 2026 Jumpstart except the (V)5, which only the June 2021 one lists.
+- **`calculated`** — every other search radar, because the equipment annex is not available.
+
+A calculated range starts from the one maximum the catalogue has. Published radars all share nearly the same ratios between target sizes, so the maximum is spread with those:
+
+| Target | Large | Medium | Small | Very small | Stealthy |
+|---|---|---|---|---|---|
+| Surface | 1.28 | 1 | 0.57 | 0.32 | 0.18 |
+| Air | 1.2 | 1 | 0.713 | 0.287 | 0.085 |
+
+The maximum counts as the range against a **medium** target for ship and submarine radars, and against a **large** one for airborne radars. Checked against the five published radars that also have a catalogue maximum, this is within 25%. It replaces the first model, which counted every maximum as large and made ranges too short on both sides.
+
+All catalogue ESM receivers are `standard` (generation 2) by default.
