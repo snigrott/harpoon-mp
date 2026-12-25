@@ -1353,6 +1353,9 @@ void MainWindow::refreshInspector() {
                        .arg(QString::fromLatin1(esm_inspector_status(esmState)))
                        .arg(static_cast<int>(track->esm_live_bearing_count))
                        .arg(static_cast<int>(track->esm_bearing_count));
+        if (track->emitter[0])
+            details += QString("Emitter: %1<br>").arg(QString::fromUtf8(track->emitter,
+                static_cast<int>(strnlen(track->emitter, sizeof(track->emitter)))).toHtmlEscaped());
     }
 
     if (!friendly && track->elevation_known)

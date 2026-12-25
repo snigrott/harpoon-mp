@@ -2,6 +2,8 @@
 
 # GR-004 — Game weather and terrain visibility
 
+> **Changed by [GR-019](GR-019-radar-and-esm-detection.md):** rain is now radar clutter that shortens range by radar generation, and it no longer affects ESM. The radar and ESM columns below are superseded; the visual column still applies.
+
 **Date:** 2026-12-17  
 **Status:** Implemented; live acceptance pending  
 **Issues:** [#7 radar](https://github.com/snigrott/harpoon-mp/issues/7), [#8 ESM](https://github.com/snigrott/harpoon-mp/issues/8)

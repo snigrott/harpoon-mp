@@ -7,13 +7,13 @@
     "original_id": null
   },
   "description": "SH-2F radar warning receiver",
-  "notes": "2026-12-25 data review: Runtime record for equipment that was only listed descriptively in the aircraft sensor_fit. Range is the CMO figure already recorded there; exact CMO sensor ID unverified. 2026-12-25 rules audit: scan interval 5 s follows the comparable CMO receivers in this catalogue; not a value found for this set.",
+  "notes": "2026-12-25 data review: Runtime record for equipment that was only listed descriptively in the aircraft sensor_fit. Range is the CMO figure already recorded there; exact CMO sensor ID unverified. 2026-12-25 rules audit: scan interval 5 s follows the comparable CMO receivers in this catalogue; not a value found for this set. GR-019: second-generation bearing error of 13 degrees is a provisional spread of the rulebook span.",
   "game_attributes": {
     "max_range_nm": 120,
     "active": false,
     "passive": true,
     "esm_generation": "standard",
-    "bearing_error_deg": 1.0
+    "bearing_error_deg": 13
   },
   "source_parameters": {
     "scan_interval_sec": 5,

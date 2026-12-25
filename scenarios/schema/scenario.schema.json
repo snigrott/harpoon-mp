@@ -66,7 +66,24 @@
                     "none",
                     "light",
                     "moderate",
-                    "heavy"
+                    "heavy",
+                    "torrential"
+                  ]
+                },
+                "radar_duct": {
+                  "enum": [
+                    "none",
+                    "evaporative",
+                    "surface"
+                  ]
+                },
+                "radar_duct_size": {
+                  "enum": [
+                    "periscope",
+                    "very_small",
+                    "small",
+                    "medium",
+                    "large"
                   ]
                 },
                 "terrain_screens": {
@@ -107,6 +124,15 @@
                         "type": "number",
                         "minimum": 0,
                         "maximum": 1
+                      },
+                      "land_clutter": {
+                        "enum": [
+                          "flat",
+                          "light_woods",
+                          "heavy_woods",
+                          "hills",
+                          "mountains"
+                        ]
                       }
                     },
                     "required": [

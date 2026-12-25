@@ -140,7 +140,7 @@ correlate_radar_esm(const std::vector<game_esm::Bearing>& observations,
             result.largest_residual_deg, residual);
         // Three sigma with a small display/gameplay floor accommodates the
         // independent radar and ESM measurement noise already in the model.
-        const double tolerance = std::max(3.0, bearing.error * 3.0);
+        const double tolerance = std::max(3.0, bearing.error + 2.0);
         if (residual > tolerance + 1e-9) continue;
         matched.push_back(bearing);
         ++result.matched;

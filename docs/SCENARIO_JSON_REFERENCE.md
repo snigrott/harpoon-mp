@@ -35,10 +35,13 @@ platform movement calls the SI helper. The eventual authoritative runtime is SI.
 | environment | `game_radar_visibility_scale` | 0–1, default 1; null uses default |
 | environment | `game_radar_visibility_limit_nm` or `_m` | Nonnegative or null; absent/null means no additional cap |
 | environment | `game_surface_horizon_scale_nm` or `_m` | Nonnegative or null; absent/null disables game horizon |
-| environment.game_sensor_environment | `rain` | none/light/moderate/heavy; default none |
+| environment.game_sensor_environment | `rain` | none/light/moderate/heavy/torrential; default none. Radar clutter (GR-019) and reduced sight |
+| environment.game_sensor_environment | `radar_duct` | none/evaporative/surface; default none; not allowed with rain (GR-019) |
+| environment.game_sensor_environment | `radar_duct_size` | periscope/very_small/small/medium/large; default small. Largest ship that can use an evaporative duct |
 | environment.game_sensor_environment | `terrain_screens` | Optional array of authored abstract game screens |
 | terrain screen | `min_x_nm`, `max_x_nm`, `min_y_nm`, `max_y_nm` (or corresponding `_m`) | Each bound specified once, finite, min < max |
 | terrain screen | `radar_scale`, `esm_scale` | Required factors 0–1 |
+| terrain screen | `land_clutter` | Optional flat/light_woods/heavy_woods/hills/mountains. Reduces radar range against targets within 5° of this land |
 
 Only one complete position representation is allowed per unit. Geographic
 positions currently project onto the existing local flat map; this is not

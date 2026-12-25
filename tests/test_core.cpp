@@ -353,7 +353,7 @@ int main() {
         // Pair-specific restrictions precede detection; they never gate
         // the independently eligible acoustic sensor.
         GameDetectionEnvironment blocked{OperatingDomain::Surface, OperatingDomain::Submerged,
-            false, 0.0, 0.0, 1.0, 0.0};
+            false, 0.0, 0.0, 0.0};
         auto pair = game_sensor_availability::evaluate_pair(blocked, true);
         inherited.scan_due = true;
         dual.scan_due = true;
@@ -361,7 +361,7 @@ int main() {
         check(!pair.radar_due(inherited) && !pair.esm_path);
         check(pair.passive_sonar_due(dual) && pair.active_sonar_due(dual));
         GameDetectionEnvironment air{OperatingDomain::Surface, OperatingDomain::Air,
-            true, 1.0, 1.0, 1.0, 10.0};
+            true, 1.0, 1.0, 10.0};
         pair = game_sensor_availability::evaluate_pair(air, false);
         overridden.scan_due = true;
         check(pair.radar_due(overridden) && !pair.radar_due(inherited) && pair.esm_path);
@@ -468,7 +468,7 @@ int main() {
         const double esm_next = source.esm_receivers.front().next_scan_sec;
         const double sonar_next = source.sonars.front().next_scan_sec;
         GameDetectionEnvironment path{OperatingDomain::Surface, OperatingDomain::Surface,
-            true, 1.0, 1.0, 1.0, 10.0};
+            true, 1.0, 1.0, 10.0};
         auto detect = [&](const GameDetectionEnvironment& environment) {
             return game_sensor_detection::evaluate_pair(source, object, 0.25, 1.0,
                 environment, game_sensor_availability::evaluate_pair(environment, false), prepared);
@@ -503,12 +503,10 @@ int main() {
         check(blocked.radar.empty() && blocked.esm.empty());
         check(blocked.passive_sonar.size() == 1 && blocked.active_sonar.size() == 1);
         path.electromagnetic_path = true;
-        path.radar_weather = 0.0;
         path.esm_weather = 0.0;
         const auto weather_blocked = detect(path);
-        check(weather_blocked.radar.empty() && weather_blocked.esm.empty());
+        check(weather_blocked.radar.size() == 2 && weather_blocked.esm.empty());
         check(weather_blocked.passive_sonar.size() == 1 && weather_blocked.active_sonar.size() == 1);
-        path.radar_weather = 1.0;
         path.esm_weather = 1.0;
         path.radar_visibility_limit_nm = 0.0;
         const auto visibility_blocked = detect(path);
@@ -1270,15 +1268,15 @@ int main() {
     check(game_radar_detection_probability(20.0, 20.0) == 0.75);
     check(game_radar_detection_probability(20.01, 20.0) == 0.0);
     check(game_radar_detection_probability(3.0, 4.0) * 0.5 <
-          game_radar_detection_probability(3.0, 4.0)); // Weather degrades Pd, not eligibility range.
+          game_radar_detection_probability(3.0, 4.0));
 
-    // One radar can fail while another succeeds on the same target. Reversing
+    // One radar can be out of range while another succeeds on the same target. Reversing
     // iteration order must not change either sensor's independent result.
     Simulation partialSuccess;
     Entity partialObserver = multiRadarObserver;
     RadarSensorRuntime marginalRadar = surfaceA;
     marginalRadar.sensor_id = 62;
-    for (auto& value : marginalRadar.surface_detection_nm) value = 2.0;
+    for (auto& value : marginalRadar.surface_detection_nm) value = 1.9;
     RadarSensorRuntime strongRadar = surfaceB;
     strongRadar.sensor_id = 61;
     for (auto& value : strongRadar.surface_detection_nm) value = 20.0;
@@ -1667,6 +1665,7 @@ int main() {
     verticalGate.tick(5.0);
     check(verticalGate.blue_contacts.empty());
     verticalGate.entities[1].vertical.em_mast_deployed = true;
+    verticalGate.entities[1].vertical.mast_exposed_sec = 180.0; // Up for a whole Tactical Turn.
     verticalGate.tick(5.0);
     check(verticalGate.blue_contacts.count(verticalTarget.id) == 1);
 
@@ -1698,8 +1697,8 @@ int main() {
     auto screens = nlohmann::json::array({screenJson});
     struct RainExpectation { const char* key; double radar; double esm; };
     const RainExpectation rainExpectations[] = {
-        {"none", 1.0, 1.0}, {"light", 0.90, 0.95},
-        {"moderate", 0.75, 0.85}, {"heavy", 0.50, 0.70}
+        {"none", 1.0, 1.0}, {"light", 1.0, 1.0},
+        {"moderate", 1.0, 1.0}, {"heavy", 1.0, 1.0}, {"torrential", 1.0, 1.0} // GR-019: rain is clutter.
     };
     for (const auto& expected : rainExpectations) {
         const auto condition = GameSensorEnvironment::parse({{"rain", expected.key}});
@@ -1718,7 +1717,7 @@ int main() {
     partial["esm_scale"] = 0.8;
     const auto overlapping = GameSensorEnvironment::parse(
         environmentConfigFor("light", nlohmann::json::array({partial, partial})));
-    check(overlapping.weather.radar == 0.90);
+    check(overlapping.weather.radar == 1.0);
     check(overlapping.terrain_factors(0, 0, 3, 0, true).radar == 0.5);
 
     // A partial terrain screen reduces the eligible envelope; clearing that
@@ -1805,7 +1804,8 @@ int main() {
     RadarSensorRuntime weatherRadar{};
     weatherRadar.surface_search = true;
     weatherRadar.air_search = true;
-    weatherRadar.sensor_id = 2; // Deterministic roll misses in heavy rain, succeeds in clear weather.
+    weatherRadar.sensor_id = 2;
+    weatherRadar.generation = 1; // Heavy rain cuts this set to 35% of its range.
     for (auto& value : weatherRadar.surface_detection_nm) value = 4;
     for (auto& value : weatherRadar.air_detection_nm) value = 4;
     weatherObserver.radars.push_back(weatherRadar);
@@ -1818,25 +1818,27 @@ int main() {
     gameWeather.entities.push_back(weatherObserver);
     gameWeather.entities.push_back(weatherTarget);
 
-    gameWeather.game_sensor_environment = GameSensorEnvironment::parse({{"rain", "heavy"}});
-    gameWeather.tick(1.0);
-    check(gameWeather.blue_contacts.empty());
+    Simulation heavyRain;
+    heavyRain.entities = gameWeather.entities;
+    heavyRain.game_sensor_environment = GameSensorEnvironment::parse({{"rain", "heavy"}});
+    heavyRain.tick(1.0);
+    check(!heavyRain.blue_contacts.count(402) ||
+          heavyRain.blue_contacts.at(402).radar_observations.empty());
 
-    // The same in-envelope target can still be detected in heavy rain when
-    // this radar's independent roll falls below the weather-degraded Pd.
+    // A third-generation radar resists the same rain completely.
     Simulation rainDegradedButDetected;
     Entity rainObserver = weatherObserver;
-    rainObserver.radars.front().sensor_id = 0;
+    rainObserver.radars.front().generation = 3;
     rainDegradedButDetected.entities = {rainObserver, weatherTarget};
     rainDegradedButDetected.game_sensor_environment =
         GameSensorEnvironment::parse({{"rain", "heavy"}});
     rainDegradedButDetected.tick(1.0);
-    check(rainDegradedButDetected.blue_contacts.count(402) == 1);
+    check(rainDegradedButDetected.blue_contacts.at(402).radar_observations.size() == 1);
 
-    const auto weatherSnapshot = gameWeather.build_snapshot(Side::Blue);
-    check(weatherSnapshot.track_count == 1);
-    check(std::abs(weatherSnapshot.tracks[0].esm_range_nm - 2.8) < 1e-5);
-    check(weatherSnapshot.tracks[0].surface_radar_range_nm[0] == 4.0); // Rain changes Pd, not the nominal radar envelope.
+    const auto weatherSnapshot = heavyRain.build_snapshot(Side::Blue);
+    check(weatherSnapshot.track_count >= 1);
+    check(std::abs(weatherSnapshot.tracks[0].esm_range_nm - 4.0) < 1e-5);
+    check(weatherSnapshot.tracks[0].surface_radar_range_nm[0] == 4.0); // The displayed ring is the nominal envelope.
     gameWeather.game_sensor_environment = screened;
     gameWeather.tick(1.0);
     check(gameWeather.blue_contacts.empty());
@@ -2120,11 +2122,11 @@ int main() {
         sonar.scan_due = true;
         sonar.active_scan_due = true;
         const GameDetectionEnvironment airEnvironment{OperatingDomain::Surface,
-            OperatingDomain::Air, true, 1.0, 1.0, 1.0, 100.0};
+            OperatingDomain::Air, true, 1.0, 1.0, 100.0};
         const auto airPair = game_sensor_availability::evaluate_pair(airEnvironment, false);
         check(!airPair.passive_sonar_due(sonar) && !airPair.active_sonar_due(sonar));
         const GameDetectionEnvironment surfaceEnvironment{OperatingDomain::Surface,
-            OperatingDomain::Surface, true, 1.0, 1.0, 1.0, 100.0};
+            OperatingDomain::Surface, true, 1.0, 1.0, 100.0};
         const auto surfacePair = game_sensor_availability::evaluate_pair(surfaceEnvironment, false);
         check(surfacePair.passive_sonar_due(sonar) && surfacePair.active_sonar_due(sonar));
     }
@@ -3135,30 +3137,30 @@ int main() {
     auto& source = intercept.entities[1];
     source.platform_source_id = 123;
     source.y_nm = 0;
-    source.x_nm = 14.5;
+    source.x_nm = 5.0;
     intercept.tick(1.0);
     check(intercept.blue_contacts.empty()); // no fitted transmitter
     source.radars.emplace_back();
     source.radars.front().emission = Emission::Reduced;
     intercept.tick(1.0);
-    check(intercept.blue_contacts.empty());
-    listener.esm_generation = Generation::Enhanced;
+    check(intercept.blue_contacts.empty()); // LPI: (1.2 - 1.0) x 20 nm
+    listener.esm_generation = Generation::Enhanced; // (1.3 - 1.0) x 20 nm
     intercept.tick(1.0);
     const auto& report = intercept.blue_contacts.at(source.id);
     check(report.esm_live_bearing_count == 1 && report.kind == ContactKind::EsmLob);
     listener.esm_generation = Generation::Standard;
     source.radars.emplace_back(); // strongest emitting profile wins
-    source.x_nm = 27.0; // 1.35 x 20 nm surface horizon
+    source.x_nm = 24.0; // 1.2 x 20 nm surface horizon
     intercept.tick(1.0);
     check(report.esm_live_bearing_count == 1);
-    source.x_nm = 27.01;
+    source.x_nm = 24.01;
     intercept.tick(1.0);
     check(report.esm_live_bearing_count == 0);
-    source.x_nm = 23.0;
-    source.radars.back().emission = Emission::Navigation;
+    source.x_nm = 38.1; // (1.2 + 0.7) x 20 nm
+    source.radars.back().emission = Emission::LongRangeAirSearch;
     intercept.tick(1.0);
     check(report.esm_live_bearing_count == 0);
-    source.x_nm = 22.0;
+    source.x_nm = 37.9;
     intercept.tick(1.0);
     check(report.esm_live_bearing_count == 1);
     source.radar_damaged = true;
@@ -3169,9 +3171,10 @@ int main() {
 
     // Receiver generation extends only the surface ESM horizon. It does not
     // change the active-radar horizon or the receiver's nominal equipment range.
-    check(std::abs(game_esm::horizon_factor(Generation::Basic) - 1.20) < 1e-9);
-    check(std::abs(game_esm::horizon_factor(Generation::Standard) - 1.35) < 1e-9);
-    check(std::abs(game_esm::horizon_factor(Generation::Enhanced) - 1.50) < 1e-9);
+    check(std::abs(game_esm::horizon_factor(Generation::Basic) - 1.10) < 1e-9);
+    check(std::abs(game_esm::horizon_factor(Generation::Standard) - 1.20) < 1e-9);
+    check(std::abs(game_esm::horizon_factor(Generation::Sixth) - 1.60) < 1e-9);
+    check(std::abs(game_esm::horizon_factor(Generation::Enhanced) - 1.30) < 1e-9);
     Simulation generationRange;
     generationRange.game_surface_horizon_scale_nm = 10.0;
     Entity generationListener = esmOne;
@@ -3183,17 +3186,17 @@ int main() {
     generationEmitter.platform_source_id = 123;
     generationEmitter.emcon_mode = EmconMode::Active;
     generationEmitter.radar_active = true;
-    generationEmitter.x_nm = 25.0;
+    generationEmitter.x_nm = 23.0;
     generationEmitter.y_nm = 0.0;
     generationEmitter.radars.emplace_back();
     generationEmitter.radars.back().emission = Emission::Standard;
     generationRange.entities = {generationListener, generationEmitter};
     generationRange.tick(1.0);
-    check(generationRange.blue_contacts.empty()); // Basic: 1.20 x 20 = 24 nm
+    check(generationRange.blue_contacts.empty()); // Basic: 1.1 x 20 = 22 nm
     generationRange.entities[0].esm_generation = Generation::Standard;
     generationRange.tick(1.0);
     check(generationRange.blue_contacts.at(generationEmitter.id).esm_live_bearing_count == 1);
-    generationRange.entities[1].x_nm = 28.0;
+    generationRange.entities[1].x_nm = 25.0;
     generationRange.entities[0].esm_generation = Generation::Enhanced;
     // Detection is probabilistic at the extended envelope. Advance independent
     // receiver scans until the deterministic per-scan roll produces a hit.
@@ -3631,7 +3634,7 @@ int main() {
     // local detection record for the first ship (or vice versa).
     Simulation platformCustody;
     Entity custodyA = multiReceiver;
-    custodyA.id = 41;
+    custodyA.id = 44; // This pair hears the emitter in its first Tactical Turn.
     custodyA.x_nm = -10.0;
     Entity custodyB = multiReceiver;
     custodyB.id = 42;
@@ -3885,7 +3888,7 @@ int main() {
 
         const GameDetectionEnvironment esm_environment{
             OperatingDomain::Surface, OperatingDomain::Air, true,
-            1.0, 1.0, 1.0, 1000.0};
+            1.0, 1.0, 1000.0};
         const auto pair_availability = game_sensor_availability::evaluate_pair(
             esm_environment, false);
         const auto detected = game_sensor_detection::evaluate_pair(
@@ -3900,23 +3903,15 @@ int main() {
             detected.esm.front().detection_probability);
         check(detected.esm.front().time_sec == 1.0);
 
-        // A scan at the outer edge is probabilistic, not a guaranteed hit.
-        // Find a deterministic scan phase whose independent ESM roll fails.
+        // GR-019: a weapon radar is heard on every scan, even at the outer edge.
         ESMReceiverRuntime edge_receiver = receiver;
         edge_receiver.scan_due = true;
-        double miss_time = -1.0;
-        for (int second = 2; second < 1000; ++second) {
-            const double roll = game_radar_detection_roll(
-                missile.id, observer.id,
-                edge_receiver.sensor_id ^ static_cast<int>(0x40000000u),
-                static_cast<double>(second));
-            if (roll >= 0.75) { miss_time = static_cast<double>(second); break; }
-        }
-        check(miss_time > 0.0);
-        const auto edge_miss = game_sensor_detection::evaluate_esm(
+        for (const double edge_time : {2.0, 200.0, 2000.0}) {
+            const auto edge = game_sensor_detection::evaluate_esm(
             observer, missile, edge_receiver, availability.radar_emissions.at(missile.id),
-            100.0, miss_time, esm_environment, pair_availability);
-        check(!edge_miss.has_value());
+                100.0, edge_time, esm_environment, pair_availability);
+            check(edge.has_value() && edge->detection_probability == 1.0);
+        }
 
         // Without an active seeker emission, the same receiver cannot detect
         // the missile. No launcher radar or hidden missile identity is inferred.
@@ -4028,7 +4023,7 @@ int main() {
         check(fast.blue_contacts.count(target.id) == 1);
     }
 
-    // Two ESM ships on a steady emitter: misses do not flap the fix, held
+    // Two ESM ships on a steady emitter: the fix does not flap, held
     // bearings are applied once, and real silence still ends it at once.
     {
         Simulation esm;
@@ -4036,7 +4031,7 @@ int main() {
             Entity e{};
             e.id = id; e.side = Side::Blue; e.x_nm = x;
             ESMReceiverRuntime receiver{};
-            receiver.sensor_id = 97; receiver.nominal_range_nm = 30.0;
+            receiver.sensor_id = 106; receiver.nominal_range_nm = 30.0;
             e.esm_receivers = {receiver};
             return e;
         };
@@ -4154,7 +4149,7 @@ int main() {
         radar.scan_due = true;
         observer.radars = {radar};
         const GameDetectionEnvironment open{OperatingDomain::Surface, OperatingDomain::Surface,
-            true, 1.0, 1.0, 1.0, 1000.0};
+            true, 1.0, 1.0, 1000.0};
         const auto pair = game_sensor_availability::evaluate_pair(open, false);
         double sum = 0.0, low = 1.0, high = -1.0;
         int hits = 0;
@@ -4521,10 +4516,202 @@ int main() {
             boat.id = 9911; boat.side = Side::Red; boat.is_submarine = true; boat.x_nm = 4.0;
             boat.vertical.domain = OperatingDomain::Periscope;
             boat.vertical.em_mast_deployed = true;
+            boat.vertical.mast_exposed_sec = 180.0;
             sim.entities = {ship, boat};
             for (int i = 0; i < 40; ++i) sim.tick(1.0);
             check(sim.blue_contacts.size() == (sea == 4 ? 1u : 0u));
         }
+    }
+
+    // GR-019: radar clutter, ducting and electronic support.
+    {
+        namespace alt = game_radar_altitude;
+        // Worked example: second-generation SPS-10, sea state 3, jungle behind
+        // the target: 9 - 5 = 4, half range.
+        check(alt::clutter_factor(alt::surface_search_sea_clutter(3), 0, alt::land_clutter("heavy_woods"), 2) == 0.50);
+        // Only the strongest source counts.
+        check(alt::clutter_factor(4, 8, 6, 1) == alt::clutter_factor(0, 8, 0, 1));
+        check(alt::rain_clutter("light") == 2 && alt::rain_clutter("torrential") == 11);
+        // Duct tables: Small observer against Medium, and the periscope corner.
+        using Duct = alt::RadarDuct;
+        check(std::abs(alt::ducted_line_of_sight_nm(Duct::Evaporative, 20, 30) - 55.0) < 1e-9);
+        check(std::abs(alt::ducted_line_of_sight_nm(Duct::Surface, 20, 30) - 115.0) < 1e-9);
+        check(std::abs(alt::ducted_line_of_sight_nm(Duct::Surface, 1, 1) - 17.0) < 1e-9);
+        check(std::abs(alt::ducted_line_of_sight_nm(Duct::Surface, 90, 90) - 145.0) < 1e-9);
+
+        // Worked ES examples through the detector.
+        using game_esm::Emission; using game_esm::Generation;
+        const auto heard = [](double range, double horizon, double duct, Generation generation, Emission emission) {
+            Entity observer{}, target{};
+            observer.id = 1; target.id = 2; target.x_nm = range;
+            ESMReceiverRuntime receiver{};
+            receiver.sensor_id = 5; receiver.nominal_range_nm = 500.0; receiver.generation = generation;
+            receiver.scan_due = true;
+            GameDetectionEnvironment air{OperatingDomain::Surface, OperatingDomain::Surface, true, 1.0, 1.0, horizon};
+            air.ducted_horizon_nm = duct;
+            const auto pair = game_sensor_availability::evaluate_pair(air, false);
+            // A weapon radar is heard every time, which isolates range.
+            return game_sensor_detection::evaluate_esm(observer, target, receiver,
+                {{2, 9, emission, true, "Test Radar"}}, range, 1.0, air, pair);
+        };
+        // Tarantul III and an Arleigh Burke: 42 nm, or 110 nm in an evaporative duct.
+        check(heard(41.9, 21, 0, Generation::Enhanced, Emission::LongRangeAirSearch));
+        check(!heard(42.1, 21, 0, Generation::Enhanced, Emission::LongRangeAirSearch));
+        check(heard(109.9, 21, 55, Generation::Enhanced, Emission::LongRangeAirSearch));
+        check(!heard(110.1, 21, 55, Generation::Enhanced, Emission::LongRangeAirSearch));
+        // Bear D at high altitude: 288 nm against large ships, 282 nm against others.
+        check(heard(287.9, 240, 0, Generation::Standard, Emission::Standard));
+        check(!heard(288.1, 240, 0, Generation::Standard, Emission::Standard));
+        check(!heard(282.1, 235, 0, Generation::Standard, Emission::Standard));
+        // An LPI radar reaches a third-generation receiver at 0.3 of the horizon.
+        check(heard(5.9, 20, 0, Generation::Enhanced, Emission::Reduced));
+        check(!heard(6.1, 20, 0, Generation::Enhanced, Emission::Reduced));
+        check(std::string(heard(5, 20, 0, Generation::Standard, Emission::Standard)->emitter.data()) == "Test Radar");
+
+        // Search radars: 90% each Tactical Turn, one roll for the whole turn.
+        {
+            GameDetectionEnvironment air{OperatingDomain::Surface, OperatingDomain::Surface, true, 1.0, 1.0, 20.0};
+            const auto pair = game_sensor_availability::evaluate_pair(air, false);
+            Entity observer{}, target{};
+            observer.id = 1; target.x_nm = 5.0;
+            ESMReceiverRuntime receiver{};
+            receiver.sensor_id = 5; receiver.nominal_range_nm = 500.0; receiver.scan_due = true;
+            int hits = 0, changes = 0;
+            constexpr int pairs = 4000;
+            for (int id = 2; id < pairs + 2; ++id) {
+                target.id = id;
+                bool last = false;
+                for (const double time : {1.0, 6.0, 11.0}) {
+                    receiver.scheduled_scan_sec = time;
+                    const bool found = game_sensor_detection::evaluate_esm(observer, target, receiver,
+                        {{target.id, 9, Emission::Standard, false, "Search"}}, 5.0, time, air, pair).has_value();
+                    if (time == 1.0) hits += found; else changes += found != last;
+                    last = found;
+                }
+            }
+            check(std::abs(hits / static_cast<double>(pairs) - 0.90) < 0.02);
+            check(changes < pairs / 50); // Only at a turn boundary (10 s of 180 s, 18% of the time).
+            // A warning receiver ignores search radars and cannot name early weapon radars.
+            receiver.warning_only = true; receiver.generation = Generation::Basic;
+            const auto warn = [&](bool weapon) {
+                return game_sensor_detection::evaluate_esm(observer, target, receiver,
+                    {{target.id, 9, Emission::Standard, weapon, "Director"}}, 5.0, 1.0, air, pair);
+            };
+            check(!warn(false) && warn(true) && !warn(true)->emitter[0]);
+            receiver.generation = Generation::Standard;
+            check(std::string(warn(true)->emitter.data()) == "Director");
+        }
+
+        // A director is silent until it controls a weapon.
+        {
+            Entity ship{};
+            ship.id = 3; ship.radar_active = true;
+            RadarSensorRuntime director{};
+            director.sensor_id = 4; director.fire_control_director = true;
+            ship.radars = {director};
+            std::deque<Entity> ships{ship};
+            const std::vector<GamePlatformEnvironment> sea{evaluate_platform_environment(ship.vertical)};
+            check(game_sensor_availability::prepare(ships, sea, 100.0).radar_emissions[3].empty());
+            ships[0].radars[0].guiding_until_sec = 120.0;
+            const auto guiding = game_sensor_availability::prepare(ships, sea, 101.0).radar_emissions[3];
+            check(guiding.size() == 1 && guiding[0].weapon_radar);
+        }
+
+        // Whole-simulation checks: clutter, ducts, arcs, formations and masts.
+        const auto seen = [](const nlohmann::json& air, double range, int sea, auto adjust) {
+            Simulation sim;
+            sim.game_surface_horizon_scale_nm = 8.8;
+            sim.game_horizon_catalog = GameHorizonCatalog{};
+            sim.sea_state = sea;
+            sim.game_sensor_environment = GameSensorEnvironment::parse(air);
+            Entity ship{};
+            ship.id = 9950; ship.side = Side::Blue; ship.radar_active = true; ship.emcon_mode = EmconMode::Active;
+            RadarSensorRuntime radar{};
+            radar.sensor_id = 90; radar.surface_search = true; radar.generation = 2;
+            for (auto& value : radar.surface_detection_nm) value = 40.0;
+            ship.radars = {radar};
+            Entity target{};
+            target.id = 9951; target.side = Side::Red; target.x_nm = range;
+            adjust(ship, target);
+            sim.entities = {ship, target};
+            sim.tick(1.0);
+            return !sim.blue_contacts.empty();
+        };
+        const auto plain = [](Entity&, Entity&) {};
+        check(seen({{"rain", "none"}}, 15.0, 3, plain) && !seen({{"rain", "none"}}, 30.0, 3, plain));
+        check(seen({{"radar_duct", "surface"}}, 30.0, 3, plain));   // Over the horizon through a duct.
+        check(!seen({{"radar_duct", "surface"}}, 45.0, 3, plain));  // Still no farther than the radar reaches.
+        check(!seen({{"rain", "none"}}, 15.0, 9, plain));           // 18 - 5 = 13: a tenth of 40 nm.
+        check(!seen({{"rain", "torrential"}}, 15.0, 0, plain));      // 11 - 5 = 6: 14 nm.
+        const auto coast = [](double x) { return nlohmann::json{{"terrain_screens", {{
+            {"min_x_nm", x}, {"max_x_nm", x + 1}, {"min_y_nm", -5.0}, {"max_y_nm", 5.0},
+            {"radar_scale", 1.0}, {"esm_scale", 1.0}, {"land_clutter", "mountains"}}}}}; };
+        check(!seen(coast(16.0), 15.0, 0, plain));  // Hidden against mountains: 14 - 5 = 9, 8 nm.
+        check(seen(coast(-9.0), 15.0, 0, plain));   // Land on another bearing does not matter.
+        const auto astern = [](Entity& ship, Entity&) { ship.heading_deg = 270.0; ship.radars[0].arc_deg = 120.0; };
+        check(!seen({{"rain", "none"}}, 15.0, 0, astern));
+
+        // The emitter's name and the bearing error reach the owner's picture only.
+        {
+            Simulation sim;
+            Entity listener{}, target{};
+            listener.id = 9970; listener.side = Side::Blue;
+            ESMReceiverRuntime receiver{};
+            receiver.sensor_id = 106; receiver.nominal_range_nm = 100.0; receiver.bearing_error_deg = 13.0;
+            listener.esm_receivers = {receiver};
+            target.id = 9972; target.side = Side::Red; target.x_nm = 10.0;
+            target.radar_active = true; target.emcon_mode = EmconMode::Active;
+            RadarSensorRuntime radar{};
+            radar.sensor_id = 92; radar.surface_search = true;
+            std::snprintf(radar.name, sizeof(radar.name), "Don-2");
+            target.radars = {radar};
+            sim.entities = {listener, target};
+            for (int i = 0; i < 400; ++i) sim.tick(1.0);
+            const auto picture = sim.build_snapshot(Side::Blue);
+            bool named = false;
+            for (size_t i = 0; i < picture.track_count; ++i) {
+                const auto& track = picture.tracks[i];
+                if (track.solution != ContactSolution::BearingOnly) continue;
+                named = std::string(track.emitter) == "Don-2" && track.esm_bearing_error_deg == 13.0f;
+                check(angular_error_deg(track.bearing_deg, 90.0) <= 13.0);
+            }
+            check(named);
+            for (const auto& track : sim.build_snapshot(Side::Red).tracks) check(!track.emitter[0]);
+        }
+
+        // An evaporative duct serves only antennas low enough to be inside it.
+        check(seen({{"radar_duct", "evaporative"}, {"radar_duct_size", "small"}}, 35.0, 3, plain));
+        check(!seen({{"radar_duct", "evaporative"}, {"radar_duct_size", "periscope"}}, 35.0, 3, plain));
+
+        // A newly raised mast: 25% over a Tactical Turn of scans.
+        check(std::abs(1.0 - std::pow(1.0 - alt::per_scan_chance(0.25, 5.0), 36) - 0.25) < 1e-9);
+
+        // Three aircraft in company look one size larger; nine look two larger.
+        for (const int count : {1, 3, 9}) {
+            Simulation sim;
+            Entity ship{};
+            ship.id = 9960; ship.side = Side::Blue; ship.radar_active = true; ship.emcon_mode = EmconMode::Active;
+            RadarSensorRuntime radar{};
+            radar.sensor_id = 91; radar.air_search = true;
+            const double ranges[5] = {90, 70, 50, 30, 10};
+            std::copy(std::begin(ranges), std::end(ranges), std::begin(radar.air_detection_nm));
+            ship.radars = {radar};
+            sim.entities = {ship};
+            for (int i = 0; i < count; ++i) {
+                Entity plane{};
+                plane.id = 9961 + i; plane.side = Side::Red; plane.x_nm = 40.0; plane.contact_type = "air";
+                plane.radar_signature = RadarSignature::VerySmall;
+                plane.vertical.domain = OperatingDomain::Air; plane.vertical.altitude_m = 5000.0;
+                sim.entities.push_back(plane);
+            }
+            for (int i = 0; i < 40; ++i) sim.tick(1.0);
+            check(sim.blue_contacts.empty() == (count == 1));
+        }
+
+        bool refused = false;
+        try { GameSensorEnvironment::parse({{"rain", "light"}, {"radar_duct", "surface"}}); }
+        catch (const std::exception&) { refused = true; }
+        check(refused);
     }
 
     // GR-018 stage 3: thermal layer, array depth, cavitation, launch depth.
@@ -5079,7 +5266,7 @@ int main() {
         missile.id = 1; missile.is_missile = true; missile.heading_deg = 90.0;
         missile.missile_seeker.detection_range_nm = 20.0;
         target.id = 2; target.x_nm = 10.0; target.radar_signature = RadarSignature::Large;
-        GameDetectionEnvironment clear{OperatingDomain::Air, OperatingDomain::Surface, true, 1.0, 1.0, 1.0, 100.0};
+        GameDetectionEnvironment clear{OperatingDomain::Air, OperatingDomain::Surface, true, 1.0, 1.0, 100.0};
         auto hits = [&](const GameDetectionEnvironment& environment) {
             int count = 0;
             for (int t = 0; t < 4000; ++t) {
@@ -5088,9 +5275,10 @@ int main() {
             }
             return count / 4000.0;
         };
-        check(std::abs(hits(clear) - game_radar_detection_probability(10.0, 20.0)) < 0.03);
-        auto rain = clear; rain.radar_weather = 0.5;
-        check(std::abs(hits(rain) - 0.5 * game_radar_detection_probability(10.0, 20.0)) < 0.03);
+        check(hits(clear) == 1.0); // GR-019: a ship inside radar range is always seen.
+        auto rain = clear; rain.rain_clutter = 11; // Third generation: net 3, 60% of 20 nm.
+        check(hits(rain) == 1.0);
+        target.x_nm = 12.1; check(hits(rain) == 0.0 && hits(clear) == 1.0); target.x_nm = 10.0;
         auto low = clear; low.horizon_nm = 9.0;
         check(hits(low) == 0.0);
         target.radar_signature = RadarSignature::Small; // 6.3 nm reach.
@@ -5214,12 +5402,29 @@ int main() {
         }
         check(intercepts > 15 && intercepts < 40); // 70% nominal.
 
+        // GR-019: beyond 15 nm the firing ship needs a working height-finding radar.
+        {
+            Simulation sim;
+            setup(sim, 1769, 593, 60.0);
+            Entity& perry = sim.entities[0];
+            Entity& missile = inbound(sim, perry, 5090, 18.0);
+            track(sim, perry.side, missile, FireControlQuality::Positional);
+            radiate(perry, true);
+            auto& sam = weapon(perry, "SM-1MR");
+            check(!sim.launch_single_missile(perry, missile, sam, false));
+            perry.radars.front().height_finding = true;
+            check(sim.launch_single_missile(perry, missile, sam, false));
+            // Guiding a missile makes the director audible, once per launch.
+            check(std::count_if(perry.radars.begin(), perry.radars.end(), [&](const RadarSensorRuntime& radar) {
+                return radar.guiding_until_sec > sim.sim_time; }) == 1);
+        }
+
         // Losing the director in flight loses the missile.
         {
             Simulation sim;
             setup(sim, 1769, 593, 60.0);
             Entity& perry = sim.entities[0];
-            Entity& missile = inbound(sim, perry, 5100, 20.0);
+            Entity& missile = inbound(sim, perry, 5100, 14.0);
             track(sim, perry.side, missile, FireControlQuality::Positional);
             radiate(perry, true);
             check(sim.launch_single_missile(perry, missile, weapon(perry, "SM-1MR"), false));
@@ -5238,7 +5443,7 @@ int main() {
             setup(sim, ship_id, 1169, 80.0);
             Entity& ship = sim.entities[0];
             std::vector<uint32_t> ids;
-            for (int i = 0; i < 8; ++i) ids.push_back(inbound(sim, ship, 5200 + i, 20.0 + 0.01 * i).id);
+            for (int i = 0; i < 8; ++i) ids.push_back(inbound(sim, ship, 5200 + i, 14.0 + 0.01 * i).id);
             const auto defend = [&]() {
                 for (int i = 0; i < 40; ++i) {
                     for (const auto id : ids)

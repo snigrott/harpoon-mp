@@ -934,6 +934,11 @@ public:
                         if (runtime.generation < 1 || runtime.generation > 6)
                             throw std::runtime_error("invalid radar_generation for sensor " + std::to_string(sensor_id));
                         runtime.fire_control_director = has("fire_control") && has("weapon_director");
+                        runtime.low_altitude_search = has("low_altitude_search");
+                        runtime.isar = has("isar");
+                        runtime.arc_deg = optional_number(ga, "arc_deg", 360.0);
+                        if (!std::isfinite(runtime.arc_deg) || runtime.arc_deg <= 0.0 || runtime.arc_deg > 360.0)
+                            throw std::runtime_error("invalid arc_deg for sensor " + std::to_string(sensor_id));
                         auto add_role = [&](const char* role) {
                             if (std::find(runtime.fire_control_roles.begin(),
                                     runtime.fire_control_roles.end(), role) == runtime.fire_control_roles.end())
@@ -949,7 +954,9 @@ public:
                         if (has("surface_to_air")) add_role("air_tracking");
                         if (has("gun_fire_control")) add_role("gun");
                         runtime.emission = game_esm::emission(ga.value("esm_emission",
-                            std::string(has("navigation") ? "navigation" : "standard")));
+                            std::string(has("navigation") ? "navigation"
+                                : runtime.air_search && range >= game_esm::LONG_RANGE_AIR_SEARCH_NM
+                                    ? "long_range_air_search" : "standard")));
                         const auto interval = source.find("scan_interval_sec");
                         if (interval != source.end() && !interval->is_null())
                             runtime.scan_interval_sec = interval->get<double>();
@@ -997,9 +1004,14 @@ public:
                     if (category == "esm" && ga.value("passive", false)) {
                         ESMReceiverRuntime receiver{};
                         receiver.sensor_id = sensor_id;
-                        receiver.generation = game_esm::generation(
-                            ga.value("esm_generation", std::string("standard")));
-                        receiver.bearing_error_deg = optional_number(ga, "bearing_error_deg", 1.0);
+                        const auto esm_generation = ga.find("esm_generation");
+                        receiver.generation = esm_generation == ga.end() || esm_generation->is_null()
+                            ? game_esm::Generation::Standard
+                            : esm_generation->is_number_integer()
+                                ? game_esm::generation(esm_generation->get<int>())
+                                : game_esm::generation(esm_generation->get<std::string>());
+                        receiver.bearing_error_deg = optional_number(ga, "bearing_error_deg",
+                            game_esm::default_bearing_error_deg(receiver.generation));
                         receiver.nominal_range_nm = range;
                         const auto source = sensor.value("source_parameters", nlohmann::json::object());
                         receiver.scan_interval_sec = optional_number(source, "scan_interval_sec", 1.0);
@@ -1015,6 +1027,9 @@ public:
                         };
                         receiver.radar_band = !listed("hf_df") ||
                             listed("radar_warning") || listed("emitter_detection");
+                        // Sets that also list emitter detection are full receivers.
+                        receiver.warning_only = listed("radar_warning") &&
+                            !listed("emitter_detection") && !listed("direction_finding");
                         const std::string esm_name = sensor.value("name", std::string("ESM"));
                         std::snprintf(receiver.name, sizeof(receiver.name), "%s", esm_name.c_str());
                         ent.esm_receivers.push_back(receiver);
@@ -1483,10 +1498,12 @@ public:
                 log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.x_nm,ent.y_nm,ent.heading_deg,ent.speed_kts);
             }
             if (!reserved_ids.empty()) next_id = std::max(next_id, *reserved_ids.rbegin() + 1);
-            log_event("ENVIRONMENT: scenario-wide game rain=%s | Radar detection factor=%.0f%% ESM reach factor=%.0f%% | terrain screens=%zu",
+            log_event("ENVIRONMENT: scenario-wide game rain=%s | sea state=%d radar duct=%s | terrain screens=%zu",
                       game_sensor_environment.rain.c_str(),
-                      100.0 * game_sensor_environment.weather.radar,
-                      100.0 * game_sensor_environment.weather.esm,
+                      sea_state,
+                      game_sensor_environment.duct == game_radar_altitude::RadarDuct::Surface ? "surface"
+                          : game_sensor_environment.duct == game_radar_altitude::RadarDuct::Evaporative
+                              ? "evaporative" : "none",
                       game_sensor_environment.terrain_screens.size());
             log_event("JSON: loaded scenario '%s' with %zu ship instance(s)",scenario_name.c_str(),entities.size()); return true;
         } catch (const std::exception& error) { load_error=error.what(); entities.clear(); return false; }
@@ -1650,6 +1667,11 @@ public:
             if (weapon.max_target_altitude_m > 0.0 && contact->height_time_sec >= 0.0 &&
                 sim_time - contact->height_time_sec <= CONTACT_HEIGHT_VALID_SEC &&
                 contact->height_m > weapon.max_target_altitude_m) return "cannot reach that altitude";
+            // Harpoon V 5.2.4: a firing ship needs its own three-dimensional or
+            // height-finding radar for long-range shots.
+            if (range > game_radar_altitude::SAM_WITHOUT_HEIGHT_RADAR_NM &&
+                !has_working_height_radar(ship))
+                return "needs a radiating height-finding radar beyond 15 nm";
             if (weapon.director_required) {
                 if (!game_fire_control::has_compatible_director(ship, weapon.director_roles, range))
                     return "requires a radiating fire-control director that covers the target";
@@ -1658,6 +1680,26 @@ public:
             }
         }
         return {};
+    }
+
+    static bool has_working_height_radar(const Entity& ship) {
+        return !ship.radar_damaged && std::any_of(ship.radars.begin(), ship.radars.end(),
+            [&](const RadarSensorRuntime& radar) {
+                return radar.height_finding &&
+                    game_sensor_availability::radar_transmitting(ship, radar);
+            });
+    }
+
+    // Harpoon V 5.3: a director transmits, and can be intercepted, only while
+    // it controls a weapon.
+    static constexpr double DIRECTOR_EMISSION_HOLD_SEC = 20.0;
+    void mark_director_guiding(Entity& ship, const std::vector<std::string>& roles, double range_nm) {
+        for (auto& radar : ship.radars)
+            if (game_fire_control::director_roles_match(radar, roles, range_nm) &&
+                game_sensor_availability::radar_transmitting(ship, radar)) {
+                radar.guiding_until_sec = sim_time + DIRECTOR_EMISSION_HOLD_SEC;
+                return;
+            }
     }
 
     bool launch_gr017_weapon(Entity& ship, Entity& target, WeaponInventoryItem& weapon,
@@ -1735,7 +1777,10 @@ public:
         if (kind == Munition::Sam) {
             shot.missile_guidance = MissileGuidance::Direct;
             shot.target_id = target.id;
-            if (weapon.director_required) shot.munition.director_roles = weapon.director_roles;
+            if (weapon.director_required) {
+                shot.munition.director_roles = weapon.director_roles;
+                mark_director_guiding(ship, weapon.director_roles, distance(ship, target));
+            }
             ship.sam_cooldown_sec = weapon.reload_sec > 0.0 ? weapon.reload_sec : rules::SAM_LAUNCH_INTERVAL_SEC;
         }
         const std::string designation = contact_designators.format(contact->contact_type, contact->track_number);
@@ -1835,7 +1880,7 @@ public:
             return;
         }
         if (!sam.munition.director_roles.empty()) {
-            const Entity* launcher = find_by_id(sam.missile_launcher_id);
+            Entity* launcher = find_by_id(sam.missile_launcher_id);
             if (!launcher || !game_fire_control::has_compatible_director(*launcher,
                     sam.munition.director_roles, distance(*launcher, *target))) {
                 log_event("SAM GUIDANCE LOST: #%u %s has no director support", sam.id, sam.name);
@@ -1843,6 +1888,7 @@ public:
                 sam.alive = false;
                 return;
             }
+            mark_director_guiding(*launcher, sam.munition.director_roles, distance(*launcher, *target));
         }
         const double closing = (sam.speed_kts + target->speed_kts) * dt_sec / 3600.0;
         if (distance(sam, *target) > std::max(0.1, closing)) {
@@ -2073,6 +2119,7 @@ public:
         ship.record_magazine_expenditure(weapon.magazine_id, weapon.rounds_per_salvo);
         if (weapon.catalogue_id == ship.gun_catalogue_id) ship.gun_ammo = weapon.quantity; // Compatibility/display adapter.
         ship.gun_cooldown_sec = std::max(0.0, weapon.reload_sec);
+        if (weapon.director_required) mark_director_guiding(ship, weapon.director_roles, d);
 
         const double range = weapon.max_range_nm;
         const double range_factor = range > 0.0 ? 1.0 - (d / (range * 1.25)) : -1.0;
@@ -2171,6 +2218,7 @@ public:
                       side_str(ship.side), weapon.name.c_str(), roles.c_str());
             return false;
         }
+        if (weapon.director_required) mark_director_guiding(ship, weapon.director_roles, d);
 
         --weapon.quantity;
         ship.record_magazine_expenditure(weapon.magazine_id, 1);
@@ -2859,6 +2907,8 @@ public:
             e.y_nm = units::m_to_nm(next.y_m);
             game_vertical_motion::advance(e.vertical, e.vertical_limits,
                 units::knots_to_mps(e.speed_kts), dt_sec);
+            e.vertical.mast_exposed_sec = e.vertical.em_mast_deployed
+                ? e.vertical.mast_exposed_sec + dt_sec : 0.0;
             e.acoustic_cavitating = e.vertical.domain != OperatingDomain::Air &&
                 game_acoustic_layer::cavitates(acoustic_noise_rank(e.passive_acoustic_noise_class),
                     e.speed_kts, e.vertical.depth_m);
@@ -2933,6 +2983,7 @@ public:
                     // increments. A missile still inside the band after another
                     // increment may be engaged again.
                     e.next_point_defense_sec = sim_time + 30.0;
+                    mark_director_guiding(*tgt, tgt->point_defense_director_roles, dist);
                     double modified = tgt->point_defense_aa_strength;
                     // Missiles count as VSmall and non-maneuvering; VLow follows their height.
                     modified -= 1.0;
@@ -3166,6 +3217,12 @@ private:
                     t.esm_observer2_id = persisted_contact->esm_sensor2_id;
                     t.esm_receiver2_id = persisted_contact->esm_receiver2_id;
                 }
+                if (persisted_contact && esm_bearing_count >= 1)
+                    t.esm_bearing_error_deg = static_cast<float>(persisted_contact->esm_bearing_error_deg);
+                if (persisted_contact && esm_bearing_count >= 2)
+                    t.esm_bearing2_error_deg = static_cast<float>(persisted_contact->esm_bearing2_error_deg);
+                if (persisted_contact && esm_bearing_count >= 1)
+                    std::snprintf(t.emitter, sizeof(t.emitter), "%s", persisted_contact->emitter.data());
                 t.esm_lob_max_range_nm = static_cast<float>(esm_lob_max_range);
                 t.esm_bearing2_deg = static_cast<float>(bearing2_deg);
                 t.esm_bearing2_origin_x_nm = static_cast<float>(bearing2_origin_x);
@@ -3409,7 +3466,6 @@ private:
             observer.x_nm, observer.y_nm, target.x_nm, target.y_nm, horizon.near_surface_pair);
         GameDetectionEnvironment result{observer.vertical.domain, target.vertical.domain, horizon.applicable,
             terrain.radar, terrain.esm,
-            std::clamp(game_sensor_environment.weather.radar, 0.0, 1.0),
             horizon.limit_nm, game_radar_visibility_scale,
             game_radar_visibility_limit_nm, game_sensor_environment.weather.esm,
             sight.applicable && terrain.radar > 0.0, sight.limit_nm,
@@ -3424,6 +3480,34 @@ private:
                     ? observer.vertical.altitude_m.value_or(*target.vertical.altitude_m) : 0.0);
         } else if (observer.vertical.domain == OperatingDomain::Air) {
             result.height_difference_m = observer.vertical.altitude_m.value_or(0.0);
+        }
+        // GR-019: clutter, ducting, formations and the radar's arc.
+        result.rain_clutter = game_radar_altitude::rain_clutter(game_sensor_environment.rain);
+        result.target_low = target.vertical.domain == OperatingDomain::Air && target.vertical.altitude_m &&
+            *target.vertical.altitude_m <= game_radar_altitude::LOW_ALTITUDE_M;
+        result.land_clutter = game_sensor_environment.land_clutter(observer.x_nm, observer.y_nm,
+            target.x_nm, target.y_nm, std::max(distance(observer, target), horizon.limit_nm));
+        result.relative_bearing_deg = std::remainder(
+            std::atan2(target.x_nm - observer.x_nm, target.y_nm - observer.y_nm) / game_esm::rad -
+                observer.heading_deg, 360.0);
+        const auto antenna_m = [&](const Entity& unit) {
+            if (unit.vertical.domain == OperatingDomain::Surface)
+                return game_horizon_catalog.height_m(unit.game_horizon_category);
+            return unit.vertical.domain == OperatingDomain::Periscope ? 1.0 : 30.0; // Sea-skimmer row.
+        };
+        if (game_sensor_environment.duct != game_radar_altitude::RadarDuct::None && horizon.applicable &&
+            observer.vertical.domain != OperatingDomain::Air &&
+            (target.vertical.domain != OperatingDomain::Air || result.target_very_low) &&
+            (game_sensor_environment.duct == game_radar_altitude::RadarDuct::Surface ||
+             antenna_m(observer) <= game_sensor_environment.duct_max_antenna_m))
+            result.ducted_horizon_nm = game_radar_altitude::ducted_line_of_sight_nm(
+                game_sensor_environment.duct, antenna_m(observer), antenna_m(target));
+        if (target.vertical.domain == OperatingDomain::Air && !target.is_missile) {
+            const auto company = std::count_if(entities.begin(), entities.end(), [&](const Entity& other) {
+                return other.alive && !other.is_missile && other.side == target.side &&
+                    other.vertical.domain == OperatingDomain::Air && distance(other, target) <= 1.0;
+            });
+            result.radar_size_step = company >= 9 ? 2 : company >= 3 ? 1 : 0;
         }
         return result;
     }

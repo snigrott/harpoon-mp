@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -282,41 +283,62 @@ std::optional<RadarObservation> evaluate_radar(
         double d, double sim_time, const GameDetectionEnvironment& environment,
         const game_sensor_availability::Pair& pair_availability) {
     if (!pair_availability.radar_due(radar)) return std::nullopt;
+    namespace rules = game_radar_altitude;
+    if (std::abs(environment.relative_bearing_deg) > radar.arc_deg / 2.0) return std::nullopt;
     size_t signature = static_cast<size_t>(target.radar_signature);
+    if (pair_availability.airborne)
+        signature -= std::min(signature, static_cast<size_t>(environment.radar_size_step));
     // Harpoon V 5.2.2: a mast is a stealthy-sized target, lost in a rough sea.
     if (environment.target_domain == OperatingDomain::Periscope) {
         if (environment.sea_state > game_radar_altitude::MAX_MAST_DETECTION_SEA_STATE) return std::nullopt;
+        // Raised for a whole Tactical Turn, it is an ordinary contact of that size.
         signature = 4;
     }
+    const bool fleeting_mast = environment.target_domain == OperatingDomain::Periscope &&
+        target.vertical.mast_exposed_sec < rules::TACTICAL_TURN_SEC;
+    const bool airborne_radar = environment.observer_domain == OperatingDomain::Air;
+    // Clutter on the surface-search column, or 3 more over land for other radars.
+    const bool surface_column = radar.surface_search && !airborne_radar;
+    const auto clutter = [&](int sea, bool on_surface_column, bool land) {
+        return rules::clutter_factor(sea, environment.rain_clutter,
+            !land || environment.land_clutter == 0 ? 0 : environment.land_clutter + (on_surface_column ? 0 : 3),
+            radar.generation);
+    };
+    const double surface_clutter = clutter(surface_column
+        ? rules::surface_search_sea_clutter(environment.sea_state)
+        : rules::sea_clutter(environment.sea_state), surface_column, true);
     // Availability selected the role; detection applies the
     // existing game envelope and environmental modifiers.
     double envelope = pair_availability.airborne
         ? (radar.air_search ? radar.air_detection_nm[signature] : 0.0)
         : radar.surface_detection_nm[signature];
-    if (pair_availability.airborne && environment.target_very_low) {
-        envelope *= game_radar_altitude::very_low_air_search_factor(environment.sea_state,
-            radar.generation, environment.observer_domain == OperatingDomain::Air);
-        if (radar.surface_search)
+    if (pair_availability.airborne) {
+        const int sea = !environment.target_very_low ? 0 : rules::sea_clutter(environment.sea_state) *
+            (airborne_radar || radar.low_altitude_search ? 1 : 2);
+        envelope *= clutter(sea, false, environment.target_low);
+        if (environment.target_very_low && radar.surface_search)
             envelope = std::max(envelope, radar.surface_detection_nm[signature] *
-                game_radar_altitude::SURFACE_SEARCH_VERY_LOW_SCALE);
+                rules::SURFACE_SEARCH_VERY_LOW_SCALE * surface_clutter);
+    } else {
+        envelope *= surface_clutter;
     }
     envelope = environment.radar_range(envelope * environment.radar_terrain);
-    const double eligible_range = std::min(envelope, environment.horizon_nm);
+    const double horizon = environment.radar_horizon(
+        (radar.surface_search || radar.low_altitude_search) &&
+        (!pair_availability.airborne || environment.target_very_low));
+    const double eligible_range = std::min(envelope, horizon);
     // Power depends on slant range; the horizon is measured along the surface.
-    const double slant = game_radar_altitude::slant_range_nm(d, environment.height_difference_m);
-    if (eligible_range <= 0.0 || d > environment.horizon_nm + 1e-9 || slant > envelope + 1e-9)
+    const double slant = rules::slant_range_nm(d, environment.height_difference_m);
+    if (eligible_range <= 0.0 || d > horizon + 1e-9 || slant > envelope + 1e-9)
         return std::nullopt;
 
-    // Weather is evaluated only after geometric/range
-    // eligibility. It degrades the chance of a return but
-    // does not make an otherwise in-envelope target vanish
-    // from the nominal detection envelope.
-    const double weather_detection_factor =
-        environment.radar_weather;
-    const double detection_probability = std::clamp(
-        game_radar_detection_probability(std::min(slant, eligible_range), eligible_range) *
-            weather_detection_factor,
-        0.0, 1.0);
+    // 5.2.1: inside its range a radar always sees a ship. A briefly raised mast
+    // is found with a fixed chance per Tactical Turn. Air contacts keep the
+    // provisional range curve.
+    const double detection_probability = pair_availability.airborne
+        ? game_radar_detection_probability(std::min(slant, eligible_range), eligible_range)
+        : fleeting_mast ? rules::per_scan_chance(radar.isar ? rules::ISAR_PERISCOPE_TURN_CHANCE
+            : rules::PERISCOPE_TURN_CHANCE, radar.scan_interval_sec) : 1.0;
     const double detection_roll = game_radar_detection_roll(
         target.id, sensor.id, radar.sensor_id,
         scheduled_scan_time(radar, sim_time));
@@ -553,29 +575,31 @@ std::optional<game_esm::Bearing> evaluate_esm(
         return std::nullopt;
     const double nominal_esm = environment.esm_range(receiver.nominal_range_nm);
     if (nominal_esm <= 0.0) return std::nullopt;
-    const double esm_horizon = environment.horizon_nm *
-        game_esm::horizon_factor(receiver.generation);
-    const double cap = std::min(receiver.nominal_range_nm, esm_horizon);
+    // Several transmitters on one platform still give one bearing. Report the
+    // radar heard: a weapon radar first, otherwise the one that carries farthest.
+    const ActiveEmitter* heard = nullptr;
     double eligible_esm = 0.0;
-    // Multiple transmitters on one platform are distinct
-    // signals, but this receiver contributes one bearing
-    // measurement for that platform/phase. Use the strongest
-    // currently eligible signal without duplicating geometry.
-    for (const auto& signal : signals)
-        eligible_esm = std::max(eligible_esm,
-            environment.esm_range(cap) * environment.esm_terrain * signal.detectability_factor);
-    if (d > eligible_esm) return std::nullopt;
+    for (const auto& signal : signals) {
+        if (receiver.warning_only && !signal.weapon_radar) continue;
+        const double reach = environment.esm_terrain * std::min(nominal_esm,
+            environment.radar_horizon(true) * std::max(0.0, game_esm::horizon_factor(receiver.generation) +
+                game_esm::emission_modifier(signal.profile)));
+        if (d > reach) continue;
+        const bool better = !heard || (signal.weapon_radar && !heard->weapon_radar) ||
+            (signal.weapon_radar == heard->weapon_radar && reach > eligible_esm);
+        if (better) { heard = &signal; eligible_esm = reach; }
+    }
+    if (!heard) return std::nullopt;
 
-    // ESM uses the same range-shaped detection probability as radar, with an
-    // independent deterministic roll per target/observer/receiver/scan. This
-    // avoids a guaranteed intercept at the nominal edge of the ESM envelope
-    // and prevents sensor iteration order from changing the result.
-    const double detection_probability = std::clamp(
-        game_radar_detection_probability(d, eligible_esm), 0.0, 1.0);
+    // One roll for each Tactical Turn, with a turn boundary of its own for each
+    // pair, so a missed emitter stays missed for that turn.
+    const double detection_probability = heard->weapon_radar ? 1.0 : game_esm::SEARCH_RADAR_TURN_CHANCE;
     const double scan_time = scheduled_scan_time(receiver, sim_time);
     const int esm_roll_sensor = receiver.sensor_id ^ static_cast<int>(0x40000000u);
-    const double detection_roll = game_radar_detection_roll(
-        target.id, sensor.id, esm_roll_sensor, scan_time);
+    constexpr double turn = game_radar_altitude::TACTICAL_TURN_SEC;
+    const double offset = turn * game_radar_detection_roll(target.id, sensor.id, esm_roll_sensor, -1.0);
+    const double detection_roll = game_radar_detection_roll(target.id, sensor.id,
+        esm_roll_sensor, 1.0e6 + std::floor((scan_time + offset) / turn));
     if (detection_roll >= detection_probability) {
         if (missed_roll) *missed_roll = true;
         return std::nullopt;
@@ -600,6 +624,9 @@ std::optional<game_esm::Bearing> evaluate_esm(
     bearing.measurement_time_sec = sim_time;
     bearing.receiver_sensor_id = receiver.sensor_id;
     bearing.valid_sec = game_esm::sample_valid_sec(receiver.scan_interval_sec);
+    // First-generation warning receivers cannot tell the type of radar.
+    if (!receiver.warning_only || receiver.generation >= game_esm::Generation::Standard)
+        std::snprintf(bearing.emitter.data(), bearing.emitter.size(), "%s", heard->name.c_str());
     bearing.detection_probability = detection_probability;
     bearing.detection_roll = detection_roll;
     return bearing;

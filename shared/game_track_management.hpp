@@ -107,6 +107,8 @@ struct SideContact {
     double esm_lob_max_range_nm = 0.0;
     uint32_t esm_sensor1_id = 0; // Observer platform IDs.
     uint32_t esm_sensor2_id = 0;
+    double esm_bearing_error_deg = 0.0, esm_bearing2_error_deg = 0.0; // Half-widths.
+    std::array<char, 48> emitter{}; // Radar type last named by ESM.
     int esm_receiver1_id = 0;
     int esm_receiver2_id = 0;
     bool observed_radar_active = false;
@@ -178,6 +180,7 @@ inline constexpr double UNKNOWN_SPEED_SIGMA_KTS = 20.0; // Per axis, before moti
 inline constexpr double MANOEUVRE_NOISE = 3.0e-8;       // nm^2/s^3; about 5 kt drift a minute.
 inline constexpr double MAX_COAST_SEC = 60.0;           // Dead-reckoning limit.
 inline constexpr double MOTION_KNOWN_SIGMA_KTS = 10.0;  // Or a quarter of the estimated speed.
+inline constexpr double ESM_BIAS_CORRELATION_SEC = 600.0; // A third of the bearing error drift period.
 inline constexpr double MIN_POSITION_SIGMA_NM = 0.05;
 inline constexpr double MAX_POSITION_SIGMA_NM = 50.0;
 
@@ -261,7 +264,12 @@ inline void apply_measurement(SideContact& contact, ContactKind kind, double x_n
         contact.kind != ContactKind::ActiveRadar && kind != ContactKind::ActiveRadar &&
         contact.solution_measured_sec >= 0.0 && sigma_nm > contact.solution_sigma_nm &&
         sim_time - contact.solution_measured_sec <= MAX_COAST_SEC;
-    correct_position(contact, x_nm, y_nm, sigma_nm, sim_time);
+    // Direction-finding error is a slow bias (GR-019): looks taken close
+    // together repeat the same error, so they add little accuracy.
+    const double elapsed = std::max(0.1, sim_time - contact.last_position_sec);
+    const double repeated = kind == ContactKind::PassiveFix && is_positional(contact.kind) &&
+        contact.last_position_sec >= 0.0 ? std::sqrt(std::max(1.0, ESM_BIAS_CORRELATION_SEC / elapsed)) : 1.0;
+    correct_position(contact, x_nm, y_nm, sigma_nm * repeated, sim_time);
     if (keep_kind) return;
     contact.kind = kind;
     contact.solution_sigma_nm = sigma_nm;
@@ -406,6 +414,7 @@ void age_tracks(Side viewer_side, const char* side_label,
                 c.bearing_deg = c.bearing_origin_x_nm = c.bearing_origin_y_nm = 0;
                 c.bearing2_deg = c.bearing2_origin_x_nm = c.bearing2_origin_y_nm = 0;
                 c.esm_lob_max_range_nm = 0;
+                c.emitter = {};
             }
             if (age > contact_drop_sec && c.esm_bearing_count == 1 && c.kind != ContactKind::EsmLob)
                 select_bearing_only(c);
@@ -599,11 +608,17 @@ void process(Side viewer_side, const char* side_label,
             contact.bearing_deg=br1; contact.bearing_origin_x_nm=bx1;
             contact.bearing_origin_y_nm=by1; contact.esm_bearing_count=esm_count;
             contact.esm_lob_max_range_nm=max_esm;
+            if (!hold_prior_fix) {
+                contact.esm_bearing_error_deg = fix.first.error;
+                contact.esm_bearing2_error_deg = esm_count >= 2 ? fix.second.error : 0.0;
+            }
             contact.esm_sensor1_id=esm_sensor1_id;
             contact.esm_sensor2_id=esm_sensor2_id;
             contact.esm_receiver1_id=hold_prior_fix ? prior->second.esm_receiver1_id : fix.first.receiver_sensor_id;
             contact.esm_receiver2_id=hold_prior_fix ? prior->second.esm_receiver2_id : fix.second.receiver_sensor_id;
             contact.observed_radar_active=true;
+            for (const auto* source : {&fix.first, &fix.second})
+                if (source->emitter[0]) { contact.emitter = source->emitter; break; }
             if (esm_count >= 2) {
                 contact.bearing2_deg=br2; contact.bearing2_origin_x_nm=bx2;
                 contact.bearing2_origin_y_nm=by2;
