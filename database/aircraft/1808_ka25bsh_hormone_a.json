@@ -10,7 +10,7 @@
     "url": "https://cmo-db.com/en/cmo/aircraft/1808"
   },
   "description": "Shipborne Soviet-designed anti-submarine warfare helicopter, represented by the CMO DB3000 Ka-25BSh/Ka-25PL record.",
-  "notes": "The CMO record is an Indian-operated Ka-25BSh profile; the aircraft family and core ASW role are used here as the representative Ka-25 fit for the 1984 Kirov profile. Operator-specific details should not be assumed identical. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. Dipping sonar and MAD stay descriptive: the engine has no hover or MAD model and would run them continuously in forward flight.",
+  "notes": "The CMO record is an Indian-operated Ka-25BSh profile; the aircraft family and core ASW role are used here as the representative Ka-25 fit for the 1984 Kirov profile. Operator-specific details should not be assumed identical. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. Dipping sonar and MAD stay descriptive: the engine has no hover or MAD model and would run them continuously in forward flight. 2026-12-25 rules audit: 7 m/s climb rate (GR-018). 2026-12-25 rules audit: 1 x VTT-1 Strizh fitted (listed as a payload option). The quantity is a representative game load.",
   "characteristics": {
     "crew": 2,
     "length_m": 9.8,
@@ -32,7 +32,8 @@
     "damage_points": 3,
     "agility": 1,
     "radar_signature": "very_small",
-    "role": "anti_submarine_warfare"
+    "role": "anti_submarine_warfare",
+    "climb_rate_mps": 7
   },
   "sensor_fit": [
     {
@@ -84,6 +85,14 @@
       "sensor_id": 999000033,
       "quantity": 1,
       "label": "Mushroom [RPB-2K Initsiativa]"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000038,
+      "label": "VTT-1 Strizh",
+      "quantity": 1,
+      "notes": "Representative load."
     }
   ]
 }

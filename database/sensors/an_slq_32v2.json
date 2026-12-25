@@ -13,5 +13,9 @@
     "max_range_nm": 500,
     "active": false,
     "passive": true
-  }
+  },
+  "source_parameters": {
+    "scan_interval_sec": 20
+  },
+  "notes": "2026-12-25 rules audit: scan interval 20 s follows the comparable CMO receivers in this catalogue; not a value found for this set."
 }

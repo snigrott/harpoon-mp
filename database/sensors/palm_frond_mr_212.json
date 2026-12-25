@@ -13,7 +13,8 @@
   "game_attributes": {
     "max_range_nm": 25.0,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3
   },
   "source_parameters": {
     "generation": "Early 1970s",
@@ -40,5 +41,6 @@
       "stealthy": 2.5
     },
     "notes": "Only the 25 nm reference is CMO data. Signature-specific ranges are Harpoon-MP calculations and are deliberately identified as derived values."
-  }
+  },
+  "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
 }

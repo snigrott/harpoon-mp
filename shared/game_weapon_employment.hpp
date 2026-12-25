@@ -38,6 +38,8 @@ struct MunitionProfile {
     std::string payload_name;
     double payload_speed_kts = 0.0, payload_run_nm = 0.0, payload_damage_dp = 0.0;
     double payload_seeker_range_nm = 0.0;
+    double payload_hit_probability = 0.0, payload_max_target_depth_m = 0.0;
+    std::vector<std::string> payload_target_domains;
 };
 
 namespace game_weapon_employment {
@@ -58,6 +60,7 @@ inline constexpr double TORPEDO_ACQUISITION_PROBABILITY = 0.50; // Per one-secon
 inline constexpr double TORPEDO_ENABLE_DISTANCE_NM = 0.5;
 inline constexpr double TORPEDO_SEARCH_TURN_DEG_PER_SEC = 6.0;
 inline constexpr double TORPEDO_FUZE_NM = 0.05;
+inline constexpr double TORPEDO_DROP_ALTITUDE_M = 150.0; // Highest drop from an aircraft.
 inline constexpr double WAKE_MIN_TARGET_KTS = 5.0;
 inline constexpr double DECOY_RANGE_NM = 1.5;
 inline constexpr double DECOY_PROBABILITY = 0.35;

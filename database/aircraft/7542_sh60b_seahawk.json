@@ -10,7 +10,7 @@
     "url": "https://cmo-db.com/en/cmo/aircraft/7542"
   },
   "description": "U.S. Navy shipborne LAMPS Mark III helicopter used for anti-submarine warfare, anti-surface surveillance and targeting, and maritime utility missions.",
-  "notes": "Representative late SH-60B fit from CMO DB3000 record 7542. Performance and equipment are profile-specific; do not conflate this with SH-60F or later MH-60R configurations. The CMO ASW patrol loadout lists a 35 nm combat radius; actual radius varies by payload, fuel tanks, and mission profile. The current Perry catalogue record is short-hull and remains assigned one SH-2F; this SH-60B is available for a future long-hull Perry profile or scenario-specific assignment. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. Dipping sonar and MAD stay descriptive: the engine has no hover or MAD model and would run them continuously in forward flight. 2026-12-25 data review: radar signature matched to the other catalogue helicopters (it defaulted to medium); range and ceiling are Seahawk family figures from Wikipedia.",
+  "notes": "Representative late SH-60B fit from CMO DB3000 record 7542. Performance and equipment are profile-specific; do not conflate this with SH-60F or later MH-60R configurations. The CMO ASW patrol loadout lists a 35 nm combat radius; actual radius varies by payload, fuel tanks, and mission profile. The current Perry catalogue record is short-hull and remains assigned one SH-2F; this SH-60B is available for a future long-hull Perry profile or scenario-specific assignment. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. Dipping sonar and MAD stay descriptive: the engine has no hover or MAD model and would run them continuously in forward flight. 2026-12-25 data review: radar signature matched to the other catalogue helicopters (it defaulted to medium); range and ceiling are Seahawk family figures from Wikipedia. 2026-12-25 rules audit: 7 m/s climb rate (GR-018). 2026-12-25 rules audit: 2 x Mk46 NEARTIP Mod 5 fitted (listed as a payload option). The quantity is a representative game load.",
   "characteristics": {
     "crew": 3,
     "length_m": 15.24,
@@ -31,7 +31,8 @@
     "role": "anti_submarine_warfare",
     "radar_signature": "very_small",
     "max_range_nm": 450,
-    "max_altitude_ft": 12000
+    "max_altitude_ft": 12000,
+    "climb_rate_mps": 7
   },
   "sensor_fit": [
     {
@@ -139,6 +140,14 @@
       "sensor_id": 999000036,
       "quantity": 1,
       "label": "AN/ALQ-142"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 2210,
+      "label": "Mk46 NEARTIP Mod 5",
+      "quantity": 2,
+      "notes": "Representative load."
     }
   ]
 }

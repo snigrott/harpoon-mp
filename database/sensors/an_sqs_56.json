@@ -13,7 +13,8 @@
   "game_attributes": {
     "max_range_nm": 5,
     "active": true,
-    "passive": true
+    "passive": true,
+    "bearing_error_deg": 1.0
   },
   "source_parameters": {
     "generation": "Late 1970s",
@@ -30,9 +31,10 @@
       "range_information",
       "speed_information",
       "heading_information",
-      "hull_mounted"
+      "hull_mounted",
+      "surface_search"
     ],
     "notes": "CMO DB3000 sensor record 1380. The public Perry ship record uses this system with 5 nm maximum range; range retained as source maximum, not a promise of detection."
   },
-  "notes": "2026-12-25 data review: array type added (hull)."
+  "notes": "2026-12-25 data review: array type added (hull). 2026-12-25 rules audit: 1 degree bearing error (engine default made explicit). 2026-12-25 rules audit: surface_search added so the set can also hear ships (GR-013). CMO lists submarine search only; ranges unchanged."
 }

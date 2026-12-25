@@ -31,7 +31,8 @@
       "confidence": "medium",
       "notes": "Unguided ballistic ASW rocket salvo is fired at a predicted datum, so it needs a usable sonar-derived positional solution and ASW weapon-control computation, not a missile guidance link. Exact RBU launcher fire-control integration is platform-fit data."
     },
-    "role": "asw"
+    "role": "asw",
+    "radar_signature": "very_small"
   },
-  "notes": "2026-12-25 data review: role added; director_required set to false. The RBU-6000 is laid on a sonar-derived datum, not by a radar director, and director checks look only at radars, so every carrier raised a false fit warning."
+  "notes": "2026-12-25 data review: role added; director_required set to false. The RBU-6000 is laid on a sonar-derived datum, not by a radar director, and director checks look only at radars, so every carrier raised a false fit warning. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile."
 }

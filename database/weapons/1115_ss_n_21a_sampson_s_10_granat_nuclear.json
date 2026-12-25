@@ -12,7 +12,7 @@
     "url": "https://cmo-db.com/en/cmo/weapon/1115"
   },
   "description": "Submarine-launched land-attack cruise missile with nuclear warhead.",
-  "notes": "CMO weapon record 1115 explicitly lists the 1988 PLA-671RTMK Victor III (platform record 240) as a user, through its 533mm TT mount and Victor III magazine. This is the nuclear SS-N-21a variant; do not conflate it with the conventional SS-N-21b record.",
+  "notes": "CMO weapon record 1115 explicitly lists the 1988 PLA-671RTMK Victor III (platform record 240) as a user, through its 533mm TT mount and Victor III magazine. This is the nuclear SS-N-21a variant; do not conflate it with the conventional SS-N-21b record. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile.",
   "game_attributes": {
     "target_domains": [
       "land"
@@ -43,6 +43,7 @@
       "rf_emission_activation_phase": "never",
       "confidence": "medium",
       "notes": "The record identifies INS navigation and no terminal seeker. No missile-borne RF seeker emission is represented. Target-coordinate programming and any unlisted update link remain outside this record."
-    }
+    },
+    "radar_signature": "very_small"
   }
 }

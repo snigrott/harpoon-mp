@@ -12,7 +12,7 @@
     "url": "https://cmo-db.com/en/cmo/weapon/1680"
   },
   "description": "650mm Soviet heavyweight wake-homing anti-surface torpedo. The represented 65-76 Kit WH profile supports a low-speed long-range cruise and a high-speed shorter-range attack run.",
-  "notes": "CMO DB3000 weapon 1680 identifies the 65-76 Kit WH as a surface-targeting wake-homing torpedo. Performance envelope populated from the supplied reference profile: 30 kt cruise for approximately 100 km (54.0 nmi), or 50 kt maximum/attack speed for approximately 50 km (27.0 nmi). The 450 kg HE 65-76 DT warhead is the baseline represented here; the alternative 557 kg DST92 warhead is retained as a variant note, not silently merged into the baseline. Damage DP is a derived Harpoon-MP estimate using 450 kg HE at TNT equivalence 1.0 and the project's existing damage conversion (approximately 93 DP), not a claimed CMO damage value.",
+  "notes": "CMO DB3000 weapon 1680 identifies the 65-76 Kit WH as a surface-targeting wake-homing torpedo. Performance envelope populated from the supplied reference profile: 30 kt cruise for approximately 100 km (54.0 nmi), or 50 kt maximum/attack speed for approximately 50 km (27.0 nmi). The 450 kg HE 65-76 DT warhead is the baseline represented here; the alternative 557 kg DST92 warhead is retained as a variant note, not silently merged into the baseline. Damage DP is a derived Harpoon-MP estimate using 450 kg HE at TNT equivalence 1.0 and the project's existing damage conversion (approximately 93 DP), not a claimed CMO damage value. 2026-12-25 rules audit: 80% hit chance (GR-017); 1 nm seeker range (GR-017).",
   "game_attributes": {
     "target_domains": [
       "surface"
@@ -63,7 +63,9 @@
         }
       ],
       "damage_dp_basis": "450 kg HE; TNT equivalence 1.0; derived estimate"
-    }
+    },
+    "hit_probability": 0.8,
+    "acoustic_seeker_range_nm": 1.0
   },
   "source_parameters": {
     "diameter_mm": 650,

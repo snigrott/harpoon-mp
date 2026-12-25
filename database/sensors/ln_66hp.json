@@ -7,14 +7,15 @@
     "original_id": null
   },
   "description": "SH-2F surface-search radar",
-  "notes": "2026-12-25 data review: Runtime record for equipment that was only listed descriptively in the aircraft sensor_fit. Range is the CMO figure already recorded there; exact CMO sensor ID unverified.",
+  "notes": "2026-12-25 data review: Runtime record for equipment that was only listed descriptively in the aircraft sensor_fit. Range is the CMO figure already recorded there; exact CMO sensor ID unverified. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); scan interval 1 s is the engine default made explicit, not a source value.",
   "game_attributes": {
     "max_range_nm": 72,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3
   },
   "source_parameters": {
-    "scan_interval_sec": null,
+    "scan_interval_sec": 1,
     "max_detection_range_nm": 72,
     "capabilities": [
       "surface_search"

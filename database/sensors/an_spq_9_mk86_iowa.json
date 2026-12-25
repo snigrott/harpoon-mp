@@ -7,11 +7,12 @@
     "original_id": null
   },
   "description": "Low-altitude air and surface tracking radar integrated with the Mk 86 gunfire-control system.",
-  "notes": "Harpoon-MP internal catalogue record for the AN/SPQ-9 fitted to the Iowa 1990 profile. Public Navy / FAS references describe the SPQ-9 family as a track-while-scan radar for surface and low-flying air targets, including sea-skimming missile detection. The 20 nm nominal range is a provisional open-source reference; exact Iowa CMO component DBID and variant-specific envelope remain unverified.",
+  "notes": "Harpoon-MP internal catalogue record for the AN/SPQ-9 fitted to the Iowa 1990 profile. Public Navy / FAS references describe the SPQ-9 family as a track-while-scan radar for surface and low-flying air targets, including sea-skimming missile detection. The 20 nm nominal range is a provisional open-source reference; exact Iowa CMO component DBID and variant-specific envelope remain unverified. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); CMO lists SPQ-9 as a 3D radar, so it measures contact height.",
   "game_attributes": {
     "max_range_nm": 20,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3
   },
   "source_parameters": {
     "capabilities": [
@@ -25,7 +26,8 @@
       "surface_tracking",
       "air_tracking",
       "gun",
-      "weapon_director"
+      "weapon_director",
+      "3d"
     ],
     "scan_interval_sec": 1,
     "min_detection_range_nm": 0.2,

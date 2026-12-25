@@ -15,7 +15,8 @@
   "game_attributes": {
     "max_range_nm": 40,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3
   },
   "source_parameters": {
     "generation": "As listed on CMO platform record 153",
@@ -31,5 +32,5 @@
     ],
     "notes": "Kite Screech A [MR-145] radar component is a gun fire-control radar and weapon director, not a broad-area search radar. Harpoon-MP director-role mapping: gun."
   },
-  "notes": "2026-12-25 data review: tracking roles added for the dual-purpose AK-100 director."
+  "notes": "2026-12-25 data review: tracking roles added for the dual-purpose AK-100 director. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
 }

@@ -143,7 +143,10 @@
           "minimum": 0
         },
         "climb_rate_mps": {
-          "type": ["number", "null"],
+          "type": [
+            "number",
+            "null"
+          ],
           "exclusiveMinimum": 0,
           "description": "Climb rate in m/s. Omit or null to use the provisional game default."
         },
@@ -276,6 +279,45 @@
               "string",
               "null"
             ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "weapons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "weapon_id"
+        ],
+        "properties": {
+          "weapon_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "quantity": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "magazine_id": {
+            "type": "string",
+            "minLength": 1
           }
         },
         "additionalProperties": false

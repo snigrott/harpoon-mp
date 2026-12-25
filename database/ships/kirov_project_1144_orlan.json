@@ -642,5 +642,6 @@
       "role": "shipborne ASW",
       "notes": "Ka-25PL/Hormone A family; three-aircraft capacity selected for the original 1984 Kirov configuration."
     }
-  ]
+  ],
+  "contact_type": "surface"
 }

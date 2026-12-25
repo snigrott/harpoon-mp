@@ -12,12 +12,13 @@
     "url": "https://cmo-db.com/en/cmo/ship/593"
   },
   "description": "Single trainable azimuth/elevation X-band engagement and missile-guidance radar for the Slava-class S-300F Fort / SA-N-6 system.",
-  "notes": "One director only on the selected Project 1164 Slava configuration, mounted above the aft helicopter hangar. Do not copy the two-director Kirov arrangement. Forward superstructure/mast masking creates a forward blind sector. The exact azimuth limits are not established by the available source material and must not be replaced with an invented fixed angle. Search radars can continue detecting and tracking targets inside this director shadow, but they cannot substitute for the SA-N-6 missile guidance/illumination channel. GR-017: six simultaneous target channels, the commonly published S-300F figure; provisional until sourced.",
+  "notes": "One director only on the selected Project 1164 Slava configuration, mounted above the aft helicopter hangar. Do not copy the two-director Kirov arrangement. Forward superstructure/mast masking creates a forward blind sector. The exact azimuth limits are not established by the available source material and must not be replaced with an invented fixed angle. Search radars can continue detecting and tracking targets inside this director shadow, but they cannot substitute for the SA-N-6 missile guidance/illumination channel. GR-017: six simultaneous target channels, the commonly published S-300F figure; provisional until sourced. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third).",
   "game_attributes": {
     "max_range_nm": 90,
     "active": true,
     "passive": false,
-    "engagement_channels": 6
+    "engagement_channels": 6,
+    "radar_generation": 4
   },
   "source_parameters": {
     "generation": "Early 1980s",

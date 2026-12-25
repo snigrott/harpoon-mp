@@ -11,7 +11,8 @@
     "esm_emission": "navigation",
     "max_range_nm": 24,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3
   },
   "source_parameters": {
     "generation": "Modern civilian merchant",
@@ -42,5 +43,5 @@
     },
     "notes": "Derived test values; not CMO source data."
   },
-  "notes": "Bespoke generic merchant-radar test profile; no CMO platform or sensor ID is claimed."
+  "notes": "Bespoke generic merchant-radar test profile; no CMO platform or sensor ID is claimed. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
 }

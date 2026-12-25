@@ -7,7 +7,7 @@
     "original_id": null
   },
   "description": "SH-60B ESM receiver",
-  "notes": "2026-12-25 data review: Runtime record for equipment that was only listed descriptively in the aircraft sensor_fit. Range is the CMO figure already recorded there; exact CMO sensor ID unverified.",
+  "notes": "2026-12-25 data review: Runtime record for equipment that was only listed descriptively in the aircraft sensor_fit. Range is the CMO figure already recorded there; exact CMO sensor ID unverified. 2026-12-25 rules audit: scan interval 20 s follows the comparable CMO receivers in this catalogue; not a value found for this set.",
   "game_attributes": {
     "max_range_nm": 500,
     "active": false,
@@ -16,7 +16,7 @@
     "bearing_error_deg": 1.0
   },
   "source_parameters": {
-    "scan_interval_sec": null,
+    "scan_interval_sec": 20,
     "max_detection_range_nm": 500,
     "capabilities": [
       "direction_finding",

@@ -15,7 +15,8 @@
   "game_attributes": {
     "max_range_nm": 40,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3
   },
   "source_parameters": {
     "generation": "As listed on CMO platform record 153",
@@ -26,5 +27,6 @@
       "air_traffic_control"
     ],
     "notes": "CMO identifies Round House TACAN as an air-traffic-control radar/navigation aid; no general air-search role is asserted."
-  }
+  },
+  "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
 }

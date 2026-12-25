@@ -15,7 +15,8 @@
   "game_attributes": {
     "max_range_nm": 80,
     "active": false,
-    "passive": true
+    "passive": true,
+    "bearing_error_deg": 1.0
   },
   "source_parameters": {
     "scan_interval_sec": 15,
@@ -26,5 +27,6 @@
       "surface_search",
       "towed_array"
     ]
-  }
+  },
+  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit)."
 }

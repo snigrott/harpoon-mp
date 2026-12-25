@@ -463,6 +463,33 @@
               "exclusiveMinimum": 0
             }
           }
+        },
+        "radar_signature": {
+          "type": "string",
+          "enum": [
+            "large",
+            "medium",
+            "small",
+            "very_small",
+            "stealthy"
+          ],
+          "description": "Radar size of the weapon in flight. Default very_small."
+        },
+        "target_altitude_max_m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "description": "GR-018: highest target this weapon can hit, metres MSL. Omit when unknown (no limit)."
+        },
+        "target_depth_max_m": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "description": "GR-018: deepest target this torpedo can acquire, metres. Omit when unknown (no limit)."
         }
       }
     },

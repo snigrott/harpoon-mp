@@ -12,11 +12,14 @@
   "game_attributes": {
     "max_range_nm": 500,
     "active": false,
-    "passive": true
+    "passive": true,
+    "esm_generation": "standard",
+    "bearing_error_deg": 1.0
   },
   "source_parameters": {
     "scan_interval_sec": 20,
     "max_detection_range_nm": 500,
     "notes": "CMO DB3000 sensor record 1949; ELINT receiver."
-  }
+  },
+  "notes": "2026-12-25 rules audit: standard receiver generation and 1 degree bearing error (GR-011 defaults)."
 }

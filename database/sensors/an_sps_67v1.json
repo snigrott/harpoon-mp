@@ -7,18 +7,20 @@
     "original_id": 1606
   },
   "description": "Surface-search and navigation radar",
-  "notes": "Public reference: https://cmano-db.com/sensor/1606/. Original Harpoon-MP game fixture, not a full CMO sensor export. 1980s class-fit reference; exact BB-61 changeover date uncertain. Test range replaces the generic Iowa radar. 2026-12-25 owner decision: synthetic 15 nm test range replaced with the CMO value of 35 nm (cmano-db.com ship 1169).",
+  "notes": "Public reference: https://cmano-db.com/sensor/1606/. Original Harpoon-MP game fixture, not a full CMO sensor export. 1980s class-fit reference; exact BB-61 changeover date uncertain. Test range replaces the generic Iowa radar. 2026-12-25 owner decision: synthetic 15 nm test range replaced with the CMO value of 35 nm (cmano-db.com ship 1169). 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); scan interval 1 s is the engine default made explicit, not a source value.",
   "game_attributes": {
     "max_range_nm": 35,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3
   },
   "source_parameters": {
     "capabilities": [
       "surface_search",
       "navigation"
     ],
-    "max_detection_range_nm": 35
+    "max_detection_range_nm": 35,
+    "scan_interval_sec": 1
   },
   "derived_attributes": {
     "status": "calculated",

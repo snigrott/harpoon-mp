@@ -10,7 +10,8 @@
   "game_attributes": {
     "max_range_nm": 100,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 2
   },
   "source_parameters": {
     "generation": "Early 1960s",
@@ -42,5 +43,6 @@
       "very_small": 17.8,
       "stealthy": 10
     }
-  }
+  },
+  "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
 }

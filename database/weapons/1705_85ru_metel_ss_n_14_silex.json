@@ -47,6 +47,8 @@
       "rf_emission_activation_phase": "never",
       "confidence": "low",
       "notes": "The record describes radio-command support and a terminal acoustic-homing torpedo payload. The command link is a separate guidance/support path, not a modeled missile-borne radar seeker emission; acoustic homing is not detectable by RF ESM. Exact link and payload details remain uncertain."
-    }
-  }
+    },
+    "radar_signature": "very_small"
+  },
+  "notes": "2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile."
 }

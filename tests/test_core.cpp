@@ -4306,7 +4306,7 @@ int main() {
             for (const auto& sonar : entity.sonars) intercept_receivers += sonar.acoustic_intercept;
             for (const auto& visual : entity.visual_sensors) optics += !visual.lookout;
         }
-        check(hf_only == 1 && intercept_receivers == 2 && optics == 2);
+        check(hf_only == 1 && intercept_receivers == 2 && optics == 3);
 
         Simulation listening;
         Entity listener{};
@@ -4935,6 +4935,7 @@ int main() {
                 {"rf_emission_activation_phase", "terminal_acquisition"}}}};
             e.weapon_inventory = {weapon};
             std::snprintf(e.weapon_name, sizeof(e.weapon_name), "Test ASM");
+            e.weapon_catalogue_id = 1;
             return e;
         };
         auto fire = [](Simulation& sim, uint32_t shooter_id, uint32_t target_id) {
@@ -5393,6 +5394,168 @@ int main() {
             }
             check(std::count_if(sim.entities.begin(), sim.entities.end(),
                 [](const Entity& e) { return e.is_missile; }) == 2);
+        }
+    }
+
+    // The catalogue, not the engine, supplies what a playable platform needs.
+    {
+        const std::filesystem::path root(HARPOON_SOURCE_DIR);
+        const auto dir = std::filesystem::temp_directory_path() / "harpoon_core_catalogue_audit";
+        std::filesystem::create_directories(dir);
+        const auto read = [](const std::filesystem::path& path) {
+            std::ifstream input(path); nlohmann::json value; input >> value; return value;
+        };
+        const auto catalogue = [&](const char* folder, const char* key) {
+            std::map<int, nlohmann::json> records;
+            for (const auto& file : std::filesystem::directory_iterator(root / "database" / folder))
+                if (file.path().extension() == ".json") {
+                    auto record = read(file.path());
+                    records[record.at(key).get<int>()] = record;
+                }
+            return records;
+        };
+        auto ships = catalogue("ships", "ship_id");
+        const auto aircraft = catalogue("aircraft", "aircraft_id");
+        const auto sensors = catalogue("sensors", "sensor_id");
+        const auto weapons = catalogue("weapons", "weapon_id");
+        int missing = 0;
+        const auto need = [&](const nlohmann::json& record, const char* section, const char* key) {
+            const auto part = record.value(section, nlohmann::json::object());
+            if (part.contains(key) && !part.at(key).is_null()) return;
+            ++missing;
+            std::fprintf(stderr, "catalogue: %s lacks %s.%s\n",
+                record.value("name", std::string("?")).c_str(), section, key);
+        };
+        const char* ga = "game_attributes";
+        const char* sp = "source_parameters";
+        for (const auto& [id, plane] : aircraft)
+            for (const char* key : {"max_speed_kts", "damage_points", "radar_signature", "max_altitude_ft", "climb_rate_mps"})
+                need(plane, ga, key);
+        for (const auto& [id, ship] : ships) {
+            for (const char* key : {"max_speed_kts", "damage_points", "radar_signature", "game_horizon_category", "acoustic_model"})
+                need(ship, ga, key);
+            check(ship.contains("contact_type"));
+            if (ship.at("contact_type") == "subsurface") need(ship, ga, "max_depth_m");
+        }
+        auto platforms = ships;
+        platforms.insert(aircraft.begin(), aircraft.end());
+        for (const auto& [id, platform] : platforms) {
+            for (const auto& fit : platform.value("sensors", nlohmann::json::array())) {
+                const auto& sensor = sensors.at(fit.at("sensor_id").get<int>());
+                const std::string category = sensor.at("category").get<std::string>();
+                const bool radar = category == "radar" && sensor.at(ga).value("active", false);
+                if (radar) need(sensor, ga, "radar_generation");
+                if (category == "esm") { need(sensor, ga, "esm_generation"); need(sensor, ga, "bearing_error_deg"); }
+                if (category == "sonar") need(sensor, ga, "bearing_error_deg");
+                if (radar || category == "esm" || category == "sonar") {
+                    need(sensor, ga, "max_range_nm"); need(sensor, sp, "scan_interval_sec");
+                }
+                const auto listed = sensor.value(sp, nlohmann::json::object()).value("capabilities", nlohmann::json::array());
+                const auto has = [&](const char* name) { return std::find(listed.begin(), listed.end(), name) != listed.end(); };
+                if (radar && (has("surface_search") || has("navigation"))) need(sensor, "derived_attributes", "surface_detection_range_nm");
+                if (radar && has("air_search")) need(sensor, "derived_attributes", "air_detection_range_nm");
+            }
+            for (const auto& fit : platform.value("weapons", nlohmann::json::array())) {
+                check(fit.contains("quantity") && fit.at("quantity").is_number_integer() && fit.at("quantity") > 0);
+                const auto& weapon = weapons.at(fit.at("weapon_id").get<int>());
+                const std::string category = weapon.at("category").get<std::string>();
+                if (category == "countermeasure") continue;
+                for (const char* key : {"min_range_nm", "max_range_nm", "damage_dp", "role"}) need(weapon, ga, key);
+                if (category != "gun") need(weapon, ga, "speed_kts");
+                if (category == "gun") { need(weapon, ga, "rounds_per_salvo"); need(weapon, ga, "reload_sec"); }
+                if (category == "torpedo") { need(weapon, ga, "hit_probability"); need(weapon, ga, "acoustic_seeker_range_nm"); }
+                if (weapon.at(ga).value("role", std::string{}) == "surface_to_air")
+                    for (const char* key : {"hit_probability", "reload_sec", "target_altitude_max_m"}) need(weapon, ga, key);
+            }
+        }
+        check(missing == 0);
+
+        // Behaviour: catalogue domains, ranges and IDs decide, not names or fixed values.
+        const auto base = read(root / "scenarios" / "twoship.json");
+        const auto load = [&](Simulation& sim, int first, int second) {
+            auto scenario = base;
+            scenario["units"][0]["ship_id"] = first;
+            scenario["units"][1]["ship_id"] = second;
+            if (aircraft.count(first)) {
+                scenario["units"][0]["operating_domain"] = "AIR";
+                scenario["units"][0]["altitude_m"] = 100;
+            }
+            const auto path = dir / "scenario.json";
+            std::ofstream(path) << scenario.dump();
+            check(sim.load_scenario(path.string().c_str(), root));
+        };
+        const auto track = [](Simulation& sim, double range_nm) {
+            Entity& own = sim.entities[0];
+            Entity& target = sim.entities[1];
+            own.side = Side::Blue; target.side = Side::Red;
+            target.x_nm = own.x_nm + range_nm; target.y_nm = own.y_nm;
+            target.defense.posture = DoctrinePosture::Hold; target.chaff_count = 0;
+            auto& contact = sim.blue_contacts[target.id];
+            contact.target_id = target.id; contact.public_handle = 0x100000002ULL;
+            contact.kind = ContactKind::PassiveFix; contact.fcs_quality = FireControlQuality::Positional;
+            contact.estimated_x_nm = target.x_nm; contact.estimated_y_nm = target.y_nm;
+            contact.last_evidence_sec = contact.last_update_sec = sim.sim_time;
+        };
+        const auto rounds = [](const Entity& ship) {
+            int total = 0;
+            for (const auto& item : ship.weapon_inventory)
+                if (item.category == WeaponInventoryCategory::Gun) total += item.quantity;
+            return total;
+        };
+        {
+            Simulation sim; load(sim, 1769, 130); track(sim, 3.0); // Perry against a submerged boat.
+            Entity& own = sim.entities[0];
+            own.offense.wcs = WeaponControlStatus::Free; own.offense.auto_guns = 1;
+            own.emcon_mode = EmconMode::Active;
+            for (auto& radar : own.radars) { radar.operating_mode = EmconMode::Active; radar.active_emitting = true; }
+            own.radar_active = true;
+            const int before = rounds(own);
+            sim.evaluate_offense_doctrine(own);
+            check(rounds(own) == before);
+            sim.entities[1].vertical.domain = OperatingDomain::Surface;
+            sim.entities[1].vertical.depth_m = 0.0;
+            // Its record needs a director: silent radars mean no gunfire.
+            own.emcon_mode = EmconMode::Passive; own.radar_active = false;
+            for (auto& radar : own.radars) { radar.operating_mode = EmconMode::Passive; radar.active_emitting = false; }
+            sim.evaluate_offense_doctrine(own);
+            check(rounds(own) == before);
+            own.emcon_mode = EmconMode::Active; own.radar_active = true;
+            for (auto& radar : own.radars) { radar.operating_mode = EmconMode::Active; radar.active_emitting = true; }
+            sim.evaluate_offense_doctrine(own);
+            check(rounds(own) == before - 4);
+        }
+        {
+            Simulation sim; load(sim, 593, 1769); // Slava's anti-ship missile has a long name.
+            Entity& own = sim.entities[0];
+            auto& bazalt = *std::find_if(own.weapon_inventory.begin(), own.weapon_inventory.end(),
+                [](const WeaponInventoryItem& item) { return item.catalogue_id == 140; });
+            track(sim, bazalt.min_range_nm - 1.0);
+            check(!sim.launch_single_missile(own, sim.entities[1], bazalt, false));
+            track(sim, bazalt.min_range_nm + 10.0);
+            check(sim.launch_single_missile(own, sim.entities[1], bazalt, false));
+            check(bazalt.quantity == 15 && sim.entities[0].ammo == 15);
+        }
+        for (const int helicopter : {7542, 1808, 999000021, 999000022}) { // Drops only when low.
+            Simulation sim; load(sim, helicopter, 130);
+            Entity& own = sim.entities[0];
+            check(own.weapon_inventory.size() == 1);
+            auto& torpedo = own.weapon_inventory[0];
+            track(sim, 0.5);
+            own.vertical.altitude_m = 300.0;
+            check(!sim.launch_single_missile(own, sim.entities[1], torpedo, false));
+            own.vertical.altitude_m = 100.0;
+            const int before = torpedo.quantity;
+            check(sim.launch_single_missile(own, sim.entities[1], torpedo, false));
+            check(torpedo.quantity == before - 1);
+            check(sim.entities.back().vertical.domain == OperatingDomain::Submerged);
+        }
+        {
+            Simulation sim; load(sim, 664, 685); // SS-N-14 payload keeps its own depth limit.
+            for (const auto& item : sim.entities[0].weapon_inventory)
+                if (item.catalogue_id == 1136)
+                    check(item.payload.payload_max_target_depth_m == 500.0 &&
+                          item.payload.payload_hit_probability == 0.8 &&
+                          item.payload.payload_target_domains == std::vector<std::string>{"subsurface"});
         }
     }
 }
