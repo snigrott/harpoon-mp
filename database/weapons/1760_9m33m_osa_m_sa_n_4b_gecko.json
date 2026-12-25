@@ -45,6 +45,12 @@
       "rf_emission_activation_phase": "never",
       "confidence": "high",
       "notes": "Command-to-line-of-sight guidance uses external tracking and command guidance. The missile receives steering commands; no onboard radar seeker emission is identified. ESM may detect applicable platform/director emissions, not a missile seeker transmission."
-    }
-  }
+    },
+    "radar_signature": "very_small",
+    "hit_probability": 0.7,
+    "reload_sec": 5,
+    "sea_skimmer_capable": false,
+    "target_altitude_max_m": 5000
+  },
+  "notes": "2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; 70% hit chance and 5 s launch interval (GR-017); not rated for sea-skimmers (GR-017 default); altitude limit 5 km for early 9M33 (Wikipedia, 9K33 Osa)."
 }

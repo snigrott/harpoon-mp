@@ -15,7 +15,9 @@
   "game_attributes": {
     "max_range_nm": 120,
     "active": false,
-    "passive": true
+    "passive": true,
+    "esm_generation": "standard",
+    "bearing_error_deg": 1.0
   },
   "source_parameters": {
     "generation": "Late 1960s",
@@ -27,5 +29,6 @@
       "emitter_detection"
     ],
     "notes": "CMO DB3000 platform sensor listing. Source maximum range and scan interval are preserved; Harpoon-MP detection behavior remains separately modeled."
-  }
+  },
+  "notes": "2026-12-25 rules audit: standard receiver generation and 1 degree bearing error (GR-011 defaults)."
 }

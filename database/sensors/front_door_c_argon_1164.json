@@ -12,7 +12,9 @@
   "game_attributes": {
     "max_range_nm": 270,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3,
+    "engagement_channels": 1
   },
   "source_parameters": {
     "scan_interval_sec": 5,
@@ -26,5 +28,5 @@
       "command_guidance"
     ]
   },
-  "notes": "2026-12-25 data review: director roles added. Argon/Front Door C is the SS-N-12 missile-control radar (Wikipedia, Slava-class cruiser; CMO role: missile tracking radar)."
+  "notes": "2026-12-25 data review: director roles added. Argon/Front Door C is the SS-N-12 missile-control radar (Wikipedia, Slava-class cruiser; CMO role: missile tracking radar). 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); one guidance channel (GR-017 default)."
 }

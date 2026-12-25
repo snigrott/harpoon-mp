@@ -15,7 +15,8 @@
   "game_attributes": {
     "max_range_nm": 90,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3
   },
   "source_parameters": {
     "generation": "Late 1970s",
@@ -30,7 +31,7 @@
     ],
     "notes": "CMO DB3000 platform sensor listing. Source maximum range and scan interval are preserved; Harpoon-MP detection behavior remains separately modeled."
   },
-  "notes": " Canonicalized to the verified CMO DB3000 sensor record ID.",
+  "notes": "Canonicalized to the verified CMO DB3000 sensor record ID. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third).",
   "derived_attributes": {
     "status": "calculated",
     "method": "Fourth-root RCS scaling from the CMO 90 nm maximum range using Harpoon-MP radar signature classes.",

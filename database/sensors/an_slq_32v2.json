@@ -13,5 +13,9 @@
     "max_range_nm": 500,
     "active": false,
     "passive": true
-  }
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1
+  },
+  "notes": "2026-12-25 rules audit: scan interval 1 s is the engine default made explicit; other CMO receivers use 5 or 20 s."
 }

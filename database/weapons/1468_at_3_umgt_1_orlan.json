@@ -13,7 +13,7 @@
     "url": "https://cmo-db.com/en/cmo/weapon/1136"
   },
   "description": "400mm lightweight acoustic-homing torpedo payload associated with the SS-N-14 Silex 85RU anti-submarine missile.",
-  "notes": "CMO DB3000 weapon record 1136 explicitly identifies its second-stage UMGT-1 Torpedo Payload as weapon ID 1468 (the CMO warhead row uses the Damage Points field to carry the payload weapon ID). The public CMO-derived weapon reference identifies ID 1468 as AT-3 [UMGT-1 Orlan, NATO E40-79A], a 1982-era active-acoustic homing torpedo. Kirov (CMO platform 153) and Krivak I (CMO platform 664) carry the dual-role SS-N-14 Silex 85RU. This is the terminal torpedo payload, not an independently tube-launched weapon on those ships. 2026-12-25 data review: speed and 60 kg charge from NavWeaps. Damage uses the catalogue torpedo formula 12.1 x charge^(1/3). GR-017: acoustic homing range from NavWeaps (1,500 m).",
+  "notes": "CMO DB3000 weapon record 1136 explicitly identifies its second-stage UMGT-1 Torpedo Payload as weapon ID 1468 (the CMO warhead row uses the Damage Points field to carry the payload weapon ID). The public CMO-derived weapon reference identifies ID 1468 as AT-3 [UMGT-1 Orlan, NATO E40-79A], a 1982-era active-acoustic homing torpedo. Kirov (CMO platform 153) and Krivak I (CMO platform 664) carry the dual-role SS-N-14 Silex 85RU. This is the terminal torpedo payload, not an independently tube-launched weapon on those ships. 2026-12-25 data review: speed and 60 kg charge from NavWeaps. Damage uses the catalogue torpedo formula 12.1 x charge^(1/3). GR-017: acoustic homing range from NavWeaps (1,500 m). 2026-12-25 rules audit: 80% hit chance (GR-017); depth limit 500 m (NavWeaps, UMGT-1).",
   "game_attributes": {
     "target_domains": [
       "subsurface"
@@ -40,7 +40,9 @@
       "confidence": "medium",
       "notes": "Autonomous active-acoustic torpedo payload released by the SS-N-14 Silex 85RU. It does not require a shipboard radar director or post-launch platform support. BOL/search behavior is recorded in the public CMO-derived reference; exact terminal acquisition and attack parameters remain simplified."
     },
-    "acoustic_seeker_range_nm": 0.81
+    "acoustic_seeker_range_nm": 0.81,
+    "hit_probability": 0.8,
+    "target_depth_max_m": 500
   },
   "source_parameters": {
     "reference_model": "UMGT-1 Orlan / AT-3",

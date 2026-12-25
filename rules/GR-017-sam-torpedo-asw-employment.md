@@ -16,6 +16,8 @@ A weapon's behaviour comes from its catalogue category, role, target domains and
 | ASW missile | Fired at a submarine and has a `payload` | Flies to the datum and releases a torpedo |
 | ASW rocket | Role `asw`, no payload | Lands on the datum; hit chance falls with miss distance |
 
+Guns engage only the catalogued `target_domains`, between `min_range_nm` and `max_range_nm`. A payload torpedo uses its own record's hit chance, target domains and depth limit.
+
 A dual-role weapon such as SS-N-14 stays an anti-ship missile when fired at a ship.
 
 ## Surface-to-air missiles

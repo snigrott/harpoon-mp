@@ -15,7 +15,8 @@
   "game_attributes": {
     "max_range_nm": 36,
     "active": false,
-    "passive": true
+    "passive": true,
+    "bearing_error_deg": 1.0
   },
   "source_parameters": {
     "generation": "Late 1970s",
@@ -27,5 +28,6 @@
       "active_sonar_warning"
     ],
     "notes": "CMO DB3000 platform sensor listing. Source maximum range and scan interval are preserved; Harpoon-MP detection behavior remains separately modeled."
-  }
+  },
+  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit)."
 }

@@ -7,18 +7,20 @@
     "original_id": 3473
   },
   "description": "Navigation and short-range surface search",
-  "notes": "Public reference: https://www.cmano-db.com/sensor/3473/. Original Harpoon-MP game fixture, not a full CMO sensor export. Listed in CMO platform 701; independently documented aboard BB-61 in 1986. Runtime range is synthetic. 2026-12-25 owner decision: synthetic 8 nm test range replaced with the CMO value of 32 nm (cmano-db.com ship 1169).",
+  "notes": "Public reference: https://www.cmano-db.com/sensor/3473/. Original Harpoon-MP game fixture, not a full CMO sensor export. Listed in CMO platform 701; independently documented aboard BB-61 in 1986. Runtime range is synthetic. 2026-12-25 owner decision: synthetic 8 nm test range replaced with the CMO value of 32 nm (cmano-db.com ship 1169). 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); scan interval 1 s is the engine default made explicit, not a source value.",
   "game_attributes": {
     "max_range_nm": 32,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3
   },
   "source_parameters": {
     "capabilities": [
       "surface_search",
       "navigation"
     ],
-    "max_detection_range_nm": 32
+    "max_detection_range_nm": 32,
+    "scan_interval_sec": 1
   },
   "derived_attributes": {
     "status": "calculated",

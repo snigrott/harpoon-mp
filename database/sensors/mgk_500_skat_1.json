@@ -13,7 +13,8 @@
   "game_attributes": {
     "max_range_nm": 40,
     "active": true,
-    "passive": true
+    "passive": true,
+    "bearing_error_deg": 1.0
   },
   "source_parameters": {
     "generation": "Late 1970s",
@@ -28,6 +29,9 @@
       "heading_information",
       "hull_mounted"
     ],
-    "notes": "CMO source maximum range and scan interval; maximum range is reference data, not a guaranteed detection distance. Runtime sonar fidelity is implemented separately."
-  }
+    "notes": "CMO source maximum range and scan interval; maximum range is reference data, not a guaranteed detection distance. Runtime sonar fidelity is implemented separately.",
+    "lower_frequency_hz": 1000,
+    "upper_frequency_hz": 5000
+  },
+  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit); 1-5 kHz is the LMF band GR-018 assigns when no frequency is catalogued; not a source value."
 }

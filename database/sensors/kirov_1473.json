@@ -15,7 +15,9 @@
   "game_attributes": {
     "max_range_nm": 12,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3,
+    "engagement_channels": 1
   },
   "source_parameters": {
     "generation": "As listed on CMO platform record 153",
@@ -31,5 +33,5 @@
     ],
     "notes": "Eye Bowl [Sprut] is a surface-to-surface fire-control radar director, not a broad-area search radar. Harpoon-MP director-role mapping: surface_tracking."
   },
-  "notes": "2026-12-25 data review: command_guidance added; Eye Bowl transmits the SS-N-14 command link."
+  "notes": "2026-12-25 data review: command_guidance added; Eye Bowl transmits the SS-N-14 command link. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); one guidance channel (GR-017 default)."
 }

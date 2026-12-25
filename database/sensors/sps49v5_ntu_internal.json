@@ -7,17 +7,20 @@
     "original_id": null
   },
   "description": "CMO platform 1769 identifies this variant; exact sensor-record ID not verified.",
-  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted. Air-search radar, CMO 1169/1769 variant.",
+  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted. Air-search radar, CMO 1169/1769 variant. 2026-12-25 rules audit: radar generation 4 from the sister SPS-49(V)4 record (1410, early 1980s).",
   "game_attributes": {
     "max_range_nm": 250,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 4
   },
   "source_parameters": {
     "scan_interval_sec": 5,
     "max_detection_range_nm": 250,
     "min_detection_range_nm": 0.3,
-    "capabilities": ["air_search"],
+    "capabilities": [
+      "air_search"
+    ],
     "notes": "Air-search radar, CMO 1169/1769 variant. The 250 nm reference is retained from the existing Harpoon-MP variant record."
   },
   "derived_attributes": {

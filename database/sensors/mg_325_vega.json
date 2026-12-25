@@ -15,7 +15,8 @@
   "game_attributes": {
     "max_range_nm": 3,
     "active": true,
-    "passive": true
+    "passive": true,
+    "bearing_error_deg": 1.0
   },
   "source_parameters": {
     "generation": "Early 1970s",
@@ -35,5 +36,6 @@
       "variable_depth"
     ],
     "notes": "CMO DB3000 sensor record 4544. Corrected from the stale project entry (ID 2075, 18 nm); CMO's current record is 4544 with a 3 nm maximum."
-  }
+  },
+  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit)."
 }

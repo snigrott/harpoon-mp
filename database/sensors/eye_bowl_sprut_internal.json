@@ -7,11 +7,13 @@
     "original_id": null
   },
   "description": "CMO platform 664 lists two Eye Bowl directors; a sensor-record ID could not be verified.",
-  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted. 2026-12-25 data review: command_guidance added; Eye Bowl transmits the SS-N-14 command link.",
+  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted. 2026-12-25 data review: command_guidance added; Eye Bowl transmits the SS-N-14 command link. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); one guidance channel (GR-017 default).",
   "game_attributes": {
     "max_range_nm": 12,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3,
+    "engagement_channels": 1
   },
   "source_parameters": {
     "scan_interval_sec": 1,

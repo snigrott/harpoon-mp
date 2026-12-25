@@ -70,6 +70,7 @@ struct WeaponInventoryItem {
     bool wire_guided = false;
     bool wake_homing_only = false;
     bool sea_skimmer_capable = false;
+    RadarSignature radar_signature = RadarSignature::VerySmall; // How the weapon looks to radar in flight.
     bool has_payload = false;
     double carrier_altitude_m = 0.0;
     double max_target_altitude_m = 0.0, max_target_depth_m = 0.0; // Zero: not listed.
@@ -234,16 +235,18 @@ struct Entity {
 
     // Naval Gun Battery (short-range surface gunfire)
     char gun_name[32]{};
+    int gun_catalogue_id = -1; // Display slots are matched by ID: names are truncated.
     double gun_range_nm = 0.0;
     int gun_damage_dp = 0;
     double gun_reload_sec = 0.0;
     double gun_cooldown_sec = 0.0;
-    int gun_rounds_per_salvo = 10;
+    int gun_rounds_per_salvo = 0;
     int gun_ammo = 0;
     int gun_max_ammo = 0;
 
     // Primary weapon
     char weapon_name[32]{};
+    int weapon_catalogue_id = -1;
     double weapon_range_nm = 0.0;
     double weapon_speed_kts = 0.0;
     int weapon_damage_dp = 0;
@@ -256,6 +259,7 @@ struct Entity {
 
     // Secondary weapon (heavy Russian anti-ship missile for Red)
     char alt_weapon_name[32]{};
+    int alt_weapon_catalogue_id = -1;
     double alt_weapon_range_nm = 0.0;
     double alt_weapon_speed_kts = 0.0;
     int alt_weapon_damage_dp = 0;
@@ -625,7 +629,7 @@ public:
         }
 
         double hp_ratio = static_cast<double>(tgt.dp) / tgt.max_dp;
-        tgt.max_speed_kts = std::max(8.0, std::round(tgt.base_max_speed_kts * hp_ratio));
+        tgt.max_speed_kts = std::min(tgt.base_max_speed_kts, std::max(8.0, std::round(tgt.base_max_speed_kts * hp_ratio)));
         if (tgt.speed_kts > tgt.max_speed_kts) {
             tgt.speed_kts = tgt.max_speed_kts;
         }
@@ -781,7 +785,7 @@ public:
                 if (!contact_designators.contains(ent.contact_type))
                     throw std::runtime_error("ship " + std::to_string(ship_id) +
                         " uses unknown contact_type/domain '" + ent.contact_type + "'");
-                if (ent.contact_type == "submarine") ent.is_submarine = true;
+                if (ent.contact_type == "submarine" || ent.contact_type == "subsurface") ent.is_submarine = true;
                 const std::string side = unit.value("side", std::string("NEUTRAL"));
                 if (side == "BLUE") ent.side = Side::Blue; else if (side == "RED") ent.side = Side::Red;
                 else if (side == "NEUTRAL") ent.side = Side::Neutral; else throw std::runtime_error("invalid scenario side: " + side);
@@ -836,7 +840,7 @@ public:
                     throw std::runtime_error("depth_m requires a submarine");
                 }
                 if (ent.vertical.domain == OperatingDomain::Air) {
-                    double ceiling = game_vertical_motion::DEFAULT_CEILING_M, climb = 7.0;
+                    double ceiling = game_vertical_motion::DEFAULT_CEILING_M, climb = game_vertical_motion::DEFAULT_CLIMB_MPS;
                     if (attrs.contains("max_altitude_ft") && attrs["max_altitude_ft"].is_number())
                         ceiling = attrs["max_altitude_ft"].get<double>() * 0.3048;
                     if (attrs.contains("climb_rate_mps") && attrs["climb_rate_mps"].is_number())
@@ -925,6 +929,9 @@ public:
                         if (source.contains("generation") && source["generation"].is_string())
                             runtime.generation = game_radar_altitude::generation_from_text(
                                 source["generation"].get<std::string>());
+                        runtime.generation = optional_number(ga, "radar_generation", runtime.generation);
+                        if (runtime.generation < 1 || runtime.generation > 6)
+                            throw std::runtime_error("invalid radar_generation for sensor " + std::to_string(sensor_id));
                         runtime.fire_control_director = has("fire_control") && has("weapon_director");
                         auto add_role = [&](const char* role) {
                             if (std::find(runtime.fire_control_roles.begin(),
@@ -962,11 +969,9 @@ public:
                         if (runtime.surface_search && derived.value("status", std::string{}) == "calculated" && !table.empty()) {
                             // Preserve the existing provisional gameplay envelope; do not recalibrate source data.
                             read_envelope(table, runtime.surface_detection_nm);
-                        } else if (runtime.surface_search &&
-                                   sensor.value("source", nlohmann::json::object()).value("system", std::string{}) == "Harpoon-MP") {
-                            // Explicitly fictional test fixture: use its declared game range without deriving equipment performance.
-                            if (!std::isfinite(range) || range < 0.0) throw std::runtime_error("invalid fixture radar range");
-                            for (double& value : runtime.surface_detection_nm) value = range;
+                        } else if (runtime.surface_search) {
+                            std::fprintf(stderr, "SENSOR DATA WARNING: ship %d (%s) carries %s without a surface detection envelope; it cannot find ships\n",
+                                ship_id, ent.name, runtime.name);
                         }
                         // Air and surface detection envelopes are both calculated
                         // performance data. Keep them together under derived_attributes;
@@ -976,6 +981,9 @@ public:
                             derived.contains("air_detection_range_nm") &&
                             derived["air_detection_range_nm"].is_object())
                             read_envelope(derived["air_detection_range_nm"], runtime.air_detection_nm);
+                        else if (runtime.air_search)
+                            std::fprintf(stderr, "SENSOR DATA WARNING: ship %d (%s) carries %s without an air detection envelope; it cannot find aircraft\n",
+                                ship_id, ent.name, runtime.name);
                         if (runtime.surface_search)
                             ent.radar_range_nm = std::max(ent.radar_range_nm, runtime.surface_detection_nm[0]);
                         // GR-017: one platform entry may stand for several identical
@@ -1230,6 +1238,8 @@ public:
                         item.guidance = ga.contains("guidance") && ga.at("guidance").is_string()
                             ? ga.at("guidance").get<std::string>() : std::string{};
                         item.catalogue_attributes = ga;
+                        item.radar_signature = radar_signature_from_string(
+                            ga.value("radar_signature", std::string("very_small")));
                         if (ga.contains("flight_altitude_m") && !ga.at("flight_altitude_m").is_null()) {
                             const double altitude = optional_number(ga, "flight_altitude_m", 0.0);
                             if (!std::isfinite(altitude) || altitude < 0.0)
@@ -1292,10 +1302,11 @@ public:
                         ent.chaff_count += quantity;
                     } else if (category == "gun" && surface_capable && optional_number(ga, "max_range_nm", 0.0) > ent.gun_range_nm) {
                         std::snprintf(ent.gun_name, sizeof(ent.gun_name), "%s", wname.c_str());
+                        ent.gun_catalogue_id = weapon_id;
                         ent.gun_range_nm = optional_number(ga, "max_range_nm", 0.0);
                         ent.gun_damage_dp = static_cast<int>(std::lround(optional_number(ga, "damage_dp", 0.0)));
                         ent.gun_reload_sec = optional_number(ga, "reload_sec", 0.0);
-                        ent.gun_rounds_per_salvo = std::max(1, optional_number(ga, "rounds_per_salvo", 10));
+                        ent.gun_rounds_per_salvo = optional_number(ga, "rounds_per_salvo", 0);
                         ent.gun_ammo = ent.gun_max_ammo = quantity;
                     } else if (category == "missile" &&
                                surface_capable &&
@@ -1312,6 +1323,7 @@ public:
                         }
                         char* dst_name = missile_slot == 0 ? ent.weapon_name : ent.alt_weapon_name;
                         std::snprintf(dst_name, 32, "%s", wname.c_str());
+                        (missile_slot == 0 ? ent.weapon_catalogue_id : ent.alt_weapon_catalogue_id) = weapon_id;
                         if (missile_slot == 0) {
                             ent.weapon_range_nm=weapon_range_nm; ent.weapon_speed_kts=weapon_speed_kts;
                             ent.weapon_damage_dp=static_cast<int>(std::lround(optional_number(ga, "damage_dp", 0.0))); ent.ammo=ent.max_ammo=quantity;
@@ -1537,6 +1549,11 @@ public:
         item.payload.payload_damage_dp = number(attributes, "damage_dp", 0.0);
         item.payload.payload_seeker_range_nm =
             number(attributes, "acoustic_seeker_range_nm", rules::TORPEDO_SEEKER_RANGE_NM);
+        item.payload.payload_hit_probability =
+            std::min(1.0, number(attributes, "hit_probability", rules::TORPEDO_HIT_PROBABILITY));
+        item.payload.payload_max_target_depth_m = number(attributes, "target_depth_max_m", 0.0);
+        for (const auto& domain : attributes.value("target_domains", nlohmann::json::array()))
+            if (domain.is_string()) item.payload.payload_target_domains.push_back(domain.get<std::string>());
         item.payload.payload_run_nm = number(*payload, "run_nm", 0.0);
         item.carrier_altitude_m = number(*payload, "carrier_altitude_m", 0.0);
         item.has_payload = item.payload.payload_speed_kts > 0.0 && item.payload.payload_damage_dp > 0.0 &&
@@ -1662,14 +1679,14 @@ public:
 
         --weapon.quantity;
         ship.record_magazine_expenditure(weapon.magazine_id, 1);
-        if (ship.weapon_name[0] && weapon.name == ship.weapon_name) ship.ammo = weapon.quantity;
-        if (ship.alt_weapon_name[0] && weapon.name == ship.alt_weapon_name) ship.alt_ammo = weapon.quantity;
+        if (weapon.catalogue_id == ship.weapon_catalogue_id) ship.ammo = weapon.quantity;
+        if (weapon.catalogue_id == ship.alt_weapon_catalogue_id) ship.alt_ammo = weapon.quantity;
 
         Entity shot{};
         shot.id = next_id++;
         shot.side = ship.side;
         shot.is_missile = true;
-        shot.radar_signature = RadarSignature::VerySmall;
+        shot.radar_signature = weapon.radar_signature;
         shot.contact_type = "unknown_missile";
         std::snprintf(shot.name, sizeof(shot.name), "%s", weapon.name.c_str());
         shot.x_nm = ship.x_nm; shot.y_nm = ship.y_nm;
@@ -2019,8 +2036,9 @@ public:
         torpedo.missile_guidance = MissileGuidance::Search;
         torpedo.munition.kind = Munition::Torpedo;
         torpedo.munition.intended_target_id = shot.munition.intended_target_id;
-        torpedo.munition.target_domains = {"subsurface"};
-        torpedo.munition.hit_probability = rules::TORPEDO_HIT_PROBABILITY;
+        torpedo.munition.target_domains = shot.munition.payload_target_domains;
+        torpedo.munition.hit_probability = shot.munition.payload_hit_probability;
+        torpedo.munition.max_target_depth_m = shot.munition.payload_max_target_depth_m;
         torpedo.munition.seeker_range_nm = shot.munition.payload_seeker_range_nm;
         make_torpedo_body(torpedo);
         torpedo.vertical.depth_m = game_vertical_motion::TORPEDO_RUN_DEPTH_M;
@@ -2029,12 +2047,19 @@ public:
         return torpedo;
     }
 
+    static bool gun_can_engage(const WeaponInventoryItem& gun, OperatingDomain domain, double range_nm) {
+        return gun.category == WeaponInventoryCategory::Gun && gun.rounds_per_salvo > 0 &&
+            gun.quantity >= gun.rounds_per_salvo && range_nm + 0.01 >= gun.min_range_nm &&
+            range_nm <= gun.max_range_nm &&
+            game_weapon_employment::lists(gun.target_domains, domain_name(domain));
+    }
+
     void fire_gun_salvo(Entity& ship, Entity& enemy, WeaponInventoryItem& weapon,
                         double d, bool auto_triggered) {
         if (weapon.quantity < weapon.rounds_per_salvo || weapon.rounds_per_salvo <= 0) return;
         weapon.quantity = std::max(0, weapon.quantity - weapon.rounds_per_salvo);
         ship.record_magazine_expenditure(weapon.magazine_id, weapon.rounds_per_salvo);
-        ship.gun_ammo = weapon.quantity; // Compatibility/display adapter.
+        if (weapon.catalogue_id == ship.gun_catalogue_id) ship.gun_ammo = weapon.quantity; // Compatibility/display adapter.
         ship.gun_cooldown_sec = std::max(0.0, weapon.reload_sec);
 
         const double range = weapon.max_range_nm;
@@ -2117,6 +2142,11 @@ public:
         const double d = contact_range_nm(ship.side, ship, enemy);
         if (!bearing_only && (quality < FireControlQuality::Positional ||
             d > weapon.max_range_nm + 0.01)) return false;
+        if (!bearing_only && d + 0.01 < weapon.min_range_nm) {
+            if (!auto_triggered)
+                log_event("LAUNCH REJECTED: [%s] %s is inside minimum range", side_str(ship.side), weapon.name.c_str());
+            return false;
+        }
         if (weapon.director_required &&
             !game_fire_control::has_compatible_director(ship, weapon.director_roles, d)) {
             std::string roles;
@@ -2134,8 +2164,8 @@ public:
         ship.record_magazine_expenditure(weapon.magazine_id, 1);
         // Keep the legacy primary/alternate quantities synchronized only as
         // compatibility fields; canonical inventory remains authoritative.
-        if (ship.weapon_name[0] && weapon.name == ship.weapon_name) ship.ammo = weapon.quantity;
-        if (ship.alt_weapon_name[0] && weapon.name == ship.alt_weapon_name) ship.alt_ammo = weapon.quantity;
+        if (weapon.catalogue_id == ship.weapon_catalogue_id) ship.ammo = weapon.quantity;
+        if (weapon.catalogue_id == ship.alt_weapon_catalogue_id) ship.alt_ammo = weapon.quantity;
 
         const MissileSeekerRuntime seeker = game_missile_guidance::seeker_from_catalogue(
             weapon.catalogue_attributes, weapon.max_range_nm);
@@ -2154,7 +2184,7 @@ public:
         missile.contact_type = "unknown_missile";
         missile.radar_active = false;
         missile.missile_seeker = seeker;
-        missile.radar_signature = RadarSignature::VerySmall;
+        missile.radar_signature = weapon.radar_signature;
         std::snprintf(missile.name, sizeof(missile.name), "%s", weapon.name.c_str());
         missile.x_nm = ship.x_nm;
         missile.y_nm = ship.y_nm;
@@ -2285,13 +2315,10 @@ public:
         if (ship.offense.auto_guns && ship.gun_cooldown_sec <= 0.0) {
             for (const auto& candidate : candidates) {
                 auto gun = std::find_if(ship.weapon_inventory.begin(), ship.weapon_inventory.end(),
-                    [](const WeaponInventoryItem& item) {
-                        return item.category == WeaponInventoryCategory::Gun &&
-                               item.supported_by_current_employment_model && // Not an air-only CIWS.
-                               item.quantity >= item.rounds_per_salvo &&
-                               item.rounds_per_salvo > 0 && item.max_range_nm > 0.0;
+                    [&](const WeaponInventoryItem& item) {
+                        return gun_can_engage(item, candidate.target->vertical.domain, candidate.range);
                     });
-                if (gun != ship.weapon_inventory.end() && candidate.range <= gun->max_range_nm) {
+                if (gun != ship.weapon_inventory.end()) {
                     fire_gun_salvo(ship, *candidate.target, *gun, candidate.range, true);
                     break;
                 }
@@ -2542,9 +2569,9 @@ private:
         auto weapon_for_slot = [&](uint8_t slot) -> WeaponInventoryItem* {
             uint8_t next_id = 3;
             for (auto& item : ship->weapon_inventory) {
-                const bool primary = ship->weapon_name[0] && item.name == ship->weapon_name;
-                const bool alternate = ship->alt_weapon_name[0] && item.name == ship->alt_weapon_name;
-                const bool gun = ship->gun_name[0] && item.name == ship->gun_name;
+                const bool primary = item.catalogue_id == ship->weapon_catalogue_id;
+                const bool alternate = item.catalogue_id == ship->alt_weapon_catalogue_id;
+                const bool gun = item.catalogue_id == ship->gun_catalogue_id;
                 const uint8_t id = primary ? 0 : alternate ? 1 : gun ? 2 : next_id++;
                 if (id == slot) return &item;
             }
@@ -2555,6 +2582,13 @@ private:
             WeaponInventoryItem* selected = cmd.fire_missile
                 ? weapon_for_slot(cmd.weapon_slot)
                 : [&]() -> WeaponInventoryItem* {
+                    // The gun button uses the first gun that can engage this
+                    // target; otherwise the first gun, so the refusal is explained.
+                    if (const Entity* aimed = resolve_contact_target(side, cmd.target_contact_handle, false)) {
+                        const double range = contact_range_nm(side, *ship, *aimed);
+                        for (auto& item : ship->weapon_inventory)
+                            if (gun_can_engage(item, aimed->vertical.domain, range)) return &item;
+                    }
                     auto it = std::find_if(ship->weapon_inventory.begin(), ship->weapon_inventory.end(),
                         [](const WeaponInventoryItem& item) {
                             return item.category == WeaponInventoryCategory::Gun;
@@ -2583,6 +2617,13 @@ private:
                     else if (d > selected->max_range_nm)
                         log_event("GUNFIRE REJECTED: [%s] %s out of range (%.1f > %.1f nm)",
                                   side_str(side), selected->name.c_str(), d, selected->max_range_nm);
+                    else if (d + 0.01 < selected->min_range_nm)
+                        log_event("GUNFIRE REJECTED: [%s] %s is inside minimum range",
+                                  side_str(side), selected->name.c_str());
+                    else if (!game_weapon_employment::lists(selected->target_domains,
+                                                            domain_name(target->vertical.domain)))
+                        log_event("GUNFIRE REJECTED: [%s] %s is not rated for %s targets",
+                                  side_str(side), selected->name.c_str(), domain_name(target->vertical.domain));
                     else
                         fire_gun_salvo(*ship, *target, *selected, d, false);
                 }
@@ -2874,7 +2915,7 @@ public:
                     // increment may be engaged again.
                     e.next_point_defense_sec = sim_time + 30.0;
                     double modified = tgt->point_defense_aa_strength;
-                    // Current missiles are VSmall, VLow and non-maneuvering.
+                    // Missiles count as VSmall and non-maneuvering; VLow follows their height.
                     modified -= 1.0;
                     if (e.speed_kts <= 250.0) modified += 2.0;
                     else if (e.speed_kts <= 500.0) modified += 1.0;
@@ -2883,7 +2924,8 @@ public:
                     else if (e.speed_kts <= 2300.0) modified -= 2.0;
                     else if (e.speed_kts <= 3075.0) modified -= 4.0;
                     else modified -= 6.0;
-                    if (!tgt->point_defense_ssc) modified -= 3.0;
+                    if (!tgt->point_defense_ssc &&
+                        e.vertical.altitude_m.value_or(0.0) <= game_vertical_motion::VERY_LOW_ALTITUDE_M) modified -= 3.0;
                     if (tgt->point_defense_caliber_mm > 0.0 &&
                         tgt->point_defense_caliber_mm < 65.0) modified += 1.0;
 
@@ -3252,9 +3294,9 @@ private:
                     for (const auto& item : e.weapon_inventory) {
                         if (t.weapon_count >= MAX_TRACK_WEAPONS || next_inventory_id == 255) break;
                         WeaponState w{};
-                        const bool primary = item.name == e.weapon_name && e.weapon_name[0] != '\0';
-                        const bool alternate = item.name == e.alt_weapon_name && e.alt_weapon_name[0] != '\0';
-                        const bool gun = item.name == e.gun_name && e.gun_name[0] != '\0';
+                        const bool primary = item.catalogue_id == e.weapon_catalogue_id;
+                        const bool alternate = item.catalogue_id == e.alt_weapon_catalogue_id;
+                        const bool gun = item.catalogue_id == e.gun_catalogue_id;
                         const bool supported = item.supported_by_current_employment_model &&
                                                item.quantity > 0;
                         w.weapon_id = primary ? 0 : alternate ? 1 : gun ? 2 : next_inventory_id++;

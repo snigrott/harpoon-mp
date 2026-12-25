@@ -15,7 +15,8 @@
   "game_attributes": {
     "max_range_nm": 3,
     "active": true,
-    "passive": true
+    "passive": true,
+    "bearing_error_deg": 1.0
   },
   "source_parameters": {
     "generation": "Late 1960s",
@@ -35,5 +36,6 @@
       "hull_mounted"
     ],
     "notes": "CMO DB3000 sensor record 1363. Do not confuse with the later MGK-335 Platina Bull Nose (sensor 1362), whose maximum range is 15 nm."
-  }
+  },
+  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit)."
 }

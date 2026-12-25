@@ -519,5 +519,6 @@
       "role": "shipborne ASW / LAMPS I",
       "notes": "One SH-2F Seasprite for the FFG-7 short-hull configuration; SH-60B two-aircraft fits apply to long-hull ships."
     }
-  ]
+  ],
+  "contact_type": "surface"
 }

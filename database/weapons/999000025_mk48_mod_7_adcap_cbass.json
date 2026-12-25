@@ -13,7 +13,7 @@
     "url": "https://cmo-db.com/en/cmo/submarine/301"
   },
   "description": "533mm heavyweight wire-guided, active/passive acoustic-homing submarine torpedo. Mod 7 CBASS variant optimized for deep and littoral-water operation.",
-  "notes": "The current CMO DB3000 S 802 Walrus platform record 301 explicitly lists Mk48 Mod 7 ADCAP CBASS as its 533mm TT payload; Columbia's CMO platform record 685 only says 'Mk48' and does not specify a variant. Mod 7 is therefore used as a representative current-service Mk48 profile, not claimed as a verified Columbia-specific load. CMO's public platform page confirms the variant, but its weapon detail page/weapon ID was not independently recoverable; bespoke Harpoon-MP ID used rather than inventing a CMO weapon ID. Speed and damage are estimates from public Mk48 family references, not CMO-reported weapon values.",
+  "notes": "The current CMO DB3000 S 802 Walrus platform record 301 explicitly lists Mk48 Mod 7 ADCAP CBASS as its 533mm TT payload; Columbia's CMO platform record 685 only says 'Mk48' and does not specify a variant. Mod 7 is therefore used as a representative current-service Mk48 profile, not claimed as a verified Columbia-specific load. CMO's public platform page confirms the variant, but its weapon detail page/weapon ID was not independently recoverable; bespoke Harpoon-MP ID used rather than inventing a CMO weapon ID. Speed and damage are estimates from public Mk48 family references, not CMO-reported weapon values. 2026-12-25 rules audit: 80% hit chance (GR-017); 1 nm seeker range (GR-017); depth limit 800 m estimate (Wikipedia; officially over 1,200 ft).",
   "game_attributes": {
     "target_domains": [
       "surface",
@@ -41,7 +41,10 @@
       ],
       "confidence": "medium",
       "notes": "Search-pattern, BOL and re-attack capable. Wire-guided for in-run updates; acoustic seeker handles terminal acquisition. Detailed tactical search and counter-countermeasure behavior is not represented by the current runtime."
-    }
+    },
+    "hit_probability": 0.8,
+    "acoustic_seeker_range_nm": 1.0,
+    "target_depth_max_m": 800
   },
   "source_parameters": {
     "length_m": 5.79,

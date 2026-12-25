@@ -457,5 +457,6 @@
       }
     ]
   },
-  "aircraft": []
+  "aircraft": [],
+  "contact_type": "surface"
 }

@@ -7,11 +7,12 @@
     "original_id": null
   },
   "description": "Generic radar fixture for acquiring ship contacts during gunnery tests; not a historical equipment model.",
-  "notes": "Intentionally abstract test range; no CMO sensor data imported.",
+  "notes": "Intentionally abstract test range; no CMO sensor data imported. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); scan interval 1 s is the engine default made explicit, not a source value.",
   "game_attributes": {
     "max_range_nm": 15,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3
   },
   "source_parameters": {
     "capabilities": [
@@ -19,6 +20,19 @@
       "range_information",
       "speed_information",
       "heading_information"
-    ]
+    ],
+    "scan_interval_sec": 1
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Fixture: declared game range for every signature.",
+    "model_version": "harpoon-mp-fixture-v1",
+    "surface_detection_range_nm": {
+      "large": 15,
+      "medium": 15,
+      "small": 15,
+      "very_small": 15,
+      "stealthy": 15
+    }
   }
 }

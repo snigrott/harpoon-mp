@@ -12,7 +12,7 @@
     "url": "https://cmo-db.com/en/cmo/weapon/109"
   },
   "description": "Long-range supersonic anti-ship cruise missile.",
-  "notes": "CMO weapon record 109 lists the 1980 Kirov configuration (platform record 153) as a user. The platform fit lists 20 missiles. Speeds supplied by the project owner (2026-12-24): Mach 2.5 at high altitude, Mach 1.5 to 1.6 at low/sea-skimming altitude; public references agree. Converted as Mach 2.5 at the stratospheric speed of sound (574 kt) = 1435 kt and Mach 1.55 at sea level (661 kt) = 1025 kt. PROVISIONAL GAME ESTIMATES, not source data: cruise altitude 14000 m, and damage 410 DP, interpolated by warhead weight (750 kg) between this catalogue's Harpoon (185 DP) and P-500 (500 DP).",
+  "notes": "CMO weapon record 109 lists the 1980 Kirov configuration (platform record 153) as a user. The platform fit lists 20 missiles. Speeds supplied by the project owner (2026-12-24): Mach 2.5 at high altitude, Mach 1.5 to 1.6 at low/sea-skimming altitude; public references agree. Converted as Mach 2.5 at the stratospheric speed of sound (574 kt) = 1435 kt and Mach 1.55 at sea level (661 kt) = 1025 kt. PROVISIONAL GAME ESTIMATES, not source data: cruise altitude 14000 m, and damage 410 DP, interpolated by warhead weight (750 kg) between this catalogue's Harpoon (185 DP) and P-500 (500 DP). 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; seeker range is a quarter of maximum range (GR-015); 4 m attack height (Very Low profile, GR-001).",
   "game_attributes": {
     "target_domains": [
       "surface"
@@ -23,7 +23,7 @@
     "flight_altitude_m": 14000,
     "terminal_profile": {
       "speed_kts": 1025,
-      "altitude_m": null
+      "altitude_m": 4
     },
     "damage_dp": 410,
     "guidance": "Inertial navigation with active/passive radar terminal seeker",
@@ -53,7 +53,9 @@
       "rf_emission_mode": "active_radar",
       "rf_emission_activation_phase": "terminal_acquisition",
       "confidence": "high",
-      "notes": "The record identifies autonomous active/passive radar terminal homing. Only the active-radar mode transmits RF; passive radar homing listens and does not radiate. Terminal-acquisition activation is the modeled phase; exact seeker turn-on range/timing is not specified."
-    }
+      "notes": "The record identifies autonomous active/passive radar terminal homing. Only the active-radar mode transmits RF; passive radar homing listens and does not radiate. Terminal-acquisition activation is the modeled phase; exact seeker turn-on range/timing is not specified.",
+      "seeker_range_nm": 75.0
+    },
+    "radar_signature": "very_small"
   }
 }

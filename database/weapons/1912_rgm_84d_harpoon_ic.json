@@ -39,9 +39,12 @@
       "rf_emission_mode": "active_radar",
       "rf_emission_activation_phase": "terminal_acquisition",
       "confidence": "high",
-      "notes": "INS midcourse navigation with autonomous active-radar terminal homing. The missile RF emission begins in the terminal-acquisition phase; the exact activation range/timing is not specified by this record."
+      "notes": "INS midcourse navigation with autonomous active-radar terminal homing. The missile RF emission begins in the terminal-acquisition phase; the exact activation range/timing is not specified by this record.",
+      "seeker_range_nm": 18.75
     },
-    "sea_skimmer_capable": true
+    "sea_skimmer_capable": true,
+    "radar_signature": "very_small",
+    "flight_altitude_m": 4
   },
-  "notes": "2026-12-25 data review: sea-skimming flag recorded; flight altitude stays on the Very Low game profile."
+  "notes": "2026-12-25 data review: sea-skimming flag recorded; flight altitude stays on the Very Low game profile. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; seeker range is a quarter of maximum range (GR-015); 4 m flight height (Very Low profile, GR-001)."
 }

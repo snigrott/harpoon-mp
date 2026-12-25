@@ -15,7 +15,8 @@
   "game_attributes": {
     "max_range_nm": 100,
     "active": false,
-    "passive": true
+    "passive": true,
+    "bearing_error_deg": 1.0
   },
   "source_parameters": {
     "generation": "Early 2000s",
@@ -29,5 +30,5 @@
     ],
     "notes": "CMO source maximum range and scan interval; maximum range is reference data, not a guaranteed detection distance. Runtime sonar fidelity is implemented separately."
   },
-  "notes": " Canonicalized to the verified CMO DB3000 sensor record ID."
+  "notes": "Canonicalized to the verified CMO DB3000 sensor record ID. 2026-12-25 rules audit: 1 degree bearing error (engine default made explicit)."
 }

@@ -10,7 +10,8 @@
   "game_attributes": {
     "max_range_nm": 200,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3
   },
   "source_parameters": {
     "generation": "Late 1970s",
@@ -62,5 +63,6 @@
       "stealthy": 20.0
     },
     "notes": "Harpoon-MP RCS signature scaling. The 200 nm reference is source data; signature-class ranges are calculations, not CMO-provided detection values."
-  }
+  },
+  "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
 }

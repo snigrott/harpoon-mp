@@ -125,6 +125,12 @@
           "type": "integer",
           "minimum": 1,
           "description": "GR-017: targets one fire-control director can guide weapons on at the same time. Default 1; multiplied by the platform fit quantity."
+        },
+        "radar_generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6,
+          "description": "Harpoon V radar generation used for sea-clutter resistance (GR-018)."
         }
       }
     },

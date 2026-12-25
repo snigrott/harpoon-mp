@@ -18,6 +18,7 @@ inline constexpr double MAX_MISSILE_LAUNCH_DEPTH_M = 50.0; // Shallow band, Harp
 inline constexpr double DEFAULT_SUBMERGED_DEPTH_M = 60.0;
 inline constexpr double DEFAULT_MAX_DEPTH_M = 300.0; // Used when the catalogue has none.
 inline constexpr double DEFAULT_CEILING_M = 3000.0;
+inline constexpr double DEFAULT_CLIMB_MPS = 7.0;
 inline constexpr double MIN_FLIGHT_ALTITUDE_M = 15.0; // Landing is not modelled.
 
 struct Limits {

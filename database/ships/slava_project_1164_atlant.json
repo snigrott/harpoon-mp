@@ -562,5 +562,6 @@
       "role": "shipborne ASW",
       "notes": "Ka-27PL Helix A; one embarked helicopter."
     }
-  ]
+  ],
+  "contact_type": "surface"
 }

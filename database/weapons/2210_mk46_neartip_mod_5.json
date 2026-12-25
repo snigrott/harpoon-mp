@@ -33,7 +33,10 @@
       "notes": "Active/passive acoustic homing torpedo; autonomous terminal seeker means no radar FCR/illumination is required after launch. Initial datum and any wire-guidance capability are not specified in this record, so do not assume wire guidance or BOL."
     },
     "role": "asw",
-    "caliber_mm": 324
+    "caliber_mm": 324,
+    "hit_probability": 0.8,
+    "acoustic_seeker_range_nm": 1.0,
+    "target_depth_max_m": 450
   },
-  "notes": "2026-12-25 data review: role and calibre added."
+  "notes": "2026-12-25 data review: role and calibre added. 2026-12-25 rules audit: 80% hit chance (GR-017); 1 nm seeker range (GR-017); depth limit 450 m (weaponsystems.net, Mk 46)."
 }

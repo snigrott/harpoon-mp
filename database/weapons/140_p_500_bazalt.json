@@ -43,14 +43,16 @@
       "rf_emission_mode": "active_radar",
       "rf_emission_activation_phase": "terminal_acquisition",
       "confidence": "low",
-      "notes": "The record describes command/inertial guidance with terminal radar homing. The active radar seeker is modeled as an RF emitter during terminal acquisition. Command guidance is a separate support path and does not imply that the missile emits radar throughout flight; exact variant architecture remains uncertain."
+      "notes": "The record describes command/inertial guidance with terminal radar homing. The active radar seeker is modeled as an RF emitter during terminal acquisition. Command guidance is a separate support path and does not imply that the missile emits radar throughout flight; exact variant architecture remains uncertain.",
+      "seeker_range_nm": 75.0
     },
     "flight_altitude_m": 5000,
     "terminal_profile": {
       "speed_kts": 1650,
       "altitude_m": 50
     },
-    "sea_skimmer_capable": false
+    "sea_skimmer_capable": false,
+    "radar_signature": "very_small"
   },
-  "notes": "2026-12-25 data review: flight band 50-5,000 m from Wikipedia (P-500 Bazalt). Before this the missile flew its whole run at the 4 m default. Terminal speed repeats the existing CMO speed because no separate low-level figure was found."
+  "notes": "2026-12-25 data review: flight band 50-5,000 m from Wikipedia (P-500 Bazalt). Before this the missile flew its whole run at the 4 m default. Terminal speed repeats the existing CMO speed because no separate low-level figure was found. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; seeker range is a quarter of maximum range (GR-015)."
 }

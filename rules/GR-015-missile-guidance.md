@@ -21,6 +21,7 @@ This applies to weapons whose `seeker_emission` declares `active_radar` with a k
 
 - **Positional:** the aim point is the side's own track, led by the track's own measured motion. It is frozen at release.
 - **Bearing-only:** allowed when the contact is bearing-only quality, `fire_control.bearing_only_launch` is `true`, `director_required` is not `true`, and the seeker is modelled. A null permission is unverified and is refused.
+- A positional launch is refused inside the weapon's catalogued `min_range_nm`.
 - A bearing-only launch uses the firing platform's own newest ESM, sonar or first-plot radar bearing, at most 30 seconds old (or the ESM sample's validity under GR-011). Another platform's bearing starts elsewhere and cannot be used.
 - Refusals use only the side's classification, never the target's true domain or range.
 - Bearing-only launch is a manual order. Automatic doctrine still requires a positional solution.

@@ -7,11 +7,12 @@
     "original_id": null
   },
   "description": "Component of the Kite Screech B group on CMO platform 593; component record ID not verified.",
-  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted. 2026-12-25 data review: tracking roles added for the AK-130 director.",
+  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted. 2026-12-25 data review: tracking roles added for the AK-130 director. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third).",
   "game_attributes": {
     "max_range_nm": 40,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3
   },
   "source_parameters": {
     "scan_interval_sec": 1,

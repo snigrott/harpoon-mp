@@ -7,11 +7,12 @@
     "original_id": 1633
   },
   "description": "Main-battery fire-control radar",
-  "notes": "Public reference: https://www.cmano-db.com/sensor/1633/. Original Harpoon-MP game fixture, not a full CMO sensor export. Catalogued but excluded from runtime acquisition until radar-role filtering and directed fire control are implemented. 2026-12-25 data review: zero/inactive placeholder replaced with the published CMO value of 20 nm (cmano-db.com ship 1169) and director roles added. scan_interval_sec 1 matches the other directors in this catalogue.",
+  "notes": "Public reference: https://www.cmano-db.com/sensor/1633/. Original Harpoon-MP game fixture, not a full CMO sensor export. Catalogued but excluded from runtime acquisition until radar-role filtering and directed fire control are implemented. 2026-12-25 data review: zero/inactive placeholder replaced with the published CMO value of 20 nm (cmano-db.com ship 1169) and director roles added. scan_interval_sec 1 matches the other directors in this catalogue. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third).",
   "game_attributes": {
     "max_range_nm": 20,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 3
   },
   "source_parameters": {
     "capabilities": [

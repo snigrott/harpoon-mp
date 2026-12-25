@@ -8,7 +8,7 @@
     "url": "https://cmano-db.com/ship/1769/"
   },
   "description": "Medium-range semi-active homing SAM for the Mk 13 / Mk 92 Perry fit.",
-  "notes": "2026-12-25 data review: CMO platform 1769 lists this missile; Wikipedia (RIM-66 Standard) ties SM-1 Block VI, not SM-2, to US Perry-class ships with Mk 92. Range, speed and damage are carried over unchanged from the record previously linked to the ship (1820). Exact CMO weapon ID unverified, so a Harpoon-MP ID is used.",
+  "notes": "2026-12-25 data review: CMO platform 1769 lists this missile; Wikipedia (RIM-66 Standard) ties SM-1 Block VI, not SM-2, to US Perry-class ships with Mk 92. Range, speed and damage are carried over unchanged from the record previously linked to the ship (1820). Exact CMO weapon ID unverified, so a Harpoon-MP ID is used. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; 70% hit chance and 5 s launch interval (GR-017); not rated for sea-skimmers (GR-017 default); altitude limit 24.4 km (alternatewars.com, SM-1MR Block VI).",
   "game_attributes": {
     "target_domains": [
       "air",
@@ -46,6 +46,11 @@
       "rf_emission_activation_phase": "never",
       "confidence": "high",
       "notes": "Receives reflected ship illumination; the missile does not transmit."
-    }
+    },
+    "radar_signature": "very_small",
+    "hit_probability": 0.7,
+    "reload_sec": 5,
+    "sea_skimmer_capable": false,
+    "target_altitude_max_m": 24400
   }
 }

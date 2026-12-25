@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/685"
   },
-  "notes": "Representative late Improved Los Angeles / 688i profile using CMO DB3000 platform record 685 (2021 configuration). The 2005 record 549 fit is not carried forward where it differs. Historical commissioning date for USS Columbia remains 1995; CMO configuration year is recorded separately. Research-only public_class_context and source-speed commentary were removed; platform identity and source provenance remain in source and notes. No embarked aircraft; submarine aviation facilities are not fitted. The 2021 CMO 685 configuration includes a 533mm Mk67 torpedo-tube launcher identified for Mk48. The exact Mk48 variant and embarked quantity are not stated; the catalogue links a representative Mod 7 CBASS entry while keeping the platform load quantity explicitly unspecified. 2026-12-25 data review: added the missing hull sonars; before this the boat had towed arrays only and no active sonar. Contact type set to subsurface, and surfaced horizon to low (the default was 16 m).",
+  "notes": "Representative late Improved Los Angeles / 688i profile using CMO DB3000 platform record 685 (2021 configuration). The 2005 record 549 fit is not carried forward where it differs. Historical commissioning date for USS Columbia remains 1995; CMO configuration year is recorded separately. Research-only public_class_context and source-speed commentary were removed; platform identity and source provenance remain in source and notes. No embarked aircraft; submarine aviation facilities are not fitted. The 2021 CMO 685 configuration includes a 533mm Mk67 torpedo-tube launcher identified for Mk48. The exact Mk48 variant and embarked quantity are not stated; the catalogue links a representative Mod 7 CBASS entry while keeping the platform load quantity explicitly unspecified. 2026-12-25 data review: added the missing hull sonars; before this the boat had towed arrays only and no active sonar. Contact type set to subsurface, and surfaced horizon to low (the default was 16 m). 2026-12-25 rules audit: periscope linked; without one the boat could not see at periscope depth (GR-016).",
   "class_name": "Improved Los Angeles",
   "hull_number": "SSN 771",
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -102,6 +102,12 @@
       "label": "AN/BQS-15",
       "quantity": 1,
       "notes": "Los Angeles-class close-range sonar (Wikipedia)."
+    },
+    {
+      "sensor_id": 5888,
+      "label": "Type 18 periscope",
+      "quantity": 1,
+      "notes": "Existing catalogue record."
     }
   ],
   "weapons": [

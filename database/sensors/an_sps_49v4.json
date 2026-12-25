@@ -10,7 +10,8 @@
   "game_attributes": {
     "max_range_nm": 250,
     "active": true,
-    "passive": false
+    "passive": false,
+    "radar_generation": 4
   },
   "source_parameters": {
     "generation": "Early 1980s",
@@ -54,5 +55,6 @@
       "stealthy": 25
     },
     "notes": "The 250 nm reference is CMO source data; signature-class ranges are Harpoon-MP calculations, not CMO-provided detection values. This air-search-only radar has no surface-search envelope."
-  }
+  },
+  "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
 }

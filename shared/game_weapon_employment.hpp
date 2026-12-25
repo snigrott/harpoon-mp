@@ -38,6 +38,8 @@ struct MunitionProfile {
     std::string payload_name;
     double payload_speed_kts = 0.0, payload_run_nm = 0.0, payload_damage_dp = 0.0;
     double payload_seeker_range_nm = 0.0;
+    double payload_hit_probability = 0.0, payload_max_target_depth_m = 0.0;
+    std::vector<std::string> payload_target_domains;
 };
 
 namespace game_weapon_employment {

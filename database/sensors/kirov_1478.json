@@ -16,7 +16,8 @@
     "max_range_nm": 90,
     "active": true,
     "passive": false,
-    "engagement_channels": 6
+    "engagement_channels": 6,
+    "radar_generation": 3
   },
   "source_parameters": {
     "generation": "As listed on CMO platform record 153",
@@ -32,5 +33,5 @@
     ],
     "notes": "Top Dome [3R41 Volna] is a surface-to-air missile fire-control / engagement radar, not a broad-area search radar. Harpoon-MP director-role mapping: air_tracking, radar_illumination."
   },
-  "notes": "GR-017: six simultaneous target channels, the commonly published S-300F figure; provisional until sourced."
+  "notes": "GR-017: six simultaneous target channels, the commonly published S-300F figure; provisional until sourced. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
 }

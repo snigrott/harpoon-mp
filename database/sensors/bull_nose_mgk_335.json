@@ -13,7 +13,8 @@
   "game_attributes": {
     "max_range_nm": 15,
     "active": true,
-    "passive": true
+    "passive": true,
+    "bearing_error_deg": 1.0
   },
   "source_parameters": {
     "generation": "Late 1970s",
@@ -33,5 +34,6 @@
       "hull_mounted"
     ],
     "notes": "CMO DB3000 sensor record 1362. Associated in the 1983 Slava record with the Mare Tail and Steer Hide systems. The 15 nm value is the CMO maximum detection range; runtime use is currently simplified."
-  }
+  },
+  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit)."
 }
