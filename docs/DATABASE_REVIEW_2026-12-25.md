@@ -46,7 +46,7 @@ Every ship, aircraft, sensor and weapon record was checked against the fields th
 
 ## Engine limits that data cannot fix
 
-- SAMs, torpedoes and ASW rockets have no employment model, so their data is ready but unused.
+- SAMs, torpedoes and ASW weapons are launchable under [GR-017](../rules/GR-017-sam-torpedo-asw-employment.md).
 - Guns do not check for a director.
 - Dipping sonar and MAD were left off the helicopters because there is no hover or MAD model.
 - The client shows at most 255 rounds per weapon; Kirov carries 350 AK-100 rounds.

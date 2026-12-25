@@ -60,7 +60,7 @@ ctest --test-dir build --output-on-failure
 - `web-gateway/src/main.cpp` + `web-ui/` — gateway and browser UI.
 - `database/` — ships/aircraft/sensors/weapons JSON catalogs + `schemas/` + `id_registry.json`.
 - `scenarios/` — scenario JSON and authoring schema; `config/` — runtime catalogs (contact designators, map palette); `maps/` — committed GeoJSON; `tools/map_import/` — Python map generation.
-- `rules/` — authoritative gameplay decision records (GR-001..GR-015); `docs/` — build/run/roadmap/status.
+- `rules/` — authoritative gameplay decision records (GR-001..GR-017); `docs/` — build/run/roadmap/status.
 
 ## Gotchas that docs get wrong
 

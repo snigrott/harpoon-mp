@@ -42,10 +42,15 @@ inline bool contact_quality_allows_engagement(const TrackState* track) {
 }
 // Launching down a line of bearing needs only bearing quality, but only for
 // weapons the server marks as capable of it.
+// Guns, missiles and torpedoes the server reports as ready.
+inline bool weapon_is_available(const WeaponState& weapon) {
+    return (weapon.weapon_type == 1 || weapon.weapon_type == 2 || weapon.weapon_type == 4) &&
+        weapon.ready && weapon.ammo > 0;
+}
 inline bool is_bearing_only_launch(const TrackState* track, const WeaponState* weapon) {
     return track && weapon && track->solution != ContactSolution::Exact && !track->is_missile &&
         track->fcs_quality == FireControlQuality::BearingOnly &&
-        weapon->weapon_type == 1 && weapon->bearing_only_launch == 1;
+        (weapon->weapon_type == 1 || weapon->weapon_type == 4) && weapon->bearing_only_launch == 1;
 }
 inline bool weapon_allows_engagement(const TrackState* track, const WeaponState* weapon) {
     return contact_quality_allows_engagement(track) || is_bearing_only_launch(track, weapon);

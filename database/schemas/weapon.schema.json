@@ -422,6 +422,47 @@
         "warhead": {
           "type": "object",
           "description": "Optional warhead detail; descriptive only."
+        },
+        "hit_probability": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "GR-017 base hit chance for a SAM or torpedo. Omit for the game default."
+        },
+        "acoustic_seeker_range_nm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "description": "GR-017 torpedo homing range. Omit for the game default of 1 nm."
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "weapon_id",
+            "carrier_altitude_m",
+            "run_nm"
+          ],
+          "description": "GR-017 torpedo released at the datum when the weapon is fired at a submarine.",
+          "properties": {
+            "weapon_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "carrier_altitude_m": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "run_nm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
         }
       }
     },

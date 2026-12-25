@@ -13,7 +13,7 @@
     "url": "https://cmo-db.com/en/cmo/weapon/411"
   },
   "description": "533mm active/passive acoustic-homing torpedo payload carried by the SS-N-14 Silex 84R anti-submarine missile.",
-  "notes": "CMO DB3000 weapon 411 explicitly identifies AT-2UM as its torpedo payload and gives payload weapon ID 410 in the Damage Points field (Weapon DP=Weapon ID). The CMO 411 carried/used-by table includes the 1980 Kirov and 1973/1981 Krivak I fits. Physical data and seeker details are supplemented from the legacy public CMANO-DB AT-2UM entry (legacy reference ID 410); the legacy reference is not treated as a separate current DB3000 weapon source. 2026-12-25 data review: speed from NavWeaps (AT-2); 100 kg charge from Wikipedia. Damage uses the catalogue torpedo formula 12.1 x charge^(1/3).",
+  "notes": "CMO DB3000 weapon 411 explicitly identifies AT-2UM as its torpedo payload and gives payload weapon ID 410 in the Damage Points field (Weapon DP=Weapon ID). The CMO 411 carried/used-by table includes the 1980 Kirov and 1973/1981 Krivak I fits. Physical data and seeker details are supplemented from the legacy public CMANO-DB AT-2UM entry (legacy reference ID 410); the legacy reference is not treated as a separate current DB3000 weapon source. 2026-12-25 data review: speed from NavWeaps (AT-2); 100 kg charge from Wikipedia. Damage uses the catalogue torpedo formula 12.1 x charge^(1/3). GR-017: acoustic homing range from NavWeaps (1,000 m).",
   "game_attributes": {
     "target_domains": [
       "subsurface"
@@ -40,7 +40,8 @@
       ],
       "confidence": "medium",
       "notes": "Autonomous torpedo payload released by the SS-N-14 Silex 84R. Legacy CMO-derived reference describes active/passive acoustic homing, search pattern, bearing-only launch and re-attack. It does not require an external shipboard radar director. Detailed post-release support and terminal acquisition behavior remain simplified."
-    }
+    },
+    "acoustic_seeker_range_nm": 0.54
   },
   "source_parameters": {
     "reference_model": "AT-2UM (1975, SS-N-14 payload)",

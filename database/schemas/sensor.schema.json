@@ -120,6 +120,11 @@
             "navigation",
             "standard"
           ]
+        },
+        "engagement_channels": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "GR-017: targets one fire-control director can guide weapons on at the same time. Default 1; multiplied by the platform fit quantity."
         }
       }
     },
