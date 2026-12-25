@@ -395,6 +395,33 @@
               "type": "string"
             }
           }
+        },
+        "reload_sec": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Seconds between gun salvos. Read by the engine from game_attributes."
+        },
+        "rounds_per_salvo": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Inventory units used per gun salvo. Required for guns: a gun without it cannot fire."
+        },
+        "range_speed_profile": {
+          "type": "array",
+          "description": "Optional torpedo speed settings; descriptive only.",
+          "items": {
+            "type": "object"
+          }
+        },
+        "warhead": {
+          "type": "object",
+          "description": "Optional warhead detail; descriptive only."
         }
       }
     },
@@ -407,20 +434,6 @@
       "type": "object",
       "description": "Harpoon-MP-derived values and model outputs, not source-database facts.",
       "additionalProperties": true
-    },
-    "reload_sec": {
-      "type": [
-        "number",
-        "null"
-      ],
-      "minimum": 0
-    },
-    "rounds_per_salvo": {
-      "type": [
-        "integer",
-        "null"
-      ],
-      "minimum": 1
     }
   },
   "allOf": [

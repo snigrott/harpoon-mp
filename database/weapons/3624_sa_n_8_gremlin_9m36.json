@@ -9,15 +9,15 @@
     "url": "https://cmo-db.com/en/cmo/weapon/page/37"
   },
   "description": "Infrared-homing short-range naval surface-to-air missile; naval installation of the 9K34 Strela-3 / 9M36 family.",
-  "notes": "CMO DB3000 weapon catalogue lists SA-14 Gremlin [9M36] as weapon 3624. CMO submarine platform record 130 identifies the SA-N-8 Gremlin [9K34 Strela-3] mast launcher with a 12-round capacity. The CMO public weapon detail record for the same 9M36 missile family reports a 0.2–3.0 nm air engagement range and an infrared seeker. No radar illumination or missile-borne RF emission is required. The source URL points to the CMO DB3000 catalogue page listing the current weapon ID; detailed technical values are separately identified in source_parameters.source_note.",
+  "notes": "CMO DB3000 weapon catalogue lists SA-14 Gremlin [9M36] as weapon 3624. CMO submarine platform record 130 identifies the SA-N-8 Gremlin [9K34 Strela-3] mast launcher with a 12-round capacity. The CMO public weapon detail record for the same 9M36 missile family reports a 0.2–3.0 nm air engagement range and an infrared seeker. No radar illumination or missile-borne RF emission is required. The source URL points to the CMO DB3000 catalogue page listing the current weapon ID; detailed technical values are separately identified in source_parameters.source_note. 2026-12-25 data review: speed 470 m/s and 1.17 kg warhead from Wikipedia (9K34 Strela-3). Damage is a derived estimate at the 0.375 DP/kg ratio of catalogue weapon 3698.",
   "game_attributes": {
     "target_domains": [
       "air"
     ],
     "min_range_nm": 0.2,
     "max_range_nm": 3,
-    "speed_kts": null,
-    "damage_dp": null,
+    "speed_kts": 914,
+    "damage_dp": 0.44,
     "guidance": "Infrared homing",
     "role": "surface_to_air",
     "fire_control": {

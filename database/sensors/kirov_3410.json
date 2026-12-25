@@ -29,8 +29,10 @@
       "surface_to_air",
       "short_range",
       "air_tracking",
-      "command_guidance"
+      "command_guidance",
+      "gun"
     ],
     "notes": "Bass Tilt [MR-123 Vympal] radar component is a short-range surface-to-air fire-control radar. Harpoon-MP director-role mapping: air_tracking, command_guidance."
-  }
+  },
+  "notes": "2026-12-25 data review: gun role added; Bass Tilt (MR-123 Vympel) directs the AK-630."
 }

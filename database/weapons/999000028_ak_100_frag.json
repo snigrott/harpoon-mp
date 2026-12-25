@@ -1,0 +1,46 @@
+{
+  "weapon_id": 999000028,
+  "name": "AK-100 100mm/70 Frag",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://cmano-db.com/ship/399/"
+  },
+  "description": "Single 100 mm dual-purpose gun.",
+  "notes": "2026-12-25 data review: 5 nm surface range and 1 s interval are published CMO values. PROVISIONAL: damage 2 is interpolated between the 76 mm and 130 mm records; AA strength 3.9 copies the catalogue AK-726. Exact CMO weapon ID unverified, so a Harpoon-MP ID is used.",
+  "game_attributes": {
+    "target_domains": [
+      "air",
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 5,
+    "damage_dp": 2,
+    "rounds_per_salvo": 1,
+    "reload_sec": 1,
+    "harpoon_aa_strength": 3.9,
+    "autonomous_ciws": false,
+    "sea_skimmer_capable": false,
+    "caliber_mm": 100,
+    "role": "gun",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Director-controlled gunfire; not a guided projectile."
+    }
+  }
+}

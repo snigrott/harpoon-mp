@@ -26,7 +26,10 @@
     "capabilities": [
       "fire_control",
       "surface_to_air",
-      "short_range"
+      "short_range",
+      "weapon_director",
+      "air_tracking",
+      "command_guidance"
     ]
   },
   "derived_attributes": {
@@ -42,5 +45,5 @@
     },
     "notes": "Harpoon surface RCS standards: Large 3,000,000 m^2; Medium 300,000; Small 30,000; Very Small 3,000; Stealthy 300. CMO max_detection_range_nm is treated as the Large-target calibration/reference range. Derived values are Harpoon-MP calculations, not CMO values."
   },
-  "notes": " Canonicalized to the verified CMO DB3000 sensor record ID."
+  "notes": "Canonicalized to the verified CMO DB3000 sensor record ID. 2026-12-25 data review: director roles added. Pop Group is the tracking and command-guidance radar for SA-N-4; without them no ship carrying this record could guide the missile."
 }

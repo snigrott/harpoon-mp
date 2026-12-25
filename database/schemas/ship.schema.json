@@ -493,7 +493,8 @@
                     "status": {
                       "enum": [
                         "verified",
-                        "unresolved"
+                        "unresolved",
+                        "variant_inferred"
                       ]
                     },
                     "notes": {
@@ -501,6 +502,10 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "quantity": {
+                      "type": "integer",
+                      "minimum": 0
                     }
                   }
                 }

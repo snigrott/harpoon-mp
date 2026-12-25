@@ -29,8 +29,10 @@
       "submarine_search",
       "range_information",
       "speed_information",
-      "heading_information"
+      "heading_information",
+      "hull_mounted"
     ],
     "notes": "CMO DB3000 sensor record 1380. The public Perry ship record uses this system with 5 nm maximum range; range retained as source maximum, not a promise of detection."
-  }
+  },
+  "notes": "2026-12-25 data review: array type added (hull)."
 }

@@ -1,0 +1,46 @@
+{
+  "weapon_id": 999000027,
+  "name": "AK-176 76mm/60 HE Burst [2 rnds]",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://cmano-db.com/ship/664/"
+  },
+  "description": "Single 76 mm dual-purpose gun.",
+  "notes": "2026-12-25 data review: 6 nm surface range, 2-round burst and 1 s interval are published CMO values; damage 2 is the CMO value for the equivalent H/PJ-26 two-round burst. PROVISIONAL: AA strength 3.9 copies the catalogue AK-726. Exact CMO weapon ID unverified, so a Harpoon-MP ID is used.",
+  "game_attributes": {
+    "target_domains": [
+      "air",
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 6,
+    "damage_dp": 2,
+    "rounds_per_salvo": 2,
+    "reload_sec": 1,
+    "harpoon_aa_strength": 3.9,
+    "autonomous_ciws": false,
+    "sea_skimmer_capable": false,
+    "caliber_mm": 76,
+    "role": "gun",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Director-controlled gunfire; not a guided projectile."
+    }
+  }
+}

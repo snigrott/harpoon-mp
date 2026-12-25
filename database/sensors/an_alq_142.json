@@ -1,0 +1,26 @@
+{
+  "sensor_id": 999000036,
+  "name": "AN/ALQ-142",
+  "category": "esm",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "SH-60B ESM receiver",
+  "notes": "2026-12-25 data review: Runtime record for equipment that was only listed descriptively in the aircraft sensor_fit. Range is the CMO figure already recorded there; exact CMO sensor ID unverified.",
+  "game_attributes": {
+    "max_range_nm": 500,
+    "active": false,
+    "passive": true,
+    "esm_generation": "standard",
+    "bearing_error_deg": 1.0
+  },
+  "source_parameters": {
+    "scan_interval_sec": null,
+    "max_detection_range_nm": 500,
+    "capabilities": [
+      "direction_finding",
+      "emitter_detection"
+    ]
+  }
+}

@@ -15,8 +15,9 @@
     "passive": false
   },
   "source_parameters": {
-    "scan_interval_sec": 0,
+    "scan_interval_sec": null,
     "max_detection_range_nm": 0,
     "notes": "CMO DB3000 sensor record 1951; ECM system, not a search sensor."
-  }
+  },
+  "notes": "2026-12-25 data review: scan interval 0 is not a valid value; recorded as null (jammer, does not scan)."
 }

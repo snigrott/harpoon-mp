@@ -13,7 +13,7 @@
     "url": "https://cmo-db.com/en/cmo/weapon/1136"
   },
   "description": "Dual-role rocket-torpedo carrier with a 185 kg unitary anti-ship warhead or an UMGT-1 torpedo payload.",
-  "notes": "CMO DB3000 weapon 1136 is explicitly carried by the 1992 Krivak I platform 664 and the 1984 Kirov platform 153. It supersedes the previous generic/older Silex association on those representative profiles.",
+  "notes": "CMO DB3000 weapon 1136 is explicitly carried by the 1992 Krivak I platform 664 and the 1984 Kirov platform 153. It supersedes the previous generic/older Silex association on those representative profiles. 2026-12-25 data review: guidance corrected to radio command plus IR, and 15 m anti-ship cruise altitude added (Wikipedia, Metel Anti-Ship Complex; ASW runs fly near 400 m). director_required stays null: enforcing it would cap the weapon at the 12 nm Eye Bowl range.",
   "game_attributes": {
     "target_domains": [
       "surface",
@@ -23,7 +23,7 @@
     "max_range_nm": 30,
     "speed_kts": 560,
     "damage_dp": 185,
-    "guidance": "INS navigation with IR seeker; deploys UMGT-1 torpedo payload",
+    "guidance": "Radio command midcourse with IR terminal seeker (anti-ship); deploys UMGT-1 torpedo payload (ASW)",
     "role": "dual_role",
     "fire_control": {
       "status": "partial",
@@ -31,10 +31,11 @@
       "bearing_only_launch": true,
       "director_required": null,
       "director_roles": [
-        "asw_fire_control"
+        "surface_tracking",
+        "command_guidance"
       ],
       "post_launch_support": [
-        "none"
+        "command_link"
       ],
       "terminal_seeker": [
         "infrared",
@@ -46,6 +47,7 @@
     },
     "seeker_emission": {
       "seeker_types": [
+        "command_guided",
         "infrared",
         "active_acoustic",
         "passive_acoustic"
@@ -54,7 +56,8 @@
       "rf_emission_activation_phase": "never",
       "confidence": "medium",
       "notes": "The surface-attack missile is identified with an IR seeker; the ASW payload is an acoustic-homing torpedo. Neither is an RF radar emission detectable by ESM. The payload's exact acoustic modes remain provisional as noted in fire_control."
-    }
+    },
+    "flight_altitude_m": 15
   },
   "source_parameters": {
     "length_m": 7.2,

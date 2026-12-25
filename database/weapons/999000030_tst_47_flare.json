@@ -1,0 +1,33 @@
+{
+  "weapon_id": 999000030,
+  "name": "PK-2 Flare [TST-47]",
+  "category": "countermeasure",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://cmano-db.com/ship/593/"
+  },
+  "description": "140 mm PK-2 (ZIF-121) decoy round.",
+  "notes": "2026-12-25 data review: listed by CMO for the PK-2 launchers of Slava and Kirov. Exact CMO weapon ID unverified, so a Harpoon-MP ID is used.",
+  "game_attributes": {
+    "target_domains": [],
+    "countermeasure_type": "flare",
+    "role": "countermeasure",
+    "caliber_mm": 140,
+    "fire_control": {
+      "status": "complete",
+      "launch_solution": "none",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "high",
+      "notes": "Decoy; no target fire-control solution required."
+    }
+  }
+}
