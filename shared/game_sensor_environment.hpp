@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game_horizon.hpp"
+#include "game_acoustic_layer.hpp"
 #include <algorithm>
 #include <optional>
 #include <limits>
@@ -102,6 +103,7 @@ struct GameDetectionEnvironment {
     int sea_state = 0;
     bool target_very_low = false;
     double height_difference_m = 0.0;
+    ThermalLayer thermal_layer = ThermalLayer::None; // GR-017 stage 3.
 
     double radar_range(double envelope) const {
         return std::min(envelope * radar_visibility_scale, radar_visibility_limit_nm);

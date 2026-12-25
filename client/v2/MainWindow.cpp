@@ -1102,7 +1102,7 @@ void MainWindow::configureElevation(const TrackState& own) {
     };
     if (elevationIsDepth_) {
         elevation_->setRange(0.0, std::floor(-own.min_elevation_m));
-        add("Surface", 0); add("Periscope", game_vertical_motion::PERISCOPE_DEPTH_M); add("Shallow", 60); add("Deep", 200);
+        add("Surface", 0); add("Periscope", game_vertical_motion::PERISCOPE_DEPTH_M); add("Shallow", 45); add("Medium", 150); add("Deep", 250);
         add("Maximum depth", elevation_->maximum());
     } else {
         elevation_->setRange(std::ceil(own.min_elevation_m * elevationUnitsPerMetre_),
@@ -1127,7 +1127,8 @@ void MainWindow::refreshElevation(const TrackState* own) {
     mast_->setEnabled(controllable && periscope &&
         own->speed_kts <= game_vertical_motion::MAX_MAST_SPEED_KTS);
     if (!own) elevationStatus_->setText("No controlled unit");
-    else if (!own->elevation_controllable) elevationStatus_->setText("Surface");
+    else if (!own->elevation_controllable)
+        elevationStatus_->setText(own->is_aircraft ? "Altitude not set" : own->cavitating ? "Surface, CAVITATING" : "Surface");
     else {
         const double scale = submarine ? 1.0 : 1.0 / 0.3048;
         const QString unit = submarine ? "m" : "ft";
@@ -1135,8 +1136,13 @@ void MainWindow::refreshElevation(const TrackState* own) {
         const QString motion = std::abs(rate) < 0.05 ? QString("level")
             : submarine ? QString("%1 %2 m/s").arg(rate > 0 ? "rising" : "diving").arg(std::abs(rate), 0, 'f', 1)
             : QString("%1 %2 ft/min").arg(rate > 0 ? "climbing" : "descending").arg(std::abs(rate) * scale * 60, 0, 'f', 0);
-        elevationStatus_->setText(QString("%1 %2 %3, %4").arg(std::abs(own->elevation_m) * scale, 0, 'f', 0)
-            .arg(unit).arg(submarine ? "deep" : "high").arg(motion));
+        QString text = QString("%1 %2 %3, %4").arg(std::abs(own->elevation_m) * scale, 0, 'f', 0)
+            .arg(unit).arg(submarine ? "deep" : "high").arg(motion);
+        if (submarine && own->thermal_layer_m > 0.0f)
+            text += QString("\nThermal layer at %1 m (%2)").arg(own->thermal_layer_m, 0, 'f', 0)
+                .arg(-own->elevation_m > own->thermal_layer_m ? "below it" : "above it");
+        if (own->cavitating) text += "\nCAVITATING: slow down or go deeper";
+        elevationStatus_->setText(text);
     }
 }
 

@@ -231,7 +231,7 @@ json track_json(const TrackState& t) {
       {"missile_impact_sec",t.missile_estimated_impact_sec},
       {"elevation_known",bool(t.elevation_known)},{"elevation_controllable",bool(t.elevation_controllable)},{"elevation_m",t.elevation_m},
       {"ordered_elevation_m",t.ordered_elevation_m},{"vertical_rate_mps",t.vertical_rate_mps},
-      {"min_elevation_m",t.min_elevation_m},{"max_elevation_m",t.max_elevation_m},{"em_mast",bool(t.em_mast_deployed)},
+      {"min_elevation_m",t.min_elevation_m},{"max_elevation_m",t.max_elevation_m},{"em_mast",bool(t.em_mast_deployed)},{"cavitating",bool(t.cavitating)},{"thermal_layer_m",t.thermal_layer_m},
      {"dp",t.dp},{"max_dp",t.max_dp},
       {"chaff_count",t.chaff_count},{"chaff_active",bool(t.chaff_active)},{"gun_cooldown_sec",t.gun_cooldown_sec},
       {"gun_range_nm",t.gun_range_nm},{"missile_ammo",t.missile_ammo},{"alt_missile_ammo",t.alt_missile_ammo},

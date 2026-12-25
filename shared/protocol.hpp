@@ -249,6 +249,8 @@ struct TrackState {
     uint8_t elevation_known = 0;
     uint8_t elevation_controllable = 0;
     uint8_t em_mast_deployed = 0;
+    uint8_t cavitating = 0;
+    float thermal_layer_m = 0.0f; // Layer depth known to own ships; zero means none.
     float elevation_m = 0.0f;
     float ordered_elevation_m = 0.0f;
     float vertical_rate_mps = 0.0f;

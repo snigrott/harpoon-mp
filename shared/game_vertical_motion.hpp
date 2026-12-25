@@ -14,6 +14,7 @@ inline constexpr double PERISCOPE_DEPTH_M = 18.0;    // Ordered by the "periscop
 inline constexpr double PERISCOPE_LIMIT_M = 25.0;    // Harpoon V 3.2.1 periscope/snorkel band.
 inline constexpr double MAX_MAST_SPEED_KTS = 15.0;   // Harpoon V 3.2.1.
 inline constexpr double VERY_LOW_ALTITUDE_M = 30.0;  // Harpoon V 4.5: sea-skimming flight.
+inline constexpr double MAX_MISSILE_LAUNCH_DEPTH_M = 50.0; // Shallow band, Harpoon V 3.2.1.
 inline constexpr double DEFAULT_SUBMERGED_DEPTH_M = 60.0;
 inline constexpr double DEFAULT_MAX_DEPTH_M = 300.0; // Used when the catalogue has none.
 inline constexpr double DEFAULT_CEILING_M = 3000.0;

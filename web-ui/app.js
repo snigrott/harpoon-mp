@@ -24,7 +24,7 @@ function refresh(){
  ownships.forEach(t=>{const o=document.createElement("option");o.value=String(t.id);o.textContent=(t.label||("UNIT "+t.id))+" · "+typeName(t);ownSelect.append(o)});
  if(old&&ownships.some(t=>String(t.id)===old))ownSelect.value=old;else if(ownships.length)ownSelect.value=String(ownships[0].id);
  selectedOwnship=ownSelect.value||"";const ship=byId(selectedOwnship);
- $("ownshipSummary").textContent=ship?(ship.label||"Own unit")+" · "+ship.dp+"/"+ship.max_dp+" DP · "+ship.speed_kts.toFixed(1)+" kt · HDG "+ship.heading_deg.toFixed(0)+"°":"No friendly unit in this picture.";
+ $("ownshipSummary").textContent=ship?(ship.label||"Own unit")+" · "+ship.dp+"/"+ship.max_dp+" DP · "+ship.speed_kts.toFixed(1)+" kt · HDG "+ship.heading_deg.toFixed(0)+"°"+(ship.submarine&&ship.thermal_layer_m>0?" · layer "+ship.thermal_layer_m+" m":"")+(ship.cavitating?" · CAVITATING":""):"No friendly unit in this picture.";
  if(ship){$("speed").max=ship.aircraft?1000:100;$("heading").value=Math.round(ship.heading_deg)%360;$("speed").value=Math.min(Number($("speed").max),Math.round(ship.speed_kts));$("headingValue").textContent=String(Math.round(ship.heading_deg)).padStart(3,"0")+"°";$("speedValue").textContent=ship.speed_kts.toFixed(1)+" kt";}
  const el=$("elevation"),canMove=!!(ship&&ship.elevation_controllable);el.disabled=!canMove;
  if(canMove){const k=ship.submarine?1:1/0.3048;el.step="any";el.min=ship.submarine?0:Math.ceil(ship.min_elevation_m*k);el.max=Math.floor(ship.submarine?-ship.min_elevation_m:ship.max_elevation_m*k);

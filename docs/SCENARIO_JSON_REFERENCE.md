@@ -43,7 +43,10 @@ platform movement calls the SI helper. The eventual authoritative runtime is SI.
 Only one complete position representation is allowed per unit. Geographic
 positions currently project onto the existing local flat map; this is not
 spherical navigation. Negative local coordinates are valid.
-`visibility_nm` / `visibility_m`, `sea_state`, time metadata, side lists,
+`environment.sea_state` (whole number 0–9) sets radar sea clutter and mast
+detection. `environment.thermal_layer` is `none`, `shallow`, `moderate` or `deep`.
+
+`visibility_nm` / `visibility_m`, time metadata, side lists,
 sonar, OECM and EMCON inheritance are reserved or descriptive in the present
 runtime; accepting them does not mean they affect simulation. Other future fields
 must not be treated as implemented.

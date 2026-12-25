@@ -29,7 +29,7 @@ Each contribution is now calculated as the square root of its representative hei
 
 - Ship JSON: `game_attributes.game_horizon_category`. Existing six records now explicitly select their class-level game category (GR-003); the designer may override these for game balance.
 - Scenario unit override: `game_horizon_category`. An explicit override wins over ship data; absent ship data defaults to `standard`. Invalid categories are rejected. The previous optional numeric `game_horizon_elevation` is retired; scenarios using it must select an explicit category before loading. This avoids silently changing custom values.
-- Scenario environment retains `game_surface_horizon_scale_nm` as a game-distance tuning scalar. Zero, null, or omission disables this optional cap. Default scenario retains its previous setting.
+- Scenario environment retains `game_surface_horizon_scale_nm` as a game-distance tuning scalar. Zero, null, or omission disables this optional cap. The bundled scenarios use 8.8, the physical 4/3-earth radar horizon (previously 10); see [GR-017](GR-017-altitude-and-depth.md).
 - Sensor source records remain unchanged. Every attached radar reads the owning platform’s effective category at evaluation time; no per-sensor height is stored or copied. Own-platform display rings remain nominal game envelopes.
 
 ## Rationale and references

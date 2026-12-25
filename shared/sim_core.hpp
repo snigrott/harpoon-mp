@@ -75,6 +75,19 @@ struct CountermeasureInventoryItem {
     nlohmann::json catalogue_attributes = nlohmann::json::object();
 };
 
+// Position in the Harpoon V noise table; -1 when the signature is unknown.
+inline int acoustic_noise_rank(PassiveAcousticNoiseClass noise) {
+    switch (noise) {
+        case PassiveAcousticNoiseClass::ExtremelyQuiet: return 0;
+        case PassiveAcousticNoiseClass::VeryQuiet: return 1;
+        case PassiveAcousticNoiseClass::Quiet: return 2;
+        case PassiveAcousticNoiseClass::Noisy: return 3;
+        case PassiveAcousticNoiseClass::Loud: return 4;
+        case PassiveAcousticNoiseClass::Unknown: break;
+    }
+    return -1;
+}
+
 struct Entity {
     uint32_t id = 0;
     int platform_source_id = 0;
@@ -280,6 +293,7 @@ public:
     // Zero disables the optional surface-only gameplay horizon.
     double game_surface_horizon_scale_nm = 0.0;
     int sea_state = 0;
+    ThermalLayer thermal_layer = ThermalLayer::None;
     GameHorizonCatalog game_horizon_catalog;
     GameSensorEnvironment game_sensor_environment;
     std::deque<Entity> entities; // Appending preserves references to existing entities.
@@ -619,6 +633,7 @@ public:
         game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
         game_surface_horizon_scale_nm = 0.0;
         sea_state = 0;
+        thermal_layer = ThermalLayer::None;
         game_sensor_environment = {};
         try {
             const std::filesystem::path scenario_path(scenario_json_path);
@@ -648,6 +663,12 @@ public:
                 sea_state = environment["sea_state"].get<int>();
                 if (sea_state < 0 || sea_state > 9)
                     throw std::runtime_error("sea_state must be a whole number from 0 to 9");
+            }
+            if (environment.contains("thermal_layer") && !environment["thermal_layer"].is_null()) {
+                thermal_layer = game_acoustic_layer::parse_layer(
+                    environment["thermal_layer"].get<std::string>());
+                if (thermal_layer != ThermalLayer::None && sea_state >= 6)
+                    throw std::runtime_error("no thermal_layer can form at sea state 6 or above");
             }
             if (!std::isfinite(game_radar_visibility_scale) || game_radar_visibility_scale < 0.0 ||
                 game_radar_visibility_scale > 1.0 || std::isnan(game_radar_visibility_limit_nm) ||
@@ -1020,6 +1041,22 @@ public:
                         else if (has_capability("variable_depth")) runtime.array_type = SonarArrayType::VariableDepth;
                         else if (has_capability("dipping")) runtime.array_type = SonarArrayType::Dipping;
                         else if (has_capability("sonobuoy")) runtime.array_type = SonarArrayType::Sonobuoy;
+                        // Towed arrays listen at very low frequency; other arrays use
+                        // the catalogued centre frequency when there is one.
+                        const double low = optional_number(source, "lower_frequency_hz", 0.0);
+                        const double high = optional_number(source, "upper_frequency_hz", 0.0);
+                        const auto band_names = source.value("frequency_bands", nlohmann::json::array());
+                        const bool listed_vlf = std::any_of(band_names.begin(), band_names.end(),
+                            [](const nlohmann::json& name) {
+                                return name.is_string() && name.get<std::string>().rfind("VLF", 0) == 0;
+                            });
+                        if (listed_vlf || runtime.array_type == SonarArrayType::Towed)
+                            runtime.band = AcousticBand::VLF;
+                        else if (low > 0.0 && high >= low)
+                            runtime.band = game_acoustic_layer::band_for_frequency((low + high) / 2.0);
+                        // An array that listens this low can only be a towed one.
+                        if (listed_vlf && runtime.array_type == SonarArrayType::Unknown)
+                            runtime.array_type = SonarArrayType::Towed;
                         runtime.can_range_passively = ga.value("passive_ranging", false);
                         const std::string sonar_name = sensor.value("name", std::string("Sonar"));
                         std::snprintf(runtime.name, sizeof(runtime.name), "%s", sonar_name.c_str());
@@ -1455,6 +1492,12 @@ public:
                                 WeaponInventoryItem& weapon, bool auto_triggered) {
         if (weapon.category != WeaponInventoryCategory::Missile || weapon.quantity <= 0 ||
             weapon.max_range_nm <= 0.0 || weapon.speed_kts <= 0.0) return false;
+        if (ship.vertical.depth_m > game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M) {
+            log_event("LAUNCH REJECTED: [%s] %s is too deep to fire missiles (%.0f m, limit %.0f m)",
+                      side_str(ship.side), ship.name, ship.vertical.depth_m,
+                      game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M);
+            return false;
+        }
 
         const FireControlQuality quality = side_fcs_quality(ship.side, enemy);
         const bool bearing_only = quality == FireControlQuality::BearingOnly && weapon.bearing_only_launch;
@@ -2170,6 +2213,9 @@ public:
             e.y_nm = units::m_to_nm(next.y_m);
             game_vertical_motion::advance(e.vertical, e.vertical_limits,
                 units::knots_to_mps(e.speed_kts), dt_sec);
+            e.acoustic_cavitating = e.vertical.domain != OperatingDomain::Air &&
+                game_acoustic_layer::cavitates(acoustic_noise_rank(e.passive_acoustic_noise_class),
+                    e.speed_kts, e.vertical.depth_m);
         }
 
         last_tick_phases.push_back(TickPhase::PlannedActions);
@@ -2486,6 +2532,10 @@ private:
                     (persisted_contact && persisted_contact->motion_known
                         ? persisted_contact->estimated_speed_kts : 0.0));
                 t.missile_estimated_impact_sec = -1.0f;
+                if (friendly && !e.is_missile && e.vertical.domain != OperatingDomain::Air) {
+                    t.cavitating = e.acoustic_cavitating ? 1 : 0;
+                    t.thermal_layer_m = static_cast<float>(game_acoustic_layer::layer_depth_m(thermal_layer));
+                }
                 if (friendly && !e.is_missile &&
                     (e.vertical_limits.controllable || e.vertical.altitude_m)) {
                     const double elevation = game_vertical_motion::elevation_m(e.vertical);
@@ -2707,6 +2757,7 @@ private:
             sight.applicable && terrain.radar > 0.0, sight.limit_nm,
             game_sensor_environment.weather.visual};
         result.sea_state = sea_state;
+        result.thermal_layer = thermal_layer;
         if (target.vertical.domain == OperatingDomain::Air && target.vertical.altitude_m) {
             result.target_very_low =
                 *target.vertical.altitude_m <= game_vertical_motion::VERY_LOW_ALTITUDE_M;

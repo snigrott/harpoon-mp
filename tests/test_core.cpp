@@ -4529,6 +4529,88 @@ int main() {
         }
     }
 
+    // GR-017 stage 3: thermal layer, array depth, cavitation, launch depth.
+    {
+        namespace al = game_acoustic_layer;
+        using L = ThermalLayer; using B = AcousticBand;
+        // Harpoon V Layer Modifiers, sonar above then below the layer.
+        const double depths[]{0, 40, 80, 150, 250, 350};
+        const int above[3][6]{{0, -5, -5, -5, -5, -5}, {2, 2, -5, -5, -5, -5}, {3, 3, 3, -5, -5, -5}};
+        const int below[3][6]{{-5, -3, -2, -1, 0, 0}, {-5, -5, -2, -1, 0, 0}, {-5, -5, -5, -2, -1, 0}};
+        const L layers[]{L::Shallow, L::Moderate, L::Deep};
+        for (int l = 0; l < 3; ++l)
+            for (int d = 0; d < 6; ++d) {
+                check(al::modifier(layers[l], B::MF, 0.0, depths[d]) == above[l][d]);
+                check(al::modifier(layers[l], B::MF, 180.0, depths[d]) == below[l][d]);
+            }
+        check(al::modifier(L::Shallow, B::LMF, 0.0, 200.0) == 0);   // Only MF and HF.
+        check(al::modifier(L::Moderate, B::VLF, 0.0, 200.0) == 0);  // Towed arrays hear through.
+        check(al::modifier(L::Deep, B::VLF, 0.0, 200.0) == -2 && al::modifier(L::Deep, B::VLF, 0.0, 0.0) == 0);
+        check(al::modifier(L::None, B::HF, 0.0, 500.0) == 0);
+        check(al::range_factor(0) == 1.0 && al::range_factor(-5) == 0.30 && al::range_factor(3) == 2.0);
+        // The rulebook's Udaloy example: hull array -5, streamed array -2.
+        check(al::modifier(L::Moderate, B::LMF, al::array_depth_m(L::Moderate, false, false, 0.0), 80.0) == -5);
+        check(al::modifier(L::Moderate, B::LMF, al::array_depth_m(L::Moderate, true, false, 0.0), 80.0) == -2);
+        // Cavitation Speeds: rows noisy, quiet, very quiet, extremely quiet.
+        struct Row { int rank; double speed, deepest; };
+        for (const Row& r : {Row{4, 12, 50}, Row{3, 12, 50}, Row{3, 18, 100}, Row{3, 23, 200}, Row{3, 28, 300},
+                             Row{2, 18, 50}, Row{2, 23, 100}, Row{2, 28, 200}, Row{1, 23, 50}, Row{1, 28, 100}, Row{0, 28, 50}}) {
+            check(al::cavitates(r.rank, r.speed, r.deepest) && !al::cavitates(r.rank, r.speed, r.deepest + 1.0));
+            check(!al::cavitates(r.rank, 8.0, 0.0));
+        }
+        check(!al::cavitates(2, 15.0, 0.0) && !al::cavitates(1, 20.0, 0.0) && !al::cavitates(0, 25.0, 0.0));
+        check(!al::cavitates(-1, 30.0, 0.0)); // Unknown signature: nothing is invented.
+
+        // End to end: the same boat is heard above the layer and hidden below it.
+        const auto heard = [&](double depth, SonarArrayType array, B band) {
+            Simulation sim;
+            sim.thermal_layer = L::Moderate;
+            Entity ship{};
+            ship.id = 9920; ship.side = Side::Blue;
+            SonarSensorRuntime sonar{};
+            sonar.sensor_id = 90; sonar.passive_capable = true; sonar.submarine_search = true;
+            sonar.passive_range_nm = 20.0; sonar.array_type = array; sonar.band = band;
+            ship.sonars = {sonar};
+            Entity boat{};
+            boat.id = 9921; boat.side = Side::Red; boat.is_submarine = true; boat.x_nm = 10.0;
+            boat.speed_kts = 6.0; boat.heading_deg = 0.0;
+            boat.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Quiet;
+            boat.vertical.depth_m = depth;
+            boat.vertical.domain = game_vertical_motion::domain_at_depth(depth);
+            sim.entities = {ship, boat};
+            for (int i = 0; i < 40; ++i) sim.tick(1.0);
+            return sim.blue_contacts.size() == 1;
+        };
+        check(heard(40.0, SonarArrayType::Hull, B::MF) && !heard(80.0, SonarArrayType::Hull, B::MF));
+        check(heard(80.0, SonarArrayType::Towed, B::VLF));
+        check(!heard(40.0, SonarArrayType::VariableDepth, B::MF)); // The streamed array is below the layer.
+        check(heard(150.0, SonarArrayType::VariableDepth, B::MF));
+
+        // Going deeper stops cavitation at the same speed.
+        Simulation dive;
+        Entity boat{};
+        boat.id = 9930; boat.side = Side::Blue; boat.is_submarine = true;
+        boat.max_speed_kts = 30.0; boat.speed_kts = 23.0;
+        boat.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Quiet;
+        boat.vertical.domain = OperatingDomain::Submerged; boat.vertical.depth_m = 60.0;
+        boat.vertical_limits = game_vertical_motion::submarine_limits(300.0);
+        boat.vertical.ordered_elevation_m = -150.0;
+        dive.entities = {boat};
+        dive.tick(1.0);
+        check(dive.entities[0].acoustic_cavitating);
+        check(dive.build_snapshot(Side::Blue).tracks[0].cavitating == 1);
+        for (int i = 0; i < 120; ++i) dive.tick(1.0);
+        check(!dive.entities[0].acoustic_cavitating);
+
+        WeaponInventoryItem missile{};
+        missile.category = WeaponInventoryCategory::Missile;
+        missile.name = "Test missile"; missile.quantity = 1;
+        missile.max_range_nm = 50.0; missile.speed_kts = 500.0;
+        Entity enemy{}; enemy.id = 9931; enemy.side = Side::Red;
+        check(!dive.launch_single_missile(dive.entities[0], enemy, missile, false));
+        check(dive.last_event_line.find("too deep") != std::string::npos);
+    }
+
     // Missed-roll retention is bounded, and is not granted to a lost signal.
     {
         Entity platform{};

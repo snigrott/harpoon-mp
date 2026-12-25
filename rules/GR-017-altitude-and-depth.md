@@ -1,7 +1,7 @@
 # GR-017 — Altitude, depth and vertical motion
 
 **Decision date:** December 25, 2026
-**Status:** Stage 1 implemented (motion and orders); live acceptance pending
+**Status:** Stages 1–3 implemented; live acceptance pending
 **Branch:** `version-2.5`
 **Extends:** GR-002
 
@@ -33,8 +33,25 @@ Checked against Harpoon V sections 3.2.1, 4.5 and 5.2.8. The 12° dive angle rep
 
 An order carries a signed elevation (negative is depth) and an optional mast order. Clients offer presets and an exact value. As GR-009 requires, aircraft altitude is shown in feet; depth is shown in metres. Owners see height or depth, ordered value, rate and limits. Nothing about a contact's height or depth is sent to other sides.
 
-## Next stages
+## Stage 2 — altitude effects
 
-2. True 4/3-earth horizon, slant range, low-altitude clutter, contact height from 3D radars, missile climb and descent.
-3. Thermal layer, array depth, cavitation from speed and depth, weapon depth limits.
-4. Sea floor, convergence zones and bottom bounce.
+- **Horizon:** 2.2 × (√h₁ + √h₂) nm with heights in metres, written as `game_surface_horizon_scale_nm: 8.8` with the 16 m reference height. It is the 4/3-earth radar horizon and agrees with the Harpoon V line-of-sight table (5.2.8) within 6% at the heights tested.
+- **Slant range:** radar reach is compared with slant range, so a very high target can be out of reach overhead.
+- **Sea-skimmers (30 m or lower):** air-search radar range is reduced by sea clutter for the scenario `sea_state`, doubled for shipboard radars, less the radar's clutter resistance (5.2.9). Surface-search radars see them at one tenth of normal range (5.2.4). Sea clutter against ships is not modelled.
+- **Radar generation:** the rules do not date the generations. Catalogue text is mapped by decade (before 1950 first, 1950s–60s second, 1970s third, 1980s fourth, 1990s fifth, later sixth; unknown third). This mapping is provisional.
+- **Contact height:** only radars catalogued as `3d` or `altitude_information` measure it, with up to 0.3° elevation error (provisional). The measurement expires after 60 s.
+- **Masts:** a periscope or mast is a stealthy-sized radar target and cannot be detected above sea state 4 (5.2.2).
+- **Missiles:** climb at up to 30° and dive at up to 45°, steeper only when needed to reach the target.
+
+## Stage 3 — depth effects
+
+- **Thermal layer:** `environment.thermal_layer` is `none`, `shallow` (25 m), `moderate` (50 m) or `deep` (100 m). The Layer Modifiers and Detection Range Modifiers tables (5-10, 5-11) scale passive, active and intercept reach. The catalogue maximum range stays an upper bound. No layer is allowed at sea state 6 or above.
+- **Frequency:** towed arrays are VLF; other arrays use their catalogued centre frequency, or LMF when there is none (provisional).
+- **Array depth:** a streamed array hangs one band below a submarine, or one band below the layer for a surface ship. Towed and variable-depth arrays are treated as always streamed.
+- **Cavitation:** follows speed, depth and noise class from the Cavitation Speeds table (5.4.6.5). An unknown noise class never cavitates. Pump-jets are not in the catalogue and are not modelled.
+- **Missile launch depth:** 50 m or shallower.
+- **Display:** the owner sees the layer depth and a cavitation warning.
+
+## Not yet modelled
+
+Sonar relative-speed, sea-state, rain and shallow-water modifiers; array deployment time and speed limits; sea floor and grounding; convergence zones; bottom bounce; radar ducting; airborne radar altitude-band limits.

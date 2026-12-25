@@ -161,14 +161,14 @@ inline double game_passive_sonar_target_noise_factor(const Target& target) {
 
 template<class Target>
 inline double game_passive_sonar_detection_probability(
-    double range_nm, double nominal_range_nm, const Target& target) {
+    double range_nm, double nominal_range_nm, const Target& target, double layer_factor = 1.0) {
     if (!std::isfinite(range_nm) || !std::isfinite(nominal_range_nm) ||
         range_nm < 0.0 || nominal_range_nm <= 0.0)
         return 0.0;
     // The source/catalogue maximum is a hard upper bound: a loud target is
     // easier to hear inside it but never extends it.
     if (range_nm > nominal_range_nm) return 0.0;
-    const double factor = game_passive_sonar_target_noise_factor(target);
+    const double factor = game_passive_sonar_target_noise_factor(target) * layer_factor;
     if (!std::isfinite(factor) || factor <= 0.0) return 0.0;
     // Noise scales the envelope, not the per-scan chance. Scans repeat every
     // few seconds, so a chance-only modifier would let even a very quiet
@@ -357,13 +357,25 @@ std::optional<RadarObservation> evaluate_radar(
     return observation;
 }
 
+// GR-017 stage 3: how the thermal layer changes a sonar's reach.
+template<class Observer, class Target>
+double acoustic_layer_factor(const Observer& sensor, const Target& target, AcousticBand band,
+        bool streamed, const GameDetectionEnvironment& environment) {
+    namespace layer = game_acoustic_layer;
+    return layer::range_factor(layer::modifier(environment.thermal_layer, band,
+        layer::array_depth_m(environment.thermal_layer, streamed, sensor.is_submarine, sensor.vertical.depth_m),
+        target.vertical.depth_m));
+}
+
 template<class Observer, class Target>
 std::optional<SonarObservation> evaluate_passive_sonar(
         const Observer& sensor, const Target& target, const SonarSensorRuntime& sonar,
-        double d, double sim_time, const game_sensor_availability::Pair& pair_availability) {
+        double d, double sim_time, const GameDetectionEnvironment& environment,
+        const game_sensor_availability::Pair& pair_availability) {
     if (!pair_availability.passive_sonar_due(sonar)) return std::nullopt;
     const double probability = game_passive_sonar_detection_probability(
-        d, sonar.passive_range_nm, target);
+        d, sonar.passive_range_nm, target, acoustic_layer_factor(sensor, target, sonar.band,
+            sonar_streamed(sonar.array_type), environment));
     if (probability <= 0.0) return std::nullopt;
     const double scan_time = scheduled_scan_time(sonar, sim_time);
     const double roll = game_sonar_detection_roll(
@@ -409,9 +421,13 @@ std::optional<SonarObservation> evaluate_passive_sonar(
 template<class Observer, class Target>
 std::optional<SonarObservation> evaluate_active_sonar(
         const Observer& sensor, const Target& target, const SonarSensorRuntime& sonar,
-        double d, double sim_time, const game_sensor_availability::Pair& pair_availability) {
+        double d, double sim_time, const GameDetectionEnvironment& environment,
+        const game_sensor_availability::Pair& pair_availability) {
     if (!pair_availability.active_sonar_due(sonar)) return std::nullopt;
-    const double probability = game_active_sonar_detection_probability(d, sonar.active_range_nm, target);
+    const double probability = game_active_sonar_detection_probability(d,
+        // The catalogue maximum stays an upper bound, as for passive search.
+        sonar.active_range_nm * std::min(1.0, acoustic_layer_factor(sensor, target, sonar.band,
+            sonar_streamed(sonar.array_type), environment)), target);
     if (probability <= 0.0) return std::nullopt;
     const double scan_time = sonar.active_scheduled_scan_sec >= 0.0
         ? sonar.active_scheduled_scan_sec : sim_time;
@@ -450,12 +466,14 @@ template<class Observer, class Target>
 std::optional<SonarObservation> evaluate_acoustic_intercept(
         const Observer& sensor, const Target& target, const SonarSensorRuntime& receiver,
         const std::vector<ActiveSonarEmitter>& emissions, double d, double sim_time,
+        const GameDetectionEnvironment& environment,
         const game_sensor_availability::Pair& pair_availability) {
     if (!pair_availability.acoustic_intercept_due(receiver)) return std::nullopt;
     double reach = 0.0;
     for (const auto& emission : emissions)
         if (emission.emitter_id == target.id)
-            reach = std::max(reach, emission.active_range_nm * GAME_ACOUSTIC_INTERCEPT_ADVANTAGE);
+            reach = std::max(reach, emission.active_range_nm * GAME_ACOUSTIC_INTERCEPT_ADVANTAGE *
+                acoustic_layer_factor(target, sensor, emission.band, emission.streamed, environment));
     const double probability = game_radar_detection_probability(
         d, std::min(reach, receiver.passive_range_nm));
     if (probability <= 0.0) return std::nullopt;
@@ -601,15 +619,15 @@ PairDetections evaluate_pair(const Observer& sensor, const Target& target,
             result.radar.push_back({i, *hit});
     for (const auto& sonar : sensor.sonars)
         if (auto hit = evaluate_passive_sonar(sensor, target, sonar, distance_nm,
-                now_sec, pair_availability))
+                now_sec, environment, pair_availability))
             result.passive_sonar.push_back(*hit);
     for (const auto& sonar : sensor.sonars)
         if (auto hit = evaluate_active_sonar(sensor, target, sonar, distance_nm,
-                now_sec, pair_availability))
+                now_sec, environment, pair_availability))
             result.active_sonar.push_back(*hit);
     for (const auto& receiver : sensor.sonars)
         if (auto hit = evaluate_acoustic_intercept(sensor, target, receiver,
-                availability.sonar_emissions, distance_nm, now_sec, pair_availability))
+                availability.sonar_emissions, distance_nm, now_sec, environment, pair_availability))
             result.passive_sonar.push_back(*hit);
     for (const auto& visual : sensor.visual_sensors)
         if (auto hit = evaluate_visual(sensor, target, visual, distance_nm, now_sec,
