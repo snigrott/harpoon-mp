@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 21;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 22;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -90,7 +90,9 @@ enum class WeaponControlStatus : uint8_t {
 };
 
 #pragma pack(push, 1)
-struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; uint8_t controllable = 0; char name[48]{}; float range_nm = 0.0f; uint8_t range_requires_emission = 0; };
+// The typical target a range ring is measured against (GR-023).
+enum class RangeBasis : uint8_t { None = 0, Ship = 1, Aircraft = 2, Submarine = 3 };
+struct SensorState { uint32_t sensor_id = 0; SensorFamily family = SensorFamily::None; EmconMode mode = EmconMode::Passive; uint8_t emitting = 0; uint8_t controllable = 0; char name[48]{}; float range_nm = 0.0f; uint8_t range_requires_emission = 0; RangeBasis range_basis = RangeBasis::None; float nominal_range_nm = 0.0f; /* Catalogue range; truth view only. */ };
 
 enum class EmconDisplayMode : uint8_t { Active = 0, Passive = 1, Intermittent = 2, Mixed = 3, Unavailable = 4 };
 
@@ -269,6 +271,8 @@ struct TrackState {
     uint16_t gun_ammo;
     uint8_t salvo_cooldown_sec;
     float weapon_range_nm;
+    float nominal_gun_range_nm;    // Catalogue ranges; truth view only.
+    float nominal_weapon_range_nm;
     // Harpoon surface radar detection envelopes for this platform, ordered:
     // Large, Medium, Small, Very Small, Stealthy. Friendly tracks only.
     float surface_radar_range_nm[5];

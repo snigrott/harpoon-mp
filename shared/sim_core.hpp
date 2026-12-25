@@ -3385,50 +3385,47 @@ private:
                 t.chaff_count = static_cast<uint8_t>(friendly ? e.chaff_count : 0);
                 t.chaff_active = (friendly && e.chaff_timer_sec > 0.0) ? 1 : 0;
                 t.gun_cooldown_sec = static_cast<uint8_t>(friendly ? std::ceil(e.gun_cooldown_sec) : 0);
-                t.gun_range_nm = static_cast<float>(friendly ? e.gun_range_nm : 0.0);
+                t.gun_range_nm = static_cast<float>(friendly ? gun_reach_nm(e) : 0.0);
                 t.missile_ammo = static_cast<uint8_t>(friendly ? e.ammo : 0);
                 t.alt_missile_ammo = static_cast<uint8_t>(friendly ? e.alt_ammo : 0);
                 t.gun_ammo = static_cast<uint16_t>(friendly ? e.gun_ammo : 0);
                 t.salvo_cooldown_sec = static_cast<uint8_t>(friendly ? std::ceil(e.salvo_cooldown_sec) : 0);
-                t.weapon_range_nm = static_cast<float>(friendly ? e.weapon_range_nm : 0.0);
+                t.weapon_range_nm = static_cast<float>(friendly ? anti_ship_reach_nm(e) : 0.0);
+                t.nominal_gun_range_nm = static_cast<float>(debug_truth ? e.gun_range_nm : 0.0);
+                t.nominal_weapon_range_nm = static_cast<float>(debug_truth ? std::max(e.weapon_range_nm, e.alt_weapon_range_nm) : 0.0);
                 if (friendly) {
                     auto add_sensor_state = [&](int id, SensorFamily family, EmconMode mode, bool emitting, bool controllable,
-                                                const char* name, double range_nm, bool range_requires_emission) {
+                                                const char* name, const RingRange& ring, bool range_requires_emission) {
                         if (id <= 0 || t.sensor_count >= MAX_TRACK_SENSORS) return;
                         SensorState& state = t.sensors[t.sensor_count++]; state.sensor_id = static_cast<uint32_t>(id);
                         state.family = family; state.mode = mode; state.emitting = emitting ? 1 : 0; state.controllable = controllable ? 1 : 0;
                         std::snprintf(state.name, sizeof(state.name), "%s", name ? name : "Sensor");
-                        state.range_nm = static_cast<float>(std::isfinite(range_nm) && range_nm > 0.0 ? range_nm : 0.0);
+                        const auto positive = [](double nm) { return static_cast<float>(std::isfinite(nm) && nm > 0.0 ? nm : 0.0); };
+                        state.range_nm = positive(ring.current_nm);
+                        state.range_basis = ring.basis;
+                        state.nominal_range_nm = debug_truth ? positive(ring.nominal_nm) : 0.0f;
                         state.range_requires_emission = range_requires_emission ? 1 : 0;
                     };
                     for (const auto& radar : e.radars) {
-                        const double surface_range = radar.surface_detection_nm[1];
-                        const double air_range = radar.air_detection_nm[1];
-                        const double ring_range = radar.surface_search && surface_range > 0.0
-                            ? game_radar_range(surface_range)
-                            : radar.air_search && air_range > 0.0
-                                ? game_radar_range(air_range) : radar.nominal_range_nm;
                         add_sensor_state(radar.sensor_id, SensorFamily::Radar,
                             radar.mode_overridden ? radar.operating_mode : e.emcon_mode,
                             radar.mode_overridden ? radar.active_emitting : e.radar_active,
-                            !e.radar_damaged, radar.name, ring_range, true);
+                            !e.radar_damaged, radar.name, radar_ring(e, radar), true);
                     }
                     for (const auto& sonar : e.sonars) {
                         const bool use_active_range = sonar.active_capable && sonar.active_emitting;
                         const bool use_passive_range = !use_active_range && sonar.passive_capable;
-                        const double ring_range = use_active_range ? sonar.active_range_nm
-                            : use_passive_range ? sonar.passive_range_nm : sonar.active_range_nm;
                         add_sensor_state(sonar.sensor_id, SensorFamily::Sonar,
                             sonar.operating_mode, sonar.active_emitting, sonar.active_capable,
-                            sonar.name, ring_range, !use_passive_range);
+                            sonar.name, sonar_ring(e, sonar, !use_passive_range), !use_passive_range);
                     }
                     for (const auto& receiver : e.esm_receivers) add_sensor_state(receiver.sensor_id, SensorFamily::ESM,
-                        EmconMode::Passive, false, false, receiver.name, 0.0, false);
+                        EmconMode::Passive, false, false, receiver.name, RingRange{}, false);
                     for (size_t sig = 0; sig < 5; ++sig) {
                         double best = 0.0;
                         for (const auto& radar : e.radars)
                             if (radar.surface_search)
-                                best = std::max(best, game_radar_range(radar.surface_detection_nm[sig]));
+                                best = std::max(best, radar_ring_nm(e, radar, sig, false));
                         t.surface_radar_range_nm[sig] = static_cast<float>(best);
                     }
                     t.active_sonar_range_nm = static_cast<float>(e.active_sonar_range_nm);
@@ -3515,11 +3512,104 @@ private:
     // can never be reassigned to a different contact during this simulation.
     std::set<uint64_t> issued_contact_handles;
 
-    // Nominal/eligibility range: scenario visibility and authored terrain
-    // restrictions apply here. Clutter depends on the target and is excluded.
-    double game_radar_range(double envelope) const {
-        return std::min(envelope * game_radar_visibility_scale,
-                        game_radar_visibility_limit_nm);
+    // GR-023: how far each system reaches now, against a typical target. These
+    // use only the unit's own state and the published weather. Land is left
+    // out: a ring that shrank near a terrain screen would reveal it.
+    struct RingRange { double current_nm = 0.0; double nominal_nm = 0.0; RangeBasis basis = RangeBasis::None; };
+    static constexpr double RING_AIRCRAFT_ALTITUDE_M = 3000.0;
+    static constexpr double RING_CONTACT_KTS = 8.0;
+
+    GameDetectionEnvironment ring_environment(const Entity& observer, const Entity& target) const {
+        auto result = evaluate_detection_environment(observer, target);
+        result.radar_terrain = result.esm_terrain = 1.0;
+        result.land_clutter = result.radar_size_step = 0;
+        result.relative_bearing_deg = 0.0;
+        return result;
+    }
+
+    double radar_ring_nm(const Entity& e, const RadarSensorRuntime& radar, size_t signature, bool aircraft) const {
+        Entity target{};
+        target.side = e.side; target.x_nm = e.x_nm; target.y_nm = e.y_nm;
+        if (aircraft) {
+            target.vertical.domain = OperatingDomain::Air;
+            target.vertical.altitude_m = RING_AIRCRAFT_ALTITUDE_M;
+        }
+        const auto environment = ring_environment(e, target);
+        if (!environment.electromagnetic_path) return 0.0; // Submerged.
+        return game_sensor_detection::radar_reach(radar, signature, aircraft, environment)
+            .ground_nm(environment.height_difference_m);
+    }
+
+    RingRange radar_ring(const Entity& e, const RadarSensorRuntime& radar) const {
+        constexpr size_t medium = static_cast<size_t>(RadarSignature::Medium);
+        if (radar.surface_search && radar.surface_detection_nm[medium] > 0.0)
+            return {radar_ring_nm(e, radar, medium, false), radar.surface_detection_nm[medium], RangeBasis::Ship};
+        if (radar.air_search && radar.air_detection_nm[medium] > 0.0)
+            return {radar_ring_nm(e, radar, medium, true), radar.air_detection_nm[medium], RangeBasis::Aircraft};
+        // Directors: the weapon checks use this range unchanged.
+        return {e.vertical.electromagnetic_exposed() ? radar.nominal_range_nm : 0.0, radar.nominal_range_nm, RangeBasis::None};
+    }
+
+    // The range for a 50% chance, as the rulebook lists it.
+    RingRange sonar_ring(const Entity& e, const SonarSensorRuntime& sonar, bool active) const {
+        RingRange ring;
+        ring.basis = sonar.submarine_search ? RangeBasis::Submarine : RangeBasis::Ship;
+        ring.nominal_nm = active ? sonar.active_range_nm : sonar.acoustic_intercept ? 0.0 : sonar.passive_range_nm;
+        if (ring.nominal_nm <= 0.0 || !sonar_array_ready(e, sonar)) return ring;
+        Entity target{};
+        target.side = e.side; target.x_nm = e.x_nm; target.y_nm = e.y_nm;
+        target.heading_deg = 45.0; // Neither end-on nor broadside.
+        target.speed_kts = RING_CONTACT_KTS;
+        target.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Medium;
+        target.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Noisy;
+        if (ring.basis == RangeBasis::Submarine) {
+            target.is_submarine = true;
+            target.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Quiet;
+            target.vertical.domain = OperatingDomain::Submerged;
+            target.vertical.depth_m = game_acoustic_layer::array_depth_m(thermal_layer,
+                sonar_streamed(sonar.array_type), e.is_submarine, e.vertical.depth_m); // Same side of the layer.
+        }
+        const auto environment = ring_environment(e, target);
+        namespace detection = game_sensor_detection;
+        const double own_speed = detection::sonar_searcher_speed(e, sonar);
+        ring.current_nm = !active
+            ? detection::passive_look(e, target, sonar, 0.0, sim_time, environment, {}).half_range_nm
+            : game_sonar::blind(own_speed) ? 0.0
+            : detection::active_half_range_nm(e, target, sonar.active_range_nm, sonar.band,
+                sonar_streamed(sonar.array_type), own_speed, environment);
+        return ring;
+    }
+
+    // How far a weapon can be used now; zero when it cannot be fired at all.
+    static double weapon_reach_nm(const Entity& ship, const WeaponInventoryItem& weapon) {
+        const bool gun = weapon.category == WeaponInventoryCategory::Gun;
+        if (weapon.quantity < (gun ? std::max(1, weapon.rounds_per_salvo) : 1)) return 0.0;
+        if (gun ? ship.vertical.depth_m >= game_vertical_motion::SURFACED_DEPTH_M
+                : !weapon.supported_by_current_employment_model ||
+                    ship.vertical.depth_m > game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M) return 0.0;
+        return weapon.director_required
+            ? std::min(weapon.max_range_nm, game_fire_control::director_reach_nm(ship, weapon.director_roles))
+            : weapon.max_range_nm;
+    }
+
+    static double gun_reach_nm(const Entity& ship) {
+        if (ship.weapon_inventory.empty()) return ship.gun_range_nm; // Units built without a catalogue.
+        double reach = 0.0;
+        for (const auto& weapon : ship.weapon_inventory)
+            if (weapon.category == WeaponInventoryCategory::Gun &&
+                game_weapon_employment::lists(weapon.target_domains, "surface"))
+                reach = std::max(reach, weapon_reach_nm(ship, weapon));
+        return reach;
+    }
+
+    static double anti_ship_reach_nm(const Entity& ship) {
+        if (ship.weapon_inventory.empty()) return ship.weapon_range_nm;
+        double reach = 0.0;
+        for (const auto& weapon : ship.weapon_inventory)
+            if (weapon.category == WeaponInventoryCategory::Missile &&
+                (weapon.catalogue_id == ship.weapon_catalogue_id || weapon.catalogue_id == ship.alt_weapon_catalogue_id))
+                reach = std::max(reach, weapon_reach_nm(ship, weapon));
+        return reach;
     }
 
 public:

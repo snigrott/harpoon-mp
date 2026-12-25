@@ -476,17 +476,19 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     const bool secondVisible = showLobs && t.esm_bearing_count >= 2 &&
         bearingVisible(secondBearing.x, secondBearing.y, secondBearing.degrees);
     // Rings follow the unit under command, so they stay while a contact is selected.
-    const bool ownRings = !debugView_ && own_range_ring_eligible(t, historical);
+    const bool ownRings = own_range_ring_eligible(t, historical);
+    auto ringOptions = rangeDisplayOptions_;
+    ringOptions.theoretical = debugView_;
     // A larger circle than this shows no more than a corner of itself.
     const double visibleNm = std::max({std::min(pos.x(), width() - pos.x()),
                                        std::min(pos.y(), height() - pos.y()), 0.0}) / pixelsPerNm_;
-    const auto rings = ownRings ? map_range_rings(t, t.id == controlledId_, rangeDisplayOptions_, visibleNm)
+    const auto rings = ownRings ? map_range_rings(t, t.id == controlledId_, ringOptions, visibleNm)
         : std::vector<RangeRing>{};
     bool ringVisible = false;
     if (ownRings) {
         for (const auto& ring : rings)
-            ringVisible |= ring_intersects_viewport(pos.x(), pos.y(), ring.radius_nm * pixelsPerNm_,
-                                         0, 0, width(), height());
+            for (double nm : {ring.radius_nm, ring.nominal_nm})
+                ringVisible |= ring_intersects_viewport(pos.x(), pos.y(), nm * pixelsPerNm_, 0, 0, width(), height());
     }
     if (!ringVisible &&
         !contact_visible(t, symbolVisible || areaVisible, firstVisible, secondVisible, contactDisplayOptions_)) return;
@@ -549,6 +551,11 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             }
         };
         for (const auto& ring : rings) {
+            // God mode: the catalogue range beside the current one.
+            if (ringOptions.theoretical && std::abs(ring.nominal_nm - ring.radius_nm) > 0.05 &&
+                ring_intersects_viewport(pos.x(), pos.y(), ring.nominal_nm * pixelsPerNm_, 0, 0, width(), height()))
+                drawRing(ring.nominal_nm, ring.label + " theoretical", QPen(QColor(190, 170, 255, 150), 1.0, Qt::DotLine));
+            if (!range_ring_should_draw(ring)) continue;
             if (!ring_intersects_viewport(pos.x(), pos.y(), ring.radius_nm * pixelsPerNm_,
                                           0, 0, width(), height())) continue;
             const bool inactive = ring.state == RangeRingState::Inactive;
@@ -556,7 +563,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                 case RangeRingKind::Radar:
                     drawRing(ring.radius_nm, ring.label, QPen(QColor(205, 216, 221, 165), 1.2, Qt::DashLine)); break;
                 case RangeRingKind::Sonar:
-                    drawRing(ring.radius_nm, ring.label, QPen(QColor(80, 255, 120, inactive ? 75 : 170), 1.2, inactive ? Qt::DashLine : Qt::SolidLine)); break;
+                    drawRing(ring.radius_nm, ring.label, QPen(QColor(80, 255, 120, inactive ? 75 : 170), 1.2, ring.listening ? Qt::DotLine : inactive ? Qt::DashLine : Qt::SolidLine)); break;
                 case RangeRingKind::Gun:
                     drawRing(ring.radius_nm, ring.label, QPen(QColor(222, 184, 148, 200), 1.2, Qt::DashDotLine)); break;
                 case RangeRingKind::WeaponLimit:

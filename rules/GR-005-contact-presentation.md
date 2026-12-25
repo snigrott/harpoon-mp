@@ -55,6 +55,8 @@ describes color-coded arcs/circles and visibility/merge controls. Neither
 reference establishes a requirement for numerical text on every ring.
 Harpoon MP uses its own compact category + radius annotation in nautical miles.
 
+> **Superseded in part by [GR-023](GR-023-range-rings.md):** ring distances now follow current conditions.
+
 - The existing selected friendly unit's radar, sonar, gun and weapon-limit rings
   retain their colors, visibility conditions and radius calculations.
 - Radar annotation identifies the existing medium-category display envelope.
