@@ -2187,7 +2187,7 @@ private:
                 detected = persisted_contact != nullptr;
                 if (persisted_contact) {
                     classified = persisted_contact->classified;
-                    bearing_only = persisted_contact->kind == ContactKind::EsmLob || persisted_contact->kind == ContactKind::SonarBearing;
+                    bearing_only = !is_positional(persisted_contact->kind);
                     bearing_deg = persisted_contact->bearing_deg;
                     bearing_origin_x = persisted_contact->bearing_origin_x_nm;
                     bearing_origin_y = persisted_contact->bearing_origin_y_nm;
@@ -2196,6 +2196,16 @@ private:
                     bearing2_origin_y = persisted_contact->bearing2_origin_y_nm;
                     esm_bearing_count = persisted_contact->esm_bearing_count;
                     esm_lob_max_range = persisted_contact->esm_lob_max_range_nm;
+                    // Another sensor's bearing is published without ESM
+                    // provenance; retained ESM geometry stays server-side.
+                    if (is_non_esm_bearing(persisted_contact->kind)) {
+                        bearing_deg = persisted_contact->lob_bearing_deg;
+                        bearing_origin_x = persisted_contact->lob_origin_x_nm;
+                        bearing_origin_y = persisted_contact->lob_origin_y_nm;
+                        bearing2_deg = bearing2_origin_x = bearing2_origin_y = 0.0;
+                        esm_bearing_count = 0;
+                        esm_lob_max_range = 0.0;
+                    }
                 }
             }
 
@@ -2234,7 +2244,7 @@ private:
                 t.motion_known = friendly ? 1 :
                     (persisted_contact && persisted_contact->motion_known ? 1 : 0);
                 t.solution = friendly ? ContactSolution::Exact :
-                    (persisted_contact && (persisted_contact->kind == ContactKind::EsmLob || persisted_contact->kind == ContactKind::SonarBearing) ? ContactSolution::BearingOnly :
+                    (persisted_contact && bearing_only ? ContactSolution::BearingOnly :
                      persisted_contact && (persisted_contact->kind == ContactKind::PassiveFix || persisted_contact->kind == ContactKind::SonarFix) ? ContactSolution::PassiveFix :
                      persisted_contact && persisted_contact->kind == ContactKind::ActiveSonarEcho ? ContactSolution::ActiveSonarEcho :
                      ContactSolution::RadarTrack);
@@ -2246,7 +2256,7 @@ private:
                 t.bearing_origin_x_nm = static_cast<float>(bearing_origin_x);
                 t.bearing_origin_y_nm = static_cast<float>(bearing_origin_y);
                 t.esm_bearing_count = esm_bearing_count;
-                t.esm_live_bearing_count = persisted_contact
+                t.esm_live_bearing_count = persisted_contact && esm_bearing_count
                     ? persisted_contact->esm_live_bearing_count : 0;
                 if (persisted_contact && esm_bearing_count >= 1) {
                     t.esm_observer1_id = persisted_contact->esm_sensor1_id;

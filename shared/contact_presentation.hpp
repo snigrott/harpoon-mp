@@ -103,6 +103,12 @@ inline bool show_historical_contact(bool current, const ContactDisplayOptions& o
     return !current && options.historical_contacts;
 }
 
+// A bearing-only contact from any other sensor has one line of bearing and no
+// ESM provenance.
+inline bool has_non_esm_bearing(const TrackState& track) {
+    return track.solution == ContactSolution::BearingOnly && track.esm_bearing_count == 0;
+}
+
 // The default map draws only geometry needed to represent the selected solution.
 inline bool show_esm_geometry(const TrackState& track, const ContactDisplayOptions& options = {}) {
     return (track.solution == ContactSolution::BearingOnly && options.bearing_only_contacts) ||
@@ -182,6 +188,6 @@ inline bool contact_visible(const TrackState& track, bool symbol_visible,
                             const ContactDisplayOptions& options = {}) {
     return (track.solution != ContactSolution::BearingOnly && symbol_visible) ||
            (show_esm_geometry(track, options) &&
-            ((track.esm_bearing_count >= 1 && first_bearing_visible) ||
+            (((track.esm_bearing_count >= 1 || has_non_esm_bearing(track)) && first_bearing_visible) ||
              (track.esm_bearing_count >= 2 && second_bearing_visible)));
 }

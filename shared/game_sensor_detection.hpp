@@ -76,8 +76,9 @@ struct RadarObservation {
     double measured_range_nm = 0.0;
     double measured_bearing_deg = 0.0;
     // Provisional one-sigma measurement errors; replace only with validated data.
-    double range_sigma_nm = 0.20;
-    double bearing_sigma_deg = 0.20;
+    // They match evaluate_radar()'s uniform errors of up to 0.2 nm and 0.2 deg.
+    double range_sigma_nm = 0.12;
+    double bearing_sigma_deg = 0.12;
     double detection_probability = 0.0;
     double detection_roll = 0.0;
 };
@@ -275,12 +276,14 @@ std::optional<RadarObservation> evaluate_radar(
     const double true_bearing = std::fmod(
         std::atan2(dx, dy) * 180.0 / 3.14159265358979323846 + 360.0,
         360.0);
-    const uint32_t noise_key = target.id * 31u +
-        static_cast<uint32_t>(radar.sensor_id) * 17u + sensor.id * 13u;
-    const double range_error_nm =
-        (static_cast<int>(noise_key % 5u) - 2) * 0.1;
-    const double bearing_error_deg =
-        (static_cast<int>((noise_key / 5u) % 5u) - 2) * 0.1;
+    // Independent errors for every scan, so repeated looks really do average
+    // out, but reproducible for the same target, platform, sensor and scan.
+    const auto uniform_error = [&](uint32_t salt, double limit) {
+        return limit * (2.0 * game_radar_detection_roll(target.id, sensor.id,
+            radar.sensor_id ^ static_cast<int>(salt), scheduled_scan_time(radar, sim_time)) - 1.0);
+    };
+    const double range_error_nm = uniform_error(0x10000000u, 0.2);
+    const double bearing_error_deg = uniform_error(0x08000000u, 0.2);
     RadarObservation observation{};
     observation.observer_id = sensor.id;
     observation.sensor_id = radar.sensor_id;
