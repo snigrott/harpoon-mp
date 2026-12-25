@@ -18,6 +18,7 @@
 struct GameSensorFactors {
     double radar = 1.0;
     double esm = 1.0;
+    double visual = 1.0; // Scales sighting range.
 };
 
 struct GameTerrainScreen {
@@ -89,6 +90,10 @@ struct GameDetectionEnvironment {
     double radar_visibility_scale = 1.0;
     double radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
     double esm_weather = 1.0;
+    // Eyesight needs no antenna mast, so it has its own path and horizon.
+    bool visual_path = false;
+    double visual_horizon_nm = std::numeric_limits<double>::infinity();
+    double visual_weather = 1.0;
 
     double radar_range(double envelope) const {
         return std::min(envelope * radar_visibility_scale, radar_visibility_limit_nm);
@@ -146,10 +151,10 @@ struct GameSensorEnvironment {
         if (!config.is_object())
             throw std::runtime_error("game_sensor_environment must be an object");
         result.rain = config.value("rain", std::string("none"));
-        if (result.rain == "none") result.weather = {1.0, 1.0};
-        else if (result.rain == "light") result.weather = {0.90, 0.95};
-        else if (result.rain == "moderate") result.weather = {0.75, 0.85};
-        else if (result.rain == "heavy") result.weather = {0.50, 0.70};
+        if (result.rain == "none") result.weather = {1.0, 1.0, 1.0};
+        else if (result.rain == "light") result.weather = {0.90, 0.95, 0.70};
+        else if (result.rain == "moderate") result.weather = {0.75, 0.85, 0.40};
+        else if (result.rain == "heavy") result.weather = {0.50, 0.70, 0.20};
         else throw std::runtime_error("unknown game rain category: " + result.rain);
         const auto screens = config.value("terrain_screens", nlohmann::json::array());
         if (!screens.is_array())

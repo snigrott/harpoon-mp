@@ -14,12 +14,12 @@ Add optional scenario-authored visibility modifiers to the existing observation 
 
 The scenario-wide rain setting has four initial game categories:
 
-| Rain | Radar detection-probability factor | ESM game envelope factor |
-|---|---:|---:|
-| none | 1.00 | 1.00 |
-| light | 0.90 | 0.95 |
-| moderate | 0.75 | 0.85 |
-| heavy | 0.50 | 0.70 |
+| Rain | Radar detection-probability factor | ESM game envelope factor | Visual range factor (GR-016) |
+|---|---:|---:|---:|
+| none | 1.00 | 1.00 | 1.00 |
+| light | 0.90 | 0.95 | 0.70 |
+| moderate | 0.75 | 0.85 | 0.40 |
+| heavy | 0.50 | 0.70 | 0.20 |
 
 The radar factor multiplies the per-sweep detection probability after the target passes radar eligibility checks; it does not shrink the nominal radar envelope. The ESM factor continues to scale ESM reach. These are explicitly provisional balancing choices, not frequency-specific loss measurements or real-world propagation data. Existing weather, visibility_nm and sea_state metadata are not interpreted as sensor-performance inputs.
 

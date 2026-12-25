@@ -132,6 +132,7 @@ struct Entity {
     std::vector<SonarSensorRuntime> sonars;
     RadarSignature radar_signature = RadarSignature::Medium;
     std::vector<RadarSensorRuntime> radars;
+    std::vector<VisualSensorRuntime> visual_sensors; // GR-016; catalogue platforms only.
     // GR-001: independent game category, never inferred from signature.
     GameHorizonCategory game_horizon_category = GameHorizonCategory::Standard;
     GameVerticalState vertical;
@@ -296,6 +297,70 @@ public:
     // Server-only readout of the current side-owned contact knowledge lineage.
     // This is diagnostic presentation only: it does not assess, mutate, or
     // share contact knowledge and never reads target truth unless PID is set.
+    // One line per contact for the server console: how far each contact has
+    // progressed, and what is still missing. Server-only, and like the lineage
+    // below it names a platform only after the side has identified it.
+    struct ContactProgress {
+        Side side = Side::Neutral;
+        uint32_t track_number = 0;
+        ContactAffiliation affiliation = ContactAffiliation::Unknown;
+        std::string text;     // CONTACT 01 > SKUNK 01 > SS Neverskink (NEUTRAL)
+        std::string evidence; // Sensor families currently held, e.g. "radar, visual"
+    };
+    std::vector<ContactProgress> contact_progress() const {
+        std::vector<ContactProgress> result;
+        for (const Side side : {Side::Blue, Side::Red, Side::Neutral}) {
+            const auto& contacts = side == Side::Blue ? blue_contacts :
+                side == Side::Red ? red_contacts : neutral_contacts;
+            const auto side_logs = platform_contacts.find(side);
+            const size_t first = result.size();
+            for (const auto& [target_id, contact] : contacts) {
+                const auto designation = [&](const std::string& type) {
+                    const std::string full = contact_designators.format(type, contact.track_number);
+                    char number[16]{};
+                    std::snprintf(number, sizeof(number), " %02u", contact.track_number);
+                    return full.substr(0, full.rfind('-')) + number;
+                };
+                ContactProgress progress;
+                progress.side = side;
+                progress.track_number = contact.track_number;
+                progress.affiliation = contact.affiliation;
+                progress.text = designation("unknown") + " > " +
+                    (contact.classified && contact.contact_type != "unknown"
+                        ? designation(contact.contact_type) : std::string("unclassified"));
+                const Entity* target = contact.platform_identified ? find_by_id(target_id) : nullptr;
+                progress.text += std::string(" > ") + (target ? target->name :
+                    contact.platform_identified ? "identified" : "not identified");
+                progress.text += contact.affiliation == ContactAffiliation::Friendly ? " (FRIENDLY)" :
+                    contact.affiliation == ContactAffiliation::Neutral ? " (NEUTRAL)" :
+                    contact.affiliation == ContactAffiliation::Hostile ? " (HOSTILE)" : " (UNKNOWN)";
+                bool radar = false, esm = false, sonar = false, echo = false,
+                     intercept = false, visual = false;
+                if (side_logs != platform_contacts.end())
+                    for (const auto& [observer_id, targets] : side_logs->second) {
+                        (void)observer_id;
+                        const auto local = targets.find(target_id);
+                        if (local == targets.end()) continue;
+                        radar |= !local->second.radar_observations.empty();
+                        esm |= !local->second.esm_observations.empty();
+                        echo |= !local->second.active_sonar_observations.empty();
+                        visual |= !local->second.visual_observations.empty();
+                        for (const auto& sample : local->second.sonar_observations)
+                            (sample.kind == SonarObservationKind::AcousticIntercept ? intercept : sonar) = true;
+                    }
+                for (const auto& [held, name] : {std::pair{radar, "radar"}, {esm, "ESM"},
+                        {sonar, "sonar"}, {echo, "echo"}, {intercept, "intercept"}, {visual, "visual"}})
+                    if (held) progress.evidence += (progress.evidence.empty() ? "" : ", ") + std::string(name);
+                result.push_back(std::move(progress));
+            }
+            std::sort(result.begin() + static_cast<std::ptrdiff_t>(first), result.end(),
+                [](const ContactProgress& a, const ContactProgress& b) {
+                    return a.track_number < b.track_number;
+                });
+        }
+        return result;
+    }
+
     std::vector<std::string> contact_lineage_diagnostics() const {
         std::vector<std::string> lines;
         for (const Side side : {Side::Blue, Side::Red, Side::Neutral}) {
@@ -340,6 +405,9 @@ public:
                         if (local->second.classified && !local->second.classification_reason.empty())
                             line << " | CLASSIFIED_BY[observer#" << observer_id << "]{"
                                  << local->second.classification_reason << "}";
+                        if (local->second.platform_identified)
+                            line << " | IDENTIFIED_BY[observer#" << observer_id << "]{"
+                                 << local->second.identification_reason << "}";
                     }
                 }
 
@@ -357,10 +425,14 @@ public:
                             sources.push_back("ESM#" + std::to_string(sample.receiver_sensor_id) +
                                               "@" + std::to_string(observer_id));
                         for (const auto& sample : local->second.sonar_observations)
-                            sources.push_back("SONAR-P#" + std::to_string(sample.sensor_id) +
+                            sources.push_back((sample.kind == SonarObservationKind::AcousticIntercept
+                                                  ? "INTERCEPT#" : "SONAR-P#") + std::to_string(sample.sensor_id) +
                                               "@" + std::to_string(observer_id));
                         for (const auto& sample : local->second.active_sonar_observations)
                             sources.push_back("SONAR-A#" + std::to_string(sample.sensor_id) +
+                                              "@" + std::to_string(observer_id));
+                        for (const auto& sample : local->second.visual_observations)
+                            sources.push_back("VISUAL#" + std::to_string(sample.sensor_id) +
                                               "@" + std::to_string(observer_id));
                     }
                 }
@@ -738,6 +810,9 @@ public:
                 };
                 // Minimal Harpoon V runtime fit: derive usable search/ESM ranges and
                 // surface-combat weapons from the ship's referenced JSON records.
+                VisualSensorRuntime lookout{};
+                std::snprintf(lookout.name, sizeof(lookout.name), "Lookout");
+                ent.visual_sensors.push_back(lookout);
                 for (const auto& ref : ship.value("sensors", nlohmann::json::array())) {
                     const int sensor_id = ref.at("sensor_id").get<int>();
                     const auto it = sensors.find(sensor_id);
@@ -827,15 +902,39 @@ public:
                             !std::isfinite(receiver.scan_interval_sec) ||
                             receiver.scan_interval_sec <= 0.0)
                             throw std::runtime_error("invalid ESM range, bearing_error_deg, or scan interval for sensor " + std::to_string(sensor_id));
+                        const auto capabilities = source.value("capabilities", nlohmann::json::array());
+                        const auto listed = [&](const char* value) {
+                            return std::find(capabilities.begin(), capabilities.end(), value) != capabilities.end();
+                        };
+                        receiver.radar_band = !listed("hf_df") ||
+                            listed("radar_warning") || listed("emitter_detection");
                         const std::string esm_name = sensor.value("name", std::string("ESM"));
                         std::snprintf(receiver.name, sizeof(receiver.name), "%s", esm_name.c_str());
                         ent.esm_receivers.push_back(receiver);
                         // Retain the maximum only for legacy status/display fields.
-                        if (range >= ent.esm_range_nm) {
+                        if (receiver.radar_band && range >= ent.esm_range_nm) {
                             ent.esm_error_deg = receiver.bearing_error_deg;
                             ent.esm_generation = receiver.generation;
                             ent.esm_range_nm = range;
                             std::snprintf(ent.esm_sensor_name, sizeof(ent.esm_sensor_name), "%s", esm_name.c_str());
+                        }
+                    }
+                    if (category == "electro_optical") {
+                        // Only general visual search; director cameras need a cue.
+                        const auto source = sensor.value("source_parameters", nlohmann::json::object());
+                        const auto capabilities = source.value("capabilities", nlohmann::json::array());
+                        if (std::find(capabilities.begin(), capabilities.end(), "visual_search") != capabilities.end()) {
+                            VisualSensorRuntime optic{};
+                            optic.sensor_id = sensor_id;
+                            optic.lookout = false;
+                            optic.max_range_nm = range;
+                            optic.scan_interval_sec = optional_number(source, "scan_interval_sec", 10.0);
+                            if (!std::isfinite(range) || range < 0.0 ||
+                                !std::isfinite(optic.scan_interval_sec) || optic.scan_interval_sec <= 0.0)
+                                throw std::runtime_error("invalid optic range or scan interval for sensor " + std::to_string(sensor_id));
+                            std::snprintf(optic.name, sizeof(optic.name), "%s",
+                                sensor.value("name", std::string("Optic")).c_str());
+                            ent.visual_sensors.push_back(optic);
                         }
                     }
                     if (category == "sonar") {
@@ -861,6 +960,7 @@ public:
                         };
                         runtime.surface_search = has_capability("surface_search");
                         runtime.submarine_search = has_capability("submarine_search");
+                        runtime.acoustic_intercept = has_capability("acoustic_intercept");
                         if (has_capability("hull_mounted")) runtime.array_type = SonarArrayType::Hull;
                         else if (has_capability("towed_array")) runtime.array_type = SonarArrayType::Towed;
                         else if (has_capability("flank_array")) runtime.array_type = SonarArrayType::Flank;
@@ -2187,7 +2287,7 @@ private:
                 detected = persisted_contact != nullptr;
                 if (persisted_contact) {
                     classified = persisted_contact->classified;
-                    bearing_only = persisted_contact->kind == ContactKind::EsmLob || persisted_contact->kind == ContactKind::SonarBearing;
+                    bearing_only = !is_positional(persisted_contact->kind);
                     bearing_deg = persisted_contact->bearing_deg;
                     bearing_origin_x = persisted_contact->bearing_origin_x_nm;
                     bearing_origin_y = persisted_contact->bearing_origin_y_nm;
@@ -2196,6 +2296,16 @@ private:
                     bearing2_origin_y = persisted_contact->bearing2_origin_y_nm;
                     esm_bearing_count = persisted_contact->esm_bearing_count;
                     esm_lob_max_range = persisted_contact->esm_lob_max_range_nm;
+                    // Another sensor's bearing is published without ESM
+                    // provenance; retained ESM geometry stays server-side.
+                    if (is_non_esm_bearing(persisted_contact->kind)) {
+                        bearing_deg = persisted_contact->lob_bearing_deg;
+                        bearing_origin_x = persisted_contact->lob_origin_x_nm;
+                        bearing_origin_y = persisted_contact->lob_origin_y_nm;
+                        bearing2_deg = bearing2_origin_x = bearing2_origin_y = 0.0;
+                        esm_bearing_count = 0;
+                        esm_lob_max_range = 0.0;
+                    }
                 }
             }
 
@@ -2234,8 +2344,8 @@ private:
                 t.motion_known = friendly ? 1 :
                     (persisted_contact && persisted_contact->motion_known ? 1 : 0);
                 t.solution = friendly ? ContactSolution::Exact :
-                    (persisted_contact && (persisted_contact->kind == ContactKind::EsmLob || persisted_contact->kind == ContactKind::SonarBearing) ? ContactSolution::BearingOnly :
-                     persisted_contact && (persisted_contact->kind == ContactKind::PassiveFix || persisted_contact->kind == ContactKind::SonarFix) ? ContactSolution::PassiveFix :
+                    (persisted_contact && bearing_only ? ContactSolution::BearingOnly :
+                     persisted_contact && (persisted_contact->kind == ContactKind::PassiveFix || persisted_contact->kind == ContactKind::SonarFix || persisted_contact->kind == ContactKind::VisualSighting) ? ContactSolution::PassiveFix :
                      persisted_contact && persisted_contact->kind == ContactKind::ActiveSonarEcho ? ContactSolution::ActiveSonarEcho :
                      ContactSolution::RadarTrack);
                 t.fcs_quality = persisted_contact ? persisted_contact->fcs_quality : FireControlQuality::None;
@@ -2246,7 +2356,7 @@ private:
                 t.bearing_origin_x_nm = static_cast<float>(bearing_origin_x);
                 t.bearing_origin_y_nm = static_cast<float>(bearing_origin_y);
                 t.esm_bearing_count = esm_bearing_count;
-                t.esm_live_bearing_count = persisted_contact
+                t.esm_live_bearing_count = persisted_contact && esm_bearing_count
                     ? persisted_contact->esm_live_bearing_count : 0;
                 if (persisted_contact && esm_bearing_count >= 1) {
                     t.esm_observer1_id = persisted_contact->esm_sensor1_id;
@@ -2463,13 +2573,25 @@ private:
             observer.vertical, observer.game_horizon_category,
             target.vertical, target.game_horizon_category,
             game_horizon_catalog, game_surface_horizon_scale_nm);
+        // Sight needs no antenna mast: a raised periscope is enough.
+        auto observer_eye = observer.vertical, target_shape = target.vertical;
+        observer_eye.em_mast_deployed = observer_eye.domain == OperatingDomain::Periscope;
+        target_shape.em_mast_deployed = target_shape.domain == OperatingDomain::Periscope;
+        auto sight = GameSensorEnvironment::evaluate_horizon(
+            observer_eye, observer.game_horizon_category,
+            target_shape, target.game_horizon_category,
+            game_horizon_catalog, game_surface_horizon_scale_nm);
+        // Spotting a periscope head is not modelled.
+        sight.applicable = sight.applicable && target_shape.domain != OperatingDomain::Periscope;
         const auto terrain = game_sensor_environment.terrain_factors(
             observer.x_nm, observer.y_nm, target.x_nm, target.y_nm, horizon.near_surface_pair);
         return {observer.vertical.domain, target.vertical.domain, horizon.applicable,
             terrain.radar, terrain.esm,
             std::clamp(game_sensor_environment.weather.radar, 0.0, 1.0),
             horizon.limit_nm, game_radar_visibility_scale,
-            game_radar_visibility_limit_nm, game_sensor_environment.weather.esm};
+            game_radar_visibility_limit_nm, game_sensor_environment.weather.esm,
+            sight.applicable && terrain.radar > 0.0, sight.limit_nm,
+            game_sensor_environment.weather.visual};
     }
 
     // Phase-local metadata identifies a successful physical radar without
@@ -2491,7 +2613,7 @@ private:
             platform_environment.push_back(evaluate_platform_environment(platform.vertical));
         auto availability = game_sensor_availability::prepare(
             entities, platform_environment, sim_time);
-        active_sonar_emissions = std::move(availability.sonar_emissions);
+        active_sonar_emissions = availability.sonar_emissions; // Intercept receivers still read it.
         DetectionEvidencePhase reports;
         for (Side viewer_side : {Side::Blue, Side::Red, Side::Neutral}) {
             auto& side_reports = reports[viewer_side];
@@ -2628,6 +2750,9 @@ private:
     void apply_side_knowledge(Side side, const game_side_knowledge::Assessments& knowledge,
                               std::map<uint32_t, SideContact>& contacts) {
         std::map<uint32_t, std::string> previous;
+        std::set<uint32_t> identified;
+        for (const auto& [id, contact] : contacts)
+            if (contact.platform_identified) identified.insert(id);
         for (const auto& [id, contact] : contacts)
             previous.emplace(id, contact.classified ? contact.contact_type : "unknown");
         game_side_knowledge::apply(knowledge, contacts);
@@ -2641,6 +2766,15 @@ private:
             const std::string server_msg = client_msg + " [ENTITY #" + std::to_string(id) +
                 " TRUE: " + (truth ? truth->name : "UNKNOWN") + "]";
             log_side_sensor_event(side, client_msg.c_str(), server_msg.c_str());
+        }
+        for (const auto& [id, contact] : contacts) {
+            const Entity* target = find_by_id(id);
+            if (!contact.platform_identified || identified.count(id) || !target) continue;
+            const std::string message = std::string("IDENTIFIED [") + side_str(side) + "]: " +
+                contact_designators.format(contact.contact_type, contact.track_number) +
+                " is " + target->name;
+            log_side_sensor_event(side, message.c_str(),
+                (message + " [ENTITY #" + std::to_string(id) + "]").c_str());
         }
     }
 

@@ -54,6 +54,7 @@ std::vector<EvidenceVote> domain_votes(const PlatformContactRecord& contact,
                                const std::map<int, uint32_t>& confirmations,
                                const char* family) {
         for (const auto& sample : samples) {
+            if (sample.kind == SonarObservationKind::AcousticIntercept) continue;
             const auto count = confirmations.find(sample.sensor_id);
             if (count == confirmations.end() || count->second < 2) continue;
             const auto sensor = std::find_if(observer->sonars.begin(), observer->sonars.end(),
@@ -69,6 +70,11 @@ std::vector<EvidenceVote> domain_votes(const PlatformContactRecord& contact,
     };
     add_sonar(contact.sonar_observations, contact.passive_sonar_observation_counts, "SONAR-P");
     add_sonar(contact.active_sonar_observations, contact.active_sonar_observation_counts, "SONAR-A");
+
+    // One look tells a flying target from one on the water.
+    for (const auto& sample : contact.visual_observations)
+        votes.push_back({sample.airborne ? "air" : "surface",
+            "VISUAL#" + std::to_string(sample.sensor_id) + " sighting"});
     return votes;
 }
 
@@ -91,6 +97,12 @@ void assess_classification(PlatformContactRecord& contact,
     } else if (domains.size() > 1) {
         // Conflicting domain-specific observations remain unclassified.
         reason = "ambiguous conflicting domain evidence";
+    } else if (std::any_of(contact.sonar_observations.begin(), contact.sonar_observations.end(),
+            [](const SonarObservation& sample) {
+                return sample.kind == SonarObservationKind::AcousticIntercept;
+            })) {
+        assessed = "emitter";
+        reason = "acoustic intercept of an active sonar";
     } else if (!contact.esm_observations.empty()) {
         // ESM alone establishes an emitting source, not its platform type,
         // missile status, affiliation, or identity.
@@ -123,7 +135,16 @@ inline void assess_affiliation(PlatformContactRecord& contact) {
 }
 
 inline void assess_identification(PlatformContactRecord& contact) {
-    (void)contact; // PID remains independent and is not inferred from domain.
+    // Positive identification needs an observation that recognized the platform.
+    // It is never inferred from domain, emitter, motion or affiliation, and is
+    // not withdrawn when the target later moves out of recognition range.
+    if (contact.platform_identified) return;
+    for (const auto& sample : contact.visual_observations) {
+        if (!sample.recognized) continue;
+        contact.platform_identified = true;
+        contact.identification_reason = "VISUAL#" + std::to_string(sample.sensor_id) + " recognition";
+        return;
+    }
 }
 
 template<class Platforms>

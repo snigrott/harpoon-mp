@@ -552,8 +552,13 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         c.setAlphaF(c.alphaF() * opacity);
         return c;
     };
-    if (showLobs && t.esm_bearing_count > 0) {
-        const double lobNm = std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
+    const bool otherBearing = has_non_esm_bearing(t);
+    if (showLobs && (t.esm_bearing_count > 0 || otherBearing)) {
+        // A sonar bearing has no published reach; draw it to its plot anchor.
+        const double lobNm = otherBearing ? 10.0
+            : std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
+        const bool firstLive = !historical &&
+            (otherBearing ? t.solution_age_sec <= 30.0f : t.esm_live_bearing_count >= 1);
         auto drawBearing = [&](double x, double y, double degrees, bool live) {
             const QPointF origin = worldToScreen(x, y);
             const double br = degrees * Pi / 180.0;
@@ -574,7 +579,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         };
         // A remaining live first LOB may coexist with a retained passive fix.
         const QPointF labelPos = drawBearing(firstBearing.x, firstBearing.y,
-            firstBearing.degrees, !historical && t.esm_live_bearing_count >= 1);
+            firstBearing.degrees, firstLive);
         if (t.esm_bearing_count >= 2)
             drawBearing(secondBearing.x, secondBearing.y,
                 secondBearing.degrees, !historical && t.esm_live_bearing_count >= 2);

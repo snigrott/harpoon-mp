@@ -1301,7 +1301,9 @@ void MainWindow::refreshInspector() {
 }
 
 void MainWindow::appendEvent(const QString& event) {
-    eventLog_->appendPlainText(QDateTime::currentDateTime().toString("HH:mm:ss") + "  " + event);
+    const QString line = QDateTime::currentDateTime().toString("HH:mm:ss") + "  " + event;
+    eventLog_->appendPlainText(line);
+    std::fprintf(stderr, "[EVENT] %s\n", line.toUtf8().constData()); // Client log file.
 }
 
 void MainWindow::showDatabaseMaintenance() {

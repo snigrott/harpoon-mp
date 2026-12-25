@@ -124,4 +124,6 @@ On the server computer, run `./build/sim_server scenarios/default.json`. On desk
 
 On a Windows host, allow the server through Windows Defender Firewall when prompted, for private networks only. If no prompt appears, run this once in an administrator PowerShell: `New-NetFirewallRule -DisplayName "Harpoon MP server" -Direction Inbound -Protocol UDP -LocalPort 7777 -Profile Private -Action Allow`. Local play needs no rule.
 
-Server logs are written under `logs/`; fatal-signal diagnostics use `logs/harpoon-crash.log`. The foreground server renders its ANSI dashboard in a sufficiently large interactive terminal. Press Ctrl-C to stop the server.
+Server logs are written under `logs/`; fatal-signal diagnostics use `logs/harpoon-crash.log`. The foreground server renders its ANSI dashboard in a sufficiently large interactive terminal. Press Ctrl-C to stop the server. Its contact list shows one line per contact ([GR-016](../rules/GR-016-visual-detection-and-identification.md)); periodic traces, per-scan observations and full lineage go to the log file only.
+
+The desktop client prints nothing to the console. Its diagnostics and side events go to `logs/client-<side>-<time>.log`, or to the file named by `HARPOON_CLIENT_LOG`.

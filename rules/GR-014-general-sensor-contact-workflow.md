@@ -97,6 +97,17 @@ A platform must not gain knowledge solely because another friendly platform dete
 - A single ESM LOB is bearing evidence and must not invent a positional fix.
 - Update solution quality and uncertainty.
 - Grow uncertainty while a track is being predicted without a new positional observation.
+
+**Track filter.** One constant-velocity Kalman filter per side track serves every positional family (radar, ESM fix, sonar fix, active echo). Rules:
+- When several families measure a position in one phase, the most precise fresh measurement corrects the track. Held ESM geometry is never treated as a fresh measurement and never blocks one.
+- Course and speed are published only when resolved: one-sigma speed error within 10 kt or a quarter of the estimated speed. A 5-second radar needs roughly 45 seconds for a ship and 20 seconds for an aircraft.
+- A track is dead-reckoned for at most 60 seconds without a positional measurement. Its motion is then unknown, and its uncertainty keeps growing at the speed it might have.
+- A measurement beyond three sigma of the prediction means a manoeuvre or a fast target. The filter follows the measurement.
+- A less precise family corrects the position but does not take over the published solution type until the better family has been silent for 60 seconds.
+- A bearing-only plot anchor is not a position and never seeds the filter.
+- Sonar bearings are stored and published apart from ESM bearings, without ESM receiver provenance.
+
+The filter constants are provisional gameplay values, not equipment data.
 - Age/degrade/drop unsupported tracks according to the contact rules.
 
 **Block 3C structural implementation:** [game_track_management.hpp](../shared/game_track_management.hpp) owns the existing mutable tactical track state and consumes Block 3B's prepared side reports. It ages and drops unsupported tracks, maintains continuity and uncertainty, and applies existing positional and bearing evidence. Timing, side track numbering and event/handle callbacks are explicit inputs. The predictor now runs once per tick after aging and before measurements; aging alone owns uncertainty growth. Radar corrections have a higher minimum gain than other families and may widen an overconfident prior after a manoeuvre. A pre-existing invalidated primary radar history pointer is replaced with a scalar snapshot; no sensor or track-model constants are changed.

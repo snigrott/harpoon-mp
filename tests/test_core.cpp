@@ -12,6 +12,10 @@ static void check_impl(bool ok, const char* expr, int line) {
     }
 }
 #define check(expr) check_impl(static_cast<bool>(expr), #expr, __LINE__)
+static double angular_error_deg(double a, double b) {
+    return std::abs(std::remainder(a - b, 360.0));
+}
+
 int main() {
     {
         TrackState goblin{};
@@ -57,6 +61,16 @@ int main() {
         lines = lineage.contact_lineage_diagnostics();
         check(lines[0].find("CONTACT-081 > SKUNK-081 > HOSTILE[operator] > Sink Me") != std::string::npos);
         check(lines[0].find("RADAR#3@7") != std::string::npos);
+        const auto progress = lineage.contact_progress();
+        check(progress.size() == 1 && progress[0].evidence == "radar");
+        check(progress[0].text == "CONTACT 81 > SKUNK 81 > Sink Me (HOSTILE)");
+        assessed.platform_identified = false;
+        assessed.affiliation = ContactAffiliation::Unknown;
+        check(lineage.contact_progress()[0].text ==
+              "CONTACT 81 > SKUNK 81 > not identified (UNKNOWN)");
+        assessed.classified = false;
+        check(lineage.contact_progress()[0].text ==
+              "CONTACT 81 > unclassified > not identified (UNKNOWN)");
         check(lineage.red_contacts.empty() && lineage.neutral_contacts.empty());
     }
 
@@ -786,13 +800,7 @@ int main() {
         check(!contact.classified && contact.contact_type == "unknown");
         check(contact.affiliation == ContactAffiliation::Unknown);
 
-        // Two-stage filtering: an individual sensor is smoothed before its
-        // report joins the side fusion, then the fused measurement is
-        // corrected against the maintained side track.
-        const auto sensor_smoothed = game_track_management::smooth_sensor_position(
-            0.0, 0.0, 10.0, 0.0, 6.0);
-        check(std::abs(sensor_smoothed.first - 5.0) < 1e-9);
-        check(std::abs(sensor_smoothed.second) < 1e-9);
+        // Receiver bearings are smoothed for display before any geometry.
         SideContact polar_filter_test{};
         const auto bearing_first = game_track_management::smooth_sensor_polar(
             polar_filter_test, SensorFilterFamily::Esm, 10, 1, 1.0,
@@ -821,11 +829,22 @@ int main() {
         filter_test.estimated_y_nm = 0.0;
         filter_test.uncertainty_major_nm = 1.0;
         filter_test.uncertainty_minor_nm = 1.0;
+        // Equal prior and measurement variance: meet in the middle.
         game_track_management::correct_position(
-            filter_test, 10.0, 0.0, 1.0, 2.0);
-        check(filter_test.estimated_x_nm > 0.0 &&
-              filter_test.estimated_x_nm < 10.0);
-        check(std::abs(filter_test.estimated_x_nm - 5.0) < 1e-6);
+            filter_test, 3.0, 0.0, 1.0, 2.0);
+        check(std::abs(filter_test.estimated_x_nm - 1.5) < 1e-6);
+        // A far outlier means the prediction was wrong, so follow it.
+        SideContact manoeuvre_test = filter_test;
+        game_track_management::correct_position(
+            manoeuvre_test, 30.0, 0.0, 1.0, 7.0);
+        check(manoeuvre_test.estimated_x_nm > 25.0);
+        check(manoeuvre_test.velocity_x > 0.0);
+        // A bearing-only plot anchor is not a position: start afresh from it.
+        SideContact anchor_test = filter_test;
+        anchor_test.kind = ContactKind::SonarBearing;
+        game_track_management::correct_position(
+            anchor_test, 30.0, 0.0, 1.0, 7.0);
+        check(anchor_test.estimated_x_nm == 30.0 && !anchor_test.motion_known);
         check(filter_test.track_state_sec == 2.0);
         check(filter_test.uncertainty_major_nm < 1.0);
 
@@ -834,13 +853,16 @@ int main() {
         contact.radar_only_quality = FireControlQuality::FireControl;
         contact.motion_known = true;
         auto age = [&](double now) {
+            game_track_management::predict(tracks, now);
             game_track_management::age_tracks(Side::Blue, "BLUE", tracks, platforms,
                 now, game_track_management::contact_retention_sec, catalog, log);
         };
         age(62.0);
         check(contact.fcs_quality == FireControlQuality::Positional);
         check(!contact.motion_known);
-        check(std::abs(contact.uncertainty_major_nm - (uncertainty + 61.0 * 0.002)) < 1e-9);
+        // One minute at an unknown speed: honest growth, but not runaway.
+        check(contact.uncertainty_major_nm > uncertainty + 0.1);
+        check(contact.uncertainty_major_nm < uncertainty + 1.0);
         const double aged = contact.uncertainty_major_nm;
         age(62.0);
         check(contact.uncertainty_major_nm == aged);
@@ -1161,7 +1183,8 @@ int main() {
     check(!initialScan.motion_known);
     scheduled.tick(4.0);
     check(initialScan.previous_radar_update_sec == 11.0);
-    check(initialScan.motion_known);
+    // One pair of noisy plots cannot resolve course and speed.
+    check(!initialScan.motion_known);
     // The second continuous radar plot upgrades the initial bearing-only
     // detection to positional immediately; no 180-second wait is required.
     check(initialScan.radar_only_quality == FireControlQuality::Positional);
@@ -1312,7 +1335,6 @@ int main() {
     check(staggeredRadars.blue_contacts.size() == 1);
     check(staggeredRadars.blue_contacts.at(213).radar_sensor_tracks.size() == 2);
     check(staggeredRadars.blue_contacts.at(213).previous_radar_sensor_id == 42);
-    check(staggeredRadars.blue_contacts.at(213).motion_known);
 
     // Mixed search fits use only the matching domain envelope. A very long
     // surface-search envelope cannot leak into an air-search detection.
@@ -2676,13 +2698,13 @@ int main() {
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
           FireControlQuality::Positional);
 
-    // A second radar observation establishes motion without changing the
+    // Repeated radar observations establish motion without changing the
     // already-positional contact quality.
-    radarTrackScenario.tick(1.0);
+    for (int i = 0; i < 60; ++i) radarTrackScenario.tick(1.0);
     const auto motionRadarSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
     const TrackState* motionRadarTrack = findRadarTrack(motionRadarSnapshot);
     check(motionRadarTrack != nullptr && motionRadarTrack->motion_known == 1);
-    check(motionRadarTrack->speed_kts > 17.0f && motionRadarTrack->speed_kts < 19.0f);
+    check(motionRadarTrack->speed_kts > 14.0f && motionRadarTrack->speed_kts < 22.0f);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).fcs_quality ==
           FireControlQuality::Positional);
 
@@ -4029,12 +4051,281 @@ int main() {
             if (i < 100) continue;
             const auto& c = esm.blue_contacts.at(emitter.id);
             check(c.kind == ContactKind::PassiveFix && c.esm_live_bearing_count == 2);
-            check(c.uncertainty_major_nm > 0.15);
+            check(c.uncertainty_major_nm > 0.06); // Held geometry adds no accuracy.
             check(std::hypot(c.estimated_x_nm, c.estimated_y_nm - 25.0) < 3.0 * c.uncertainty_major_nm);
         }
         esm.entities[2].emcon_mode = EmconMode::Passive;
         esm.tick(1.0);
         check(esm.blue_contacts.at(emitter.id).esm_live_bearing_count == 0);
+    }
+
+    // An active echo is used even while two ESM bearings are held, and the
+    // published kind does not alternate between the two sources.
+    {
+        Simulation both;
+        auto listener = [](uint32_t id, double x) {
+            Entity e{};
+            e.id = id; e.side = Side::Blue; e.x_nm = x;
+            ESMReceiverRuntime receiver{};
+            receiver.sensor_id = 97; receiver.nominal_range_nm = 40.0;
+            receiver.scan_interval_sec = 20.0;
+            e.esm_receivers = {receiver};
+            return e;
+        };
+        Entity pinger = listener(9980, -10.0);
+        SonarSensorRuntime array{};
+        array.sensor_id = 98; array.active_capable = true; array.active_range_nm = 60.0;
+        array.surface_search = true; array.scan_interval_sec = 5.0;
+        array.operating_mode = EmconMode::Active;
+        pinger.sonars = {array};
+        Entity emitter{};
+        emitter.id = 9982; emitter.side = Side::Red; emitter.y_nm = 15.0;
+        emitter.speed_kts = 25.0; emitter.heading_deg = 90.0;
+        emitter.emcon_mode = EmconMode::Active;
+        emitter.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Large;
+        both.entities = {pinger, listener(9981, 10.0), emitter};
+        int echoes_used = 0, echoes_ignored = 0, kind_changes = 0;
+        ContactKind previous = ContactKind::None;
+        for (int i = 0; i < 600; ++i) {
+            both.tick(1.0);
+            const auto it = both.blue_contacts.find(emitter.id);
+            if (it == both.blue_contacts.end() || i < 60) continue;
+            const auto& c = it->second;
+            if (previous != ContactKind::None && c.kind != previous) ++kind_changes;
+            previous = c.kind;
+            const bool pinged = std::any_of(c.active_sonar_observations.begin(),
+                c.active_sonar_observations.end(), [&](const SonarObservation& echo) {
+                    return echo.time_sec == both.sim_time;
+                });
+            if (pinged) ++(c.last_position_sec == both.sim_time ? echoes_used : echoes_ignored);
+        }
+        check(echoes_used > 50 && echoes_ignored == 0);
+        check(kind_changes <= 3); // Not once per ping.
+        // Motion comes from echoes and passive fixes too, not only from radar.
+        const auto& c = both.blue_contacts.at(emitter.id);
+        check(c.motion_known && std::abs(c.estimated_speed_kts - 25.0) < 6.0);
+        check(std::abs(std::remainder(c.estimated_heading_deg - 90.0, 360.0)) < 20.0);
+    }
+
+    // A sonar bearing is published as its own line of bearing. It never
+    // borrows ESM provenance, and expiry of old ESM bearings leaves it intact.
+    {
+        Simulation sonar_only;
+        Entity listener{};
+        listener.id = 9985; listener.side = Side::Blue;
+        ESMReceiverRuntime receiver{};
+        receiver.sensor_id = 97; receiver.nominal_range_nm = 40.0;
+        listener.esm_receivers = {receiver};
+        SonarSensorRuntime array{};
+        array.sensor_id = 98; array.passive_capable = true; array.passive_range_nm = 40.0;
+        array.surface_search = true; array.scan_interval_sec = 5.0;
+        listener.sonars = {array};
+        Entity target{};
+        target.id = 9986; target.side = Side::Red; target.x_nm = 15.0;
+        target.emcon_mode = EmconMode::Active;
+        target.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Loud;
+        sonar_only.entities = {listener, target};
+        for (int i = 0; i < 30; ++i) sonar_only.tick(1.0);
+        const auto& c = sonar_only.blue_contacts.at(target.id);
+        check(c.kind == ContactKind::EsmLob && c.esm_bearing_count == 1);
+        sonar_only.entities[1].emcon_mode = EmconMode::Passive;
+        for (int i = 0; i < 400; ++i) {
+            sonar_only.tick(1.0);
+            if (c.kind != ContactKind::SonarBearing) continue;
+            check(angular_error_deg(c.lob_bearing_deg, 90.0) < 5.0);
+            const auto packet = sonar_only.build_snapshot(Side::Blue);
+            for (size_t t = 0; t < packet.track_count; ++t) {
+                if (packet.tracks[t].id != c.public_handle) continue;
+                check(packet.tracks[t].solution == ContactSolution::BearingOnly);
+                check(packet.tracks[t].esm_bearing_count == 0);
+                check(packet.tracks[t].esm_receiver1_id == 0);
+                check(angular_error_deg(packet.tracks[t].bearing_deg, 90.0) < 5.0);
+            }
+        }
+        check(c.kind == ContactKind::SonarBearing && c.esm_bearing_count == 0);
+    }
+
+    // Radar errors vary between scans, average out, and are reproducible.
+    {
+        Entity observer{}, target{};
+        observer.id = 9990; target.id = 9991; target.x_nm = 20.0;
+        observer.radar_active = true;
+        RadarSensorRuntime radar{};
+        radar.sensor_id = 99; radar.surface_search = true;
+        for (auto& value : radar.surface_detection_nm) value = 200.0;
+        radar.scan_due = true;
+        observer.radars = {radar};
+        const GameDetectionEnvironment open{OperatingDomain::Surface, OperatingDomain::Surface,
+            true, 1.0, 1.0, 1.0, 1000.0};
+        const auto pair = game_sensor_availability::evaluate_pair(open, false);
+        double sum = 0.0, low = 1.0, high = -1.0;
+        int hits = 0;
+        for (int scan = 1; scan <= 400; ++scan) {
+            radar.scheduled_scan_sec = scan * 5.0;
+            const auto look = [&](double now) {
+                return game_sensor_detection::evaluate_radar(
+                    observer, target, radar, 20.0, now, open, pair);
+            };
+            const auto first = look(scan * 5.0), again = look(scan * 5.0 + 0.3);
+            check(first.has_value() == again.has_value());
+            if (!first) continue;
+            check(first->measured_range_nm == again->measured_range_nm);
+            const double error = first->measured_range_nm - 20.0;
+            sum += error; ++hits;
+            low = std::min(low, error); high = std::max(high, error);
+        }
+        check(hits > 200 && std::abs(sum / hits) < 0.03);
+        check(low < -0.15 && low >= -0.2 && high > 0.15 && high <= 0.2);
+    }
+
+    // An acoustic intercept receiver hears a ping beyond the sonar's own reach.
+    // It gives a bearing on an emitter, never range, domain or identity.
+    {
+        Simulation intercept;
+        Entity listener{};
+        listener.id = 9700; listener.side = Side::Blue;
+        SonarSensorRuntime receiver{};
+        receiver.sensor_id = 60; receiver.passive_capable = true;
+        receiver.passive_range_nm = 15.0; receiver.acoustic_intercept = true;
+        receiver.scan_interval_sec = 5.0;
+        listener.sonars = {receiver};
+        Entity pinger{};
+        pinger.id = 9701; pinger.side = Side::Red; pinger.x_nm = 12.0;
+        SonarSensorRuntime active{};
+        active.sensor_id = 61; active.active_capable = true; active.active_range_nm = 8.0;
+        active.surface_search = true; active.operating_mode = EmconMode::Passive;
+        pinger.sonars = {active};
+        intercept.entities = {listener, pinger};
+        for (int i = 0; i < 60; ++i) intercept.tick(1.0);
+        check(intercept.blue_contacts.empty()); // Silent sonar.
+        intercept.entities[1].sonars[0].operating_mode = EmconMode::Active;
+        for (int i = 0; i < 60; ++i) intercept.tick(1.0);
+        check(intercept.blue_contacts.count(pinger.id) == 1);
+        const auto& c = intercept.blue_contacts.at(pinger.id);
+        check(c.kind == ContactKind::SonarBearing);
+        check(c.fcs_quality == FireControlQuality::BearingOnly);
+        check(angular_error_deg(c.lob_bearing_deg, 90.0) <= 1.0);
+        check(c.contact_type == "emitter" && !c.platform_identified);
+        check(c.affiliation == ContactAffiliation::Unknown);
+        check(intercept.red_contacts.empty()); // 12 nm is beyond an 8 nm sonar.
+        check(intercept.contact_progress()[0].evidence == "intercept");
+        // Beyond twice the sonar's reach there is nothing to hear.
+        Simulation far = Simulation{};
+        intercept.entities[1].x_nm = 14.0;
+        intercept.entities[1].sonars[0].active_range_nm = 6.0;
+        far.entities = intercept.entities;
+        for (int i = 0; i < 60; ++i) far.tick(1.0);
+        check(far.blue_contacts.empty());
+    }
+
+    // Visual detection: sighting classifies, recognition identifies, and
+    // affiliation stays with the operator (GR-016).
+    {
+        const auto lookout_at = [](double target_x, OperatingDomain domain, bool missile = false) {
+            Simulation sim;
+            Entity watcher{};
+            watcher.id = 9710; watcher.side = Side::Blue;
+            watcher.visual_sensors = {VisualSensorRuntime{}};
+            Entity target{};
+            target.id = 9711; target.side = Side::Red; target.x_nm = target_x;
+            target.vertical.domain = domain;
+            target.is_submarine = domain == OperatingDomain::Submerged;
+            target.is_missile = missile;
+            target.radar_signature = RadarSignature::Large;
+            std::snprintf(target.name, sizeof(target.name), "SS Neverskink");
+            sim.entities = {watcher, target};
+            return sim;
+        };
+        auto run = [](Simulation& sim, int seconds) {
+            for (int i = 0; i < seconds; ++i) sim.tick(1.0);
+        };
+        auto far = lookout_at(9.0, OperatingDomain::Surface);
+        run(far, 60);
+        check(far.blue_contacts.count(9711) == 1);
+        const auto& c = far.blue_contacts.at(9711);
+        check(c.kind == ContactKind::VisualSighting && c.contact_type == "surface");
+        check(!c.platform_identified && c.affiliation == ContactAffiliation::Unknown);
+        check(std::hypot(c.estimated_x_nm - 9.0, c.estimated_y_nm) < 3.0);
+        check(far.contact_progress()[0].text ==
+              "CONTACT 01 > SKUNK 01 > not identified (UNKNOWN)");
+        const auto before = far.build_snapshot(Side::Blue);
+        for (size_t i = 0; i < before.track_count; ++i)
+            check(std::string(before.tracks[i].label).find("Neverskink") == std::string::npos);
+        for (const auto& event : far.events_for_side(Side::Blue))
+            check(event.text.find("Neverskink") == std::string::npos);
+        // Close in: identified, still not assigned to a side.
+        far.entities[1].x_nm = 4.0;
+        run(far, 60);
+        check(c.platform_identified && c.affiliation == ContactAffiliation::Unknown);
+        check(far.contact_progress()[0].text ==
+              "CONTACT 01 > SKUNK 01 > SS Neverskink (UNKNOWN)");
+        int announced = 0;
+        for (const auto& event : far.events_for_side(Side::Blue))
+            announced += event.text.find("IDENTIFIED [BLUE]: SKUNK-001 is SS Neverskink") != std::string::npos;
+        check(announced == 1);
+        // Identification survives the target opening the range again.
+        far.entities[1].x_nm = 9.0;
+        run(far, 60);
+        check(c.platform_identified);
+
+        auto beyond = lookout_at(13.0, OperatingDomain::Surface);
+        run(beyond, 120);
+        check(beyond.blue_contacts.empty());
+        auto rain = lookout_at(9.0, OperatingDomain::Surface);
+        rain.game_sensor_environment.weather.visual = 0.4;
+        run(rain, 120);
+        check(rain.blue_contacts.empty());
+        auto dived = lookout_at(1.0, OperatingDomain::Submerged);
+        run(dived, 120);
+        check(dived.blue_contacts.empty());
+        auto aircraft = lookout_at(9.0, OperatingDomain::Air);
+        run(aircraft, 60);
+        check(aircraft.blue_contacts.count(9711) == 1);
+        check(aircraft.blue_contacts.at(9711).contact_type == "air");
+
+        // At periscope depth only the optic sees; submerged, nothing does.
+        for (const bool optic : {false, true}) {
+            auto periscope = lookout_at(5.0, OperatingDomain::Surface);
+            periscope.entities[0].is_submarine = true;
+            periscope.entities[0].vertical.domain = OperatingDomain::Periscope;
+            periscope.entities[0].visual_sensors[0].lookout = !optic;
+            run(periscope, 60);
+            check(periscope.blue_contacts.empty() == !optic);
+        }
+    }
+
+    // Catalogue roles reach the runtime: HF/DF never hears radar, intercept
+    // receivers are recognized, and every crewed platform has a lookout.
+    {
+        const std::filesystem::path root(HARPOON_SOURCE_DIR);
+        Simulation loaded;
+        const auto scenario = root / "scenarios" / "default.json";
+        check(loaded.load_scenario(scenario.string().c_str()));
+        int hf_only = 0, intercept_receivers = 0, optics = 0;
+        for (const auto& entity : loaded.entities) {
+            check(!entity.visual_sensors.empty() && entity.visual_sensors[0].lookout);
+            for (const auto& receiver : entity.esm_receivers) hf_only += !receiver.radar_band;
+            for (const auto& sonar : entity.sonars) intercept_receivers += sonar.acoustic_intercept;
+            for (const auto& visual : entity.visual_sensors) optics += !visual.lookout;
+        }
+        check(hf_only == 1 && intercept_receivers == 2 && optics == 2);
+
+        Simulation listening;
+        Entity listener{};
+        listener.id = 9720; listener.side = Side::Blue;
+        ESMReceiverRuntime receiver{};
+        receiver.sensor_id = 1502; receiver.nominal_range_nm = 500.0;
+        receiver.radar_band = false;
+        listener.esm_receivers = {receiver};
+        Entity emitter{};
+        emitter.id = 9721; emitter.side = Side::Red; emitter.x_nm = 5.0;
+        emitter.emcon_mode = EmconMode::Active;
+        listening.entities = {listener, emitter};
+        for (int i = 0; i < 60; ++i) listening.tick(1.0);
+        check(listening.blue_contacts.empty());
+        listening.entities[0].esm_receivers[0].radar_band = true;
+        for (int i = 0; i < 60; ++i) listening.tick(1.0);
+        check(listening.blue_contacts.count(emitter.id) == 1);
     }
 
     // Missed-roll retention is bounded, and is not granted to a lost signal.

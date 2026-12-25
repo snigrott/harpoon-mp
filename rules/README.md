@@ -20,7 +20,10 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-010](GR-010-multiplayer-state.md) | Multiplayer state and protocol v6 | Implemented |
 | [GR-011](GR-011-passive-esm.md) | Passive ESM eligibility, measurements and fusion | Implemented, live checks pending |
 | [GR-012](GR-012-independent-radar-observations.md) | Independent radar observations, co-temporal fusion and sensor-specific continuity | Implemented; CI and live acceptance pending |
+| [GR-013](GR-013-sonar-detection-and-contact-fusion.md) | Sonar observations, acoustic intercept and fusion | Implemented; live acceptance pending |
+| [GR-014](GR-014-general-sensor-contact-workflow.md) | Sensor-to-contact workflow and track filter | Implemented; live acceptance pending |
 | [GR-015](GR-015-missile-guidance.md) | Missile launch solution, active-radar seeker search and bearing-only launch | Implemented; live acceptance pending |
+| [GR-016](GR-016-visual-detection-and-identification.md) | Visual detection and positive identification | Implemented; live acceptance pending |
 
 The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.4.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
 
