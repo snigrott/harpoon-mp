@@ -253,7 +253,7 @@ echo "== Starting live server console =="
 echo "The server remains attached to this terminal for the fixed dashboard,"
 echo "live events, and ANSI status colors. Press Ctrl-C to stop the session."
 echo
-echo "Local diagnostic mode enabled: press G in a client to toggle server truth."
+echo "Local diagnostic mode enabled: press Ctrl+Shift+G in a client to toggle server truth."
 
 cleanup() {
     echo

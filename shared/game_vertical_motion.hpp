@@ -11,7 +11,9 @@ namespace game_vertical_motion {
 
 inline constexpr double SURFACED_DEPTH_M = 3.0;      // Shallower than this is surfaced.
 inline constexpr double PERISCOPE_DEPTH_M = 18.0;    // Ordered by the "periscope" preset.
-inline constexpr double PERISCOPE_LIMIT_M = 20.0;    // Deepest a mast still reaches the air.
+inline constexpr double PERISCOPE_LIMIT_M = 25.0;    // Harpoon V 3.2.1 periscope/snorkel band.
+inline constexpr double MAX_MAST_SPEED_KTS = 15.0;   // Harpoon V 3.2.1.
+inline constexpr double VERY_LOW_ALTITUDE_M = 30.0;  // Harpoon V 4.5: sea-skimming flight.
 inline constexpr double DEFAULT_SUBMERGED_DEPTH_M = 60.0;
 inline constexpr double DEFAULT_MAX_DEPTH_M = 300.0; // Used when the catalogue has none.
 inline constexpr double DEFAULT_CEILING_M = 3000.0;
@@ -28,10 +30,10 @@ struct Limits {
 
 inline Limits submarine_limits(double max_depth_m) {
     // The rates here are caps; forward speed sets the usual limit below.
-    return {true, -max_depth_m, 0.0, 3.0, 3.0, 0.1};
+    return {true, -max_depth_m, 0.0, 4.5, 4.5, 0.1};
 }
 inline Limits aircraft_limits(double ceiling_m, double climb_mps) {
-    return {true, MIN_FLIGHT_ALTITUDE_M, ceiling_m, climb_mps, climb_mps * 0.75, 2.0};
+    return {true, MIN_FLIGHT_ALTITUDE_M, ceiling_m, climb_mps, climb_mps * 1.5, 2.0};
 }
 
 inline OperatingDomain domain_at_depth(double depth_m) {
@@ -43,13 +45,14 @@ inline double elevation_m(const GameVerticalState& state) {
     return state.domain == OperatingDomain::Air ? state.altitude_m.value_or(0.0) : -state.depth_m;
 }
 
-// A submarine planes up or down at no more than 15 degrees, so its vertical
-// speed follows from forward speed. Ballast alone still moves it slowly.
+// A submarine planes up or down at about 12 degrees, so its vertical speed
+// follows from forward speed. This matches the Harpoon V 3.2.1 depth-change
+// table at 5-30 knots. Ballast alone still moves it slowly.
 inline double max_vertical_speed(const GameVerticalState& state, const Limits& limits,
                                  double speed_mps, bool up) {
     const double cap = up ? limits.climb_mps : limits.descent_mps;
     if (state.domain == OperatingDomain::Air) return cap;
-    constexpr double SIN_MAX_PITCH = 0.25881904510252074;
+    constexpr double SIN_MAX_PITCH = 0.20791169081775934;
     constexpr double BALLAST_MPS = 0.3;
     return std::min(cap, std::max(BALLAST_MPS, speed_mps * SIN_MAX_PITCH));
 }

@@ -1869,11 +1869,19 @@ private:
                     vertical.domain == OperatingDomain::Air ? "altitude" : "depth", std::abs(ordered));
             }
         }
+        if (vertical.em_mast_deployed && unit.speed_kts > game_vertical_motion::MAX_MAST_SPEED_KTS) {
+            vertical.em_mast_deployed = false;
+            log_event("HELM: [%s] %s mast lowered above %.0f kt", side_str(unit.side), unit.name,
+                game_vertical_motion::MAX_MAST_SPEED_KTS);
+        }
         if (cmd.mast_order == MastOrder::Preserve) return;
         const bool raise = cmd.mast_order == MastOrder::Raise;
         if (raise && vertical.domain != OperatingDomain::Periscope) {
             log_event("HELM: [%s] %s cannot raise a mast away from periscope depth",
                 side_str(unit.side), unit.name);
+        } else if (raise && unit.speed_kts > game_vertical_motion::MAX_MAST_SPEED_KTS) {
+            log_event("HELM: [%s] %s must slow to %.0f kt to raise a mast",
+                side_str(unit.side), unit.name, game_vertical_motion::MAX_MAST_SPEED_KTS);
         } else if (vertical.em_mast_deployed != raise) {
             vertical.em_mast_deployed = raise;
             log_event("HELM: [%s] %s mast %s", side_str(unit.side), unit.name, raise ? "raised" : "lowered");

@@ -3,6 +3,7 @@
 #include "protocol.hpp"
 #include "display_history.hpp"
 #include "snapshot_diagnostics.hpp"
+#include "StaffPicture.hpp"
 
 #include <optional>
 #include <QMainWindow>
@@ -20,6 +21,9 @@ class QComboBox;
 class QCheckBox;
 class QPushButton;
 class QTableWidget;
+class QAction;
+class QMenu;
+class StaffMessagePanel;
 
 class MainWindow final : public QMainWindow {
     Q_OBJECT
@@ -50,7 +54,25 @@ private:
     void refreshInspector();
     void refreshWeaponControls();
     void appendEvent(const QString& event);
+    void selectContact(uint64_t id, bool takeCommand = true);
+    void showInspector();
+    bool canCommand() const;
+    void addChoiceMenu(QMenu* parent, const QString& title, QComboBox* source, int count);
+    void addDoctrineItems(QMenu* menu);
+    void beginPlotCourse();
+    void orderCourseTo(double xNm, double yNm);
+    void askCourse();
+    void askSpeed();
+    void centerOnSelected();
+    void followUnit(uint64_t id);
+    void stepSelection(int step, bool ownUnits);
+    void allocateWeapons();
+    void postAlert(const staff::Alert& alert);
+    void refreshUnitList();
+    void showKeyboardShortcuts();
     const TrackState* findTrack(uint64_t id) const;
+
+    struct StaffOptions { bool contacts = true, threats = true, weapons = true, refused = true, sound = false; };
 
     Side side_;
     ENetHost* client_{nullptr};
@@ -76,6 +98,14 @@ private:
     QDialog* inspectorDialog_{nullptr};
     QLabel* inspectorText_{nullptr};
     QLabel* connectionLabel_{nullptr};
+    QLabel* timeLabel_{nullptr};
+    QLabel* toolLabel_{nullptr};
+    staff::PictureWatch pictureWatch_{};
+    StaffOptions staffOptions_{};
+    StaffMessagePanel* staffPanel_{nullptr};
+    QDockWidget* unitDock_{nullptr};
+    QTableWidget* unitTable_{nullptr};
+    QAction* followAction_{nullptr};
     QDoubleSpinBox* heading_{nullptr};
     QDoubleSpinBox* speed_{nullptr};
     // GR-017: a positive depth or altitude in metres, whichever applies.

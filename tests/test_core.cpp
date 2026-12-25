@@ -4353,7 +4353,7 @@ int main() {
             state.ordered_elevation_m = -200.0;
             const auto [seconds, fastest] = settle(state, boat, units::knots_to_mps(knots), 0.1, 2000.0);
             check(seconds > 0.0 && state.depth_m == 200.0 && state.vertical_rate_mps == 0.0);
-            check(fastest <= units::knots_to_mps(knots) * 0.2589 + 1e-6);
+            check(fastest <= units::knots_to_mps(knots) * 0.208 + 1e-6);
             check(state.domain == OperatingDomain::Submerged && !state.em_mast_deployed);
             if (slow_time > 0.0) check(seconds < slow_time / 2.0); // Speed drives the planes.
             slow_time = seconds;
@@ -4409,6 +4409,17 @@ int main() {
         check(state.depth_m == 18.0 && state.domain == OperatingDomain::Periscope);
         order(std::nullopt, MastOrder::Raise);
         check(state.em_mast_deployed && state.electromagnetic_exposed());
+        {
+            CommandPacket fast{};
+            fast.controlled_id = 9800; fast.target_speed_kts = 20.0f;
+            dive.queue_command(Side::Blue, fast);
+            dive.tick(1.0);
+            check(!state.em_mast_deployed && dive.entities[0].speed_kts == 20.0);
+            fast.mast_order = MastOrder::Raise;
+            dive.queue_command(Side::Blue, fast);
+            dive.tick(1.0);
+            check(!state.em_mast_deployed);
+        }
         check(dive.red_contacts.empty());
         order(0.0f, MastOrder::Preserve);
         run(240);

@@ -12,7 +12,7 @@ Altitude and depth are continuous, in metres from mean sea level, and change in 
 | Quantity | Aircraft | Submarine |
 |---|---|---|
 | Limits | 15 m to `max_altitude_ft` (default 3000 m) | Surface to `max_depth_m` (default 300 m) |
-| Vertical speed | `climb_rate_mps` (default 7 m/s); descent is 75% of it | Forward speed × sin 15°, from 0.3 m/s (ballast) to 3 m/s |
+| Vertical speed | `climb_rate_mps` (default 7 m/s); descent is 1.5 times it | Forward speed × sin 12°, from 0.3 m/s (ballast) to 4.5 m/s |
 | Vertical acceleration | 2 m/s² | 0.1 m/s² (about 1° of pitch per second at speed) |
 
 The unit accelerates to its vertical speed and brakes to level off exactly at the ordered height or depth. An order outside the limits is held at the limit. Values other than catalogue limits are provisional game values.
@@ -21,9 +21,13 @@ Catalogue depths: the Improved Los Angeles uses 290 m (950 ft), the operating de
 
 ## Submarine states
 
-The operating domain follows from depth: surfaced above 3 m, periscope depth to 20 m, submerged below that. The periscope preset is 18 m. A mast can be raised only at periscope depth, is needed there for radar and ESM, and is lowered automatically on leaving it.
+The operating domain follows from depth: surfaced above 3 m, periscope depth to 25 m, submerged below that. The periscope preset is 18 m. A mast can be raised only at periscope depth and at 15 knots or less, is needed there for radar and ESM, and is lowered automatically on leaving it.
 
 Scenarios may set `depth_m`. If they set only `operating_domain`, a submerged boat starts at 60 m. Nothing moves vertically until it is ordered to.
+
+## Rulebook basis
+
+Checked against Harpoon V sections 3.2.1, 4.5 and 5.2.8. The 12° dive angle reproduces the submarine depth-change table (one to five zones per three-minute turn) between 5 and 30 knots. The periscope band, mast speed limit, 30 m very-low band and the descent-to-climb ratio for helicopters are taken from the rules. Not modelled: separate surfacing and submerging time, emergency blow, minimum water depth.
 
 ## Orders and privacy
 
