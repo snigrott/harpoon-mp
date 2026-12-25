@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-// Display-only adapter for ranges carried by each fitted sensor. It supplies
+// Display-only adapter for the current ranges the server sends (GR-023). It supplies
 // no new game data and is never consulted by simulation or order processing.
 enum class RangeRingKind { Radar, Sonar, Gun, WeaponLimit };
 enum class RangeRingState { Available, Unavailable, Inactive, Hidden };
@@ -16,12 +16,16 @@ struct RangeDisplayOptions {
     bool weapon_limit = true;
     bool all_units = false;    // Otherwise only the unit under command.
     bool every_sensor = false; // Otherwise one radar and one sonar.
+    bool theoretical = false;  // God mode: also show catalogue ranges.
 };
 struct RangeRing {
     RangeRingKind kind;
     std::string label;
     double radius_nm;
     RangeRingState state;
+    double nominal_nm = 0.0; // Catalogue range; truth view only.
+    bool listening = false;
+    RangeBasis basis = RangeBasis::None;
 };
 
 inline bool range_ring_should_draw(const RangeRing& ring) {
@@ -61,26 +65,27 @@ inline std::vector<RangeRing> selected_range_rings(
         if (sensor.family != SensorFamily::Radar && sensor.family != SensorFamily::Sonar)
             continue;
         const bool radar = sensor.family == SensorFamily::Radar;
-        // Passive sonar has no meaningful fixed circular detection radius.
-        // Keep passive bearings/contacts in the tactical picture, but omit
-        // the passive sensor's nominal range from the range-ring overlay.
-        if (!radar && sensor.range_requires_emission == 0)
+        // Listening range is measured against a stated typical contact (GR-023).
+        // Intercept receivers and arrays that cannot hear now have none.
+        const bool listening = !radar && sensor.range_requires_emission == 0;
+        if (listening && !valid_ring_radius(sensor.range_nm) && !valid_ring_radius(sensor.nominal_range_nm))
             continue;
         const double radius = sensor.range_nm;
         const std::string name = sensor.name[0] ? sensor.name : (radar ? "Radar" : "Sonar");
         const std::string label = std::string(radar ? "RADAR: " : "SONAR: ") + name;
         rings.push_back({radar ? RangeRingKind::Radar : RangeRingKind::Sonar, label, radius,
             state(radius, radar ? options.radar : options.sonar,
-                  sensor.range_requires_emission != 0, sensor.emitting != 0)});
+                  sensor.range_requires_emission != 0, sensor.emitting != 0),
+            sensor.nominal_range_nm, listening, sensor.range_basis});
     }
 
     const double gun = t.gun_range_nm;
     // Retain the existing doctrine-scaled illustrative radius; the display
     // option is independent of automatic release permission.
     const double limit = t.weapon_range_nm * (t.offense.max_range_pct / 100.0);
-    rings.push_back({RangeRingKind::Gun, "GUN", gun, state(gun, options.gun, false, true)});
+    rings.push_back({RangeRingKind::Gun, "GUN", gun, state(gun, options.gun, false, true), t.nominal_gun_range_nm});
     rings.push_back({RangeRingKind::WeaponLimit, "WEAPON LIMIT", limit,
-        state(limit, options.weapon_limit, false, true)});
+        state(limit, options.weapon_limit, false, true), t.nominal_weapon_range_nm});
     return rings;
 }
 
@@ -91,6 +96,13 @@ inline std::string short_ring_label(const RangeRing& ring) {
     std::string name = ring.label;
     if (const auto colon = name.find(": "); colon != std::string::npos) name.erase(0, colon + 2);
     if (const auto note = name.find(" ("); note != std::string::npos && note > 0) name.erase(note);
+    if (ring.listening) name += " listening";
+    switch (ring.basis) { // What the distance applies to.
+        case RangeBasis::Ship: return name + " vs ship";
+        case RangeBasis::Aircraft: return name + " vs aircraft";
+        case RangeBasis::Submarine: return name + " vs submarine";
+        case RangeBasis::None: break;
+    }
     return name;
 }
 
@@ -109,7 +121,8 @@ inline std::vector<RangeRing> map_range_rings(const TrackState& t, bool under_co
         return inA ? a.radius_nm > b.radius_nm : a.radius_nm < b.radius_nm;
     };
     for (auto& ring : selected_range_rings(t, options)) {
-        if (!range_ring_should_draw(ring)) continue;
+        const bool theory = options.theoretical && ring.state != RangeRingState::Hidden && valid_ring_radius(ring.nominal_nm);
+        if (!range_ring_should_draw(ring) && !theory) continue;
         ring.label = short_ring_label(ring);
         const auto same = std::find_if(shown.begin(), shown.end(),
             [&](const RangeRing& other) { return other.kind == ring.kind; });
@@ -135,7 +148,7 @@ inline bool ring_intersects_viewport(double cx, double cy, double r,
 inline const char* ring_state_name(RangeRingState state) {
     switch (state) {
         case RangeRingState::Available: return "available";
-        case RangeRingState::Unavailable: return "no data";
+        case RangeRingState::Unavailable: return "unavailable";
         case RangeRingState::Inactive: return "inactive";
         case RangeRingState::Hidden: return "hidden";
     }

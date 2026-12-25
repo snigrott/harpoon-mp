@@ -38,17 +38,25 @@ inline bool has_fitted_compatible_director(
         });
 }
 
+// How far the best radiating director with these roles can guide; zero without one.
+template<class Platform>
+double director_reach_nm(const Platform& platform, const std::vector<std::string>& required_roles) {
+    double reach = 0.0;
+    if (!platform.alive || platform.radar_damaged) return reach;
+    for (const auto& radar : platform.radars)
+        if (director_roles_match(radar, required_roles, 0.0) &&
+            game_sensor_availability::radar_transmitting(platform, radar))
+            reach = std::max(reach, radar.nominal_range_nm);
+    return reach;
+}
+
 template<class Platform>
 bool has_compatible_director(const Platform& platform,
                              const std::vector<std::string>& required_roles,
                              double target_range_nm) {
-    if (!platform.alive || platform.radar_damaged) return false;
-    for (const auto& radar : platform.radars) {
-        if (director_roles_match(radar, required_roles, target_range_nm) &&
-            game_sensor_availability::radar_transmitting(platform, radar))
-            return true;
-    }
-    return false;
+    const double reach = director_reach_nm(platform, required_roles);
+    return reach > 0.0 && std::isfinite(target_range_nm) && target_range_nm >= 0.0 &&
+        target_range_nm <= reach + 0.01;
 }
 
 } // namespace game_fire_control

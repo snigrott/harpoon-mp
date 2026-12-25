@@ -1844,7 +1844,7 @@ int main() {
     const auto weatherSnapshot = heavyRain.build_snapshot(Side::Blue);
     check(weatherSnapshot.track_count >= 1);
     check(std::abs(weatherSnapshot.tracks[0].esm_range_nm - 4.0) < 1e-5);
-    check(weatherSnapshot.tracks[0].surface_radar_range_nm[0] == 4.0); // The displayed ring is the nominal envelope.
+    check(weatherSnapshot.tracks[0].surface_radar_range_nm[0] < 4.0); // GR-023: rain shortens the ring too.
     gameWeather.game_sensor_environment = screened;
     gameWeather.tick(1.0);
     check(gameWeather.blue_contacts.empty());
@@ -2200,7 +2200,7 @@ int main() {
     check(std::count_if(slavaRings.begin(), slavaRings.end(),
         [](const RangeRing& ring) { return ring.kind == RangeRingKind::Radar; }) == slava.radars.size());
     check(std::count_if(slavaRings.begin(), slavaRings.end(),
-        [](const RangeRing& ring) { return ring.kind == RangeRingKind::Sonar; }) == 0); // Silent sonar draws no ring.
+        [](const RangeRing& ring) { return ring.kind == RangeRingKind::Sonar && ring.listening; }) == 1); // A silent sonar still listens.
     check(std::count_if(slavaRings.begin(), slavaRings.end(),
         [](const RangeRing& ring) { return ring.kind == RangeRingKind::Gun; }) == 1);
     check(std::count_if(slavaRings.begin(), slavaRings.end(),
@@ -5221,6 +5221,78 @@ int main() {
             };
             check(hears(B::VLF) && !hears(B::MF));
             ear.speed_kts = 9.0; check(!hears(B::VLF));
+        }
+        { // GR-023: rings follow the same rules as detection.
+            Simulation sim;
+            sim.game_surface_horizon_scale_nm = 8.8;
+            Entity plane{}; plane.id = 7801; plane.side = Side::Blue;
+            plane.radar_active = true; plane.emcon_mode = EmconMode::Active;
+            plane.vertical.domain = OperatingDomain::Air; plane.vertical.altitude_m = 762.0;
+            RadarSensorRuntime radar{}; radar.sensor_id = 781; radar.surface_search = true;
+            const double reaches[]{130.0, 73.0, 41.0, 23.0, 13.0};
+            std::copy(std::begin(reaches), std::end(reaches), std::begin(radar.surface_detection_nm)); radar.nominal_range_nm = 130.0;
+            plane.radars = {radar};
+            const auto ring = [&](const Entity& unit, bool truth = false) {
+                sim.entities = {unit};
+                return (truth ? sim.build_debug_truth_snapshot() : sim.build_snapshot(Side::Blue)).tracks[0];
+            };
+            const auto near = [](double a, double b) { return std::abs(a - b) < 0.05; };
+            const double start = ring(plane).sensors[0].range_nm;
+            check(near(start, 8.8 * (std::sqrt(762.0 / 16.0) + 1.0)));
+            check(ring(plane).sensors[0].range_basis == RangeBasis::Ship);
+            // Only the truth view carries the catalogue range.
+            check(ring(plane).sensors[0].nominal_range_nm == 0.0f && ring(plane, true).sensors[0].nominal_range_nm == 73.0f);
+            check(near(ring(plane, true).sensors[0].range_nm, start));
+            plane.vertical.altitude_m = 30.0;
+            const double low = ring(plane).sensors[0].range_nm;
+            check(near(low, 8.8 * (std::sqrt(30.0 / 16.0) + 1.0)));
+            plane.vertical.altitude_m = 3000.0;
+            check(ring(plane).sensors[0].range_nm < 73.0f && ring(plane).sensors[0].range_nm > 72.9f); // Power, not horizon.
+            // A typical ship is found just inside the ring and not just outside it.
+            plane.vertical.altitude_m = 30.0;
+            for (const double offset : {-0.2, 0.2}) {
+                Simulation fight; fight.game_surface_horizon_scale_nm = 8.8;
+                Entity ship{}; ship.id = 7802; ship.side = Side::Red; ship.y_nm = low + offset;
+                ship.radar_signature = RadarSignature::Medium;
+                fight.entities = {plane, ship};
+                fight.tick(0.1);
+                check(fight.blue_contacts.count(7802) == (offset < 0.0 ? 1u : 0u));
+            }
+
+            Entity boat{}; boat.id = 7803; boat.side = Side::Blue; boat.is_submarine = true; boat.speed_kts = 5.0;
+            boat.vertical.domain = OperatingDomain::Submerged; boat.vertical.depth_m = 60.0;
+            boat.radars = {radar};
+            SonarSensorRuntime sonar{}; sonar.sensor_id = 782; sonar.active_capable = sonar.passive_capable = true;
+            sonar.submarine_search = true; sonar.active_range_nm = 5.0; sonar.passive_range_nm = 8.0;
+            boat.sonars = {sonar};
+            check(ring(boat).sensors[0].range_nm == 0.0f); // No radar under water.
+            const double slow = ring(boat).sensors[1].range_nm;
+            check(slow > 0.0 && ring(boat).sensors[1].range_basis == RangeBasis::Submarine);
+            boat.speed_kts = 22.0;
+            check(ring(boat).sensors[1].range_nm < slow);
+            boat.speed_kts = 31.0;
+            check(ring(boat).sensors[1].range_nm == 0.0f); // Deaf.
+            boat.speed_kts = 5.0; boat.sonars[0].active_emitting = true;
+            check(ring(boat).sensors[1].range_requires_emission == 1 && ring(boat).sensors[1].range_nm > 0.0f);
+
+            // Weapon rings: ammunition, launch depth and directors.
+            Entity shooter{}; shooter.id = 7804; shooter.side = Side::Blue; shooter.radar_active = true;
+            shooter.weapon_catalogue_id = 5; shooter.weapon_range_nm = 60.0; shooter.gun_range_nm = 11.0;
+            WeaponInventoryItem missile{}; missile.catalogue_id = 5; missile.quantity = 4; missile.max_range_nm = 60.0;
+            missile.supported_by_current_employment_model = true;
+            WeaponInventoryItem gun{}; gun.category = WeaponInventoryCategory::Gun; gun.quantity = 90; gun.rounds_per_salvo = 2;
+            gun.max_range_nm = 11.0; gun.target_domains = {"surface"}; gun.director_required = true; gun.director_roles = {"gun"};
+            shooter.weapon_inventory = {missile, gun};
+            RadarSensorRuntime director{}; director.sensor_id = 783; director.fire_control_director = true;
+            director.fire_control_roles = {"gun"}; director.nominal_range_nm = 8.0;
+            shooter.radars = {director};
+            check(ring(shooter).weapon_range_nm == 60.0f && ring(shooter).gun_range_nm == 8.0f);
+            shooter.radar_active = false;
+            check(ring(shooter).gun_range_nm == 0.0f && ring(shooter, true).nominal_gun_range_nm == 11.0f);
+            shooter.vertical.domain = OperatingDomain::Submerged; shooter.vertical.depth_m = 80.0;
+            check(ring(shooter).weapon_range_nm == 0.0f);
+            shooter.vertical = {}; shooter.weapon_inventory[0].quantity = 0;
+            check(ring(shooter).weapon_range_nm == 0.0f);
         }
         { // A homing torpedo's seeker warns an intercept receiver, by bearing only.
             Entity listener{}; listener.id = 7701; listener.side = Side::Blue;

@@ -134,9 +134,9 @@ int main() {
     own.sensors[3].family = SensorFamily::Sonar;
     std::snprintf(own.sensors[3].name, sizeof(own.sensors[3].name), "Passive Towed Array");
     own.sensors[3].range_nm = 20.0f;
-    own.sensors[3].range_requires_emission = 0; // Passive sonar range rings are intentionally omitted.
+    own.sensors[3].range_requires_emission = 0; // Listening range has a ring of its own (GR-023).
     const auto rings = selected_range_rings(own);
-    CHECK(rings.size() == 5);
+    CHECK(rings.size() == 6 && rings[3].listening);
     CHECK(rings[0].kind == RangeRingKind::Radar && std::abs(rings[0].radius_nm - 56.2) < 0.001);
     CHECK(rings[0].state == RangeRingState::Inactive);
     CHECK(!range_ring_should_draw(rings[0]));
@@ -160,7 +160,18 @@ int main() {
     RangeDisplayOptions all;
     all.all_units = all.every_sensor = true;
     shown = map_range_rings(own, false, all);
-    CHECK(shown.size() == 4 && shown[1].label.find("Surface Search") != std::string::npos);
+    CHECK(shown.size() == 5 && shown[1].label.find("Surface Search") != std::string::npos);
+
+    // Labels say what the distance applies to; god mode keeps a ring that has no reach now.
+    own.sensors[1].range_basis = RangeBasis::Ship;
+    CHECK(map_range_rings(own, true, {}, 40.0)[0].label == "Surface Search vs ship");
+    TrackState silent = own;
+    for (auto& sensor : silent.sensors) { sensor.range_nm = 0.0f; sensor.nominal_range_nm = 0.0f; }
+    silent.gun_range_nm = 0.0f; silent.nominal_gun_range_nm = 8.8f;
+    CHECK(map_range_rings(silent, true).empty());
+    RangeDisplayOptions theory;
+    theory.theoretical = true;
+    CHECK(map_range_rings(silent, true, theory).size() == 1);
 
     // Short labels still mark a position that is no longer being updated.
     TrackState contact{};

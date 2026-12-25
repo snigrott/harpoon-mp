@@ -246,7 +246,7 @@ json track_json(const TrackState& t) {
     for(size_t i=0;i<std::min<size_t>(t.sensor_count,MAX_TRACK_SENSORS);++i){
         const auto&s=t.sensors[i];j["sensors"].push_back({{"id",s.sensor_id},{"family",int(s.family)},
         {"mode",int(s.mode)},{"emitting",bool(s.emitting)},{"controllable",bool(s.controllable)},
-        {"name",safe(s.name,sizeof(s.name))},{"range_nm",s.range_nm},{"range_requires_emission",bool(s.range_requires_emission)}});
+        {"name",safe(s.name,sizeof(s.name))},{"range_nm",s.range_nm},{"range_basis",int(s.range_basis)},{"range_requires_emission",bool(s.range_requires_emission)}});
     }
     j["weapons"]=json::array();
     for(size_t i=0;i<std::min<size_t>(t.weapon_count,MAX_TRACK_WEAPONS);++i){

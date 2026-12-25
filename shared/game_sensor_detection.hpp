@@ -207,6 +207,54 @@ inline double scheduled_scan_time(const Sensor& sensor, double fallback_sec) {
 
 // These functions consume read-only inputs and the current simulation time.
 // Availability is checked before entering each existing detection algorithm.
+// How far a radar reaches in the given conditions. Detection and the range
+// rings (GR-023) both use this, so they cannot disagree.
+struct RadarReach {
+    double envelope_nm = 0.0; // Slant range allowed by power, clutter and weather.
+    double horizon_nm = 0.0;  // Along the surface.
+    double ground_nm(double height_difference_m) const {
+        const double height_nm = height_difference_m / 1852.0;
+        const double ground = envelope_nm > std::abs(height_nm)
+            ? std::sqrt(envelope_nm * envelope_nm - height_nm * height_nm) : 0.0;
+        return std::max(0.0, std::min(ground, horizon_nm));
+    }
+};
+
+inline RadarReach radar_reach(const RadarSensorRuntime& radar, size_t signature, bool airborne_target,
+        const GameDetectionEnvironment& environment) {
+    namespace rules = game_radar_altitude;
+    RadarReach reach;
+    const bool airborne_radar = environment.observer_domain == OperatingDomain::Air;
+    // Clutter on the surface-search column, or 3 more over land for other radars.
+    const bool surface_column = radar.surface_search && !airborne_radar;
+    const auto clutter = [&](int sea, bool on_surface_column, bool land) {
+        return rules::clutter_factor(sea, environment.rain_clutter,
+            !land || environment.land_clutter == 0 ? 0 : environment.land_clutter + (on_surface_column ? 0 : 3),
+            radar.generation);
+    };
+    const double surface_clutter = clutter(surface_column
+        ? rules::surface_search_sea_clutter(environment.sea_state)
+        : rules::sea_clutter(environment.sea_state), surface_column, true);
+    double envelope = airborne_target
+        ? (radar.air_search ? radar.air_detection_nm[signature] : 0.0)
+        : radar.surface_detection_nm[signature];
+    if (airborne_target) {
+        const int sea = !environment.target_very_low ? 0 : rules::sea_clutter(environment.sea_state) *
+            (airborne_radar || radar.low_altitude_search ? 1 : 2);
+        envelope *= clutter(sea, false, environment.target_low);
+        if (environment.target_very_low && radar.surface_search)
+            envelope = std::max(envelope, radar.surface_detection_nm[signature] *
+                rules::SURFACE_SEARCH_VERY_LOW_SCALE * surface_clutter);
+    } else {
+        envelope *= surface_clutter;
+    }
+    reach.envelope_nm = environment.radar_range(envelope * environment.radar_terrain);
+    reach.horizon_nm = environment.radar_horizon(
+        (radar.surface_search || radar.low_altitude_search) &&
+        (!airborne_target || environment.target_very_low));
+    return reach;
+}
+
 template<class Observer, class Target>
 std::optional<RadarObservation> evaluate_radar(
         const Observer& sensor, const Target& target, const RadarSensorRuntime& radar,
@@ -226,36 +274,8 @@ std::optional<RadarObservation> evaluate_radar(
     }
     const bool fleeting_mast = environment.target_domain == OperatingDomain::Periscope &&
         target.vertical.mast_exposed_sec < rules::TACTICAL_TURN_SEC;
-    const bool airborne_radar = environment.observer_domain == OperatingDomain::Air;
-    // Clutter on the surface-search column, or 3 more over land for other radars.
-    const bool surface_column = radar.surface_search && !airborne_radar;
-    const auto clutter = [&](int sea, bool on_surface_column, bool land) {
-        return rules::clutter_factor(sea, environment.rain_clutter,
-            !land || environment.land_clutter == 0 ? 0 : environment.land_clutter + (on_surface_column ? 0 : 3),
-            radar.generation);
-    };
-    const double surface_clutter = clutter(surface_column
-        ? rules::surface_search_sea_clutter(environment.sea_state)
-        : rules::sea_clutter(environment.sea_state), surface_column, true);
-    // Availability selected the role; detection applies the
-    // existing game envelope and environmental modifiers.
-    double envelope = pair_availability.airborne
-        ? (radar.air_search ? radar.air_detection_nm[signature] : 0.0)
-        : radar.surface_detection_nm[signature];
-    if (pair_availability.airborne) {
-        const int sea = !environment.target_very_low ? 0 : rules::sea_clutter(environment.sea_state) *
-            (airborne_radar || radar.low_altitude_search ? 1 : 2);
-        envelope *= clutter(sea, false, environment.target_low);
-        if (environment.target_very_low && radar.surface_search)
-            envelope = std::max(envelope, radar.surface_detection_nm[signature] *
-                rules::SURFACE_SEARCH_VERY_LOW_SCALE * surface_clutter);
-    } else {
-        envelope *= surface_clutter;
-    }
-    envelope = environment.radar_range(envelope * environment.radar_terrain);
-    const double horizon = environment.radar_horizon(
-        (radar.surface_search || radar.low_altitude_search) &&
-        (!pair_availability.airborne || environment.target_very_low));
+    const auto reach = radar_reach(radar, signature, pair_availability.airborne, environment);
+    const double envelope = reach.envelope_nm, horizon = reach.horizon_nm;
     const double eligible_range = std::min(envelope, horizon);
     // Power depends on slant range; the horizon is measured along the surface.
     const double slant = rules::slant_range_nm(d, environment.height_difference_m);
@@ -357,6 +377,7 @@ struct PassiveLook {
     double zone = 0.0;
     double narrowband_direct = 0.0; // VLF and LF only: they can identify a contact.
     double narrowband_zone = 0.0;
+    double half_range_nm = 0.0; // Direct path, best band: range for a 50% chance.
 };
 
 template<class Observer, class Target>
@@ -385,8 +406,9 @@ PassiveLook passive_look(const Observer& sensor, const Target& target, const Son
             (aircraft ? 0 : rules::passive_speed_modifier(target.speed_kts, own_speed));
         const int layer = sonar_layer_modifier(sensor, aircraft ? 0.0 : target.vertical.depth_m, band,
             sonar_streamed(sonar.array_type), environment);
-        const double direct = rules::chance_at(range_nm,
-            half_range_nm * game_acoustic_layer::range_factor(common + layer));
+        const double reach_nm = half_range_nm * game_acoustic_layer::range_factor(common + layer);
+        look.half_range_nm = std::max(look.half_range_nm, reach_nm);
+        const double direct = rules::chance_at(range_nm, reach_nm);
         double zone_chance = 0.0;
         if (!aircraft && rules::zones_possible(environment.sonar, band, sonar.generation)) {
             const int zone = rules::zone_at(range_nm, environment.sonar.zone_spacing_nm);
