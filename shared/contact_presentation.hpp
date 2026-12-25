@@ -102,6 +102,7 @@ struct ContactDisplayOptions {
     bool bearing_error_boundaries = false;
     bool course_vectors = true;
     bool historical_contacts = false;
+    bool full_labels = false; // Otherwise details show for the selected or pointed-at unit.
 };
 
 inline bool show_historical_contact(bool current, const ContactDisplayOptions& options = {}) {
@@ -152,6 +153,18 @@ inline std::string map_contact_name(const TrackState& track, bool historical = f
     if (historical) name += "  [CONTACT LOST]";
     else if (radar_position_stale(track)) name += "  [RADAR STALE]";
     name += map_esm_suffix(track);
+    return name;
+}
+
+// Short label for a unit that is neither selected nor under the pointer. A
+// position that is no longer being updated is still marked.
+inline std::string map_contact_short_name(const TrackState& track, bool historical = false) {
+    std::string name(track.label);
+    if (historical) return name + " (lost)";
+    const auto esm = esm_presentation_state(track);
+    if (radar_position_stale(track)) name += " (stale)";
+    else if (track.solution == ContactSolution::PassiveFix && esm == EsmPresentationState::FixHeld) name += " (held)";
+    else if (track.solution == ContactSolution::BearingOnly && esm == EsmPresentationState::BearingLost) name += " (held)";
     return name;
 }
 

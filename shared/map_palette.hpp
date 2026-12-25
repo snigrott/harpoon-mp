@@ -10,7 +10,7 @@
 #include <utility>
 
 enum class MapStyle { Tactical, Topographic, Bathymetric };
-enum class MapColorScheme { DefaultMap, ONC };
+enum class MapColorScheme { DefaultMap, ONC, Night };
 
 // Client presentation only. Values are not terrain data or navigation limits.
 struct MapPalette {
@@ -41,8 +41,35 @@ struct MapPalette {
     std::vector<Band> depth_onc{{0,"#8FB7C8"},{10,"#79AFC4"},{50,"#5E9BB7"},
         {200,"#3D789B"},{1000,"#285B7D"},{2000,"#1D4566"},{3000,"#153650"},{6000,"#0B2238"}};
 
+    // Night: a quiet dark chart, so that units and range rings stand out.
+    // Unlike the other schemes it also replaces the land colors.
+    struct Night {
+        std::string land = "#2D302C";
+        std::string topographic_land = "#33402F";
+        std::string coastline = "#7A8074";
+        std::string below_sea_level = "#272C2A";
+        std::vector<Band> elevation{{0,"#2D302C"},{100,"#32342E"},{200,"#383930"},
+            {300,"#3E3D33"},{600,"#454236"},{1200,"#4B473A"},{1800,"#514C3F"},
+            {2700,"#585347"},{3600,"#625E54"},{5000,"#737069"}};
+        std::vector<Band> depth{{0,"#203D4C"},{10,"#1D3846"},{50,"#1A3240"},
+            {200,"#152A36"},{1000,"#12242F"},{2000,"#0F1F29"},{3000,"#0D1B24"},{6000,"#0A161D"}};
+    } night;
+
+    // The palette with the land colors of one scheme in place.
+    MapPalette for_scheme(MapColorScheme scheme) const {
+        MapPalette result = *this;
+        if (scheme != MapColorScheme::Night) return result;
+        result.land = result.bathymetric.land = night.land;
+        result.topographic.land = night.topographic_land;
+        result.coastline = night.coastline;
+        result.below_sea_level = night.below_sea_level;
+        result.elevation = night.elevation;
+        return result;
+    }
+
     const std::vector<Band>& depth_bands(MapColorScheme scheme) const {
-        return scheme == MapColorScheme::ONC ? depth_onc : depth;
+        return scheme == MapColorScheme::Night ? night.depth
+            : scheme == MapColorScheme::ONC ? depth_onc : depth;
     }
 
     static std::string read_color(const nlohmann::json& v) {
@@ -107,6 +134,16 @@ struct MapPalette {
             next.depth_onc = root.contains("depth_schemes") &&
                 root.at("depth_schemes").contains("onc")
                     ? read_bands(root.at("depth_schemes").at("onc")) : next.depth;
+            // Optional, so that a palette edited before this scheme existed still loads.
+            if (root.contains("night")) {
+                const auto& v = root.at("night");
+                next.night.land = read_color(v.at("land"));
+                next.night.topographic_land = read_color(v.at("topographic_land"));
+                next.night.coastline = read_color(v.at("coastline"));
+                next.night.below_sea_level = read_color(v.at("below_sea_level"));
+                next.night.elevation = read_bands(v.at("elevation_bands"));
+                next.night.depth = read_bands(v.at("depth_bands"));
+            }
             if (root.at("schema_version") == 2) {
                 const auto& styles = root.at("styles");
                 next.topographic = read_base_colors(styles.at("topographic"));

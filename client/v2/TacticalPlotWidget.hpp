@@ -9,6 +9,7 @@
 #include "BathymetryMapLayer.hpp"
 #include "contact_presentation.hpp"
 #include "range_presentation.hpp"
+#include "label_layout.hpp"
 
 #include <QWidget>
 #include <QPointF>
@@ -88,16 +89,25 @@ private:
     void drawToolLine(QPainter& painter, const QPointF& fromNm, const QPointF& toNm, const QString& label) const;
     void drawTools(QPainter& painter);
     void drawOverview(QPainter& painter);
-    void drawTrack(QPainter& painter, const TrackState& track, bool historical, double fadeAlpha = 1.0) const;
+    void drawTrack(QPainter& painter, const TrackState& track, bool historical, double fadeAlpha = 1.0);
+    void drawLabels(QPainter& painter);
 
     ContactDisplayOptions contactDisplayOptions_{};
     RangeDisplayOptions rangeDisplayOptions_{};
-    MapPalette palette_{};
+    MapPalette palette_{};      // As configured.
+    MapPalette shownPalette_{}; // With the colors of the chosen scheme.
+    // Labels are collected while the tracks are drawn and placed afterwards,
+    // so that each one can avoid all symbols and all other labels.
+    struct MapLabel { LabelRequest request; QStringList lines; QColor color; bool bold; bool missile; };
+    std::vector<MapLabel> labels_{};
+    std::vector<LabelBox> labelObstacles_{};
+    LabelLayout labelLayout_{};
+    uint64_t hoveredId_{0};
     GeographicMapLayer geographicMap_{};
     GeographicMapLayer elevationMap_{};
     BathymetryMapLayer bathymetry_{};
     MapStyle mapStyle_{MapStyle::Tactical};
-    MapColorScheme mapColorScheme_{MapColorScheme::ONC};
+    MapColorScheme mapColorScheme_{MapColorScheme::Night};
     ContactSymbolStyle contactSymbolStyle_{ContactSymbolStyle::MilStd2525};
     SnapshotPacket snapshot_{};
     SnapshotPacket debugTruth_{};
@@ -132,6 +142,6 @@ private:
     QPointF overviewCenterNm_{};
     double overviewPixelsPerNm_{0.0};
     double overviewLat_{0.0}, overviewLon_{0.0}, overviewPixelRatio_{0.0};
-    MapColorScheme overviewScheme_{MapColorScheme::ONC};
+    MapColorScheme overviewScheme_{MapColorScheme::Night};
     MapStyle overviewStyle_{MapStyle::Tactical};
 };

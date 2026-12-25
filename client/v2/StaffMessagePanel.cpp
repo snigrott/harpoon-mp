@@ -49,10 +49,10 @@ void StaffMessagePanel::post(const staff::Alert& alert) {
     card->setProperty("message", message);
     card->setProperty("count", 1);
     card->setStyleSheet(QString(
-        "#StaffCard { background: rgba(7, 19, 27, 235); border: 1px solid #33505f; border-left: 5px solid %1; }"
-        "QLabel { color: #e6f0f4; }"
-        "QPushButton { background: #1d3a49; color: #e6f0f4; border: 1px solid #4a6b7c; padding: 2px 9px; }"
-        "QPushButton:hover { background: #2b5367; }").arg(QString::fromLatin1(style.color)));
+        "#StaffCard { background: rgba(22, 31, 36, 240); border: 1px solid #3a4b53; border-left: 5px solid %1; }"
+        "QLabel { color: #dce5e8; }"
+        "QPushButton { background: #243138; color: #dce5e8; border: 1px solid #3a4b53; padding: 2px 9px; }"
+        "QPushButton:hover { background: #2f5a74; }").arg(QString::fromLatin1(style.color)));
     auto* row = new QHBoxLayout(card);
     row->setContentsMargins(9, 5, 6, 5);
     auto* text = new QLabel(message, card);

@@ -1,5 +1,6 @@
 #include "ClientLog.hpp"
 #include "MainWindow.hpp"
+#include "Theme.hpp"
 
 #include <QApplication>
 #include <QMessageBox>
@@ -18,6 +19,8 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv);
     QApplication::setApplicationName("Harpoon MP");
     QApplication::setApplicationVersion(QStringLiteral(HARPOON_MP_VERSION));
+
+    theme::apply(app);
 
     MainWindow window(side, host);
     window.show();

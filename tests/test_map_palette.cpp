@@ -1,5 +1,7 @@
 #include "map_palette.hpp"
 #include "range_presentation.hpp"
+#include "contact_presentation.hpp"
+#include "label_layout.hpp"
 #include <iostream>
 #include <cstdio>
 #define CHECK(expr) do { if (!(expr)) { std::cerr << "Failed: " << #expr << "\n"; return 1; } } while (false)
@@ -47,6 +49,12 @@ int main() {
     CHECK(p.depth_color(200, MapColorScheme::ONC) == "#3D789B");
     CHECK(p.depth_color(1000, MapColorScheme::ONC) == "#285B7D");
     CHECK(p.depth_color(0, MapColorScheme::DefaultMap) == "#345A76");
+    // Night comes from its own section and replaces the land colors too.
+    CHECK(p.depth_color(200, MapColorScheme::Night) == root.at("night").at("depth_bands").at(3).at("color").get<std::string>());
+    CHECK(p.for_scheme(MapColorScheme::ONC).land == p.land);
+    CHECK(p.for_scheme(MapColorScheme::Night).land == root.at("night").at("land").get<std::string>());
+    CHECK(p.for_scheme(MapColorScheme::Night).elevation_color(150) ==
+          root.at("night").at("elevation_bands").at(1).at("color").get<std::string>());
     CHECK(p.depth.size() == 8 && p.depth.back().from_m == 6000.0);
     CHECK(p.depth_onc.size() == 8 && p.depth_onc.back().from_m == 6000.0);
     CHECK(p.band_color(p.depth, std::numeric_limits<double>::quiet_NaN()) == p.no_data);
@@ -79,6 +87,14 @@ int main() {
     bad["styles"]["topographic"]["water"] = "invalid";
     write(bad);
     CHECK(!p.load(temp, error) && p.base_colors(MapStyle::Topographic).water == "#223344");
+    bad = root;
+    bad["night"]["land"] = "invalid";
+    write(bad);
+    CHECK(!p.load(temp, error));
+    auto without = root;
+    without.erase("night"); // A palette file from before the Night scheme.
+    write(without);
+    CHECK(p.load(temp, error) && p.for_scheme(MapColorScheme::Night).land == MapPalette{}.night.land);
     bad = root;
     bad["below_sea_level"] = "invalid";
     write(bad);
@@ -127,4 +143,54 @@ int main() {
     CHECK(rings[0].label.find("Air Search") != std::string::npos);
     CHECK(rings[1].kind == RangeRingKind::Radar && rings[1].state == RangeRingState::Available);
     CHECK(rings[2].kind == RangeRingKind::Sonar && std::abs(rings[2].radius_nm - 3.0) < 0.001);
+
+    // The map shows one ring per category for the unit under command only.
+    own.gun_range_nm = 8.8f;
+    own.sensors[0].emitting = 1;
+    CHECK(map_range_rings(own, false).empty());
+    auto shown = map_range_rings(own, true);
+    CHECK(shown.size() == 3); // Longest radar, sonar and gun.
+    CHECK(shown[0].label == "Air Search" && std::abs(shown[0].radius_nm - 56.2) < 0.001);
+    // Zoomed in, the longest ring that still reaches the view is the useful one.
+    CHECK(std::abs(map_range_rings(own, true, {}, 40.0)[0].radius_nm - 14.1) < 0.001);
+    CHECK(short_ring_label({RangeRingKind::Radar, "RADAR: AN/STIR (Modified SPG-60)", 48.0, RangeRingState::Available}) == "AN/STIR");
+    own.sensors[0].emitting = 0; // A silent radar gives way to the transmitting one.
+    CHECK(std::abs(map_range_rings(own, true)[0].radius_nm - 14.1) < 0.001);
+    own.sensors[0].emitting = 1;
+    RangeDisplayOptions all;
+    all.all_units = all.every_sensor = true;
+    shown = map_range_rings(own, false, all);
+    CHECK(shown.size() == 4 && shown[1].label.find("Surface Search") != std::string::npos);
+
+    // Short labels still mark a position that is no longer being updated.
+    TrackState contact{};
+    std::snprintf(contact.label, sizeof(contact.label), "SKUNK-001");
+    contact.solution = ContactSolution::RadarTrack;
+    CHECK(map_contact_short_name(contact) == "SKUNK-001");
+    contact.solution_age_sec = 90.0f;
+    CHECK(map_contact_short_name(contact) == "SKUNK-001 (stale)");
+
+    // Labels in a crowd cover neither each other nor any symbol.
+    LabelLayout layout;
+    std::vector<LabelRequest> crowd;
+    for (uint64_t i = 0; i < 9; ++i)
+        crowd.push_back({i + 1, 400.0 + 22.0 * static_cast<double>(i % 3), 300.0 + 22.0 * static_cast<double>(i / 3),
+                         10.0, 90.0, 16.0, i == 4 ? 4 : 0});
+    const LabelBox view{0, 0, 800, 600};
+    const LabelBox blocked{430, 200, 100, 60};
+    const auto placed = layout.place(crowd, {blocked}, view);
+    CHECK(placed.size() == crowd.size() && placed.front().request == 4);
+    for (size_t i = 0; i < placed.size(); ++i) {
+        CHECK(label_overlap(placed[i].box, blocked) == 0.0);
+        for (size_t j = 0; j < i; ++j) CHECK(label_overlap(placed[i].box, placed[j].box) == 0.0);
+        for (const auto& r : crowd) CHECK(label_overlap(placed[i].box, {r.x - 10, r.y - 10, 20, 20}) == 0.0);
+    }
+    // A small movement does not make them jump.
+    for (auto& r : crowd) r.x += 0.5;
+    const auto moved = layout.place(crowd, {blocked}, view);
+    for (size_t i = 0; i < moved.size(); ++i)
+        CHECK(moved[i].request == placed[i].request && std::abs(moved[i].box.x - placed[i].box.x - 0.5) < 0.001);
+    // Near an edge the label turns inward.
+    const auto edge = LabelLayout{}.place({{1, 795, 300, 10, 90, 16, 0}}, {}, view);
+    CHECK(edge[0].box.x + edge[0].box.w <= 800.0);
 }

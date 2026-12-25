@@ -14,6 +14,8 @@ struct RangeDisplayOptions {
     bool sonar = true;
     bool gun = true;
     bool weapon_limit = true;
+    bool all_units = false;    // Otherwise only the unit under command.
+    bool every_sensor = false; // Otherwise one radar and one sonar.
 };
 struct RangeRing {
     RangeRingKind kind;
@@ -80,6 +82,41 @@ inline std::vector<RangeRing> selected_range_rings(
     rings.push_back({RangeRingKind::WeaponLimit, "WEAPON LIMIT", limit,
         state(limit, options.weapon_limit, false, true)});
     return rings;
+}
+
+// "RADAR: AN/STIR (Modified SPG-60)" becomes "AN/STIR" beside its ring.
+inline std::string short_ring_label(const RangeRing& ring) {
+    if (ring.kind == RangeRingKind::Gun) return "Gun";
+    if (ring.kind == RangeRingKind::WeaponLimit) return "Weapon limit";
+    std::string name = ring.label;
+    if (const auto colon = name.find(": "); colon != std::string::npos) name.erase(0, colon + 2);
+    if (const auto note = name.find(" ("); note != std::string::npos && note > 0) name.erase(note);
+    return name;
+}
+
+// The rings to paint on the map. A ship with six radars otherwise hides the
+// picture under its own rings, so show one radar and one active sonar: the
+// longest whose circle still reaches the view (visible_nm away at most).
+inline std::vector<RangeRing> map_range_rings(const TrackState& t, bool under_command,
+        const RangeDisplayOptions& options = {}, double visible_nm = 1.0e9) {
+    std::vector<RangeRing> shown;
+    if (!under_command && !options.all_units) return shown;
+    const auto better = [&](const RangeRing& a, const RangeRing& b) {
+        const bool liveA = a.state == RangeRingState::Available, liveB = b.state == RangeRingState::Available;
+        if (liveA != liveB) return liveA; // A transmitting set before a silent one.
+        const bool inA = a.radius_nm <= visible_nm, inB = b.radius_nm <= visible_nm;
+        if (inA != inB) return inA;
+        return inA ? a.radius_nm > b.radius_nm : a.radius_nm < b.radius_nm;
+    };
+    for (auto& ring : selected_range_rings(t, options)) {
+        if (!range_ring_should_draw(ring)) continue;
+        ring.label = short_ring_label(ring);
+        const auto same = std::find_if(shown.begin(), shown.end(),
+            [&](const RangeRing& other) { return other.kind == ring.kind; });
+        if (options.every_sensor || same == shown.end()) shown.push_back(ring);
+        else if (better(ring, *same)) *same = ring;
+    }
+    return shown;
 }
 
 // Test the circle circumference, not its bounding box: an enclosing circle

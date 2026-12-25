@@ -52,6 +52,7 @@ endif()
 
 add_executable(sim_client
     client/v2/main.cpp
+    client/v2/Theme.hpp
     client/v2/MainWindow.hpp
     client/v2/MainWindow.cpp
     client/v2/StaffPicture.hpp
