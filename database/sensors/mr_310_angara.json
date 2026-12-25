@@ -26,23 +26,24 @@
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "Fourth-root RCS scaling from the CMO 100 nm maximum range using Harpoon-MP radar signature classes.",
-    "model_version": "harpoon-mp-radar-v1",
+    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
+    "model_version": "harpoon-mp-radar-v2",
+    "reference_size": "medium",
     "surface_detection_range_nm": {
-      "large": 100,
-      "medium": 56.2,
-      "small": 31.6,
-      "very_small": 17.8,
-      "stealthy": 10
+      "large": 128.0,
+      "medium": 100.0,
+      "small": 57.0,
+      "very_small": 32.0,
+      "stealthy": 18.0
     },
-    "notes": "The 100 nm reference is CMO source data; signature-class ranges are Harpoon-MP calculations, not CMO-provided detection values.",
     "air_detection_range_nm": {
-      "large": 100,
-      "medium": 56.2,
-      "small": 31.6,
-      "very_small": 17.8,
-      "stealthy": 10
-    }
+      "large": 120.0,
+      "medium": 100.0,
+      "small": 71.3,
+      "very_small": 28.7,
+      "stealthy": 8.5
+    },
+    "notes": "Harpoon-MP calculation, not CMO values."
   },
   "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
 }

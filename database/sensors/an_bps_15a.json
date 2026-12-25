@@ -34,15 +34,16 @@
   "notes": "Canonicalized to the verified CMO DB3000 sensor record ID. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third).",
   "derived_attributes": {
     "status": "calculated",
-    "method": "Fourth-root RCS scaling from the CMO 90 nm maximum range using Harpoon-MP radar signature classes.",
-    "model_version": "harpoon-mp-radar-v1",
+    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
+    "model_version": "harpoon-mp-radar-v2",
+    "reference_size": "medium",
     "surface_detection_range_nm": {
-      "large": 90,
-      "medium": 50.6,
-      "small": 28.5,
-      "very_small": 16,
-      "stealthy": 9
+      "large": 115.2,
+      "medium": 90.0,
+      "small": 51.3,
+      "very_small": 28.8,
+      "stealthy": 16.2
     },
-    "notes": "The 90 nm reference is CMO source data; signature-class ranges are Harpoon-MP calculations."
+    "notes": "Harpoon-MP calculation, not CMO values."
   }
 }

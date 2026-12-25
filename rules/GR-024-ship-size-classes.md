@@ -52,5 +52,4 @@ Harpoon V data sheet, the others by comparison.
 
 - Turning, acceleration, rough-sea speed limits, gunfire and damage points do
   not use size yet.
-- Only seven sensors have published ranges (GR-020, GR-022). The rest are
-  calculated from catalogue maxima, which probably understates smaller ships.
+- Few sensors have published ranges (GR-020, GR-022). The rest are calculated.

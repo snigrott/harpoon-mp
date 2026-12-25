@@ -7,9 +7,9 @@
     "original_id": null
   },
   "description": "CMO platform 1769 identifies this variant; exact sensor-record ID not verified.",
-  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted. Air-search radar, CMO 1169/1769 variant. 2026-12-25 rules audit: radar generation 4 from the sister SPS-49(V)4 record (1410, early 1980s).",
+  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted. Air-search radar, CMO 1169/1769 variant. 2026-12-25 rules audit: radar generation 4 from the sister SPS-49(V)4 record (1410, early 1980s). 2026-12-25 published values: Harpoon V Jumpstart, June 2021 edition, SPS-49(V)5 on the USS Biddle sheet; the 2026 sheet carries another radar. The rulebook also gives 169 nm against a small target.",
   "game_attributes": {
-    "max_range_nm": 250,
+    "max_range_nm": 260,
     "active": true,
     "passive": false,
     "radar_generation": 4
@@ -24,16 +24,15 @@
     "notes": "Air-search radar, CMO 1169/1769 variant. The 250 nm reference is retained from the existing Harpoon-MP variant record."
   },
   "derived_attributes": {
-    "status": "calculated",
-    "method": "Fourth-root RCS scaling from the 250 nm reference range using Harpoon-MP radar signature classes; provisional air-target envelope pending radar-specific measured performance data.",
-    "model_version": "harpoon-mp-radar-v1",
+    "status": "published",
+    "method": "Read from the Harpoon V Jumpstart, June 2021 edition, SPS-49(V)5 on the USS Biddle sheet; the 2026 sheet carries another radar. The rulebook also gives 169 nm against a small target.",
+    "model_version": "harpoon-v-2021-06",
     "air_detection_range_nm": {
-      "large": 250.0,
-      "medium": 140.6,
-      "small": 79.1,
-      "very_small": 44.5,
-      "stealthy": 25.0
-    },
-    "notes": "The reference range is inherited from the existing internal variant record; signature-class ranges are Harpoon-MP calculations, not CMO-provided detection values."
+      "large": 260,
+      "medium": 237,
+      "small": 169,
+      "very_small": 68,
+      "stealthy": 20
+    }
   }
 }

@@ -12,8 +12,7 @@
 
 namespace database_maintenance {
 
-inline constexpr const char* kRadarModelVersion = "harpoon-mp-radar-v1";
-inline constexpr double kLargeRcsM2 = 3000000.0;
+inline constexpr const char* kRadarModelVersion = "harpoon-mp-radar-v2";
 
 struct MaintenanceResult {
     int scanned{0};
@@ -22,17 +21,17 @@ struct MaintenanceResult {
     std::vector<std::string> messages;
 };
 
-inline nlohmann::json calculate_surface_detection_ranges(double reference_nm) {
-    static constexpr struct { const char* name; double rcs_m2; } classes[] = {
-        {"large", 3000000.0}, {"medium", 300000.0}, {"small", 30000.0},
-        {"very_small", 3000.0}, {"stealthy", 300.0}
-    };
+// GR-020: published Harpoon V radars all share these ratios between target
+// sizes. A ship radar's CMO maximum matches its range against a medium target,
+// an airborne radar's its range against a large one.
+inline nlohmann::json calculate_detection_ranges(double maximum_nm, bool air, bool maximum_is_large) {
+    static constexpr const char* names[5] = {"large", "medium", "small", "very_small", "stealthy"};
+    static constexpr double surface_ratio[5] = {1.28, 1.0, 0.57, 0.32, 0.18};
+    static constexpr double air_ratio[5] = {1.2, 1.0, 0.713, 0.287, 0.085};
+    const auto& ratio = air ? air_ratio : surface_ratio;
+    const double medium_nm = maximum_is_large ? maximum_nm / ratio[0] : maximum_nm;
     nlohmann::json ranges = nlohmann::json::object();
-    for (const auto& cls : classes) {
-        const double raw = reference_nm * std::pow(cls.rcs_m2 / kLargeRcsM2, 0.25);
-        const double capped = std::min(reference_nm, raw);
-        ranges[cls.name] = std::round(capped * 10.0) / 10.0;
-    }
+    for (int i = 0; i < 5; ++i) ranges[names[i]] = std::round(medium_nm * ratio[i] * 10.0 + 1e-6) / 10.0; // Halves round up.
     return ranges;
 }
 
@@ -69,13 +68,24 @@ inline MaintenanceResult recalculate_derived_radar_data(const std::filesystem::p
         }
 
         const double reference_nm = data["source_parameters"]["max_detection_range_nm"].get<double>();
-        data["derived_attributes"] = {
-            {"status", "calculated"},
-            {"method", "Calibrated fourth-root RCS scaling from CMO max_detection_range_nm using Harpoon surface signature standards"},
-            {"model_version", kRadarModelVersion},
-            {"surface_detection_range_nm", calculate_surface_detection_ranges(reference_nm)},
-            {"notes", "Harpoon surface RCS standards: Large 3,000,000 m^2; Medium 300,000; Small 30,000; Very Small 3,000; Stealthy 300. CMO max_detection_range_nm is treated as the Large-target calibration/reference range. Derived values are Harpoon-MP calculations, not CMO values."}
+        const auto previous = data.value("derived_attributes", nlohmann::json::object());
+        const auto capabilities = data["source_parameters"].value("capabilities", nlohmann::json::array());
+        const auto has = [&](const char* name) {
+            return std::find(capabilities.begin(), capabilities.end(), name) != capabilities.end();
         };
+        const std::string reference = previous.value("reference_size", "medium");
+        nlohmann::json derived = {
+            {"status", "calculated"},
+            {"method", "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)"},
+            {"model_version", kRadarModelVersion},
+            {"reference_size", reference},
+            {"notes", "Harpoon-MP calculation, not CMO values."}
+        };
+        const bool air = has("air_search") || previous.contains("air_detection_range_nm");
+        if (air) derived["air_detection_range_nm"] = calculate_detection_ranges(reference_nm, true, reference == "large");
+        if (!air || has("surface_search") || has("navigation") || previous.contains("surface_detection_range_nm"))
+            derived["surface_detection_range_nm"] = calculate_detection_ranges(reference_nm, false, reference == "large");
+        data["derived_attributes"] = std::move(derived);
 
         const auto temp = entry.path().string() + ".tmp";
         {

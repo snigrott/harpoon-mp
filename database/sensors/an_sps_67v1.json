@@ -7,12 +7,12 @@
     "original_id": 1606
   },
   "description": "Surface-search and navigation radar",
-  "notes": "Public reference: https://cmano-db.com/sensor/1606/. Original Harpoon-MP game fixture, not a full CMO sensor export. 1980s class-fit reference; exact BB-61 changeover date uncertain. Test range replaces the generic Iowa radar. 2026-12-25 owner decision: synthetic 15 nm test range replaced with the CMO value of 35 nm (cmano-db.com ship 1169). 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); scan interval 1 s is the engine default made explicit, not a source value.",
+  "notes": "Public reference: https://cmano-db.com/sensor/1606/. Original Harpoon-MP game fixture, not a full CMO sensor export. 1980s class-fit reference; exact BB-61 changeover date uncertain. Test range replaces the generic Iowa radar. 2026-12-25 owner decision: synthetic 15 nm test range replaced with the CMO value of 35 nm (cmano-db.com ship 1169). 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); scan interval 1 s is the engine default made explicit, not a source value. 2026-12-25 published values: Harpoon V Jumpstart, 1 March 2026 edition, SPS-67 on the USS Biddle sheet.",
   "game_attributes": {
-    "max_range_nm": 35,
+    "max_range_nm": 56,
     "active": true,
     "passive": false,
-    "radar_generation": 3
+    "radar_generation": 4
   },
   "source_parameters": {
     "capabilities": [
@@ -23,16 +23,15 @@
     "scan_interval_sec": 1
   },
   "derived_attributes": {
-    "status": "calculated",
-    "method": "Calibrated fourth-root RCS scaling from CMO max_detection_range_nm using Harpoon surface signature standards",
-    "model_version": "harpoon-mp-radar-v1",
+    "status": "published",
+    "method": "Read from the Harpoon V Jumpstart, 1 March 2026 edition, SPS-67 on the USS Biddle sheet.",
+    "model_version": "harpoon-v-2026-03",
     "surface_detection_range_nm": {
-      "large": 35.0,
-      "medium": 19.7,
-      "small": 11.1,
-      "very_small": 6.2,
-      "stealthy": 3.5
-    },
-    "notes": "Harpoon-MP calculation, not CMO values."
+      "large": 56,
+      "medium": 44,
+      "small": 25,
+      "very_small": 14,
+      "stealthy": 7.9
+    }
   }
 }
