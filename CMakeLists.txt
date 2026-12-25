@@ -1,19 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
-project(harpoon_mp VERSION 2.4 LANGUAGES C CXX)
+project(harpoon_mp VERSION 2.5 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-
-execute_process(
-    COMMAND git rev-parse --short=7 HEAD
-    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    OUTPUT_VARIABLE HARPOON_GIT_COMMIT
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-    ERROR_QUIET
-)
-if(NOT HARPOON_GIT_COMMIT)
-    set(HARPOON_GIT_COMMIT "unknown")
-endif()
 
 include(cmake/WindowsSupport.cmake)
 include(FetchContent)
@@ -33,11 +22,18 @@ find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 add_library(sim_core INTERFACE)
 target_include_directories(sim_core INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
 target_compile_definitions(sim_core INTERFACE
-    HARPOON_MP_VERSION=\"${PROJECT_VERSION}\"
-    HARPOON_GIT_COMMIT=\"${HARPOON_GIT_COMMIT}\"
     HARPOON_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\"
 )
 target_link_libraries(sim_core INTERFACE nlohmann_json::nlohmann_json)
+
+# The release number is stated once, in project() above. The commit is added at build time.
+set(HARPOON_VERSION_HEADER "${CMAKE_CURRENT_BINARY_DIR}/generated/harpoon_version.hpp")
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/generated")
+add_custom_target(harpoon_version
+    COMMAND "${CMAKE_COMMAND}" "-DVERSION=${PROJECT_VERSION}" "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+        "-DOUTPUT=${HARPOON_VERSION_HEADER}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/WriteVersion.cmake"
+    BYPRODUCTS "${HARPOON_VERSION_HEADER}"
+    VERBATIM)
 
 add_executable(sim_server server/main.cpp)
 target_link_libraries(sim_server PRIVATE sim_core enet)
@@ -68,6 +64,10 @@ add_executable(sim_client
 set_target_properties(sim_client PROPERTIES AUTOMOC ON)
 target_include_directories(sim_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
 target_link_libraries(sim_client PRIVATE sim_core enet Qt6::Widgets)
+foreach(program sim_server sim_client)
+    add_dependencies(${program} harpoon_version)
+    target_include_directories(${program} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+endforeach()
 harpoon_windows_executable(sim_server sim_client)
 harpoon_deploy_qt(sim_client)
 

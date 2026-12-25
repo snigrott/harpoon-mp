@@ -1,6 +1,7 @@
 #include "ClientLog.hpp"
 #include "MainWindow.hpp"
 #include "Theme.hpp"
+#include "harpoon_version.hpp"
 
 #include <QApplication>
 #include <QMessageBox>

@@ -74,6 +74,7 @@ enum class PacketType : uint8_t {
     JoinResult = 5,
     DebugViewRequest = 6,
     DebugTruthSnapshot = 7,
+    ServerVersion = 8, // Sent before JoinResult. Older clients ignore it.
     SideEvent = 4 // Reliable, ordered side-scoped event stream on ENet channel 1
 };
 
@@ -140,6 +141,14 @@ struct JoinResultPacket {
     Side side = Side::Neutral;
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
     uint8_t debug_view_available = 0;
+};
+
+// Tells the client what the server is, also when the join is refused. For display
+// only: whether they can play together is decided by protocol_version.
+struct ServerVersionPacket {
+    PacketType type = PacketType::ServerVersion;
+    char number[16]{};
+    char build[16]{};
 };
 
 struct DebugViewRequestPacket {

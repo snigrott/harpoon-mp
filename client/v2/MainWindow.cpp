@@ -1,5 +1,6 @@
 #include "MainWindow.hpp"
 #include "Theme.hpp"
+#include "harpoon_version.hpp"
 #include "../../shared/game_vertical_motion.hpp"
 #include "TacticalPlotWidget.hpp"
 #include "database_maintenance.hpp"
@@ -48,6 +49,10 @@
 #include <utility>
 #include <cstring>
 
+namespace {
+const VersionInfo ClientVersion{HARPOON_MP_VERSION, HARPOON_GIT_COMMIT};
+}
+
 MainWindow::MainWindow(Side side, const QString& host, QWidget* parent)
     : QMainWindow(parent), side_(side) {
     buildInterface();
@@ -71,9 +76,24 @@ MainWindow::~MainWindow() {
     if (enetInitialized_) enet_deinitialize();
 }
 
+// One number while server and client agree, both when they do not.
+void MainWindow::refreshVersion() {
+    setWindowTitle(QString("Harpoon MP — Version %1 — %2")
+        .arg(QString::fromStdString(version_title(ClientVersion, serverVersion_)), player_side_name(side_)));
+    if (!connectionLabel_) return;
+    connectionLabel_->setToolTip(!serverVersion_.known() ? QString()
+        : QString("Client %1, build %2\nServer %3, build %4").arg(
+            QString::fromStdString(ClientVersion.number), QString::fromStdString(ClientVersion.build),
+            QString::fromStdString(serverVersion_.number), QString::fromStdString(serverVersion_.build)));
+}
+
+QString MainWindow::joinedText() const {
+    QString text = "Joined — " + QString::fromLatin1(player_side_name(side_));
+    if (serverVersion_.known() && !same_build(ClientVersion, serverVersion_)) text += " (server build differs)";
+    return text;
+}
+
 void MainWindow::buildInterface() {
-    const char* sideTitle = side_ == Side::Blue ? "BLUE" : side_ == Side::Red ? "RED" : "NEUTRAL";
-    setWindowTitle(QStringLiteral("Harpoon MP — Version " HARPOON_MP_VERSION " — ") + QString::fromLatin1(sideTitle));
     resize(1440, 900);
     setMinimumSize(1000, 650);
 
@@ -579,8 +599,13 @@ void MainWindow::buildInterface() {
     command(helpMenu, "Keyboard Shortcuts", {QKeySequence("Ctrl+/")}, [this] { showKeyboardShortcuts(); });
     QAction* aboutAction = helpMenu->addAction("About Harpoon-MP");
     connect(aboutAction, &QAction::triggered, this, [this]() {
-        QMessageBox::about(this, "About Harpoon-MP",
-            QStringLiteral("Harpoon-MP Version ") + QStringLiteral(HARPOON_MP_VERSION));
+        QString text = QString("Harpoon MP\n\nClient: version %1, build %2").arg(
+            QString::fromStdString(ClientVersion.number), QString::fromStdString(ClientVersion.build));
+        text += serverVersion_.known()
+            ? QString("\nServer: version %1, build %2").arg(QString::fromStdString(serverVersion_.number),
+                                                           QString::fromStdString(serverVersion_.build))
+            : QString("\nServer: not known");
+        QMessageBox::about(this, "About Harpoon MP", text);
     });
     shipLabel_ = new QLabel(this); // The ship under command, whichever panel is in front.
     toolLabel_ = new QLabel(this);
@@ -588,6 +613,7 @@ void MainWindow::buildInterface() {
     toolLabel_->hide();
     timeLabel_ = new QLabel(this);
     connectionLabel_ = new QLabel("Not connected", this);
+    refreshVersion();
     statusBar()->addPermanentWidget(toolLabel_);
     statusBar()->addPermanentWidget(shipLabel_);
     statusBar()->addPermanentWidget(timeLabel_);
@@ -699,16 +725,21 @@ void MainWindow::pollNetwork() {
                 if (reply.protocol_version != NETWORK_PROTOCOL_VERSION ||
                     reply.result == JoinResultCode::ProtocolMismatch) {
                     connected_ = false;
-                    connectionLabel_->setText("Server protocol version mismatch");
+                    connectionLabel_->setText(QString::fromStdString(version_mismatch_text(ClientVersion, serverVersion_)));
                 } else if (reply.result == JoinResultCode::Accepted && reply.side == side_) {
                     connected_ = true;
                     statusBar()->clearMessage();
                     debugViewAvailable_ = reply.debug_view_available == 1;
-                    const char* name = side_ == Side::Blue ? "BLUE" : side_ == Side::Red ? "RED" : "NEUTRAL";
-                    connectionLabel_->setText("Joined — " + QString::fromLatin1(name));
+                    connectionLabel_->setText(joinedText());
                 } else if (!connected_) {
                     connectionLabel_->setText("Server rejected side selection");
                 }
+            } else if (event.packet->dataLength == sizeof(ServerVersionPacket) &&
+                       event.packet->data[0] == static_cast<uint8_t>(PacketType::ServerVersion)) {
+                ServerVersionPacket version{};
+                std::memcpy(&version, event.packet->data, sizeof(version));
+                serverVersion_ = read_version_packet(version);
+                refreshVersion();
             } else if (connected_ && event.packet->dataLength > 0 &&
                        event.packet->data[0] == static_cast<uint8_t>(PacketType::WorldSnapshot)) {
                 SnapshotPacket incoming{};
@@ -759,6 +790,8 @@ void MainWindow::pollNetwork() {
             enet_packet_destroy(event.packet);
         } else if (event.type == ENET_EVENT_TYPE_DISCONNECT) {
             connected_ = false;
+            serverVersion_ = {};
+            refreshVersion();
             debugViewAvailable_ = false;
             resetDebugView();
             receivedSnapshot_ = false;
@@ -854,7 +887,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         std::fprintf(stderr, "[PICTURE RX %s] %s\n", player_side_name(side_), line.c_str());
     history_.update(snapshot_);
     receivedSnapshot_ = true;
-    connectionLabel_->setText("Joined — " + QString::fromLatin1(player_side_name(side_)));
+    connectionLabel_->setText(joinedText());
     plot_->setWorldState(snapshot_, history_);
     for (const auto& alert : pictureWatch_.update(snapshot_)) postAlert(alert);
 

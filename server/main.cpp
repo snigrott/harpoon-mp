@@ -4,12 +4,8 @@
 #include "range_presentation.hpp"
 #include "rate_limiter.hpp"
 
-#ifndef HARPOON_MP_VERSION
-#define HARPOON_MP_VERSION "2.2"
-#endif
-#ifndef HARPOON_GIT_COMMIT
-#define HARPOON_GIT_COMMIT "unknown"
-#endif
+#include "version_info.hpp"
+#include "harpoon_version.hpp"
 #include <enet/enet.h>
 #include <cstdio>
 #include <cstring>
@@ -665,6 +661,9 @@ int main(int argc, char** argv) {
                             result.side = request.side;
                             result.result = evaluate_join(request, it->second.joined);
                             result.debug_view_available = it->second.debug_allowed ? 1 : 0;
+                            const auto version = make_version_packet({HARPOON_MP_VERSION, HARPOON_GIT_COMMIT});
+                            ENetPacket* info = enet_packet_create(&version, sizeof(version), ENET_PACKET_FLAG_RELIABLE);
+                            if (info && enet_peer_send(event.peer, 1, info) != 0) enet_packet_destroy(info);
                             ENetPacket* reply = enet_packet_create(&result, sizeof(result), ENET_PACKET_FLAG_RELIABLE);
                             if (reply) {
                                 if (enet_peer_send(event.peer, 1, reply) != 0) enet_packet_destroy(reply);

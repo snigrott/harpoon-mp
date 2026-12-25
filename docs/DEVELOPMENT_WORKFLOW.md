@@ -38,3 +38,9 @@ This policy applies to every contributor, automated agent, code change, test, ru
 ## Branch verification before every write
 
 Confirm the destination is `version-2.5` before creating or updating any file. A commit to another branch is out of scope and must not be made.
+
+## Version number
+
+The release number is stated once, in `project()` in `CMakeLists.txt`. Each build adds the current Git commit, with a `+` when it contains uncommitted changes.
+
+The server sends both to each client that connects. The title bar shows one number while server and client agree, and both when they differ; **Help > About Harpoon-MP** always lists number and build for each. Whether they can play together is decided only by `NETWORK_PROTOCOL_VERSION`.

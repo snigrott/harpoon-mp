@@ -1,3 +1,4 @@
+#include "version_info.hpp"
 #include "sim_core.hpp"
 #include "display_history.hpp"
 #include "rate_limiter.hpp"
@@ -166,6 +167,21 @@ int main() {
         CHECK(privacy.build_snapshot(Side::Red).track_count == 1);
     }
     JoinPacket join{PacketType::JoinSide, Side::Blue};
+    {   // Versions: one number while they agree, both when they do not.
+        const VersionInfo client{"2.5", "abc1234"};
+        CHECK(version_title(client, {}) == "2.5");
+        CHECK(version_title(client, {"2.5", "fff0000"}) == "2.5" && !same_build(client, {"2.5", "fff0000"}));
+        CHECK(version_title(client, {"2.6", "abc1234"}) == "2.5 (server 2.6)");
+        CHECK(version_mismatch_text(client, {"2.4", "x"}).find("server is version 2.4") != std::string::npos);
+        CHECK(version_mismatch_text(client, {}).find("different builds") != std::string::npos);
+        const auto back = read_version_packet(make_version_packet({"2.5", "abc1234+"}));
+        CHECK(back.number == "2.5" && back.build == "abc1234+");
+        ServerVersionPacket hostile{};
+        std::memset(hostile.number, 'A', sizeof(hostile.number)); // Not terminated.
+        std::memcpy(hostile.build, "<b>1\n", 5);
+        CHECK(read_version_packet(hostile).number.size() == sizeof(hostile.number));
+        CHECK(read_version_packet(hostile).build == "b1");
+    }
     CHECK(evaluate_join(join,false) == JoinResultCode::Accepted);
     CHECK(evaluate_join(join,true) == JoinResultCode::AlreadyJoined);
     join.side = static_cast<Side>(99);
