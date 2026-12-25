@@ -5,7 +5,7 @@
 #include "rate_limiter.hpp"
 
 #ifndef HARPOON_MP_VERSION
-#define HARPOON_MP_VERSION "2.2"
+#define HARPOON_MP_VERSION "unknown"
 #endif
 #ifndef HARPOON_GIT_COMMIT
 #define HARPOON_GIT_COMMIT "unknown"
