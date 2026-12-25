@@ -19,7 +19,7 @@ The project owner confirmed all eleven checks: matched server/client rebuild; BL
 | RADAR (#7 / GR-012) | Baseline implemented; specialized acceptance and provisional model validation remain |
 | ESM (#8) | Independent observations and custody implemented; remaining dedicated acceptance open |
 | SONAR (GR-013) | Initial runtime and regression coverage present; functional acceptance open |
-| Contact processing (GR-014 / #14) | Separate internal phases present; classification/PID and boundary validation remain |
+| Contact processing (GR-014 / #14) | Domain classification and visual PID implemented (GR-016); ESM emitter recognition, missile typing, IFF and live acceptance remain |
 | Deterministic replay (#11/#16) | Open; simulation core still contains independently seeded random generators |
 | SI migration | Partial; complete coordinated runtime/wire conversion |
 | Remaining game mechanics (#5/#6/#9) | Open; retain existing issue-specific requirements |
@@ -205,10 +205,10 @@ Keep three acoustic evidence families distinct:
    - [x] Snapshot actual active sonar emissions for the detection phase.
    - [x] Keep active sonar EMCON independent from radar EMCON.
    - [ ] Validate probability factors, measurement errors, scan cadence, sensor loss and two-client event presentation.
-6. **Acoustic intercept receiver (AIR) — NOT STARTED.**
-   - [ ] Evaluate each AIR receiver against actual current active-sonar emissions.
-   - [ ] Store intercept bearings as emission evidence, distinct from passive target-noise and active echo records.
-   - [ ] Ensure the receiving platform's own active-sonar/radar mode does not disable passive AIR listening.
+6. **Acoustic intercept receiver (AIR) — IMPLEMENTED; live acceptance pending.**
+   - [x] Evaluate each AIR receiver against actual current active-sonar emissions.
+   - [x] Store intercept bearings as emission evidence, distinct from passive target-noise and active echo records.
+   - [x] Ensure the receiving platform's own active-sonar/radar mode does not disable passive AIR listening.
 7. **Characterization interface — NOT STARTED.**
    - [ ] Feed acoustic evidence into the common evidence model without reading target truth into side-owned contact state.
    - [ ] Keep detection, classification, affiliation and positive identification separate.

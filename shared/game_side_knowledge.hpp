@@ -201,7 +201,8 @@ inline SonarBearingFix select_sonar_bearing_fix(
     std::vector<SonarObservation> candidates;
     for (const auto& o : source) {
         if ((o.kind != SonarObservationKind::Bearing &&
-             o.kind != SonarObservationKind::BearingRange) ||
+             o.kind != SonarObservationKind::BearingRange &&
+             o.kind != SonarObservationKind::AcousticIntercept) ||
             !o.sharing_eligible || !o.observer_id ||
             !std::isfinite(o.time_sec) || now_sec - o.time_sec < -1e-9 ||
             now_sec - o.time_sec > MAX_AGE_SEC ||
@@ -314,6 +315,7 @@ struct PreparedReport {
     game_esm::Solution esm;
     RadarEsmCorrelation radar_esm;
     SonarFusion sonar;
+    const VisualObservation* visual = nullptr; // Closest estimate of the phase; borrowed.
     std::vector<RadarObservation> retained_radar;
 };
 template<class Platform>
@@ -369,6 +371,9 @@ SideReports<Platform> prepare(const std::vector<TargetEvidenceReport<Platform>>&
             bound_samples(result.retained_radar, 32);
         }
         result.sonar = fuse_sonar(report.fresh, std::move(passive), std::move(active), now);
+        for (const auto& sighting : report.fresh.visual)
+            if (!result.visual || sighting.range_sigma_nm < result.visual->range_sigma_nm)
+                result.visual = &sighting;
         out.targets.push_back(std::move(result));
     }
     return out;

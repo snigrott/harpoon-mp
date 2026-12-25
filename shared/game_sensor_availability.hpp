@@ -51,6 +51,22 @@ struct ESMReceiverRuntime {
     bool scan_due = false;
     bool schedule_unavailable = false;
     game_esm::Generation generation = game_esm::Generation::Standard;
+    // False for HF/DF-only sets: they cover communication bands, which are not
+    // modelled, and must never hear a radar.
+    bool radar_band = true;
+};
+
+// GR-016: lookouts (sensor_id 0) and fitted visual-search optics.
+struct VisualSensorRuntime {
+    int sensor_id = 0;
+    char name[48]{};
+    double max_range_nm = 0.0; // Fitted optic's catalogued limit; 0 means none.
+    bool lookout = true;       // Needs people on deck; optics also work through a periscope.
+    double scan_interval_sec = 10.0;
+    double next_scan_sec = -1.0;
+    double scheduled_scan_sec = -1.0;
+    bool scan_due = false;
+    bool schedule_unavailable = false;
 };
 
 enum class MissileSeekerActivationPhase : uint8_t {
@@ -108,6 +124,8 @@ struct SonarSensorRuntime {
     bool can_range_passively = false;
     bool surface_search = false;
     bool submarine_search = false;
+    // Hears other platforms' active sonar; independent of the search roles.
+    bool acoustic_intercept = false;
     // Sonar EMCON is independent of radar EMCON and belongs to each physical
     // sonar. Passive-capable arrays continue listening in every mode; this
     // state controls only active transmission and the sensor's scan eligibility.
@@ -289,7 +307,7 @@ Phase prepare(Platforms& platforms, const std::vector<GamePlatformEnvironment>& 
 
         for (auto& receiver : platform.esm_receivers) {
             schedule_scan(receiver, electromagnetic, now_sec);
-            if (receiver.scan_due)
+            if (receiver.scan_due && receiver.radar_band)
                 phase.due_esm_receivers[platform.id].push_back(receiver);
         }
         // Same compatibility receiver as the previous detection loop.
@@ -303,6 +321,11 @@ Phase prepare(Platforms& platforms, const std::vector<GamePlatformEnvironment>& 
                 platform.esm_sensor_name[0] ? platform.esm_sensor_name : "ESM");
             phase.due_esm_receivers[platform.id].push_back(fallback);
         }
+
+        for (auto& visual : platform.visual_sensors)
+            schedule_scan(visual, operational &&
+                conditions.domain != OperatingDomain::Submerged &&
+                !(visual.lookout && conditions.domain == OperatingDomain::Periscope), now_sec);
 
         for (auto& sonar : platform.sonars) {
             const bool emitting = operational && active_sonar_transmitting(sonar);
@@ -328,6 +351,7 @@ struct Pair {
     // Acoustic sensors only engage surface/subsurface targets. Aircraft and
     // missiles in the AIR domain are never sonar targets.
     bool acoustic_target = true;
+    bool visual_path = false;
 
     bool radar_due(const RadarSensorRuntime& radar) const {
         return radar.scan_due && radar_path &&
@@ -341,6 +365,9 @@ struct Pair {
     bool passive_sonar_due(const SonarSensorRuntime& sonar) const {
         return sonar.scan_due && sonar.passive_capable && sonar_role(sonar);
     }
+    bool acoustic_intercept_due(const SonarSensorRuntime& sonar) const {
+        return sonar.scan_due && sonar.passive_capable && sonar.acoustic_intercept && acoustic_target;
+    }
     bool active_sonar_due(const SonarSensorRuntime& sonar) const {
         return sonar.active_scan_due && active_sonar_transmitting(sonar) && sonar_role(sonar);
     }
@@ -350,7 +377,7 @@ inline Pair evaluate_pair(const GameDetectionEnvironment& environment, bool subm
     return {environment.electromagnetic_path && environment.radar_terrain > 0.0,
         environment.electromagnetic_path && environment.esm_terrain > 0.0,
         environment.target_domain == OperatingDomain::Air, submarine_target,
-        environment.target_domain != OperatingDomain::Air};
+        environment.target_domain != OperatingDomain::Air, environment.visual_path};
 }
 
 } // namespace game_sensor_availability

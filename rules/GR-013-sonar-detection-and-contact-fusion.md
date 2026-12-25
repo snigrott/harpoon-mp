@@ -3,7 +3,7 @@
 # GR-013 — Sonar observations, acoustic detection and contact fusion
 
 **Decision date:** December 17, 2026  
-**Status:** Steps 1–5 implemented (provisional game model); AIR interception, presence-only presentation and advanced propagation pending; live acceptance pending  
+**Status:** Steps 1–6 implemented (provisional game model); presence-only presentation and advanced propagation pending; live acceptance pending  
 **Implementation branch:** `version-2.4`
 
 ## Purpose and architectural decision
@@ -116,3 +116,10 @@ Timing windows, angular threshold and uncertainty calculation are provisional ga
 - A current echo can create/refresh the common side contact with a positional estimate, without copying target truth for motion, classification, affiliation or identity.
 - The contact protocol distinguishes active-sonar echo solutions; protocol version is now 8.
 - Automated regression covers emission snapshots, bearing/range echoes, custody separation, unknown target-strength suppression and the hard active-range limit. Calibration and live multiplayer acceptance remain open.
+
+## Step 6 implementation — acoustic intercept (December 25, 2026)
+
+- A passive sonar record with the `acoustic_intercept` capability is an intercept receiver. It needs no search role, and its own platform's EMCON does not affect it.
+- On each due scan it is tested against the sonars that are actually transmitting. It hears a ping out to twice the transmitting sonar's active range, limited by its own catalogued range, because the ping travels one way to it and there and back to its sender. The factor of two is a provisional gameplay value.
+- A detection is an `AcousticIntercept` bearing. It is kept with the passive sonar samples but marked by kind, never counts as domain evidence, and on its own classifies the contact as an emitter.
+- Bearings from two platforms may form a fix under the Step 4 rules.

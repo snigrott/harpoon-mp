@@ -28,6 +28,7 @@ struct PlatformContactRecord {
     // chronological record of each knowledge transition. These are local to
     // this observer and never contain authoritative target attributes.
     std::string classification_reason;
+    std::string identification_reason;
     std::vector<std::string> classification_history;
     std::vector<RadarObservation> radar_observations;
     // Confirmation counts per physical sensor; a single hit is insufficient
@@ -38,6 +39,7 @@ struct PlatformContactRecord {
     std::vector<game_esm::Bearing> esm_observations;
     std::vector<SonarObservation> sonar_observations;
     std::vector<SonarObservation> active_sonar_observations;
+    std::vector<VisualObservation> visual_observations;
 };
 
 // Side is a storage partition, not a classification or fused contact.
@@ -59,11 +61,12 @@ struct FreshObservations {
     std::vector<RadarObservation> radar;
     std::vector<SonarObservation> passive_sonar;
     std::vector<SonarObservation> active_sonar;
+    std::vector<VisualObservation> visual;
     std::vector<game_esm::Bearing> esm;
 
     bool has_fresh_evidence() const {
         return !radar.empty() || !passive_sonar.empty() ||
-            !active_sonar.empty() || !esm.empty();
+            !active_sonar.empty() || !visual.empty() || !esm.empty();
     }
 
     void append(const game_sensor_detection::PairDetections& detections) {
@@ -72,6 +75,7 @@ struct FreshObservations {
             detections.passive_sonar.begin(), detections.passive_sonar.end());
         active_sonar.insert(active_sonar.end(),
             detections.active_sonar.begin(), detections.active_sonar.end());
+        visual.insert(visual.end(), detections.visual.begin(), detections.visual.end());
         esm.insert(esm.end(), detections.esm.begin(), detections.esm.end());
     }
 };
@@ -146,6 +150,9 @@ inline void record_target(PlatformEvidenceLogs& logs, uint32_t target_id,
         record_sample(logs, sample.observer_id, target_id, sample,
             &PlatformContactRecord::active_sonar_observations, sensor_key);
     }
+    for (const auto& sample : fresh.visual)
+        record_sample(logs, sample.observer_id, target_id, sample,
+            &PlatformContactRecord::visual_observations, sensor_key);
     for (const auto& sample : fresh.esm)
         record_sample(logs, sample.observer, target_id, sample,
             &PlatformContactRecord::esm_observations,

@@ -31,7 +31,7 @@ The current provisional gameplay probability curve is:
 
 for \(0 \le R \le R_{max}\), and zero outside the eligible envelope. The final per-sweep probability is `P_d = P_base × weather_factor`. Thus the clear-weather envelope boundary is 75%; rain degrades the chance of a successful return without silently moving the range boundary. Terrain remains a separate eligibility modifier: zero blocks the path, while a partial terrain factor reduces \(R_{max}\). This is a provisional game-balance model, **not** a Harpoon V probability table or equipment calibration.
 
-Range and bearing measurement perturbations are deterministic per target/platform/sensor to preserve reproducible tests. The current one-sigma values used for fusion are 0.20 nmi range and 0.20 degrees bearing. They are provisional model assumptions, not sourced equipment specifications.
+Range and bearing measurement errors are independent for every scan, uniform within ±0.20 nmi and ±0.20 degrees, and deterministic per target/platform/sensor/scan to preserve reproducible tests. A constant offset per sensor is not allowed: it would never average out, while the reported uncertainty would say that it had. The one-sigma values used for fusion are the matching 0.12 nmi range and 0.12 degrees bearing. They are provisional model assumptions, not sourced equipment specifications.
 
 ## Observation retention and contact fusion
 
@@ -44,15 +44,15 @@ Each successful observation records:
 
 Each platform-owned custody record retains its latest successful observation per physical radar, bounded to 32 observations. The side-level fused contact also retains the latest successful observation per observer/sensor pair for fusion and diagnostics. Replacing one sensor's sample does not delete another sensor's sample or another platform's custody.
 
-Co-temporal observations are converted to the common game coordinate frame and combined using inverse-variance weighted Cartesian position estimates. The reported uncertainty contracts as independent observations contribute. This is a provisional scalar-weighted fusion approximation; correlated platform navigation error, anisotropic covariance propagation, gating/outlier rejection and a full Kalman/covariance-intersection tracker are not implemented.
+Co-temporal observations are converted to the common game coordinate frame and combined using inverse-variance weighted Cartesian position estimates. The reported uncertainty contracts as independent observations contribute. This is a provisional scalar-weighted fusion approximation; correlated platform navigation error, anisotropic covariance propagation and covariance intersection are not implemented.
 
 Observations from different scan times are **not** silently treated as simultaneous. A scan that occurs alone updates the contact from that measurement alone; older sensor records remain evidence/history but do not pull a moving target's current position toward a stale measurement.
 
 ## Sensor-specific continuity and loss
 
-Each platform's local radar log retains its own observations. The fused side contact retains motion continuity and track-start time separately for each observer/sensor pair. The selected primary observation is the successful observation with the highest detection probability (stable ID tie-break). A change of primary sensor does not compare unrelated measurement histories: motion is unavailable until that sensor supplies a second observation within the 60-second continuity window.
+Each platform's local radar log retains its own observations. The fused side contact retains motion continuity and track-start time separately for each observer/sensor pair. The selected primary observation is the successful observation with the highest detection probability (stable ID tie-break). Track continuity still requires a second observation from one sensor within the 60-second window.
 
-Per-sensor smoothing estimates velocity as well as position, so it does not trail a moving target. Between scans the side track is dead-reckoned from its last measured motion until that motion expires (60 seconds without radar).
+Position and motion are estimated once per side track, by the filter described in GR-014 Block 3C. Raw co-temporal radar plots are its input; they are not smoothed per sensor first.
 
 Loss, removal or temporary ineligibility of one radar does not delete the contact or erase another radar's observation/continuity. Old per-sensor motion state expires after 60 seconds. The side contact continues to age under the existing contact persistence rules.
 

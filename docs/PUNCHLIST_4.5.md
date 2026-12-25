@@ -148,7 +148,7 @@ Build on the existing GR-012/GR-013/GR-014 structure. Preserve separate sensor c
 
 - [ ] Complete GR-013 passive sonar detection using acoustic target properties and platform operating state.
 - [ ] Complete active sonar echo behavior separately from passive target-noise detection.
-- [ ] Preserve the distinction between passive bearing/presence evidence, active echo evidence and AIR interception.
+- [x] Preserve the distinction between passive bearing/presence evidence, active echo evidence and AIR interception.
 - [ ] Validate submerged/periscope/environment eligibility, scan scheduling, acoustic modifiers, target speed/operating-state effects and contact creation/refresh.
 - [ ] Add acoustic environment, baffles and convergence-zone effects as separately scoped increments once core sonar behavior is accepted.
 
