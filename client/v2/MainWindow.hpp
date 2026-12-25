@@ -1,6 +1,7 @@
 #pragma once
 
 #include "protocol.hpp"
+#include "version_info.hpp"
 #include "display_history.hpp"
 #include "snapshot_diagnostics.hpp"
 #include "StaffPicture.hpp"
@@ -67,6 +68,9 @@ private:
     void setMapOnly(bool on);
     void restoreLayout(const QByteArray& state);
     bool restoringLayout_{false};
+    void refreshVersion();
+    QString joinedText() const;
+    VersionInfo serverVersion_{}; // Empty until the server has told us.
     bool canCommand() const;
     void addChoiceMenu(QMenu* parent, const QString& title, QComboBox* source, int count);
     void addDoctrineItems(QMenu* menu);
