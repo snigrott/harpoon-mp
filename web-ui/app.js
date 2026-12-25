@@ -24,10 +24,15 @@ function refresh(){
  ownships.forEach(t=>{const o=document.createElement("option");o.value=String(t.id);o.textContent=(t.label||("UNIT "+t.id))+" · "+typeName(t);ownSelect.append(o)});
  if(old&&ownships.some(t=>String(t.id)===old))ownSelect.value=old;else if(ownships.length)ownSelect.value=String(ownships[0].id);
  selectedOwnship=ownSelect.value||"";const ship=byId(selectedOwnship);
- $("ownshipSummary").textContent=ship?(ship.label||"Own unit")+" · "+ship.dp+"/"+ship.max_dp+" DP · "+ship.speed_kts.toFixed(1)+" kt · HDG "+ship.heading_deg.toFixed(0)+"°":"No friendly unit in this picture.";
+ $("ownshipSummary").textContent=ship?(ship.label||"Own unit")+" · "+ship.dp+"/"+ship.max_dp+" DP · "+ship.speed_kts.toFixed(1)+" kt · HDG "+ship.heading_deg.toFixed(0)+"°"+(ship.submarine&&ship.thermal_layer_m>0?" · layer "+ship.thermal_layer_m+" m":"")+(ship.cavitating?" · CAVITATING":""):"No friendly unit in this picture.";
  if(ship){$("speed").max=ship.aircraft?1000:100;$("heading").value=Math.round(ship.heading_deg)%360;$("speed").value=Math.min(Number($("speed").max),Math.round(ship.speed_kts));$("headingValue").textContent=String(Math.round(ship.heading_deg)).padStart(3,"0")+"°";$("speedValue").textContent=ship.speed_kts.toFixed(1)+" kt";}
+ const el=$("elevation"),canMove=!!(ship&&ship.elevation_controllable);el.disabled=!canMove;
+ if(canMove){const k=ship.submarine?1:1/0.3048;el.step="any";el.min=ship.submarine?0:Math.ceil(ship.min_elevation_m*k);el.max=Math.floor(ship.submarine?-ship.min_elevation_m:ship.max_elevation_m*k);
+  if(document.activeElement!==el&&!elevationEdited)el.value=Math.round(Math.abs(ship.ordered_elevation_m)*k);
+  $("elevationLabel").textContent=(ship.submarine?"Depth, now ":"Altitude, now ")+Math.round(Math.abs(ship.elevation_m)*k)+(ship.submarine?" m":" ft");
+ }else{el.value="";$("elevationLabel").textContent="Depth / altitude"}
  const selected=tracks.find(t=>String(t.id)===String(selectedContact));
- $("contactSummary").textContent=selected?(selected.label||"Contact")+" · "+typeName(selected)+" · "+(solutions[selected.solution]||"Unknown solution")+" · "+(selected.classified?"Classified":"Unclassified"):"Select a contact on the plot or list.";
+ $("contactSummary").textContent=selected?(selected.label||"Contact")+" · "+typeName(selected)+" · "+(solutions[selected.solution]||"Unknown solution")+" · "+(selected.classified?"Classified":"Unclassified")+(selected.solution!==0&&selected.elevation_known?" · about "+Math.round(selected.elevation_m/0.3048/100)*100+" ft":""):"Select a contact on the plot or list.";
  $("affiliation").value=selected?String(selected.affiliation):"0";$("tracks").innerHTML="";
  tracks.forEach(t=>{const tr=document.createElement("tr");if(String(t.id)===String(selectedContact))tr.className="selected";const vals=[t.label||String(t.id),typeName(t),affiliations[t.affiliation]||"Unknown",solutions[t.solution]||"Unknown",t.solution===1?"—":distance(t).toFixed(1)+" nm",t.motion_known?t.heading_deg.toFixed(0)+"°":"—",t.motion_known?t.speed_kts.toFixed(1)+" kt":"—"];vals.forEach(v=>{const td=document.createElement("td");td.textContent=v;tr.append(td)});tr.onclick=()=>{selectedContact=String(t.id);refresh()};$("tracks").append(tr)});
  if(!tracks.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=7;td.className="empty";td.textContent="Waiting for a side picture…";tr.append(td);$("tracks").append(tr)}
@@ -51,10 +56,11 @@ function draw(){
  }
  const ownship=byId(selectedOwnship);if(ownship){const x=cx+(ownship.x_nm||0)*scale,y=cy-(ownship.y_nm||0)*scale;c.strokeStyle="#fff";c.setLineDash([3,3]);c.beginPath();c.arc(x,y,15,0,Math.PI*2);c.stroke();c.setLineDash([])}
 }
+let elevationEdited=false;
 function order(extra={}){const ship=byId(selectedOwnship);if(!ship)return;send(Object.assign({type:"command",controlled_id:String(ship.id),heading_deg:Number($("heading").value),speed_kts:Number($("speed").value)},extra))}
-$("connect").onclick=connect;$("side").onchange=()=>{if(ws)ws.close();connect()};$("ownship").onchange=()=>{selectedOwnship=$("ownship").value;refresh()};$("weapon").onchange=refresh;
+$("connect").onclick=connect;$("side").onchange=()=>{if(ws)ws.close();connect()};$("elevation").oninput=()=>{elevationEdited=true};$("ownship").onchange=()=>{elevationEdited=false;selectedOwnship=$("ownship").value;refresh()};$("weapon").onchange=refresh;
 $("heading").oninput=()=>{$("headingValue").textContent=String($("heading").value).padStart(3,"0")+"°"};$("speed").oninput=()=>{$("speedValue").textContent=$("speed").value+" kt"};
-$("sendNav").onclick=()=>order();$("fire").onclick=()=>{if(selectedContact)order({action:"fire_missile",weapon_slot:Number($("weapon").value),target_handle:String(selectedContact)})};$("gun").onclick=()=>{if(selectedContact)order({action:"gun",target_handle:String(selectedContact)})};$("chaff").onclick=()=>order({action:"chaff"});$("sendEmcon").onclick=()=>order({emcon_order:Number($("emcon").value)});
+$("sendNav").onclick=()=>{const ship=byId(selectedOwnship),el=$("elevation");const extra={};if(ship&&ship.elevation_controllable&&elevationEdited&&el.value!=="")extra.elevation_m=ship.submarine?-Number(el.value):Number(el.value)*0.3048;elevationEdited=false;order(extra)};$("fire").onclick=()=>{if(selectedContact)order({action:"fire_missile",weapon_slot:Number($("weapon").value),target_handle:String(selectedContact)})};$("gun").onclick=()=>{if(selectedContact)order({action:"gun",target_handle:String(selectedContact)})};$("chaff").onclick=()=>order({action:"chaff"});$("sendEmcon").onclick=()=>order({emcon_order:Number($("emcon").value)});
 $("setAffiliation").onclick=()=>{if(selectedContact)order({affiliation:{handle:String(selectedContact),value:Number($("affiliation").value)}})};
 $("plot").onclick=e=>{const rect=$("plot").getBoundingClientRect(),w=rect.width,h=rect.height,range=Math.max(50,Math.min(300,Number($("plot").dataset.range)||100)),scale=Math.min(w,h)*.44/range;let best=null,bestD=18;for(const t of snapshot?.tracks||[]){if(t.solution===1)continue;const x=w/2+(t.x_nm||0)*scale,y=h/2-(t.y_nm||0)*scale,d=Math.hypot(e.clientX-rect.left-x,e.clientY-rect.top-y);if(d<bestD){best=t;bestD=d}}if(best){selectedContact=String(best.id);refresh()}};
 window.addEventListener("resize",draw);connect();

@@ -142,6 +142,11 @@
           "type": "number",
           "minimum": 0
         },
+        "climb_rate_mps": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0,
+          "description": "Climb rate in m/s. Omit or null to use the provisional game default."
+        },
         "max_altitude_ft": {
           "type": "number",
           "minimum": 0

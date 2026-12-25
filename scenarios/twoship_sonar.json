@@ -18,7 +18,7 @@
       "rain": "none",
       "terrain_screens": []
     },
-    "game_surface_horizon_scale_nm": 10
+    "game_surface_horizon_scale_nm": 8.8
   },
   "map": {
     "coordinate_system": "WGS84",

@@ -13,12 +13,13 @@
   },
   "environment": {
     "sea_state": 3,
+    "thermal_layer": "moderate",
     "visibility_nm": null,
     "game_sensor_environment": {
       "rain": "moderate",
       "terrain_screens": []
     },
-    "game_surface_horizon_scale_nm": 10
+    "game_surface_horizon_scale_nm": 8.8
   },
   "map": {
     "coordinate_system": "WGS84",

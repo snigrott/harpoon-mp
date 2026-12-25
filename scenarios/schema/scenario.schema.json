@@ -242,6 +242,27 @@
               "type": "null"
             }
           ]
+        },
+        "sea_state": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "thermal_layer": {
+          "enum": [
+            "none",
+            "shallow",
+            "moderate",
+            "deep",
+            null
+          ]
         }
       },
       "allOf": [
@@ -473,7 +494,12 @@
             }
           },
           "operating_domain": {
-            "enum": ["AIR", "SURFACE", "PERISCOPE", "SUBMERGED"]
+            "enum": [
+              "AIR",
+              "SURFACE",
+              "PERISCOPE",
+              "SUBMERGED"
+            ]
           },
           "altitude_m": {
             "type": "number",
@@ -484,6 +510,10 @@
           },
           "game_horizon_category": {
             "type": "string"
+          },
+          "depth_m": {
+            "type": "number",
+            "minimum": 0
           }
         }
       }

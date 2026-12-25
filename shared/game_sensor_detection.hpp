@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game_radar_altitude.hpp"
 #include "game_sensor_availability.hpp"
 #include "game_sensor_environment.hpp"
 #include "game_esm.hpp"
@@ -81,6 +82,8 @@ struct RadarObservation {
     double bearing_sigma_deg = 0.12;
     double detection_probability = 0.0;
     double detection_roll = 0.0;
+    std::optional<double> measured_height_m; // 3D radars only.
+    double height_error_m = 0.0;
 };
 
 enum class SonarObservationKind : uint8_t { Presence = 0, Bearing = 1, BearingRange = 2, ActiveEcho = 3, AcousticIntercept = 4 };
@@ -158,14 +161,14 @@ inline double game_passive_sonar_target_noise_factor(const Target& target) {
 
 template<class Target>
 inline double game_passive_sonar_detection_probability(
-    double range_nm, double nominal_range_nm, const Target& target) {
+    double range_nm, double nominal_range_nm, const Target& target, double layer_factor = 1.0) {
     if (!std::isfinite(range_nm) || !std::isfinite(nominal_range_nm) ||
         range_nm < 0.0 || nominal_range_nm <= 0.0)
         return 0.0;
     // The source/catalogue maximum is a hard upper bound: a loud target is
     // easier to hear inside it but never extends it.
     if (range_nm > nominal_range_nm) return 0.0;
-    const double factor = game_passive_sonar_target_noise_factor(target);
+    const double factor = game_passive_sonar_target_noise_factor(target) * layer_factor;
     if (!std::isfinite(factor) || factor <= 0.0) return 0.0;
     // Noise scales the envelope, not the per-scan chance. Scans repeat every
     // few seconds, so a chance-only modifier would let even a very quiet
@@ -279,15 +282,30 @@ std::optional<RadarObservation> evaluate_radar(
         double d, double sim_time, const GameDetectionEnvironment& environment,
         const game_sensor_availability::Pair& pair_availability) {
     if (!pair_availability.radar_due(radar)) return std::nullopt;
-    const size_t signature = static_cast<size_t>(target.radar_signature);
+    size_t signature = static_cast<size_t>(target.radar_signature);
+    // Harpoon V 5.2.2: a mast is a stealthy-sized target, lost in a rough sea.
+    if (environment.target_domain == OperatingDomain::Periscope) {
+        if (environment.sea_state > game_radar_altitude::MAX_MAST_DETECTION_SEA_STATE) return std::nullopt;
+        signature = 4;
+    }
     // Availability selected the role; detection applies the
     // existing game envelope and environmental modifiers.
     double envelope = pair_availability.airborne
-        ? radar.air_detection_nm[signature]
+        ? (radar.air_search ? radar.air_detection_nm[signature] : 0.0)
         : radar.surface_detection_nm[signature];
+    if (pair_availability.airborne && environment.target_very_low) {
+        envelope *= game_radar_altitude::very_low_air_search_factor(environment.sea_state,
+            radar.generation, environment.observer_domain == OperatingDomain::Air);
+        if (radar.surface_search)
+            envelope = std::max(envelope, radar.surface_detection_nm[signature] *
+                game_radar_altitude::SURFACE_SEARCH_VERY_LOW_SCALE);
+    }
     envelope = environment.radar_range(envelope * environment.radar_terrain);
     const double eligible_range = std::min(envelope, environment.horizon_nm);
-    if (eligible_range <= 0.0 || d > eligible_range + 1e-9) return std::nullopt;
+    // Power depends on slant range; the horizon is measured along the surface.
+    const double slant = game_radar_altitude::slant_range_nm(d, environment.height_difference_m);
+    if (eligible_range <= 0.0 || d > environment.horizon_nm + 1e-9 || slant > envelope + 1e-9)
+        return std::nullopt;
 
     // Weather is evaluated only after geometric/range
     // eligibility. It degrades the chance of a return but
@@ -296,7 +314,7 @@ std::optional<RadarObservation> evaluate_radar(
     const double weather_detection_factor =
         environment.radar_weather;
     const double detection_probability = std::clamp(
-        game_radar_detection_probability(d, eligible_range) *
+        game_radar_detection_probability(std::min(slant, eligible_range), eligible_range) *
             weather_detection_factor,
         0.0, 1.0);
     const double detection_roll = game_radar_detection_roll(
@@ -331,16 +349,33 @@ std::optional<RadarObservation> evaluate_radar(
         true_bearing + bearing_error_deg + 360.0, 360.0);
     observation.detection_probability = detection_probability;
     observation.detection_roll = detection_roll;
+    if (radar.height_finding && pair_availability.airborne && target.vertical.altitude_m) {
+        observation.height_error_m = game_radar_altitude::height_error_limit_m(slant);
+        observation.measured_height_m = std::max(0.0, *target.vertical.altitude_m +
+            uniform_error(0x04000000u, observation.height_error_m));
+    }
     return observation;
+}
+
+// GR-018 stage 3: how the thermal layer changes a sonar's reach.
+template<class Observer, class Target>
+double acoustic_layer_factor(const Observer& sensor, const Target& target, AcousticBand band,
+        bool streamed, const GameDetectionEnvironment& environment) {
+    namespace layer = game_acoustic_layer;
+    return layer::range_factor(layer::modifier(environment.thermal_layer, band,
+        layer::array_depth_m(environment.thermal_layer, streamed, sensor.is_submarine, sensor.vertical.depth_m),
+        target.vertical.depth_m));
 }
 
 template<class Observer, class Target>
 std::optional<SonarObservation> evaluate_passive_sonar(
         const Observer& sensor, const Target& target, const SonarSensorRuntime& sonar,
-        double d, double sim_time, const game_sensor_availability::Pair& pair_availability) {
+        double d, double sim_time, const GameDetectionEnvironment& environment,
+        const game_sensor_availability::Pair& pair_availability) {
     if (!pair_availability.passive_sonar_due(sonar)) return std::nullopt;
     const double probability = game_passive_sonar_detection_probability(
-        d, sonar.passive_range_nm, target);
+        d, sonar.passive_range_nm, target, acoustic_layer_factor(sensor, target, sonar.band,
+            sonar_streamed(sonar.array_type), environment));
     if (probability <= 0.0) return std::nullopt;
     const double scan_time = scheduled_scan_time(sonar, sim_time);
     const double roll = game_sonar_detection_roll(
@@ -386,9 +421,13 @@ std::optional<SonarObservation> evaluate_passive_sonar(
 template<class Observer, class Target>
 std::optional<SonarObservation> evaluate_active_sonar(
         const Observer& sensor, const Target& target, const SonarSensorRuntime& sonar,
-        double d, double sim_time, const game_sensor_availability::Pair& pair_availability) {
+        double d, double sim_time, const GameDetectionEnvironment& environment,
+        const game_sensor_availability::Pair& pair_availability) {
     if (!pair_availability.active_sonar_due(sonar)) return std::nullopt;
-    const double probability = game_active_sonar_detection_probability(d, sonar.active_range_nm, target);
+    const double probability = game_active_sonar_detection_probability(d,
+        // The catalogue maximum stays an upper bound, as for passive search.
+        sonar.active_range_nm * std::min(1.0, acoustic_layer_factor(sensor, target, sonar.band,
+            sonar_streamed(sonar.array_type), environment)), target);
     if (probability <= 0.0) return std::nullopt;
     const double scan_time = sonar.active_scheduled_scan_sec >= 0.0
         ? sonar.active_scheduled_scan_sec : sim_time;
@@ -427,12 +466,14 @@ template<class Observer, class Target>
 std::optional<SonarObservation> evaluate_acoustic_intercept(
         const Observer& sensor, const Target& target, const SonarSensorRuntime& receiver,
         const std::vector<ActiveSonarEmitter>& emissions, double d, double sim_time,
+        const GameDetectionEnvironment& environment,
         const game_sensor_availability::Pair& pair_availability) {
     if (!pair_availability.acoustic_intercept_due(receiver)) return std::nullopt;
     double reach = 0.0;
     for (const auto& emission : emissions)
         if (emission.emitter_id == target.id)
-            reach = std::max(reach, emission.active_range_nm * GAME_ACOUSTIC_INTERCEPT_ADVANTAGE);
+            reach = std::max(reach, emission.active_range_nm * GAME_ACOUSTIC_INTERCEPT_ADVANTAGE *
+                acoustic_layer_factor(target, sensor, emission.band, emission.streamed, environment));
     const double probability = game_radar_detection_probability(
         d, std::min(reach, receiver.passive_range_nm));
     if (probability <= 0.0) return std::nullopt;
@@ -578,15 +619,15 @@ PairDetections evaluate_pair(const Observer& sensor, const Target& target,
             result.radar.push_back({i, *hit});
     for (const auto& sonar : sensor.sonars)
         if (auto hit = evaluate_passive_sonar(sensor, target, sonar, distance_nm,
-                now_sec, pair_availability))
+                now_sec, environment, pair_availability))
             result.passive_sonar.push_back(*hit);
     for (const auto& sonar : sensor.sonars)
         if (auto hit = evaluate_active_sonar(sensor, target, sonar, distance_nm,
-                now_sec, pair_availability))
+                now_sec, environment, pair_availability))
             result.active_sonar.push_back(*hit);
     for (const auto& receiver : sensor.sonars)
         if (auto hit = evaluate_acoustic_intercept(sensor, target, receiver,
-                availability.sonar_emissions, distance_nm, now_sec, pair_availability))
+                availability.sonar_emissions, distance_nm, now_sec, environment, pair_availability))
             result.passive_sonar.push_back(*hit);
     for (const auto& visual : sensor.visual_sensors)
         if (auto hit = evaluate_visual(sensor, target, visual, distance_nm, now_sec,

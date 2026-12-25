@@ -25,6 +25,9 @@ struct MunitionProfile {
     std::vector<std::string> target_domains;
     std::vector<std::string> director_roles; // Non-empty: director support needed until intercept.
     double hit_probability = 0.0;
+    // GR-018: catalogue reach in height and depth; zero means not listed.
+    double max_target_altitude_m = 0.0;
+    double max_target_depth_m = 0.0;
     double seeker_range_nm = 0.0;
     double next_seeker_scan_sec = 0.0;
     bool wire_guided = false;

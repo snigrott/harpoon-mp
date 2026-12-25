@@ -60,6 +60,9 @@ struct SideContact {
     // Latest independent evidence and continuity state for each contributing
     // radar. Both collections are server-side and bounded.
     std::vector<RadarObservation> radar_observations;
+    // Latest height measured by a 3D radar; never taken from the target itself.
+    double height_m = 0.0;
+    double height_time_sec = -1.0;
     std::vector<RadarSensorTrack> radar_sensor_tracks;
     // Per-receiver/per-array filtered polar measurements. These are side-local
     // histories; a sensor never borrows another sensor's smoothing state.
@@ -713,6 +716,15 @@ void process(Side viewer_side, const char* side_label,
 
         if (radar_detected && radar_reporter) {
             contact.radar_observations = prepared.retained_radar;
+            const RadarObservation* best_height = nullptr;
+            for (const auto& observation : successful_radar_observations)
+                if (observation.measured_height_m &&
+                    (!best_height || observation.height_error_m < best_height->height_error_m))
+                    best_height = &observation;
+            if (best_height) {
+                contact.height_m = *best_height->measured_height_m;
+                contact.height_time_sec = best_height->time_sec;
+            }
             // Publish one side-private event per successful sensor. The
             // fused contact remains singular; these records explain which
             // physical radars contributed to the observation update.

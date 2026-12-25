@@ -64,7 +64,7 @@ Automated tests must prove independent sonar runtime loading, passive-only and a
 
 ## Current limitations
 
-Steps 1–3 establish independent sonar operation, target acoustic properties and passive target-noise detections. Step 4 adds multi-platform passive-bearing fusion. Step 5 adds independent active transmissions, a phase-local snapshot of actual emissions, active-echo detection and bearing/range positional observations. Target-strength probability factors and measurement errors are provisional gameplay values, not calibrated acoustic equations. AIR interception, presence-only presentation, thermal/depth propagation, sea-state calibration and array-specific constraints remain deferred.
+Steps 1–3 establish independent sonar operation, target acoustic properties and passive target-noise detections. Step 4 adds multi-platform passive-bearing fusion. Step 5 adds independent active transmissions, a phase-local snapshot of actual emissions, active-echo detection and bearing/range positional observations. Target-strength probability factors and measurement errors are provisional gameplay values, not calibrated acoustic equations. The thermal layer, array depth and cavitation are implemented in [GR-018](GR-018-altitude-and-depth.md). Presence-only presentation, sea-state calibration and other array-specific constraints remain deferred.
 
 
 ## Step 2 implementation — target acoustic properties (December 18, 2026)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game_horizon.hpp"
+#include "game_acoustic_layer.hpp"
 #include <algorithm>
 #include <optional>
 #include <limits>
@@ -61,6 +62,10 @@ struct GameVerticalState {
     // uncapped air-search envelope; do not invent altitude for them.
     std::optional<double> altitude_m;
     bool em_mast_deployed = false;
+    double depth_m = 0.0; // Submarines only; positive down.
+    // GR-018 vertical order and motion; elevation is negative below the sea.
+    std::optional<double> ordered_elevation_m;
+    double vertical_rate_mps = 0.0; // Positive up.
 
     bool electromagnetic_exposed() const {
         return domain != OperatingDomain::Submerged &&
@@ -94,6 +99,11 @@ struct GameDetectionEnvironment {
     bool visual_path = false;
     double visual_horizon_nm = std::numeric_limits<double>::infinity();
     double visual_weather = 1.0;
+    // GR-018 stage 2. Height data is absent for legacy air units without altitude.
+    int sea_state = 0;
+    bool target_very_low = false;
+    double height_difference_m = 0.0;
+    ThermalLayer thermal_layer = ThermalLayer::None; // GR-018 stage 3.
 
     double radar_range(double envelope) const {
         return std::min(envelope * radar_visibility_scale, radar_visibility_limit_nm);

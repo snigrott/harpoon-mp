@@ -20,6 +20,8 @@ struct RadarSensorRuntime {
     double nominal_range_nm = 0.0; // Display fallback for fire-control / specialist radars.
     bool surface_search = false;
     bool air_search = false;
+    bool height_finding = false; // 3D radar: measures the height of air contacts.
+    int generation = 3; // Harpoon V clutter-resistance generation.
     // Director roles are separate from broad-area search capability.
     bool fire_control_director = false;
     std::vector<std::string> fire_control_roles;
@@ -105,9 +107,14 @@ struct ActiveSonarEmitter {
     bool surface_search = false;
     bool submarine_search = false;
     double emitted_at_sec = 0.0;
+    AcousticBand band = AcousticBand::LMF;
+    bool streamed = false;
 };
 
 enum class SonarArrayType : uint8_t { Unknown = 0, Hull = 1, Towed = 2, Flank = 3, VariableDepth = 4, Dipping = 5, Sonobuoy = 6 };
+inline bool sonar_streamed(SonarArrayType type) {
+    return type == SonarArrayType::Towed || type == SonarArrayType::VariableDepth;
+}
 struct SonarSensorRuntime {
     int sensor_id = 0;
     char name[48]{};
@@ -121,6 +128,7 @@ struct SonarSensorRuntime {
     double active_range_nm = 0.0;
     double passive_range_nm = 0.0;
     SonarArrayType array_type = SonarArrayType::Unknown;
+    AcousticBand band = AcousticBand::LMF; // Provisional when the catalogue gives none.
     double bearing_error_deg = 1.0; // Provisional until equipment data is validated.
     bool can_range_passively = false;
     bool surface_search = false;
@@ -335,7 +343,8 @@ Phase prepare(Platforms& platforms, const std::vector<GamePlatformEnvironment>& 
             // Acoustics never require radar, electromagnetic exposure or a mast.
             if (emitting && sonar.active_range_nm > 0.0)
                 phase.sonar_emissions.push_back({platform.id, platform.side, sonar.sensor_id,
-                    sonar.active_range_nm, sonar.surface_search, sonar.submarine_search, now_sec});
+                    sonar.active_range_nm, sonar.surface_search, sonar.submarine_search, now_sec,
+                    sonar.band, sonar_streamed(sonar.array_type)});
         }
     }
     return phase;
@@ -353,10 +362,12 @@ struct Pair {
     // missiles in the AIR domain are never sonar targets.
     bool acoustic_target = true;
     bool visual_path = false;
+    bool very_low_target = false; // Sea-skimming flight, visible to surface search.
 
     bool radar_due(const RadarSensorRuntime& radar) const {
         return radar.scan_due && radar_path &&
-            (airborne ? radar.air_search : radar.surface_search);
+            (airborne ? radar.air_search || (very_low_target && radar.surface_search)
+                      : radar.surface_search);
     }
 
     bool sonar_role(const SonarSensorRuntime& sonar) const {
@@ -378,7 +389,8 @@ inline Pair evaluate_pair(const GameDetectionEnvironment& environment, bool subm
     return {environment.electromagnetic_path && environment.radar_terrain > 0.0,
         environment.electromagnetic_path && environment.esm_terrain > 0.0,
         environment.target_domain == OperatingDomain::Air, submarine_target,
-        environment.target_domain != OperatingDomain::Air, environment.visual_path};
+        environment.target_domain != OperatingDomain::Air, environment.visual_path,
+        environment.target_very_low};
 }
 
 } // namespace game_sensor_availability

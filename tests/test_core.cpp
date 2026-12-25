@@ -4326,6 +4326,337 @@ int main() {
         check(listening.blue_contacts.count(emitter.id) == 1);
     }
 
+    // GR-018: climb and dive follow physical limits and level off as ordered.
+    {
+        namespace vm = game_vertical_motion;
+        const auto settle = [](GameVerticalState& state, const vm::Limits& limits,
+                               double speed_mps, double dt, double limit_sec) {
+            double fastest = 0.0, previous = vm::elevation_m(state);
+            for (double t = 0.0; t < limit_sec; t += dt) {
+                vm::advance(state, limits, speed_mps, dt);
+                const double now = vm::elevation_m(state);
+                fastest = std::max(fastest, std::abs(now - previous) / dt);
+                previous = now;
+                if (now == *state.ordered_elevation_m) return std::pair{t + dt, fastest};
+            }
+            return std::pair{-1.0, fastest};
+        };
+        const auto boat = vm::submarine_limits(400.0);
+        double slow_time = 0.0;
+        for (const double knots : {5.0, 20.0}) {
+            GameVerticalState state{};
+            state.domain = OperatingDomain::Periscope;
+            state.depth_m = vm::PERISCOPE_DEPTH_M;
+            state.em_mast_deployed = true;
+            state.ordered_elevation_m = -200.0;
+            const auto [seconds, fastest] = settle(state, boat, units::knots_to_mps(knots), 0.1, 2000.0);
+            check(seconds > 0.0 && state.depth_m == 200.0 && state.vertical_rate_mps == 0.0);
+            check(fastest <= units::knots_to_mps(knots) * 0.208 + 1e-6);
+            check(state.domain == OperatingDomain::Submerged && !state.em_mast_deployed);
+            if (slow_time > 0.0) check(seconds < slow_time / 2.0); // Speed drives the planes.
+            slow_time = seconds;
+        }
+        // Tick length does not change the outcome, and neither overshoots.
+        for (const double dt : {0.05, 1.0}) {
+            GameVerticalState state{};
+            state.domain = OperatingDomain::Air;
+            state.altitude_m = 150.0;
+            state.ordered_elevation_m = 1000.0;
+            const auto limits = vm::aircraft_limits(3000.0, 7.0);
+            const auto [seconds, fastest] = settle(state, limits, 40.0, dt, 400.0);
+            check(std::abs(seconds - 850.0 / 7.0) < 10.0 && fastest <= 7.0 + 1e-6);
+            check(*state.altitude_m == 1000.0);
+        }
+        // No order, no motion: scenario states are left exactly as authored.
+        GameVerticalState idle{};
+        idle.domain = OperatingDomain::Submerged;
+        vm::advance(idle, boat, 5.0, 1.0);
+        check(idle.domain == OperatingDomain::Submerged && idle.depth_m == 0.0);
+    }
+
+    // GR-018 through player orders: limits, masts, and privacy.
+    {
+        Simulation dive;
+        Entity boat{};
+        boat.id = 9800; boat.side = Side::Blue; boat.is_submarine = true;
+        boat.max_speed_kts = 30.0; boat.speed_kts = 10.0;
+        boat.vertical.domain = OperatingDomain::Submerged; boat.vertical.depth_m = 60.0;
+        boat.vertical_limits = game_vertical_motion::submarine_limits(300.0);
+        Entity watcher{};
+        watcher.id = 9801; watcher.side = Side::Red; watcher.x_nm = 3.0;
+        watcher.visual_sensors = {VisualSensorRuntime{}};
+        dive.entities = {boat, watcher};
+        const auto order = [&](std::optional<float> elevation, MastOrder mast, uint32_t id = 9800) {
+            CommandPacket command{};
+            command.controlled_id = id;
+            command.target_heading_deg = 0.0f; command.target_speed_kts = 10.0f;
+            command.set_elevation = elevation ? 1 : 0;
+            command.target_elevation_m = elevation.value_or(0.0f);
+            command.mast_order = mast;
+            command.defense = DefenseDoctrine{}; command.offense = OffenseDoctrine{};
+            dive.queue_command(Side::Blue, command);
+            dive.tick(1.0);
+        };
+        const auto run = [&](int seconds) { for (int i = 0; i < seconds; ++i) dive.tick(1.0); };
+        auto& state = dive.entities[0].vertical;
+        order(std::nullopt, MastOrder::Raise);
+        check(!state.em_mast_deployed); // Too deep.
+        order(-18.0f, MastOrder::Preserve);
+        check(state.domain == OperatingDomain::Submerged); // Takes time.
+        run(240);
+        check(state.depth_m == 18.0 && state.domain == OperatingDomain::Periscope);
+        order(std::nullopt, MastOrder::Raise);
+        check(state.em_mast_deployed && state.electromagnetic_exposed());
+        {
+            CommandPacket fast{};
+            fast.controlled_id = 9800; fast.target_speed_kts = 20.0f;
+            dive.queue_command(Side::Blue, fast);
+            dive.tick(1.0);
+            check(!state.em_mast_deployed && dive.entities[0].speed_kts == 20.0);
+            fast.mast_order = MastOrder::Raise;
+            dive.queue_command(Side::Blue, fast);
+            dive.tick(1.0);
+            check(!state.em_mast_deployed);
+        }
+        check(dive.red_contacts.empty());
+        order(0.0f, MastOrder::Preserve);
+        run(240);
+        check(state.domain == OperatingDomain::Surface && dive.red_contacts.count(9800) == 1);
+        order(-9000.0f, MastOrder::Preserve); // Held at the limit.
+        run(900);
+        check(state.depth_m == 300.0 && !state.em_mast_deployed);
+        order(std::numeric_limits<float>::quiet_NaN(), MastOrder::Preserve); // Rejected.
+        check(state.ordered_elevation_m == -300.0);
+        // The owner sees depth; an opponent never does.
+        const auto own = dive.build_snapshot(Side::Blue);
+        check(own.tracks[0].elevation_controllable == 1 && own.tracks[0].elevation_m == -300.0f);
+        order(0.0f, MastOrder::Preserve);
+        run(1200);
+        const auto theirs = dive.build_snapshot(Side::Red);
+        for (size_t i = 0; i < theirs.track_count; ++i) {
+            if (theirs.tracks[i].id == watcher.id) continue;
+            check(theirs.tracks[i].elevation_controllable == 0 && theirs.tracks[i].max_elevation_m == 0.0f);
+            check(theirs.tracks[i].elevation_m == 0.0f && theirs.tracks[i].min_elevation_m == 0.0f);
+        }
+    }
+
+    // GR-018 stage 2: physical horizon, clutter, height finding, masts.
+    {
+        namespace alt = game_radar_altitude;
+        // The formula reproduces the Harpoon V 5.2.8 table to within 6%.
+        const auto horizon = [](double a, double b) {
+            return 8.8 * (std::sqrt(a / GAME_HORIZON_REFERENCE_HEIGHT_M) +
+                          std::sqrt(b / GAME_HORIZON_REFERENCE_HEIGHT_M));
+        };
+        struct Row { double a, b, table; };
+        for (const Row& row : {Row{40, 500, 65}, Row{30, 5000, 170}, Row{40, 30, 26}, Row{20, 20, 19},
+                               Row{30, 500, 60}, Row{10000, 10000, 445}, Row{10, 30, 19}})
+            check(std::abs(horizon(row.a, row.b) / row.table - 1.0) < 0.06);
+        // Sea state 3, doubled for a ship: 10 against second-generation 5.
+        check(alt::very_low_air_search_factor(3, 2, false) == 0.40);
+        check(alt::very_low_air_search_factor(3, 2, true) == 1.0);
+        check(alt::very_low_air_search_factor(9, 1, false) == 0.0);
+        check(alt::generation_from_text("Early 1960s") == 2 && alt::generation_from_text("Late 1970s") == 3);
+        check(alt::generation_from_text("unknown") == 3);
+
+        const auto look = [&](double altitude, double range, int sea, bool air, bool surface, bool height) {
+            Simulation sim;
+            sim.game_surface_horizon_scale_nm = 8.8;
+            sim.sea_state = sea;
+            Entity ship{};
+            ship.id = 9900; ship.side = Side::Blue; ship.radar_active = true;
+            ship.emcon_mode = EmconMode::Active;
+            RadarSensorRuntime radar{};
+            radar.sensor_id = 77; radar.air_search = air; radar.surface_search = surface;
+            radar.height_finding = height; radar.generation = 2;
+            for (auto& value : radar.air_detection_nm) value = 100.0;
+            for (auto& value : radar.surface_detection_nm) value = 50.0;
+            ship.radars = {radar};
+            Entity plane{};
+            plane.id = 9901; plane.side = Side::Red; plane.x_nm = range;
+            plane.contact_type = "air";
+            plane.vertical.domain = OperatingDomain::Air; plane.vertical.altitude_m = altitude;
+            sim.entities = {ship, plane};
+            for (int i = 0; i < 40; ++i) sim.tick(1.0);
+            return sim;
+        };
+        check(look(3000, 60, 3, true, false, false).blue_contacts.size() == 1);
+        check(look(25, 60, 3, true, false, false).blue_contacts.empty());  // Below the horizon.
+        check(look(25, 10, 3, true, false, false).blue_contacts.size() == 1);
+        check(look(25, 10, 7, true, false, false).blue_contacts.empty());  // Lost in sea clutter.
+        check(look(3000, 10, 7, true, false, false).blue_contacts.size() == 1);
+        check(look(25, 4, 3, false, true, false).blue_contacts.size() == 1); // One tenth of 50 nm.
+        check(look(25, 6, 3, false, true, false).blue_contacts.empty());
+        check(look(3000, 4, 3, false, true, false).blue_contacts.empty());
+        // Overhead at 100 nm slant range is out of reach even at zero ground range.
+        check(look(200000, 0.5, 0, true, false, false).blue_contacts.empty());
+
+        // Only a 3D radar reports height, and it reports a measurement.
+        const auto flat = look(3000, 40, 3, true, false, false).build_snapshot(Side::Blue);
+        const auto tall = look(3000, 40, 3, true, false, true).build_snapshot(Side::Blue);
+        for (const auto* shot : {&flat, &tall}) {
+            check(shot->track_count == 2);
+            const auto& track = shot->tracks[0].solution == ContactSolution::Exact ? shot->tracks[1] : shot->tracks[0];
+            const bool measured = shot == &tall;
+            check(track.elevation_known == (measured ? 1 : 0));
+            if (measured) {
+                check(track.elevation_m != 3000.0f);
+                check(std::abs(track.elevation_m - 3000.0) <= alt::height_error_limit_m(41.0));
+            } else check(track.elevation_m == 0.0f);
+        }
+
+        // A mast is a stealthy target, and disappears above sea state 4.
+        for (const int sea : {4, 5}) {
+            Simulation sim;
+            sim.sea_state = sea;
+            Entity ship{};
+            ship.id = 9910; ship.side = Side::Blue; ship.radar_active = true;
+            ship.emcon_mode = EmconMode::Active;
+            RadarSensorRuntime radar{};
+            radar.sensor_id = 78; radar.surface_search = true;
+            for (auto& value : radar.surface_detection_nm) value = 50.0;
+            radar.surface_detection_nm[4] = 5.0;
+            ship.radars = {radar};
+            Entity boat{};
+            boat.id = 9911; boat.side = Side::Red; boat.is_submarine = true; boat.x_nm = 4.0;
+            boat.vertical.domain = OperatingDomain::Periscope;
+            boat.vertical.em_mast_deployed = true;
+            sim.entities = {ship, boat};
+            for (int i = 0; i < 40; ++i) sim.tick(1.0);
+            check(sim.blue_contacts.size() == (sea == 4 ? 1u : 0u));
+        }
+    }
+
+    // GR-018 stage 3: thermal layer, array depth, cavitation, launch depth.
+    {
+        namespace al = game_acoustic_layer;
+        using L = ThermalLayer; using B = AcousticBand;
+        // Harpoon V Layer Modifiers, sonar above then below the layer.
+        const double depths[]{0, 40, 80, 150, 250, 350};
+        const int above[3][6]{{0, -5, -5, -5, -5, -5}, {2, 2, -5, -5, -5, -5}, {3, 3, 3, -5, -5, -5}};
+        const int below[3][6]{{-5, -3, -2, -1, 0, 0}, {-5, -5, -2, -1, 0, 0}, {-5, -5, -5, -2, -1, 0}};
+        const L layers[]{L::Shallow, L::Moderate, L::Deep};
+        for (int l = 0; l < 3; ++l)
+            for (int d = 0; d < 6; ++d) {
+                check(al::modifier(layers[l], B::MF, 0.0, depths[d]) == above[l][d]);
+                check(al::modifier(layers[l], B::MF, 180.0, depths[d]) == below[l][d]);
+            }
+        check(al::modifier(L::Shallow, B::LMF, 0.0, 200.0) == 0);   // Only MF and HF.
+        check(al::modifier(L::Moderate, B::VLF, 0.0, 200.0) == 0);  // Towed arrays hear through.
+        check(al::modifier(L::Deep, B::VLF, 0.0, 200.0) == -2 && al::modifier(L::Deep, B::VLF, 0.0, 0.0) == 0);
+        check(al::modifier(L::None, B::HF, 0.0, 500.0) == 0);
+        check(al::range_factor(0) == 1.0 && al::range_factor(-5) == 0.30 && al::range_factor(3) == 2.0);
+        // The rulebook's Udaloy example: hull array -5, streamed array -2.
+        check(al::modifier(L::Moderate, B::LMF, al::array_depth_m(L::Moderate, false, false, 0.0), 80.0) == -5);
+        check(al::modifier(L::Moderate, B::LMF, al::array_depth_m(L::Moderate, true, false, 0.0), 80.0) == -2);
+        // Cavitation Speeds: rows noisy, quiet, very quiet, extremely quiet.
+        struct Row { int rank; double speed, deepest; };
+        for (const Row& r : {Row{4, 12, 50}, Row{3, 12, 50}, Row{3, 18, 100}, Row{3, 23, 200}, Row{3, 28, 300},
+                             Row{2, 18, 50}, Row{2, 23, 100}, Row{2, 28, 200}, Row{1, 23, 50}, Row{1, 28, 100}, Row{0, 28, 50}}) {
+            check(al::cavitates(r.rank, r.speed, r.deepest) && !al::cavitates(r.rank, r.speed, r.deepest + 1.0));
+            check(!al::cavitates(r.rank, 8.0, 0.0));
+        }
+        check(!al::cavitates(2, 15.0, 0.0) && !al::cavitates(1, 20.0, 0.0) && !al::cavitates(0, 25.0, 0.0));
+        check(!al::cavitates(-1, 30.0, 0.0)); // Unknown signature: nothing is invented.
+
+        // End to end: the same boat is heard above the layer and hidden below it.
+        const auto heard = [&](double depth, SonarArrayType array, B band) {
+            Simulation sim;
+            sim.thermal_layer = L::Moderate;
+            Entity ship{};
+            ship.id = 9920; ship.side = Side::Blue;
+            SonarSensorRuntime sonar{};
+            sonar.sensor_id = 90; sonar.passive_capable = true; sonar.submarine_search = true;
+            sonar.passive_range_nm = 20.0; sonar.array_type = array; sonar.band = band;
+            ship.sonars = {sonar};
+            Entity boat{};
+            boat.id = 9921; boat.side = Side::Red; boat.is_submarine = true; boat.x_nm = 10.0;
+            boat.speed_kts = 6.0; boat.heading_deg = 0.0;
+            boat.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Quiet;
+            boat.vertical.depth_m = depth;
+            boat.vertical.domain = game_vertical_motion::domain_at_depth(depth);
+            sim.entities = {ship, boat};
+            for (int i = 0; i < 40; ++i) sim.tick(1.0);
+            return sim.blue_contacts.size() == 1;
+        };
+        check(heard(40.0, SonarArrayType::Hull, B::MF) && !heard(80.0, SonarArrayType::Hull, B::MF));
+        check(heard(80.0, SonarArrayType::Towed, B::VLF));
+        check(!heard(40.0, SonarArrayType::VariableDepth, B::MF)); // The streamed array is below the layer.
+        check(heard(150.0, SonarArrayType::VariableDepth, B::MF));
+
+        // Going deeper stops cavitation at the same speed.
+        Simulation dive;
+        Entity boat{};
+        boat.id = 9930; boat.side = Side::Blue; boat.is_submarine = true;
+        boat.max_speed_kts = 30.0; boat.speed_kts = 23.0;
+        boat.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Quiet;
+        boat.vertical.domain = OperatingDomain::Submerged; boat.vertical.depth_m = 60.0;
+        boat.vertical_limits = game_vertical_motion::submarine_limits(300.0);
+        boat.vertical.ordered_elevation_m = -150.0;
+        dive.entities = {boat};
+        dive.tick(1.0);
+        check(dive.entities[0].acoustic_cavitating);
+        check(dive.build_snapshot(Side::Blue).tracks[0].cavitating == 1);
+        for (int i = 0; i < 120; ++i) dive.tick(1.0);
+        check(!dive.entities[0].acoustic_cavitating);
+
+        WeaponInventoryItem missile{};
+        missile.category = WeaponInventoryCategory::Missile;
+        missile.name = "Test missile"; missile.quantity = 1;
+        missile.max_range_nm = 50.0; missile.speed_kts = 500.0;
+        Entity enemy{}; enemy.id = 9931; enemy.side = Side::Red;
+        check(!dive.launch_single_missile(dive.entities[0], enemy, missile, false));
+        check(dive.last_event_line.find("too deep") != std::string::npos);
+    }
+
+    // GR-018 with GR-017: SAM height limits and climb, torpedo depth.
+    {
+        for (const double height : {2000.0, 8000.0}) {
+            Simulation sim;
+            Entity ship{}; ship.id = 9940; ship.side = Side::Blue;
+            Entity plane{}; plane.id = 9941; plane.side = Side::Red; plane.x_nm = 8.0;
+            plane.contact_type = "air"; plane.dp = plane.max_dp = 10;
+            plane.vertical.domain = OperatingDomain::Air; plane.vertical.altitude_m = height;
+            sim.entities = {ship, plane};
+            WeaponInventoryItem sam{};
+            sam.name = "Test SAM"; sam.category = WeaponInventoryCategory::Missile; sam.quantity = 2;
+            sam.surface_to_air = true; sam.supported_by_current_employment_model = true;
+            sam.target_domains = {"air"}; sam.max_range_nm = 20.0; sam.speed_kts = 1500.0;
+            sam.payload.hit_probability = 1.0; sam.max_target_altitude_m = 5000.0; sam.damage_dp = 50;
+            sam.director_required = false;
+            auto& contact = sim.blue_contacts[plane.id];
+            contact.target_id = plane.id; contact.fcs_quality = FireControlQuality::Positional;
+            contact.contact_type = "air"; contact.estimated_x_nm = 8.0;
+            contact.last_evidence_sec = contact.last_update_sec = 0.0;
+            // A measured height above the limit refuses the shot; an unmeasured one cannot.
+            contact.height_m = height; contact.height_time_sec = 0.0;
+            check(sim.gr017_refusal(sim.entities[0], sim.entities[1], sam, Munition::Sam, false).empty() ==
+                  (height < 5000.0));
+            contact.height_time_sec = -1.0;
+            check(sim.launch_gr017_weapon(sim.entities[0], sim.entities[1], sam, Munition::Sam, false));
+            double highest = 0.0;
+            for (int i = 0; i < 400 && sim.entities[2].alive; ++i) {
+                sim.update_sam(sim.entities[2], 0.1);
+                highest = std::max(highest, *sim.entities[2].vertical.altitude_m);
+            }
+            check(!sim.entities[2].alive);
+            check(std::abs(highest - std::min(height, 5000.0)) < 100.0);
+            if (height > 5000.0) check(sim.entities[1].alive && sim.entities[1].dp == 10);
+        }
+        Simulation sim;
+        Entity torpedo{}; torpedo.id = 9950; torpedo.side = Side::Blue;
+        torpedo.munition.kind = Munition::Torpedo; torpedo.munition.target_domains = {"subsurface"};
+        torpedo.munition.max_target_depth_m = 200.0;
+        Entity boat{}; boat.id = 9951; boat.side = Side::Red; boat.is_submarine = true;
+        boat.vertical.domain = OperatingDomain::Submerged; boat.vertical.depth_m = 150.0;
+        check(sim.torpedo_can_home(torpedo, boat));
+        boat.vertical.depth_m = 250.0;
+        check(!sim.torpedo_can_home(torpedo, boat));
+        GameVerticalState run{}; run.depth_m = 20.0;
+        for (int i = 0; i < 100; ++i) game_vertical_motion::advance_torpedo(run, 150.0, 20.0, 0.1);
+        check(std::abs(run.depth_m - 120.0) < 1e-6);
+    }
+
     // Missed-roll retention is bounded, and is not granted to a lost signal.
     {
         Entity platform{};
@@ -4478,14 +4809,21 @@ int main() {
                     check(sim.launch_single_missile(kirov, target, granit, false));
                     const int before = target.dp;
                     bool cruised = false, attacked = false;
+                    double previousHeight = 4.0, highest = 0.0;
                     for (int i = 0; i < 9000 && sim.entities.back().alive; ++i) {
                         sim.tick(0.1);
                         const Entity& missile = sim.entities.back();
                         const bool low = missile.missile_guidance != MissileGuidance::Midcourse;
                         check(missile.speed_kts == (low ? 1025.0 : 1435.0));
-                        check(*missile.vertical.altitude_m == (low ? 4.0 : 14000.0));
+                        // It climbs to cruise height and dives; it never jumps.
+                        const double height = *missile.vertical.altitude_m;
+                        check(std::abs(height - previousHeight) <= 80.0);
+                        check(low ? height <= previousHeight : height >= previousHeight);
+                        highest = std::max(highest, height);
+                        previousHeight = height;
                         cruised = cruised || !low; attacked = attacked || low;
                     }
+                    check(highest == 14000.0 && previousHeight < 100.0);
                     check(cruised && attacked && target.dp == std::max(0, before - 410));
                 }
         }
@@ -4518,7 +4856,8 @@ int main() {
         check(engagement.entities.back().vertical.altitude_m == 4.0);
         weapon->flight_altitude_m = 9000.0;
         check(engagement.launch_single_missile(shooter, engagement.entities[1], *weapon, false));
-        check(engagement.entities.back().vertical.altitude_m == 9000.0);
+        check(engagement.entities.back().vertical.altitude_m == 4.0);
+        check(engagement.entities.back().vertical.ordered_elevation_m == 9000.0);
         std::filesystem::remove_all(dir);
     }
 
