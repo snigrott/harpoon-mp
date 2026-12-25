@@ -86,6 +86,14 @@ inline void advance(GameVerticalState& state, const Limits& limits, double speed
     if (state.domain != OperatingDomain::Periscope) state.em_mast_deployed = false;
 }
 
+inline constexpr double TORPEDO_RUN_DEPTH_M = 20.0; // Provisional.
+
+// A torpedo changes depth at up to 30 degrees to reach its target.
+inline void advance_torpedo(GameVerticalState& state, double wanted_depth_m, double speed_mps, double dt_sec) {
+    const double step = std::max(0.0, speed_mps * 0.5 * dt_sec);
+    state.depth_m += std::clamp(std::max(0.0, wanted_depth_m) - state.depth_m, -step, step);
+}
+
 // Missiles climb at up to 30 degrees and dive at up to 45, steeper only when
 // that is needed to reach the target. seconds_to_impact < 0 means no target.
 inline void advance_missile(GameVerticalState& state, double speed_mps, double dt_sec,
@@ -93,8 +101,8 @@ inline void advance_missile(GameVerticalState& state, double speed_mps, double d
     if (!state.ordered_elevation_m || !state.altitude_m || dt_sec <= 0.0) return;
     const double error = *state.ordered_elevation_m - *state.altitude_m;
     double rate = speed_mps * (error > 0.0 ? 0.5 : 0.70710678118654752);
-    if (error < 0.0 && seconds_to_impact >= 0.0)
-        rate = std::max(rate, -error / std::max(seconds_to_impact, dt_sec));
+    if (seconds_to_impact >= 0.0)
+        rate = std::max(rate, std::abs(error) / std::max(seconds_to_impact, dt_sec));
     const double step = std::clamp(error, -rate * dt_sec, rate * dt_sec);
     state.vertical_rate_mps = step / dt_sec;
     state.altitude_m = *state.altitude_m + step;

@@ -52,6 +52,12 @@ An order carries a signed elevation (negative is depth) and an optional mast ord
 - **Missile launch depth:** 50 m or shallower.
 - **Display:** the owner sees the layer depth and a cavitation warning.
 
+## Weapons (with GR-017)
+
+- A SAM climbs to its target. When the record lists `target_altitude_max_m`, a higher target cannot be hit. A launch is refused on height only when the side has measured it, so the refusal never reveals hidden information.
+- A torpedo runs at 20 m, or its launch depth if deeper (provisional), then moves to its target's depth. When the record lists `target_depth_max_m`, a deeper target cannot be acquired.
+- A submerged boat still fires only torpedoes (GR-017). The 50 m missile depth limit applies when submerged-launch missiles are added.
+
 ## Not yet modelled
 
 Sonar relative-speed, sea-state, rain and shallow-water modifiers; array deployment time and speed limits; sea floor and grounding; convergence zones; bottom bounce; radar ducting; airborne radar altitude-band limits.

@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/685"
   },
-  "notes": "Representative late Improved Los Angeles / 688i profile using CMO DB3000 platform record 685 (2021 configuration). The 2005 record 549 fit is not carried forward where it differs. Historical commissioning date for USS Columbia remains 1995; CMO configuration year is recorded separately. Research-only public_class_context and source-speed commentary were removed; platform identity and source provenance remain in source and notes. No embarked aircraft; submarine aviation facilities are not fitted. The 2021 CMO 685 configuration includes a 533mm Mk67 torpedo-tube launcher identified for Mk48. The exact Mk48 variant and embarked quantity are not stated; the catalogue links a representative Mod 7 CBASS entry while keeping the platform load quantity explicitly unspecified.",
+  "notes": "Representative late Improved Los Angeles / 688i profile using CMO DB3000 platform record 685 (2021 configuration). The 2005 record 549 fit is not carried forward where it differs. Historical commissioning date for USS Columbia remains 1995; CMO configuration year is recorded separately. Research-only public_class_context and source-speed commentary were removed; platform identity and source provenance remain in source and notes. No embarked aircraft; submarine aviation facilities are not fitted. The 2021 CMO 685 configuration includes a 533mm Mk67 torpedo-tube launcher identified for Mk48. The exact Mk48 variant and embarked quantity are not stated; the catalogue links a representative Mod 7 CBASS entry while keeping the platform load quantity explicitly unspecified. 2026-12-25 data review: added the missing hull sonars; before this the boat had towed arrays only and no active sonar. Contact type set to subsurface, and surfaced horizon to low (the default was 16 m).",
   "class_name": "Improved Los Angeles",
   "hull_number": "SSN 771",
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -90,6 +90,18 @@
       "sensor_id": 1532,
       "label": "AN/TB-34",
       "quantity": 1
+    },
+    {
+      "sensor_id": 2401,
+      "label": "AN/BQQ-10 A-RCI",
+      "quantity": 1,
+      "notes": "Main hull sonar in the CMO Columbia fit."
+    },
+    {
+      "sensor_id": 1663,
+      "label": "AN/BQS-15",
+      "quantity": 1,
+      "notes": "Los Angeles-class close-range sonar (Wikipedia)."
     }
   ],
   "weapons": [
@@ -102,8 +114,8 @@
     {
       "weapon_id": 999000025,
       "label": "Mk48 Mod 7 ADCAP CBASS (representative variant)",
-      "quantity": 0,
-      "notes": "CMO platform 685 confirms a 533mm Mk67 TT with Mk48 payload but does not specify the variant or carried count. The catalogue links a representative Mod 7 CBASS profile; quantity remains 0/unspecified rather than inventing a magazine allocation."
+      "quantity": 24,
+      "notes": "Representative Mod 7 variant; 24 is the CMO platform 685 torpedo-room capacity."
     }
   ],
   "mounts": [
@@ -113,10 +125,10 @@
         {
           "weapon_id": 999000025,
           "label": "Mk48 Mod 7 ADCAP CBASS (representative variant)",
-          "quantity": 0
+          "quantity": 24
         }
       ],
-      "notes": "CMO 2021 configuration: one 533mm Mk67 torpedo-tube launcher; CMO platform record says Mk48 but does not identify exact variant or ready-round count. Representative Mod 7 CBASS profile linked for catalogue display; load quantity remains unspecified."
+      "notes": "Representative Mk48 Mod 7 CBASS. 24 weapons is the CMO platform 685 torpedo-room capacity."
     },
     {
       "label": "Mk45 VLS [12 Cells]",
@@ -151,7 +163,8 @@
       "anechoic_coating": null,
       "data_quality": "estimated",
       "notes": "Provisional estimate for a late Improved Los Angeles SSN. CMO sonar detection-range signatures are retained separately and are not converted into target-noise modifiers. Anechoic-coating fit is not established by this record."
-    }
+    },
+    "game_horizon_category": "low"
   },
   "equipment_fit": {
     "source": {
@@ -284,5 +297,6 @@
       }
     ]
   },
-  "aircraft": []
+  "aircraft": [],
+  "contact_type": "subsurface"
 }

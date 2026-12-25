@@ -1,0 +1,36 @@
+{
+  "sensor_id": 999000035,
+  "name": "LN-66HP",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "SH-2F surface-search radar",
+  "notes": "2026-12-25 data review: Runtime record for equipment that was only listed descriptively in the aircraft sensor_fit. Range is the CMO figure already recorded there; exact CMO sensor ID unverified.",
+  "game_attributes": {
+    "max_range_nm": 72,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "scan_interval_sec": null,
+    "max_detection_range_nm": 72,
+    "capabilities": [
+      "surface_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Calibrated fourth-root RCS scaling from CMO max_detection_range_nm using Harpoon surface signature standards",
+    "model_version": "harpoon-mp-radar-v1",
+    "surface_detection_range_nm": {
+      "large": 72.0,
+      "medium": 40.5,
+      "small": 22.8,
+      "very_small": 12.8,
+      "stealthy": 7.2
+    },
+    "notes": "Harpoon-MP calculation, not CMO values."
+  }
+}

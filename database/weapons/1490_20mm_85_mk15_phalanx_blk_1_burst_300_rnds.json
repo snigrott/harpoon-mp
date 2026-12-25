@@ -36,7 +36,10 @@
       ],
       "confidence": "high",
       "notes": "Autonomous CIWS with integral search/track radar and closed-loop gun control. It does not require an external shipboard director or a separate platform fire-control solution; the CIWS's own sensor/control loop performs engagement tracking."
-    }
+    },
+    "rounds_per_salvo": 1,
+    "reload_sec": 4,
+    "role": "gun"
   },
-  "notes": "Harpoon V point-defense model: autonomous Mk15 Phalanx; AA strength 9.5. CMO remains the source for physical weapon data."
+  "notes": "Harpoon V point-defense model: autonomous Mk15 Phalanx; AA strength 9.5. CMO remains the source for physical weapon data. 2026-12-25 data review: one inventory unit is one 300-round burst; 4 s is the CMO mount interval."
 }

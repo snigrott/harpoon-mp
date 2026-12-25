@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/1169"
   },
-  "notes": "Representative late-service Iowa-class profile using CMO DB3000 platform record 1169 (1990 configuration). Runtime gun test weapons remain Harpoon-MP fixtures; the full CMO launcher, magazine, sensor and datalink inventory is recorded separately in equipment_fit. Missile and defensive payloads without a verified catalogue weapon record remain unresolved rather than inferred. Research-only sensor-fit notes and redundant configuration prose removed; the 1990 equipment inventory is represented in equipment_fit. Iowa has helicopter operating capability but no permanently assigned helicopter detachment in the selected 1990 profile; embarked aircraft remain scenario-assigned.",
+  "notes": "Representative late-service Iowa-class profile using CMO DB3000 platform record 1169 (1990 configuration). Runtime gun test weapons remain Harpoon-MP fixtures; the full CMO launcher, magazine, sensor and datalink inventory is recorded separately in equipment_fit. Missile and defensive payloads without a verified catalogue weapon record remain unresolved rather than inferred. Research-only sensor-fit notes and redundant configuration prose removed; the 1990 equipment inventory is represented in equipment_fit. Iowa has helicopter operating capability but no permanently assigned helicopter detachment in the selected 1990 profile; embarked aircraft remain scenario-assigned. 2026-12-25 data review: linked the existing Phalanx Block 0 record; chaff and flares filled as 8 SRBOC mounts x 6 tubes, split evenly as on FFG 7.",
   "class_name": "Iowa",
   "hull_number": "BB 61",
   "ship_type": "Battleship",
@@ -183,12 +183,18 @@
     {
       "weapon_id": 2501,
       "label": "Mk214 Sea Gnat Chaff [Seduction]",
-      "quantity": null
+      "quantity": 24
     },
     {
       "weapon_id": 2504,
       "label": "Mk245 GIANT Flare",
-      "quantity": null
+      "quantity": 24
+    },
+    {
+      "weapon_id": 999000020,
+      "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
+      "quantity": 20,
+      "notes": "Four mounts x 5 ready bursts."
     }
   ],
   "mounts": [
@@ -230,8 +236,14 @@
     },
     {
       "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS",
-      "weapons": [],
-      "notes": "Four CIWS mounts; exact Block 0 payload record not verified."
+      "weapons": [
+        {
+          "weapon_id": 999000020,
+          "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
+          "quantity": 20
+        }
+      ],
+      "notes": "Four mounts, 5 ready bursts each."
     },
     {
       "label": "Mk36 SRBOC",
@@ -239,12 +251,12 @@
         {
           "weapon_id": 2501,
           "label": "Mk214 Sea Gnat Chaff [Seduction]",
-          "quantity": null
+          "quantity": 24
         },
         {
           "weapon_id": 2504,
           "label": "Mk245 GIANT Flare",
-          "quantity": null
+          "quantity": 24
         }
       ]
     },

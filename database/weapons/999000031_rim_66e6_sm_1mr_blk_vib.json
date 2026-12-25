@@ -1,0 +1,51 @@
+{
+  "weapon_id": 999000031,
+  "name": "RIM-66E6 SM-1MR Blk VIB",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://cmano-db.com/ship/1769/"
+  },
+  "description": "Medium-range semi-active homing SAM for the Mk 13 / Mk 92 Perry fit.",
+  "notes": "2026-12-25 data review: CMO platform 1769 lists this missile; Wikipedia (RIM-66 Standard) ties SM-1 Block VI, not SM-2, to US Perry-class ships with Mk 92. Range, speed and damage are carried over unchanged from the record previously linked to the ship (1820). Exact CMO weapon ID unverified, so a Harpoon-MP ID is used.",
+  "game_attributes": {
+    "target_domains": [
+      "air",
+      "surface"
+    ],
+    "min_range_nm": 1.5,
+    "max_range_nm": 25,
+    "speed_kts": 2250,
+    "damage_dp": 42,
+    "guidance": "Monopulse semi-active radar homing; no midcourse guidance",
+    "role": "surface_to_air",
+    "fire_control": {
+      "status": "complete",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "air_tracking",
+        "radar_illumination"
+      ],
+      "post_launch_support": [
+        "continuous_radar_illumination"
+      ],
+      "terminal_seeker": [
+        "semi_active_radar"
+      ],
+      "confidence": "high",
+      "notes": "Needs Mk 92 CAS or STIR illumination from launch to intercept."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "semi_active_radar"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "Receives reflected ship illumination; the missile does not transmit."
+    }
+  }
+}

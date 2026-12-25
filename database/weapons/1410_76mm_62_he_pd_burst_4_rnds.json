@@ -34,6 +34,11 @@
       ],
       "confidence": "medium",
       "notes": "Existing game attribute describes Command / Fire Control Radar control. This is director-controlled gunfire, not a guided projectile. Exact mount/director pairing and local-control fallback are not established in this weapon record."
-    }
-  }
+    },
+    "rounds_per_salvo": 4,
+    "reload_sec": 3,
+    "role": "gun",
+    "caliber_mm": 76
+  },
+  "notes": "2026-12-25 data review: salvo size (4-round burst) and 3 s fire interval added from the CMO burst name and the CMO 1769 launcher record. Without a salvo size the engine reports the gun as out of ammunition."
 }

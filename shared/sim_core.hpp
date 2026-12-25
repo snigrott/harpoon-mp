@@ -9,6 +9,7 @@
 #include "game_sensor_availability.hpp"
 #include "game_fire_control.hpp"
 #include "game_missile_guidance.hpp"
+#include "game_weapon_employment.hpp"
 #include "game_sensor_detection.hpp"
 #include "game_sensor_evidence.hpp"
 #include "game_platform_knowledge.hpp"
@@ -61,7 +62,18 @@ struct WeaponInventoryItem {
     std::vector<std::string> director_roles;
     std::string guidance;
     bool supported_by_current_employment_model = false;
-    bool bearing_only_launch = false; // GR-015: catalogue permits it and the seeker is modelled.
+    bool bearing_only_launch = false; // GR-015/GR-017: catalogue permits it and the seeker is modelled.
+    // GR-017 employment data resolved from the catalogue at load.
+    bool surface_to_air = false;
+    double hit_probability = 0.0;
+    double acoustic_seeker_range_nm = 0.0;
+    bool wire_guided = false;
+    bool wake_homing_only = false;
+    bool sea_skimmer_capable = false;
+    bool has_payload = false;
+    double carrier_altitude_m = 0.0;
+    double max_target_altitude_m = 0.0, max_target_depth_m = 0.0; // Zero: not listed.
+    MunitionProfile payload; // payload_* fields only.
     nlohmann::json catalogue_attributes = nlohmann::json::object();
 };
 
@@ -73,6 +85,8 @@ struct CountermeasureInventoryItem {
     int max_quantity = 0;
     std::string magazine_id;
     nlohmann::json catalogue_attributes = nlohmann::json::object();
+    bool torpedo_decoy = false; // GR-017: an underwater store that is neither chaff nor flare.
+    bool is_torpedo_decoy() const { return torpedo_decoy; }
 };
 
 // Position in the Harpoon V noise table; -1 when the signature is unknown.
@@ -112,6 +126,8 @@ struct Entity {
     double missile_terminal_altitude_m = 0.0;
     int missile_missed_scans = 0;
     uint32_t missile_launcher_id = 0;
+    MunitionProfile munition;        // GR-017
+    double sam_cooldown_sec = 0.0;   // Platform launch interval, not missile state.
     char name[32]{};
 
     double x_nm = 0.0;
@@ -294,6 +310,7 @@ public:
     double game_surface_horizon_scale_nm = 0.0;
     int sea_state = 0;
     ThermalLayer thermal_layer = ThermalLayer::None;
+    static constexpr double CONTACT_HEIGHT_VALID_SEC = 60.0;
     GameHorizonCatalog game_horizon_catalog;
     GameSensorEnvironment game_sensor_environment;
     std::deque<Entity> entities; // Appending preserves references to existing entities.
@@ -588,6 +605,8 @@ public:
 
     void apply_hull_damage(Entity& tgt, int dmg_dp, const char* source_name) {
         tgt.dp -= dmg_dp;
+        const char* destroyed = tgt.contact_type == "air" ? " — AIRCRAFT DESTROYED!" :
+            tgt.is_submarine ? " — SUBMARINE SUNK!" : " — SHIP SUNK!";
         // Own ship's measured damage is known to its side. The attacker
         // identity is not: use a generic weapons-impact description.
         char own_hit[384]{};
@@ -595,13 +614,13 @@ public:
                       "[T+%06.1fs] IMPACT: [%s] %s took %d DP (Remaining DP: %d/%d)%s",
                       sim_time, side_str(tgt.side), tgt.name, dmg_dp,
                       std::max(0, tgt.dp), tgt.max_dp,
-                      tgt.dp <= 0 ? " — SHIP SUNK!" : "");
+                      tgt.dp <= 0 ? destroyed : "");
         queue_side_event(tgt.side, own_hit);
         if (tgt.dp <= 0) {
             tgt.dp = 0;
             tgt.alive = false;
-            log_event("IMPACT: %s hit #%u %s for %d DP — SHIP SUNK!",
-                      source_name, tgt.id, tgt.name, dmg_dp);
+            log_event("IMPACT: %s hit #%u %s for %d DP%s",
+                      source_name, tgt.id, tgt.name, dmg_dp, destroyed);
             return;
         }
 
@@ -959,6 +978,11 @@ public:
                             read_envelope(derived["air_detection_range_nm"], runtime.air_detection_nm);
                         if (runtime.surface_search)
                             ent.radar_range_nm = std::max(ent.radar_range_nm, runtime.surface_detection_nm[0]);
+                        // GR-017: one platform entry may stand for several identical
+                        // directors, each able to guide on several targets at once.
+                        const int channels = optional_number(ga, "engagement_channels", 1);
+                        if (channels < 1) throw std::runtime_error("invalid engagement_channels for sensor " + std::to_string(sensor_id));
+                        runtime.engagement_channels = channels * std::max(1, optional_number(ref, "quantity", 1));
                         ent.radars.push_back(runtime);
                     }
                     if (category == "esm" && ga.value("passive", false)) {
@@ -1174,6 +1198,8 @@ public:
                         store.max_quantity = quantity;
                         if (weapon_magazine_ids.count(weapon_id)) store.magazine_id = weapon_magazine_ids.at(weapon_id);
                         store.catalogue_attributes = ga;
+                        store.torpedo_decoy = store.countermeasure_type == "other" &&
+                            std::find(domains.begin(), domains.end(), "subsurface") != domains.end();
                         ent.countermeasure_inventory.push_back(std::move(store));
                     } else {
                         WeaponInventoryItem item{};
@@ -1226,16 +1252,22 @@ public:
                                 if (role.is_string())
                                     item.director_roles.push_back(role.get<std::string>());
                         }
+                        load_employment_data(item, ga, fire_control, weapons, has_launch_performance);
                         const bool anti_ship_role =
                             item.role == "anti_ship" || item.role == "dual_role";
                         item.supported_by_current_employment_model =
+                            has_gr017_employment(item, has_launch_performance) ||
                             (item.category == WeaponInventoryCategory::Gun &&
                              surface_capable && item.max_range_nm > 0.0) ||
                             (item.category == WeaponInventoryCategory::Missile &&
                              surface_capable && anti_ship_role && has_launch_performance);
-                        item.bearing_only_launch = item.category == WeaponInventoryCategory::Missile &&
-                            item.supported_by_current_employment_model &&
-                            game_missile_guidance::supports_bearing_only_launch(ga, item.max_range_nm);
+                        item.bearing_only_launch = item.supported_by_current_employment_model &&
+                            (item.category == WeaponInventoryCategory::Missile
+                                ? game_missile_guidance::supports_bearing_only_launch(ga, item.max_range_nm)
+                                : item.category == WeaponInventoryCategory::Torpedo &&
+                                  fire_control.contains("bearing_only_launch") &&
+                                  fire_control.at("bearing_only_launch").is_boolean() &&
+                                  fire_control.at("bearing_only_launch").get<bool>());
                         ent.weapon_inventory.push_back(std::move(item));
                     }
 
@@ -1461,6 +1493,542 @@ public:
         return false;
     }
 
+    // ---- GR-017: SAMs, torpedoes and anti-submarine weapons ----
+
+    static void load_employment_data(WeaponInventoryItem& item, const nlohmann::json& ga,
+            const nlohmann::json& fire_control, const std::map<int, nlohmann::json>& weapons, bool) {
+        namespace rules = game_weapon_employment;
+        const auto number = [](const nlohmann::json& object, const char* key, double fallback) {
+            const auto it = object.find(key);
+            if (it == object.end() || it->is_null()) return fallback;
+            const double value = it->get<double>();
+            if (!std::isfinite(value) || value <= 0.0)
+                throw std::runtime_error(std::string("invalid weapon field: ") + key);
+            return value;
+        };
+        const auto listed = [&](const char* key, const char* value) {
+            const auto it = fire_control.find(key);
+            return it != fire_control.end() && it->is_array() &&
+                std::find(it->begin(), it->end(), value) != it->end();
+        };
+        item.surface_to_air = item.category == WeaponInventoryCategory::Missile &&
+            item.role == "surface_to_air" && rules::lists(item.target_domains, "air");
+        const bool torpedo = item.category == WeaponInventoryCategory::Torpedo;
+        item.hit_probability = number(ga, "hit_probability",
+            torpedo ? rules::TORPEDO_HIT_PROBABILITY : rules::SAM_HIT_PROBABILITY);
+        if (item.hit_probability > 1.0) throw std::runtime_error("invalid weapon field: hit_probability");
+        item.acoustic_seeker_range_nm = number(ga, "acoustic_seeker_range_nm", rules::TORPEDO_SEEKER_RANGE_NM);
+        item.wire_guided = listed("post_launch_support", "wire_guidance");
+        item.wake_homing_only = listed("terminal_seeker", "wake") &&
+            !listed("terminal_seeker", "active_acoustic") && !listed("terminal_seeker", "passive_acoustic");
+        item.max_target_altitude_m = number(ga, "target_altitude_max_m", 0.0);
+        item.max_target_depth_m = number(ga, "target_depth_max_m", 0.0);
+        item.sea_skimmer_capable = ga.contains("sea_skimmer_capable") &&
+            ga.at("sea_skimmer_capable").is_boolean() && ga.at("sea_skimmer_capable").get<bool>();
+        const auto payload = ga.find("payload");
+        if (payload == ga.end() || payload->is_null()) return;
+        const int payload_id = payload->at("weapon_id").get<int>();
+        const auto record = weapons.find(payload_id);
+        if (record == weapons.end() || record->second.value("category", std::string{}) != "torpedo")
+            throw std::runtime_error("weapon payload " + std::to_string(payload_id) + " is not a catalogued torpedo");
+        const auto attributes = record->second.value("game_attributes", nlohmann::json::object());
+        item.payload.payload_name = record->second.value("name", std::string("Torpedo"));
+        item.payload.payload_speed_kts = number(attributes, "speed_kts", 0.0);
+        item.payload.payload_damage_dp = number(attributes, "damage_dp", 0.0);
+        item.payload.payload_seeker_range_nm =
+            number(attributes, "acoustic_seeker_range_nm", rules::TORPEDO_SEEKER_RANGE_NM);
+        item.payload.payload_run_nm = number(*payload, "run_nm", 0.0);
+        item.carrier_altitude_m = number(*payload, "carrier_altitude_m", 0.0);
+        item.has_payload = item.payload.payload_speed_kts > 0.0 && item.payload.payload_damage_dp > 0.0 &&
+            item.payload.payload_run_nm > 0.0 && item.carrier_altitude_m > 0.0;
+    }
+
+    static bool has_gr017_employment(const WeaponInventoryItem& item, bool has_launch_performance) {
+        if (item.max_range_nm <= 0.0 || item.speed_kts <= 0.0) return false;
+        if (item.category == WeaponInventoryCategory::Torpedo) return has_launch_performance;
+        if (item.category != WeaponInventoryCategory::Missile) return false;
+        const bool subsurface = game_weapon_employment::lists(item.target_domains, "subsurface");
+        return (item.surface_to_air && has_launch_performance) || (subsurface && item.has_payload) ||
+            (subsurface && item.role == "asw" && has_launch_performance);
+    }
+
+    static const char* domain_name(OperatingDomain domain) {
+        switch (domain) {
+            case OperatingDomain::Air: return "air";
+            case OperatingDomain::Surface: return "surface";
+            case OperatingDomain::Periscope:
+            case OperatingDomain::Submerged: return "subsurface";
+        }
+        return "unknown";
+    }
+
+    // Weapons handled here rather than by the anti-ship launch path. A
+    // dual-role carrier is one only when it is fired at a submarine.
+    static std::optional<Munition> gr017_munition(const WeaponInventoryItem& weapon, const Entity& target) {
+        if (weapon.category == WeaponInventoryCategory::Torpedo) return Munition::Torpedo;
+        if (weapon.category != WeaponInventoryCategory::Missile) return std::nullopt;
+        if (weapon.surface_to_air) return Munition::Sam;
+        if (weapon.role == "asw" || std::string(domain_name(target.vertical.domain)) == "subsurface")
+            return weapon.has_payload ? Munition::AswCarrier : Munition::AswRocket;
+        return std::nullopt;
+    }
+
+    int weapons_in_flight(Side side, uint32_t target_id) const {
+        return static_cast<int>(std::count_if(entities.begin(), entities.end(), [&](const Entity& e) {
+            return e.alive && e.is_missile && e.side == side && e.munition.intended_target_id == target_id;
+        }));
+    }
+
+    // Can one more target be guided? Counts distinct targets this ship already
+    // supports with the same director roles.
+    bool has_free_engagement_channel(const Entity& ship, const std::vector<std::string>& roles,
+                                     uint32_t target_id, double range_nm) const {
+        int channels = 0;
+        for (const auto& radar : ship.radars)
+            if (game_fire_control::director_roles_match(radar, roles, range_nm) &&
+                game_sensor_availability::radar_transmitting(ship, radar))
+                channels += radar.engagement_channels;
+        std::set<uint32_t> engaged;
+        for (const auto& e : entities)
+            if (e.alive && e.is_missile && e.missile_launcher_id == ship.id &&
+                !e.munition.director_roles.empty() && e.munition.director_roles == roles)
+                engaged.insert(e.munition.intended_target_id);
+        return engaged.count(target_id) || static_cast<int>(engaged.size()) < channels;
+    }
+
+    // Empty when the weapon may be released. Automatic doctrine asks first so
+    // it does not log a rejection on every tick.
+    std::string gr017_refusal(const Entity& ship, const Entity& target,
+                              const WeaponInventoryItem& weapon, Munition kind, bool bearing_only) const {
+        namespace rules = game_weapon_employment;
+        if (weapon.quantity <= 0) return "is out of ammunition";
+        if (!weapon.supported_by_current_employment_model) return "has no usable performance data";
+        if (kind != Munition::Torpedo && (ship.vertical.domain == OperatingDomain::Periscope ||
+                                          ship.vertical.domain == OperatingDomain::Submerged))
+            return "cannot be launched while submerged";
+        const SideContact* contact = contact_for(ship.side, target.id);
+        if (!contact) return "has no contact to engage";
+        if (bearing_only) {
+            // Use only what the side knows: anything else would reveal it.
+            if (contact->classified && contact->contact_type != "emitter" &&
+                !rules::lists(weapon.target_domains, contact->contact_type.c_str()))
+                return "is not rated for a contact classified " + contact->contact_type;
+            return {};
+        }
+        if (!rules::lists(weapon.target_domains, domain_name(target.vertical.domain)))
+            return std::string("is not rated for ") + domain_name(target.vertical.domain) + " targets";
+        if (contact->fcs_quality < FireControlQuality::Positional) return "needs a positional track";
+        const double range = contact_range_nm(ship.side, ship, target);
+        if (range > weapon.max_range_nm + 0.01) return "is out of range";
+        if (kind != Munition::Torpedo && range + 0.01 < weapon.min_range_nm) return "is inside minimum range";
+        if (kind == Munition::Sam) {
+            if (ship.sam_cooldown_sec > 0.0) return "launcher is reloading";
+            // Refuse on height only when this side has measured it.
+            if (weapon.max_target_altitude_m > 0.0 && contact->height_time_sec >= 0.0 &&
+                sim_time - contact->height_time_sec <= CONTACT_HEIGHT_VALID_SEC &&
+                contact->height_m > weapon.max_target_altitude_m) return "cannot reach that altitude";
+            if (weapon.director_required) {
+                if (!game_fire_control::has_compatible_director(ship, weapon.director_roles, range))
+                    return "requires a radiating fire-control director that covers the target";
+                if (!has_free_engagement_channel(ship, weapon.director_roles, target.id, range))
+                    return "has no free guidance channel";
+            }
+        }
+        return {};
+    }
+
+    bool launch_gr017_weapon(Entity& ship, Entity& target, WeaponInventoryItem& weapon,
+                             Munition kind, bool auto_triggered) {
+        namespace rules = game_weapon_employment;
+        const SideContact* contact = contact_for(ship.side, target.id);
+        const bool bearing_only = kind == Munition::Torpedo && weapon.bearing_only_launch && contact &&
+            contact->fcs_quality == FireControlQuality::BearingOnly;
+        std::string refusal = gr017_refusal(ship, target, weapon, kind, bearing_only);
+        MissileLaunchSolution solution{};
+        solution.origin_x_nm = ship.x_nm; solution.origin_y_nm = ship.y_nm;
+        solution.launched_sec = sim_time;
+        if (refusal.empty() && bearing_only) {
+            if (const auto bearing = platform_bearing(ship, target.id)) {
+                solution.bearing_only = true;
+                solution.bearing_deg = bearing->degrees;
+                solution.bearing_sigma_deg = bearing->sigma_deg;
+            } else refusal = "needs a current line of bearing from this platform";
+        }
+        if (!refusal.empty()) {
+            if (!auto_triggered)
+                log_event("LAUNCH REJECTED: [%s] %s %s", side_str(ship.side), weapon.name.c_str(), refusal.c_str());
+            return false;
+        }
+
+        --weapon.quantity;
+        ship.record_magazine_expenditure(weapon.magazine_id, 1);
+        if (ship.weapon_name[0] && weapon.name == ship.weapon_name) ship.ammo = weapon.quantity;
+        if (ship.alt_weapon_name[0] && weapon.name == ship.alt_weapon_name) ship.alt_ammo = weapon.quantity;
+
+        Entity shot{};
+        shot.id = next_id++;
+        shot.side = ship.side;
+        shot.is_missile = true;
+        shot.radar_signature = RadarSignature::VerySmall;
+        shot.contact_type = "unknown_missile";
+        std::snprintf(shot.name, sizeof(shot.name), "%s", weapon.name.c_str());
+        shot.x_nm = ship.x_nm; shot.y_nm = ship.y_nm;
+        shot.speed_kts = weapon.speed_kts;
+        // A fractional warhead value still counts as a hit.
+        shot.missile_damage_dp = std::max(1, static_cast<int>(std::lround(weapon.damage_dp)));
+        shot.fuel_remaining_nm = shot.missile_initial_fuel_nm = weapon.max_range_nm * 1.15;
+        shot.missile_launcher_id = ship.id;
+        shot.munition = weapon.payload;
+        shot.munition.kind = kind;
+        shot.munition.intended_target_id = target.id;
+        shot.munition.target_domains = weapon.target_domains;
+        shot.munition.hit_probability = weapon.hit_probability;
+        shot.munition.seeker_range_nm = weapon.acoustic_seeker_range_nm;
+        shot.munition.wire_guided = weapon.wire_guided && !bearing_only;
+        shot.munition.wake_homing_only = weapon.wake_homing_only;
+        shot.munition.sea_skimmer_capable = weapon.sea_skimmer_capable;
+        shot.munition.max_target_altitude_m = weapon.max_target_altitude_m;
+        shot.munition.max_target_depth_m = weapon.max_target_depth_m;
+        if (!bearing_only) {
+            std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(
+                ship.x_nm, ship.y_nm, contact->estimated_x_nm, contact->estimated_y_nm, contact->motion_known,
+                contact->estimated_heading_deg, contact->estimated_speed_kts, weapon.speed_kts);
+            solution.sigma_nm = contact->uncertainty_major_nm;
+            solution.bearing_deg = std::fmod(std::atan2(solution.aim_x_nm - ship.x_nm,
+                solution.aim_y_nm - ship.y_nm) / game_esm::rad + 360.0, 360.0);
+        }
+        shot.missile_launch = solution;
+        shot.heading_deg = solution.bearing_deg;
+        shot.missile_guidance = MissileGuidance::Midcourse;
+        if (kind == Munition::Torpedo) {
+            make_torpedo_body(shot);
+            shot.vertical.depth_m = std::max(ship.vertical.depth_m, game_vertical_motion::TORPEDO_RUN_DEPTH_M);
+        } else {
+            shot.vertical.domain = OperatingDomain::Air;
+            shot.vertical.altitude_m = kind == Munition::AswCarrier ? weapon.carrier_altitude_m
+                : weapon.flight_altitude_m ? *weapon.flight_altitude_m
+                : game_horizon_catalog.height_m(GameHorizonCategory::High);
+        }
+        if (kind == Munition::Sam) {
+            shot.missile_guidance = MissileGuidance::Direct;
+            shot.target_id = target.id;
+            if (weapon.director_required) shot.munition.director_roles = weapon.director_roles;
+            ship.sam_cooldown_sec = weapon.reload_sec > 0.0 ? weapon.reload_sec : rules::SAM_LAUNCH_INTERVAL_SEC;
+        }
+        const std::string designation = contact_designators.format(contact->contact_type, contact->track_number);
+        char where[96]{};
+        if (bearing_only) std::snprintf(where, sizeof(where), "down bearing %03.0f", solution.bearing_deg);
+        else std::snprintf(where, sizeof(where), "est range %.1f nm", contact_range_nm(ship.side, ship, target));
+        log_event("LAUNCH%s: [%s] %s fired #%u %s at #%u %s (%s, Ammo left: %d)",
+                  auto_triggered ? " [AUTO]" : "", side_str(ship.side), ship.name, shot.id, shot.name,
+                  target.id, target.name, where, weapon.quantity);
+        side_weapon_event(ship.side, std::string(auto_triggered ? "LAUNCH [AUTO]: " : "LAUNCH: ") + ship.name +
+            " fired " + shot.name + " at " + designation + " (" + where + ", Ammo left: " +
+            std::to_string(weapon.quantity) + ")");
+        entities.push_back(std::move(shot));
+        return true;
+    }
+
+    static void make_torpedo_body(Entity& torpedo) {
+        torpedo.vertical.domain = OperatingDomain::Submerged;
+        torpedo.vertical.altitude_m = 0.0;
+        torpedo.contact_type = "subsurface";
+        torpedo.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Noisy;
+        torpedo.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::VerySmall;
+    }
+
+    void side_weapon_event(Side side, const std::string& text) {
+        char line[384]{};
+        std::snprintf(line, sizeof(line), "[T+%06.1fs] %s", sim_time, text.c_str());
+        queue_side_event(side, line);
+    }
+
+    std::optional<game_missile_guidance::OwnBearing> platform_bearing(const Entity& ship, uint32_t target_id) const {
+        const auto side = platform_contacts.find(ship.side);
+        if (side == platform_contacts.end()) return std::nullopt;
+        const auto observer = side->second.find(ship.id);
+        if (observer == side->second.end()) return std::nullopt;
+        const auto custody = observer->second.find(target_id);
+        if (custody == observer->second.end()) return std::nullopt;
+        return game_missile_guidance::own_bearing(custody->second, sim_time);
+    }
+
+    // Deterministic, so a replay with the same orders gives the same result.
+    double weapon_roll(const Entity& shot, uint32_t target_id, int salt) const {
+        return game_radar_detection_roll(target_id, shot.id, 0x470000 + salt, sim_time);
+    }
+
+    // Launch SAMs at tracked incoming anti-ship missiles. Radar EMCON stays the
+    // player's decision: with the director silent, nothing is launched.
+    void evaluate_missile_defense(Entity& ship) {
+        namespace rules = game_weapon_employment;
+        if (ship.sam_cooldown_sec > 0.0) return;
+        struct Threat { Entity* missile; double range; };
+        std::vector<Threat> threats;
+        for (auto& missile : entities) {
+            if (!missile.alive || !missile.is_missile || missile.side == ship.side ||
+                missile.munition.kind != Munition::AntiShip) continue;
+            const SideContact* contact = contact_for(ship.side, missile.id);
+            if (!contact || contact->fcs_quality < FireControlQuality::Positional ||
+                sim_time - contact->last_evidence_sec > rules::SAM_TRACK_MAX_AGE_SEC) continue;
+            if (weapons_in_flight(ship.side, missile.id) >= rules::SAM_MAX_IN_FLIGHT_PER_TARGET) continue;
+            threats.push_back({&missile, contact_range_nm(ship.side, ship, missile)});
+        }
+        std::sort(threats.begin(), threats.end(), [](const Threat& a, const Threat& b) {
+            return a.range != b.range ? a.range < b.range : a.missile->id < b.missile->id;
+        });
+        for (const auto& threat : threats) {
+            WeaponInventoryItem* chosen = nullptr;
+            for (auto& weapon : ship.weapon_inventory)
+                if (weapon.surface_to_air &&
+                    gr017_refusal(ship, *threat.missile, weapon, Munition::Sam, false).empty() &&
+                    (!chosen || weapon.max_range_nm > chosen->max_range_nm)) chosen = &weapon;
+            if (chosen && launch_gr017_weapon(ship, *threat.missile, *chosen, Munition::Sam, true)) return;
+        }
+    }
+
+    void advance_munition(Entity& shot, double dt_sec) {
+        const double step = shot.speed_kts * dt_sec / 3600.0;
+        shot.x_nm += std::sin(shot.heading_deg * game_esm::rad) * step;
+        shot.y_nm += std::cos(shot.heading_deg * game_esm::rad) * step;
+        shot.missile_distance_travelled_nm += step;
+        shot.fuel_remaining_nm -= step;
+        if (shot.fuel_remaining_nm <= 0.0) {
+            log_event("WEAPON EXPENDED: #%u %s reached the end of its run", shot.id, shot.name);
+            shot.alive = false;
+        }
+    }
+
+    static double heading_to(const Entity& from, double x_nm, double y_nm) {
+        return std::fmod(std::atan2(x_nm - from.x_nm, y_nm - from.y_nm) / game_esm::rad + 360.0, 360.0);
+    }
+
+    void update_sam(Entity& sam, double dt_sec) {
+        namespace rules = game_weapon_employment;
+        Entity* target = find_by_id(sam.target_id);
+        if (!target || !target->alive) {
+            log_event("SAM SELF-DESTRUCT: #%u %s target gone", sam.id, sam.name);
+            sam.alive = false;
+            return;
+        }
+        if (!sam.munition.director_roles.empty()) {
+            const Entity* launcher = find_by_id(sam.missile_launcher_id);
+            if (!launcher || !game_fire_control::has_compatible_director(*launcher,
+                    sam.munition.director_roles, distance(*launcher, *target))) {
+                log_event("SAM GUIDANCE LOST: #%u %s has no director support", sam.id, sam.name);
+                side_weapon_event(sam.side, std::string("GUIDANCE LOST: ") + sam.name + " lost director support");
+                sam.alive = false;
+                return;
+            }
+        }
+        const double closing = (sam.speed_kts + target->speed_kts) * dt_sec / 3600.0;
+        if (distance(sam, *target) > std::max(0.1, closing)) {
+            sam.heading_deg = heading_to(sam, target->x_nm, target->y_nm);
+            if (target->vertical.altitude_m) {
+                sam.vertical.ordered_elevation_m = sam.munition.max_target_altitude_m > 0.0
+                    ? std::min(*target->vertical.altitude_m, sam.munition.max_target_altitude_m)
+                    : *target->vertical.altitude_m;
+                game_vertical_motion::advance_missile(sam.vertical, units::knots_to_mps(sam.speed_kts), dt_sec,
+                    sam.speed_kts > 0.0 ? distance(sam, *target) / sam.speed_kts * 3600.0 : -1.0);
+            }
+            advance_munition(sam, dt_sec);
+            return;
+        }
+        sam.alive = false;
+        const bool airborne = target->vertical.domain == OperatingDomain::Air;
+        const bool out_of_reach = airborne && sam.munition.max_target_altitude_m > 0.0 &&
+            target->vertical.altitude_m.value_or(0.0) > sam.munition.max_target_altitude_m;
+        const double p = out_of_reach ? 0.0 : airborne ? rules::sam_hit_probability(sam.munition.hit_probability,
+            target->vertical.altitude_m.value_or(0.0), target->speed_kts, sam.munition.sea_skimmer_capable)
+            : sam.munition.hit_probability;
+        const bool hit = weapon_roll(sam, target->id, 1) < p;
+        log_event("SAM %s: #%u %s vs #%u %s (Ph %.0f%%)", hit ? "HIT" : "MISS",
+                  sam.id, sam.name, target->id, target->name, p * 100.0);
+        const SideContact* contact = contact_for(sam.side, target->id);
+        side_weapon_event(sam.side, std::string("SAM ") + (hit ? "INTERCEPT: " : "MISS: ") + sam.name + " vs " +
+            (contact ? contact_designators.format(contact->contact_type, contact->track_number) : "contact"));
+        if (!hit) return;
+        if (target->is_missile) {
+            target->alive = false;
+            side_weapon_event(target->side, std::string("WEAPON LOST: ") + target->name + " shot down");
+        } else {
+            apply_hull_damage(*target, sam.missile_damage_dp, sam.name);
+        }
+    }
+
+    bool torpedo_can_home(const Entity& torpedo, const Entity& target) const {
+        namespace rules = game_weapon_employment;
+        if (!target.alive || target.is_missile || target.id == torpedo.missile_launcher_id ||
+            target.vertical.domain == OperatingDomain::Air ||
+            !rules::lists(torpedo.munition.target_domains, domain_name(target.vertical.domain))) return false;
+        if (torpedo.munition.max_target_depth_m > 0.0 &&
+            target.vertical.depth_m > torpedo.munition.max_target_depth_m) return false;
+        return !torpedo.munition.wake_homing_only ||
+            (target.vertical.domain == OperatingDomain::Surface && target.speed_kts >= rules::WAKE_MIN_TARGET_KTS);
+    }
+
+    void update_torpedo(Entity& torpedo, double dt_sec) {
+        namespace rules = game_weapon_employment;
+        auto& launch = torpedo.missile_launch;
+        auto& profile = torpedo.munition;
+        if (torpedo.missile_guidance == MissileGuidance::Terminal) {
+            Entity* target = find_by_id(torpedo.target_id);
+            if (!target || !torpedo_can_home(torpedo, *target) ||
+                distance(torpedo, *target) > profile.seeker_range_nm * 1.5) {
+                log_event("TORPEDO LOST CONTACT: #%u %s searching again", torpedo.id, torpedo.name);
+                torpedo.missile_guidance = MissileGuidance::Search;
+                torpedo.target_id = 0;
+            } else {
+                const double range = distance(torpedo, *target);
+                if (!profile.decoy_attempted && range <= rules::DECOY_RANGE_NM) {
+                    profile.decoy_attempted = true;
+                    if (deploy_torpedo_decoy(*target) && weapon_roll(torpedo, target->id, 2) < rules::DECOY_PROBABILITY) {
+                        log_event("TORPEDO DECOYED: #%u %s by %s", torpedo.id, torpedo.name, target->name);
+                        torpedo.alive = false;
+                        return;
+                    }
+                }
+                if (range <= std::max(rules::TORPEDO_FUZE_NM,
+                        (torpedo.speed_kts + target->speed_kts) * dt_sec / 3600.0)) {
+                    torpedo.alive = false;
+                    const bool hit = weapon_roll(torpedo, target->id, 3) < profile.hit_probability;
+                    log_event("TORPEDO %s: #%u %s vs #%u %s", hit ? "HIT" : "MISS",
+                              torpedo.id, torpedo.name, target->id, target->name);
+                    side_weapon_event(torpedo.side, std::string(hit ? "TORPEDO HIT: " : "TORPEDO MISS: ") + torpedo.name +
+                        (hit ? " detonated (damage unconfirmed)" : " passed its target"));
+                    if (hit) apply_hull_damage(*target, torpedo.missile_damage_dp, torpedo.name);
+                    return;
+                }
+                torpedo.heading_deg = heading_to(torpedo, target->x_nm, target->y_nm);
+                game_vertical_motion::advance_torpedo(torpedo.vertical, target->vertical.depth_m,
+                    units::knots_to_mps(torpedo.speed_kts), dt_sec);
+                advance_munition(torpedo, dt_sec);
+                return;
+            }
+        }
+
+        // Wire guidance steers on the side's own track, never on true position.
+        if (profile.wire_guided) {
+            const Entity* launcher = find_by_id(torpedo.missile_launcher_id);
+            const SideContact* contact = contact_for(torpedo.side, profile.intended_target_id);
+            if (!launcher || !launcher->alive) profile.wire_guided = false;
+            else if (contact && contact->fcs_quality >= FireControlQuality::Positional &&
+                     contact->last_evidence_sec > launch.launched_sec) {
+                std::tie(launch.aim_x_nm, launch.aim_y_nm) = game_missile_guidance::predicted_aim_point(
+                    torpedo.x_nm, torpedo.y_nm, contact->estimated_x_nm, contact->estimated_y_nm,
+                    contact->motion_known, contact->estimated_heading_deg, contact->estimated_speed_kts, torpedo.speed_kts);
+                launch.aim_reached = false;
+            }
+        }
+        const double to_aim = std::hypot(launch.aim_x_nm - torpedo.x_nm, launch.aim_y_nm - torpedo.y_nm);
+        if (!launch.bearing_only && !launch.aim_reached) {
+            if (to_aim <= torpedo.speed_kts * dt_sec / 3600.0) launch.aim_reached = true;
+            else torpedo.heading_deg = heading_to(torpedo, launch.aim_x_nm, launch.aim_y_nm);
+        }
+        if (torpedo.missile_guidance == MissileGuidance::Midcourse &&
+            (launch.bearing_only ? torpedo.missile_distance_travelled_nm >= rules::TORPEDO_ENABLE_DISTANCE_NM
+                                 : launch.aim_reached || to_aim <= 2.0 * profile.seeker_range_nm)) {
+            torpedo.missile_guidance = MissileGuidance::Search;
+            log_event("TORPEDO SEARCHING: #%u %s", torpedo.id, torpedo.name);
+        }
+        if (torpedo.missile_guidance == MissileGuidance::Search) {
+            // Circle once at the datum; a bearing-only shot keeps running out.
+            if (launch.aim_reached && !launch.bearing_only)
+                torpedo.heading_deg = std::fmod(torpedo.heading_deg +
+                    rules::TORPEDO_SEARCH_TURN_DEG_PER_SEC * dt_sec, 360.0);
+            if (sim_time + 1e-9 >= profile.next_seeker_scan_sec) {
+                profile.next_seeker_scan_sec = sim_time + 1.0;
+                const Entity* chosen = nullptr;
+                double best = profile.seeker_range_nm;
+                for (const auto& target : entities) {
+                    if (!torpedo_can_home(torpedo, target)) continue;
+                    const double range = distance(torpedo, target);
+                    if (range > best || std::abs(std::remainder(heading_to(torpedo, target.x_nm, target.y_nm) -
+                            torpedo.heading_deg, 360.0)) > rules::TORPEDO_SEEKER_HALF_ANGLE_DEG) continue;
+                    if (weapon_roll(torpedo, target.id, 4) >= rules::TORPEDO_ACQUISITION_PROBABILITY) continue;
+                    chosen = &target; best = range;
+                }
+                if (chosen) {
+                    torpedo.missile_guidance = MissileGuidance::Terminal;
+                    torpedo.target_id = chosen->id;
+                    profile.wire_guided = false;
+                    log_event("TORPEDO HOMING: #%u %s acquired #%u %s at %.2f nm",
+                              torpedo.id, torpedo.name, chosen->id, chosen->name, best);
+                }
+            }
+        }
+        advance_munition(torpedo, dt_sec);
+    }
+
+    bool deploy_torpedo_decoy(Entity& target) {
+        if (target.defense.posture == DoctrinePosture::Hold || !target.defense.auto_chaff) return false;
+        for (auto& store : target.countermeasure_inventory) {
+            if (store.quantity <= 0 || !store.is_torpedo_decoy()) continue;
+            --store.quantity;
+            target.record_magazine_expenditure(store.magazine_id, 1);
+            log_event("COUNTERMEASURES: [%s] %s released %s (Remaining: %d)",
+                      side_str(target.side), target.name, store.name.c_str(), store.quantity);
+            return true;
+        }
+        return false;
+    }
+
+    // Returns a torpedo to add after the weapon loop: adding one during it
+    // would invalidate the loop.
+    std::optional<Entity> update_asw_flight(Entity& shot, double dt_sec) {
+        namespace rules = game_weapon_employment;
+        auto& launch = shot.missile_launch;
+        const double to_aim = std::hypot(launch.aim_x_nm - shot.x_nm, launch.aim_y_nm - shot.y_nm);
+        if (to_aim > shot.speed_kts * dt_sec / 3600.0) {
+            shot.heading_deg = heading_to(shot, launch.aim_x_nm, launch.aim_y_nm);
+            advance_munition(shot, dt_sec);
+            return std::nullopt;
+        }
+        shot.alive = false;
+        shot.x_nm = launch.aim_x_nm; shot.y_nm = launch.aim_y_nm;
+        if (shot.munition.kind == Munition::AswRocket) {
+            bool hit_any = false;
+            for (auto& target : entities) {
+                if (!target.alive || target.is_missile || target.id == shot.missile_launcher_id ||
+                    target.vertical.domain == OperatingDomain::Air ||
+                    !rules::lists(shot.munition.target_domains, domain_name(target.vertical.domain))) continue;
+                const double p = rules::rocket_hit_probability(distance(shot, target));
+                if (p <= 0.0 || weapon_roll(shot, target.id, 5) >= p) continue;
+                hit_any = true;
+                apply_hull_damage(target, shot.missile_damage_dp, shot.name);
+            }
+            log_event("ASW ROCKETS: #%u %s detonated at the datum (%s)", shot.id, shot.name, hit_any ? "hit" : "no hit");
+            side_weapon_event(shot.side, std::string("ASW ROCKETS: ") + shot.name +
+                (hit_any ? " — explosion heard at the datum" : " — no result"));
+            return std::nullopt;
+        }
+        Entity torpedo{};
+        torpedo.id = next_id++;
+        torpedo.side = shot.side;
+        torpedo.is_missile = true;
+        torpedo.radar_signature = RadarSignature::VerySmall;
+        std::snprintf(torpedo.name, sizeof(torpedo.name), "%s", shot.munition.payload_name.c_str());
+        torpedo.x_nm = shot.x_nm; torpedo.y_nm = shot.y_nm;
+        torpedo.heading_deg = shot.heading_deg;
+        torpedo.speed_kts = shot.munition.payload_speed_kts;
+        torpedo.missile_damage_dp = std::max(1, static_cast<int>(std::lround(shot.munition.payload_damage_dp)));
+        torpedo.fuel_remaining_nm = torpedo.missile_initial_fuel_nm = shot.munition.payload_run_nm;
+        torpedo.missile_launcher_id = shot.missile_launcher_id;
+        torpedo.missile_launch = launch;
+        torpedo.missile_launch.aim_reached = true;
+        torpedo.missile_guidance = MissileGuidance::Search;
+        torpedo.munition.kind = Munition::Torpedo;
+        torpedo.munition.intended_target_id = shot.munition.intended_target_id;
+        torpedo.munition.target_domains = {"subsurface"};
+        torpedo.munition.hit_probability = rules::TORPEDO_HIT_PROBABILITY;
+        torpedo.munition.seeker_range_nm = shot.munition.payload_seeker_range_nm;
+        make_torpedo_body(torpedo);
+        torpedo.vertical.depth_m = game_vertical_motion::TORPEDO_RUN_DEPTH_M;
+        log_event("ASW PAYLOAD: #%u %s released #%u %s", shot.id, shot.name, torpedo.id, torpedo.name);
+        side_weapon_event(shot.side, std::string("ASW PAYLOAD: ") + torpedo.name + " in the water");
+        return torpedo;
+    }
+
     void fire_gun_salvo(Entity& ship, Entity& enemy, WeaponInventoryItem& weapon,
                         double d, bool auto_triggered) {
         if (weapon.quantity < weapon.rounds_per_salvo || weapon.rounds_per_salvo <= 0) return;
@@ -1490,6 +2058,8 @@ public:
 
     bool launch_single_missile(Entity& ship, Entity& enemy,
                                 WeaponInventoryItem& weapon, bool auto_triggered) {
+        if (const auto kind = gr017_munition(weapon, enemy))
+            return launch_gr017_weapon(ship, enemy, weapon, *kind, auto_triggered);
         if (weapon.category != WeaponInventoryCategory::Missile || weapon.quantity <= 0 ||
             weapon.max_range_nm <= 0.0 || weapon.speed_kts <= 0.0) return false;
         if (ship.vertical.depth_m > game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M) {
@@ -1652,12 +2222,15 @@ public:
         if (!ship.alive || ship.is_missile) return;
         if (ship.defense.posture == DoctrinePosture::Hold) return;
 
+        evaluate_missile_defense(ship);
+
         if (ship.defense.auto_chaff && ship.chaff_timer_sec <= 0.0) {
             const double chaff_trigger_nm =
                 (ship.defense.posture == DoctrinePosture::Free) ? 4.0 : 3.0;
 
             for (const auto& m : entities) {
-                if (!m.alive || !m.is_missile || m.target_id != ship.id) continue;
+                if (!m.alive || !m.is_missile || m.target_id != ship.id ||
+                    m.munition.kind != Munition::AntiShip) continue; // Chaff does nothing to the others.
                 if (distance(ship, m) <= chaff_trigger_nm) {
                     if (try_deploy_chaff(ship, true, true)) {
                         break;
@@ -1714,6 +2287,7 @@ public:
                 auto gun = std::find_if(ship.weapon_inventory.begin(), ship.weapon_inventory.end(),
                     [](const WeaponInventoryItem& item) {
                         return item.category == WeaponInventoryCategory::Gun &&
+                               item.supported_by_current_employment_model && // Not an air-only CIWS.
                                item.quantity >= item.rounds_per_salvo &&
                                item.rounds_per_salvo > 0 && item.max_range_nm > 0.0;
                     });
@@ -1735,7 +2309,7 @@ public:
             Entity& target = *candidate.target;
             int fired = 0;
             for (auto& weapon : ship.weapon_inventory) {
-                if (weapon.category != WeaponInventoryCategory::Missile ||
+                if (weapon.category == WeaponInventoryCategory::Gun ||
                     !weapon.supported_by_current_employment_model ||
                     weapon.quantity <= reserve || weapon.max_range_nm <= 0.0) continue;
                 if (candidate.range > weapon.max_range_nm * range_pct + 0.01) continue;
@@ -1743,6 +2317,14 @@ public:
                               target.vertical.domain == OperatingDomain::Air ? "air" :
                               (target.vertical.domain == OperatingDomain::Surface ? "surface" : "subsurface"))
                     == weapon.target_domains.end()) continue;
+                if (const auto kind = gr017_munition(weapon, target)) {
+                    // One weapon type per target, topped up to the salvo size.
+                    // SAMs are kept for air targets unless ordered manually.
+                    if (*kind == Munition::Sam && target.vertical.domain != OperatingDomain::Air) continue;
+                    if (weapons_in_flight(ship.side, target.id) >= salvo_size) break;
+                    if (launch_gr017_weapon(ship, target, weapon, *kind, true)) { ++fired; break; }
+                    continue;
+                }
                 const int rounds = std::min(salvo_size, weapon.quantity - reserve);
                 for (int n = 0; n < rounds; ++n)
                     if (launch_single_missile(ship, target, weapon, true)) ++fired;
@@ -1979,7 +2561,9 @@ private:
                         });
                     return it == ship->weapon_inventory.end() ? nullptr : &*it;
                 }();
-            Entity* target = resolve_contact_target(side, cmd.target_contact_handle);
+            // Only a surface-to-air missile may be ordered against a missile in flight.
+            Entity* target = resolve_contact_target(side, cmd.target_contact_handle,
+                selected && selected->surface_to_air);
             if (!target) {
                 log_event("WEAPON RELEASE REJECTED: [%s] unavailable contact", side_str(side));
             } else if (!selected) {
@@ -2002,6 +2586,9 @@ private:
                     else
                         fire_gun_salvo(*ship, *target, *selected, d, false);
                 }
+            } else if (selected->supported_by_current_employment_model &&
+                       gr017_munition(*selected, *target)) {
+                launch_single_missile(*ship, *target, *selected, false);
             } else if (selected->category == WeaponInventoryCategory::Missile &&
                        selected->supported_by_current_employment_model) {
                 const FireControlQuality quality = side_fcs_quality(side, *target);
@@ -2195,6 +2782,7 @@ public:
             if (e.gun_cooldown_sec > 0.0) {
                 e.gun_cooldown_sec = std::max(0.0, e.gun_cooldown_sec - dt_sec);
             }
+            e.sam_cooldown_sec = std::max(0.0, e.sam_cooldown_sec - dt_sec);
             if (e.salvo_cooldown_sec > 0.0) {
                 e.salvo_cooldown_sec = std::max(0.0, e.salvo_cooldown_sec - dt_sec);
             }
@@ -2240,8 +2828,16 @@ public:
         last_tick_phases.push_back(TickPhase::WeaponResolution);
         static thread_local std::mt19937 rng{std::random_device{}()};
         std::uniform_real_distribution<double> roll(0.0, 1.0);
+        std::vector<Entity> released;
         for (auto& e : entities) {
             if (!e.alive || !e.is_missile) continue;
+
+            if (e.munition.kind != Munition::AntiShip) { // GR-017
+                if (e.munition.kind == Munition::Sam) update_sam(e, dt_sec);
+                else if (e.munition.kind == Munition::Torpedo) update_torpedo(e, dt_sec);
+                else if (auto payload = update_asw_flight(e, dt_sec)) released.push_back(std::move(*payload));
+                continue;
+            }
 
             if (e.missile_guidance != MissileGuidance::Direct) steer_seeker_missile(e, dt_sec);
             Entity* tgt = e.missile_guidance == MissileGuidance::Direct ||
@@ -2361,6 +2957,8 @@ public:
                 }
             }
         }
+
+        for (auto& torpedo : released) entities.push_back(std::move(torpedo));
 
         // Publication remains in the server loop after tick returns. Timers
         // are aged once in the platform phase; newly initiated effects are
@@ -2549,9 +3147,8 @@ private:
                     t.min_elevation_m = static_cast<float>(e.vertical_limits.min_elevation_m);
                     t.max_elevation_m = static_cast<float>(e.vertical_limits.max_elevation_m);
                 }
-                constexpr double HEIGHT_VALID_SEC = 60.0;
                 if (!friendly && persisted_contact && persisted_contact->height_time_sec >= 0.0 &&
-                    sim_time - persisted_contact->height_time_sec <= HEIGHT_VALID_SEC) {
+                    sim_time - persisted_contact->height_time_sec <= CONTACT_HEIGHT_VALID_SEC) {
                     t.elevation_known = 1;
                     t.elevation_m = static_cast<float>(persisted_contact->height_m);
                 }
@@ -2649,8 +3246,8 @@ private:
                     // Publish the canonical catalogue-backed inventory. The
                     // legacy launch slots retain IDs 0/1/2 for the currently
                     // implemented anti-ship missile, alternate missile and gun.
-                    // Other missiles and all torpedoes remain visible but are
-                    // explicitly unavailable until their employment models land.
+                    // Weapons without usable performance data stay visible but
+                    // are explicitly unavailable.
                     uint8_t next_inventory_id = 3;
                     for (const auto& item : e.weapon_inventory) {
                         if (t.weapon_count >= MAX_TRACK_WEAPONS || next_inventory_id == 255) break;
@@ -2810,7 +3407,7 @@ private:
                     const double d = distance(sensor, target);
                     const auto environment = evaluate_detection_environment(sensor, target);
                     const auto pair_availability = game_sensor_availability::evaluate_pair(
-                        environment, target.is_submarine);
+                        environment, target.is_submarine || target.munition.kind == Munition::Torpedo);
                     const auto detected = game_sensor_detection::evaluate_pair(
                         sensor, target, d, sim_time, environment, pair_availability, availability);
                     for (const auto& hit : detected.radar)
@@ -3022,11 +3619,11 @@ private:
         return nullptr;
     }
 
-    Entity* resolve_contact_target(Side viewer_side, uint64_t public_handle) {
+    Entity* resolve_contact_target(Side viewer_side, uint64_t public_handle, bool allow_missiles = false) {
         SideContact* contact = contact_for_handle(viewer_side, public_handle);
         if (!contact) return nullptr;
         Entity* target = find_by_id(contact->target_id);
-        if (!target || !target->alive || target->is_missile || target->side == viewer_side)
+        if (!target || !target->alive || (target->is_missile && !allow_missiles) || target->side == viewer_side)
             return nullptr;
         return target;
     }

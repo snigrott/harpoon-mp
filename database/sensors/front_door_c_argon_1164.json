@@ -19,7 +19,12 @@
     "max_detection_range_nm": 270,
     "notes": "CMO platform 593 identifies Front Door C [Argon 1164] as a missile-tracking radar (MTR), not a broad-area air/surface search radar.",
     "capabilities": [
-      "missile_tracking"
+      "missile_tracking",
+      "fire_control",
+      "weapon_director",
+      "surface_tracking",
+      "command_guidance"
     ]
-  }
+  },
+  "notes": "2026-12-25 data review: director roles added. Argon/Front Door C is the SS-N-12 missile-control radar (Wikipedia, Slava-class cruiser; CMO role: missile tracking radar)."
 }

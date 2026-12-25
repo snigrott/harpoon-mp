@@ -7,32 +7,34 @@
     "original_id": null
   },
   "description": "Original Harpoon-MP gunnery test fixture for the historical Iowa-class gun battery.",
-  "notes": "Range, damage and ammunition units are deliberately simplified gameplay test values, not CMO or real-world performance data.",
+  "notes": "Range, damage and ammunition units are deliberately simplified gameplay test values, not CMO or real-world performance data. 2026-12-25 data review: one salvo is a nine-gun broadside; 30 s is the CMO 1169 turret interval. Without a salvo size the engine reports the gun as out of ammunition. 2026-12-25 owner decision: 10 nm test range replaced with the CMO surface range of 12 nm (cmano-db.com ship 1169).",
   "game_attributes": {
     "target_domains": [
       "surface"
     ],
     "min_range_nm": 0,
-    "max_range_nm": 10,
+    "max_range_nm": 12,
     "damage_dp": 40,
     "caliber_mm": 406,
     "role": "gun",
     "fire_control": {
-      "status": "unknown",
-      "launch_solution": "unknown",
-      "bearing_only_launch": null,
-      "director_required": null,
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
       "director_roles": [
-        "unknown"
+        "gun"
       ],
       "post_launch_support": [
-        "unknown"
+        "continuous_target_track"
       ],
       "terminal_seeker": [
         "none"
       ],
-      "confidence": "unknown",
-      "notes": "Harpoon-MP test-only weapon record. No source documentation identifies the intended fire-control director, local-control capability, or solution requirement. Must be populated from the associated test mount/platform design before it is used for realistic fire-control behavior."
-    }
+      "confidence": "medium",
+      "notes": "Directed by the Mk 38 GFCS (Mk 13 radar)."
+    },
+    "rounds_per_salvo": 9,
+    "reload_sec": 30
   }
 }

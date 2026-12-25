@@ -31,6 +31,9 @@
       ],
       "confidence": "medium",
       "notes": "Active/passive acoustic homing torpedo; autonomous terminal seeker means no radar FCR/illumination is required after launch. Initial datum and any wire-guidance capability are not specified in this record, so do not assume wire guidance or BOL."
-    }
-  }
+    },
+    "role": "asw",
+    "caliber_mm": 324
+  },
+  "notes": "2026-12-25 data review: role and calibre added."
 }

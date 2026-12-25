@@ -9,7 +9,7 @@
     "url": "https://cmo-db.com/en/cmo/weapon/611"
   },
   "description": "533mm SET-65M Enot-2 anti-submarine torpedo. CMO DB3000 record 611 identifies a 4 nm subsurface range, 65% hit rate, and a 250 kg HE torpedo warhead.",
-  "notes": "Canonical SET-65M record. Harpoon-MP retains 40 kt and 220 DP as provisional gameplay parameters from the earlier local duplicate; those values are not asserted as CMO performance values. CMO DB3000 record 611 is the canonical source identity and is carried by the selected Krivak, Slava and Kirov platform records.",
+  "notes": "Canonical SET-65M record. Harpoon-MP retains 40 kt and 220 DP as provisional gameplay parameters from the earlier local duplicate; those values are not asserted as CMO performance values. CMO DB3000 record 611 is the canonical source identity and is carried by the selected Krivak, Slava and Kirov platform records. 2026-12-25 data review: calibre added. GR-017: acoustic homing range from NavWeaps (about 800 m, SET-65).",
   "game_attributes": {
     "target_domains": [
       "subsurface"
@@ -35,6 +35,8 @@
       ],
       "confidence": "medium",
       "notes": "Active/passive acoustic homing torpedo; terminal seeker is autonomous and does not require radar illumination. Initial target datum and whether this exact SET-65M variant supports wire guidance are not established in the record; do not assume either capability."
-    }
+    },
+    "caliber_mm": 533,
+    "acoustic_seeker_range_nm": 0.43
   }
 }

@@ -2179,10 +2179,10 @@ int main() {
     check(std::abs(palmFrond->scan_interval_sec - 3.0) < 1e-9);
     check(std::abs(palmFrond->surface_detection_nm[0] - 25.0) < 1e-9);
     check(std::abs(palmFrond->surface_detection_nm[1] - 14.1) < 1e-9);
-    // The current JSON fit has no modeled sonar equipment records.
-    // Do not infer a sensor or a range merely from the platform's class.
-    check(slava.sonars.empty());
-    check(slava.active_sonar_range_nm == 0.0);
+    // CMO platform 593 lists the MGK-335 Platina hull sonar and Rum Tub ESM.
+    check(slava.sonars.size() == 1 && slava.sonars.front().sensor_id == 1362);
+    check(slava.active_sonar_range_nm == 15.0);
+    check(slava.esm_receivers.size() == 1);
     check(std::abs(slava.gun_range_nm - 11.0) < 1e-9);
     check(std::abs(slava.gun_reload_sec - 2.0) < 1e-9);
     check(slava.gun_rounds_per_salvo == 2);
@@ -2204,13 +2204,13 @@ int main() {
     check(slavaSnapshot.track_count == 1);
     const auto& slavaTrack = slavaSnapshot.tracks[0];
     check(std::abs(slavaTrack.surface_radar_range_nm[1] - 14.1f) < 1e-5f);
-    check(slavaTrack.active_sonar_range_nm == 0.0f);
+    check(slavaTrack.active_sonar_range_nm == 15.0f);
     check(std::abs(slavaTrack.gun_range_nm - 11.0f) < 1e-5f);
     const auto slavaRings = selected_range_rings(slavaTrack);
     check(std::count_if(slavaRings.begin(), slavaRings.end(),
         [](const RangeRing& ring) { return ring.kind == RangeRingKind::Radar; }) == slava.radars.size());
     check(std::count_if(slavaRings.begin(), slavaRings.end(),
-        [](const RangeRing& ring) { return ring.kind == RangeRingKind::Sonar; }) == slava.sonars.size());
+        [](const RangeRing& ring) { return ring.kind == RangeRingKind::Sonar; }) == 0); // Silent sonar draws no ring.
     check(std::count_if(slavaRings.begin(), slavaRings.end(),
         [](const RangeRing& ring) { return ring.kind == RangeRingKind::Gun; }) == 1);
     check(std::count_if(slavaRings.begin(), slavaRings.end(),
@@ -2437,9 +2437,8 @@ int main() {
     check(!ring_intersects_viewport(-10, 50, 2, 0, 0, 100, 100));
     check(!ring_intersects_viewport(50, 50, 0, 0, 0, 100, 100));
 
-    // Own-ship database inventory must include carried weapons even when the
-    // current surface-combat engine cannot employ them. The default FFG-7
-    // carries 32 SM-2MR Standard missiles in its Mk 13 launcher.
+    // Own-ship database inventory must include every carried weapon. The default FFG-7
+    // carries 32 SM-1MR Standard missiles in its Mk 13 launcher.
     const auto blueInventory = scenario.build_snapshot(Side::Blue);
     const TrackState* frigate = nullptr;
     for (size_t i = 0; i < blueInventory.track_count; ++i) {
@@ -2453,12 +2452,11 @@ int main() {
     bool foundStandard = false, foundHarpoon = false;
     for (uint8_t i = 0; i < frigate->weapon_count; ++i) {
         const WeaponState& weapon = frigate->weapons[i];
-        if (std::string(weapon.name).find("SM-2MR") != std::string::npos) {
+        if (std::string(weapon.name).find("SM-1MR") != std::string::npos) {
             foundStandard = true;
             check(weapon.ammo == 32);
             check(weapon.max_ammo == 32);
-            check(weapon.weapon_type == 3); // Inventory-only missile.
-            check(weapon.ready == 0); // No surface engagement permitted.
+            check(weapon.weapon_type == 1 && weapon.ready == 1); // GR-017 employment.
             check(weapon.weapon_id >= 3);
         }
         if (std::string(weapon.name).find("Harpoon") != std::string::npos) {
@@ -4611,6 +4609,54 @@ int main() {
         check(dive.last_event_line.find("too deep") != std::string::npos);
     }
 
+    // GR-018 with GR-017: SAM height limits and climb, torpedo depth.
+    {
+        for (const double height : {2000.0, 8000.0}) {
+            Simulation sim;
+            Entity ship{}; ship.id = 9940; ship.side = Side::Blue;
+            Entity plane{}; plane.id = 9941; plane.side = Side::Red; plane.x_nm = 8.0;
+            plane.contact_type = "air"; plane.dp = plane.max_dp = 10;
+            plane.vertical.domain = OperatingDomain::Air; plane.vertical.altitude_m = height;
+            sim.entities = {ship, plane};
+            WeaponInventoryItem sam{};
+            sam.name = "Test SAM"; sam.category = WeaponInventoryCategory::Missile; sam.quantity = 2;
+            sam.surface_to_air = true; sam.supported_by_current_employment_model = true;
+            sam.target_domains = {"air"}; sam.max_range_nm = 20.0; sam.speed_kts = 1500.0;
+            sam.payload.hit_probability = 1.0; sam.max_target_altitude_m = 5000.0; sam.damage_dp = 50;
+            sam.director_required = false;
+            auto& contact = sim.blue_contacts[plane.id];
+            contact.target_id = plane.id; contact.fcs_quality = FireControlQuality::Positional;
+            contact.contact_type = "air"; contact.estimated_x_nm = 8.0;
+            contact.last_evidence_sec = contact.last_update_sec = 0.0;
+            // A measured height above the limit refuses the shot; an unmeasured one cannot.
+            contact.height_m = height; contact.height_time_sec = 0.0;
+            check(sim.gr017_refusal(sim.entities[0], sim.entities[1], sam, Munition::Sam, false).empty() ==
+                  (height < 5000.0));
+            contact.height_time_sec = -1.0;
+            check(sim.launch_gr017_weapon(sim.entities[0], sim.entities[1], sam, Munition::Sam, false));
+            double highest = 0.0;
+            for (int i = 0; i < 400 && sim.entities[2].alive; ++i) {
+                sim.update_sam(sim.entities[2], 0.1);
+                highest = std::max(highest, *sim.entities[2].vertical.altitude_m);
+            }
+            check(!sim.entities[2].alive);
+            check(std::abs(highest - std::min(height, 5000.0)) < 100.0);
+            if (height > 5000.0) check(sim.entities[1].alive && sim.entities[1].dp == 10);
+        }
+        Simulation sim;
+        Entity torpedo{}; torpedo.id = 9950; torpedo.side = Side::Blue;
+        torpedo.munition.kind = Munition::Torpedo; torpedo.munition.target_domains = {"subsurface"};
+        torpedo.munition.max_target_depth_m = 200.0;
+        Entity boat{}; boat.id = 9951; boat.side = Side::Red; boat.is_submarine = true;
+        boat.vertical.domain = OperatingDomain::Submerged; boat.vertical.depth_m = 150.0;
+        check(sim.torpedo_can_home(torpedo, boat));
+        boat.vertical.depth_m = 250.0;
+        check(!sim.torpedo_can_home(torpedo, boat));
+        GameVerticalState run{}; run.depth_m = 20.0;
+        for (int i = 0; i < 100; ++i) game_vertical_motion::advance_torpedo(run, 150.0, 20.0, 0.1);
+        check(std::abs(run.depth_m - 120.0) < 1e-6);
+    }
+
     // Missed-roll retention is bounded, and is not granted to a lost signal.
     {
         Entity platform{};
@@ -4731,6 +4777,16 @@ int main() {
             scenario["units"][0]["ship_id"] = ship.at("ship_id");
             Simulation sim;
             check(load(sim, scenario));
+            // A gun with no salvo size reports "out of ammunition" forever.
+            for (const auto& weapon : sim.entities[0].weapon_inventory)
+                if (weapon.category == WeaponInventoryCategory::Gun)
+                    check(weapon.rounds_per_salvo > 0 && weapon.reload_sec > 0.0 &&
+                          weapon.quantity >= weapon.rounds_per_salvo);
+            // Surface combatants can defend themselves; submarines are not SKUNKs.
+            const Entity& loaded = sim.entities[0];
+            if (loaded.is_submarine) check(loaded.contact_type == "subsurface");
+            else if (!loaded.weapon_inventory.empty())
+                check(loaded.point_defense_aa_strength > 0.0 && loaded.chaff_count > 0);
             for (const auto& weapon : sim.entities[0].weapon_inventory)
                 if (weapon.catalogue_id == 109) {
                     check(weapon.supported_by_current_employment_model && weapon.quantity == 20);
@@ -4743,6 +4799,7 @@ int main() {
                     target.x_nm = kirov.x_nm + 150.0; target.y_nm = kirov.y_nm;
                     target.point_defense_aa_strength = 0.0; target.chaff_count = 0;
                     target.offense.wcs = WeaponControlStatus::Hold;
+                    target.defense.posture = DoctrinePosture::Hold; // No SAMs (GR-017): this follows the missile.
                     auto& contact = sim.blue_contacts[target.id];
                     contact.target_id = target.id; contact.public_handle = 0x100000002ULL;
                     contact.kind = ContactKind::PassiveFix; contact.fcs_quality = FireControlQuality::Positional;
@@ -4790,7 +4847,7 @@ int main() {
         auto weapon = std::find_if(shooter.weapon_inventory.begin(), shooter.weapon_inventory.end(),
             [](const WeaponInventoryItem& item) {
                 return item.supported_by_current_employment_model &&
-                    item.category == WeaponInventoryCategory::Missile && item.speed_kts > 0.0;
+                    item.category == WeaponInventoryCategory::Missile && !item.surface_to_air;
             });
         check(weapon != shooter.weapon_inventory.end());
         weapon->director_required = false;
@@ -5061,5 +5118,281 @@ int main() {
             check(weapon.at("weapon_id") == 1912 || weapon.at("weapon_id") == 109);
         }
         check(offered == 2); // Harpoon and Granit.
+    }
+    // GR-017: SAMs, torpedoes and anti-submarine weapons, using catalogue fits.
+    {
+        const std::filesystem::path root(HARPOON_SOURCE_DIR);
+        const auto dir = std::filesystem::temp_directory_path() / "harpoon_core_gr017";
+        std::filesystem::create_directories(dir);
+        std::ifstream base_input(root / "scenarios" / "twoship.json");
+        nlohmann::json base;
+        base_input >> base;
+        // Unit 0 fires at unit 1. Both hold fire unless the test says otherwise.
+        const auto setup = [&](Simulation& sim, int shooter, int target, double range_nm) {
+            auto scenario = base;
+            scenario["units"][0]["ship_id"] = shooter;
+            scenario["units"][1]["ship_id"] = target;
+            const auto path = dir / "scenario.json";
+            std::ofstream(path) << scenario.dump();
+            check(sim.load_scenario(path.string().c_str(), root));
+            check(sim.entities.size() == 2 && sim.entities[0].side != sim.entities[1].side);
+            for (auto& e : sim.entities) {
+                e.offense.wcs = WeaponControlStatus::Hold;
+                e.defense.posture = DoctrinePosture::Hold;
+                e.speed_kts = 0.0; e.heading_deg = 0.0;
+            }
+            sim.entities[1].x_nm = sim.entities[0].x_nm + range_nm;
+            sim.entities[1].y_nm = sim.entities[0].y_nm;
+        };
+        const auto track = [](Simulation& sim, Side side, const Entity& target, FireControlQuality quality) {
+            auto& contacts = side == Side::Blue ? sim.blue_contacts : sim.red_contacts;
+            auto& contact = contacts[target.id];
+            contact.target_id = target.id;
+            contact.public_handle = 0x100000000ULL + target.id;
+            contact.kind = quality == FireControlQuality::Positional ? ContactKind::PassiveFix : ContactKind::EsmLob;
+            contact.fcs_quality = quality;
+            contact.estimated_x_nm = target.x_nm; contact.estimated_y_nm = target.y_nm;
+            contact.last_evidence_sec = contact.last_update_sec = sim.sim_time;
+            contact.uncertainty_major_nm = 0.1;
+        };
+        const auto weapon = [](Entity& ship, const char* text) -> WeaponInventoryItem& {
+            for (auto& item : ship.weapon_inventory)
+                if (item.name.find(text) != std::string::npos) return item;
+            check(false);
+            return ship.weapon_inventory.front();
+        };
+        const auto radiate = [](Entity& ship, bool on) {
+            ship.emcon_mode = on ? EmconMode::Active : EmconMode::Passive;
+            ship.radar_active = on;
+            for (auto& radar : ship.radars) { radar.mode_overridden = false; radar.active_emitting = on; }
+        };
+        const auto inbound = [](Simulation& sim, Entity& victim, uint32_t id, double range_nm) -> Entity& {
+            Entity missile{};
+            missile.id = id; missile.is_missile = true;
+            missile.side = victim.side == Side::Blue ? Side::Red : Side::Blue;
+            missile.contact_type = "unknown_missile";
+            missile.vertical.domain = OperatingDomain::Air; missile.vertical.altitude_m = 50.0;
+            missile.x_nm = victim.x_nm + range_nm; missile.y_nm = victim.y_nm;
+            missile.heading_deg = 270.0; missile.speed_kts = 500.0;
+            missile.target_id = victim.id; missile.fuel_remaining_nm = 100.0; missile.missile_damage_dp = 10;
+            std::snprintf(missile.name, sizeof(missile.name), "Test ASM");
+            sim.entities.push_back(missile);
+            return sim.entities.back();
+        };
+
+        // Every carried missile and torpedo with performance data is launchable.
+        for (const auto& file : std::filesystem::directory_iterator(root / "database" / "ships")) {
+            if (file.path().extension() != ".json") continue;
+            std::ifstream input(file.path());
+            nlohmann::json record;
+            input >> record;
+            Simulation sim;
+            setup(sim, record.at("ship_id").get<int>(), 593, 5.0);
+            for (const auto& item : sim.entities[0].weapon_inventory)
+                check(item.category == WeaponInventoryCategory::Gun || item.supported_by_current_employment_model);
+        }
+
+        // SAM: needs a radiating director, then intercepts; chance is applied at intercept.
+        int intercepts = 0;
+        for (int trial = 0; trial < 40; ++trial) {
+            Simulation sim;
+            setup(sim, 1769, 593, 60.0);
+            Entity& perry = sim.entities[0];
+            Entity& missile = inbound(sim, perry, 5000 + trial, 15.0);
+            track(sim, perry.side, missile, FireControlQuality::Positional);
+            auto& sam = weapon(perry, "SM-1MR");
+            radiate(perry, false);
+            check(!sim.launch_single_missile(perry, missile, sam, false) && sam.quantity == 32);
+            radiate(perry, true);
+            check(sim.launch_single_missile(perry, missile, sam, false) && sam.quantity == 31);
+            check(!sim.launch_single_missile(perry, missile, sam, false)); // Launcher interval.
+            const uint32_t sam_id = sim.entities.back().id;
+            for (int i = 0; i < 900 && std::any_of(sim.entities.begin(), sim.entities.end(),
+                    [&](const Entity& e) { return e.id == sam_id && e.alive; }); ++i) sim.tick(0.1);
+            if (!missile.alive) ++intercepts;
+        }
+        check(intercepts > 15 && intercepts < 40); // 70% nominal.
+
+        // Losing the director in flight loses the missile.
+        {
+            Simulation sim;
+            setup(sim, 1769, 593, 60.0);
+            Entity& perry = sim.entities[0];
+            Entity& missile = inbound(sim, perry, 5100, 20.0);
+            track(sim, perry.side, missile, FireControlQuality::Positional);
+            radiate(perry, true);
+            check(sim.launch_single_missile(perry, missile, weapon(perry, "SM-1MR"), false));
+            Entity& sam = sim.entities.back();
+            sim.tick(0.1);
+            check(sam.alive);
+            radiate(perry, false);
+            sim.tick(0.1);
+            check(!sam.alive && missile.alive);
+        }
+
+        // Automatic defence: silent on Hold or with radar off, two missiles per
+        // threat, and no more threats at once than there are guidance channels.
+        for (const auto& [ship_id, expected] : {std::pair{1769, 2}, std::pair{593, 6}}) {
+            Simulation sim;
+            setup(sim, ship_id, 1169, 80.0);
+            Entity& ship = sim.entities[0];
+            std::vector<uint32_t> ids;
+            for (int i = 0; i < 8; ++i) ids.push_back(inbound(sim, ship, 5200 + i, 20.0 + 0.01 * i).id);
+            const auto defend = [&]() {
+                for (int i = 0; i < 40; ++i) {
+                    for (const auto id : ids)
+                        for (const auto& e : sim.entities)
+                            if (e.id == id) track(sim, ship.side, e, FireControlQuality::Positional);
+                    ship.sam_cooldown_sec = 0.0;
+                    sim.evaluate_defense_doctrine(ship);
+                }
+                std::map<uint32_t, int> count;
+                for (const auto& e : sim.entities)
+                    if (e.munition.kind == Munition::Sam) ++count[e.munition.intended_target_id];
+                return count;
+            };
+            radiate(ship, true);
+            check(defend().empty()); // Hold posture.
+            ship.defense.posture = DoctrinePosture::Defensive;
+            radiate(ship, false);
+            check(defend().empty());
+            radiate(ship, true);
+            const auto engaged = defend();
+            check(static_cast<int>(engaged.size()) >= expected);
+            for (const auto& [id, count] : engaged) check(count <= 2);
+        }
+
+        // Torpedo: homes on a submarine from a track, and never on its launcher.
+        int hits = 0;
+        for (int trial = 0; trial < 20; ++trial) {
+            Simulation sim;
+            setup(sim, 1769, 130, 3.0);
+            Entity& perry = sim.entities[0];
+            Entity& victor = sim.entities[1];
+            victor.defense.posture = DoctrinePosture::Hold;
+            sim.sim_time = trial * 7.0;
+            track(sim, perry.side, victor, FireControlQuality::Positional);
+            const int before = victor.dp;
+            check(sim.launch_single_missile(perry, victor, weapon(perry, "Mk46"), false));
+            check(sim.entities.back().vertical.domain == OperatingDomain::Submerged);
+            for (int i = 0; i < 7000 && sim.entities.back().alive; ++i) sim.tick(0.1);
+            check(!sim.entities.back().alive && perry.dp == perry.max_dp);
+            if (victor.dp == before - 88) ++hits; else check(victor.dp == before);
+        }
+        check(hits >= 10 && hits < 20); // 80% nominal once homing.
+
+        // A torpedo sent to an empty datum searches there and runs out.
+        {
+            Simulation sim;
+            setup(sim, 1769, 130, 3.0);
+            Entity& victor = sim.entities[1];
+            track(sim, sim.entities[0].side, victor, FireControlQuality::Positional);
+            check(sim.launch_single_missile(sim.entities[0], victor, weapon(sim.entities[0], "Mk46"), false));
+            victor.x_nm += 40.0;
+            for (int i = 0; i < 8000 && sim.entities.back().alive; ++i) sim.tick(0.1);
+            check(!sim.entities.back().alive && victor.dp == victor.max_dp);
+        }
+
+        // Bearing-only launch needs the catalogue's permission and an own bearing.
+        {
+            Simulation sim;
+            setup(sim, 130, 1769, 6.0);
+            Entity& victor = sim.entities[0];
+            Entity& perry = sim.entities[1];
+            track(sim, victor.side, perry, FireControlQuality::BearingOnly);
+            auto& uset = weapon(victor, "USET-80K");
+            check(!sim.launch_single_missile(victor, perry, uset, false));
+            game_esm::Bearing line{};
+            line.observer = victor.id; line.degrees = 90.0; line.error = 1.0; line.time_sec = sim.sim_time;
+            sim.platform_contacts[victor.side][victor.id][perry.id].esm_observations.push_back(line);
+            check(sim.launch_single_missile(victor, perry, uset, false));
+            check(sim.entities.back().missile_launch.bearing_only);
+            check(!sim.launch_single_missile(victor, perry, weapon(victor, "65-76"), false)); // Null permission.
+            check(!sim.launch_single_missile(victor, perry, weapon(victor, "SA-N-8"), false));
+        }
+
+        // Wake homing ignores a stopped ship. A submerged boat cannot fire a SAM.
+        {
+            Simulation sim;
+            setup(sim, 130, 1769, 4.0);
+            Entity& victor = sim.entities[0];
+            Entity& perry = sim.entities[1];
+            track(sim, victor.side, perry, FireControlQuality::Positional);
+            check(sim.launch_single_missile(victor, perry, weapon(victor, "65-76"), false));
+            for (int i = 0; i < 9000; ++i) sim.tick(0.1);
+            check(perry.dp == perry.max_dp);
+            Entity& missile = inbound(sim, victor, 5300, 2.0);
+            track(sim, victor.side, missile, FireControlQuality::Positional);
+            check(!sim.launch_single_missile(victor, missile, weapon(victor, "SA-N-8"), false));
+            victor.vertical.domain = OperatingDomain::Surface;
+            check(sim.launch_single_missile(victor, missile, weapon(victor, "SA-N-8"), false));
+        }
+
+        // SS-N-14 releases a torpedo at a submarine but stays a missile against a ship.
+        {
+            Simulation sim;
+            setup(sim, 664, 685, 10.0);
+            Entity& krivak = sim.entities[0];
+            Entity& columbia = sim.entities[1];
+            track(sim, krivak.side, columbia, FireControlQuality::Positional);
+            check(sim.launch_single_missile(krivak, columbia, weapon(krivak, "SS-N-14"), false));
+            check(sim.entities.back().munition.kind == Munition::AswCarrier);
+            const size_t before = sim.entities.size();
+            for (int i = 0; i < 1500 && sim.entities.size() == before; ++i) sim.tick(0.1);
+            check(sim.entities.size() == before + 1 && !sim.entities[before - 1].alive);
+            const Entity& torpedo = sim.entities.back();
+            check(torpedo.munition.kind == Munition::Torpedo && torpedo.missile_damage_dp == 47);
+            check(std::hypot(torpedo.x_nm - columbia.x_nm, torpedo.y_nm - columbia.y_nm) < 0.5);
+            Simulation surface;
+            setup(surface, 664, 1769, 10.0);
+            track(surface, surface.entities[0].side, surface.entities[1], FireControlQuality::Positional);
+            check(surface.launch_single_missile(surface.entities[0], surface.entities[1],
+                weapon(surface.entities[0], "SS-N-14"), false));
+            check(surface.entities.back().munition.kind == Munition::AntiShip);
+        }
+
+        // Rockets land on the datum: a boat that has moved away is safe.
+        int rocket_hits = 0;
+        for (int trial = 0; trial < 40; ++trial) {
+            Simulation sim;
+            setup(sim, 664, 685, 2.0);
+            sim.sim_time = trial * 3.0;
+            Entity& columbia = sim.entities[1];
+            track(sim, sim.entities[0].side, columbia, FireControlQuality::Positional);
+            check(sim.launch_single_missile(sim.entities[0], columbia, weapon(sim.entities[0], "RGB-60"), false));
+            if (trial >= 30) columbia.y_nm += 1.0;
+            for (int i = 0; i < 300 && sim.entities.back().alive; ++i) sim.tick(0.1);
+            check(!sim.entities.back().alive);
+            if (columbia.dp < columbia.max_dp) { ++rocket_hits; check(trial < 30); }
+        }
+        check(rocket_hits > 5 && rocket_hits < 25); // 50% at the centre.
+
+        // Decoys: one store is spent per torpedo, and Hold posture spends none.
+        for (const bool hold : {false, true}) {
+            Simulation sim;
+            setup(sim, 1769, 685, 2.0);
+            Entity& columbia = sim.entities[1];
+            columbia.defense.posture = hold ? DoctrinePosture::Hold : DoctrinePosture::Defensive;
+            track(sim, sim.entities[0].side, columbia, FireControlQuality::Positional);
+            check(sim.launch_single_missile(sim.entities[0], columbia, weapon(sim.entities[0], "Mk46"), false));
+            for (int i = 0; i < 6000 && sim.entities.back().alive; ++i) sim.tick(0.1);
+            check(columbia.countermeasure_inventory.front().quantity == (hold ? 7 : 6));
+        }
+
+        // Automatic doctrine engages a tracked submarine, topped up to the salvo size.
+        {
+            Simulation sim;
+            setup(sim, 664, 685, 2.5);
+            Entity& krivak = sim.entities[0];
+            krivak.offense.wcs = WeaponControlStatus::Tight;
+            krivak.offense.missile_salvo_size = 2;
+            for (int i = 0; i < 10; ++i) {
+                track(sim, krivak.side, sim.entities[1], FireControlQuality::Positional);
+                krivak.salvo_cooldown_sec = 0.0;
+                sim.evaluate_offense_doctrine(krivak);
+            }
+            check(std::count_if(sim.entities.begin(), sim.entities.end(),
+                [](const Entity& e) { return e.is_missile; }) == 2);
+        }
     }
 }

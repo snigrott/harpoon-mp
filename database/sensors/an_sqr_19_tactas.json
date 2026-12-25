@@ -24,8 +24,10 @@
       "VLF Sonar (0-1000 Hz, 200 Hz Center Frequency)"
     ],
     "capabilities": [
-      "submarine_search"
+      "submarine_search",
+      "towed_array"
     ],
     "notes": "CMO DB3000 sensor record 4578. Towed-array system; passive-only. No active capability is modeled."
-  }
+  },
+  "notes": "2026-12-25 data review: array type added (towed)."
 }

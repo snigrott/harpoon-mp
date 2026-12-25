@@ -7,7 +7,7 @@
     "original_id": null
   },
   "description": "CMO platform 664 lists two Eye Bowl directors; a sensor-record ID could not be verified.",
-  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted.",
+  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted. 2026-12-25 data review: command_guidance added; Eye Bowl transmits the SS-N-14 command link.",
   "game_attributes": {
     "max_range_nm": 12,
     "active": true,
@@ -21,7 +21,8 @@
       "fire_control",
       "weapon_director",
       "surface_to_surface",
-      "surface_tracking"
+      "surface_tracking",
+      "command_guidance"
     ]
   }
 }

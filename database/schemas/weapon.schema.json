@@ -395,6 +395,74 @@
               "type": "string"
             }
           }
+        },
+        "reload_sec": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Seconds between gun salvos. Read by the engine from game_attributes."
+        },
+        "rounds_per_salvo": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "description": "Inventory units used per gun salvo. Required for guns: a gun without it cannot fire."
+        },
+        "range_speed_profile": {
+          "type": "array",
+          "description": "Optional torpedo speed settings; descriptive only.",
+          "items": {
+            "type": "object"
+          }
+        },
+        "warhead": {
+          "type": "object",
+          "description": "Optional warhead detail; descriptive only."
+        },
+        "hit_probability": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "GR-017 base hit chance for a SAM or torpedo. Omit for the game default."
+        },
+        "acoustic_seeker_range_nm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "description": "GR-017 torpedo homing range. Omit for the game default of 1 nm."
+        },
+        "payload": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "weapon_id",
+            "carrier_altitude_m",
+            "run_nm"
+          ],
+          "description": "GR-017 torpedo released at the datum when the weapon is fired at a submarine.",
+          "properties": {
+            "weapon_id": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "carrier_altitude_m": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "run_nm": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
         }
       }
     },
@@ -407,20 +475,6 @@
       "type": "object",
       "description": "Harpoon-MP-derived values and model outputs, not source-database facts.",
       "additionalProperties": true
-    },
-    "reload_sec": {
-      "type": [
-        "number",
-        "null"
-      ],
-      "minimum": 0
-    },
-    "rounds_per_salvo": {
-      "type": [
-        "integer",
-        "null"
-      ],
-      "minimum": 1
     }
   },
   "allOf": [

@@ -1,0 +1,58 @@
+# GR-017 — Surface-to-air missiles, torpedoes and anti-submarine weapons
+
+**Decision date:** December 25, 2026
+**Status:** Implemented (provisional game model); live multiplayer acceptance pending
+**Branch:** `version-2.5`
+**Implementation:** [game_weapon_employment.hpp](../shared/game_weapon_employment.hpp), [sim_core.hpp](../shared/sim_core.hpp)
+
+## Decision
+
+A weapon's behaviour comes from its catalogue category, role, target domains and payload. No platform or weapon is special-cased. Every launch still needs a side-owned track, and a refused manual order says why.
+
+| Weapon | Chosen when | Flight |
+|---|---|---|
+| SAM | Missile, role `surface_to_air`, domain `air` | Homes on the target; needs its director until intercept |
+| Torpedo | Category `torpedo` | Runs to a datum or down a bearing, then searches with its own seeker |
+| ASW missile | Fired at a submarine and has a `payload` | Flies to the datum and releases a torpedo |
+| ASW rocket | Role `asw`, no payload | Lands on the datum; hit chance falls with miss distance |
+
+A dual-role weapon such as SS-N-14 stays an anti-ship missile when fired at a ship.
+
+## Surface-to-air missiles
+
+- The launching ship needs a positional track, the target in range, and a free launcher (5 seconds between launches unless the record has `reload_sec`).
+- If `director_required` is true, a fitted director with the required roles must be radiating and cover the target. If it goes silent, is damaged or loses range before intercept, the missile is lost.
+- One director entry guides on `engagement_channels` targets (default 1) times its fitted quantity.
+- Hit chance is `hit_probability` (default 70%). It is multiplied by 0.7 against targets below 30 m, unless the SAM is rated for sea-skimmers, and by 0.8 above 1,000 kt.
+- **Automatic defence:** with a Defensive or Free posture, a ship launches at tracked incoming anti-ship missiles, nearest first, with at most two missiles per threat across the side. Hold disables it.
+- Radar EMCON stays the player's decision. A ship with its director silent does not defend itself with director-guided SAMs.
+- Automatic fire at aircraft follows weapon control status. SAMs are fired at ships only by manual order.
+
+## Torpedoes
+
+- They need a positional track, or a bearing when the record allows bearing-only launch and the ship holds its own bearing.
+- They start searching within twice their seeker range of the datum, or 0.5 nm after a bearing-only launch. At the datum they circle until they find something or run out.
+- Seeker range is `acoustic_seeker_range_nm` (default 1 nm), 60 degrees either side of the heading, with a 50% chance to acquire on each one-second scan. Hit chance is 80%.
+- The seeker has no identification. It may take a neutral or friendly ship. The launching ship is excluded.
+- Wire-guided torpedoes follow the side's updated track until they acquire. Wake homers find only surface ships moving at 5 kt or more.
+- A target that is not on Hold and has automatic countermeasures on releases one torpedo decoy per torpedo at 1.5 nm. Each has a 35% chance to defeat it.
+- A torpedo in the water can be heard by enemy sonar.
+
+## Anti-submarine weapons
+
+- The datum is the side's track at launch, led by the track's own motion. A submarine that moves away can escape.
+- Rockets have a 50% hit chance at the centre of the pattern, falling to zero at 0.25 nm.
+- Automatic fire uses one weapon type per target and tops up to the salvo size.
+
+## Limits
+
+- All values above are original provisional game values, not Harpoon V table data or equipment performance.
+- Submerged boats can launch only torpedoes.
+- Automatic missile defence is told that a track is an anti-ship missile. Classification from track behaviour is not modelled.
+- Launcher arcs, torpedo evasion and re-attack after a miss are not modelled.
+- SAM altitude limits, torpedo depth and the thermal layer follow [GR-018](GR-018-altitude-and-depth.md).
+- Helicopters carry no weapon records yet, so they cannot attack.
+
+## Verification
+
+Core tests cover director loss, launch intervals, channel and per-threat limits, silent-radar and Hold behaviour, homing, empty datums, bearing-only permission, wake homing, submerged launch, payload release, rocket misses, decoys and automatic ASW fire.
