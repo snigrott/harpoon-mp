@@ -94,9 +94,11 @@ is reported as a torpedo.
 - **From the rulebook examples:** both Polinom arrays when pinging, Platina's
   generation, and the BQQ-5A, TB-16A and TB-23 ranges used for the American
   sets.
+- **Published:** the SQS-56 and SQR-19, from the Harpoon V Jumpstart of
+  1 March 2026.
 - **Estimated:** everything else. [sonar_base_ranges.py](../tools/sonar_base_ranges.py)
-  shows the calculation: the sonar equation for the SQS-56, from its published
-  source level, and scaling by CMO maximum ranges for the rest.
+  shows the calculation: the sonar equation for the SQS-56, which gives
+  3.3 nm where the published figure is 3.0, and scaling by CMO maximum ranges for the rest.
 - Annex K would replace these estimates. Annex A gives quiet launch systems.
 - The default scenario's 350 m depth lies between two nearby oil fields,
   [Visund](https://www.norskpetroleum.no/en/facts/field/visund/) at 335 m and

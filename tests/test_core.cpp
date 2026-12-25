@@ -1,6 +1,7 @@
 #include "sim_core.hpp"
 #include "contact_presentation.hpp"
 #include "range_presentation.hpp"
+#include "database_maintenance.hpp"
 #include "snapshot_diagnostics.hpp"
 #include <limits>
 #include <cstdlib>
@@ -6228,6 +6229,19 @@ int main() {
             check(std::abs(game_visual::size_displacement_t(0, 1000, 700, false) - 850) < 1e-9);
             check(std::abs(game_visual::size_displacement_t(0, 0, 1000, false) - 1130) < 1e-9);
 
+            { // Published figures from the Harpoon V data sheets reach the game.
+                Simulation sim; load(sim, 1769, 664);
+                const Entity& perry = sim.entities[0];
+                const auto near = [](double a, double b) { return std::abs(a - b) < 1e-9; };
+                const auto sps55 = std::find_if(perry.radars.begin(), perry.radars.end(),
+                    [](const RadarSensorRuntime& r) { return std::string(r.name).find("SPS-55") != std::string::npos; });
+                check(sps55 != perry.radars.end());
+                check(near(sps55->surface_detection_nm[1], 44) && near(sps55->surface_detection_nm[2], 25));
+                check(perry.passive_acoustic_noise_class == PassiveAcousticNoiseClass::Quiet);
+                check(std::any_of(perry.sonars.begin(), perry.sonars.end(),
+                    [&](const SonarSensorRuntime& s) { return near(s.active_range_nm, 3.0) && s.generation == 5; }));
+            }
+
             // A record may state an exception, for example for a stealthy hull.
             const auto copy = dir / "exception";
             std::filesystem::create_directories(copy);
@@ -6242,6 +6256,12 @@ int main() {
             scenario["units"][0]["ship_id"] = 1769;
             scenario["units"][1]["ship_id"] = 593;
             std::ofstream(copy / "scenario.json") << scenario.dump();
+            { // The maintenance tool leaves published ranges alone.
+                const auto record = copy / "database/sensors/an_sps_55.json";
+                const auto before = read(record);
+                (void)database_maintenance::recalculate_derived_radar_data(copy / "database/sensors");
+                check(read(record) == before);
+            }
             Simulation shaped;
             check(shaped.load_scenario((copy / "scenario.json").string().c_str(), copy));
             check(shaped.entities[1].radar_signature == Radar::VerySmall &&

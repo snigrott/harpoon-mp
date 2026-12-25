@@ -8,7 +8,7 @@
   },
   "description": "2D Long-Range Air Search Radar",
   "game_attributes": {
-    "max_range_nm": 250,
+    "max_range_nm": 260,
     "active": true,
     "passive": false,
     "radar_generation": 4
@@ -44,17 +44,17 @@
     ]
   },
   "derived_attributes": {
-    "status": "calculated",
-    "method": "Fourth-root RCS scaling from the CMO 250 nm maximum range using Harpoon-MP air-target signature classes; provisional pending radar-specific measured performance data.",
-    "model_version": "harpoon-mp-radar-v1",
+    "status": "published",
+    "method": "Read from the data sheets in the Harpoon V Jumpstart, 1 March 2026 edition",
+    "model_version": "harpoon-v-2026-03",
     "air_detection_range_nm": {
-      "large": 250,
-      "medium": 140.6,
-      "small": 79.1,
-      "very_small": 44.5,
-      "stealthy": 25
+      "large": 260,
+      "medium": 210,
+      "small": 150,
+      "very_small": 60,
+      "stealthy": 18
     },
-    "notes": "The 250 nm reference is CMO source data; signature-class ranges are Harpoon-MP calculations, not CMO-provided detection values. This air-search-only radar has no surface-search envelope."
+    "notes": "Figures are for the SPS-49(V)2, used as a stand-in for this variant."
   },
-  "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
+  "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third). 2026-12-25 published values: Harpoon V Jumpstart, 1 March 2026, USS Doyle sheet, SPS-49(V)2 standing in for the (V)4."
 }

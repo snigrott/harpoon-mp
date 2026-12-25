@@ -52,6 +52,5 @@ Harpoon V data sheet, the others by comparison.
 
 - Turning, acceleration, rough-sea speed limits, gunfire and damage points do
   not use size yet.
-- Radar ranges for small targets are calculated from catalogue maxima (GR-020).
-  Known Harpoon V values for the SPS-55 are longer, so frigates are now found
-  later than the rulebook intends until those ranges are replaced.
+- Only seven sensors have published ranges (GR-020, GR-022). The rest are
+  calculated from catalogue maxima, which probably understates smaller ships.

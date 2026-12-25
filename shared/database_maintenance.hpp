@@ -63,6 +63,11 @@ inline MaintenanceResult recalculate_derived_radar_data(const std::filesystem::p
             continue;
         }
 
+        if (data.value("derived_attributes", nlohmann::json::object()).value("status", "") == "published") {
+            ++result.skipped; // Data-sheet figures outrank calculated ones.
+            continue;
+        }
+
         const double reference_nm = data["source_parameters"]["max_detection_range_nm"].get<double>();
         data["derived_attributes"] = {
             {"status", "calculated"},

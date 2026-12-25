@@ -7,12 +7,12 @@
     "original_id": null
   },
   "description": "SH-60B surface-search radar",
-  "notes": "2026-12-25 data review: Runtime record for equipment that was only listed descriptively in the aircraft sensor_fit. Range is the CMO figure already recorded there; exact CMO sensor ID unverified. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); scan interval 1 s is the engine default made explicit, not a source value.",
+  "notes": "2026-12-25 data review: Runtime record for equipment that was only listed descriptively in the aircraft sensor_fit. Range is the CMO figure already recorded there; exact CMO sensor ID unverified. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); scan interval 1 s is the engine default made explicit, not a source value. 2026-12-25 published values: Harpoon V Jumpstart, 1 March 2026, SH-60B sheet.",
   "game_attributes": {
     "max_range_nm": 160,
     "active": true,
     "passive": false,
-    "radar_generation": 3
+    "radar_generation": 4
   },
   "source_parameters": {
     "scan_interval_sec": 1,
@@ -22,16 +22,16 @@
     ]
   },
   "derived_attributes": {
-    "status": "calculated",
-    "method": "Calibrated fourth-root RCS scaling from CMO max_detection_range_nm using Harpoon surface signature standards",
-    "model_version": "harpoon-mp-radar-v1",
+    "status": "published",
+    "method": "Read from the data sheets in the Harpoon V Jumpstart, 1 March 2026 edition",
+    "model_version": "harpoon-v-2026-03",
     "surface_detection_range_nm": {
-      "large": 160.0,
-      "medium": 90.0,
-      "small": 50.6,
-      "very_small": 28.5,
-      "stealthy": 16.0
+      "large": 160,
+      "medium": 124,
+      "small": 71,
+      "very_small": 40,
+      "stealthy": 22
     },
-    "notes": "Harpoon-MP calculation, not CMO values."
+    "notes": null
   }
 }

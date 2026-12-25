@@ -305,7 +305,7 @@
     "derived_attributes": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Values calculated by Harpoon-MP from source parameters. Never represents source-database values.",
+      "description": "Detection ranges by target size. calculated: worked out by Harpoon-MP from source parameters. published: read from a Harpoon V data sheet, which the method names.",
       "required": [
         "status",
         "method",
@@ -315,7 +315,8 @@
         "status": {
           "enum": [
             "pending",
-            "calculated"
+            "calculated",
+            "published"
           ]
         },
         "method": {

@@ -1014,6 +1014,8 @@ public:
                         const std::string sensor_name = sensor.value("name", std::string("Radar"));
                         std::snprintf(runtime.name, sizeof(runtime.name), "%s", sensor_name.c_str());
                         const auto derived = sensor.value("derived_attributes", nlohmann::json::object());
+                        const auto status = derived.value("status", std::string{});
+                        const bool rated = status == "calculated" || status == "published";
                         const auto table = derived.value("surface_detection_range_nm", nlohmann::json::object());
                         auto read_envelope = [&](const nlohmann::json& envelope, double (&ranges)[5]) {
                             const char* names[] = {"large", "medium", "small", "very_small", "stealthy"};
@@ -1023,7 +1025,7 @@ public:
                                     throw std::runtime_error("invalid game radar envelope for sensor " + std::to_string(sensor_id));
                             }
                         };
-                        if (runtime.surface_search && derived.value("status", std::string{}) == "calculated" && !table.empty()) {
+                        if (runtime.surface_search && rated && !table.empty()) {
                             // Preserve the existing provisional gameplay envelope; do not recalibrate source data.
                             read_envelope(table, runtime.surface_detection_nm);
                         } else if (runtime.surface_search) {
@@ -1033,8 +1035,7 @@ public:
                         // Air and surface detection envelopes are both calculated
                         // performance data. Keep them together under derived_attributes;
                         // game_attributes contains operational settings only.
-                        if (runtime.air_search &&
-                            derived.value("status", std::string{}) == "calculated" &&
+                        if (runtime.air_search && rated &&
                             derived.contains("air_detection_range_nm") &&
                             derived["air_detection_range_nm"].is_object())
                             read_envelope(derived["air_detection_range_nm"], runtime.air_detection_nm);
