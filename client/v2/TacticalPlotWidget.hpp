@@ -37,6 +37,7 @@ public:
     void setDebugView(bool enabled);
     void setDebugTruth(const SnapshotPacket& snapshot);
     void setControlledId(uint64_t id);
+    void setSelectedWeapon(int weaponId); // -1: none.
     bool reloadMapPalette(QString& error);
     void setMapStyle(MapStyle style);
     void setMapColorScheme(MapColorScheme scheme);
@@ -99,6 +100,7 @@ private:
     void drawLabels(QPainter& painter);
 
     ContactDisplayOptions contactDisplayOptions_{};
+    int selectedWeapon_{-1};
     RangeDisplayOptions rangeDisplayOptions_{};
     MapPalette palette_{};      // As configured.
     MapPalette shownPalette_{}; // With the colors of the chosen scheme.
