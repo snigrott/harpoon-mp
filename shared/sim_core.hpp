@@ -745,6 +745,7 @@ public:
                 if (unit.contains("unit_id")) reserved_ids.insert(unit.at("unit_id").get<uint32_t>());
             for (const auto& unit : root["units"]) {
                 if (!unit.is_object()) throw std::runtime_error("scenario unit must be an object");
+                require_default_loadout(unit);
                 const auto& ship_key = unit.at("ship_id");
                 if (!ship_key.is_number_integer() || ship_key.get<double>() < 1 ||
                     ship_key.get<double>() > std::numeric_limits<int>::max())
@@ -1509,6 +1510,19 @@ public:
     }
 
     // ---- GR-017: SAMs, torpedoes and anti-submarine weapons ----
+
+    // GR-019: every unit starts with the stores in its catalogue record. Refuse a
+    // scenario that asks for others, rather than silently starting without them.
+    static void require_default_loadout(const nlohmann::json& unit) {
+        const std::string name = unit.value("name", std::string("unnamed"));
+        for (const char* key : {"weapons", "magazines", "stores", "ammo", "countermeasures"})
+            if (unit.contains(key))
+                throw std::runtime_error("scenario unit '" + name + "' sets '" + key +
+                    "'; units start with the default loadout from the database");
+        if (unit.contains("loadout") && unit.at("loadout") != "default")
+            throw std::runtime_error("scenario unit '" + name +
+                "' has an unsupported loadout; only \"default\" is available");
+    }
 
     static void load_employment_data(WeaponInventoryItem& item, const nlohmann::json& ga,
             const nlohmann::json& fire_control, const std::map<int, nlohmann::json>& weapons, bool) {

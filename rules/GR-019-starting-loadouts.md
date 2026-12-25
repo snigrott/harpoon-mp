@@ -1,0 +1,30 @@
+# GR-019 — Starting loadouts
+
+**Date:** 2026-12-25  
+**Status:** Implemented
+
+## Decision
+
+Every unit starts the game with its default loadout: the weapons,
+countermeasures and quantities in its database record. All players with the
+same platform therefore start equal.
+
+- No player order adds, removes or exchanges stores. Quantities change only by
+  use in play.
+- A scenario unit may state `"loadout": "default"` or leave it out. Any other
+  loadout, or a unit that lists its own `weapons`, `magazines`, `stores`,
+  `ammo` or `countermeasures`, stops the scenario from loading with a message
+  that names the unit. Such fields used to be ignored without a warning.
+
+## Later work
+
+Choosing other loadouts belongs to the scenario loader and editor, a separate
+work item. It would extend the `loadout` field and still apply before the
+game starts.
+
+## Code and tests
+
+`Simulation::require_default_loadout` in
+[sim_core.hpp](../shared/sim_core.hpp).
+[test_core.cpp](../tests/test_core.cpp) compares the starting stores of every
+ship record with the catalogue and checks each refused field.
