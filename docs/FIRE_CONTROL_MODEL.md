@@ -57,3 +57,5 @@ Scenario loading emits a warning when a ship carries a missile whose explicit di
 The current surface-missile launch path enforces this rule. Surface-to-air missiles remain inventory-only in the current combat engine; their director metadata and fit warnings are preparatory, not an implemented SAM engagement model.
 
 Post-launch illumination, command-link continuity, simultaneous director channel limits, and automatic director handoff are not yet simulated. They remain separate follow-on work; the current check establishes launch-time compatibility and availability only.
+
+SAM guidance channels, torpedo launch and anti-submarine weapons are defined in [GR-017](../rules/GR-017-sam-torpedo-asw-employment.md).

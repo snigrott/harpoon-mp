@@ -23,6 +23,7 @@ struct RadarSensorRuntime {
     // Director roles are separate from broad-area search capability.
     bool fire_control_director = false;
     std::vector<std::string> fire_control_roles;
+    int engagement_channels = 1; // GR-017: targets this director entry can guide on at once.
     double scan_interval_sec = 1.0; // Generic game default when unspecified.
     double next_scan_sec = -1.0;
     double scheduled_scan_sec = -1.0; // Due boundary for the current scan; stable under tick jitter.

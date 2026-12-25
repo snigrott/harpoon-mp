@@ -244,8 +244,7 @@ void MainWindow::buildInterface() {
             const uint32_t weaponId = weaponTable_->item(row, 0)->data(Qt::UserRole).toUInt();
             for (uint8_t i = 0; i < own->weapon_count; ++i) {
                 if (own->weapons[i].weapon_id == weaponId) {
-                    weaponReady = (own->weapons[i].weapon_type == 1 || own->weapons[i].weapon_type == 2) &&
-                                  own->weapons[i].ready && own->weapons[i].ammo > 0;
+                    weaponReady = weapon_is_available(own->weapons[i]);
                     break;
                 }
             }
@@ -690,8 +689,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
             const auto* rangeItem = weaponTable_->item(compareRow, 2);
             const auto* statusItem = weaponTable_->item(compareRow, 3);
             const QString status = weapon->weapon_type == 5 ? "Defensive store" :
-                weapon->weapon_type == 4 ? "Torpedo — not yet employable" :
-                weapon->weapon_type == 3 ? "Carried — not yet employable" :
+                weapon->weapon_type == 3 ? "Carried — no usable data" :
                 (weapon->ready && weapon->ammo ? "Ready" : "Unavailable");
             const QString magazine = weapon->max_ammo > 0
                 ? QString("%1/%2").arg(weapon->ammo).arg(weapon->max_ammo)
@@ -730,13 +728,11 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 }
                 auto* nameItem = new QTableWidgetItem(QString::fromUtf8(weapon.name));
                 nameItem->setData(Qt::UserRole, weapon.weapon_id);
-                const bool unavailable = weapon.weapon_type == 3 || weapon.weapon_type == 4 || weapon.weapon_type == 5;
+                const bool unavailable = weapon.weapon_type == 3 || weapon.weapon_type == 5;
                 if (unavailable)
                     nameItem->setToolTip(weapon.weapon_type == 5
                         ? "Defensive store retained separately from weapon employment."
-                        : weapon.weapon_type == 4
-                            ? "Torpedo inventory is present; torpedo employment is not implemented yet."
-                            : "Carried aboard; this missile role is not supported by the current employment model.");
+                        : "Carried aboard; its catalogue record has no usable range, speed or damage.");
                 else if (!weapon.ready || weapon.ammo == 0)
                     nameItem->setToolTip("Unavailable, empty, or reloading");
                 weaponTable_->setItem(row, 0, nameItem);
@@ -748,8 +744,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                     new QTableWidgetItem(weapon.range_nm > 0
                         ? QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1) : QString("—")));
                 const QString status = weapon.weapon_type == 5 ? "Defensive store" :
-                    weapon.weapon_type == 4 ? "Not yet employable" :
-                    weapon.weapon_type == 3 ? "Not yet employable" :
+                    weapon.weapon_type == 3 ? "Carried — no usable data" :
                     (weapon.ready && weapon.ammo ? "Ready" : "Unavailable");
                 weaponTable_->setItem(row, 3, new QTableWidgetItem(status));
                 ++row;
@@ -963,7 +958,7 @@ void MainWindow::launchMissile() {
         const auto& weapon = own->weapons[i];
         if (weapon.weapon_id != weaponId) continue;
         selectedWeapon = &weapon;
-        selectable = (weapon.weapon_type == 1 || weapon.weapon_type == 2) && weapon.ready && weapon.ammo > 0;
+        selectable = weapon_is_available(weapon);
     }
     if (!selectable) {
         statusBar()->showMessage("Selected weapon is carried but is not available for this engagement", 4000);
@@ -1025,7 +1020,7 @@ void MainWindow::refreshWeaponControls() {
             const auto& weapon = own->weapons[i];
             if (weapon.weapon_id == weaponId) {
                 selectedWeapon = &weapon;
-                ready = (weapon.weapon_type == 1 || weapon.weapon_type == 2) && weapon.ready && weapon.ammo > 0;
+                ready = weapon_is_available(weapon);
                 break;
             }
         }
@@ -1284,7 +1279,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
             for (uint8_t i = 0; i < own->weapon_count; ++i) {
                 const auto& weapon = own->weapons[i];
                 if (weapon.weapon_id == slot)
-                    weaponAvailable = (weapon.weapon_type == 1 || weapon.weapon_type == 2) && weapon.ready && weapon.ammo > 0;
+                    weaponAvailable = weapon_is_available(weapon);
             }
         }
         selectedWeapon->setEnabled(weaponAvailable);
