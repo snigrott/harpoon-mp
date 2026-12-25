@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <string>
 
-// GR-017 stage 2: effects of target height on radar. Values are from Harpoon V
+// GR-018 stage 2: effects of target height on radar. Values are from Harpoon V
 // 5.2.4 and 5.2.9 unless marked provisional.
 namespace game_radar_altitude {
 

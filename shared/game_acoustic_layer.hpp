@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <string>
 
-// GR-017 stage 3: thermal layer and cavitation, from Harpoon V 5.4.2, 5.4.6.5
+// GR-018 stage 3: thermal layer and cavitation, from Harpoon V 5.4.2, 5.4.6.5
 // and the Layer Modifiers table (page 5-10).
 enum class ThermalLayer : uint8_t { None = 0, Shallow = 1, Moderate = 2, Deep = 3 };
 enum class AcousticBand : uint8_t { VLF = 0, LF = 1, LMF = 2, MF = 3, HF = 4 };

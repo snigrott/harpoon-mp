@@ -4328,7 +4328,7 @@ int main() {
         check(listening.blue_contacts.count(emitter.id) == 1);
     }
 
-    // GR-017: climb and dive follow physical limits and level off as ordered.
+    // GR-018: climb and dive follow physical limits and level off as ordered.
     {
         namespace vm = game_vertical_motion;
         const auto settle = [](GameVerticalState& state, const vm::Limits& limits,
@@ -4376,7 +4376,7 @@ int main() {
         check(idle.domain == OperatingDomain::Submerged && idle.depth_m == 0.0);
     }
 
-    // GR-017 through player orders: limits, masts, and privacy.
+    // GR-018 through player orders: limits, masts, and privacy.
     {
         Simulation dive;
         Entity boat{};
@@ -4442,7 +4442,7 @@ int main() {
         }
     }
 
-    // GR-017 stage 2: physical horizon, clutter, height finding, masts.
+    // GR-018 stage 2: physical horizon, clutter, height finding, masts.
     {
         namespace alt = game_radar_altitude;
         // The formula reproduces the Harpoon V 5.2.8 table to within 6%.
@@ -4529,7 +4529,7 @@ int main() {
         }
     }
 
-    // GR-017 stage 3: thermal layer, array depth, cavitation, launch depth.
+    // GR-018 stage 3: thermal layer, array depth, cavitation, launch depth.
     {
         namespace al = game_acoustic_layer;
         using L = ThermalLayer; using B = AcousticBand;

@@ -4,7 +4,7 @@
 #include <algorithm>
 #include <cmath>
 
-// GR-017: climb, dive and level-off for aircraft and submarines. Elevation is
+// GR-018: climb, dive and level-off for aircraft and submarines. Elevation is
 // metres relative to mean sea level: altitude is positive, depth is negative.
 // Nothing here depends on a named platform; limits come from the catalogue.
 namespace game_vertical_motion {

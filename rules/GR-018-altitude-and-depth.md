@@ -1,4 +1,4 @@
-# GR-017 — Altitude, depth and vertical motion
+# GR-018 — Altitude, depth and vertical motion
 
 **Decision date:** December 25, 2026
 **Status:** Stages 1–3 implemented; live acceptance pending

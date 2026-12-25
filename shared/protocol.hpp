@@ -195,7 +195,7 @@ struct CommandPacket {
     ContactAffiliation contact_affiliation = ContactAffiliation::Unknown;
     DefenseDoctrine defense;
     OffenseDoctrine offense;
-    // GR-017. Elevation is metres above (+) or below (-) mean sea level.
+    // GR-018. Elevation is metres above (+) or below (-) mean sea level.
     uint8_t set_elevation = 0;
     float target_elevation_m = 0.0f;
     MastOrder mast_order = MastOrder::Preserve;
@@ -244,7 +244,7 @@ struct TrackState {
     // Friendly missiles only: current straight-line time to the assigned
     // target at missile speed. Negative means unavailable/not applicable.
     float missile_estimated_impact_sec = -1.0f;
-    // GR-017. For a contact only elevation_known and elevation_m may be set, and
+    // GR-018. For a contact only elevation_known and elevation_m may be set, and
     // only from a 3D radar measurement; the remaining fields are for own units.
     uint8_t elevation_known = 0;
     uint8_t elevation_controllable = 0;

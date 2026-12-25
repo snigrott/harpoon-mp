@@ -357,7 +357,7 @@ std::optional<RadarObservation> evaluate_radar(
     return observation;
 }
 
-// GR-017 stage 3: how the thermal layer changes a sonar's reach.
+// GR-018 stage 3: how the thermal layer changes a sonar's reach.
 template<class Observer, class Target>
 double acoustic_layer_factor(const Observer& sensor, const Target& target, AcousticBand band,
         bool streamed, const GameDetectionEnvironment& environment) {

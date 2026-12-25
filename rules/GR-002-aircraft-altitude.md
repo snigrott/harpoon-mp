@@ -3,7 +3,7 @@
 # GR-002 — Aircraft altitude: continuous state, discrete gameplay bands
 
 **Date:** 2026-12-17  
-**Status:** Initial scenario altitude and operating-domain state added in GR-014 Stage 1; continuous climb and descent implemented in [GR-017](GR-017-altitude-and-depth.md); gameplay bands remain design-only.
+**Status:** Initial scenario altitude and operating-domain state added in GR-014 Stage 1; continuous climb and descent implemented in [GR-018](GR-018-altitude-and-depth.md); gameplay bands remain design-only.
 
 ## Decision
 

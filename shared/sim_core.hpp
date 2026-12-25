@@ -150,7 +150,7 @@ struct Entity {
     // GR-001: independent game category, never inferred from signature.
     GameHorizonCategory game_horizon_category = GameHorizonCategory::Standard;
     GameVerticalState vertical;
-    game_vertical_motion::Limits vertical_limits{}; // GR-017; set for catalogue aircraft and submarines.
+    game_vertical_motion::Limits vertical_limits{}; // GR-018; set for catalogue aircraft and submarines.
 
     // Minimal EMCON scheduler for periodic short radar transmissions.
     EmconMode emcon_mode = EmconMode::Passive;
@@ -1910,7 +1910,7 @@ private:
         return ship;
     }
 
-    // GR-017: an order outside the platform's limits is held at the limit.
+    // GR-018: an order outside the platform's limits is held at the limit.
     void apply_vertical_order(Entity& unit, const CommandPacket& cmd) {
         auto& vertical = unit.vertical;
         if (cmd.set_elevation && unit.vertical_limits.controllable) {

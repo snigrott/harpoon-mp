@@ -108,7 +108,7 @@ private:
     QAction* followAction_{nullptr};
     QDoubleSpinBox* heading_{nullptr};
     QDoubleSpinBox* speed_{nullptr};
-    // GR-017: a positive depth or altitude in metres, whichever applies.
+    // GR-018: a positive depth or altitude in metres, whichever applies.
     QDoubleSpinBox* elevation_{nullptr};
     QComboBox* elevationPreset_{nullptr};
     QLabel* elevationStatus_{nullptr};

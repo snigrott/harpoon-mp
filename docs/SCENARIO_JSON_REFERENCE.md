@@ -52,7 +52,7 @@ runtime; accepting them does not mean they affect simulation. Other future field
 must not be treated as implemented.
 
 `altitude_m` (aircraft) and `depth_m` (submarines) set the starting height or
-depth in metres; see [GR-017](../rules/GR-017-altitude-and-depth.md). `depth_m`
+depth in metres; see [GR-018](../rules/GR-018-altitude-and-depth.md). `depth_m`
 must agree with `operating_domain` when both are given.
 
 `scenarios/twoship_sonar.json` is a prepared passive-sonar ASW fixture using a
