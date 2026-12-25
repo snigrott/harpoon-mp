@@ -232,6 +232,7 @@ struct Entity {
     bool point_defense_autonomous = false;
     bool point_defense_ssc = false;
     double point_defense_caliber_mm = 0.0;
+    std::vector<std::string> point_defense_director_roles; // Empty: needs no external director.
 
     // Naval Gun Battery (short-range surface gunfire)
     char gun_name[32]{};
@@ -1296,6 +1297,8 @@ public:
                             ent.point_defense_autonomous = ga.value("autonomous_ciws", false);
                             ent.point_defense_ssc = ga.value("sea_skimmer_capable", false);
                             ent.point_defense_caliber_mm = optional_number(ga, "caliber_mm", 0.0);
+                            ent.point_defense_director_roles =
+                                director_required ? director_roles : std::vector<std::string>{};
                         }
                     }
                     if (category == "countermeasure" && ga.value("countermeasure_type", std::string{}) == "chaff") {
@@ -1623,6 +1626,9 @@ public:
         if (kind != Munition::Torpedo && (ship.vertical.domain == OperatingDomain::Periscope ||
                                           ship.vertical.domain == OperatingDomain::Submerged))
             return "cannot be launched while submerged";
+        if (kind == Munition::Torpedo && ship.vertical.domain == OperatingDomain::Air &&
+            ship.vertical.altitude_m.value_or(0.0) > rules::TORPEDO_DROP_ALTITUDE_M)
+            return "can only be dropped at 150 m or lower";
         const SideContact* contact = contact_for(ship.side, target.id);
         if (!contact) return "has no contact to engage";
         if (bearing_only) {
@@ -2054,6 +2060,12 @@ public:
             game_weapon_employment::lists(gun.target_domains, domain_name(domain));
     }
 
+    // A gun whose record requires a director needs one that is radiating and covers the target.
+    static bool gun_has_director(const Entity& ship, const WeaponInventoryItem& gun, double range_nm) {
+        return !gun.director_required ||
+            game_fire_control::has_compatible_director(ship, gun.director_roles, range_nm);
+    }
+
     void fire_gun_salvo(Entity& ship, Entity& enemy, WeaponInventoryItem& weapon,
                         double d, bool auto_triggered) {
         if (weapon.quantity < weapon.rounds_per_salvo || weapon.rounds_per_salvo <= 0) return;
@@ -2316,7 +2328,8 @@ public:
             for (const auto& candidate : candidates) {
                 auto gun = std::find_if(ship.weapon_inventory.begin(), ship.weapon_inventory.end(),
                     [&](const WeaponInventoryItem& item) {
-                        return gun_can_engage(item, candidate.target->vertical.domain, candidate.range);
+                        return gun_can_engage(item, candidate.target->vertical.domain, candidate.range) &&
+                            gun_has_director(ship, item, candidate.range);
                     });
                 if (gun != ship.weapon_inventory.end()) {
                     fire_gun_salvo(ship, *candidate.target, *gun, candidate.range, true);
@@ -2587,7 +2600,8 @@ private:
                     if (const Entity* aimed = resolve_contact_target(side, cmd.target_contact_handle, false)) {
                         const double range = contact_range_nm(side, *ship, *aimed);
                         for (auto& item : ship->weapon_inventory)
-                            if (gun_can_engage(item, aimed->vertical.domain, range)) return &item;
+                            if (gun_can_engage(item, aimed->vertical.domain, range) &&
+                                gun_has_director(*ship, item, range)) return &item;
                     }
                     auto it = std::find_if(ship->weapon_inventory.begin(), ship->weapon_inventory.end(),
                         [](const WeaponInventoryItem& item) {
@@ -2624,6 +2638,9 @@ private:
                                                             domain_name(target->vertical.domain)))
                         log_event("GUNFIRE REJECTED: [%s] %s is not rated for %s targets",
                                   side_str(side), selected->name.c_str(), domain_name(target->vertical.domain));
+                    else if (!gun_has_director(*ship, *selected, d))
+                        log_event("GUNFIRE REJECTED: [%s] %s requires a radiating fire-control director that covers the target",
+                                  side_str(side), selected->name.c_str());
                     else
                         fire_gun_salvo(*ship, *target, *selected, d, false);
                 }
@@ -2909,7 +2926,9 @@ public:
                 if (dist <= 4.0 && sim_time + 1e-9 >= e.next_point_defense_sec &&
                     tgt->defense.auto_ciws &&
                     tgt->defense.posture != DoctrinePosture::Hold &&
-                    tgt->point_defense_aa_strength > 0.0) {
+                    tgt->point_defense_aa_strength > 0.0 &&
+                    (tgt->point_defense_director_roles.empty() ||
+                     game_fire_control::has_compatible_director(*tgt, tgt->point_defense_director_roles, dist))) {
                     // Harpoon V missile movement is resolved in 30-second
                     // increments. A missile still inside the band after another
                     // increment may be engaged again.

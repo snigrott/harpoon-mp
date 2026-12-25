@@ -5476,6 +5476,10 @@ int main() {
             auto scenario = base;
             scenario["units"][0]["ship_id"] = first;
             scenario["units"][1]["ship_id"] = second;
+            if (aircraft.count(first)) {
+                scenario["units"][0]["operating_domain"] = "AIR";
+                scenario["units"][0]["altitude_m"] = 100;
+            }
             const auto path = dir / "scenario.json";
             std::ofstream(path) << scenario.dump();
             check(sim.load_scenario(path.string().c_str(), root));
@@ -5502,11 +5506,21 @@ int main() {
             Simulation sim; load(sim, 1769, 130); track(sim, 3.0); // Perry against a submerged boat.
             Entity& own = sim.entities[0];
             own.offense.wcs = WeaponControlStatus::Free; own.offense.auto_guns = 1;
+            own.emcon_mode = EmconMode::Active;
+            for (auto& radar : own.radars) { radar.operating_mode = EmconMode::Active; radar.active_emitting = true; }
+            own.radar_active = true;
             const int before = rounds(own);
             sim.evaluate_offense_doctrine(own);
             check(rounds(own) == before);
             sim.entities[1].vertical.domain = OperatingDomain::Surface;
             sim.entities[1].vertical.depth_m = 0.0;
+            // Its record needs a director: silent radars mean no gunfire.
+            own.emcon_mode = EmconMode::Passive; own.radar_active = false;
+            for (auto& radar : own.radars) { radar.operating_mode = EmconMode::Passive; radar.active_emitting = false; }
+            sim.evaluate_offense_doctrine(own);
+            check(rounds(own) == before);
+            own.emcon_mode = EmconMode::Active; own.radar_active = true;
+            for (auto& radar : own.radars) { radar.operating_mode = EmconMode::Active; radar.active_emitting = true; }
             sim.evaluate_offense_doctrine(own);
             check(rounds(own) == before - 4);
         }
@@ -5520,6 +5534,20 @@ int main() {
             track(sim, bazalt.min_range_nm + 10.0);
             check(sim.launch_single_missile(own, sim.entities[1], bazalt, false));
             check(bazalt.quantity == 15 && sim.entities[0].ammo == 15);
+        }
+        for (const int helicopter : {7542, 1808, 999000021, 999000022}) { // Drops only when low.
+            Simulation sim; load(sim, helicopter, 130);
+            Entity& own = sim.entities[0];
+            check(own.weapon_inventory.size() == 1);
+            auto& torpedo = own.weapon_inventory[0];
+            track(sim, 0.5);
+            own.vertical.altitude_m = 300.0;
+            check(!sim.launch_single_missile(own, sim.entities[1], torpedo, false));
+            own.vertical.altitude_m = 100.0;
+            const int before = torpedo.quantity;
+            check(sim.launch_single_missile(own, sim.entities[1], torpedo, false));
+            check(torpedo.quantity == before - 1);
+            check(sim.entities.back().vertical.domain == OperatingDomain::Submerged);
         }
         {
             Simulation sim; load(sim, 664, 685); // SS-N-14 payload keeps its own depth limit.

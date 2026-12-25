@@ -1,6 +1,6 @@
 # Database and engine audit against the rules, 2026-12-25
 
-Checked every record against GR-001 to GR-018 and against the fields the engine reads. No existing non-zero number was changed. Edited records carry a `2026-12-25 rules audit` note.
+Checked every record against GR-001 to GR-018 and against the fields the engine reads. No existing non-zero number was changed, except the Krivak I SA-N-4 load by owner decision. Edited records carry a `2026-12-25 rules audit` note.
 
 ## Values filled
 
@@ -23,33 +23,35 @@ Limits used by GR-018 that the rules do not supply, from public sources:
 |---|---|---|
 | SA-N-6 | 25,000 m | weaponsystems.net |
 | SM-1MR Blk VIB | 24,400 m | alternatewars.com (Block VI) |
-| SA-N-4 (9M33M3) | 12,000 m | Wikipedia |
-| SA-N-8 | 3,000 m | Wikipedia |
-| USET-80K | 1,000 m deep | weaponsystems.net (USET-80) |
+| SA-N-4 (9M33M3) | 6,096 m | CMO value already in the record |
+| SA-N-8 | 3,048 m | Value already in the record |
+| USET-80K | 1,000 m deep; 1.51 nm seeker | Values already in the record |
+| VTT-1 | 200 m deep | NavWeaps |
 | Mk 48 | 800 m deep | Wikipedia (estimate) |
 | UMGT-1 | 500 m deep | NavWeaps |
 | Mk 46 | 450 m deep | weaponsystems.net |
 | SET-65M | 400 m deep | weaponsystems.net (SET-65) |
 
-## Differences between the database and the rules (not changed)
+## Differences from the rules, resolved
 
-| Item | Database | Rule |
-|---|---|---|
-| SA-N-4 hit chance | 75% | 70% (GR-017) |
-| Torpedo seeker range | SET-65M 0.43, AT-2UM 0.54, UMGT-1 0.81 nm | 1.0 nm default (GR-017) |
-| Guns | `director_required: true` | No rule or engine check; guns fire without a director |
-| SS-N-14 bearing-only launch | Allowed | Refused: its seeker is not modelled (GR-015) |
-| Bull Nose sonar (Slava) | 4.5-5.5 kHz, labelled "LF, 3 kHz centre" | The numbers put it in MF, the label in LMF (GR-018) |
+| Item | Outcome |
+|---|---|
+| SA-N-4 hit chance 75% (GR-017 default 70%) | Kept: it is the CMO hit rate. The rule value is only a default |
+| Seeker range of SET-65M, AT-2UM and UMGT-1 below the 1 nm default | Kept: published values |
+| Guns had `director_required` but nothing checked it | Engine now requires a radiating director, for gunfire and point defence |
+| SS-N-14 bearing-only launch allowed | Set to refused (GR-015) |
+| Bull Nose frequency label disagreed with its limits | Label corrected; numbers kept |
+| Perry, Slava and Krivak I sonars could not hear ships | `surface_search` added to five sets; CMO lists submarine search only |
+| SLQ-32, Rum Tub and helicopter ESM scanned every second | 20 s, or 5 s for ALR-66, like comparable CMO sets |
+| Krivak I had 2 SA-N-4 | 40 (owner decision) |
+| Helicopters had no weapons | SH-60B and SH-2F: 2 Mk 46. Ka-27PL: 1 AT-3. Ka-25: 1 VTT-1. Loads are representative |
 
-## Gaps that affect play
+## Remaining gaps
 
-- Perry, Slava and Krivak I sonars list submarine search only, so they never hear surface ships (GR-013).
-- SLQ-32, Rum Tub and the helicopter ESM scan every second; other ESM sets scan every 5 or 20 s.
-- Krivak I has 2 SA-N-4, one launcher's worth. Kirov and Slava now carry 40.
 - Perry has no 3D radar, so it cannot measure aircraft height.
 - Only submarines carry torpedo decoys.
 - Granit and P-500 seekers reach 75 nm under the GR-015 quarter-range rule.
-- Helicopters have no weapon records.
+- Optical gun directors are not modelled, so they cannot replace a silent radar.
 
 ## Engine: places that ignored or overrode the database
 

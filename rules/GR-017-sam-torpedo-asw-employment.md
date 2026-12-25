@@ -16,7 +16,7 @@ A weapon's behaviour comes from its catalogue category, role, target domains and
 | ASW missile | Fired at a submarine and has a `payload` | Flies to the datum and releases a torpedo |
 | ASW rocket | Role `asw`, no payload | Lands on the datum; hit chance falls with miss distance |
 
-Guns engage only the catalogued `target_domains`, between `min_range_nm` and `max_range_nm`. A payload torpedo uses its own record's hit chance, target domains and depth limit.
+Guns engage only the catalogued `target_domains`, between `min_range_nm` and `max_range_nm`. A gun whose record sets `director_required` needs a radiating director with the listed roles that covers the target, both for gunfire and for point defence. A ship with silent or damaged radars can use only autonomous guns such as Phalanx. A payload torpedo uses its own record's hit chance, target domains and depth limit.
 
 A dual-role weapon such as SS-N-14 stays an anti-ship missile when fired at a ship.
 
@@ -38,6 +38,7 @@ A dual-role weapon such as SS-N-14 stays an anti-ship missile when fired at a sh
 - The seeker has no identification. It may take a neutral or friendly ship. The launching ship is excluded.
 - Wire-guided torpedoes follow the side's updated track until they acquire. Wake homers find only surface ships moving at 5 kt or more.
 - A target that is not on Hold and has automatic countermeasures on releases one torpedo decoy per torpedo at 1.5 nm. Each has a 35% chance to defeat it.
+- An aircraft can drop a torpedo only at 150 m or lower (provisional). It needs a positional track, which any friendly unit may supply.
 - A torpedo in the water can be heard by enemy sonar.
 
 ## Anti-submarine weapons
@@ -53,7 +54,7 @@ A dual-role weapon such as SS-N-14 stays an anti-ship missile when fired at a sh
 - Automatic missile defence is told that a track is an anti-ship missile. Classification from track behaviour is not modelled.
 - Launcher arcs, torpedo evasion and re-attack after a miss are not modelled.
 - SAM altitude limits, torpedo depth and the thermal layer follow [GR-018](GR-018-altitude-and-depth.md).
-- Helicopters carry no weapon records yet, so they cannot attack.
+- Helicopters attack with torpedoes only; depth charges, sonobuoys, dipping sonar and air-launched missiles are not modelled.
 
 ## Verification
 

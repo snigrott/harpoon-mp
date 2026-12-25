@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/664"
   },
-  "notes": "Representative late-service Russian Krivak I / Project 1135 profile, rebased to CMO DB3000 platform record 664 (1992). Historical Soviet-era configuration data from record 203 is not carried forward where it conflicts with the selected 664 fit. Weapon payloads without verified CMO weapon IDs remain explicitly unresolved. Duplicate CMO magazine and datalink blocks were removed from characteristics; the consolidated equipment_fit is authoritative for those inventories. No embarked helicopter complement; this Project 1135 representative has no helicopter hangar or flight deck. 2026-12-25 data review: added the AK-176 and PK-16 decoys listed on CMO platform 664, which existed only as empty mounts.",
+  "notes": "Representative late-service Russian Krivak I / Project 1135 profile, rebased to CMO DB3000 platform record 664 (1992). Historical Soviet-era configuration data from record 203 is not carried forward where it conflicts with the selected 664 fit. Weapon payloads without verified CMO weapon IDs remain explicitly unresolved. Duplicate CMO magazine and datalink blocks were removed from characteristics; the consolidated equipment_fit is authoritative for those inventories. No embarked helicopter complement; this Project 1135 representative has no helicopter hangar or flight deck. 2026-12-25 data review: added the AK-176 and PK-16 decoys listed on CMO platform 664, which existed only as empty mounts. 2026-12-25 rules audit: SA-N-4 load set to 40 (two launchers x 20) by owner decision; 2 was one twin launcher.",
   "class_name": "Project 1135 Burevestnik",
   "hull_number": null,
   "ship_type": "Guard Ship / ASW Frigate",
@@ -173,7 +173,7 @@
     {
       "weapon_id": 3698,
       "label": "SA-N-4b Gecko [9M33M3 Osa-2M]",
-      "quantity": 2,
+      "quantity": 40,
       "notes": "Canonical CMO DB3000 weapon 3698 for the selected SA-N-4b / Osa-2M launcher fit."
     },
     {
@@ -261,7 +261,7 @@
         {
           "weapon_id": 3698,
           "label": "SA-N-4b Gecko [9M33M3 Osa-2M]",
-          "quantity": 2
+          "quantity": 40
         }
       ]
     },
