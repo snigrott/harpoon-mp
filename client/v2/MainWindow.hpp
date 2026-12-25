@@ -6,6 +6,8 @@
 #include "StaffPicture.hpp"
 
 #include <optional>
+#include <vector>
+#include <QByteArray>
 #include <QMainWindow>
 #include <enet/enet.h>
 #include <QTimer>
@@ -13,7 +15,7 @@
 
 class TacticalPlotWidget;
 class QDockWidget;
-class QDialog;
+class QCloseEvent;
 class QPlainTextEdit;
 class QLabel;
 class QDoubleSpinBox;
@@ -31,12 +33,17 @@ public:
     explicit MainWindow(Side side, const QString& host, QWidget* parent = nullptr);
     ~MainWindow() override;
 
+protected:
+    void closeEvent(QCloseEvent* event) override;
+
 private slots:
     void pollNetwork();
     void launchMissile();
     void deployChaff();
     void fireGun();
     void inspectContact(uint64_t id);
+    void pickOnMap(uint64_t id);
+    void activateOnMap(uint64_t id);
     void showDatabaseMaintenance();
     void showTacticalContextMenu(uint64_t id, const QPoint& globalPosition);
 
@@ -55,10 +62,15 @@ private:
     void refreshWeaponControls();
     void appendEvent(const QString& event);
     void selectContact(uint64_t id, bool takeCommand = true);
-    void showInspector();
+    void stackPanels();
+    void showPanel(QDockWidget* dock);
+    void setMapOnly(bool on);
+    void restoreLayout(const QByteArray& state);
+    bool restoringLayout_{false};
     bool canCommand() const;
     void addChoiceMenu(QMenu* parent, const QString& title, QComboBox* source, int count);
     void addDoctrineItems(QMenu* menu);
+    void addSensorItems(QMenu* menu);
     void beginPlotCourse();
     void orderCourseTo(double xNm, double yNm);
     void askCourse();
@@ -95,7 +107,14 @@ private:
     QDockWidget* commandDock_{nullptr};
     QDockWidget* sensorDock_{nullptr};
     QPlainTextEdit* eventLog_{nullptr};
-    QDialog* inspectorDialog_{nullptr};
+    QDockWidget* contactDock_{nullptr};
+    QDockWidget* doctrineDock_{nullptr};
+    std::vector<QDockWidget*> upperPanels_{}, lowerPanels_{};
+    static constexpr int LayoutVersion = 1; // Raise it when the set of panels changes.
+    QByteArray mapOnlyState_{};             // The layout to return to; empty when panels are shown.
+    QAction* mapOnlyAction_{nullptr};
+    QPushButton* contactEngage_{nullptr};
+    QLabel* shipLabel_{nullptr};
     QLabel* inspectorText_{nullptr};
     QLabel* connectionLabel_{nullptr};
     QLabel* timeLabel_{nullptr};
@@ -113,6 +132,7 @@ private:
     QComboBox* elevationPreset_{nullptr};
     QLabel* elevationStatus_{nullptr};
     QCheckBox* mast_{nullptr};
+    std::vector<QWidget*> elevationRows_{};
     bool elevationIsDepth_{false};
     double elevationUnitsPerMetre_{1.0}; // Aircraft altitude is shown in feet (GR-009).
     std::optional<float> pendingElevation_;
