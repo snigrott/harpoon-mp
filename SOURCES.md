@@ -1,0 +1,70 @@
+# Sources and credits
+
+Harpoon MP is an independent project. It is not published or endorsed by the
+Admiralty Trilogy Group. *Harpoon* is a registered trademark of Larry Bond and
+Chris Carlson. *The Admiralty Trilogy* is a registered trademark of Larry Bond,
+Chris Carlson, Ed Kettler and Michael Harris. Their documents remain their
+copyright; free to download does not mean public domain.
+
+## Admiralty Trilogy Group documents
+
+| Document | Where | Terms | What we use |
+|---|---|---|---|
+| *Harpoon V Jumpstart*, 1 March 2026 | [Wargame Vault, free](https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart) | Repeated material must cite it | Data for four ships, the SH-60B and their equipment |
+| *Harpoon V Jumpstart*, 1 June 2021 | Superseded edition of the above | Same | One radar the new edition omits: SPS-49(V)5 |
+| *Admiralty Trilogy 2012 Standard Damage Point Summary*, 17 February 2015, by Larry Bond and Andy Doty | [Publisher, free PDF (June 2014 edition)](https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf) | None stated | Damage formula, modifiers and seven ship entries, below |
+| *Harpoon V Expanded Critical Hit Tables*, 1 March 2026 | [Publisher, free PDF](https://www.admiraltytrilogy.com/cic/Harpoon/H5_Expanded_Critical_Hit_Tables_20260301.pdf) | Reproduction must credit the Admiralty Trilogy Group | Nothing yet; planned for critical hits |
+| *Harpoon*, fifth edition, printing corrected to 26 October 2021, by Larry Bond and Chris Carlson | [Sold by the publisher](https://www.admiraltytrilogy.com/harpoon.php) | No reproduction without written permission | Basis of the rules in `rules/`. Buy it for the original text and tables |
+
+The publisher's [support page](https://www.admiraltytrilogy.com/gamesupport.php)
+lists corrections for each printing.
+
+Only material the project uses is repeated here. Do not commit the PDFs, page
+images or whole tables. A new record that takes figures from one of these
+documents names it in `source` and `source_url` of its `harpoon_v` block.
+
+## From the Jumpstart
+
+*Harpoon V Jumpstart*, © Admiralty Trilogy Group, Larry Bond and Chris Carlson.
+The figures are in the `harpoon_v` blocks and `published` radar ranges;
+[HARPOON_V_DATA_SHEETS.md](docs/HARPOON_V_DATA_SHEETS.md) lists the records.
+`scenarios/guardian.json` is adapted from its example scenario.
+
+## From the Damage Point Summary
+
+The Summary predates Harpoon V, but its formula gives exactly the damage points
+in the 2026 Jumpstart. The game does not use these values yet.
+
+**Damage points = 0.85 × displacement^0.667 × (1 + sum of modifiers)**
+
+Displacement is standard for ships and submerged for submarines. If it is not
+known, multiply full load by 0.85, light ship by 1.13 or gross tons by 0.75.
+Modifiers add up to no less than −75%:
+
+| Applies to | Modifier |
+|---|---|
+| Merchant ships | −50% (supertankers −75%) |
+| Submarines | −50% |
+| Aluminum superstructure | −15% |
+| Soviet surface ships, 1956–1989 | −10% |
+
+Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
+
+| Ship | Listed as | Size | Tonnes | Modifier | Damage points |
+|---|---|---|---|---|---|
+| Iowa | Iowa | A | 46177 | 0% | 275 / 549 / 824 / 988 / 1098 |
+| Project 1144 Orlan | Pr. 1144 Admiral Ushakov (ex-Kirov) | A | 24300 | -10% | 161 / 322 / 483 / 580 / 644 |
+| Project 1164 Atlant | Pr. 1164 Atlant | B | 9500 | -10% | 86 / 172 / 258 / 310 / 344 |
+| Improved Los Angeles | Improved Los Angeles (7177 t) | B | 7177 | -50% | 40 / 80 / 119 / 143 / 159 |
+| Project 671RTMK | Pr. 671RTM Shchuka [Victor III] | B | not given | -50% | 36 / 73 / 109 / 131 / 145 |
+| Project 1135 Burevestnik | Pr. 1135 Burevestnik [Krivak I] | C | 3075 | -10% | 41 / 81 / 122 / 146 / 162 |
+| Oliver Hazard Perry | O.H. Perry (short hull) | C | 2770 | -15% | 36 / 72 / 107 / 129 / 143 |
+
+## Other sources
+
+- **Command: Modern Operations DB3000** figures come from public database
+  viewers. Each record names its CMO record and link where known. Some of those
+  sites have since closed.
+- **Wikipedia, NavWeaps, manufacturers and navies** are named in the notes of the
+  records that use them.
+- Values marked `estimated`, `calculated` or PROVISIONAL are this project's own.

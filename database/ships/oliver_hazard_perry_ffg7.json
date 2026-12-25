@@ -518,5 +518,36 @@
       "notes": "One SH-2F Seasprite for the FFG-7 short-hull configuration; SH-60B two-aircraft fits apply to long-hull ships."
     }
   ],
-  "contact_type": "surface"
+  "contact_type": "surface",
+  "harpoon_v": {
+    "source": "Admiralty Trilogy 2012 Standard Damage Point Summary, 17 February 2015, Admiralty Trilogy Group (Harpoon section; predates Harpoon V)",
+    "source_url": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf",
+    "listed_as": "O.H. Perry (short hull)",
+    "size_class": "C",
+    "displacement_t": 2770,
+    "displacement_basis": "standard",
+    "damage_modifiers_pct": {
+      "aluminum_superstructure": -15
+    },
+    "damage_steps": [
+      {
+        "damage_points": 0
+      },
+      {
+        "damage_points": 36
+      },
+      {
+        "damage_points": 72
+      },
+      {
+        "damage_points": 107
+      },
+      {
+        "damage_points": 129
+      },
+      {
+        "damage_points": 143
+      }
+    ]
+  }
 }

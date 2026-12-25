@@ -641,5 +641,36 @@
       "notes": "Ka-25PL/Hormone A family; three-aircraft capacity selected for the original 1984 Kirov configuration."
     }
   ],
-  "contact_type": "surface"
+  "contact_type": "surface",
+  "harpoon_v": {
+    "source": "Admiralty Trilogy 2012 Standard Damage Point Summary, 17 February 2015, Admiralty Trilogy Group (Harpoon section; predates Harpoon V)",
+    "source_url": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf",
+    "listed_as": "Pr. 1144 Admiral Ushakov (ex-Kirov)",
+    "size_class": "A",
+    "displacement_t": 24300,
+    "displacement_basis": "standard",
+    "damage_modifiers_pct": {
+      "national": -10
+    },
+    "damage_steps": [
+      {
+        "damage_points": 0
+      },
+      {
+        "damage_points": 161
+      },
+      {
+        "damage_points": 322
+      },
+      {
+        "damage_points": 483
+      },
+      {
+        "damage_points": 580
+      },
+      {
+        "damage_points": 644
+      }
+    ]
+  }
 }
