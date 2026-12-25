@@ -54,7 +54,7 @@ For weapons without an explicit external-director requirement, the launch path d
 
 Scenario loading emits a warning when a ship carries a missile whose explicit director roles have no compatible fitted director. This is a warning, not a scenario-load failure, so incomplete catalogue fits remain inspectable. The weapon is refused at launch if that weapon's engagement path is active and no compatible director is available.
 
-The current surface-missile launch path enforces this rule. Surface-to-air missiles remain inventory-only in the current combat engine; their director metadata and fit warnings are preparatory, not an implemented SAM engagement model.
+The current surface-missile launch path enforces this rule. Surface-to-air missiles follow the same rule from launch to intercept under GR-017.
 
 Post-launch illumination, command-link continuity, simultaneous director channel limits, and automatic director handoff are not yet simulated. They remain separate follow-on work; the current check establishes launch-time compatibility and availability only.
 
