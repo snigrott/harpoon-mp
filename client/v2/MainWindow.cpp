@@ -1,5 +1,7 @@
 #include "MainWindow.hpp"
 #include "Theme.hpp"
+#include "PanelSection.hpp"
+#include <QProgressBar>
 #include "harpoon_version.hpp"
 #include "../../shared/game_vertical_motion.hpp"
 #include "TacticalPlotWidget.hpp"
@@ -50,6 +52,13 @@
 #include <cstring>
 
 namespace {
+// Inside the card a table shows all its rows; the card itself scrolls.
+void fit_table(QTableWidget* table) {
+    int height = table->horizontalHeader()->sizeHint().height() + 2 * table->frameWidth();
+    for (int row = 0; row < table->rowCount(); ++row) height += table->rowHeight(row);
+    if (table->minimumHeight() != height) table->setMinimumHeight(height);
+}
+
 const VersionInfo ClientVersion{HARPOON_MP_VERSION, HARPOON_GIT_COMMIT};
 }
 
@@ -65,6 +74,7 @@ void MainWindow::closeEvent(QCloseEvent* event) {
     QSettings settings("Harpoon MP", "Client");
     settings.setValue("layout/geometry", saveGeometry());
     // Leave "map only" first, so that the next start is not a bare map.
+    for (PanelSection* section : sections_) section->saveWindow();
     settings.setValue("layout/panels", mapOnlyState_.isEmpty() ? saveState(LayoutVersion) : mapOnlyState_);
     QMainWindow::closeEvent(event);
 }
@@ -114,12 +124,52 @@ void MainWindow::buildInterface() {
         if (!plot_->centerOnTrack(id)) statusBar()->showMessage("This contact has a bearing but no position yet", 4000);
     });
 
-    auto* commandDock = new QDockWidget("Ship", this);
-    commandDock_ = commandDock;
-    commandDock->setObjectName("ShipCommandDock");
-    auto* panel = new QWidget(commandDock);
-    auto* layout = new QVBoxLayout(panel);
+    // The unit card: status of the ship under command on top, and everything it
+    // can be ordered to do in fold-out sections below.
+    commandDock_ = new QDockWidget("Unit Status", this);
+    commandDock_->setObjectName("UnitCardDock");
+    auto* card = new QWidget(commandDock_);
+    auto* cardLayout = new QVBoxLayout(card);
+    cardLayout->setContentsMargins(0, 0, 0, 0);
+    cardLayout->setSpacing(1);
+    auto* header = new QWidget(card);
+    auto* facts = new QGridLayout(header);
+    facts->setHorizontalSpacing(12);
+    unitName_ = new QLabel("No ship under command", header);
+    unitName_->setObjectName("UnitName");
+    unitName_->setTextFormat(Qt::PlainText);
+    QFont nameFont = unitName_->font();
+    nameFont.setPointSizeF(nameFont.pointSizeF() * 1.35);
+    unitName_->setFont(nameFont);
+    facts->addWidget(unitName_, 0, 0, 1, 4);
+    unitType_ = new QLabel(header);
+    unitType_->setObjectName("UnitFact");
+    facts->addWidget(unitType_, 1, 0, 1, 4);
+    const auto fact = [&](const QString& name, int row, int column) {
+        auto* label = new QLabel(name, header);
+        label->setObjectName("UnitFact");
+        auto* value = new QLabel("—", header);
+        facts->addWidget(label, row, column);
+        facts->addWidget(value, row, column + 1);
+        return value;
+    };
+    unitCourse_ = fact("Course", 2, 0);
+    unitSpeed_ = fact("Speed", 2, 2);
+    unitHull_ = fact("Hull", 3, 0);
+    hullBar_ = new QProgressBar(header);
+    hullBar_->setObjectName("HullBar");
+    hullBar_->setTextVisible(false);
+    hullBar_->setAccessibleName("Hull points left");
+    facts->addWidget(hullBar_, 3, 2, 1, 2);
+    unitWarning_ = new QLabel(header);
+    unitWarning_->setObjectName("UnitWarning");
+    unitWarning_->setWordWrap(true);
+    facts->addWidget(unitWarning_, 4, 0, 1, 4);
+    facts->setColumnStretch(1, 1);
+    facts->setColumnStretch(3, 1);
+    cardLayout->addWidget(header);
 
+    auto* panel = card;
     auto* statusGroup = new QWidget(panel);
     auto* statusForm = new QFormLayout(statusGroup);
     heading_ = new QDoubleSpinBox(statusGroup);
@@ -150,15 +200,8 @@ void MainWindow::buildInterface() {
     elevationRows_ = {elevationPreset_, elevation_, mast_, statusForm->labelForField(elevationPreset_),
                       statusForm->labelForField(elevation_)};
     refreshElevation(nullptr);
-    statusForm->addRow("EMCON", emcon_);
     emcon_->setToolTip("Ship-level EMCON for fitted radars and active-capable sonars. Mixed is a derived status, not an order.");
-    statusForm->addRow("Radar emission", radarEmission_);
-    layout->addWidget(statusGroup);
-    layout->addStretch(1);
-
-    doctrineDock_ = new QDockWidget("Doctrine", this);
-    doctrineDock_->setObjectName("DoctrineDock");
-    auto* doctrineGroup = new QWidget(doctrineDock_);
+    auto* doctrineGroup = new QWidget(panel);
     auto* doctrineForm = new QFormLayout(doctrineGroup);
     defensePosture_ = new QComboBox(doctrineGroup);
     defensePosture_->addItems({"Hold", "Defensive", "Free"});
@@ -190,12 +233,8 @@ void MainWindow::buildInterface() {
         scroll->setWidget(content);
         dock->setWidget(scroll);
     };
-    scrolling(panel, commandDock);
-    scrolling(doctrineGroup, doctrineDock_);
 
-    auto* weaponDock = new QDockWidget("Weapons", this);
-    weaponDock->setObjectName("WeaponInventoryDock");
-    auto* weapons = new QWidget(weaponDock);
+    auto* weapons = new QWidget(panel);
     auto* weaponLayout = new QVBoxLayout(weapons);
     weaponTable_ = new QTableWidget(0, 4, weapons);
     weaponTable_->setHorizontalHeaderLabels({"Weapon", "Magazine", "Range", "Status"});
@@ -204,7 +243,7 @@ void MainWindow::buildInterface() {
     weaponTable_->setSelectionMode(QAbstractItemView::SingleSelection);
     weaponTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     weaponTable_->setAlternatingRowColors(true);
-    weaponTable_->setMinimumSize(300, 160);
+    weaponTable_->setMinimumWidth(300);
     weaponTable_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     weaponTable_->horizontalHeader()->setMinimumSectionSize(40);
     weaponTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
@@ -222,31 +261,35 @@ void MainWindow::buildInterface() {
     connect(chaffButton, &QPushButton::clicked, this, &MainWindow::deployChaff);
     connect(weaponTable_, &QTableWidget::itemSelectionChanged,
             this, &MainWindow::refreshWeaponControls);
-    weaponDock->setWidget(weapons);
 
-    auto* sensorDock = new QDockWidget("Sensors", this);
-    sensorDock_ = sensorDock;
-    sensorDock->setObjectName("SensorDock");
-    auto* sensors = new QWidget(sensorDock);
+    auto* sensors = new QWidget(panel);
     auto* sensorLayout = new QVBoxLayout(sensors);
-    sensorShipLabel_ = new QLabel("No controlled ship", sensors);
-    sensorShipLabel_->setTextFormat(Qt::PlainText);
-    sensorShipLabel_->setWordWrap(true);
-    sensorLayout->addWidget(sensorShipLabel_);
+    auto* emconForm = new QFormLayout;
+    emconForm->addRow("EMCON", emcon_);
+    emconForm->addRow("Radar emission", radarEmission_);
+    sensorLayout->addLayout(emconForm);
     sensorTable_ = new QTableWidget(0, 3, sensors);
     sensorTable_->setHorizontalHeaderLabels({"Sensor", "Type", "EMCON"});
     sensorTable_->verticalHeader()->setVisible(false);
     sensorTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     sensorTable_->setSelectionMode(QAbstractItemView::NoSelection);
     sensorTable_->setAlternatingRowColors(true);
-    sensorTable_->setMinimumHeight(110);
     sensorTable_->setMinimumWidth(240);
     sensorTable_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     sensorTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     sensorTable_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     sensorTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
     sensorLayout->addWidget(sensorTable_);
-    sensorDock->setWidget(sensors);
+
+    movementSection_ = new PanelSection("movement", "Course and Speed", statusGroup, true, card);
+    weaponSection_ = new PanelSection("weapons", "Weapons", weapons, true, card);
+    sensorSection_ = new PanelSection("sensors", "Sensors and EMCON", sensors, false, card);
+    doctrineSection_ = new PanelSection("doctrine", "Doctrine", doctrineGroup, false, card);
+    sections_ = {movementSection_, weaponSection_, sensorSection_, doctrineSection_};
+    for (PanelSection* section : sections_) cardLayout->addWidget(section);
+    cardLayout->addStretch(1);
+    scrolling(card, commandDock_);
+
     unitDock_ = new QDockWidget("Units", this);
     unitDock_->setObjectName("UnitListDock");
     unitTable_ = new QTableWidget(0, 4, unitDock_);
@@ -310,7 +353,7 @@ void MainWindow::buildInterface() {
     // be dragged out, or popped out with the button in its title bar.
     setDockOptions(QMainWindow::AnimatedDocks | QMainWindow::AllowNestedDocks | QMainWindow::AllowTabbedDocks);
     setTabPosition(Qt::AllDockWidgetAreas, QTabWidget::North);
-    lowerPanels_ = {contactDock_, commandDock, weaponDock, sensorDock, doctrineDock_};
+    lowerPanels_ = {contactDock_, commandDock_};
     upperPanels_ = {unitDock_, logDock};
     for (auto* group : {&lowerPanels_, &upperPanels_})
         for (QDockWidget* dock : *group)
@@ -367,14 +410,14 @@ void MainWindow::buildInterface() {
     addChoiceMenu(sensorsMenu, "EMCON", emcon_, 3); // Mixed is a derived status, not an order.
     addSensorItems(sensorsMenu->addMenu("Fitted Sensors"));
     command(sensorsMenu, "Sensors Panel", {QKeySequence("F9"), QKeySequence("Ctrl+9")}, [this] {
-        showPanel(sensorDock_);
+        showSection(sensorSection_);
         sensorTable_->setFocus();
     });
 
     auto* doctrineMenu = menuBar()->addMenu("&Doctrine");
     addDoctrineItems(doctrineMenu);
     doctrineMenu->addSeparator();
-    command(doctrineMenu, "Salvo, Range and Reserves…", {}, [this] { showPanel(doctrineDock_); });
+    command(doctrineMenu, "Salvo, Range and Reserves…", {}, [this] { showSection(doctrineSection_); });
 
     // Everything about how the map looks. Choices are kept between sessions.
     auto* mapMenu = menuBar()->addMenu("&Map");
@@ -441,7 +484,11 @@ void MainWindow::buildInterface() {
     mapOnlyAction_ = command(panelsMenu, "Map Only", {QKeySequence("F11"), QKeySequence("Ctrl+0")},
                              [this] { setMapOnly(mapOnlyState_.isEmpty()); });
     mapOnlyAction_->setCheckable(true);
-    command(panelsMenu, "Stack All Panels", {}, [this] { setMapOnly(false); stackPanels(); });
+    command(panelsMenu, "Stack All Panels", {}, [this] {
+        setMapOnly(false);
+        for (PanelSection* section : sections_) section->putBack();
+        stackPanels();
+    });
     panelsMenu->addSeparator();
     auto* staffMenu = panelsMenu->addMenu("Staff Messages");
     const QSettings settings("Harpoon MP", "Client");
@@ -602,7 +649,7 @@ void MainWindow::buildInterface() {
         showPanel(unitDock_);
         unitTable_->setFocus();
     });
-    command(reportsMenu, "Own Ship Status", {}, [this] { showPanel(commandDock_); });
+    command(reportsMenu, "Unit Status", {}, [this] { showPanel(commandDock_); });
     command(reportsMenu, "Contact Report", {}, [this] {
         if (selectedId_) inspectContact(selectedId_);
         else statusBar()->showMessage("Select a contact first", 3000);
@@ -643,6 +690,7 @@ void MainWindow::buildInterface() {
     // Panels wait for this window: shown any earlier, popped-out ones end up behind it.
     QTimer::singleShot(0, this, [this] {
         restoreLayout(QSettings("Harpoon MP", "Client").value("layout/panels").toByteArray());
+        for (PanelSection* section : sections_) section->restoreWindow();
         plot_->setFocus();
     });
 
@@ -816,7 +864,7 @@ void MainWindow::pollNetwork() {
             emcon_->setEnabled(false);
             radarEmission_->setText("Disconnected");
             sensorTable_->setRowCount(0);
-            sensorShipLabel_->setText("Disconnected");
+            refreshUnitCard(nullptr);
             lastEventSequence_ = 0;
             snapshot_ = SnapshotPacket{};
             history_.clear();
@@ -843,6 +891,7 @@ void MainWindow::resetDebugView() {
     debugView_ = false;
     plot_->setDebugView(false);
     for (QDockWidget* dock : lowerPanels_) dock->widget()->setEnabled(true);
+    for (PanelSection* section : sections_) section->content()->setEnabled(true); // Also when popped out.
     syncedOrders_ = false;
     refreshWeaponControls();
 }
@@ -869,6 +918,7 @@ void MainWindow::toggleDebugView() {
         staffPanel_->clear();
         refreshUnitList();
         for (QDockWidget* dock : lowerPanels_) dock->widget()->setEnabled(false);
+        for (PanelSection* section : sections_) section->content()->setEnabled(false);
         refreshWeaponControls();
     } else {
         resetDebugView();
@@ -890,7 +940,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         plot_->setWorldState(snapshot_, history_);
         weaponTable_->setRowCount(0);
         sensorTable_->setRowCount(0);
-        sensorShipLabel_->setText("Contact picture rejected");
+        refreshUnitCard(nullptr);
         inspectorText_->setText("Contact picture rejected.");
         emcon_->setEnabled(false);
         radarEmission_->setText("Snapshot side mismatch");
@@ -1041,9 +1091,6 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     }
     if (controlled) {
         const auto& own = *controlled;
-        sensorShipLabel_->setText(QString::fromUtf8(own.label) +
-            (own.sensor_count ? QString(" — %1 fitted sensors").arg(own.sensor_count) :
-                                QString(" — no fitted sensors reported")));
         bool rebuild = sensorTable_->rowCount() != own.sensor_count;
         for (uint8_t i = 0; !rebuild && i < own.sensor_count; ++i) {
             const auto* item = sensorTable_->item(i, 0);
@@ -1085,8 +1132,9 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         }
     } else {
         sensorTable_->setRowCount(0);
-        sensorShipLabel_->setText("No controlled ship");
     }
+    fit_table(weaponTable_);
+    fit_table(sensorTable_);
     refreshWeaponControls();
 
     if (!syncedOrders_) {
@@ -1150,6 +1198,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         radarEmission_->setText("No controlled ship");
     }
 
+    refreshUnitCard(controlled);
+
     // Event history is delivered independently as ordered, reliable packets.
     // Snapshot.recent_event is legacy-only and intentionally ignored here.
     // A permanent label, so that it does not overwrite status messages.
@@ -1160,6 +1210,51 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         .arg(controlled->heading_deg, 3, 'f', 0, QChar('0')).arg(controlled->speed_kts, 0, 'f', 0) : QString());
     refreshUnitList();
     refreshInspector();
+}
+
+void MainWindow::refreshUnitCard(const TrackState* own) {
+    if (!own) {
+        unitName_->setText("No ship under command");
+        unitType_->clear();
+        for (QLabel* value : {unitCourse_, unitSpeed_, unitHull_}) value->setText("—");
+        hullBar_->setValue(0);
+        unitWarning_->hide();
+        for (PanelSection* section : sections_) section->setSummary({});
+        return;
+    }
+    unitName_->setText(QString::fromUtf8(own->label));
+    unitType_->setText(QString("%1, %2 side").arg(own->is_submarine ? "Submarine" : own->is_aircraft ? "Aircraft" : "Surface ship",
+        side_ == Side::Blue ? "Blue" : side_ == Side::Red ? "Red" : "Neutral"));
+    const QString course = QString("%1°").arg(own->heading_deg, 3, 'f', 0, QChar('0'));
+    const QString speed = QString("%1 kt").arg(own->speed_kts, 0, 'f', own->speed_kts < 100.0f ? 1 : 0);
+    unitCourse_->setText(course);
+    unitSpeed_->setText(speed);
+    unitHull_->setText(QString("%1 / %2").arg(own->dp).arg(own->max_dp));
+    hullBar_->setRange(0, std::max<int>(1, own->max_dp));
+    hullBar_->setValue(std::max<int>(0, own->dp));
+    // Critical from a quarter of the hull points.
+    const char* state = own->dp * 4 <= own->max_dp ? "critical" : own->dp < own->max_dp ? "damaged" : "sound";
+    if (hullBar_->property("state").toString() != state) {
+        hullBar_->setProperty("state", state);
+        hullBar_->style()->unpolish(hullBar_);
+        hullBar_->style()->polish(hullBar_);
+    }
+    QStringList warnings;
+    if (own->radar_damaged) warnings << "Radar damaged";
+    if (own->cavitating) warnings << "Cavitating";
+    unitWarning_->setText(warnings.join(", "));
+    unitWarning_->setVisible(!warnings.isEmpty());
+
+    movementSection_->setSummary(own->elevation_controllable
+        ? QString("%1, %2 %3").arg(course, own->is_submarine ? "depth" : "altitude",
+            own->is_submarine ? QString("%1 m").arg(-own->elevation_m, 0, 'f', 0)
+                              : QString("%1 ft").arg(own->elevation_m / 0.3048, 0, 'f', 0))
+        : course + ", " + speed);
+    int ready = 0;
+    for (uint8_t i = 0; i < own->weapon_count; ++i) ready += weapon_is_available(own->weapons[i]) ? 1 : 0;
+    weaponSection_->setSummary(QString("%1 ready").arg(ready));
+    sensorSection_->setSummary(QString("%1%2").arg(emcon_->currentText(), own->radar_active ? ", transmitting" : ""));
+    doctrineSection_->setSummary("Weapons " + weaponControl_->currentText());
 }
 
 void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t targetHandle, EmconModeOrder emconOrder,
@@ -1383,14 +1478,25 @@ void MainWindow::stackPanels() {
     }
     commandDock_->raise(); // Until something is selected.
     unitDock_->raise();
-    resizeDocks({unitDock_}, {410}, Qt::Horizontal);
-    resizeDocks({unitDock_, commandDock_}, {330, 500}, Qt::Vertical);
+    resizeDocks({unitDock_}, {370}, Qt::Horizontal);
+    resizeDocks({unitDock_, commandDock_}, {260, 590}, Qt::Vertical);
 }
 
 void MainWindow::showPanel(QDockWidget* dock) {
     setMapOnly(false);
     dock->show();
     dock->raise();
+}
+
+void MainWindow::showSection(PanelSection* section) {
+    setMapOnly(false);
+    if (!section->isPoppedOut()) showPanel(commandDock_);
+    section->reveal();
+    // The section has its new height only after the layout has run.
+    if (!section->isPoppedOut())
+        QTimer::singleShot(0, this, [this, section] {
+            if (auto* scroll = qobject_cast<QScrollArea*>(commandDock_->widget())) scroll->ensureWidgetVisible(section, 0, 0);
+        });
 }
 
 void MainWindow::restoreLayout(const QByteArray& state) {
@@ -1405,15 +1511,17 @@ void MainWindow::setMapOnly(bool on) {
             mapOnlyState_ = saveState(LayoutVersion);
             for (auto* group : {&upperPanels_, &lowerPanels_})
                 for (QDockWidget* dock : *group) dock->hide();
+            for (PanelSection* section : sections_) section->setWindowShown(false);
         } else {
             restoreLayout(std::exchange(mapOnlyState_, QByteArray{}));
+            for (PanelSection* section : sections_) section->setWindowShown(true);
         }
     }
     mapOnlyAction_->setChecked(on);
 }
 
 // A click on the map. Bring the matching panel forward, but only in place of the
-// other one: a player working in Weapons or Sensors keeps that panel.
+// other one.
 void MainWindow::pickOnMap(uint64_t id) {
     if (debugView_) return;
     selectContact(id);
@@ -1684,7 +1792,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         chaff->setEnabled(canCommand());
         connect(chaff, &QAction::triggered, this, &MainWindow::deployChaff);
         menu.addSeparator();
-        connect(menu.addAction("Ship Panel"), &QAction::triggered, this, [this] { showPanel(commandDock_); });
+        connect(menu.addAction("Unit Status"), &QAction::triggered, this, [this] { showPanel(commandDock_); });
     } else if (!own) {
         QAction* engage = menu.addAction("Engage Contact…");
         engage->setEnabled(canCommand());
@@ -2080,7 +2188,7 @@ void MainWindow::showKeyboardShortcuts() {
     add("F2 or " + ctrl + "2", "Set speed");
     add("F3 or " + ctrl + "3", "Plot a course: click the destination");
     add("Shift+F3", "Type a course");
-    add("F9 or " + ctrl + "9", "Sensors panel");
+    add("F9 or " + ctrl + "9", "Sensors and EMCON, in Unit Status");
     heading("Map (click the map or press Esc first)");
     add("Space / Backspace", "Next / previous contact");
     add("U", "Command the next own unit");

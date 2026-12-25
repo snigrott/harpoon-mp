@@ -78,7 +78,8 @@ inline QString styled(QString css) {
         {"@window", t.window}, {"@field", t.field}, {"@raised", t.raised}, {"@title", t.title},
         {"@line", t.line}, {"@border", t.border}, {"@text", t.text}, {"@quiet", t.quiet},
         {"@disabled", t.disabled}, {"@accentText", t.accentText}, {"@accent", t.accent},
-        {"@selection", t.selection}};
+        {"@selection", t.selection}, {"@unitName", t.listFriendly},
+        {"@warning", t.warning}};
     for (const auto& [name, color] : names) css.replace(QLatin1String(name), color.name());
     return css;
 }
@@ -152,6 +153,18 @@ inline void apply(QApplication& app, const Theme& t) {
         "QCheckBox::indicator:checked { border-color: @accent; background: @accent; }"
         "QCheckBox::indicator:disabled { border-color: @disabled; }"
         "QCheckBox::indicator:checked:disabled { background: @disabled; }"
+        "#SectionBar { background: @title; border-bottom: 1px solid @line; }"
+        "#SectionToggle { background: transparent; color: @text; border: 0; padding: 6px 4px; font-weight: bold; }"
+        "#SectionToggle:hover, #SectionPopOut:hover { background: @selection; color: white; }"
+        "#SectionPopOut { background: transparent; border: 0; padding: 3px; }"
+        "#SectionSummary { color: @text; }"
+        "#UnitName { color: @unitName; font-weight: bold; }"
+        "#UnitFact { color: @quiet; }"
+        "#UnitWarning { color: @warning; font-weight: bold; }"
+        "#HullBar { background: @field; border: 1px solid @border; max-height: 10px; }"
+        "#HullBar::chunk { background: #2e9e3e; }"
+        "#HullBar[state=\"damaged\"]::chunk { background: #d29922; }"
+        "#HullBar[state=\"critical\"]::chunk { background: #d04040; }"
         "QMainWindow::separator { background: @line; width: 4px; height: 4px; }"
         "QMainWindow::separator:hover { background: @accent; }"));
 }

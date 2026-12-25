@@ -39,7 +39,7 @@ The map is the main window, and most of the game can be played on it:
 | Point at a unit | Show its details |
 | Wheel | Zoom |
 
-The panels stack as tabs beside the map: Units and Log above; Contact Report, Ship, Weapons, Sensors and Doctrine below. Drag a panel by its title, or use the pop-out button there, to make it a window of its own, on another monitor if you like. The **Panels** menu shows or hides each one; **Map Only** (F11) hides them all and brings them back, and **Stack All Panels** returns to the default. The client remembers the layout and the choices in the **Map** menu between sessions.
+The panels stack as tabs beside the map: Units and Log above; Contact Report and Unit Status below. Drag a panel by its title, or use the pop-out button there, to make it a window of its own, on another monitor if you like. The **Panels** menu shows or hides each one; **Map Only** (F11) hides them all and brings them back, and **Stack All Panels** returns to the default. The client remembers the layout and the choices in the **Map** menu between sessions.
 
 Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd where Ctrl is shown; F-keys may also need Fn, so the Cmd+number alternatives are often easier.
 
@@ -49,7 +49,7 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd whe
 | Shift+F1 | Fire the selected weapon once, without the dialog |
 | F2 or Ctrl+2 | Set speed |
 | F3 or Ctrl+3 | Plot a course by clicking the destination; Shift+F3 to type it |
-| F9 or Ctrl+9 | Sensors panel |
+| F9 or Ctrl+9 | Sensors and EMCON, in Unit Status |
 | Space / Backspace | Next / previous contact |
 | U | Command the next own unit |
 | C or 5, F, A or Home | Center on the selection, follow it, show all units |
@@ -64,6 +64,8 @@ Single keys work while the map has focus: click it or press Esc. Typed courses, 
 Each unit on the map shows its name. Select it or point at it for course, speed and fix details; **Map > Contact Display > Show Full Details on Every Label** shows them all. `(held)` and `(stale)` mark positions that are no longer being updated.
 
 Range rings belong to the unit under command: one radar, one active sonar, the gun and the weapon limit. **Map > Range Rings** adds every fitted radar and sonar, or the rings of all own units.
+
+**Unit Status** describes the ship under command: name, course, speed, hull points and warnings, then fold-out sections for Course and Speed, Weapons, Sensors and EMCON, and Doctrine. Click a section's title to open or close it; a closed one still shows a short summary. The button at the right of the title opens the section in its own window, and closing that window puts it back. The client remembers all of this; **Panels > Stack All Panels** puts every section back.
 
 **Map > Theme** changes the look of the whole client while you play: CMO Style (the default), Harpoon Style, or Night. The map uses the theme's colors unless you pick others under **Map > Map Color Scheme**, which also offers ONC and Dark Blue.
 
