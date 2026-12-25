@@ -7,9 +7,9 @@
     "original_id": 1606
   },
   "description": "Surface-search and navigation radar",
-  "notes": "Public reference: https://cmano-db.com/sensor/1606/. Original Harpoon-MP game fixture, not a full CMO sensor export. 1980s class-fit reference; exact BB-61 changeover date uncertain. Test range replaces the generic Iowa radar.",
+  "notes": "Public reference: https://cmano-db.com/sensor/1606/. Original Harpoon-MP game fixture, not a full CMO sensor export. 1980s class-fit reference; exact BB-61 changeover date uncertain. Test range replaces the generic Iowa radar. 2026-12-25 owner decision: synthetic 15 nm test range replaced with the CMO value of 35 nm (cmano-db.com ship 1169).",
   "game_attributes": {
-    "max_range_nm": 15,
+    "max_range_nm": 35,
     "active": true,
     "passive": false
   },
@@ -17,19 +17,20 @@
     "capabilities": [
       "surface_search",
       "navigation"
-    ]
+    ],
+    "max_detection_range_nm": 35
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "Original gunnery fixture detection bands; not based on CMO or real-world performance",
-    "model_version": "harpoon-mp-iowa-test-v1",
+    "method": "Calibrated fourth-root RCS scaling from CMO max_detection_range_nm using Harpoon surface signature standards",
+    "model_version": "harpoon-mp-radar-v1",
     "surface_detection_range_nm": {
-      "large": 15,
-      "medium": 9.8,
-      "small": 6,
-      "very_small": 3,
-      "stealthy": 1.5
+      "large": 35.0,
+      "medium": 19.7,
+      "small": 11.1,
+      "very_small": 6.2,
+      "stealthy": 3.5
     },
-    "notes": "Synthetic test bands supplied to satisfy the current engine loader; intended only for gameplay regression."
+    "notes": "Harpoon-MP calculation, not CMO values."
   }
 }

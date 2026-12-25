@@ -35,10 +35,10 @@
     "acoustic_model": {
       "passive_noise_class": "noisy",
       "active_target_strength_class": "large",
-      "propulsion_type": "unknown",
+      "propulsion_type": "diesel",
       "anechoic_coating": null,
       "data_quality": "estimated",
-      "notes": "Representative merchant-ship estimate for game/test use only. Propulsion details are absent from this generic record; no engine type is inferred."
+      "notes": "Representative merchant estimate. Diesel is the standard plant for this ship type; not a measured signature."
     }
   },
   "aircraft": []

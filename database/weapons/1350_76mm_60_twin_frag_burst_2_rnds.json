@@ -38,7 +38,9 @@
       ],
       "confidence": "medium",
       "notes": "Existing CMO-derived game attribute describes Command / Fire Control Radar control. Treat as director-controlled gunfire, not a guided projectile. Exact compatible director models and local-control fallback are not identified by this weapon record."
-    }
+    },
+    "rounds_per_salvo": 2,
+    "role": "gun"
   },
-  "notes": "Harpoon V Krivak I example gives the AK-726 system AA strength 3.9; not sea-skimmer capable."
+  "notes": "Harpoon V Krivak I example gives the AK-726 system AA strength 3.9; not sea-skimmer capable. 2026-12-25 data review: salvo size added from the CMO burst name."
 }

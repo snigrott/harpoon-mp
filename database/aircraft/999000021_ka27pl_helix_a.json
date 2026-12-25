@@ -8,7 +8,7 @@
     "original_id": null
   },
   "description": "Shipborne anti-submarine warfare helicopter; primary Soviet/Russian naval ASW helicopter from the early 1980s.",
-  "notes": "Bespoke Harpoon-MP catalogue identity. The old public CMO viewer exposed a 1982 Ka-27PL profile, but an exact current DB3000 aircraft ID was not verifiable; the internal ID therefore uses the reserved 999 namespace.",
+  "notes": "Bespoke Harpoon-MP catalogue identity. The old public CMO viewer exposed a 1982 Ka-27PL profile, but an exact current DB3000 aircraft ID was not verifiable; the internal ID therefore uses the reserved 999 namespace. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. Dipping sonar and MAD stay descriptive: the engine has no hover or MAD model and would run them continuously in forward flight.",
   "characteristics": {
     "crew": 3,
     "length_m": 11.3,
@@ -87,9 +87,9 @@
   ],
   "sensors": [
     {
-      "sensor_id": 999000023,
+      "sensor_id": 999000034,
       "quantity": 1,
-      "notes": "Temporary game-only radar fixture; descriptive sensor_fit retained unchanged."
+      "label": "Mushroom [RPB-2KM Initsiativa]"
     }
   ]
 }

@@ -7,7 +7,7 @@
     "original_id": null
   },
   "description": "CMO platform 664 lists this director; a sensor-record ID could not be verified.",
-  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted.",
+  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted. 2026-12-25 data review: tracking roles added for the dual-purpose gun director.",
   "game_attributes": {
     "max_range_nm": 18,
     "active": true,
@@ -20,7 +20,9 @@
     "capabilities": [
       "fire_control",
       "weapon_director",
-      "gun"
+      "gun",
+      "surface_tracking",
+      "air_tracking"
     ]
   }
 }

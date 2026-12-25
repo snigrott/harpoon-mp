@@ -44,6 +44,13 @@
       "rf_emission_activation_phase": "terminal_acquisition",
       "confidence": "low",
       "notes": "The record describes command/inertial guidance with terminal radar homing. The active radar seeker is modeled as an RF emitter during terminal acquisition. Command guidance is a separate support path and does not imply that the missile emits radar throughout flight; exact variant architecture remains uncertain."
-    }
-  }
+    },
+    "flight_altitude_m": 5000,
+    "terminal_profile": {
+      "speed_kts": 1650,
+      "altitude_m": 50
+    },
+    "sea_skimmer_capable": false
+  },
+  "notes": "2026-12-25 data review: flight band 50-5,000 m from Wikipedia (P-500 Bazalt). Before this the missile flew its whole run at the 4 m default. Terminal speed repeats the existing CMO speed because no separate low-level figure was found."
 }

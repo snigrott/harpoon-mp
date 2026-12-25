@@ -7,11 +7,11 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/1769"
   },
-  "notes": "Representative FFG-7 Oliver Hazard Perry short-hull profile using CMO DB3000 platform record 1769 (2001-2003 reference configuration). Sensor and launcher variants follow that platform record; weapon catalogue entries are reused where verified, with unresolved payloads kept explicit. Duplicate magazine and datalink summaries were removed from characteristics; equipment_fit is the single source for those inventories. The short-hull FFG-7 now carries one SH-2F LAMPS I helicopter. Do not substitute the SH-60B LAMPS III complement used by long-hull Perry ships.",
+  "notes": "Representative FFG-7 Oliver Hazard Perry short-hull profile using CMO DB3000 platform record 1769 (2001-2003 reference configuration). Sensor and launcher variants follow that platform record; weapon catalogue entries are reused where verified, with unresolved payloads kept explicit. Duplicate magazine and datalink summaries were removed from characteristics; equipment_fit is the single source for those inventories. The short-hull FFG-7 now carries one SH-2F LAMPS I helicopter. Do not substitute the SH-60B LAMPS III complement used by long-hull Perry ships. 2026-12-25 data review: operator code 2101 replaced with United States; SM-2MR corrected to SM-1MR Blk VIB (CMO platform 1769).",
   "class_name": "Oliver Hazard Perry",
   "hull_number": "FFG 7",
   "ship_type": "Guided Missile Frigate",
-  "operator_country": "2101",
+  "operator_country": "United States",
   "characteristics": {
     "category": 3002,
     "type": 3102,
@@ -192,9 +192,9 @@
   ],
   "weapons": [
     {
-      "weapon_id": 1820,
+      "weapon_id": 999000031,
       "quantity": 32,
-      "label": "RIM-66M-2 SM-2MR Blk IIIA"
+      "label": "RIM-66E6 SM-1MR Blk VIB"
     },
     {
       "weapon_id": 1912,
@@ -235,9 +235,9 @@
       "label": "Mk13 Mod 4 GMLS (Single-Arm Launcher)",
       "weapons": [
         {
-          "weapon_id": 1820,
+          "weapon_id": 999000031,
           "quantity": 32,
-          "label": "RIM-66M-2 SM-2MR Blk IIIA"
+          "label": "RIM-66E6 SM-1MR Blk VIB"
         },
         {
           "weapon_id": 1912,

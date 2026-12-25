@@ -40,6 +40,8 @@
       "rf_emission_activation_phase": "terminal_acquisition",
       "confidence": "high",
       "notes": "INS midcourse navigation with autonomous active-radar terminal homing. The missile RF emission begins in the terminal-acquisition phase; the exact activation range/timing is not specified by this record."
-    }
-  }
+    },
+    "sea_skimmer_capable": true
+  },
+  "notes": "2026-12-25 data review: sea-skimming flag recorded; flight altitude stays on the Very Low game profile."
 }

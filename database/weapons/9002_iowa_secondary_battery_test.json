@@ -7,7 +7,7 @@
     "original_id": null
   },
   "description": "Original Harpoon-MP gunnery test fixture for the historical Iowa-class gun battery.",
-  "notes": "Range, damage and ammunition units are deliberately simplified gameplay test values, not CMO or real-world performance data.",
+  "notes": "Range, damage and ammunition units are deliberately simplified gameplay test values, not CMO or real-world performance data. 2026-12-25 data review: one salvo is a six-gun broadside (three of the six twin mounts bear); 4 s is the CMO 1169 mount interval.",
   "game_attributes": {
     "target_domains": [
       "surface"
@@ -18,21 +18,23 @@
     "caliber_mm": 127,
     "role": "gun",
     "fire_control": {
-      "status": "unknown",
-      "launch_solution": "unknown",
-      "bearing_only_launch": null,
-      "director_required": null,
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
       "director_roles": [
-        "unknown"
+        "gun"
       ],
       "post_launch_support": [
-        "unknown"
+        "continuous_target_track"
       ],
       "terminal_seeker": [
         "none"
       ],
-      "confidence": "unknown",
-      "notes": "Harpoon-MP test-only weapon record. No source documentation identifies the intended fire-control director, local-control capability, or solution requirement. Must be populated from the associated test mount/platform design before it is used for realistic fire-control behavior."
-    }
+      "confidence": "medium",
+      "notes": "Directed by the Mk 37 GFCS (Mk 25 radar)."
+    },
+    "rounds_per_salvo": 6,
+    "reload_sec": 4
   }
 }

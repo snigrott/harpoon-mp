@@ -9,7 +9,7 @@
     "url": "https://cmo-db.com/en/cmo/weapon/page/37"
   },
   "description": "Short-range naval surface-to-air missile for the 9K33M Osa-2M / ZIF-122 twin-rail launcher.",
-  "notes": "CMO DB3000 weapon catalogue identifies weapon 3698 as SA-N-4b Gecko [9M33M3]. The selected Kirov, Krivak I and Slava platform records identify the SA-N-4b / Osa-2M twin-rail launcher. This is distinct from the earlier SA-N-4a 9M33 and 9M33M variants. The source URL points to the CMO DB3000 catalogue page listing the current weapon ID; detailed technical values are separately identified in source_parameters.source_note.",
+  "notes": "CMO DB3000 weapon catalogue identifies weapon 3698 as SA-N-4b Gecko [9M33M3]. The selected Kirov, Krivak I and Slava platform records identify the SA-N-4b / Osa-2M twin-rail launcher. This is distinct from the earlier SA-N-4a 9M33 and 9M33M variants. The source URL points to the CMO DB3000 catalogue page listing the current weapon ID; detailed technical values are separately identified in source_parameters.source_note. 2026-12-25 data review: guidance corrected from semi-active homing to command guidance, and speed Mach 2.4 (1,587 kt at sea level) added (Wikipedia, 9K33 Osa).",
   "game_attributes": {
     "target_domains": [
       "air",
@@ -17,9 +17,9 @@
     ],
     "min_range_nm": 1,
     "max_range_nm": 8,
-    "speed_kts": null,
+    "speed_kts": 1587,
     "damage_dp": 5.25,
-    "guidance": "Semi-active radar homing",
+    "guidance": "Radio command guidance (command to line of sight)",
     "role": "surface_to_air",
     "fire_control": {
       "status": "complete",
@@ -27,20 +27,22 @@
       "bearing_only_launch": false,
       "director_required": true,
       "director_roles": [
-        "radar_illumination"
+        "air_tracking",
+        "command_guidance"
       ],
       "post_launch_support": [
-        "continuous_radar_illumination"
+        "command_link",
+        "continuous_target_track"
       ],
       "terminal_seeker": [
-        "semi_active_radar"
+        "none"
       ],
       "confidence": "high",
-      "notes": "Semi-active radar homing requires compatible target illumination throughout terminal engagement. Launch requires a weapon-quality track and available compatible illumination channel."
+      "notes": "Command guidance: the Pop Group director must track the target and transmit steering commands until intercept."
     },
     "seeker_emission": {
       "seeker_types": [
-        "semi_active_radar"
+        "command_guided"
       ],
       "rf_emission_mode": "non_radiating",
       "rf_emission_activation_phase": "never",

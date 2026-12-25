@@ -2179,10 +2179,10 @@ int main() {
     check(std::abs(palmFrond->scan_interval_sec - 3.0) < 1e-9);
     check(std::abs(palmFrond->surface_detection_nm[0] - 25.0) < 1e-9);
     check(std::abs(palmFrond->surface_detection_nm[1] - 14.1) < 1e-9);
-    // The current JSON fit has no modeled sonar equipment records.
-    // Do not infer a sensor or a range merely from the platform's class.
-    check(slava.sonars.empty());
-    check(slava.active_sonar_range_nm == 0.0);
+    // CMO platform 593 lists the MGK-335 Platina hull sonar and Rum Tub ESM.
+    check(slava.sonars.size() == 1 && slava.sonars.front().sensor_id == 1362);
+    check(slava.active_sonar_range_nm == 15.0);
+    check(slava.esm_receivers.size() == 1);
     check(std::abs(slava.gun_range_nm - 11.0) < 1e-9);
     check(std::abs(slava.gun_reload_sec - 2.0) < 1e-9);
     check(slava.gun_rounds_per_salvo == 2);
@@ -2204,13 +2204,13 @@ int main() {
     check(slavaSnapshot.track_count == 1);
     const auto& slavaTrack = slavaSnapshot.tracks[0];
     check(std::abs(slavaTrack.surface_radar_range_nm[1] - 14.1f) < 1e-5f);
-    check(slavaTrack.active_sonar_range_nm == 0.0f);
+    check(slavaTrack.active_sonar_range_nm == 15.0f);
     check(std::abs(slavaTrack.gun_range_nm - 11.0f) < 1e-5f);
     const auto slavaRings = selected_range_rings(slavaTrack);
     check(std::count_if(slavaRings.begin(), slavaRings.end(),
         [](const RangeRing& ring) { return ring.kind == RangeRingKind::Radar; }) == slava.radars.size());
     check(std::count_if(slavaRings.begin(), slavaRings.end(),
-        [](const RangeRing& ring) { return ring.kind == RangeRingKind::Sonar; }) == slava.sonars.size());
+        [](const RangeRing& ring) { return ring.kind == RangeRingKind::Sonar; }) == 0); // Silent sonar draws no ring.
     check(std::count_if(slavaRings.begin(), slavaRings.end(),
         [](const RangeRing& ring) { return ring.kind == RangeRingKind::Gun; }) == 1);
     check(std::count_if(slavaRings.begin(), slavaRings.end(),
@@ -2439,7 +2439,7 @@ int main() {
 
     // Own-ship database inventory must include carried weapons even when the
     // current surface-combat engine cannot employ them. The default FFG-7
-    // carries 32 SM-2MR Standard missiles in its Mk 13 launcher.
+    // carries 32 SM-1MR Standard missiles in its Mk 13 launcher.
     const auto blueInventory = scenario.build_snapshot(Side::Blue);
     const TrackState* frigate = nullptr;
     for (size_t i = 0; i < blueInventory.track_count; ++i) {
@@ -2453,7 +2453,7 @@ int main() {
     bool foundStandard = false, foundHarpoon = false;
     for (uint8_t i = 0; i < frigate->weapon_count; ++i) {
         const WeaponState& weapon = frigate->weapons[i];
-        if (std::string(weapon.name).find("SM-2MR") != std::string::npos) {
+        if (std::string(weapon.name).find("SM-1MR") != std::string::npos) {
             foundStandard = true;
             check(weapon.ammo == 32);
             check(weapon.max_ammo == 32);
@@ -4448,6 +4448,16 @@ int main() {
             scenario["units"][0]["ship_id"] = ship.at("ship_id");
             Simulation sim;
             check(load(sim, scenario));
+            // A gun with no salvo size reports "out of ammunition" forever.
+            for (const auto& weapon : sim.entities[0].weapon_inventory)
+                if (weapon.category == WeaponInventoryCategory::Gun)
+                    check(weapon.rounds_per_salvo > 0 && weapon.reload_sec > 0.0 &&
+                          weapon.quantity >= weapon.rounds_per_salvo);
+            // Surface combatants can defend themselves; submarines are not SKUNKs.
+            const Entity& loaded = sim.entities[0];
+            if (loaded.is_submarine) check(loaded.contact_type == "subsurface");
+            else if (!loaded.weapon_inventory.empty())
+                check(loaded.point_defense_aa_strength > 0.0 && loaded.chaff_count > 0);
             for (const auto& weapon : sim.entities[0].weapon_inventory)
                 if (weapon.catalogue_id == 109) {
                     check(weapon.supported_by_current_employment_model && weapon.quantity == 20);

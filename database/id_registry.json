@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000026,
+  "next_id": 999000038,
   "allocated": [
     {
       "id": 999000000,
@@ -188,6 +188,90 @@
       "path": "database/sensors/top_dome_3r41_volna_internal.json",
       "name": "Top Dome [3R41 Volna]",
       "purpose": "Single Slava-class SA-N-6 fire-control director; bespoke record because current CMO sensor ID is unverified."
+    },
+    {
+      "id": 999000026,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000026_ak_630m_burst.json",
+      "name": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
+      "purpose": "Added in the 2026-12-25 data review; exact CMO record ID unverified."
+    },
+    {
+      "id": 999000027,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000027_ak_176_he_burst.json",
+      "name": "AK-176 76mm/60 HE Burst [2 rnds]",
+      "purpose": "Added in the 2026-12-25 data review; exact CMO record ID unverified."
+    },
+    {
+      "id": 999000028,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000028_ak_100_frag.json",
+      "name": "AK-100 100mm/70 Frag",
+      "purpose": "Added in the 2026-12-25 data review; exact CMO record ID unverified."
+    },
+    {
+      "id": 999000029,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000029_tsp_47_chaff.json",
+      "name": "PK-2 Chaff [TSP-47]",
+      "purpose": "Added in the 2026-12-25 data review; exact CMO record ID unverified."
+    },
+    {
+      "id": 999000030,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000030_tst_47_flare.json",
+      "name": "PK-2 Flare [TST-47]",
+      "purpose": "Added in the 2026-12-25 data review; exact CMO record ID unverified."
+    },
+    {
+      "id": 999000031,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000031_rim_66e6_sm_1mr_blk_vib.json",
+      "name": "RIM-66E6 SM-1MR Blk VIB",
+      "purpose": "Added in the 2026-12-25 data review; exact CMO record ID unverified."
+    },
+    {
+      "id": 999000032,
+      "entity_type": "sensor",
+      "path": "database/sensors/an_aps_124.json",
+      "name": "AN/APS-124",
+      "purpose": "Added in the 2026-12-25 data review; exact CMO record ID unverified."
+    },
+    {
+      "id": 999000033,
+      "entity_type": "sensor",
+      "path": "database/sensors/rpb_2k_initsiativa.json",
+      "name": "Mushroom [RPB-2K Initsiativa]",
+      "purpose": "Added in the 2026-12-25 data review; exact CMO record ID unverified."
+    },
+    {
+      "id": 999000034,
+      "entity_type": "sensor",
+      "path": "database/sensors/rpb_2km_initsiativa.json",
+      "name": "Mushroom [RPB-2KM Initsiativa]",
+      "purpose": "Added in the 2026-12-25 data review; exact CMO record ID unverified."
+    },
+    {
+      "id": 999000035,
+      "entity_type": "sensor",
+      "path": "database/sensors/ln_66hp.json",
+      "name": "LN-66HP",
+      "purpose": "Added in the 2026-12-25 data review; exact CMO record ID unverified."
+    },
+    {
+      "id": 999000036,
+      "entity_type": "sensor",
+      "path": "database/sensors/an_alq_142.json",
+      "name": "AN/ALQ-142",
+      "purpose": "Added in the 2026-12-25 data review; exact CMO record ID unverified."
+    },
+    {
+      "id": 999000037,
+      "entity_type": "sensor",
+      "path": "database/sensors/an_alr_66_ve.json",
+      "name": "AN/ALR-66(VE)",
+      "purpose": "Added in the 2026-12-25 data review; exact CMO record ID unverified."
     }
   ]
 }

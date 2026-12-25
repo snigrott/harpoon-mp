@@ -1,0 +1,36 @@
+{
+  "sensor_id": 999000032,
+  "name": "AN/APS-124",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "SH-60B surface-search radar",
+  "notes": "2026-12-25 data review: Runtime record for equipment that was only listed descriptively in the aircraft sensor_fit. Range is the CMO figure already recorded there; exact CMO sensor ID unverified.",
+  "game_attributes": {
+    "max_range_nm": 160,
+    "active": true,
+    "passive": false
+  },
+  "source_parameters": {
+    "scan_interval_sec": null,
+    "max_detection_range_nm": 160,
+    "capabilities": [
+      "surface_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Calibrated fourth-root RCS scaling from CMO max_detection_range_nm using Harpoon surface signature standards",
+    "model_version": "harpoon-mp-radar-v1",
+    "surface_detection_range_nm": {
+      "large": 160.0,
+      "medium": 90.0,
+      "small": 50.6,
+      "very_small": 28.5,
+      "stealthy": 16.0
+    },
+    "notes": "Harpoon-MP calculation, not CMO values."
+  }
+}

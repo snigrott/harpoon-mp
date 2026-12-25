@@ -7,12 +7,10 @@
     "original_id": null
   },
   "description": "Bespoke gameplay profile for the Block 0 Phalanx configuration identified on CMO platform records 1169 and 1769.",
-  "notes": "The CMO platform records identify Mk15 Phalanx Block 0, but the available catalogue weapon entry is Block 1. This internal record uses the existing Block 1 gameplay envelope as a provisional approximation; it does not claim a CMO weapon ID or exact Block 0 performance.",
+  "notes": "The CMO platform records identify Mk15 Phalanx Block 0, but the available catalogue weapon entry is Block 1. This internal record uses the existing Block 1 gameplay envelope as a provisional approximation; it does not claim a CMO weapon ID or exact Block 0 performance. 2026-12-25 data review: one inventory unit is one 300-round burst; 4 s is the CMO mount interval. 2026-12-25 data review: air targets only; the Phalanx surface mode arrived with Block 1B.",
   "game_attributes": {
     "target_domains": [
-      "air",
-      "surface",
-      "land"
+      "air"
     ],
     "min_range_nm": 0.05,
     "max_range_nm": 1.1,
@@ -37,6 +35,9 @@
       ],
       "confidence": "high",
       "notes": "Autonomous CIWS with integral search/track radar and closed-loop gun control. No external shipboard director or separate platform fire-control solution is required; integral CIWS tracking controls the engagement."
-    }
+    },
+    "rounds_per_salvo": 1,
+    "reload_sec": 4,
+    "role": "gun"
   }
 }

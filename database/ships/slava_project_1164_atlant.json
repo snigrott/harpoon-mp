@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/593"
   },
-  "notes": "Representative Slava / Project 1164 Atlant profile using CMO DB3000 platform record 593 (1992-1994 Russian configuration). The equipment fit is kept separate from runtime weapon quantities where CMO gives launcher capacity rather than total carried payload. CMO 593 signatures and ship capabilities are now populated from the public platform record. Bass Tilt group parent is represented by its three physical components; the former Tilt Pot association was removed in favor of the 593 Tee Plinth fit. The 1992 Slava representative now carries one Ka-27PL Helix A, matching the Project 1164 aviation arrangement.",
+  "notes": "Representative Slava / Project 1164 Atlant profile using CMO DB3000 platform record 593 (1992-1994 Russian configuration). The equipment fit is kept separate from runtime weapon quantities where CMO gives launcher capacity rather than total carried payload. CMO 593 signatures and ship capabilities are now populated from the public platform record. Bass Tilt group parent is represented by its three physical components; the former Tilt Pot association was removed in favor of the 593 Tee Plinth fit. The 1992 Slava representative now carries one Ka-27PL Helix A, matching the Project 1164 aviation arrangement. 2026-12-25 data review: added the CMO 593 hull sonar and ESM, AK-630M and PK-2 decoys, which existed only as empty mounts; filled SA-N-4 (2 x 20) and SA-N-6 (8 x 8) loads (Wikipedia, Slava-class cruiser).",
   "class_name": "Project 1164 Atlant",
   "hull_number": null,
   "ship_type": "Guided Missile Cruiser",
@@ -179,6 +179,18 @@
       "label": "Top Dome [3R41 Volna]",
       "quantity": 1,
       "notes": "Single SA-N-6 fire-control director, mounted above the aft helicopter hangar. Forward superstructure/mast masks a forward sector; exact azimuth limits are unverified."
+    },
+    {
+      "sensor_id": 1111,
+      "label": "Rum Tub [MP-404]",
+      "quantity": 1,
+      "notes": "Listed on CMO platform 593."
+    },
+    {
+      "sensor_id": 1362,
+      "label": "Bull Nose [MGK-335 Platina]",
+      "quantity": 1,
+      "notes": "Hull sonar listed on CMO platform 593."
     }
   ],
   "weapons": [
@@ -200,26 +212,55 @@
     {
       "weapon_id": 3698,
       "label": "SA-N-4b Gecko [9M33M3 Osa-2M]",
-      "quantity": null,
+      "quantity": 40,
       "notes": "Canonical CMO DB3000 weapon 3698 for the selected SA-N-4b / Osa-2M launcher fit."
     },
     {
       "weapon_id": 1674,
       "label": "SA-N-6 Grumble [5R55RM]",
-      "quantity": null,
+      "quantity": 64,
       "notes": "CMO DB3000 weapon 1674 lists Slava (1983/1992 configurations) among the SA-N-6 Grumble users. The platform's compatible illumination/director fit remains a separate fire-control validation item."
     },
     {
       "weapon_id": 611,
       "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
       "quantity": 5
+    },
+    {
+      "weapon_id": 999000026,
+      "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
+      "quantity": 30,
+      "notes": "Six mounts x 5 ready bursts."
+    },
+    {
+      "weapon_id": 999000029,
+      "label": "PK-2 Chaff [TSP-47]",
+      "quantity": 60,
+      "notes": "Two launchers x (2 ready + 28 magazine), CMO PK-2 load."
+    },
+    {
+      "weapon_id": 999000030,
+      "label": "PK-2 Flare [TST-47]",
+      "quantity": 20,
+      "notes": "Two launchers x 10 magazine, CMO PK-2 load."
     }
   ],
   "mounts": [
     {
       "label": "PK-2 DL [ZIF-121]",
-      "weapons": [],
-      "notes": "Two 140mm tubes; expendable payload ID not verified."
+      "weapons": [
+        {
+          "weapon_id": 999000029,
+          "label": "PK-2 Chaff [TSP-47]",
+          "quantity": 60
+        },
+        {
+          "weapon_id": 999000030,
+          "label": "PK-2 Flare [TST-47]",
+          "quantity": 20
+        }
+      ],
+      "notes": "Two self-reloading ZIF-121 twin launchers."
     },
     {
       "label": "RBU-6000 [Smerch-2]",
@@ -237,7 +278,7 @@
         {
           "weapon_id": 3698,
           "label": "SA-N-4b Gecko [9M33M3 Osa-2M]",
-          "quantity": null
+          "quantity": 40
         }
       ]
     },
@@ -247,7 +288,7 @@
         {
           "weapon_id": 1674,
           "label": "SA-N-6 Grumble [5R55RM]",
-          "quantity": null
+          "quantity": 64
         }
       ],
       "sensors": [
@@ -282,8 +323,14 @@
     },
     {
       "label": "AK-630M 30mm/65 Gatling",
-      "weapons": [],
-      "notes": "Five mounts listed; ammunition record not verified."
+      "weapons": [
+        {
+          "weapon_id": 999000026,
+          "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
+          "quantity": 30
+        }
+      ],
+      "notes": "Six mounts (Wikipedia; the CMO 60-burst magazine is 10 per mount)."
     },
     {
       "label": "533mm Quint TT",
