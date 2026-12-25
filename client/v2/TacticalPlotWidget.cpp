@@ -4,11 +4,13 @@
 #include "contact_presentation.hpp"
 #include "ContactSymbolRenderer.hpp"
 #include "game_esm.hpp"
+#include "StaffPicture.hpp"
 
 #include <QPainter>
 #include <QPainterPath>
 #include <QDebug>
 #include <QFile>
+#include <QCursor>
 #include <QMouseEvent>
 #include <QWheelEvent>
 #include <QPaintEvent>
@@ -27,8 +29,16 @@ const QColor Friendly(70, 185, 255);
 const QColor Hostile(255, 75, 75);
 const QColor Unknown(255, 226, 103);
 const QColor Neutral(80, 220, 128);
+const QColor ToolInk(255, 255, 255);
 
+// Drawing, culling and clicking must agree on how long a line of bearing is. A
+// sonar bearing has no published reach, so it is drawn to its plot anchor.
+double bearing_line_nm(const TrackState& t) {
+    return has_non_esm_bearing(t) ? 10.0 : std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
+}
 
+constexpr double MinPixelsPerNm = 2.5;
+constexpr double MaxPixelsPerNm = 120.0;
 }
 
 TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
@@ -174,6 +184,8 @@ void TacticalPlotWidget::setDebugTruth(const SnapshotPacket& snapshot) {
 void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     // Every draw in this frame samples interpolation at the same time.
     paintFrameMs_ = renderClock_.elapsed();
+    if (followedId_ && !debugView_)
+        if (const auto position = trackPosition(followedId_)) panNm_ = *position;
     QPainter p(this);
     p.setBackgroundMode(Qt::TransparentMode);
     p.setRenderHint(QPainter::Antialiasing, true);
@@ -298,7 +310,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
             if (renderClock_.elapsed() - debugTruthReceivedMs_ > 2000) status += " | STALE";
         }
         p.drawText(banner.adjusted(8, 3, -8, -3), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextWordWrap,
-                   "GOD MODE — SERVER TRUTH (READ ONLY) — G to return\n" + status);
+                   "GOD MODE — SERVER TRUTH (READ ONLY) — Ctrl+Shift+G to return\n" + status);
         return;
     }
 
@@ -379,6 +391,9 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         p.restore();
     }
 
+    drawTools(p);
+    drawOverview(p);
+
     p.setPen(mapColorScheme_ == MapColorScheme::ONC
         ? QColor(166, 194, 207, 215) : QColor(135, 165, 175));
     p.drawText(QRect(12, height() - 28, width() - 24, 18),
@@ -429,7 +444,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     auto bearingVisible = [&](double x, double y, double degrees) {
         const QPointF origin = worldToScreen(x, y);
         const double br = degrees * Pi / 180.0;
-        const double length = std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
+        const double length = bearing_line_nm(t);
         const QPointF end = worldToScreen(x + length * std::sin(br),
                                          y + length * std::cos(br));
         return QRectF(origin, end).normalized().adjusted(-4, -4, 4, 4)
@@ -439,7 +454,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         : bearingMotion_.position(t, 0, paintFrameMs_);
     const auto secondBearing = historical ? DisplayBearingMotion::raw(t, 1)
         : bearingMotion_.position(t, 1, paintFrameMs_);
-    const bool firstVisible = showLobs && t.esm_bearing_count >= 1 &&
+    const bool firstVisible = showLobs && (t.esm_bearing_count >= 1 || has_non_esm_bearing(t)) &&
         bearingVisible(firstBearing.x, firstBearing.y, firstBearing.degrees);
     const bool secondVisible = showLobs && t.esm_bearing_count >= 2 &&
         bearingVisible(secondBearing.x, secondBearing.y, secondBearing.degrees);
@@ -454,12 +469,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     if (!ringVisible &&
         !contact_visible(t, symbolVisible || areaVisible, firstVisible, secondVisible, contactDisplayOptions_)) return;
 
-    QColor color = Unknown;
-    if (debugView_) color = t.side == Side::Blue ? Friendly : t.side == Side::Red ? Hostile : Unknown;
-    else if (t.solution == ContactSolution::Exact) color = Friendly;
-    else if (t.affiliation == ContactAffiliation::Friendly) color = Friendly;
-    else if (t.affiliation == ContactAffiliation::Hostile) color = Hostile;
-    else if (t.affiliation == ContactAffiliation::Neutral) color = Neutral;
+    QColor color = trackColor(t);
     if (historical) color.setAlphaF(std::clamp(fadeAlpha, 0.0, 1.0) * 0.65);
 
     const double radius = contactSymbolStyle_ == ContactSymbolStyle::MilStd2525
@@ -550,9 +560,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     };
     const bool otherBearing = has_non_esm_bearing(t);
     if (showLobs && (t.esm_bearing_count > 0 || otherBearing)) {
-        // A sonar bearing has no published reach; draw it to its plot anchor.
-        const double lobNm = otherBearing ? 10.0
-            : std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
+        const double lobNm = bearing_line_nm(t);
         const bool firstLive = !historical &&
             (otherBearing ? t.solution_age_sec <= 30.0f : t.esm_live_bearing_count >= 1);
         auto drawBearing = [&](double x, double y, double degrees, bool live) {
@@ -702,11 +710,12 @@ uint64_t TacticalPlotWidget::hitTest(const QPointF& point) const {
     auto consider = [&](const TrackState& t, uint64_t id, bool historical) {
         QPointF anchor;
         if (t.solution == ContactSolution::BearingOnly) {
-            if (!show_esm_geometry(t, contactDisplayOptions_) || t.esm_bearing_count == 0) return;
+            if (!show_esm_geometry(t, contactDisplayOptions_) ||
+                (t.esm_bearing_count == 0 && !has_non_esm_bearing(t))) return;
             const auto bearing = historical ? DisplayBearingMotion::raw(t, 0)
                 : bearingMotion_.position(t, 0, renderClock_.elapsed());
             const double br = bearing.degrees * Pi / 180.0;
-            const double length = std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
+            const double length = bearing_line_nm(t);
             const QPointF origin = worldToScreen(bearing.x, bearing.y);
             const QPointF end = worldToScreen(bearing.x + length * std::sin(br),
                                              bearing.y + length * std::cos(br));
@@ -755,6 +764,34 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
     }
     if (e->button() == Qt::LeftButton) {
         if (debugView_) { e->accept(); return; }
+        cursor_ = e->position();
+        if (overviewRect().contains(e->position())) {
+            const QPointF offset = e->position() - overviewRect().center();
+            if (overviewPixelsPerNm_ > 0.0)
+                centerOn(overviewCenterNm_ + QPointF(offset.x(), -offset.y()) / overviewPixelsPerNm_);
+            e->accept();
+            return;
+        }
+        if (tool_ == MapTool::PlotCourse) {
+            const uint64_t onto = hitTest(e->position());
+            const auto position = onto && onto != controlledId_ ? trackPosition(onto) : std::nullopt;
+            const QPointF world = position ? *position : screenToWorld(e->position());
+            setTool(MapTool::Select);
+            emit coursePlotted(world.x(), world.y());
+            e->accept();
+            return;
+        }
+        if (tool_ == MapTool::Measure) {
+            // Snap to a unit so the measurement follows it as it moves.
+            const uint64_t onto = hitTest(e->position());
+            const auto position = onto ? trackPosition(onto) : std::nullopt;
+            const Anchor anchor{position ? *position : screenToWorld(e->position()), position ? onto : 0};
+            if (!measureFrom_) measureFrom_ = anchor;
+            else { measureTo_ = anchor; setTool(MapTool::Select); }
+            update();
+            e->accept();
+            return;
+        }
         const uint64_t id = hitTest(e->position());
         if (id) {
             selectedId_ = id;
@@ -768,8 +805,10 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
 }
 
 void TacticalPlotWidget::mouseMoveEvent(QMouseEvent* e) {
+    cursor_ = e->position();
     if (panning_) {
         if ((e->position() - rightPressPosition_).manhattanLength() > 4.0) rightDragged_ = true;
+        if (rightDragged_) setFollowedId(0);
         const QPointF delta = e->position() - lastMousePosition_;
         panNm_.rx() -= delta.x() / pixelsPerNm_;
         panNm_.ry() += delta.y() / pixelsPerNm_;
@@ -786,14 +825,12 @@ void TacticalPlotWidget::mouseMoveEvent(QMouseEvent* e) {
 void TacticalPlotWidget::mouseReleaseEvent(QMouseEvent* e) {
     if (e->button() == Qt::RightButton && panning_) {
         panning_ = false;
-        unsetCursor();
-        if (!rightDragged_ && !debugView_) {
+        if (tool_ == MapTool::Select) unsetCursor(); else setCursor(Qt::CrossCursor);
+        if (!rightDragged_ && tool_ != MapTool::Select) { // Right click cancels a tool.
+            clearMeasurement();
+            setTool(MapTool::Select);
+        } else if (!rightDragged_ && !debugView_ && !overviewRect().contains(e->position())) {
             const uint64_t id = hitTest(e->position());
-            if (id) {
-                selectedId_ = id;
-                emit contactSelected(id);
-                update();
-            }
             emit contextMenuRequested(id, e->globalPosition().toPoint());
         }
         e->accept();
@@ -804,17 +841,263 @@ void TacticalPlotWidget::mouseReleaseEvent(QMouseEvent* e) {
 
 void TacticalPlotWidget::wheelEvent(QWheelEvent* e) {
     const double factor = e->angleDelta().y() > 0 ? 1.12 : 1.0 / 1.12;
-    constexpr double minScale = 2.5;
-    constexpr double maxScale = 120.0;
 
     // Zoom around the mouse pointer so the detail under inspection stays put.
     const QPointF center = rect().center();
     const QPointF cursor = e->position();
     const double worldX = panNm_.x() + (cursor.x() - center.x()) / pixelsPerNm_;
     const double worldY = panNm_.y() - (cursor.y() - center.y()) / pixelsPerNm_;
-    pixelsPerNm_ = std::clamp(pixelsPerNm_ * factor, minScale, maxScale);
+    pixelsPerNm_ = std::clamp(pixelsPerNm_ * factor, MinPixelsPerNm, MaxPixelsPerNm);
     panNm_.setX(worldX - (cursor.x() - center.x()) / pixelsPerNm_);
     panNm_.setY(worldY + (cursor.y() - center.y()) / pixelsPerNm_);
     update();
     e->accept();
+}
+
+QPointF TacticalPlotWidget::screenToWorld(const QPointF& screen) const {
+    const QPointF offset = screen - QPointF(rect().center());
+    return {panNm_.x() + offset.x() / pixelsPerNm_, panNm_.y() - offset.y() / pixelsPerNm_};
+}
+
+QPointF TacticalPlotWidget::worldFromGlobal(const QPoint& globalPosition) const {
+    return screenToWorld(QPointF(mapFromGlobal(globalPosition)));
+}
+
+// Only a real position estimate counts. A bearing-only contact has none, and
+// its placeholder must not be used as one.
+std::optional<QPointF> TacticalPlotWidget::trackPosition(uint64_t id) const {
+    for (size_t i = 0; i < snapshot_.track_count; ++i) {
+        const auto& track = snapshot_.tracks[i];
+        if (track.id == id) return trackPosition(track);
+    }
+    return std::nullopt;
+}
+
+std::optional<QPointF> TacticalPlotWidget::trackPosition(const TrackState& track) const {
+    if (!is_positional_display_solution(track.solution)) return std::nullopt;
+    const auto shown = displayMotion_.position(track, renderClock_.elapsed());
+    return QPointF(shown.x, shown.y);
+}
+
+QColor TacticalPlotWidget::trackColor(const TrackState& t) const {
+    if (debugView_) return t.side == Side::Blue ? Friendly : t.side == Side::Red ? Hostile : Unknown;
+    if (t.solution == ContactSolution::Exact || t.affiliation == ContactAffiliation::Friendly) return Friendly;
+    if (t.affiliation == ContactAffiliation::Hostile) return Hostile;
+    if (t.affiliation == ContactAffiliation::Neutral) return Neutral;
+    return Unknown;
+}
+
+void TacticalPlotWidget::setTool(MapTool tool) {
+    if (tool == MapTool::Measure) measureFrom_.reset(), measureTo_.reset();
+    if (tool == MapTool::Select) {
+        if (!measureTo_) measureFrom_.reset(); // Abandoned before its second point.
+        unsetCursor();
+    } else {
+        setCursor(Qt::CrossCursor);
+        cursor_ = mapFromGlobal(QCursor::pos());
+    }
+    const bool changed = tool_ != tool;
+    tool_ = tool;
+    if (changed) emit toolChanged(tool);
+    update();
+}
+
+void TacticalPlotWidget::startMeasurement(const QPointF& worldNm, uint64_t trackId) {
+    setTool(MapTool::Measure);
+    measureFrom_ = Anchor{worldNm, trackId};
+}
+
+bool TacticalPlotWidget::clearMeasurement() {
+    const bool had = measureFrom_.has_value();
+    measureFrom_.reset();
+    measureTo_.reset();
+    update();
+    return had;
+}
+
+void TacticalPlotWidget::centerOn(const QPointF& worldNm) {
+    setFollowedId(0);
+    panNm_ = worldNm;
+    update();
+}
+
+bool TacticalPlotWidget::centerOnTrack(uint64_t id) {
+    const auto position = trackPosition(id);
+    if (!position) return false;
+    if (id != followedId_) centerOn(*position);
+    return true;
+}
+
+void TacticalPlotWidget::ensureTrackVisible(uint64_t id) {
+    const auto position = trackPosition(id);
+    if (position && !rect().adjusted(40, 40, -40, -40).contains(worldToScreen(
+            static_cast<float>(position->x()), static_cast<float>(position->y())).toPoint()))
+        centerOn(*position);
+}
+
+void TacticalPlotWidget::setFollowedId(uint64_t id) {
+    if (followedId_ == id) return;
+    followedId_ = id;
+    emit followChanged(id);
+    update();
+}
+
+void TacticalPlotWidget::showAllUnits() {
+    QRectF bounds;
+    bool any = false;
+    for (size_t i = 0; i < snapshot_.track_count; ++i) {
+        const auto position = trackPosition(snapshot_.tracks[i]);
+        if (!position) continue;
+        const QRectF point(*position, QSizeF(1e-6, 1e-6)); // united() ignores empty rectangles.
+        bounds = any ? bounds.united(point) : point;
+        any = true;
+    }
+    if (!any) return;
+    centerOn(bounds.center());
+    // Leave room for symbols and labels at the edges.
+    pixelsPerNm_ = std::clamp(std::min(std::max(100.0, width() - 220.0) / std::max(10.0, bounds.width()),
+                                       std::max(100.0, height() - 160.0) / std::max(10.0, bounds.height())),
+                              MinPixelsPerNm, MaxPixelsPerNm);
+}
+
+void TacticalPlotWidget::zoomBy(double factor) {
+    pixelsPerNm_ = std::clamp(pixelsPerNm_ * factor, MinPixelsPerNm, MaxPixelsPerNm);
+    update();
+}
+
+void TacticalPlotWidget::panBy(double fractionX, double fractionY) {
+    centerOn(panNm_ + QPointF(fractionX * width(), fractionY * height()) / pixelsPerNm_);
+}
+
+void TacticalPlotWidget::drawToolLine(QPainter& p, const QPointF& fromNm, const QPointF& toNm,
+                                      const QString& label) const {
+    const QPointF from = worldToScreen(static_cast<float>(fromNm.x()), static_cast<float>(fromNm.y()));
+    const QPointF to = worldToScreen(static_cast<float>(toNm.x()), static_cast<float>(toNm.y()));
+    p.setPen(QPen(QColor(0, 0, 0, 170), 3.5));
+    p.drawLine(from, to);
+    p.setPen(QPen(ToolInk, 1.5, Qt::DashLine));
+    p.drawLine(from, to);
+    const QFontMetricsF metrics(p.font());
+    QRectF box(to + QPointF(14, -metrics.height() - 14),
+               QSizeF(metrics.horizontalAdvance(label) + 12, metrics.height() + 6));
+    // Keep the label readable when the pointer is near an edge.
+    if (box.right() > width() - 4) box.moveRight(to.x() - 14);
+    if (box.top() < 4) box.moveTop(to.y() + 14);
+    p.fillRect(box, QColor(0, 0, 0, 185));
+    p.setPen(ToolInk);
+    p.drawText(box, Qt::AlignCenter, label);
+}
+
+void TacticalPlotWidget::drawTools(QPainter& p) {
+    p.save();
+    const auto describe = [](const QPointF& from, const QPointF& to) {
+        const auto line = staff::range_bearing(from.x(), from.y(), to.x(), to.y());
+        return QString("%1°   %2 nm").arg(staff::orderable_course(line.bearing_deg), 5, 'f', 1, QChar('0'))
+            .arg(line.range_nm, 0, 'f', 1);
+    };
+    if (tool_ == MapTool::PlotCourse && controlledId_) {
+        const auto from = trackPosition(controlledId_);
+        if (from) {
+            const uint64_t onto = hitTest(cursor_);
+            const auto snapped = onto && onto != controlledId_ ? trackPosition(onto) : std::nullopt;
+            const QPointF to = snapped ? *snapped : screenToWorld(cursor_);
+            QString label = describe(*from, to);
+            for (size_t i = 0; i < snapshot_.track_count; ++i) {
+                if (snapshot_.tracks[i].id != controlledId_) continue;
+                const double minutes = staff::travel_minutes(
+                    std::hypot(to.x() - from->x(), to.y() - from->y()), snapshot_.tracks[i].speed_kts);
+                if (minutes >= 0.0) label += QString("   %1 h %2 min").arg(static_cast<int>(minutes) / 60)
+                    .arg(static_cast<int>(minutes) % 60);
+            }
+            drawToolLine(p, *from, to, label);
+        }
+    }
+    if (measureFrom_) {
+        const auto resolve = [this](Anchor& anchor) {
+            if (anchor.trackId)
+                if (const auto position = trackPosition(anchor.trackId)) anchor.worldNm = *position;
+            return anchor.worldNm;
+        };
+        const QPointF from = resolve(*measureFrom_);
+        QPointF to;
+        if (measureTo_) to = resolve(*measureTo_);
+        else {
+            const uint64_t onto = hitTest(cursor_);
+            const auto snapped = onto ? trackPosition(onto) : std::nullopt;
+            to = snapped ? *snapped : screenToWorld(cursor_);
+        }
+        drawToolLine(p, from, to, describe(from, to));
+    }
+    p.restore();
+}
+
+void TacticalPlotWidget::setOverviewVisible(bool visible) {
+    overviewVisible_ = visible;
+    update();
+}
+
+QRectF TacticalPlotWidget::overviewRect() const {
+    // Hide it when it would cover a large part of a small map.
+    if (!overviewVisible_ || debugView_ || width() < 560 || height() < 420) return {};
+    return QRectF(10, height() - 36 - 150, 200, 150);
+}
+
+void TacticalPlotWidget::drawOverview(QPainter& p) {
+    const QRectF area = overviewRect();
+    if (area.isEmpty()) return;
+    QRectF bounds(panNm_ - QPointF(0.5, 0.5), QSizeF(1, 1));
+    for (size_t i = 0; i < snapshot_.track_count; ++i)
+        if (const auto position = trackPosition(snapshot_.tracks[i]))
+            bounds = bounds.united(QRectF(*position, QSizeF(1e-6, 1e-6)));
+    // Step the scale and center so that the picture does not creep with every
+    // ship movement and the background can be reused.
+    const double wanted = std::max({bounds.width() / area.width(), bounds.height() / area.height(), 0.5}) * 1.3;
+    const double nmPerPixel = 0.5 * std::pow(1.5, std::ceil(std::log(wanted / 0.5) / std::log(1.5)));
+    const double step = nmPerPixel * 15.0;
+    const QPointF center(std::round(bounds.center().x() / step) * step, std::round(bounds.center().y() / step) * step);
+    const double ratio = devicePixelRatioF();
+    if (overviewMap_.isNull() || center != overviewCenterNm_ || overviewPixelsPerNm_ != 1.0 / nmPerPixel ||
+        overviewLat_ != snapshot_.map_center_lat || overviewLon_ != snapshot_.map_center_lon ||
+        overviewScheme_ != mapColorScheme_ || overviewStyle_ != mapStyle_ || overviewPixelRatio_ != ratio) {
+        overviewCenterNm_ = center;
+        overviewPixelsPerNm_ = 1.0 / nmPerPixel;
+        overviewLat_ = snapshot_.map_center_lat;
+        overviewLon_ = snapshot_.map_center_lon;
+        overviewScheme_ = mapColorScheme_;
+        overviewStyle_ = mapStyle_;
+        overviewPixelRatio_ = ratio;
+        overviewMap_ = QPixmap((area.size() * ratio).toSize());
+        overviewMap_.setDevicePixelRatio(ratio);
+        overviewMap_.fill(QColor(QString::fromStdString(palette_.depth_color(0.0, mapColorScheme_))).darker(125));
+        QPainter map(&overviewMap_);
+        map.setRenderHint(QPainter::Antialiasing, true);
+        geographicMap_.draw(map, QRectF(QPointF(0, 0), area.size()), center, overviewPixelsPerNm_,
+                            QColor(QString::fromStdString(palette_.base_colors(mapStyle_).land)),
+                            QColor(QString::fromStdString(palette_.coastline)), palette_, true);
+    }
+    const auto place = [&](const QPointF& worldNm) {
+        const QPointF offset = (worldNm - overviewCenterNm_) * overviewPixelsPerNm_;
+        return area.center() + QPointF(offset.x(), -offset.y());
+    };
+    p.save();
+    p.drawPixmap(area.topLeft(), overviewMap_);
+    p.setClipRect(area);
+    for (size_t i = 0; i < snapshot_.track_count; ++i) {
+        const auto& track = snapshot_.tracks[i];
+        const auto position = trackPosition(track);
+        if (!position) continue;
+        const bool missile = track.is_missile || staff::is_missile_contact(track);
+        p.setPen(missile ? QPen(Qt::NoPen) : QPen(QColor(0, 0, 0, 160), 1.0));
+        p.setBrush(trackColor(track));
+        p.drawEllipse(place(*position), missile ? 1.8 : 3.2, missile ? 1.8 : 3.2);
+    }
+    const QPointF topLeft = place(screenToWorld(QPointF(0, 0)));
+    const QPointF bottomRight = place(screenToWorld(QPointF(width(), height())));
+    p.setBrush(Qt::NoBrush);
+    p.setPen(QPen(ToolInk, 1.2));
+    p.drawRect(QRectF(topLeft, bottomRight));
+    p.setClipping(false);
+    p.setPen(QPen(QColor(10, 25, 35), 1.5));
+    p.drawRect(area);
+    p.restore();
 }

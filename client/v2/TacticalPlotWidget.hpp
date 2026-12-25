@@ -14,11 +14,16 @@
 #include <QPointF>
 #include <QTimer>
 #include <QElapsedTimer>
+#include <QPixmap>
+#include <optional>
 
 class QPainter;
 class QMouseEvent;
 class QWheelEvent;
 class QPaintEvent;
+
+// What the next left click on the map means.
+enum class MapTool : uint8_t { Select = 0, PlotCourse = 1, Measure = 2 };
 
 enum class ContactSymbolStyle : uint8_t { Existing = 0, MilStd2525 = 1 };
 
@@ -40,8 +45,29 @@ public:
     void setRangeDisplayOptions(const RangeDisplayOptions& options);
     RangeDisplayOptions rangeDisplayOptions() const { return rangeDisplayOptions_; }
 
+
+    void setTool(MapTool tool);
+    MapTool tool() const { return tool_; }
+    // Start measuring from a point, or from a track that may move.
+    void startMeasurement(const QPointF& worldNm, uint64_t trackId = 0);
+    bool clearMeasurement(); // False when there was nothing to clear.
+    QPointF worldFromGlobal(const QPoint& globalPosition) const;
+    void centerOn(const QPointF& worldNm);
+    bool centerOnTrack(uint64_t id); // False for a contact without a position.
+    void ensureTrackVisible(uint64_t id);
+    void setFollowedId(uint64_t id); // Zero stops following.
+    uint64_t followedId() const { return followedId_; }
+    void showAllUnits();
+    void zoomBy(double factor);
+    void panBy(double fractionX, double fractionY); // Fractions of the view; positive is east/north.
+    void setOverviewVisible(bool visible);
+    bool overviewVisible() const { return overviewVisible_; }
+
 signals:
     void contactSelected(uint64_t id);
+    void coursePlotted(double worldXNm, double worldYNm);
+    void toolChanged(MapTool tool);
+    void followChanged(uint64_t id);
     void contextMenuRequested(uint64_t id, const QPoint& globalPosition);
 
 protected:
@@ -53,7 +79,15 @@ protected:
 
 private:
     QPointF worldToScreen(float xNm, float yNm) const;
+    QPointF screenToWorld(const QPointF& screen) const;
     uint64_t hitTest(const QPointF& point) const;
+    std::optional<QPointF> trackPosition(uint64_t id) const;
+    std::optional<QPointF> trackPosition(const TrackState& track) const;
+    QColor trackColor(const TrackState& track) const;
+    QRectF overviewRect() const;
+    void drawToolLine(QPainter& painter, const QPointF& fromNm, const QPointF& toNm, const QString& label) const;
+    void drawTools(QPainter& painter);
+    void drawOverview(QPainter& painter);
     void drawTrack(QPainter& painter, const TrackState& track, bool historical, double fadeAlpha = 1.0) const;
 
     ContactDisplayOptions contactDisplayOptions_{};
@@ -86,4 +120,18 @@ private:
     QPointF lastMousePosition_{};
     QPointF rightPressPosition_{};
     bool rightDragged_{false};
+
+    struct Anchor { QPointF worldNm; uint64_t trackId{0}; }; // Follows its track while that is held.
+    MapTool tool_{MapTool::Select};
+    QPointF cursor_{};
+    std::optional<Anchor> measureFrom_{}, measureTo_{};
+    uint64_t followedId_{0};
+    bool overviewVisible_{true};
+    // The overview background is redrawn only when its area changes.
+    QPixmap overviewMap_{};
+    QPointF overviewCenterNm_{};
+    double overviewPixelsPerNm_{0.0};
+    double overviewLat_{0.0}, overviewLon_{0.0}, overviewPixelRatio_{0.0};
+    MapColorScheme overviewScheme_{MapColorScheme::ONC};
+    MapStyle overviewStyle_{MapStyle::Tactical};
 };

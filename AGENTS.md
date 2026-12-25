@@ -21,7 +21,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 - Run one test: `ctest --test-dir build -R core --output-on-failure`, or run the binary directly: `./build/test_core`.
-- Registered CTest names: `network_state`, `units`, `core`, `display_history`, `map_palette`, `geographic_map_layer`, `contact_symbols`, `platform_import`.
+- Registered CTest names: `network_state`, `units`, `core`, `display_history`, `map_palette`, `geographic_map_layer`, `contact_symbols`, `platform_import`, `staff_picture`.
 - Tests are plain executables with their own `main` and `CHECK` macros; a failure aborts (non-zero exit). There is no unit-test framework.
 - CMake fetches ENet and nlohmann/json from GitHub at configure time (network needed). Delete `build/` after toolchain/Qt/dependency changes.
 - CMake embeds the short git commit into the server/client build — reconfigure after pulling to refresh it.
@@ -56,7 +56,7 @@ ctest --test-dir build --output-on-failure
 
 - `server/main.cpp` — authoritative server, tick loop, side-scoped snapshots, dashboard, crash handling.
 - `shared/sim_core.hpp` — header-only `Simulation` core; the bulk of game logic. `shared/protocol.hpp` defines the wire structs and `NETWORK_PROTOCOL_VERSION`.
-- `client/v2/` — Qt 6 desktop client (map layers, tactical plot, symbols).
+- `client/v2/` — Qt 6 desktop client (map layers, tactical plot, symbols). Display-independent logic for alerts, unit order and course plotting is in `StaffPicture.hpp`; it uses only side-owned snapshots and events. Shortcuts are listed in `MainWindow::showKeyboardShortcuts` and `docs/RUNNING.md`; keep both in step.
 - `web-gateway/src/main.cpp` + `web-ui/` — gateway and browser UI.
 - `database/` — ships/aircraft/sensors/weapons JSON catalogs + `schemas/` + `id_registry.json`.
 - `scenarios/` — scenario JSON and authoring schema; `config/` — runtime catalogs (contact designators, map palette); `maps/` — committed GeoJSON; `tools/map_import/` — Python map generation.
