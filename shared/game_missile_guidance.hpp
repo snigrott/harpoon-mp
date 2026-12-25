@@ -45,6 +45,22 @@ inline constexpr int SEEKER_SENSOR_ID = 0x5EEC;
 // Same large-to-stealthy scaling as the catalogue's calculated radar envelopes.
 inline constexpr double SIGNATURE_SCALE[5] = {1.0, 0.5625, 0.316, 0.178, 0.1};
 
+// "Antiship Missile Seeker Acquisition Ranges", active radar, by generation and
+// target signature from large to stealthy.
+inline constexpr double SEEKER_REACH_NM[4][5] = {
+    {8, 8, 6, 5, 3}, {15, 15, 12, 10, 5}, {25, 25, 20, 15, 8}, {35, 35, 28, 20, 10}};
+inline constexpr int DEFAULT_SEEKER_GENERATION = 3; // Provisional, for clutter only.
+
+inline double seeker_reach_nm(const MissileSeekerRuntime& seeker, size_t signature) {
+    return seeker.published_reach && seeker.generation >= 1 && seeker.generation <= 4
+        ? SEEKER_REACH_NM[seeker.generation - 1][signature]
+        : seeker.detection_range_nm * SIGNATURE_SCALE[signature];
+}
+// GR-025: a seeker resists clutter like a radar two generations older.
+inline int seeker_clutter_generation(const MissileSeekerRuntime& seeker) {
+    return std::max(1, (seeker.generation > 0 ? seeker.generation : DEFAULT_SEEKER_GENERATION) - 2);
+}
+
 inline MissileSeekerRuntime seeker_from_catalogue(const nlohmann::json& attributes,
                                                   double weapon_range_nm) {
     MissileSeekerRuntime profile{};
@@ -69,6 +85,15 @@ inline MissileSeekerRuntime seeker_from_catalogue(const nlohmann::json& attribut
         if (!std::isfinite(range) || range <= 0.0)
             throw std::runtime_error("invalid seeker_emission.seeker_range_nm");
         profile.detection_range_nm = range;
+    }
+    if (seeker.contains("seeker_generation") && !seeker.at("seeker_generation").is_null()) {
+        profile.generation = seeker.at("seeker_generation").get<int>();
+        if (profile.generation < 1 || profile.generation > 4)
+            throw std::runtime_error("invalid seeker_emission.seeker_generation");
+        if (!seeker.contains("seeker_range_nm") || seeker.at("seeker_range_nm").is_null()) {
+            profile.published_reach = true;
+            profile.detection_range_nm = seeker_reach_nm(profile, 0);
+        }
     }
     profile.scan_interval_sec = SEEKER_SCAN_INTERVAL_SEC;
     return profile;
@@ -182,7 +207,8 @@ std::optional<RadarObservation> seeker_look(const Missile& missile, const Target
     seeker.scan_due = true;
     seeker.scheduled_scan_sec = missile.missile_seeker.scheduled_scan_sec;
     for (size_t i = 0; i < 5; ++i)
-        seeker.surface_detection_nm[i] = missile.missile_seeker.detection_range_nm * SIGNATURE_SCALE[i];
+        seeker.surface_detection_nm[i] = seeker_reach_nm(missile.missile_seeker, i);
+    seeker.generation = seeker_clutter_generation(missile.missile_seeker);
     return game_sensor_detection::evaluate_radar(missile, target, seeker, range, now_sec, environment,
         game_sensor_availability::evaluate_pair(environment, false));
 }

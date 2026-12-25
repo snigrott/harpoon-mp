@@ -34,13 +34,13 @@ A flash helps for 30 seconds (provisional). Formations of three to eight aircraf
 - A sighted target stays in sight until it leaves the range or conditions worsen.
 - **Bonus of 20 points:** the side has held the target on any sensor within a minute, or the observer is an aircraft with the role `maritime_patrol`.
 - **Penalties:** ships at 10 knots or less within 3 nm of a terrain screen with `land_clutter`: 10 points, or 20 for classes E to G, and 10 more at night. Small craft seen within 20° of bow or stern: 10 points.
-- **Periscopes and masts:** 75% in a flat calm down to 5% at sea state 6, more with a wake at 5 knots or above. Add 25 points once a mast has been up for three minutes. None at sea state 7 or more. A submarine at periscope depth is assumed to have its periscope up.
+- **Periscopes and masts:** 75% in a flat calm down to 5% at sea state 6, more with a wake at 5 knots or above. Add 20 points once a mast has been up for three minutes. None at sea state 7 or more. A submarine at periscope depth is assumed to have its periscope up.
 - **Submarine hulls from the air:** at periscope depth a hull at 8 knots or more is seen like a surface craft. A slower one is two steps harder and needs daylight and 70% visibility.
 - **Clouds** block sight from inside them. Through a layer, a gap opens for three minutes at a time, less often at shallow angles.
 
 ## Identification
 
-The optional Visual Classification Table (5.8.8) is used: once every three minutes, a throw modified by distance and visibility gives the ship's class. It is easier when the hull is above the horizon. At night a class needs a low-light optic. Partial results (size or type) are not shown. Aircraft are named inside the distance where sighting is certain.
+The optional Visual Classification Table is used, as revised in 2026 (GR-025): once every three minutes, a throw modified by distance and visibility gives the ship's class. Only a ship whose hull is above the horizon can be identified. At night a class needs a low-light optic. Partial results (size or type) are not shown. Aircraft are named inside the distance where sighting is certain.
 
 ## Not modelled
 

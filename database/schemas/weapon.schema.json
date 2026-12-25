@@ -186,6 +186,10 @@
             }
           }
         },
+        "sea_skimmer_partial": {
+          "type": "boolean",
+          "description": "GR-025: a SAM partly able to engage sea-skimmers. Ignored when sea_skimmer_capable is true."
+        },
         "sea_skimmer_capable": {
           "type": [
             "boolean",
@@ -364,6 +368,15 @@
                 "unknown"
               ],
               "description": "Whether the missile itself transmits an RF radar signal. External illumination and command links are not missile seeker emissions."
+            },
+            "seeker_generation": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "maximum": 4,
+              "description": "Harpoon V generation of an active-radar seeker. Sets its clutter resistance and, without seeker_range_nm, its reach by target size (GR-015, GR-025)."
             },
             "seeker_range_nm": {
               "type": [

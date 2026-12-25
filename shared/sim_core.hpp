@@ -70,7 +70,7 @@ struct WeaponInventoryItem {
     double acoustic_seeker_range_nm = 0.0;
     bool wire_guided = false;
     bool wake_homing_only = false;
-    bool sea_skimmer_capable = false;
+    bool sea_skimmer_capable = false, sea_skimmer_partial = false;
     RadarSignature radar_signature = RadarSignature::VerySmall; // How the weapon looks to radar in flight.
     bool has_payload = false;
     double carrier_altitude_m = 0.0;
@@ -1606,6 +1606,7 @@ public:
         item.max_target_depth_m = number(ga, "target_depth_max_m", 0.0);
         item.sea_skimmer_capable = ga.contains("sea_skimmer_capable") &&
             ga.at("sea_skimmer_capable").is_boolean() && ga.at("sea_skimmer_capable").get<bool>();
+        item.sea_skimmer_partial = ga.value("sea_skimmer_partial", false);
         const auto payload = ga.find("payload");
         if (payload == ga.end() || payload->is_null()) return;
         const int payload_id = payload->at("weapon_id").get<int>();
@@ -1804,6 +1805,7 @@ public:
         shot.munition.wire_guided = weapon.wire_guided && !bearing_only;
         shot.munition.wake_homing_only = weapon.wake_homing_only;
         shot.munition.sea_skimmer_capable = weapon.sea_skimmer_capable;
+        shot.munition.sea_skimmer_partial = weapon.sea_skimmer_partial;
         shot.munition.max_target_altitude_m = weapon.max_target_altitude_m;
         shot.munition.max_target_depth_m = weapon.max_target_depth_m;
         if (!bearing_only) {
@@ -1820,6 +1822,9 @@ public:
         if (kind == Munition::Torpedo) {
             make_torpedo_body(shot);
             shot.vertical.depth_m = std::max(ship.vertical.depth_m, game_vertical_motion::TORPEDO_RUN_DEPTH_M);
+            // Only what the side holds decides the depth; anything else would reveal it.
+            shot.munition.search_depth_m = torpedo_search_depth_m(shot.munition,
+                contact->contact_type == "submarine" || contact->contact_type == "subsurface");
         } else {
             shot.vertical.domain = OperatingDomain::Air;
             shot.vertical.altitude_m = kind == Munition::AswCarrier ? weapon.carrier_altitude_m
@@ -1990,7 +1995,8 @@ public:
         const bool out_of_reach = airborne && sam.munition.max_target_altitude_m > 0.0 &&
             target->vertical.altitude_m.value_or(0.0) > sam.munition.max_target_altitude_m;
         const double p = out_of_reach ? 0.0 : airborne ? rules::sam_hit_probability(sam.munition.hit_probability,
-            target->vertical.altitude_m.value_or(0.0), target->speed_kts, sam.munition.sea_skimmer_capable)
+            target->vertical.altitude_m.value_or(0.0), target->speed_kts, sam.munition.sea_skimmer_capable,
+            sam.munition.sea_skimmer_partial)
             : sam.munition.hit_probability;
         const bool hit = weapon_roll(sam, target->id, 1) < p;
         log_event("SAM %s: #%u %s vs #%u %s (Ph %.0f%%)", hit ? "HIT" : "MISS",
@@ -2016,6 +2022,22 @@ public:
             target.vertical.depth_m > torpedo.munition.max_target_depth_m) return false;
         return !torpedo.munition.wake_homing_only ||
             (target.vertical.domain == OperatingDomain::Surface && target.speed_kts >= rules::WAKE_MIN_TARGET_KTS);
+    }
+
+    // GR-025: search on the target's side of the layer. Zero without a layer.
+    double torpedo_search_depth_m(const MunitionProfile& torpedo, bool against_submarine) const {
+        namespace rules = game_weapon_employment;
+        if (thermal_layer == ThermalLayer::None) return 0.0;
+        if (!against_submarine && rules::lists(torpedo.target_domains, "surface"))
+            return game_vertical_motion::TORPEDO_RUN_DEPTH_M;
+        double depth = game_acoustic_layer::layer_depth_m(thermal_layer) + rules::TORPEDO_BELOW_LAYER_M;
+        if (torpedo.max_target_depth_m > 0.0) depth = std::min(depth, torpedo.max_target_depth_m);
+        return sonar_conditions.water_depth_m > 0.0 ? std::min(depth, sonar_conditions.water_depth_m) : depth;
+    }
+    double torpedo_reach_nm(const Entity& torpedo, const Entity& target) const {
+        const bool hears = !torpedo.munition.wake_homing_only; // A wake is followed, not heard.
+        return torpedo.munition.seeker_range_nm * (hears && game_acoustic_layer::cross_layer(thermal_layer,
+            torpedo.vertical.depth_m, target.vertical.depth_m) ? 0.5 : 1.0);
     }
 
     void update_torpedo(Entity& torpedo, double dt_sec) {
@@ -2090,11 +2112,11 @@ public:
             if (sim_time + 1e-9 >= profile.next_seeker_scan_sec) {
                 profile.next_seeker_scan_sec = sim_time + 1.0;
                 const Entity* chosen = nullptr;
-                double best = profile.seeker_range_nm;
+                double best = std::numeric_limits<double>::infinity();
                 for (const auto& target : entities) {
                     if (!torpedo_can_home(torpedo, target)) continue;
                     const double range = distance(torpedo, target);
-                    if (range > best || std::abs(std::remainder(heading_to(torpedo, target.x_nm, target.y_nm) -
+                    if (range > best || range > torpedo_reach_nm(torpedo, target) || std::abs(std::remainder(heading_to(torpedo, target.x_nm, target.y_nm) -
                             torpedo.heading_deg, 360.0)) > rules::TORPEDO_SEEKER_HALF_ANGLE_DEG) continue;
                     if (weapon_roll(torpedo, target.id, 4) >= rules::TORPEDO_ACQUISITION_PROBABILITY) continue;
                     chosen = &target; best = range;
@@ -2108,6 +2130,9 @@ public:
                 }
             }
         }
+        if (profile.search_depth_m > 0.0 && torpedo.missile_guidance != MissileGuidance::Terminal)
+            game_vertical_motion::advance_torpedo(torpedo.vertical, profile.search_depth_m,
+                units::knots_to_mps(torpedo.speed_kts), dt_sec);
         advance_munition(torpedo, dt_sec);
     }
 
@@ -2176,6 +2201,7 @@ public:
         torpedo.munition.seeker_range_nm = shot.munition.payload_seeker_range_nm;
         make_torpedo_body(torpedo);
         torpedo.vertical.depth_m = game_vertical_motion::TORPEDO_RUN_DEPTH_M;
+        torpedo.munition.search_depth_m = torpedo_search_depth_m(torpedo.munition, true);
         log_event("ASW PAYLOAD: #%u %s released #%u %s", shot.id, shot.name, torpedo.id, torpedo.name);
         side_weapon_event(shot.side, std::string("ASW PAYLOAD: ") + torpedo.name + " in the water");
         return torpedo;

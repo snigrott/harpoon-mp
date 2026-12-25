@@ -50,7 +50,8 @@ stay in [GR-018](GR-018-altitude-and-depth.md).
 
 - **Convergence zones** need 2,100 m of water and a generation 3 set. They lie
   every 30 nm, 25 nm from 66° latitude, or 20 nm in the Mediterranean. MF sets
-  use them only there. Noise and speed set how many zones can be used.
+  use them only there. Noise and speed set how many zones can be used;
+  very quiet targets start one zone down (GR-025).
 - **Bottom bounce** needs an LMF set, a rocky bottom and 2,000 to 5,000 m of
   water. It covers 4–8 nm at 2,000 m and 10–20 nm at 5,000 m.
 - Both start from 60% and change by 5 points for each modifier.

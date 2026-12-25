@@ -33,6 +33,8 @@ struct MunitionProfile {
     bool wire_guided = false;
     bool wake_homing_only = false;
     bool sea_skimmer_capable = false;
+    bool sea_skimmer_partial = false;
+    double search_depth_m = 0.0; // Torpedo: zero keeps its launch depth.
     bool decoy_attempted = false;
     // Released by a carrier; ordinary torpedoes ignore these.
     std::string payload_name;
@@ -46,7 +48,9 @@ namespace game_weapon_employment {
 
 // Provisional game values, not equipment or Harpoon V table data.
 inline constexpr double SAM_HIT_PROBABILITY = 0.70;
-inline constexpr double SAM_LOW_TARGET_FACTOR = 0.70;   // Below SAM_LOW_TARGET_M, unless rated for sea-skimmers.
+// GR-025: the published 2 and 4 point penalties, at 5% for each half point.
+inline constexpr double SAM_PARTIAL_SKIMMER_PENALTY = 0.20;
+inline constexpr double SAM_NO_SKIMMER_PENALTY = 0.40;
 inline constexpr double SAM_LOW_TARGET_M = 30.0;
 inline constexpr double SAM_FAST_TARGET_FACTOR = 0.80;  // Above SAM_FAST_TARGET_KTS.
 inline constexpr double SAM_FAST_TARGET_KTS = 1000.0;
@@ -59,6 +63,7 @@ inline constexpr double TORPEDO_SEEKER_HALF_ANGLE_DEG = 60.0;
 inline constexpr double TORPEDO_ACQUISITION_PROBABILITY = 0.50; // Per one-second scan.
 inline constexpr double TORPEDO_ENABLE_DISTANCE_NM = 0.5;
 inline constexpr double TORPEDO_SEARCH_TURN_DEG_PER_SEC = 6.0;
+inline constexpr double TORPEDO_BELOW_LAYER_M = 10.0;     // Search depth under the layer.
 inline constexpr double TORPEDO_FUZE_NM = 0.05;
 inline constexpr double TORPEDO_DROP_ALTITUDE_M = 150.0; // Highest drop from an aircraft.
 inline constexpr double WAKE_MIN_TARGET_KTS = 5.0;
@@ -72,9 +77,10 @@ inline bool lists(const std::vector<std::string>& values, const char* value) {
 }
 
 inline double sam_hit_probability(double base, double target_altitude_m, double target_speed_kts,
-                                  bool sea_skimmer_capable) {
+                                  bool sea_skimmer_capable, bool sea_skimmer_partial = false) {
     double p = base;
-    if (target_altitude_m < SAM_LOW_TARGET_M && !sea_skimmer_capable) p *= SAM_LOW_TARGET_FACTOR;
+    if (target_altitude_m < SAM_LOW_TARGET_M && !sea_skimmer_capable)
+        p -= sea_skimmer_partial ? SAM_PARTIAL_SKIMMER_PENALTY : SAM_NO_SKIMMER_PENALTY;
     if (target_speed_kts > SAM_FAST_TARGET_KTS) p *= SAM_FAST_TARGET_FACTOR;
     return std::clamp(p, 0.05, 0.95);
 }

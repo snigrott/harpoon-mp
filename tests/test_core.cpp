@@ -4305,12 +4305,12 @@ int main() {
         check(sight::shift_visibility(30, 2, 70) == 50.0 && sight::shift_visibility(60, 3, 70) == 70.0);
         check(sight::shift_visibility(80, 3, 70) == 80.0 && sight::shift_visibility(100, -2) == 80.0);
         check(sight::shift_visibility(2, -1) == 2.0);
-        check(sight::periscope_chance(3, false, false) == 0.25 && sight::periscope_chance(3, true, true) == 0.55);
+        check(sight::periscope_chance(3, false, false) == 0.25 && std::abs(sight::periscope_chance(3, true, true) - 0.50) < 1e-9);
         check(sight::periscope_chance(7, true, true) == 0.0);
         // Classification example: a six at 16.2 kyd in 60% visibility gives type, not class.
-        check(!sight::class_identified(0.55, 16.2, 20.5, true, 60, false));
-        check(sight::class_identified(0.65, 16.2, 20.5, true, 60, false));
-        check(!sight::class_identified(0.75, 16.2, 20.5, false, 60, false));
+        check(!sight::class_identified(0.75, 16.2, 20.5, true, 60, false)); // GR-025: needs a 9.
+        check(sight::class_identified(0.85, 16.2, 20.5, true, 60, false));
+        check(!sight::class_identified(0.99, 16.2, 20.5, false, 60, false)); // Hull down.
 
         // Sun and moon against published events.
         check(std::abs(sight::sun_altitude_deg(sight::parse_utc("2024-03-20T12:07:00Z"), 0, 0) - 90.0) < 1.0);
@@ -4916,6 +4916,64 @@ int main() {
         check(dive.last_event_line.find("too deep") != std::string::npos);
     }
 
+    { // GR-025: seeker generations set reach and clutter resistance.
+        namespace mg = game_missile_guidance;
+        const auto seeker = [](int generation) {
+            nlohmann::json emission{{"rf_emission_mode", "active_radar"}, {"rf_emission_activation_phase", "terminal_acquisition"}};
+            if (generation) emission["seeker_generation"] = generation;
+            return mg::seeker_from_catalogue({{"seeker_emission", emission}}, 80.0);
+        };
+        check(mg::seeker_reach_nm(seeker(3), 1) == 25.0 && mg::seeker_reach_nm(seeker(3), 2) == 20.0);
+        check(mg::seeker_reach_nm(seeker(2), 4) == 5.0 && mg::seeker_reach_nm(seeker(0), 0) == 20.0);
+        check(mg::seeker_clutter_generation(seeker(4)) == 2 && mg::seeker_clutter_generation(seeker(2)) == 1 &&
+              mg::seeker_clutter_generation(seeker(0)) == 1);
+        bool refused = false;
+        try { seeker(7); } catch (const std::exception&) { refused = true; }
+        check(refused);
+        // Sea state 4 is 7 on the clutter table: net 5 leaves 40% of 25 nm.
+        Entity missile{}, ship{};
+        missile.id = 1; missile.is_missile = true; missile.heading_deg = 90.0; missile.missile_seeker = seeker(3);
+        ship.id = 2; ship.radar_signature = RadarSignature::Medium;
+        GameDetectionEnvironment rough{OperatingDomain::Air, OperatingDomain::Surface, true, 1.0, 1.0, 100.0};
+        rough.sea_state = 4;
+        ship.x_nm = 9.9; check(mg::seeker_look(missile, ship, rough, 0.0).has_value());
+        ship.x_nm = 10.1; check(!mg::seeker_look(missile, ship, rough, 0.0).has_value());
+    }
+    { // GR-025: SAMs against sea-skimmers, and torpedoes across the layer.
+        namespace we = game_weapon_employment;
+        const auto near = [](double a, double b) { return std::abs(a - b) < 1e-9; };
+        check(near(we::sam_hit_probability(0.7, 4, 560, true), 0.7) && near(we::sam_hit_probability(0.7, 4, 560, false, true), 0.5));
+        check(near(we::sam_hit_probability(0.7, 4, 560, false), 0.3) && near(we::sam_hit_probability(0.7, 60, 560, false), 0.7));
+        Simulation sim;
+        sim.thermal_layer = ThermalLayer::Moderate; // 50 m.
+        const auto depth_of = [&](std::vector<std::string> domains, bool submarine) {
+            MunitionProfile torpedo{}; torpedo.target_domains = std::move(domains);
+            return sim.torpedo_search_depth_m(torpedo, submarine);
+        };
+        check(depth_of({"subsurface"}, false) == 60.0 && depth_of({"surface", "subsurface"}, true) == 60.0);
+        check(depth_of({"surface", "subsurface"}, false) == 20.0);
+        // It dives below the layer, then hears a boat there at full range and
+        // one above at half range.
+        const auto acquired_at = [&](double boat_depth, double x) {
+            Simulation run; run.thermal_layer = ThermalLayer::Moderate;
+            Entity boat{}; boat.id = 2; boat.side = Side::Red; boat.is_submarine = true; boat.dp = boat.max_dp = 100;
+            boat.vertical.domain = OperatingDomain::Submerged; boat.vertical.depth_m = boat_depth; boat.x_nm = x;
+            Entity torpedo{}; torpedo.id = 3; torpedo.side = Side::Blue; torpedo.is_missile = true; torpedo.heading_deg = 90.0;
+            torpedo.speed_kts = 0.01; torpedo.fuel_remaining_nm = 5.0;
+            torpedo.vertical.domain = OperatingDomain::Submerged; torpedo.vertical.depth_m = 60.0;
+            torpedo.munition.kind = Munition::Torpedo; torpedo.munition.target_domains = {"subsurface"};
+            torpedo.munition.seeker_range_nm = 1.0; torpedo.missile_guidance = MissileGuidance::Search;
+            torpedo.missile_launch.bearing_only = true;
+            run.entities = {boat, torpedo};
+            for (int i = 0; i < 60 && run.entities[1].missile_guidance == MissileGuidance::Search; ++i) {
+                run.sim_time += 1.0; run.update_torpedo(run.entities[1], 1.0);
+            }
+            return run.entities[1].missile_guidance == MissileGuidance::Terminal;
+        };
+        check(acquired_at(100.0, 0.9) && !acquired_at(30.0, 0.9) && acquired_at(30.0, 0.45));
+        sim.thermal_layer = ThermalLayer::None;
+        check(depth_of({"subsurface"}, true) == 0.0);
+    }
     // GR-018 with GR-017: SAM height limits and climb, torpedo depth.
     {
         for (const double height : {2000.0, 8000.0}) {
@@ -5104,7 +5162,9 @@ int main() {
         }
         { // Page 5-19: a ship at 12 knots and a Noisy submarine at 10 knots.
             check(so::passive_zones(3, B::LMF, 10, 12) == 1 && so::passive_zones(3, B::VLF, 10, 12) == 2);
-            check(so::passive_zones(1, B::VLF, 5, 5) == 0 && so::passive_zones(-1, B::VLF, 35, 0) == 0);
+            // GR-025: Very Quiet starts a zone below Quiet.
+            check(so::passive_zones(2, B::VLF, 18, 5) == 1 && so::passive_zones(1, B::VLF, 18, 5) == 0);
+            check(so::passive_zones(1, B::VLF, 5, 5) == -1 && so::passive_zones(-1, B::VLF, 35, 0) == 0);
             check(so::active_zones(4, 5) == 1 && so::active_zones(4, 12) == 0 && so::active_zones(7, 12) == 2 && so::active_zones(2, 0) == 0);
             check(so::zone_at(30.0, 30.0) == 1 && so::zone_at(28.4, 30.0) == 0 && so::zone_at(62.9, 30.0) == 2 && so::zone_at(45.0, 30.0) == 0);
             Entity ship{}; ship.id = 7701; ship.speed_kts = 12.0;
@@ -5767,7 +5827,8 @@ int main() {
             return count / 4000.0;
         };
         check(hits(clear) == 1.0); // GR-020: a ship inside radar range is always seen.
-        auto rain = clear; rain.rain_clutter = 11; // Third generation: net 3, 60% of 20 nm.
+        missile.missile_seeker.generation = 5; // GR-025: resists clutter like a third-generation radar.
+        auto rain = clear; rain.rain_clutter = 11; // Net 3, 60% of 20 nm.
         check(hits(rain) == 1.0);
         target.x_nm = 12.1; check(hits(rain) == 0.0 && hits(clear) == 1.0); target.x_nm = 10.0;
         auto low = clear; low.horizon_nm = 9.0;

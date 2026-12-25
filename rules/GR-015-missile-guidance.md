@@ -41,9 +41,10 @@ A weapon with a `terminal_profile` cruises at `speed_kts` and `flight_altitude_m
 
 ## Seeker detection
 
-Each one-second scan evaluates ships with the shared radar rules: signature envelope, scenario visibility, game horizon from the missile's altitude (GR-001, GR-002), the GR-012 probability curve, the GR-004 rain factor and a deterministic roll. Terrain screens still do not apply to airborne paths (GR-004).
+Each one-second scan evaluates ships with the shared radar rules: signature envelope, scenario visibility, game horizon from the missile's altitude (GR-001, GR-002), the GR-012 probability curve, GR-020 clutter and a deterministic roll. Terrain screens still do not apply to airborne paths (GR-004).
 
-- Reach against a Large signature is `seeker_emission.seeker_range_nm`, or the terminal activation distance when it is not authored. Smaller signatures use the catalogue's existing envelope scaling.
+- With a `seeker_generation` and no authored range, reach follows the published table by generation and target size. Sea, rain and land clutter then shorten it as for a radar two generations older (GR-025). A seeker without a generation counts as generation 3 for clutter.
+- Otherwise reach against a Large signature is `seeker_emission.seeker_range_nm`, or the terminal activation distance when it is not authored. Smaller signatures use the catalogue's existing envelope scaling.
 - The field of view is 45 degrees either side of the heading.
 - Only surfaced targets are eligible.
 - A return must fall inside the search gate: 3 sigma of launch uncertainty (at least 3 nm) around the aim point or either side of the bearing line, plus 35 kt of possible target movement since launch.

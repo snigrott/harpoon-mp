@@ -43,6 +43,12 @@ inline int depth_band(double depth_m) {
     return band;
 }
 
+// Does the layer lie between two depths? It halves a torpedo's hearing (7.5.6).
+inline bool cross_layer(ThermalLayer layer, double depth_a_m, double depth_b_m) {
+    const double boundary = layer_depth_m(layer);
+    return layer != ThermalLayer::None && (depth_a_m > boundary) != (depth_b_m > boundary);
+}
+
 inline bool band_affected(ThermalLayer layer, AcousticBand band) {
     switch (layer) {
         case ThermalLayer::None: return false;
