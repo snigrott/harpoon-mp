@@ -7,14 +7,19 @@
     "original_id": null
   },
   "description": "Original Harpoon-MP gunnery test fixture for the historical Iowa-class gun battery.",
-  "notes": "Range, damage and ammunition units are deliberately simplified gameplay test values, not CMO or real-world performance data. 2026-12-25 data review: one salvo is a nine-gun broadside; 30 s is the CMO 1169 turret interval. Without a salvo size the engine reports the gun as out of ammunition. 2026-12-25 owner decision: 10 nm test range replaced with the CMO surface range of 12 nm (cmano-db.com ship 1169).",
+  "notes": "Range, damage and ammunition units are deliberately simplified gameplay test values, not CMO or real-world performance data. 2026-12-25 data review: one salvo is a nine-gun broadside; 30 s is the CMO 1169 turret interval. Without a salvo size the engine reports the gun as out of ammunition. 2026-12-25 owner decision: 10 nm test range replaced with the CMO surface range of 12 nm (cmano-db.com ship 1169). 2026-12-25 damage conversion (GR-026): damage is for three minutes of fire; test value: one shell of about 70 kg burster hits per successful salvo (6.5 x 70^(1/3) = 27 points), six salvos in three minutes.",
   "game_attributes": {
     "target_domains": [
       "surface"
     ],
     "min_range_nm": 0,
     "max_range_nm": 12,
-    "damage_dp": 40,
+    "damage_by_range": [
+      {
+        "to_nm": 12,
+        "damage_dp": 162
+      }
+    ],
     "caliber_mm": 406,
     "role": "gun",
     "fire_control": {

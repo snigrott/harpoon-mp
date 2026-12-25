@@ -127,7 +127,22 @@
             "number",
             "null"
           ],
-          "minimum": 0
+          "minimum": 0,
+          "description": "Harpoon V damage points for one hit. Guns use damage_by_range instead."
+        },
+        "damage_by_range": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Guns only. Harpoon V damage points for three minutes of fire by one or two barrels, nearest band first (GR-026).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["to_nm", "damage_dp"],
+            "properties": {
+              "to_nm": {"type": "number", "exclusiveMinimum": 0},
+              "damage_dp": {"type": "number", "minimum": 0}
+            }
+          }
         },
         "guidance": {
           "type": [

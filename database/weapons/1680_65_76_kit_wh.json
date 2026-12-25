@@ -12,7 +12,7 @@
     "url": "https://cmo-db.com/en/cmo/weapon/1680"
   },
   "description": "650mm Soviet heavyweight wake-homing anti-surface torpedo. The represented 65-76 Kit WH profile supports a low-speed long-range cruise and a high-speed shorter-range attack run.",
-  "notes": "CMO DB3000 weapon 1680 identifies the 65-76 Kit WH as a surface-targeting wake-homing torpedo. Performance envelope populated from the supplied reference profile: 30 kt cruise for approximately 100 km (54.0 nmi), or 50 kt maximum/attack speed for approximately 50 km (27.0 nmi). The 450 kg HE 65-76 DT warhead is the baseline represented here; the alternative 557 kg DST92 warhead is retained as a variant note, not silently merged into the baseline. Damage DP is a derived Harpoon-MP estimate using 450 kg HE at TNT equivalence 1.0 and the project's existing damage conversion (approximately 93 DP), not a claimed CMO damage value. 2026-12-25 rules audit: 80% hit chance (GR-017); 1 nm seeker range (GR-017).",
+  "notes": "CMO DB3000 weapon 1680 identifies the 65-76 Kit WH as a surface-targeting wake-homing torpedo. Performance envelope populated from the supplied reference profile: 30 kt cruise for approximately 100 km (54.0 nmi), or 50 kt maximum/attack speed for approximately 50 km (27.0 nmi). The 450 kg HE 65-76 DT warhead is the baseline represented here; the alternative 557 kg DST92 warhead is retained as a variant note, not silently merged into the baseline. 2026-12-25 rules audit: 80% hit chance (GR-017); 1 nm seeker range (GR-017). 2026-12-25 damage conversion (GR-026): damage estimate, 13.7 x 450^(1/3) for its 450 kg charge.",
   "game_attributes": {
     "target_domains": [
       "surface"
@@ -38,7 +38,7 @@
       "notes": "Wake-homing torpedo uses its own wake seeker after launch and does not require radar illumination or a shipboard FCR. Launch datum, target course, and wake-acquisition constraints are not represented in the current record; BOL capability is not established."
     },
     "speed_kts": 30,
-    "damage_dp": 93,
+    "damage_dp": 105,
     "range_speed_profile": [
       {
         "speed_kts": 30,
@@ -91,12 +91,12 @@
   },
   "derived_attributes": {
     "damage_points": {
-      "formula": "12.1 * (W_kg * TNT_equivalence)^(1/3)",
+      "formula": "13.7 * (W_kg * TNT_equivalence)^(1/3)",
       "charge_weight_kg": 450,
       "tnt_equivalence": 1,
-      "damage_points": 93,
+      "damage_points": 105,
       "confidence": "estimated",
-      "note": "450^(1/3) × 12.1 = 92.7, rounded to 93 DP. Game damage estimate for baseline 65-76 DT warhead; not a CMO-reported DP value."
+      "note": "450^(1/3) × 13.7 = 105.0. Game damage estimate for baseline 65-76 DT warhead; not a CMO-reported DP value."
     }
   }
 }

@@ -5,7 +5,7 @@
     "system": "Harpoon-MP",
     "original_id": null
   },
-  "notes": "Project 1234.1 rocket cutter Rassvet as fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Length and damage points (160) are CMO values for platform 68, seen in a search result for a mirror site that is offline. Loads marked as estimates are not on the sheet. harpoon_v holds the published points for the planned conversion.",
+  "notes": "Project 1234.1 rocket cutter Rassvet as fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Length is a CMO value for platform 68, seen in a search result for a mirror site that is offline. Loads marked as estimates are not on the sheet. harpoon_v holds the published points for the planned conversion. 2026-12-25 damage conversion (GR-026): damage points from the published Harpoon V sheet.",
   "class_name": "Nanuchka III / Project 1234.1",
   "ship_type": "Guided Missile Corvette",
   "operator_country": "Soviet Union",
@@ -127,7 +127,7 @@
   "game_attributes": {
     "game_horizon_category": "corvette",
     "max_speed_kts": 32,
-    "damage_points": 160,
+    "damage_points": 47,
     "acoustic_model": {
       "passive_noise_class": "noisy",
       "propulsion_type": "diesel",

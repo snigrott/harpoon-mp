@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/153"
   },
-  "notes": "Original Project 1144 Kirov reference fit from CMO DB3000 platform record 153. Kirov historically commissioned in 1980 and was renamed Admiral Ushakov in 1992. The CMO record's Year Commissioned field displays 1984; this is retained separately as the CMO configuration/reference year rather than replacing the historical commissioning date. This is the original Project 1144 fit, not a later Project 1144.2 refit. Sensor group parent records are not listed as additional physical sensors; only their physical radar/visual/laser components are associated with the platform to prevent duplicate runtime detections. CMO platform record 153 remains the selected representative configuration. Research-only public class-context block removed; concise provenance remains in source and notes. The 1984 Kirov representative now carries three Ka-25PL/Hormone A helicopters. Project 1144 sources describe the early fit as three Ka-25s; later Ka-27 variants could reduce the embarked complement to two. 2026-12-25 data review: added AK-100, AK-630M and PK-2 decoys, which existed only as empty mounts; SET-65M load filled from the 10-round CMO magazine. 2026-12-25 owner decision: damage points 29,100 was a typo; 2,910 is the CMO value for sister ship Kalinin (platform 151). Full missile loads: 96 SA-N-6, 40 SA-N-4, 14 SS-N-14 (Wikipedia, Kirov-class battlecruiser).",
+  "notes": "Original Project 1144 Kirov reference fit from CMO DB3000 platform record 153. Kirov historically commissioned in 1980 and was renamed Admiral Ushakov in 1992. The CMO record's Year Commissioned field displays 1984; this is retained separately as the CMO configuration/reference year rather than replacing the historical commissioning date. This is the original Project 1144 fit, not a later Project 1144.2 refit. Sensor group parent records are not listed as additional physical sensors; only their physical radar/visual/laser components are associated with the platform to prevent duplicate runtime detections. CMO platform record 153 remains the selected representative configuration. Research-only public class-context block removed; concise provenance remains in source and notes. The 1984 Kirov representative now carries three Ka-25PL/Hormone A helicopters. Project 1144 sources describe the early fit as three Ka-25s; later Ka-27 variants could reduce the embarked complement to two. 2026-12-25 data review: added AK-100, AK-630M and PK-2 decoys, which existed only as empty mounts; SET-65M load filled from the 10-round CMO magazine. Full missile loads: 96 SA-N-6, 40 SA-N-4, 14 SS-N-14 (Wikipedia, Kirov-class battlecruiser). 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v.",
   "class_name": "Project 1144 Orlan",
   "hull_number": null,
   "ship_type": "Nuclear Powered Guided Missile Cruiser",
@@ -392,7 +392,7 @@
   ],
   "game_attributes": {
     "game_horizon_category": "cruiser",
-    "damage_points": 2910,
+    "damage_points": 644,
     "max_speed_kts": 31,
     "acoustic_model": {
       "passive_noise_class": "loud",

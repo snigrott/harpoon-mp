@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/1769"
   },
-  "notes": "Representative FFG-7 Oliver Hazard Perry short-hull profile using CMO DB3000 platform record 1769 (2001-2003 reference configuration). Sensor and launcher variants follow that platform record; weapon catalogue entries are reused where verified, with unresolved payloads kept explicit. Duplicate magazine and datalink summaries were removed from characteristics; equipment_fit is the single source for those inventories. The short-hull FFG-7 now carries one SH-2F LAMPS I helicopter. Do not substitute the SH-60B LAMPS III complement used by long-hull Perry ships. 2026-12-25 data review: operator code 2101 replaced with United States; SM-2MR corrected to SM-1MR Blk VIB (CMO platform 1769).",
+  "notes": "Representative FFG-7 Oliver Hazard Perry short-hull profile using CMO DB3000 platform record 1769 (2001-2003 reference configuration). Sensor and launcher variants follow that platform record; weapon catalogue entries are reused where verified, with unresolved payloads kept explicit. Duplicate magazine and datalink summaries were removed from characteristics; equipment_fit is the single source for those inventories. The short-hull FFG-7 now carries one SH-2F LAMPS I helicopter. Do not substitute the SH-60B LAMPS III complement used by long-hull Perry ships. 2026-12-25 data review: operator code 2101 replaced with United States; SM-2MR corrected to SM-1MR Blk VIB (CMO platform 1769). 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v.",
   "class_name": "Oliver Hazard Perry",
   "hull_number": "FFG 7",
   "ship_type": "Guided Missile Frigate",
@@ -321,7 +321,7 @@
   "game_attributes": {
     "game_horizon_category": "frigate",
     "max_speed_kts": 29,
-    "damage_points": 345,
+    "damage_points": 143,
     "acoustic_model": {
       "passive_noise_class": "quiet",
       "propulsion_type": "gas_turbine",

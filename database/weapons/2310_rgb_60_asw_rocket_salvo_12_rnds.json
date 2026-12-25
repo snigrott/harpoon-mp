@@ -14,7 +14,7 @@
     "min_range_nm": 0.2,
     "max_range_nm": 3.1,
     "speed_kts": 600,
-    "damage_dp": 35,
+    "damage_dp": 18,
     "guidance": "Unguided ballistic",
     "fire_control": {
       "status": "partial",
@@ -34,5 +34,5 @@
     "role": "asw",
     "radar_signature": "very_small"
   },
-  "notes": "2026-12-25 data review: role added; director_required set to false. The RBU-6000 is laid on a sonar-derived datum, not by a radar director, and director checks look only at radars, so every carrier raised a false fit warning. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile."
+  "notes": "2026-12-25 data review: role added; director_required set to false. The RBU-6000 is laid on a sonar-derived datum, not by a radar director, and director checks look only at radars, so every carrier raised a false fit warning. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile. 2026-12-25 damage conversion (GR-026): damage estimate, the rulebook figure of 20 for a direct hit by the RBU-1200 scaled by the cube root of warhead weight, 23 to 32 kg (Wikipedia, RBU-6000 and RBU-1200)."
 }

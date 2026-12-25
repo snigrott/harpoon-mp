@@ -49,7 +49,7 @@
       "run_nm": 5.9
     },
     "radar_signature": "very_small",
-    "damage_dp": 88
+    "damage_dp": 52
   },
   "harpoon_v": {
     "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
@@ -63,5 +63,5 @@
       "warhead": "5 kT W44"
     }
   },
-  "notes": "Range, speed and payload: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. The torpedo's 5.9 nm run is its published 12,000 yards. PROVISIONAL: 400 m flight height copies the catalogue's Metel. Damage is the torpedo's."
+  "notes": "Range, speed and payload: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. The torpedo's 5.9 nm run is its published 12,000 yards. PROVISIONAL: 400 m flight height copies the catalogue's Metel. Damage is the torpedo's. 2026-12-25 damage conversion (GR-026): damage the torpedo's published figure."
 }
