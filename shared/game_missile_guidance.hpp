@@ -166,8 +166,7 @@ inline std::optional<double> gate_offset(const MissileLaunchSolution& launch,
 }
 
 // One seeker look at one ship, through the ordinary radar detection path:
-// signature envelope, scenario visibility, game horizon, rain probability
-// factor and a deterministic roll per target, missile and scan.
+// signature envelope, scenario visibility, game horizon and clutter.
 template<class Missile, class Target>
 std::optional<RadarObservation> seeker_look(const Missile& missile, const Target& target,
         const GameDetectionEnvironment& environment, double now_sec) {

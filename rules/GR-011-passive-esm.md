@@ -2,6 +2,8 @@
 
 # GR-011 — Passive ESM and contact fusion
 
+> **Changed by [GR-020](GR-020-radar-and-esm-detection.md):** receiver multipliers, emitter modifiers, detection chance and bearing error now follow Harpoon V 5.3. The older values below are superseded; custody, fusion and fix stability still apply.
+
 Adopted 2026-12-17 for version-2.4, [issue #8](https://github.com/snigrott/harpoon-mp/issues/8). Receiver-generation horizon multipliers follow Harpoon V section 4.3; the Basic/Standard/Enhanced mapping and emitter-profile factors are explicit Harpoon-MP design choices, not equipment calibration.
 
 ## Operating relationship
@@ -100,8 +102,8 @@ Each observing platform maintains its own contact custody record for every targe
    each width. Divide by the square roots of 1 minus and 1 plus the absolute
    cosine of the crossing angle for major and minor axes. This equal-weight
    covariance approximation lets the client recover the long axis from the
-   axial mean of both bearings. The optional dotted guide remains fixed at one
-   degree in v6.
+   axial mean of both bearings. The optional dotted guide shows each
+   bearing's reported error (GR-020).
 6. A single bearing has a plot anchor only. A valid pair supports positional
    quality at most. Neither identifies the platform or assigns affiliation.
    Keep the reporting radar primary between scans without refreshing its

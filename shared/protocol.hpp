@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 20;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 21;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -233,6 +233,8 @@ struct TrackState {
     // Side-owned receiver provenance for display-only line continuity.
     uint32_t esm_observer1_id = 0, esm_observer2_id = 0;
     int32_t esm_receiver1_id = 0, esm_receiver2_id = 0;
+    float esm_bearing_error_deg = 0.0f, esm_bearing2_error_deg = 0.0f; // Half-widths.
+    char emitter[32]{}; // Radar type named by ESM; empty when unknown.
     float esm_lob_max_range_nm;
     float esm_bearing2_deg;
     float esm_bearing2_origin_x_nm;

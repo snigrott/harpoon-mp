@@ -64,7 +64,7 @@ ctest --test-dir build --output-on-failure
 
 ## Gotchas that docs get wrong
 
-- Protocol versions quoted in 2.4 and earlier docs are stale; do not quote the number in current docs. Trust `shared/protocol.hpp`: `NETWORK_PROTOCOL_VERSION` is currently `19`. Server and desktop clients must be rebuilt together to match.
+- Protocol versions quoted in 2.4 and earlier docs are stale; do not quote the number in current docs. Trust `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`. Server and desktop clients must be rebuilt together to match.
 - Many docs and `rules/README.md`, `docs/SCENARIO_JSON_REFERENCE.md`, `database/ships/CLASS_PROFILE_POLICY.md` still say `version-2.4`/2.4 in headers. The code and branch are `version-2.5`; verify against code, treat 2.2/2.3 docs as history.
 - `CMakeLists.txt` still declares `project(... VERSION 2.4)` while the active line is 2.5.
 

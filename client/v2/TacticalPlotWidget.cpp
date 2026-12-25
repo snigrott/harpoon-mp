@@ -586,17 +586,17 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         const double lobNm = bearing_line_nm(t);
         const bool firstLive = !historical &&
             (otherBearing ? t.solution_age_sec <= 30.0f : t.esm_live_bearing_count >= 1);
-        auto drawBearing = [&](double x, double y, double degrees, bool live) {
+        auto drawBearing = [&](double x, double y, double degrees, double errorDeg, bool live) {
             const QPointF origin = worldToScreen(x, y);
             const double br = degrees * Pi / 180.0;
             const QPointF end = worldToScreen(x + lobNm * std::sin(br), y + lobNm * std::cos(br));
             p.setPen(QPen(geometryColor(live ? 1.0 : 0.55), live ? 1.8 : 1.3, Qt::SolidLine));
             p.drawLine(origin, end);
-            // Keep the existing game-only angular uncertainty guide, distinct
+            // Angular uncertainty reported for this bearing (GR-020), distinct
             // from the center line and the positional uncertainty area.
             if (show_bearing_error_boundaries(t, contactDisplayOptions_))
             for (double sign : {-1.0, 1.0}) {
-                const double edgeAngle = br + sign * Pi / 180.0;
+                const double edgeAngle = br + sign * (errorDeg > 0.0 ? errorDeg : 1.0) * Pi / 180.0;
                 const QPointF edge = worldToScreen(x + lobNm * std::sin(edgeAngle),
                                                   y + lobNm * std::cos(edgeAngle));
                 p.setPen(QPen(geometryColor(live ? 0.55 : 0.30), 1.0, Qt::DotLine));
@@ -606,10 +606,10 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         };
         // A remaining live first LOB may coexist with a retained passive fix.
         const QPointF labelPos = drawBearing(firstBearing.x, firstBearing.y,
-            firstBearing.degrees, firstLive);
+            firstBearing.degrees, otherBearing ? 0.0 : t.esm_bearing_error_deg, firstLive);
         if (t.esm_bearing_count >= 2)
             drawBearing(secondBearing.x, secondBearing.y,
-                secondBearing.degrees, !historical && t.esm_live_bearing_count >= 2);
+                secondBearing.degrees, t.esm_bearing2_error_deg, !historical && t.esm_live_bearing_count >= 2);
         if (bearingOnly) {
             // Affiliation remains independent of sensor geometry.
             QStringList lines{QString::fromStdString(fullLabel ? map_contact_name(t, historical)

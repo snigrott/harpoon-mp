@@ -2,6 +2,7 @@
 
 #include "game_horizon.hpp"
 #include "game_acoustic_layer.hpp"
+#include "game_radar_altitude.hpp"
 #include <algorithm>
 #include <optional>
 #include <limits>
@@ -13,18 +14,16 @@
 
 // GR-004: authored game conditions and abstract map screens. These are
 // gameplay modifiers, not physical RF, meteorological or terrain data.
-// The radar factor is interpreted by context: weather uses it as a detection-
-// probability multiplier; terrain uses it as a path-specific envelope factor
-// (zero means a hard obstruction). ESM factors continue to restrict ESM reach.
+// Path-specific envelope factors; a radar factor of zero is a hard obstruction.
 struct GameSensorFactors {
     double radar = 1.0;
     double esm = 1.0;
-    double visual = 1.0; // Scales sighting range.
 };
 
 struct GameTerrainScreen {
     double min_x_nm, max_x_nm, min_y_nm, max_y_nm;
     GameSensorFactors factors;
+    int land_clutter = 0; // GR-020: value for shipboard surface-search radars.
 
     // Intersection in the fictional scenario's flat map coordinates.
     // A boundary touch is inclusive; no geographic/elevation data is used.
@@ -62,6 +61,7 @@ struct GameVerticalState {
     // uncapped air-search envelope; do not invent altitude for them.
     std::optional<double> altitude_m;
     bool em_mast_deployed = false;
+    double mast_exposed_sec = 0.0; // How long the mast has been up.
     double depth_m = 0.0; // Submarines only; positive down.
     // GR-018 vertical order and motion; elevation is negative below the sea.
     std::optional<double> ordered_elevation_m;
@@ -90,26 +90,38 @@ struct GameDetectionEnvironment {
     bool electromagnetic_path;
     double radar_terrain;
     double esm_terrain;
-    double radar_weather;
     double horizon_nm;
     double radar_visibility_scale = 1.0;
     double radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
-    double esm_weather = 1.0;
     // Eyesight needs no antenna mast, so it has its own path and horizon.
     bool visual_path = false;
     double visual_horizon_nm = std::numeric_limits<double>::infinity();
-    double visual_weather = 1.0;
     // GR-018 stage 2. Height data is absent for legacy air units without altitude.
     int sea_state = 0;
     bool target_very_low = false;
     double height_difference_m = 0.0;
     ThermalLayer thermal_layer = ThermalLayer::None; // GR-018 stage 3.
+    // GR-020 radar and ESM.
+    int rain_clutter = 0;
+    int land_clutter = 0;
+    double ducted_horizon_nm = 0.0; // Zero when this observer cannot use a duct.
+    int radar_size_step = 0;        // Aircraft in company look one or two sizes larger.
+    bool target_low = false;
+    double relative_bearing_deg = 0.0;
+    // GR-021 visual detection. Visibility already includes lighting and motion.
+    double visibility_percent = 100.0;
+    bool night = false;
+    bool visually_held = false;  // This platform saw the target on its last looks.
+    double sight_bonus = 0.0;    // Cueing and background, added to the chance.
+    int visual_group = 1;        // Formations are seen two or three times as far.
+    bool submarine_hull = false; // From the air: hull seen below the surface.
 
     double radar_range(double envelope) const {
         return std::min(envelope * radar_visibility_scale, radar_visibility_limit_nm);
     }
-    double esm_range(double envelope) const {
-        return envelope * esm_weather;
+    // Surface and low-altitude search radars can use a duct; upward beams cannot.
+    double radar_horizon(bool can_use_duct) const {
+        return can_use_duct ? std::max(horizon_nm, ducted_horizon_nm) : horizon_nm;
     }
 };
 
@@ -152,8 +164,9 @@ struct GameSensorEnvironment {
     }
 
     std::string rain = "none";
-    GameSensorFactors weather{};
     std::vector<GameTerrainScreen> terrain_screens;
+    game_radar_altitude::RadarDuct duct = game_radar_altitude::RadarDuct::None;
+    double duct_max_antenna_m = 0.0; // Tallest antenna inside an evaporative duct.
 
     static GameSensorEnvironment parse(const nlohmann::json& config) {
         GameSensorEnvironment result;
@@ -161,11 +174,22 @@ struct GameSensorEnvironment {
         if (!config.is_object())
             throw std::runtime_error("game_sensor_environment must be an object");
         result.rain = config.value("rain", std::string("none"));
-        if (result.rain == "none") result.weather = {1.0, 1.0, 1.0};
-        else if (result.rain == "light") result.weather = {0.90, 0.95, 0.70};
-        else if (result.rain == "moderate") result.weather = {0.75, 0.85, 0.40};
-        else if (result.rain == "heavy") result.weather = {0.50, 0.70, 0.20};
-        else throw std::runtime_error("unknown game rain category: " + result.rain);
+        if (result.rain != "none" && result.rain != "light" && result.rain != "moderate" &&
+            result.rain != "heavy" && result.rain != "torrential")
+            throw std::runtime_error("unknown game rain category: " + result.rain);
+        const std::string duct_name = config.value("radar_duct", std::string("none"));
+        if (duct_name == "evaporative" || duct_name == "surface") {
+            if (result.rain != "none") throw std::runtime_error("no radar_duct can form in rain");
+            result.duct = duct_name == "surface" ? game_radar_altitude::RadarDuct::Surface
+                                                 : game_radar_altitude::RadarDuct::Evaporative;
+            const std::string size = config.value("radar_duct_size", std::string("small"));
+            if (size == "periscope") result.duct_max_antenna_m = 5.0;
+            else if (size == "very_small") result.duct_max_antenna_m = 15.0;
+            else if (size == "small") result.duct_max_antenna_m = 27.0;
+            else if (size == "medium") result.duct_max_antenna_m = 34.0;
+            else if (size == "large") result.duct_max_antenna_m = 1000.0;
+            else throw std::runtime_error("unknown radar_duct_size: " + size);
+        } else if (duct_name != "none") throw std::runtime_error("unknown radar_duct: " + duct_name);
         const auto screens = config.value("terrain_screens", nlohmann::json::array());
         if (!screens.is_array())
             throw std::runtime_error("game terrain_screens must be an array");
@@ -183,12 +207,28 @@ struct GameSensorEnvironment {
                 read_number(screen, "min_y_nm"), read_number(screen, "max_y_nm"),
                 {read_number(screen, "radar_scale"), read_number(screen, "esm_scale")}
             };
+            if (screen.contains("land_clutter"))
+                entry.land_clutter = game_radar_altitude::land_clutter(screen.at("land_clutter").get<std::string>());
             if (entry.min_x_nm >= entry.max_x_nm || entry.min_y_nm >= entry.max_y_nm ||
                 entry.factors.radar < 0 || entry.factors.radar > 1 ||
                 entry.factors.esm < 0 || entry.factors.esm > 1)
                 throw std::runtime_error("invalid game terrain bounds or factor");
             result.terrain_screens.push_back(entry);
         }
+        return result;
+    }
+
+    // 5.2.9.3: land within 5 degrees of the target's bearing, in front of or
+    // behind it, out to the given reach.
+    int land_clutter(double x0, double y0, double x1, double y1, double reach_nm) const {
+        int result = 0;
+        const double bearing = std::atan2(x1 - x0, y1 - y0);
+        for (const auto& screen : terrain_screens)
+            if (screen.land_clutter > result)
+                for (const double offset : {-0.0873, 0.0, 0.0873})
+                    if (screen.intersects(x0, y0, x0 + reach_nm * std::sin(bearing + offset),
+                            y0 + reach_nm * std::cos(bearing + offset)))
+                        result = screen.land_clutter;
         return result;
     }
 

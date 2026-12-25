@@ -225,7 +225,7 @@ json track_json(const TrackState& t) {
       {"uncertainty_major_nm",t.uncertainty_major_nm},{"uncertainty_minor_nm",t.uncertainty_minor_nm},
       {"bearing_origin_x_nm",t.bearing_origin_x_nm},{"bearing_origin_y_nm",t.bearing_origin_y_nm},
       {"esm_bearing_count",t.esm_bearing_count},{"esm_live_bearing_count",t.esm_live_bearing_count},
-      {"esm_lob_max_range_nm",t.esm_lob_max_range_nm},{"esm_bearing2_deg",t.esm_bearing2_deg},
+      {"esm_bearing_error_deg",t.esm_bearing_error_deg},{"esm_bearing2_error_deg",t.esm_bearing2_error_deg},{"emitter",safe(t.emitter,sizeof(t.emitter))},{"esm_lob_max_range_nm",t.esm_lob_max_range_nm},{"esm_bearing2_deg",t.esm_bearing2_deg},
       {"esm_bearing2_origin_x_nm",t.esm_bearing2_origin_x_nm},{"esm_bearing2_origin_y_nm",t.esm_bearing2_origin_y_nm},
       {"x_nm",t.x_nm},{"y_nm",t.y_nm},{"heading_deg",t.heading_deg},{"speed_kts",t.speed_kts},
       {"missile_impact_sec",t.missile_estimated_impact_sec},

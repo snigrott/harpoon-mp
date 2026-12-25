@@ -14,12 +14,12 @@
     "active": false,
     "passive": true,
     "esm_generation": "standard",
-    "bearing_error_deg": 1.0
+    "bearing_error_deg": 13
   },
   "source_parameters": {
     "scan_interval_sec": 20,
     "max_detection_range_nm": 500,
     "notes": "CMO DB3000 sensor record 1949; ELINT receiver."
   },
-  "notes": "2026-12-25 rules audit: standard receiver generation and 1 degree bearing error (GR-011 defaults)."
+  "notes": "2026-12-25 rules audit: standard receiver generation (GR-011 default); bearing error follows GR-020."
 }

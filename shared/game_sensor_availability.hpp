@@ -22,6 +22,10 @@ struct RadarSensorRuntime {
     bool air_search = false;
     bool height_finding = false; // 3D radar: measures the height of air contacts.
     int generation = 3; // Harpoon V clutter-resistance generation.
+    bool low_altitude_search = false; // Sees sea-skimmers without extra clutter.
+    bool isar = false;                // Twice as likely to pick out a periscope.
+    double arc_deg = 360.0;           // Centred on the platform's heading.
+    double guiding_until_sec = -1.0;  // A director transmits only while it controls a weapon.
     // Director roles are separate from broad-area search capability.
     bool fire_control_director = false;
     std::vector<std::string> fire_control_roles;
@@ -54,6 +58,7 @@ struct ESMReceiverRuntime {
     bool scan_due = false;
     bool schedule_unavailable = false;
     game_esm::Generation generation = game_esm::Generation::Standard;
+    bool warning_only = false; // Radar warning receiver: hears weapon radars, not search radars.
     // False for HF/DF-only sets: they cover communication bands, which are not
     // modelled, and must never hear a radar.
     bool radar_band = true;
@@ -65,6 +70,7 @@ struct VisualSensorRuntime {
     char name[48]{};
     double max_range_nm = 0.0; // Fitted optic's catalogued limit; 0 means none.
     bool lookout = true;       // Needs people on deck; optics also work through a periscope.
+    bool night_vision = false; // Low-light television.
     double scan_interval_sec = 10.0;
     double next_scan_sec = -1.0;
     double scheduled_scan_sec = -1.0;
@@ -96,7 +102,8 @@ struct ActiveEmitter {
     uint32_t target_id = 0;
     int transmitter_sensor_id = 0;
     game_esm::Emission profile = game_esm::Emission::Standard;
-    double detectability_factor = 1.0;
+    bool weapon_radar = false; // Seekers and directors controlling a weapon are always heard.
+    std::string name;
 };
 
 struct ActiveSonarEmitter {
@@ -290,8 +297,7 @@ Phase prepare(Platforms& platforms, const std::vector<GamePlatformEnvironment>& 
             if (platform.alive && platform.missile_seeker_emitting &&
                 conditions.electromagnetic_exposed) {
                 phase.radar_emissions[platform.id].push_back({platform.id, 0,
-                    game_esm::Emission::Standard,
-                    game_esm::emission_factor(game_esm::Emission::Standard)});
+                    game_esm::Emission::Standard, true, "Missile seeker"});
             }
             continue;
         }
@@ -300,19 +306,17 @@ Phase prepare(Platforms& platforms, const std::vector<GamePlatformEnvironment>& 
             const bool emitting = radar_ready && radar_transmitting(platform, radar);
             schedule_scan(radar, emitting, now_sec);
             // Emission is independent of the receiver's scan cadence.
-            if (emitting) {
-                const double factor = game_esm::emission_factor(radar.emission);
-                if (factor > 0.0)
-                    phase.radar_emissions[platform.id].push_back({platform.id,
-                        radar.sensor_id, radar.emission, factor});
-            }
+            const bool director = radar.fire_control_director && !radar.surface_search && !radar.air_search;
+            const bool guiding = radar.guiding_until_sec >= now_sec;
+            if (emitting && (!director || guiding))
+                phase.radar_emissions[platform.id].push_back({platform.id,
+                    radar.sensor_id, radar.emission, radar.fire_control_director && guiding, radar.name});
         }
         // Legacy in-memory game fixtures retain their synthetic emitter.
         if (radar_ready && platform.radars.empty() && platform.platform_source_id == 0 &&
             platform.radar_active)
             phase.radar_emissions[platform.id].push_back({platform.id, 0,
-                game_esm::Emission::Standard,
-                game_esm::emission_factor(game_esm::Emission::Standard)});
+                game_esm::Emission::Standard, false, {}});
 
         for (auto& receiver : platform.esm_receivers) {
             schedule_scan(receiver, electromagnetic, now_sec);

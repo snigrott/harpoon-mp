@@ -106,8 +106,15 @@
           "enum": [
             "basic",
             "standard",
-            "enhanced"
-          ]
+            "enhanced",
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "description": "Harpoon V ES generation (GR-020). basic, standard and enhanced mean 1, 2 and 3."
         },
         "bearing_error_deg": {
           "type": "number",
@@ -118,13 +125,20 @@
           "enum": [
             "reduced",
             "navigation",
-            "standard"
+            "standard",
+            "long_range_air_search"
           ]
         },
         "engagement_channels": {
           "type": "integer",
           "minimum": 1,
           "description": "GR-017: targets one fire-control director can guide weapons on at the same time. Default 1; multiplied by the platform fit quantity."
+        },
+        "arc_deg": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 360,
+          "description": "Radar coverage centred on the platform's heading (GR-020). Default 360."
         },
         "radar_generation": {
           "type": "integer",
