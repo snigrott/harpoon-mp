@@ -1,12 +1,13 @@
 # Running Harpoon MP 2.5
 
-This guide covers the simulation server, Qt desktop clients and integrated browser gateway. Run commands from the repository root after following [BUILDING.md](BUILDING.md).
+This guide covers the simulation server, Qt desktop clients and integrated browser gateway. Run commands from the repository root after following [BUILDING.md](BUILDING.md). Windows users can start with the [Windows 11 guide](WINDOWS.md); the `./build/...` commands below also work in PowerShell.
 
 ## Executables and ports
 
 - `build/sim_server` — authoritative simulation server.
 - `build/sim_client` — Qt desktop client.
 - `build-web-gateway/harpoon_web_gateway` — independent browser gateway.
+- On Windows these are `build\sim_server.exe`, `build\sim_client.exe` and `build-web-gateway\harpoon_web_gateway.exe`.
 - Simulation server: ENet/UDP **7777**.
 - Browser gateway: HTTP/WebSocket/TCP **8088** by default.
 - Browser WebSocket endpoint: `/ws`; health endpoint: `/health`.
@@ -22,7 +23,7 @@ Start desktop clients in separate terminals:
 - `./build/sim_client red 127.0.0.1`
 - `./build/sim_client neutral 127.0.0.1`
 
-The client defaults to BLUE and localhost. For remote clients, replace the host with the server's reachable hostname/IP and permit UDP 7777 through the server firewall. Server and desktop clients must use matching protocol versions (v12 on the 2.5 baseline).
+The client defaults to BLUE and localhost. For remote clients, replace the host with the server's reachable hostname/IP and permit UDP 7777 through the server firewall. Server and desktop clients must be built from the same version. The protocol version is `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`.
 
 ## Browser gateway
 
@@ -47,15 +48,15 @@ Browser JSON envelope is API v1. Keep protocol-specific translation in `web-gate
 
 ## Integrated local session
 
-On Debian/Linux and macOS, the recommended workflow is `./build_and_run.sh`. It:
-1. Requires a clean Git working tree and a named branch (not detached HEAD).
-2. Fetches and fast-forward-pulls `version-2.5`; it refuses to run on another branch.
+On Debian/Linux and macOS, the recommended workflow is `./build_and_run.sh`; on Windows it is `.\build_and_run.cmd`. It:
+1. Requires a clean Git working tree on `version-2.5`.
+2. Fetches and fast-forward-pulls `version-2.5`; it refuses to run on another branch or a detached HEAD.
 3. Clean-builds desktop/server and standalone gateway.
 4. Runs registered CTest regression tests.
 5. Starts the browser gateway, desktop clients and simulation server; server remains in foreground for its dashboard.
 6. Stops gateway and clients when the foreground server session ends.
 
-The launcher requires `git`, `cmake` and `curl`; macOS additionally requires Homebrew Qt and OpenSSL 3. It refuses to overwrite local work or silently reconcile divergent branches.
+The launcher requires `git`, `cmake` and `curl`; macOS additionally requires Homebrew Qt and OpenSSL 3. Windows needs Visual Studio and a Qt MSVC kit instead of `curl`. It refuses to overwrite local work or silently reconcile divergent branches.
 
 Gateway environment overrides:
 
@@ -68,7 +69,7 @@ Gateway environment overrides:
 | `WEB_GATEWAY_ALLOWED_HOSTS` | empty | Comma-separated extra browser hostnames |
 | `SIM_SERVER_BIND` | `0.0.0.0` | Simulation listen address; `127.0.0.1` for this computer only |
 
-For trusted LAN-only access, `WEB_GATEWAY_BIND=0.0.0.0 ./build_and_run.sh` listens on all interfaces. Restrict access with firewall/VPN policy.
+For trusted LAN-only access, `WEB_GATEWAY_BIND=0.0.0.0 ./build_and_run.sh` listens on all interfaces. Restrict access with firewall/VPN policy. In PowerShell, set `$env:WEB_GATEWAY_BIND = "0.0.0.0"` before running `.\build_and_run.cmd`.
 
 ## Security limitations
 
@@ -86,6 +87,7 @@ Use executable-specific process names:
 - `pkill -x sim_server 2>/dev/null || true`
 - `pkill -x sim_client 2>/dev/null || true`
 - `pkill -x harpoon_web_gateway 2>/dev/null || true`
+- Windows PowerShell: `Stop-Process -Name sim_server, sim_client, harpoon_web_gateway -ErrorAction SilentlyContinue`
 
 ## Server command line
 
@@ -96,5 +98,7 @@ With no scenario argument, the server loads `scenarios/default.json`. Use `--dat
 ## Remote multiplayer
 
 On the server computer, run `./build/sim_server scenarios/default.json`. On desktop clients run `./build/sim_client blue SERVER_IP` and `./build/sim_client red SERVER_IP`. Permit UDP 7777 to the server. For browser clients on another machine, permit TCP 8088 only on a trusted LAN/VPN or terminate TLS/authentication at a reverse proxy.
+
+On a Windows host, allow the server through Windows Defender Firewall when prompted, for private networks only. If no prompt appears, run this once in an administrator PowerShell: `New-NetFirewallRule -DisplayName "Harpoon MP server" -Direction Inbound -Protocol UDP -LocalPort 7777 -Profile Private -Action Allow`. Local play needs no rule.
 
 Server logs are written under `logs/`; fatal-signal diagnostics use `logs/harpoon-crash.log`. The foreground server renders its ANSI dashboard in a sufficiently large interactive terminal. Press Ctrl-C to stop the server.

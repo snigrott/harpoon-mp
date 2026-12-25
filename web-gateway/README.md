@@ -12,39 +12,39 @@ The gateway connects to the simulation as a normal ENet client, using the existi
 
 The browser talks only to the gateway's versioned JSON message boundary. Changes to the simulation's internal implementation do not require browser changes as long as this gateway JSON contract remains stable. The gateway can evolve independently to map new backend capabilities into that contract.
 
-## Build (Debian 13)
+## Build
 
-Install the standalone module's build dependencies:
+CMake fetches ENet 1.3.18 and nlohmann/json 3.11.3. OpenSSL 3 is used only for the WebSocket upgrade handshake; Windows uses its built-in SHA-1 instead. Run these commands from the repository root. Full setup for each platform is in [BUILDING.md](../docs/BUILDING.md) and, for Windows, [WINDOWS.md](../docs/WINDOWS.md).
+
+Debian/Linux:
 
 ```sh
 sudo apt update
 sudo apt install -y build-essential cmake git libssl-dev
-```
-
-From the repository root:
-
-```sh
 cmake -S web-gateway -B build-web-gateway -DCMAKE_BUILD_TYPE=Release
 cmake --build build-web-gateway --parallel
 ```
 
-CMake fetches ENet 1.3.18 and nlohmann/json 3.11.3. The gateway uses OpenSSL only for the WebSocket HTTP upgrade handshake.
+macOS:
+
+```sh
+brew install cmake openssl@3
+cmake -S web-gateway -B build-web-gateway -DCMAKE_BUILD_TYPE=Release -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"
+cmake --build build-web-gateway --parallel
+```
+
+Windows (PowerShell, with Visual Studio):
+
+```powershell
+cmake -S web-gateway -B build-web-gateway -A x64
+cmake --build build-web-gateway --config Release --parallel
+```
 
 ## Integrated build-and-run launcher
 
-From the repository root, run:
+From the repository root, run `./build_and_run.sh`, or `.\build_and_run.cmd` on Windows.
 
-```sh
-./build_and_run.sh
-```
-
-The launcher updates the currently checked-out branch (fast-forward only), clean-builds the main application and gateway, runs the existing regression tests, then starts the browser gateway, desktop clients, and simulation server. The gateway is stopped along with the clients when the server session exits.
-
-On macOS, the launcher also requires Homebrew OpenSSL 3:
-
-```sh
-brew install openssl@3
-```
+The launcher runs only on `version-2.5` with no local changes. It updates the branch (fast-forward only), clean-builds the main application and gateway, runs the regression tests, then starts the browser gateway, desktop clients, and simulation server. The gateway is stopped along with the clients when the server session exits.
 
 The browser gateway defaults to localhost-only at `http://127.0.0.1:8088/`. These environment variables can override its connection/listener settings:
 
@@ -52,12 +52,15 @@ The browser gateway defaults to localhost-only at `http://127.0.0.1:8088/`. Thes
 - `WEB_GATEWAY_UDP_PORT` (default `7777`)
 - `WEB_GATEWAY_BIND` (default `127.0.0.1`)
 - `WEB_GATEWAY_PORT` (default `8088`)
+- `WEB_GATEWAY_ALLOWED_HOSTS` (default empty; extra browser hostnames, comma-separated)
 
 For example, to listen on all interfaces for LAN access:
 
 ```sh
 WEB_GATEWAY_BIND=0.0.0.0 ./build_and_run.sh
 ```
+
+In PowerShell, run `$env:WEB_GATEWAY_BIND = "0.0.0.0"` first, then `.\build_and_run.cmd`.
 
 Use a firewall or VPN to restrict access; the prototype has no user authentication or built-in TLS.
 
@@ -72,6 +75,8 @@ With `sim_server` already running and listening on UDP 7777:
   --bind 127.0.0.1 \
   --http-port 8088
 ```
+
+These are the defaults, so on Windows `.\build-web-gateway\harpoon_web_gateway.exe` alone is enough.
 
 Open `http://gateway-host:8088/` in a browser. The default static UI directory is the repository's `web-ui/`; override it with `--web-root /path/to/web-ui`.
 
@@ -89,7 +94,9 @@ The gateway needs outbound UDP access to the existing simulation server. Browser
 
 ## Browser JSON boundary
 
-WebSocket endpoint: `/ws`\n\nThe JSON envelope is API version `1`; gateway messages include `api_version: 1`, and browser requests declare the same version. Keep this browser-facing contract stable and adapt simulation protocol changes inside the gateway.
+WebSocket endpoint: `/ws`
+
+The JSON envelope is API version `1`; gateway messages include `api_version: 1`, and browser requests declare the same version. Keep this browser-facing contract stable and adapt simulation protocol changes inside the gateway.
 
 Browser to gateway:
 
@@ -111,12 +118,12 @@ HTTP health endpoint: `/health`
 - No account authentication, lobby, persistence, scenario selection, chat, or admin/debug view.
 - A browser session occupies one normal server connection and one of the server's existing connection slots.
 - The first interface supports live side picture, basic navigation, contact affiliation, ship EMCON, missile/gun/chaff orders and event display. It is an initial play-support station, not a full replacement for all Qt client functions.
-- The gateway currently targets POSIX systems (Debian/Linux and macOS) and uses a single IPv4 listen address.
+- The gateway runs on Debian/Linux, macOS and Windows and uses a single IPv4 listen address.
 - The JSON boundary is the browser compatibility contract; extend it additively where possible and keep protocol-specific translation in this module.
 
 ## Security regressions
 
-Run `python3 web-gateway/tests/test_security.py build-web-gateway/harpoon_web_gateway` after gateway changes. CI runs it too.
+Run `python3 web-gateway/tests/test_security.py build-web-gateway/harpoon_web_gateway` after gateway changes (on Windows, `py web-gateway\tests\test_security.py build-web-gateway\harpoon_web_gateway.exe`). CI runs it on Linux and Windows.
 
 ## Isolation guarantee
 

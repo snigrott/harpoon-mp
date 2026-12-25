@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/WindowsSupport.cmake)
 include(FetchContent)
 # ENet v1.3.18, pinned by commit because tags can be moved.
 FetchContent_Declare(enet
@@ -12,18 +13,23 @@ FetchContent_Declare(enet
     GIT_TAG 2662c0de09e36f2a2030ccc2c528a3e4c9e8138a)
 FetchContent_MakeAvailable(enet)
 target_include_directories(enet PUBLIC ${enet_SOURCE_DIR}/include)
+harpoon_configure_enet()
 
 FetchContent_Declare(nlohmann_json
     URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
     URL_HASH SHA256=d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d)
 FetchContent_MakeAvailable(nlohmann_json)
 
-find_package(OpenSSL REQUIRED)
+if(NOT WIN32)
+    find_package(OpenSSL REQUIRED)
+endif()
 find_package(Threads REQUIRED)
 
 add_executable(harpoon_web_gateway src/main.cpp)
 target_include_directories(harpoon_web_gateway PRIVATE ../shared)
-target_link_libraries(harpoon_web_gateway PRIVATE enet nlohmann_json::nlohmann_json OpenSSL::Crypto Threads::Threads)
+target_link_libraries(harpoon_web_gateway PRIVATE enet nlohmann_json::nlohmann_json Threads::Threads
+    $<IF:$<BOOL:${WIN32}>,bcrypt,OpenSSL::Crypto>)
+harpoon_windows_executable(harpoon_web_gateway)
 target_compile_definitions(harpoon_web_gateway PRIVATE HARPOON_WEB_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../web-ui")
 if(UNIX AND NOT APPLE)
     target_compile_definitions(harpoon_web_gateway PRIVATE _DEFAULT_SOURCE)

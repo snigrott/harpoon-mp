@@ -27,12 +27,17 @@
 #include <iomanip>
 #include <sstream>
 #include <ctime>
+#include <csignal>
+#ifdef _WIN32
+#include "windows_support.hpp"
+#include <process.h>
+#else
 #include <unistd.h>
 #include <sys/ioctl.h>
 #include <arpa/inet.h>
-#include <csignal>
 #include <execinfo.h>
 #include <fcntl.h>
+#endif
 
 static bool terminal_dashboard = false;
 
@@ -74,6 +79,11 @@ static void set_crash_checkpoint(CrashCheckpoint checkpoint) {
     crash_checkpoint = static_cast<sig_atomic_t>(checkpoint);
 }
 
+#ifdef _WIN32
+static void install_crash_handlers() {
+    windows_support::install_crash_handlers([] { return crash_checkpoint_name(crash_checkpoint); });
+}
+#else
 static void crash_signal_handler(int signal_number) {
     // open/write/close/_exit are async-signal-safe. backtrace() is best-effort
     // diagnostic support supplied by execinfo on macOS and Linux; it is not
@@ -119,6 +129,7 @@ static void install_crash_handlers() {
     for (const int signal_number : {SIGSEGV, SIGABRT, SIGBUS, SIGILL})
         (void)sigaction(signal_number, &action, nullptr);
 }
+#endif
 
 struct ClientConnection {
     Side side = Side::Neutral;
@@ -163,10 +174,19 @@ static std::deque<std::pair<double, std::string>> rolling_log;
 
 enum class ColorMode { Auto, Always, Never };
 static ColorMode color_mode = ColorMode::Auto;
+static bool terminal_ansi_supported = true;
+
+static bool stdout_is_terminal() {
+#ifdef _WIN32
+    return windows_support::stdout_is_terminal();
+#else
+    return isatty(STDOUT_FILENO);
+#endif
+}
 
 static bool terminal_color_enabled() {
     return color_mode == ColorMode::Always ||
-           (color_mode == ColorMode::Auto && isatty(STDOUT_FILENO));
+           (color_mode == ColorMode::Auto && terminal_ansi_supported && stdout_is_terminal());
 }
 
 static const char* terminal_style_for(const std::string& line) {
@@ -204,14 +224,24 @@ static const char* terminal_style_for(const std::string& line) {
 }
 
 static int terminal_rows() {
+#ifdef _WIN32
+    int rows = 0, columns = 0;
+    if (windows_support::terminal_size(rows, columns)) return rows;
+#else
     struct winsize ws{};
     if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_row > 0) return ws.ws_row;
+#endif
     return 24;
 }
 
 static int terminal_columns() {
+#ifdef _WIN32
+    int rows = 0, columns = 0;
+    if (windows_support::terminal_size(rows, columns)) return columns;
+#else
     struct winsize ws{};
     if (ioctl(STDOUT_FILENO, TIOCGWINSZ, &ws) == 0 && ws.ws_col > 0) return ws.ws_col;
+#endif
     return 100;
 }
 
@@ -245,7 +275,7 @@ static std::string dashboard_panel_row(size_t width, size_t split,
 static void setup_dashboard() {
     // The interactive console uses fixed ANSI panels. Redirected output keeps
     // the original plain-text, line-oriented logging behavior.
-    terminal_dashboard = isatty(STDOUT_FILENO) &&
+    terminal_dashboard = terminal_ansi_supported && stdout_is_terminal() &&
                          terminal_rows() >= 14 && terminal_columns() >= 80;
     if (!terminal_dashboard) return;
     std::printf("\033[2J\033[H");
@@ -405,7 +435,11 @@ static void init_diagnostic_log() {
     const auto now = std::chrono::system_clock::now();
     const std::time_t stamp = std::chrono::system_clock::to_time_t(now);
     std::tm tm{};
+#ifdef _WIN32
+    localtime_s(&tm, &stamp);
+#else
     localtime_r(&stamp, &tm);
+#endif
     std::ostringstream name;
     name << "harpoon-server-" << std::put_time(&tm, "%Y%m%d-%H%M%S") << ".log";
     diagnostic_log_path = std::filesystem::path("logs") / name.str();
@@ -475,6 +509,9 @@ int main(int argc, char** argv) {
         }
     }
 
+#ifdef _WIN32
+    terminal_ansi_supported = windows_support::prepare_console();
+#endif
     init_diagnostic_log();
     install_crash_handlers();
     set_crash_checkpoint(CrashCheckpoint::Startup);
@@ -482,7 +519,12 @@ int main(int argc, char** argv) {
     if (!terminal_dashboard)
         log_line(std::string("Harpoon MP Release ") + HARPOON_MP_VERSION +
                  " | Commit " + HARPOON_GIT_COMMIT);
-    log_line("Server process PID " + std::to_string(static_cast<int>(getpid())) +
+#ifdef _WIN32
+    const int process_id = _getpid();
+#else
+    const int process_id = static_cast<int>(getpid());
+#endif
+    log_line("Server process PID " + std::to_string(process_id) +
              " | normal simulation rate 1.0x real time");
     log_line("Authoritative diagnostic log: " + diagnostic_log_path.string() +
              " | live window: " + std::to_string(static_cast<int>(LIVE_LOG_WINDOW_SEC / 60.0)) + " minutes");

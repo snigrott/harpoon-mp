@@ -16,7 +16,7 @@ This policy applies to every contributor, automated agent, code change, test, ru
   test "$(git branch --show-current)" = "version-2.5"
   git status --short --branch
   ```
-- The root `build_and_run.sh` enforces this branch, fetches and fast-forward-pulls it, and refuses detached HEAD, local modifications, divergent history, or any other branch.
+- The root launchers (`build_and_run.sh`, and `build_and_run.cmd` on Windows) enforce this branch, fetch and fast-forward-pull it, and refuse detached HEAD, local modifications, divergent history, or any other branch.
 - When using GitHub APIs or other remote tools, every file read must explicitly specify `ref=version-2.5` and every write must explicitly specify `branch=version-2.5`. Never rely on the repository default branch until it has been switched and verified.
 - Pull requests for active development must target `version-2.5`. Do not commit directly to historical branches.
 
