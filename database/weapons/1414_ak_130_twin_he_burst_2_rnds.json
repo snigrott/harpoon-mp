@@ -12,6 +12,7 @@
   "description": "Twin 130 mm surface/land gun carried by the 1983 RKR Slava record.",
   "game_attributes": {
     "target_domains": [
+      "air",
       "surface",
       "land"
     ],
@@ -38,7 +39,10 @@
       ],
       "confidence": "medium",
       "notes": "AK-130 is normally integrated with a dedicated gun fire-control system/director (commonly MR-184/Lev-218 family depending on installation). This weapon record alone does not identify the fitted director or whether local optical control is available; platform mount records must resolve compatibility."
-    }
+    },
+    "harpoon_aa_strength": 3.0,
+    "autonomous_ciws": false,
+    "sea_skimmer_capable": false
   },
   "source_parameters": {
     "cmo_surface_max_km": 20.4,
@@ -53,5 +57,6 @@
     "damage_dp": 8,
     "method": "Harpoon-MP provisional damage value aligned with the existing 127 mm-class game fixture; it is not a CMO value.",
     "notes": "CMO projectile effects are not reproduced by this simplified damage-point engine."
-  }
+  },
+  "notes": "Anti-air strength 3.0 for the Slava fit: Russia's Navy errata, 10 August 2026, Admiralty Trilogy Group. Not rated for sea-skimmers (default)."
 }

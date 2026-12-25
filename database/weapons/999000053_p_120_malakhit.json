@@ -39,8 +39,8 @@
       "rf_emission_mode": "active_radar",
       "rf_emission_activation_phase": "terminal_acquisition",
       "confidence": "medium",
-      "notes": "Active-radar terminal homing. Seeker range is a quarter of maximum range (GR-015).",
-      "seeker_range_nm": 16.25
+      "notes": "Active-radar terminal homing. Generation 2 from the Harpoon V Jumpstart sheet sets its reach and clutter resistance (GR-015, GR-025); it replaces the authored 16.25 nm.",
+      "seeker_generation": 2
     },
     "sea_skimmer_capable": false,
     "radar_signature": "small",

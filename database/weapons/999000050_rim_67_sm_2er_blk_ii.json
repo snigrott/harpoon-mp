@@ -50,7 +50,8 @@
     "hit_probability": 0.7,
     "reload_sec": 5,
     "sea_skimmer_capable": false,
-    "target_altitude_max_m": 24400
+    "target_altitude_max_m": 24400,
+    "sea_skimmer_partial": true
   },
   "harpoon_v": {
     "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
@@ -68,5 +69,5 @@
     "radar_size": "very_small",
     "altitude_envelope": "partial sea-skimmer to very high"
   },
-  "notes": "Range and speed: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. Damage is an estimate on the catalogue's current scale; harpoon_v holds the published figure for the planned conversion. Guidance, hit chance, launch interval and altitude limit are taken from the catalogue's SM-2MR and SM-1MR."
+  "notes": "Range and speed: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. Damage is an estimate on the catalogue's current scale; harpoon_v holds the published figure for the planned conversion. Guidance, hit chance, launch interval and altitude limit are taken from the catalogue's SM-2MR and SM-1MR. Partly able to engage sea-skimmers (GR-025), from the same data sheet."
 }

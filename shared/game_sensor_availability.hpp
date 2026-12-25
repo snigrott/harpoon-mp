@@ -93,6 +93,8 @@ struct MissileSeekerRuntime {
     double terminal_activation_range_nm = 0.0;
     // GR-015: reach against a Large target, and the seeker's own scan cadence.
     double detection_range_nm = 0.0;
+    int generation = 0;         // Harpoon V seeker generation; zero is unknown.
+    bool published_reach = false; // Reach by target size comes from the generation.
     double scan_interval_sec = 1.0;
     double next_scan_sec = -1.0;
     double scheduled_scan_sec = -1.0;

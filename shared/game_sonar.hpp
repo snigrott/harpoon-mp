@@ -160,8 +160,9 @@ inline int passive_zones(int noise_rank, AcousticBand band, double contact_kts, 
     if (noise_rank < 0) return 0;
     constexpr int added[5][6]{{0, 0, 0, 1, 1, 2}, {0, 0, 1, 1, 2, 2}, {0, 1, 1, 2, 2, 3},
         {0, 1, 2, 2, 3, 3}, {0, 1, 2, 3, 3, 4}};
+    // Very quiet targets start one zone down (errata, GR-025).
     const int base = noise_rank == 4 ? (band <= AcousticBand::LF ? 2 : 1) :
-        noise_rank == 3 ? (band == AcousticBand::VLF ? 2 : 1) : 0;
+        noise_rank == 3 ? (band == AcousticBand::VLF ? 2 : 1) : noise_rank <= 1 ? -1 : 0;
     return base + added[std::min(noise_rank, 4)][speed_step(contact_kts)] + searcher_zone_modifier(searcher_kts);
 }
 inline int active_zones(int generation, double searcher_kts) {

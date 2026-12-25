@@ -25,7 +25,7 @@ A dual-role weapon such as SS-N-14 stays an anti-ship missile when fired at a sh
 - The launching ship needs a positional track, the target in range, and a free launcher (5 seconds between launches unless the record has `reload_sec`).
 - If `director_required` is true, a fitted director with the required roles must be radiating and cover the target. If it goes silent, is damaged or loses range before intercept, the missile is lost.
 - One director entry guides on `engagement_channels` targets (default 1) times its fitted quantity.
-- Hit chance is `hit_probability` (default 70%). It is multiplied by 0.7 against targets below 30 m, unless the SAM is rated for sea-skimmers, and by 0.8 above 1,000 kt.
+- Hit chance is `hit_probability` (default 70%). Against targets below 30 m it loses 20 points if the SAM is `sea_skimmer_partial`, or 40 if it has no rating (GR-025). It is multiplied by 0.8 above 1,000 kt.
 - **Automatic defence:** with a Defensive or Free posture, a ship launches at tracked incoming anti-ship missiles, nearest first, with at most two missiles per threat across the side. Hold disables it.
 - Radar EMCON stays the player's decision. A ship with its director silent does not defend itself with director-guided SAMs.
 - Automatic fire at aircraft follows weapon control status. SAMs are fired at ships only by manual order.
@@ -34,7 +34,7 @@ A dual-role weapon such as SS-N-14 stays an anti-ship missile when fired at a sh
 
 - They need a positional track, or a bearing when the record allows bearing-only launch and the ship holds its own bearing.
 - They start searching within twice their seeker range of the datum, or 0.5 nm after a bearing-only launch. At the datum they circle until they find something or run out.
-- Seeker range is `acoustic_seeker_range_nm` (default 1 nm), 60 degrees either side of the heading, with a 50% chance to acquire on each one-second scan. Hit chance is 80%.
+- Seeker range is `acoustic_seeker_range_nm` (default 1 nm), halved across the thermal layer (GR-025), 60 degrees either side of the heading, with a 50% chance to acquire on each one-second scan. Hit chance is 80%.
 - The seeker has no identification. It may take a neutral or friendly ship. The launching ship is excluded.
 - Wire-guided torpedoes follow the side's updated track until they acquire. Wake homers find only surface ships moving at 5 kt or more.
 - A target that is not on Hold and has automatic countermeasures on releases one torpedo decoy per torpedo at 1.5 nm. Each has a 35% chance to defeat it.

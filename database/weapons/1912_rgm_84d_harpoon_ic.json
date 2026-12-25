@@ -39,8 +39,8 @@
       "rf_emission_mode": "active_radar",
       "rf_emission_activation_phase": "terminal_acquisition",
       "confidence": "high",
-      "notes": "INS midcourse navigation with autonomous active-radar terminal homing. The missile RF emission begins in the terminal-acquisition phase; the exact activation range/timing is not specified by this record.",
-      "seeker_range_nm": 20.0
+      "notes": "INS midcourse navigation with autonomous active-radar terminal homing. The missile RF emission begins in the terminal-acquisition phase; the exact activation range/timing is not specified by this record. Generation 3 from the Harpoon V Jumpstart sheet sets its reach and clutter resistance (GR-015, GR-025); it replaces the authored 20.0 nm.",
+      "seeker_generation": 3
     },
     "sea_skimmer_capable": true,
     "radar_signature": "very_small",

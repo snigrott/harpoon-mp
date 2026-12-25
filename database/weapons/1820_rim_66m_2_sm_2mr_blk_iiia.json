@@ -50,7 +50,8 @@
     "hit_probability": 0.7,
     "reload_sec": 5,
     "sea_skimmer_capable": false,
-    "target_altitude_max_m": 25000
+    "target_altitude_max_m": 25000,
+    "sea_skimmer_partial": true
   },
-  "notes": "2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; 70% hit chance and 5 s launch interval (GR-017); not rated for sea-skimmers (GR-017 default); altitude limit 25 km (Wikipedia, RIM-66 Standard)."
+  "notes": "2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; 70% hit chance and 5 s launch interval (GR-017); not rated for sea-skimmers (GR-017 default); altitude limit 25 km (Wikipedia, RIM-66 Standard). ESTIMATED: partly able to engage sea-skimmers (GR-025), like the earlier SM-1MR and SM-2ER."
 }

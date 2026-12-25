@@ -114,7 +114,7 @@ inline double periscope_chance(int sea_state, bool feather, bool raised_whole_tu
     constexpr double still[7]{.75, .50, .35, .25, .15, .10, .05};
     constexpr double moving[7]{.95, .65, .45, .30, .20, .15, .10};
     if (sea_state > 6) return 0.0;
-    return std::min(1.0, (feather ? moving : still)[std::max(0, sea_state)] + (raised_whole_turn ? 0.25 : 0.0));
+    return std::min(1.0, (feather ? moving : still)[std::max(0, sea_state)] + (raised_whole_turn ? 0.20 : 0.0));
 }
 
 // Move up or down the table's visibility rows, optionally only as far as a cap.
@@ -129,7 +129,8 @@ inline double shift_visibility(double visibility, double steps, double cap = 100
     return std::min(cap, rows[low] + (place - low) * (rows[low + 1] - rows[low]));
 }
 
-// Visual Classification Table: does a D10 throw reveal the ship's class?
+// Visual Classification Table, as revised in 2026 (GR-025): does a D10 throw
+// reveal the ship's class? A hull below the horizon never does.
 inline bool class_identified(double roll, double distance_kyd, double sighting_kyd, bool hull_up,
                              double visibility, bool night_vision) {
     const auto ranges = chance_ranges_kyd(sighting_kyd);
@@ -137,7 +138,7 @@ inline bool class_identified(double roll, double distance_kyd, double sighting_k
     value += distance_kyd <= ranges[1] ? 1 : distance_kyd <= ranges[2] ? 0 : distance_kyd <= ranges[3] ? -1 : -2;
     if (distance_kyd < 8.0 && visibility >= GOOD_VISIBILITY) value += 2;
     if (!night_vision) value += visibility <= 20.0 ? -3 : visibility <= 40.0 ? -2 : 0;
-    return value >= (hull_up ? 7 : 9);
+    return hull_up && value >= 9;
 }
 
 // Astronomy, good to about a degree, from days since 2000-01-01 12:00 UTC.
