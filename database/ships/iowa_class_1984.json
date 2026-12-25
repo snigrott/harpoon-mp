@@ -275,14 +275,12 @@
     "game_horizon_category": "battleship",
     "max_speed_kts": 33,
     "damage_points": 5320,
-    "radar_signature": "large",
     "acoustic_model": {
       "passive_noise_class": "loud",
-      "active_target_strength_class": "large",
       "propulsion_type": "steam_turbine",
       "anechoic_coating": null,
       "data_quality": "estimated",
-      "notes": "Provisional loud/large classification for a very large steam-turbine battleship. Not a measured acoustic signature."
+      "notes": "Provisional loud classification for a very large steam-turbine battleship. Not a measured acoustic signature."
     }
   },
   "equipment_fit": {

@@ -49,4 +49,4 @@ Radar and ESM follow the Harpoon V rules, evaluated continuously on each sensor'
 
 ## Data limits
 
-Ranges per target size are calculated from catalogue maxima, not taken from the rulebook's equipment annex, which is not available. All catalogue ESM receivers are `standard` (generation 2) by default.
+Ranges per target size are published figures for the SPS-55, APS-124, Mk92 Mod 2 CAS, MPZ-301 Baza and SPS-49 (the (V)2 standing in for the (V)4), from the Harpoon V Jumpstart of 1 March 2026. Records mark them `published`. All other radars are calculated from catalogue maxima, because the equipment annex is not available. All catalogue ESM receivers are `standard` (generation 2) by default.

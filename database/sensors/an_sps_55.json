@@ -8,7 +8,7 @@
   },
   "description": "Surface Search & Navigation Radar",
   "game_attributes": {
-    "max_range_nm": 35,
+    "max_range_nm": 48,
     "active": true,
     "passive": false,
     "radar_generation": 3
@@ -44,17 +44,17 @@
     ]
   },
   "derived_attributes": {
-    "status": "calculated",
-    "method": "Calibrated fourth-root RCS scaling from CMO max_detection_range_nm using Harpoon surface signature standards",
-    "model_version": "harpoon-mp-radar-v1",
+    "status": "published",
+    "method": "Read from the data sheets in the Harpoon V Jumpstart, 1 March 2026 edition",
+    "model_version": "harpoon-v-2026-03",
     "surface_detection_range_nm": {
-      "large": 35,
-      "medium": 19.7,
-      "small": 11.1,
-      "very_small": 6.2,
-      "stealthy": 3.5
+      "large": 48,
+      "medium": 44,
+      "small": 25,
+      "very_small": 14,
+      "stealthy": 7.9
     },
-    "notes": "Harpoon surface RCS standards: Large 3,000,000 m^2; Medium 300,000; Small 30,000; Very Small 3,000; Stealthy 300. CMO max_detection_range_nm is treated as the Large-target calibration/reference range. Derived values are Harpoon-MP calculations, not CMO values."
+    "notes": "The sheet also gives a low-altitude air search of 40/40/38/15/4.5 nm, which the game does not model for this set."
   },
-  "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third)."
+  "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third). 2026-12-25 published values: Harpoon V Jumpstart, 1 March 2026, USS Doyle sheet."
 }

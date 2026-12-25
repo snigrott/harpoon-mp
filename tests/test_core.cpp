@@ -1,6 +1,7 @@
 #include "sim_core.hpp"
 #include "contact_presentation.hpp"
 #include "range_presentation.hpp"
+#include "database_maintenance.hpp"
 #include "snapshot_diagnostics.hpp"
 #include <limits>
 #include <cstdlib>
@@ -1963,7 +1964,7 @@ int main() {
     check(!victorAcoustic->vertical.em_mast_deployed);
     check(!victorAcoustic->has_current_radar_emission());
     check(krivakAcoustic->passive_acoustic_noise_class == PassiveAcousticNoiseClass::Noisy);
-    check(krivakAcoustic->active_acoustic_target_strength_class == ActiveAcousticTargetStrengthClass::Medium);
+    check(krivakAcoustic->active_acoustic_target_strength_class == ActiveAcousticTargetStrengthClass::Small);
     check(krivakAcoustic->acoustic_propulsion_type == AcousticPropulsionType::GasTurbine);
     check(krivakAcoustic->acoustic_data_quality == AcousticDataQuality::Estimated);
     check(!krivakAcoustic->anechoic_coating_known);
@@ -5508,6 +5509,7 @@ int main() {
         scenario["units"][0]["emcon"]["radar"] = "active";
         Simulation engagement;
         check(load(engagement, scenario));
+        engagement.entities[1].radar_signature = RadarSignature::Large; // Inside radar range.
         int classified = 0;
         for (int i = 0; i < 60; ++i) engagement.tick(1.0);
         for (const auto& event : engagement.events_for_side(Side::Blue)) {
@@ -6126,8 +6128,10 @@ int main() {
             for (const char* key : {"max_speed_kts", "damage_points", "radar_signature", "max_altitude_ft", "climb_rate_mps"})
                 need(plane, ga, key);
         for (const auto& [id, ship] : ships) {
-            for (const char* key : {"max_speed_kts", "damage_points", "radar_signature", "game_horizon_category", "acoustic_model"})
+            for (const char* key : {"max_speed_kts", "damage_points", "game_horizon_category", "acoustic_model"})
                 need(ship, ga, key);
+            const auto body = ship.value("characteristics", nlohmann::json::object()); // GR-024: sets the size.
+            check(body.contains("displacement_standard_t") || body.contains("displacement_full_t"));
             check(ship.contains("contact_type"));
             if (ship.at("contact_type") == "subsurface") need(ship, ga, "max_depth_m");
         }
@@ -6196,6 +6200,74 @@ int main() {
                 if (item.category == WeaponInventoryCategory::Gun) total += item.quantity;
             return total;
         };
+        { // GR-024: one size, from displacement, for eye, radar and sonar.
+            using Radar = RadarSignature; using Echo = ActiveAcousticTargetStrengthClass;
+            struct Expected { int id; int eye; Radar radar; Echo echo; };
+            for (const auto& want : {
+                    Expected{1169, 0, Radar::Large, Echo::Large}, Expected{153, 0, Radar::Large, Echo::Large},
+                    Expected{999000000, 0, Radar::Large, Echo::Large}, Expected{999000001, 0, Radar::Large, Echo::Large},
+                    Expected{593, 1, Radar::Medium, Echo::Medium}, Expected{1769, 2, Radar::Small, Echo::Small},
+                    Expected{664, 2, Radar::Small, Echo::Small}, Expected{685, 2, Radar::Small, Echo::Medium},
+                    Expected{130, 2, Radar::Small, Echo::Medium}}) {
+                Simulation sim; load(sim, 1769, want.id);
+                const Entity& ship = sim.entities[1];
+                check(ship.visual_size() == want.eye && ship.radar_signature == want.radar &&
+                      ship.active_acoustic_target_strength_class == want.echo);
+            }
+            Simulation air; load(air, 7542, 130);
+            check(air.entities[0].radar_signature == Radar::Small &&
+                  air.entities[0].active_acoustic_target_strength_class == Echo::Unknown);
+
+            check(radar_signature_for_hull(18000, false) == Radar::Medium && radar_signature_for_hull(18001, false) == Radar::Large);
+            check(radar_signature_for_hull(5500, false) == Radar::Small && radar_signature_for_hull(351, false) == Radar::Small);
+            check(radar_signature_for_hull(350, false) == Radar::VerySmall && radar_signature_for_hull(21, false) == Radar::VerySmall);
+            check(radar_signature_for_hull(20, false) == Radar::Stealthy);
+            check(radar_signature_for_hull(3000, true) == Radar::VerySmall && radar_signature_for_hull(15, true) == Radar::VerySmall);
+            check(echo_strength_for_hull(1500) == Echo::Small && echo_strength_for_hull(100) == Echo::VerySmall);
+            check(game_visual::size_displacement_t(3000, 4000, 0, false) == 3000);
+            check(game_visual::size_displacement_t(3000, 4000, 0, true) == 4000);
+            check(std::abs(game_visual::size_displacement_t(0, 1000, 700, false) - 850) < 1e-9);
+            check(std::abs(game_visual::size_displacement_t(0, 0, 1000, false) - 1130) < 1e-9);
+
+            { // Published figures from the Harpoon V data sheets reach the game.
+                Simulation sim; load(sim, 1769, 664);
+                const Entity& perry = sim.entities[0];
+                const auto near = [](double a, double b) { return std::abs(a - b) < 1e-9; };
+                const auto sps55 = std::find_if(perry.radars.begin(), perry.radars.end(),
+                    [](const RadarSensorRuntime& r) { return std::string(r.name).find("SPS-55") != std::string::npos; });
+                check(sps55 != perry.radars.end());
+                check(near(sps55->surface_detection_nm[1], 44) && near(sps55->surface_detection_nm[2], 25));
+                check(perry.passive_acoustic_noise_class == PassiveAcousticNoiseClass::Quiet);
+                check(std::any_of(perry.sonars.begin(), perry.sonars.end(),
+                    [&](const SonarSensorRuntime& s) { return near(s.active_range_nm, 3.0) && s.generation == 5; }));
+            }
+
+            // A record may state an exception, for example for a stealthy hull.
+            const auto copy = dir / "exception";
+            std::filesystem::create_directories(copy);
+            for (const char* folder : {"database", "config"})
+                std::filesystem::copy(root / folder, copy / folder, std::filesystem::copy_options::recursive |
+                    std::filesystem::copy_options::overwrite_existing);
+            auto stealthy = ships.at(593);
+            stealthy["game_attributes"]["radar_signature"] = "very_small";
+            stealthy["game_attributes"]["acoustic_model"]["active_target_strength_class"] = "small";
+            std::ofstream(copy / "database/ships/slava_project_1164_atlant.json") << stealthy.dump();
+            auto scenario = base;
+            scenario["units"][0]["ship_id"] = 1769;
+            scenario["units"][1]["ship_id"] = 593;
+            std::ofstream(copy / "scenario.json") << scenario.dump();
+            { // The maintenance tool leaves published ranges alone.
+                const auto record = copy / "database/sensors/an_sps_55.json";
+                const auto before = read(record);
+                (void)database_maintenance::recalculate_derived_radar_data(copy / "database/sensors");
+                check(read(record) == before);
+            }
+            Simulation shaped;
+            check(shaped.load_scenario((copy / "scenario.json").string().c_str(), copy));
+            check(shaped.entities[1].radar_signature == Radar::VerySmall &&
+                  shaped.entities[1].active_acoustic_target_strength_class == Echo::Small &&
+                  shaped.entities[1].visual_size() == 1);
+        }
         {
             Simulation sim; load(sim, 1769, 130); track(sim, 3.0); // Perry against a submerged boat.
             Entity& own = sim.entities[0];

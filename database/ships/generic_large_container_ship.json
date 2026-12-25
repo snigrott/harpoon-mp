@@ -31,10 +31,8 @@
     "game_horizon_category": "large_container_ship",
     "max_speed_kts": 22,
     "damage_points": 800,
-    "radar_signature": "large",
     "acoustic_model": {
       "passive_noise_class": "noisy",
-      "active_target_strength_class": "large",
       "propulsion_type": "diesel",
       "anechoic_coating": null,
       "data_quality": "estimated",

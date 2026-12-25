@@ -393,15 +393,13 @@
   "game_attributes": {
     "game_horizon_category": "cruiser",
     "damage_points": 2910,
-    "radar_signature": "large",
     "max_speed_kts": 31,
     "acoustic_model": {
       "passive_noise_class": "loud",
-      "active_target_strength_class": "large",
       "propulsion_type": "nuclear",
       "anechoic_coating": null,
       "data_quality": "estimated",
-      "notes": "Provisional large surface-combatant classification. Nuclear/steam combined propulsion is represented as nuclear for broad propulsion family only; no measured radiated-noise value is asserted."
+      "notes": "Provisional surface-combatant noise classification. Nuclear/steam combined propulsion is represented as nuclear for broad propulsion family only; no measured radiated-noise value is asserted."
     }
   },
   "equipment_fit": {

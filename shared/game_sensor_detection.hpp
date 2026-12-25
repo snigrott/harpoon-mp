@@ -28,6 +28,25 @@ enum class ActiveAcousticTargetStrengthClass : int8_t { VerySmall=-1, Small=1, M
 enum class AcousticPropulsionType : uint8_t { Unknown=0, Diesel=1, DieselElectric=2, GasTurbine=3, SteamTurbine=4, Nuclear=5, Combined=6, Other=7 };
 enum class AcousticDataQuality : uint8_t { Unknown=0, Estimated=1, SourceVerified=2 };
 
+// GR-024: what a hull of this displacement shows to radar and to active sonar.
+// A surfaced submarine looks one size smaller to radar, but never below very small.
+inline RadarSignature radar_signature_for_hull(double displacement_t, bool submarine) {
+    constexpr RadarSignature by_class[6]{RadarSignature::Large, RadarSignature::Medium, RadarSignature::Small,
+        RadarSignature::Small, RadarSignature::VerySmall, RadarSignature::VerySmall};
+    if (!submarine) return displacement_t <= 20.0 ? RadarSignature::Stealthy
+        : by_class[game_visual::size_class(displacement_t)];
+    const auto full_size = by_class[game_visual::size_class(displacement_t)];
+    return full_size == RadarSignature::VerySmall ? full_size
+        : static_cast<RadarSignature>(static_cast<int>(full_size) + 1);
+}
+inline ActiveAcousticTargetStrengthClass echo_strength_for_hull(double displacement_t) {
+    constexpr ActiveAcousticTargetStrengthClass by_class[6]{ActiveAcousticTargetStrengthClass::Large,
+        ActiveAcousticTargetStrengthClass::Medium, ActiveAcousticTargetStrengthClass::Small,
+        ActiveAcousticTargetStrengthClass::Small, ActiveAcousticTargetStrengthClass::VerySmall,
+        ActiveAcousticTargetStrengthClass::VerySmall};
+    return by_class[game_visual::size_class(displacement_t)];
+}
+
 inline int harpoon_v_passive_noise_modifier(PassiveAcousticNoiseClass value) {
     return value == PassiveAcousticNoiseClass::Unknown ? 127 : static_cast<int>(value);
 }

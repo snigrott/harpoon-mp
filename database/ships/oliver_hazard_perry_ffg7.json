@@ -322,14 +322,12 @@
     "game_horizon_category": "frigate",
     "max_speed_kts": 29,
     "damage_points": 345,
-    "radar_signature": "medium",
     "acoustic_model": {
-      "passive_noise_class": "noisy",
-      "active_target_strength_class": "medium",
+      "passive_noise_class": "quiet",
       "propulsion_type": "gas_turbine",
       "anechoic_coating": null,
       "data_quality": "estimated",
-      "notes": "Provisional medium surface-combatant classification. Gas-turbine propulsion is represented separately; no measured radiated-noise value or anechoic fit is asserted."
+      "notes": "Quiet, as the Harpoon V Jumpstart, 1 March 2026 edition rates the class. Gas-turbine propulsion is represented separately; no measured radiated-noise value or anechoic fit is asserted."
     }
   },
   "equipment_fit": {

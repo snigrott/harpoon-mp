@@ -16,14 +16,14 @@
     "passive": true,
     "bearing_error_deg": 1.0,
     "sonar": {
-      "generation": 4,
+      "generation": 5,
       "mounting": "keel",
-      "active_range_nm": 3.3,
+      "active_range_nm": 3.0,
       "active_band": "MF",
       "passive_range_nm": {
-        "MF": 1.8
+        "MF": 1.3
       },
-      "data_quality": "estimated"
+      "data_quality": "rulebook"
     }
   },
   "source_parameters": {
@@ -46,5 +46,5 @@
     ],
     "notes": "CMO DB3000 sensor record 1380. The public Perry ship record uses this system with 5 nm maximum range; range retained as source maximum, not a promise of detection."
   },
-  "notes": "2026-12-25 data review: array type added (hull). 2026-12-25 rules audit: 1 degree bearing error (engine default made explicit). 2026-12-25 rules audit: surface_search added so the set can also hear ships (GR-013). CMO lists submarine search only; ranges unchanged. 2026-12-25 sonar review (GR-022): Active figure from the sonar equation with published source levels of 223-225 dB; passive scaled."
+  "notes": "2026-12-25 data review: array type added (hull). 2026-12-25 rules audit: 1 degree bearing error (engine default made explicit). 2026-12-25 rules audit: surface_search added so the set can also hear ships (GR-013). CMO lists submarine search only; ranges unchanged. 2026-12-25 sonar review (GR-022): Active figure from the sonar equation with published source levels of 223-225 dB; passive scaled. 2026-12-25 published values: Harpoon V Jumpstart, 1 March 2026, USS Doyle sheet. They replace the sonar-equation estimate."
 }

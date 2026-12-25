@@ -10,7 +10,7 @@
     "url": "https://cmo-db.com/en/cmo/aircraft/1808"
   },
   "description": "Shipborne Soviet-designed anti-submarine warfare helicopter, represented by the CMO DB3000 Ka-25BSh/Ka-25PL record.",
-  "notes": "The CMO record is an Indian-operated Ka-25BSh profile; the aircraft family and core ASW role are used here as the representative Ka-25 fit for the 1984 Kirov profile. Operator-specific details should not be assumed identical. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. MAD stays descriptive: the engine has no MAD model. 2026-12-25 rules audit: 7 m/s climb rate (GR-018). 2026-12-25 rules audit: 1 x VTT-1 Strizh fitted (listed as a payload option). The quantity is a representative game load. 2026-12-25 sonar review (GR-022): dipping sonar fitted; it works only from a hover.",
+  "notes": "The CMO record is an Indian-operated Ka-25BSh profile; the aircraft family and core ASW role are used here as the representative Ka-25 fit for the 1984 Kirov profile. Operator-specific details should not be assumed identical. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. MAD stays descriptive: the engine has no MAD model. 2026-12-25 rules audit: 7 m/s climb rate (GR-018). 2026-12-25 rules audit: 1 x VTT-1 Strizh fitted (listed as a payload option). The quantity is a representative game load. 2026-12-25 sonar review (GR-022): dipping sonar fitted; it works only from a hover. 2026-12-25 size review (GR-024): Small radar signature, estimated from the similar-sized SH-60B.",
   "characteristics": {
     "crew": 2,
     "length_m": 9.8,
@@ -31,7 +31,7 @@
     "max_altitude_ft": 16400,
     "damage_points": 3,
     "agility": 1,
-    "radar_signature": "very_small",
+    "radar_signature": "small",
     "role": "anti_submarine_warfare",
     "climb_rate_mps": 7
   },
