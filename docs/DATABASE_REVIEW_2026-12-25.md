@@ -1,6 +1,6 @@
 # Database review, 2026-12-25
 
-Every ship, aircraft, sensor and weapon record was checked against the fields the engine reads and against the JSON schemas. No existing non-zero number was changed. Zeros that stood for "not known" and nulls were filled where a source was found. Each edited record carries a `2026-12-25 data review` note with its source.
+Every ship, aircraft, sensor and weapon record was checked against the fields the engine reads and against the JSON schemas. No existing non-zero number was changed without an owner decision (listed below). Zeros that stood for "not known" and nulls were filled where a source was found. Each edited record carries a `2026-12-25 data review` note with its source.
 
 ## Corrected
 
@@ -26,17 +26,21 @@ Every ship, aircraft, sensor and weapon record was checked against the fields th
 - PK-2 chaff 60 per ship counts the self-reloading magazine; other ships count ready rounds only.
 - P-500 attack speed repeats the cruise speed.
 
-## Existing numbers that look wrong (not changed)
+## Existing numbers changed by owner decision
+
+| Record | Was | Now |
+|---|---|---|
+| Iowa AN/SPS-67(V)1 range | 15 nm | 35 nm (CMO) |
+| Iowa LN-66LP range | 8 nm | 32 nm (CMO) |
+| Iowa 16-inch range | 10 nm | 12 nm (CMO, against ships) |
+| Kirov damage points | 29,100 | 2,910 (CMO value for sister ship Kalinin) |
+| Kirov SA-N-6 / SA-N-4 / SS-N-14 loads | 8 / 2 / 2 | 96 / 40 / 14 |
+
+## Existing numbers that still look wrong (not changed)
 
 | Record | Now | Published value |
 |---|---|---|
-| Iowa AN/SPS-67(V)1 range | 15 nm | CMO 35 nm |
-| Iowa LN-66LP range | 8 nm | CMO 32 nm |
-| Iowa AN/SLQ-32(V)3 ESM range | 20 nm | CMO 500 nm for the (V)2 |
-| Iowa 16-inch range | 10 nm | CMO 12 nm against ships |
-| Iowa Harpoons | 4 | 16 |
-| Kirov damage points | 29,100 | Not checked; Iowa is 5,320 and Slava 1,390 |
-| Kirov SA-N-6 / SA-N-4 / SS-N-14 loads | 8 / 2 / 2 (one launcher each) | 96 / 44 / 14 |
+| Iowa Harpoons | 4 (one launcher) | 16 |
 | Krivak I SA-N-4 load | 2 (one launcher) | Not checked |
 | Slava AK-130 load | 90, spent 2 per salvo | CMO counts 90 two-round bursts, so 180 rounds |
 
