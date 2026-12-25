@@ -503,11 +503,11 @@ int main() {
         check(blocked.radar.empty() && blocked.esm.empty());
         check(blocked.passive_sonar.size() == 1 && blocked.active_sonar.size() == 1);
         path.electromagnetic_path = true;
-        path.esm_weather = 0.0;
+        path.esm_terrain = 0.0;
         const auto weather_blocked = detect(path);
         check(weather_blocked.radar.size() == 2 && weather_blocked.esm.empty());
         check(weather_blocked.passive_sonar.size() == 1 && weather_blocked.active_sonar.size() == 1);
-        path.esm_weather = 1.0;
+        path.esm_terrain = 1.0;
         path.radar_visibility_limit_nm = 0.0;
         const auto visibility_blocked = detect(path);
         check(visibility_blocked.radar.empty() && visibility_blocked.esm.size() == 2);
@@ -1695,16 +1695,10 @@ int main() {
         return nlohmann::json{{"rain", rain}, {"terrain_screens", screens}};
     };
     auto screens = nlohmann::json::array({screenJson});
-    struct RainExpectation { const char* key; double radar; double esm; };
-    const RainExpectation rainExpectations[] = {
-        {"none", 1.0, 1.0}, {"light", 1.0, 1.0},
-        {"moderate", 1.0, 1.0}, {"heavy", 1.0, 1.0}, {"torrential", 1.0, 1.0} // GR-019: rain is clutter.
-    };
-    for (const auto& expected : rainExpectations) {
-        const auto condition = GameSensorEnvironment::parse({{"rain", expected.key}});
-        check(condition.rain == expected.key);
-        check(condition.weather.radar == expected.radar);
-        check(condition.weather.esm == expected.esm);
+    const std::vector<std::string> rainNames{"none", "light", "moderate", "heavy", "torrential"};
+    for (const auto& expected : rainNames) {
+        const auto condition = GameSensorEnvironment::parse({{"rain", expected}});
+        check(condition.rain == expected);
     }
     const auto screened = GameSensorEnvironment::parse(environmentConfigFor("none", screens));
     check(screened.terrain_factors(0, 0, 3, 0, true).radar == 0.0);
@@ -1717,7 +1711,6 @@ int main() {
     partial["esm_scale"] = 0.8;
     const auto overlapping = GameSensorEnvironment::parse(
         environmentConfigFor("light", nlohmann::json::array({partial, partial})));
-    check(overlapping.weather.radar == 1.0);
     check(overlapping.terrain_factors(0, 0, 3, 0, true).radar == 0.5);
 
     // A partial terrain screen reduces the eligible envelope; clearing that
@@ -1898,8 +1891,7 @@ int main() {
     const auto expectedEnvironment = GameSensorEnvironment::parse(
         environmentConfig.value("game_sensor_environment", nlohmann::json::object()));
     check(scenario.game_sensor_environment.rain == expectedEnvironment.rain);
-    check(scenario.game_sensor_environment.weather.radar == expectedEnvironment.weather.radar);
-    check(scenario.game_sensor_environment.weather.esm == expectedEnvironment.weather.esm);
+    check(scenario.game_sensor_environment.rain == expectedEnvironment.rain);
     bool sawWeatherDiagnostic = false;
     for (const auto& event : scenario.event_log)
         if (event.find("ENVIRONMENT: scenario-wide game rain=" +
@@ -4232,13 +4224,13 @@ int main() {
         auto run = [](Simulation& sim, int seconds) {
             for (int i = 0; i < seconds; ++i) sim.tick(1.0);
         };
-        auto far = lookout_at(9.0, OperatingDomain::Surface);
+        auto far = lookout_at(14.0, OperatingDomain::Surface);
         run(far, 60);
         check(far.blue_contacts.count(9711) == 1);
         const auto& c = far.blue_contacts.at(9711);
         check(c.kind == ContactKind::VisualSighting && c.contact_type == "surface");
         check(!c.platform_identified && c.affiliation == ContactAffiliation::Unknown);
-        check(std::hypot(c.estimated_x_nm - 9.0, c.estimated_y_nm) < 3.0);
+        check(std::hypot(c.estimated_x_nm - 14.0, c.estimated_y_nm) < 5.0);
         check(far.contact_progress()[0].text ==
               "CONTACT 01 > SKUNK 01 > not identified (UNKNOWN)");
         const auto before = far.build_snapshot(Side::Blue);
@@ -4247,8 +4239,8 @@ int main() {
         for (const auto& event : far.events_for_side(Side::Blue))
             check(event.text.find("Neverskink") == std::string::npos);
         // Close in: identified, still not assigned to a side.
-        far.entities[1].x_nm = 4.0;
-        run(far, 60);
+        far.entities[1].x_nm = 3.0;
+        run(far, 400);
         check(c.platform_identified && c.affiliation == ContactAffiliation::Unknown);
         check(far.contact_progress()[0].text ==
               "CONTACT 01 > SKUNK 01 > SS Neverskink (UNKNOWN)");
@@ -4257,21 +4249,21 @@ int main() {
             announced += event.text.find("IDENTIFIED [BLUE]: SKUNK-001 is SS Neverskink") != std::string::npos;
         check(announced == 1);
         // Identification survives the target opening the range again.
-        far.entities[1].x_nm = 9.0;
+        far.entities[1].x_nm = 14.0;
         run(far, 60);
         check(c.platform_identified);
 
-        auto beyond = lookout_at(13.0, OperatingDomain::Surface);
+        auto beyond = lookout_at(19.0, OperatingDomain::Surface);
         run(beyond, 120);
         check(beyond.blue_contacts.empty());
         auto rain = lookout_at(9.0, OperatingDomain::Surface);
-        rain.game_sensor_environment.weather.visual = 0.4;
+        rain.game_sensor_environment.rain = "moderate";
         run(rain, 120);
         check(rain.blue_contacts.empty());
         auto dived = lookout_at(1.0, OperatingDomain::Submerged);
         run(dived, 120);
         check(dived.blue_contacts.empty());
-        auto aircraft = lookout_at(9.0, OperatingDomain::Air);
+        auto aircraft = lookout_at(2.0, OperatingDomain::Air);
         run(aircraft, 60);
         check(aircraft.blue_contacts.count(9711) == 1);
         check(aircraft.blue_contacts.at(9711).contact_type == "air");
@@ -4284,6 +4276,137 @@ int main() {
             periscope.entities[0].visual_sensors[0].lookout = !optic;
             run(periscope, 60);
             check(periscope.blue_contacts.empty() == !optic);
+        }
+    }
+
+    // GR-020: rulebook visual detection.
+    {
+        namespace sight = game_visual;
+        // Continuous ranges match the rounded tables to half a unit.
+        struct Row { double calculated, table; };
+        for (const Row& row : {Row{sight::surface_to_surface_kyd(0, 1, 60), 23.0},  // Battleship sees a cruiser.
+                Row{sight::surface_to_surface_kyd(3, 4, 70), 14.5}, Row{sight::surface_to_surface_kyd(6, 0, 30), 6.5},
+                Row{sight::surface_to_surface_kyd(5, 5, 10), 1.5}, Row{sight::air_to_surface_kyd(0, 70), 36.0},
+                Row{sight::air_to_surface_kyd(5, 40), 11.0}, Row{sight::to_aircraft_kyd(true, 60), 5.0},
+                Row{sight::to_aircraft_kyd(false, 50), 2.0}})
+            check(std::abs(row.calculated - row.table) <= 0.5);
+        check(sight::surface_to_surface_kyd(2, sight::PERISCOPE, 80) == 3.0);
+        check(sight::surface_to_surface_kyd(sight::PERISCOPE, sight::PERISCOPE, 80) == 1.5);
+        check(sight::air_to_surface_kyd(sight::PERISCOPE, 100) == 6.0);
+        // At 23 kyd visibility a throw of 58 sees 17 kyd, short of 19.8.
+        check(std::abs(sight::detection_chance(17.0, 23.0) - 0.75) < 1e-9);
+        check(sight::detection_chance(19.8, 23.0) < 0.58 && sight::detection_chance(15.5, 23.0) == 1.0);
+        check(std::abs(sight::detection_chance(23.0, 23.0) - 0.10) < 1e-9 && sight::detection_chance(23.1, 23.0) == 0.0);
+        check(std::abs(sight::detection_chance(23.0, 23.0, 0.20) - 0.30) < 1e-9); // Cued.
+        double last = 1.0;
+        for (double d = 0.0; d < 60.0; d += 0.05) {
+            const double now = sight::detection_chance(d, 47.0);
+            check(now <= last + 1e-12); last = now;
+        }
+        // Size classes, and the modifiers that move along the visibility rows.
+        check(sight::size_class(57000) == 0 && sight::size_class(9500) == 1 && sight::size_class(3200) == 2);
+        check(sight::shift_visibility(30, 2, 70) == 50.0 && sight::shift_visibility(60, 3, 70) == 70.0);
+        check(sight::shift_visibility(80, 3, 70) == 80.0 && sight::shift_visibility(100, -2) == 80.0);
+        check(sight::shift_visibility(2, -1) == 2.0);
+        check(sight::periscope_chance(3, false, false) == 0.25 && sight::periscope_chance(3, true, true) == 0.55);
+        check(sight::periscope_chance(7, true, true) == 0.0);
+        // Classification example: a six at 16.2 kyd in 60% visibility gives type, not class.
+        check(!sight::class_identified(0.55, 16.2, 20.5, true, 60, false));
+        check(sight::class_identified(0.65, 16.2, 20.5, true, 60, false));
+        check(!sight::class_identified(0.75, 16.2, 20.5, false, 60, false));
+
+        // Sun and moon against published events.
+        check(std::abs(sight::sun_altitude_deg(sight::parse_utc("2024-03-20T12:07:00Z"), 0, 0) - 90.0) < 1.0);
+        check(std::abs(sight::sun_altitude_deg(sight::parse_utc("2024-06-20T12:02:00Z"), 60, 0) - 53.4) < 0.5);
+        check(sight::sun_altitude_deg(sight::parse_utc("2024-12-21T18:00:00Z"), 61.3, 2.9) < -6.0);
+        check(sight::moon_lit_fraction(sight::parse_utc("2024-04-08T18:21:00Z")) < 0.03); // Solar eclipse.
+        check(sight::moon_lit_fraction(sight::parse_utc("2025-03-14T06:55:00Z")) > 0.97); // Lunar eclipse.
+        for (const char* wrong : {"yesterday", "2024-13-01T00:00Z", "2024-01-01T00:00:00+02:00"}) {
+            bool refused = false;
+            try { sight::parse_utc(wrong); } catch (const std::exception&) { refused = true; }
+            check(refused);
+        }
+        // Light and weather give the rulebook visibility.
+        using nlohmann::json;
+        const auto visibility = [](const json& environment, const json& time, const char* rain) {
+            const auto c = game_visual::Conditions::parse(environment, time);
+            return c.visibility(c.is_night(0, 61.3, 2.9), rain, 0);
+        };
+        const json none = json::object();
+        check(visibility(none, none, "none") == 100 && visibility(none, none, "moderate") == 10);
+        check(visibility({{"light", "night"}}, none, "none") == 30 && visibility({{"light", "night"}}, none, "light") == 5);
+        check(visibility({{"light", "night"}, {"moon", "full"}}, none, "none") == 50);
+        check(visibility({{"visibility_percent", 60}}, none, "heavy") == 60);
+        check(visibility(none, {{"start_time_utc", "2025-03-14T00:00:00Z"}}, "none") == 50); // Full moon, midnight.
+        check(visibility(none, {{"start_time_utc", "2025-03-14T12:00:00Z"}}, "none") == 100);
+
+        // Clouds: broken cover, steep, slanting and shallow lines of sight.
+        const auto sky = game_visual::Conditions::parse({{"clouds", {{{"cover", "broken"}, {"base_m", 1000.0}, {"top_m", 2000.0}}}}}, none);
+        check(sky.gap_chance(3000, 0, 1000) == 0.25 && sky.gap_chance(3000, 0, 2000) == 0.125);
+        check(std::abs(sky.gap_chance(3000, 0, 9000) - 0.25 / 3) < 1e-12);
+        check(sky.gap_chance(1500, 0, 100) == 0.0 && sky.gap_chance(500, 0, 9000) == 1.0);
+
+        // Whole simulation: how many of many lookouts see the target in one turn.
+        const auto share = [](double x, auto adjust) {
+            int seen = 0;
+            constexpr int trials = 300;
+            for (int i = 0; i < trials; ++i) {
+                Simulation sim;
+                Entity watcher{}, target{};
+                watcher.id = 20000 + 2 * i; watcher.side = Side::Blue;
+                watcher.visual_sensors = {VisualSensorRuntime{}};
+                target.id = watcher.id + 1; target.side = Side::Red; target.x_nm = x; target.speed_kts = 0.0;
+                target.radar_signature = RadarSignature::Large;
+                adjust(sim, watcher, target);
+                sim.entities = {watcher, target};
+                sim.tick(0.01);
+                seen += !sim.blue_contacts.empty();
+            }
+            return seen / static_cast<double>(trials);
+        };
+        const double nm = game_visual::NM_PER_KYD;
+        const auto moving = [](Simulation&, Entity&, Entity& target) { target.speed_kts = 12.0; };
+        check(share(25.0 * nm, moving) == 1.0);                         // Class A from class B: 38 kyd.
+        check(std::abs(share(32.5 * nm, moving) - 0.5) < 0.1);
+        check(share(39.0 * nm, moving) == 0.0);
+        const auto still = [](Simulation&, Entity&, Entity&) {};
+        check(share(35.0 * nm, still) == 0.0 && share(35.0 * nm, moving) > 0.1); // Barely moving: one row down.
+        const auto night = [](bool flash) { return [flash](Simulation& sim, Entity&, Entity& target) {
+            sim.sighting.night = true; target.speed_kts = 12.0; if (flash) target.show_flash(3, 0.0); }; };
+        check(share(15.0 * nm, night(false)) == 0.0 && share(15.0 * nm, night(true)) == 1.0);
+        const auto mast = [](int sea) { return [sea](Simulation& sim, Entity&, Entity& target) {
+            sim.sea_state = sea; target.vertical.domain = OperatingDomain::Periscope; target.is_submarine = true; }; };
+        check(std::abs(share(1.0, mast(1)) - 0.5) < 0.1 && share(1.0, mast(7)) == 0.0);
+        check(share(3.0, mast(0)) == 0.0);
+        const auto formation = [](Simulation&, Entity& watcher, Entity& target) {
+            watcher.vertical.domain = target.vertical.domain = OperatingDomain::Air;
+            watcher.vertical.altitude_m = target.vertical.altitude_m = 2000.0;
+        };
+        check(share(3.5, formation) > 0.1 && share(4.5, formation) == 0.0); // 8 kyd is 3.95 nm.
+        const auto overcast = [&](Simulation& sim, Entity& watcher, Entity& target) {
+            formation(sim, watcher, target);
+            watcher.vertical.altitude_m = 5000.0;
+            sim.sighting.clouds = {{1.0, 3000.0, 4000.0}};
+        };
+        check(share(1.0, overcast) == 0.0);
+
+        // At night nobody can name a ship without night vision; contact is then
+        // kept for as long as the target stays in sight.
+        for (const bool low_light : {false, true}) {
+            Simulation sim;
+            sim.sighting.night = true; sim.sighting.moon_lit = 1.0;
+            Entity watcher{}, target{};
+            watcher.id = 21000; watcher.side = Side::Blue;
+            watcher.visual_sensors = {VisualSensorRuntime{}};
+            watcher.visual_sensors[0].night_vision = low_light;
+            target.id = 21001; target.side = Side::Red; target.x_nm = 3.0;
+            target.radar_signature = RadarSignature::Large;
+            sim.entities = {watcher, target};
+            for (int i = 0; i < 1800; ++i) {
+                sim.tick(1.0);
+                if (i > 10) check(sim.sim_time - sim.blue_contacts.at(21001).last_evidence_sec <= 10.0);
+            }
+            check(sim.blue_contacts.at(21001).platform_identified == low_light);
         }
     }
 

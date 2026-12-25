@@ -214,6 +214,68 @@
             }
           ]
         },
+        "visibility_percent": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 2,
+              "maximum": 100
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "light": {
+          "enum": [
+            "day",
+            "night",
+            null
+          ]
+        },
+        "moon": {
+          "enum": [
+            "full",
+            "gibbous",
+            "quarter",
+            "crescent",
+            "new",
+            null
+          ]
+        },
+        "clouds": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "object",
+            "properties": {
+              "cover": {
+                "enum": [
+                  "scattered",
+                  "intermittent",
+                  "broken",
+                  "solid"
+                ]
+              },
+              "base_m": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "top_m": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
+            "required": [
+              "cover",
+              "base_m",
+              "top_m"
+            ],
+            "additionalProperties": false
+          }
+        },
         "visibility_nm": {
           "anyOf": [
             {

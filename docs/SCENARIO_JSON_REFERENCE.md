@@ -46,10 +46,17 @@ platform movement calls the SI helper. The eventual authoritative runtime is SI.
 Only one complete position representation is allowed per unit. Geographic
 positions currently project onto the existing local flat map; this is not
 spherical navigation. Negative local coordinates are valid.
+Visual detection (GR-020) reads these optional fields:
+
+- `environment.visibility_percent` (2–100) overrides everything below.
+- `environment.light` is `day` or `night`. Without it, light follows the sun at the map centre from `time.start_time_utc` (for example `1985-06-01T14:30:00Z`). Without a start time it is day.
+- `environment.moon` is `full`, `gibbous`, `quarter`, `crescent` or `new`. Without it, the phase follows `start_time_utc`, or is `quarter`.
+- `environment.clouds` lists layers with `cover` (`scattered`, `intermittent`, `broken`, `solid`), `base_m` and `top_m`.
+
 `environment.sea_state` (whole number 0–9) sets radar sea clutter and mast
 detection. `environment.thermal_layer` is `none`, `shallow`, `moderate` or `deep`.
 
-`visibility_nm` / `visibility_m`, time metadata, side lists,
+`visibility_nm` / `visibility_m`, time metadata other than `start_time_utc`, side lists,
 sonar, OECM and EMCON inheritance are reserved or descriptive in the present
 runtime; accepting them does not mean they affect simulation. Other future fields
 must not be treated as implemented.

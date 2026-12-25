@@ -70,6 +70,7 @@ struct VisualSensorRuntime {
     char name[48]{};
     double max_range_nm = 0.0; // Fitted optic's catalogued limit; 0 means none.
     bool lookout = true;       // Needs people on deck; optics also work through a periscope.
+    bool night_vision = false; // Low-light television.
     double scan_interval_sec = 10.0;
     double next_scan_sec = -1.0;
     double scheduled_scan_sec = -1.0;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game_radar_altitude.hpp"
+#include "game_visual.hpp"
 #include "game_sensor_availability.hpp"
 #include "game_sensor_environment.hpp"
 #include "game_esm.hpp"
@@ -228,19 +229,6 @@ struct VisualObservation {
     double detection_roll = 0.0;
 };
 
-// Provisional clear-weather sighting ranges. The radar size class stands in
-// for apparent size until the catalogue has a visual one.
-inline double game_visual_sighting_range(RadarSignature size) {
-    switch (size) {
-        case RadarSignature::Large: return 12.0;
-        case RadarSignature::Medium: return 10.0;
-        case RadarSignature::Small: return 7.0;
-        case RadarSignature::VerySmall: return 3.0;
-        case RadarSignature::Stealthy: return 5.0;
-    }
-    return 0.0;
-}
-inline constexpr double GAME_VISUAL_RECOGNITION_FRACTION = 0.4;
 // A ping travels one way to an intercept receiver but there and back to the
 // sonar that sent it, so it is heard well beyond that sonar's own reach.
 inline constexpr double GAME_ACOUSTIC_INTERCEPT_ADVANTAGE = 2.0;
@@ -529,17 +517,39 @@ std::optional<VisualObservation> evaluate_visual(
         double d, double sim_time, const GameDetectionEnvironment& environment,
         const game_sensor_availability::Pair& pair_availability) {
     if (!visual.scan_due || !pair_availability.visual_path) return std::nullopt;
-    double reach = game_visual_sighting_range(target.radar_signature) * environment.visual_weather;
-    if (visual.max_range_nm > 0.0) reach = std::min(reach, visual.max_range_nm);
-    const double limit = std::min(reach, environment.visual_horizon_nm);
-    const double probability = game_radar_detection_probability(d, limit);
-    if (probability <= 0.0) return std::nullopt;
+    namespace sight = game_visual;
+    const bool from_air = environment.observer_domain == OperatingDomain::Air;
+    const int eye = environment.observer_domain == OperatingDomain::Periscope ? sight::PERISCOPE : sensor.visual_size();
+    const double visibility = environment.visibility_percent, kyd = d / sight::NM_PER_KYD;
+    const auto sighting_range = [&](int size) {
+        return from_air ? sight::air_to_surface_kyd(size, visibility)
+            : sight::surface_to_surface_kyd(eye, size, visibility);
+    };
+    const bool mast_only = environment.target_domain == OperatingDomain::Periscope && !environment.submarine_hull;
+    double reach = pair_availability.airborne
+        ? sight::to_aircraft_kyd(target.radar_signature <= RadarSignature::Medium, visibility) * environment.visual_group
+        : sighting_range(mast_only ? sight::PERISCOPE : target.visual_size());
+    if (visual.max_range_nm > 0.0) reach = std::min(reach, visual.max_range_nm / sight::NM_PER_KYD);
+    if (kyd > reach || d > environment.visual_horizon_nm) return std::nullopt;
+    // One throw decides each Tactical Turn for the whole platform, so a closing
+    // target is seen when it comes inside the range that throw allows. Contact,
+    // once made, is kept until the target leaves sighting range.
+    const double probability = environment.visually_held || kyd < 0.3 ? 1.0
+        : mast_only ? std::clamp(sight::periscope_chance(environment.sea_state, target.speed_kts >= 5.0,
+              target.vertical.mast_exposed_sec >= game_radar_altitude::TACTICAL_TURN_SEC) + environment.sight_bonus, 0.0, 1.0)
+        : sight::detection_chance(kyd, reach, environment.sight_bonus);
+    if (mast_only && environment.sea_state > 6) return std::nullopt;
     const double scan_time = scheduled_scan_time(visual, sim_time);
     const auto draw = [&](uint32_t salt) {
         return game_radar_detection_roll(target.id, sensor.id,
             visual.sensor_id ^ static_cast<int>(salt), scan_time);
     };
-    const double roll = draw(0x30000000u);
+    const auto turn_draw = [&](int salt) {
+        constexpr double turn = game_radar_altitude::TACTICAL_TURN_SEC;
+        const double offset = turn * game_radar_detection_roll(target.id, sensor.id, salt, -1.0);
+        return game_radar_detection_roll(target.id, sensor.id, salt, 2.0e6 + std::floor((scan_time + offset) / turn));
+    };
+    const double roll = turn_draw(0x30000000);
     if (roll >= probability) return std::nullopt;
     VisualObservation observation{};
     observation.observer_id = sensor.id;
@@ -556,8 +566,13 @@ std::optional<VisualObservation> evaluate_visual(
     observation.measured_range_nm = std::max(0.0, d +
         observation.range_sigma_nm * UNIFORM_LIMIT * (2.0 * draw(0x32000000u) - 1.0));
     observation.airborne = pair_availability.airborne;
-    // A missile in flight is seen but offers nothing to identify it by.
-    observation.recognized = !target.is_missile && d <= reach * GAME_VISUAL_RECOGNITION_FRACTION;
+    // A missile in flight or a bare mast offers nothing to identify it by. At
+    // night a class needs illumination or night vision. The table is for ships;
+    // aircraft are named once inside the range where sighting is certain.
+    observation.recognized = !target.is_missile && !mast_only && (!environment.night || visual.night_vision) &&
+        (pair_availability.airborne ? kyd <= sight::chance_ranges_kyd(reach)[0]
+            : sight::class_identified(turn_draw(0x33000000), kyd, reach,
+                from_air || kyd <= sight::horizon_kyd(eye), visibility, visual.night_vision));
     observation.detection_probability = probability;
     observation.detection_roll = roll;
     return observation;
@@ -573,7 +588,7 @@ std::optional<game_esm::Bearing> evaluate_esm(
     if (missed_roll) *missed_roll = false;
     if (!pair_availability.esm_path || !receiver.scan_due || signals.empty() || d <= 0)
         return std::nullopt;
-    const double nominal_esm = environment.esm_range(receiver.nominal_range_nm);
+    const double nominal_esm = receiver.nominal_range_nm;
     if (nominal_esm <= 0.0) return std::nullopt;
     // Several transmitters on one platform still give one bearing. Report the
     // radar heard: a weapon radar first, otherwise the one that carries farthest.
