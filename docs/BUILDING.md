@@ -15,6 +15,8 @@ For an existing checkout: `git switch version-2.5`, then `git pull --ff-only ori
 
 ## 2. Dependencies
 
+On macOS and Debian/Ubuntu, `./build_and_run.sh` installs everything the game needs. The commands below are for manual builds.
+
 | Dependency | Requirement | Used by |
 |---|---|---|
 | CMake | 3.20+ | All CMake builds |

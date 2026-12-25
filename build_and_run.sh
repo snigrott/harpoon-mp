@@ -1,13 +1,19 @@
 #!/bin/sh
 #
 # build_and_run.sh
-# Update, clean-build, test, and launch Harpoon MP with desktop clients and browser gateway.
+# Install what is missing, update, clean-build, test, and launch Harpoon MP
+# with desktop clients and browser gateway. macOS and Debian/Ubuntu Linux.
 #
-# Run from anywhere inside the checkout:
-#   ./build_and_run.sh
+#   ./build_and_run.sh               Get the latest version-2.5 and play.
+#   ./build_and_run.sh --build-only  Build and test this folder exactly as it
+#                                    is: no update, no launch.
 #
-# This follows docs/BUILDING.md and docs/RUNNING.md. It intentionally exits
-# before launch if the source update, configure, build, or regression tests fail.
+# Works from a git checkout or from an unpacked GitHub ZIP. A ZIP cannot be
+# updated, so the script then makes a checkout in ~/harpoon-mp (or HARPOON_DIR)
+# and continues there.
+#
+# Set HARPOON_NO_INSTALL=1 to be told what is missing instead of installing it.
+# It exits before launch if the update, configure, build, or tests fail.
 
 set -eu
 
@@ -21,7 +27,6 @@ WEB_GATEWAY_ALLOWED_HOSTS="${WEB_GATEWAY_ALLOWED_HOSTS:-}"
 SIM_SERVER_BIND="${SIM_SERVER_BIND:-0.0.0.0}"
 SCENARIO="scenarios/default.json"
 SERVER_HOST="127.0.0.1"
-SERVER_LOG="server.log"
 
 # Always operate from the repository root containing this script.
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -30,17 +35,148 @@ cd "$SCRIPT_DIR"
 echo "== Harpoon MP 2.5 update/clean-build/run =="
 echo "Repository: $SCRIPT_DIR"
 
-if ! command -v git >/dev/null 2>&1; then
-    echo "ERROR: git is not installed or not in PATH." >&2
-    exit 1
-fi
-if ! command -v cmake >/dev/null 2>&1; then
-    echo "ERROR: cmake is not installed or not in PATH. See docs/BUILDING.md." >&2
-    exit 1
-fi
-if ! command -v curl >/dev/null 2>&1; then
-    echo "ERROR: curl is required to check the browser gateway health endpoint." >&2
-    exit 1
+BUILD_ONLY=0
+for argument in "$@"; do
+    case "$argument" in
+        --build-only) BUILD_ONLY=1 ;;
+        -h|--help) sed -n '3,16p' "$SCRIPT_DIR/build_and_run.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *) echo "ERROR: Unknown option: $argument (try --help)" >&2; exit 1 ;;
+    esac
+done
+
+OS=$(uname -s)
+QT_PREFIX="${QT_PREFIX:-}"
+OPENSSL_PREFIX=""
+
+# Print what is about to be installed, or stop if the user manages packages.
+announce_install() {
+    if [ "${HARPOON_NO_INSTALL:-0}" = 1 ]; then
+        echo "ERROR: Missing: $1" >&2
+        echo "Install with: $2" >&2
+        exit 1
+    fi
+    echo "Installing: $1"
+    echo "  $2"
+}
+
+find_brew() {
+    command -v brew >/dev/null 2>&1 && return 0
+    # A new Homebrew is not on PATH until the next terminal session.
+    for candidate in /opt/homebrew/bin/brew /usr/local/bin/brew; do
+        if [ -x "$candidate" ]; then
+            eval "$("$candidate" shellenv)"
+            return 0
+        fi
+    done
+    return 1
+}
+
+find_macos_qt() {
+    for candidate in "$QT_PREFIX" "$(brew --prefix qtbase 2>/dev/null)" "$(brew --prefix qt 2>/dev/null)" "$(brew --prefix)"; do
+        if [ -n "$candidate" ] && [ -f "$candidate/lib/cmake/Qt6Widgets/Qt6WidgetsConfig.cmake" ]; then
+            QT_PREFIX="$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
+setup_macos() {
+    if ! find_brew; then
+        BREW_INSTALLER="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
+        announce_install "Homebrew, the macOS package manager (https://brew.sh)" \
+            "/bin/bash -c \"\$(curl -fsSL $BREW_INSTALLER)\""
+        if [ ! -t 0 ]; then
+            echo "ERROR: Homebrew's installer needs a terminal. Install it from https://brew.sh and run this again." >&2
+            exit 1
+        fi
+        echo "Homebrew explains its changes and asks for your Mac password."
+        INSTALL_SCRIPT=$(curl -fsSL "$BREW_INSTALLER")
+        /bin/bash -c "$INSTALL_SCRIPT"
+        find_brew || { echo "ERROR: Homebrew was not installed." >&2; exit 1; }
+    fi
+    # Apple's tools provide the compiler, make and git.
+    if ! xcode-select -p >/dev/null 2>&1; then
+        announce_install "Apple Command Line Tools" "xcode-select --install"
+        xcode-select --install >/dev/null 2>&1 || true
+        echo "Click Install in the window that opened. Waiting for it to finish (Ctrl-C to cancel)..."
+        until xcode-select -p >/dev/null 2>&1; do sleep 5; done
+    fi
+    MISSING=""
+    command -v cmake >/dev/null 2>&1 || MISSING="$MISSING cmake"
+    # qtbase is all the client needs; the full qt package is far larger.
+    find_macos_qt || MISSING="$MISSING qtbase"
+    brew list --versions openssl@3 >/dev/null 2>&1 || MISSING="$MISSING openssl@3"
+    if [ -n "$MISSING" ]; then
+        announce_install "${MISSING# }" "brew install$MISSING"
+        # shellcheck disable=SC2086 # Separate package names.
+        brew install $MISSING
+    fi
+    find_macos_qt || { echo "ERROR: Qt 6 was not found after installing it. Try: brew reinstall qtbase" >&2; exit 1; }
+    OPENSSL_PREFIX=$(brew --prefix openssl@3)
+}
+
+setup_linux() {
+    if ! command -v apt-get >/dev/null 2>&1; then
+        # Other distributions: check for the tools and say what to install.
+        for tool in git cmake make c++ curl pkill; do
+            if ! command -v "$tool" >/dev/null 2>&1; then
+                echo "ERROR: $tool is missing. Automatic setup supports Debian and Ubuntu only." >&2
+                echo "  Fedora: sudo dnf install gcc-c++ make cmake git curl procps-ng qt6-qtbase-devel openssl-devel" >&2
+                echo "  Arch:   sudo pacman -S --needed base-devel cmake git curl procps-ng qt6-base openssl" >&2
+                exit 1
+            fi
+        done
+        return 0
+    fi
+    MISSING=""
+    for package in build-essential ca-certificates cmake curl git libgl-dev libssl-dev procps qt6-base-dev; do
+        case "$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)" in
+            *"ok installed") ;;
+            *) MISSING="$MISSING $package" ;;
+        esac
+    done
+    [ -n "$MISSING" ] || return 0
+    SUDO=""
+    [ "$(id -u)" -eq 0 ] || SUDO="sudo"
+    announce_install "${MISSING# }" "${SUDO:+$SUDO }apt-get install$MISSING"
+    if [ -n "$SUDO" ] && ! command -v sudo >/dev/null 2>&1; then
+        echo "ERROR: sudo is not available. Run the command above as root, then run this again." >&2
+        exit 1
+    fi
+    # shellcheck disable=SC2086 # Separate package names; SUDO may be empty.
+    if ! $SUDO apt-get update || ! $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y $MISSING; then
+        echo "ERROR: apt-get could not install the packages above." >&2
+        echo "Harpoon MP needs Debian 12, Ubuntu 22.04 or newer for Qt 6 and OpenSSL 3." >&2
+        exit 1
+    fi
+}
+
+echo
+echo "== Checking required software =="
+case "$OS" in
+    Darwin) setup_macos ;;
+    Linux) setup_linux ;;
+    *) echo "ERROR: Unsupported OS: $OS. On Windows, see docs/WINDOWS.md." >&2; exit 1 ;;
+esac
+echo "All required software is installed."
+
+if [ "$BUILD_ONLY" -eq 0 ]; then
+
+# An unpacked ZIP has no history to update. Continue in a real checkout.
+if [ ! -e "$SCRIPT_DIR/.git" ]; then
+    HARPOON_DIR="${HARPOON_DIR:-$HOME/harpoon-mp}"
+    echo
+    echo "This folder is not a git checkout, so it cannot be updated."
+    if [ ! -e "$HARPOON_DIR" ]; then
+        echo "Downloading Harpoon MP to $HARPOON_DIR"
+        git clone --branch version-2.5 https://github.com/snigrott/harpoon-mp.git "$HARPOON_DIR"
+    elif [ ! -f "$HARPOON_DIR/build_and_run.sh" ] || [ ! -e "$HARPOON_DIR/.git" ]; then
+        echo "ERROR: $HARPOON_DIR exists but is not a Harpoon MP checkout. Set HARPOON_DIR to another folder." >&2
+        exit 1
+    fi
+    echo "Continuing in $HARPOON_DIR. Use that folder from now on."
+    exec sh "$HARPOON_DIR/build_and_run.sh" "$@"
 fi
 
 # Protect local work. The documented --ff-only update should never overwrite it.
@@ -98,6 +234,8 @@ if [ -t 1 ]; then
     printf '\033[0m\033[2J\033[H'
 fi
 
+fi # BUILD_ONLY
+
 echo
 echo "== Removing existing local build =="
 # Delete only the fixed generated build directory, not the checkout,
@@ -111,41 +249,19 @@ rm -rf -- "$SCRIPT_DIR/$BUILD_DIR" "$SCRIPT_DIR/$WEB_BUILD_DIR"
 echo
 echo "== Configuring fresh Release build with tests =="
 
-# Match docs/BUILDING.md. Homebrew Qt needs an explicit prefix on macOS.
-case "$(uname -s)" in
-    Darwin)
-        if ! command -v brew >/dev/null 2>&1; then
-            echo "ERROR: Homebrew is required by the documented macOS build. See docs/BUILDING.md." >&2
-            exit 1
-        fi
-        QT_PREFIX=$(brew --prefix qt)
-        if ! brew list --versions openssl@3 >/dev/null 2>&1; then
-            echo "ERROR: OpenSSL 3 is required for the web gateway. Install it with: brew install openssl@3" >&2
-            exit 1
-        fi
-        OPENSSL_PREFIX=$(brew --prefix openssl@3)
-        cmake -S . -B "$BUILD_DIR" \
-            -G "Unix Makefiles" \
-            -DCMAKE_PREFIX_PATH="$QT_PREFIX" \
-            -DOPENSSL_ROOT_DIR="$OPENSSL_PREFIX" \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DBUILD_TESTING=ON
-        ;;
-    Linux)
-        cmake -S . -B "$BUILD_DIR" \
-            -G "Unix Makefiles" \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DBUILD_TESTING=ON
-        ;;
-    *)
-        echo "ERROR: Unsupported OS: $(uname -s). See docs/BUILDING.md." >&2
-        exit 1
-        ;;
-esac
+# Homebrew's Qt and OpenSSL need explicit locations on macOS.
+set -- -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release
+if [ "$OS" = Darwin ]; then
+    set -- "$@" "-DCMAKE_PREFIX_PATH=$QT_PREFIX" "-DOPENSSL_ROOT_DIR=$OPENSSL_PREFIX"
+fi
+cmake -S . -B "$BUILD_DIR" "$@" -DBUILD_TESTING=ON
+
+# Make's own default is an unlimited number of jobs, which can exhaust memory.
+JOBS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
 
 echo
 echo "== Building =="
-cmake --build "$BUILD_DIR" --parallel
+cmake --build "$BUILD_DIR" --parallel "$JOBS"
 
 echo
 echo "== Running regression tests =="
@@ -163,22 +279,18 @@ fi
 
 echo
 echo "== Configuring and building browser gateway =="
-case "$(uname -s)" in
-    Darwin)
-        cmake -S web-gateway -B "$WEB_BUILD_DIR" \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DOPENSSL_ROOT_DIR="$OPENSSL_PREFIX"
-        ;;
-    Linux)
-        cmake -S web-gateway -B "$WEB_BUILD_DIR" \
-            -DCMAKE_BUILD_TYPE=Release
-        ;;
-esac
-cmake --build "$WEB_BUILD_DIR" --parallel
+cmake -S web-gateway -B "$WEB_BUILD_DIR" "$@"
+cmake --build "$WEB_BUILD_DIR" --parallel "$JOBS"
 
 if [ ! -x "$WEB_BUILD_DIR/harpoon_web_gateway" ]; then
     echo "ERROR: Web gateway executable was not produced." >&2
     exit 1
+fi
+
+if [ "$BUILD_ONLY" -eq 1 ]; then
+    echo
+    echo "Build and tests succeeded."
+    exit 0
 fi
 
 echo
@@ -227,25 +339,33 @@ echo "  Sim host:  $WEB_GATEWAY_SERVER:$WEB_GATEWAY_UDP_PORT/udp"
 echo "  Bind:      $WEB_GATEWAY_BIND"
 
 CLIENT_LOG_STAMP=$(date +%Y%m%d-%H%M%S)
-echo "== Starting BLUE client =="
-HARPOON_CLIENT_LOG="logs/client-blue-$CLIENT_LOG_STAMP.log" "./$BUILD_DIR/sim_client" blue "$SERVER_HOST" >"logs/client-blue-$CLIENT_LOG_STAMP.log" 2>&1 &
-BLUE_PID=$!
-
-echo "== Starting RED client =="
-HARPOON_CLIENT_LOG="logs/client-red-$CLIENT_LOG_STAMP.log" "./$BUILD_DIR/sim_client" red "$SERVER_HOST" >"logs/client-red-$CLIENT_LOG_STAMP.log" 2>&1 &
-RED_PID=$!
-
-echo "== Starting NEUTRAL client =="
-HARPOON_CLIENT_LOG="logs/client-neutral-$CLIENT_LOG_STAMP.log" "./$BUILD_DIR/sim_client" neutral "$SERVER_HOST" >"logs/client-neutral-$CLIENT_LOG_STAMP.log" 2>&1 &
-NEUTRAL_PID=$!
-
-echo
-echo "Harpoon MP clients started."
-echo "  Revision:    $(git rev-parse --short HEAD)"
-echo "  Blue PID:    $BLUE_PID"
-echo "  Red PID:     $RED_PID"
-echo "  Neutral PID: $NEUTRAL_PID"
-echo "  Client logs: logs/client-{blue,red,neutral}-$CLIENT_LOG_STAMP.log"
+CLIENT_PIDS=""
+if [ "$OS" = Linux ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+    echo "No graphical desktop found: starting the server and browser gateway without desktop clients."
+else
+    for side in blue red neutral; do
+        CLIENT_LOG="logs/client-$side-$CLIENT_LOG_STAMP.log"
+        echo "== Starting $side client =="
+        HARPOON_CLIENT_LOG="$CLIENT_LOG" "./$BUILD_DIR/sim_client" "$side" "$SERVER_HOST" >"$CLIENT_LOG" 2>&1 &
+        CLIENT_PIDS="$CLIENT_PIDS $!"
+    done
+    # A client that cannot open a window stops at once. Say so before the
+    # server dashboard takes over the terminal.
+    sleep 2
+    for pid in $CLIENT_PIDS; do
+        if ! kill -0 "$pid" 2>/dev/null; then
+            echo "ERROR: A desktop client stopped immediately. Its log:" >&2
+            tail -n 15 "logs/client-blue-$CLIENT_LOG_STAMP.log" >&2
+            # shellcheck disable=SC2086 # Separate process IDs.
+            kill "$WEB_GATEWAY_PID" $CLIENT_PIDS 2>/dev/null || true
+            exit 1
+        fi
+    done
+    echo
+    echo "Harpoon MP clients started."
+    echo "  Revision:    $(git rev-parse --short HEAD)"
+    echo "  Client logs: logs/client-{blue,red,neutral}-$CLIENT_LOG_STAMP.log"
+fi
 echo
 echo
 echo
@@ -258,8 +378,10 @@ echo "Local diagnostic mode enabled: press Ctrl+Shift+G in a client to toggle se
 cleanup() {
     echo
     echo "Stopping browser gateway and desktop clients..."
-    kill "$WEB_GATEWAY_PID" "$BLUE_PID" "$RED_PID" "$NEUTRAL_PID" 2>/dev/null || true
-    wait "$WEB_GATEWAY_PID" "$BLUE_PID" "$RED_PID" "$NEUTRAL_PID" 2>/dev/null || true
+    # shellcheck disable=SC2086 # Separate process IDs.
+    kill "$WEB_GATEWAY_PID" $CLIENT_PIDS 2>/dev/null || true
+    # shellcheck disable=SC2086
+    wait "$WEB_GATEWAY_PID" $CLIENT_PIDS 2>/dev/null || true
 }
 trap cleanup EXIT
 trap 'exit 130' INT

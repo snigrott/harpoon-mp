@@ -42,6 +42,16 @@ Documents labeled 2.2 or 2.3 are historical context unless explicitly referenced
 
 ## Building and running
 
+**Quick start (macOS, Debian 12+, Ubuntu 22.04+):**
+
+```sh
+git clone https://github.com/snigrott/harpoon-mp.git
+cd harpoon-mp
+./build_and_run.sh
+```
+
+The script installs missing software (it may ask for your password), gets the latest version, builds, tests and starts the game. Run it again whenever you want to update and play.
+
 See [Building Harpoon MP](docs/BUILDING.md) for Debian/Linux and macOS dependencies, clean clone/build/test instructions and the separate gateway build. On Windows 11, follow [Compile and run on Windows 11](docs/WINDOWS.md).
 
 See [Running Harpoon MP](docs/RUNNING.md) for server/client commands, integrated launcher behavior, browser gateway options, local/remote multiplayer examples and security notes.
