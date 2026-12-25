@@ -19,6 +19,7 @@
 #include <QStringList>
 #include <QTimer>
 #include <QElapsedTimer>
+#include <utility>
 #include <vector>
 #include <algorithm>
 #include <cmath>
@@ -39,6 +40,7 @@ double bearing_line_nm(const TrackState& t) {
     return has_non_esm_bearing(t) ? 10.0 : std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
 }
 
+constexpr double DragThresholdPx = 8.0;
 constexpr double MinPixelsPerNm = 2.5;
 constexpr double MaxPixelsPerNm = 120.0;
 }
@@ -173,6 +175,7 @@ QPointF TacticalPlotWidget::worldToScreen(float xNm, float yNm) const {
 
 void TacticalPlotWidget::setDebugView(bool enabled) {
     debugView_ = enabled;
+    leftDrag_ = LeftDrag::None;
     haveDebugTruth_ = false;
     debugTruth_ = SnapshotPacket{};
     update();
@@ -305,7 +308,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     labelObstacles_.clear();
     if (const QRectF overview = overviewRect(); !overview.isEmpty())
         labelObstacles_.push_back({overview.x(), overview.y(), overview.width(), overview.height()});
-    hoveredId_ = !debugView_ && !panning_ && underMouse() ? hitTest(cursor_) : 0;
+    hoveredId_ = !debugView_ && !panning_ && leftDrag_ != LeftDrag::Panning && underMouse() ? hitTest(cursor_) : 0;
 
     if (debugView_) {
         if (haveDebugTruth_) {
@@ -474,8 +477,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         bearingVisible(secondBearing.x, secondBearing.y, secondBearing.degrees);
     // Rings follow the unit under command, so they stay while a contact is selected.
     const bool ownRings = !debugView_ && own_range_ring_eligible(t, historical);
-    const double visibleNm = std::hypot(std::max(pos.x(), width() - pos.x()),
-                                        std::max(pos.y(), height() - pos.y())) / pixelsPerNm_;
+    // A larger circle than this shows no more than a corner of itself.
+    const double visibleNm = std::max({std::min(pos.x(), width() - pos.x()),
+                                       std::min(pos.y(), height() - pos.y()), 0.0}) / pixelsPerNm_;
     const auto rings = ownRings ? map_range_rings(t, t.id == controlledId_, rangeDisplayOptions_, visibleNm)
         : std::vector<RangeRing>{};
     bool ringVisible = false;
@@ -886,9 +890,11 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
         const uint64_t id = hitTest(e->position());
         if (id) {
             selectedId_ = id;
-            emit contactSelected(id);
+            emit contactSelected(id); // Takes command of an own ship.
             update();
         }
+        leftPressPosition_ = lastMousePosition_ = e->position();
+        leftDrag_ = !id ? LeftDrag::MayPan : id == controlledId_ ? LeftDrag::MayPlot : LeftDrag::None;
         e->accept();
         return;
     }
@@ -897,14 +903,27 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
 
 void TacticalPlotWidget::mouseMoveEvent(QMouseEvent* e) {
     cursor_ = e->position();
+    const bool far = (e->position() - leftPressPosition_).manhattanLength() > DragThresholdPx;
+    if (leftDrag_ == LeftDrag::MayPlot && far) {
+        leftDrag_ = LeftDrag::Plotting;
+        setCursor(Qt::CrossCursor);
+    } else if (leftDrag_ == LeftDrag::MayPan && far) {
+        leftDrag_ = LeftDrag::Panning;
+        setFollowedId(0);
+        setCursor(Qt::ClosedHandCursor);
+    }
+    if (leftDrag_ == LeftDrag::Panning) {
+        panByPixels(e->position() - lastMousePosition_);
+        lastMousePosition_ = e->position();
+        e->accept();
+        return;
+    }
+    if (leftDrag_ == LeftDrag::None && !panning_) updatePointer();
     if (panning_) {
         if ((e->position() - rightPressPosition_).manhattanLength() > 4.0) rightDragged_ = true;
         if (rightDragged_) setFollowedId(0);
-        const QPointF delta = e->position() - lastMousePosition_;
-        panNm_.rx() -= delta.x() / pixelsPerNm_;
-        panNm_.ry() += delta.y() / pixelsPerNm_;
+        panByPixels(e->position() - lastMousePosition_);
         lastMousePosition_ = e->position();
-        update();
         e->accept();
         return;
     }
@@ -913,7 +932,60 @@ void TacticalPlotWidget::mouseMoveEvent(QMouseEvent* e) {
     QWidget::mouseMoveEvent(e);
 }
 
+void TacticalPlotWidget::panByPixels(const QPointF& delta) {
+    panNm_.rx() -= delta.x() / pixelsPerNm_;
+    panNm_.ry() += delta.y() / pixelsPerNm_;
+    update();
+}
+
+// A hand over a unit shows that it can be clicked.
+void TacticalPlotWidget::updatePointer() {
+    if (tool_ != MapTool::Select) return;
+    if (!debugView_ && !overviewRect().contains(cursor_) && hitTest(cursor_)) setCursor(Qt::PointingHandCursor);
+    else unsetCursor();
+}
+
+void TacticalPlotWidget::leaveEvent(QEvent* e) {
+    if (tool_ == MapTool::Select && leftDrag_ == LeftDrag::None && !panning_) unsetCursor();
+    QWidget::leaveEvent(e);
+}
+
+bool TacticalPlotWidget::cancelDrag() {
+    if (leftDrag_ != LeftDrag::Plotting) return false;
+    leftDrag_ = LeftDrag::None;
+    updatePointer();
+    update();
+    return true;
+}
+
+void TacticalPlotWidget::mouseDoubleClickEvent(QMouseEvent* e) {
+    if (e->button() != Qt::LeftButton || debugView_ || tool_ != MapTool::Select ||
+        overviewRect().contains(e->position())) {
+        mousePressEvent(e); // The second click of a tool or the overview counts as a click.
+        return;
+    }
+    leftDrag_ = LeftDrag::None;
+    if (const uint64_t id = hitTest(e->position())) emit contactActivated(id);
+    else centerOn(screenToWorld(e->position()));
+    e->accept();
+}
+
 void TacticalPlotWidget::mouseReleaseEvent(QMouseEvent* e) {
+    if (e->button() == Qt::LeftButton && leftDrag_ != LeftDrag::None) {
+        const bool plotted = std::exchange(leftDrag_, LeftDrag::None) == LeftDrag::Plotting;
+        cursor_ = e->position();
+        updatePointer();
+        update();
+        // Letting go on the ship itself gives no order.
+        if (plotted && (e->position() - leftPressPosition_).manhattanLength() > DragThresholdPx) {
+            const uint64_t onto = hitTest(e->position());
+            const auto position = onto && onto != controlledId_ ? trackPosition(onto) : std::nullopt;
+            const QPointF world = position ? *position : screenToWorld(e->position());
+            if (onto != controlledId_) emit coursePlotted(world.x(), world.y());
+        }
+        e->accept();
+        return;
+    }
     if (e->button() == Qt::RightButton && panning_) {
         panning_ = false;
         if (tool_ == MapTool::Select) unsetCursor(); else setCursor(Qt::CrossCursor);
@@ -1086,7 +1158,7 @@ void TacticalPlotWidget::drawTools(QPainter& p) {
         return QString("%1°   %2 nm").arg(staff::orderable_course(line.bearing_deg), 5, 'f', 1, QChar('0'))
             .arg(line.range_nm, 0, 'f', 1);
     };
-    if (tool_ == MapTool::PlotCourse && controlledId_) {
+    if ((tool_ == MapTool::PlotCourse || leftDrag_ == LeftDrag::Plotting) && controlledId_) {
         const auto from = trackPosition(controlledId_);
         if (from) {
             const uint64_t onto = hitTest(cursor_);

@@ -96,7 +96,7 @@ inline std::string short_ring_label(const RangeRing& ring) {
 
 // The rings to paint on the map. A ship with six radars otherwise hides the
 // picture under its own rings, so show one radar and one active sonar: the
-// longest whose circle still reaches the view (visible_nm away at most).
+// longest whose circle is mostly in view (a radius of visible_nm at most).
 inline std::vector<RangeRing> map_range_rings(const TrackState& t, bool under_command,
         const RangeDisplayOptions& options = {}, double visible_nm = 1.0e9) {
     std::vector<RangeRing> shown;

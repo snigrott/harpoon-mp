@@ -27,6 +27,20 @@ The client defaults to BLUE and localhost. For remote clients, replace the host 
 
 ### Desktop client controls
 
+The map is the main window, and most of the game can be played on it:
+
+| Mouse on the map | Action |
+|---|---|
+| Click | Command an own ship, or select a contact |
+| Double-click | Engage a contact, open an own ship's panel, or center on open water |
+| Drag from an own ship | Set its course; let go on a contact to steer for it, or press Esc to cancel |
+| Drag open water, or right-drag | Move the map |
+| Right-click | All orders for that unit or place, including depth, sensors and doctrine |
+| Point at a unit | Show its details |
+| Wheel | Zoom |
+
+The panels stack as tabs beside the map: Units and Log above; Contact, Ship, Weapons, Sensors and Doctrine below. Drag a panel by its title, or use the pop-out button there, to make it a window of its own, on another monitor if you like. The **Panels** menu shows or hides each one; **Map Only** (F11) hides them all and brings them back, and **Stack All Panels** returns to the default. The client remembers the layout and the choices in the **Map** menu between sessions.
+
 Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd where Ctrl is shown; F-keys may also need Fn, so the Cmd+number alternatives are often easier.
 
 | Key | Action |
@@ -41,16 +55,17 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd whe
 | C or 5, F, A or Home | Center on the selection, follow it, show all units |
 | Z / X, arrow keys | Zoom, move the map |
 | Ctrl+F, Ctrl+B, Ctrl+M | Measure range and bearing, order of battle, overview map |
-| Esc | Cancel a tool, clear a measurement, dismiss a staff message, return keys to the map |
+| F11 or Ctrl+0 | Map only: hide or restore all panels |
+| Esc | Cancel a drag or tool, clear a measurement, dismiss a staff message, return keys to the map |
 | Ctrl+Shift+G | God Mode, when the server allows it |
 
 Single keys work while the map has focus: click it or press Esc. Typed courses, speeds and doctrine values are sent when you press Enter or leave the field.
 
-Each unit on the map shows its name. Select it or point at it for course, speed and fix details; **View > Contact Display > Show Full Details on Every Label** shows them all. `(held)` and `(stale)` mark positions that are no longer being updated.
+Each unit on the map shows its name. Select it or point at it for course, speed and fix details; **Map > Contact Display > Show Full Details on Every Label** shows them all. `(held)` and `(stale)` mark positions that are no longer being updated.
 
-Range rings belong to the unit under command: one radar, one active sonar, the gun and the weapon limit. **View > Range Rings** adds every fitted radar and sonar, or the rings of all own units. **View > Map Colour Scheme** offers Night (the default), ONC and Dark Blue.
+Range rings belong to the unit under command: one radar, one active sonar, the gun and the weapon limit. **Map > Range Rings** adds every fitted radar and sonar, or the rings of all own units. **Map > Map Colour Scheme** offers Night (the default), ONC and Dark Blue.
 
-Staff messages report new contacts, missiles, damage, weapon impacts and refused orders without pausing the game. Choose which ones appear, and turn on sound, under **View > Staff Messages**. The event log still records every message.
+Staff messages report new contacts, missiles, damage, weapon impacts and refused orders without pausing the game. Choose which ones appear, and turn on sound, under **Panels > Staff Messages**. The event log still records every message.
 
 ## Browser gateway
 

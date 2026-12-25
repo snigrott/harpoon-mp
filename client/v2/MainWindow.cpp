@@ -7,13 +7,14 @@
 #include "StaffMessagePanel.hpp"
 
 #include <enet/enet.h>
+#include <QCloseEvent>
 #include <QDockWidget>
+#include <QTabWidget>
 #include <QDialog>
 #include <QAction>
 #include <QActionGroup>
 #include <QKeySequence>
 #include <QFormLayout>
-#include <QGroupBox>
 #include <QLabel>
 #include <QPlainTextEdit>
 #include <QDoubleSpinBox>
@@ -55,6 +56,14 @@ MainWindow::MainWindow(Side side, const QString& host, QWidget* parent)
     networkTimer_.start(20);
 }
 
+void MainWindow::closeEvent(QCloseEvent* event) {
+    QSettings settings("Harpoon MP", "Client");
+    settings.setValue("layout/geometry", saveGeometry());
+    // Leave "map only" first, so that the next start is not a bare map.
+    settings.setValue("layout/panels", mapOnlyState_.isEmpty() ? saveState(LayoutVersion) : mapOnlyState_);
+    QMainWindow::closeEvent(event);
+}
+
 MainWindow::~MainWindow() {
     networkTimer_.stop();
     if (peer_) enet_peer_disconnect_now(peer_, 0);
@@ -70,7 +79,9 @@ void MainWindow::buildInterface() {
 
     plot_ = new TacticalPlotWidget(this);
     setCentralWidget(plot_);
-    connect(plot_, &TacticalPlotWidget::contactSelected, this, &MainWindow::inspectContact);
+    connect(plot_, &TacticalPlotWidget::contactSelected, this, &MainWindow::pickOnMap);
+    // Queued, because these open a dialog and the mouse event must finish first.
+    connect(plot_, &TacticalPlotWidget::contactActivated, this, &MainWindow::activateOnMap, Qt::QueuedConnection);
     connect(plot_, &TacticalPlotWidget::contextMenuRequested,
             this, &MainWindow::showTacticalContextMenu);
     staffPanel_ = new StaffMessagePanel(plot_);
@@ -83,13 +94,13 @@ void MainWindow::buildInterface() {
         if (!plot_->centerOnTrack(id)) statusBar()->showMessage("This contact has a bearing but no position yet", 4000);
     });
 
-    auto* commandDock = new QDockWidget("Ship Status & Command", this);
+    auto* commandDock = new QDockWidget("Ship", this);
     commandDock_ = commandDock;
     commandDock->setObjectName("ShipCommandDock");
     auto* panel = new QWidget(commandDock);
     auto* layout = new QVBoxLayout(panel);
 
-    auto* statusGroup = new QGroupBox("Own Ship", panel);
+    auto* statusGroup = new QWidget(panel);
     auto* statusForm = new QFormLayout(statusGroup);
     heading_ = new QDoubleSpinBox(statusGroup);
     heading_->setRange(0.0, 359.9); heading_->setDecimals(1); heading_->setSuffix(" °");
@@ -109,19 +120,25 @@ void MainWindow::buildInterface() {
     elevation_->setDecimals(0); elevation_->setSuffix(" m"); elevation_->setSingleStep(10);
     elevation_->setKeyboardTracking(false); // Order the finished number, not each digit.
     elevationStatus_ = new QLabel("Surface", statusGroup);
-    mast_ = new QCheckBox("Raise mast (periscope depth, 15 kt or less)", statusGroup);
-    mast_->setToolTip("Needed for radar and ESM at periscope depth. Lowered automatically when the submarine leaves it.");
+    mast_ = new QCheckBox("Raise mast", statusGroup);
+    mast_->setToolTip("Needed for radar and ESM. Works at periscope depth, 15 kt or less. Lowered automatically when the submarine leaves it.");
     statusForm->addRow("Go to", elevationPreset_);
     statusForm->addRow("Depth / altitude", elevation_);
     statusForm->addRow("Current", elevationStatus_);
     statusForm->addRow(mast_);
+    // Ships have no depth or altitude to order, so these rows hide for them.
+    elevationRows_ = {elevationPreset_, elevation_, mast_, statusForm->labelForField(elevationPreset_),
+                      statusForm->labelForField(elevation_)};
     refreshElevation(nullptr);
     statusForm->addRow("EMCON", emcon_);
     emcon_->setToolTip("Ship-level EMCON for fitted radars and active-capable sonars. Mixed is a derived status, not an order.");
     statusForm->addRow("Radar emission", radarEmission_);
     layout->addWidget(statusGroup);
+    layout->addStretch(1);
 
-    auto* doctrineGroup = new QGroupBox("Weapons && Doctrine", panel);
+    doctrineDock_ = new QDockWidget("Doctrine", this);
+    doctrineDock_->setObjectName("DoctrineDock");
+    auto* doctrineGroup = new QWidget(doctrineDock_);
     auto* doctrineForm = new QFormLayout(doctrineGroup);
     defensePosture_ = new QComboBox(doctrineGroup);
     defensePosture_->addItems({"HOLD", "DEFENSIVE", "FREE"});
@@ -143,34 +160,33 @@ void MainWindow::buildInterface() {
     doctrineForm->addRow("", autoChaff_);
     doctrineForm->addRow("", autoCiws_);
     doctrineForm->addRow("", autoGuns_);
-    layout->addWidget(doctrineGroup);
 
-    layout->addStretch(1);
-    // Scroll on a short window instead of drawing over the dock below.
-    auto* commandScroll = new QScrollArea(commandDock);
-    commandScroll->setWidgetResizable(true);
-    commandScroll->setFrameShape(QFrame::NoFrame);
-    commandScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    commandScroll->setWidget(panel);
-    commandDock->setWidget(commandScroll);
-    addDockWidget(Qt::RightDockWidgetArea, commandDock);
+    // Scroll in a short window instead of forcing the whole column taller.
+    const auto scrolling = [](QWidget* content, QDockWidget* dock) {
+        auto* scroll = new QScrollArea(dock);
+        scroll->setWidgetResizable(true);
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        scroll->setWidget(content);
+        dock->setWidget(scroll);
+    };
+    scrolling(panel, commandDock);
+    scrolling(doctrineGroup, doctrineDock_);
 
-    // Keep the catalogue-backed inventory in its own wide dock. This gives
-    // long weapon names and all four column headers room on the first paint.
-    auto* weaponDock = new QDockWidget("Weapons & Defensive Stores", this);
+    auto* weaponDock = new QDockWidget("Weapons", this);
     weaponDock->setObjectName("WeaponInventoryDock");
     auto* weapons = new QWidget(weaponDock);
     auto* weaponLayout = new QVBoxLayout(weapons);
     weaponTable_ = new QTableWidget(0, 4, weapons);
-    weaponTable_->setHorizontalHeaderLabels({"Weapon / Store", "Magazine", "Range", "Status"});
+    weaponTable_->setHorizontalHeaderLabels({"Weapon", "Left", "Range", "Status"});
     weaponTable_->verticalHeader()->setVisible(false);
     weaponTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
     weaponTable_->setSelectionMode(QAbstractItemView::SingleSelection);
     weaponTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
     weaponTable_->setAlternatingRowColors(true);
-    weaponTable_->setMinimumSize(560, 230);
+    weaponTable_->setMinimumSize(300, 160);
     weaponTable_->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    weaponTable_->horizontalHeader()->setMinimumSectionSize(90);
+    weaponTable_->horizontalHeader()->setMinimumSectionSize(40);
     weaponTable_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
     weaponTable_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
     weaponTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
@@ -187,13 +203,8 @@ void MainWindow::buildInterface() {
     connect(weaponTable_, &QTableWidget::itemSelectionChanged,
             this, &MainWindow::refreshWeaponControls);
     weaponDock->setWidget(weapons);
-    addDockWidget(Qt::RightDockWidgetArea, weaponDock);
-    splitDockWidget(commandDock, weaponDock, Qt::Vertical);
-    resizeDocks({commandDock, weaponDock}, {460, 300}, Qt::Vertical);
 
-    // Independent dock: do not bury the sensor list below the command form
-    // and magazine on a laptop-sized display.
-    auto* sensorDock = new QDockWidget("Sensors / EMCON", this);
+    auto* sensorDock = new QDockWidget("Sensors", this);
     sensorDock_ = sensorDock;
     sensorDock->setObjectName("SensorDock");
     auto* sensors = new QWidget(sensorDock);
@@ -216,8 +227,7 @@ void MainWindow::buildInterface() {
     sensorTable_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
     sensorLayout->addWidget(sensorTable_);
     sensorDock->setWidget(sensors);
-    addDockWidget(Qt::LeftDockWidgetArea, sensorDock);
-    unitDock_ = new QDockWidget("Order of Battle", this);
+    unitDock_ = new QDockWidget("Units", this);
     unitDock_->setObjectName("UnitListDock");
     unitTable_ = new QTableWidget(0, 4, unitDock_);
     unitTable_->setHorizontalHeaderLabels({"Unit / Contact", "Brg", "nm", "kt"});
@@ -253,35 +263,45 @@ void MainWindow::buildInterface() {
             showTacticalContextMenu(id, unitTable_->viewport()->mapToGlobal(position));
     });
     unitDock_->setWidget(unitTable_);
-    addDockWidget(Qt::LeftDockWidgetArea, unitDock_);
-    splitDockWidget(sensorDock, unitDock_, Qt::Vertical);
-    resizeDocks({sensorDock}, {270}, Qt::Horizontal);
 
-    auto* logDock = new QDockWidget("Message & Event Log", this);
+    auto* logDock = new QDockWidget("Log", this);
     logDock->setObjectName("EventLogDock");
     eventLog_ = new QPlainTextEdit(logDock);
     eventLog_->setReadOnly(true);
     eventLog_->setMaximumBlockCount(1000);
     logDock->setWidget(eventLog_);
-    addDockWidget(Qt::BottomDockWidgetArea, logDock);
-    resizeDocks({logDock}, {110}, Qt::Vertical);
 
-    // Keep the contact inspector in a separate top-level window. Docking it
-    // beside the command panel caused Qt to split the same narrow area and
-    // cover/reduce the magazine table on smaller displays.
-    inspectorDialog_ = new QDialog(this, Qt::Window);
-    inspectorDialog_->setWindowTitle("Contact Inspector");
-    inspectorDialog_->setModal(false);
-    // Appearing must not take the keyboard away from the map.
-    inspectorDialog_->setAttribute(Qt::WA_ShowWithoutActivating);
-    inspectorDialog_->setMinimumWidth(340);
-    auto* inspectorLayout = new QVBoxLayout(inspectorDialog_);
-    inspectorText_ = new QLabel("Select a contact on the tactical display.", inspectorDialog_);
+    contactDock_ = new QDockWidget("Contact", this);
+    contactDock_->setObjectName("ContactDock");
+    auto* contactPanel = new QWidget(contactDock_);
+    auto* contactLayout = new QVBoxLayout(contactPanel);
+    inspectorText_ = new QLabel("Click a unit or contact on the map.", contactPanel);
     inspectorText_->setWordWrap(true);
     inspectorText_->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    inspectorLayout->addWidget(inspectorText_);
-    inspectorDialog_->resize(380, 240);
-    inspectorDialog_->hide();
+    contactLayout->addWidget(inspectorText_);
+    contactEngage_ = new QPushButton("Engage…", contactPanel);
+    contactEngage_->setToolTip("Choose a weapon and quantity (F1, or double-click the contact)");
+    connect(contactEngage_, &QPushButton::clicked, this, [this] { allocateWeapons(); });
+    contactLayout->addWidget(contactEngage_);
+    contactLayout->addStretch(1);
+    scrolling(contactPanel, contactDock_);
+
+    // The map is the window. Panels stack as tabs in one narrow column; each can
+    // be dragged out, or popped out with the button in its title bar.
+    setDockOptions(QMainWindow::AnimatedDocks | QMainWindow::AllowNestedDocks | QMainWindow::AllowTabbedDocks);
+    setTabPosition(Qt::AllDockWidgetAreas, QTabWidget::North);
+    lowerPanels_ = {contactDock_, commandDock, weaponDock, sensorDock, doctrineDock_};
+    upperPanels_ = {unitDock_, logDock};
+    for (auto* group : {&lowerPanels_, &upperPanels_})
+        for (QDockWidget* dock : *group)
+            connect(dock, &QDockWidget::topLevelChanged, this, [this, dock](bool floating) {
+                // The pop-out button would leave the panel exactly where it was,
+                // on top of the others. Move it over the map; a drag places itself.
+                if (!floating || restoringLayout_ || QApplication::mouseButtons() != Qt::NoButton) return;
+                const QPoint corner = plot_->mapToGlobal(QPoint(plot_->width() - dock->width() - 40, 60));
+                dock->move(corner);
+            });
+    stackPanels();
 
     // Keep the game menu inside the Harpoon-MP window on every platform.
     // Qt otherwise exports it to the global macOS menu bar.
@@ -325,31 +345,20 @@ void MainWindow::buildInterface() {
 
     auto* sensorsMenu = menuBar()->addMenu("&Sensors");
     addChoiceMenu(sensorsMenu, "EMCON", emcon_, 3); // Mixed is a derived status, not an order.
-    command(sensorsMenu, "Show Sensor Panel", {QKeySequence("F9"), QKeySequence("Ctrl+9")}, [this, sensorDock] {
-        sensorDock->show();
-        sensorDock->raise();
+    addSensorItems(sensorsMenu->addMenu("Fitted Sensors"));
+    command(sensorsMenu, "Show Sensor Panel", {QKeySequence("F9"), QKeySequence("Ctrl+9")}, [this] {
+        showPanel(sensorDock_);
         sensorTable_->setFocus();
     });
 
-    addDoctrineItems(menuBar()->addMenu("&Doctrine"));
+    auto* doctrineMenu = menuBar()->addMenu("&Doctrine");
+    addDoctrineItems(doctrineMenu);
+    doctrineMenu->addSeparator();
+    command(doctrineMenu, "Salvo, Range and Reserves…", {}, [this] { showPanel(doctrineDock_); });
 
-    auto* viewMenu = menuBar()->addMenu("&View");
-    // A single & in a menu marks its access key; these titles need a real one.
-    for (auto* dock : {commandDock, weaponDock, logDock})
-        dock->toggleViewAction()->setText(dock->windowTitle().replace("&", "&&"));
-    viewMenu->addAction(commandDock->toggleViewAction());
-    viewMenu->addAction(weaponDock->toggleViewAction());
-    viewMenu->addAction(sensorDock->toggleViewAction());
-    viewMenu->addAction(unitDock_->toggleViewAction());
-    viewMenu->addAction(logDock->toggleViewAction());
-    command(viewMenu, "Contact Inspector", {}, [this] {
-        refreshInspector();
-        showInspector();
-        inspectorDialog_->activateWindow();
-    });
-    viewMenu->addSeparator();
-
-    auto* moveMenu = viewMenu->addMenu("Map Position");
+    // Everything about how the map looks. Choices are kept between sessions.
+    auto* mapMenu = menuBar()->addMenu("&Map");
+    auto* moveMenu = mapMenu->addMenu("Position and Zoom");
     mapCommand(moveMenu, "Center on Selected Unit", {QKeySequence("C"), QKeySequence("5")}, [this] { centerOnSelected(); });
     followAction_ = mapCommand(moveMenu, "Follow Selected Unit", {QKeySequence("F")}, [this] {
         const uint64_t id = plot_->followedId() ? 0 : selectedId_ ? selectedId_ : controlledId_;
@@ -365,20 +374,24 @@ void MainWindow::buildInterface() {
     mapCommand(moveMenu, "Pan Right", {QKeySequence("Right")}, [this] { plot_->panBy(0.1, 0.0); });
     mapCommand(moveMenu, "Pan Up", {QKeySequence("Up")}, [this] { plot_->panBy(0.0, 0.1); });
     mapCommand(moveMenu, "Pan Down", {QKeySequence("Down")}, [this] { plot_->panBy(0.0, -0.1); });
-    auto* selectMenu = viewMenu->addMenu("Select Unit");
+    auto* selectMenu = mapMenu->addMenu("Select Unit");
     mapCommand(selectMenu, "Next Contact", {QKeySequence("Space")}, [this] { stepSelection(1, false); });
     mapCommand(selectMenu, "Previous Contact", {QKeySequence("Backspace")}, [this] { stepSelection(-1, false); });
     mapCommand(selectMenu, "Command Next Own Unit", {QKeySequence("U")}, [this] { stepSelection(1, true); });
-    command(viewMenu, "Measure Range and Bearing", {QKeySequence("Ctrl+F")}, [this] {
+    command(mapMenu, "Measure Range and Bearing", {QKeySequence("Ctrl+F")}, [this] {
         if (debugView_) return;
         plot_->setTool(MapTool::Measure);
         plot_->setFocus();
     });
-    auto* overviewAction = viewMenu->addAction("Overview Map");
+    auto* overviewAction = mapMenu->addAction("Overview Map");
     overviewAction->setCheckable(true);
+    plot_->setOverviewVisible(QSettings("Harpoon MP", "Client").value("map/overview", true).toBool());
     overviewAction->setChecked(plot_->overviewVisible());
     overviewAction->setShortcut(QKeySequence("Ctrl+M"));
-    connect(overviewAction, &QAction::toggled, plot_, &TacticalPlotWidget::setOverviewVisible);
+    connect(overviewAction, &QAction::toggled, this, [this](bool on) {
+        plot_->setOverviewVisible(on);
+        QSettings("Harpoon MP", "Client").setValue("map/overview", on);
+    });
 
     // Esc backs out one step at a time and returns the keys to the map.
     auto* cancelAction = new QAction("Cancel", this);
@@ -386,6 +399,7 @@ void MainWindow::buildInterface() {
     addAction(cancelAction);
     connect(cancelAction, &QAction::triggered, this, [this] {
         plot_->setFocus();
+        if (plot_->cancelDrag()) return;
         if (plot_->tool() != MapTool::Select) {
             plot_->clearMeasurement();
             plot_->setTool(MapTool::Select);
@@ -400,8 +414,16 @@ void MainWindow::buildInterface() {
     });
     connect(plot_, &TacticalPlotWidget::coursePlotted, this, &MainWindow::orderCourseTo);
 
-    viewMenu->addSeparator();
-    auto* staffMenu = viewMenu->addMenu("Staff Messages");
+    auto* panelsMenu = new QMenu("&Panels", this);
+    for (auto* group : {&lowerPanels_, &upperPanels_})
+        for (QDockWidget* dock : *group) panelsMenu->addAction(dock->toggleViewAction());
+    panelsMenu->addSeparator();
+    mapOnlyAction_ = command(panelsMenu, "Map Only", {QKeySequence("F11"), QKeySequence("Ctrl+0")},
+                             [this] { setMapOnly(mapOnlyState_.isEmpty()); });
+    mapOnlyAction_->setCheckable(true);
+    command(panelsMenu, "Stack All Panels", {}, [this] { setMapOnly(false); stackPanels(); });
+    panelsMenu->addSeparator();
+    auto* staffMenu = panelsMenu->addMenu("Staff Messages");
     const QSettings settings("Harpoon MP", "Client");
     auto staffOption = [&](const QString& text, const QString& key, bool initially, bool StaffOptions::*field) {
         auto* action = staffMenu->addAction(text);
@@ -420,53 +442,73 @@ void MainWindow::buildInterface() {
     staffMenu->addSeparator();
     staffOption("Sound for Missiles and Own Damage", "staff/sound", false, &StaffOptions::sound);
 
-    auto* rangeMenu = viewMenu->addMenu("Range Rings");
-    auto rangeToggle = [this, rangeMenu](const QString& text, bool RangeDisplayOptions::*field) {
+    auto* rangeMenu = mapMenu->addMenu("Range Rings");
+    auto rangeToggle = [this, rangeMenu](const QString& text, const QString& key, bool RangeDisplayOptions::*field) {
         auto* action = rangeMenu->addAction(text);
         action->setCheckable(true);
-        action->setChecked(plot_->rangeDisplayOptions().*field);
-        connect(action, &QAction::toggled, this, [this, field](bool enabled) {
+        auto initial = plot_->rangeDisplayOptions();
+        initial.*field = QSettings("Harpoon MP", "Client").value("map/" + key, initial.*field).toBool();
+        plot_->setRangeDisplayOptions(initial);
+        action->setChecked(initial.*field);
+        connect(action, &QAction::toggled, this, [this, key, field](bool enabled) {
             auto options = plot_->rangeDisplayOptions();
             options.*field = enabled;
             plot_->setRangeDisplayOptions(options);
+            QSettings("Harpoon MP", "Client").setValue("map/" + key, enabled);
         });
     };
-    rangeToggle("Show Radar Ring", &RangeDisplayOptions::radar);
-    rangeToggle("Show Sonar Ring", &RangeDisplayOptions::sonar);
-    rangeToggle("Show Gun Ring", &RangeDisplayOptions::gun);
-    rangeToggle("Show Weapon-limit Ring", &RangeDisplayOptions::weapon_limit);
+    rangeToggle("Show Radar Ring", "ring_radar", &RangeDisplayOptions::radar);
+    rangeToggle("Show Sonar Ring", "ring_sonar", &RangeDisplayOptions::sonar);
+    rangeToggle("Show Gun Ring", "ring_gun", &RangeDisplayOptions::gun);
+    rangeToggle("Show Weapon-limit Ring", "ring_weapon_limit", &RangeDisplayOptions::weapon_limit);
     rangeMenu->addSeparator();
-    rangeToggle("Show Every Radar and Sonar", &RangeDisplayOptions::every_sensor);
-    rangeToggle("Show Rings for All Own Units", &RangeDisplayOptions::all_units);
-    auto* contactDisplayMenu = viewMenu->addMenu("Contact Display");
-    auto displayToggle = [this, contactDisplayMenu](const QString& text, bool ContactDisplayOptions::*field) {
+    rangeToggle("Show Every Radar and Sonar", "ring_every_sensor", &RangeDisplayOptions::every_sensor);
+    rangeToggle("Show Rings for All Own Units", "ring_all_units", &RangeDisplayOptions::all_units);
+    auto* contactDisplayMenu = mapMenu->addMenu("Contact Display");
+    auto displayToggle = [this, contactDisplayMenu](const QString& text, const QString& key, bool ContactDisplayOptions::*field) {
         auto* action = contactDisplayMenu->addAction(text);
         action->setCheckable(true);
-        action->setChecked(plot_->contactDisplayOptions().*field);
-        connect(action, &QAction::toggled, this, [this, field](bool enabled) {
+        auto initial = plot_->contactDisplayOptions();
+        initial.*field = QSettings("Harpoon MP", "Client").value("map/" + key, initial.*field).toBool();
+        plot_->setContactDisplayOptions(initial);
+        action->setChecked(initial.*field);
+        connect(action, &QAction::toggled, this, [this, key, field](bool enabled) {
             auto options = plot_->contactDisplayOptions();
             options.*field = enabled;
             plot_->setContactDisplayOptions(options);
+            QSettings("Harpoon MP", "Client").setValue("map/" + key, enabled);
         });
     };
-    displayToggle("Show Uncertainty Areas", &ContactDisplayOptions::uncertainty_areas);
-    displayToggle("Show Bearing-only Contacts", &ContactDisplayOptions::bearing_only_contacts);
-    displayToggle("Show Contributing ESM Bearings", &ContactDisplayOptions::contributing_bearings);
-    displayToggle("Show Bearing-error Boundaries", &ContactDisplayOptions::bearing_error_boundaries);
-    displayToggle("Show Course and Speed Vectors", &ContactDisplayOptions::course_vectors);
-    displayToggle("Show Historical Contacts", &ContactDisplayOptions::historical_contacts);
-    displayToggle("Show Full Details on Every Label", &ContactDisplayOptions::full_labels);
-    auto* styleMenu = viewMenu->addMenu("Map Style");
+    displayToggle("Show Uncertainty Areas", "uncertainty_areas", &ContactDisplayOptions::uncertainty_areas);
+    displayToggle("Show Bearing-only Contacts", "bearing_only_contacts", &ContactDisplayOptions::bearing_only_contacts);
+    displayToggle("Show Contributing ESM Bearings", "contributing_bearings", &ContactDisplayOptions::contributing_bearings);
+    displayToggle("Show Bearing-error Boundaries", "bearing_error_boundaries", &ContactDisplayOptions::bearing_error_boundaries);
+    displayToggle("Show Course and Speed Vectors", "course_vectors", &ContactDisplayOptions::course_vectors);
+    displayToggle("Show Historical Contacts", "historical_contacts", &ContactDisplayOptions::historical_contacts);
+    displayToggle("Show Full Details on Every Label", "full_labels", &ContactDisplayOptions::full_labels);
+    // A stored number from another version must not select a missing entry.
+    const auto storedChoice = [&settings](const char* key, int fallback, int count) {
+        const int value = settings.value(key, fallback).toInt();
+        return value >= 0 && value < count ? value : fallback;
+    };
+    const auto shownStyle = static_cast<MapStyle>(storedChoice("map/style", 0, 3));
+    plot_->setMapStyle(shownStyle);
+    auto* styleMenu = mapMenu->addMenu("Map Style");
     auto* styleGroup = new QActionGroup(styleMenu);
     styleGroup->setExclusive(true);
     for (const auto style : {MapStyle::Tactical, MapStyle::Topographic, MapStyle::Bathymetric}) {
         QAction* action = styleMenu->addAction(QString::fromLatin1(MapPalette::style_name(style)));
         action->setCheckable(true);
         styleGroup->addAction(action);
-        action->setChecked(style == MapStyle::Tactical);
-        connect(action, &QAction::triggered, this, [this, style]() { plot_->setMapStyle(style); });
+        action->setChecked(style == shownStyle);
+        connect(action, &QAction::triggered, this, [this, style]() {
+            plot_->setMapStyle(style);
+            QSettings("Harpoon MP", "Client").setValue("map/style", static_cast<int>(style));
+        });
     }
-    auto* symbolMenu = viewMenu->addMenu("Contact Symbology");
+    const auto shownSymbols = static_cast<ContactSymbolStyle>(storedChoice("map/symbols", 1, 2));
+    plot_->setContactSymbolStyle(shownSymbols);
+    auto* symbolMenu = mapMenu->addMenu("Contact Symbology");
     auto* symbolGroup = new QActionGroup(symbolMenu);
     symbolGroup->setExclusive(true);
     const std::pair<QString, ContactSymbolStyle> symbolChoices[] = {
@@ -477,13 +519,17 @@ void MainWindow::buildInterface() {
         QAction* action = symbolMenu->addAction(choice.first);
         action->setCheckable(true);
         symbolGroup->addAction(action);
-        action->setChecked(choice.second == ContactSymbolStyle::MilStd2525);
+        action->setChecked(choice.second == shownSymbols);
         connect(action, &QAction::triggered, this, [this, style = choice.second]() {
             plot_->setContactSymbolStyle(style);
+            QSettings("Harpoon MP", "Client").setValue("map/symbols", static_cast<int>(style));
         });
     }
 
-    auto* colorSchemeMenu = viewMenu->addMenu("Map Colour Scheme");
+    const auto shownScheme = static_cast<MapColorScheme>(
+        storedChoice("map/scheme", static_cast<int>(MapColorScheme::Night), 3));
+    plot_->setMapColorScheme(shownScheme);
+    auto* colorSchemeMenu = mapMenu->addMenu("Map Colour Scheme");
     auto* colorSchemeGroup = new QActionGroup(colorSchemeMenu);
     colorSchemeGroup->setExclusive(true);
     for (const auto scheme : {MapColorScheme::Night, MapColorScheme::ONC, MapColorScheme::DefaultMap}) {
@@ -492,32 +538,34 @@ void MainWindow::buildInterface() {
         QAction* action = colorSchemeMenu->addAction(label);
         action->setCheckable(true);
         colorSchemeGroup->addAction(action);
-        action->setChecked(scheme == MapColorScheme::Night);
+        action->setChecked(scheme == shownScheme);
         connect(action, &QAction::triggered, this, [this, scheme]() {
             plot_->setMapColorScheme(scheme);
+            QSettings("Harpoon MP", "Client").setValue("map/scheme", static_cast<int>(scheme));
         });
     }
-    QAction* reloadPalette = viewMenu->addAction("Reload Map Palette");
+    QAction* reloadPalette = mapMenu->addAction("Reload Map Palette");
     connect(reloadPalette, &QAction::triggered, this, [this]() {
         QString error;
         if (!plot_->reloadMapPalette(error))
             QMessageBox::warning(this, "Map Palette", "Keeping the previous palette.\n" + error);
     });
 
-    viewMenu->addSeparator();
-    QAction* godModeAction = viewMenu->addAction("Toggle God Mode (Server Truth)");
+    mapMenu->addSeparator();
+    QAction* godModeAction = mapMenu->addAction("Toggle God Mode (Server Truth)");
     // A plain letter here was too easy to press by accident.
     godModeAction->setShortcut(QKeySequence("Ctrl+Shift+G"));
     godModeAction->setAutoRepeat(false);
     connect(godModeAction, &QAction::triggered, this, &MainWindow::toggleDebugView);
 
+    menuBar()->addMenu(panelsMenu);
+
     auto* reportsMenu = menuBar()->addMenu("&Reports");
     command(reportsMenu, "Order of Battle", {QKeySequence("Ctrl+B")}, [this] {
-        unitDock_->show();
-        unitDock_->raise();
+        showPanel(unitDock_);
         unitTable_->setFocus();
     });
-    command(reportsMenu, "Own Ship Status", {}, [this] { if (controlledId_) inspectContact(controlledId_); });
+    command(reportsMenu, "Own Ship Status", {}, [this] { showPanel(commandDock_); });
     command(reportsMenu, "Contact Report", {}, [this] {
         if (selectedId_) inspectContact(selectedId_);
         else statusBar()->showMessage("Select a contact first", 3000);
@@ -534,16 +582,26 @@ void MainWindow::buildInterface() {
         QMessageBox::about(this, "About Harpoon-MP",
             QStringLiteral("Harpoon-MP Version ") + QStringLiteral(HARPOON_MP_VERSION));
     });
+    shipLabel_ = new QLabel(this); // The ship under command, whichever panel is in front.
     toolLabel_ = new QLabel(this);
     toolLabel_->setStyleSheet("font-weight: bold;");
     toolLabel_->hide();
     timeLabel_ = new QLabel(this);
     connectionLabel_ = new QLabel("Not connected", this);
     statusBar()->addPermanentWidget(toolLabel_);
+    statusBar()->addPermanentWidget(shipLabel_);
     statusBar()->addPermanentWidget(timeLabel_);
     statusBar()->addPermanentWidget(connectionLabel_);
     statusBar()->showMessage(QStringLiteral("Version ") + QStringLiteral(HARPOON_MP_VERSION) + QStringLiteral(" Qt client — waiting for server"));
     plot_->setFocus();
+
+    // Unknown or outdated values are ignored, which leaves the default stack.
+    restoreGeometry(settings.value("layout/geometry").toByteArray());
+    // Panels wait for this window: shown any earlier, popped-out ones end up behind it.
+    QTimer::singleShot(0, this, [this] {
+        restoreLayout(QSettings("Harpoon MP", "Client").value("layout/panels").toByteArray());
+        plot_->setFocus();
+    });
 
     // Send a typed value once it is complete (Enter, Tab or leaving the field).
     // Otherwise typing 270 would order 2, then 27, then 270.
@@ -721,6 +779,7 @@ void MainWindow::pollNetwork() {
             plot_->setFollowedId(0);
             plot_->setSelectedId(0);
             timeLabel_->clear();
+            shipLabel_->clear();
             plot_->setControlledId(0);
             plot_->setWorldState(snapshot_, history_);
             refreshUnitList();
@@ -733,8 +792,7 @@ void MainWindow::pollNetwork() {
 void MainWindow::resetDebugView() {
     debugView_ = false;
     plot_->setDebugView(false);
-    commandDock_->setEnabled(true);
-    sensorDock_->setEnabled(true);
+    for (QDockWidget* dock : lowerPanels_) dock->widget()->setEnabled(true);
     syncedOrders_ = false;
     refreshWeaponControls();
 }
@@ -760,9 +818,7 @@ void MainWindow::toggleDebugView() {
         plot_->setDebugView(true);
         staffPanel_->clear();
         refreshUnitList();
-        inspectorDialog_->hide();
-        commandDock_->setEnabled(false);
-        sensorDock_->setEnabled(false);
+        for (QDockWidget* dock : lowerPanels_) dock->widget()->setEnabled(false);
         refreshWeaponControls();
     } else {
         resetDebugView();
@@ -785,7 +841,6 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         weaponTable_->setRowCount(0);
         sensorTable_->setRowCount(0);
         sensorShipLabel_->setText("Contact picture rejected");
-        inspectorDialog_->hide();
         inspectorText_->setText("Contact picture rejected.");
         emcon_->setEnabled(false);
         radarEmission_->setText("Snapshot side mismatch");
@@ -854,9 +909,9 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
             const auto* magazineItem = weaponTable_->item(compareRow, 1);
             const auto* rangeItem = weaponTable_->item(compareRow, 2);
             const auto* statusItem = weaponTable_->item(compareRow, 3);
-            const QString status = weapon->weapon_type == 5 ? "Defensive store" :
-                weapon->weapon_type == 3 ? "Carried — no usable data" :
-                (weapon->ready && weapon->ammo ? "Ready" : "Unavailable");
+            const QString status = weapon->weapon_type == 5 ? "Defensive" :
+                weapon->weapon_type == 3 ? "No data" :
+                (weapon->ready && weapon->ammo ? "Ready" : "Not ready");
             const QString magazine = weapon->max_ammo > 0
                 ? QString("%1/%2").arg(weapon->ammo).arg(weapon->max_ammo)
                 : QString("—");
@@ -895,6 +950,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 auto* nameItem = new QTableWidgetItem(QString::fromUtf8(weapon.name));
                 nameItem->setData(Qt::UserRole, weapon.weapon_id);
                 const bool unavailable = weapon.weapon_type == 3 || weapon.weapon_type == 5;
+                nameItem->setToolTip(nameItem->text()); // Long names are cut short in a narrow panel.
                 if (unavailable)
                     nameItem->setToolTip(weapon.weapon_type == 5
                         ? "Defensive store retained separately from weapon employment."
@@ -909,9 +965,9 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 weaponTable_->setItem(row, 2,
                     new QTableWidgetItem(weapon.range_nm > 0
                         ? QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1) : QString("—")));
-                const QString status = weapon.weapon_type == 5 ? "Defensive store" :
-                    weapon.weapon_type == 3 ? "Carried — no usable data" :
-                    (weapon.ready && weapon.ammo ? "Ready" : "Unavailable");
+                const QString status = weapon.weapon_type == 5 ? "Defensive" :
+                    weapon.weapon_type == 3 ? "No data" :
+                    (weapon.ready && weapon.ammo ? "Ready" : "Not ready");
                 weaponTable_->setItem(row, 3, new QTableWidgetItem(status));
                 ++row;
             }
@@ -1041,6 +1097,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     timeLabel_->setText(QString("T+%1 s   |   %2 tracks")
         .arg(snapshot_.sim_time_sec, 0, 'f', 1).arg(snapshot_.track_count)
         + (snapshot_.truncated() ? QString(" / %1 visible — snapshot limit reached").arg(snapshot_.total_visible_tracks) : QString()));
+    shipLabel_->setText(controlled ? QString("%1   %2°   %3 kt   |  ").arg(QString::fromUtf8(controlled->label))
+        .arg(controlled->heading_deg, 3, 'f', 0, QChar('0')).arg(controlled->speed_kts, 0, 'f', 0) : QString());
     refreshUnitList();
     refreshInspector();
 }
@@ -1121,7 +1179,9 @@ void MainWindow::refreshElevation(const TrackState* own) {
     const bool controllable = own && own->elevation_controllable && connected_ && !debugView_;
     elevation_->setEnabled(controllable);
     elevationPreset_->setEnabled(controllable);
+    for (QWidget* row : elevationRows_) row->setVisible(own && own->elevation_controllable);
     const bool submarine = own && own->is_submarine;
+    if (!submarine) mast_->hide();
     const bool periscope = submarine &&
         game_vertical_motion::domain_at_depth(-own->elevation_m) == OperatingDomain::Periscope;
     {
@@ -1235,16 +1295,74 @@ void MainWindow::selectContact(uint64_t id, bool takeCommand) {
     refreshUnitList();
 }
 
-void MainWindow::showInspector() {
-    inspectorDialog_->adjustSize();
-    inspectorDialog_->show();
-    inspectorDialog_->raise();
+// Default arrangement: one column on the right with two stacks of tabs.
+void MainWindow::stackPanels() {
+    for (auto* group : {&upperPanels_, &lowerPanels_})
+        for (QDockWidget* dock : *group) {
+            dock->setFloating(false);
+            addDockWidget(Qt::RightDockWidgetArea, dock);
+            dock->show();
+        }
+    splitDockWidget(upperPanels_.front(), lowerPanels_.front(), Qt::Vertical);
+    for (auto* group : {&upperPanels_, &lowerPanels_}) {
+        for (size_t i = 1; i < group->size(); ++i) tabifyDockWidget((*group)[i - 1], (*group)[i]);
+    }
+    commandDock_->raise(); // Until something is selected.
+    unitDock_->raise();
+    resizeDocks({unitDock_}, {350}, Qt::Horizontal);
+    resizeDocks({unitDock_, commandDock_}, {330, 500}, Qt::Vertical);
+}
+
+void MainWindow::showPanel(QDockWidget* dock) {
+    setMapOnly(false);
+    dock->show();
+    dock->raise();
+}
+
+void MainWindow::restoreLayout(const QByteArray& state) {
+    restoringLayout_ = true;
+    restoreState(state, LayoutVersion);
+    restoringLayout_ = false;
+}
+
+void MainWindow::setMapOnly(bool on) {
+    if (on == mapOnlyState_.isEmpty()) {
+        if (on) {
+            mapOnlyState_ = saveState(LayoutVersion);
+            for (auto* group : {&upperPanels_, &lowerPanels_})
+                for (QDockWidget* dock : *group) dock->hide();
+        } else {
+            restoreLayout(std::exchange(mapOnlyState_, QByteArray{}));
+        }
+    }
+    mapOnlyAction_->setChecked(on);
+}
+
+// A click on the map. Bring the matching panel forward, but only in place of the
+// other one: a player working in Weapons or Sensors keeps that panel.
+void MainWindow::pickOnMap(uint64_t id) {
+    if (debugView_) return;
+    selectContact(id);
+    const TrackState* track = findTrack(id);
+    QDockWidget* wanted = track && track->solution == ContactSolution::Exact && !track->is_missile
+        ? commandDock_ : contactDock_;
+    QDockWidget* other = wanted == contactDock_ ? commandDock_ : contactDock_;
+    if (!other->visibleRegion().isEmpty() && tabifiedDockWidgets(other).contains(wanted)) wanted->raise();
+}
+
+void MainWindow::activateOnMap(uint64_t id) {
+    if (debugView_) return;
+    const TrackState* track = findTrack(id);
+    if (!track || track->is_missile) return;
+    if (id != selectedId_) selectContact(id);
+    if (track->solution == ContactSolution::Exact) showPanel(commandDock_);
+    else allocateWeapons();
 }
 
 void MainWindow::inspectContact(uint64_t id) {
     if (debugView_) return;
     selectContact(id);
-    showInspector();
+    showPanel(contactDock_);
 }
 
 const TrackState* MainWindow::findTrack(uint64_t id) const {
@@ -1275,6 +1393,8 @@ void MainWindow::refreshWeaponControls() {
     const bool bearingLaunch = is_bearing_only_launch(target, selectedWeapon);
     engageButton_->setText(bearingLaunch ? "Launch Down Bearing…" : "Engage Selected Target…");
     engageButton_->setEnabled(!debugView_ && connected_ && ready && targetValid);
+    contactEngage_->setVisible(target && target->solution != ContactSolution::Exact && !target->is_missile);
+    contactEngage_->setEnabled(canCommand());
     engageButton_->setToolTip(!targetValid ? QString::fromLatin1(contact_quality_reason(target))
         : !ready ? QStringLiteral("Select an available weapon")
         : bearingLaunch ? QStringLiteral("Range unknown: the seeker searches along the bearing and may lock any ship it finds")
@@ -1440,7 +1560,7 @@ void MainWindow::showDatabaseMaintenance() {
 
 void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPosition) {
     if (debugView_) return;
-    if (id) selectContact(id);
+    if (id) pickOnMap(id);
     QMenu menu(this);
     const TrackState* track = id ? findTrack(id) : nullptr;
     if (!track) {
@@ -1471,10 +1591,22 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         connect(movement->addAction("All Stop"), &QAction::triggered, this,
                 [this] { if (canCommand()) speed_->setValue(0.0); });
         movement->setEnabled(canCommand());
+        if (elevation_->isEnabled()) {
+            QMenu* elevation = menu.addMenu(elevationIsDepth_ ? "Depth" : "Altitude");
+            for (int i = 1; i < elevationPreset_->count(); ++i) {
+                const double value = elevationPreset_->itemData(i).toDouble();
+                connect(elevation->addAction(elevationPreset_->itemText(i)), &QAction::triggered, this,
+                        [this, value] { if (canCommand()) elevation_->setValue(value); });
+            }
+        }
         addChoiceMenu(&menu, "EMCON", emcon_, 3);
+        addSensorItems(menu.addMenu("Sensors"));
         addDoctrineItems(menu.addMenu("Doctrine"));
+        QAction* chaff = menu.addAction("Deploy Chaff");
+        chaff->setEnabled(canCommand());
+        connect(chaff, &QAction::triggered, this, &MainWindow::deployChaff);
         menu.addSeparator();
-        connect(menu.addAction("Ship Status…"), &QAction::triggered, this, [this, id] { inspectContact(id); });
+        connect(menu.addAction("Ship Panel"), &QAction::triggered, this, [this] { showPanel(commandDock_); });
     } else if (!own) {
         QAction* engage = menu.addAction("Engage…");
         engage->setEnabled(canCommand());
@@ -1496,7 +1628,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         addAffiliation("Neutral", ContactAffiliation::Neutral);
         addAffiliation("Hostile", ContactAffiliation::Hostile);
         menu.addSeparator();
-        connect(menu.addAction("Contact Report…"), &QAction::triggered, this, [this, id] { inspectContact(id); });
+        connect(menu.addAction("Contact Panel"), &QAction::triggered, this, [this, id] { inspectContact(id); });
     }
 
     menu.addSeparator();
@@ -1556,6 +1688,34 @@ void MainWindow::addDoctrineItems(QMenu* menu) {
     }
 }
 
+// One submenu for each sensor of the ship under command, rebuilt when opened
+// because another ship may be in command by then.
+void MainWindow::addSensorItems(QMenu* menu) {
+    connect(menu, &QMenu::aboutToShow, this, [this, menu] {
+        menu->clear();
+        const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
+        for (uint8_t i = 0; own && i < own->sensor_count; ++i) {
+            const auto& sensor = own->sensors[i];
+            if (!sensor.controllable) continue;
+            QMenu* choices = menu->addMenu(QString::fromUtf8(sensor.name).replace("&", "&&"));
+            const std::pair<const char*, EmconMode> modes[] = {
+                {"On", EmconMode::Active}, {"Off", EmconMode::Passive}, {"Intermittent", EmconMode::Intermittent}};
+            for (const auto& [text, mode] : modes) {
+                QAction* action = choices->addAction(text);
+                action->setCheckable(true);
+                action->setChecked(sensor.mode == mode);
+                action->setEnabled(canCommand());
+                connect(action, &QAction::triggered, this,
+                        [this, ship = controlledId_, family = sensor.family, id = sensor.sensor_id, mode = mode] {
+                    if (canCommand() && controlledId_ == ship)
+                        sendCommand(0, 0, 0, EmconModeOrder::Preserve, family, id, mode);
+                });
+            }
+        }
+        if (menu->isEmpty()) menu->addAction("No controllable sensors")->setEnabled(false);
+    });
+}
+
 void MainWindow::beginPlotCourse() {
     if (!canCommand()) {
         statusBar()->showMessage("No ship under command", 3000);
@@ -1567,7 +1727,10 @@ void MainWindow::beginPlotCourse() {
 
 void MainWindow::orderCourseTo(double xNm, double yNm) {
     const TrackState* own = controlledId_ ? findTrack(controlledId_) : nullptr;
-    if (!canCommand() || !own) return;
+    if (!canCommand() || !own) {
+        statusBar()->showMessage("No ship under command", 3000);
+        return;
+    }
     const double course = staff::orderable_course(
         staff::range_bearing(own->x_nm, own->y_nm, xNm, yNm).bearing_deg);
     heading_->setValue(course); // Sends the order when it changes.
@@ -1803,6 +1966,14 @@ void MainWindow::showKeyboardShortcuts() {
     };
     const auto heading = [&](const QString& text) { rows += "<tr><td colspan=2><br><i>" + text + "</i></td></tr>"; };
     const QString ctrl = QKeySequence("Ctrl+F").toString(QKeySequence::NativeText).chopped(1); // Shows the Mac symbol there.
+    heading("Mouse on the map");
+    add("Click", "Command an own ship, or select a contact");
+    add("Double-click", "Engage a contact; open an own ship's panel; center on open water");
+    add("Drag from an own ship", "Set its course");
+    add("Drag open water", "Move the map");
+    add("Right-click", "All orders for that unit or place");
+    add("Point at a unit", "Show its details");
+    add("Wheel", "Zoom");
     heading("Orders");
     add("F1 or " + ctrl + "1", "Engage the selected contact");
     add("Shift+F1", "Fire the selected weapon once, without the dialog");
@@ -1822,7 +1993,8 @@ void MainWindow::showKeyboardShortcuts() {
     add(ctrl + "F", "Measure range and bearing");
     add(ctrl + "B", "Order of battle");
     add(ctrl + "M", "Overview map");
-    add("Esc", "Cancel a tool, clear a measurement or dismiss a staff message");
+    add("F11 or " + ctrl + "0", "Map only: hide or restore all panels");
+    add("Esc", "Cancel a drag or tool, clear a measurement or dismiss a staff message");
     add(QKeySequence("Ctrl+Shift+G").toString(QKeySequence::NativeText), "God Mode (server truth), when the server allows it");
     QMessageBox box(QMessageBox::NoIcon, "Keyboard Shortcuts", "<table>" + rows + "</table>", QMessageBox::Close, this);
     box.setTextFormat(Qt::RichText);

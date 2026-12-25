@@ -109,6 +109,21 @@ if(BUILD_TESTING)
     target_link_libraries(test_contact_symbols PRIVATE sim_core Qt6::Widgets)
     add_test(NAME contact_symbols COMMAND test_contact_symbols)
 
+    add_executable(test_map_mouse
+        tests/test_map_mouse.cpp
+        client/v2/TacticalPlotWidget.hpp
+        client/v2/TacticalPlotWidget.cpp
+        client/v2/GeographicMapLayer.cpp
+        client/v2/BathymetryMapLayer.cpp
+    )
+    set_target_properties(test_map_mouse PROPERTIES AUTOMOC ON)
+    target_include_directories(test_map_mouse PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
+    target_link_libraries(test_map_mouse PRIVATE sim_core Qt6::Widgets)
+    add_test(NAME map_mouse COMMAND test_map_mouse)
+    if(NOT WIN32) # Windows deployments carry only the normal platform plugin.
+        set_tests_properties(map_mouse PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    endif()
+
     add_executable(test_platform_import tests/test_platform_import.cpp)
     target_link_libraries(test_platform_import PRIVATE sim_core)
     add_test(NAME platform_import COMMAND test_platform_import)
@@ -119,5 +134,5 @@ if(BUILD_TESTING)
     add_test(NAME staff_picture COMMAND test_staff_picture)
 
     harpoon_windows_executable(test_staff_picture test_network_state test_units test_core test_display_history
-        test_map_palette test_geographic_map_layer test_contact_symbols test_platform_import)
+        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_platform_import)
 endif()
