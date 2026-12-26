@@ -3,6 +3,7 @@
 #include "protocol.hpp"
 #include "game_esm.hpp"
 #include "game_sensor_environment.hpp"
+#include "game_unmanned.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -345,6 +346,11 @@ Phase prepare(Platforms& platforms, const std::vector<GamePlatformEnvironment>& 
             phase.radar_emissions[platform.id].push_back({platform.id, 0,
                 game_esm::Emission::Standard, false, {}});
 
+        // GR-043. The call to an underwater vehicle sounds like a small active sonar.
+        if constexpr (requires { platform.acoustic_signal_until_sec; })
+            if (operational && now_sec < platform.acoustic_signal_until_sec)
+                phase.sonar_emissions.push_back({platform.id, platform.side, 0,
+                    game_unmanned::CALL_SIGNAL_NM, true, true, now_sec, AcousticBand::LMF, false, "Acoustic signal"});
         // GR-043. Heard like a radar, but as noise.
         if constexpr (requires { platform.link_jammer; })
             if (electromagnetic && platform.link_jammer.fitted && platform.link_jammer.on)

@@ -706,6 +706,41 @@
       "path": "database/sensors/an_zpy_3.json",
       "name": "AN/ZPY-3 MFAS",
       "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000100,
+      "entity_type": "ship",
+      "path": "database/ships/orca_xluuv.json",
+      "name": "Orca XLUUV",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000101,
+      "entity_type": "sensor",
+      "path": "database/sensors/orca_passive_sonar.json",
+      "name": "Orca passive sonar payload",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000102,
+      "entity_type": "sensor",
+      "path": "database/sensors/rdr_1700b.json",
+      "name": "RDR-1700B",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000103,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000103_apkws.json",
+      "name": "APKWS 70mm Rocket",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000104,
+      "entity_type": "ship",
+      "path": "database/ships/sea_hunter_usv.json",
+      "name": "Sea Hunter USV",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
     }
   ]
 }

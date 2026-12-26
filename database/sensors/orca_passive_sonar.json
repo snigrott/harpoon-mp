@@ -1,0 +1,30 @@
+{
+  "sensor_id": 999000101,
+  "name": "Orca passive sonar payload",
+  "category": "sonar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Assumed listening payload of the Orca underwater vehicle.",
+  "game_attributes": {
+    "max_range_nm": 40,
+    "active": false,
+    "passive": true,
+    "bearing_error_deg": 2.0,
+    "sonar": {
+      "generation": 5,
+      "mounting": "flank",
+      "passive_range_nm": {
+        "LMF": 1.5,
+        "LF": 1.5
+      },
+      "data_quality": "estimated"
+    }
+  },
+  "source_parameters": {
+    "scan_interval_sec": 15,
+    "notes": "Scan interval as for the other submarine sonars."
+  },
+  "notes": "Invented equipment: the Navy asked for surveillance payloads, but no sonar has been published. Ratings are estimates, half those of the Kilo's bow sonar for a hull a quarter as long. The 40 nm maximum is an engine cut-off, not a detection range."
+}
