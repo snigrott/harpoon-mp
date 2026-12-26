@@ -162,6 +162,7 @@
     "damage_points": 159,
     "max_depth_m": 290,
     "max_speed_kts": 32,
+    "surfaced_max_speed_kts": 20,
     "single_shaft": true,
     "acoustic_model": {
       "passive_noise_class": "very_quiet",

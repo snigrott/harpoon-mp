@@ -38,6 +38,6 @@ The owner sees the ordered course and speed beside the present ones, and any lim
 
 - Aircraft still turn and change speed at once. So does a hull whose size is unknown.
 - Controllable pitch is recorded only where published. Elsewhere the slower column may be wrong.
-- Not modelled: waterjets, passenger liners as fast merchants, wind, the damage of ignoring heavy seas, and separate surfaced and submerged top speeds.
+- Not modelled: waterjets, passenger liners as fast merchants, wind, and the damage of ignoring heavy seas.
 - Evasive steering changes the game's own gunfire chance by the rulebook's steps: 5% each to half of the gun's range, 3% beyond. The other gunnery modifiers are not used yet.
-- Collisions and grounding are not modelled.
+- Collisions are in [GR-035](GR-035-submarine-limits-and-collisions.md).

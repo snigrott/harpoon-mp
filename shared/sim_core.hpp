@@ -5,6 +5,7 @@
 #include "game_vertical_motion.hpp"
 #include "game_visual.hpp"
 #include "game_ship_handling.hpp"
+#include "game_collision.hpp"
 #include "protocol.hpp"
 #include "scenario_units.hpp"
 #include "contact_designator.hpp"
@@ -173,6 +174,8 @@ struct Entity {
     bool anechoic_coating = false;
     bool acoustic_ultra_quiet = false;
     bool acoustic_cavitating = false;
+    double surfaced_max_speed_kts = 0.0; // Submarines; zero when not catalogued.
+    bool blowing = false;    // Emergency blow, until the surface.
     bool labouring = false;  // Crash stop, or a submerged boat at full acceleration.
     double astern_sec = 0.0;
     int launch_noise = 0; // GR-022: noise modifier while a submarine launches a weapon.
@@ -737,6 +740,7 @@ public:
         double fraction = e.max_dp > 0 ? game_damage::speed_fraction(e.max_dp, e.max_dp - e.dp) : 1.0;
         fraction = std::max(0.0, fraction - 0.25 * e.damage.engineering * (e.single_shaft ? 2 : 1));
         if (e.damage.rudder_disabled) fraction = std::min(fraction, 1.0 / 3.0);
+        fraction *= std::pow(game_collision::BOW_DAMAGE_SPEED, e.damage.bows_damaged);
         if (e.damage.power_out || e.damage.abandoned()) fraction = 0.0;
         e.max_speed_kts = e.base_max_speed_kts * fraction;
         if (e.severity(e.damage.flood_pct) >= game_critical_hits::Severity::Major)
@@ -746,9 +750,60 @@ public:
 
     double speed_limit_kts(const Entity& e) const {
         if (!e.handles_as_ship()) return e.max_speed_kts;
-        return std::min(e.max_speed_kts,
+        double limit = e.max_speed_kts;
+        if (e.is_submarine && !e.submerged() && e.surfaced_max_speed_kts > 0.0) limit = std::min(limit, e.surfaced_max_speed_kts);
+        return std::min(limit,
             game_ship_handling::sea_limit_kts(e.hull(), e.is_submarine, e.submerged(), sea_state));
     }
+
+    // GR-035: 250 yards, or 100 with small craft, is too close. One throw each
+    // time two vessels come that near.
+    void check_collisions() {
+        namespace crash = game_collision;
+        std::vector<Entity*> afloat;
+        for (auto& e : entities)
+            if (e.alive && e.handles_as_ship() &&
+                (e.vertical.domain == OperatingDomain::Surface || e.vertical.domain == OperatingDomain::Periscope)) afloat.push_back(&e);
+        std::set<std::pair<uint32_t, uint32_t>> close;
+        for (size_t i = 0; i < afloat.size(); ++i)
+            for (size_t k = i + 1; k < afloat.size(); ++k) {
+                Entity& a = *afloat[i]; Entity& b = *afloat[k];
+                if (a.is_submarine && b.is_submarine && a.submerged() != b.submerged()) continue;
+                if (a.is_submarine && b.is_submarine && a.submerged()) continue; // Only by ramming on purpose.
+                const double range = distance(a, b), danger = crash::distance_nm(a.hull().size, b.hull().size);
+                const auto pair = std::minmax(a.id, b.id);
+                const bool already = passing_close.contains(pair);
+                if (range > danger * (already ? 1.5 : 1.0)) continue;
+                close.insert(pair);
+                if (already || !a.alive || !b.alive) continue;
+                const auto vessel = [&](const Entity& own, const Entity& other) {
+                    return crash::Vessel{own.hull().size, own.speed_kts, own.course_made_good_deg(), heading_to(own, other.x_nm, other.y_nm),
+                        static_cast<double>(own.max_dp), own.merchant_hull, own.damage.bridge_out, own.damage.rudder_jammed || own.damage.rudder_disabled};
+                };
+                const auto one = vessel(a, b), two = vessel(b, a);
+                const double visibility = sighting.visibility(sighting.is_night(sim_time, map_center_lat, map_center_lon), game_sensor_environment.rain, sim_time);
+                if (damage_die(a, 10) + damage_die(b, 10) + crash::modifiers(one, two, visibility) < crash::COLLISION_TOTAL) {
+                    tell_damage(a, "HELM", "near collision");
+                    if (b.side != a.side) tell_damage(b, "HELM", "near collision");
+                    continue;
+                }
+                const auto dice = [&](Entity& e) { return damage_die(e, 10) + damage_die(e, 10) + damage_die(e, 10); };
+                const int percent_a = dice(a), percent_b = dice(b);
+                const auto result = crash::resolve(one, two, percent_a, percent_b);
+                const auto suffer = [&](Entity& e, double damage, double kept, bool bow, bool locked) {
+                    tell_damage(e, "DAMAGE", bow ? "rammed another vessel" : "collided with another vessel");
+                    if (bow) ++e.damage.bows_damaged;
+                    e.speed_kts *= kept;
+                    if (locked && e.speed_kts > 0.0) { e.helm = HelmMode::CrashStop; e.route.clear(); }
+                    update_speed_limit(e);
+                    apply_hull_damage(e, damage, "Collision", {game_critical_hits::Cause::Collision});
+                };
+                suffer(a, result.damage_a, result.speed_a, result.bow_a, result.locked);
+                suffer(b, result.damage_b, result.speed_b, result.bow_b, result.locked);
+            }
+        passing_close = std::move(close);
+    }
+    std::set<std::pair<uint32_t, uint32_t>> passing_close;
 
     // GR-034: true when the route was accepted.
     bool order_route(Side side, const RoutePacket& order) {
@@ -821,7 +876,7 @@ public:
         e.astern = motion.speed_kts < 0.0;
         e.speed_kts = std::abs(motion.speed_kts);
         // Reversed or hard-driven propellers are heard.
-        e.labouring = (crash && before > 0.0) || (e.submerged() && helm.hard && e.speed_kts > before);
+        e.labouring = e.blowing || (crash && before > 0.0) || (e.submerged() && helm.hard && e.speed_kts > before);
         if (crash && e.speed_kts <= 0.0) {
             e.helm = HelmMode::Standard;
             e.ordered_speed_kts = 0.0;
@@ -976,7 +1031,7 @@ public:
         using crit::Cause; using crit::Hit; using crit::Column;
         if (tgt.max_dp <= 0 || damage * 100.0 < tgt.max_dp) return;
         const bool submerged = tgt.is_submarine && tgt.vertical.domain != OperatingDomain::Surface;
-        const bool underwater = source.cause == Cause::Torpedo || source.cause == Cause::Rocket;
+        const bool underwater = source.cause == Cause::Torpedo || source.cause == Cause::Rocket || source.cause == Cause::Collision;
         if (tgt.damage.sensors_fitted < 0) tgt.damage.sensors_fitted = sensor_count(tgt);
 
         // 14.2.3: a hull opened by an underwater hit is noisy.
@@ -990,7 +1045,7 @@ public:
         std::vector<std::string> report;
         double secondary_dp = 0.0; // Explosions and flooding that count at once.
         const int size = std::min(3, std::max(0, tgt.size_letter() - 'A' - (tgt.size_letter() >= 'D' ? 1 : 0)));
-        if (tgt.is_submarine && underwater) {
+        if (tgt.is_submarine && underwater && source.cause != Cause::Collision) {
             const int chance = source.cause == Cause::Torpedo
                 ? crit::torpedo_penetration_pct(source.caliber_mm, tgt.double_hull, size)
                 : crit::rocket_penetration_pct(tgt.double_hull, size);
@@ -1014,7 +1069,8 @@ public:
         const double caliber = source.cause == Cause::Gun ? source.caliber_mm : 0.0;
         for (int n = 0; n < hits && tgt.alive; ++n) {
             const Hit hit = source.cause == Cause::Torpedo && source.wake_homing && n < 2
-                ? (n == 0 ? Hit::Rudder : Hit::Engineering) : crit::roll(column, damage_die(tgt, 100));
+                ? (n == 0 ? Hit::Rudder : Hit::Engineering)
+                : source.cause == Cause::Collision && n == 0 ? Hit::Flooding : crit::roll(column, damage_die(tgt, 100));
             if (source.cause == Cause::Burning && hit == Hit::HullPenetration) continue;
             if (crit::gun_can_cause(caliber, hit))
                 apply_critical_hit(tgt, hit, crit::light_gun(caliber), underwater, secondary_dp, report);
@@ -1548,6 +1604,10 @@ public:
                         max_depth = attrs["max_depth_m"].get<double>();
                     if (!std::isfinite(max_depth) || max_depth <= game_vertical_motion::PERISCOPE_LIMIT_M)
                         throw std::runtime_error("invalid max_depth_m for ship " + std::to_string(ship_id));
+                    max_depth = std::min(max_depth, game_vertical_motion::deepest_above_bottom(
+                        sonar_conditions.water_depth_m, ent.displacement_t > 0.0 && game_visual::size_class(ent.displacement_t) >= 4));
+                    if (ent.vertical.domain != OperatingDomain::Surface && max_depth <= 0.0)
+                        throw std::runtime_error("water_depth_m is too shallow for a submerged submarine: " + name);
                     ent.vertical_limits = game_vertical_motion::submarine_limits(max_depth);
                     if (unit.contains("depth_m")) {
                         scenario_units::validate_number(unit, "depth_m", 0.0, max_depth);
@@ -1595,6 +1655,7 @@ public:
                 }
                 if (attrs.contains("max_speed_kts") && !attrs["max_speed_kts"].is_null()) ent.base_max_speed_kts = attrs["max_speed_kts"].get<double>();
                 if (attrs.contains("damage_points") && !attrs["damage_points"].is_null()) ent.max_dp = attrs["damage_points"].get<int>();
+                ent.surfaced_max_speed_kts = attrs.value("surfaced_max_speed_kts", 0.0);
                 ent.max_speed_kts=ent.base_max_speed_kts; ent.dp=ent.max_dp;
                 ent.in_service_year = attrs.value("in_service_year", 1960);
                 ent.single_shaft = attrs.value("single_shaft", false);
@@ -3429,7 +3490,7 @@ private:
             cmd.deploy_chaff > 1 || cmd.fire_gun > 1 || cmd.set_contact_affiliation > 1 ||
             static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
             static_cast<unsigned>(cmd.doctrine_scope) > 2 ||
-            cmd.set_elevation > 1 || cmd.new_course > 1 || static_cast<unsigned>(cmd.mast_order) > 2 ||
+            cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || static_cast<unsigned>(cmd.mast_order) > 2 ||
             (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
         if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
         Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
@@ -3530,7 +3591,7 @@ private:
         if (ship->damage.bridge_out &&
             (static_cast<float>(ship->ordered_heading_deg.value_or(ship->heading_deg)) != orders.target_heading_deg ||
              static_cast<float>(ship->ordered_speed_kts.value_or(ship->speed_kts)) != cmd.target_speed_kts ||
-             (cmd.helm != HelmMode::Preserve && cmd.helm != ship->helm) || cmd.set_elevation)) {
+             (cmd.helm != HelmMode::Preserve && cmd.helm != ship->helm) || cmd.set_elevation || cmd.emergency_blow)) {
             log_event("HELM REJECTED: [%s] %s bridge is out of action", side_str(side), ship->name);
             return ship;
         }
@@ -3551,7 +3612,18 @@ private:
     // GR-018: an order outside the platform's limits is held at the limit.
     void apply_vertical_order(Entity& unit, const CommandPacket& cmd) {
         auto& vertical = unit.vertical;
-        if (cmd.set_elevation && unit.vertical_limits.controllable) {
+        if (cmd.emergency_blow && unit.is_submarine && unit.vertical_limits.controllable && !unit.blowing) {
+            if (vertical.depth_m <= game_vertical_motion::PERISCOPE_LIMIT_M)
+                log_event("HELM REJECTED: [%s] %s is already near the surface", side_str(unit.side), unit.name);
+            else {
+                unit.blowing = true;
+                vertical.ordered_elevation_m = 0.0;
+                tell_damage(unit, "HELM", "emergency blow, coming up");
+            }
+        }
+        if (cmd.set_elevation && unit.blowing) {
+            log_event("HELM REJECTED: [%s] %s is blowing its tanks and must surface first", side_str(unit.side), unit.name);
+        } else if (cmd.set_elevation && unit.vertical_limits.controllable) {
             const double deepest = unit.is_submarine ? unit.depth_limit_m() : std::numeric_limits<double>::infinity();
             if (-cmd.target_elevation_m > deepest)
                 log_event("HELM: [%s] %s is too badly damaged to dive below %.0f m", side_str(unit.side), unit.name, deepest);
@@ -3882,13 +3954,19 @@ public:
             e.x_nm = units::m_to_nm(next.x_m);
             e.y_nm = units::m_to_nm(next.y_m);
             game_vertical_motion::advance(e.vertical, e.vertical_limits,
-                units::knots_to_mps(e.speed_kts), dt_sec);
+                units::knots_to_mps(e.blowing ? game_vertical_motion::blow_speed_kts(e.speed_kts) : e.speed_kts), dt_sec);
+            if (e.blowing) {
+                e.make_launch_noise(6, sim_time); // Loud.
+                if (e.vertical.domain == OperatingDomain::Surface) e.blowing = false;
+            }
             e.vertical.mast_exposed_sec = e.vertical.em_mast_deployed
                 ? e.vertical.mast_exposed_sec + dt_sec : 0.0;
             e.acoustic_cavitating = e.vertical.domain != OperatingDomain::Air && (e.labouring ||
                 game_acoustic_layer::cavitates(game_sensor_detection::acoustic_noise_rank(e.passive_acoustic_noise_class),
                     e.speed_kts, e.vertical.depth_m));
         }
+
+        check_collisions();
 
         last_tick_phases.push_back(TickPhase::PlannedActions);
         for (const auto& order : planned)
@@ -4260,7 +4338,8 @@ private:
                     t.ordered_heading_deg = static_cast<float>(e.ordered_heading_deg.value_or(e.heading_deg));
                     t.ordered_speed_kts = static_cast<float>(e.ordered_speed_kts.value_or(e.astern ? -e.speed_kts : e.speed_kts));
                     t.speed_limit_kts = static_cast<float>(speed_limit_kts(e));
-                    t.sea_limited = t.speed_limit_kts < static_cast<float>(e.max_speed_kts) ? 1 : 0;
+                    t.sea_limited = e.handles_as_ship() && t.speed_limit_kts < static_cast<float>(e.max_speed_kts) &&
+                        game_ship_handling::sea_limit_kts(e.hull(), e.is_submarine, e.submerged(), sea_state) <= t.speed_limit_kts ? 1 : 0;
                     t.astern = e.astern ? 1 : 0;
                     t.helm = e.helm;
                     t.routes_finished = e.routes_finished;

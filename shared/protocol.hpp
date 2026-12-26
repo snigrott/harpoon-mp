@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 32;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 33;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -254,6 +254,7 @@ struct CommandPacket {
     HelmMode helm = HelmMode::Preserve;
     // A unit on a route ignores the course above unless this is 1, which ends the route.
     uint8_t new_course = 0;
+    uint8_t emergency_blow = 0; // GR-035: submarines only. Cannot be stopped before the surface.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 

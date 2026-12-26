@@ -282,6 +282,7 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
       if(!std::isfinite(c.target_elevation_m))return false;
       c.set_elevation=1;
     }
+    if(j.contains("emergency_blow")&&j["emergency_blow"].is_boolean())c.emergency_blow=j["emergency_blow"].get<bool>()?1:0;
     if(j.contains("raise_mast")&&j["raise_mast"].is_boolean())c.mast_order=j["raise_mast"].get<bool>()?MastOrder::Raise:MastOrder::Lower;
     if(j.contains("emcon_order")&&j["emcon_order"].is_number_integer())c.emcon_order=static_cast<EmconModeOrder>(std::clamp(j["emcon_order"].get<int>(),0,3));
     if(j.contains("action")&&j["action"].is_string()){
