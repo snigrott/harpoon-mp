@@ -6468,6 +6468,17 @@ int main() {
             sub.ordered_speed_kts = 32.0; for (int i = 0; i < 2000; ++i) sim.tick(0.5);
             check(sub.vertical.domain == OperatingDomain::Surface && sub.speed_kts == sub.surfaced_max_speed_kts);
         }
+        { // GR-036: weapon hits after the CIC is gone find nothing left to destroy.
+            Simulation sim;
+            setup(sim, 1769, 593, 8.0);
+            Entity& perry = sim.entities[0];
+            check(std::any_of(perry.weapon_inventory.begin(), perry.weapon_inventory.end(), [](const WeaponInventoryItem& item) { return !item.arcs.empty(); }));
+            double secondary = 0.0; std::vector<std::string> report;
+            sim.apply_critical_hit(perry, game_critical_hits::Hit::Cic, false, false, secondary, report);
+            for (int i = 0; i < 200; ++i) sim.apply_critical_hit(perry, game_critical_hits::Hit::Weapon, false, false, secondary, report);
+            for (const auto& item : perry.weapon_inventory) check(item.mounts_left >= 0 && item.quantity >= 0);
+            check(perry.alive);
+        }
         { // GR-037: batteries, snorkel, air-independent power and tank times.
             namespace power = game_submarine_battery;
             const auto near = [](double a, double b, double share) { return std::abs(a - b) <= b * share; };
