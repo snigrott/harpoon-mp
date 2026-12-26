@@ -100,6 +100,22 @@
           "type": "number",
           "exclusiveMinimum": 0
         },
+        "in_service_year": {
+          "type": "integer",
+          "description": "Year the class entered service. Older ships fight fires less well (GR-027). Omit for 1960 or later."
+        },
+        "single_shaft": {
+          "type": "boolean",
+          "description": "One propeller shaft: engineering hits count double (GR-027)."
+        },
+        "double_hull": {
+          "type": "boolean",
+          "description": "Submarines only: double pressure hull (GR-027)."
+        },
+        "cargo": {
+          "enum": ["general", "crude_oil"],
+          "description": "Merchants only. Marks the ship as a merchant for critical hits (GR-027)."
+        },
         "radar_signature": {
           "type": "string",
           "enum": [
@@ -313,6 +329,11 @@
           "magazine_id": {
             "type": "string",
             "minLength": 1
+          },
+          "mounts": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Separate launchers or guns sharing this quantity; a weapon hit wrecks one (GR-027). Omit for 1."
           }
         },
         "additionalProperties": false

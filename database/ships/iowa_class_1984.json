@@ -167,18 +167,21 @@
     {
       "weapon_id": 999000003,
       "quantity": 90,
-      "label": "Iowa 16-inch main battery (test)"
+      "label": "Iowa 16-inch main battery (test)",
+      "mounts": 3
     },
     {
       "weapon_id": 999000004,
       "quantity": 120,
-      "label": "Iowa 5-inch secondary battery (test)"
+      "label": "Iowa 5-inch secondary battery (test)",
+      "mounts": 6
     },
     {
       "weapon_id": 1912,
       "label": "RGM-84D Harpoon IC",
       "quantity": 4,
-      "notes": "Provisional Harpoon-family payload association for the Mk141 launcher; exact 1990 CMO variant not explicit."
+      "notes": "Provisional Harpoon-family payload association for the Mk141 launcher; exact 1990 CMO variant not explicit.",
+      "mounts": 4
     },
     {
       "weapon_id": 2501,
@@ -194,7 +197,8 @@
       "weapon_id": 999000020,
       "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
       "quantity": 20,
-      "notes": "Four mounts x 5 ready bursts."
+      "notes": "Four mounts x 5 ready bursts.",
+      "mounts": 4
     }
   ],
   "mounts": [
@@ -281,7 +285,8 @@
       "anechoic_coating": null,
       "data_quality": "estimated",
       "notes": "Provisional loud classification for a very large steam-turbine battleship. Not a measured acoustic signature."
-    }
+    },
+    "in_service_year": 1943
   },
   "equipment_fit": {
     "source": {

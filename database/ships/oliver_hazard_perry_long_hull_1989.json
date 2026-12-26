@@ -79,7 +79,8 @@
     {
       "weapon_id": 2210,
       "label": "Mk46 NEARTIP Mod 5",
-      "quantity": 18
+      "quantity": 18,
+      "mounts": 2
     },
     {
       "weapon_id": 999000020,
@@ -157,7 +158,8 @@
       "anechoic_coating": null,
       "data_quality": "estimated",
       "notes": "Noise class as published. No measured value or anechoic fit is asserted."
-    }
+    },
+    "single_shaft": true
   },
   "aircraft": [
     {

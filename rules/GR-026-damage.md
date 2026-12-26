@@ -53,10 +53,8 @@ Fractions add up until a whole point is lost. One burst from a 76 mm gun is wort
 
 ## Limitations
 
-- Critical hits are not modelled. Fires, flooding and lost equipment do much of
-  the harm in Harpoon V, so ships survive longer here than they should. Losing
-  search radar at half damage stands in for sensor hits.
+- Critical hits, fire and flooding are in [GR-027](GR-027-critical-hits.md).
 - Not modelled: armor, torpedo protection, small craft (classes F and G), the
-  narrow-aspect torpedo rule, louder or more visible damaged ships, and time to sink.
+  narrow-aspect torpedo rule, more visible damaged ships, and time to sink.
 - One gun fires at a time, so barrel multipliers apply only to the Iowa test guns.
 - A damaged ship slows at once; coasting belongs with acceleration.

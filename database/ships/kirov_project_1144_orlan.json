@@ -231,7 +231,8 @@
     {
       "weapon_id": 109,
       "label": "SS-N-19 Shipwreck [P-700 Granit]",
-      "quantity": 20
+      "quantity": 20,
+      "mounts": 20
     },
     {
       "weapon_id": 1136,
@@ -242,13 +243,15 @@
     {
       "weapon_id": 1674,
       "label": "SA-N-6a Grumble [5R55RM]",
-      "quantity": 96
+      "quantity": 96,
+      "mounts": 12
     },
     {
       "weapon_id": 3698,
       "label": "SA-N-4b Gecko [9M33M3 Osa-2M]",
       "quantity": 40,
-      "notes": "Canonical CMO DB3000 weapon 3698 for the selected SA-N-4b / Osa-2M launcher fit."
+      "notes": "Canonical CMO DB3000 weapon 3698 for the selected SA-N-4b / Osa-2M launcher fit.",
+      "mounts": 2
     },
     {
       "weapon_id": 2310,
@@ -258,19 +261,22 @@
     {
       "weapon_id": 611,
       "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
-      "quantity": 10
+      "quantity": 10,
+      "mounts": 2
     },
     {
       "weapon_id": 999000028,
       "label": "AK-100 100mm/70 Frag",
       "quantity": 350,
-      "notes": "Two mounts x 175 ready rounds."
+      "notes": "Two mounts x 175 ready rounds.",
+      "mounts": 2
     },
     {
       "weapon_id": 999000026,
       "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
       "quantity": 40,
-      "notes": "Eight mounts x 5 ready bursts."
+      "notes": "Eight mounts x 5 ready bursts.",
+      "mounts": 8
     },
     {
       "weapon_id": 999000029,
