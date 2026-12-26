@@ -63,6 +63,13 @@ add_executable(sim_client
     client/v2/ElevationMapLayer.cpp
     client/v2/BathymetryMapLayer.hpp
     client/v2/BathymetryMapLayer.cpp
+    client/v2/OrderPanels.hpp
+    client/v2/OrdersWindow.hpp
+    client/v2/OrdersWindow.cpp
+    client/v2/ScenarioLoader.hpp
+    client/v2/ScenarioLoader.cpp
+    client/v2/ScenarioEditor.hpp
+    client/v2/ScenarioEditor.cpp
 )
 set_target_properties(sim_client PROPERTIES AUTOMOC ON)
 target_include_directories(sim_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
@@ -144,6 +151,10 @@ if(BUILD_TESTING)
     target_compile_definitions(test_computer PRIVATE HARPOON_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\")
     add_test(NAME computer COMMAND test_computer)
 
+    add_executable(test_scenario_tools tests/test_scenario_tools.cpp)
+    target_link_libraries(test_scenario_tools PRIVATE sim_core)
+    add_test(NAME scenario_tools COMMAND test_scenario_tools)
+
     add_executable(test_platform_import tests/test_platform_import.cpp)
     target_link_libraries(test_platform_import PRIVATE sim_core)
     add_test(NAME platform_import COMMAND test_platform_import)
@@ -154,5 +165,5 @@ if(BUILD_TESTING)
     add_test(NAME staff_picture COMMAND test_staff_picture)
 
     harpoon_windows_executable(test_staff_picture test_network_state test_units test_core test_display_history
-        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer)
+        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools)
 endif()

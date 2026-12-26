@@ -17,6 +17,8 @@
 #include <QTimer>
 #include <QElapsedTimer>
 #include <QPixmap>
+#include <QColor>
+#include <vector>
 #include <optional>
 
 class QPainter;
@@ -25,7 +27,10 @@ class QWheelEvent;
 class QPaintEvent;
 
 // What the next left click on the map means.
-enum class MapTool : uint8_t { Select = 0, PlotCourse = 1, Measure = 2 };
+enum class MapTool : uint8_t { Select = 0, PlotCourse = 1, Measure = 2, PickPoint = 3 };
+
+// Where a side has been sent (GR-038).
+struct MapArea { Strategy strategy; QColor color; QString label; };
 
 enum class ContactSymbolStyle : uint8_t { Existing = 0, MilStd2525 = 1 };
 
@@ -51,6 +56,11 @@ public:
     RangeDisplayOptions rangeDisplayOptions() const { return rangeDisplayOptions_; }
 
 
+    void setAreas(std::vector<MapArea> areas);
+    // For the scenario editor: dragging the commanded unit moves it.
+    void setEditing(bool on) { editing_ = on; }
+    QPointF viewCenter() const { return panNm_; }
+    bool onLand(const QPointF& worldNm); // As drawn at this scale; false without a map.
     void setTool(MapTool tool);
     MapTool tool() const { return tool_; }
     // Start measuring from a point, or from a track that may move.
@@ -63,7 +73,7 @@ public:
     void ensureTrackVisible(uint64_t id);
     void setFollowedId(uint64_t id); // Zero stops following.
     uint64_t followedId() const { return followedId_; }
-    void showAllUnits();
+    void showAllUnits(double closest = 120.0); // Pixels per nautical mile, at most.
     void zoomBy(double factor);
     void panBy(double fractionX, double fractionY); // Fractions of the view; positive is east/north.
     void setOverviewVisible(bool visible);
@@ -74,6 +84,7 @@ signals:
     void contactActivated(uint64_t id); // Double-clicked.
     void coursePlotted(double worldXNm, double worldYNm);
     void waypointPlotted(double worldXNm, double worldYNm);
+    void pointPicked(double worldXNm, double worldYNm);
     void toolChanged(MapTool tool);
     void followChanged(uint64_t id);
     void contextMenuRequested(uint64_t id, const QPoint& globalPosition);
@@ -100,9 +111,12 @@ private:
     void panByPixels(const QPointF& delta);
     void updatePointer();
     void drawOverview(QPainter& painter);
+    void drawAreas(QPainter& painter);
     void drawTrack(QPainter& painter, const TrackState& track, bool historical, double fadeAlpha = 1.0);
     void drawLabels(QPainter& painter);
 
+    std::vector<MapArea> areas_{};
+    bool editing_{false};
     ContactDisplayOptions contactDisplayOptions_{};
     int selectedWeapon_{-1};
     RangeDisplayOptions rangeDisplayOptions_{};

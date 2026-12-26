@@ -37,6 +37,7 @@ public:
             }
             if (!seat.commander->due(sim.sim_time)) continue; // A picture is costly to draw.
             for (const auto& order : seat.commander->think(sim.build_snapshot(seat.side))) sim.queue_command(seat.side, order);
+            for (const auto& route : seat.commander->take_routes()) sim.order_route(seat.side, route);
             seat.commander->take_notices(); // Nobody there to read them.
         }
     }

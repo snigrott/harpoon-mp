@@ -3,6 +3,7 @@
 #include "game_critical_hits.hpp"
 #include "game_damage.hpp"
 #include "game_doctrine.hpp"
+#include "game_strategy.hpp"
 #include "game_vertical_motion.hpp"
 #include "game_visual.hpp"
 #include "game_submarine_battery.hpp"
@@ -749,6 +750,9 @@ public:
     // Deterministic, so a replay with the same orders gives the same result.
     uint32_t damage_rolls = 0;
     std::map<Side, Doctrine> side_doctrine; // GR-029.
+    std::map<Side, Strategy> side_strategy; // GR-038.
+    std::string scenario_title, scenario_description;
+    std::map<Side, std::string> briefings;
     std::map<Side, std::map<Side, ContactAffiliation>> relations; // How a side regards ships it has identified.
     std::map<Side, std::set<uint32_t>> attackers; // Identified ships that attacked a side, which does not forget them.
     int damage_die(const Entity& e, int sides) {
@@ -937,6 +941,15 @@ public:
         if (!order.append) unit->route.clear();
         unit->ramming_id = 0;
         for (size_t i = 0; i < order.count; ++i) unit->route.emplace_back(order.x_nm[i], order.y_nm[i]);
+        return true;
+    }
+
+    // GR-038: what the side is to do from now on.
+    bool order_strategy(Side side, const StrategyPacket& order) {
+        if (order.protocol_version != NETWORK_PROTOCOL_VERSION || !game_strategy::problem(order.strategy).empty()) return false;
+        if (side_strategy[side] == order.strategy) return true;
+        side_strategy[side] = order.strategy;
+        log_event("DOCTRINE: [%s] %s", side_str(side), game_strategy::describe(order.strategy).c_str());
         return true;
     }
 
@@ -1549,13 +1562,35 @@ public:
         return list;
     }
 
+    // The folder that holds database/ and config/ for a scenario file: the nearest
+    // one above it, so that scenarios may be kept in folders of their own.
+    static std::filesystem::path project_root_of(const std::filesystem::path& scenario_path) {
+        const auto usual = scenario_path.parent_path().parent_path();
+        std::error_code error;
+        auto folder = std::filesystem::absolute(scenario_path, error).parent_path();
+        for (int level = 0; level < 4 && folder.has_relative_path(); ++level, folder = folder.parent_path())
+            if (std::filesystem::is_directory(folder / "database", error) && std::filesystem::is_directory(folder / "config", error)) return folder;
+        return usual;
+    }
+
     bool load_scenario(const char* scenario_json_path, const std::filesystem::path& data_project_root = {}) {
+        try {
+            const std::filesystem::path path(scenario_json_path);
+            std::ifstream input(path);
+            if (!input) throw std::runtime_error("cannot open scenario JSON: " + path.string());
+            nlohmann::json root;
+            input >> root;
+            return load_scenario_json(std::move(root), data_project_root.empty() ? project_root_of(path) : data_project_root);
+        } catch (const std::exception& error) { load_error = error.what(); entities.clear(); return false; }
+    }
+
+    bool load_scenario_json(nlohmann::json root, const std::filesystem::path& project_root) {
         contact_trace_counts.clear(); next_contact_trace_sec = 15.0;
         load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); next_id = 1;
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         event_log.clear(); last_event_line.clear();
         blue_client_event_line.clear(); red_client_event_line.clear(); neutral_client_event_line.clear();
-        damage_rolls = 0; side_doctrine.clear(); relations.clear(); attackers.clear(); client_event_history.clear(); next_client_event_sequence.clear(); issued_contact_handles.clear();
+        damage_rolls = 0; side_doctrine.clear(); side_strategy.clear(); relations.clear(); briefings.clear(); scenario_title.clear(); scenario_description.clear(); attackers.clear(); client_event_history.clear(); next_client_event_sequence.clear(); issued_contact_handles.clear();
         game_radar_visibility_scale = 1.0;
         game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
         game_surface_horizon_scale_nm = 0.0;
@@ -1565,23 +1600,27 @@ public:
         thermal_layer = ThermalLayer::None;
         game_sensor_environment = {};
         try {
-            const std::filesystem::path scenario_path(scenario_json_path);
-            std::ifstream input(scenario_path);
-            if (!input) throw std::runtime_error("cannot open scenario JSON: " + scenario_path.string());
-            nlohmann::json root; input >> root;
             if (!root.is_object()) throw std::runtime_error("scenario JSON root must be an object");
             scenario_units::adapt_scenario(root);
             if (!root.contains("units") || !root["units"].is_array() || root["units"].empty())
                 throw std::runtime_error("scenario JSON must contain a non-empty units array");
             if (root.contains("sides") && root.at("sides").is_array())
                 for (const auto& entry : root.at("sides")) {
-                    if (!entry.is_object() || !(entry.contains("doctrine") || entry.contains("relations"))) continue;
+                    if (!entry.is_object() || !(entry.contains("doctrine") || entry.contains("rules_of_engagement") ||
+                                                entry.contains("relations") || entry.contains("briefing"))) continue;
                     const auto side_named = [](const std::string& id) {
-                        if (id != "BLUE" && id != "RED" && id != "NEUTRAL") throw std::runtime_error("doctrine for unknown side '" + id + "'");
+                        if (id != "BLUE" && id != "RED" && id != "NEUTRAL") throw std::runtime_error("unknown side '" + id + "'");
                         return id == "BLUE" ? Side::Blue : id == "RED" ? Side::Red : Side::Neutral;
                     };
                     const Side side = side_named(entry.value("id", std::string{}));
-                    if (entry.contains("doctrine")) game_doctrine::read(entry.at("doctrine"), side_doctrine[side]);
+                    briefings[side] = entry.value("briefing", std::string{});
+                    if (entry.contains("doctrine")) {
+                        // Rules of engagement used to be kept here and still may be.
+                        auto doctrine = entry.at("doctrine");
+                        side_strategy[side] = game_strategy::read(doctrine);
+                        game_doctrine::read(doctrine, side_doctrine[side]);
+                    }
+                    if (entry.contains("rules_of_engagement")) game_doctrine::read(entry.at("rules_of_engagement"), side_doctrine[side]);
                     if (!entry.contains("relations")) continue;
                     for (const auto& [other, view] : entry.at("relations").items()) {
                         const std::string word = view.is_string() ? view.get<std::string>() : std::string{};
@@ -1637,6 +1676,8 @@ public:
             std::string scenario_name = "unnamed";
             if (root.contains("scenario") && root["scenario"].is_object())
                 scenario_name = root["scenario"].value("title", root["scenario"].value("id", scenario_name));
+            scenario_title = scenario_name;
+            if (root.contains("scenario") && root["scenario"].is_object()) scenario_description = root["scenario"].value("description", std::string{});
             const auto map = root.value("map", nlohmann::json::object());
             const double center_lat = map.value("center_lat", 0.0), center_lon = map.value("center_lon", 0.0);
             if (!std::isfinite(center_lat) || center_lat < -90.0 || center_lat > 90.0 ||
@@ -1645,7 +1686,6 @@ public:
             map_center_lat = center_lat;
             map_center_lon = center_lon;
             const double lon_nm_per_deg = 60.0 * std::cos(center_lat * 3.14159265358979323846 / 180.0);
-            const auto project_root = data_project_root.empty() ? scenario_path.parent_path().parent_path() : data_project_root;
             std::string designator_error;
             if (!contact_designators.load(project_root / "config" / "contact_designators.json", designator_error))
                 throw std::runtime_error("contact designator catalog: " + designator_error);
@@ -2485,7 +2525,19 @@ public:
                 if (matched_radar_overrides.size() != radar_overrides.size())
                     throw std::runtime_error("emcon.radars references an unknown physical radar ID for unit " + name);
                 if (!std::isfinite(ent.x_nm)||!std::isfinite(ent.y_nm)||!std::isfinite(ent.heading_deg)||!std::isfinite(ent.speed_kts)||ent.heading_deg<0.0||ent.heading_deg>=360.0||ent.speed_kts<0.0) throw std::runtime_error("scenario unit has invalid position or navigation state: "+name);
-                ent.doctrine_own = unit.contains("doctrine") ? game_doctrine::read(unit.at("doctrine"), ent.doctrine) : 0;
+                ent.doctrine_own = 0;
+                for (const char* key : {"doctrine", "rules_of_engagement"}) // The first is the older name.
+                    if (unit.contains(key)) ent.doctrine_own |= game_doctrine::read(unit.at(key), ent.doctrine);
+                if (unit.contains("route")) {
+                    if (!unit.at("route").is_array() || unit.at("route").size() > MAX_ROUTE_POINTS)
+                        throw std::runtime_error("route must be a list of at most " + std::to_string(MAX_ROUTE_POINTS) + " points for unit " + name);
+                    for (const auto& point : unit.at("route")) {
+                        const double x = point.at("x_nm").get<double>(), y = point.at("y_nm").get<double>();
+                        if (!std::isfinite(x) || !std::isfinite(y) || std::hypot(x, y) > game_strategy::MAX_COORDINATE_NM)
+                            throw std::runtime_error("route point out of range for unit " + name);
+                        ent.route.emplace_back(x, y);
+                    }
+                }
                 game_doctrine::inherit(ent.doctrine, ent.doctrine_own, side_doctrine[ent.side]);
                 entities.push_back(ent);
                 log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.x_nm,ent.y_nm,ent.heading_deg,ent.speed_kts);
@@ -4497,6 +4549,8 @@ private:
         snap.map_center_lon = map_center_lon;
         if (const auto rules = side_doctrine.find(viewer_side); !debug_truth && rules != side_doctrine.end())
             snap.side_doctrine = rules->second;
+        if (const auto orders = side_strategy.find(viewer_side); !debug_truth && orders != side_strategy.end())
+            snap.side_strategy = orders->second;
 
         const std::string& client_event =
             viewer_side == Side::Blue ? blue_client_event_line :

@@ -60,7 +60,7 @@ detection. `environment.thermal_layer` is `none`, `shallow`, `moderate` or `deep
 `mediterranean`); see [GR-022](../rules/GR-022-sonar-detection.md). Without a
 depth the water counts as deep, with no convergence zones or bottom bounce.
 
-`visibility_nm` / `visibility_m`, time metadata other than `start_time_utc`, side lists,
+`visibility_nm` / `visibility_m`, time metadata other than `start_time_utc`,
 sonar, OECM and EMCON inheritance are reserved or descriptive in the present
 runtime; accepting them does not mean they affect simulation. Other future fields
 must not be treated as implemented.
@@ -88,6 +88,14 @@ Example of alternative navigation inputs (use one):
 Units start with the default loadout from their database record. A unit may state
 `"loadout": "default"`; any other loadout or a list of its own stores is refused
 ([GR-019](../rules/GR-019-starting-loadouts.md)).
+
+`sides` lists what belongs to a whole side: `briefing`, `doctrine`
+([GR-038](../rules/GR-038-doctrine-and-scenario-tools.md)), `rules_of_engagement` and
+`relations` ([GR-029](../rules/GR-029-doctrine.md)). A unit may have its own
+`rules_of_engagement`, and a `route` of up to 8 points with `x_nm` and `y_nm`.
+
+The scenario editor (**Game > Scenario Editor**) writes all of these. Scenarios may be in
+any folder up to three levels below the project; the player's own are in `scenarios/user/`.
 
 The authoring schema is [scenario.schema.json](../scenarios/schema/scenario.schema.json).
 It rejects structural and unit-alias errors; the executable additionally

@@ -35,7 +35,7 @@ The map is the main window, and most of the game can be played on it:
 | Double-click | Engage a contact, open an own ship's panel, or center on open water |
 | Drag from an own ship | Set its course; let go on a contact to steer for it, or press Esc to cancel |
 | Drag open water, or right-drag | Move the map |
-| Right-click | All orders for that unit or place, including depth, sensors and doctrine |
+| Right-click | All orders for that unit or place, including depth, sensors and rules of engagement |
 | Point at a unit | Show its details |
 | Wheel | Zoom |
 
@@ -50,6 +50,9 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd whe
 | F2 or Ctrl+2 | Set speed |
 | F3 or Ctrl+3 | Plot a course by clicking the destination, or a route with Shift+click; Shift+F3 to type a course |
 | ] / [ | Faster / slower time |
+| Ctrl+D, Ctrl+R | Doctrine, rules of engagement |
+| Ctrl+I | Briefing |
+| Ctrl+O, Ctrl+E | Load a scenario, scenario editor |
 | F9 or Ctrl+9 | Sensors and EMCON, in Unit Status |
 | Space / Backspace | Next / previous contact |
 | U | Command the next own unit |
@@ -66,13 +69,16 @@ Each unit on the map shows its name. Select it or point at it for course, speed 
 
 Range rings belong to the unit under command: one radar, one active sonar, the gun and the weapon limit. **Map > Range Rings** adds every fitted radar and sonar, or the rings of all own units.
 
-**Unit Status** describes the ship under command: name, course, speed, hull points and warnings, then fold-out sections for Course and Speed, Weapons, Sensors and EMCON, and Doctrine. Click a section's title to open or close it; a closed one still shows a short summary. The button at the right of the title opens the section in its own window, and closing that window puts it back. The client remembers all of this; **Panels > Stack All Panels** puts every section back.
+**Unit Status** describes the ship under command: name, course, speed, hull points and warnings, then fold-out sections for Course and Speed, Weapons, Sensors and EMCON, and Rules of Engagement. Click a section's title to open or close it; a closed one still shows a short summary. The button at the right of the title opens the section in its own window, and closing that window puts it back. The client remembers all of this; **Panels > Stack All Panels** puts every section back.
 
 **Contact Report** shows the time to impact when you click a weapon in flight, yours or one coming at you, and lists every other weapon at the same target. Click a target, or your own ship, for the same list. The time reads "unknown" when there is no position to measure from.
 
 A staff message appears over the map when a weapon is inbound to one of your units, or a missile comes within range of its anti-air missiles. There is one message for each threatened unit; it counts down and grows with the salvo. **Show** goes to the weapon that arrives first. **Panels > Staff Messages > Missiles and Own Damage** turns these off.
 
-**Doctrine** sets what units do without being told: whom automatic weapons may fire at, how they defend themselves and how many rounds they use. Pick **Whole side** to change every unit, or **This unit** for one exception; **Own** marks a setting the unit does not share with its side. Weapons start on Hold. Tight fires only at contacts marked HOSTILE; Free fires at anything not marked FRIENDLY or NEUTRAL, so mark neutral ships first. See [GR-029](../rules/GR-029-doctrine.md).
+**Doctrine/ROE** has one window with two pages:
+
+- **Doctrine** (Ctrl+D) is what your side is trying to do: defend an area, blockade a port, attack shipping between two points, or reach an area. Pick the points on the map. The computer follows it whenever it commands your side; while you command, it is a reminder on the map. See [GR-038](../rules/GR-038-doctrine-and-scenario-tools.md).
+- **Rules of Engagement** (Ctrl+R) is whom automatic weapons may fire at, how units defend themselves and how many rounds they use. Start with a preset. Pick the whole side or one unit; **Own** marks a setting a unit does not share with its side. Weapons start on Hold. Tight fires only at contacts marked HOSTILE; Free fires at anything not marked FRIENDLY or NEUTRAL, so mark neutral ships first. The same settings are on the unit card. See [GR-029](../rules/GR-029-doctrine.md).
 
 **Map > Theme** changes the look of the whole client while you play: CMO Style (the default), Harpoon Style, or Night. The map uses the theme's colors unless you pick others under **Map > Map Color Scheme**, which also offers CADRG Chart and Dark Blue. With MIL-STD-2525 symbols the land has the colors of military paper charts, which change with the zoom; choose **CMO Style** or **Harpoon Style** under **Map Color Scheme** for plain theme land.
 
@@ -179,13 +185,33 @@ Join as BLUE or RED, and after 20 seconds the computer commands the other side i
 
 The computer sees only what a player on its side would see, and in the supplied scenarios fires only at ships it has positively identified or that have attacked it.
 
-Your own ships defend themselves: when attacked they switch on their radars, shoot down missiles and return fire at contacts known to be hostile, even on Hold. They also turn away from torpedoes and withdraw under attack, and the log tells you when. Order a new course to take the helm back. Change this with **Evade when attacked**, **Return fire** and **Radar on when attacked** in the Doctrine menu.
+Your own ships defend themselves: when attacked they switch on their radars, shoot down missiles and return fire at contacts known to be hostile, even on Hold. They also turn away from torpedoes and withdraw under attack, and the log tells you when. Order a new course to take the helm back. Change this with **Evade when attacked**, **Return fire** and **Radar on when attacked** in the rules of engagement.
 
-Doctrine also decides what the computer may do. In the default scenario RED may attack ships it knows to be hostile, while BLUE only defends itself; so play BLUE for a fight, or RED to be the attacker.
+Rules of engagement also decide what the computer may do. In the default scenario RED may attack ships it knows to be hostile, while BLUE only defends itself; so play BLUE for a fight, or RED to be the attacker.
 
 In the default scenario the computer's helicopter does most of the identifying, so shooting it down or keeping it away buys you time. See [GR-030](../rules/GR-030-computer-opponent.md).
 
 As NEUTRAL you can attack either side. The side you attack marks your ship hostile once it has worked out who fired, and fires back; the other side still sees a neutral. Your ships must be armed for that: the two merchants of the default scenario are not.
+
+### Choosing a scenario
+
+**Game > Load Scenario** (Ctrl+O) starts another scenario, or the same one again, for everybody on the server. Choose your side there. Only a player on the server's own computer can do this.
+
+To begin with, try **Convoy to Bergen**: BLUE brings two supply ships to Bergen and RED tries to stop them. It lasts about five hours of game time, so speed up the clock.
+
+### Making a scenario
+
+**Game > Scenario Editor** (Ctrl+E) starts with an empty map. **Open** or the loader's **Edit** takes an existing scenario as a start.
+
+1. **Scenario** page: title, description, place on Earth, weather and time.
+2. **Add Unit**, then click the map. Drag a unit to move it, right-click it for a route, a copy or its own rules of engagement.
+3. **Sides** page: briefing, doctrine, rules of engagement and how each side regards the others. Do this for BLUE and RED.
+4. The list below the map says what is wrong or probably not meant.
+5. **Save**, then **Play** (F5).
+
+Your scenarios are saved in `scenarios/user/`. The ones that come with the game are never changed, and updates leave yours alone. To share one, send the file.
+
+There are no victory conditions yet.
 
 ### What to try in the default scenario
 

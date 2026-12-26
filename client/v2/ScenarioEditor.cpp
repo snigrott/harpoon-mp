@@ -1,0 +1,914 @@
+// Before Qt, whose keyword "signals" is a variable in the simulation.
+#include "scenario_document.hpp"
+
+#include "ScenarioEditor.hpp"
+
+#include "OrderPanels.hpp"
+#include "TacticalPlotWidget.hpp"
+#include "Theme.hpp"
+
+#include <QAction>
+#include <QCloseEvent>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QHeaderView>
+#include <QInputDialog>
+#include <QKeySequence>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMenu>
+#include <QMessageBox>
+#include <QPlainTextEdit>
+#include <QScrollArea>
+#include <QSettings>
+#include <QSpinBox>
+#include <QSplitter>
+#include <QStatusBar>
+#include <QTabWidget>
+#include <QTableWidget>
+#include <QToolBar>
+#include <QVBoxLayout>
+
+struct EditorCatalog { std::map<int, scenario_files::Platform> platforms; };
+
+namespace {
+using Json = ScenarioDocument::Json;
+
+QString text_of(const Json& object, const char* key) {
+    return object.is_object() && object.contains(key) && object[key].is_string() ? QString::fromStdString(object[key].get<std::string>()) : QString();
+}
+double number_of(const Json& object, const char* key, double fallback) {
+    return object.is_object() && object.contains(key) && object[key].is_number() ? object[key].get<double>() : fallback;
+}
+// Leaves the cursor of a field that is being typed in alone.
+void fill(QLineEdit* field, const QString& text) { if (field->text() != text) field->setText(text); }
+void fill(QPlainTextEdit* field, const QString& text) { if (field->toPlainText() != text) field->setPlainText(text); }
+void choose(QComboBox* box, const QString& key) {
+    int index = box->findData(key);
+    if (index < 0) { box->addItem(key, key); index = box->count() - 1; } // A value this editor does not offer.
+    box->setCurrentIndex(index);
+}
+QComboBox* choices(QWidget* parent, std::initializer_list<std::pair<const char*, const char*>> list) {
+    auto* box = new QComboBox(parent);
+    for (const auto& [text, key] : list) box->addItem(text, QString(key));
+    return box;
+}
+const char* domain_word(PlatformDomain domain) {
+    return domain == PlatformDomain::Air ? "Aircraft" : domain == PlatformDomain::Subsurface ? "Submarines" : "Ships";
+}
+ContactAffiliation affiliation(const QString& side) {
+    return side == "BLUE" ? ContactAffiliation::Friendly : side == "RED" ? ContactAffiliation::Hostile : ContactAffiliation::Neutral;
+}
+QColor side_color(const QString& side, bool list) {
+    const Theme& t = theme::current();
+    return side == "BLUE" ? (list ? t.listFriendly : t.friendly) : side == "RED" ? (list ? t.listHostile : t.hostile) : (list ? t.listNeutral : t.neutral);
+}
+QDoubleSpinBox* spin(QWidget* parent, double low, double high, int decimals, const QString& suffix) {
+    auto* box = new QDoubleSpinBox(parent);
+    box->setRange(low, high); box->setDecimals(decimals); box->setSuffix(suffix);
+    box->setKeyboardTracking(false);
+    return box;
+}
+}
+
+std::filesystem::path ScenarioEditor::dataRoot() {
+    std::error_code error;
+    const auto here = std::filesystem::current_path(error);
+    if (!error && std::filesystem::is_directory(here / "database", error) && std::filesystem::is_directory(here / "scenarios", error)) return here;
+#ifdef HARPOON_SOURCE_DIR
+    return scenario_files::from_utf8(HARPOON_SOURCE_DIR);
+#else
+    return here;
+#endif
+}
+
+ScenarioEditor::ScenarioEditor(QWidget* parent)
+    : QMainWindow(parent), document_(std::make_unique<ScenarioDocument>(ScenarioDocument::blank())), catalog_(std::make_unique<EditorCatalog>()) {
+    catalog_->platforms = scenario_files::platforms(dataRoot());
+    resize(1280, 820);
+    plot_ = new TacticalPlotWidget(this);
+    plot_->setEditing(true);
+    plot_->setOverviewVisible(false);
+    const QSettings settings("Harpoon MP", "Client");
+    plot_->setContactSymbolStyle(static_cast<ContactSymbolStyle>(std::clamp(settings.value("map/symbols", 1).toInt(), 0, 1)));
+    plot_->setMapStyle(static_cast<MapStyle>(std::clamp(settings.value("map/style", 0).toInt(), 0, 2)));
+
+    auto* center = new QSplitter(Qt::Vertical, this);
+    center->addWidget(plot_);
+    checks_ = new QListWidget(center);
+    checks_->setToolTip("What the game says about this scenario. Click a line to go to the unit.");
+    checks_->setMinimumHeight(50);
+    checks_->setWordWrap(true);
+    center->addWidget(checks_);
+    center->setStretchFactor(0, 1);
+    center->setSizes({700, 90});
+    tabs_ = new QTabWidget(this);
+    tabs_->setMinimumWidth(380);
+    auto* split = new QSplitter(Qt::Horizontal, this);
+    split->addWidget(center);
+    split->addWidget(tabs_);
+    split->setStretchFactor(0, 1);
+    split->setSizes({880, 400});
+    setCentralWidget(split);
+    buildUnitsPage(tabs_);
+    buildSidesPage(tabs_);
+    buildScenarioPage(tabs_);
+
+    auto* bar = addToolBar("Editor");
+    bar->setObjectName("EditorBar");
+    bar->setMovable(false);
+    bar->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    const auto action = [&](const QString& text, const QKeySequence& key, const QString& tip, auto slot) {
+        QAction* item = bar->addAction(text);
+        item->setShortcut(key);
+        item->setToolTip(key.isEmpty() ? tip : tip + " (" + key.toString(QKeySequence::NativeText) + ")");
+        connect(item, &QAction::triggered, this, slot);
+        return item;
+    };
+    action("New", QKeySequence::New, "Start an empty scenario", [this] { if (mayDiscard()) openFile("new"); });
+    action("Open…", QKeySequence::Open, "Open a scenario", [this] {
+        if (!mayDiscard()) return;
+        const auto list = scenario_files::list(dataRoot());
+        QStringList names, files;
+        for (const auto& s : list) {
+            files << QString::fromStdString(s["file"].get<std::string>());
+            names << QString::fromStdString(s["title"].get<std::string>()) + "   (" + files.last() + ")";
+        }
+        bool ok = false;
+        const QString chosen = QInputDialog::getItem(this, "Open Scenario", "Scenario", names, std::max<int>(0, static_cast<int>(files.indexOf(file_))), false, &ok);
+        if (ok && names.contains(chosen)) openFile(files[names.indexOf(chosen)]);
+    });
+    action("Save", QKeySequence::Save, "Save among your own scenarios", [this] { save(false); });
+    action("Save As…", QKeySequence::SaveAs, "Save under another name", [this] { save(true); });
+    bar->addSeparator();
+    undo_ = action("Undo", QKeySequence::Undo, "Undo the last change", [this] { if (document_->undo()) { refreshAll(); changed(); } });
+    redo_ = action("Redo", QKeySequence::Redo, "Redo", [this] { if (document_->redo()) { refreshAll(); changed(); } });
+    bar->addSeparator();
+    action("Add Unit…", QKeySequence("Ctrl+U"), "Choose a unit, then click where it starts", [this] { chooseNewUnit(false); });
+    copy_ = action("Copy Unit", QKeySequence("Ctrl+K"), "Copy the selected unit, then click where the copy starts", [this] {
+        if (selected_) pick(Pick::CopyUnit, "CLICK THE MAP: where the copy starts. Esc to cancel");
+    });
+    delete_ = action("Delete Unit", {}, "Delete the selected unit (Delete, with the map in use)", [this] { removeUnit(); });
+    bar->addSeparator();
+    play_ = action("Play", QKeySequence("F5"), "Save the scenario and start it on the server", [this] { play(); });
+
+    // Only on the map, so that the key keeps its meaning in a text field.
+    auto* deleteKey = new QAction(plot_);
+    deleteKey->setShortcuts({QKeySequence(Qt::Key_Delete), QKeySequence(Qt::Key_Backspace)});
+    deleteKey->setShortcutContext(Qt::WidgetShortcut);
+    plot_->addAction(deleteKey);
+    connect(deleteKey, &QAction::triggered, this, [this] { removeUnit(); });
+    auto* cancel = new QAction(this);
+    cancel->setShortcut(QKeySequence("Esc"));
+    addAction(cancel);
+    connect(cancel, &QAction::triggered, this, [this] { if (!plot_->cancelDrag()) plot_->setTool(MapTool::Select); });
+    auto* all = new QAction(plot_);
+    all->setShortcuts({QKeySequence("A"), QKeySequence("Home")});
+    all->setShortcutContext(Qt::WidgetShortcut);
+    plot_->addAction(all);
+    connect(all, &QAction::triggered, this, [this] { plot_->showAllUnits(); });
+
+    prompt_ = new QLabel(this);
+    prompt_->setStyleSheet("font-weight: bold;");
+    statusBar()->addPermanentWidget(prompt_);
+    statusBar()->showMessage("Click a unit to select it, drag it to move it, right-click for more");
+
+    connect(plot_, &TacticalPlotWidget::contactSelected, this, [this](uint64_t id) { select(static_cast<uint32_t>(id)); });
+    connect(plot_, &TacticalPlotWidget::contactActivated, this, [this](uint64_t) { tabs_->setCurrentIndex(0); name_->setFocus(); name_->selectAll(); }, Qt::QueuedConnection);
+    connect(plot_, &TacticalPlotWidget::coursePlotted, this, [this](double x, double y) {
+        document_->pause();
+        edit("", [&] { if (auto* unit = document_->unit(selected_)) document_->set_place(*unit, x, y); });
+        refreshUnit();
+    });
+    connect(plot_, &TacticalPlotWidget::pointPicked, this, &ScenarioEditor::picked);
+    connect(plot_, &TacticalPlotWidget::contextMenuRequested, this, &ScenarioEditor::showMapMenu);
+    connect(plot_, &TacticalPlotWidget::toolChanged, this, [this](MapTool tool) { if (tool == MapTool::Select) prompt_->clear(); });
+    connect(checks_, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
+        if (const uint32_t id = item->data(Qt::UserRole).toUInt()) { select(id); plot_->ensureTrackVisible(id); tabs_->setCurrentIndex(0); }
+    });
+    checkTimer_.setSingleShot(true);
+    checkTimer_.setInterval(350);
+    connect(&checkTimer_, &QTimer::timeout, this, &ScenarioEditor::runChecks);
+    refreshAll();
+    runChecks();
+}
+
+ScenarioEditor::~ScenarioEditor() = default;
+
+void ScenarioEditor::setMapScheme(MapColorScheme scheme) { plot_->setMapColorScheme(scheme); }
+
+void ScenarioEditor::setCanPlay(bool on) {
+    canPlay_ = on;
+    play_->setEnabled(on && valid_);
+    play_->setToolTip(on ? "Save the scenario and start it on the server (F5)" : "Only a player on the server's own computer can start a scenario");
+}
+
+// A file edited by hand may hold anything. Say so instead of stopping the program.
+void ScenarioEditor::guarded(const std::function<void()>& action) {
+    try { action(); }
+    catch (const std::exception& problem) {
+        QMessageBox::warning(this, "Scenario Editor", QString("That did not work.\n\n%1").arg(QString::fromUtf8(problem.what())));
+    }
+}
+
+template<class Change>
+void ScenarioEditor::edit(const std::string& what, Change change) {
+    if (filling_) return;
+    guarded([&] {
+        document_->begin(what);
+        change();
+        changed();
+    });
+}
+
+void ScenarioEditor::changed() {
+    dirty_ = true;
+    refreshPicture();
+    refreshUnits();
+    undo_->setEnabled(document_->can_undo());
+    redo_->setEnabled(document_->can_redo());
+    setWindowModified(true);
+    checkTimer_.start();
+}
+
+void ScenarioEditor::openFile(const QString& file) {
+    if (dirty_ && isVisible() && !mayDiscard()) return;
+    try {
+        if (file == "new") {
+            *document_ = ScenarioDocument::blank();
+            file_.clear();
+        } else {
+            const auto path = scenario_files::find(dataRoot(), file.toStdString());
+            if (!path) throw std::runtime_error("there is no scenario " + file.toStdString() + " on this computer");
+            *document_ = ScenarioDocument::open(*path);
+            file_ = file;
+        }
+        selected_ = 0;
+        refreshAll();
+    } catch (const std::exception& problem) {
+        *document_ = ScenarioDocument::blank();
+        file_.clear();
+        selected_ = 0;
+        refreshAll();
+        QMessageBox::warning(this, "Scenario Editor", QString("%1 cannot be edited here.\n\n%2").arg(file, QString::fromUtf8(problem.what())));
+    }
+    dirty_ = false;
+    setWindowModified(false);
+    plot_->showAllUnits(8.0);
+    runChecks();
+}
+
+void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
+    auto* page = new QWidget(tabs);
+    auto* layout = new QVBoxLayout(page);
+    units_ = new QTableWidget(0, 3, page);
+    units_->setHorizontalHeaderLabels({"Unit", "Side", "Type"});
+    units_->verticalHeader()->setVisible(false);
+    units_->setSelectionBehavior(QAbstractItemView::SelectRows);
+    units_->setSelectionMode(QAbstractItemView::SingleSelection);
+    units_->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    units_->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    units_->horizontalHeader()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    units_->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+    layout->addWidget(units_, 1);
+    connect(units_, &QTableWidget::itemSelectionChanged, this, [this] {
+        if (filling_ || units_->selectedItems().isEmpty()) return;
+        const uint32_t id = units_->item(units_->currentRow(), 0)->data(Qt::UserRole).toUInt();
+        select(id);
+        plot_->ensureTrackVisible(id);
+    });
+
+    unitForm_ = new QWidget(page);
+    auto* form = new QFormLayout(unitForm_);
+    form->setContentsMargins(0, 0, 0, 0);
+    name_ = new QLineEdit(unitForm_);
+    name_->setMaxLength(31);
+    unitSide_ = choices(unitForm_, {{"BLUE", "BLUE"}, {"RED", "RED"}, {"NEUTRAL", "NEUTRAL"}});
+    platform_ = new QComboBox(unitForm_);
+    platform_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    platform_->setMinimumContentsLength(24);
+    for (const auto domain : {PlatformDomain::Surface, PlatformDomain::Subsurface, PlatformDomain::Air})
+        for (const auto& [id, p] : catalog_->platforms)
+            if (p.domain == domain) platform_->addItem(QString::fromStdString(p.name), id);
+    nationality_ = new QLineEdit(unitForm_);
+    nationality_->setMaxLength(23);
+    nationality_->setPlaceholderText("Neutral ships get a random one");
+    course_ = spin(unitForm_, 0.0, 359.9, 1, " °");
+    course_->setWrapping(true);
+    speed_ = spin(unitForm_, 0.0, 200.0, 0, " kt");
+    elevation_ = spin(unitForm_, 0.0, 6000.0, 0, " m");
+    elevation_->setSingleStep(10);
+    elevationName_ = new QLabel(unitForm_);
+    const std::initializer_list<std::pair<const char*, const char*>> emcon{{"Active", "active"}, {"Passive", "passive"}, {"Intermittent", "intermittent"}};
+    radar_ = choices(unitForm_, emcon);
+    sonar_ = choices(unitForm_, emcon);
+    place_ = new QLabel(unitForm_);
+    routeText_ = new QLabel(unitForm_);
+    auto* routeRow = new QHBoxLayout;
+    auto* addPoint = new QPushButton("Add Point", unitForm_);
+    clearRoute_ = new QPushButton("Clear", unitForm_);
+    routeRow->addWidget(routeText_, 1);
+    routeRow->addWidget(addPoint);
+    routeRow->addWidget(clearRoute_);
+    unitRules_ = new QPushButton(unitForm_);
+    form->addRow("Name", name_);
+    form->addRow("Side", unitSide_);
+    form->addRow("Class", platform_);
+    form->addRow("Nationality", nationality_);
+    form->addRow("Position", place_);
+    form->addRow("Course", course_);
+    form->addRow("Speed", speed_);
+    form->addRow(elevationName_, elevation_);
+    form->addRow("Radar", radar_);
+    form->addRow("Sonar", sonar_);
+    form->addRow("Route", routeRow);
+    form->addRow("Rules", unitRules_);
+    layout->addWidget(unitForm_);
+    tabs->addTab(page, "Units");
+
+    const auto change = [this](const char* what, auto action) {
+        edit(what + std::to_string(selected_), [&] { if (auto* unit = document_->unit(selected_)) action(*unit); });
+    };
+    connect(name_, &QLineEdit::textEdited, this, [this, change](const QString& text) { change("name", [&](Json& u) { u["name"] = text.toStdString(); }); });
+    connect(nationality_, &QLineEdit::textEdited, this, [this, change](const QString& text) {
+        change("nation", [&](Json& u) { if (text.isEmpty()) u.erase("nationality"); else u["nationality"] = text.toStdString(); });
+    });
+    connect(unitSide_, qOverload<int>(&QComboBox::activated), this, [this, change](int) {
+        change("side", [&](Json& u) { u["side"] = unitSide_->currentData().toString().toStdString(); });
+        refreshUnit();
+    });
+    connect(platform_, qOverload<int>(&QComboBox::activated), this, [this, change](int) {
+        change("class", [&](Json& u) {
+            const auto before = ScenarioDocument::domain(u, catalog_->platforms);
+            const auto& p = catalog_->platforms.at(platform_->currentData().toInt());
+            u["ship_id"] = p.id;
+            for (const char* key : {"game_horizon_category", "battery_pct", "snorkeling"}) u.erase(key); // They belong to the old class.
+            // Settings for single sensors belong to the old class.
+            if (u.contains("emcon") && u["emcon"].is_object()) { u["emcon"].erase("radars"); u["emcon"].erase("sonars"); }
+            if (p.domain != before)
+                ScenarioDocument::set_elevation(u, p.domain, p.domain == PlatformDomain::Air ? 300.0 : p.domain == PlatformDomain::Subsurface ? -60.0 : 0.0);
+            if (ScenarioDocument::speed(u) > p.max_speed_kts) ScenarioDocument::set_speed(u, p.max_speed_kts);
+        });
+        refreshUnit();
+    });
+    connect(course_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [change](double v) { change("course", [&](Json& u) { ScenarioDocument::set_course(u, v); }); });
+    connect(speed_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [change](double v) { change("speed", [&](Json& u) { ScenarioDocument::set_speed(u, v); }); });
+    connect(elevation_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [this, change](double v) {
+        change("height", [&](Json& u) {
+            const auto domain = ScenarioDocument::domain(u, catalog_->platforms);
+            ScenarioDocument::set_elevation(u, domain, domain == PlatformDomain::Subsurface ? -v : v);
+        });
+    });
+    for (auto [box, key] : {std::pair{radar_, "radar"}, std::pair{sonar_, "sonar"}})
+        connect(box, qOverload<int>(&QComboBox::activated), this, [change, box = box, key = key](int) {
+            change(key, [&](Json& u) { u["emcon"][key] = box->currentData().toString().toStdString(); });
+        });
+    connect(addPoint, &QPushButton::clicked, this, [this] {
+        const auto* unit = document_->unit(selected_);
+        if (unit && unit->contains("route") && (*unit)["route"].size() >= MAX_ROUTE_POINTS) {
+            statusBar()->showMessage(QString("A route has at most %1 points").arg(MAX_ROUTE_POINTS), 4000);
+            return;
+        }
+        pick(Pick::RoutePoint, "CLICK THE MAP: next point of the route. Esc to finish");
+    });
+    connect(clearRoute_, &QPushButton::clicked, this, [this, change] { change("", [](Json& u) { u.erase("route"); }); refreshUnit(); });
+    connect(unitRules_, &QPushButton::clicked, this, [this] { editUnitRules(); });
+}
+
+void ScenarioEditor::buildSidesPage(QTabWidget* tabs) {
+    auto* page = new QWidget;
+    auto* layout = new QVBoxLayout(page);
+    auto* form = new QFormLayout;
+    side_ = choices(page, {{"BLUE", "BLUE"}, {"RED", "RED"}, {"NEUTRAL", "NEUTRAL"}});
+    form->addRow("Side", side_);
+    for (int i : {0, 1}) {
+        regardName_[i] = new QLabel(page);
+        regard_[i] = choices(page, {{"Unknown", ""}, {"Hostile", "hostile"}, {"Neutral", "neutral"}, {"Friendly", "friendly"}});
+        regard_[i]->setToolTip("The label a ship of that side gets once this side has identified it");
+        form->addRow(regardName_[i], regard_[i]);
+        connect(regard_[i], qOverload<int>(&QComboBox::activated), this, [this, i](int) {
+            edit("", [&] {
+                auto& views = document_->relations(side_->currentText().toStdString());
+                const std::string other = regardName_[i]->property("side").toString().toStdString();
+                if (regard_[i]->currentData().toString().isEmpty()) views.erase(other);
+                else views[other] = regard_[i]->currentData().toString().toStdString();
+            });
+        });
+    }
+    layout->addLayout(form);
+    layout->addWidget(new QLabel("<b>Briefing</b> (only this side reads it)", page));
+    briefing_ = new QPlainTextEdit(page);
+    briefing_->setMinimumHeight(110);
+    briefing_->setTabChangesFocus(true);
+    layout->addWidget(briefing_);
+    layout->addWidget(new QLabel("<b>Doctrine</b>: what the computer does with this side", page));
+    strategy_ = new StrategyPanel(page);
+    layout->addWidget(strategy_);
+    layout->addWidget(new QLabel("<b>Rules of engagement</b>: when it may fire", page));
+    rules_ = new RulesPanel(page);
+    layout->addWidget(rules_);
+    layout->addStretch(1);
+    auto* scroll = new QScrollArea(tabs);
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidget(page);
+    tabs->addTab(scroll, "Sides");
+
+    connect(side_, qOverload<int>(&QComboBox::activated), this, [this](int) { refreshSide(); });
+    connect(briefing_, &QPlainTextEdit::textChanged, this, [this] {
+        const std::string id = side_->currentText().toStdString(), text = briefing_->toPlainText().toStdString();
+        edit("briefing" + id, [&] { if (text.empty()) document_->side(id).erase("briefing"); else document_->side(id)["briefing"] = text; });
+    });
+    connect(strategy_, &StrategyPanel::edited, this, [this] {
+        const std::string id = side_->currentText().toStdString();
+        edit("strategy" + id, [&] { document_->set_strategy(id, strategy_->strategy()); });
+    });
+    connect(strategy_, &StrategyPanel::pickRequested, this, [this](int which) {
+        areaPoint_ = which;
+        pick(Pick::AreaPoint, "CLICK THE MAP: " + StrategyPanel::pointName(strategy_->strategy().type, which).toLower() + ". Esc to cancel");
+    });
+    connect(rules_, &RulesPanel::edited, this, [this](uint32_t set, uint32_t) {
+        const std::string id = side_->currentText().toStdString();
+        const Doctrine wanted = rules_->values();
+        edit("", [&] {
+            for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
+                if ((set >> i) & 1u) ScenarioDocument::set_rule(document_->side(id), static_cast<DoctrineField>(i), wanted.value[i]);
+        });
+        refreshSide();
+    });
+}
+
+void ScenarioEditor::buildScenarioPage(QTabWidget* tabs) {
+    auto* page = new QWidget(tabs);
+    auto* form = new QFormLayout(page);
+    title_ = new QLineEdit(page);
+    description_ = new QPlainTextEdit(page);
+    description_->setTabChangesFocus(true);
+    description_->setMinimumHeight(110);
+    latitude_ = spin(page, -85.0, 85.0, 3, " °");
+    longitude_ = spin(page, -180.0, 179.999, 3, " °");
+    for (auto* box : {latitude_, longitude_}) box->setToolTip("The place on Earth that the map is centered on. Units keep their distance from it, so changing it moves the whole scenario.");
+    start_ = new QLineEdit(page);
+    start_->setPlaceholderText("For example 1985-06-14T06:00:00Z");
+    start_->setToolTip("Date and time in UTC. Decides daylight and the moon when Light is Automatic.");
+    light_ = choices(page, {{"Automatic", ""}, {"Day", "day"}, {"Night", "night"}});
+    seaState_ = new QSpinBox(page);
+    seaState_->setRange(0, 9);
+    visibility_ = new QSpinBox(page);
+    visibility_->setRange(1, 100);
+    visibility_->setSuffix(" %");
+    visibility_->setSpecialValueText("Automatic");
+    rain_ = choices(page, {{"None", "none"}, {"Light", "light"}, {"Moderate", "moderate"}, {"Heavy", "heavy"}, {"Torrential", "torrential"}});
+    layer_ = choices(page, {{"None", "none"}, {"Shallow", "shallow"}, {"Moderate", "moderate"}, {"Deep", "deep"}});
+    depth_ = new QSpinBox(page);
+    depth_->setRange(0, 11000);
+    depth_->setSingleStep(50);
+    depth_->setSuffix(" m");
+    depth_->setSpecialValueText("Deep ocean");
+    shipping_ = choices(page, {{"Default", ""}, {"Light", "light"}, {"Moderate", "moderate"}, {"Heavy", "heavy"}});
+    shipping_->setToolTip("Noise of distant shipping, for sonar");
+    form->addRow("Title", title_);
+    form->addRow("Description", description_);
+    form->addRow("Latitude", latitude_);
+    form->addRow("Longitude", longitude_);
+    form->addRow("Start", start_);
+    form->addRow("Light", light_);
+    form->addRow("Sea state", seaState_);
+    form->addRow("Visibility", visibility_);
+    form->addRow("Rain", rain_);
+    form->addRow("Thermal layer", layer_);
+    form->addRow("Water depth", depth_);
+    form->addRow("Shipping noise", shipping_);
+    tabs->addTab(page, "Scenario");
+
+    const auto set = [this](const char* part, const char* key, Json value) {
+        edit(key, [&] { document_->section(part)[key] = std::move(value); });
+    };
+    const auto choice = [](const QComboBox* box) -> Json {
+        const QString key = box->currentData().toString();
+        return key.isEmpty() ? Json(nullptr) : Json(key.toStdString());
+    };
+    connect(title_, &QLineEdit::textEdited, this, [set](const QString& text) { set("scenario", "title", text.toStdString()); });
+    connect(description_, &QPlainTextEdit::textChanged, this, [this, set] { set("scenario", "description", description_->toPlainText().toStdString()); });
+    connect(latitude_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [set](double v) { set("map", "center_lat", v); });
+    connect(longitude_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [set](double v) { set("map", "center_lon", v); });
+    connect(start_, &QLineEdit::textEdited, this, [set](const QString& text) { set("time", "start_time_utc", text.isEmpty() ? Json(nullptr) : Json(text.toStdString())); });
+    connect(light_, qOverload<int>(&QComboBox::activated), this, [this, set, choice](int) { set("environment", "light", choice(light_)); });
+    connect(seaState_, qOverload<int>(&QSpinBox::valueChanged), this, [set](int v) { set("environment", "sea_state", v); });
+    connect(visibility_, qOverload<int>(&QSpinBox::valueChanged), this, [set](int v) { set("environment", "visibility_percent", v < 2 ? Json(nullptr) : Json(v)); });
+    connect(rain_, qOverload<int>(&QComboBox::activated), this, [this](int) {
+        edit("rain", [&] {
+            auto& sensors = document_->section("environment")["game_sensor_environment"];
+            if (!sensors.is_object()) sensors = Json::object();
+            sensors["rain"] = rain_->currentData().toString().toStdString();
+        });
+    });
+    connect(layer_, qOverload<int>(&QComboBox::activated), this, [this, set, choice](int) { set("environment", "thermal_layer", choice(layer_)); });
+    connect(depth_, qOverload<int>(&QSpinBox::valueChanged), this, [set](int v) { set("environment", "water_depth_m", v == 0 ? Json(nullptr) : Json(v)); });
+    connect(shipping_, qOverload<int>(&QComboBox::activated), this, [this, set, choice](int) { set("environment", "shipping", choice(shipping_)); });
+}
+
+void ScenarioEditor::refreshAll() {
+    if (!document_->unit(selected_)) selected_ = 0;
+    refreshPicture();
+    refreshUnits();
+    refreshUnit();
+    refreshSide();
+    refreshScenario();
+    undo_->setEnabled(document_->can_undo());
+    redo_->setEnabled(document_->can_redo());
+}
+
+void ScenarioEditor::refreshPicture() {
+    SnapshotPacket picture;
+    picture.map_center_lat = document_->center_lat();
+    picture.map_center_lon = document_->center_lon();
+    picture.tracks.clear();
+    for (const auto& unit : document_->units()) {
+        TrackState t{};
+        const auto at = document_->place(unit);
+        const QString side = text_of(unit, "side");
+        const auto domain = ScenarioDocument::domain(unit, catalog_->platforms);
+        t.id = unit.value("unit_id", 0u);
+        t.solution = ContactSolution::Exact;
+        t.affiliation = affiliation(side);
+        t.platform_domain = domain;
+        t.is_submarine = domain == PlatformDomain::Subsurface;
+        t.is_aircraft = domain == PlatformDomain::Air;
+        t.x_nm = static_cast<float>(at.x); t.y_nm = static_cast<float>(at.y);
+        t.heading_deg = static_cast<float>(ScenarioDocument::course(unit));
+        t.speed_kts = static_cast<float>(ScenarioDocument::speed(unit));
+        t.motion_known = 1;
+        if (unit.contains("route") && unit["route"].is_array())
+            for (const auto& point : unit["route"]) {
+                if (t.route_count >= MAX_ROUTE_POINTS) break;
+                t.route_x_nm[t.route_count] = static_cast<float>(number_of(point, "x_nm", 0.0));
+                t.route_y_nm[t.route_count++] = static_cast<float>(number_of(point, "y_nm", 0.0));
+            }
+        std::snprintf(t.label, sizeof(t.label), "%s", text_of(unit, "name").toUtf8().constData());
+        picture.tracks.push_back(t);
+        if (picture.tracks.size() >= MAX_SNAPSHOT_TRACKS) break;
+    }
+    picture.track_count = static_cast<uint16_t>(picture.tracks.size());
+    picture.total_visible_tracks = picture.track_count;
+    plot_->setWorldState(picture, DisplayHistory{});
+    plot_->setSelectedId(selected_);
+    plot_->setControlledId(selected_);
+    std::vector<MapArea> areas;
+    for (const char* id : ScenarioDocument::SIDES) {
+        Strategy orders{};
+        try { orders = document_->strategy(id); } catch (const std::exception&) { continue; } // The checks report it.
+        if (orders.type != StrategyType::None)
+            areas.push_back({orders, side_color(id, false), QString("%1: %2").arg(id, QString(game_strategy::info(orders.type).label).toLower())});
+    }
+    plot_->setAreas(std::move(areas));
+    const QString title = text_of(document_->root()["scenario"], "title");
+    setWindowTitle(QString("%1[*] — Scenario Editor").arg(title.isEmpty() ? "Untitled" : title));
+}
+
+void ScenarioEditor::refreshUnits() {
+    filling_ = true;
+    auto& all = document_->units();
+    units_->setRowCount(static_cast<int>(all.size()));
+    for (int row = 0; row < static_cast<int>(all.size()); ++row) {
+        const auto& unit = all[static_cast<size_t>(row)];
+        const QString side = text_of(unit, "side");
+        const auto platform = catalog_->platforms.find(unit["ship_id"].get<int>());
+        const QString type = platform == catalog_->platforms.end() ? "Not in the database" : QString::fromStdString(platform->second.type);
+        const QString cells[] = {text_of(unit, "name"), side, type};
+        for (int column = 0; column < 3; ++column) {
+            auto* item = units_->item(row, column);
+            if (!item) units_->setItem(row, column, item = new QTableWidgetItem);
+            if (item->text() != cells[column]) item->setText(cells[column]);
+            item->setForeground(side_color(side, true));
+            if (column == 0) item->setData(Qt::UserRole, unit.value("unit_id", 0u));
+        }
+        if (unit.value("unit_id", 0u) == selected_ && units_->currentRow() != row) units_->selectRow(row);
+    }
+    if (!selected_) units_->clearSelection();
+    filling_ = false;
+}
+
+void ScenarioEditor::refreshUnit() {
+    filling_ = true;
+    const auto* unit = document_->unit(selected_);
+    unitForm_->setEnabled(unit != nullptr);
+    copy_->setEnabled(unit != nullptr);
+    delete_->setEnabled(unit != nullptr);
+    if (unit) {
+        const auto domain = ScenarioDocument::domain(*unit, catalog_->platforms);
+        const auto platform = catalog_->platforms.find((*unit)["ship_id"].get<int>());
+        fill(name_, text_of(*unit, "name"));
+        fill(nationality_, text_of(*unit, "nationality"));
+        choose(unitSide_, text_of(*unit, "side"));
+        platform_->setCurrentIndex(platform_->findData((*unit)["ship_id"].get<int>()));
+        course_->setValue(ScenarioDocument::course(*unit));
+        speed_->setMaximum(platform == catalog_->platforms.end() ? 200.0 : std::max(platform->second.max_speed_kts, ScenarioDocument::speed(*unit)));
+        speed_->setValue(ScenarioDocument::speed(*unit));
+        const bool layered = domain == PlatformDomain::Subsurface || domain == PlatformDomain::Air;
+        elevationName_->setText(domain == PlatformDomain::Air ? "Altitude" : "Depth");
+        elevationName_->setVisible(layered);
+        elevation_->setVisible(layered);
+        elevation_->setMaximum(domain == PlatformDomain::Air ? 6000.0 : 900.0);
+        elevation_->setValue(std::abs(ScenarioDocument::elevation(*unit, domain)));
+        const auto emcon = unit->value("emcon", Json::object());
+        choose(radar_, emcon.value("radar", std::string("passive")).c_str());
+        choose(sonar_, emcon.value("sonar", std::string("passive")).c_str());
+        const auto at = document_->place(*unit);
+        place_->setText(QString("%1 nm %2, %3 nm %4").arg(std::abs(at.x), 0, 'f', 1).arg(at.x < 0 ? "west" : "east")
+            .arg(std::abs(at.y), 0, 'f', 1).arg(at.y < 0 ? "south" : "north"));
+        const size_t points = unit->contains("route") && (*unit)["route"].is_array() ? (*unit)["route"].size() : 0;
+        routeText_->setText(points == 0 ? "None: keeps its course" : QString("%1 point%2").arg(points).arg(points == 1 ? "" : "s"));
+        clearRoute_->setEnabled(points > 0);
+        Doctrine unused;
+        unitRules_->setText(ScenarioDocument::read_rules(*unit, unused) ? "Its own in part…" : "Same as its side…");
+    }
+    filling_ = false;
+}
+
+void ScenarioEditor::refreshSide() {
+    filling_ = true;
+    const std::string id = side_->currentText().toStdString();
+    auto& entry = document_->side(id);
+    fill(briefing_, text_of(entry, "briefing"));
+    int i = 0;
+    for (const char* other : ScenarioDocument::SIDES) {
+        if (id == other) continue;
+        regardName_[i]->setText(QString("Regards %1 as").arg(other));
+        regardName_[i]->setProperty("side", other);
+        choose(regard_[i++], text_of(entry.value("relations", Json::object()), other));
+    }
+    strategy_->suggest(plot_->viewCenter());
+    strategy_->display(document_->strategy(id));
+    Doctrine rules;
+    ScenarioDocument::read_rules(entry, rules);
+    rules_->display(rules, 0, false);
+    filling_ = false;
+}
+
+void ScenarioEditor::refreshScenario() {
+    filling_ = true;
+    const auto& root = document_->root();
+    const auto about = root.value("scenario", Json::object()), environment = root.value("environment", Json::object()), time = root.value("time", Json::object());
+    fill(title_, text_of(about, "title"));
+    fill(description_, text_of(about, "description"));
+    latitude_->setValue(document_->center_lat());
+    longitude_->setValue(document_->center_lon());
+    fill(start_, text_of(time, "start_time_utc"));
+    choose(light_, text_of(environment, "light"));
+    seaState_->setValue(static_cast<int>(number_of(environment, "sea_state", 0)));
+    visibility_->setValue(static_cast<int>(std::lround(number_of(environment, "visibility_percent", 1))));
+    const QString rain = environment.contains("game_sensor_environment") ? text_of(environment["game_sensor_environment"], "rain") : QString();
+    choose(rain_, rain.isEmpty() ? "none" : rain);
+    const QString layer = text_of(environment, "thermal_layer");
+    choose(layer_, layer.isEmpty() ? "none" : layer);
+    depth_->setValue(static_cast<int>(number_of(environment, "water_depth_m", 0)));
+    choose(shipping_, text_of(environment, "shipping"));
+    filling_ = false;
+}
+
+void ScenarioEditor::runChecks() {
+    checkTimer_.stop();
+    checks_->clear();
+    std::vector<ScenarioDocument::Check> found;
+    try {
+        found = document_->check(dataRoot(), catalog_->platforms);
+        for (const auto& unit : document_->units()) {
+            const auto at = document_->place(unit);
+            if (ScenarioDocument::domain(unit, catalog_->platforms) != PlatformDomain::Air && plot_->onLand({at.x, at.y}))
+                found.push_back({false, text_of(unit, "name").toStdString() + " starts on land.", unit.value("unit_id", 0u)});
+        }
+    } catch (const std::exception& problem) { found.push_back({true, problem.what(), 0}); }
+    valid_ = true;
+    for (const auto& check : found) {
+        valid_ = valid_ && !check.error;
+        auto* item = new QListWidgetItem((check.error ? "Cannot be played: " : "Note: ") + QString::fromStdString(check.text), checks_);
+        item->setData(Qt::UserRole, check.unit);
+        if (check.error) item->setForeground(theme::current().warning);
+    }
+    if (found.empty()) checks_->addItem("Ready to play. The game loads this scenario without complaint.");
+    setCanPlay(canPlay_);
+}
+
+void ScenarioEditor::select(uint32_t id) {
+    if (selected_ == id) return;
+    selected_ = id;
+    document_->pause();
+    plot_->setSelectedId(id);
+    plot_->setControlledId(id);
+    refreshUnits();
+    refreshUnit();
+}
+
+void ScenarioEditor::pick(Pick what, const QString& prompt) {
+    pick_ = what;
+    plot_->setTool(MapTool::PickPoint);
+    prompt_->setText(prompt);
+    plot_->setFocus();
+}
+
+void ScenarioEditor::picked(double x, double y) {
+    const Pick what = std::exchange(pick_, Pick::None);
+    document_->pause();
+    if (what == Pick::AddUnit) addUnit(x, y);
+    if (what == Pick::CopyUnit) {
+        uint32_t id = 0;
+        edit("", [&] { id = document_->copy(selected_, x, y); });
+        select(id);
+        plot_->setSelectedId(id);
+    }
+    if (what == Pick::AreaPoint) strategy_->setPoint(areaPoint_, x, y);
+    if (what == Pick::RoutePoint) {
+        size_t points = 0;
+        edit("", [&] {
+            auto* unit = document_->unit(selected_);
+            if (!unit) return;
+            auto& route = (*unit)["route"];
+            if (!route.is_array()) route = Json::array();
+            route.push_back(Json{{"x_nm", std::round(x * 100.0) / 100.0}, {"y_nm", std::round(y * 100.0) / 100.0}});
+            points = route.size();
+        });
+        refreshUnit();
+        // Keep going until Esc, as when plotting a course in the game.
+        if (points > 0 && points < MAX_ROUTE_POINTS) pick(Pick::RoutePoint, "CLICK THE MAP: next point of the route. Esc to finish");
+    }
+}
+
+// Remembers the last choice, so that several similar units are quick to add.
+void ScenarioEditor::chooseNewUnit(bool atPoint, double x, double y) {
+    QDialog dialog(this);
+    dialog.setWindowTitle("Add Unit");
+    dialog.resize(520, 460);
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* form = new QFormLayout;
+    auto* side = choices(&dialog, {{"BLUE", "BLUE"}, {"RED", "RED"}, {"NEUTRAL", "NEUTRAL"}});
+    choose(side, newSide_);
+    auto* filter = new QLineEdit(&dialog);
+    filter->setPlaceholderText("Part of a name, type or country");
+    form->addRow("Side", side);
+    form->addRow("Find", filter);
+    layout->addLayout(form);
+    auto* list = new QTableWidget(0, 3, &dialog);
+    list->setHorizontalHeaderLabels({"Class", "Type", "Country"});
+    list->verticalHeader()->setVisible(false);
+    list->setSelectionBehavior(QAbstractItemView::SelectRows);
+    list->setSelectionMode(QAbstractItemView::SingleSelection);
+    list->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    list->horizontalHeader()->setSectionResizeMode(0, QHeaderView::Stretch);
+    layout->addWidget(list, 1);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
+    auto* place = buttons->addButton(atPoint ? "Add Here" : "Place on Map", QDialogButtonBox::AcceptRole);
+    layout->addWidget(buttons);
+    const auto show = [&](const QString& words) {
+        list->setRowCount(0);
+        for (const auto domain : {PlatformDomain::Surface, PlatformDomain::Subsurface, PlatformDomain::Air})
+            for (const auto& [id, p] : catalog_->platforms) {
+                const QString cells[] = {QString::fromStdString(p.name), QString::fromStdString(p.type), QString::fromStdString(p.country)};
+                if (p.domain != domain || !(cells[0] + " " + cells[1] + " " + cells[2] + " " + domain_word(domain)).contains(words, Qt::CaseInsensitive)) continue;
+                const int row = list->rowCount();
+                list->insertRow(row);
+                for (int column = 0; column < 3; ++column) list->setItem(row, column, new QTableWidgetItem(cells[column]));
+                list->item(row, 0)->setData(Qt::UserRole, id);
+                if (id == newPlatform_) list->selectRow(row);
+            }
+        if (list->selectedItems().isEmpty() && list->rowCount() > 0) list->selectRow(0);
+        place->setEnabled(list->rowCount() > 0);
+    };
+    show({});
+    list->resizeColumnToContents(1);
+    connect(filter, &QLineEdit::textChanged, &dialog, show);
+    connect(list, &QTableWidget::itemDoubleClicked, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    filter->setFocus();
+    if (dialog.exec() != QDialog::Accepted || list->selectedItems().isEmpty()) return;
+    newPlatform_ = list->item(list->currentRow(), 0)->data(Qt::UserRole).toInt();
+    newSide_ = side->currentData().toString();
+    if (atPoint) { document_->pause(); addUnit(x, y); }
+    else pick(Pick::AddUnit, "CLICK THE MAP: where the unit starts. Esc to cancel");
+}
+
+void ScenarioEditor::addUnit(double x, double y) {
+    const auto platform = catalog_->platforms.find(newPlatform_);
+    if (platform == catalog_->platforms.end()) return;
+    uint32_t id = 0;
+    edit("", [&] { id = document_->add(platform->second, newSide_.toStdString(), x, y); });
+    select(id);
+    tabs_->setCurrentIndex(0);
+}
+
+void ScenarioEditor::removeUnit() {
+    if (!selected_) return;
+    document_->pause();
+    edit("", [&] { document_->remove(selected_); selected_ = 0; });
+    refreshUnit();
+    statusBar()->showMessage("Unit deleted. Undo brings it back.", 4000);
+}
+
+void ScenarioEditor::editUnitRules() {
+    auto* unit = document_->unit(selected_);
+    if (!unit) return;
+    QDialog dialog(this);
+    dialog.setWindowTitle("Rules of Engagement — " + text_of(*unit, "name"));
+    dialog.resize(420, 620);
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* panel = new RulesPanel;
+    auto* scroll = new QScrollArea(&dialog);
+    scroll->setWidgetResizable(true);
+    scroll->setWidget(panel);
+    layout->addWidget(scroll);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::accept);
+    layout->addWidget(buttons);
+    const auto refresh = [&] {
+        guarded([&] {
+            auto* now = document_->unit(selected_);
+            Doctrine values;
+            ScenarioDocument::read_rules(document_->side(text_of(*now, "side").toStdString()), values);
+            const uint32_t own = ScenarioDocument::read_rules(*now, values);
+            panel->display(values, own, true);
+        });
+    };
+    refresh();
+    connect(panel, &RulesPanel::edited, &dialog, [&](uint32_t set, uint32_t reset) {
+        const Doctrine wanted = panel->values();
+        document_->pause();
+        edit("", [&] {
+            auto& now = *document_->unit(selected_);
+            for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) {
+                if ((set >> i) & 1u) ScenarioDocument::set_rule(now, static_cast<DoctrineField>(i), wanted.value[i]);
+                if ((reset >> i) & 1u) ScenarioDocument::clear_rule(now, static_cast<DoctrineField>(i));
+            }
+        });
+        refresh();
+    });
+    dialog.exec();
+    refreshUnit();
+}
+
+void ScenarioEditor::showMapMenu(uint64_t id, const QPoint& at) {
+    const QPointF world = plot_->worldFromGlobal(at);
+    if (id) select(static_cast<uint32_t>(id));
+    QMenu menu(this);
+    connect(menu.addAction("Add Unit Here…"), &QAction::triggered, this, [this, world] { chooseNewUnit(true, world.x(), world.y()); });
+    if (id) {
+        menu.addSeparator();
+        connect(menu.addAction("Add Route Point…"), &QAction::triggered, this, [this] { pick(Pick::RoutePoint, "CLICK THE MAP: next point of the route. Esc to finish"); });
+        connect(menu.addAction("Rules of Engagement…"), &QAction::triggered, this, [this] { editUnitRules(); });
+        connect(menu.addAction("Copy…"), &QAction::triggered, copy_, &QAction::trigger);
+        connect(menu.addAction("Delete"), &QAction::triggered, this, [this] { removeUnit(); });
+    } else {
+        menu.addSeparator();
+        connect(menu.addAction("Show All Units"), &QAction::triggered, this, [this] { plot_->showAllUnits(); });
+    }
+    menu.exec(at);
+}
+
+bool ScenarioEditor::mayDiscard() {
+    if (!dirty_) return true;
+    const auto answer = QMessageBox::question(this, "Scenario Editor", "Save the changes to this scenario?",
+        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+    if (answer == QMessageBox::Save) return save(false);
+    if (answer == QMessageBox::Discard) dirty_ = false;
+    return answer == QMessageBox::Discard;
+}
+
+bool ScenarioEditor::save(bool askName) {
+    const QString title = text_of(document_->root()["scenario"], "title");
+    QString file = file_;
+    if (askName || !file.startsWith("user/")) {
+        bool ok = false;
+        const QString name = QInputDialog::getText(this, "Save Scenario", "It is saved among your own scenarios. Name:", QLineEdit::Normal,
+            title.isEmpty() ? "New scenario" : title, &ok).trimmed();
+        if (!ok || name.isEmpty()) return false;
+        file = "user/" + QString::fromStdString(ScenarioDocument::file_name(name.toStdString())) + ".json";
+        if (file != file_ && scenario_files::find(dataRoot(), file.toStdString()) &&
+            QMessageBox::question(this, "Save Scenario", "You already have a scenario in " + file + ". Replace it?") != QMessageBox::Yes) return false;
+        if (name != title) edit("", [&] { document_->section("scenario")["title"] = name.toStdString(); });
+    }
+    try {
+        document_->section("scenario")["id"] = scenario_files::utf8(scenario_files::from_utf8(file.toStdString()).stem());
+        document_->save(dataRoot() / "scenarios" / scenario_files::from_utf8(file.toStdString()));
+    } catch (const std::exception& problem) {
+        QMessageBox::warning(this, "Save Scenario", QString("The scenario was not saved.\n\n%1").arg(QString::fromUtf8(problem.what())));
+        return false;
+    }
+    file_ = file;
+    dirty_ = false;
+    refreshScenario();
+    refreshPicture();
+    setWindowModified(false);
+    statusBar()->showMessage("Saved as scenarios/" + file, 5000);
+    return true;
+}
+
+void ScenarioEditor::play() {
+    runChecks();
+    if (!valid_ || ((dirty_ || file_.isEmpty()) && !save(false))) return;
+    emit playRequested(file_);
+}
+
+void ScenarioEditor::closeEvent(QCloseEvent* event) {
+    if (!mayDiscard()) { event->ignore(); return; }
+    QMainWindow::closeEvent(event);
+}

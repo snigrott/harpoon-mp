@@ -45,6 +45,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-035](GR-035-submarine-limits-and-collisions.md) | Sea floor, surfaced speed, emergency blow and collisions | Implemented; live acceptance pending |
 | [GR-036](GR-036-firing-arcs.md) | Firing arcs | Implemented; live acceptance pending |
 | [GR-037](GR-037-diesel-submarines.md) | Diesel submarines: batteries, snorkel, air-independent power, tank times | Implemented; live acceptance pending |
+| [GR-038](GR-038-doctrine-and-scenario-tools.md) | Doctrine, scenario loader and scenario editor | Implemented; live acceptance pending |
 | [GR-039](GR-039-ramming.md) | Ramming on purpose, and joined ships | Implemented; live acceptance pending |
 | [GR-040](GR-040-two-speed-torpedoes.md) | Two-speed torpedoes | Implemented; live acceptance pending |
 
