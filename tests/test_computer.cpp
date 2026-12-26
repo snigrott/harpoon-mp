@@ -491,7 +491,7 @@ int main() {
         ComputerCommander c;
         auto torpedo = contact(601, 0, 4, ContactAffiliation::Unknown);
         torpedo.platform_domain = PlatformDomain::Subsurface; torpedo.heading_deg = 180; torpedo.speed_kts = 45;
-        std::snprintf(torpedo.label, sizeof(torpedo.label), "TORPEDO-001");
+        std::snprintf(torpedo.label, sizeof(torpedo.label), "Mk48 Mod 7"); torpedo.known_torpedo = 1; // Identified by name: still a torpedo.
         CHECK(std::abs(course_of(c.think(picture(10, {own_ship(1, 0, 0), torpedo})), 1) - 180.0) < 1.0);
         ComputerCommander d;
         auto hurt = own_ship(1, 0, 0); hurt.dp = 20;
@@ -502,7 +502,7 @@ int main() {
     {
         auto torpedo = contact(601, 0, 4, ContactAffiliation::Unknown);
         torpedo.platform_domain = PlatformDomain::Subsurface; torpedo.heading_deg = 180; torpedo.speed_kts = 45;
-        std::snprintf(torpedo.label, sizeof(torpedo.label), "TORPEDO-001");
+        std::snprintf(torpedo.label, sizeof(torpedo.label), "Mk48 Mod 7"); torpedo.known_torpedo = 1; // Identified by name: still a torpedo.
         auto ship = own_ship(1, 0, 0);
         ComputerCommander quiet;
         CHECK(quiet.protect(picture(10, {ship, contact(501, 0, 30, ContactAffiliation::Hostile)})).empty()); // Nothing to fear yet.
@@ -545,6 +545,38 @@ int main() {
         ComputerCommander e;
         ship.doctrine[DoctrineField::Evade] = 0; ship.doctrine_own = doctrine_bit(DoctrineField::Evade);
         CHECK(e.protect(picture(10, {ship, torpedo})).empty());
+    }
+
+    // GR-048: aircraft throw off missiles and then keep away; submarines slip off when crippled.
+    {
+        auto helicopter = own_ship(1, 0, 0); helicopter.is_aircraft = 1; helicopter.ordered_heading_deg = helicopter.heading_deg = 0; helicopter.speed_kts = helicopter.ordered_speed_kts = 100;
+        auto missile = contact(700, 0, 10, ContactAffiliation::Hostile); missile.platform_domain = PlatformDomain::Air; missile.speed_kts = 1600; missile.heading_deg = 180;
+        const auto enemy = contact(501, 0, 20, ContactAffiliation::Hostile);
+        const auto evading = [](const std::vector<CommandPacket>& orders) { return std::any_of(orders.begin(), orders.end(), [](const auto& o) { return o.evading_missile == 1; }); };
+        ComputerCommander c;
+        auto orders = c.protect(picture(10, {helicopter, missile, enemy}));
+        CHECK(evading(orders) && std::abs(std::abs(std::remainder(course_of(orders, 1), 360.0)) - 90.0) < 1.0);
+        auto turned = helicopter; turned.ordered_heading_deg = turned.heading_deg = static_cast<float>(course_of(orders, 1));
+        orders = c.protect(picture(15, {turned, missile, enemy}));
+        CHECK(evading(orders)); for (const auto& o : orders) CHECK(!o.new_course); // Goes on as long as the missile does.
+        orders = c.protect(picture(40, {turned, enemy}));
+        CHECK(!evading(orders) && std::abs(course_of(orders, 1) - 180.0) < 1.0); // Then away from the enemy.
+        auto warned = helicopter; warned.missile_warning = 1; warned.missile_warning_deg = 90; // Only the radar, no contact.
+        ComputerCommander w; orders = w.protect(picture(10, {warned}));
+        CHECK(evading(orders) && std::abs(std::remainder(course_of(orders, 1), 180.0)) < 1.0);
+        auto far_off = missile; far_off.y_nm = 25;
+        ComputerCommander d; CHECK(d.protect(picture(10, {helicopter, far_off})).empty());
+        auto told = helicopter; told.doctrine[DoctrineField::Evade] = 0; told.doctrine_own = doctrine_bit(DoctrineField::Evade);
+        ComputerCommander e; CHECK(e.protect(picture(10, {told, missile, enemy})).empty());
+
+        auto boat = own_ship(2, 0, 0); boat.is_submarine = 1; boat.dp = 30; boat.speed_kts = boat.ordered_speed_kts = 5; boat.heading_deg = boat.ordered_heading_deg = 0;
+        ComputerCommander f; orders = f.protect(picture(10, {boat, enemy}));
+        CHECK(std::abs(course_of(orders, 2) - 180.0) < 1.0 && orders.front().target_speed_kts == 10.0f); // Quietly.
+        boat.doctrine[DoctrineField::WithdrawBelow] = 0; boat.doctrine_own = doctrine_bit(DoctrineField::WithdrawBelow);
+        ComputerCommander g; CHECK(g.protect(picture(10, {boat, enemy})).empty());
+        // The two settings are separate: a crippled ship told not to evade still withdraws.
+        auto ship = own_ship(3, 0, 0); ship.dp = 30; ship.doctrine[DoctrineField::Evade] = 0; ship.doctrine_own = doctrine_bit(DoctrineField::Evade);
+        ComputerCommander h; CHECK(!h.protect(picture(10, {ship, enemy})).empty());
     }
 
     // GR-029: a player who does nothing still sees their ships shoot back when the

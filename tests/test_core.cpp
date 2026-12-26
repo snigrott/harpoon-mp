@@ -7049,7 +7049,7 @@ int main() {
         }
 
         // GR-032: a charge under the keel hurts a submarine less than a ship.
-        for (const auto& [target, damage] : {std::pair{130, 123}, std::pair{593, 174}}) {
+        for (const auto& [target, damage] : {std::pair{130, 124}, std::pair{593, 175}}) {
             Simulation sim;
             setup(sim, 685, target, 2.0);
             Entity& boat = sim.entities[0];
@@ -7599,7 +7599,7 @@ int main() {
         {
             const auto fire = [&](double range, TorpedoSpeed order, auto then) {
                 Simulation sim;
-                setup(sim, 685, 593, range); // Mk 48: 27 nm at 40 kt, 21 nm at 55.
+                setup(sim, 685, 593, range); // Mk 48: 25 nm at 28 kt, 22.6 nm at 40, 15 nm at 65.
                 Entity& boat = sim.entities[0];
                 track(sim, boat.side, sim.entities[1], FireControlQuality::Positional);
                 const bool fired = sim.launch_single_missile(boat, sim.entities[1], weapon(boat, "Mk48"), false, order);
@@ -7609,10 +7609,11 @@ int main() {
                 fire(range, order, [&](Simulation& sim, bool fired) {
                     check(fired && sim.entities.back().speed_kts == kts && std::abs(sim.entities.back().fuel_remaining_nm - run_nm * 1.15) < 1e-9); });
             };
-            speed(5.0, TorpedoSpeed::Automatic, 55.0, 21.0); speed(24.0, TorpedoSpeed::Automatic, 40.0, 27.0);
-            speed(5.0, TorpedoSpeed::Slow, 40.0, 27.0); speed(20.5, TorpedoSpeed::Fast, 55.0, 21.0);
+            speed(5.0, TorpedoSpeed::Automatic, 65.0, 15.0); speed(18.0, TorpedoSpeed::Automatic, 40.0, 22.6); speed(24.0, TorpedoSpeed::Automatic, 28.0, 25.0);
+            speed(5.0, TorpedoSpeed::Slow, 28.0, 25.0); speed(5.0, TorpedoSpeed::Medium, 40.0, 22.6); speed(14.8, TorpedoSpeed::Fast, 65.0, 15.0);
+            fire(24.0, TorpedoSpeed::Medium, [&](Simulation&, bool fired) { check(!fired); });
             fire(24.0, TorpedoSpeed::Fast, [&](Simulation&, bool fired) { check(!fired); });
-            fire(15.0, TorpedoSpeed::Slow, [&](Simulation& sim, bool) {
+            fire(12.0, TorpedoSpeed::Slow, [&](Simulation& sim, bool) {
                 const uint32_t id = sim.entities.back().id;
                 const Side side = sim.entities[0].side, other = sim.entities[1].side;
                 const auto order = [&](Side from, TorpedoSpeed wanted) {
@@ -7622,15 +7623,17 @@ int main() {
                 };
                 order(other, TorpedoSpeed::Fast); // Not theirs to command.
                 auto torpedo = order(side, TorpedoSpeed::Slow);
-                check(torpedo->speed_kts == 40.0);
-                const double left = torpedo->fuel_remaining_nm / 27.0;
+                check(torpedo->speed_kts == 28.0 && torpedo->passive_acoustic_noise_class == PassiveAcousticNoiseClass::VeryQuiet);
+                torpedo = order(side, TorpedoSpeed::Medium);
+                check(torpedo->speed_kts == 40.0 && torpedo->passive_acoustic_noise_class == PassiveAcousticNoiseClass::Quiet);
+                const double left = torpedo->fuel_remaining_nm / 22.6;
                 torpedo = order(side, TorpedoSpeed::Fast);
-                check(torpedo->speed_kts == 55.0 && std::abs(torpedo->fuel_remaining_nm / 21.0 - left) < 0.001);
+                check(torpedo->speed_kts == 65.0 && torpedo->passive_acoustic_noise_class == PassiveAcousticNoiseClass::Noisy && std::abs(torpedo->fuel_remaining_nm / 15.0 - left) < 0.001);
                 const auto mine = sim.build_snapshot(side);
                 for (size_t i = 0; i < mine.track_count; ++i)
-                    if (mine.tracks[i].id == id) check(mine.tracks[i].torpedo_speed == TorpedoSpeed::Fast && mine.tracks[i].on_wire);
+                    if (mine.tracks[i].id == id) check(mine.tracks[i].torpedo_speed == TorpedoSpeed::Fast && mine.tracks[i].torpedo_has_medium && mine.tracks[i].on_wire);
                 torpedo->munition.wire_guided = false;
-                check(order(side, TorpedoSpeed::Slow)->speed_kts == 55.0); // The wire is gone.
+                check(order(side, TorpedoSpeed::Slow)->speed_kts == 65.0); // The wire is gone.
             });
             // A slow torpedo speeds up by itself once it has found its target.
             bool sped_up = false;
@@ -7641,11 +7644,93 @@ int main() {
                         sim.tick(0.1);
                         const auto it = std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id && e.alive; });
                         if (it == sim.entities.end()) break;
-                        check(it->speed_kts == (it->missile_guidance == MissileGuidance::Terminal ? 55.0 : 40.0));
-                        sped_up |= it->speed_kts == 55.0;
+                        check(it->speed_kts == (it->missile_guidance == MissileGuidance::Terminal ? 65.0 : 28.0));
+                        sped_up |= it->speed_kts == 65.0;
                     }
                 });
             check(sped_up);
+            // The Mk 46 has two, and an ASROC releases it at the fast one.
+            Simulation sim;
+            setup(sim, 1769, 685, 7.0);
+            for (const double range : {7.0, 4.0}) {
+                sim.entities[1].x_nm = sim.entities[0].x_nm; sim.entities[1].y_nm = sim.entities[0].y_nm + range; sim.entities[1].speed_kts = 0.0;
+                track(sim, sim.entities[0].side, sim.entities[1], FireControlQuality::Positional);
+                check(sim.launch_single_missile(sim.entities[0], sim.entities[1], weapon(sim.entities[0], "Mk46"), false));
+                check(sim.entities.back().speed_kts == (range > 5.9 ? 30.0 : 45.0) && sim.entities.back().munition.medium.kts == 0.0);
+            }
+            Simulation biddle;
+            setup(biddle, 999000055, 685, 3.0);
+            check(weapon(biddle.entities[0], "ASROC").payload.payload_speed_kts == 45.0);
+        }
+
+        // GR-048: two of three moves since the launch make a torpedo less likely to hit.
+        {
+            namespace we = game_weapon_employment;
+            check(!we::evades_torpedo(25, 10, false) && !we::evades_torpedo(15, 90, false) && !we::evades_torpedo(0, 0, true));
+            check(we::evades_torpedo(20, -45, false) && we::evades_torpedo(25, 0, true) && we::evades_torpedo(5, 60, true));
+            const auto hits = [&](bool evade) {
+                int count = 0;
+                for (int trial = 0; trial < 300; ++trial) {
+                    Simulation sim;
+                    setup(sim, 685, 593, 2.0);
+                    sim.sim_time = trial * 7.0;
+                    Entity& target = sim.entities[1];
+                    target.speed_kts = 24.0; target.ordered_speed_kts.reset();
+                    Entity torpedo{};
+                    torpedo.id = 9000 + trial; torpedo.is_missile = true; torpedo.side = sim.entities[0].side;
+                    torpedo.x_nm = target.x_nm; torpedo.y_nm = target.y_nm; torpedo.speed_kts = 40; torpedo.fuel_remaining_nm = 5;
+                    torpedo.munition.kind = Munition::Torpedo; torpedo.munition.target_domains = {"surface"}; torpedo.munition.hit_probability = 0.8;
+                    torpedo.munition.seeker_range_nm = 1.0; torpedo.munition.decoy_attempted = true; torpedo.missile_damage_dp = 10;
+                    torpedo.missile_guidance = MissileGuidance::Terminal; torpedo.target_id = target.id;
+                    sim.watch_target(torpedo.munition, target);
+                    if (evade) target.heading_deg += 90.0;
+                    const int before = target.dp;
+                    sim.update_torpedo(torpedo, 0.1);
+                    check(!torpedo.alive);
+                    count += target.dp < before;
+                }
+                return count / 300.0;
+            };
+            const double straight = hits(false), evading = hits(true);
+            check(straight > 0.7 && straight < 0.9 && evading > 0.38 && evading < 0.58);
+        }
+        // An aircraft that evades is as hard to hit as the record says; one that does not, or a
+        // drone, is easier. While it evades it drops nothing.
+        {
+            Simulation sim;
+            setup(sim, 7542, 685, 2.0);
+            Entity& helicopter = sim.entities[0];
+            helicopter.vertical.altitude_m = 100.0;
+            track(sim, helicopter.side, sim.entities[1], FireControlQuality::Positional);
+            CommandPacket evade{}; evade.controlled_id = helicopter.id; evade.target_heading_deg = 90; evade.target_speed_kts = 100; evade.new_course = 1; evade.evading_missile = 1;
+            sim.queue_command(helicopter.side, evade); sim.tick(0.1);
+            check(!sim.entities[0].evades_missile(sim.sim_time)); // Not a player's order.
+            evade.by_computer = 1;
+            sim.queue_command(helicopter.side, evade); sim.tick(0.1);
+            check(sim.entities[0].evades_missile(sim.sim_time) && sim.entities[0].heading_deg == 90.0);
+            check(!sim.launch_single_missile(sim.entities[0], sim.entities[1], weapon(sim.entities[0], "Mk46"), false));
+            sim.entities[0].unmanned.fitted = true; check(!sim.entities[0].evades_missile(sim.sim_time)); sim.entities[0].unmanned.fitted = false;
+            for (int i = 0; i < 100; ++i) sim.tick(0.1);
+            check(!sim.entities[0].throws_off_missile(sim.sim_time));
+
+            // Its crew notices the radar that guides a missile; without one it is a surprise.
+            for (const bool guided : {true, false}) for (const bool drone : {false, true}) {
+                Simulation air;
+                setup(air, 999000055, 7542, 8.0);
+                Entity& ship = air.entities[0]; Entity& target = air.entities[1];
+                target.vertical.altitude_m = 300.0; target.unmanned.fitted = drone;
+                ship.radar_active = true;
+                Entity sam{};
+                sam.id = 9100; sam.is_missile = true; sam.side = ship.side; sam.x_nm = ship.x_nm; sam.y_nm = ship.y_nm;
+                sam.speed_kts = 1600; sam.fuel_remaining_nm = 50; sam.target_id = target.id; sam.missile_launcher_id = ship.id;
+                sam.munition.kind = Munition::Sam; sam.munition.hit_probability = 0.7;
+                if (guided) sam.munition.director_roles = weapon(ship, "RIM-67").director_roles;
+                air.update_sam(sam, 0.1);
+                check(sam.alive);
+                const auto view = air.build_snapshot(target.side);
+                for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == target.id)
+                    check((view.tracks[i].missile_warning != 0) == (guided && !drone) && (!guided || drone || std::abs(view.tracks[i].missile_warning_deg - 270.0f) < 1.0f));
+            }
         }
 
         // Wake homing ignores a stopped ship. A submerged boat cannot fire a SAM.

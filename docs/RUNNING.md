@@ -89,7 +89,7 @@ Ships take minutes to change speed and sail an arc when they turn ([GR-033](../r
 
 **Orders > Emergency Blow** brings a submarine up quickly and loudly. Ships that pass within 250 yards of each other may collide ([GR-035](../rules/GR-035-submarine-limits-and-collisions.md)).
 
-Some torpedoes have two speeds ([GR-040](../rules/GR-040-two-speed-torpedoes.md)). Choose one in the Engage window. While it is still on its wire, right-click the torpedo to change it.
+Some torpedoes have two or three speeds; slower ones run farther and are harder to hear ([GR-040](../rules/GR-040-two-speed-torpedoes.md)). Choose one in the Engage window. While it is still on its wire, right-click the torpedo to change it.
 
 Ships run aground on the coastline ([GR-041](../rules/GR-041-grounding.md)). The helm warns of land ahead, but does not turn for you.
 
@@ -213,7 +213,7 @@ Join as BLUE or RED, and after 20 seconds the computer commands the other side i
 
 The computer sees only what a player on its side would see, and in the supplied scenarios fires only at ships it has positively identified or that have attacked it.
 
-Your own ships defend themselves: when attacked they switch on their radars, shoot down missiles and return fire at contacts known to be hostile, even on Hold. They also turn away from torpedoes and withdraw under attack, and the log tells you when. Order a new course to take the helm back. Change this with **Evade when attacked**, **Return fire** and **Radar on when attacked** in the rules of engagement.
+Your own ships defend themselves: when attacked they switch on their radars, shoot down missiles and return fire at contacts known to be hostile, even on Hold. Ships and submarines also turn away from torpedoes, aircraft from missiles, and damaged ships and submarines withdraw ([GR-048](../rules/GR-048-evading-and-withdrawing.md)). The log tells you when. Order a new course to take the helm back. Change this with **Evade when attacked**, **Return fire** and **Radar on when attacked** in the rules of engagement.
 
 Rules of engagement also decide what the computer may do. In the default scenario RED may attack ships it knows to be hostile, while BLUE only defends itself; so play BLUE for a fight, or RED to be the attacker.
 
