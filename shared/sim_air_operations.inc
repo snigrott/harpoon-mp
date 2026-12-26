@@ -1,0 +1,485 @@
+// Part of class Simulation (sim_core.hpp): flying aircraft (GR-049), aircraft aboard
+// (GR-050), missile flight (GR-051) and land bases (GR-052). The rules themselves are
+// in game_flight.hpp, game_air_operations.hpp and game_missile_flight.hpp.
+
+    static double altitude_of(const Entity& e) { return e.vertical.altitude_m.value_or(0.0); }
+    static double flight_turn_rate(const Entity& e) {
+        return game_flight::turn_rate_deg_per_sec(game_flight::load_factor(e.flight.spec), e.speed_kts);
+    }
+    static double turn_radius_nm(const Entity& e) { return game_flight::turn_radius_nm(flight_turn_rate(e), e.speed_kts); }
+
+    void order_flight_speed(Entity& e, double knots, bool tell = true) {
+        const double most = speed_limit_kts(e), least = std::min(most, e.flight.spec.minimum_kts);
+        const double ordered = std::clamp(knots, least, most);
+        if (e.ordered_speed_kts == ordered) return;
+        e.ordered_speed_kts = ordered;
+        if (!tell) return;
+        if (knots < least - 0.5) tell_damage(e, "HELM", "flies no slower than " + std::to_string(std::lround(least)) + " kt");
+        else if (knots > most + 0.5) tell_damage(e, "HELM", "flies no faster than " + std::to_string(std::lround(most)) + " kt at this height");
+    }
+
+    // Throwing off a missile (GR-048). A drone needs its link for that.
+    bool steers_clear(const Entity& e) const { return e.throws_off_missile(sim_time) && (!e.unmanned.fitted || e.unmanned.link); }
+
+    // GR-049: turning, speed and fuel over time.
+    void handle_aircraft(Entity& e, double dt_sec) {
+        auto& f = e.flight;
+        mind_fuel(e);
+        if (f.returning_to && !steers_clear(e)) fly_home(e);
+        const double most = speed_limit_kts(e), least = std::min(most, f.spec.minimum_kts);
+        const double wanted = std::clamp(e.ordered_speed_kts.value_or(e.speed_kts), least, most);
+        const double step = game_flight::acceleration_kts(f.spec) * dt_sec;
+        e.speed_kts += std::clamp(wanted - e.speed_kts, -step, step);
+        if (e.ordered_heading_deg)
+            e.heading_deg = game_flight::turn_towards(e.heading_deg, *e.ordered_heading_deg, flight_turn_rate(e) * dt_sec);
+        f.fuel_nm -= game_flight::burn_per_hour(f.spec, e.speed_kts, altitude_of(e)) * dt_sec / 3600.0;
+        if (f.tanks > 0 && f.fuel_nm <= f.spec.range_nm) {
+            f.tanks = 0;
+            tell_damage(e, "FUEL", "drop tanks empty and dropped");
+        }
+        if (f.fuel_nm > 0.0) return;
+        e.alive = false;
+        e.dp = 0;
+        tell_damage(e, "FUEL", "out of fuel — AIRCRAFT LOST!");
+    }
+
+    int aboard_count(uint32_t host_id) const {
+        return static_cast<int>(std::count_if(aboard.begin(), aboard.end(), [&](const Stowed& s) { return s.host_id == host_id; }));
+    }
+    // Whether this ship or base can take the aircraft now.
+    bool can_land(const Entity& e, const Entity& host) const {
+        if (host.side != e.side || host.id == e.id || host.air_operations_out() || !host.host.takes(e.flight.spec)) return false;
+        int coming = aboard_count(host.id);
+        for (const auto& other : entities) if (other.alive && other.id != e.id && other.flight.returning_to == host.id) ++coming;
+        return coming < host.host.capacity;
+    }
+    // Home while the fuel lasts for it, else the nearest.
+    const Entity* choose_base(const Entity& e) const {
+        const Entity* best = nullptr;
+        for (const auto& host : entities) {
+            if (!can_land(e, host)) continue;
+            const double range = distance(e, host);
+            if (host.id == e.flight.home_id && range < e.flight.fuel_nm) return &host;
+            if (!best || range < distance(e, *best)) best = &host;
+        }
+        return best;
+    }
+
+    void mind_fuel(Entity& e) {
+        namespace flying = game_flight;
+        auto& f = e.flight;
+        if (sim_time < f.next_check_sec) return;
+        f.next_check_sec = sim_time + 5.0;
+        const Entity* aim = f.returning_to ? find_by_id(f.returning_to) : nullptr;
+        if (!aim || !can_land(e, *aim)) aim = choose_base(e);
+        f.nearest_base = aim ? aim->id : 0;
+        f.to_home_nm = aim ? distance(e, *aim) : -1.0;
+        const auto now = aim ? flying::judge(f) : f.fuel_nm < 2.0 * f.reserve_nm() ? flying::Fuel::Unreachable : flying::Fuel::Enough;
+        if (now == flying::Fuel::Bingo && !f.returning_to && !f.override_bingo) return_to(e, *aim, "BINGO fuel, returning to ");
+        if (now > f.told) {
+            const long left = std::lround(f.hours_left(e.speed_kts, altitude_of(e)) * 60.0);
+            if (now == flying::Fuel::Joker) tell_damage(e, "FUEL", "joker: must turn back soon");
+            else if (now == flying::Fuel::Bingo && f.override_bingo) tell_damage(e, "FUEL", "BINGO, goes on as ordered; fuel for " + std::to_string(left) + " min");
+            else if (now == flying::Fuel::Unreachable)
+                tell_damage(e, "FUEL", std::string(aim ? "too little fuel to reach a base" : "fuel is low and no base can take it") + "; " + std::to_string(left) + " min left");
+            // Even so it heads for the nearest: a ship may come to meet it.
+            if (now == flying::Fuel::Unreachable && aim && !f.returning_to && !f.override_bingo) return_to(e, *aim, "heading for ");
+        }
+        f.told = now;
+    }
+
+    void return_to(Entity& e, const Entity& host, const char* why) {
+        e.route.clear(); e.following.clear(); e.ramming_id = 0;
+        e.route_hold_until_sec = -1.0; e.route_resume_kts.reset();
+        e.flight.returning_to = host.id;
+        tell_damage(e, "FLIGHT", std::string(why) + host.name);
+        if (e.unmanned.waiting) { e.unmanned.waiting.reset(); e.unmanned.direct_at_sec = -1.0; }
+        const double risk = game_air_operations::crash_chance(sea_state, safe_sea_state(host, e.flight.spec, true));
+        if (risk > 0.0) tell_damage(e, "FLIGHT", "sea state " + std::to_string(sea_state) + ": " + std::to_string(std::lround(risk * 100.0)) + "% risk of a crash on landing");
+    }
+    // A new course, route or unit to follow ends the return, and the pilot is not asked again.
+    void stop_returning(Entity& e) {
+        if (!e.flight.returning_to) return;
+        e.flight.returning_to = 0;
+        e.flight.override_bingo = e.flight.told >= game_flight::Fuel::Bingo;
+        tell_damage(e, "FLIGHT", "return broken off by order");
+    }
+
+    static int safe_sea_state(const Entity& host, const game_flight::Spec& aircraft, bool landing) {
+        return game_air_operations::safe_sea_state(host.host, host.land_base ? 'A' : host.size_letter(), landing, aircraft, host.speed_kts);
+    }
+
+    void fly_home(Entity& e) {
+        namespace flying = game_flight;
+        auto& f = e.flight;
+        const Entity* host = find_by_id(f.returning_to);
+        if (!host || !can_land(e, *host)) {
+            host = choose_base(e);
+            f.returning_to = 0;
+            if (!host) { tell_damage(e, "FLIGHT", "has nowhere to land, holding course"); f.override_bingo = true; return; }
+            return_to(e, *host, "diverts to ");
+        }
+        const double range = distance(e, *host), altitude = altitude_of(e);
+        e.ordered_heading_deg = heading_to(e, host->x_nm, host->y_nm);
+        const auto& band = f.spec.bands[flying::band_index(altitude)];
+        const double landing_kts = std::max({f.spec.minimum_kts * 1.1, game_air_operations::ROLLING_KTS * f.spec.bands[0].military,
+            std::min(host->speed_kts + 20.0, band.cruise)});
+        const double low = f.spec.rotary() ? 60.0 : 150.0;
+        // Room to come down and slow down in.
+        const double descent = std::max(0.0, altitude - low) / std::max(1.0, e.vertical_limits.descent_mps) / 3600.0 * band.cruise;
+        const double braking = std::max(0.0, e.speed_kts - landing_kts) / flying::acceleration_kts(f.spec) / 3600.0 * (e.speed_kts + landing_kts) / 2.0;
+        if (e.vertical_limits.controllable) {
+            if (range <= descent * 1.3 + 3.0) e.vertical.ordered_elevation_m = low;
+            else if (f.spec.engine == flying::Engine::Jet && altitude < flying::MEDIUM_M && range > 40.0) // Down low it burns twice as much.
+                e.vertical.ordered_elevation_m = std::min(8000.0, e.vertical_limits.max_elevation_m);
+        }
+        e.ordered_speed_kts = range <= braking * 1.3 + 1.0 ? landing_kts : band.cruise;
+        if (range > std::max(0.3, turn_radius_nm(e)) || altitude > low + 100.0 || e.speed_kts > landing_kts * 1.3) return;
+        if (sim_time < host->host.next_free_sec) return; // It goes round until the deck is clear.
+        find_by_id(host->id)->host.next_free_sec = sim_time + host->host.interval_sec(f.spec);
+        const double risk = game_air_operations::crash_chance(sea_state, safe_sea_state(*host, f.spec, true));
+        if (risk > 0.0 && damage_die(e, 100) <= std::lround(risk * 100.0)) {
+            e.alive = false; e.dp = 0;
+            tell_damage(e, "FLIGHT", "crashed while landing in high seas — AIRCRAFT LOST!");
+            return;
+        }
+        landed.emplace_back(e.id, host->id);
+    }
+
+    // ---- GR-050: aircraft aboard ----
+
+    struct Stowed { Entity unit; uint32_t host_id = 0; game_air_operations::Work work; };
+    std::vector<Stowed> aboard;               // Not in entities: nothing can see or hit them there.
+    std::map<uint32_t, Entity> as_loaded;     // For new stores.
+    std::vector<std::pair<uint32_t, uint32_t>> landed; // During this tick: aircraft, host.
+
+    Stowed* find_aboard(uint32_t id) {
+        for (auto& s : aboard) if (s.unit.id == id) return &s;
+        return nullptr;
+    }
+
+    static game_air_operations::Load load_of(const Entity& e) {
+        using game_air_operations::Load;
+        Load most = Load::None;
+        double longest = 0.0;
+        for (const auto& weapon : e.weapon_inventory) {
+            if (weapon.max_quantity <= 0) continue;
+            const Load load = weapon.role == "air_to_air" ? Load::AirToAir
+                : weapon.category == WeaponInventoryCategory::Torpedo || weapon.role == "asw" ? Load::AntiSubmarine
+                : weapon.category == WeaponInventoryCategory::Missile ? Load::Guided : Load::Unguided;
+            const double time = game_air_operations::arm_min(load, e.flight.spec.size);
+            if (time > longest) { longest = time; most = load; }
+        }
+        return most;
+    }
+
+    static void read_air_operations(Entity& e, const nlohmann::json& record, const nlohmann::json& attrs, const nlohmann::json& unit, bool starts_aboard) {
+        if (e.land_base) {
+            e.host.capacity = attrs.at("aircraft_capacity").get<int>();
+            e.host.spots = attrs.at("helicopter_spots").get<int>();
+            for (const auto& runway : record.at("runways_m")) e.host.runway_m = std::max(e.host.runway_m, runway.get<double>());
+        } else if (e.contact_type == "surface") e.host = game_air_operations::read_ship(record);
+        if (e.contact_type == "air" && attrs.contains("flight")) {
+            e.flight.spec = game_flight::read(attrs.at("flight"));
+            e.flight.home_id = unit.value("based_on", 0u);
+            e.flight.tanks = unit.value("drop_tanks", 0);
+            if (e.flight.tanks < 0 || e.flight.tanks > e.flight.spec.max_tanks) throw std::runtime_error(std::string(e.name) + ": carries at most " + std::to_string(e.flight.spec.max_tanks) + " drop tanks");
+            const double percent = unit.value("fuel_pct", 100.0);
+            if (!std::isfinite(percent) || percent <= 0.0 || percent > 100.0) throw std::runtime_error(std::string(e.name) + ": fuel_pct must be above 0 and at most 100");
+            e.flight.fuel_nm = e.flight.capacity_nm() * percent / 100.0;
+            if (!starts_aboard) e.speed_kts = std::max(e.speed_kts, std::min(e.flight.spec.minimum_kts, e.max_speed_kts));
+        } else if (starts_aboard) throw std::runtime_error(std::string(e.name) + ": its record has no flight data, so it cannot start on deck");
+        else for (const char* key : {"fuel_pct", "drop_tanks"})
+            if (unit.contains(key)) throw std::runtime_error(std::string(e.name) + ": " + key + " needs an aircraft with flight data");
+    }
+
+    // Checks who is based where once every unit is there.
+    void settle_aircraft() {
+        const auto check = [&](const Entity& e, bool on_deck) {
+            const uint32_t id = e.flight.home_id;
+            if (!id) return;
+            const Entity* host = find_by_id(id);
+            if (!host || host->side != e.side) throw std::runtime_error(std::string(e.name) + ": based_on must name a ship or base of its side");
+            if (!host->host.takes(e.flight.spec)) throw std::runtime_error(std::string(e.name) + " cannot operate from " + host->name);
+            if (on_deck && aboard_count(id) > host->host.capacity) throw std::runtime_error(std::string(host->name) + " has no room for all its aircraft");
+        };
+        for (const auto& e : entities) check(e, false);
+        for (const auto& s : aboard) check(s.unit, true);
+    }
+
+    void order_aircraft(Side side, const CommandPacket& cmd) {
+        if (cmd.air_order == AirOrder::Return) {
+            Entity* e = find_by_id(cmd.controlled_id);
+            if (!e || !e->alive || e->side != side || !e->flight.fitted() || (cmd.by_computer && e->flight.returning_to)) return;
+            if (e->unmanned.fitted && !e->unmanned.link) { tell_damage(*e, "HELM", "no control link, order not received"); return; }
+            const Entity* wanted = cmd.base_id ? find_by_id(cmd.base_id) : nullptr;
+            if (cmd.base_id && (!wanted || !can_land(*e, *wanted))) { tell_damage(*e, "FLIGHT", "cannot land there"); return; }
+            const Entity* host = wanted ? wanted : choose_base(*e);
+            if (!host) { tell_damage(*e, "FLIGHT", "no ship or base can take it"); return; }
+            if (!cmd.by_computer) set_computer_command(*e, false);
+            return_to(*e, *host, "returning to ");
+            return;
+        }
+        Stowed* plane = find_aboard(cmd.controlled_id);
+        if (!plane || plane->unit.side != side) return;
+        auto& work = plane->work;
+        if (cmd.air_order == AirOrder::StandDown) {
+            if (!work.prepare) return;
+            work.stand_down();
+            tell_damage(plane->unit, "FLIGHT", "stood down");
+            return;
+        }
+        const bool launch = cmd.air_order == AirOrder::Launch;
+        if (work.prepare && work.launch == launch && work.accept_risk == (cmd.accept_risk != 0)) return;
+        work.launch = launch;
+        work.accept_risk = launch && cmd.accept_risk;
+        work.refused = false;
+        work.begin(sim_time, plane->unit.load, plane->unit.flight.spec);
+        const double left = work.minutes_left(sim_time, plane->unit.load, plane->unit.flight.spec);
+        if (work.status == game_air_operations::Status::Launching) tell_damage(plane->unit, "FLIGHT", "ordered to launch");
+        else if (work.status != game_air_operations::Status::Ready)
+            tell_damage(plane->unit, "FLIGHT", std::string(launch ? "launches" : "ready") + " in about " + std::to_string(std::max(1L, std::lround(left))) + " min");
+    }
+
+    // Why it cannot leave at the moment, or nothing.
+    std::string launch_refusal(const Stowed& s, const Entity& host) const {
+        if (host.air_operations_out()) return "flying has stopped there";
+        if (!host.host.takes(s.unit.flight.spec)) return "it cannot leave from there";
+        const double risk = game_air_operations::crash_chance(sea_state, safe_sea_state(host, s.unit.flight.spec, false));
+        if (risk > 0.0 && !s.work.accept_risk) return "the sea is too high, " + std::to_string(std::lround(risk * 100.0)) + "% risk of a crash; order the launch at risk to go";
+        if (s.unit.unmanned.fitted && !s.unit.unmanned.shore) {
+            int minded = 0;
+            for (const auto& e : entities) if (e.alive && e.unmanned.fitted && e.unmanned.controller_id == host.id) ++minded;
+            if (minded >= game_unmanned::MAX_VEHICLES) return "its ship already controls four vehicles";
+        }
+        return {};
+    }
+
+    void run_air_operations() {
+        std::vector<uint32_t> gone;
+        for (size_t i = 0; i < aboard.size(); ++i) {
+            Stowed& s = aboard[i];
+            Entity* host = find_by_id(s.host_id);
+            if (!host || !host->alive) {
+                tell_damage(s.unit, "FLIGHT", "lost aboard — AIRCRAFT LOST!");
+                gone.push_back(s.unit.id);
+                continue;
+            }
+            s.unit.x_nm = host->x_nm; s.unit.y_nm = host->y_nm;
+            const auto before = s.work.status;
+            if (host->air_operations_out()) continue; // Nobody works on it.
+            if (s.work.advance(sim_time, s.unit.flight.spec)) tell_damage(s.unit, "FLIGHT", "waited an hour at ready and stood down");
+            if (s.work.status == game_air_operations::Status::Ready && before != s.work.status) tell_damage(s.unit, "FLIGHT", std::string("ready on ") + host->name);
+            if (s.work.status != game_air_operations::Status::Launching) continue;
+            if (const auto why = launch_refusal(s, *host); !why.empty()) {
+                if (!s.work.refused) tell_damage(s.unit, "FLIGHT", "cannot launch: " + why);
+                s.work.refused = true;
+                continue;
+            }
+            if (sim_time < host->host.next_free_sec) continue;
+            host->host.next_free_sec = sim_time + host->host.interval_sec(s.unit.flight.spec);
+            const double risk = game_air_operations::crash_chance(sea_state, safe_sea_state(*host, s.unit.flight.spec, false));
+            gone.push_back(s.unit.id);
+            if (risk > 0.0 && damage_die(s.unit, 100) <= std::lround(risk * 100.0)) {
+                tell_damage(s.unit, "FLIGHT", "crashed on leaving in high seas — AIRCRAFT LOST!");
+                continue;
+            }
+            take_off(s, *host); // Adds to entities; host is not used after this.
+        }
+        std::erase_if(aboard, [&](const Stowed& s) { return std::find(gone.begin(), gone.end(), s.unit.id) != gone.end(); });
+    }
+
+    // Leaves slow and low, climbs out and circles near by until it is told where to go.
+    void take_off(const Stowed& s, const Entity& host) {
+        namespace flying = game_flight;
+        Entity e = s.unit;
+        const auto& spec = e.flight.spec;
+        const std::string from = host.name;
+        e.heading_deg = host.land_base ? 0.0 : host.heading_deg;
+        e.ordered_heading_deg = e.heading_deg;
+        e.speed_kts = std::max({spec.minimum_kts * 1.1, game_air_operations::ROLLING_KTS * spec.bands[0].military});
+        e.vertical.altitude_m = spec.rotary() ? 60.0 : 150.0;
+        const double climb_to = spec.rotary() ? 300.0 : spec.engine == flying::Engine::Jet ? 6000.0 : 3000.0;
+        e.vertical.ordered_elevation_m = std::min(climb_to, e.vertical_limits.max_elevation_m);
+        e.ordered_speed_kts = spec.bands[0].cruise;
+        const double out = spec.rotary() ? 2.0 : 6.0;
+        Entity::RoutePoint hold{host.x_nm + std::sin(e.heading_deg * game_esm::rad) * out, host.y_nm + std::cos(e.heading_deg * game_esm::rad) * out, {}};
+        hold.orders.hold_min = 600;
+        e.route.assign(1, hold);
+        e.route_loop = false; e.route_hold_until_sec = -1.0;
+        e.flight.returning_to = 0; e.flight.override_bingo = false; e.flight.told = flying::Fuel::Enough; e.flight.next_check_sec = 0.0;
+        if (e.unmanned.fitted) {
+            if (!e.unmanned.shore) e.unmanned.controller_id = host.id;
+            e.unmanned.direct = e.unmanned.shore; e.unmanned.direct_at_sec = -1.0; e.unmanned.waiting.reset();
+            e.unmanned.home_x = host.x_nm; e.unmanned.home_y = host.y_nm; e.unmanned.next_check_sec = 0.0;
+        }
+        follow_orders(e);
+        entities.push_back(std::move(e));
+        tell_damage(entities.back(), "FLIGHT", "airborne from " + from);
+    }
+
+    // Aircraft that landed in this tick leave the plot; work on them begins.
+    void recover_aircraft() {
+        for (const auto& [id, host_id] : std::exchange(landed, {})) {
+            const auto at = std::find_if(entities.begin(), entities.end(), [id = id](const Entity& e) { return e.id == id; });
+            const Entity* host = find_by_id(host_id);
+            if (at == entities.end() || !at->alive || !host) continue;
+            Stowed s{std::move(*at), host_id, {}};
+            entities.erase(at);
+            host = find_by_id(host_id);
+            Entity& e = s.unit;
+            const auto& spec = e.flight.spec;
+            const bool full = e.flight.fuel_nm >= 0.98 * spec.range_nm;
+            if (!full) s.work.fuel_done_sec = sim_time + game_air_operations::fuel_min(spec.size) * game_air_operations::MINUTE;
+            e.flight.fuel_nm = std::max(e.flight.fuel_nm, spec.range_nm); // Counted from the end of the work.
+            e.flight.returning_to = 0; e.flight.home_id = host_id;
+            e.route.clear(); e.following.clear();
+            e.ordered_heading_deg.reset(); e.ordered_speed_kts.reset(); e.speed_kts = 0.0;
+            s.work.armed = !fired_anything(e);
+            restock(e);
+            s.work.status = full ? game_air_operations::Status::Parked : game_air_operations::Status::Turnaround;
+            tell_damage(e, "FLIGHT", std::string("landed on ") + host->name);
+            aboard.push_back(std::move(s));
+        }
+    }
+    static bool fired_anything(const Entity& e) {
+        return std::any_of(e.weapon_inventory.begin(), e.weapon_inventory.end(), [](const WeaponInventoryItem& w) { return w.quantity < w.max_quantity; });
+    }
+    // Ships and bases are taken to have stores enough.
+    void restock(Entity& e) {
+        const auto fresh = as_loaded.find(e.id);
+        if (fresh == as_loaded.end()) return;
+        const Entity& full = fresh->second;
+        e.weapon_inventory = full.weapon_inventory;
+        e.countermeasure_inventory = full.countermeasure_inventory;
+        e.chaff_count = full.chaff_count;
+        e.magazine_expenditures.clear();
+        e.ammo = full.ammo; e.alt_ammo = full.alt_ammo; e.gun_ammo = full.gun_ammo;
+    }
+
+    // ---- GR-051: how missiles turn, and pop-up attacks ----
+
+    // How close to a waypoint of its path (GR-047) a missile turns to the next. It flies over the
+    // point, but one it can no longer turn onto counts as passed: it would circle it.
+    static double waypoint_reach_nm(const Entity& e, double dt_sec) {
+        const double step = e.speed_kts * dt_sec / 3600.0;
+        if (e.missile_launch.path.empty()) return step;
+        const double radius = game_flight::turn_radius_nm(game_missile_flight::turn_rate(e.speed_kts), e.speed_kts);
+        const auto& [x, y] = e.missile_launch.path.front();
+        const double range = std::hypot(x - e.x_nm, y - e.y_nm);
+        if (range < 2.1 * radius && std::abs(std::remainder(heading_to(e, x, y) - e.heading_deg, 360.0)) > 90.0) return range + 0.01;
+        return step;
+    }
+
+    // Climbs before the target and dives onto it. Meanwhile it is no sea-skimmer.
+    void mind_popup(Entity& e, const Entity* target) {
+        if (!e.popup) return;
+        const auto& launch = e.missile_launch;
+        const double left = target ? distance(e, *target)
+            : launch.bearing_only || launch.aim_reached ? -1.0 : std::hypot(launch.aim_x_nm - e.x_nm, launch.aim_y_nm - e.y_nm);
+        if (left < 0.0) return;
+        namespace flight = game_missile_flight;
+        // Far enough out to be up there when close defence opens fire.
+        if (!e.popped && target && left <= flight::POPUP_NM + 1.0) {
+            e.popped = true;
+            e.vertical.ordered_elevation_m = std::max(flight::POPUP_ALTITUDE_M, altitude_of(e));
+            log_event("POP-UP: #%u %s climbs %.1f nm from its target", e.id, e.name, left);
+        } else if (e.popped && left <= flight::POPUP_DIVE_NM) e.vertical.ordered_elevation_m = 5.0;
+    }
+
+    // ---- GR-052: land bases ----
+
+    // One throw for each hit: the part of the base it wrecks is the chance that the radar goes.
+    void damage_base(Entity& base, int damage) {
+        const bool was_out = (base.dp + damage) * 2 <= base.max_dp;
+        if (!was_out && base.runways_out()) tell_damage(base, "DAMAGE", "no more flying: runways and hangars are wrecked");
+        if (base.radars.empty() || damage_die(base, 100) > std::lround(200.0 * damage / std::max(1, base.max_dp))) return;
+        base.radars.clear();
+        sensors_changed(base);
+        tell_damage(base, "DAMAGE", "radar destroyed");
+    }
+
+    // Everybody has a map. Sensors add nothing to what it shows of a base.
+    void chart_bases() {
+        for (const auto& base : entities) {
+            if (!base.land_base || !base.alive) continue;
+            for (const Side side : {Side::Blue, Side::Red, Side::Neutral}) {
+                if (side == base.side) continue;
+                auto& contacts = side == Side::Blue ? blue_contacts : side == Side::Red ? red_contacts : neutral_contacts;
+                auto [entry, fresh] = contacts.try_emplace(base.id);
+                SideContact& c = entry->second;
+                if (fresh) {
+                    c.target_id = base.id;
+                    c.public_handle = allocate_public_handle();
+                    c.created_sec = sim_time;
+                    auto& number = side == Side::Blue ? next_blue_base_number : side == Side::Red ? next_red_base_number : next_neutral_base_number;
+                    c.track_number = number++;
+                    const auto views = relations.find(side);
+                    if (views != relations.end())
+                        if (const auto view = views->second.find(base.side); view != views->second.end()) c.affiliation = view->second;
+                }
+                c.contact_type = "land";
+                c.classified = c.platform_identified = c.automatic.identity_assessed = true;
+                c.kind = ContactKind::PassiveFix;
+                c.fcs_quality = FireControlQuality::Positional;
+                c.estimated_x_nm = base.x_nm; c.estimated_y_nm = base.y_nm;
+                c.uncertainty_major_nm = c.uncertainty_minor_nm = 0.0;
+                c.velocity_x = c.velocity_y = 0.0; c.velocity_var = -1.0;
+                c.motion_known = false;
+                c.last_update_sec = c.last_evidence_sec = sim_time;
+            }
+        }
+    }
+    uint32_t next_blue_base_number = 1, next_red_base_number = 1, next_neutral_base_number = 1;
+
+    // ---- What the owning side is told ----
+
+    void describe_flight(const Entity& e, TrackState& t) const {
+        t.is_base = e.land_base ? 1 : 0;
+        if (e.host.fitted()) {
+            t.air_capacity = static_cast<uint8_t>(std::min(255, e.host.capacity));
+            t.air_aboard = static_cast<uint8_t>(std::min(255, aboard_count(e.id)));
+            t.helicopter_spots = static_cast<uint8_t>(std::min(255, e.host.spots));
+            t.runway_m = static_cast<float>(e.host.runway_m);
+        }
+        const auto& f = e.flight;
+        if (!f.fitted()) return;
+        const double altitude = altitude_of(e);
+        const auto& band = f.spec.bands[game_flight::band_index(altitude)];
+        t.has_flight = 1;
+        t.throttle = static_cast<uint8_t>(game_flight::throttle(f.spec, e.speed_kts, altitude));
+        t.fuel_state = static_cast<uint8_t>(f.told);
+        t.drop_tanks = static_cast<uint8_t>(f.tanks);
+        t.fuel_nm = static_cast<float>(f.fuel_nm);
+        t.fuel_pct = static_cast<float>(100.0 * f.fuel_nm / f.capacity_nm());
+        t.endurance_min = static_cast<float>(f.hours_left(e.speed_kts, altitude) * 60.0);
+        t.home_nm = static_cast<float>(f.to_home_nm);
+        t.home_id = f.nearest_base;
+        t.returning_to = f.returning_to;
+        t.minimum_kts = static_cast<float>(f.spec.minimum_kts);
+        const double top = speed_limit_kts(e);
+        t.cruise_kts = static_cast<float>(std::min(top, band.cruise));
+        t.military_kts = static_cast<float>(std::min(top, band.military));
+        t.afterburner_kts = static_cast<float>(band.afterburner > 0.0 ? std::min(top, band.afterburner) : 0.0);
+    }
+
+    void describe_aboard(Side side, SnapshotPacket& snap) const {
+        for (const auto& s : aboard) {
+            if (s.unit.side != side || snap.aircraft.size() >= MAX_AIRCRAFT_ABOARD) continue;
+            const Entity* host = find_by_id(s.host_id);
+            AircraftAboard a;
+            a.id = s.unit.id; a.host_id = s.host_id;
+            std::snprintf(a.name, sizeof(a.name), "%s", s.unit.name);
+            std::snprintf(a.class_name, sizeof(a.class_name), "%s", s.unit.class_name);
+            a.status = static_cast<uint8_t>(s.work.status);
+            a.armed = s.work.armed ? 1 : 0;
+            a.launch_ordered = s.work.launch ? 1 : 0;
+            a.rotary = s.unit.flight.spec.rotary() ? 1 : 0;
+            a.minutes = static_cast<float>(s.work.minutes_left(sim_time, s.unit.load, s.unit.flight.spec));
+            if (host) {
+                a.host_ready = host->air_operations_out() ? 0 : 1;
+                a.risk_pct = static_cast<uint8_t>(std::lround(100.0 * game_air_operations::crash_chance(sea_state, safe_sea_state(*host, s.unit.flight.spec, false))));
+            }
+            snap.aircraft.push_back(a);
+        }
+    }

@@ -1,0 +1,40 @@
+{
+  "facility_id": 999000114,
+  "name": "Severomorsk-1",
+  "class_name": "Air Base",
+  "category": "air_base",
+  "operator_country": "Soviet Union",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Northern Fleet air base on the Kola Peninsula.",
+  "notes": "Position and runways from Wikipedia. The runway length is an unconfirmed draft figure in the article. Damage points and aircraft capacity are estimates.",
+  "location": {
+    "latitude": 69.0317,
+    "longitude": 33.4183,
+    "elevation_m": 73
+  },
+  "runways_m": [
+    3500
+  ],
+  "game_attributes": {
+    "damage_points": 300,
+    "aircraft_capacity": 40,
+    "helicopter_spots": 4,
+    "game_horizon_category": "high"
+  },
+  "sensors": [
+    {
+      "sensor_id": 264,
+      "quantity": 1,
+      "label": "Tall King C [P-14]"
+    }
+  ],
+  "references": [
+    {
+      "title": "Wikipedia, Severomorsk-1",
+      "url": "https://en.wikipedia.org/wiki/Severomorsk-1"
+    }
+  ]
+}

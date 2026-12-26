@@ -1,0 +1,42 @@
+{
+  "weapon_id": 1357,
+  "name": "AT-2M",
+  "category": "torpedo",
+  "source": {
+    "system": "CMO",
+    "original_id": 1357,
+    "url": "https://cmano-db.com/weapon/1357/"
+  },
+  "description": "Air-dropped 533 mm anti-submarine homing torpedo.",
+  "notes": "Range from the CMO record. Speed, charge, seeker range and damage are those of the related AT-2UM (record 410) and are estimates for this version.",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 1,
+    "speed_kts": 40,
+    "damage_dp": 64,
+    "guidance": "Active/passive acoustic homing",
+    "role": "asw",
+    "caliber_mm": 533,
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": null,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "confidence": "medium",
+      "notes": "Acoustic homing torpedo dropped by parachute; it needs no support after the drop."
+    },
+    "acoustic_seeker_range_nm": 0.54,
+    "hit_probability": 0.8
+  }
+}

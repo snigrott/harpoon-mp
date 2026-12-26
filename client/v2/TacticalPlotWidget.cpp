@@ -741,6 +741,11 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             : t.affiliation;
         const PlatformDomain domain = map_contact_domain(t);
         draw2525ContactSymbol(p, pos, radius, color, symbolAffiliation, domain);
+    } else if (t.is_base) {
+        // Own air base: two crossing runways in a circle.
+        p.drawEllipse(pos, radius, radius);
+        p.drawLine(QPointF(pos.x() - radius * 0.7, pos.y() + radius * 0.3), QPointF(pos.x() + radius * 0.7, pos.y() - radius * 0.3));
+        p.drawLine(QPointF(pos.x() - radius * 0.3, pos.y() - radius * 0.6), QPointF(pos.x() + radius * 0.3, pos.y() + radius * 0.6));
     } else if (t.is_missile) {
         QPolygonF tri{QPointF(pos.x(), pos.y() - radius),
                       QPointF(pos.x() - radius, pos.y() + radius),
@@ -1417,9 +1422,12 @@ void TacticalPlotWidget::setFollowedId(uint64_t id) {
 void TacticalPlotWidget::showAllUnits(double closest) {
     QRectF bounds;
     bool any = false;
+    // Bases can be far behind the scene of action. They count only when there is nothing else.
+    const auto base = [](const TrackState& t) { return t.is_base || t.platform_domain == PlatformDomain::Land; };
+    const bool all = std::all_of(snapshot_.tracks.begin(), snapshot_.tracks.begin() + snapshot_.track_count, base);
     for (size_t i = 0; i < snapshot_.track_count; ++i) {
         const auto position = trackPosition(snapshot_.tracks[i]);
-        if (!position) continue;
+        if (!position || (!all && base(snapshot_.tracks[i]))) continue;
         const QRectF point(*position, QSizeF(1e-6, 1e-6)); // united() ignores empty rectangles.
         bounds = any ? bounds.united(point) : point;
         any = true;

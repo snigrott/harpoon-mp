@@ -16,7 +16,7 @@ inline constexpr double SHARPEST_TURN_DEG = 90.0; // Harpoon V 7.4.8, for a miss
 
 inline bool given(const WeaponPath& p) { return p.count > 0 || p.seeker_at != SEEKER_AUTOMATIC; }
 inline bool valid(const WeaponPath& p) {
-    if (p.count > MAX_WEAPON_POINTS || !std::isfinite(p.seeker_nm) || p.seeker_nm < 0.0f ||
+    if (p.count > MAX_WEAPON_POINTS || p.popup > 1 || !std::isfinite(p.seeker_nm) || p.seeker_nm < 0.0f ||
         (p.seeker_at != SEEKER_AT_DISTANCE && p.seeker_at > p.count)) return false;
     for (size_t i = 0; i < p.count; ++i)
         if (!std::isfinite(p.x_nm[i]) || !std::isfinite(p.y_nm[i]) || std::hypot(p.x_nm[i], p.y_nm[i]) > 10000.0) return false;

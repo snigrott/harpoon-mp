@@ -1,0 +1,39 @@
+{
+  "sensor_id": 867,
+  "name": "Wet Eye [Berkut]",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 867,
+    "url": "https://cmano-db.com/sensor/867/"
+  },
+  "description": "Il-38 surface-search radar",
+  "notes": "Maximum range from the CMO record. Radar generation follows the decade it entered service (GR-018). Scan interval is an estimate.",
+  "game_attributes": {
+    "max_range_nm": 150,
+    "active": true,
+    "passive": false,
+    "radar_generation": 2
+  },
+  "source_parameters": {
+    "scan_interval_sec": 10,
+    "max_detection_range_nm": 150,
+    "capabilities": [
+      "surface_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
+    "model_version": "harpoon-mp-radar-v2",
+    "reference_size": "large",
+    "surface_detection_range_nm": {
+      "large": 150.0,
+      "medium": 117.2,
+      "small": 66.8,
+      "very_small": 37.5,
+      "stealthy": 21.1
+    },
+    "notes": "Harpoon-MP calculation, not CMO values."
+  }
+}

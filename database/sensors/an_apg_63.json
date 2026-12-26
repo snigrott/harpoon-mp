@@ -1,0 +1,45 @@
+{
+  "sensor_id": 927,
+  "name": "AN/APG-63",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 927,
+    "url": "https://cmano-db.com/sensor/927/"
+  },
+  "description": "F-15 pulse-Doppler radar and fire control",
+  "notes": "Maximum range from the CMO record. Radar generation follows the decade it entered service (GR-018). Scan interval and 120-degree arc are estimates.",
+  "game_attributes": {
+    "max_range_nm": 95,
+    "active": true,
+    "passive": false,
+    "radar_generation": 4,
+    "arc_deg": 120
+  },
+  "source_parameters": {
+    "scan_interval_sec": 2,
+    "max_detection_range_nm": 95,
+    "capabilities": [
+      "air_search",
+      "3d",
+      "fire_control",
+      "weapon_director",
+      "air_tracking",
+      "radar_illumination"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
+    "model_version": "harpoon-mp-radar-v2",
+    "reference_size": "large",
+    "air_detection_range_nm": {
+      "large": 95.0,
+      "medium": 79.2,
+      "small": 56.4,
+      "very_small": 22.7,
+      "stealthy": 6.7
+    },
+    "notes": "Harpoon-MP calculation, not CMO values."
+  }
+}

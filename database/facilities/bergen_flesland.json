@@ -1,0 +1,40 @@
+{
+  "facility_id": 999000106,
+  "name": "Bergen",
+  "class_name": "Air Base",
+  "category": "air_base",
+  "operator_country": "Norway",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Airport and air station on the Norwegian west coast. Listed as a NATO base in the Harpoon Classic 97 GIUK tables.",
+  "notes": "Position and runways from Wikipedia. Damage points and aircraft capacity are estimates.",
+  "location": {
+    "latitude": 60.2936,
+    "longitude": 5.2181,
+    "elevation_m": 50.6
+  },
+  "runways_m": [
+    2990
+  ],
+  "game_attributes": {
+    "damage_points": 300,
+    "aircraft_capacity": 40,
+    "helicopter_spots": 4,
+    "game_horizon_category": "high"
+  },
+  "sensors": [
+    {
+      "sensor_id": 3161,
+      "quantity": 1,
+      "label": "AN/TPS-43"
+    }
+  ],
+  "references": [
+    {
+      "title": "Wikipedia, Bergen Airport, Flesland",
+      "url": "https://en.wikipedia.org/wiki/Bergen_Airport,_Flesland"
+    }
+  ]
+}

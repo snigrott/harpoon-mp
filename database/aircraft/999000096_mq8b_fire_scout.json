@@ -8,7 +8,7 @@
     "original_id": null
   },
   "description": "Unmanned helicopter for reconnaissance and targeting. Flew from U.S. Navy frigates from 2009 and later from Littoral Combat Ships.",
-  "notes": "Bespoke identity: no CMO record ID was verified. Speed and ceiling are the U.S. Navy's; Wikipedia gives 115 kt and 20,000 ft. The link range is an estimate: the Navy gives coverage out to 110 nm from the launch site, but no link range. No satellite link is assumed. Damage points, climb rate and very small signature are estimates from its size against the SH-60B. Radar and rockets are loadouts to choose from. The later radar (AN/ZPY-4) is not included.",
+  "notes": "Bespoke identity: no CMO record ID was verified. Speed and ceiling are the U.S. Navy's; Wikipedia gives 115 kt and 20,000 ft. The link range is an estimate: the Navy gives coverage out to 110 nm from the launch site, but no link range. No satellite link is assumed. Damage points, climb rate and very small signature are estimates from its size against the SH-60B. Radar and rockets are loadouts to choose from. The later radar (AN/ZPY-4) is not included. 2026-12-26 flight data (GR-049): range is cruise speed times the 5 hours of endurance; cruise speed and maneuver rating are estimates.",
   "characteristics": {
     "crew": 0,
     "length_m": 7.3,
@@ -33,7 +33,24 @@
     "agility": 1,
     "radar_signature": "very_small",
     "role": "reconnaissance",
-    "climb_rate_mps": 5
+    "climb_rate_mps": 5,
+    "flight": {
+      "engine": "turboshaft",
+      "size": "very_small",
+      "maneuver_rating": 1.0,
+      "speeds_kts": {
+        "low": {
+          "cruise": 75,
+          "full_military": 85
+        },
+        "medium": {
+          "cruise": 75,
+          "full_military": 85
+        }
+      },
+      "cruise_range_nm": 375,
+      "data_quality": "estimated"
+    }
   },
   "sensor_fit": [
     {

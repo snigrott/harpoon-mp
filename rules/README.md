@@ -56,6 +56,10 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-046](GR-046-sea-depths.md) | Real sea depths everywhere, for submarines, sonar and the map | Implemented; live acceptance pending |
 | [GR-047](GR-047-weapon-paths.md) | Paths and seeker orders for weapons | Implemented; live acceptance pending |
 | [GR-048](GR-048-evading-and-withdrawing.md) | Evading torpedoes and missiles, and withdrawing | Implemented; live acceptance pending |
+| [GR-049](GR-049-flight-and-fuel.md) | Aircraft speed, turning, fuel and going home | Implemented; live acceptance pending |
+| [GR-050](GR-050-air-operations.md) | Aircraft on deck and at bases: making ready, launching, landing | Implemented; live acceptance pending |
+| [GR-051](GR-051-missile-turns-and-pop-up.md) | How missiles turn, and pop-up attacks | Implemented; live acceptance pending |
+| [GR-052](GR-052-land-bases.md) | Land bases | Implemented; live acceptance pending |
 
 The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.4.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
 

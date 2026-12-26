@@ -17,6 +17,8 @@
 #include "game_ship_handling.hpp"
 #include "game_collision.hpp"
 #include "game_firing_arcs.hpp"
+#include "game_flight.hpp"
+#include "game_air_operations.hpp"
 #include "protocol.hpp"
 #include "scenario_units.hpp"
 #include "contact_designator.hpp"
@@ -26,6 +28,7 @@
 #include "game_sensor_availability.hpp"
 #include "game_fire_control.hpp"
 #include "game_missile_guidance.hpp"
+#include "game_missile_flight.hpp"
 #include "game_weapon_employment.hpp"
 #include "game_sensor_detection.hpp"
 #include "game_sensor_evidence.hpp"
@@ -206,8 +209,16 @@ struct Entity {
     double hull_depth_m = 0.0;        // Submarines: the deepest the boat itself, or the scenario, allows.
     bool small_boat = false, shoal_reported = false;
     double pounding_sec = 0.0;        // So long too fast for the sea.
+    game_flight::State flight;        // GR-049. Aircraft with flight data.
+    game_air_operations::Load load = game_air_operations::Load::None;
+    game_air_operations::Host host;   // GR-050. Ships and bases that take aircraft.
+    bool land_base = false;           // GR-052.
+    bool popup = false, popped = false; // GR-051. Missiles.
+    bool air_operations_out() const { return !host.fitted() || !alive || damage.power_out || damage.abandoned() || massive_damage() || runways_out(); }
+    bool runways_out() const { return land_base && dp * 2 <= max_dp; } // PROVISIONAL.
     double course_made_good_deg() const { return astern ? std::fmod(heading_deg + 180.0, 360.0) : heading_deg; }
-    // Aircraft, and hulls of unknown size, still turn and change speed at once.
+    // Aircraft without flight data, and hulls of unknown size, turn and change speed at once.
+    bool steers_gradually() const { return handles_as_ship() || flight.fitted(); }
     bool handles_as_ship() const { return !is_missile && displacement_t > 0.0 && vertical.domain != OperatingDomain::Air; }
     bool submerged() const { return is_submarine && vertical.domain != OperatingDomain::Surface; }
     game_ship_handling::Hull hull() const {
@@ -529,6 +540,7 @@ public:
             const auto side_logs = platform_contacts.find(side);
             const size_t first = result.size();
             for (const auto& [target_id, contact] : contacts) {
+                if (contact.contact_type == "land") continue; // Bases are on the map, not found.
                 const auto designation = [&](const std::string& type) {
                     const std::string full = contact_designators.format(type, contact.track_number);
                     char number[16]{};
@@ -848,6 +860,8 @@ public:
 
     double speed_limit_kts(const Entity& e) const {
         if (e.joined_id || e.aground_until_sec >= 0.0) return 0.0;
+        if (e.flight.fitted())
+            return std::min(e.max_speed_kts, game_flight::top_speed_kts(e.flight.spec, e.vertical.altitude_m.value_or(0.0), e.flight.tanks > 0));
         if (!e.handles_as_ship()) return e.max_speed_kts;
         double limit = e.max_speed_kts;
         if (e.readiness == game_underway::Readiness::ColdIron) return 0.0;
@@ -1035,11 +1049,19 @@ public:
         const double count = static_cast<double>(e.following.size());
         middle.x_nm /= count; middle.y_nm /= count; middle.east_kts /= count; middle.north_kts /= count;
         const bool ship = e.handles_as_ship();
+        // An aircraft keeps up without afterburner.
+        const double fastest = e.flight.fitted() ? std::min(speed_limit_kts(e), e.flight.spec.bands[game_flight::band_index(e.vertical.altitude_m.value_or(0.0))].military)
+            : ship ? speed_limit_kts(e) : e.max_speed_kts;
         const auto helm = game_follow::steer(e.x_nm, e.y_nm, e.heading_deg, middle, e.follow_nm,
-            ship ? game_follow::SHIP_CLOSING_SEC : game_follow::AIRCRAFT_CLOSING_SEC, ship ? speed_limit_kts(e) : e.max_speed_kts,
+            ship ? game_follow::SHIP_CLOSING_SEC : game_follow::AIRCRAFT_CLOSING_SEC, fastest,
             e.is_submarine ? game_follow::SUBMARINE_CLOSING_KTS : 1.0e9);
         e.ordered_speed_kts = helm.speed_kts;
-        if (ship) { e.ordered_heading_deg = helm.course_deg; return; }
+        // GR-049: too slow to stay beside it, an aeroplane flies circles around it.
+        if (e.flight.fitted() && helm.speed_kts < e.flight.spec.minimum_kts) {
+            e.ordered_speed_kts = game_flight::LOITER_SPEED * e.flight.spec.bands[game_flight::band_index(altitude_of(e))].cruise;
+            return circle(e, middle.x_nm, middle.y_nm, std::max(1.0, e.follow_nm));
+        }
+        if (e.steers_gradually()) { e.ordered_heading_deg = helm.course_deg; return; }
         if (!e.damage.rudder_jammed) e.heading_deg = helm.course_deg;
         e.ordered_heading_deg = e.heading_deg;
         e.speed_kts = helm.speed_kts;
@@ -1055,6 +1077,7 @@ public:
             if (!e.following.empty()) { e.following.clear(); tell_damage(e, "HELM", "stops following, holding course"); }
             return;
         }
+        if (e.land_base) return refuse("a base stays where it is");
         if (e.damage.bridge_out) return refuse("the bridge is out of action");
         std::vector<uint32_t> wanted; std::string names;
         for (size_t i = 0; i < cmd.follow_count; ++i) {
@@ -1079,6 +1102,7 @@ public:
         e.following = std::move(wanted);
         e.follow_nm = std::clamp<double>(cmd.follow_nm, game_follow::MIN_NM, game_follow::MAX_NM);
         e.route.clear(); e.ramming_id = 0;
+        stop_returning(e);
         if (e.unmanned.waiting) { e.unmanned.waiting.reset(); e.unmanned.direct_at_sec = -1.0; }
         char distance[24]; std::snprintf(distance, sizeof(distance), " at %.3g nm", e.follow_nm);
         tell_damage(e, "HELM", "follows " + names + distance);
@@ -1116,7 +1140,8 @@ public:
             ship.aground_until_sec >= 0.0 ? "it is aground" :
             ship.readiness != game_underway::Readiness::Ready ? "its engines are not ready" :
             !is_positional(contact->kind) ? "the contact has no position" :
-            target->vertical.domain == OperatingDomain::Air ? "the contact is an aircraft" : nullptr;
+            target->vertical.domain == OperatingDomain::Air ? "the contact is an aircraft" :
+            target->land_base ? "the contact is on land" : nullptr;
         if (why) { tell_damage(ship, "HELM", std::string("cannot ram: ") + why); return; }
         ship.ramming_id = target->id;
         ship.route.clear(); ship.following.clear();
@@ -1127,7 +1152,8 @@ public:
     bool order_route(Side side, const RoutePacket& order, bool by_computer = false) {
         Entity* unit = order.protocol_version == NETWORK_PROTOCOL_VERSION && order.count <= MAX_ROUTE_POINTS &&
             order.append <= 1 && order.loop <= 1 && order.edit <= 1 ? find_by_id(order.controlled_id) : nullptr;
-        if (!unit || !unit->alive || unit->is_missile || unit->side != side) return false;
+        if (!unit || !unit->alive || unit->is_missile || unit->land_base || unit->side != side) return false;
+        if (by_computer && unit->flight.returning_to) return false; // GR-049: it is going home for fuel.
         for (size_t i = 0; i < order.count; ++i)
             if (!std::isfinite(order.x_nm[i]) || !std::isfinite(order.y_nm[i]) ||
                 std::hypot(order.x_nm[i], order.y_nm[i]) > 10000.0 || !game_route::valid(order.orders[i])) return false;
@@ -1164,6 +1190,7 @@ public:
         unit->route = std::move(next);
         unit->route_loop = loop;
         unit->ramming_id = 0; unit->following.clear();
+        if (order.count) stop_returning(*unit);
         if (!by_computer) set_computer_command(*unit, false);
         if (unit->handles_as_ship() && !unattended.contains(side)) {
             double x = unit->x_nm, y = unit->y_nm;
@@ -1303,12 +1330,12 @@ public:
             if (e.handles_as_ship())
                 radius = units::m_to_nm(game_ship_handling::turning(e.hull(), e.submerged(), e.helm == HelmMode::Hard).advance_yd *
                     game_ship_handling::YARD_M * 4.0 / 3.14159265358979323846);
+            else if (e.flight.fitted()) radius = turn_radius_nm(e);
             const double course = std::fmod(std::atan2(dx, dy) / game_esm::rad + 360.0, 360.0);
             const bool abeam = range < 2.5 * radius &&
                 std::abs(game_ship_handling::turn_between(e.heading_deg, course)) > 60.0;
             if (range > std::max({0.05, radius, step * 1.5}) && !abeam) {
-                if (e.handles_as_ship()) e.ordered_heading_deg = course;
-                else e.heading_deg = course;
+                steer_vehicle(e, course);
                 return;
             }
             carry_out_point(e);
@@ -1337,7 +1364,7 @@ public:
             log_event("HELM REJECTED: [%s] %s bridge is out of action", side_str(e.side), e.name);
         else {
             if (planned.set_speed) {
-                const double before = e.handles_as_ship() ? e.ordered_speed_kts.value_or(e.speed_kts) : e.speed_kts;
+                const double before = e.steers_gradually() ? e.ordered_speed_kts.value_or(e.speed_kts) : e.speed_kts;
                 if (planned.hold_min && planned.speed_kts <= 0.0f && before > 0.0) e.route_resume_kts = before;
                 set_route_speed(e, planned.speed_kts);
             }
@@ -1375,6 +1402,7 @@ public:
     }
 
     void set_route_speed(Entity& e, double knots) {
+        if (e.flight.fitted()) { order_flight_speed(e, knots); return; }
         if (!e.handles_as_ship()) { e.speed_kts = std::clamp(knots, 0.0, e.max_speed_kts); return; }
         CommandPacket order{};
         order.target_heading_deg = static_cast<float>(e.ordered_heading_deg.value_or(e.heading_deg));
@@ -1386,21 +1414,25 @@ public:
         const auto speed = std::exchange(e.route_resume_kts, std::nullopt);
         e.route_hold_until_sec = -1.0;
         // Not when somebody has ordered another speed since.
-        if (resume && speed && !e.damage.bridge_out && (e.handles_as_ship() ? e.ordered_speed_kts.value_or(e.speed_kts) : e.speed_kts) == 0.0)
+        if (resume && speed && !e.damage.bridge_out && (e.steers_gradually() ? e.ordered_speed_kts.value_or(e.speed_kts) : e.speed_kts) == 0.0)
             set_route_speed(e, *speed);
     }
 
     // Keeps going round the point, at a distance it can turn in.
     void circle_point(Entity& e) {
         if (e.speed_kts < 0.5 || e.astern) return;
-        double radius = 1.0;
+        circle(e, e.route.front().x_nm, e.route.front().y_nm, 1.0);
+    }
+    void circle(Entity& e, double x_nm, double y_nm, double radius) {
         if (e.handles_as_ship())
             radius = std::max(radius, 2.0 * units::m_to_nm(game_ship_handling::turning(e.hull(), e.submerged(), false).advance_yd * game_ship_handling::YARD_M));
-        const double dx = e.route.front().x_nm - e.x_nm, dy = e.route.front().y_nm - e.y_nm;
+        else if (e.flight.fitted()) radius = std::max(radius, 2.0 * turn_radius_nm(e));
+        const double dx = x_nm - e.x_nm, dy = y_nm - e.y_nm;
         const double course = std::fmod(std::atan2(dx, dy) / game_esm::rad + 90.0 * std::min(1.5, radius / std::max(0.01, std::hypot(dx, dy))) + 360.0, 360.0);
-        if (e.handles_as_ship()) e.ordered_heading_deg = course;
-        else e.heading_deg = course;
+        steer_vehicle(e, course);
     }
+
+#include "sim_air_operations.inc"
 
     // GR-033: the helm answers over time.
     void handle_ship(Entity& e, double dt_sec) {
@@ -1553,7 +1585,7 @@ public:
         using game_critical_hits::Cause;
         const bool aircraft = tgt.vertical.domain == OperatingDomain::Air && !tgt.is_missile;
         int dmg_dp = 0;
-        if (source.cause == Cause::Gun && !aircraft) {
+        if (source.cause == Cause::Gun && !aircraft && !tgt.land_base) {
             // Published gunfire critical hits are rolled for three minutes of fire.
             auto& state = tgt.damage;
             if (state.gun_until_sec < 0.0) state.gun_until_sec = sim_time + game_damage::GUN_TURN_SEC;
@@ -1576,10 +1608,11 @@ public:
         const bool lost = tgt.dp <= 0;
         const bool weapons_lost = !lost && !weapons_were_out && tgt.massive_damage();
         if (!lost) update_speed_limit(tgt);
-        const char* destroyed = aircraft ? " — AIRCRAFT DESTROYED!" :
+        const char* destroyed = aircraft ? " — AIRCRAFT DESTROYED!" : tgt.land_base ? " — BASE DESTROYED!" :
             tgt.is_submarine ? " — SUBMARINE SUNK!" : " — SHIP SUNK!";
         char limits[96]{};
-        if (!lost) std::snprintf(limits, sizeof(limits), ", max speed %.0f kt%s", tgt.max_speed_kts,
+        if (!lost && tgt.land_base) std::snprintf(limits, sizeof(limits), "%s", tgt.runways_out() ? ", no flying" : "");
+        else if (!lost) std::snprintf(limits, sizeof(limits), ", max speed %.0f kt%s", tgt.max_speed_kts,
                                  weapons_lost ? ", weapons out of action" : "");
         // Own ship's measured damage is known to its side. The attacker
         // identity is not: use a generic weapons-impact description.
@@ -1598,6 +1631,7 @@ public:
         log_event("IMPACT: %s hit #%u %s for %d DP (Remaining DP: %d/%d%s)",
                   source_name, tgt.id, tgt.name, dmg_dp, tgt.dp, tgt.max_dp, limits);
         if (source.cause != Cause::None) tgt.struck_sec = sim_time;
+        if (tgt.land_base) { damage_base(tgt, dmg_dp); return; }
         if (source.cause != Cause::None && source.cause != Cause::Gun) roll_critical_hits(tgt, dmg_dp, source);
         if (tgt.alive) obey_depth_limit(tgt);
     }
@@ -2011,7 +2045,8 @@ public:
 
     bool load_scenario_json(nlohmann::json root, const std::filesystem::path& project_root) {
         contact_trace_counts.clear(); next_contact_trace_sec = 15.0;
-        load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); drone_records.clear(); next_id = 1;
+        load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); drone_records.clear(); aboard.clear(); as_loaded.clear(); next_id = 1;
+        next_blue_base_number = next_red_base_number = next_neutral_base_number = 1; landed.clear();
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         event_log.clear(); last_event_line.clear();
         blue_client_event_line.clear(); red_client_event_line.clear(); neutral_client_event_line.clear();
@@ -2132,7 +2167,7 @@ public:
             const auto ships_dir = data_root / "ships";
             const auto sensors_dir = data_root / "sensors";
             const auto weapons_dir = data_root / "weapons";
-            std::map<int, nlohmann::json> ships, aircraft, sensors, weapons;
+            std::map<int, nlohmann::json> ships, aircraft, facilities, sensors, weapons;
             auto load_catalog = [](const std::filesystem::path& dir, const char* id_key, std::map<int, nlohmann::json>& out) {
                 if (!std::filesystem::is_directory(dir)) throw std::runtime_error("JSON catalog directory not found: " + dir.string());
                 for (const auto& entry : std::filesystem::directory_iterator(dir)) {
@@ -2147,6 +2182,7 @@ public:
             };
             load_catalog(ships_dir, "ship_id", ships);
             load_catalog(data_root / "aircraft", "aircraft_id", aircraft);
+            if (std::filesystem::is_directory(data_root / "facilities")) load_catalog(data_root / "facilities", "facility_id", facilities);
             load_catalog(sensors_dir, "sensor_id", sensors);
             load_catalog(weapons_dir, "weapon_id", weapons);
             std::set<uint32_t> reserved_ids;
@@ -2171,6 +2207,11 @@ public:
                     aircraft_as_platform = aircraft_it->second;
                     aircraft_as_platform["contact_type"] = "air";
                     aircraft_as_platform["ship_type"] = "Aircraft";
+                    platform_record = &aircraft_as_platform;
+                } else if (const auto base = facilities.find(ship_id); base != facilities.end()) {
+                    aircraft_as_platform = base->second;
+                    aircraft_as_platform["contact_type"] = "land";
+                    aircraft_as_platform["ship_type"] = "Air Base";
                     platform_record = &aircraft_as_platform;
                 } else {
                     throw std::runtime_error("scenario references missing ship_id/aircraft_id " + std::to_string(ship_id));
@@ -2213,7 +2254,15 @@ public:
                 if (nationality.empty() && ent.side == Side::Neutral && !nationalities.empty())
                     nationality = nationalities[std::uniform_int_distribution<size_t>(0, nationalities.size() - 1)(flag_rng)];
                 std::snprintf(ent.nationality, sizeof(ent.nationality), "%s", nationality.c_str());
-                const auto position = unit.value("position", nlohmann::json::object());
+                ent.land_base = ent.contact_type == "land" && facilities.contains(ship_id);
+                const bool based = unit.contains("based_on");
+                if (based && ent.contact_type != "air") throw std::runtime_error("only an aircraft can be based_on another unit: " + name);
+                const bool starts_aboard = based && !unit.contains("altitude_m") && unit.value("operating_domain", std::string{}) != "AIR" &&
+                    unit.value("navigation", nlohmann::json::object()).value("speed_kts", 0.0) <= 0.0;
+                nlohmann::json position = unit.value("position", nlohmann::json::object());
+                if (position.empty() && starts_aboard) position = {{"x_nm", 0.0}, {"y_nm", 0.0}}; // Where its host is.
+                if (position.empty() && ent.land_base) position = ship.at("location");
+                if (position.empty()) throw std::runtime_error("unit requires position: " + name);
                 if (position.contains("x_nm") && position.contains("y_nm")) { ent.x_nm = position.at("x_nm").get<double>(); ent.y_nm = position.at("y_nm").get<double>(); }
                 else { const double lat = position.at("latitude").get<double>(), lon = position.at("longitude").get<double>(); ent.y_nm = (lat-center_lat)*60.0; ent.x_nm = (lon-center_lon)*lon_nm_per_deg; }
                 const auto nav = unit.value("navigation", nlohmann::json::object()); ent.heading_deg = nav.value("heading_deg", nav.value("course_deg",0.0)); ent.speed_kts = nav.value("speed_kts",0.0);
@@ -2332,6 +2381,7 @@ public:
                     ent.displacement_t = game_visual::size_displacement_t(tonnes("displacement_standard_t"),
                         tonnes("displacement_full_t"), tonnes("displacement_empty_t"), ent.is_submarine);
                 }
+                read_air_operations(ent, ship, attrs, unit, starts_aboard);
                 ent.maritime_patrol = attrs.contains("role") && attrs["role"].is_string() &&
                     attrs["role"].get<std::string>() == "maritime_patrol";
                 // GR-024: size sets the radar and sonar echo unless the record gives an exception.
@@ -3049,6 +3099,18 @@ public:
                         throw std::runtime_error(std::string(ent.name) + ": follow needs 1 to 4 units and a distance of 0.5 to 50 nm");
                     if (!ent.route.empty()) throw std::runtime_error(std::string(ent.name) + ": has both a route and somebody to follow");
                 }
+                if (ent.flight.fitted()) { ent.load = load_of(ent); as_loaded[ent.id] = ent; }
+                if (starts_aboard) {
+                    if (!ent.route.empty() || !ent.following.empty()) throw std::runtime_error(std::string(ent.name) + ": an aircraft on deck cannot have a route yet");
+                    Stowed stowed{ent, ent.flight.home_id, {}};
+                    const std::string state = unit.value("aircraft_status", std::string("parked"));
+                    if (state != "parked" && state != "armed" && state != "ready") throw std::runtime_error("aircraft_status must be parked, armed or ready: " + name);
+                    stowed.work.armed = state != "parked";
+                    if (state == "ready") { stowed.work.prepare = true; stowed.work.alert_done_sec = 0.0; stowed.work.advance(0.0, ent.flight.spec); }
+                    aboard.push_back(std::move(stowed));
+                    continue;
+                }
+                if (unit.contains("aircraft_status")) throw std::runtime_error("aircraft_status is only for an aircraft on deck: " + name);
                 entities.push_back(ent);
                 log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.x_nm,ent.y_nm,ent.heading_deg,ent.speed_kts);
             }
@@ -3059,6 +3121,8 @@ public:
                     throw std::runtime_error(std::string(e.name) + ": cannot follow unit " + std::to_string(id) + "; it must be another of its side that does not follow it");
             }
             assign_controllers();
+            settle_aircraft();
+            chart_bases();
             log_event("ENVIRONMENT: scenario-wide game rain=%s | sea state=%d %s visibility=%.0f%% radar duct=%s | terrain screens=%zu",
                       game_sensor_environment.rain.c_str(),
                       sea_state, sighting.is_night(0, map_center_lat, map_center_lon) ? "night" : "day",
@@ -3067,8 +3131,8 @@ public:
                           : game_sensor_environment.duct == game_radar_altitude::RadarDuct::Evaporative
                               ? "evaporative" : "none",
                       game_sensor_environment.terrain_screens.size());
-            log_event("JSON: loaded scenario '%s' with %zu ship instance(s)",scenario_name.c_str(),entities.size()); return true;
-        } catch (const std::exception& error) { load_error=error.what(); entities.clear(); return false; }
+            log_event("JSON: loaded scenario '%s' with %zu unit(s) and %zu aircraft on deck",scenario_name.c_str(),entities.size(),aboard.size()); return true;
+        } catch (const std::exception& error) { load_error=error.what(); entities.clear(); aboard.clear(); return false; }
     }
 
     bool try_deploy_chaff(Entity& ship, bool respect_reserve, bool auto_triggered) {
@@ -3130,7 +3194,7 @@ public:
                 std::find(it->begin(), it->end(), value) != it->end();
         };
         item.surface_to_air = item.category == WeaponInventoryCategory::Missile &&
-            item.role == "surface_to_air" && rules::lists(item.target_domains, "air");
+            (item.role == "surface_to_air" || item.role == "air_to_air") && rules::lists(item.target_domains, "air");
         const bool torpedo = item.category == WeaponInventoryCategory::Torpedo;
         item.hit_probability = number(ga, "hit_probability",
             torpedo ? rules::TORPEDO_HIT_PROBABILITY : rules::SAM_HIT_PROBABILITY);
@@ -3212,6 +3276,9 @@ public:
         }
         return "unknown";
     }
+
+    // What a weapon must be rated for to reach this unit.
+    static const char* target_domain(const Entity& e) { return e.land_base ? "land" : domain_name(e.vertical.domain); }
 
     // Weapons handled here rather than by the anti-ship launch path. A
     // dual-role carrier is one only when it is fired at a submarine.
@@ -3336,8 +3403,8 @@ public:
                 return "is not rated for a contact classified " + contact->contact_type;
             return arc_refusal(ship, weapon, target.id);
         }
-        if (!rules::lists(weapon.target_domains, domain_name(target.vertical.domain)))
-            return std::string("is not rated for ") + domain_name(target.vertical.domain) + " targets";
+        if (!rules::lists(weapon.target_domains, target_domain(target)))
+            return std::string("is not rated for ") + target_domain(target) + " targets";
         if (contact->fcs_quality < FireControlQuality::Positional) return "needs a positional track";
         const double range = contact_range_nm(ship.side, ship, target);
         if (range > weapon.max_range_nm + 0.01) return "is out of range";
@@ -3721,7 +3788,7 @@ public:
         namespace rules = game_weapon_employment;
         if (!target.alive || target.is_missile || target.id == torpedo.missile_launcher_id ||
             target.vertical.domain == OperatingDomain::Air ||
-            !rules::lists(torpedo.munition.target_domains, domain_name(target.vertical.domain))) return false;
+            !rules::lists(torpedo.munition.target_domains, target_domain(target))) return false;
         if (torpedo.munition.max_target_depth_m > 0.0 &&
             target.vertical.depth_m > torpedo.munition.max_target_depth_m) return false;
         return !torpedo.munition.wake_homing_only ||
@@ -3884,7 +3951,7 @@ public:
             for (auto& target : entities) {
                 if (!target.alive || target.is_missile || target.id == shot.missile_launcher_id ||
                     target.vertical.domain == OperatingDomain::Air ||
-                    !rules::lists(shot.munition.target_domains, domain_name(target.vertical.domain))) continue;
+                    !rules::lists(shot.munition.target_domains, target_domain(target))) continue;
                 const double p = rules::rocket_hit_probability(distance(shot, target));
                 if (p <= 0.0 || weapon_roll(shot, target.id, 5) >= p) continue;
                 hit_any = true;
@@ -3928,11 +3995,11 @@ public:
         return torpedo;
     }
 
-    static bool gun_can_engage(const WeaponInventoryItem& gun, OperatingDomain domain, double range_nm) {
+    static bool gun_can_engage(const WeaponInventoryItem& gun, const Entity& target, double range_nm) {
         return gun.category == WeaponInventoryCategory::Gun && gun.rounds_per_salvo > 0 &&
             gun.quantity >= gun.rounds_per_salvo && range_nm + 0.01 >= gun.min_range_nm &&
             range_nm <= gun.max_range_nm &&
-            game_weapon_employment::lists(gun.target_domains, domain_name(domain));
+            game_weapon_employment::lists(gun.target_domains, target_domain(target));
     }
 
     // A gun whose record requires a director needs one that is radiating and covers the target.
@@ -4034,17 +4101,11 @@ public:
             solution.bearing_sigma_deg = bearing->sigma_deg;
         }
 
-        const char* target_domain = "unknown";
-        switch (enemy.vertical.domain) {
-            case OperatingDomain::Air: target_domain = "air"; break;
-            case OperatingDomain::Surface: target_domain = "surface"; break;
-            case OperatingDomain::Periscope:
-            case OperatingDomain::Submerged: target_domain = "subsurface"; break;
-        }
+        const char* rated_for = target_domain(enemy);
         if (!bearing_only && std::find(weapon.target_domains.begin(), weapon.target_domains.end(),
-                      target_domain) == weapon.target_domains.end()) {
+                      rated_for) == weapon.target_domains.end()) {
             log_event("LAUNCH REJECTED: [%s] %s is not rated for %s targets",
-                      side_str(ship.side), weapon.name.c_str(), target_domain);
+                      side_str(ship.side), weapon.name.c_str(), rated_for);
             return false;
         }
 
@@ -4075,6 +4136,16 @@ public:
                 log_event("LAUNCH REJECTED: [%s] %s %s", side_str(ship.side), weapon.name.c_str(), refusal.c_str());
             return false;
         }
+        const MissileSeekerRuntime seeker = game_missile_guidance::seeker_from_catalogue(
+            weapon.catalogue_attributes, weapon.max_range_nm);
+        const auto reject = [&](const std::string& why) {
+            log_event("LAUNCH REJECTED: [%s] %s %s", side_str(ship.side), weapon.name.c_str(), why.c_str());
+            side_weapon_event(ship.side, "LAUNCH REJECTED: " + weapon.name + " " + why);
+            return false;
+        };
+        if (enemy.land_base && game_missile_guidance::has_modelled_seeker(seeker)) return reject("has a seeker that only finds ships");
+        const auto pop_up = game_missile_flight::pop_up(weapon.catalogue_attributes); // GR-051.
+        if (path.popup && pop_up == game_missile_flight::PopUp::None) return reject("cannot make a pop-up attack");
         if (weapon.director_required) mark_director_guiding(ship, weapon.director_roles, d);
         ship.show_flash(3, sim_time);
         if (ship.is_submarine) ship.make_launch_noise(6, sim_time); // A missile motor is Loud.
@@ -4085,9 +4156,6 @@ public:
         // compatibility fields; canonical inventory remains authoritative.
         if (weapon.catalogue_id == ship.weapon_catalogue_id) ship.ammo = weapon.quantity;
         if (weapon.catalogue_id == ship.alt_weapon_catalogue_id) ship.alt_ammo = weapon.quantity;
-
-        const MissileSeekerRuntime seeker = game_missile_guidance::seeker_from_catalogue(
-            weapon.catalogue_attributes, weapon.max_range_nm);
 
         Entity missile{};
         missile.id = next_id++;
@@ -4113,7 +4181,8 @@ public:
         missile.missile_initial_fuel_nm = missile.fuel_remaining_nm;
         missile.missile_launcher_id = ship.id;
         missile.fired_at_id = enemy.id;
-        if (game_missile_guidance::has_modelled_seeker(seeker)) {
+        missile.popup = path.popup || pop_up == game_missile_flight::PopUp::Always;
+        if (game_missile_guidance::has_modelled_seeker(missile.missile_seeker)) {
             // The missile takes the launch solution, never the target entity.
             missile.missile_guidance = MissileGuidance::Midcourse;
             missile.missile_enable_distance_nm = std::max(2.0, weapon.min_range_nm);
@@ -4282,13 +4351,13 @@ public:
                 game_doctrine::bystander_distance_nm(target.uncertainty_major_nm, speed, hours);
         };
         for (const Entity& e : entities)
-            if (e.alive && !e.is_missile && e.side == ship.side && e.id != ship.id && !e.is_submarine && !e.vertical.altitude_m &&
+            if (e.alive && !e.is_missile && e.side == ship.side && e.id != ship.id && !e.is_submarine && !e.land_base && !e.vertical.altitude_m &&
                 near(e.x_nm, e.y_nm, e.speed_kts)) return true;
         const auto& contacts = ship.side == Side::Blue ? blue_contacts : ship.side == Side::Red ? red_contacts : neutral_contacts;
         return std::any_of(contacts.begin(), contacts.end(), [&](const auto& entry) {
             const SideContact& c = entry.second;
             if (entry.first == target_id || c.affiliation == ContactAffiliation::Hostile || !is_positional(c.kind) ||
-                game_auto_classification::is_missile(c.contact_type) || c.contact_type == "torpedo" || c.contact_type == "air" ||
+                game_auto_classification::is_missile(c.contact_type) || c.contact_type == "torpedo" || c.contact_type == "air" || c.contact_type == "land" ||
                 c.contact_type == "subsurface") return false;
             return near(c.estimated_x_nm, c.estimated_y_nm, c.motion_known ? c.estimated_speed_kts : 20.0);
         });
@@ -4308,7 +4377,7 @@ public:
         };
         std::vector<Candidate> candidates;
         for (auto& target : entities) {
-            if (!target.alive || target.side == ship.side) continue;
+            if (!target.alive || target.side == ship.side || target.land_base) continue; // GR-052: bases only by order.
             const SideContact* contact = contact_for(ship.side, target.id);
             // Weapon release requires a side-owned positional solution.
             if (!contact || side_fcs_quality(ship.side, target) < FireControlQuality::Positional) continue;
@@ -4338,7 +4407,7 @@ public:
                 if (candidate.target->is_missile) continue;
                 auto gun = std::find_if(ship.weapon_inventory.begin(), ship.weapon_inventory.end(),
                     [&](const WeaponInventoryItem& item) {
-                        return gun_can_engage(item, candidate.target->vertical.domain, candidate.range) &&
+                        return gun_can_engage(item, *candidate.target, candidate.range) &&
                             suits(candidate, item) && gun_has_director(ship, item, candidate.range) &&
                             bears(ship, item, candidate.target->id);
                     });
@@ -4481,7 +4550,7 @@ public:
     }
 
     static void steer_vehicle(Entity& e, double course) {
-        if (e.handles_as_ship()) e.ordered_heading_deg = course; else e.heading_deg = course;
+        if (e.steers_gradually()) e.ordered_heading_deg = course; else e.heading_deg = course;
     }
 
     void come_up(Entity& e) {
@@ -4823,7 +4892,7 @@ public:
 
     // Whether a ship or submarine is on land, as far as the coastline can tell.
     bool ashore(const Entity& e) const {
-        if (!coastline || e.is_missile || e.vertical.domain == OperatingDomain::Air) return false;
+        if (!coastline || e.is_missile || e.land_base || e.vertical.domain == OperatingDomain::Air) return false;
         const double lon_nm = 60.0 * std::cos(map_center_lat * game_esm::rad);
         return std::abs(lon_nm) > 1e-6 && coastline->is_land(map_center_lat + e.y_nm / 60.0, map_center_lon + e.x_nm / lon_nm);
     }
@@ -4924,10 +4993,12 @@ private:
             cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ram > 1 ||
             cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && !std::isfinite(cmd.follow_nm)) || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
             static_cast<unsigned>(cmd.torpedo_speed) > 3 || cmd.set_path > 1 || !game_weapon_path::valid(cmd.path) || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
+            static_cast<unsigned>(cmd.air_order) > 4 || cmd.accept_risk > 1 ||
             static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
             (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
         if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
         if (cmd.torpedo_id) { order_torpedo_speed(side, cmd); return nullptr; }
+        if (cmd.air_order != AirOrder::None) { order_aircraft(side, cmd); return nullptr; }
         Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
         if (!ship || !ship->alive || ship->is_missile || ship->side != side) return nullptr;
         if (cmd.call_up) { if (ship->unmanned.fitted) call_up(*ship); return nullptr; }
@@ -5014,7 +5085,15 @@ private:
         if (cmd.computer_order != SwitchOrder::Preserve) { set_computer_command(*ship, cmd.computer_order == SwitchOrder::On); return nullptr; }
         if (ship->computer_commanded && !cmd.by_computer && (cmd.set_follow || cmd.new_course || cmd.set_elevation || cmd.ram || cmd.emergency_blow || cmd.crash_dive ||
                 std::abs(cmd.target_speed_kts - ship->ordered_speed_kts.value_or(ship->speed_kts)) > 1.0)) set_computer_command(*ship, false);
+        const bool homeward = ship->flight.returning_to != 0;
+        if (homeward && cmd.by_computer && cmd.evading_missile && steers_clear(*ship)) { // GR-048 comes first; the return goes on after it.
+            ship->ordered_heading_deg = cmd.target_heading_deg;
+            order_flight_speed(*ship, cmd.target_speed_kts, false);
+            return nullptr;
+        }
+        if (homeward && cmd.by_computer && !cmd.fire_missile && !cmd.fire_gun && !cmd.deploy_chaff) return nullptr; // GR-049: going home for fuel.
         if (cmd.set_follow) { order_follow(*ship, cmd); return nullptr; }
+        if (ship->land_base) return ship;
 
         if (ship->unmanned.fitted && !ship->unmanned.direct && ship->is_submarine) { // Masts need no operator.
             CommandPacket masts{};
@@ -5026,7 +5105,7 @@ private:
 
         // On a route the course changes by itself; an older one must not bring it back.
         CommandPacket steering = cmd;
-        if ((!ship->route.empty() || ship->ramming_id || !ship->following.empty()) && !cmd.new_course)
+        if ((!ship->route.empty() || ship->ramming_id || !ship->following.empty() || homeward) && !cmd.new_course)
             steering.target_heading_deg = static_cast<float>(ship->ordered_heading_deg.value_or(ship->heading_deg));
         const CommandPacket& orders = steering;
         if (ship->damage.bridge_out &&
@@ -5036,10 +5115,15 @@ private:
             log_event("HELM REJECTED: [%s] %s bridge is out of action", side_str(side), ship->name);
             return ship;
         }
+        if (homeward && !cmd.new_course) return ship;
+        if (cmd.new_course) stop_returning(*ship);
         if (cmd.new_course) { ship->route.clear(); ship->ramming_id = 0; ship->following.clear(); }
         if (cmd.helm == HelmMode::CrashStop) { ship->ramming_id = 0; ship->following.clear(); }
         if (ship->handles_as_ship()) {
             apply_helm_order(*ship, orders);
+        } else if (ship->flight.fitted()) {
+            ship->ordered_heading_deg = orders.target_heading_deg;
+            order_flight_speed(*ship, cmd.target_speed_kts, !cmd.by_computer);
         } else {
             if (!ship->damage.rudder_jammed) ship->heading_deg = orders.target_heading_deg;
             else if (ship->heading_deg != orders.target_heading_deg)
@@ -5162,7 +5246,7 @@ private:
                     if (const Entity* aimed = resolve_contact_target(side, cmd.target_contact_handle, false)) {
                         const double range = contact_range_nm(side, *ship, *aimed);
                         for (auto& item : ship->weapon_inventory)
-                            if (gun_can_engage(item, aimed->vertical.domain, range) &&
+                            if (gun_can_engage(item, *aimed, range) &&
                                 gun_has_director(*ship, item, range) && bears(*ship, item, aimed->id)) return &item;
                     }
                     auto it = std::find_if(ship->weapon_inventory.begin(), ship->weapon_inventory.end(),
@@ -5197,9 +5281,9 @@ private:
                         log_event("GUNFIRE REJECTED: [%s] %s is inside minimum range",
                                   side_str(side), selected->name.c_str());
                     else if (!game_weapon_employment::lists(selected->target_domains,
-                                                            domain_name(target->vertical.domain)))
+                                                            target_domain(*target)))
                         log_event("GUNFIRE REJECTED: [%s] %s is not rated for %s targets",
-                                  side_str(side), selected->name.c_str(), domain_name(target->vertical.domain));
+                                  side_str(side), selected->name.c_str(), target_domain(*target));
                     else if (!gun_has_director(*ship, *selected, d))
                         log_event("GUNFIRE REJECTED: [%s] %s requires a radiating fire-control director that covers the target",
                                   side_str(side), selected->name.c_str());
@@ -5241,6 +5325,11 @@ private:
         auto& launch = missile.missile_launch;
         auto& seeker = missile.missile_seeker;
         const auto drop_lock = [&](const char* why) {
+            if (missile.popped) { // Diving, it has no second chance (7.4.8).
+                log_event("MISSILE SPLASH: #%u %s missed after its pop-up (%s)", missile.id, missile.name, why);
+                missile.alive = false;
+                return;
+            }
             log_event("SEEKER LOST LOCK: #%u %s %s; searching", missile.id, missile.name, why);
             missile.missile_guidance = MissileGuidance::Search;
             missile.target_id = 0;
@@ -5258,17 +5347,22 @@ private:
         if (missile.missile_guidance == MissileGuidance::Terminal) {
             const Entity* target = find_by_id(missile.target_id);
             if (!target || !target->alive) drop_lock("target gone");
+            if (!missile.alive) return;
         }
 
         // Inertial flight over its path to the aim point, or along the launch bearing.
+        const double most_turn = game_missile_flight::turn_rate(missile.speed_kts) * dt_sec;
         const auto leg = missile.missile_guidance == MissileGuidance::Terminal ? std::nullopt
-            : guidance::follow_path(launch, missile.x_nm, missile.y_nm, missile.speed_kts * dt_sec / 3600.0);
-        if (leg) missile.heading_deg = *leg;
+            : guidance::follow_path(launch, missile.x_nm, missile.y_nm, waypoint_reach_nm(missile, dt_sec));
+        if (leg) missile.heading_deg = game_flight::turn_towards(missile.heading_deg, *leg, most_turn);
         else if (missile.missile_guidance != MissileGuidance::Terminal &&
             !launch.bearing_only && !launch.aim_reached) {
             const double dx = launch.aim_x_nm - missile.x_nm, dy = launch.aim_y_nm - missile.y_nm;
-            if (std::hypot(dx, dy) <= missile.speed_kts * dt_sec / 3600.0) launch.aim_reached = true;
-            else missile.heading_deg = std::fmod(std::atan2(dx, dy) / game_esm::rad + 360.0, 360.0);
+            const double course = std::fmod(std::atan2(dx, dy) / game_esm::rad + 360.0, 360.0);
+            // After its last waypoint it may still be turning when it passes the aim point.
+            if (std::hypot(dx, dy) <= missile.speed_kts * dt_sec / 3600.0 ||
+                (std::hypot(dx, dy) < 1.0 && std::abs(std::remainder(course - missile.heading_deg, 360.0)) > 90.0)) launch.aim_reached = true;
+            else missile.heading_deg = game_flight::turn_towards(missile.heading_deg, course, most_turn);
         }
 
         game_sensor_availability::schedule_scan(seeker, missile.missile_seeker_emitting, sim_time);
@@ -5293,7 +5387,7 @@ private:
         const Entity* chosen = nullptr;
         double best = std::numeric_limits<double>::infinity(), heading = missile.heading_deg;
         for (const auto& ship : entities) {
-            if (!ship.alive || ship.is_missile || ship.id == missile.missile_launcher_id) continue;
+            if (!ship.alive || ship.is_missile || ship.land_base || ship.id == missile.missile_launcher_id) continue;
             const auto hit = look(ship);
             if (!hit) continue;
             const double angle = hit->measured_bearing_deg * game_esm::rad;
@@ -5335,6 +5429,7 @@ public:
         }
 
         last_tick_phases.push_back(TickPhase::PlatformMovement);
+        run_air_operations();
         // Intermittent EMCON transmissions occur during the final seconds
         // of each cycle, only while the commanded mode remains intermittent.
         for (auto& ship : entities) {
@@ -5428,6 +5523,7 @@ public:
             get_underway(e);
             keep_lookout(e);
             if (e.handles_as_ship()) { handle_ship(e, dt_sec); pound(e, dt_sec); }
+            else if (e.flight.fitted()) handle_aircraft(e, dt_sec);
             if (!e.alive) continue;
             const double from_x = e.x_nm, from_y = e.y_nm;
             const double made_good = e.speed_kts * (e.steers_evasively() ? game_ship_handling::EVASIVE_ADVANCE : 1.0);
@@ -5455,6 +5551,7 @@ public:
                     e.speed_kts, e.vertical.depth_m)));
         }
 
+        recover_aircraft();
         check_collisions();
 
         last_tick_phases.push_back(TickPhase::PlannedActions);
@@ -5492,8 +5589,10 @@ public:
             }
 
             if (e.missile_guidance != MissileGuidance::Direct) steer_seeker_missile(e, dt_sec);
+            if (!e.alive) continue;
             Entity* tgt = e.missile_guidance == MissileGuidance::Direct ||
                 e.missile_guidance == MissileGuidance::Terminal ? find_by_id(e.target_id) : nullptr;
+            mind_popup(e, tgt);
             if (tgt || e.missile_guidance == MissileGuidance::Direct) {
                 if (!tgt || !tgt->alive) {
                     log_event("MISSILE SELF-DESTRUCT: %s lost target", e.name);
@@ -5683,6 +5782,7 @@ private:
         if (const auto orders = side_strategy.find(viewer_side); !debug_truth && orders != side_strategy.end())
             snap.side_strategy = orders->second;
         if (const auto list = missions.find(viewer_side); !debug_truth && list != missions.end()) snap.missions = list->second;
+        if (!debug_truth) describe_aboard(viewer_side, snap);
 
         const std::string& client_event =
             viewer_side == Side::Blue ? blue_client_event_line :
@@ -5767,6 +5867,7 @@ private:
                     t.platform_domain = PlatformDomain::Subsurface;
                 else if (game_auto_classification::is_missile(known_domain)) t.platform_domain = PlatformDomain::Air;
                 else if (known_domain == "surface") t.platform_domain = PlatformDomain::Surface;
+                else if (known_domain == "land") t.platform_domain = PlatformDomain::Land;
                 else t.platform_domain = PlatformDomain::Unknown;
                 t.radar_active = friendly ? (e.has_current_radar_emission() ? 1 : 0)
                                           : (persisted_contact && persisted_contact->observed_radar_active ? 1 : 0);
@@ -5855,6 +5956,7 @@ private:
                     t.astern = e.astern ? 1 : 0;
                     t.helm = e.helm;
                     t.routes_finished = e.routes_finished;
+                    describe_flight(e, t);
                     t.computer_commanded = e.computer_commanded ? 1 : 0;
                     t.follow_nm = static_cast<float>(e.follow_nm);
                     for (const uint32_t followed : e.following) {
@@ -6065,6 +6167,7 @@ private:
                         const auto reach = weapon_reach(e, item);
                         w.reach_nm = static_cast<float>(reach.nm);
                         w.limit = reach.limit;
+                        w.popup = static_cast<uint8_t>(game_missile_flight::pop_up(item.catalogue_attributes));
                         w.arc = item.arc_now(item.category == WeaponInventoryCategory::Gun ? std::max(1, item.rounds_per_salvo) : 1);
                         w.speed_kts = static_cast<float>(item.speed_kts);
                         w.fast_speed_kts = static_cast<float>(item.payload.fast.kts);
@@ -6472,6 +6575,7 @@ private:
                     pair_availability.audible_aircraft = environment.target_low && !target.is_missile;
                     const auto detected = game_sensor_detection::evaluate_pair(
                         sensor, target, d, sim_time, environment, pair_availability, availability);
+                    if (target.land_base && only_recorded) continue;
                     if (only_recorded) {
                         remember_sonar_contact(sensor.id, target.id, detected);
                         game_sensor_evidence::FreshObservations noted;
@@ -6487,6 +6591,7 @@ private:
                         report.radar_sources.push_back({&sensor, &sensor.radars[hit.radar_index],
                             d, hit.observation.detection_probability});
                     remember_sonar_contact(sensor.id, target.id, detected);
+                    if (target.land_base) { report.fresh.esm.insert(report.fresh.esm.end(), detected.esm.begin(), detected.esm.end()); continue; }
                     report.fresh.append(detected);
                     for (const int receiver_id : detected.esm_missed_receivers)
                         missed_esm.push_back({sensor.id, receiver_id});
@@ -6687,6 +6792,7 @@ private:
         apply_side_knowledge(Side::Blue, shared.at(Side::Blue).knowledge, blue_contacts);
         apply_side_knowledge(Side::Red, shared.at(Side::Red).knowledge, red_contacts);
         apply_side_knowledge(Side::Neutral, shared.at(Side::Neutral).knowledge, neutral_contacts);
+        chart_bases();
         trace_contact_reports(shared);
     }
 

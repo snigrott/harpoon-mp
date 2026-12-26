@@ -1,0 +1,39 @@
+{
+  "sensor_id": 264,
+  "name": "Tall King C [P-14]",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 264,
+    "url": "https://cmano-db.com/sensor/264/"
+  },
+  "description": "Long-range two-dimensional air-warning radar",
+  "notes": "400 km, 2 to 6 turns a minute and no height finding (Wikipedia, P-14 radar). Radar generation follows the decade it entered service (GR-018).",
+  "game_attributes": {
+    "max_range_nm": 216,
+    "active": true,
+    "passive": false,
+    "radar_generation": 2
+  },
+  "source_parameters": {
+    "scan_interval_sec": 10,
+    "max_detection_range_nm": 216,
+    "capabilities": [
+      "air_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
+    "model_version": "harpoon-mp-radar-v2",
+    "reference_size": "large",
+    "air_detection_range_nm": {
+      "large": 216.0,
+      "medium": 180.0,
+      "small": 128.3,
+      "very_small": 51.7,
+      "stealthy": 15.3
+    },
+    "notes": "Harpoon-MP calculation, not CMO values."
+  }
+}

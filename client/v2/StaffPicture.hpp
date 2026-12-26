@@ -146,7 +146,7 @@ public:
             } else if (is_missile_contact(track)) {
                 if (missiles_.insert(id).second && started_)
                     alerts.push_back({AlertKind::IncomingMissile, track.id, "Missile detected: " + track_name(track)});
-            } else if (contacts_.insert(id).second && started_) {
+            } else if (contacts_.insert(id).second && started_ && track.platform_domain != PlatformDomain::Land) {
                 fresh.push_back(&track);
             }
         }
@@ -156,7 +156,7 @@ public:
         // A truncated snapshot can omit a unit that is still alive.
         if (!snapshot.truncated())
             for (const auto& [id, unit] : own_)
-                if (!own.count(id))
+                if (!own.count(id) && std::none_of(snapshot.aircraft.begin(), snapshot.aircraft.end(), [id = id](const AircraftAboard& a) { return a.id == id; })) // Those have landed.
                     alerts.push_back({AlertKind::OwnDamage, 0, unit.name + " is no longer reporting"});
         if (snapshot.truncated())
             for (const auto& entry : own_) own.insert(entry);
@@ -205,7 +205,7 @@ inline std::optional<Alert> alert_from_event(const std::string& event) {
         category.compare(category.size() - suffix.size(), suffix.size(), suffix) == 0)
         return Alert{AlertKind::OrderRejected, 0, "Order refused: " + detail};
     if (category == "DAMAGE" || category == "DAMAGE CONTROL") return Alert{AlertKind::OwnDamage, 0, detail};
-    if (category == "HELM" || category == "TIME") return Alert{AlertKind::Notice, 0, detail};
+    if (category == "HELM" || category == "TIME" || category == "FUEL" || category == "FLIGHT") return Alert{AlertKind::Notice, 0, detail};
     if (category == "WEAPON IMPACT") return Alert{AlertKind::WeaponResult, 0, detail};
     return std::nullopt;
 }

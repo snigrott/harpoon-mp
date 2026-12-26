@@ -1,0 +1,39 @@
+{
+  "sensor_id": 1493,
+  "name": "AN/APS-115",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 1493,
+    "url": "https://cmano-db.com/sensor/1493/"
+  },
+  "description": "P-3C surface-search radar",
+  "notes": "Maximum range from the CMO record. Radar generation follows the decade it entered service (GR-018). Scan interval is an estimate.",
+  "game_attributes": {
+    "max_range_nm": 200,
+    "active": true,
+    "passive": false,
+    "radar_generation": 3
+  },
+  "source_parameters": {
+    "scan_interval_sec": 10,
+    "max_detection_range_nm": 200,
+    "capabilities": [
+      "surface_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
+    "model_version": "harpoon-mp-radar-v2",
+    "reference_size": "large",
+    "surface_detection_range_nm": {
+      "large": 200.0,
+      "medium": 156.3,
+      "small": 89.1,
+      "very_small": 50.0,
+      "stealthy": 28.1
+    },
+    "notes": "Harpoon-MP calculation, not CMO values."
+  }
+}

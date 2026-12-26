@@ -1,0 +1,46 @@
+{
+  "sensor_id": 2003,
+  "name": "AN/AWG-9",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 2003,
+    "url": "https://cmano-db.com/sensor/2003/"
+  },
+  "description": "F-14 long-range radar and fire control",
+  "notes": "Maximum range from the CMO record. Radar generation follows the decade it entered service (GR-018). Six targets at once, the published figure for the AIM-54. Scan interval and arc are estimates.",
+  "game_attributes": {
+    "max_range_nm": 180,
+    "active": true,
+    "passive": false,
+    "radar_generation": 3,
+    "arc_deg": 130,
+    "engagement_channels": 6
+  },
+  "source_parameters": {
+    "scan_interval_sec": 2,
+    "max_detection_range_nm": 180,
+    "capabilities": [
+      "air_search",
+      "3d",
+      "fire_control",
+      "weapon_director",
+      "air_tracking",
+      "radar_illumination"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
+    "model_version": "harpoon-mp-radar-v2",
+    "reference_size": "large",
+    "air_detection_range_nm": {
+      "large": 180.0,
+      "medium": 150.0,
+      "small": 107.0,
+      "very_small": 43.1,
+      "stealthy": 12.8
+    },
+    "notes": "Harpoon-MP calculation, not CMO values."
+  }
+}

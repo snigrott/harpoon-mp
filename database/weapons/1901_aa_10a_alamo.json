@@ -1,0 +1,54 @@
+{
+  "weapon_id": 1901,
+  "name": "AA-10 Alamo A [R-27R]",
+  "category": "missile",
+  "source": {
+    "system": "CMO",
+    "original_id": 1901,
+    "url": "https://cmano-db.com/weapon/1901/"
+  },
+  "description": "Medium-range air-to-air missile.",
+  "game_attributes": {
+    "target_domains": [
+      "air"
+    ],
+    "min_range_nm": 1,
+    "max_range_nm": 32.0,
+    "speed_kts": 2581,
+    "damage_dp": 11,
+    "guidance": "Semi-active radar homing",
+    "role": "air_to_air",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "air_tracking",
+        "radar_illumination"
+      ],
+      "post_launch_support": [
+        "continuous_radar_illumination"
+      ],
+      "terminal_seeker": [
+        "semi_active_radar"
+      ],
+      "confidence": "medium",
+      "notes": "The launching aircraft's radar must light the target until impact."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "semi_active_radar"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "The missile does not transmit."
+    },
+    "radar_signature": "very_small",
+    "reload_sec": 5,
+    "sea_skimmer_capable": false,
+    "target_altitude_max_m": 27000
+  },
+  "notes": "Range from the CMO record; Mach 4.5, a 39 kg warhead and target heights of 20 m to 27 km from Wikipedia (R-27). Fired by the surface-to-air rules (GR-017) until aircraft combat has rules of its own (GR-049). Minimum range, altitude limit and launch interval are estimates."
+}

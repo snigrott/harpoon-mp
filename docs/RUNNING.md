@@ -97,6 +97,17 @@ Ships run aground on the coastline ([GR-041](../rules/GR-041-grounding.md)). The
 
 To keep a unit with others, right-click it, open **Follow** and tick one or more units or contacts. **Distance** is in the same menu. **Computer Commands This Unit** hands a single unit to the computer, which acts by your doctrine and rules of engagement; steer it to take it back. The Seahawk in the default scenario starts that way ([GR-045](../rules/GR-045-follow-and-computer-command.md)).
 
+**Aircraft** ([GR-049](../rules/GR-049-flight-and-fuel.md), [GR-050](../rules/GR-050-air-operations.md)). To try them in the default scenario:
+
+1. Press F6 for **Air Operations**. It lists your aircraft aboard ships and at bases, and how long each needs.
+2. Pick one that is ready and choose **Launch**. Others need **Get Ready** first. After take-off it circles near by.
+3. Select it on the map and give it a course or a route. Unit Status shows its fuel and has buttons for **Loiter**, **Cruise**, **Full Military** and **Afterburner**.
+4. It comes home by itself at Bingo fuel. A new course overrides that; without fuel it is lost. **Return and Land** sends it back sooner.
+
+**Air bases** are on both sides' maps from the start. Ships' guns can fire at them, but missiles made for ships cannot ([GR-052](../rules/GR-052-land-bases.md)).
+
+**Pop-up attack** in the Engage window makes a missile that can do it, such as the Harpoon, climb before its target and dive onto it ([GR-051](../rules/GR-051-missile-turns-and-pop-up.md)).
+
 To tell a merchant from an enemy, fly a helicopter to the contact. By day it identifies any ship within about 6 nm in the default scenario's haze (small craft 4 nm), and about 13 nm in clear weather. At night it must come within 1 nm. The contact then gets its name and class, such as Krivak I or Large Container Ship, and becomes neutral or hostile ([GR-021](../rules/GR-021-visual-detection.md)).
 
 An unmanned helicopter takes a new route at once. For a direct course, speed or altitude order its operator first needs 3 minutes to take over ([GR-043](../rules/GR-043-unmanned-vehicles.md)). Try it in `scenarios/fire_scout.json`. In `scenarios/drone_jamming.json` the other side jams the control links. A unit with such a jammer has a **Jam control links** box under its orders. `scenarios/orca_patrol.json` has an underwater vehicle: it is out of touch while submerged, until it comes up or you call it with **Orders > Call Up to Report**.

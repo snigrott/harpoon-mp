@@ -29,6 +29,7 @@ public:
 
         for (const TrackState* c : contacts_) note(*c);
         investigated_.clear();
+        guard_homeward(handed_over_only ? std::optional(true) : std::nullopt);
         for (const TrackState* unit : own_) {
             if (handed_over_only && !unit->computer_commanded) {
                 give_back(*unit);
@@ -67,6 +68,7 @@ public:
     // the computer does for its own. A player who steers the ship is not overruled.
     std::vector<CommandPacket> protect(const SnapshotPacket& picture) {
         if (!look(picture)) return {};
+        guard_homeward(false);
         for (const TrackState* unit : own_) {
             if (unit->computer_commanded) { units_.erase(unit->id); continue; } // It saves that one itself.
             auto [entry, is_new] = units_.try_emplace(unit->id);
@@ -189,6 +191,7 @@ private:
     std::map<uint64_t, Unit> units_;
     std::map<uint64_t, Evidence> evidence_;
     std::vector<const TrackState*> own_, contacts_;
+    std::vector<const TrackState*> homeward_; // GR-049: aircraft going back to land.
     std::vector<uint64_t> investigated_;
     std::vector<CommandPacket> orders_;
     std::vector<std::string> notices_;
@@ -205,13 +208,24 @@ private:
         now_ = picture.sim_time_sec;
         if (now_ < next_think_sec_) return false;
         next_think_sec_ = now_ + THINK_SEC;
-        own_.clear(); contacts_.clear();
+        own_.clear(); contacts_.clear(); homeward_.clear();
         for (size_t i = 0; i < picture.track_count; ++i) {
             const auto& t = picture.tracks[i];
-            if (t.solution != ContactSolution::Exact) contacts_.push_back(&t);
-            else if (!t.is_missile && !t.abandoned) own_.push_back(&t);
+            if (t.solution != ContactSolution::Exact) {
+                if (t.platform_domain != PlatformDomain::Land) contacts_.push_back(&t); // GR-052: it has no orders about bases.
+            } else if (!t.is_missile && !t.abandoned && !t.is_base) (t.returning_to ? homeward_ : own_).push_back(&t);
         }
         return true;
+    }
+
+    // They throw off a missile (GR-048) and then go on home. Nothing else concerns them.
+    void guard_homeward(std::optional<bool> handed_over) {
+        for (const TrackState* unit : homeward_) {
+            if (handed_over && (unit->computer_commanded != 0) != *handed_over) continue;
+            auto [entry, is_new] = units_.try_emplace(unit->id);
+            if (is_new) remember(*unit, entry->second);
+            if (unit->doctrine[DoctrineField::Evade]) evade_missile(*unit, entry->second);
+        }
     }
 
     void take_up(const SnapshotPacket& picture, const TrackState& unit, Unit& memory) {

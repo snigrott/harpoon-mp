@@ -1,5 +1,6 @@
 #include "MainWindow.hpp"
 #include "RouteEditor.hpp"
+#include "AirOperationsWindow.hpp"
 #include "game_weapon_path.hpp"
 #include "game_unmanned.hpp"
 #include "Theme.hpp"
@@ -32,6 +33,7 @@
 #include <QPlainTextEdit>
 #include <QDoubleSpinBox>
 #include <QScrollArea>
+#include <QScrollBar>
 #include <QAbstractItemView>
 #include <QComboBox>
 #include <QGridLayout>
@@ -64,6 +66,20 @@
 #include <cstring>
 
 namespace {
+// Scrolls up and down only, so it is never narrower than what is in it.
+class PanelScroll : public QScrollArea {
+public:
+    using QScrollArea::QScrollArea;
+    QSize minimumSizeHint() const override {
+        const QSize least = QScrollArea::minimumSizeHint();
+        return widget() ? QSize(std::max(least.width(), widget()->minimumSizeHint().width() + verticalScrollBar()->sizeHint().width()), least.height()) : least;
+    }
+protected:
+    bool eventFilter(QObject* object, QEvent* event) override {
+        if (object == widget() && event->type() == QEvent::LayoutRequest) updateGeometry();
+        return QScrollArea::eventFilter(object, event);
+    }
+};
 // Inside the card a table shows all its rows; the card itself scrolls.
 void fit_table(QTableWidget* table) {
     int height = table->horizontalHeader()->sizeHint().height() + 2 * table->frameWidth();
@@ -212,6 +228,33 @@ void MainWindow::buildInterface() {
     pressOn_->setToolTip("Sails faster than the sea allows. Risks the sonar dome, the steering and the hull.\n"
                          "A ship that must heave to and does not is lost after 3 minutes.");
     statusForm->addRow(pressOn_);
+    flightRow_ = new QWidget(statusGroup);
+    auto* flightLayout = new QVBoxLayout(flightRow_);
+    flightLayout->setContentsMargins(0, 0, 0, 0);
+    flightText_ = new QLabel(flightRow_);
+    flightText_->setObjectName("FlightText");
+    flightText_->setWordWrap(true);
+    flightLayout->addWidget(flightText_);
+    auto* throttleRow = new QGridLayout;
+    const std::pair<const char*, const char*> throttles[] = {
+        {"Loiter", "Slowest use of fuel: longest in the air"}, {"Cruise", "Farthest on its fuel"},
+        {"Full Military", "Fastest without afterburner. A jet burns three times as much as at cruise."}, {"Afterburner", "Fastest. Burns ten times as much as at cruise."}};
+    for (int i = 0; i < 4; ++i) {
+        auto* button = new QPushButton(throttles[i].first, flightRow_);
+        button->setToolTip(throttles[i].second);
+        connect(button, &QPushButton::clicked, this, [this, i] { orderThrottle(i); });
+        throttleRow->addWidget(button, i / 2, i % 2);
+        throttles_.push_back(button);
+    }
+    flightLayout->addLayout(throttleRow);
+    returnButton_ = new QPushButton("Return and Land", flightRow_);
+    returnButton_->setToolTip("To its own ship or base, or the nearest that can take it. It also turns back by itself at Bingo fuel; a new course calls that off.");
+    connect(returnButton_, &QPushButton::clicked, this, [this] { orderAircraft(controlledId_, AirOrder::Return); });
+    flightLayout->addWidget(returnButton_);
+    statusForm->addRow(flightRow_);
+    airButton_ = new QPushButton("Air Operations…", statusGroup);
+    connect(airButton_, &QPushButton::clicked, this, [this] { showAirOperations(controlledId_); });
+    statusForm->addRow(airButton_);
     elevationPreset_ = new QComboBox(statusGroup);
     elevation_ = new QDoubleSpinBox(statusGroup);
     elevation_->setDecimals(0); elevation_->setSuffix(" m"); elevation_->setSingleStep(10);
@@ -259,7 +302,7 @@ void MainWindow::buildInterface() {
 
     // Scroll in a short window instead of forcing the whole column taller.
     const auto scrolling = [](QWidget* content, QDockWidget* dock) {
-        auto* scroll = new QScrollArea(dock);
+        auto* scroll = new PanelScroll(dock);
         scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);
         scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -461,6 +504,9 @@ void MainWindow::buildInterface() {
     command(ordersMenu, "Call Up to Report (Underwater Vehicle)", {}, [this] { callUp(); });
     ordersMenu->addSeparator();
     command(ordersMenu, "Deploy Chaff", {}, [this] { deployChaff(); });
+    ordersMenu->addSeparator();
+    command(ordersMenu, "Air Operations…", {QKeySequence("F6")}, [this] { showAirOperations(); });
+    command(ordersMenu, "Return and Land (Aircraft)", {}, [this] { orderAircraft(controlledId_, AirOrder::Return); });
 
     auto* sensorsMenu = menuBar()->addMenu("&Sensors");
     addChoiceMenu(sensorsMenu, "EMCON", emcon_, 3); // Mixed is a derived status, not an order.
@@ -1469,6 +1515,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         pressOn_->setEnabled(controlled->press_on || controlled->sea_limited);
     }
     refreshElevation(controlled);
+    refreshFlight(controlled);
+    if (airOperations_) airOperations_->update(snapshot_, canCommand());
     refreshDoctrine(controlled);
     if (controlled) {
         const auto summary = summarize_ship_emcon(controlled->sensors, controlled->sensor_count);
@@ -1517,7 +1565,7 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         return;
     }
     unitName_->setText(QString::fromUtf8(own->label));
-    unitType_->setText(QString("%1, %2 side").arg(own->is_submarine ? "Submarine" : own->is_aircraft ? "Aircraft" : "Surface ship",
+    unitType_->setText(QString("%1, %2 side").arg(own->is_base ? "Air base" : own->is_submarine ? "Submarine" : own->is_aircraft ? "Aircraft" : "Surface ship",
         side_ == Side::Blue ? "Blue" : side_ == Side::Red ? "Red" : "Neutral") +
         (own->class_name[0] ? ", " + QString::fromUtf8(own->class_name) : QString{}) +
         (own->nationality[0] ? ", " + QString::fromUtf8(own->nationality) : QString{}));
@@ -1562,6 +1610,16 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     if (own->ram_target) {
         const TrackState* prey = findTrack(own->ram_target);
         warnings << "RAMMING " + (prey ? QString::fromUtf8(prey->label) : QString("a contact")) + ": a new course breaks it off";
+    }
+    if (own->has_flight) {
+        const auto fuel = static_cast<game_flight::Fuel>(own->fuel_state);
+        if (own->returning_to) {
+            const TrackState* home = findTrack(own->returning_to);
+            warnings << "Returning to " + (home ? QString::fromUtf8(home->label) : QString("base")) + ": a new course calls it off";
+        }
+        if (fuel == game_flight::Fuel::Joker && !own->returning_to) warnings << "Joker fuel";
+        if (fuel == game_flight::Fuel::Bingo) warnings << "BINGO FUEL";
+        if (fuel == game_flight::Fuel::Unreachable) warnings << (own->home_id ? "TOO LITTLE FUEL TO REACH A BASE" : "LOW FUEL, no base can take it");
     }
     if (own->computer_commanded) warnings << "Under the computer's command: steer it to take it back";
     if (own->follow_count) {
@@ -1609,6 +1667,57 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         subs = control(DoctrineField::WeaponsSubsurface);
     doctrineSection_->setSummary(air == ships && ships == subs ? "Weapons " + air
         : QString("Air %1, ships %2, subs %3").arg(air, ships, subs));
+}
+
+// GR-049: what the aircraft burns, how long that lasts and how far home is.
+void MainWindow::refreshFlight(const TrackState* own) {
+    flightRow_->setVisible(own && own->has_flight);
+    airButton_->setVisible(own && own->air_capacity);
+    const bool fixed = own && own->is_base;
+    for (QWidget* row : {static_cast<QWidget*>(heading_), static_cast<QWidget*>(speed_)}) row->setEnabled(!fixed);
+    if (own && own->air_capacity) airButton_->setText(QString("Air Operations… (%1 aboard)").arg(own->air_aboard));
+    if (!own || !own->has_flight) return;
+    const auto hours = [](double minutes) { return QString("%1 h %2 min").arg(static_cast<int>(minutes) / 60).arg(static_cast<int>(minutes) % 60); };
+    QString text = QString("Fuel %1%, %2 at this speed (%3)").arg(own->fuel_pct, 0, 'f', 0).arg(hours(own->endurance_min),
+        game_flight::throttle_name(static_cast<game_flight::Throttle>(own->throttle)));
+    text += QString("\n%1 nm left at cruise speed").arg(own->fuel_nm, 0, 'f', 0);
+    if (own->home_nm >= 0.0f) {
+        const TrackState* home = findTrack(own->home_id);
+        text += QString(", %1 nm to %2").arg(own->home_nm, 0, 'f', 0).arg(home ? QString::fromUtf8(home->label) : QString("base"));
+    }
+    if (own->drop_tanks) text += QString("\n%1 drop tank%2").arg(own->drop_tanks).arg(own->drop_tanks == 1 ? "" : "s");
+    flightText_->setText(text);
+    for (QPushButton* button : throttles_) button->setEnabled(canCommand());
+    throttles_[3]->setVisible(own->afterburner_kts > 0.0f);
+    returnButton_->setEnabled(canCommand() && !own->returning_to);
+}
+
+void MainWindow::orderThrottle(int which) {
+    const TrackState* own = canCommand() ? findTrack(controlledId_) : nullptr;
+    if (!own || !own->has_flight) return;
+    const double knots[] = {std::max<double>(own->minimum_kts, game_flight::LOITER_SPEED * own->cruise_kts), own->cruise_kts, own->military_kts, own->afterburner_kts};
+    speed_->setValue(knots[which]); // Sends the order when it changes.
+}
+
+void MainWindow::orderAircraft(uint32_t aircraft, AirOrder order, bool acceptRisk, uint32_t base) {
+    if (!connected_ || debugView_ || !aircraft) return;
+    CommandPacket command{};
+    command.controlled_id = aircraft;
+    command.air_order = order;
+    command.accept_risk = acceptRisk ? 1 : 0;
+    command.base_id = base;
+    sendPacket(&command, sizeof(command), "Aircraft order not sent");
+}
+
+void MainWindow::showAirOperations(uint32_t host) {
+    if (!airOperations_) {
+        airOperations_ = new AirOperationsWindow(this);
+        airOperations_->order = [this](uint32_t aircraft, AirOrder order, bool risk, uint32_t base) { orderAircraft(aircraft, order, risk, base); };
+        airOperations_->chosen = [this](uint64_t id) { selectContact(id); centerOnSelected(); };
+    }
+    airOperations_->update(snapshot_, canCommand());
+    const TrackState* own = host ? findTrack(host) : nullptr;
+    airOperations_->show(own && own->air_capacity ? host : 0);
 }
 
 void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t targetHandle, EmconModeOrder emconOrder,
@@ -2275,6 +2384,14 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         QAction* chaff = menu.addAction("Deploy Chaff");
         chaff->setEnabled(canCommand());
         connect(chaff, &QAction::triggered, this, &MainWindow::deployChaff);
+        if (track->has_flight) {
+            QAction* back = menu.addAction("Return and Land");
+            back->setEnabled(canCommand() && !track->returning_to);
+            connect(back, &QAction::triggered, this, [this, aircraft = static_cast<uint32_t>(id)] { orderAircraft(aircraft, AirOrder::Return); });
+        }
+        if (track->air_capacity)
+            connect(menu.addAction("Air Operations…"), &QAction::triggered, this, [this, host = static_cast<uint32_t>(id)] { showAirOperations(host); });
+        if (track->is_base) { movement->setEnabled(false); followed->setEnabled(false); computer->setEnabled(false); }
         menu.addSeparator();
         connect(menu.addAction("Unit Status"), &QAction::triggered, this, [this] { showPanel(commandDock_); });
     } else if (!own) {
@@ -2286,7 +2403,8 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         connect(course, &QAction::triggered, this, [this, position] { orderCourseTo(position.x(), position.y()); });
         const TrackState* self = findTrack(controlledId_);
         QAction* ram = menu.addAction("Ram Contact");
-        ram->setEnabled(canCommand() && positional && self && !self->is_aircraft && track->platform_domain != PlatformDomain::Air);
+        ram->setEnabled(canCommand() && positional && self && !self->is_aircraft && !self->is_base &&
+            track->platform_domain != PlatformDomain::Air && track->platform_domain != PlatformDomain::Land);
         connect(ram, &QAction::triggered, this, [this, id] { ramContact(id); });
         QMenu* follow = menu.addMenu(self ? QString("%1 Follows This Contact").arg(QString::fromUtf8(self->label).replace('&', "&&")) : QString("Follow This Contact"));
         follow->setEnabled(canCommand() && positional && self);
@@ -2732,7 +2850,9 @@ void MainWindow::weaponPathPlotted(const WeaponPath& path) {
         engagement_.reset();
         return;
     }
+    const uint8_t popup = engagement_->path.popup;
     engagement_->path = path;
+    engagement_->path.popup = popup;
     selectContact(engagement_->target, false);
     allocateWeapons();
 }
@@ -2791,6 +2911,10 @@ void MainWindow::allocateWeapons() {
     search->addItem("Automatic", int(SEEKER_AUTOMATIC));
     for (int i = 1; i <= path.count; ++i) search->addItem(QString("At waypoint %1").arg(i), i);
     search->addItem("Before the target", int(SEEKER_AT_DISTANCE));
+    auto* popUp = new QCheckBox("Pop-up attack", &dialog); // GR-051.
+    popUp->setToolTip("Climbs before the target and dives onto it. Close defence then has no penalty against a sea-skimmer, and the missile gets no second chance.");
+    popUp->setChecked(path.popup != 0);
+    form->addRow(popUp);
     form->addRow("Fire", quantity);
     form->addRow(assessment);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
@@ -2865,6 +2989,7 @@ void MainWindow::allocateWeapons() {
             : medium && wantedSpeed == TorpedoSpeed::Medium ? weapon->medium_range_nm : weapon->range_nm;
         const bool plots = weapon && weapon->path_points > 0 && contact && is_positional_display_solution(contact->solution);
         for (QWidget* part : {pathRow, searchRow}) { part->setVisible(plots); form->labelForField(part)->setVisible(plots); }
+        popUp->setVisible(weapon && weapon->popup == 1);
         searchNm->setVisible(search->currentData().toInt() == SEEKER_AT_DISTANCE);
         straight->setVisible(path.count > 0);
         game_weapon_path::Shape way;
@@ -2945,6 +3070,7 @@ void MainWindow::allocateWeapons() {
         plot_->plotWeaponPath({shooterId, targetId, weapon->path_points, speed == TorpedoSpeed::Fast && weapon->fast_range_nm > 0.0f ? weapon->fast_range_nm : weapon->range_nm,
             weapon->weapon_type == 4 ? 0.0 : game_weapon_path::SHARPEST_TURN_DEG});
         engagement_ = Engagement{shooterId, targetId, weapon->weapon_id, quantity->value(), speed, WeaponPath()};
+        engagement_->path.popup = popUp->isChecked() ? 1 : 0;
         pathTorpedo_ = 0;
         plot_->setFocus();
         return;
@@ -2963,6 +3089,7 @@ void MainWindow::allocateWeapons() {
             pendingPath_.seeker_at = static_cast<uint8_t>(search->currentData().toInt());
             pendingPath_.seeker_nm = pendingPath_.seeker_at == SEEKER_AT_DISTANCE ? static_cast<float>(searchNm->value()) : 0.0f;
         }
+        pendingPath_.popup = !popUp->isHidden() && popUp->isChecked() ? 1 : 0;
         sendCommand(1, weaponId, targetId);
     } // The server checks each round.
 }

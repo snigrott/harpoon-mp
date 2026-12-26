@@ -616,10 +616,13 @@
       "items": {
         "type": "object",
         "required": [
-          "ship_id",
-          "position"
+          "ship_id"
         ],
         "properties": {
+          "based_on": { "type": "integer", "minimum": 1, "description": "unit_id of the ship or base an aircraft belongs to. Without position, height and speed it starts there on deck (GR-050)." },
+          "aircraft_status": { "enum": ["parked", "armed", "ready"], "description": "Only for an aircraft on deck." },
+          "fuel_pct": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+          "drop_tanks": { "type": "integer", "minimum": 0 },
           "rules_of_engagement": { "$ref": "#/$defs/rules_of_engagement" },
           "follow": {
             "type": "object", "additionalProperties": false, "required": ["units"],

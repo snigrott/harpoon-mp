@@ -1,0 +1,38 @@
+{
+  "facility_id": 999000115,
+  "name": "Kildinstroy",
+  "class_name": "Air Base",
+  "category": "air_base",
+  "operator_country": "Soviet Union",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Base on the Kola Peninsula. Listed as a Soviet base in the Harpoon Classic 97 GIUK tables.",
+  "notes": "Position and runways from Wikipedia. No runway length was found, so only helicopters use it; its height is an estimate. Damage points and aircraft capacity are estimates.",
+  "location": {
+    "latitude": 68.7833,
+    "longitude": 33.1,
+    "elevation_m": 50
+  },
+  "runways_m": [],
+  "game_attributes": {
+    "damage_points": 300,
+    "aircraft_capacity": 40,
+    "helicopter_spots": 4,
+    "game_horizon_category": "high"
+  },
+  "sensors": [
+    {
+      "sensor_id": 264,
+      "quantity": 1,
+      "label": "Tall King C [P-14]"
+    }
+  ],
+  "references": [
+    {
+      "title": "Wikipedia, Kildinstroy",
+      "url": "https://en.wikipedia.org/wiki/Kildinstroy"
+    }
+  ]
+}

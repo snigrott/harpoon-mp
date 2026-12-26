@@ -246,6 +246,9 @@ json track_json(const TrackState& t) {
       {"surface_radar_range_nm",arr(t.surface_radar_range_nm,5)},
       {"active_sonar_range_nm",t.active_sonar_range_nm},{"esm_range_nm",t.esm_range_nm}
     };
+    if(t.has_flight) j["flight"]={{"throttle",t.throttle},{"fuel_state",t.fuel_state},{"fuel_pct",t.fuel_pct},{"fuel_nm",t.fuel_nm},{"endurance_min",t.endurance_min},{"drop_tanks",t.drop_tanks},
+        {"home_id",t.home_id},{"home_nm",t.home_nm},{"returning_to",t.returning_to},{"minimum_kts",t.minimum_kts},{"cruise_kts",t.cruise_kts},{"military_kts",t.military_kts},{"afterburner_kts",t.afterburner_kts}};
+    if(t.air_capacity) j["air_operations"]={{"capacity",t.air_capacity},{"aboard",t.air_aboard},{"helicopter_spots",t.helicopter_spots},{"runway_m",t.runway_m},{"base",bool(t.is_base)}};
     j["sensors"]=json::array();
     for(size_t i=0;i<std::min<size_t>(t.sensor_count,MAX_TRACK_SENSORS);++i){
         const auto&s=t.sensors[i];j["sensors"].push_back({{"id",s.sensor_id},{"family",int(s.family)},
@@ -257,7 +260,7 @@ json track_json(const TrackState& t) {
         const auto&w=t.weapons[i];j["weapons"].push_back({{"id",w.weapon_id},{"type",w.weapon_type},
         {"ammo",w.ammo},{"ready",bool(w.ready)},{"max_ammo",w.max_ammo},{"cooldown_sec",w.cooldown_sec},
         {"range_nm",w.range_nm},{"reach_nm",w.reach_nm},{"limit",int(w.limit)},{"speed_kts",w.speed_kts},{"damage_dp",w.damage_dp},
-        {"bearing_only_launch",bool(w.bearing_only_launch)},{"arc",w.arc},
+        {"bearing_only_launch",bool(w.bearing_only_launch)},{"arc",w.arc},{"waypoints",w.path_points},{"popup",w.popup},
         {"name",safe(w.name,sizeof(w.name))}});
     }
     for(size_t i=0;i<DOCTRINE_FIELDS;++i)j["doctrine"][game_doctrine::fields()[i].key]=t.doctrine.value[i];
@@ -385,7 +388,10 @@ void web_session(Socket fd,const std::string& request,const Config& config) {
             if(decode_snapshot(data,n,snap)&&snapshot_matches_viewer(snap,side)){
               own_ids.clear();json tracks=json::array();
               for(size_t i=0;i<snap.track_count;++i){const auto&t=snap.tracks[i];if(t.solution==ContactSolution::Exact&&t.side==side&&t.id<=UINT32_MAX)own_ids.push_back(static_cast<uint32_t>(t.id));tracks.push_back(track_json(t));}
-              emit({{"type","snapshot"},{"sim_time_sec",snap.sim_time_sec},{"time_rate",snap.time_rate},{"time_rate_wanted",snap.time_rate_wanted},{"map_center_lat",snap.map_center_lat},
+              json aircraft=json::array();
+              for(const auto& a:snap.aircraft)aircraft.push_back({{"id",std::to_string(a.id)},{"host_id",std::to_string(a.host_id)},{"name",a.name},{"class_name",a.class_name},{"status",a.status},
+                {"armed",bool(a.armed)},{"launch_ordered",bool(a.launch_ordered)},{"minutes",a.minutes},{"risk_pct",a.risk_pct},{"host_ready",bool(a.host_ready)}});
+              emit({{"type","snapshot"},{"aircraft",std::move(aircraft)},{"sim_time_sec",snap.sim_time_sec},{"time_rate",snap.time_rate},{"time_rate_wanted",snap.time_rate_wanted},{"map_center_lat",snap.map_center_lat},
                 {"map_center_lon",snap.map_center_lon},{"scenario_depth_m",snap.scenario_depth_m},{"track_count",snap.track_count},
                 {"total_visible_tracks",snap.total_visible_tracks},{"truncated",snap.truncated()},{"tracks",std::move(tracks)}});
             }

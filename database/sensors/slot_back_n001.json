@@ -1,0 +1,45 @@
+{
+  "sensor_id": 622,
+  "name": "Slot Back [N-001 Mech]",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 622,
+    "url": "https://cmano-db.com/sensor/622/"
+  },
+  "description": "Su-27 radar and fire control",
+  "notes": "Maximum range from the CMO record. Radar generation follows the decade it entered service (GR-018). Scan interval and arc are estimates.",
+  "game_attributes": {
+    "max_range_nm": 90,
+    "active": true,
+    "passive": false,
+    "radar_generation": 4,
+    "arc_deg": 120
+  },
+  "source_parameters": {
+    "scan_interval_sec": 2,
+    "max_detection_range_nm": 90,
+    "capabilities": [
+      "air_search",
+      "3d",
+      "fire_control",
+      "weapon_director",
+      "air_tracking",
+      "radar_illumination"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
+    "model_version": "harpoon-mp-radar-v2",
+    "reference_size": "large",
+    "air_detection_range_nm": {
+      "large": 90.0,
+      "medium": 75.0,
+      "small": 53.5,
+      "very_small": 21.5,
+      "stealthy": 6.4
+    },
+    "notes": "Harpoon-MP calculation, not CMO values."
+  }
+}

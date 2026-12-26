@@ -114,6 +114,7 @@ int main() {
         order(1, {1}, 1.0f); CHECK(at(1).following.empty());
         order(1, {987654321987ull}, 1.0f); CHECK(at(1).following.empty());
         // The helicopter stays with the middle of both. That takes it back from the computer.
+        at(10).flight.fuel_nm = at(10).flight.capacity_nm(); // GR-049: it would have to land meanwhile.
         order(10, {1, 2}, 1.0f);
         CHECK(!at(10).computer_commanded && at(10).following.size() == 2);
         run(3600.0);

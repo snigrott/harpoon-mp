@@ -133,7 +133,7 @@
         "waypoints": {
           "type": "integer",
           "minimum": 1,
-          "description": "Course changes a missile can be given before launch, each of up to 90 degrees (GR-036). Omit when none are known."
+          "description": "Course changes a missile can be given before launch, each of up to 90 degrees (GR-051). Omit when none are known."
         },
         "submarine_damage_dp": {
           "type": "number",
@@ -147,10 +147,19 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["to_nm", "damage_dp"],
+            "required": [
+              "to_nm",
+              "damage_dp"
+            ],
             "properties": {
-              "to_nm": {"type": "number", "exclusiveMinimum": 0},
-              "damage_dp": {"type": "number", "minimum": 0}
+              "to_nm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "damage_dp": {
+                "type": "number",
+                "minimum": 0
+              }
             }
           }
         },
@@ -236,6 +245,7 @@
           "enum": [
             "anti_ship",
             "surface_to_air",
+            "air_to_air",
             "dual_role",
             "asw",
             "gun",
@@ -405,7 +415,11 @@
               "maximum": 4,
               "description": "Harpoon V generation of an active-radar seeker. Sets its clutter resistance and, without seeker_range_nm, its reach by target size (GR-015, GR-025)."
             },
-            "activation_range_nm": {"type": "number", "exclusiveMinimum": 0, "description": "Distance from the target at which the seeker switches on and any terminal_profile starts. Omit for a quarter of weapon range, at least 2 nm."},
+            "activation_range_nm": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Distance from the target at which the seeker switches on and any terminal_profile starts. Omit for a quarter of weapon range, at least 2 nm."
+            },
             "seeker_range_nm": {
               "type": [
                 "number",
@@ -531,6 +545,13 @@
           ],
           "exclusiveMinimum": 0,
           "description": "GR-018: deepest target this torpedo can acquire, metres. Omit when unknown (no limit)."
+        },
+        "popup": {
+          "enum": [
+            "selectable",
+            "always"
+          ],
+          "description": "GR-051: climbs and dives in the last miles, by choice before launch or every time. Omit when it cannot."
         }
       }
     },

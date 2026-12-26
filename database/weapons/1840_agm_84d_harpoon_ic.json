@@ -1,0 +1,53 @@
+{
+  "weapon_id": 1840,
+  "name": "AGM-84D Harpoon IC",
+  "category": "missile",
+  "source": {
+    "system": "CMO",
+    "original_id": 1840,
+    "url": "https://cmano-db.com/weapon/1840/"
+  },
+  "description": "Air-launched sea-skimming anti-ship cruise missile",
+  "game_attributes": {
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 3,
+    "max_range_nm": 75,
+    "speed_kts": 561,
+    "damage_dp": 40,
+    "waypoints": 3,
+    "guidance": "Inertial + active radar homing",
+    "role": "anti_ship",
+    "fire_control": {
+      "status": "complete",
+      "launch_solution": "positional",
+      "bearing_only_launch": true,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_radar"
+      ],
+      "confidence": "high",
+      "notes": "INS midcourse navigation with autonomous active-radar terminal seeker. No FCR illumination or continuous target tracking is required after launch. Harpoon V permits BOL for inertial/GPS weapons with terminal homing; NAVAIR confirms active radar terminal guidance."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "active_radar"
+      ],
+      "rf_emission_mode": "active_radar",
+      "rf_emission_activation_phase": "terminal_acquisition",
+      "confidence": "high",
+      "notes": "INS midcourse navigation with autonomous active-radar terminal homing. The missile RF emission begins in the terminal-acquisition phase; the exact activation range/timing is not specified by this record. Generation 3 from the Harpoon V Jumpstart sheet sets its reach and clutter resistance (GR-015, GR-025); it replaces the authored 20.0 nm.",
+      "seeker_generation": 3
+    },
+    "sea_skimmer_capable": true,
+    "radar_signature": "very_small",
+    "flight_altitude_m": 4,
+    "popup": "selectable"
+  },
+  "notes": "The air-launched form of the RGM-84D: same missile without the booster, so its figures are those of record 1912 except the range of 75 nm (138.9 km), from the CMO record. Waypoints as for record 1912: the number, three, comes from a magazine article and is unconfirmed."
+}

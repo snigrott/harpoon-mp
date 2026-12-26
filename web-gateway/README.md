@@ -110,6 +110,7 @@ Gateway to browser:
 - `status`, `join_result`, `snapshot`, `event`, `command_result`, and `error` JSON messages.
 - 64-bit contact/unit handles are strings to avoid JavaScript integer precision loss.
 - Track fields are a stable presentation-oriented subset of the current wire model, including sensor and weapon inventories. Each weapon carries `bearing_only_launch`: a `fire_missile` action with it is accepted against a contact whose `fcs` is `1` (bearing only).
+- Own aircraft have `flight` (throttle, fuel, way home); ships and bases that take aircraft have `air_operations`. `aircraft` in the snapshot lists those aboard. Launching, landing and missile waypoints are ordered from the desktop client.
 
 HTTP health endpoint: `/health`
 

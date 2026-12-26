@@ -1,0 +1,152 @@
+{
+  "aircraft_id": 15,
+  "name": "Foxhound",
+  "national_designation": "MiG-31",
+  "category": "fixed_wing",
+  "operator_country": "Soviet Union",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 15,
+    "database_version": 498,
+    "url": "https://cmano-db.com/aircraft/15/"
+  },
+  "description": "Soviet two-seat long-range interceptor.",
+  "notes": "Weights, engines and equipment from the CMO record for 1982. Wikipedia: 3,000 km/h high and 1,500 km/h low, 35,550 lb of fuel, 25,000 m. Its 3,000 km with two tanks is split here between internal fuel and tanks by weight. Estimates: maneuver rating, runway need, speeds in bands for which no figure was found, and a practical climb rate; the published best climb needs full afterburner at light weight. The gun and the infrared search set are not modelled.",
+  "characteristics": {
+    "crew": 2,
+    "length_m": 22.7,
+    "wingspan_m": 13.5,
+    "height_m": 6.2,
+    "empty_weight_kg": 21825,
+    "max_takeoff_weight_kg": 46200,
+    "max_payload_kg": 5000,
+    "engine_model": "D-30F6",
+    "engine_count": 2,
+    "fuel_kg": 16125,
+    "best_climb_mps": 288
+  },
+  "game_attributes": {
+    "max_speed_kts": 1620,
+    "max_range_nm": 1298,
+    "climb_rate_mps": 50,
+    "max_altitude_ft": 82000,
+    "damage_points": 12,
+    "agility": 3,
+    "radar_signature": "medium",
+    "role": "fighter",
+    "flight": {
+      "engine": "jet",
+      "size": "medium",
+      "maneuver_rating": 2.0,
+      "speeds_kts": {
+        "low": {
+          "cruise": 440,
+          "full_military": 600,
+          "afterburner": 810
+        },
+        "medium": {
+          "cruise": 460,
+          "full_military": 610,
+          "afterburner": 1100
+        },
+        "high": {
+          "cruise": 460,
+          "full_military": 570,
+          "afterburner": 1620
+        }
+      },
+      "cruise_range_nm": 1298,
+      "minimum_speed_kts": 150,
+      "drop_tanks": {
+        "max": 2,
+        "added_range_nm": 161
+      },
+      "runway_m": 1500,
+      "data_quality": "estimated"
+    }
+  },
+  "sensor_fit": [
+    {
+      "model": "Flash Dance [N-007 Zaslon]",
+      "type": "air-to-air fire-control radar",
+      "range_nm": 170.0
+    },
+    {
+      "model": "8TP",
+      "type": "infrared search and track",
+      "range_nm": 80.0
+    },
+    {
+      "model": "SPO-15 Beryoza [L-006]",
+      "type": "radar warning receiver",
+      "range_nm": 120.0
+    },
+    {
+      "model": "SPS-171/172 Sorbtsiya",
+      "type": "defensive jammer"
+    }
+  ],
+  "payload_options": [
+    {
+      "name": "AA-9 Amos [R-33]",
+      "original_id": 1747,
+      "status": "verified"
+    },
+    {
+      "name": "AA-8 Aphid [R-60M]",
+      "original_id": 1897,
+      "status": "verified"
+    },
+    {
+      "name": "AA-6 Acrid D [R-40TD]",
+      "original_id": 147,
+      "status": "verified"
+    },
+    {
+      "name": "GSh-6-23 23 mm gun, 260 rounds",
+      "original_id": null,
+      "status": "unresolved"
+    },
+    {
+      "name": "2500 liter drop tank",
+      "original_id": 849,
+      "status": "verified"
+    }
+  ],
+  "references": [
+    {
+      "title": "CMO database, Foxhound, record 15",
+      "url": "https://cmano-db.com/aircraft/15/"
+    },
+    {
+      "title": "Wikipedia, Mikoyan MiG-31",
+      "url": "https://en.wikipedia.org/wiki/Mikoyan_MiG-31"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 877,
+      "quantity": 1,
+      "label": "Flash Dance [N-007 Zaslon]"
+    },
+    {
+      "sensor_id": 2943,
+      "quantity": 1,
+      "label": "SPO-15 Beryoza [L-006]"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 1747,
+      "label": "AA-9 Amos [R-33]",
+      "quantity": 4,
+      "notes": "Representative load."
+    },
+    {
+      "weapon_id": 1897,
+      "label": "AA-8 Aphid [R-60M]",
+      "quantity": 4,
+      "notes": "Representative load."
+    }
+  ]
+}

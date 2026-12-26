@@ -103,6 +103,18 @@ to take from its mission or side again. `"route_repeat": true` starts the route 
 Instead of a route it may `follow` other units of its side, and `computer` hands it to the computer
 ([GR-045](../rules/GR-045-follow-and-computer-command.md)).
 
+An aircraft may have a home, `based_on`: the `unit_id` of a ship or base of its side. Without a height,
+speed and position it starts there on deck, with `aircraft_status` `parked` (the default), `armed` or
+`ready`. With them it starts in the air. `fuel_pct` (100 by default) and `drop_tanks` say what it carries
+([GR-050](../rules/GR-050-air-operations.md)).
+
+```json
+{"unit_id": 301, "ship_id": 4674, "name": "EAGLE 1", "side": "BLUE", "based_on": 101, "aircraft_status": "ready"}
+```
+
+An air base is a unit whose `ship_id` is a record in `database/facilities/`. Without a `position` it stands where
+its record says ([GR-052](../rules/GR-052-land-bases.md)).
+
 The scenario editor (**Game > Scenario Editor**) writes all of these. Scenarios may be in
 any folder up to three levels below the project; the player's own are in `scenarios/user/`.
 

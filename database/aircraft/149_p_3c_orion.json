@@ -1,0 +1,144 @@
+{
+  "aircraft_id": 149,
+  "name": "P-3C Orion Update III",
+  "category": "fixed_wing",
+  "operator_country": "United States",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 149,
+    "database_version": 498,
+    "url": "https://cmano-db.com/aircraft/149/"
+  },
+  "description": "U.S. Navy maritime patrol aircraft.",
+  "notes": "Weights, engines and equipment from the CMO record for 1986. Wikipedia: cruise 328 kt, patrol 206 kt at 1,500 ft, stall 133 kt, ferry range 4,830 nm, 28,300 ft, 1,950 ft/min. Estimates: maneuver rating, runway need and full-power speeds below high altitude. Sonobuoys and the magnetic detector are not modelled.",
+  "characteristics": {
+    "crew": 10,
+    "length_m": 35.6,
+    "wingspan_m": 30.4,
+    "height_m": 10.3,
+    "empty_weight_kg": 27890,
+    "max_takeoff_weight_kg": 61235,
+    "max_payload_kg": 9070,
+    "engine_model": "T56-A-14",
+    "engine_count": 4,
+    "fuel_kg": 28350
+  },
+  "game_attributes": {
+    "max_speed_kts": 410,
+    "max_range_nm": 4830,
+    "endurance_hours": 12.3,
+    "climb_rate_mps": 9.9,
+    "max_altitude_ft": 28300,
+    "damage_points": 20,
+    "agility": 1,
+    "radar_signature": "large",
+    "role": "maritime_patrol",
+    "flight": {
+      "engine": "propeller",
+      "size": "large",
+      "maneuver_rating": 0.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 206,
+          "full_military": 350
+        },
+        "medium": {
+          "cruise": 328,
+          "full_military": 405
+        },
+        "high": {
+          "cruise": 328,
+          "full_military": 410
+        }
+      },
+      "cruise_range_nm": 4830,
+      "minimum_speed_kts": 133,
+      "runway_m": 1700,
+      "data_quality": "estimated"
+    }
+  },
+  "sensor_fit": [
+    {
+      "model": "AN/APS-115",
+      "type": "surface-search radar",
+      "range_nm": 200.0
+    },
+    {
+      "model": "AN/ALR-66A(V)3",
+      "type": "emitter location receiver",
+      "range_nm": 500.0
+    },
+    {
+      "model": "AN/AAS-36 IRDS",
+      "type": "infrared camera",
+      "range_nm": 30.0
+    },
+    {
+      "model": "AN/ASQ-81(V)1",
+      "type": "magnetic anomaly detector",
+      "range_nm": 1.0
+    },
+    {
+      "model": "AN/ALQ-157",
+      "type": "infrared countermeasure"
+    }
+  ],
+  "payload_options": [
+    {
+      "name": "AGM-84D Harpoon IC",
+      "original_id": 1840,
+      "status": "verified"
+    },
+    {
+      "name": "Mk46 NEARTIP Mod 5",
+      "original_id": 2210,
+      "status": "verified"
+    },
+    {
+      "name": "Mk46 Mod 2",
+      "original_id": 1688,
+      "status": "verified"
+    },
+    {
+      "name": "AN/SSQ-53B, SSQ-77A and SSQ-62B sonobuoys",
+      "original_id": null,
+      "status": "unresolved"
+    }
+  ],
+  "references": [
+    {
+      "title": "CMO database, P-3C Orion Update III, record 149",
+      "url": "https://cmano-db.com/aircraft/149/"
+    },
+    {
+      "title": "Wikipedia, Lockheed P-3 Orion",
+      "url": "https://en.wikipedia.org/wiki/Lockheed_P-3_Orion"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 1493,
+      "quantity": 1,
+      "label": "AN/APS-115"
+    },
+    {
+      "sensor_id": 1522,
+      "quantity": 1,
+      "label": "AN/ALR-66A(V)3"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 1840,
+      "label": "AGM-84D Harpoon IC",
+      "quantity": 2,
+      "notes": "Representative load."
+    },
+    {
+      "weapon_id": 2210,
+      "label": "Mk46 NEARTIP Mod 5",
+      "quantity": 4,
+      "notes": "Representative load."
+    }
+  ]
+}

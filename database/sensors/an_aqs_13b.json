@@ -1,0 +1,35 @@
+{
+  "sensor_id": 2937,
+  "name": "AN/AQS-13B",
+  "category": "sonar",
+  "source": {
+    "system": "CMO",
+    "original_id": 2937,
+    "url": "https://cmano-db.com/sensor/2937/"
+  },
+  "description": "Helicopter dipping sonar, active only.",
+  "game_attributes": {
+    "max_range_nm": 3,
+    "active": true,
+    "passive": false,
+    "bearing_error_deg": 1.0,
+    "sonar": {
+      "generation": 3,
+      "mounting": "all_round",
+      "active_range_nm": 2.9,
+      "active_band": "HF",
+      "data_quality": "estimated"
+    }
+  },
+  "source_parameters": {
+    "scan_interval_sec": 15,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 3,
+    "capabilities": [
+      "submarine_search",
+      "surface_search",
+      "dipping"
+    ]
+  },
+  "notes": "Works only from a hover (GR-022). CMO gives the same maximum range as for the VGS-3, so the estimated game range is the same (tools/sonar_base_ranges.py)."
+}

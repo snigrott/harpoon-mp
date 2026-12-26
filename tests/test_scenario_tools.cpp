@@ -17,6 +17,7 @@ constexpr std::array<int, 3> spectator{1, 0, 0};
 
 const Entity& entity(const Simulation& sim, uint32_t id) {
     for (const auto& e : sim.entities) if (e.id == id) return e;
+    for (const auto& s : sim.aboard) if (s.unit.id == id) return s.unit; // GR-050.
     CHECK(false); return sim.entities.front();
 }
 const game_strategy::Catalog catalog_of_game = game_strategy::Catalog::load(root);
@@ -714,6 +715,20 @@ int main() {
         for (int speed : {1, 2, 3}) { d.begin("speed"); ScenarioDocument::set_speed(*d.unit(ship), speed); }
         d.begin("other"); d.remove(plane);
         CHECK(!d.unit(plane) && d.undo() && d.unit(plane) && d.undo() && d.root() == before && !d.undo() && d.redo() && ScenarioDocument::speed(*d.unit(ship)) == 3.0);
+        // GR-050: on deck an aircraft is where its ship is, and leaves with her.
+        {
+            const auto rest = d.root();
+            const uint32_t helicopter = d.add(catalog.at(7542), "BLUE", 3, 4);
+            CHECK(catalog.at(7542).can_be_based && catalog.at(1769).takes_aircraft && !catalog.at(130).takes_aircraft && catalog.at(999000105).domain == PlatformDomain::Land);
+            d.put_on_deck(*d.unit(helicopter), ship, "ready");
+            CHECK(ScenarioDocument::on_deck(*d.unit(helicopter)) && d.place(*d.unit(helicopter)).x == d.place(*d.unit(ship)).x);
+            d.put_in_air(*d.unit(helicopter));
+            CHECK(!ScenarioDocument::on_deck(*d.unit(helicopter)) && (*d.unit(helicopter))["altitude_m"] == 300.0 && (*d.unit(helicopter))["based_on"] == ship);
+            const uint32_t other = d.copy(ship, 5, 5);
+            d.put_on_deck(*d.unit(helicopter), other, "parked");
+            d.remove(other);
+            CHECK(!d.unit(helicopter) && d.root() == rest);
+        }
         const uint32_t twin = d.copy(ship, 9, 9);
         CHECK(twin != ship && d.place(*d.unit(twin)).x == 9.0 && d.place(*d.unit(ship)).x == 1.23);
     }

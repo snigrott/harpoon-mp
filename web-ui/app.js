@@ -6,7 +6,7 @@ const TRACK_SYMBOL_SCALE=1.15; // Uniform 15% enlargement for all 2525 track sym
 const colors={1:"#4ca9ef",2:"#62c994",3:"#ed6666",0:"#e7c76d"};
 const solutions=["Exact","Bearing only","Passive fix","Radar track","Active sonar"];
 const affiliations=["Unknown","Friendly","Neutral","Hostile"];
-const domains=["Unknown","Surface","Air","Subsurface"];
+const domains=["Unknown","Surface","Air","Subsurface","Air base"];
 const own=t=>t.solution===0&&!t.missile&&t.side===$("side").value.toUpperCase();
 const byId=id=>snapshot?.tracks.find(t=>String(t.id)===String(id));
 // GR-036: 30-degree sectors from the bow. A bearing on an edge belongs to both.

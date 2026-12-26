@@ -1,0 +1,40 @@
+{
+  "sensor_id": 3161,
+  "name": "AN/TPS-43",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 3161,
+    "url": "https://cmano-db.com/sensor/3161/"
+  },
+  "description": "Mobile three-dimensional air-search radar",
+  "notes": "240 nm and 6 turns a minute (Wikipedia, AN/TPS-43). Radar generation follows the decade it entered service (GR-018).",
+  "game_attributes": {
+    "max_range_nm": 240,
+    "active": true,
+    "passive": false,
+    "radar_generation": 3
+  },
+  "source_parameters": {
+    "scan_interval_sec": 10,
+    "max_detection_range_nm": 240,
+    "capabilities": [
+      "air_search",
+      "3d"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
+    "model_version": "harpoon-mp-radar-v2",
+    "reference_size": "large",
+    "air_detection_range_nm": {
+      "large": 240.0,
+      "medium": 200.0,
+      "small": 142.6,
+      "very_small": 57.4,
+      "stealthy": 17.0
+    },
+    "notes": "Harpoon-MP calculation, not CMO values."
+  }
+}

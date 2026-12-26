@@ -56,7 +56,7 @@ QComboBox* choices(QWidget* parent, std::initializer_list<std::pair<const char*,
     return box;
 }
 const char* domain_word(PlatformDomain domain) {
-    return domain == PlatformDomain::Air ? "Aircraft" : domain == PlatformDomain::Subsurface ? "Submarines" : "Ships";
+    return domain == PlatformDomain::Air ? "Aircraft" : domain == PlatformDomain::Subsurface ? "Submarines" : domain == PlatformDomain::Land ? "Air Bases" : "Ships";
 }
 ContactAffiliation affiliation(const QString& side) {
     return side == "BLUE" ? ContactAffiliation::Friendly : side == "RED" ? ContactAffiliation::Hostile : ContactAffiliation::Neutral;
@@ -318,7 +318,7 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     platform_ = new QComboBox(unitForm_);
     platform_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     platform_->setMinimumContentsLength(24);
-    for (const auto domain : {PlatformDomain::Surface, PlatformDomain::Subsurface, PlatformDomain::Air})
+    for (const auto domain : {PlatformDomain::Surface, PlatformDomain::Subsurface, PlatformDomain::Air, PlatformDomain::Land})
         for (const auto& [id, p] : catalog_->platforms)
             if (p.domain == domain) platform_->addItem(QString::fromStdString(p.name), id);
     nationality_ = new QLineEdit(unitForm_);
@@ -334,6 +334,17 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     enginesName_ = new QLabel("Engines", unitForm_);
     loadout_ = new QComboBox(unitForm_);
     loadoutName_ = new QLabel("Payload", unitForm_);
+    base_ = new QComboBox(unitForm_);
+    base_->setToolTip("The ship or base it returns to, and starts from when it is not in the air");
+    baseName_ = new QLabel("Based on", unitForm_);
+    airStart_ = choices(unitForm_, {{"In the air", ""}, {"Parked", "parked"}, {"Armed", "armed"}, {"Ready to launch", "ready"}});
+    startName_ = new QLabel("Starts", unitForm_);
+    fuel_ = new QSpinBox(unitForm_);
+    fuel_->setRange(1, 100);
+    fuel_->setSuffix(" %");
+    fuelName_ = new QLabel("Fuel", unitForm_);
+    tanks_ = new QSpinBox(unitForm_);
+    tanksName_ = new QLabel("Drop tanks", unitForm_);
     const std::initializer_list<std::pair<const char*, const char*>> emcon{{"Active", "active"}, {"Passive", "passive"}, {"Intermittent", "intermittent"}};
     radar_ = choices(unitForm_, emcon);
     sonar_ = choices(unitForm_, emcon);
@@ -362,6 +373,10 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     form->addRow("Speed", speed_);
     form->addRow(enginesName_, engines_);
     form->addRow(loadoutName_, loadout_);
+    form->addRow(baseName_, base_);
+    form->addRow(startName_, airStart_);
+    form->addRow(fuelName_, fuel_);
+    form->addRow(tanksName_, tanks_);
     form->addRow(elevationName_, elevation_);
     form->addRow("Mission", unitMission_);
     form->addRow("Radar", radar_);
@@ -379,13 +394,16 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
         change("nation", [&](Json& u) { if (text.isEmpty()) u.erase("nationality"); else u["nationality"] = text.toStdString(); });
     });
     connect(unitSide_, qOverload<int>(&QComboBox::activated), this, [this, change](int) {
-        change("side", [&](Json& u) { u["side"] = unitSide_->currentData().toString().toStdString(); u.erase("mission"); });
+        change("side", [&](Json& u) { document_->put_in_air(u); u.erase("based_on"); u["side"] = unitSide_->currentData().toString().toStdString(); u.erase("mission"); });
         refreshUnit();
     });
     connect(platform_, qOverload<int>(&QComboBox::activated), this, [this, change](int) {
         change("class", [&](Json& u) {
             const auto before = ScenarioDocument::domain(u, catalog_->platforms);
             const auto& p = catalog_->platforms.at(platform_->currentData().toInt());
+            document_->put_in_air(u);
+            for (const char* key : {"based_on", "fuel_pct", "drop_tanks"}) u.erase(key);
+            if (p.domain == PlatformDomain::Land) for (const char* key : {"route", "route_repeat", "follow", "navigation"}) u.erase(key);
             u["ship_id"] = p.id;
             for (const char* key : {"game_horizon_category", "battery_pct", "snorkeling", "engine_readiness", "controller_id", "loadout"}) u.erase(key); // They belong to the old class.
             // Settings for single sensors belong to the old class.
@@ -405,6 +423,24 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
             if (id == "default") u.erase("loadout"); else u["loadout"] = id;
         });
     });
+    connect(base_, qOverload<int>(&QComboBox::activated), this, [this, change](int) {
+        change("base", [&](Json& u) {
+            const uint32_t host = base_->currentData().toUInt();
+            if (!host) { document_->put_in_air(u); u.erase("based_on"); }
+            else u["based_on"] = host;
+        });
+        refreshUnit();
+    });
+    connect(airStart_, qOverload<int>(&QComboBox::activated), this, [this, change](int) {
+        change("start", [&](Json& u) {
+            const auto status = airStart_->currentData().toString().toStdString();
+            if (status.empty()) document_->put_in_air(u);
+            else if (const uint32_t host = u.value("based_on", 0u)) document_->put_on_deck(u, host, status);
+        });
+        refreshUnit();
+    });
+    connect(fuel_, qOverload<int>(&QSpinBox::valueChanged), this, [change](int v) { change("fuel", [&](Json& u) { if (v == 100) u.erase("fuel_pct"); else u["fuel_pct"] = v; }); });
+    connect(tanks_, qOverload<int>(&QSpinBox::valueChanged), this, [change](int v) { change("tanks", [&](Json& u) { if (v == 0) u.erase("drop_tanks"); else u["drop_tanks"] = v; }); });
     connect(engines_, qOverload<int>(&QComboBox::activated), this, [this, change](int) {
         change("engines", [&](Json& u) {
             const auto state = engines_->currentData().toString().toStdString();
@@ -658,6 +694,7 @@ void ScenarioEditor::refreshPicture() {
     picture.scenario_depth_m = static_cast<float>(number_of(document_->root().value("environment", Json::object()), "water_depth_m", 0));
     picture.tracks.clear();
     for (const auto& unit : document_->units()) {
+        if (ScenarioDocument::on_deck(unit)) continue; // Only in the list: it is where its ship is.
         TrackState t{};
         const auto at = document_->place(unit);
         const QString side = text_of(unit, "side");
@@ -668,6 +705,7 @@ void ScenarioEditor::refreshPicture() {
         t.platform_domain = domain;
         t.is_submarine = domain == PlatformDomain::Subsurface;
         t.is_aircraft = domain == PlatformDomain::Air;
+        t.is_base = domain == PlatformDomain::Land;
         t.x_nm = static_cast<float>(at.x); t.y_nm = static_cast<float>(at.y);
         t.heading_deg = static_cast<float>(ScenarioDocument::course(unit));
         t.speed_kts = static_cast<float>(ScenarioDocument::speed(unit));
@@ -714,7 +752,7 @@ void ScenarioEditor::refreshUnits() {
         const auto& unit = all[static_cast<size_t>(row)];
         const QString side = text_of(unit, "side");
         const auto platform = catalog_->platforms.find(unit["ship_id"].get<int>());
-        const QString type = platform == catalog_->platforms.end() ? "Not in the database" : QString::fromStdString(platform->second.type);
+        const QString type = platform == catalog_->platforms.end() ? "Not in the database" : QString::fromStdString(platform->second.type).replace('_', ' ');
         const QString cells[] = {text_of(unit, "name"), side, type};
         for (int column = 0; column < 3; ++column) {
             auto* item = units_->item(row, column);
@@ -748,8 +786,29 @@ void ScenarioEditor::refreshUnit() {
         const bool layered = domain == PlatformDomain::Subsurface || domain == PlatformDomain::Air;
         elevationName_->setText(domain == PlatformDomain::Air ? "Altitude" : "Depth");
         elevationName_->setVisible(layered);
-        enginesName_->setVisible(domain != PlatformDomain::Air);
-        engines_->setVisible(domain != PlatformDomain::Air);
+        const bool afloat = domain != PlatformDomain::Air && domain != PlatformDomain::Land;
+        const bool deck = ScenarioDocument::on_deck(*unit), based = platform != catalog_->platforms.end() && platform->second.can_be_based;
+        course_->setEnabled(!deck && domain != PlatformDomain::Land);
+        speed_->setEnabled(!deck && domain != PlatformDomain::Land);
+        elevation_->setEnabled(!deck);
+        enginesName_->setVisible(afloat);
+        engines_->setVisible(afloat);
+        for (QWidget* w : std::initializer_list<QWidget*>{baseName_, base_, startName_, airStart_, fuelName_, fuel_}) w->setVisible(based);
+        tanksName_->setVisible(based && platform->second.drop_tanks > 0);
+        tanks_->setVisible(based && platform->second.drop_tanks > 0);
+        base_->clear();
+        base_->addItem("None", 0u);
+        for (const auto& other : document_->units()) {
+            const auto kind = catalog_->platforms.find(other["ship_id"].get<int>());
+            if (kind != catalog_->platforms.end() && kind->second.takes_aircraft && text_of(other, "side") == text_of(*unit, "side"))
+                base_->addItem(text_of(other, "name"), other.value("unit_id", 0u));
+        }
+        base_->setCurrentIndex(std::max(0, base_->findData(unit->value("based_on", 0u))));
+        airStart_->setEnabled(base_->currentIndex() > 0);
+        choose(airStart_, deck ? QString::fromStdString(unit->value("aircraft_status", std::string("parked"))) : QString());
+        fuel_->setValue(static_cast<int>(std::lround(unit->value("fuel_pct", 100.0))));
+        if (based) tanks_->setMaximum(platform->second.drop_tanks);
+        tanks_->setValue(unit->value("drop_tanks", 0));
         choose(engines_, unit->value("engine_readiness", std::string("ready")).c_str());
         elevation_->setVisible(layered);
         loadout_->clear();
@@ -866,7 +925,7 @@ void ScenarioEditor::runChecks() {
         found = document_->check(dataRoot(), catalog_->platforms);
         for (const auto& unit : document_->units()) {
             const auto at = document_->place(unit);
-            if (ScenarioDocument::domain(unit, catalog_->platforms) != PlatformDomain::Air && plot_->onLand({at.x, at.y}))
+            if (ScenarioDocument::domain(unit, catalog_->platforms) != PlatformDomain::Air && ScenarioDocument::domain(unit, catalog_->platforms) != PlatformDomain::Land && plot_->onLand({at.x, at.y}))
                 found.push_back({false, text_of(unit, "name").toStdString() + " starts on land.", unit.value("unit_id", 0u)});
         }
     } catch (const std::exception& problem) { found.push_back({true, problem.what(), 0}); }
@@ -966,9 +1025,9 @@ void ScenarioEditor::chooseNewUnit(bool atPoint, double x, double y) {
     layout->addWidget(buttons);
     const auto show = [&](const QString& words) {
         list->setRowCount(0);
-        for (const auto domain : {PlatformDomain::Surface, PlatformDomain::Subsurface, PlatformDomain::Air})
+        for (const auto domain : {PlatformDomain::Surface, PlatformDomain::Subsurface, PlatformDomain::Air, PlatformDomain::Land})
             for (const auto& [id, p] : catalog_->platforms) {
-                const QString cells[] = {QString::fromStdString(p.name), QString::fromStdString(p.type), QString::fromStdString(p.country)};
+                const QString cells[] = {QString::fromStdString(p.name), QString::fromStdString(p.type).replace('_', ' '), QString::fromStdString(p.country)};
                 if (p.domain != domain || !(cells[0] + " " + cells[1] + " " + cells[2] + " " + domain_word(domain)).contains(words, Qt::CaseInsensitive)) continue;
                 const int row = list->rowCount();
                 list->insertRow(row);

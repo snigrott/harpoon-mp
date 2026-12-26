@@ -1,0 +1,133 @@
+{
+  "aircraft_id": 5,
+  "name": "May",
+  "national_designation": "Il-38",
+  "category": "fixed_wing",
+  "operator_country": "Soviet Union",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 5,
+    "database_version": 498,
+    "url": "https://cmano-db.com/aircraft/5/"
+  },
+  "description": "Soviet Navy maritime patrol aircraft.",
+  "notes": "Weights, engines and equipment from the CMO record for 1982. Wikipedia: 645 km/h, ferry range 7,500 km, 11,000 m, 13 hours. Estimates: maneuver rating, runway need, minimum speed, cruise and full-power speeds below that. Sonobuoys and the magnetic detector are not modelled.",
+  "characteristics": {
+    "crew": 8,
+    "length_m": 39.6,
+    "wingspan_m": 37.4,
+    "height_m": 10.7,
+    "empty_weight_kg": 33700,
+    "max_takeoff_weight_kg": 63500,
+    "engine_model": "AI-20M",
+    "engine_count": 4
+  },
+  "game_attributes": {
+    "max_speed_kts": 348,
+    "max_range_nm": 4050,
+    "endurance_hours": 13,
+    "climb_rate_mps": 5.3,
+    "max_altitude_ft": 36000,
+    "damage_points": 20,
+    "agility": 1,
+    "radar_signature": "large",
+    "role": "maritime_patrol",
+    "flight": {
+      "engine": "propeller",
+      "size": "large",
+      "maneuver_rating": 0.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 216,
+          "full_military": 320
+        },
+        "medium": {
+          "cruise": 300,
+          "full_military": 348
+        },
+        "high": {
+          "cruise": 300,
+          "full_military": 340
+        }
+      },
+      "cruise_range_nm": 4050,
+      "minimum_speed_kts": 150,
+      "runway_m": 1700,
+      "data_quality": "estimated"
+    }
+  },
+  "sensor_fit": [
+    {
+      "model": "Wet Eye [Berkut]",
+      "type": "surface-search radar",
+      "range_nm": 150.0
+    },
+    {
+      "model": "SPO-10 Sirena-3M",
+      "type": "radar warning receiver",
+      "range_nm": 120.0
+    },
+    {
+      "model": "APM-60",
+      "type": "magnetic anomaly detector",
+      "range_nm": 1.0
+    },
+    {
+      "model": "Generic FLIR",
+      "type": "infrared camera",
+      "range_nm": 15.0
+    }
+  ],
+  "payload_options": [
+    {
+      "name": "AT-2M torpedo",
+      "original_id": 1357,
+      "status": "verified"
+    },
+    {
+      "name": "APR-2 Orlan-M",
+      "original_id": 1735,
+      "status": "verified"
+    },
+    {
+      "name": "PLAB-250 depth charge",
+      "original_id": 201,
+      "status": "verified"
+    },
+    {
+      "name": "RGB-1, RGB-2 and RGB-3 sonobuoys",
+      "original_id": null,
+      "status": "unresolved"
+    }
+  ],
+  "references": [
+    {
+      "title": "CMO database, May, record 5",
+      "url": "https://cmano-db.com/aircraft/5/"
+    },
+    {
+      "title": "Wikipedia, Ilyushin Il-38",
+      "url": "https://en.wikipedia.org/wiki/Ilyushin_Il-38"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 867,
+      "quantity": 1,
+      "label": "Wet Eye [Berkut]"
+    },
+    {
+      "sensor_id": 2750,
+      "quantity": 1,
+      "label": "SPO-10 Sirena-3M"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 1357,
+      "label": "AT-2M",
+      "quantity": 2,
+      "notes": "Representative load."
+    }
+  ]
+}

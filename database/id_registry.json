@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000098,
+  "next_id": 999000117,
   "allocated": [
     {
       "id": 999000000,
@@ -741,6 +741,90 @@
       "path": "database/ships/sea_hunter_usv.json",
       "name": "Sea Hunter USV",
       "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000105,
+      "entity_type": "facility",
+      "path": "database/facilities/keflavik.json",
+      "name": "Keflavik",
+      "purpose": "Air base from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000106,
+      "entity_type": "facility",
+      "path": "database/facilities/bergen_flesland.json",
+      "name": "Bergen",
+      "purpose": "Air base from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000107,
+      "entity_type": "facility",
+      "path": "database/facilities/kinloss.json",
+      "name": "Kinloss",
+      "purpose": "Air base from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000108,
+      "entity_type": "facility",
+      "path": "database/facilities/lossiemouth.json",
+      "name": "Lossiemouth",
+      "purpose": "Air base from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000109,
+      "entity_type": "facility",
+      "path": "database/facilities/stornoway.json",
+      "name": "Stornoway",
+      "purpose": "Air base from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000110,
+      "entity_type": "facility",
+      "path": "database/facilities/vagar.json",
+      "name": "Vagar",
+      "purpose": "Air base from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000111,
+      "entity_type": "facility",
+      "path": "database/facilities/orland.json",
+      "name": "Orland",
+      "purpose": "Air base from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000112,
+      "entity_type": "facility",
+      "path": "database/facilities/bodo.json",
+      "name": "Bodo",
+      "purpose": "Air base from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000113,
+      "entity_type": "facility",
+      "path": "database/facilities/andoya.json",
+      "name": "Andoya",
+      "purpose": "Air base from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000114,
+      "entity_type": "facility",
+      "path": "database/facilities/severomorsk_1.json",
+      "name": "Severomorsk-1",
+      "purpose": "Air base from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000115,
+      "entity_type": "facility",
+      "path": "database/facilities/kildinstroy.json",
+      "name": "Kildinstroy",
+      "purpose": "Air base from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000116,
+      "entity_type": "facility",
+      "path": "database/facilities/shonguy.json",
+      "name": "Shonguy",
+      "purpose": "Air base from public facts; no CMO record ID asserted."
     }
   ]
 }

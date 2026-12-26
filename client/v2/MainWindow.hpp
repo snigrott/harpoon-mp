@@ -43,6 +43,7 @@ class OrdersWindow;
 class ScenarioLoader;
 class ScenarioEditor;
 
+class AirOperationsWindow;
 class MainWindow final : public QMainWindow {
     Q_OBJECT
 public:
@@ -138,6 +139,17 @@ private:
     uint32_t pathTorpedo_{0}; // The torpedo the path is for, if it is for one under way.
     WeaponPath pendingPath_{};
     bool pendingSetPath_{false};
+    // GR-049, GR-050.
+    void orderAircraft(uint32_t aircraft, AirOrder order, bool acceptRisk = false, uint32_t base = 0);
+    void showAirOperations(uint32_t host = 0);
+    void refreshFlight(const TrackState* own);
+    void orderThrottle(int which);
+    AirOperationsWindow* airOperations_{nullptr};
+    QWidget* flightRow_{nullptr};
+    QLabel* flightText_{nullptr};
+    std::vector<QPushButton*> throttles_{};
+    QPushButton* returnButton_{nullptr};
+    QPushButton* airButton_{nullptr};
     void postAlert(const staff::Alert& alert);
     void refreshUnitList();
     void showKeyboardShortcuts();
