@@ -12,7 +12,7 @@ A vehicle with a `shore_station` is flown from ashore by satellite. It has a cre
 | State | What it does |
 |---|---|
 | Direct control | Carries out orders at once |
-| Autonomous | Keeps its course or route and reports what it sees. A new route takes effect at once |
+| Autonomous | Keeps its course or route and reports what it sees. A new route takes effect at once, with the orders at its points |
 | Being taken over | A course, speed or altitude order needs the operator, who takes 3 minutes to switch. The order waits. The vehicle flown before goes on by itself |
 | No link | Reports nothing and takes no orders |
 

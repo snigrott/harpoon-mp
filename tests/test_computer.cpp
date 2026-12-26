@@ -303,6 +303,25 @@ int main() {
         CHECK(look({known})); // Lost.
     }
 
+    // A route and following end each other, a stay at a waypoint included (GR-034, GR-045).
+    {
+        Simulation sim; CHECK(sim.load_scenario(scenario.c_str()));
+        Entity& ship = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.id == 2; });
+        CommandPacket follow{}; follow.controlled_id = 2; follow.set_follow = 1; follow.follow_nm = 3.0f; follow.follow_count = 1; follow.follow[0] = 1;
+        const auto order = [&] { sim.queue_command(Side::Blue, follow); sim.tick(0.5); sim.tick(0.5); };
+        order(); CHECK(ship.following.size() == 1);
+        RoutePacket route; route.controlled_id = 2;
+        game_route::insert(route, 0, ship.x_nm, ship.y_nm); game_route::insert(route, 1, ship.x_nm, ship.y_nm + 9);
+        route.orders[0].set_speed = 1; route.orders[0].hold_min = 60; // Lies still.
+        CHECK(sim.order_route(Side::Blue, route) && ship.following.empty()); sim.tick(0.5);
+        CHECK(ship.route_hold_until_sec > 0.0 && *ship.ordered_speed_kts == 0.0);
+        order(); CHECK(ship.route.empty() && ship.route_hold_until_sec < 0.0 && *ship.ordered_speed_kts > 5.0);
+        // The computer may give a route without giving the unit back; a player's takes it back.
+        ship.computer_commanded = true;
+        CHECK(sim.order_route(Side::Blue, route, true) && ship.computer_commanded);
+        CHECK(sim.order_route(Side::Blue, route) && !ship.computer_commanded);
+    }
+
     // GR-034: routes.
     {
         Simulation sim; CHECK(sim.load_scenario(scenario.c_str()));
@@ -329,13 +348,115 @@ int main() {
         CommandPacket turn{}; turn.controlled_id = ship.id; turn.target_heading_deg = 270.0f; turn.target_speed_kts = 20.0f; turn.new_course = 1;
         sim.queue_command(Side::Blue, turn); sim.tick(0.5);
         CHECK(ship.route.empty() && ship.ordered_heading_deg == 270.0);
-        route.append = 1; route.count = 8; CHECK(sim.order_route(Side::Blue, route) && !sim.order_route(Side::Blue, route)); // Full.
-        route.append = 0; route.count = 1; route.x_nm[0] = std::numeric_limits<float>::infinity(); CHECK(!sim.order_route(Side::Blue, route) && ship.route.size() == 8);
+        route.append = 1; route.count = MAX_ROUTE_POINTS; CHECK(sim.order_route(Side::Blue, route) && !sim.order_route(Side::Blue, route)); // Full.
+        route.append = 0; route.count = 1; route.x_nm[0] = std::numeric_limits<float>::infinity(); CHECK(!sim.order_route(Side::Blue, route) && ship.route.size() == MAX_ROUTE_POINTS);
         // A point beside the ship does not make it circle for ever.
         route.count = 1; route.x_nm[0] = static_cast<float>(ship.x_nm + 0.3); route.y_nm[0] = static_cast<float>(ship.y_nm);
         ship.heading_deg = 0.0; CHECK(sim.order_route(Side::Blue, route));
         for (int i = 0; i < 1200 && !ship.route.empty(); ++i) sim.tick(0.5);
         CHECK(ship.route.empty());
+    }
+
+    // GR-034: orders at the points of a route.
+    {
+        Simulation sim; CHECK(sim.load_scenario(scenario.c_str()));
+        Entity& ship = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.side == Side::Blue && e.handles_as_ship() && !e.is_submarine; });
+        for (auto& e : sim.entities) if (e.id != ship.id) e.alive = false; // Nobody to fight.
+        ship.heading_deg = 0.0; ship.speed_kts = 20.0; ship.ordered_speed_kts = 20.0;
+        const double x = ship.x_nm, y = ship.y_nm;
+        const auto run = [&](double seconds, auto&& until) { for (double t = 0; t < seconds; t += 0.5) { if (until()) return true; sim.tick(0.5); } return until(); };
+        const auto shown = [&] { const auto s = sim.build_snapshot(Side::Blue); for (size_t i = 0; i < s.track_count; ++i) if (s.tracks[i].id == ship.id) return s.tracks[i]; return TrackState{}; };
+        const auto put = [](RoutePacket& r, double px, double py) { game_route::insert(r, r.count, px, py); };
+        RoutePacket plan; plan.controlled_id = ship.id;
+        put(plan, x, y + 3); put(plan, x, y + 6); put(plan, x, y + 9);
+        plan.orders[0].set_speed = 1; plan.orders[0].speed_kts = 10.0f; plan.orders[0].radar = EmconModeOrder::Passive;
+        plan.orders[1].radar = EmconModeOrder::Active; plan.orders[1].set_speed = 1; plan.orders[1].hold_min = 20; // Stop and look.
+        CHECK(sim.order_route(Side::Blue, plan));
+        CommandPacket on{}; on.controlled_id = ship.id; on.target_speed_kts = 20.0f; on.emcon_order = EmconModeOrder::Active;
+        sim.queue_command(Side::Blue, on); sim.tick(0.5);
+        CHECK(ship.radar_active && *ship.ordered_speed_kts == 20.0 && ship.route.size() == 3);
+        CHECK(run(1200, [&] { return ship.route.size() == 2; }));
+        CHECK(!ship.radar_active && *ship.ordered_speed_kts == 10.0); // Not before it got there.
+        for (const auto& radar : ship.radars) CHECK(!radar.active_emitting);
+        CHECK(run(2400, [&] { return ship.route_hold_until_sec >= 0.0; }));
+        CHECK(ship.radar_active && *ship.ordered_speed_kts == 0.0 && ship.route.size() == 2 && shown().route_hold_min > 19.0f);
+        const double since = sim.sim_time;
+        // A change further along leaves the stay alone; so does speed for another unit.
+        auto change = game_route::from_track(shown()); change.edit = 1; change.x_nm[1] += 1.0f;
+        CHECK(sim.order_route(Side::Blue, change) && ship.route_hold_until_sec >= 0.0 && *ship.ordered_speed_kts == 0.0);
+        CHECK(run(1300, [&] { return ship.route.size() == 1; }));
+        CHECK(std::abs(sim.sim_time - since - 1200.0) < 2.0 && *ship.ordered_speed_kts == 10.0); // Under way again.
+        CHECK(run(3000, [&] { return ship.route.empty(); }) && ship.routes_finished == 1 && ship.route_passed == 3);
+
+        // Taking away the point it lies at sends it on as well.
+        RoutePacket wait; wait.controlled_id = ship.id;
+        put(wait, ship.x_nm, ship.y_nm); put(wait, ship.x_nm, ship.y_nm + 5);
+        wait.orders[0].set_speed = 1; wait.orders[0].hold_min = 60;
+        CHECK(sim.order_route(Side::Blue, wait)); sim.tick(0.5);
+        CHECK(*ship.ordered_speed_kts == 0.0);
+        auto on_way = game_route::from_track(shown()); on_way.edit = 1; game_route::erase(on_way, 0);
+        CHECK(sim.order_route(Side::Blue, on_way) && *ship.ordered_speed_kts == 10.0 && ship.route.size() == 1);
+        // A new course ends a stay for good: a later route does not change the speed.
+        CHECK(sim.order_route(Side::Blue, wait)); sim.tick(0.5);
+        CommandPacket turn{}; turn.controlled_id = ship.id; turn.target_heading_deg = 90.0f; turn.new_course = 1;
+        sim.queue_command(Side::Blue, turn); sim.tick(0.5); sim.tick(0.5);
+        CHECK(ship.route.empty() && shown().route_hold_min == 0.0f);
+        CHECK(sim.order_route(Side::Blue, on_way) && *ship.ordered_speed_kts == 0.0);
+
+        // Holding with way on circles the point.
+        ship.speed_kts = 15.0; ship.ordered_speed_kts = 15.0;
+        RoutePacket station; station.controlled_id = ship.id;
+        const double cx = ship.x_nm, cy = ship.y_nm + 3;
+        put(station, cx, cy); station.orders[0].hold_min = 120;
+        CHECK(sim.order_route(Side::Blue, station) && run(1500, [&] { return ship.route_hold_until_sec >= 0.0; }));
+        double farthest = 0.0, sailed = 0.0;
+        for (int i = 0; i < 7000; ++i) { sim.tick(1.0); farthest = std::max(farthest, std::hypot(ship.x_nm - cx, ship.y_nm - cy)); sailed += ship.speed_kts / 3600.0; }
+        CHECK(farthest < 3.0 && sailed > 25.0 && ship.route.size() == 1);
+
+        // A repeated route goes round, orders and all. An edit based on an older picture
+        // does not send the unit back to a point it has just passed.
+        RoutePacket patrol; patrol.controlled_id = ship.id; patrol.loop = 1;
+        put(patrol, cx, cy + 5); put(patrol, cx + 5, cy + 5); put(patrol, cx + 5, cy);
+        CHECK(sim.order_route(Side::Blue, patrol));
+        const auto old_picture = game_route::from_track(shown());
+        CHECK(run(4000, [&] { return static_cast<uint8_t>(ship.route_passed - old_picture.based_on) == 1; }));
+        auto edited = old_picture; edited.edit = 1; edited.orders[2].hold_min = 1;
+        CHECK(sim.order_route(Side::Blue, edited) && ship.route_loop && ship.route.size() == 3);
+        CHECK(ship.route[0].x_nm == edited.x_nm[1] && ship.route[1].orders.hold_min == 1 && ship.route[2].y_nm == edited.y_nm[0]);
+        const uint8_t finished = ship.routes_finished, passed = ship.route_passed;
+        CHECK(run(20000, [&] { return static_cast<uint8_t>(ship.route_passed - passed) == 7; }) && ship.routes_finished == finished);
+
+        // Refused: too small to repeat, or orders out of range.
+        RoutePacket bad; bad.controlled_id = ship.id; bad.loop = 1; put(bad, cx, cy); put(bad, cx + 0.5, cy);
+        CHECK(!sim.order_route(Side::Blue, bad));
+        bad.loop = 0; bad.orders[0].speed_kts = std::numeric_limits<float>::quiet_NaN(); CHECK(!sim.order_route(Side::Blue, bad));
+        bad.orders[0] = {}; bad.orders[0].speed_kts = -5.0f; CHECK(!sim.order_route(Side::Blue, bad));
+        bad.orders[0] = {}; bad.orders[0].radar = static_cast<EmconModeOrder>(5); CHECK(!sim.order_route(Side::Blue, bad));
+        bad.orders[0] = {}; bad.orders[0].hold_min = 2000; CHECK(!sim.order_route(Side::Blue, bad));
+        CHECK(ship.route.size() == 3);
+
+        // The bridge gives speed orders, so without it only the sensors obey.
+        RoutePacket dark; dark.controlled_id = ship.id; put(dark, ship.x_nm, ship.y_nm); put(dark, ship.x_nm, ship.y_nm + 9);
+        dark.orders[0].set_speed = 1; dark.orders[0].speed_kts = 5.0f; dark.orders[0].radar = EmconModeOrder::Passive;
+        CHECK(sim.order_route(Side::Blue, dark));
+        const double kept = *ship.ordered_speed_kts;
+        ship.damage.bridge_out = true; ship.damage.bridge_out_until_sec = 1e9; sim.tick(0.5);
+        CHECK(ship.route.size() == 1 && *ship.ordered_speed_kts == kept && !ship.radar_active);
+    }
+    // A submarine changes depth and uses its sonar at a point.
+    {
+        Simulation sim; CHECK(sim.load_scenario((std::string(HARPOON_SOURCE_DIR) + "/scenarios/kilo_patrol.json").c_str()));
+        Entity& boat = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.is_submarine; });
+        for (auto& e : sim.entities) if (e.id != boat.id) e.alive = false;
+        boat.speed_kts = 5.0; boat.ordered_speed_kts = 5.0;
+        RoutePacket plan; plan.controlled_id = boat.id;
+        game_route::insert(plan, 0, boat.x_nm, boat.y_nm); game_route::insert(plan, 1, boat.x_nm, boat.y_nm + 9);
+        plan.orders[0].set_elevation = 1; plan.orders[0].elevation_m = -120.0f; plan.orders[0].sonar = EmconModeOrder::Active;
+        CHECK(sim.order_route(boat.side, plan)); sim.tick(0.5);
+        CHECK(boat.route.size() == 1 && boat.vertical.ordered_elevation_m && *boat.vertical.ordered_elevation_m == -120.0);
+        bool active = false;
+        for (const auto& sonar : boat.sonars) { active = active || sonar.active_emitting; CHECK(sonar.active_capable || !sonar.active_emitting); }
+        CHECK(active && !boat.radar_active);
     }
 
     // Holds fire while somebody else is near the target, or nobody is identified.
@@ -406,6 +527,18 @@ int main() {
         CHECK(routes.size() == 1 && routes[0].count == 1 && routes[0].x_nm[0] == 40 && routes[0].controlled_id == 1);
         ComputerCommander n;
         n.protect(picture(10, {ship, torpedo}));
+        // Its orders and the repeat come back with it. One that lay still at a
+        // waypoint gets its speed back, or it would never return there.
+        ComputerCommander w; auto waiting = routed; waiting.ordered_speed_kts = waiting.speed_kts = 12;
+        waiting.route_loop = 1; waiting.route_orders[0].hold_min = 30; waiting.route_orders[0].set_speed = 1;
+        CHECK(w.protect(picture(0, {waiting})).empty());
+        waiting.ordered_speed_kts = waiting.speed_kts = 0; waiting.route_hold_min = 25;
+        CHECK(!w.protect(picture(10, {waiting, torpedo})).empty());
+        auto fled = away; fled.route_count = 0;
+        w.take_routes();
+        std::vector<CommandPacket> back;
+        double when = 20; for (; when < 3000 && back.empty() ; when += 10) { auto o = w.protect(picture(when, {fled})); if (auto r2 = w.take_routes(); !r2.empty()) { CHECK(r2[0].loop == 1 && r2[0].orders[0].hold_min == 30); back = o; } }
+        CHECK(!back.empty() && back.back().target_speed_kts == 12.0f);
         auto rerouted = away; rerouted.route_count = 1;
         CHECK(n.protect(picture(20, {rerouted, torpedo})).empty());
         ComputerCommander e;

@@ -8,6 +8,7 @@
 #include "game_damage.hpp"
 #include "game_doctrine.hpp"
 #include "game_strategy.hpp"
+#include "game_route.hpp"
 #include "game_vertical_motion.hpp"
 #include "game_visual.hpp"
 #include "game_submarine_battery.hpp"
@@ -166,8 +167,12 @@ struct Entity {
     // GR-033. Without an order the unit keeps its course and speed.
     std::optional<double> ordered_heading_deg, ordered_speed_kts;
     bool astern = false; // speed_kts is never negative.
-    std::vector<std::pair<double, double>> route; // GR-034: points still ahead.
-    uint8_t routes_finished = 0;
+    struct RoutePoint { double x_nm = 0.0, y_nm = 0.0; RouteOrders orders{}; };
+    std::vector<RoutePoint> route; // GR-034: points still ahead.
+    bool route_loop = false;
+    uint8_t routes_finished = 0, route_passed = 0;
+    double route_hold_until_sec = -1.0;      // Staying at the first point; negative when not.
+    std::optional<double> route_resume_kts;  // Speed to take up again after a stop there.
     std::vector<uint32_t> following; // GR-045: own units, and contacts as this side knows them.
     double follow_nm = 0.0;
     bool computer_commanded = false;  // While a player commands the rest of the side.
@@ -1060,11 +1065,11 @@ public:
     // GR-034: true when the route was accepted.
     bool order_route(Side side, const RoutePacket& order, bool by_computer = false) {
         Entity* unit = order.protocol_version == NETWORK_PROTOCOL_VERSION && order.count <= MAX_ROUTE_POINTS &&
-            order.append <= 1 ? find_by_id(order.controlled_id) : nullptr;
+            order.append <= 1 && order.loop <= 1 && order.edit <= 1 ? find_by_id(order.controlled_id) : nullptr;
         if (!unit || !unit->alive || unit->is_missile || unit->side != side) return false;
         for (size_t i = 0; i < order.count; ++i)
             if (!std::isfinite(order.x_nm[i]) || !std::isfinite(order.y_nm[i]) ||
-                std::hypot(order.x_nm[i], order.y_nm[i]) > 10000.0) return false;
+                std::hypot(order.x_nm[i], order.y_nm[i]) > 10000.0 || !game_route::valid(order.orders[i])) return false;
         if (unit->damage.bridge_out) {
             log_event("HELM REJECTED: [%s] %s bridge is out of action", side_str(side), unit->name);
             return false;
@@ -1078,15 +1083,34 @@ public:
             log_event("HELM REJECTED: [%s] %s route is full", side_str(side), unit->name);
             return false;
         }
-        if (!order.append) unit->route.clear();
+        if (order.loop && !order.append && !game_route::can_repeat(order)) {
+            log_event("HELM REJECTED: [%s] %s route is too small to repeat", side_str(side), unit->name);
+            return false;
+        }
+        std::vector<Entity::RoutePoint> next;
+        if (order.append) next = unit->route;
+        for (size_t i = 0; i < order.count; ++i) next.push_back({order.x_nm[i], order.y_nm[i], order.orders[i]});
+        const bool loop = order.append && !unit->route.empty() ? unit->route_loop : order.loop && !order.append;
+        if (order.edit && !order.append)
+            for (uint8_t passed = static_cast<uint8_t>(unit->route_passed - order.based_on); passed && !next.empty(); --passed) {
+                if (loop) next.push_back(next.front());
+                next.erase(next.begin());
+            }
+        // A stay goes on unless its point was changed.
+        const bool same = !next.empty() && !unit->route.empty() && next.front().x_nm == unit->route.front().x_nm &&
+            next.front().y_nm == unit->route.front().y_nm && game_route::same(next.front().orders, unit->route.front().orders);
+        if (!same) end_hold(*unit, !next.empty() && !unit->route.empty());
+        unit->route = std::move(next);
+        unit->route_loop = loop;
         unit->ramming_id = 0; unit->following.clear();
         if (!by_computer) set_computer_command(*unit, false);
-        for (size_t i = 0; i < order.count; ++i) unit->route.emplace_back(order.x_nm[i], order.y_nm[i]);
         if (unit->handles_as_ship() && !unattended.contains(side)) {
             double x = unit->x_nm, y = unit->y_nm;
-            for (const auto& [next_x, next_y] : unit->route) {
-                if (shore_between(x, y, next_x, next_y)) { tell_damage(*unit, "HELM", "the route crosses land"); break; }
-                x = next_x; y = next_y;
+            auto legs = unit->route;
+            if (loop && !legs.empty()) legs.push_back(legs.front());
+            for (const auto& point : legs) {
+                if (shore_between(x, y, point.x_nm, point.y_nm)) { tell_damage(*unit, "HELM", "the route crosses land"); break; }
+                x = point.x_nm; y = point.y_nm;
             }
         }
         return true;
@@ -1202,9 +1226,16 @@ public:
     // Steers for the next point. A ship needs room to turn, so it counts as there
     // once it is within its turning radius, or has the point abeam near by.
     void follow_route(Entity& e, double dt_sec) {
+        if (e.route.empty()) return end_hold(e, false); // Ended by a new course, for example.
         if (e.unmanned.lost) return; // GR-043: it does not know where it is.
-        while (!e.route.empty()) {
-            const double dx = e.route.front().first - e.x_nm, dy = e.route.front().second - e.y_nm;
+        if (e.route_hold_until_sec >= 0.0) {
+            if (sim_time < e.route_hold_until_sec) return circle_point(e);
+            end_hold(e, true);
+            pass_point(e);
+        }
+        // Once round at most: a repeated route never runs out of points.
+        for (size_t left = e.route.size(); left > 0 && !e.route.empty(); --left) {
+            const double dx = e.route.front().x_nm - e.x_nm, dy = e.route.front().y_nm - e.y_nm;
             const double range = std::hypot(dx, dy), step = e.speed_kts * dt_sec / 3600.0;
             double radius = 0.0;
             if (e.handles_as_ship())
@@ -1218,11 +1249,89 @@ public:
                 else e.heading_deg = course;
                 return;
             }
-            e.route.erase(e.route.begin());
-            if (!e.route.empty()) continue;
-            ++e.routes_finished;
-            tell_damage(e, "HELM", "end of the route, holding course");
+            carry_out_point(e);
+            if (e.route_hold_until_sec >= 0.0) return;
+            pass_point(e);
         }
+    }
+
+    void pass_point(Entity& e) {
+        ++e.route_passed;
+        if (e.route_loop) { std::rotate(e.route.begin(), e.route.begin() + 1, e.route.end()); return; }
+        e.route.erase(e.route.begin());
+        if (!e.route.empty()) return;
+        ++e.routes_finished;
+        tell_damage(e, "HELM", "end of the route, holding course");
+    }
+
+    // The orders planned for the point just reached. They are the unit's own, so an
+    // unmanned vehicle needs no operator for them (GR-043).
+    void carry_out_point(Entity& e) {
+        const RouteOrders planned = e.route.front().orders;
+        if (!game_route::any(planned)) return;
+        if (!e.unmanned.fitted || e.unmanned.link)
+            tell_damage(e, "HELM", "at its waypoint: " + game_route::describe(planned, e.vertical.domain == OperatingDomain::Air));
+        if ((planned.set_speed || planned.set_elevation) && e.damage.bridge_out)
+            log_event("HELM REJECTED: [%s] %s bridge is out of action", side_str(e.side), e.name);
+        else {
+            if (planned.set_speed) {
+                const double before = e.handles_as_ship() ? e.ordered_speed_kts.value_or(e.speed_kts) : e.speed_kts;
+                if (planned.hold_min && planned.speed_kts <= 0.0f && before > 0.0) e.route_resume_kts = before;
+                set_route_speed(e, planned.speed_kts);
+            }
+            CommandPacket order{};
+            order.set_elevation = planned.set_elevation;
+            order.target_elevation_m = planned.elevation_m;
+            apply_vertical_order(e, order); // Also lowers a mast that the new speed would damage.
+        }
+        order_emcon(e, DoctrineField::Radar, planned.radar);
+        order_emcon(e, DoctrineField::Sonar, planned.sonar);
+        if (planned.hold_min) e.route_hold_until_sec = sim_time + planned.hold_min * 60.0;
+    }
+
+    // GR-044: the unit's own from now on, above its mission and side, until told to
+    // follow them again.
+    void order_emcon(Entity& e, DoctrineField field, EmconModeOrder order) {
+        if (order == EmconModeOrder::Preserve) return;
+        const uint32_t bit = doctrine_bit(field);
+        if (order == EmconModeOrder::Follow) {
+            e.doctrine_own &= ~bit;
+            e.doctrine[field] = game_doctrine::inherited(field, orders_for(e.side, e.mission), side_doctrine[e.side], e.is_submarine);
+        } else {
+            e.doctrine_own |= bit;
+            e.doctrine[field] = static_cast<uint8_t>(static_cast<uint8_t>(order) - 1);
+        }
+        const auto mode = static_cast<EmconMode>(e.doctrine[field]);
+        if (field == DoctrineField::Radar) { set_radar_emcon(e, mode, true); e.radar_followed = mode; }
+        else { set_sonar_emcon(e, mode, true); e.sonar_followed = mode; }
+    }
+
+    void set_route_speed(Entity& e, double knots) {
+        if (!e.handles_as_ship()) { e.speed_kts = std::clamp(knots, 0.0, e.max_speed_kts); return; }
+        CommandPacket order{};
+        order.target_heading_deg = static_cast<float>(e.ordered_heading_deg.value_or(e.heading_deg));
+        order.target_speed_kts = static_cast<float>(knots);
+        apply_helm_order(e, order);
+    }
+
+    void end_hold(Entity& e, bool resume) {
+        const auto speed = std::exchange(e.route_resume_kts, std::nullopt);
+        e.route_hold_until_sec = -1.0;
+        // Not when somebody has ordered another speed since.
+        if (resume && speed && !e.damage.bridge_out && (e.handles_as_ship() ? e.ordered_speed_kts.value_or(e.speed_kts) : e.speed_kts) == 0.0)
+            set_route_speed(e, *speed);
+    }
+
+    // Keeps going round the point, at a distance it can turn in.
+    void circle_point(Entity& e) {
+        if (e.speed_kts < 0.5 || e.astern) return;
+        double radius = 1.0;
+        if (e.handles_as_ship())
+            radius = std::max(radius, 2.0 * units::m_to_nm(game_ship_handling::turning(e.hull(), e.submerged(), false).advance_yd * game_ship_handling::YARD_M));
+        const double dx = e.route.front().x_nm - e.x_nm, dy = e.route.front().y_nm - e.y_nm;
+        const double course = std::fmod(std::atan2(dx, dy) / game_esm::rad + 90.0 * std::min(1.5, radius / std::max(0.01, std::hypot(dx, dy))) + 360.0, 360.0);
+        if (e.handles_as_ship()) e.ordered_heading_deg = course;
+        else e.heading_deg = course;
     }
 
     // GR-033: the helm answers over time.
@@ -2808,7 +2917,11 @@ public:
                         const double x = point.at("x_nm").get<double>(), y = point.at("y_nm").get<double>();
                         if (!std::isfinite(x) || !std::isfinite(y) || std::hypot(x, y) > game_strategy::MAX_COORDINATE_NM)
                             throw std::runtime_error("route point out of range for unit " + name);
-                        ent.route.emplace_back(x, y);
+                        ent.route.push_back({x, y, game_route::read(point)});
+                    }
+                    if (unit.value("route_repeat", false)) {
+                        if (!game_route::can_repeat(ent.route)) throw std::runtime_error("route is too small to repeat for unit " + name);
+                        ent.route_loop = true;
                     }
                 }
                 if (unit.contains("mission")) {
@@ -4344,7 +4457,7 @@ public:
         const double wanted = e.ordered_heading_deg.value_or(e.heading_deg);
         double reach = ground::lookout_nm(e.speed_kts);
         if (!e.route.empty()) // Land beyond the next point does not matter yet.
-            reach = std::min(reach, std::max(1.0, std::hypot(e.route.front().first - e.x_nm, e.route.front().second - e.y_nm)));
+            reach = std::min(reach, std::max(1.0, std::hypot(e.route.front().x_nm - e.x_nm, e.route.front().y_nm - e.y_nm)));
         const double course = ground::clear_course(e.heading_deg, wanted, reach, e.lookout_side,
             [&](double way, double nm) { return sea_room_nm(e.x_nm, e.y_nm, way, nm); });
         e.lookout_course_deg = e.lookout_side || course != wanted ? course : -1.0;
@@ -5390,10 +5503,15 @@ private:
                     t.engine_readiness = static_cast<uint8_t>(e.readiness);
                     t.underway_min = static_cast<float>(e.underway_at_sec >= 0.0 ? std::max(1.0, (e.underway_at_sec - sim_time) / 60.0) : 0.0);
                     t.joined = !e.joined_id ? 0 : e.joined_as_striker ? 2 : 1;
-                    for (const auto& [x, y] : e.route) {
+                    t.route_loop = e.route_loop && !e.route.empty() ? 1 : 0;
+                    t.route_passed = e.route_passed;
+                    if (!e.route.empty() && e.route_hold_until_sec >= 0.0)
+                        t.route_hold_min = static_cast<float>(std::max(0.01, (e.route_hold_until_sec - sim_time) / 60.0));
+                    for (const auto& point : e.route) {
                         if (t.route_count == MAX_ROUTE_POINTS) break;
-                        t.route_x_nm[t.route_count] = static_cast<float>(x);
-                        t.route_y_nm[t.route_count++] = static_cast<float>(y);
+                        t.route_x_nm[t.route_count] = static_cast<float>(point.x_nm);
+                        t.route_y_nm[t.route_count] = static_cast<float>(point.y_nm);
+                        t.route_orders[t.route_count++] = point.orders;
                     }
                 }
                 t.missile_estimated_impact_sec = -1.0f;

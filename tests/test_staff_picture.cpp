@@ -146,6 +146,27 @@ static void test_navigation() {
     CHECK(staff::travel_minutes(10, 0) < 0.0);
 }
 
+static void test_route_times() {
+    TrackState ship{};
+    ship.ordered_speed_kts = 20.0f; ship.speed_kts = 5.0f; ship.speed_limit_kts = 25.0f;
+    RoutePacket route;
+    for (int i = 1; i <= 4; ++i) game_route::insert(route, route.count, 0.0, 10.0 * i);
+    route.orders[0].set_speed = 1; route.orders[0].speed_kts = 60.0f;                       // More than it can make.
+    route.orders[1].set_speed = 1; route.orders[1].hold_min = 20;                           // Lies still, then on as before.
+    route.orders[2].set_speed = 1;                                                          // Stops for good.
+    const auto times = staff::route_minutes(ship, 0.0, 0.0, route);
+    CHECK(times.size() == 4 && std::abs(times[0] - 30.0) < 0.01 && std::abs(times[1] - 54.0) < 0.01);
+    CHECK(std::abs(times[2] - 98.0) < 0.01 && times[3] < 0.0);
+    ship.ordered_speed_kts = ship.speed_kts = 0.0f;
+    CHECK(staff::route_minutes(ship, 0.0, 0.0, route)[0] < 0.0);
+
+    // Taking out and putting in points keeps the orders with their points.
+    game_route::erase(route, 0);
+    CHECK(route.count == 3 && uint16_t{route.orders[0].hold_min} == 20 && game_route::insert(route, 1, 5.0, 5.0));
+    CHECK(route.count == 4 && !game_route::any(route.orders[1]) && route.orders[2].set_speed == 1);
+    CHECK(game_route::describe(route.orders[0], false) == "stop, hold 20 min");
+}
+
 static void test_unit_order() {
     SnapshotPacket snapshot;
     add(snapshot, 70, "SKUNK-002", ContactSolution::RadarTrack);
@@ -169,6 +190,7 @@ int main() {
     test_inbound_threats();
     test_event_alerts();
     test_navigation();
+    test_route_times();
     test_unit_order();
     std::puts("staff picture tests passed");
 }

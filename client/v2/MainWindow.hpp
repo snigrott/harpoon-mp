@@ -112,6 +112,7 @@ private:
     void beginPlotCourse();
     void addWaypoint(double xNm, double yNm);
     void clearRoute();
+    void sendRoute(const RoutePacket& route);
     void emergencyBlow();
     void crashDive();
     void callUp();
@@ -218,6 +219,7 @@ private:
     SwitchOrder pendingLinkJammer_{SwitchOrder::Preserve};
     HelmMode pendingHelm_{HelmMode::Preserve};
     bool pendingCourse_{false};
+    bool pendingSpeed_{false};
     bool pendingBlow_{false};
     bool pendingCrashDive_{false};
     bool pendingCallUp_{false};

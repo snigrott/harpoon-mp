@@ -1,4 +1,5 @@
 #include "MainWindow.hpp"
+#include "RouteEditor.hpp"
 #include "game_unmanned.hpp"
 #include "Theme.hpp"
 #include "PanelSection.hpp"
@@ -446,7 +447,7 @@ void MainWindow::buildInterface() {
     ordersMenu->addSeparator();
     command(ordersMenu, "Set Speed…", {QKeySequence("F2"), QKeySequence("Ctrl+2")}, [this] { askSpeed(); });
     addSpeedItems(ordersMenu->addMenu("Speed"));
-    command(ordersMenu, "Plot Course on Map", {QKeySequence("F3"), QKeySequence("Ctrl+3")},
+    command(ordersMenu, "Draw Route on Map", {QKeySequence("F3"), QKeySequence("Ctrl+3")},
             [this] { beginPlotCourse(); });
     command(ordersMenu, "Set Course…", {QKeySequence("Shift+F3")}, [this] { askCourse(); });
     command(ordersMenu, "Clear Route", {}, [this] { clearRoute(); });
@@ -560,12 +561,22 @@ void MainWindow::buildInterface() {
         }
     });
     connect(plot_, &TacticalPlotWidget::toolChanged, this, [this](MapTool tool) {
-        toolLabel_->setText(tool == MapTool::PlotCourse ? "PLOT COURSE: click a destination, or Shift+click several for a route. Esc to finish"
+        toolLabel_->setText(tool == MapTool::PlotCourse ? "DRAW ROUTE: click each waypoint, Backspace takes one back. Double-click, right-click, Enter or Esc to finish"
             : tool == MapTool::Measure ? "MEASURE: click start and end, Esc to cancel" : QString());
         toolLabel_->setVisible(tool != MapTool::Select);
     });
     connect(plot_, &TacticalPlotWidget::coursePlotted, this, &MainWindow::orderCourseTo);
-    connect(plot_, &TacticalPlotWidget::waypointPlotted, this, &MainWindow::addWaypoint);
+    connect(plot_, &TacticalPlotWidget::routePlotted, this, &MainWindow::sendRoute);
+    // Queued: a dialog must not open inside the map's mouse event.
+    connect(plot_, &TacticalPlotWidget::waypointActivated, this, [this](int index) {
+        const TrackState* own = canCommand() ? findTrack(controlledId_) : nullptr;
+        if (own) route_editor::askOrders(this, TrackState(*own), static_cast<size_t>(index), [this](const RoutePacket& route) { sendRoute(route); });
+    }, Qt::QueuedConnection);
+    connect(plot_, &TacticalPlotWidget::waypointMenuRequested, this, [this](int index, const QPoint& at) {
+        const TrackState* own = findTrack(controlledId_);
+        if (own) route_editor::showMenu(this, TrackState(*own), static_cast<size_t>(index), at, canCommand(),
+            [this](const RoutePacket& route) { sendRoute(route); }, [this](const RoutePacket& kept) { plot_->startRoute(kept); plot_->setFocus(); });
+    });
 
     auto* panelsMenu = new QMenu("&Panels", this);
     for (auto* group : {&lowerPanels_, &upperPanels_})
@@ -796,7 +807,7 @@ void MainWindow::buildInterface() {
     connect(heading_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             [this](double) { pendingCourse_ = true; if (syncedOrders_) sendCommand(); });
     connect(speed_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-            [this](double) { if (syncedOrders_) sendCommand(); });
+            [this](double) { pendingSpeed_ = true; if (syncedOrders_) sendCommand(); });
     connect(helm_, qOverload<int>(&QComboBox::activated), this, [this](int) {
         pendingHelm_ = static_cast<HelmMode>(helm_->currentData().toInt());
         sendCommand();
@@ -1560,7 +1571,10 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         warnings << (own->underway_min > 0.0f ? QString("GETTING UNDERWAY: engines ready in about %1 min").arg(std::ceil(own->underway_min), 0, 'f', 0)
             : own->engine_readiness == 1 ? QString("ENGINES COLD: order a speed to get underway") : QString("IN-PORT STEAMING: order a speed to raise full steam"));
     if (own->joined) warnings << (own->joined == 2 ? "STUCK in another vessel: order astern for 3 minutes to pull clear" : "HELD FAST by another vessel");
-    if (own->route_count) warnings << QString("On a route, %1 point%2 to go").arg(own->route_count).arg(own->route_count == 1 ? "" : "s");
+    if (own->route_count && own->route_hold_min > 0.0f)
+        warnings << QString("Holding at its waypoint, %1 min left").arg(std::ceil(own->route_hold_min), 0, 'f', 0);
+    else if (own->route_loop) warnings << QString("On a repeated route of %1 points").arg(own->route_count);
+    else if (own->route_count) warnings << QString("On a route, %1 point%2 to go").arg(own->route_count).arg(own->route_count == 1 ? "" : "s");
     unitWarning_->setText(warnings.join(", "));
     unitWarning_->setVisible(!warnings.isEmpty());
 
@@ -1589,6 +1603,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     const bool blow = std::exchange(pendingBlow_, false);
     const bool crashDive = std::exchange(pendingCrashDive_, false);
     const bool callUp = std::exchange(pendingCallUp_, false);
+    const bool newSpeed = std::exchange(pendingSpeed_, false);
     const bool ram = std::exchange(pendingRam_, false);
     const auto follow = std::exchange(pendingFollow_, std::nullopt);
     const auto computer = std::exchange(pendingComputer_, SwitchOrder::Preserve);
@@ -1605,7 +1620,11 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     CommandPacket command{};
     command.controlled_id = controlledId_;
     command.target_heading_deg = static_cast<float>(heading_->value());
-    command.target_speed_kts = static_cast<float>(speed_->value());
+    // The panel can be behind while its field has the focus, and a waypoint may have
+    // changed the speed since: only an order for speed takes it from there.
+    const TrackState* own = findTrack(controlledId_);
+    const bool panel = newSpeed || !own || (lastOrder_.isValid() && lastOrder_.elapsed() <= 1500);
+    command.target_speed_kts = panel ? static_cast<float>(speed_->value()) : own->ordered_speed_kts;
     command.set_elevation = elevation ? 1 : 0;
     command.target_elevation_m = elevation.value_or(0.0f);
     command.mast_order = mast;
@@ -2180,11 +2199,12 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
     }
     if (own && !track->is_missile) {
         QMenu* movement = menu.addMenu("Course and Speed");
-        connect(movement->addAction("Plot Course on Map"), &QAction::triggered, this, [this] { beginPlotCourse(); });
+        connect(movement->addAction("Draw Route on Map"), &QAction::triggered, this, [this] { beginPlotCourse(); });
         connect(movement->addAction("Set Course…"), &QAction::triggered, this, [this] { askCourse(); });
         QAction* clear = movement->addAction("Clear Route");
         clear->setEnabled(track->route_count > 0);
         connect(clear, &QAction::triggered, this, [this] { clearRoute(); });
+        route_editor::addRepeatItem(*movement, *track, [this](const RoutePacket& route) { sendRoute(route); });
         QMenu* followed = menu.addMenu("Follow");
         addFollowItems(followed, *track);
         followed->setEnabled(canCommand());
@@ -2420,7 +2440,8 @@ void MainWindow::beginPlotCourse() {
         statusBar()->showMessage("No ship under command", 3000);
         return;
     }
-    plot_->setTool(MapTool::PlotCourse);
+    if (plot_->tool() == MapTool::PlotCourse) plot_->setTool(MapTool::Select); // The key again finishes it.
+    else plot_->startRoute();
     plot_->setFocus();
 }
 
@@ -2471,6 +2492,20 @@ void MainWindow::addWaypoint(double xNm, double yNm) {
     route.y_nm[0] = static_cast<float>(yNm);
     if (sendPacket(&route, sizeof(route), "Waypoint not sent"))
         statusBar()->showMessage(QString("%1: waypoint added").arg(QString::fromUtf8(own->label)), 3000);
+}
+
+void MainWindow::sendRoute(const RoutePacket& route) {
+    // Not canCommand(): another unit may just have been taken, which ends the drawing.
+    const TrackState* own = connected_ && !debugView_ ? findTrack(route.controlled_id) : nullptr;
+    if (!own) {
+        statusBar()->showMessage("No ship under command", 3000);
+        return;
+    }
+    if (!sendPacket(&route, sizeof(route), "Route not sent")) return;
+    const bool still = !own->is_aircraft && own->ordered_speed_kts == 0.0f && own->route_hold_min <= 0.0f;
+    statusBar()->showMessage(route.count == 0 ? QString("Route cleared, holding course")
+        : QString("%1: route of %2 waypoint%3%4").arg(QString::fromUtf8(own->label)).arg(route.count).arg(route.count == 1 ? "" : "s",
+            still ? QStringLiteral(" — ship is stopped, press F2 to set speed") : QString()), 5000);
 }
 
 void MainWindow::clearRoute() {
@@ -2843,6 +2878,8 @@ void MainWindow::showKeyboardShortcuts() {
     add("Click", "Command an own ship, or select a contact");
     add("Double-click", "Engage a contact; open an own ship's panel; center on open water");
     add("Drag from an own ship", "Set its course");
+    add("Drag a waypoint, or a line between two", "Move it, or add one there; Delete removes the one pointed at");
+    add("Double-click a waypoint", "Orders to carry out there: speed, depth, radar, sonar, hold");
     add("Drag open water", "Move the map");
     add("Right-click", "All orders for that unit or place");
     add("Point at a unit", "Show its details");
@@ -2851,7 +2888,7 @@ void MainWindow::showKeyboardShortcuts() {
     add("F1 or " + ctrl + "1", "Engage the selected contact");
     add("Shift+F1", "Fire the selected weapon once, without the dialog");
     add("F2 or " + ctrl + "2", "Set speed");
-    add("F3 or " + ctrl + "3", "Plot a course: click the destination");
+    add("F3 or " + ctrl + "3", "Draw a route: click each waypoint, double-click the last");
     add("Shift+F3", "Type a course");
     add("F9 or " + ctrl + "9", "Sensors and EMCON, in Unit Status");
     heading("Map (click the map or press Esc first)");
