@@ -7032,6 +7032,77 @@ int main() {
             }
         }
 
+        // GR-041: running aground. A square island 10 to 20 nm east of the origin.
+        {
+            const auto file = std::filesystem::temp_directory_path() / "harpoon_island.geojson";
+            std::ofstream(file) << R"({"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":{"type":"Polygon",
+                "coordinates":[[[0.16666667,-0.08333333],[0.33333333,-0.08333333],[0.33333333,0.08333333],[0.16666667,0.08333333],[0.16666667,-0.08333333]]]}}]})";
+            auto island = std::make_shared<Coastline>();
+            std::string problem;
+            check(island->load(file, problem));
+            check(!island->shore_between(0, 0, 0, 0.16) && std::abs(island->shore_between(0, 0, 0, 0.3333).value_or(0) - 0.5) < 0.001);
+            check(island->shore_between(0, 360.0, 0, 360.2) && !island->shore_between(1, 0, 1, 1));
+            const auto sail = [&](double x, bool unattended, double seconds, auto then) {
+                Simulation sim;
+                setup(sim, 1769, 685, 200.0);
+                sim.coastline = island; sim.map_center_lat = sim.map_center_lon = 0.0;
+                Entity& ship = sim.entities[0];
+                ship.x_nm = x; ship.y_nm = 0.0; ship.heading_deg = 90.0; ship.ordered_heading_deg = 90.0;
+                ship.speed_kts = 20.0; ship.ordered_speed_kts = 20.0;
+                if (unattended) sim.unattended.insert(ship.side);
+                for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5);
+                then(sim, sim.entities[0]);
+            };
+            const auto said = [](const Simulation& sim, const char* text) {
+                return std::any_of(sim.event_log.begin(), sim.event_log.end(), [&](const std::string& line) { return line.find(text) != std::string::npos; }); };
+            sail(8.5, false, 200.0, [&](Simulation& sim, Entity&) { check(said(sim, "land ahead")); });
+            sail(9.0, false, 240.0, [&](Simulation& sim, Entity& ship) {
+                check(said(sim, "ran aground") && ship.speed_kts == 0.0 && ship.dp < ship.max_dp && ship.aground_until_sec > sim.sim_time);
+                check(ship.dp >= ship.max_dp - 6 * 20 * 2 && !sim.ashore(ship) && std::abs(ship.x_nm - 10.0) < 0.05);
+                const auto mine = sim.build_snapshot(ship.side);
+                for (size_t i = 0; i < mine.track_count; ++i) if (mine.tracks[i].id == ship.id) check(mine.tracks[i].aground_min >= 1.0f);
+                if (!ship.alive) return;
+                ship.ordered_speed_kts = 10.0; ship.damage = {};
+                ship.dp = ship.max_dp; ship.max_speed_kts = ship.base_max_speed_kts; // Repaired, for the test.
+                sim.tick(0.5);
+                check(ship.speed_kts == 0.0); // Orders do not free it.
+                ship.aground_until_sec = sim.sim_time;
+                ship.ordered_heading_deg = 270.0; ship.heading_deg = 270.0;
+                for (int i = 0; i < 1200; ++i) sim.tick(0.5);
+                check(said(sim, "afloat again") && ship.x_nm < 9.9);
+            });
+            sail(0.0, true, 7200.0, [&](Simulation& sim, Entity& ship) { // Round the island and on.
+                check(!said(sim, "ran aground") && ship.x_nm > 20.0 && ship.ordered_heading_deg == 90.0);
+            });
+            sail(15.0, false, 1200.0, [&](Simulation& sim, Entity& ship) { check(!said(sim, "ran aground") && ship.x_nm > 20.0); }); // Started ashore.
+            sail(5.0, false, 1.0, [&](Simulation& sim, Entity& ship) {
+                RoutePacket route{};
+                route.controlled_id = ship.id; route.count = 1; route.x_nm[0] = 5.0f; route.y_nm[0] = 9.0f;
+                check(sim.order_route(ship.side, route) && !said(sim, "crosses land"));
+                route.x_nm[0] = 25.0f; route.y_nm[0] = 0.0f;
+                check(sim.order_route(ship.side, route) && said(sim, "crosses land"));
+            });
+            std::filesystem::remove(file);
+
+            // Among the real fjords, from headings that lead ashore.
+            auto world = std::make_shared<Coastline>();
+            check(world->load(std::filesystem::path(HARPOON_SOURCE_DIR) / "maps/regional/ne_10m_land.geojson", problem));
+            int aground = 0;
+            for (int trial = 0; trial < 12; ++trial) {
+                Simulation sim;
+                setup(sim, 1769, 685, 200.0);
+                sim.coastline = world; sim.map_center_lat = 61.5; sim.map_center_lon = 3.5;
+                Entity& ship = sim.entities[0];
+                sim.unattended.insert(ship.side);
+                ship.x_nm = 0.0; ship.y_nm = -60.0 + trial * 10.0;
+                ship.heading_deg = 90.0; ship.ordered_heading_deg = 90.0; ship.speed_kts = ship.ordered_speed_kts.emplace(24.0);
+                for (int t = 0; t < 14400; ++t) sim.tick(1.0);
+                aground += sim.entities[0].aground_until_sec >= 0.0;
+                check(sim.entities[0].x_nm > 20.0);
+            }
+            check(aground == 0);
+        }
+
         // GR-040: two-speed torpedoes.
         {
             const auto fire = [&](double range, TorpedoSpeed order, auto then) {

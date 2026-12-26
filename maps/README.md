@@ -10,7 +10,7 @@ To rebuild it, unpack
 [ne_10m_land.zip](https://naciscdn.org/naturalearth/10m/physical/ne_10m_land.zip) and run
 `tools/map_import/generate_land.py`. License: public domain.
 
-The server only warns when a ship starts on land. Ships do not run aground yet.
+Ships run aground on it ([GR-041](../rules/GR-041-grounding.md)). The server warns when a ship starts on land.
 
 ## Natural Earth vector bathymetry
 

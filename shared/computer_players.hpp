@@ -17,6 +17,9 @@ public:
     // players: joined clients per side, indexed by Side.
     void update(Simulation& sim, const std::array<int, 3>& players) {
         const bool somebody = players[0] + players[1] + players[2] > 0;
+        for (const Side side : {Side::Neutral, Side::Blue, Side::Red})
+            if (players[static_cast<size_t>(side)] > 0) sim.unattended.erase(side);
+            else sim.unattended.insert(side); // GR-041: lookouts, whether or not the computer commands.
         // A neutral player's ships save themselves too.
         if (players[static_cast<size_t>(Side::Neutral)] > 0) protect(sim, neutral_);
         else neutral_.guard.reset();
