@@ -80,6 +80,9 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
   [Key.Aero forum](https://www.key.aero/forum/modern-military-aviation/naval-aviation/72995-fregat-family-of-naval-radars),
   quoting export brochures. H/PJ-45 gun:
   [AFCEA Signal](https://www.afcea.org/signal-media/international/china-destroyer-consolidates-innovations-other-ship-advances).
+- **Diesel submarines ([GR-037](rules/GR-037-diesel-submarines.md)):** facts from the
+  Wikipedia articles on the Kilo, Type 205 and Type 209 classes and the Type 53
+  torpedo, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 - Values marked `estimated`, `calculated` or PROVISIONAL are this project's own.
 - [*Multi-Agent Simulation of Human Behavior in Naval Air Defense*](https://hdl.handle.net/10945/36571), Sharif H. Calfee and Neil C. Rowe, Naval Postgraduate School, 2004: the idea of scoring course, speed and height in [GR-028](rules/GR-028-automatic-classification.md). No figures were copied.
 - [*Command: Modern Operations* manual](https://ftp.matrixgames.com/pub/CommandModernOperations/CMO%20manual%20EBOOK.pdf): how contact status and side postures work, for comparison in GR-028, and the model for [GR-029](rules/GR-029-doctrine.md).

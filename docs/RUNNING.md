@@ -82,6 +82,8 @@ Ships take minutes to change speed and sail an arc when they turn ([GR-033](../r
 
 **Orders > Emergency Blow** brings a submarine up quickly and loudly. Ships that pass within 250 yards of each other may collide ([GR-035](../rules/GR-035-submarine-limits-and-collisions.md)).
 
+Diesel submarines run on a battery under water ([GR-037](../rules/GR-037-diesel-submarines.md)). Unit Status shows the charge and how long it lasts at this speed. To charge it, go to periscope depth, slow to 15 knots or less and tick **Snorkel**, or surface; both are loud and visible.
+
 Weapons only fire where the ship's structure lets them ([GR-036](../rules/GR-036-firing-arcs.md)). Their range ring shows the open sectors, and the weapon table says how far to turn, such as `Turn 32° port`.
 
 **Game > Time** speeds the game up to 30 times. It returns to real time when something needs you, such as a new contact. With two players, both must ask for it ([GR-034](../rules/GR-034-time-and-routes.md)).
@@ -193,7 +195,7 @@ Times are for ships left on their starting course, as BLUE with radars off. The 
 | 9–12 min | Petrov and Slava are located and identified | Harpoon attacks. The seeker takes whatever ship it finds, so check where the merchants are first |
 | 14–17 min | Columbia hears and identifies the Victor III, 3 to 4 nm away | Torpedoes, depth and the thermal layer |
 
-With no scenario argument, the server loads `scenarios/default.json`. `scenarios/guardian.json` is a 1989 escort action with the Harpoon V data-sheet ships. `scenarios/russia_china.json` tries out the Udaloy, Sovremenny, Type 054A and Type 052D. Use `--data-root=/path/to/harpoon-mp` for external scenarios that need project `database/` and `config/` resources.
+With no scenario argument, the server loads `scenarios/default.json`. `scenarios/guardian.json` is a 1989 escort action with the Harpoon V data-sheet ships. `scenarios/russia_china.json` tries out the Udaloy, Sovremenny, Type 054A and Type 052D. `scenarios/kilo_patrol.json` sets a diesel submarine against two frigates. Use `--data-root=/path/to/harpoon-mp` for external scenarios that need project `database/` and `config/` resources.
 
 ## Remote multiplayer
 

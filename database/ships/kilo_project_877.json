@@ -1,0 +1,245 @@
+{
+  "ship_id": 999000095,
+  "name": "PL Project 877 Paltus [Kilo]",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Kilo-class_submarine"
+  },
+  "notes": "Diesel-electric attack submarine, first commissioned 1980. Wikipedia: 2,325 t surfaced, 3,075 t submerged, 240 m operational depth, 400 nm submerged at 3 knots, six 533mm tubes with 18 torpedoes, eight SA-N-8. It gives 10-12 knots surfaced and 17-25 submerged across all variants; the original boat is taken as 11 and 17. Damage points from the Damage Point Summary entry in harpoon_v. Battery: 200 charge units, half the submerged range in nautical miles (GR-037, estimated). The torpedo load is ours: Wikipedia lists 53-65 and TEST-71/76; the SET-65M stands in for the TEST-71, which has no record yet. Radar, warning receiver and periscopes are those of the Victor III, as a stand-in. Firing arcs are estimated.",
+  "class_name": "Project 877",
+  "hull_number": null,
+  "ship_type": "Diesel-Electric Attack Submarine",
+  "operator_country": "Russia",
+  "characteristics": {
+    "year_commissioned": 1980,
+    "length_m": 72.6,
+    "beam_m": 9.9,
+    "draft_m": 6.2,
+    "displacement_standard_t": 2325,
+    "displacement_full_t": 3075,
+    "crew": 52,
+    "propulsion": {
+      "name": "2x 1,000 kW diesel generators, 1x 5,500 shp electric motor",
+      "shaft_count": 1
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000093,
+      "label": "MGK-400 Rubikon",
+      "quantity": 1,
+      "notes": "Wikipedia."
+    },
+    {
+      "sensor_id": 4541,
+      "label": "Mouse Roar [MG-519 Arfa]",
+      "quantity": 1,
+      "notes": "Wikipedia."
+    },
+    {
+      "sensor_id": 2394,
+      "label": "Brick Pulp",
+      "quantity": 1,
+      "notes": "Stand-in: fit not confirmed."
+    },
+    {
+      "sensor_id": 3432,
+      "label": "Snoop Tray 2 [MRK-50 Kaskad]",
+      "quantity": 1,
+      "notes": "Stand-in: fit not confirmed."
+    },
+    {
+      "sensor_id": 4402,
+      "label": "Generic Acoustic Intercept",
+      "quantity": 1,
+      "notes": "Assumed."
+    },
+    {
+      "sensor_id": 5843,
+      "label": "Generic Submarine Periscope, Optical",
+      "quantity": 1,
+      "notes": "Assumed."
+    },
+    {
+      "sensor_id": 5851,
+      "label": "Generic Submarine Periscope, LLTV",
+      "quantity": 1,
+      "notes": "Assumed."
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000094,
+      "firing_arc": "BOW",
+      "firing_arc_status": "estimated",
+      "label": "53-65K",
+      "quantity": 12,
+      "magazine_id": "kilo_533mm",
+      "mounts": 3,
+      "notes": "Load assumed."
+    },
+    {
+      "weapon_id": 611,
+      "firing_arc": "BOW",
+      "firing_arc_status": "estimated",
+      "label": "SET-65M Enot-2",
+      "quantity": 6,
+      "magazine_id": "kilo_533mm",
+      "mounts": 3,
+      "notes": "Stands in for the TEST-71."
+    },
+    {
+      "weapon_id": 3624,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
+      "label": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
+      "quantity": 8,
+      "notes": "Fired from the fin on the surface."
+    }
+  ],
+  "game_attributes": {
+    "damage_points": 90,
+    "max_depth_m": 240,
+    "max_speed_kts": 17,
+    "surfaced_max_speed_kts": 11,
+    "single_shaft": true,
+    "double_hull": true,
+    "battery": {
+      "charge_units": 200
+    },
+    "acoustic_model": {
+      "passive_noise_class": "very_quiet",
+      "propulsion_type": "diesel_electric",
+      "anechoic_coating": true,
+      "data_quality": "estimated",
+      "notes": "Provisional class for a modern boat on its electric motor; its diesels add 3 steps (GR-022)."
+    },
+    "game_horizon_category": "low"
+  },
+  "aircraft": [],
+  "contact_type": "subsurface",
+  "harpoon_v": {
+    "source": "Admiralty Trilogy 2012 Standard Damage Point Summary, 17 February 2015, Admiralty Trilogy Group (Harpoon section; predates Harpoon V)",
+    "source_url": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf",
+    "listed_as": "Pr. 877, 877EM Paltus [Kilo]",
+    "size_class": "C",
+    "displacement_basis": "submerged",
+    "damage_modifiers_pct": {
+      "submarine": -50
+    },
+    "damage_steps": [
+      {
+        "damage_points": 0
+      },
+      {
+        "damage_points": 23
+      },
+      {
+        "damage_points": 45
+      },
+      {
+        "damage_points": 68
+      },
+      {
+        "damage_points": 81
+      },
+      {
+        "damage_points": 90
+      }
+    ]
+  },
+  "mounts": [
+    {
+      "label": "533mm Bow Torpedo Tubes",
+      "quantity": 6,
+      "capacity": 1,
+      "magazine_id": "kilo_533mm",
+      "weapons": [
+        {
+          "weapon_id": 999000094,
+          "label": "53-65K",
+          "quantity": 12
+        },
+        {
+          "weapon_id": 611,
+          "label": "SET-65M Enot-2",
+          "quantity": 6
+        }
+      ],
+      "notes": "Six bow tubes and one pool of 18 weapons (Wikipedia)."
+    },
+    {
+      "label": "SA-N-8 Gremlin Launcher",
+      "quantity": 1,
+      "capacity": 8,
+      "weapons": [
+        {
+          "weapon_id": 3624,
+          "label": "SA-N-8 Gremlin [9M36 / 9K34 Strela-3]",
+          "quantity": 8
+        }
+      ],
+      "notes": "Used on the surface."
+    }
+  ],
+  "equipment_fit": {
+    "source": {
+      "system": "Harpoon-MP",
+      "original_id": null,
+      "url": "https://en.wikipedia.org/wiki/Kilo-class_submarine"
+    },
+    "launchers": [
+      {
+        "model": "533mm Bow Torpedo Tubes",
+        "capacity": 6,
+        "magazine_id": "kilo_533mm",
+        "comments": "Six bow tubes.",
+        "payloads": [
+          {
+            "model": "53-65K",
+            "original_id": null,
+            "quantity": 12,
+            "status": "unresolved"
+          },
+          {
+            "model": "SET-65M Enot-2",
+            "original_id": 611,
+            "quantity": 6,
+            "status": "unresolved"
+          }
+        ],
+        "fire_interval_sec": 5
+      }
+    ],
+    "magazines": [
+      {
+        "model": "Kilo 533mm Torpedo Magazine",
+        "capacity": 18,
+        "magazine_id": "kilo_533mm",
+        "comments": "One pool for all six tubes; the mix is assumed.",
+        "contents": [
+          {
+            "model": "53-65K",
+            "original_id": null,
+            "quantity": 12,
+            "status": "unresolved",
+            "weapon_id": 999000094
+          },
+          {
+            "model": "SET-65M Enot-2",
+            "original_id": 611,
+            "quantity": 6,
+            "status": "unresolved",
+            "weapon_id": 611
+          }
+        ],
+        "compatible_categories": [
+          "torpedo"
+        ],
+        "caliber_mm": 533
+      }
+    ],
+    "datalinks": []
+  }
+}

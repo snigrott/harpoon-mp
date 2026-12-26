@@ -30,4 +30,4 @@ Each owner learns that its ship collided, not with whom.
 - Two ships side by side count as glancing. Belt armor and reinforced bows are ignored.
 - Ships do not steer clear of each other by themselves.
 - Grounding is not modelled: the server has no coastline, and one depth holds for the whole scenario.
-- Crash dives, batteries and air-independent power are not modelled. No catalogued boat has them.
+- Crash dives, batteries and air-independent power are in GR-037.

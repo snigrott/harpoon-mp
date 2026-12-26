@@ -28,6 +28,16 @@
       "record": "ships/type_052d_luyang_iii.json",
       "full_t": 7500,
       "published": 297
+    },
+    {
+      "record": "ships/kilo_project_877.json",
+      "full_t": 3075,
+      "submerged": true,
+      "modifiers": [
+        "submarine"
+      ],
+      "published": 90,
+      "submerged_range_nm": 400
     }
   ],
   "radars": [
@@ -143,6 +153,13 @@
       "explosive": "soviet",
       "fuze": "influence",
       "targets": "submarines"
+    },
+    {
+      "record": "weapons/999000094_53_65k.json",
+      "charge_kg": 307.6,
+      "explosive": "soviet",
+      "fuze": "influence",
+      "targets": "ships"
     }
   ],
   "sonars": [
@@ -218,6 +235,17 @@
       "record": "sensors/mg_519_arfa_m.json",
       "type": "obstacle_avoidance",
       "generation": 4
+    },
+    {
+      "record": "sensors/mgk_400_rubikon.json",
+      "type": "submarine_bow_lmf",
+      "generation": 4,
+      "passive_bands": [
+        "LMF"
+      ],
+      "conformal_bands": [
+        "LF"
+      ]
     }
   ]
 }

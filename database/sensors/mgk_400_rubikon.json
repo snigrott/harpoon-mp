@@ -1,0 +1,33 @@
+{
+  "sensor_id": 999000093,
+  "name": "MGK-400 Rubikon",
+  "category": "sonar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Kilo-class_submarine"
+  },
+  "description": "Bow sonar of the Project 877 Kilo, active/passive search and track.",
+  "game_attributes": {
+    "max_range_nm": 40,
+    "active": true,
+    "passive": true,
+    "bearing_error_deg": 1.0,
+    "sonar": {
+      "generation": 4,
+      "mounting": "bow",
+      "active_range_nm": 4.4,
+      "active_band": "LMF",
+      "passive_range_nm": {
+        "LMF": 3.0,
+        "LF": 2.9
+      },
+      "data_quality": "estimated"
+    }
+  },
+  "notes": "Fit from Wikipedia (Kilo-class submarine). Generation 4 for a sonar of about 1980 and both ratings are estimates from tools/harpoon_estimates.py (GR-032). The 40 nm maximum is the engine cut-off used for the similar MGK-500, not a detection range.",
+  "source_parameters": {
+    "scan_interval_sec": 15,
+    "notes": "Scan interval as for the similar MGK-500; not published for this set."
+  }
+}

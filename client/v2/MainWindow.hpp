@@ -98,6 +98,7 @@ private:
     void addWaypoint(double xNm, double yNm);
     void clearRoute();
     void emergencyBlow();
+    void crashDive();
     void requestTimeRate(int rate);
     void stepTimeRate(int direction);
     bool sendPacket(const void* data, size_t size, const char* failure);
@@ -172,14 +173,17 @@ private:
     QComboBox* elevationPreset_{nullptr};
     QLabel* elevationStatus_{nullptr};
     QCheckBox* mast_{nullptr};
+    QCheckBox* snorkel_{nullptr};
     std::vector<QWidget*> elevationRows_{};
     bool elevationIsDepth_{false};
     double elevationUnitsPerMetre_{1.0}; // Aircraft altitude is shown in feet (GR-009).
     std::optional<float> pendingElevation_;
     MastOrder pendingMast_{MastOrder::Preserve};
+    MastOrder pendingSnorkel_{MastOrder::Preserve};
     HelmMode pendingHelm_{HelmMode::Preserve};
     bool pendingCourse_{false};
     bool pendingBlow_{false};
+    bool pendingCrashDive_{false};
     QActionGroup* timeRates_{nullptr};
     void configureElevation(const TrackState& own);
     void refreshElevation(const TrackState* own);

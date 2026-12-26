@@ -6,6 +6,7 @@
     python3 tools/harpoon_estimates.py missile --warhead-kg 300
     python3 tools/harpoon_estimates.py torpedo --charge-kg 300 --explosive soviet --fuze influence
     python3 tools/harpoon_estimates.py sonar --type hull_mf --generation 4
+    python3 tools/harpoon_estimates.py battery --submerged-nm 400
     python3 tools/harpoon_estimates.py check      compare the catalogue with tools/data/public_facts.json
 
 Results are estimates. A published Harpoon V figure always takes precedence.
@@ -96,7 +97,14 @@ def sonar_ratings(kind, gen):
     return {name: round(base + slope * gen, 1) for name, (base, slope) in SONARS[kind].items()}
 
 
+def battery_units(submerged_range_nm):
+    """Charge units from the published range under water at 3 or 4 knots (GR-037)."""
+    return round(submerged_range_nm / 2)
+
+
 def ship_estimate(fact):
+    if fact.get("submerged"):  # Submarines are rated by their submerged displacement.
+        return ship_damage_points(fact["full_t"], fact.get("modifiers", ()))
     return ship_damage_points(standard_displacement(fact.get("standard_t"), fact.get("full_t")), fact.get("modifiers", ()))
 
 
@@ -104,7 +112,10 @@ def expected(kind, fact):
     """What the record named by a fact should hold: {path inside the record: value}."""
     if kind == "ships":
         # The free Damage Point Summary lists these ships, so its figure is used.
-        return {"game_attributes.damage_points": fact.get("published") or ship_estimate(fact)}
+        out = {"game_attributes.damage_points": fact.get("published") or ship_estimate(fact)}
+        if "submerged_range_nm" in fact:
+            out["game_attributes.battery.charge_units"] = battery_units(fact["submerged_range_nm"])
+        return out
     if kind == "radars":
         nm = {key: fact[key + "_km"] / KM_PER_NM for key in ("fighter", "medium", "maximum") if key + "_km" in fact}
         ranges = radar_ranges(fact["kind"], nm.get("fighter"), nm.get("medium"), nm.get("maximum"))
@@ -178,6 +189,8 @@ def main():
     sonar = commands.add_parser("sonar")
     sonar.add_argument("--type", choices=SONARS, required=True)
     sonar.add_argument("--generation", type=int, choices=range(1, 8), required=True)
+    battery = commands.add_parser("battery")
+    battery.add_argument("--submerged-nm", type=float, required=True, help="range under water at 3 or 4 knots")
     era = commands.add_parser("generation")
     era.add_argument("--kind", choices=GENERATIONS, required=True)
     era.add_argument("--year", type=int, required=True)
@@ -202,6 +215,8 @@ def main():
     elif args.command == "torpedo":
         against_ship, submarine = torpedo_damage(args.charge_kg, args.explosive, args.fuze)
         result = {"damage_dp": against_ship, "submarine_damage_dp": submarine}
+    elif args.command == "battery":
+        result = {"charge_units": battery_units(args.submerged_nm)}
     elif args.command == "sonar":
         result = sonar_ratings(args.type, args.generation)
     else:

@@ -6468,6 +6468,78 @@ int main() {
             sub.ordered_speed_kts = 32.0; for (int i = 0; i < 2000; ++i) sim.tick(0.5);
             check(sub.vertical.domain == OperatingDomain::Surface && sub.speed_kts == sub.surfaced_max_speed_kts);
         }
+        { // GR-037: batteries, snorkel, air-independent power and tank times.
+            namespace power = game_submarine_battery;
+            const auto near = [](double a, double b, double share) { return std::abs(a - b) <= b * share; };
+            power::Battery cells; cells.capacity = cells.charge = 200.0;
+            check(power::drain_per_hour(cells, 0.0) == 4.0 && power::drain_per_hour(cells, 5.0) == 4.0);
+            check(near(power::drain_per_hour(cells, 10.0), 20.0, 0.1) && near(power::drain_per_hour(cells, 20.0), 168.0, 0.1));
+            power::Battery old = cells; old.old_technology = true;
+            check(power::drain_per_hour(old, 9.0) == power::drain_per_hour(cells, 9.0));
+            check(power::drain_per_hour(old, 12.0) == 2.0 * power::drain_per_hour(cells, 12.0));
+            // Two hours at half speed add 40 units, as in the rulebook's example.
+            cells.charge = 66.0; power::advance(cells, 8.0, 17.0, true, 7200.0); check(std::abs(cells.charge - 106.0) < 1e-9);
+            check(power::charge_per_hour(cells, 9.0, 17.0) == 10.0);
+            cells.charge = 170.0; check(power::charge_per_hour(cells, 5.0, 17.0) == 10.0);
+            cells.lithium = true; check(power::charge_per_hour(cells, 5.0, 17.0) == 20.0);
+            // Air-independent power covers 6 knots, helps above it, and runs out.
+            power::Battery aip; aip.capacity = 200.0; aip.charge = 100.0; aip.aip_capacity = aip.aip_left = 2400.0;
+            check(power::rate_per_hour(aip, 6.0, 20.0, false) > 0.0 && power::rate_per_hour(aip, 9.0, 20.0, false) < 0.0);
+            aip.charge = 200.0; power::advance(aip, 5.0, 20.0, false, 3600.0);
+            check(aip.charge == 200.0 && std::abs(aip.aip_left - 2396.0) < 1e-9); // Only what was needed.
+            aip.charge = 0.0; aip.exhausted = true; check(power::limit_kts(aip, 20.0) == 6.0);
+            aip.aip_left = 0.0; check(power::limit_kts(aip, 20.0) == 0.0);
+            power::lose_cells(cells, 0.25); check(cells.capacity == 150.0 && cells.charge == 127.5);
+
+            Simulation sim;
+            check(sim.load_scenario((std::string(HARPOON_SOURCE_DIR) + "/scenarios/kilo_patrol.json").c_str()));
+            Entity& kilo = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.is_submarine; });
+            const uint32_t id = kilo.id;
+            std::erase_if(sim.entities, [&](const Entity& e) { return e.id != id; });
+            Entity& sub = sim.entities.front();
+            check(sub.battery.capacity == 200.0 && sub.battery.charge == 120.0 && !sub.diesels_running());
+            const auto order = [&](auto change) {
+                CommandPacket command{}; command.controlled_id = sub.id;
+                command.target_heading_deg = static_cast<float>(sub.heading_deg); command.target_speed_kts = 5.0f;
+                change(command); sim.queue_command(sub.side, command); sim.tick(1.0);
+            };
+            const auto run = [&](int seconds) { for (int i = 0; i < seconds; ++i) sim.tick(1.0); };
+            const int quiet = *game_sensor_detection::sonar_noise(sub, sim.sim_time);
+            run(1800); check(std::abs(sub.battery.charge - 118.0) < 0.1);
+            order([](CommandPacket& c) { c.snorkel_order = MastOrder::Raise; });
+            check(sub.diesels_running() && sub.vertical.mast_or_hull_exposed() && !sub.vertical.electromagnetic_exposed());
+            check(*game_sensor_detection::sonar_noise(sub, sim.sim_time) == quiet + 3);
+            run(1800); check(std::abs(sub.battery.charge - 128.0) < 0.2);
+            const auto own = sim.build_snapshot(sub.side), theirs = sim.build_snapshot(Side::Blue);
+            check(own.tracks[0].battery_pct == 64 && own.tracks[0].snorkel_deployed && own.tracks[0].battery_rate_pct_per_hour > 0.0f);
+            for (size_t i = 0; i < theirs.track_count; ++i) check(theirs.tracks[i].battery_pct == -1 && !theirs.tracks[i].diesels_running);
+            order([](CommandPacket& c) { c.target_speed_kts = 17.0f; });
+            run(600); check(!sub.vertical.snorkel_deployed); // Too fast for a mast.
+            order([](CommandPacket& c) { c.set_elevation = 1; c.target_elevation_m = -100.0f; });
+            run(300); check(sub.vertical.depth_m == 100.0);
+            order([](CommandPacket& c) { c.snorkel_order = MastOrder::Raise; });
+            check(!sub.vertical.snorkel_deployed);
+            // Flat battery: no way on, yet ballast still brings the boat up to breathe.
+            sub.battery.charge = 0.01; run(1200);
+            check(sub.battery.exhausted && sub.speed_kts == 0.0);
+            order([](CommandPacket& c) { c.set_elevation = 1; c.target_elevation_m = -18.0f; });
+            run(600); order([](CommandPacket& c) { c.snorkel_order = MastOrder::Raise; });
+            run(600); check(!sub.battery.exhausted && sub.speed_kts == 5.0);
+            // Tanks take about three minutes each way. A crash dive does not wait.
+            const auto until = [&](OperatingDomain domain) { int t = 0; while (sub.vertical.domain != domain && t < 2000) { sim.tick(1.0); ++t; } return t; };
+            order([](CommandPacket& c) { c.set_elevation = 1; c.target_elevation_m = 0.0f; });
+            const int up = until(OperatingDomain::Surface); check(up > 120 && up < 210);
+            run(120);
+            order([](CommandPacket& c) { c.crash_dive = 1; }); check(!sub.crash_diving); // Not built for it.
+            order([](CommandPacket& c) { c.set_elevation = 1; c.target_elevation_m = -60.0f; });
+            const int down = until(OperatingDomain::Periscope); check(down > 150 && down < 210);
+            order([](CommandPacket& c) { c.set_elevation = 1; c.target_elevation_m = 0.0f; });
+            until(OperatingDomain::Surface); run(120);
+            sub.can_crash_dive = true;
+            order([](CommandPacket& c) { c.crash_dive = 1; }); check(sub.crash_diving);
+            int dive = 0; while (sub.vertical.depth_m < 51.0 && dive < 1000) { sim.tick(1.0); ++dive; }
+            check(dive < 180 && !sub.crash_diving);
+        }
         { // GR-029: automatic fire obeys labels, even against a neutral ship.
             Simulation sim;
             setup(sim, 1769, 593, 8.0);
