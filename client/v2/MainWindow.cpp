@@ -441,6 +441,7 @@ void MainWindow::buildInterface() {
             [this] { beginPlotCourse(); });
     command(ordersMenu, "Set Course…", {QKeySequence("Shift+F3")}, [this] { askCourse(); });
     command(ordersMenu, "Clear Route", {}, [this] { clearRoute(); });
+    command(ordersMenu, "Emergency Blow (Submarine)", {}, [this] { emergencyBlow(); });
     ordersMenu->addSeparator();
     command(ordersMenu, "Deploy Chaff", {}, [this] { deployChaff(); });
 
@@ -1309,6 +1310,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     const auto mast = std::exchange(pendingMast_, MastOrder::Preserve);
     const auto helm = std::exchange(pendingHelm_, HelmMode::Preserve);
     const bool newCourse = std::exchange(pendingCourse_, false);
+    const bool blow = std::exchange(pendingBlow_, false);
     if (debugView_) return;
     if (!connected_ || !peer_) {
         statusBar()->showMessage("No server connection — command not sent", 3000);
@@ -1324,6 +1326,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     command.mast_order = mast;
     command.helm = helm;
     command.new_course = newCourse ? 1 : 0;
+    command.emergency_blow = blow ? 1 : 0;
     command.target_contact_handle = targetHandle;
     command.emcon_order = emconOrder;
     command.sensor_family = sensorFamily; command.set_sensor_emcon = sensorFamily != SensorFamily::None;
@@ -1856,6 +1859,8 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
                 connect(elevation->addAction(elevationPreset_->itemText(i)), &QAction::triggered, this,
                         [this, value] { if (canCommand()) elevation_->setValue(value); });
             }
+            if (elevationIsDepth_)
+                connect(elevation->addAction("Emergency Blow"), &QAction::triggered, this, [this] { emergencyBlow(); });
         }
         addChoiceMenu(&menu, "EMCON", emcon_, 3);
         addSensorItems(menu.addMenu("Sensors"));
@@ -2091,6 +2096,16 @@ void MainWindow::clearRoute() {
     RoutePacket route{};
     route.controlled_id = controlledId_;
     if (sendPacket(&route, sizeof(route), "Order not sent")) statusBar()->showMessage("Route cleared, holding course", 3000);
+}
+
+void MainWindow::emergencyBlow() {
+    const TrackState* own = canCommand() ? findTrack(controlledId_) : nullptr;
+    if (!own || !own->is_submarine) {
+        statusBar()->showMessage("Only a submarine can blow its tanks", 3000);
+        return;
+    }
+    pendingBlow_ = true;
+    sendCommand();
 }
 
 void MainWindow::requestTimeRate(int rate) {

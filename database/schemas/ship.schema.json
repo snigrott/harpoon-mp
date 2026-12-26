@@ -91,6 +91,11 @@
           "exclusiveMinimum": 20,
           "description": "Submarines only. Deepest depth that can be ordered, in metres. Omit or null to use the provisional game default."
         },
+        "surfaced_max_speed_kts": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Submarines only. Top speed on the surface (GR-035). Omit when not published."
+        },
         "max_speed_kts": {
           "type": "number",
           "exclusiveMinimum": 0,

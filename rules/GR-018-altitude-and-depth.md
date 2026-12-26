@@ -27,7 +27,7 @@ Scenarios may set `depth_m`. If they set only `operating_domain`, a submerged bo
 
 ## Rulebook basis
 
-Checked against Harpoon V sections 3.2.1, 4.5 and 5.2.8. The 12° dive angle reproduces the submarine depth-change table (one to five zones per three-minute turn) between 5 and 30 knots. The periscope band, mast speed limit, 30 m very-low band and the descent-to-climb ratio for helicopters are taken from the rules. Not modelled: separate surfacing and submerging time, emergency blow, minimum water depth.
+Checked against Harpoon V sections 3.2.1, 4.5 and 5.2.8. The 12° dive angle reproduces the submarine depth-change table (one to five zones per three-minute turn) between 5 and 30 knots. The periscope band, mast speed limit, 30 m very-low band and the descent-to-climb ratio for helicopters are taken from the rules. Emergency blow and minimum water depth are in [GR-035](GR-035-submarine-limits-and-collisions.md). Not modelled: separate surfacing and submerging time.
 
 ## Orders and privacy
 
@@ -60,4 +60,4 @@ An order carries a signed elevation (negative is depth) and an optional mast ord
 
 ## Not yet modelled
 
-Sonar relative-speed, sea-state, rain and shallow-water modifiers; array deployment time and speed limits; sea floor and grounding; convergence zones; bottom bounce; airborne radar altitude-band limits.
+Sonar relative-speed, sea-state, rain and shallow-water modifiers; array deployment time and speed limits; grounding; convergence zones; bottom bounce; airborne radar altitude-band limits.

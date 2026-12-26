@@ -3,6 +3,7 @@
 #include "game_sensor_environment.hpp"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 // GR-018: climb, dive and level-off for aircraft and submarines. Elevation is
 // metres relative to mean sea level: altitude is positive, depth is negative.
@@ -37,6 +38,19 @@ inline Limits submarine_limits(double max_depth_m) {
 inline Limits aircraft_limits(double ceiling_m, double climb_mps) {
     return {true, MIN_FLIGHT_ALTITUDE_M, ceiling_m, climb_mps, climb_mps * 1.5, 2.0};
 }
+
+// GR-035: the deepest a submarine can go where the water is this deep. It needs
+// 36 m to dive at all, a very small one 18 m (3.2.1). The room left under the
+// keel, two fifths of that, is provisional. Zero depth of water means unknown.
+inline double deepest_above_bottom(double water_depth_m, bool very_small) {
+    if (water_depth_m <= 0.0) return std::numeric_limits<double>::infinity();
+    const double needed = very_small ? 18.0 : 36.0;
+    return water_depth_m < needed ? 0.0 : water_depth_m - needed * 0.4;
+}
+
+// An emergency blow lifts the boat as if it were one speed step (10 kt) faster.
+// From 31 kt drag allows no more (3.2.1).
+inline double blow_speed_kts(double speed_kts) { return speed_kts >= 31.0 ? speed_kts : std::min(31.0, speed_kts + 10.0); }
 
 inline OperatingDomain domain_at_depth(double depth_m) {
     return depth_m < SURFACED_DEPTH_M ? OperatingDomain::Surface :
