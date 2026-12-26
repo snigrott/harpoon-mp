@@ -7656,7 +7656,7 @@ int main() {
                 sim.entities[1].x_nm = sim.entities[0].x_nm; sim.entities[1].y_nm = sim.entities[0].y_nm + range; sim.entities[1].speed_kts = 0.0;
                 track(sim, sim.entities[0].side, sim.entities[1], FireControlQuality::Positional);
                 check(sim.launch_single_missile(sim.entities[0], sim.entities[1], weapon(sim.entities[0], "Mk46"), false));
-                check(sim.entities.back().speed_kts == (range > 5.9 ? 30.0 : 45.0) && sim.entities.back().munition.medium.kts == 0.0);
+                check(sim.entities.back().speed_kts == (range > 6.0 ? 30.0 : 45.0) && sim.entities.back().munition.medium.kts == 0.0);
             }
             Simulation biddle;
             setup(biddle, 999000055, 685, 3.0);

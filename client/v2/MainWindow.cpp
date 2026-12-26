@@ -3067,7 +3067,9 @@ void MainWindow::allocateWeapons() {
             if (ship->weapons[i].weapon_id == weaponChoice->currentData().toUInt()) weapon = &ship->weapons[i];
         if (!weapon) return;
         const auto speed = static_cast<TorpedoSpeed>(torpedoSpeed->currentData().toInt());
-        plot_->plotWeaponPath({shooterId, targetId, weapon->path_points, speed == TorpedoSpeed::Fast && weapon->fast_range_nm > 0.0f ? weapon->fast_range_nm : weapon->range_nm,
+        const double reach = speed == TorpedoSpeed::Fast && weapon->fast_range_nm > 0.0f ? weapon->fast_range_nm
+            : speed == TorpedoSpeed::Medium && weapon->medium_range_nm > 0.0f ? weapon->medium_range_nm : weapon->range_nm;
+        plot_->plotWeaponPath({shooterId, targetId, weapon->path_points, reach,
             weapon->weapon_type == 4 ? 0.0 : game_weapon_path::SHARPEST_TURN_DEG});
         engagement_ = Engagement{shooterId, targetId, weapon->weapon_id, quantity->value(), speed, WeaponPath()};
         engagement_->path.popup = popUp->isChecked() ? 1 : 0;
