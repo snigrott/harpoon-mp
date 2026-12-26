@@ -1,4 +1,4 @@
-# GR-046 — Evading and withdrawing
+# GR-048 — Evading and withdrawing
 
 **Date:** 2026-12-26  
 **Status:** Implemented; live acceptance pending  

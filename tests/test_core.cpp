@@ -7577,7 +7577,7 @@ int main() {
             check(weapon(biddle.entities[0], "ASROC").payload.payload_speed_kts == 45.0);
         }
 
-        // GR-046: two of three moves since the launch make a torpedo less likely to hit.
+        // GR-048: two of three moves since the launch make a torpedo less likely to hit.
         {
             namespace we = game_weapon_employment;
             check(!we::evades_torpedo(25, 10, false) && !we::evades_torpedo(15, 90, false) && !we::evades_torpedo(0, 0, true));

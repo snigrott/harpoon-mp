@@ -2713,7 +2713,6 @@ void MainWindow::allocateWeapons() {
     torpedoSpeed->addItem("Automatic", static_cast<int>(TorpedoSpeed::Automatic));
     torpedoSpeed->addItem("Slow, long range", static_cast<int>(TorpedoSpeed::Slow));
     torpedoSpeed->addItem("Fast, short range", static_cast<int>(TorpedoSpeed::Fast));
-    torpedoSpeed->addItem("Medium", static_cast<int>(TorpedoSpeed::Medium)); // Last: taken away when there is none.
     torpedoSpeed->setToolTip("Automatic takes the fastest speed that reaches the target with something to spare. Every torpedo speeds up once it finds a target.");
     form->addRow("Torpedo speed", torpedoSpeed);
     form->addRow("Fire", quantity);
@@ -2773,7 +2772,7 @@ void MainWindow::allocateWeapons() {
         form->labelForField(torpedoSpeed)->setVisible(twoSpeeds);
         const bool medium = twoSpeeds && weapon->medium_range_nm > 0.0f;
         const int mediumItem = torpedoSpeed->findData(static_cast<int>(TorpedoSpeed::Medium));
-        if (medium && mediumItem < 0) torpedoSpeed->addItem("Medium", static_cast<int>(TorpedoSpeed::Medium));
+        if (medium && mediumItem < 0) torpedoSpeed->insertItem(2, "Medium", static_cast<int>(TorpedoSpeed::Medium));
         else if (!medium && mediumItem >= 0) torpedoSpeed->removeItem(mediumItem);
         const auto wantedSpeed = static_cast<TorpedoSpeed>(torpedoSpeed->currentData().toInt());
         const auto runSpeed = [&](double range) -> double {

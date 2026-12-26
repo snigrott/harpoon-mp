@@ -208,7 +208,7 @@ struct Entity {
     game_ship_handling::Hull hull() const {
         return {game_visual::size_class(displacement_t), merchant_hull, controllable_pitch, base_max_speed_kts, waterjet};
     }
-    double evading_missile_until_sec = -1.0; // GR-046, aircraft only.
+    double evading_missile_until_sec = -1.0; // GR-048, aircraft only.
     double guided_on_until_sec = -1.0, guided_on_deg = 0.0;
     bool throws_off_missile(double now_sec) const { return now_sec <= evading_missile_until_sec; }
     // Nobody aboard feels a missile coming, so a drone turns away without gaining anything by it.
@@ -3551,7 +3551,7 @@ public:
         torpedo.passive_acoustic_noise_class = static_cast<PassiveAcousticNoiseClass>(to.noise);
         return true;
     }
-    // GR-046: remembers what a target was doing, to tell later whether it has evaded.
+    // GR-048: remembers what a target was doing, to tell later whether it has evaded.
     static void watch_target(MunitionProfile& torpedo, const Entity& target) {
         torpedo.watched_id = target.id;
         torpedo.watched_heading_deg = target.heading_deg;

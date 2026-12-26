@@ -46,7 +46,7 @@ The computer makes none.
 
 `withdraw_below` is the percentage of hull points left at which a ship withdraws from an
 enemy within 40 nm, in steps of 5. The default is 40; 0 is never. It applies to ships
-and submarines, also with *Evade when attacked* off ([GR-046](GR-046-evading-and-withdrawing.md)).
+and submarines, also with *Evade when attacked* off ([GR-048](GR-048-evading-and-withdrawing.md)).
 
 ## The computer
 

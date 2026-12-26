@@ -547,7 +547,7 @@ int main() {
         CHECK(e.protect(picture(10, {ship, torpedo})).empty());
     }
 
-    // GR-046: aircraft throw off missiles and then keep away; submarines slip off when crippled.
+    // GR-048: aircraft throw off missiles and then keep away; submarines slip off when crippled.
     {
         auto helicopter = own_ship(1, 0, 0); helicopter.is_aircraft = 1; helicopter.ordered_heading_deg = helicopter.heading_deg = 0; helicopter.speed_kts = helicopter.ordered_speed_kts = 100;
         auto missile = contact(700, 0, 10, ContactAffiliation::Hostile); missile.platform_domain = PlatformDomain::Air; missile.speed_kts = 1600; missile.heading_deg = 180;

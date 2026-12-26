@@ -26,7 +26,7 @@ struct TorpedoSetting {
 };
 struct MunitionProfile {
     TorpedoSetting slow, medium, fast; // GR-040: all zero for a torpedo with one speed, medium for one with two.
-    // GR-046: what the target was doing when the torpedo was fired, or when it found another one.
+    // GR-048: what the target was doing when the torpedo was fired, or when it found another one.
     uint32_t watched_id = 0;
     double watched_heading_deg = 0.0;
     int watched_depth_level = 0;
@@ -74,7 +74,7 @@ inline constexpr double TORPEDO_SEEKER_RANGE_NM = 1.0;  // When the record has n
 inline constexpr double TORPEDO_SEEKER_HALF_ANGLE_DEG = 60.0;
 inline constexpr double TORPEDO_ACQUISITION_PROBABILITY = 0.50; // Per one-second scan.
 inline constexpr double TORPEDO_FAST_MARGIN = 0.9; // GR-040: share of the fast range used without being told.
-// GR-046, after Harpoon V 6.5.2.3 and 6.3.3.2.1. The factors are the game's own.
+// GR-048, after Harpoon V 6.5.2.3 and 6.3.3.2.1. The factors are the game's own.
 inline constexpr double EVADING_TORPEDO_FACTOR = 0.6;
 inline constexpr double EVADING_MIN_KTS = 20.0, EVADING_TURN_DEG = 45.0;
 inline constexpr double NOT_EVADING_SAM_BONUS = 0.10;     // A SAM's hit chance is for an aircraft that evades.

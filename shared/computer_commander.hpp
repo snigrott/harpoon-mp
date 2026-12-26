@@ -502,7 +502,7 @@ private:
         return missile && missile->solution != ContactSolution::BearingOnly && distance(unit, *missile) > AIRCRAFT_ALARM_NM ? nullptr : missile;
     }
 
-    // GR-046. Across the missile's path, which is hardest for it to follow.
+    // GR-048. Across the missile's path, which is hardest for it to follow.
     bool evade_missile(const TrackState& unit, Unit& memory) {
         const TrackState* missile = missile_at_aircraft(unit);
         if (missile || unit.missile_warning) {
