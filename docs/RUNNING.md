@@ -67,6 +67,10 @@ Range rings belong to the unit under command: one radar, one active sonar, the g
 
 **Unit Status** describes the ship under command: name, course, speed, hull points and warnings, then fold-out sections for Course and Speed, Weapons, Sensors and EMCON, and Doctrine. Click a section's title to open or close it; a closed one still shows a short summary. The button at the right of the title opens the section in its own window, and closing that window puts it back. The client remembers all of this; **Panels > Stack All Panels** puts every section back.
 
+**Contact Report** shows the time to impact when you click a weapon in flight, yours or one coming at you, and lists every other weapon at the same target. Click a target, or your own ship, for the same list. The time reads "unknown" when there is no position to measure from.
+
+A staff message appears over the map when a weapon is inbound to one of your units, or a missile comes within range of its anti-air missiles. There is one message for each threatened unit; it counts down and grows with the salvo. **Show** goes to the weapon that arrives first. **Panels > Staff Messages > Missiles and Own Damage** turns these off.
+
 **Doctrine** sets what units do without being told: whom automatic weapons may fire at, how they defend themselves and how many rounds they use. Pick **Whole side** to change every unit, or **This unit** for one exception; **Own** marks a setting the unit does not share with its side. Weapons start on Hold. Tight fires only at contacts marked HOSTILE; Free fires at anything not marked FRIENDLY or NEUTRAL, so mark neutral ships first. See [GR-029](../rules/GR-029-doctrine.md).
 
 **Map > Theme** changes the look of the whole client while you play: CMO Style (the default), Harpoon Style, or Night. The map uses the theme's colors unless you pick others under **Map > Map Color Scheme**, which also offers ONC and Dark Blue.

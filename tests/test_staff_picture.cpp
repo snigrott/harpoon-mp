@@ -72,6 +72,51 @@ static void test_picture_watch() {
     CHECK(watch.update(attack).empty());
 }
 
+static void test_inbound_threats() {
+    using staff::AlertKind;
+    CHECK(staff::clock_text(100.4) == "1:40" && staff::clock_text(7) == "0:07" && staff::clock_text(59.8) == "1:00");
+    const auto threaten = [](SnapshotPacket& s, size_t i, InboundThreat threat, uint64_t unit, float seconds) {
+        s.tracks[i].inbound = threat; s.tracks[i].weapon_target_id = unit; s.tracks[i].missile_estimated_impact_sec = seconds; };
+    staff::PictureWatch watch;
+    SnapshotPacket picture;
+    add(picture, 1, "USS Biddle", ContactSolution::Exact, ContactAffiliation::Friendly, false, 100);
+    CHECK(watch.update(picture).empty());
+    add(picture, 90, "MISSILE-001", ContactSolution::RadarTrack);
+    auto alerts = watch.update(picture);
+    CHECK(alerts.size() == 1 && alerts[0].text == "Missile detected: MISSILE-001" && alerts[0].key.empty());
+    threaten(picture, 1, InboundThreat::InWeaponRange, 1, -1.0f);
+    alerts = watch.update(picture);
+    CHECK(alerts.size() == 1 && alerts[0].text == "MISSILE-001 within weapon range of USS Biddle");
+    CHECK(watch.update(picture).empty());
+
+    // Told again once it is known to be coming in, though it is not a new contact.
+    std::snprintf(picture.tracks[1].label, sizeof(picture.tracks[1].label), "VAMPIRE-001");
+    threaten(picture, 1, InboundThreat::Inbound, 1, 100.0f);
+    alerts = watch.update(picture);
+    CHECK(alerts.size() == 1 && alerts[0].kind == AlertKind::IncomingMissile && alerts[0].track_id == 90);
+    CHECK(alerts[0].text == "VAMPIRE-001 inbound to USS Biddle, impact in about 1:40" && alerts[0].key == "inbound:1");
+    CHECK(watch.update(picture).empty());
+
+    // A second weapon joins the same message, led by the first to arrive.
+    add(picture, 91, "VAMPIRE-002", ContactSolution::RadarTrack);
+    threaten(picture, 2, InboundThreat::Inbound, 1, 42.0f);
+    alerts = watch.update(picture);
+    CHECK(alerts.size() == 1 && alerts[0].track_id == 91);
+    CHECK(alerts[0].text == "2 weapons inbound to USS Biddle, first impact in about 0:42");
+    add(picture, 92, "VAMPIRE-003", ContactSolution::BearingOnly);
+    threaten(picture, 3, InboundThreat::Inbound, 1, -1.0f);
+    const auto order = staff::weapons_at(picture, 1);
+    CHECK(order.size() == 3 && order[0]->id == 91 && order[1]->id == 90 && order[2]->id == 92);
+
+    // Own weapons are listed at their target, and never as a threat.
+    add(picture, 7, "RGM-84D", ContactSolution::Exact, ContactAffiliation::Friendly, true);
+    picture.tracks[4].weapon_target_id = 90;
+    CHECK(staff::weapons_at(picture, 90).size() == 1 && staff::weapons_at(picture, 0).empty());
+    CHECK(staff::inbound_threats(picture).size() == 1);
+    staff::PictureWatch joining;
+    CHECK(joining.update(picture).size() == 1); // Inbound at join time cannot wait.
+}
+
 static void test_event_alerts() {
     using staff::AlertKind;
     auto alert = staff::alert_from_event("[T+0012.0s] LAUNCH REJECTED: [BLUE] RGM-84D Harpoon IC out of range");
@@ -121,6 +166,7 @@ static void test_unit_order() {
 
 int main() {
     test_picture_watch();
+    test_inbound_threats();
     test_event_alerts();
     test_navigation();
     test_unit_order();

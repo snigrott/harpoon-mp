@@ -14,6 +14,9 @@ class StaffMessagePanel final : public QWidget {
 public:
     explicit StaffMessagePanel(QWidget* map);
     void post(const staff::Alert& alert);
+    // Keeps the threat cards current. A dismissed one stays away until the next
+    // new threat, and one whose threat is over soon goes.
+    void updateThreats(const std::vector<staff::Alert>& threats);
     void refreshTheme(); // Recolors the messages already shown.
     void clear();
     bool dismissNewest(); // False when no message was showing.
