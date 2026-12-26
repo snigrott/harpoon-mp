@@ -20,7 +20,7 @@ The code is in [game_clock.hpp](../shared/game_clock.hpp).
 
 A unit can be given up to 16 points to steer for, one after another (2.4). It turns for the next point once it is within its turning radius, so it cuts the corner a little. A point it cannot reach without circling counts as passed. After the last point it holds its course and reports, unless the route repeats.
 
-A new course ends the route. Changing speed, depth, sensors or firing does not. Only the unit's own side sees the route.
+A new course ends the route, and so does an order to follow others; a route ends following ([GR-045](GR-045-follow-and-computer-command.md)). Changing speed, depth, sensors or firing does not. Only the unit's own side sees the route.
 
 ### Orders at a point
 

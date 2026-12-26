@@ -2,6 +2,7 @@
 #include "game_coastline.hpp"
 #include "game_grounding.hpp"
 #include "game_underway.hpp"
+#include "game_follow.hpp"
 #include "game_unmanned.hpp"
 #include "game_critical_hits.hpp"
 #include "game_damage.hpp"
@@ -172,6 +173,9 @@ struct Entity {
     uint8_t routes_finished = 0, route_passed = 0;
     double route_hold_until_sec = -1.0;      // Staying at the first point; negative when not.
     std::optional<double> route_resume_kts;  // Speed to take up again after a stop there.
+    std::vector<uint32_t> following; // GR-045: own units, and contacts as this side knows them.
+    double follow_nm = 0.0;
+    bool computer_commanded = false;  // While a player commands the rest of the side.
     uint32_t ramming_id = 0; // GR-039: always steered by the side's own contact, never by the truth.
     uint32_t joined_id = 0;  // Stuck fast to this vessel after a bow collision.
     bool joined_as_striker = false;
@@ -937,6 +941,95 @@ public:
         e.ordered_heading_deg = std::fmod(std::atan2(x, y) / game_esm::rad + 360.0, 360.0);
     }
 
+    // GR-045. False when it is no longer there, or no longer known where.
+    bool followed_motion(const Entity& e, uint32_t id, game_follow::Motion& motion) {
+        double course = 0.0, speed = 0.0;
+        if (const Entity* unit = find_by_id(id); unit && unit->side == e.side) {
+            if (!unit->alive) return false;
+            motion.x_nm = unit->x_nm; motion.y_nm = unit->y_nm;
+            course = unit->course_made_good_deg(); speed = unit->speed_kts;
+        } else {
+            const SideContact* contact = contact_for(e.side, id);
+            if (!contact || !is_positional(contact->kind)) return false;
+            motion.x_nm = contact->estimated_x_nm; motion.y_nm = contact->estimated_y_nm;
+            if (contact->motion_known) { course = contact->estimated_heading_deg; speed = contact->estimated_speed_kts; }
+        }
+        motion.east_kts = std::sin(course * game_esm::rad) * speed;
+        motion.north_kts = std::cos(course * game_esm::rad) * speed;
+        return true;
+    }
+    void follow_others(Entity& e) {
+        if (e.following.empty()) return;
+        const auto stop = [&](const char* why) { e.following.clear(); tell_damage(e, "HELM", std::string("stops following: ") + why); };
+        if (e.damage.bridge_out) return stop("the bridge is out of action");
+        if (e.unmanned.fitted && !e.unmanned.link) return stop("no control link");
+        game_follow::Motion middle{};
+        const size_t before = e.following.size();
+        std::erase_if(e.following, [&](uint32_t id) {
+            game_follow::Motion one{};
+            if (!followed_motion(e, id, one)) return true;
+            middle.x_nm += one.x_nm; middle.y_nm += one.y_nm; middle.east_kts += one.east_kts; middle.north_kts += one.north_kts;
+            return false;
+        });
+        if (e.following.empty()) return stop("lost sight of it, holding course");
+        if (e.following.size() < before) tell_damage(e, "HELM", "has lost one of those it follows");
+        const double count = static_cast<double>(e.following.size());
+        middle.x_nm /= count; middle.y_nm /= count; middle.east_kts /= count; middle.north_kts /= count;
+        const bool ship = e.handles_as_ship();
+        const auto helm = game_follow::steer(e.x_nm, e.y_nm, e.heading_deg, middle, e.follow_nm,
+            ship ? game_follow::SHIP_CLOSING_SEC : game_follow::AIRCRAFT_CLOSING_SEC, ship ? speed_limit_kts(e) : e.max_speed_kts,
+            e.is_submarine ? game_follow::SUBMARINE_CLOSING_KTS : 1.0e9);
+        e.ordered_speed_kts = helm.speed_kts;
+        if (ship) { e.ordered_heading_deg = helm.course_deg; return; }
+        if (!e.damage.rudder_jammed) e.heading_deg = helm.course_deg;
+        e.ordered_heading_deg = e.heading_deg;
+        e.speed_kts = helm.speed_kts;
+    }
+    bool follows(const Entity& e, uint32_t id, int depth = 0) {
+        return depth < 32 && std::any_of(e.following.begin(), e.following.end(), [&](uint32_t next) {
+            const Entity* other = next == id ? nullptr : find_by_id(next);
+            return next == id || (other && other->side == e.side && follows(*other, id, depth + 1)); });
+    }
+    void order_follow(Entity& e, const CommandPacket& cmd) {
+        const auto refuse = [&](const char* why) { tell_damage(e, "HELM", std::string("cannot follow: ") + why); };
+        if (cmd.follow_count == 0) {
+            if (!e.following.empty()) { e.following.clear(); tell_damage(e, "HELM", "stops following, holding course"); }
+            return;
+        }
+        if (e.damage.bridge_out) return refuse("the bridge is out of action");
+        std::vector<uint32_t> wanted; std::string names;
+        for (size_t i = 0; i < cmd.follow_count; ++i) {
+            const Entity* own = cmd.follow[i] <= std::numeric_limits<uint32_t>::max() ? find_by_id(static_cast<uint32_t>(cmd.follow[i])) : nullptr;
+            uint32_t id = 0; std::string name;
+            if (own && own->side == e.side) {
+                if (own->id == e.id || !own->alive || own->is_missile) return refuse("no such unit");
+                if (follows(*own, e.id)) return refuse((std::string(own->name) + " follows it").c_str());
+                id = own->id; name = own->name;
+            } else {
+                const SideContact* contact = contact_for_handle(e.side, cmd.follow[i]);
+                if (!contact) return refuse("no such contact");
+                if (!is_positional(contact->kind)) return refuse("the contact has no position");
+                const Entity* target = find_by_id(contact->target_id);
+                id = contact->target_id;
+                name = contact->platform_identified && target ? target->name : contact_designators.format(contact->contact_type, contact->track_number);
+            }
+            if (std::find(wanted.begin(), wanted.end(), id) != wanted.end()) continue;
+            wanted.push_back(id);
+            names += (names.empty() ? "" : ", ") + name;
+        }
+        e.following = std::move(wanted);
+        e.follow_nm = std::clamp<double>(cmd.follow_nm, game_follow::MIN_NM, game_follow::MAX_NM);
+        e.route.clear(); e.ramming_id = 0;
+        if (e.unmanned.waiting) { e.unmanned.waiting.reset(); e.unmanned.direct_at_sec = -1.0; }
+        char distance[24]; std::snprintf(distance, sizeof(distance), " at %.3g nm", e.follow_nm);
+        tell_damage(e, "HELM", "follows " + names + distance);
+    }
+    void set_computer_command(Entity& e, bool on) {
+        if (e.computer_commanded == on) return;
+        e.computer_commanded = on;
+        if (!unattended.contains(e.side)) tell_damage(e, "HELM", on ? "now under the computer's command" : "back under your command");
+    }
+
     // Joined ships part when one sinks or the striker has backed down for a turn.
     void hold_joined(Entity& e, double dt_sec) {
         if (!e.joined_id) return;
@@ -965,12 +1058,12 @@ public:
             target->vertical.domain == OperatingDomain::Air ? "the contact is an aircraft" : nullptr;
         if (why) { tell_damage(ship, "HELM", std::string("cannot ram: ") + why); return; }
         ship.ramming_id = target->id;
-        ship.route.clear();
+        ship.route.clear(); ship.following.clear();
         tell_damage(ship, "HELM", "steering to ram");
     }
 
     // GR-034: true when the route was accepted.
-    bool order_route(Side side, const RoutePacket& order) {
+    bool order_route(Side side, const RoutePacket& order, bool by_computer = false) {
         Entity* unit = order.protocol_version == NETWORK_PROTOCOL_VERSION && order.count <= MAX_ROUTE_POINTS &&
             order.append <= 1 && order.loop <= 1 && order.edit <= 1 ? find_by_id(order.controlled_id) : nullptr;
         if (!unit || !unit->alive || unit->is_missile || unit->side != side) return false;
@@ -1009,7 +1102,8 @@ public:
         if (!same) end_hold(*unit, !next.empty() && !unit->route.empty());
         unit->route = std::move(next);
         unit->route_loop = loop;
-        unit->ramming_id = 0;
+        unit->ramming_id = 0; unit->following.clear();
+        if (!by_computer) set_computer_command(*unit, false);
         if (unit->handles_as_ship() && !unattended.contains(side)) {
             double x = unit->x_nm, y = unit->y_nm;
             auto legs = unit->route;
@@ -2045,6 +2139,7 @@ public:
                 const std::string type_name = class_name != ship.end() && class_name->is_string() ? class_name->get<std::string>()
                     : ship.value("name", std::string{});
                 std::snprintf(ent.class_name, sizeof(ent.class_name), "%s", type_name.substr(0, type_name.find(" [")).c_str());
+                ent.computer_commanded = unit.value("computer", false);
                 std::string nationality = unit.value("nationality", std::string{});
                 if (nationality.size() >= sizeof(ent.nationality)) throw std::runtime_error("nationality is too long: " + nationality);
                 if (nationality.empty() && ent.side == Side::Neutral && !nationalities.empty())
@@ -2870,10 +2965,23 @@ public:
                         !std::isfinite(ent.link_jammer.navigation_nm) || ent.link_jammer.navigation_nm < 0.0)
                         throw std::runtime_error(std::string(ent.name) + ": invalid link_jammer");
                 }
+                if (unit.contains("follow")) { // GR-045.
+                    const auto& follow = unit.at("follow");
+                    ent.following = follow.at("units").get<std::vector<uint32_t>>();
+                    ent.follow_nm = follow.value("distance_nm", 2.0);
+                    if (ent.following.empty() || ent.following.size() > MAX_FOLLOWED || !(ent.follow_nm >= game_follow::MIN_NM && ent.follow_nm <= game_follow::MAX_NM))
+                        throw std::runtime_error(std::string(ent.name) + ": follow needs 1 to 4 units and a distance of 0.5 to 50 nm");
+                    if (!ent.route.empty()) throw std::runtime_error(std::string(ent.name) + ": has both a route and somebody to follow");
+                }
                 entities.push_back(ent);
                 log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.x_nm,ent.y_nm,ent.heading_deg,ent.speed_kts);
             }
             if (!reserved_ids.empty()) next_id = std::max(next_id, *reserved_ids.rbegin() + 1);
+            for (const Entity& e : entities) for (const uint32_t id : e.following) {
+                const Entity* other = find_by_id(id);
+                if (!other || other->side != e.side || other->id == e.id || follows(*other, e.id))
+                    throw std::runtime_error(std::string(e.name) + ": cannot follow unit " + std::to_string(id) + "; it must be another of its side that does not follow it");
+            }
             assign_controllers();
             log_event("ENVIRONMENT: scenario-wide game rain=%s | sea state=%d %s visibility=%.0f%% radar duct=%s | terrain screens=%zu",
                       game_sensor_environment.rain.c_str(),
@@ -4333,7 +4441,7 @@ public:
         }
         if (sim_time < e.next_lookout_sec) return;
         e.next_lookout_sec = sim_time + ground::LOOKOUT_SEC;
-        const bool alone = unattended.contains(e.side) || e.vehicle_waits(); // GR-043: nobody steers it.
+        const bool alone = unattended.contains(e.side) || e.vehicle_waits() || !e.following.empty() || e.computer_commanded; // Nobody at the helm to do it.
         const bool steers_clear = alone && !e.ramming_id && !e.damage.bridge_out && e.ordered_speed_kts.value_or(e.speed_kts) > 0.0;
         if (!steers_clear) {
             e.lookout_course_deg = -1.0; e.lookout_side = 0; e.lookout_limit_kts = 0.0; e.lookout_backing = false;
@@ -4368,7 +4476,7 @@ public:
         const double speed = e.speed_kts;
         e.speed_kts = 0.0;
         e.aground_until_sec = sim_time + game_grounding::aground_sec(damage_die(e, 6), damage_die(e, 6));
-        e.route.clear(); e.ramming_id = 0; e.lookout_course_deg = -1.0; e.lookout_backing = e.land_reported = false;
+        e.route.clear(); e.following.clear(); e.ramming_id = 0; e.lookout_course_deg = -1.0; e.lookout_backing = e.land_reported = false;
         if (!unattended.contains(e.side)) e.ordered_speed_kts = 0.0; // Not straight back onto the shore.
         tell_damage(e, "DAMAGE", "ran aground, about " + std::to_string(static_cast<int>((e.aground_until_sec - sim_time) / 60.0)) + " min to float free");
         apply_hull_damage(e, game_grounding::damage(damage_die(e, 6), speed), "Grounding", {game_critical_hits::Cause::Collision});
@@ -4460,6 +4568,7 @@ private:
             static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
             static_cast<unsigned>(cmd.doctrine_scope) > 3 ||
             cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ram > 1 ||
+            cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && !std::isfinite(cmd.follow_nm)) || static_cast<unsigned>(cmd.computer_order) > 2 ||
             static_cast<unsigned>(cmd.torpedo_speed) > 2 || static_cast<unsigned>(cmd.link_jammer_order) > 2 ||
             static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
             (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
@@ -4540,6 +4649,11 @@ private:
             ship->link_jammer.on = on;
         }
 
+        if (cmd.computer_order != SwitchOrder::Preserve) { set_computer_command(*ship, cmd.computer_order == SwitchOrder::On); return nullptr; }
+        if (ship->computer_commanded && !cmd.by_computer && (cmd.set_follow || cmd.new_course || cmd.set_elevation || cmd.ram || cmd.emergency_blow || cmd.crash_dive ||
+                std::abs(cmd.target_speed_kts - ship->ordered_speed_kts.value_or(ship->speed_kts)) > 1.0)) set_computer_command(*ship, false);
+        if (cmd.set_follow) { order_follow(*ship, cmd); return nullptr; }
+
         if (ship->unmanned.fitted && !ship->unmanned.direct && ship->is_submarine) { // Masts need no operator.
             CommandPacket masts{};
             masts.mast_order = cmd.mast_order; masts.snorkel_order = cmd.snorkel_order;
@@ -4550,7 +4664,7 @@ private:
 
         // On a route the course changes by itself; an older one must not bring it back.
         CommandPacket steering = cmd;
-        if ((!ship->route.empty() || ship->ramming_id) && !cmd.new_course)
+        if ((!ship->route.empty() || ship->ramming_id || !ship->following.empty()) && !cmd.new_course)
             steering.target_heading_deg = static_cast<float>(ship->ordered_heading_deg.value_or(ship->heading_deg));
         const CommandPacket& orders = steering;
         if (ship->damage.bridge_out &&
@@ -4560,8 +4674,8 @@ private:
             log_event("HELM REJECTED: [%s] %s bridge is out of action", side_str(side), ship->name);
             return ship;
         }
-        if (cmd.new_course) { ship->route.clear(); ship->ramming_id = 0; }
-        if (cmd.helm == HelmMode::CrashStop) ship->ramming_id = 0;
+        if (cmd.new_course) { ship->route.clear(); ship->ramming_id = 0; ship->following.clear(); }
+        if (cmd.helm == HelmMode::CrashStop) { ship->ramming_id = 0; ship->following.clear(); }
         if (ship->handles_as_ship()) {
             apply_helm_order(*ship, orders);
         } else {
@@ -4944,6 +5058,7 @@ public:
             mind_unmanned(e);
             follow_route(e, dt_sec);
             follow_ram(e);
+            follow_others(e);
             hold_joined(e, dt_sec);
             get_underway(e);
             keep_lookout(e);
@@ -5362,6 +5477,14 @@ private:
                     t.astern = e.astern ? 1 : 0;
                     t.helm = e.helm;
                     t.routes_finished = e.routes_finished;
+                    t.computer_commanded = e.computer_commanded ? 1 : 0;
+                    t.follow_nm = static_cast<float>(e.follow_nm);
+                    for (const uint32_t followed : e.following) {
+                        const Entity* unit = find_by_id(followed);
+                        const SideContact* contact = unit && unit->side != e.side ? contact_for(e.side, followed) : nullptr;
+                        if (t.follow_count < MAX_FOLLOWED && (contact || (unit && unit->side == e.side)))
+                            t.follow[t.follow_count++] = !contact || debug_truth ? followed : contact->public_handle;
+                    }
                     if (const SideContact* prey = e.ramming_id ? contact_for(e.side, e.ramming_id) : nullptr)
                         t.ram_target = debug_truth ? e.ramming_id : prey->public_handle;
                     t.aground_min = static_cast<float>(e.aground_until_sec >= 0.0 ? std::max(1.0, (e.aground_until_sec - sim_time) / 60.0) : 0.0);

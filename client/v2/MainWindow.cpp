@@ -807,7 +807,7 @@ void MainWindow::buildInterface() {
     connect(heading_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             [this](double) { pendingCourse_ = true; if (syncedOrders_) sendCommand(); });
     connect(speed_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-            [this](double) { if (syncedOrders_) sendCommand(); });
+            [this](double) { pendingSpeed_ = true; if (syncedOrders_) sendCommand(); });
     connect(helm_, qOverload<int>(&QComboBox::activated), this, [this](int) {
         pendingHelm_ = static_cast<HelmMode>(helm_->currentData().toInt());
         sendCommand();
@@ -1546,6 +1546,15 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         const TrackState* prey = findTrack(own->ram_target);
         warnings << "RAMMING " + (prey ? QString::fromUtf8(prey->label) : QString("a contact")) + ": a new course breaks it off";
     }
+    if (own->computer_commanded) warnings << "Under the computer's command: steer it to take it back";
+    if (own->follow_count) {
+        QStringList names;
+        for (size_t i = 0; i < std::min<size_t>(own->follow_count, MAX_FOLLOWED); ++i) {
+            const TrackState* other = findTrack(own->follow[i]);
+            names << (other ? QString::fromUtf8(other->label) : QString("a contact"));
+        }
+        warnings << QString("Follows %1 at %2 nm: a new course ends it").arg(names.join(" and ")).arg(own->follow_nm);
+    }
     if (own->aground_min > 0.0f) warnings << QString("AGROUND: floats free in about %1 min").arg(std::ceil(own->aground_min), 0, 'f', 0);
     switch (static_cast<game_unmanned::Control>(own->unmanned_control)) {
         case game_unmanned::Control::Manned: break;
@@ -1594,7 +1603,10 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     const bool blow = std::exchange(pendingBlow_, false);
     const bool crashDive = std::exchange(pendingCrashDive_, false);
     const bool callUp = std::exchange(pendingCallUp_, false);
+    const bool newSpeed = std::exchange(pendingSpeed_, false);
     const bool ram = std::exchange(pendingRam_, false);
+    const auto follow = std::exchange(pendingFollow_, std::nullopt);
+    const auto computer = std::exchange(pendingComputer_, SwitchOrder::Preserve);
     const auto torpedoSpeed = std::exchange(pendingTorpedoSpeed_, TorpedoSpeed::Automatic);
     const auto torpedoId = std::exchange(pendingTorpedoId_, 0u);
     const auto snorkel = std::exchange(pendingSnorkel_, MastOrder::Preserve);
@@ -1608,7 +1620,11 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     CommandPacket command{};
     command.controlled_id = controlledId_;
     command.target_heading_deg = static_cast<float>(heading_->value());
-    command.target_speed_kts = static_cast<float>(speed_->value());
+    // The panel can be behind while its field has the focus, and a waypoint may have
+    // changed the speed since: only an order for speed takes it from there.
+    const TrackState* own = findTrack(controlledId_);
+    const bool panel = newSpeed || !own || (lastOrder_.isValid() && lastOrder_.elapsed() <= 1500);
+    command.target_speed_kts = panel ? static_cast<float>(speed_->value()) : own->ordered_speed_kts;
     command.set_elevation = elevation ? 1 : 0;
     command.target_elevation_m = elevation.value_or(0.0f);
     command.mast_order = mast;
@@ -1618,6 +1634,12 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     command.crash_dive = crashDive ? 1 : 0;
     command.call_up = callUp ? 1 : 0;
     command.ram = ram ? 1 : 0;
+    command.computer_order = computer;
+    if (follow) {
+        command.set_follow = 1;
+        command.follow_nm = static_cast<float>(followNm_);
+        for (const uint64_t id : *follow) if (command.follow_count < MAX_FOLLOWED) command.follow[command.follow_count++] = id;
+    }
     command.torpedo_speed = torpedoSpeed;
     command.torpedo_id = torpedoId;
     command.snorkel_order = snorkel;
@@ -2183,6 +2205,14 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         clear->setEnabled(track->route_count > 0);
         connect(clear, &QAction::triggered, this, [this] { clearRoute(); });
         route_editor::addRepeatItem(*movement, *track, [this](const RoutePacket& route) { sendRoute(route); });
+        QMenu* followed = menu.addMenu("Follow");
+        addFollowItems(followed, *track);
+        followed->setEnabled(canCommand());
+        QAction* computer = menu.addAction("Computer Commands This Unit");
+        computer->setCheckable(true);
+        computer->setChecked(track->computer_commanded != 0);
+        computer->setEnabled(canCommand());
+        connect(computer, &QAction::triggered, this, [this](bool on) { orderComputer(on); });
         connect(movement->addAction("Set Speed…"), &QAction::triggered, this, [this] { askSpeed(); });
         movement->addSeparator();
         addSpeedItems(movement);
@@ -2221,6 +2251,18 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         QAction* ram = menu.addAction("Ram Contact");
         ram->setEnabled(canCommand() && positional && self && !self->is_aircraft && track->platform_domain != PlatformDomain::Air);
         connect(ram, &QAction::triggered, this, [this, id] { ramContact(id); });
+        QMenu* follow = menu.addMenu(self ? QString("%1 Follows This Contact").arg(QString::fromUtf8(self->label).replace('&', "&&")) : QString("Follow This Contact"));
+        follow->setEnabled(canCommand() && positional && self);
+        if (self) {
+            for (const double nm : {1.0, 2.0, 5.0, 10.0, 20.0, 30.0})
+                connect(follow->addAction(QString("At %1 nm").arg(nm)), &QAction::triggered, this, [this, id, nm] { orderFollow({id}, nm); });
+            std::vector<uint64_t> also(self->follow, self->follow + std::min<size_t>(self->follow_count, MAX_FOLLOWED));
+            if (!also.empty() && std::find(also.begin(), also.end(), id) == also.end()) {
+                also.push_back(id);
+                follow->addSeparator();
+                connect(follow->addAction("As Well as the Others"), &QAction::triggered, this, [this, also, nm = self->follow_nm] { orderFollow(also, nm); });
+            }
+        }
         QMenu* mark = menu.addMenu("Mark Contact");
         auto addAffiliation = [this, mark, id, track](const QString& text, ContactAffiliation affiliation) {
             QAction* action = mark->addAction(text);
@@ -2245,7 +2287,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
     QAction* center = menu.addAction("Center on Map");
     center->setEnabled(positional);
     connect(center, &QAction::triggered, this, [this] { centerOnSelected(); });
-    QAction* follow = menu.addAction("Follow on Map");
+    QAction* follow = menu.addAction("Keep Centered on Map");
     follow->setEnabled(positional);
     follow->setCheckable(true);
     follow->setChecked(plot_->followedId() == id);
@@ -2507,6 +2549,63 @@ void MainWindow::ramContact(uint64_t handle) {
     if (!canCommand()) return;
     pendingRam_ = true;
     sendCommand(0, 0, handle);
+}
+
+void MainWindow::orderFollow(const std::vector<uint64_t>& whom, double distanceNm) {
+    if (!canCommand()) return;
+    if (whom.size() > MAX_FOLLOWED) {
+        statusBar()->showMessage(QString("A unit can follow %1 others at most").arg(MAX_FOLLOWED), 4000);
+        return;
+    }
+    followNm_ = distanceNm;
+    pendingFollow_ = whom;
+    sendCommand();
+}
+
+void MainWindow::orderComputer(bool on) {
+    if (!canCommand()) return;
+    pendingComputer_ = on ? SwitchOrder::On : SwitchOrder::Off;
+    sendCommand();
+}
+
+// Everybody this unit could follow, nearest first; tick several to stay with the middle of them.
+void MainWindow::addFollowItems(QMenu* menu, const TrackState& own) {
+    const std::vector<uint64_t> now(own.follow, own.follow + std::min<size_t>(own.follow_count, MAX_FOLLOWED));
+    if (!now.empty()) followNm_ = own.follow_nm;
+    std::vector<const TrackState*> others;
+    for (size_t i = 0; i < snapshot_.track_count; ++i) {
+        const TrackState& t = snapshot_.tracks[i];
+        if (t.id != own.id && !t.is_missile && !t.abandoned && is_positional_display_solution(t.solution)) others.push_back(&t);
+    }
+    const auto away = [&](const TrackState* t) { return std::hypot(t->x_nm - own.x_nm, t->y_nm - own.y_nm); };
+    std::sort(others.begin(), others.end(), [&](const TrackState* a, const TrackState* b) { return away(a) < away(b); });
+    if (others.size() > 25) others.resize(25);
+    if (others.empty()) menu->addAction("Nobody to follow")->setEnabled(false);
+    for (const TrackState* t : others) {
+        QAction* action = menu->addAction(QString("%1 (%2 nm)").arg(QString::fromUtf8(t->label).replace('&', "&&")).arg(away(t), 0, 'f', 1));
+        action->setCheckable(true);
+        action->setChecked(std::find(now.begin(), now.end(), t->id) != now.end());
+        connect(action, &QAction::triggered, this, [this, now, id = t->id](bool on) {
+            auto whom = now;
+            if (on) whom.push_back(id); else std::erase(whom, id);
+            orderFollow(whom, followNm_);
+        });
+    }
+    menu->addSeparator();
+    QMenu* distance = menu->addMenu(QString("Distance (%1 nm)").arg(followNm_));
+    for (const double nm : {0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 30.0}) {
+        QAction* action = distance->addAction(QString("%1 nm").arg(nm));
+        action->setCheckable(true);
+        action->setChecked(std::abs(nm - followNm_) < 0.01);
+        connect(action, &QAction::triggered, this, [this, now, nm] {
+            followNm_ = nm;
+            if (!now.empty()) orderFollow(now, nm);
+            else statusBar()->showMessage(QString("Units will follow at %1 nm").arg(nm), 3000);
+        });
+    }
+    QAction* stop = menu->addAction("Stop Following");
+    stop->setEnabled(!now.empty());
+    connect(stop, &QAction::triggered, this, [this] { orderFollow({}, followNm_); });
 }
 
 void MainWindow::requestTimeRate(int rate) {

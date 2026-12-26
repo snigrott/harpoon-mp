@@ -117,6 +117,9 @@ private:
     void crashDive();
     void callUp();
     void ramContact(uint64_t handle);
+    void orderFollow(const std::vector<uint64_t>& whom, double distanceNm);
+    void addFollowItems(QMenu* menu, const TrackState& own);
+    void orderComputer(bool on);
     void requestTimeRate(int rate);
     void stepTimeRate(int direction);
     bool sendPacket(const void* data, size_t size, const char* failure);
@@ -216,10 +219,14 @@ private:
     SwitchOrder pendingLinkJammer_{SwitchOrder::Preserve};
     HelmMode pendingHelm_{HelmMode::Preserve};
     bool pendingCourse_{false};
+    bool pendingSpeed_{false};
     bool pendingBlow_{false};
     bool pendingCrashDive_{false};
     bool pendingCallUp_{false};
     bool pendingRam_{false};
+    std::optional<std::vector<uint64_t>> pendingFollow_;
+    double followNm_{2.0}; // Last distance chosen.
+    SwitchOrder pendingComputer_{SwitchOrder::Preserve};
     TorpedoSpeed pendingTorpedoSpeed_{TorpedoSpeed::Automatic};
     uint32_t pendingTorpedoId_{0};
     QActionGroup* timeRates_{nullptr};

@@ -71,6 +71,148 @@ int main() {
     }
 
     // Who commands: only an empty side, only when somebody is there, and after a pause.
+    // GR-045: following others, and handing single units to the computer.
+    {
+        const auto still = game_follow::steer(0.0, 0.0, 90.0, {0.0, 5.0, 0.0, 0.0}, 2.0, 240.0, 30.0);
+        CHECK(still.course_deg == 0.0 && still.speed_kts == 30.0); // Three miles to make up.
+        const auto there = game_follow::steer(0.0, 3.0, 90.0, {0.0, 5.0, 12.0, 0.0}, 2.0, 240.0, 30.0);
+        CHECK(there.course_deg == 90.0 && there.speed_kts == 12.0); // In place: the same course and speed.
+        CHECK(game_follow::steer(0.0, 3.0, 45.0, {0.0, 5.0, 0.0, 0.0}, 2.0, 240.0, 30.0).speed_kts == 0.0);
+        CHECK(game_follow::steer(0.0, 0.0, 90.0, {0.0, 9.0, 0.0, 6.0}, 2.0, 240.0, 30.0, 5.0).speed_kts == 11.0);
+
+        Simulation sim;
+        const std::filesystem::path root = HARPOON_SOURCE_DIR;
+        CHECK(sim.load_scenario((root / "scenarios/default.json").string().c_str(), root));
+        const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
+        const auto apart = [&](uint32_t a, uint32_t b) { return std::hypot(at(a).x_nm - at(b).x_nm, at(a).y_nm - at(b).y_nm); };
+        const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
+        const auto order = [&](uint32_t id, std::vector<uint64_t> whom, float nm) {
+            CommandPacket cmd{};
+            cmd.controlled_id = id; cmd.set_follow = 1; cmd.follow_nm = nm;
+            for (const auto one : whom) cmd.follow[cmd.follow_count++] = one;
+            CHECK(sim.queue_command(Side::Blue, cmd)); sim.tick(0.5);
+        };
+        const auto steer = [&](uint32_t id, float course) {
+            CommandPacket cmd{};
+            cmd.controlled_id = id; cmd.new_course = 1; cmd.target_heading_deg = course;
+            cmd.target_speed_kts = static_cast<float>(at(id).ordered_speed_kts.value_or(at(id).speed_kts));
+            CHECK(sim.queue_command(Side::Blue, cmd)); sim.tick(0.5);
+        };
+        std::erase_if(sim.entities, [](const Entity& e) { return e.side == Side::Red; });
+        CHECK(at(10).computer_commanded && !at(1).computer_commanded);
+
+        // A ship closes in and then keeps the distance, also through a turn.
+        order(2, {1}, 3.0f);
+        CHECK(at(2).following == std::vector<uint32_t>{1});
+        run(3000.0);
+        CHECK(std::abs(apart(1, 2) - 3.0) < 0.3 && std::abs(at(2).speed_kts - at(1).speed_kts) < 1.5);
+        steer(1, 90.0f); run(1500.0);
+        CHECK(std::abs(apart(1, 2) - 3.0) < 0.5 && std::abs(std::remainder(at(2).heading_deg - 90.0, 360.0)) < 5.0);
+        // Not in a circle, not itself, and not more than there are.
+        order(1, {2}, 1.0f); CHECK(at(1).following.empty());
+        order(1, {1}, 1.0f); CHECK(at(1).following.empty());
+        order(1, {987654321987ull}, 1.0f); CHECK(at(1).following.empty());
+        // The helicopter stays with the middle of both. That takes it back from the computer.
+        order(10, {1, 2}, 1.0f);
+        CHECK(!at(10).computer_commanded && at(10).following.size() == 2);
+        run(3600.0);
+        const double middle_x = (at(1).x_nm + at(2).x_nm) / 2.0, middle_y = (at(1).y_nm + at(2).y_nm) / 2.0;
+        CHECK(std::abs(std::hypot(at(10).x_nm - middle_x, at(10).y_nm - middle_y) - 1.0) < 0.2);
+        auto view = sim.build_snapshot(Side::Blue);
+        for (size_t i = 0; i < view.track_count; ++i)
+            if (view.tracks[i].id == 10) CHECK(view.tracks[i].follow_count == 2 && view.tracks[i].follow_nm == 1.0f && view.tracks[i].follow[1] == 2);
+        // One of them is lost: it goes on with the other. A new course ends it.
+        at(1).alive = false; sim.tick(0.5);
+        CHECK(at(10).following == std::vector<uint32_t>{2} && at(2).following.empty());
+        steer(10, 0.0f); CHECK(at(10).following.empty());
+        order(10, {2}, 5.0f); CHECK(at(10).following.size() == 1);
+        order(10, {}, 5.0f); CHECK(at(10).following.empty());
+
+        // A contact is followed by what the side knows of it, and only through its handle.
+        at(5).x_nm = at(2).x_nm + 8.0; at(5).y_nm = at(2).y_nm; run(120.0);
+        view = sim.build_snapshot(Side::Blue);
+        uint64_t handle = 0;
+        for (size_t i = 0; i < view.track_count; ++i)
+            if (view.tracks[i].solution != ContactSolution::Exact && std::hypot(view.tracks[i].x_nm - at(5).x_nm, view.tracks[i].y_nm - at(5).y_nm) < 1.0) handle = view.tracks[i].id;
+        CHECK(handle != 0);
+        order(2, {5}, 2.0f); CHECK(at(2).following.empty()); // Not by its true number.
+        order(2, {handle}, 2.0f); CHECK(at(2).following == std::vector<uint32_t>{5});
+        run(3000.0);
+        CHECK(std::abs(apart(2, 5) - 2.0) < 0.6);
+        CHECK(sim.blue_contacts.erase(5) == 1);
+        at(5).x_nm += 500.0; sim.tick(0.5);
+        CHECK(at(2).following.empty());
+    }
+    {
+        // The computer flies a player's helicopter, and only that.
+        Simulation sim;
+        const std::filesystem::path root = HARPOON_SOURCE_DIR;
+        CHECK(sim.load_scenario((root / "scenarios/default.json").string().c_str(), root));
+        const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
+        ComputerPlayers computer(true);
+        std::array<int, 3> players{}; players[static_cast<size_t>(Side::Blue)] = players[static_cast<size_t>(Side::Red)] = 1;
+        const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) { computer.update(sim, players); sim.tick(0.5); } };
+        run(840.0);
+        CHECK(!computer.commands(Side::Blue));
+        CHECK(std::hypot(at(10).x_nm - at(3).x_nm, at(10).y_nm - at(3).y_nm) < 20.0); // On its way to the Russian ships.
+        CHECK(at(1).ordered_heading_deg.value_or(at(1).heading_deg) == 225.0 && at(1).speed_kts > 11.0); // The player's.
+        // Switching a sensor does not take it back, a new course does.
+        CommandPacket cmd{};
+        cmd.controlled_id = 10; cmd.target_heading_deg = 0.0f; cmd.target_speed_kts = static_cast<float>(at(10).speed_kts);
+        cmd.emcon_order = EmconModeOrder::Passive;
+        sim.queue_command(Side::Blue, cmd); run(1.0);
+        CHECK(at(10).computer_commanded && !at(10).radar_active);
+        cmd.emcon_order = EmconModeOrder::Preserve; cmd.new_course = 1; cmd.target_heading_deg = 45.0f;
+        sim.queue_command(Side::Blue, cmd); run(60.0);
+        CHECK(!at(10).computer_commanded && at(10).heading_deg == 45.0);
+        // And back to the computer.
+        CommandPacket hand{};
+        hand.controlled_id = 10; hand.computer_order = SwitchOrder::On; hand.target_heading_deg = 45.0f; hand.target_speed_kts = 90.0f;
+        sim.queue_command(Side::Blue, hand); run(60.0);
+        CHECK(at(10).computer_commanded && at(10).heading_deg != 45.0);
+        CommandPacket theirs = hand; theirs.computer_order = SwitchOrder::Off;
+        sim.queue_command(Side::Red, theirs); run(1.0);
+        CHECK(at(10).computer_commanded); // Not theirs.
+    }
+    {
+        // On every side: a computer's ship keeps company until doctrine wants something else of it.
+        const std::filesystem::path root = HARPOON_SOURCE_DIR;
+        const auto play = [&](const char* side, WeaponControlStatus surface, uint8_t look_on_hold, uint32_t hunter, uint32_t leader) {
+            Simulation sim;
+            CHECK(sim.load_scenario((root / "scenarios/default.json").string().c_str(), root));
+            const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
+            const Side own = std::string(side) == "BLUE" ? Side::Blue : Side::Red;
+            std::erase_if(sim.entities, [&](const Entity& e) { return e.id != hunter && e.id != leader && e.id != 5; });
+            Entity& ship = at(hunter); ship.following = {leader}; ship.follow_nm = 2.0; ship.computer_commanded = true;
+            at(leader).x_nm = 0.0; at(leader).y_nm = 0.0; ship.x_nm = 0.0; ship.y_nm = -4.0;
+            at(5).x_nm = 200.0; at(5).y_nm = 200.0;
+            auto& orders = sim.side_strategy[own];
+            orders.style.look_on_hold = look_on_hold;
+            for (Entity* e : {&at(hunter)}) { e->doctrine[DoctrineField::WeaponsSurface] = static_cast<uint8_t>(surface); e->doctrine_own |= doctrine_bit(DoctrineField::WeaponsSurface); }
+            ComputerPlayers computer(true);
+            const std::array<int, 3> players{1, 1, 1};
+            const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) { computer.update(sim, players); sim.tick(0.5); } };
+            run(1500.0);
+            CHECK(at(hunter).following.size() == 1 && std::abs(std::hypot(at(hunter).x_nm - at(leader).x_nm, at(hunter).y_nm - at(leader).y_nm) - 2.0) < 0.6);
+            // A silent stranger that nobody can recognize yet, 12 nm away.
+            at(5).x_nm = at(hunter).x_nm + 12.0; at(5).y_nm = at(hunter).y_nm; at(5).speed_kts = 0.0; at(5).ordered_speed_kts = 0.0;
+            for (auto& sensor : at(5).radars) sensor.active_emitting = false;
+            bool left = false, came_back = false, known = false;
+            for (int i = 0; i < 1000; ++i) {
+                run(10.0);
+                const auto& contacts = own == Side::Blue ? sim.blue_contacts : sim.red_contacts;
+                const auto contact = contacts.find(5);
+                known = known || (contact != contacts.end() && contact->second.platform_identified);
+                left = left || at(hunter).following.empty();
+                came_back = came_back || (left && !at(hunter).following.empty());
+            }
+            return std::array<bool, 3>{left, came_back, known};
+        };
+        const auto tight = play("RED", WeaponControlStatus::Tight, 1, 3, 4);
+        const auto hold = play("BLUE", WeaponControlStatus::Hold, 1, 2, 1);
+        const auto stays = play("BLUE", WeaponControlStatus::Hold, 0, 2, 1);
+        CHECK(tight[0] && tight[1] && tight[2] && hold[0] && hold[1] && hold[2] && !stays[0]);
+    }
     {
         Simulation sim; CHECK(sim.load_scenario(scenario.c_str()));
         ComputerPlayers computer(true);
@@ -159,6 +301,25 @@ int main() {
         ship.route_count = 1; CHECK(!look({ship, known})); ship.route_count = 0; CHECK(!look({ship, known})); ship.routes_finished = 1; CHECK(look({ship, known}));
         ship.dp = 60; CHECK(look({ship, known}));
         CHECK(look({known})); // Lost.
+    }
+
+    // A route and following end each other, a stay at a waypoint included (GR-034, GR-045).
+    {
+        Simulation sim; CHECK(sim.load_scenario(scenario.c_str()));
+        Entity& ship = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.id == 2; });
+        CommandPacket follow{}; follow.controlled_id = 2; follow.set_follow = 1; follow.follow_nm = 3.0f; follow.follow_count = 1; follow.follow[0] = 1;
+        const auto order = [&] { sim.queue_command(Side::Blue, follow); sim.tick(0.5); sim.tick(0.5); };
+        order(); CHECK(ship.following.size() == 1);
+        RoutePacket route; route.controlled_id = 2;
+        game_route::insert(route, 0, ship.x_nm, ship.y_nm); game_route::insert(route, 1, ship.x_nm, ship.y_nm + 9);
+        route.orders[0].set_speed = 1; route.orders[0].hold_min = 60; // Lies still.
+        CHECK(sim.order_route(Side::Blue, route) && ship.following.empty()); sim.tick(0.5);
+        CHECK(ship.route_hold_until_sec > 0.0 && *ship.ordered_speed_kts == 0.0);
+        order(); CHECK(ship.route.empty() && ship.route_hold_until_sec < 0.0 && *ship.ordered_speed_kts > 5.0);
+        // The computer may give a route without giving the unit back; a player's takes it back.
+        ship.computer_commanded = true;
+        CHECK(sim.order_route(Side::Blue, route, true) && ship.computer_commanded);
+        CHECK(sim.order_route(Side::Blue, route) && !ship.computer_commanded);
     }
 
     // GR-034: routes.

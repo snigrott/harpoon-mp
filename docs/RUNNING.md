@@ -92,6 +92,8 @@ Some torpedoes have two speeds ([GR-040](../rules/GR-040-two-speed-torpedoes.md)
 
 Ships run aground on the coastline ([GR-041](../rules/GR-041-grounding.md)). The helm warns of land ahead, but does not turn for you.
 
+To keep a unit with others, right-click it, open **Follow** and tick one or more units or contacts. **Distance** is in the same menu. **Computer Commands This Unit** hands a single unit to the computer, which acts by your doctrine and rules of engagement; steer it to take it back. The Seahawk in the default scenario starts that way ([GR-045](../rules/GR-045-follow-and-computer-command.md)).
+
 To tell a merchant from an enemy, fly a helicopter to the contact. By day it identifies any ship within about 6 nm in the default scenario's haze (small craft 4 nm), and about 13 nm in clear weather. At night it must come within 1 nm. The contact then gets its name and class, such as Krivak I or Large Container Ship, and becomes neutral or hostile ([GR-021](../rules/GR-021-visual-detection.md)).
 
 An unmanned helicopter takes a new route at once. For a direct course, speed or altitude order its operator first needs 3 minutes to take over ([GR-043](../rules/GR-043-unmanned-vehicles.md)). Try it in `scenarios/fire_scout.json`. In `scenarios/drone_jamming.json` the other side jams the control links. A unit with such a jammer has a **Jam control links** box under its orders. `scenarios/orca_patrol.json` has an underwater vehicle: it is out of touch while submerged, until it comes up or you call it with **Orders > Call Up to Report**.
@@ -236,9 +238,10 @@ Times are for ships left on their starting course, as BLUE with radars off. The 
 | Time | What happens | Worth testing |
 |---|---|---|
 | 0–4 min | Two neutral merchants appear and are identified; the RED helicopter shows as a bearing | Contact Report, marking contacts, plotting a course |
+| 0–20 min | The Seahawk flies by itself: past the tanker, then southwest to the RED ships, and passes Petrov at about 9 nm | Follow, taking it over and handing it back |
 | 1–3 min | First traces of Slava's radar and Petrov's noise | Bearing lines, passive fixes, turning radar on and what it gives away |
 | 7–8 min | The RED helicopter finds both frigates, and identifies them when it comes within about 6 nm | SAMs, once it is inside 25 nm at about 16 min |
-| 9–12 min | Petrov and Slava are located and identified | Harpoon attacks. The seeker takes whatever ship it finds, so check where the merchants are first |
+| 3–9 min | Petrov and Slava are located, and identified by their sound | Harpoon attacks. The seeker takes whatever ship it finds, so check where the merchants are first |
 | 14–17 min | Columbia hears and identifies the Victor III, 3 to 4 nm away | Torpedoes, depth and the thermal layer |
 
 With no scenario argument, the server loads `scenarios/default.json`. `scenarios/guardian.json` is a 1989 escort action with the Harpoon V data-sheet ships. `scenarios/russia_china.json` tries out the Udaloy, Sovremenny, Type 054A and Type 052D. `scenarios/kilo_patrol.json` sets a diesel submarine against two frigates. Use `--data-root=/path/to/harpoon-mp` for external scenarios that need project `database/` and `config/` resources.
