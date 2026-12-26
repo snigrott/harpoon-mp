@@ -1556,7 +1556,7 @@ void TacticalPlotWidget::drawWeaponPath(QPainter& p) {
     for (int i = 0; i < weaponPath_.count; ++i) { p.drawEllipse(line[i + 1], 4.0, 4.0); text(line[i + 1], QString::number(i + 1)); }
     if (!drawing) return;
     QString words = QString("%1 nm to the target").arg(shape.length_nm, 0, 'f', 1);
-    if (weaponPlot_->range_nm > 0.0) words += QString(", range %1").arg(weaponPlot_->range_nm, 0, 'f', 0);
+    if (weaponPlot_->range_nm > 0.0) words += QString(", range %1").arg(weaponPlot_->range_nm, 0, 'f', 1);
     if (!problem.empty()) words = QString::fromStdString("It " + problem);
     text(cursor_, words);
 }
