@@ -42,6 +42,11 @@ int main() {
         }
         CHECK(p.band_color(bands, bands.back().from_m + 1000) == expected.back().at("color").get<std::string>());
     }
+    for (const auto& tints : p.cadrg) {
+        const auto& bands = root.at("cadrg").at(tints.series).at("elevation_bands");
+        CHECK(tints.elevation.size() == bands.size() && MapPalette{}.cadrg_tints(tints.from_pixels_per_nm).elevation.size() == bands.size());
+        for (size_t i = 0; i < bands.size(); ++i) CHECK(tints.elevation[i].color == bands[i].at("color").get<std::string>());
+    }
     CHECK(p.elevation_color(-1) == root.at("below_sea_level").get<std::string>());
     CHECK(p.elevation_color(std::numeric_limits<double>::quiet_NaN()) == p.no_data);
     CHECK(p.depth_color(-1) == p.no_data);

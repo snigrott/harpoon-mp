@@ -644,6 +644,20 @@ int main(int argc, char** argv) {
         }
     };
     report_missing_ranges();
+    const auto report_ashore = [&sim] {
+        for (const auto& entity : sim.entities)
+            if (sim.ashore(entity)) log_line(std::string("[WARN] ") + entity.name + " starts on land");
+    };
+    {
+        const auto root = data_root_arg.empty() ? Simulation::project_root_of(scenario_json_path) : data_root_arg;
+        auto coastline = std::make_shared<Coastline>();
+        std::string problem;
+        if (coastline->load(root / "maps" / "regional" / "ne_10m_land.geojson", problem)) {
+            log_line("Coastline ready: Natural Earth 1:10m, " + std::to_string(coastline->polygon_count()) + " land areas");
+            sim.coastline = std::move(coastline);
+        } else log_line("[WARN] Coastline unavailable: " + problem);
+        report_ashore();
+    }
     log_line(std::string("Scenario ready: ") + scenario_json_path.string());
     if (allow_debug_view) log_line("[DEBUG] Server-truth view enabled for joined clients" +
         std::string(allow_remote_debug_view ? " on ANY address" : " on this computer only") + "; not for competitive play");
@@ -671,6 +685,7 @@ int main(int argc, char** argv) {
         auto next = std::make_unique<Simulation>();
         next->trace_contact_pipeline = true;
         if (!next->load_scenario(path->string().c_str(), project_root)) return next->load_error;
+        next->coastline = sim.coastline; // The map outlives the scenario.
         sim = std::move(*next);
         scenario_file = file;
         ++game;
@@ -681,6 +696,7 @@ int main(int argc, char** argv) {
         next_contact_lineage_report_sec = 15.0;
         last_tick_time = std::chrono::steady_clock::now();
         report_missing_ranges();
+        report_ashore();
         log_line("Scenario ready: " + path->string());
         for (auto& [peer, client] : clients) {
             client.event_base += client.last_side_event_sequence;

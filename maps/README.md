@@ -2,8 +2,15 @@
 
 ## Natural Earth coastline
 
-The client uses Natural Earth 1:50m land polygons in
-`regional/ne_50m_land.geojson`.
+The client and the server both use Natural Earth 1:10m land polygons, version 5.1.1,
+in `regional/ne_10m_land.geojson`. 1:10m means 1:10 million: expect errors of a few
+hundred metres. The file already includes Natural Earth's minor islands.
+
+To rebuild it, unpack
+[ne_10m_land.zip](https://naciscdn.org/naturalearth/10m/physical/ne_10m_land.zip) and run
+`tools/map_import/generate_land.py`. License: public domain.
+
+The server only warns when a ship starts on land. Ships do not run aground yet.
 
 ## Natural Earth vector bathymetry
 
@@ -36,42 +43,16 @@ License: Public domain.
 only and must not feed route planning, collision avoidance, sensors, or weapons.
 
 
-## Norwegian Sea ONC land elevation bands
+## World land elevation
 
-The ONC land tint layer is generated from NOAA ETOPO 2022 (15 arc-second
-surface elevation GeoTIFFs). It is a presentation-only elevation model; it
-does not affect movement, sensors, weapons, or scenario state.
+`elevation/` holds land heights for the whole world as numbered bands (0, 100, 150, 200,
+300, 600, 1,200, 1,500, 1,800, 2,700, 3,600 and 5,000 m), with level ground and shaded
+relief marked, one pixel to the arc-minute, in tiles of 30 degrees. `world.png` is a coarser copy for the zoomed-out map. The client colors the
+bands with the active palette, and only on land inside the coastline. Land at or below
+sea level has the plain land color. It is for display only.
 
-The regional test extent is 10°W–20°E, 55°N–72°N. The generator downsamples
-the source to 30 arc-seconds, classifies positive land elevations using the
-existing Harpoon/CADRG-style thresholds (0, 100, 200, 300, 600, 1,200, 1,800,
-2,700, 3,600 and 5,000 m), then emits simplified GeoJSON polygons with the
-`elevation_min_m` property. The renderer applies the selected map palette at
-runtime; geometry contains no baked-in colors.
-
-To prepare the six NOAA 15-second tiles covering this extent, download these
-files from
-https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/15s/15s_surface_elev_gtif/:
-
-- ETOPO_2022_v1_15s_N45W015_surface.tif
-- ETOPO_2022_v1_15s_N45E000_surface.tif
-- ETOPO_2022_v1_15s_N45E015_surface.tif
-- ETOPO_2022_v1_15s_N60W015_surface.tif
-- ETOPO_2022_v1_15s_N60E000_surface.tif
-- ETOPO_2022_v1_15s_N60E015_surface.tif
-
-Build a VRT mosaic and run the generator (GDAL and its Python bindings are
-used only for source preparation; the game runtime reads GeoJSON):
-
-```sh
-gdalbuildvrt /tmp/etopo-norwegian-sea.vrt /path/to/ETOPO_2022_v1_15s_N45W015_surface.tif /path/to/ETOPO_2022_v1_15s_N45E000_surface.tif /path/to/ETOPO_2022_v1_15s_N45E015_surface.tif /path/to/ETOPO_2022_v1_15s_N60W015_surface.tif /path/to/ETOPO_2022_v1_15s_N60E000_surface.tif /path/to/ETOPO_2022_v1_15s_N60E015_surface.tif
-python3 tools/map_import/generate_elevation_bands.py --input /tmp/etopo-norwegian-sea.vrt
-```
-
-Python dependencies: `numpy`, `rasterio`, and `shapely`. Output:
-`maps/regional/etopo2022_norwegian_sea_onc_elevation_bands.geojson`.
-
-Source: NOAA National Centers for Environmental Information, ETOPO 2022,
-15 arc-second global relief model, DOI 10.25921/fd45-gt74. The model uses the
-EGM2008 geoid vertical reference. This visualization dataset is not for
-navigation.
+Source: NOAA National Centers for Environmental Information, ETOPO 2022 60 arc-second
+surface elevation, DOI 10.25921/fd45-gt74, heights above the EGM2008 geoid. Public domain
+in the United States. Not for navigation. To rebuild it, download
+[the worldwide file](https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/60s/60s_surface_elev_gtif/ETOPO_2022_v1_60s_N90W180_surface.tif)
+(466 MB) and run `tools/map_import/generate_elevation_tiles.py`.

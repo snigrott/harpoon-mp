@@ -44,11 +44,27 @@ panel colors are an approximation. `test_theme` checks that every theme is reada
 
 - **Night** is a low-contrast dark chart, so units, rings and labels are the brightest things on the map. It keeps the full depth sequence and also replaces the land, coastline and elevation colors. Its values are in the optional `night` section of the palette file; a file without that section still loads and uses the built-in values.
 - **Dark Blue** (formerly listed as Default Map) retains the original dark blue depth palette.
-- **ONC** uses a lighter coastal/shelf blue that transitions to progressively darker blue offshore. Its graticule is a restrained blue overprint, coordinate labels and scale lettering use a pale blue-gray ink with a dark contrast stroke. Tactical contact colours remain independent.
+- **CADRG Chart** (formerly ONC) uses paper-chart land, below, and a lighter coastal/shelf blue that transitions to progressively darker blue offshore. Its graticule is a restrained blue overprint, coordinate labels and scale lettering use a pale blue-gray ink with a dark contrast stroke. Tactical contact colours remain independent.
 
 The historical ONC specification is MIL-O-89102 (now superseded by NGA product specifications). ONC cartography distinguishes black cultural/man-made features, green vegetation, brown relief and blue hydrography; aeronautical information uses purple, while military grid overprints use black or blue. The game uses a dark-screen adaptation: blue-gray for the geographic graticule and readable light blue-gray lettering rather than literal print RGB values. Purple is reserved for future aeronautical overlays, not used for ordinary grid or scale text. The scale bar is a game UI element, not an ONC-prescribed chart marginal item. This is an ONC-inspired display treatment, not a claim of exact ONC print reproduction or compliance.
 
 The bathymetry palette retains the full sequence of depth tints (0, 10, 50, 200, 1,000, 2,000, 3,000 and 6,000 m). The checked-in Natural Earth Norwegian Sea source supplies actual vector boundaries at 200, 1,000, 2,000 and 3,000 m; the shallower bands are palette transitions and the 6,000 m tint is available for future deeper source data. The renderer retains every supplied source boundary, even though game units do not operate at the deepest depths, because the deep-ocean bands provide essential cartographic context. The current dataset remains regional, not global.
+
+## CADRG land tints (2026-12-26)
+
+Land uses the elevation tints of the paper charts that CADRG was scanned from. The series follows the zoom; on a normal screen the change comes at about the scale of the chart.
+
+| Series | Pixels per nm | Tints (lower bound, ft) | Source of the bands |
+|---|---|---|---|
+| ONC, 1:1,000,000 | under 10 | 0, 5,000, 9,000; level ground is green at any height | [MIL-O-89102](https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-O/MIL-O-89102_13076/), 3.14.2 |
+| TPC, 1:500,000 | 10 to 20 | 0, 500, 1,000, 2,000, 5,000, 9,000 | [MIL-T-89101](https://everyspec.com/MIL-SPECS/MIL-SPECS-MIL-T/MIL-T-89101_26055/), 3.14.2 (six-band system) |
+| JOG, 1:250,000 | over 20 | 0, 330, 660, 985, 1,970, 3,940, 5,905, 8,860 | [Sheet NE 19-1](https://store.usgs.gov/assets/MOD/StoreFiles/NGA/1501ANE1901_geo.pdf) |
+
+The colors were measured from the legends of that JOG sheet, [ONC G-10](https://commons.wikimedia.org/wiki/File:Operational_Navigation_Chart_G-10,_13th_edition.jpg) and [TPC G-10A](https://commons.wikimedia.org/wiki/File:Txu-pclmaps-oclc-22834566_g-10a.jpg), all US government charts. They are scans, not ink values. The two highest TPC tints are calculated from the specified ink screens, because that sheet has no ground so high. The data rounds the bounds to 100, 150, 200, 300, 600, 1,200, 1,500, 1,800 and 2,700 m. Level ground is judged on a one-mile grid, so its edges are approximate. Shaded relief is drawn in every scheme.
+
+The JNC (1:2,000,000) and GNC (1:5,000,000) have no series of their own: no specification for them was found, so the ONC tints are used there.
+
+**Match Theme** uses this land, over the theme's own sea, when the contact symbols are MIL-STD-2525. It does not with the older symbols or the Night theme. Choosing **CMO Style** or **Harpoon Style** gives their own land. The tints are in the optional `cadrg` section of the palette file.
 
 ## User configuration
 
@@ -80,7 +96,7 @@ Shared: coastline #A69A82, elevation contour #B18A60, depth contour #6489A3, no 
 | 3600 | #AD9D91 | — | — |
 | 5000 | #D7D7D7 | — | — |
 
-Intervals are lower-inclusive and upper-exclusive; final band has no upper bound. Land elevation uses signed metres relative to a declared vertical datum; depth is positive-down metres. A known land polygon with negative elevation uses its separate below-sea-level tint; unknown/no-data must not be turned into zero, and land/water cannot be inferred from sign alone. Import must preserve source CRS, vertical datum, sign convention, resolution, no-data flags and attribution. Future legends and labels default to metres with optional feet display. The current bathymetry renderer draws all checked-in Norwegian Sea vector boundaries (200, 1,000, 2,000 and 3,000 m). NOAA ETOPO 2022 is the selected source for the initial Norwegian Sea land-elevation bands. Global land/elevation and bathymetry coverage remains a separate data-import step; the renderer must not imply that the current regional files are global.
+Intervals are lower-inclusive and upper-exclusive; final band has no upper bound. Land elevation uses signed metres relative to a declared vertical datum; depth is positive-down metres. A known land polygon with negative elevation uses its separate below-sea-level tint; unknown/no-data must not be turned into zero, and land/water cannot be inferred from sign alone. Import must preserve source CRS, vertical datum, sign convention, resolution, no-data flags and attribution. Future legends and labels default to metres with optional feet display. The current bathymetry renderer draws all checked-in Norwegian Sea vector boundaries (200, 1,000, 2,000 and 3,000 m). Land heights are worldwide, from NOAA ETOPO 2022 (2026-12-26); see [maps/README.md](../maps/README.md). Bathymetry is still regional, and the renderer must not imply otherwise.
 
 ## Follow-up / acceptance
 - Replace the regional Norwegian Sea bathymetry with global ONC-scale vector depth bands, retaining source attribution and every supplied cartographic depth interval.
