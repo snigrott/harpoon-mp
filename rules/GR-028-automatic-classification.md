@@ -1,0 +1,77 @@
+# GR-028 — Automatic classification
+
+**Date:** 2026-12-25  
+**Status:** Implemented; live acceptance pending  
+**Source:** House rule. See [What other games do](#what-other-games-do).
+
+## Decision
+
+Each side works out for itself which contacts are missiles and who is hostile. The
+module `shared/game_auto_classification.hpp` sees only that side's tracks, sensor
+evidence and own units. It never reads the target, and it gives a reason with each
+decision.
+
+Harpoon V classifies sonar contacts (5.4.6.6) and sightings (5.8.8), which the game
+already does. It has no rule for missiles or hostility, because players around a
+table can judge both.
+
+## Labels
+
+| Label | When |
+|---|---|
+| BOGEY | A track faster than 100 kt, even if only a surface-search radar holds it |
+| MISSILE | A missile seeker is recognized, or the track scores 4 points |
+| VAMPIRE | A MISSILE coming at one of our units. It becomes HOSTILE |
+
+Points: 2 for 300 kt, 3 for 700 kt or 4 for 1,000 kt; 2 for a collision course held
+for five seconds; 2 for flying below 100 m. Slower tracks above 3,000 m lose 2, so an
+airliner overhead stays a BOGEY. Height counts only when a 3D radar has measured it.
+
+A seeker heard without a range becomes a VAMPIRE when its bearing holds for 15
+seconds. A weapon about to meet one of our own missiles is not counted as coming at
+us: it is probably a SAM.
+
+## Who fired
+
+A contact becomes HOSTILE when it is the only one that fits:
+
+- a VAMPIRE was first plotted within about 3 to 5 nm of it, as soon as it was detected; or
+- its launch flash was seen and the VAMPIRE came from its direction; or
+- it was seen firing within 45 seconds of shells landing on or near our unit.
+
+If two contacts fit, neither is marked.
+
+## The player decides
+
+A label set by the player is never changed. Each contact is marked automatically once
+at most, so setting it back to UNKNOWN also holds. HOSTILE tells nothing about its
+class or name.
+
+## Automatic weapons
+
+- SAMs engage a VAMPIRE. With the Free posture they also engage any MISSILE.
+- Chaff needs a known VAMPIRE in range. With the Free posture, a seeker the ship hears
+  without a range is enough.
+- Automatic fire takes HOSTILE contacts first, then the closest.
+
+These used to react to missiles nobody had detected.
+
+## What other games do
+
+- **[Command: Modern Operations](https://ftp.matrixgames.com/pub/CommandModernOperations/CMO%20manual%20EBOOK.pdf):** contacts are friendly, neutral, unfriendly or
+  hostile. The scenario sets relations between sides, and players can mark contacts.
+- **Harpoon 3:** [players report](http://www.matrixgames.com/forums/tm.asp?key=&m=1935806&mpage=1#1935806) that it knows the side of a detected contact.
+- **[Navy study](https://hdl.handle.net/10945/36571):** an Aegis command center simulation adds weighted scores for closing
+  course, speed, altitude, signal, origin and IFF. The points here follow that idea;
+  the numbers are ours.
+
+## Limitations
+
+- All numbers are provisional game values.
+- A fast aircraft flying straight at a ship can be called a VAMPIRE.
+- An innocent ship close to where a missile first appears can be marked HOSTILE.
+- An enemy SAM can be called a VAMPIRE for a few seconds after it passes our missile.
+- No IFF, airliner routes or radio challenge.
+- Guns and CIWS still react to any missile within 4 nm that is aimed at the ship.
+- Automatic fire still knows which side a contact is really on. Which UNKNOWN contacts
+  it may engage belongs to doctrine.

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game_auto_classification.hpp"
 #include "game_side_knowledge.hpp"
 #include "contact_designator.hpp"
 #include <cstdio>
@@ -123,6 +124,7 @@ struct SideContact {
     // GR-014 Block 3C: maintained tactical track state. Sensor measurements
     // correct this state; Block 5 publishes it read-only.
     double track_state_sec = -1.0;
+    game_auto_classification::Memory automatic; // GR-028
 };
 
 // GR-014 Block 3C: mutable tactical tracks. Consumes already prepared

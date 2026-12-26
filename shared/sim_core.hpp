@@ -171,6 +171,7 @@ struct Entity {
     bool maritime_patrol = false;      // More trained observers.
     double visual_flash_until_sec = -1.0;
     int visual_flash_steps = 0;
+    double shelled_sec = -1.0; // GR-028: last gunfire on or near this unit.
     int visual_size() const {
         constexpr int by_signature[5]{0, 1, 2, 4, 5};
         const int size = displacement_t > 0.0 ? game_visual::size_class(displacement_t)
@@ -2177,7 +2178,7 @@ public:
         if (bearing_only) {
             // Use only what the side knows: anything else would reveal it.
             if (contact->classified && contact->contact_type != "emitter" &&
-                !rules::lists(weapon.target_domains, contact->contact_type.c_str()))
+                !rules::lists(weapon.target_domains, game_auto_classification::domain_of(contact->contact_type).c_str()))
                 return "is not rated for a contact classified " + contact->contact_type;
             return {};
         }
@@ -2397,10 +2398,13 @@ public:
         struct Threat { Entity* missile; double range; };
         std::vector<Threat> threats;
         for (auto& missile : entities) {
-            if (!missile.alive || !missile.is_missile || missile.side == ship.side ||
-                missile.munition.kind != Munition::AntiShip) continue;
+            if (!missile.alive || missile.side == ship.side) continue;
+            // GR-028: only what this side has recognized as a missile. One that
+            // is not closing on us is engaged only when defending freely.
             const SideContact* contact = contact_for(ship.side, missile.id);
-            if (!contact || contact->fcs_quality < FireControlQuality::Positional ||
+            if (!contact || !(ship.defense.posture == DoctrinePosture::Free
+                    ? game_auto_classification::is_missile(contact->contact_type)
+                    : game_auto_classification::is_vampire(contact->contact_type)) || contact->fcs_quality < FireControlQuality::Positional ||
                 sim_time - contact->last_evidence_sec > rules::SAM_TRACK_MAX_AGE_SEC) continue;
             if (weapons_in_flight(ship.side, missile.id) >= rules::SAM_MAX_IN_FLIGHT_PER_TARGET) continue;
             threats.push_back({&missile, contact_range_nm(ship.side, ship, missile)});
@@ -2712,6 +2716,7 @@ public:
         ship.show_flash(caliber != weapon.catalogue_attributes.end() && caliber->is_number() &&
             caliber->get<double>() >= 75.0 ? 3 : 2, sim_time);
         if (weapon.director_required) mark_director_guiding(ship, weapon.director_roles, d);
+        enemy.shelled_sec = sim_time;
 
         const double range = weapon.max_range_nm;
         const double range_factor = range > 0.0 ? 1.0 - (d / (range * 1.25)) : -1.0;
@@ -2918,9 +2923,16 @@ public:
                 (ship.defense.posture == DoctrinePosture::Free) ? 4.0 : 3.0;
 
             for (const auto& m : entities) {
-                if (!m.alive || !m.is_missile || m.target_id != ship.id ||
-                    m.munition.kind != Munition::AntiShip) continue; // Chaff does nothing to the others.
-                if (distance(ship, m) <= chaff_trigger_nm) {
+                if (!m.alive || m.side == ship.side) continue;
+                const SideContact* contact = contact_for(ship.side, m.id);
+                if (!contact || !game_auto_classification::is_missile(contact->contact_type) ||
+                    sim_time - contact->last_evidence_sec > game_weapon_employment::SAM_TRACK_MAX_AGE_SEC) continue;
+                // A seeker heard without a range is reason enough when defending freely.
+                const bool near = is_positional(contact->kind)
+                    ? game_auto_classification::is_vampire(contact->contact_type) &&
+                        contact_range_nm(ship.side, ship, m) <= chaff_trigger_nm
+                    : ship.defense.posture == DoctrinePosture::Free && platform_bearing(ship, m.id).has_value();
+                if (near) {
                     if (try_deploy_chaff(ship, true, true)) {
                         break;
                     }
@@ -2936,7 +2948,7 @@ public:
         struct Candidate {
             Entity* target;
             double range;
-            bool under_attack;
+            bool hostile;
         };
         std::vector<Candidate> candidates;
 
@@ -2950,22 +2962,14 @@ public:
             // may provide a passive fix without the firing ship radiating.
             if (side_fcs_quality(ship.side, target) < FireControlQuality::Positional) continue;
 
-            bool threatening = false;
-            for (const auto& missile : entities) {
-                if (missile.alive && missile.is_missile &&
-                    missile.side == target.side && missile.target_id == ship.id) {
-                    threatening = true;
-                    break;
-                }
-            }
-            candidates.push_back({&target, d, threatening});
+            const SideContact* contact = contact_for(ship.side, target.id);
+            candidates.push_back({&target, d, contact && contact->affiliation == ContactAffiliation::Hostile});
         }
 
-        // Automatic prioritization: deal with the platform currently attacking us first,
-        // then the closest valid hostile.
+        // Contacts known to be hostile first, then the closest.
         std::sort(candidates.begin(), candidates.end(),
             [](const Candidate& a, const Candidate& b) {
-                if (a.under_attack != b.under_attack) return a.under_attack > b.under_attack;
+                if (a.hostile != b.hostile) return a.hostile > b.hostile;
                 return a.range < b.range;
             });
 
@@ -3811,6 +3815,7 @@ private:
                 if (known_domain == "air") t.platform_domain = PlatformDomain::Air;
                 else if (known_domain == "subsurface" || known_domain == "submarine" || known_domain == "torpedo")
                     t.platform_domain = PlatformDomain::Subsurface;
+                else if (game_auto_classification::is_missile(known_domain)) t.platform_domain = PlatformDomain::Air;
                 else if (known_domain == "surface") t.platform_domain = PlatformDomain::Surface;
                 else t.platform_domain = PlatformDomain::Unknown;
                 t.radar_active = friendly ? (e.has_current_radar_emission() ? 1 : 0)
@@ -4270,6 +4275,7 @@ private:
         const bool from_air = observer.vertical.domain == OperatingDomain::Air;
         const bool to_air = target.vertical.domain == OperatingDomain::Air;
         const bool at_periscope_depth = target.vertical.domain == OperatingDomain::Periscope;
+        result.target_firing = target.visual_flash_until_sec >= sim_time;
         result.night = sighting.is_night(sim_time, map_center_lat, map_center_lon);
         double visibility = sighting.visibility(result.night, game_sensor_environment.rain, sim_time);
         const double height_o = observer.vertical.altitude_m.value_or(0.0);
@@ -4537,16 +4543,29 @@ private:
         for (const auto& [id, contact] : contacts)
             previous.emplace(id, contact.classified ? contact.contact_type : "unknown");
         game_side_knowledge::apply(knowledge, contacts);
+        std::vector<game_auto_classification::OwnUnit> own, own_missiles;
+        for (const auto& e : entities)
+            if (e.alive && e.side == side && (!e.is_missile || e.munition.kind == Munition::AntiShip))
+                (e.is_missile ? own_missiles : own).push_back({e.x_nm, e.y_nm, std::sin(e.heading_deg * game_esm::rad) * e.speed_kts / 3600.0,
+                    std::cos(e.heading_deg * game_esm::rad) * e.speed_kts / 3600.0, e.shelled_sec});
+        const auto acts = game_auto_classification::assess(contacts, platform_contacts[side], own, own_missiles, sim_time);
         for (const auto& [id, contact] : contacts) {
             if (!contact.classified || contact.contact_type == previous.at(id)) continue;
             // The ESM acquisition event already reports an unidentified emitter.
             if (contact.contact_type == "emitter") continue;
             const std::string client_msg = std::string("CLASSIFIED [") + side_str(side) + "]: " +
-                contact_designators.format(contact.contact_type, contact.track_number);
+                contact_designators.format(contact.contact_type, contact.track_number) +
+                (game_auto_classification::is_missile(contact.contact_type) ? " (" + contact.automatic.reason + ")" : "");
             const Entity* truth = find_by_id(id);
             const std::string server_msg = client_msg + " [ENTITY #" + std::to_string(id) +
                 " TRUE: " + (truth ? truth->name : "UNKNOWN") + "]";
             log_side_sensor_event(side, client_msg.c_str(), server_msg.c_str());
+        }
+        for (const auto& act : acts) {
+            const auto& contact = contacts.at(act.target_id);
+            const std::string message = std::string("AFFILIATION [") + side_str(side) + "]: " +
+                contact_designators.format(contact.contact_type, contact.track_number) + " assessed HOSTILE (" + act.reason + ")";
+            log_side_sensor_event(side, message.c_str(), (message + " [ENTITY #" + std::to_string(act.target_id) + "]").c_str());
         }
         for (const auto& [id, contact] : contacts) {
             const Entity* target = find_by_id(id);

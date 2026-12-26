@@ -82,6 +82,7 @@ struct Bearing {
     // How long this receiver's sample stays usable between its own scans.
     // Zero for synthetic bearings with no receiver cadence.
     double valid_sec = 0.0;
+    bool missile_seeker = false; // Recognized as one, by a receiver that can.
 };
 
 // A single missed roll against a still-receivable emitter is not a loss. The
