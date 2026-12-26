@@ -57,15 +57,15 @@ only its label was looked at. The better a ship heard a torpedo, the less it eva
 ## Effect
 
 Hit rates in 135 to 200 trial shots each, one shot at a target moving at 15 knots (helicopter: 100), with
-no updates over the wire and no decoys. *Before* is the version without this rule and with the old Mk 48 figures.
+no updates over the wire and no decoys. *Before* is the version without this rule and with the old Mk 48 figures. *Now* includes hit chance and homing range by guidance generation ([GR-032](GR-032-estimates.md)).
 
 | Shot | Before | Now, evading | Now, not evading |
 |---|---|---|---|
-| Mk 48, ship at 5 nm | 81% | 69% | 76% |
-| Mk 48, ship at 14 nm | 67% | 8% | 50% |
-| Mk 48, submarine at 5 nm | 79% | 40% | 76% |
-| Mk 46, submarine at 3 nm | 80% | 46% | 79% |
-| Mk 46, submarine at 5.5 nm | 52% | 2% | 58% |
+| Mk 48, ship at 5 nm | 81% | 81% | 87% |
+| Mk 48, ship at 14 nm | 67% | 36% | 54% |
+| Mk 48, submarine at 5 nm | 79% | 46% | 87% |
+| Mk 46, submarine at 3 nm | 80% | 48% | 74% |
+| Mk 46, submarine at 5.5 nm | 52% | 9% | 56% |
 | SM-2ER, helicopter at 12 nm | 68% | 68% | 80% |
 
 ## Limitations

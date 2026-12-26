@@ -26,6 +26,10 @@ notes.
 | Torpedo, contact fuze | 12.1 × ∛(TNT kg) | Within one or two points |
 | Torpedo under the keel, against a ship | 7.6 × √(TNT kg) | Within one or two points |
 | Torpedo under the keel, against a submarine | 7.6 × √(TNT kg ÷ 2) | Within one or two points |
+| Torpedo guidance generation | By the year this version entered service: 1 before 1957, 2 from 1957, 3 from 1967, 4 from 1989. A copy keeps the generation of its original | 24 of 28 American homing torpedoes, the other four one too high |
+| Torpedo hit chance | 40, 60, 75 or 85% for generation 1 to 4 | The rulebook's own figures (6.5.2) |
+| Torpedo homing range | 0.5, 1, 1.5 or 2 nm for generation 1 to 4, when no range is published | The rulebook's own figures, active |
+| Torpedo range at another speed | Known range × (known speed ÷ other speed)^p. p is 1.8 for electric, steam and peroxide, 0.7 for modern thermal engines | Usually within 10%, at worst 20%; one slow electric torpedo of 1948 is off by half |
 | Sonar range | A straight line by generation for each type of array | Typically 1–14%; 20% or more for medium-frequency hull sets |
 | Radar, combat system, ESM and ECM generation | A straight line by year in service | Within one generation for 95% or more |
 
@@ -34,6 +38,32 @@ PBXN-103, 1.5 for Torpex and 1.35 for HBX-3.
 
 **Do not use an instrument maximum as a detection range** when a range against
 a fighter is known. It is the largest source of error in the older records.
+
+**Torpedoes from other navies.** Year, propulsion, charge and one pair of speed and range are usually public.
+The rest follows:
+
+`python3 tools/harpoon_estimates.py torpedo --year 1989 --propulsion electric --speed-kts 43 --range-nm 9.7 --other-speed-kts 48 --charge-kg 250 --explosive soviet --fuze influence`
+
+- The formulas are fitted to American torpedoes, so they assume that others were as advanced in the same year.
+  The generation is therefore the upper end for Soviet and Chinese ones.
+- All four misses are versions of the Mk 46: a refit of an old seeker does not start a new generation.
+- **No formula for range from nothing.** Range for a given weight and speed varies more than tenfold
+  between engines, so take one published pair of speed and range.
+- **Depth, noise and shallow water** follow no pattern worth using. Use published depths; noise stays loud.
+
+| Torpedo | In service | Generation | Hit chance |
+|---|---|---|---|
+| Yu-7 | 1994, a copy of the Mk 46 Mod 2 | 2 | 60% |
+| 53-65K | 1969 | 3 | 75% |
+| SET-65M | 1972 | 3 | 75% |
+| AT-2M, AT-2UM | 1975 | 3 | 75% |
+| 65-76, VTT-1 | 1976 | 3 | 75% |
+| UMGT-1 (AT-3) | 1981 | 3 | 75% |
+| USET-80K | 1989 | 4 | 85% |
+| Mk 46 Mod 5 | published | 3 | 75% |
+| Mk 48 Mod 7 | published | 4 | 85% |
+
+The rulebook gives wake homers no hit chance of their own; they use the same table.
 
 **Not covered:** gun damage and anti-air strength did not fit any simple formula.
 Copy the nearest published gun of the same calibre and say so.

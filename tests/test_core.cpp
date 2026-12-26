@@ -8194,7 +8194,7 @@ int main() {
             for (const auto& item : sim.entities[0].weapon_inventory)
                 if (item.catalogue_id == 1136)
                     check(item.payload.payload_max_target_depth_m == 500.0 &&
-                          item.payload.payload_hit_probability == 0.8 &&
+                          item.payload.payload_hit_probability == 0.75 &&
                           item.payload.payload_target_domains == std::vector<std::string>{"subsurface"});
         }
     }

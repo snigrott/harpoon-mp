@@ -34,8 +34,9 @@
     },
     "role": "asw",
     "caliber_mm": 324,
-    "hit_probability": 0.8,
-    "acoustic_seeker_range_nm": 1.0,
+    "hit_probability": 0.75,
+    "guidance_generation": 3,
+    "acoustic_seeker_range_nm": 1.5,
     "target_depth_max_m": 450,
     "range_speed_profile": [
       {
@@ -50,7 +51,7 @@
       }
     ]
   },
-  "notes": "2026-12-25 data review: role and calibre added. 2026-12-25 rules audit: 80% hit chance (GR-017); 1 nm seeker range (GR-017); depth limit 450 m (weaponsystems.net, Mk 46). 2026-12-25 published values: max_range_nm 6 to 5.9 (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Doyle sheet). 2026-12-25 damage conversion (GR-026): damage published Harpoon V figure. 2026-12-26 two speeds (GR-040): 8.0 nm at 30 kt added beside 6.0 nm at 45 kt, both from Annex F. 6 is also this record's original value; 5.9 was the Jumpstart's 12,000 yards converted at 2,025 yards to the mile, while Harpoon counts 2,000. speed_kts and max_range_nm now repeat the slow setting. In-service year, fuzing and propulsion added.",
+  "notes": "2026-12-25 data review: role and calibre added. 2026-12-25 rules audit: 80% hit chance (GR-017); 1 nm seeker range (GR-017); depth limit 450 m (weaponsystems.net, Mk 46). 2026-12-25 published values: max_range_nm 6 to 5.9 (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Doyle sheet). 2026-12-25 damage conversion (GR-026): damage published Harpoon V figure. 2026-12-26 two speeds (GR-040): 8.0 nm at 30 kt added beside 6.0 nm at 45 kt, both from Annex F. 6 is also this record's original value; 5.9 was the Jumpstart's 12,000 yards converted at 2,025 yards to the mile, while Harpoon counts 2,000. speed_kts and max_range_nm now repeat the slow setting. In-service year, fuzing and propulsion added. 2026-12-26 guidance generation 3 (GR-032): Harpoon V Annex F. Hit chance 75% and seeker range 1.5 nm by generation; earlier defaults in this note no longer apply.",
   "harpoon_v": {
     "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
     "source_url": "https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart",
@@ -77,7 +78,6 @@
     "warhead_fuzing": "contact",
     "weight_kg": 231,
     "propulsion": "thermal",
-    "guidance_generation": 3,
     "max_depth_band": "intermediate_5",
     "launch_platforms": [
       "surface",
