@@ -1,0 +1,515 @@
+#pragma once
+
+#include "game_doctrine.hpp"
+#include "protocol.hpp"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+// GR-030: commands one side. It is given the same picture as a player's client
+// and answers with the same orders, so it cannot use anything a player in its
+// place would not know. Firing is left to doctrine (GR-029).
+class ComputerCommander {
+public:
+    // The designator separates torpedoes from submarines, as it does for a player.
+    explicit ComputerCommander(std::string torpedo_designator = "TORPEDO") : torpedo_(std::move(torpedo_designator)) {}
+
+    static constexpr double THINK_SEC = 5.0;
+
+    std::vector<CommandPacket> think(const SnapshotPacket& picture) {
+        orders_.clear();
+        now_ = picture.sim_time_sec;
+        if (now_ < next_think_sec_) return {};
+        next_think_sec_ = now_ + THINK_SEC;
+        own_.clear(); contacts_.clear();
+        for (size_t i = 0; i < picture.track_count; ++i) {
+            const auto& t = picture.tracks[i];
+            if (t.solution != ContactSolution::Exact) contacts_.push_back(&t);
+            else if (!t.is_missile && !t.abandoned) own_.push_back(&t);
+        }
+        if (!started_) { started_ = true; before_ = picture.side_doctrine; }
+        set_side_doctrine(picture.side_doctrine);
+
+        for (const TrackState* c : contacts_) note(*c);
+        has_scout_ = std::any_of(own_.begin(), own_.end(), [](const TrackState* t) { return t->is_aircraft; });
+        investigated_.clear();
+        for (const TrackState* unit : own_) {
+            auto [entry, is_new] = units_.try_emplace(unit->id);
+            Unit& memory = entry->second;
+            if (is_new) remember(*unit, memory);
+            if (!armed(*unit) && !unit->is_aircraft) continue; // Supply ships keep to their course.
+            steer(*unit, memory);
+            if (!unit->is_aircraft) set_radars(*unit, memory);
+            pace_fire(*unit, memory);
+        }
+        return std::move(orders_);
+    }
+
+    // Puts the rules of engagement back as they were, for the player who takes over.
+    std::vector<CommandPacket> hand_over(const SnapshotPacket& picture) {
+        orders_.clear();
+        if (!started_) return {};
+        CommandPacket side = doctrine_order(nullptr);
+        for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
+            if (picture.side_doctrine.value[i] != before_.value[i]) {
+                side.doctrine_set |= 1u << i;
+                side.doctrine.value[i] = before_.value[i];
+            }
+        if (side.doctrine_set) orders_.push_back(side);
+        for (size_t i = 0; i < picture.track_count; ++i) {
+            const auto& t = picture.tracks[i];
+            const auto found = units_.find(t.id);
+            if (t.solution != ContactSolution::Exact || found == units_.end()) continue;
+            CommandPacket order = doctrine_order(&t);
+            for (const auto field : {DoctrineField::WeaponsSurface, DoctrineField::RangeSurface}) {
+                const uint32_t bit = doctrine_bit(field);
+                if (!(t.doctrine_own & bit)) continue;
+                if (found->second.doctrine_own & bit) { order.doctrine_set |= bit; order.doctrine[field] = found->second.doctrine[field]; }
+                else order.doctrine_reset |= bit;
+            }
+            if (order.doctrine_set || order.doctrine_reset) orders_.push_back(order);
+        }
+        units_.clear(); evidence_.clear(); started_ = false; next_think_sec_ = 0.0;
+        return std::move(orders_);
+    }
+
+private:
+    struct Unit {
+        double home_x = 0.0, home_y = 0.0, home_course = 0.0, home_speed = 0.0;
+        double cruise_elevation = 0.0;
+        double evade_until = -1.0, evade_course = 0.0;
+        double alert_until = -1.0;
+        double search_bearing = 0.0;
+        double quiet_speed = 100.0; // Just below where the propeller was heard to cavitate.
+        double fire_again_sec = -1.0; // While waiting to see what a salvo does.
+        std::map<uint8_t, int> salvo_start; // Rounds left of each weapon when the salvo began.
+        bool waiting = false, holding = false;
+        uint32_t doctrine_own = 0;
+        Doctrine doctrine;
+        std::map<uint32_t, EmconMode> radars; // As the scenario or the last player left them.
+    };
+
+    // What has been noticed about a contact that nobody has identified. This only
+    // decides who is worth a closer look, never who may be fired on.
+    struct Evidence {
+        double civil_since = -1.0, silent_sec = 0.0, formation_sec = 0.0, looked_sec = 0.0;
+        int suspicion = 0; // -1 sounds like a merchant, 1 behaves like a warship.
+    };
+
+    // Provisional game values.
+    static constexpr double SILENT_SEC = 300.0;          // Merchants do not switch their radar off.
+    static constexpr double SILENT_NM = 20.0;            // Near enough that a radar would have been heard.
+    static constexpr double FORMATION_SEC = 240.0;       // Merchants do not keep company for long.
+    static constexpr double FORMATION_NM = 15.0;
+    static constexpr double LOOK_SEC = 600.0;            // An aircraft that has seen nothing by now will not.
+    static constexpr double STALE_SEC = 900.0;           // Older positions are not worth chasing.
+    static constexpr double TORPEDO_ALARM_NM = 8.0;
+    static constexpr double EVADE_SEC = 180.0;
+    static constexpr double ALERT_SEC = 300.0;
+    static constexpr double RADAR_ON_NM = 25.0;          // Enemy ship this close: silence no longer pays.
+    static constexpr double MISSILE_ALARM_NM = 40.0;
+    static constexpr double UNKNOWN_STANDOFF_NM = 17.0;  // Ships wait here while an aircraft takes a look.
+    static constexpr double INSPECT_NM = 5.0;            // Close enough to hear or see what it is.
+    static constexpr double LEG_SEC = 600.0;             // Time on each leg while keeping a distance.
+    static constexpr double SCOUT_STANDOFF_NM = 30.0;
+    static constexpr double LOOK_NM = 10.0, LOOK_ALTITUDE_M = 600.0; // Above the haze (GR-021).
+    static constexpr double SHIP_STANDOFF_NM = 40.0;
+    static constexpr double SUBMARINE_STANDOFF_NM = 10.0;
+    static constexpr double SEARCH_RADIUS_NM = 30.0;
+    static constexpr double PATROL_LIMIT_NM = 60.0;
+    static constexpr double WITHDRAW_HULL = 0.4;
+    static constexpr int SALVO = 4;
+
+    std::string torpedo_;
+    double now_ = 0.0, next_think_sec_ = 0.0;
+    bool started_ = false, has_scout_ = false;
+    Doctrine before_;
+    std::map<uint64_t, Unit> units_;
+    std::map<uint64_t, Evidence> evidence_;
+    std::vector<const TrackState*> own_, contacts_;
+    std::vector<uint64_t> investigated_;
+    std::vector<CommandPacket> orders_;
+
+    static double wrap(double course) { course = std::fmod(course, 360.0); return course < 0.0 ? course + 360.0 : course; }
+    static double turn(double from, double to) { return std::remainder(to - from, 360.0); }
+    static double distance(const TrackState& a, const TrackState& b) { return std::hypot(a.x_nm - b.x_nm, a.y_nm - b.y_nm); }
+    static double bearing(double from_x, double from_y, double to_x, double to_y) {
+        return wrap(std::atan2(to_x - from_x, to_y - from_y) * 180.0 / 3.14159265358979323846);
+    }
+    static double bearing(const TrackState& from, const TrackState& to) { return bearing(from.x_nm, from.y_nm, to.x_nm, to.y_nm); }
+    static bool plotted(const TrackState& c) { return c.solution != ContactSolution::BearingOnly && c.solution_age_sec <= STALE_SEC; }
+    static bool fast(const TrackState& c) { return c.motion_known && c.speed_kts > 60.0f; }
+    static bool shootable(const WeaponState& w) { return w.ammo > 0 && w.ready && (w.weapon_type == 1 || w.weapon_type == 2 || w.weapon_type == 4); }
+    static bool armed(const TrackState& unit) {
+        return std::any_of(unit.weapons, unit.weapons + unit.weapon_count, shootable);
+    }
+    static float maximum_speed() { return 1000.0f; } // The server holds an order to what the unit can do.
+    bool torpedo(const TrackState& c) const { return std::string(c.label).rfind(torpedo_, 0) == 0; }
+    // Something that could be a ship or submarine and still has to be told apart.
+    bool unknown_vessel(const TrackState& c) const {
+        return plotted(c) && !c.platform_identified && c.affiliation == ContactAffiliation::Unknown &&
+            c.platform_domain != PlatformDomain::Air && !fast(c) && !torpedo(c);
+    }
+    bool hostile_vessel(const TrackState& c) const {
+        return plotted(c) && c.affiliation == ContactAffiliation::Hostile &&
+            c.platform_domain != PlatformDomain::Air && !fast(c) && !torpedo(c);
+    }
+    template<class Wanted>
+    const TrackState* nearest(const TrackState& unit, Wanted wanted) const {
+        const TrackState* best = nullptr;
+        for (const TrackState* c : contacts_)
+            if (wanted(*c) && (!best || distance(unit, *c) < distance(unit, *best))) best = c;
+        return best;
+    }
+
+    static bool civil_radar(const std::string& name) {
+        for (const char* word : {"Merchant", "Navigat", "Furuno"}) if (name.find(word) != std::string::npos) return true;
+        return false;
+    }
+
+    // Two ships that keep the same course and speed, neither with a merchant's radar.
+    bool in_company(const TrackState& a, const TrackState& b) const {
+        if (&a == &b || !plotted(b) || fast(b) || torpedo(b) || b.platform_domain != PlatformDomain::Surface ||
+            b.affiliation == ContactAffiliation::Neutral || evidence(b).civil_since >= 0.0) return false;
+        return a.motion_known && b.motion_known && a.speed_kts > 5.0f && std::abs(a.speed_kts - b.speed_kts) <= 3.0f &&
+            std::abs(turn(a.heading_deg, b.heading_deg)) <= 10.0 && distance(a, b) <= FORMATION_NM;
+    }
+
+    void note(const TrackState& c) {
+        if (c.platform_identified || fast(c) || torpedo(c) || c.platform_domain == PlatformDomain::Air) return;
+        Evidence& e = evidence_[c.id];
+        const std::string radar = c.emitter;
+        if (!radar.empty() && civil_radar(radar) && e.civil_since < 0.0) e.civil_since = now_;
+        if (std::any_of(own_.begin(), own_.end(), [&](const TrackState* unit) {
+                return plotted(c) && unit->is_aircraft && distance(*unit, c) <= LOOK_NM; })) e.looked_sec += THINK_SEC;
+        if (radar.empty() && e.civil_since < 0.0 && plotted(c) && std::any_of(own_.begin(), own_.end(), [&](const TrackState* unit) {
+                return unit->esm_range_nm > 0.0f && !unit->is_submarine && distance(*unit, c) <= SILENT_NM; })) e.silent_sec += THINK_SEC;
+        const bool company = std::any_of(contacts_.begin(), contacts_.end(), [&](const TrackState* other) { return in_company(c, *other); });
+        e.formation_sec = company ? e.formation_sec + THINK_SEC : 0.0;
+        if (!radar.empty() && !civil_radar(radar)) e.suspicion = 1;
+        else if (e.civil_since >= 0.0) e.suspicion = -1;
+        else if (c.platform_domain == PlatformDomain::Subsurface || e.silent_sec >= SILENT_SEC || e.formation_sec >= FORMATION_SEC) e.suspicion = 1;
+    }
+    Evidence evidence(const TrackState& c) const {
+        const auto found = evidence_.find(c.id);
+        return found == evidence_.end() ? Evidence{} : found->second;
+    }
+
+    // The unidentified contact most worth a closer look.
+    template<class Wanted>
+    const TrackState* most_suspicious(const TrackState& unit, Wanted wanted) const {
+        const TrackState* best = nullptr;
+        for (const TrackState* c : contacts_) {
+            if (!unknown_vessel(*c) || !wanted(*c)) continue;
+            const int now = evidence(*c).suspicion, before = best ? evidence(*best).suspicion : -2;
+            if (!best || now > before || (now == before && distance(unit, *c) < distance(unit, *best))) best = c;
+        }
+        return best;
+    }
+
+    void remember(const TrackState& unit, Unit& memory) const {
+        memory.home_x = unit.x_nm; memory.home_y = unit.y_nm;
+        memory.home_course = memory.search_bearing = unit.heading_deg;
+        memory.home_speed = unit.speed_kts;
+        memory.cruise_elevation = unit.ordered_elevation_m;
+        memory.doctrine = unit.doctrine; memory.doctrine_own = unit.doctrine_own;
+        for (size_t i = 0; i < unit.sensor_count; ++i)
+            if (unit.sensors[i].family == SensorFamily::Radar) memory.radars[unit.sensors[i].sensor_id] = unit.sensors[i].mode;
+    }
+
+    // Orders
+
+    static CommandPacket blank(const TrackState* unit) {
+        CommandPacket order{};
+        if (unit) {
+            order.controlled_id = static_cast<uint32_t>(unit->id);
+            order.target_heading_deg = unit->heading_deg;
+            order.target_speed_kts = unit->speed_kts;
+        }
+        return order;
+    }
+    static CommandPacket doctrine_order(const TrackState* unit) {
+        CommandPacket order = blank(unit);
+        order.doctrine_scope = unit ? DoctrineScope::Unit : DoctrineScope::Side;
+        return order;
+    }
+    void go(const TrackState& unit, double course, double speed, std::optional<double> elevation = {}) {
+        if (unit.bridge_out) return; // Nobody there to carry it out.
+        course = wrap(course);
+        CommandPacket order = blank(&unit);
+        const bool turning = unit.steering != 1 && std::abs(turn(unit.heading_deg, course)) > 3.0;
+        // A unit already doing its best is not told to go faster every few seconds.
+        const bool changing = speed >= maximum_speed() ? !flat_out(unit) : std::abs(unit.speed_kts - speed) > 1.0 && !(speed > unit.speed_kts && flat_out(unit));
+        const bool climbing = elevation && unit.elevation_controllable && std::abs(unit.ordered_elevation_m - *elevation) > 5.0;
+        if (turning) order.target_heading_deg = static_cast<float>(course >= 359.99 ? 0.0 : course);
+        if (changing) order.target_speed_kts = static_cast<float>(speed);
+        if (climbing) { order.set_elevation = 1; order.target_elevation_m = static_cast<float>(*elevation); }
+        if (turning || changing || climbing) orders_.push_back(order);
+        auto& last = ordered_speed_[unit.id];
+        if (changing || turning || climbing) last = {changing ? speed : last.first, unit.speed_kts};
+    }
+    // What was last asked of a unit, and the speed it had then: asking again for
+    // more than it managed achieves nothing.
+    std::map<uint64_t, std::pair<double, double>> ordered_speed_;
+    bool flat_out(const TrackState& unit) const {
+        const auto last = ordered_speed_.find(unit.id);
+        return last != ordered_speed_.end() && last->second.first > unit.speed_kts + 1.0;
+    }
+
+    // The computer opens fire on contacts it knows to be hostile, never on
+    // unknown ones. A scenario that already allows more is left alone.
+    void set_side_doctrine(const Doctrine& now) {
+        CommandPacket order = doctrine_order(nullptr);
+        const auto want = [&](DoctrineField field, uint8_t value) {
+            if (now[field] == value) return;
+            order.doctrine_set |= doctrine_bit(field);
+            order.doctrine[field] = value;
+        };
+        for (const auto field : {DoctrineField::WeaponsAir, DoctrineField::WeaponsSurface, DoctrineField::WeaponsSubsurface})
+            if (now[field] == static_cast<uint8_t>(WeaponControlStatus::Hold)) want(field, static_cast<uint8_t>(WeaponControlStatus::Tight));
+        want(DoctrineField::RoundsSurface, SALVO);
+        want(DoctrineField::RadarWhenAttacked, 1);
+        if (order.doctrine_set) orders_.push_back(order);
+    }
+
+    // Homing weapons take what they find. Is anybody else near the target, or
+    // could they be by the time the weapon gets there?
+    bool clear_shot(const TrackState& shooter, const TrackState& target, double weapon_speed) const {
+        const double hours = weapon_speed > 0.0 ? distance(shooter, target) / weapon_speed : 0.0;
+        const auto in_danger = [&](const TrackState& other) {
+            const double speed = other.motion_known ? std::max<double>(other.speed_kts, 5.0) : 20.0;
+            return distance(other, target) <= std::max<double>(3.0, 3.0 * target.uncertainty_major_nm) + speed * hours;
+        };
+        for (const TrackState* unit : own_)
+            if (unit != &shooter && !unit->is_aircraft && !unit->is_submarine && in_danger(*unit)) return false;
+        for (const TrackState* c : contacts_)
+            if (c != &target && plotted(*c) && c->affiliation != ContactAffiliation::Hostile && !fast(*c) && !torpedo(*c) &&
+                (c->platform_domain == PlatformDomain::Surface || c->platform_domain == PlatformDomain::Unknown) && in_danger(*c)) return false;
+        return true;
+    }
+
+    // Fire a salvo, then wait for its result before spending another.
+    void pace_fire(const TrackState& unit, Unit& memory) {
+        if (unit.is_aircraft) return;
+        CommandPacket order = doctrine_order(&unit);
+        const auto set = [&](DoctrineField field, uint8_t value) {
+            order.doctrine_set |= doctrine_bit(field);
+            order.doctrine[field] = value;
+        };
+        // Long torpedo shots give the target too much time to turn away.
+        if (unit.is_submarine && !(unit.doctrine_own & doctrine_bit(DoctrineField::RangeSurface))) set(DoctrineField::RangeSurface, 40);
+
+        int fired = 0; double slowest = 0.0;
+        const WeaponState* missile = nullptr; const WeaponState* longest = nullptr;
+        for (size_t i = 0; i < unit.weapon_count; ++i) {
+            const auto& w = unit.weapons[i];
+            if (!(w.weapon_type == 4 || (w.weapon_type == 1 && w.weapon_id <= 1))) continue;
+            const int spent = memory.salvo_start.try_emplace(w.weapon_id, w.ammo).first->second - w.ammo;
+            fired += spent;
+            if (spent > 0 && w.speed_kts > 0.0f) slowest = slowest > 0.0 ? std::min<double>(slowest, w.speed_kts) : w.speed_kts;
+            if (w.ammo == 0 || w.speed_kts <= 0.0f) continue;
+            if (w.weapon_id == 0 && w.weapon_type == 1) missile = &w;
+            if (!longest || w.range_nm > longest->range_nm) longest = &w;
+        }
+        const auto ship = [&](const TrackState& c) { return hostile_vessel(c) && c.platform_domain != PlatformDomain::Subsurface; };
+        const TrackState* target = nearest(unit, ship);
+        const bool close = target && distance(unit, *target) <= unit.gun_range_nm;
+        if (!memory.waiting && fired >= SALVO) {
+            const double range = target ? distance(unit, *target) : unit.weapon_range_nm;
+            memory.waiting = true;
+            memory.fire_again_sec = now_ + std::clamp(slowest > 0.0 ? range / slowest * 3600.0 : 0.0, 0.0, 1200.0) + 60.0;
+        } else if (memory.waiting && now_ >= memory.fire_again_sec) {
+            memory.waiting = false;
+            memory.salvo_start.clear();
+        }
+        const bool fouled = target && longest && !clear_shot(unit, *target, longest->speed_kts);
+        // Held unless there is a clear shot now: a contact can turn out to be hostile
+        // at any moment, and automatic fire would not look who else is there.
+        // Guns only hit what they are aimed at.
+        const bool hold = !close && (memory.waiting || fouled || !target);
+        if (hold != memory.holding) {
+            memory.holding = hold;
+            if (hold) set(DoctrineField::WeaponsSurface, static_cast<uint8_t>(WeaponControlStatus::Hold));
+            else if (memory.doctrine_own & doctrine_bit(DoctrineField::WeaponsSurface) && memory.doctrine[DoctrineField::WeaponsSurface])
+                set(DoctrineField::WeaponsSurface, memory.doctrine[DoctrineField::WeaponsSurface]);
+            else order.doctrine_reset |= doctrine_bit(DoctrineField::WeaponsSurface);
+        }
+        // Automatic fire goes to the nearest enemy. When that one is shielded by
+        // somebody else, order a salvo at one that is not.
+        if (fouled && !close && !memory.waiting && missile && missile->ready)
+            if (const TrackState* other = nearest(unit, [&](const TrackState& c) {
+                    return ship(c) && c.fcs_quality >= FireControlQuality::Positional &&
+                        distance(unit, c) <= missile->reach_nm * 0.85 && clear_shot(unit, c, missile->speed_kts); })) {
+                CommandPacket shot = blank(&unit);
+                shot.fire_missile = 1; shot.weapon_slot = missile->weapon_id; shot.target_contact_handle = other->id;
+                for (int n = 0; n < std::min<int>(SALVO, missile->ammo); ++n) orders_.push_back(shot);
+            }
+        if (order.doctrine_set || order.doctrine_reset) orders_.push_back(order);
+    }
+
+    // Radars stay as they were until the enemy is close or shooting.
+    void set_radars(const TrackState& unit, Unit& memory) {
+        if (unit.is_submarine || unit.radar_damaged) return;
+        const bool alarm = std::any_of(contacts_.begin(), contacts_.end(), [&](const TrackState* c) {
+            if (c->solution_age_sec > 30.0f || c->affiliation != ContactAffiliation::Hostile || !plotted(*c)) return false;
+            return distance(unit, *c) <= (fast(*c) ? MISSILE_ALARM_NM : RADAR_ON_NM) && c->platform_domain != PlatformDomain::Subsurface;
+        });
+        if (alarm) memory.alert_until = now_ + ALERT_SEC;
+        for (size_t i = 0; i < unit.sensor_count; ++i) {
+            const auto& sensor = unit.sensors[i];
+            const auto normal = memory.radars.find(sensor.sensor_id);
+            if (sensor.family != SensorFamily::Radar || !sensor.controllable || normal == memory.radars.end()) continue;
+            const EmconMode wanted = now_ < memory.alert_until ? EmconMode::Active : normal->second;
+            if (sensor.mode == wanted) continue;
+            CommandPacket order = orders_.empty() || orders_.back().controlled_id != unit.id || orders_.back().doctrine_scope != DoctrineScope::None
+                ? blank(&unit) : orders_.back(); // Keep the course just ordered.
+            order.set_sensor_emcon = 1; order.sensor_family = SensorFamily::Radar;
+            order.sensor_id = sensor.sensor_id; order.sensor_emcon = wanted;
+            order.set_elevation = 0;
+            orders_.push_back(order);
+        }
+    }
+
+    // Movement
+
+    void steer(const TrackState& unit, Unit& memory) {
+        if (!unit.is_aircraft && evade_torpedo(unit, memory)) return;
+        if (!unit.is_aircraft && unit.max_dp > 0 && unit.dp < unit.max_dp * WITHDRAW_HULL) return withdraw(unit, memory);
+        if (unit.is_aircraft) return fly(unit, memory);
+        if (unit.is_submarine) return stalk(unit, memory);
+        sail(unit, memory);
+    }
+
+    bool evade_torpedo(const TrackState& unit, Unit& memory) {
+        const TrackState* closest = nullptr; double closest_range = std::numeric_limits<double>::infinity(), from = 0.0;
+        for (const TrackState* c : contacts_) {
+            if (!torpedo(*c) || c->solution_age_sec > 60.0f) continue;
+            double range = 0.0, direction = 0.0;
+            if (c->solution == ContactSolution::BearingOnly) {
+                // Another ship's bearing says nothing about this one.
+                if (std::hypot(c->bearing_origin_x_nm - unit.x_nm, c->bearing_origin_y_nm - unit.y_nm) > 1.0) continue;
+                direction = c->bearing_deg; range = TORPEDO_ALARM_NM;
+            } else {
+                range = distance(unit, *c); direction = bearing(unit, *c);
+                if (range > TORPEDO_ALARM_NM || (c->motion_known && std::abs(turn(c->heading_deg, bearing(*c, unit))) > 60.0)) continue;
+            }
+            if (range < closest_range) { closest = c; closest_range = range; from = direction; }
+        }
+        if (closest) { memory.evade_until = now_ + EVADE_SEC; memory.evade_course = wrap(from + 180.0); }
+        if (now_ >= memory.evade_until) return false;
+        // Submarines also leave the depth the torpedo was sent to.
+        std::optional<double> depth;
+        if (unit.is_submarine) depth = memory.cruise_elevation > unit.min_elevation_m * 0.5 ? unit.min_elevation_m * 0.75 : unit.min_elevation_m * 0.25;
+        go(unit, memory.evade_course, maximum_speed(), depth);
+        return true;
+    }
+
+    void withdraw(const TrackState& unit, Unit& memory) {
+        const TrackState* enemy = nearest(unit, [&](const TrackState& c) { return hostile_vessel(c); });
+        go(unit, enemy ? bearing(*enemy, unit) : bearing(unit.x_nm, unit.y_nm, memory.home_x, memory.home_y), maximum_speed());
+    }
+
+    // Course that brings the unit to a distance from a contact and keeps it there.
+    double course_to_range(const TrackState& unit, const TrackState& c, double wanted_nm, double speed) const {
+        const double range = distance(unit, c), toward = bearing(unit, c);
+        if (range < wanted_nm * 0.7) return wrap(toward + 180.0);
+        // Back and forth across the line of sight. Units take different sides.
+        if (range <= wanted_nm * 1.1)
+            return wrap(toward + ((static_cast<uint64_t>(now_ / LEG_SEC) + unit.id) % 2 ? 90.0 : -90.0));
+        if (!c.motion_known || c.speed_kts < 1.0f || speed <= 0.0) return toward;
+        // Aim ahead of it.
+        const double hours = std::min(range / speed, 1.0), radians = c.heading_deg * 3.14159265358979323846 / 180.0;
+        return bearing(unit.x_nm, unit.y_nm, c.x_nm + std::sin(radians) * c.speed_kts * hours, c.y_nm + std::cos(radians) * c.speed_kts * hours);
+    }
+
+    void patrol(const TrackState& unit, const Unit& memory, double speed) {
+        const double away = std::hypot(unit.x_nm - memory.home_x, unit.y_nm - memory.home_y);
+        if (away > PATROL_LIMIT_NM) return go(unit, bearing(unit.x_nm, unit.y_nm, memory.home_x, memory.home_y), speed);
+        // Keeps going back towards the start until it is well inside the area.
+        const double back = bearing(unit.x_nm, unit.y_nm, memory.home_x, memory.home_y);
+        if (away > PATROL_LIMIT_NM / 3.0 && std::abs(turn(unit.heading_deg, back)) < 30.0) return go(unit, back, speed);
+        go(unit, away > PATROL_LIMIT_NM / 3.0 || !memory.home_speed ? unit.heading_deg : memory.home_course, speed);
+    }
+
+    void sail(const TrackState& unit, Unit& memory) {
+        const TrackState* enemy = nearest(unit, [&](const TrackState& c) {
+            return hostile_vessel(c) && c.platform_domain != PlatformDomain::Subsurface; });
+        if (enemy) {
+            // Stay at missile range while there are missiles, then close to use the guns.
+            const double reach = unit.weapon_range_nm > 0.0f ? unit.weapon_range_nm : unit.gun_range_nm;
+            const double wanted = std::min<double>(reach * 0.7, SHIP_STANDOFF_NM);
+            const double speed = 25.0;
+            return go(unit, course_to_range(unit, *enemy, wanted, speed), speed);
+        }
+        if (const TrackState* contact = most_suspicious(unit, [](const TrackState& c) { return c.platform_domain != PlatformDomain::Subsurface; })) {
+            // Let an aircraft look first. Go closer when it could not tell.
+            const bool wait = has_scout_ && evidence(*contact).looked_sec < LOOK_SEC;
+            const double speed = 18.0;
+            return go(unit, course_to_range(unit, *contact, wait ? UNKNOWN_STANDOFF_NM : INSPECT_NM, speed), speed);
+        }
+        patrol(unit, memory, std::max(memory.home_speed, 12.0));
+    }
+
+    void stalk(const TrackState& unit, Unit& memory) {
+        // Quiet comes first: never faster than the propeller stays silent.
+        if (unit.cavitating) memory.quiet_speed = std::max(4.0, std::min(memory.quiet_speed, unit.speed_kts - 1.5));
+        const auto quiet = [&](double speed) { return std::min(speed, memory.quiet_speed); };
+        const double depth = memory.cruise_elevation;
+        const TrackState* target = nearest(unit, [&](const TrackState& c) { return hostile_vessel(c); });
+        const TrackState* unknown = target ? nullptr : most_suspicious(unit, [](const TrackState&) { return true; });
+        if (unknown) {
+            const double speed = quiet(distance(unit, *unknown) > 2.0 * INSPECT_NM ? 12.0 : 7.0);
+            return go(unit, course_to_range(unit, *unknown, INSPECT_NM, speed), speed, depth);
+        }
+        if (target) {
+            double reach = 0.0;
+            for (size_t i = 0; i < unit.weapon_count; ++i)
+                if (unit.weapons[i].weapon_type != 2 && unit.weapons[i].ammo > 0) reach = std::max<double>(reach, unit.weapons[i].reach_nm);
+            const double wanted = std::clamp(reach * 0.35, 3.0, SUBMARINE_STANDOFF_NM);
+            const double speed = quiet(distance(unit, *target) > 2.0 * wanted ? 12.0 : 7.0);
+            return go(unit, course_to_range(unit, *target, wanted, speed), speed, depth);
+        }
+        // A bearing alone: cut across it, which also helps to work out the range.
+        for (const TrackState* c : contacts_)
+            if (c->solution == ContactSolution::BearingOnly && c->solution_age_sec <= 120.0f && !torpedo(*c) &&
+                c->affiliation != ContactAffiliation::Neutral && c->affiliation != ContactAffiliation::Friendly &&
+                c->platform_domain != PlatformDomain::Air &&
+                std::hypot(c->bearing_origin_x_nm - unit.x_nm, c->bearing_origin_y_nm - unit.y_nm) < 1.0) {
+                const double right = wrap(c->bearing_deg + 40.0), left = wrap(c->bearing_deg - 40.0);
+                return go(unit, std::abs(turn(unit.heading_deg, right)) <= std::abs(turn(unit.heading_deg, left)) ? right : left, quiet(8.0), depth);
+            }
+        patrol(unit, memory, quiet(std::clamp(memory.home_speed, 5.0, 10.0)));
+    }
+
+    void fly(const TrackState& unit, Unit& memory) {
+        const double speed = std::max(memory.home_speed, 60.0);
+        // A torpedo attack needs a low pass over the submarine.
+        if (std::any_of(unit.weapons, unit.weapons + unit.weapon_count, [](const WeaponState& w) { return w.weapon_type == 4 && w.ammo > 0; }))
+            if (const TrackState* boat = nearest(unit, [&](const TrackState& c) {
+                    return hostile_vessel(c) && c.platform_domain == PlatformDomain::Subsurface && c.solution_age_sec < 120.0f; });
+                boat && distance(unit, *boat) < 40.0)
+                return go(unit, bearing(unit, *boat), speed, distance(unit, *boat) < 5.0 ? 60.0 : memory.cruise_elevation);
+        // Look at whatever nobody has identified yet, one aircraft for each.
+        if (const TrackState* contact = most_suspicious(unit, [&](const TrackState& c) {
+                return c.platform_domain != PlatformDomain::Subsurface && evidence(c).looked_sec < LOOK_SEC &&
+                    std::find(investigated_.begin(), investigated_.end(), c.id) == investigated_.end(); })) {
+            investigated_.push_back(contact->id);
+            return go(unit, course_to_range(unit, *contact, 2.0, speed), speed,
+                distance(unit, *contact) < LOOK_NM ? std::max(memory.cruise_elevation, LOOK_ALTITUDE_M) : memory.cruise_elevation);
+        }
+        if (const TrackState* enemy = nearest(unit, [&](const TrackState& c) {
+                return hostile_vessel(c) && c.platform_domain != PlatformDomain::Subsurface; }))
+            return go(unit, course_to_range(unit, *enemy, SCOUT_STANDOFF_NM, speed), speed, memory.cruise_elevation);
+        // Search around the ships it works with.
+        double x = memory.home_x, y = memory.home_y;
+        for (const TrackState* ship : own_) if (!ship->is_aircraft && !ship->is_submarine) { x = ship->x_nm; y = ship->y_nm; break; }
+        const double radians = memory.search_bearing * 3.14159265358979323846 / 180.0;
+        const double to_x = x + std::sin(radians) * SEARCH_RADIUS_NM, to_y = y + std::cos(radians) * SEARCH_RADIUS_NM;
+        if (std::hypot(to_x - unit.x_nm, to_y - unit.y_nm) < 3.0) memory.search_bearing = wrap(memory.search_bearing + 60.0);
+        go(unit, bearing(unit.x_nm, unit.y_nm, to_x, to_y), speed, memory.cruise_elevation);
+    }
+};

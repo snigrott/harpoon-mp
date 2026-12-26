@@ -1,4 +1,5 @@
 #include "sim_core.hpp"
+#include "computer_players.hpp"
 #include "snapshot_diagnostics.hpp"
 #include "database_maintenance.hpp"
 #include "range_presentation.hpp"
@@ -287,7 +288,8 @@ static void setup_dashboard() {
     std::fflush(stdout);
 }
 
-static void update_status(const Simulation& sim, const std::unordered_map<ENetPeer*, ClientConnection>& peers) {
+static void update_status(const Simulation& sim, const std::unordered_map<ENetPeer*, ClientConnection>& peers,
+                          const ComputerPlayers* computer = nullptr) {
     if (!terminal_dashboard) return;
 
     static auto last_render = std::chrono::steady_clock::time_point{};
@@ -346,7 +348,8 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
             << "  MISSILES " << (missiles[0] + missiles[1] + missiles[2])
             << "  DESTROYED " << destroyed
             << "  CLIENTS " << peers.size()
-            << "  [BLUE " << blue_clients << " / RED " << red_clients
+            << "  [BLUE " << (computer && computer->commands(Side::Blue) ? "computer" : std::to_string(blue_clients))
+            << " / RED " << (computer && computer->commands(Side::Red) ? "computer" : std::to_string(red_clients))
             << " / NEUTRAL " << neutral_clients << " / UNASSIGNED " << unassigned << "]";
     put(1, fit_terminal_text(summary.str(), width));
 
@@ -486,7 +489,7 @@ static void log_line(const std::string& line, double sim_time = 0.0) {
 
 int main(int argc, char** argv) {
     std::filesystem::path scenario_arg, data_root_arg;
-    bool allow_debug_view = false, allow_remote_debug_view = false;
+    bool allow_debug_view = false, allow_remote_debug_view = false, computer = true;
     std::string bind_address = "0.0.0.0";
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -495,6 +498,8 @@ int main(int argc, char** argv) {
         else if (arg == "--color=never") color_mode = ColorMode::Never;
         else if (arg == "--debug-view") allow_debug_view = true;
         else if (arg == "--debug-view-remote") allow_debug_view = allow_remote_debug_view = true;
+        else if (arg == "--computer=on") computer = true;
+        else if (arg == "--computer=off") computer = false;
         else if (arg.rfind("--bind=", 0) == 0 && arg.size() > 7) bind_address = arg.substr(7);
         else if (arg == "--scenario" || arg.rfind("--scenario=", 0) == 0) {
             if (!scenario_arg.empty()) {
@@ -517,12 +522,12 @@ int main(int argc, char** argv) {
         }
         else if (arg.rfind("--data-root=", 0) == 0 && arg.size() > 12) data_root_arg = arg.substr(12);
         else if (!arg.empty() && arg[0] == '-') {
-            std::fprintf(stderr, "Unknown option: %s\nUsage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--scenario PATH | scenario.json]\n",
+            std::fprintf(stderr, "Unknown option: %s\nUsage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--scenario PATH | scenario.json]\n",
                          arg.c_str(), argv[0]);
             return 2;
         } else if (scenario_arg.empty()) scenario_arg = arg;
         else {
-            std::fprintf(stderr, "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--scenario PATH | scenario.json]\n", argv[0]);
+            std::fprintf(stderr, "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--scenario PATH | scenario.json]\n", argv[0]);
             return 2;
         }
     }
@@ -626,6 +631,7 @@ int main(int argc, char** argv) {
     // sleep/wake, or temporary stall cannot fast-forward the scenario.
     auto last_tick_time = std::chrono::steady_clock::now();
     double next_contact_lineage_report_sec = 15.0;
+    ComputerPlayers computer_players(computer);
     std::map<std::pair<Side, uint32_t>, std::string> reported_progress;
 
     while (true) {
@@ -713,6 +719,10 @@ int main(int argc, char** argv) {
         last_tick_time = now;
         dt_sec = std::clamp(dt_sec, 0.0, 0.25);
         set_crash_checkpoint(CrashCheckpoint::SimulationTick);
+        std::array<int, 3> players{};
+        for (const auto& [peer, client] : clients)
+            if (client.joined) ++players[static_cast<size_t>(client.side)];
+        computer_players.update(sim, players);
         sim.tick(dt_sec);
 
         if (sim.sim_time + 1e-9 >= next_contact_lineage_report_sec) {
@@ -784,7 +794,7 @@ int main(int argc, char** argv) {
         set_crash_checkpoint(CrashCheckpoint::NetworkFlush);
         enet_host_flush(server);
         set_crash_checkpoint(CrashCheckpoint::Dashboard);
-        update_status(sim, clients);
+        update_status(sim, clients, &computer_players);
         std::this_thread::sleep_for(std::chrono::milliseconds(90));
     }
 

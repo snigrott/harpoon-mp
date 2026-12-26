@@ -1,0 +1,147 @@
+// GR-030: the computer plays by a player's rules and with a player's knowledge.
+#include "computer_players.hpp"
+#include <cstdio>
+#include <cstdlib>
+#include <set>
+
+#define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "CHECK failed line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
+
+namespace {
+constexpr std::array<int, 3> nobody{0, 0, 0}, blue_player{0, 1, 0}, both_players{0, 1, 1}, spectator{1, 0, 0};
+
+TrackState own_ship(uint32_t id, float x, float y) {
+    TrackState t{};
+    t.id = id; t.solution = ContactSolution::Exact; t.affiliation = ContactAffiliation::Friendly;
+    t.x_nm = x; t.y_nm = y; t.heading_deg = 90; t.speed_kts = 15; t.dp = t.max_dp = 100;
+    t.weapon_range_nm = 60; t.gun_range_nm = 8; t.esm_range_nm = 200;
+    WeaponState missile{};
+    missile.weapon_id = 0; missile.weapon_type = 1; missile.ammo = missile.max_ammo = 8; missile.ready = 1;
+    missile.range_nm = missile.reach_nm = 60; missile.speed_kts = 550;
+    t.weapons[0] = missile; t.weapon_count = 1;
+    return t;
+}
+TrackState contact(uint64_t handle, float x, float y, ContactAffiliation label) {
+    TrackState t{};
+    t.id = handle; t.solution = ContactSolution::RadarTrack; t.fcs_quality = FireControlQuality::Positional;
+    t.affiliation = label; t.platform_domain = PlatformDomain::Surface; t.classified = 1;
+    t.platform_identified = label != ContactAffiliation::Unknown;
+    t.x_nm = x; t.y_nm = y; t.motion_known = 1; t.speed_kts = 12; t.uncertainty_major_nm = 0.5f;
+    std::snprintf(t.label, sizeof(t.label), "SKUNK-%03u", static_cast<unsigned>(handle % 1000));
+    return t;
+}
+SnapshotPacket picture(double now, std::vector<TrackState> tracks) {
+    SnapshotPacket p;
+    p.sim_time_sec = now; p.tracks = std::move(tracks);
+    p.track_count = static_cast<uint16_t>(p.tracks.size()); p.total_visible_tracks = p.track_count;
+    return p;
+}
+bool releases_fire(const std::vector<CommandPacket>& orders, uint32_t unit) {
+    for (const auto& o : orders)
+        if (o.controlled_id == unit && (o.fire_missile || (o.doctrine_reset & doctrine_bit(DoctrineField::WeaponsSurface)))) return true;
+    return false;
+}
+double course_of(const std::vector<CommandPacket>& orders, uint32_t unit) {
+    for (const auto& o : orders)
+        if (o.controlled_id == unit && o.doctrine_scope == DoctrineScope::None) return o.target_heading_deg;
+    return -1.0;
+}
+}
+
+int main() {
+    const std::string scenario = std::string(HARPOON_SOURCE_DIR) + "/scenarios/default.json";
+
+    // Who commands: only an empty side, only when somebody is there, and after a pause.
+    {
+        Simulation sim; CHECK(sim.load_scenario(scenario.c_str()));
+        ComputerPlayers computer(true);
+        const auto run = [&](const std::array<int, 3>& players, double seconds) {
+            for (double t = 0.0; t < seconds; t += 0.5) { computer.update(sim, players); sim.tick(0.5); }
+        };
+        run(nobody, 60); CHECK(!computer.commands(Side::Red) && !computer.commands(Side::Blue));
+        run(blue_player, 10); CHECK(!computer.commands(Side::Red));
+        run(both_players, 60); CHECK(!computer.commands(Side::Red));
+        const auto before = sim.build_snapshot(Side::Red);
+        run(blue_player, 40); CHECK(computer.commands(Side::Red) && !computer.commands(Side::Blue));
+        const auto during = sim.build_snapshot(Side::Red);
+        CHECK(during.side_doctrine[DoctrineField::WeaponsSurface] == static_cast<uint8_t>(WeaponControlStatus::Tight));
+        // A player who joins finds the rules of engagement as they were.
+        run(both_players, 5); CHECK(!computer.commands(Side::Red));
+        const auto after = sim.build_snapshot(Side::Red);
+        for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) CHECK(after.side_doctrine.value[i] == before.side_doctrine.value[i]);
+        for (size_t i = 0; i < after.track_count; ++i)
+            if (after.tracks[i].solution == ContactSolution::Exact) CHECK(after.tracks[i].doctrine_own == 0);
+        run(spectator, 30); CHECK(computer.commands(Side::Red) && computer.commands(Side::Blue));
+
+        Simulation other; CHECK(other.load_scenario(scenario.c_str()));
+        ComputerPlayers off(false);
+        for (int i = 0; i < 200; ++i) { off.update(other, blue_player); other.tick(0.5); }
+        CHECK(!off.commands(Side::Red));
+    }
+
+    // A game against somebody who does nothing. It fires only at ships it has
+    // positively identified as hostile, never harms neutral shipping, and every
+    // order concerns its own units and contacts it holds.
+    {
+        Simulation sim; CHECK(sim.load_scenario(scenario.c_str()));
+        ComputerCommander red;
+        std::set<uint32_t> seen;
+        int launches = 0;
+        for (double t = 0.0; t < 2700.0; t += 0.5) {
+            const auto view = sim.build_snapshot(Side::Red);
+            for (const auto& order : red.think(view)) {
+                bool mine = order.doctrine_scope == DoctrineScope::Side, held = order.target_contact_handle == 0;
+                for (size_t i = 0; i < view.track_count; ++i) {
+                    const auto& track = view.tracks[i];
+                    if (track.solution == ContactSolution::Exact) mine |= track.id == order.controlled_id;
+                    else held |= track.id == order.target_contact_handle;
+                }
+                CHECK(mine && held);
+                CHECK(!order.set_contact_affiliation); // Labels come from identification alone.
+                CHECK(sim.queue_command(Side::Red, order));
+            }
+            sim.tick(0.5);
+            for (const auto& e : sim.entities) {
+                if (!e.is_missile || e.side != Side::Red || !seen.insert(e.id).second) continue;
+                if (e.munition.kind == Munition::Sam) continue;
+                const auto target = sim.red_contacts.find(e.target_id);
+                if (target == sim.red_contacts.end()) continue; // Not locked on to anything yet.
+                CHECK(target->second.affiliation == ContactAffiliation::Hostile);
+                ++launches;
+            }
+            for (const auto& e : sim.entities) if (e.side == Side::Neutral) CHECK(e.dp == e.max_dp);
+        }
+        CHECK(launches > 0 || seen.size() > 0);
+    }
+
+    // Holds fire while somebody else is near the target, or nobody is identified.
+    {
+        const auto hostile = [](float x) { return contact(501, x, 30, ContactAffiliation::Hostile); };
+        ComputerCommander c;
+        auto ship = own_ship(1, 0, 0);
+        CHECK(!releases_fire(c.think(picture(10, {ship, contact(501, 0, 30, ContactAffiliation::Unknown)})), 1));
+        CHECK(!releases_fire(c.think(picture(20, {ship, hostile(0), contact(502, 2, 31, ContactAffiliation::Neutral)})), 1));
+        CHECK(!releases_fire(c.think(picture(30, {ship, hostile(0), contact(502, 2, 31, ContactAffiliation::Unknown)})), 1));
+        CHECK(!releases_fire(c.think(picture(40, {ship, hostile(0), own_ship(2, 2, 29)})), 1));
+        CHECK(releases_fire(c.think(picture(50, {ship, hostile(0), contact(502, 25, 0, ContactAffiliation::Neutral)})), 1));
+        // Shielded target, but another one is clear: an ordinary fire order at that one.
+        ComputerCommander d;
+        const auto orders = d.think(picture(10, {ship, hostile(0), contact(502, 1, 31, ContactAffiliation::Neutral), contact(503, 40, 0, ContactAffiliation::Hostile)}));
+        int rounds = 0;
+        for (const auto& o : orders) if (o.fire_missile) { CHECK(o.target_contact_handle == 503); ++rounds; }
+        CHECK(rounds == 4);
+    }
+
+    // Turns away from a torpedo, and withdraws when badly damaged.
+    {
+        ComputerCommander c;
+        auto torpedo = contact(601, 0, 4, ContactAffiliation::Unknown);
+        torpedo.platform_domain = PlatformDomain::Subsurface; torpedo.heading_deg = 180; torpedo.speed_kts = 45;
+        std::snprintf(torpedo.label, sizeof(torpedo.label), "TORPEDO-001");
+        CHECK(std::abs(course_of(c.think(picture(10, {own_ship(1, 0, 0), torpedo})), 1) - 180.0) < 1.0);
+        ComputerCommander d;
+        auto hurt = own_ship(1, 0, 0); hurt.dp = 20;
+        CHECK(std::abs(course_of(d.think(picture(10, {hurt, contact(501, 20, 0, ContactAffiliation::Hostile)})), 1) - 270.0) < 1.0);
+    }
+    std::puts("test_computer passed");
+    return 0;
+}

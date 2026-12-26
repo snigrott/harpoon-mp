@@ -16,6 +16,7 @@
     "thermal_layer": "moderate",
     "water_depth_m": 350,
     "visibility_nm": null,
+    "visibility_percent": 60,
     "game_sensor_environment": {
       "rain": "moderate",
       "terrain_screens": []
