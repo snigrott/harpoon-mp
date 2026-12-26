@@ -26,11 +26,14 @@ inline constexpr double CRASH_STOP_DAMAGE_CHANCE = 0.05;
 inline constexpr double UNJAM_CHANCE = 0.25;         // Each three minutes, for a jam caused by the helm.
 inline constexpr double TOWED_LOSS_CHANCE = 0.5;     // Each three minutes going astern.
 inline constexpr double TOWED_FOULS_CHANCE = 0.1;
+inline constexpr double TURN_STEP_DEG = 45.0;        // Turned in each advance.
+inline constexpr double WATERJET_STEP_DEG = 60.0;
 
 struct Hull {
     int size = 2;
     bool merchant = false, controllable_pitch = false;
     double top_speed_kts = 0.0; // Undamaged.
+    bool waterjet = false;
 };
 
 struct SpeedChange { double low = 0.0, high = 0.0, braking = 0.0; }; // Knots in three minutes.
@@ -42,14 +45,16 @@ inline SpeedChange speed_change(const Hull& hull) {
         return merchant[hull.size <= 1 ? hull.size : hull.size <= 4 ? 2 : 3];
     }
     if (hull.size == 0) return fast ? SpeedChange{6, 3, 9} : SpeedChange{4, 2, 6};
-    if (hull.size == 1) return hull.controllable_pitch ? SpeedChange{15, 8, 18} : SpeedChange{10, 5, 12};
-    if (hull.size <= 4) return hull.controllable_pitch ? SpeedChange{18, 9, 18} : SpeedChange{12, 6, 15};
-    return fast ? SpeedChange{25, 12, 30} : SpeedChange{15, 8, 18};
+    const bool quick = hull.controllable_pitch || hull.waterjet;
+    if (hull.size == 1) return quick ? SpeedChange{15, 8, 18} : SpeedChange{10, 5, 12};
+    if (hull.size <= 4) return quick ? SpeedChange{18, 9, 18} : SpeedChange{12, 6, 15};
+    return fast || hull.waterjet ? SpeedChange{25, 12, 30} : SpeedChange{15, 8, 18};
 }
 
-struct Turning { double advance_yd = 0.0, speed_loss_kts = 0.0; }; // For each 45 degrees.
+struct Turning { double advance_yd = 0.0, speed_loss_kts = 0.0; }; // For each 45 degrees; 60 with waterjets.
 
-inline Turning turning(const Hull& hull, bool submerged, bool hard) {
+inline Turning turning(Hull hull, bool submerged, bool hard) {
+    if (hull.waterjet) hull.size = std::min(5, hull.size + 1); // Turns as one class smaller.
     if (submerged) return hard ? Turning{200, 2} : Turning{300, 1};
     if (hull.merchant) {
         constexpr Turning standard[]{{400, 4}, {300, 3}, {200, 2}, {100, 1}};
@@ -77,6 +82,17 @@ inline double sea_limit_kts(const Hull& hull, bool submarine, bool submerged, in
     return share > 0.0 ? hull.top_speed_kts * share : std::min(hull.top_speed_kts, HEAVE_TO_KTS);
 }
 
+// A ship that keeps going faster than the sea allows pounds (3.1.5). The rulebook
+// names the damage but gives no chances, so these are provisional.
+enum class Pounding { SonarDome, Steering, HullPlates };
+inline constexpr double HEAVE_TO_MAX_KTS = 5.0;      // Faster than this, a ship that must heave to is lost.
+inline bool must_heave_to(double top_speed_kts, double limit_kts) { return limit_kts <= HEAVE_TO_KTS && top_speed_kts > HEAVE_TO_KTS; }
+// The chance of damage in three minutes: the part of top speed by which it is too fast.
+inline double pounding_chance(double speed_kts, double limit_kts, double top_speed_kts) {
+    return top_speed_kts > 0.0 ? std::clamp((speed_kts - limit_kts) / top_speed_kts, 0.0, 1.0) : 0.0;
+}
+inline Pounding pounding_damage(int d6) { return d6 <= 2 ? Pounding::SonarDome : d6 <= 4 ? Pounding::Steering : Pounding::HullPlates; }
+
 struct Helm {
     double course_deg = 0.0;      // Ordered. Ignored while the rudder is jammed.
     double speed_kts = 0.0;       // Ordered; negative is astern.
@@ -101,7 +117,8 @@ inline void advance(Motion& motion, const Hull& hull, const Helm& helm, double d
     double turned = 0.0;
     if (motion.rudder != 0) {
         const Turning rate = turning(hull, helm.submerged, helm.hard);
-        double possible = 45.0 * units::knots_to_mps(std::abs(motion.speed_kts)) * dt_sec / (rate.advance_yd * YARD_M);
+        const double step_deg = hull.waterjet && !helm.submerged ? WATERJET_STEP_DEG : TURN_STEP_DEG;
+        double possible = step_deg * units::knots_to_mps(std::abs(motion.speed_kts)) * dt_sec / (rate.advance_yd * YARD_M);
         if (helm.steering_disabled) possible *= DISABLED_STEERING;
         turned = helm.jammed ? possible : std::min(possible, std::abs(left));
         if (!helm.jammed && turned == std::abs(left)) {
@@ -113,7 +130,7 @@ inline void advance(Motion& motion, const Hull& hull, const Helm& helm, double d
         // The table's loss applies at top speed. Drag falls with speed, so a ship
         // that keeps circling settles near half of it instead of stopping.
         const double share = hull.top_speed_kts > 0.0 ? std::min(1.0, std::abs(motion.speed_kts) / hull.top_speed_kts) : 0.0;
-        const double loss = rate.speed_loss_kts * turned / 45.0 * share;
+        const double loss = rate.speed_loss_kts * turned / step_deg * share;
         motion.speed_kts -= std::copysign(std::min(loss, std::abs(motion.speed_kts)), motion.speed_kts);
     }
 

@@ -218,6 +218,8 @@ private:
     MastOrder pendingSnorkel_{MastOrder::Preserve};
     SwitchOrder pendingLinkJammer_{SwitchOrder::Preserve};
     HelmMode pendingHelm_{HelmMode::Preserve};
+    QCheckBox* pressOn_{};
+    SwitchOrder pendingPressOn_{SwitchOrder::Preserve};
     bool pendingCourse_{false};
     bool pendingSpeed_{false};
     bool pendingBlow_{false};

@@ -207,6 +207,10 @@ void MainWindow::buildInterface() {
     statusForm->addRow("Course", heading_);
     statusForm->addRow("Speed", speed_);
     statusForm->addRow("Helm", helm_);
+    pressOn_ = new QCheckBox("Press on in heavy seas", statusGroup);
+    pressOn_->setToolTip("Sails faster than the sea allows. Risks the sonar dome, the steering and the hull.\n"
+                         "A ship that must heave to and does not is lost after 3 minutes.");
+    statusForm->addRow(pressOn_);
     elevationPreset_ = new QComboBox(statusGroup);
     elevation_ = new QDoubleSpinBox(statusGroup);
     elevation_->setDecimals(0); elevation_->setSuffix(" m"); elevation_->setSingleStep(10);
@@ -810,6 +814,10 @@ void MainWindow::buildInterface() {
             [this](double) { pendingSpeed_ = true; if (syncedOrders_) sendCommand(); });
     connect(helm_, qOverload<int>(&QComboBox::activated), this, [this](int) {
         pendingHelm_ = static_cast<HelmMode>(helm_->currentData().toInt());
+        sendCommand();
+    });
+    connect(pressOn_, &QCheckBox::clicked, this, [this](bool on) {
+        pendingPressOn_ = on ? SwitchOrder::On : SwitchOrder::Off;
         sendCommand();
     });
     connect(elevation_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [this](double value) {
@@ -1454,6 +1462,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         follow(speed_, controlled->ordered_speed_kts);
         if (!helm_->hasFocus() || controlled->helm == HelmMode::Standard)
             helm_->setCurrentIndex(std::max(0, helm_->findData(static_cast<int>(controlled->helm))));
+        pressOn_->setChecked(controlled->press_on);
+        pressOn_->setEnabled(controlled->press_on || controlled->sea_limited);
     }
     refreshElevation(controlled);
     refreshDoctrine(controlled);
@@ -1540,6 +1550,8 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     if (own->radar_damaged) warnings << "Radar damaged";
     if (own->sensors_lost) warnings << QString("%1 sensor%2 lost").arg(own->sensors_lost).arg(own->sensors_lost == 1 ? "" : "s");
     if (own->cavitating) warnings << "Cavitating";
+    if (own->press_on && own->sea_limit_kts > 0.0f && own->speed_kts > own->sea_limit_kts + 1.0f)
+        warnings << QString("POUNDING: the sea allows %1 kt").arg(own->sea_limit_kts, 0, 'f', 0);
     if (own->sea_limited && std::abs(own->ordered_speed_kts) > own->speed_limit_kts + 0.5f)
         warnings << QString("Rough sea: %1 kt at most").arg(own->speed_limit_kts, 0, 'f', 0);
     if (own->ram_target) {
@@ -1599,6 +1611,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     const auto elevation = std::exchange(pendingElevation_, std::nullopt);
     const auto mast = std::exchange(pendingMast_, MastOrder::Preserve);
     const auto helm = std::exchange(pendingHelm_, HelmMode::Preserve);
+    const auto pressOn = std::exchange(pendingPressOn_, SwitchOrder::Preserve);
     const bool newCourse = std::exchange(pendingCourse_, false);
     const bool blow = std::exchange(pendingBlow_, false);
     const bool crashDive = std::exchange(pendingCrashDive_, false);
@@ -1629,6 +1642,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     command.target_elevation_m = elevation.value_or(0.0f);
     command.mast_order = mast;
     command.helm = helm;
+    command.press_on_order = pressOn;
     command.new_course = newCourse ? 1 : 0;
     command.emergency_blow = blow ? 1 : 0;
     command.crash_dive = crashDive ? 1 : 0;
