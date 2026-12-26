@@ -2,6 +2,8 @@
 #include "computer_players.hpp"
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <set>
 
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "CHECK failed line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
@@ -197,6 +199,70 @@ int main() {
         CHECK(red_fired >= 0.0);
         CHECK(blue_sam >= 0.0);
         CHECK((blue_answered >= 0.0) == return_fire);
+    }
+
+    // GR-028: a neutral that attacks one side becomes hostile to that side alone,
+    // even when it had been identified as neutral. It is not forgotten.
+    {
+        nlohmann::json root;
+        { std::ifstream in(scenario); in >> root; }
+        nlohmann::json armed;
+        for (const auto& unit : root["units"]) if (unit["unit_id"] == 1) armed = unit;
+        armed["unit_id"] = 50; armed["name"] = "Neutral Frigate"; armed["side"] = "NEUTRAL";
+        armed["position"] = {{"x_nm", 22.0}, {"y_nm", 24.0}};
+        root["units"].push_back(armed);
+        const auto path = std::filesystem::temp_directory_path() / "harpoon_test_neutral.json";
+        { std::ofstream out(path); out << root; }
+        Simulation sim; CHECK(sim.load_scenario(path.string().c_str(), HARPOON_SOURCE_DIR));
+        std::filesystem::remove(path);
+        const auto label = [](const std::map<uint32_t, SideContact>& contacts, uint32_t id) {
+            const auto found = contacts.find(id);
+            return found == contacts.end() ? ContactAffiliation::Unknown : found->second.affiliation;
+        };
+        const auto run_until = [&](double limit, auto&& done) {
+            while (sim.sim_time < limit && !done()) sim.tick(0.1);
+            return done();
+        };
+        CHECK(run_until(1200, [&] { return label(sim.blue_contacts, 50) == ContactAffiliation::Neutral; }));
+        CHECK(run_until(1500, [&] {
+            const auto held = sim.neutral_contacts.find(1);
+            return held != sim.neutral_contacts.end() && is_positional(held->second.kind) &&
+                held->second.fcs_quality >= FireControlQuality::Positional;
+        }));
+        for (const auto& e : sim.entities) CHECK(!(e.is_missile && e.side == Side::Blue)); // Peace until now.
+        const auto entity = [&](uint32_t id) {
+            return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; });
+        };
+        const Entity frigate = entity(50);
+        // With radars on BLUE plots the missiles at once. A rough passive fix may
+        // leave open who fired.
+        for (const uint32_t id : {1u, 2u}) {
+            CommandPacket radar{};
+            radar.controlled_id = id; radar.emcon_order = EmconModeOrder::Active;
+            radar.target_heading_deg = static_cast<float>(entity(id).heading_deg); radar.target_speed_kts = static_cast<float>(entity(id).speed_kts);
+            CHECK(sim.queue_command(Side::Blue, radar));
+        }
+        for (int i = 0; i < 300; ++i) sim.tick(0.1);
+        CommandPacket shot{};
+        shot.controlled_id = 50; shot.fire_missile = 1; shot.weapon_slot = 0;
+        shot.target_heading_deg = static_cast<float>(frigate.heading_deg); shot.target_speed_kts = static_cast<float>(frigate.speed_kts);
+        shot.target_contact_handle = sim.neutral_contacts.at(1).public_handle;
+        for (int i = 0; i < 4; ++i) CHECK(sim.queue_command(Side::Neutral, shot));
+        CHECK(run_until(sim.sim_time + 120, [&] { return label(sim.blue_contacts, 50) == ContactAffiliation::Hostile; }));
+        CHECK(label(sim.red_contacts, 50) != ContactAffiliation::Hostile); // RED has no quarrel with it.
+        for (const uint32_t merchant : {5u, 6u}) CHECK(label(sim.blue_contacts, merchant) != ContactAffiliation::Hostile);
+
+        // A lost and regained contact is still the ship that attacked.
+        sim.blue_contacts.erase(50);
+        CHECK(run_until(sim.sim_time + 1200, [&] { return label(sim.blue_contacts, 50) == ContactAffiliation::Hostile; }));
+        // Unless the player decides otherwise.
+        CommandPacket forgive{};
+        forgive.controlled_id = 1; forgive.set_contact_affiliation = 1; forgive.contact_affiliation = ContactAffiliation::Neutral;
+        forgive.target_heading_deg = static_cast<float>(entity(1).heading_deg);
+        forgive.target_contact_handle = sim.blue_contacts.at(50).public_handle;
+        CHECK(sim.queue_command(Side::Blue, forgive));
+        sim.tick(0.1);
+        CHECK(label(sim.blue_contacts, 50) == ContactAffiliation::Neutral && !sim.attackers[Side::Blue].count(50));
     }
 
     std::puts("test_computer passed");

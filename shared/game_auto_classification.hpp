@@ -42,6 +42,8 @@ struct Memory {
     bool shooter_wanted = false;   // Waits until the missile's course is known.
     bool identity_assessed = false; // Label from relations between sides, given once.
     bool hostile_assessed = false; // Once only, so a player's later choice stands.
+    bool attacked_us = false;      // Marked hostile for what it did, not for whose it is.
+    bool known_unarmed = false;    // Identified as a class that carries no weapons.
     double closing_since_sec = -1.0;
     double origin_x_nm = 0.0, origin_y_nm = 0.0, origin_sigma_nm = 0.0, origin_sec = -1.0;
     double firing_seen_sec = -1.0;
@@ -121,9 +123,11 @@ std::vector<HostileAct> assess(Contacts& contacts, const Logs& logs, const std::
     const auto hostile = [&](uint32_t id, const std::string& reason) {
         auto& c = contacts.at(id);
         if (c.automatic.hostile_assessed || c.affiliation_manually_assigned) return;
+        // A ship known to have no weapons cannot have fired, and we trust our own.
+        if (c.automatic.known_unarmed || c.affiliation == ContactAffiliation::Friendly) return;
         c.automatic.hostile_assessed = true;
-        // Knowing whose ship it is beats a guess about who fired.
-        if (c.affiliation != ContactAffiliation::Unknown) return;
+        if (c.affiliation == ContactAffiliation::Hostile) return;
+        c.automatic.attacked_us = true;
         c.affiliation = ContactAffiliation::Hostile;
         acts.push_back({id, reason});
     };
