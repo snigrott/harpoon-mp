@@ -1,4 +1,5 @@
 #pragma once
+#include "game_coastline.hpp"
 #include "game_critical_hits.hpp"
 #include "game_damage.hpp"
 #include "game_doctrine.hpp"
@@ -40,6 +41,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 
@@ -412,6 +414,7 @@ public:
     std::vector<ActiveSonarEmitter> active_sonar_emissions;
 
     double sim_time = 0.0;
+    std::shared_ptr<const Coastline> coastline; // Set by the server; empty when there is no map.
     double map_center_lat = 0.0;
     game_visual::Conditions sighting; // GR-021 light, visibility and clouds.
     double map_center_lon = 0.0;
@@ -3731,6 +3734,13 @@ public:
                 break;
             }
         }
+    }
+
+    // Whether a ship or submarine is on land, as far as the coastline can tell.
+    bool ashore(const Entity& e) const {
+        if (!coastline || e.is_missile || e.vertical.domain == OperatingDomain::Air) return false;
+        const double lon_nm = 60.0 * std::cos(map_center_lat * game_esm::rad);
+        return std::abs(lon_nm) > 1e-6 && coastline->is_land(map_center_lat + e.y_nm / 60.0, map_center_lon + e.x_nm / lon_nm);
     }
 
     // Network receipt only stages a copy. State is changed at the next valid tick.

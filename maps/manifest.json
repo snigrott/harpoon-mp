@@ -2,17 +2,18 @@
   "schema_version": 1,
   "layers": [
     {
-      "id": "regional_land_50m",
-      "name": "Natural Earth 1:50m land polygons",
-      "file": "regional/ne_50m_land.geojson",
+      "id": "land_10m",
+      "name": "Natural Earth 1:10m land polygons",
+      "file": "regional/ne_10m_land.geojson",
       "format": "GeoJSON",
       "source": "Natural Earth",
-      "source_version": "4.0.0",
-      "source_revision": "ca96624a56bd078437bca8184e78163e5039ad19",
+      "source_version": "5.1.1",
       "license": "Public domain",
       "coordinate_reference": "WGS84 / CRS84; GeoJSON coordinates are longitude, latitude",
-      "purpose": "Coastline presentation at all tactical map zoom levels",
-      "navigational_use": false
+      "purpose": "Coastline on the map and in the server",
+      "navigational_use": false,
+      "source_url": "https://naciscdn.org/naturalearth/10m/physical/ne_10m_land.zip",
+      "source_sha256": "e547d749445eaa0964aba76738090ec88f5e63c4585122170f98c67a7ea922dc"
     },
     {
       "id": "norwegian_sea_bathymetry_ne_10m",
@@ -46,37 +47,33 @@
       "navigational_use": false
     },
     {
-      "id": "norwegian_sea_onc_elevation_bands_etopo2022",
-      "name": "Norwegian Sea ONC land elevation band polygons",
-      "file": "regional/etopo2022_norwegian_sea_onc_elevation_bands.geojson",
-      "format": "GeoJSON",
+      "id": "world_elevation_etopo2022",
+      "name": "World land elevation bands",
+      "file": "elevation/",
+      "format": "PNG tiles: band number, +16 for level ground, +32 to +96 for shading",
       "source": "NOAA National Centers for Environmental Information",
-      "source_version": "ETOPO 2022 15 arc-second",
+      "source_version": "ETOPO 2022 60 arc-second surface",
       "source_doi": "10.25921/fd45-gt74",
+      "source_sha256": "9d27d4b8ea8e76977e2988bca667d7c8fa68b927355feffcddd6b4875a7fd08e",
       "source_vertical_datum": "EGM2008 geoid",
       "license": "Public domain in the United States",
-      "coordinate_reference": "WGS84 / CRS84; GeoJSON coordinates are longitude, latitude",
-      "coverage": {
-        "west": -10,
-        "east": 20,
-        "south": 55,
-        "north": 72
-      },
+      "coordinate_reference": "WGS84; rows run south from 90N, columns east from 180W",
       "elevation_band_lower_bounds_metres": [
         0,
         100,
+        150,
         200,
         300,
         600,
         1200,
+        1500,
         1800,
         2700,
         3600,
         5000
       ],
-      "display_resolution_arcseconds": 30,
-      "geometry": "Simplified land-only elevation polygons; color assigned by active map palette",
-      "purpose": "ONC-scale terrain tint presentation only",
+      "display_resolution_arcseconds": 60,
+      "purpose": "Terrain tint and shaded relief only",
       "navigational_use": false
     }
   ]

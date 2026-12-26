@@ -80,6 +80,7 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
   [Key.Aero forum](https://www.key.aero/forum/modern-military-aviation/naval-aviation/72995-fregat-family-of-naval-radars),
   quoting export brochures. H/PJ-45 gun:
   [AFCEA Signal](https://www.afcea.org/signal-media/international/china-destroyer-consolidates-innovations-other-ship-advances).
+- **Maps ([maps/README.md](maps/README.md)):** coastline from [Natural Earth 1:10m](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/) (public domain); land heights from [NOAA ETOPO 2022](https://doi.org/10.25921/fd45-gt74). Chart colors: [GR-006](rules/GR-006-map-palette.md).
 - **Mk 48 torpedo speeds ([GR-040](rules/GR-040-two-speed-torpedoes.md)):** published estimates from Wikipedia and Covert Shores, linked there.
 - **Diesel submarines ([GR-037](rules/GR-037-diesel-submarines.md)):** facts from the
   Wikipedia articles on the Kilo, Type 205 and Type 209 classes and the Type 53

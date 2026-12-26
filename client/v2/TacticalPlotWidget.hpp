@@ -6,6 +6,7 @@
 #include "display_diagnostics.hpp"
 #include "map_palette.hpp"
 #include "GeographicMapLayer.hpp"
+#include "ElevationMapLayer.hpp"
 #include "BathymetryMapLayer.hpp"
 #include "contact_presentation.hpp"
 #include "range_presentation.hpp"
@@ -46,7 +47,9 @@ public:
     bool reloadMapPalette(QString& error);
     void setMapStyle(MapStyle style);
     void setMapColorScheme(MapColorScheme scheme);
+    void setCadrgLand(bool on); // Paper-chart land tints instead of the scheme's own.
     void setContactSymbolStyle(ContactSymbolStyle style);
+    ContactSymbolStyle contactSymbolStyle() const { return contactSymbolStyle_; }
     void setContactDisplayOptions(const ContactDisplayOptions& options);
     ContactDisplayOptions contactDisplayOptions() const { return contactDisplayOptions_; }
     void setRangeDisplayOptions(const RangeDisplayOptions& options);
@@ -127,7 +130,20 @@ private:
     LabelLayout labelLayout_{};
     uint64_t hoveredId_{0};
     GeographicMapLayer geographicMap_{};
-    GeographicMapLayer elevationMap_{};
+    ElevationMapLayer elevationMap_{};
+    bool cadrgLand_{false};
+    void drawLand(QPainter& painter, const QRectF& area, double lat, double lon, const QPointF& center, double pixelsPerNm);
+    void drawGeography(QPainter& painter, double lat, double lon);
+    struct GeographyView {
+        double lat{0}, lon{0}, pixelsPerNm{0}, pixelRatio{0};
+        MapColorScheme scheme{};
+        MapStyle style{};
+        QSize size{};
+        bool operator==(const GeographyView&) const = default;
+    };
+    GeographyView geographyView_{};
+    QPixmap geography_{};
+    QPointF geographyCenterNm_{};
     BathymetryMapLayer bathymetry_{};
     MapStyle mapStyle_{MapStyle::Tactical};
     MapColorScheme mapColorScheme_{MapColorScheme::Cmo};

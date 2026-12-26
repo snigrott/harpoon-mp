@@ -1,12 +1,10 @@
 #include "GeographicMapLayer.hpp"
 #include <QFile>
-#include <QBrush>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonParseError>
-#include <QPainter>
-#include <QPen>
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -68,22 +66,18 @@ bool GeographicMapLayer::load(const QString& path, QString& error) {
     for (const auto& featureValue:root.value(QStringLiteral("features")).toArray()) {
         if (!featureValue.isObject()) continue;
         const QJsonObject feature=featureValue.toObject();
-        const QJsonObject properties=feature.value(QStringLiteral("properties")).toObject();
-        const double elevationMinM=properties.value(QStringLiteral("elevation_min_m")).toDouble(-1.0);
         const QJsonObject geometry=feature.value(QStringLiteral("geometry")).toObject();
         const QString type=geometry.value(QStringLiteral("type")).toString();
         const QJsonValue coordinates=geometry.value(QStringLiteral("coordinates"));
         if (type==QStringLiteral("Polygon")) {
             Polygon polygon;
             if (!readPolygon(coordinates,polygon.rings,error)) return false;
-            polygon.elevationMinM=elevationMinM;
             parsed.push_back(std::move(polygon));
         } else if (type==QStringLiteral("MultiPolygon")) {
             if (!coordinates.isArray()) { error=QStringLiteral("MultiPolygon coordinates are not an array"); return false; }
             for (const auto& polygonValue:coordinates.toArray()) {
                 Polygon polygon;
                 if (!readPolygon(polygonValue,polygon.rings,error)) return false;
-                polygon.elevationMinM=elevationMinM;
                 parsed.push_back(std::move(polygon));
             }
         }
@@ -103,70 +97,74 @@ void GeographicMapLayer::setOrigin(double latitude,double longitude) {
 }
 
 void GeographicMapLayer::rebuildProjectedPaths() {
-    paths_.clear();
-    pathBoundsNm_.clear();
-    pathElevationMinM_.clear();
+    projected_.clear();
     landMaskPathNm_ = QPainterPath{};
     landMaskPathNm_.setFillRule(Qt::OddEvenFill);
     if (!loaded_ || !originValid_) return;
     // Exactly matches the existing scenario-centered NM display approximation.
     const double lonScale=60.0*std::cos(centerLatitude_*3.14159265358979323846/180.0);
-    paths_.reserve(geographicPolygons_.size());
+    projected_.reserve(geographicPolygons_.size());
     for (const Polygon& polygon:geographicPolygons_) {
-        QPainterPath path; path.setFillRule(Qt::OddEvenFill); // interior rings remain water
+        Projected shape;
         for (const QVector<QPointF>& ring:polygon.rings) {
-            if (ring.size()<4) continue;
             double previousRaw=ring.front().x();
             double unwrapped=centerLongitude_+wrappedLongitudeDelta(previousRaw-centerLongitude_);
-            for (int i=0;i<ring.size();++i) {
-                const QPointF point=ring[i];
-                if (i>0) { unwrapped+=wrappedLongitudeDelta(point.x()-previousRaw); previousRaw=point.x(); }
-                const double xNm=(unwrapped-centerLongitude_)*lonScale;
-                const double yNm=(point.y()-centerLatitude_)*60.0;
-                if (i==0) path.moveTo(xNm,yNm); else path.lineTo(xNm,yNm);
+            QPolygonF points; points.reserve(ring.size());
+            for (const QPointF& point:ring) {
+                unwrapped+=wrappedLongitudeDelta(point.x()-previousRaw); previousRaw=point.x();
+                points.push_back({(unwrapped-centerLongitude_)*lonScale,(point.y()-centerLatitude_)*60.0});
             }
-            path.closeSubpath();
+            landMaskPathNm_.addPolygon(points);
+            landMaskPathNm_.closeSubpath();
+            shape.ringsNm.push_back(std::move(points));
         }
-        if (!path.isEmpty()) {
-            pathBoundsNm_.push_back(path.boundingRect());
-            pathElevationMinM_.push_back(polygon.elevationMinM);
-            landMaskPathNm_.addPath(path);
-            paths_.push_back(std::move(path));
-        }
+        shape.boundsNm=shape.ringsNm.front().boundingRect();
+        projected_.push_back(std::move(shape));
     }
 }
 
-void GeographicMapLayer::draw(QPainter& painter,const QRectF& viewport,const QPointF& panNm,
-                              double pixelsPerNm,const QColor& landColor,
-                              const QColor& coastlineColor,
-                              const MapPalette& palette, bool fillPolygons,
-                              const QPainterPath* clipPathNm) const {
-    if (!loaded_ || !originValid_ || paths_.empty() ||
-        !std::isfinite(pixelsPerNm) || pixelsPerNm<=0.0) return;
-    painter.save();
-    painter.setClipRect(viewport,Qt::IntersectClip);
-    painter.translate(viewport.center().x()-panNm.x()*pixelsPerNm,
-                      viewport.center().y()+panNm.y()*pixelsPerNm);
-    painter.scale(pixelsPerNm,-pixelsPerNm);
-    // An elevation overlay must be constrained by the authoritative land
-    // polygons. Keep the mask in the same scenario-relative NM coordinates
-    // as both layers so pan/zoom and projection remain exactly aligned.
-    if (clipPathNm && !clipPathNm->isEmpty())
-        painter.setClipPath(*clipPathNm, Qt::IntersectClip);
-    const QRectF visibleNm(panNm.x()-viewport.width()/(2.0*pixelsPerNm),
-                           panNm.y()-viewport.height()/(2.0*pixelsPerNm),
-                           viewport.width()/pixelsPerNm,
-                           viewport.height()/pixelsPerNm);
-    QPen coast(coastlineColor); coast.setWidthF(0.65); coast.setCosmetic(true);
-    painter.setPen(coast); painter.setBrush(landColor);
-    for (size_t i=0;i<paths_.size();++i) {
-        if (!pathBoundsNm_[i].intersects(visibleNm)) continue;
-        const double elevationMinM=pathElevationMinM_[i];
-        const QColor fill=elevationMinM>=0.0
-            ? QColor(QString::fromStdString(palette.elevation_color(elevationMinM)))
-            : landColor;
-        painter.setBrush(fillPolygons ? QBrush(fill) : QBrush(Qt::NoBrush));
-        painter.drawPath(paths_[i]);
+namespace {
+// Cut a ring to one side of a line: axis 0 is x, 1 is y.
+void cut(QPolygonF& ring,QPolygonF& scratch,int axis,double limit,bool keepBelow) {
+    scratch.clear();
+    const auto value=[axis](const QPointF& p) { return axis ? p.y() : p.x(); };
+    const auto inside=[&](const QPointF& p) { return keepBelow ? value(p)<=limit : value(p)>=limit; };
+    for (qsizetype i=0;i<ring.size();++i) {
+        const QPointF& a=ring[i ? i-1 : ring.size()-1];
+        const QPointF& b=ring[i];
+        if (inside(a)!=inside(b)) scratch.push_back(a+(b-a)*((limit-value(a))/(value(b)-value(a))));
+        if (inside(b)) scratch.push_back(b);
     }
-    painter.restore();
+    ring.swap(scratch);
+}
+}
+
+QPainterPath GeographicMapLayer::visiblePath(const QRectF& viewport,const QPointF& panNm,double pixelsPerNm) const {
+    QPainterPath path; path.setFillRule(Qt::OddEvenFill); // interior rings remain water
+    if (!loaded_ || !originValid_ || !std::isfinite(pixelsPerNm) || pixelsPerNm<=0.0) return path;
+    constexpr double Margin=8.0;      // Pixels; hides the edges made by cutting.
+    constexpr double Detail=0.6;      // Pixels; points closer than this look the same.
+    const QRectF area=viewport.adjusted(-Margin,-Margin,Margin,Margin);
+    const double left=viewport.center().x()-panNm.x()*pixelsPerNm, top=viewport.center().y()+panNm.y()*pixelsPerNm;
+    QPolygonF points,scratch;
+    for (const Projected& shape:projected_) {
+        const QRectF& b=shape.boundsNm;
+        const QRectF bounds(left+b.left()*pixelsPerNm,top-b.bottom()*pixelsPerNm,b.width()*pixelsPerNm,b.height()*pixelsPerNm);
+        if (!bounds.intersects(area) || std::max(bounds.width(),bounds.height())<Detail) continue;
+        for (const QPolygonF& ring:shape.ringsNm) {
+            points.clear();
+            for (const QPointF& nm:ring) {
+                const QPointF p(left+nm.x()*pixelsPerNm,top-nm.y()*pixelsPerNm);
+                if (points.isEmpty() || std::abs(p.x()-points.back().x())+std::abs(p.y()-points.back().y())>=Detail) points.push_back(p);
+            }
+            if (!area.contains(bounds)) {
+                cut(points,scratch,0,area.left(),false); cut(points,scratch,0,area.right(),true);
+                cut(points,scratch,1,area.top(),false); cut(points,scratch,1,area.bottom(),true);
+            }
+            if (points.size()<3) continue;
+            path.addPolygon(points);
+            path.closeSubpath();
+        }
+    }
+    return path;
 }

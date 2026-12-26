@@ -141,39 +141,39 @@
       },
       {
         "from_m": 100,
-        "color": "#32342E"
+        "color": "#353A2F"
       },
       {
         "from_m": 200,
-        "color": "#383930"
+        "color": "#3F4233"
       },
       {
         "from_m": 300,
-        "color": "#3E3D33"
+        "color": "#4A4937"
       },
       {
         "from_m": 600,
-        "color": "#454236"
+        "color": "#574F3A"
       },
       {
         "from_m": 1200,
-        "color": "#4B473A"
+        "color": "#5C4B39"
       },
       {
         "from_m": 1800,
-        "color": "#514C3F"
+        "color": "#574238"
       },
       {
         "from_m": 2700,
-        "color": "#585347"
+        "color": "#625248"
       },
       {
         "from_m": 3600,
-        "color": "#625E54"
+        "color": "#736860"
       },
       {
         "from_m": 5000,
-        "color": "#737069"
+        "color": "#8F8983"
       }
     ],
     "depth_bands": [
@@ -223,39 +223,39 @@
       },
       {
         "from_m": 100,
-        "color": "#36402C"
+        "color": "#3F4F30"
       },
       {
         "from_m": 200,
-        "color": "#3D462F"
+        "color": "#566238"
       },
       {
         "from_m": 300,
-        "color": "#454B32"
+        "color": "#6F7043"
       },
       {
         "from_m": 600,
-        "color": "#4D5036"
+        "color": "#87774A"
       },
       {
         "from_m": 1200,
-        "color": "#55543B"
+        "color": "#8A6B45"
       },
       {
         "from_m": 1800,
-        "color": "#5D5942"
+        "color": "#7D5A40"
       },
       {
         "from_m": 2700,
-        "color": "#66614B"
+        "color": "#8C7460"
       },
       {
         "from_m": 3600,
-        "color": "#726D5B"
+        "color": "#A5978A"
       },
       {
         "from_m": 5000,
-        "color": "#86826F"
+        "color": "#CFCCC6"
       }
     ],
     "depth_bands": [
@@ -305,39 +305,39 @@
       },
       {
         "from_m": 100,
-        "color": "#468E41"
+        "color": "#55993F"
       },
       {
         "from_m": 200,
-        "color": "#4E9243"
+        "color": "#72A544"
       },
       {
         "from_m": 300,
-        "color": "#579546"
+        "color": "#93AD4C"
       },
       {
         "from_m": 600,
-        "color": "#64974A"
+        "color": "#B0A857"
       },
       {
         "from_m": 1200,
-        "color": "#74984F"
+        "color": "#A98F50"
       },
       {
         "from_m": 1800,
-        "color": "#849655"
+        "color": "#966F45"
       },
       {
         "from_m": 2700,
-        "color": "#94955E"
+        "color": "#A28665"
       },
       {
         "from_m": 3600,
-        "color": "#A39B73"
+        "color": "#B8A58E"
       },
       {
         "from_m": 5000,
-        "color": "#BDB79A"
+        "color": "#DAD4C6"
       }
     ],
     "depth_bands": [
@@ -374,5 +374,88 @@
         "color": "#0E286A"
       }
     ]
+  },
+  "cadrg": {
+    "onc": {
+      "level": "#ADC5AB",
+      "elevation_bands": [
+        {
+          "from_m": 0,
+          "color": "#D4DED5"
+        },
+        {
+          "from_m": 1500,
+          "color": "#E8E9AF"
+        },
+        {
+          "from_m": 2700,
+          "color": "#FFFFA4"
+        }
+      ]
+    },
+    "tpc": {
+      "elevation_bands": [
+        {
+          "from_m": 0,
+          "color": "#FFFFFD"
+        },
+        {
+          "from_m": 150,
+          "color": "#FFFEDA"
+        },
+        {
+          "from_m": 300,
+          "color": "#FFFFA4"
+        },
+        {
+          "from_m": 600,
+          "color": "#FEF683"
+        },
+        {
+          "from_m": 1500,
+          "color": "#FDF06B"
+        },
+        {
+          "from_m": 2700,
+          "color": "#FCE950"
+        }
+      ]
+    },
+    "jog": {
+      "elevation_bands": [
+        {
+          "from_m": 0,
+          "color": "#FCFCDE"
+        },
+        {
+          "from_m": 100,
+          "color": "#FCFBAD"
+        },
+        {
+          "from_m": 200,
+          "color": "#F3F2B0"
+        },
+        {
+          "from_m": 300,
+          "color": "#EDE445"
+        },
+        {
+          "from_m": 600,
+          "color": "#EFEBD0"
+        },
+        {
+          "from_m": 1200,
+          "color": "#E3D691"
+        },
+        {
+          "from_m": 1800,
+          "color": "#D9DAD3"
+        },
+        {
+          "from_m": 2700,
+          "color": "#A8AA9C"
+        }
+      ]
+    }
   }
 }

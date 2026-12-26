@@ -59,6 +59,8 @@ add_executable(sim_client
     client/v2/TacticalPlotWidget.cpp
     client/v2/GeographicMapLayer.hpp
     client/v2/GeographicMapLayer.cpp
+    client/v2/ElevationMapLayer.hpp
+    client/v2/ElevationMapLayer.cpp
     client/v2/BathymetryMapLayer.hpp
     client/v2/BathymetryMapLayer.cpp
     client/v2/OrderPanels.hpp
@@ -109,6 +111,7 @@ if(BUILD_TESTING)
     add_executable(test_geographic_map_layer
         tests/test_geographic_map_layer.cpp
         client/v2/GeographicMapLayer.cpp
+        client/v2/ElevationMapLayer.cpp
     )
     target_include_directories(test_geographic_map_layer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
     target_link_libraries(test_geographic_map_layer PRIVATE sim_core Qt6::Widgets)
@@ -124,6 +127,7 @@ if(BUILD_TESTING)
         client/v2/TacticalPlotWidget.hpp
         client/v2/TacticalPlotWidget.cpp
         client/v2/GeographicMapLayer.cpp
+        client/v2/ElevationMapLayer.cpp
         client/v2/BathymetryMapLayer.cpp
     )
     set_target_properties(test_map_mouse PROPERTIES AUTOMOC ON)
