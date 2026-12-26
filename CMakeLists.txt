@@ -129,6 +129,11 @@ if(BUILD_TESTING)
         set_tests_properties(map_mouse theme PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
 
+    add_executable(test_computer tests/test_computer.cpp)
+    target_link_libraries(test_computer PRIVATE sim_core)
+    target_compile_definitions(test_computer PRIVATE HARPOON_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\")
+    add_test(NAME computer COMMAND test_computer)
+
     add_executable(test_platform_import tests/test_platform_import.cpp)
     target_link_libraries(test_platform_import PRIVATE sim_core)
     add_test(NAME platform_import COMMAND test_platform_import)
@@ -139,5 +144,5 @@ if(BUILD_TESTING)
     add_test(NAME staff_picture COMMAND test_staff_picture)
 
     harpoon_windows_executable(test_staff_picture test_network_state test_units test_core test_display_history
-        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import)
+        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer)
 endif()

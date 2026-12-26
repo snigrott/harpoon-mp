@@ -141,11 +141,17 @@ Use executable-specific process names:
 
 ## Server command line
 
-`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--scenario PATH | scenario.json]`
+`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--scenario PATH | scenario.json]`
+
+### Playing against the computer
+
+Join as BLUE or RED, and after 20 seconds the computer commands the other side if nobody else has joined it. When a player joins that side, the computer hands over at once and puts its rules of engagement back as they were. If a player drops out, it takes over after the same 20 seconds. Join as NEUTRAL to watch the computer play both sides. Start the server with `--computer=off` to leave empty sides without a commander.
+
+The computer sees only what a player on its side would see, and fires only at ships it has positively identified or that have attacked it. In the default scenario its helicopter does most of the identifying, so shooting it down or keeping it away buys you time. See [GR-030](../rules/GR-030-computer-opponent.md).
 
 ### What to try in the default scenario
 
-Times are for ships left on their starting course, as BLUE with radars off. The game has no computer opponent: a side without a player keeps its course and only defends itself, so play RED from a second client if you want to be attacked.
+Times are for ships left on their starting course, as BLUE with radars off. The computer commands RED, so expect an attack from about 30 minutes, or sooner if you shoot first.
 
 | Time | What happens | Worth testing |
 |---|---|---|
