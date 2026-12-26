@@ -177,6 +177,8 @@ Doctrine also decides what the computer may do. In the default scenario RED may 
 
 In the default scenario the computer's helicopter does most of the identifying, so shooting it down or keeping it away buys you time. See [GR-030](../rules/GR-030-computer-opponent.md).
 
+As NEUTRAL you can attack either side. The side you attack marks your ship hostile once it has worked out who fired, and fires back; the other side still sees a neutral. Your ships must be armed for that: the two merchants of the default scenario are not.
+
 ### What to try in the default scenario
 
 Times are for ships left on their starting course, as BLUE with radars off. The computer commands RED, so expect an attack from about 30 minutes, or sooner if you shoot first.

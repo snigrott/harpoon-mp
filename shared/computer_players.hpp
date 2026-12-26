@@ -17,6 +17,9 @@ public:
     // players: joined clients per side, indexed by Side.
     void update(Simulation& sim, const std::array<int, 3>& players) {
         const bool somebody = players[0] + players[1] + players[2] > 0;
+        // A neutral player's ships save themselves too.
+        if (players[static_cast<size_t>(Side::Neutral)] > 0) protect(sim, neutral_);
+        else neutral_.guard.reset();
         for (Seat& seat : seats_) {
             const bool vacant = enabled_ && somebody && players[static_cast<size_t>(seat.side)] == 0;
             if (!vacant) {
@@ -72,6 +75,7 @@ private:
     }
 
     bool enabled_;
-    // Neutral shipping simply keeps to its course.
+    // Without a player, neutral shipping simply keeps to its course.
+    Seat neutral_{Side::Neutral, -1.0, {}, {}};
     std::array<Seat, 2> seats_{Seat{Side::Blue, -1.0, {}, {}}, Seat{Side::Red, -1.0, {}, {}}};
 };

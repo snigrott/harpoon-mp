@@ -715,6 +715,7 @@ public:
     uint32_t damage_rolls = 0;
     std::map<Side, Doctrine> side_doctrine; // GR-029.
     std::map<Side, std::map<Side, ContactAffiliation>> relations; // How a side regards ships it has identified.
+    std::map<Side, std::set<uint32_t>> attackers; // Identified ships that attacked a side, which does not forget them.
     int damage_die(const Entity& e, int sides) {
         const double roll = game_radar_detection_roll(e.id, ++damage_rolls, 0x270000, sim_time);
         return std::min(sides, 1 + static_cast<int>(roll * sides));
@@ -1396,7 +1397,7 @@ public:
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         event_log.clear(); last_event_line.clear();
         blue_client_event_line.clear(); red_client_event_line.clear(); neutral_client_event_line.clear();
-        damage_rolls = 0; side_doctrine.clear(); relations.clear(); client_event_history.clear(); next_client_event_sequence.clear(); issued_contact_handles.clear();
+        damage_rolls = 0; side_doctrine.clear(); relations.clear(); attackers.clear(); client_event_history.clear(); next_client_event_sequence.clear(); issued_contact_handles.clear();
         game_radar_visibility_scale = 1.0;
         game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
         game_surface_horizon_scale_nm = 0.0;
@@ -3505,6 +3506,9 @@ private:
                 observed->affiliation = cmd.contact_affiliation;
                 observed->affiliation_manually_assigned =
                     cmd.contact_affiliation != ContactAffiliation::Unknown;
+                // The player's judgement also replaces the memory of an attack.
+                observed->automatic.attacked_us = false;
+                attackers[side].erase(observed_target->id);
             }
             return nullptr;
         }
@@ -5015,6 +5019,11 @@ private:
             if (e.alive && e.side == side && (!e.is_missile || e.munition.kind == Munition::AntiShip))
                 (e.is_missile ? own_missiles : own).push_back({e.x_nm, e.y_nm, std::sin(e.course_made_good_deg() * game_esm::rad) * e.speed_kts / 3600.0,
                     std::cos(e.course_made_good_deg() * game_esm::rad) * e.speed_kts / 3600.0, e.shelled_sec});
+        for (auto& [id, contact] : contacts)
+            if (contact.platform_identified && !contact.automatic.known_unarmed) {
+                const Entity* ship = find_by_id(id);
+                contact.automatic.known_unarmed = ship && ship->weapon_inventory.empty();
+            }
         const auto acts = game_auto_classification::assess(contacts, platform_contacts[side], own, own_missiles, sim_time);
         for (const auto& [id, contact] : contacts) {
             if (!contact.classified || contact.contact_type == previous.at(id)) continue;
@@ -5034,21 +5043,34 @@ private:
                 contact_designators.format(contact.contact_type, contact.track_number) + " assessed HOSTILE (" + act.reason + ")";
             log_side_sensor_event(side, message.c_str(), (message + " [ENTITY #" + std::to_string(act.target_id) + "]").c_str());
         }
-        // GR-029: whoever recognizes a ship also knows whose it is.
-        if (const auto views = relations.find(side); views != relations.end())
-            for (auto& [id, contact] : contacts) {
-                const Entity* target = find_by_id(id);
-                if (!contact.platform_identified || contact.automatic.identity_assessed || !target) continue;
+        // GR-029: whoever recognizes a ship also knows whose it is. An attack counts
+        // for more than that: hostility is between this side and that ship.
+        auto& remembered = attackers[side];
+        const auto views = relations.find(side);
+        for (auto& [id, contact] : contacts) {
+            const Entity* target = find_by_id(id);
+            if (!contact.platform_identified || !target) continue;
+            if (contact.affiliation_manually_assigned) { // The player knows better.
                 contact.automatic.identity_assessed = true;
-                const auto view = views->second.find(target->side);
-                if (view == views->second.end() || contact.affiliation_manually_assigned || contact.affiliation == view->second) continue;
-                contact.affiliation = view->second;
-                const std::string message = std::string("AFFILIATION [") + side_str(side) + "]: " +
-                    contact_designators.format(contact.contact_type, contact.track_number) + " assessed " +
-                    (view->second == ContactAffiliation::Hostile ? "HOSTILE" : view->second == ContactAffiliation::Neutral ? "NEUTRAL" : "FRIENDLY") +
-                    " (identified)";
-                log_side_sensor_event(side, message.c_str(), (message + " [ENTITY #" + std::to_string(id) + "]").c_str());
+                if (contact.affiliation != ContactAffiliation::Hostile) remembered.erase(id);
+                continue;
             }
+            if (contact.automatic.attacked_us && !contact.automatic.known_unarmed) remembered.insert(id);
+            if (contact.automatic.identity_assessed) continue;
+            contact.automatic.identity_assessed = true;
+            ContactAffiliation label = contact.affiliation;
+            if (views != relations.end())
+                if (const auto view = views->second.find(target->side); view != views->second.end()) label = view->second;
+            const bool attacker = remembered.count(id) != 0;
+            if (attacker) label = ContactAffiliation::Hostile;
+            if (contact.affiliation == label) continue;
+            contact.affiliation = label;
+            const std::string message = std::string("AFFILIATION [") + side_str(side) + "]: " +
+                contact_designators.format(contact.contact_type, contact.track_number) + " assessed " +
+                (label == ContactAffiliation::Hostile ? "HOSTILE" : label == ContactAffiliation::Neutral ? "NEUTRAL" : "FRIENDLY") +
+                (attacker ? " (attacked us before)" : " (identified)");
+            log_side_sensor_event(side, message.c_str(), (message + " [ENTITY #" + std::to_string(id) + "]").c_str());
+        }
         for (const auto& [id, contact] : contacts) {
             const Entity* target = find_by_id(id);
             if (!contact.platform_identified || identified.count(id) || !target) continue;

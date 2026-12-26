@@ -42,6 +42,23 @@ A contact becomes HOSTILE when it is the only one that fits:
 
 If two contacts fit, neither is marked.
 
+## Neutrals that attack
+
+Hostility is between one side and one ship. A neutral that attacks BLUE becomes HOSTILE
+to BLUE alone; RED keeps its own view, and other neutral ships stay neutral.
+
+- An attack counts for more than identification: a ship known to be neutral still
+  becomes HOSTILE, and identifying it afterwards does not clear it. (Until 2026-12-25
+  a known neutral could attack without ever being marked.)
+- A ship identified as a class without weapons is never blamed. Before it is identified,
+  a merchant close to where a missile appears still can be; identification then
+  corrects that.
+- The side remembers an identified attacker. If the contact is lost, the ship is HOSTILE
+  again once it is recognized.
+- A label from the player replaces all this.
+- The side has to work out who fired, as above. With radars off its first fix on a
+  missile can be too rough to tell, and it may take another salvo.
+
 ## The player decides
 
 A label set by the player is never changed. Each contact is marked automatically once
