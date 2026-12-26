@@ -122,7 +122,7 @@ void MainWindow::buildInterface() {
             statusBar()->showMessage("That contact is no longer held", 3000);
             return;
         }
-        selectContact(id);
+        pickOnMap(id); // Also brings the report forward.
         if (!plot_->centerOnTrack(id)) statusBar()->showMessage("This contact has a bearing but no position yet", 4000);
     });
 
@@ -952,6 +952,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     connectionLabel_->setText(joinedText());
     plot_->setWorldState(snapshot_, history_);
     for (const auto& alert : pictureWatch_.update(snapshot_)) postAlert(alert);
+    staffPanel_->updateThreats(staff::inbound_threats(snapshot_));
 
     // Keep a stable controlled platform. Selecting another friendly ship
     // changes both the command panel and the inventory shown here.
@@ -1661,7 +1662,40 @@ void MainWindow::refreshInspector() {
         details += "Course: UNKNOWN<br>Speed: UNKNOWN<br>";
     }
 
-    if (friendly) {
+    const auto arrival = [](const TrackState& weapon) {
+        return weapon.missile_estimated_impact_sec < 0.0f ? QString("unknown")
+            : "about " + QString::fromStdString(staff::clock_text(weapon.missile_estimated_impact_sec));
+    };
+    const auto shown = [](const TrackState* named) {
+        return named ? QString::fromStdString(staff::track_name(*named)).toHtmlEscaped() : QString("UNKNOWN");
+    };
+    if (!historical && friendly && track->is_missile) {
+        details += QString("Target: %1<br><b>Time to impact: %2</b><br>")
+                       .arg(shown(staff::track_with_id(snapshot_, track->weapon_target_id)), arrival(*track));
+    } else if (!historical && track->inbound != InboundThreat::None) {
+        details += QString("%1: %2<br>").arg(track->inbound == InboundThreat::Inbound ? "Heading for" : "Within weapon range of",
+            shown(staff::track_with_id(snapshot_, track->weapon_target_id)));
+        if (track->inbound == InboundThreat::Inbound)
+            details += QString("<b>Time to impact: %1</b><br>").arg(arrival(*track));
+    }
+    // Every weapon on its way to the same place, or to the unit selected.
+    const bool weapon = track->is_missile || track->inbound == InboundThreat::Inbound;
+    const auto salvo = historical ? std::vector<const TrackState*>{}
+        : staff::weapons_at(snapshot_, weapon ? track->weapon_target_id : track->id);
+    if (salvo.size() > (weapon ? 1u : 0u)) {
+        constexpr size_t Listed = 12;
+        details += QString("<b>%1 (%2)</b><br>").arg(weapon ? "All weapons at this target" : friendly ? "Inbound weapons" : "Weapons in flight at it")
+                       .arg(salvo.size());
+        for (size_t i = 0; i < salvo.size() && i < Listed; ++i)
+            details += QString("&nbsp;&nbsp;%1%2: %3<br>").arg(shown(salvo[i]),
+                salvo[i]->solution == ContactSolution::Exact ? QString(" #%1").arg(static_cast<qulonglong>(salvo[i]->id)) : QString{},
+                arrival(*salvo[i]));
+        if (salvo.size() > Listed) details += QString("&nbsp;&nbsp;and %1 more<br>").arg(salvo.size() - Listed);
+    }
+
+    if (friendly && track->is_missile) {
+        // A weapon in flight has no hull, EMCON or ammunition to report.
+    } else if (friendly) {
         const auto emconSummary = summarize_ship_emcon(track->sensors, track->sensor_count);
         const QString emconText = emconSummary == EmconDisplayMode::Mixed ? QStringLiteral("Mixed") :
             emconSummary == EmconDisplayMode::Unavailable

@@ -21,6 +21,7 @@ struct Alert {
     AlertKind kind = AlertKind::NewContact;
     uint64_t track_id = 0; // Track to show; zero when there is none.
     std::string text;
+    std::string key = {}; // Messages with the same key share one card.
 };
 
 inline std::string track_name(const TrackState& track) {
@@ -36,6 +37,73 @@ inline bool is_missile_contact(const TrackState& track) {
         (track.is_missile || name.rfind("VAMPIRE", 0) == 0 || name.rfind("MISSILE", 0) == 0);
 }
 
+// 1:40, or 0:07.
+inline std::string clock_text(double seconds) {
+    const int whole = static_cast<int>(std::lround(std::max(0.0, seconds)));
+    const int rest = whole % 60;
+    return std::to_string(whole / 60) + (rest < 10 ? ":0" : ":") + std::to_string(rest);
+}
+
+inline const TrackState* track_with_id(const SnapshotPacket& snapshot, uint64_t id) {
+    for (size_t i = 0; id && i < snapshot.track_count; ++i)
+        if (snapshot.tracks[i].id == id) return &snapshot.tracks[i];
+    return nullptr;
+}
+
+// Weapons in flight at a contact, or coming at an own unit; the first to arrive
+// leads and unknown times come last.
+inline std::vector<const TrackState*> weapons_at(const SnapshotPacket& snapshot, uint64_t id) {
+    std::vector<const TrackState*> found;
+    for (size_t i = 0; id && i < snapshot.track_count; ++i) {
+        const auto& track = snapshot.tracks[i];
+        const bool weapon = track.solution == ContactSolution::Exact ? track.is_missile != 0
+            : track.inbound == InboundThreat::Inbound;
+        if (weapon && track.weapon_target_id == id) found.push_back(&track);
+    }
+    std::stable_sort(found.begin(), found.end(), [](const auto* a, const auto* b) {
+        const float left = a->missile_estimated_impact_sec, right = b->missile_estimated_impact_sec;
+        return left >= 0.0f && (right < 0.0f || left < right);
+    });
+    return found;
+}
+
+// One message for each threatened unit, however many weapons are coming.
+inline std::vector<Alert> inbound_threats(const SnapshotPacket& snapshot) {
+    std::map<uint64_t, std::vector<const TrackState*>> by_unit;
+    for (size_t i = 0; i < snapshot.track_count; ++i) {
+        const auto& track = snapshot.tracks[i];
+        const uint64_t unit = track.weapon_target_id;
+        if (track.solution != ContactSolution::Exact && track.inbound != InboundThreat::None) by_unit[unit].push_back(&track);
+    }
+    std::vector<Alert> threats;
+    for (const auto& [unit, tracks] : by_unit) {
+        const auto* own = track_with_id(snapshot, unit);
+        const std::string name = own ? track_name(*own) : "our forces";
+        const TrackState* first = nullptr;
+        size_t coming = 0;
+        for (const auto* track : tracks) {
+            if (track->inbound != InboundThreat::Inbound) continue;
+            ++coming;
+            const float seconds = track->missile_estimated_impact_sec;
+            if (!first || (seconds >= 0.0f && (first->missile_estimated_impact_sec < 0.0f ||
+                    seconds < first->missile_estimated_impact_sec))) first = track;
+        }
+        std::string text;
+        if (first) {
+            const float seconds = first->missile_estimated_impact_sec;
+            text = (coming > 1 ? std::to_string(coming) + " weapons" : track_name(*first)) + " inbound to " + name +
+                (seconds < 0.0f ? std::string(", time to impact unknown")
+                    : (coming > 1 ? ", first impact in about " : ", impact in about ") + clock_text(seconds));
+        } else {
+            first = tracks.front();
+            text = (tracks.size() > 1 ? std::to_string(tracks.size()) + " missiles" : track_name(*first)) +
+                " within weapon range of " + name;
+        }
+        threats.push_back({AlertKind::IncomingMissile, first->id, text, "inbound:" + std::to_string(unit)});
+    }
+    return threats;
+}
+
 // Reports changes between snapshots. Comparing the picture itself, instead of
 // parsing sensor messages, gives one alert per contact however many sensors
 // report it.
@@ -47,6 +115,7 @@ public:
         std::vector<Alert> alerts;
         std::vector<const TrackState*> fresh;
         std::map<uint64_t, OwnUnit> own;
+        std::set<std::string> threatened; // Units with a new threat.
         for (size_t i = 0; i < snapshot.track_count; ++i) {
             const auto& track = snapshot.tracks[i];
             const uint64_t id = track.id; // Wire structs are packed: copy before binding a reference.
@@ -63,13 +132,26 @@ public:
                 own[id] = {track.dp, track_name(track)};
                 continue;
             }
-            if (is_missile_contact(track)) {
+            if (track.inbound != InboundThreat::None) {
+                // News again when a missile in range turns out to be coming in.
+                auto& known = inbound_[id];
+                if (known != InboundThreat::Inbound && known != track.inbound) {
+                    known = track.inbound;
+                    const uint64_t unit = track.weapon_target_id;
+                    threatened.insert("inbound:" + std::to_string(unit));
+                }
+                missiles_.insert(id);
+                contacts_.insert(id);
+            } else if (is_missile_contact(track)) {
                 if (missiles_.insert(id).second && started_)
                     alerts.push_back({AlertKind::IncomingMissile, track.id, "Missile detected: " + track_name(track)});
             } else if (contacts_.insert(id).second && started_) {
                 fresh.push_back(&track);
             }
         }
+        // Told even at join time: this cannot wait.
+        for (auto& threat : inbound_threats(snapshot))
+            if (threatened.count(threat.key)) alerts.push_back(std::move(threat));
         // A truncated snapshot can omit a unit that is still alive.
         if (!snapshot.truncated())
             for (const auto& [id, unit] : own_)
@@ -96,6 +178,7 @@ public:
 private:
     struct OwnUnit { int dp = 0; std::string name; };
     std::set<uint64_t> contacts_, missiles_;
+    std::map<uint64_t, InboundThreat> inbound_;
     std::map<uint64_t, OwnUnit> own_;
     bool started_ = false;
 };
