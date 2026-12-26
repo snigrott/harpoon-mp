@@ -24,6 +24,7 @@ inline constexpr double CALL_NM = 20.0;          // How far the signal to come u
 inline constexpr double CALL_SIGNAL_NM = 5.0;    // Others hear it like an active sonar of this range.
 inline constexpr double CALL_SIGNAL_SEC = 60.0;
 inline constexpr double REPORT_SEC = TURN_SEC;   // One contact for this long, then the next.
+inline constexpr size_t MAX_REPORT_LINES = 12;    // Of its records, when it has a link again.
 inline constexpr double CHECK_IN_SEC = 3600.0;   // Comes up by itself this long after its last contact.
 
 inline const char* link_name(Link link) {

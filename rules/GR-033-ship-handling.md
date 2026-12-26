@@ -34,10 +34,26 @@ A rudder jammed by a hit stays where it was: a turning ship circles, others go s
 
 The owner sees the ordered course and speed beside the present ones, and any limit set by the sea. Nothing about orders is sent to other sides.
 
+## Heavy seas
+
+A ship slows down for the sea by itself. **Press on in heavy seas** (Orders panel) keeps up the ordered speed. Every three minutes there is then a chance of damage: the part of top speed by which the ship is too fast. A frigate at 32 knots where 16 are allowed has 50%.
+
+| D6 | Damage |
+|---|---|
+| 1–2 | A hull sonar is lost; if there is none, hull plates |
+| 3–4 | Rudder critical hit |
+| 5–6 | Hull plates buckle: flooding |
+
+Where the table says heave to, a ship above 5 knots is lost after three minutes, as in the rulebook. It gets a warning first. Computer players never press on. The rulebook names these kinds of damage (3.1.5) but gives no chances, so the chance and the table are provisional.
+
+## Waterjets
+
+`characteristics.propulsion.waterjet` makes a ship turn as one size class smaller and 60° in each advance, change speed as with controllable pitch, and never cavitate. No ship in the catalogue has waterjets yet.
+
 ## Limitations
 
 - Aircraft still turn and change speed at once. So does a hull whose size is unknown.
 - Controllable pitch is recorded only where published. Elsewhere the slower column may be wrong.
-- Not modelled: waterjets, passenger liners as fast merchants, wind, and the damage of ignoring heavy seas.
+- Not modelled: passenger liners as fast merchants, and wind.
 - Evasive steering changes the game's own gunfire chance by the rulebook's steps: 5% each to half of the gun's range, 3% beyond. The other gunnery modifiers are not used yet.
 - Collisions are in [GR-035](GR-035-submarine-limits-and-collisions.md).

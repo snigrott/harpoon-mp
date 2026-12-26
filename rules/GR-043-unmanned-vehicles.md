@@ -43,6 +43,14 @@ The call is loud. Submarines and ships with an intercept receiver can hear the c
 
 The rulebook does not say what the vehicle does when nobody calls it. Here it comes up by itself at the end of its route, or an hour after its last contact if it has none. It then waits at periscope depth until it has a link. Losing the link when it dives does not end its route.
 
+## Records
+
+A vehicle notes what it detects while nobody can hear it, and what the modem has no room for. It sends its notes once it has a line-of-sight or satellite link, because a modem cannot carry them (2.5).
+
+- The messages list each contact the side does not already hold: what the vehicle made of it, the last bearing and from where, and from when to when. At most 12, newest first.
+- Notes less than three minutes old also go onto the map.
+- If the vehicle is lost first, so are its notes.
+
 ## Payloads
 
 Sensors and weapons are chosen before launch and cannot be changed later. The record lists them under `loadouts`, and the scenario picks one with `loadout`. In the scenario editor it is the **Payload** field.
@@ -91,6 +99,6 @@ The rockets' range (0.6 to 2.7 nm) and speed are published. Their damage, 2 poin
 - Jamming ignores frequencies, directional antennas and transmitter power, except through the ratio. It never hurts the jammer's own side.
 - The scenario editor keeps jammers, controllers and satellite limits, but has no fields for them.
 - Computer players leave jammers as the scenario sets them, and do not react to a jammed link. They do not call up underwater vehicles, and treat surface and underwater vehicles as ordinary ships and submarines.
-- What an underwater vehicle hears without a link is lost. The rulebook lets it send its records once it has a mast link.
+- Records older than three minutes are told as text and not drawn on the map.
 - A rocket flies to its target by itself; the laser that must stay on it is not modelled.
 - Endurance is not counted, as for other aircraft. Vehicles start in the air and cannot land.

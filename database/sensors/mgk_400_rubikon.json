@@ -27,6 +27,7 @@
   },
   "notes": "Fit from Wikipedia (Kilo-class submarine). Generation 4 for a sonar of about 1980 and both ratings are estimates from tools/harpoon_estimates.py (GR-032). The 40 nm maximum is the engine cut-off used for the similar MGK-500, not a detection range.",
   "source_parameters": {
+    "capabilities": ["surface_search", "submarine_search", "hull_mounted"],
     "scan_interval_sec": 15,
     "notes": "Scan interval as for the similar MGK-500; not published for this set."
   }
