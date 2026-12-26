@@ -46,6 +46,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-036](GR-036-firing-arcs.md) | Firing arcs | Implemented; live acceptance pending |
 | [GR-037](GR-037-diesel-submarines.md) | Diesel submarines: batteries, snorkel, air-independent power, tank times | Implemented; live acceptance pending |
 | [GR-039](GR-039-ramming.md) | Ramming on purpose, and joined ships | Implemented; live acceptance pending |
+| [GR-040](GR-040-two-speed-torpedoes.md) | Two-speed torpedoes | Implemented; live acceptance pending |
 
 The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.4.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
 

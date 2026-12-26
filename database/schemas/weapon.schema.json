@@ -453,7 +453,7 @@
         },
         "range_speed_profile": {
           "type": "array",
-          "description": "Optional torpedo speed settings; descriptive only.",
+          "description": "Two-speed torpedoes (GR-040): two entries with speed_kts and range_nm. speed_kts and max_range_nm of the record must repeat the slow one.",
           "items": {
             "type": "object"
           }
