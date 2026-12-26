@@ -66,7 +66,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 36;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 38;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -287,6 +287,7 @@ struct CommandPacket {
     uint8_t emergency_blow = 0; // GR-035: submarines only. Cannot be stopped before the surface.
     uint8_t crash_dive = 0;     // GR-037: surfaced submarines built for it.
     MastOrder snorkel_order = MastOrder::Preserve;
+    uint8_t ram = 0; // GR-039: steer to hit target_contact_handle. A new course or route ends it.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
@@ -345,6 +346,8 @@ struct TrackState {
     uint8_t sea_limited = 0;
     HelmMode helm = HelmMode::Standard;
     uint8_t route_count = 0;
+    uint64_t ram_target = 0;     // GR-039: contact this unit is trying to ram. Own units only.
+    uint8_t joined = 0;          // 1 held by a ship that struck it, 2 it struck and must back off.
     uint8_t routes_finished = 0; // Counts up when the last point is reached; wraps round.
     float route_x_nm[MAX_ROUTE_POINTS]{};
     float route_y_nm[MAX_ROUTE_POINTS]{};

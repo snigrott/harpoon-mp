@@ -25,9 +25,12 @@ Json unit(int id, int ship, const char* side, double x, double y, double course,
     return {{"unit_id", id}, {"ship_id", ship}, {"name", std::string(side) + std::to_string(id)}, {"side", side}, {"position", {{"x_nm", x}, {"y_nm", y}}},
         {"navigation", {{"heading_deg", course}, {"speed_kts", speed}}}};
 }
+// Lists of one are written out: compilers disagree on what plain braces mean there.
 Json scenario(Json orders, Json units) {
-    return {{"schema_version", "1.1"}, {"map", {{"center_lat", 61.0}, {"center_lon", 2.0}}}, {"environment", {{"visibility_percent", 100}}},
-        {"sides", {{{"id", "BLUE"}, {"doctrine", orders}, {"rules_of_engagement", {{"weapons_surface", "tight"}}}, {"relations", {{"RED", "hostile"}, {"NEUTRAL", "neutral"}}}}}},
+    const Json side{{"id", "BLUE"}, {"doctrine", orders}, {"rules_of_engagement", Json::object({{"weapons_surface", "tight"}})},
+        {"relations", {{"RED", "hostile"}, {"NEUTRAL", "neutral"}}}};
+    return {{"schema_version", "1.1"}, {"map", {{"center_lat", 61.0}, {"center_lon", 2.0}}}, {"environment", Json::object({{"visibility_percent", 100}})},
+        {"sides", Json::array({side})},
         {"units", units}};
 }
 // Plays a scenario with the computer on both sides and looks at it every minute.
@@ -71,8 +74,8 @@ int main() {
         auto written = write<Json>(s);
         CHECK(read(written) == s && written.empty());
     }
-    CHECK(throws({{"strategy", "win"}}));
-    CHECK(throws({{"strategy", "defend"}}));
+    CHECK(throws(Json::object({{"strategy", "win"}})));
+    CHECK(throws(Json::object({{"strategy", "defend"}})));
     CHECK(throws({{"strategy", "raid"}, {"point", {{"x_nm", 0}, {"y_nm", 0}}}}));
     CHECK(throws({{"strategy", "defend"}, {"point", {{"x_nm", "a"}, {"y_nm", 0}}}}));
     CHECK(throws({{"strategy", "defend"}, {"point", {{"x_nm", 0}, {"y_nm", 0}}}, {"radius_nm", 0}}));
@@ -87,10 +90,10 @@ int main() {
 
     // Loading: strategy, rules under the new and the old name, briefing and route.
     {
-        auto file = scenario({{"strategy", "defend"}, {"point", {{"x_nm", 5}, {"y_nm", 6}}}, {"radius_nm", 12}}, {unit(1, 1769, "BLUE", 0, 0, 90, 12)});
+        auto file = scenario({{"strategy", "defend"}, {"point", {{"x_nm", 5}, {"y_nm", 6}}}, {"radius_nm", 12}}, Json::array({unit(1, 1769, "BLUE", 0, 0, 90, 12)}));
         file["sides"][0]["briefing"] = "Hold on.";
         file["units"][0]["route"] = {{{"x_nm", 3}, {"y_nm", 0}}, {{"x_nm", 3}, {"y_nm", 9}}};
-        file["units"][0]["rules_of_engagement"] = {{"weapons_air", "free"}};
+        file["units"][0]["rules_of_engagement"] = Json::object({{"weapons_air", "free"}});
         Simulation sim; CHECK(sim.load_scenario_json(file, root));
         const auto view = sim.build_snapshot(Side::Blue);
         CHECK(view.side_strategy.type == StrategyType::Defend && view.side_strategy.radius_nm == 12.0f);
@@ -206,7 +209,7 @@ int main() {
     // Rules of engagement of an older file move to their new name when changed.
     {
         fs::create_directories(folder);
-        auto old = scenario({{"weapons_air", "tight"}}, {unit(1, 1769, "BLUE", 0, 0, 0, 5)});
+        auto old = scenario(Json::object({{"weapons_air", "tight"}}), Json::array({unit(1, 1769, "BLUE", 0, 0, 0, 5)}));
         old["sides"][0].erase("rules_of_engagement"); old["note"] = "kept";
         std::ofstream(folder / "old.json") << old;
         auto d = ScenarioDocument::open(folder / "old.json");

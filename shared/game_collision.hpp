@@ -31,6 +31,21 @@ inline int modifiers(const Vessel& a, const Vessel& b, double visibility_pct) {
     return total;
 }
 
+// GR-039: one vessel means to hit the other (Harpoon V 3.3.1). The rammer
+// cannot try at all without a working bridge.
+inline constexpr double STOPPED_KTS = 0.5;
+inline constexpr double BREAK_FREE_SEC = 180.0; // Backing down this long pulls joined ships apart.
+
+inline int ram_modifiers(const Vessel& rammer, const Vessel& target, bool target_submerged) {
+    int total = 2 + (target_submerged ? 1 : 0) - (rammer.rudder_out ? 6 : 0);
+    if (target.speed_kts < STOPPED_KTS) return total + 4;
+    total += (target.bridge_out ? 2 : 0) + (target.rudder_out ? 2 : 0);
+    if (rammer.speed_kts <= 0.0) return total - 4;
+    // The rulebook's steps: the next higher listed ratio applies.
+    const double ratio = target.speed_kts / rammer.speed_kts;
+    return total + (ratio <= 0.10 ? 4 : std::max(-4, 4 - static_cast<int>(std::ceil(ratio * 4.0 - 1e-9))));
+}
+
 enum class Aspect { Narrow, Quarter, Broad };
 inline double off_bow(const Vessel& v) { return std::abs(std::remainder(v.bearing_deg - v.course_deg, 360.0)); }
 inline Aspect aspect(const Vessel& v) {
