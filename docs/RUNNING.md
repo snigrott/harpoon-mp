@@ -80,6 +80,8 @@ A staff message appears over the map when a weapon is inbound to one of your uni
 
 Ships take minutes to change speed and sail an arc when they turn ([GR-033](../rules/GR-033-ship-handling.md)). Unit Status shows an order still being carried out with an arrow, such as `12.4 → 25 kt`. A speed below zero is astern. **Helm**, below the speed, offers hard rudder, evasive steering and a crash stop; point at it for what each costs. In rough weather Unit Status shows how fast the ship may go.
 
+**Orders > Emergency Blow** brings a submarine up quickly and loudly. Ships that pass within 250 yards of each other may collide ([GR-035](../rules/GR-035-submarine-limits-and-collisions.md)).
+
 **Game > Time** speeds the game up to 30 times. It returns to real time when something needs you, such as a new contact. With two players, both must ask for it ([GR-034](../rules/GR-034-time-and-routes.md)).
 
 **Routes:** press F3 and Shift+click several points, or right-click open water and choose **Add Waypoint Here**. A new course, or **Orders > Clear Route**, ends the route.

@@ -6403,6 +6403,71 @@ int main() {
             perry = fresh; sim.sea_state = 6; order(0.0f, 29.0f); run(600);
             check(perry.speed_kts == perry.base_max_speed_kts / 2 && shown(side).sea_limited);
         }
+        { // GR-035: the rulebook's own collision examples (3.3.1, 3.3.2).
+            namespace crash = game_collision;
+            // Perry's bow into Krivak's side at 15 knots: 26 points against 20.
+            const crash::Vessel perry{2, 15.0, 0.0, 0.0, 172.0}, krivak{2, 0.0, 90.0, 180.0, 162.0};
+            const auto ram = crash::resolve(perry, krivak, 12, 22);
+            check(ram.bow_a && !ram.bow_b && ram.locked && std::lround(ram.damage_b) == 26 && std::lround(ram.damage_a) == 20);
+            // Cruiser and destroyer at a quarter angle: the smaller one keeps half its speed.
+            const crash::Vessel cruiser{1, 20.0, 0.0, 45.0, 300.0}, destroyer{2, 20.0, 270.0, 225.0, 200.0}, corvette{3, 20.0, 270.0, 225.0, 100.0};
+            const auto quarter = crash::resolve(cruiser, destroyer, 10, 10);
+            check(!quarter.locked && quarter.speed_a == 0.75 && quarter.speed_b == 0.5 && crash::resolve(cruiser, corvette, 10, 10).speed_a == 1.0);
+            // Bow to bow is a glancing blow: half damage at the combined speed.
+            const auto glancing = crash::resolve({2, 10.0, 0.0, 0.0, 100.0}, {2, 10.0, 180.0, 180.0, 200.0, true}, 10, 10);
+            check(!glancing.locked && glancing.speed_a == 1.0 && std::abs(glancing.damage_b - 7.0) < 1e-9 && std::abs(glancing.damage_a - 28.0) < 1e-9);
+            check(crash::modifiers(perry, krivak, 100.0) == 0 && crash::modifiers({3, 25.0}, {0, 10.0, 0, 0, 0, false, true, true}, 10.0) == 7);
+
+            Simulation sim;
+            setup(sim, 1769, 593, 8.0);
+            Entity& one = sim.entities[0]; Entity& two = sim.entities[1];
+            const Entity first = one, second = two;
+            int hits = 0; const int trials = 400;
+            for (int i = 0; i < trials; ++i) {
+                one = first; two = second; one.x_nm = 0; one.y_nm = 0; two.x_nm = 0; two.y_nm = 0.3;
+                one.heading_deg = 0; one.speed_kts = 15; two.heading_deg = 90; two.speed_kts = 2;
+                sim.passing_close.clear(); sim.sim_time = i * 13.0;
+                for (int t = 0; t < 120 && one.alive && two.alive; ++t) sim.tick(0.5); // Passes well clear of a second throw.
+                if (one.dp < one.max_dp || two.dp < two.max_dp) ++hits;
+            }
+            check(hits > trials * 0.05 && hits < trials * 0.30); // 16 or more on 2D10, one step easier or harder.
+            one = first; two = second; one.x_nm = one.y_nm = two.x_nm = 0; two.y_nm = 0.2;
+            sim.tick(0.5); check(sim.passing_close.empty()); // 400 yards is clear.
+        }
+        { // GR-035: sea floor, surfaced speed and emergency blow.
+            namespace motion = game_vertical_motion;
+            check(std::isinf(motion::deepest_above_bottom(0.0, false)) && motion::deepest_above_bottom(30.0, false) == 0.0);
+            check(motion::deepest_above_bottom(30.0, true) > 18.0 && motion::deepest_above_bottom(350.0, false) < 350.0);
+            check(motion::blow_speed_kts(5.0) == 15.0 && motion::blow_speed_kts(28.0) == 31.0 && motion::blow_speed_kts(33.0) == 33.0);
+            Simulation sim;
+            check(sim.load_scenario((std::string(HARPOON_SOURCE_DIR) + "/scenarios/default.json").c_str()));
+            for (const auto& e : sim.entities) if (e.is_submarine) check(-e.vertical_limits.min_elevation_m < 350.0); // Water is 350 m deep.
+            Entity& boat = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.surfaced_max_speed_kts > 0.0; });
+            std::erase_if(sim.entities, [&](const Entity& e) { return e.id != boat.id; });
+            Entity& sub = sim.entities.front();
+            const auto rise = [&](bool blow) {
+                sub.vertical = {}; sub.vertical.domain = OperatingDomain::Submerged; sub.vertical.depth_m = 200.0;
+                sub.speed_kts = 5.0; sub.ordered_speed_kts = 5.0;
+                CommandPacket order{}; order.controlled_id = sub.id; order.target_heading_deg = static_cast<float>(sub.heading_deg); order.target_speed_kts = 5.0f;
+                (blow ? order.emergency_blow : order.set_elevation) = 1;
+                sim.queue_command(sub.side, order);
+                double seconds = 0.0;
+                for (; sub.vertical.domain != OperatingDomain::Surface && seconds < 3000.0; seconds += 0.5) {
+                    sim.tick(0.5);
+                    if (blow && seconds == 20.0) {
+                        check(sub.acoustic_cavitating && sub.launch_noise == 6);
+                        order.emergency_blow = 0; order.set_elevation = 1; order.target_elevation_m = -250.0f; // Too late.
+                        sim.queue_command(sub.side, order);
+                    }
+                }
+                check(!sub.blowing || sub.vertical.domain != OperatingDomain::Surface);
+                return seconds;
+            };
+            const double normal = rise(false), blown = rise(true);
+            check(normal < 1000.0 && blown < normal * 0.5);
+            sub.ordered_speed_kts = 32.0; for (int i = 0; i < 2000; ++i) sim.tick(0.5);
+            check(sub.vertical.domain == OperatingDomain::Surface && sub.speed_kts == sub.surfaced_max_speed_kts);
+        }
         { // GR-029: automatic fire obeys labels, even against a neutral ship.
             Simulation sim;
             setup(sim, 1769, 593, 8.0);
