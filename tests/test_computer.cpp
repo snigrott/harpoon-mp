@@ -234,6 +234,19 @@ int main() {
         d.protect(picture(10, {ship, torpedo}));
         auto steered = ship; steered.ordered_heading_deg = 45;
         CHECK(d.protect(picture(20, {steered, torpedo})).empty());
+        // A route is taken up again, and a new one counts as steering.
+        auto routed = ship; routed.route_count = 1; routed.route_x_nm[0] = 40; routed.route_y_nm[0] = 5;
+        ComputerCommander r;
+        CHECK(std::abs(course_of(r.protect(picture(10, {routed, torpedo})), 1) - 180.0) < 1.0);
+        CHECK(r.take_routes().empty());
+        auto away = ship; away.ordered_heading_deg = away.heading_deg = 180;
+        for (const auto& o : r.protect(picture(300, {away}))) CHECK(!o.new_course);
+        const auto routes = r.take_routes();
+        CHECK(routes.size() == 1 && routes[0].count == 1 && routes[0].x_nm[0] == 40 && routes[0].controlled_id == 1);
+        ComputerCommander n;
+        n.protect(picture(10, {ship, torpedo}));
+        auto rerouted = away; rerouted.route_count = 1;
+        CHECK(n.protect(picture(20, {rerouted, torpedo})).empty());
         ComputerCommander e;
         ship.doctrine[DoctrineField::Evade] = 0;
         CHECK(e.protect(picture(10, {ship, torpedo})).empty());

@@ -63,8 +63,8 @@ first, then the closest.
   A ship or submarine turns away from a torpedo within 8 nm or heard on its own sonar,
   at full speed; a submarine also changes depth. A ship withdraws from the enemy when it
   is hit, when a missile within 30 nm comes at it, and below 40% of its hull points while
-  an enemy ship is within 40 nm. After a torpedo it returns to its course and speed;
-  after withdrawing it keeps heading away at its former speed. **A new course from the
+  an enemy ship is within 40 nm. After a torpedo it returns to its course or route, and its speed;
+  after withdrawing it keeps heading away at its former speed. **A new course or route from the
   player ends this for five minutes.** The log says what a ship does and why.
 
 ## Who counts as hostile

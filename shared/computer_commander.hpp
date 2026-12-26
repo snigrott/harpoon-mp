@@ -52,7 +52,7 @@ public:
             auto [entry, is_new] = units_.try_emplace(unit->id);
             Unit& memory = entry->second;
             if (is_new) remember(*unit, memory);
-            if (memory.evading && !unit->bridge_out && unit->steering != 1 && std::abs(turn(unit->ordered_heading_deg, memory.ordered_course)) > 3.0) {
+            if (memory.evading && !unit->bridge_out && unit->steering != 1 && (unit->route_count > 0 || std::abs(turn(unit->ordered_heading_deg, memory.ordered_course)) > 3.0)) {
                 memory.evading = false;
                 memory.hands_off_until = now_ + ALERT_SEC;
             }
@@ -60,15 +60,24 @@ public:
             if (!memory.evading) {
                 memory.resume_course = unit->ordered_heading_deg; memory.resume_speed = unit->ordered_speed_kts;
                 memory.cruise_elevation = unit->ordered_elevation_m;
+                memory.resume_route.clear();
+                for (size_t i = 0; i < unit->route_count; ++i) memory.resume_route.emplace_back(unit->route_x_nm[i], unit->route_y_nm[i]);
             }
             if (survive(*unit, memory)) {
                 memory.evading = true;
             } else if (memory.evading) {
                 memory.evading = false;
                 // Back to the player's course after a torpedo, but not back towards an attacker.
-                go(*unit, memory.withdrew ? unit->ordered_heading_deg : memory.resume_course, memory.resume_speed,
+                const bool on_route = !memory.withdrew && !memory.resume_route.empty();
+                if (on_route) {
+                    RoutePacket route;
+                    route.controlled_id = static_cast<uint32_t>(unit->id);
+                    for (const auto& [x, y] : memory.resume_route) { route.x_nm[route.count] = static_cast<float>(x); route.y_nm[route.count++] = static_cast<float>(y); }
+                    routes_.push_back(route);
+                }
+                go(*unit, memory.withdrew || on_route ? unit->ordered_heading_deg : memory.resume_course, memory.resume_speed,
                    unit->is_submarine ? std::optional<double>(memory.cruise_elevation) : std::nullopt);
-                notices_.push_back(std::string("HELM: ") + unit->label + (memory.withdrew ? " slows down, still heading away" : " returns to its course"));
+                notices_.push_back(std::string("HELM: ") + unit->label + (memory.withdrew ? " slows down, still heading away" : on_route ? " returns to its route" : " returns to its course"));
                 memory.withdrew = false;
             }
         }
@@ -76,6 +85,7 @@ public:
     }
 
     // What the player should be told about orders given for them.
+    std::vector<RoutePacket> take_routes() { return std::exchange(routes_, {}); }
     std::vector<std::string> take_notices() { return std::exchange(notices_, {}); }
 
     // Leaves the units' weapon control as it was, for the player who takes over.
@@ -103,6 +113,7 @@ private:
         int last_dp = -1;
         bool dodging = false, evading = false, withdrew = false;  // Used while protecting a player's ship.
         double ordered_course = 0.0, resume_course = 0.0, resume_speed = 0.0, hands_off_until = -1.0;
+        std::vector<std::pair<double, double>> resume_route;
         double search_bearing = 0.0;
         double quiet_speed = 100.0; // Just below where the propeller was heard to cavitate.
         double fire_again_sec = -1.0; // While waiting to see what a salvo does.
@@ -157,6 +168,7 @@ private:
     std::vector<uint64_t> investigated_;
     std::vector<CommandPacket> orders_;
     std::vector<std::string> notices_;
+    std::vector<RoutePacket> routes_;
 
     bool look(const SnapshotPacket& picture) {
         orders_.clear();
@@ -280,7 +292,8 @@ private:
         course = wrap(course);
         units_[unit.id].ordered_course = course;
         CommandPacket order = blank(&unit);
-        const bool turning = unit.steering != 1 && std::abs(turn(unit.ordered_heading_deg, course)) > 3.0;
+        // A route would steer away from this course again (GR-034).
+        const bool turning = unit.steering != 1 && (unit.route_count > 0 || std::abs(turn(unit.ordered_heading_deg, course)) > 3.0);
         // A unit already doing its best is not told to go faster every few seconds.
         const bool changing = std::abs(unit.ordered_speed_kts - speed) > 1.0 && !(speed > unit.ordered_speed_kts && asked_for(unit, speed));
         const bool climbing = elevation && unit.elevation_controllable && std::abs(unit.ordered_elevation_m - *elevation) > 5.0;

@@ -55,6 +55,7 @@ private:
         if (!seat.guard) seat.guard.emplace(torpedo_designator(sim));
         if (!seat.guard->due(sim.sim_time)) return;
         for (const auto& order : seat.guard->protect(sim.build_snapshot(seat.side))) sim.queue_command(seat.side, order);
+        for (const auto& route : seat.guard->take_routes()) sim.order_route(seat.side, route);
         for (const auto& notice : seat.guard->take_notices()) sim.queue_side_event(seat.side, notice);
     }
 
