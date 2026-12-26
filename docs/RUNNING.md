@@ -90,6 +90,8 @@ Ships take minutes to change speed and sail an arc when they turn ([GR-033](../r
 
 Some torpedoes have two speeds ([GR-040](../rules/GR-040-two-speed-torpedoes.md)). Choose one in the Engage window. While it is still on its wire, right-click the torpedo to change it.
 
+Ships run aground on the coastline ([GR-041](../rules/GR-041-grounding.md)). The helm warns of land ahead, but does not turn for you.
+
 To ram, right-click a contact and choose **Ram Contact** ([GR-039](../rules/GR-039-ramming.md)). Set the speed yourself; a new course breaks it off. If your ship gets stuck, order it astern for three minutes.
 
 Diesel submarines run on a battery under water ([GR-037](../rules/GR-037-diesel-submarines.md)). Unit Status shows the charge and how long it lasts at this speed. To charge it, go to periscope depth, slow to 15 knots or less and tick **Snorkel**, or surface; both are loud and visible.

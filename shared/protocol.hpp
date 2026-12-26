@@ -66,7 +66,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 39;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 40;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -353,6 +353,7 @@ struct TrackState {
     HelmMode helm = HelmMode::Standard;
     uint8_t route_count = 0;
     uint64_t ram_target = 0;     // GR-039: contact this unit is trying to ram. Own units only.
+    float aground_min = 0.0f;    // GR-041: minutes until it floats free. Own units only.
     uint8_t joined = 0;          // 1 held by a ship that struck it, 2 it struck and must back off.
     uint8_t routes_finished = 0; // Counts up when the last point is reached; wraps round.
     float route_x_nm[MAX_ROUTE_POINTS]{};

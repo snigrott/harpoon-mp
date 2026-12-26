@@ -1,5 +1,6 @@
 #pragma once
 #include "game_coastline.hpp"
+#include "game_grounding.hpp"
 #include "game_critical_hits.hpp"
 #include "game_damage.hpp"
 #include "game_doctrine.hpp"
@@ -166,6 +167,13 @@ struct Entity {
     uint32_t ramming_id = 0; // GR-039: always steered by the side's own contact, never by the truth.
     uint32_t joined_id = 0;  // Stuck fast to this vessel after a bow collision.
     bool joined_as_striker = false;
+    double aground_until_sec = -1.0;  // GR-041.
+    double next_lookout_sec = 0.0;
+    double lookout_course_deg = -1.0; // Steered instead of the ordered course, to clear land.
+    int lookout_side = 0;
+    bool lookout_backing = false;     // Making room to turn.
+    double lookout_limit_kts = 0.0;   // Zero when there is room enough.
+    bool land_reported = false;
     double backing_sec = 0.0;
     HelmMode helm = HelmMode::Standard;
     int rudder = 0;
@@ -788,11 +796,12 @@ public:
     }
 
     double speed_limit_kts(const Entity& e) const {
-        if (e.joined_id) return 0.0;
+        if (e.joined_id || e.aground_until_sec >= 0.0) return 0.0;
         if (!e.handles_as_ship()) return e.max_speed_kts;
         double limit = e.max_speed_kts;
         if (e.is_submarine && !e.submerged() && e.surfaced_max_speed_kts > 0.0) limit = std::min(limit, e.surfaced_max_speed_kts);
         if (!e.diesels_running()) limit = game_submarine_battery::limit_kts(e.battery, limit);
+        if (e.lookout_limit_kts > 0.0) limit = std::min(limit, e.lookout_limit_kts);
         return std::min(limit,
             game_ship_handling::sea_limit_kts(e.hull(), e.is_submarine, e.submerged(), sea_state));
     }
@@ -914,6 +923,7 @@ public:
         const Entity* target = resolve_contact_target(ship.side, handle);
         const char* why = !target ? "no such contact" : !ship.handles_as_ship() ? "this unit cannot ram" :
             ship.damage.bridge_out ? "the bridge is out of action" : ship.joined_id ? "it is stuck in another vessel" :
+            ship.aground_until_sec >= 0.0 ? "it is aground" :
             !is_positional(contact->kind) ? "the contact has no position" :
             target->vertical.domain == OperatingDomain::Air ? "the contact is an aircraft" : nullptr;
         if (why) { tell_damage(ship, "HELM", std::string("cannot ram: ") + why); return; }
@@ -941,6 +951,13 @@ public:
         if (!order.append) unit->route.clear();
         unit->ramming_id = 0;
         for (size_t i = 0; i < order.count; ++i) unit->route.emplace_back(order.x_nm[i], order.y_nm[i]);
+        if (unit->handles_as_ship() && !unattended.contains(side)) {
+            double x = unit->x_nm, y = unit->y_nm;
+            for (const auto& [next_x, next_y] : unit->route) {
+                if (shore_between(x, y, next_x, next_y)) { tell_damage(*unit, "HELM", "the route crosses land"); break; }
+                x = next_x; y = next_y;
+            }
+        }
         return true;
     }
 
@@ -985,8 +1002,9 @@ public:
         if (!e.ordered_speed_kts && e.speed_kts > limit) e.ordered_speed_kts = e.astern ? -e.speed_kts : e.speed_kts;
         const bool crash = e.helm == HelmMode::CrashStop;
         handling::Helm helm;
-        helm.course_deg = e.ordered_heading_deg.value_or(e.heading_deg);
+        helm.course_deg = e.lookout_course_deg >= 0.0 ? e.lookout_course_deg : e.ordered_heading_deg.value_or(e.heading_deg);
         helm.speed_kts = e.ordered_speed_kts.value_or(e.astern ? -e.speed_kts : e.speed_kts);
+        if (e.lookout_backing) helm.speed_kts = -game_grounding::BACKING_KTS;
         helm.limit_kts = limit;
         helm.hard = e.helm == HelmMode::Hard;
         helm.crash_stop = crash;
@@ -3021,6 +3039,11 @@ public:
 
     void advance_munition(Entity& shot, double dt_sec) {
         const double step = shot.speed_kts * dt_sec / 3600.0;
+        if (shot.munition.kind == Munition::Torpedo && sea_room_nm(shot.x_nm, shot.y_nm, shot.heading_deg, step) < step) {
+            log_event("WEAPON EXPENDED: #%u %s ran ashore", shot.id, shot.name);
+            shot.alive = false;
+            return;
+        }
         shot.x_nm += std::sin(shot.heading_deg * game_esm::rad) * step;
         shot.y_nm += std::cos(shot.heading_deg * game_esm::rad) * step;
         shot.missile_distance_travelled_nm += step;
@@ -3733,6 +3756,72 @@ public:
         }
     }
 
+    // GR-041. Sides without a player keep their own ships off the shore.
+    std::set<Side> unattended;
+
+    std::optional<double> shore_between(double x1, double y1, double x2, double y2) const {
+        const double lon_nm = 60.0 * std::cos(map_center_lat * game_esm::rad);
+        if (!coastline || std::abs(lon_nm) <= 1e-6) return std::nullopt;
+        return coastline->shore_between(map_center_lat + y1 / 60.0, map_center_lon + x1 / lon_nm,
+            map_center_lat + y2 / 60.0, map_center_lon + x2 / lon_nm);
+    }
+
+    // Distance to land on a course, at most reach.
+    double sea_room_nm(double x, double y, double course_deg, double reach_nm) const {
+        const double angle = course_deg * game_esm::rad;
+        return reach_nm * shore_between(x, y, x + std::sin(angle) * reach_nm, y + std::cos(angle) * reach_nm).value_or(1.0);
+    }
+
+    void keep_lookout(Entity& e) {
+        namespace ground = game_grounding;
+        if (!coastline || !e.handles_as_ship()) return;
+        if (e.aground_until_sec >= 0.0) {
+            if (sim_time < e.aground_until_sec) return;
+            e.aground_until_sec = -1.0;
+            tell_damage(e, "HELM", "afloat again");
+        }
+        if (sim_time < e.next_lookout_sec) return;
+        e.next_lookout_sec = sim_time + ground::LOOKOUT_SEC;
+        const bool steers_clear = unattended.contains(e.side) && !e.ramming_id && !e.damage.bridge_out && e.ordered_speed_kts.value_or(0.0) >= 0.0;
+        if (!steers_clear) {
+            e.lookout_course_deg = -1.0; e.lookout_side = 0; e.lookout_limit_kts = 0.0; e.lookout_backing = false;
+            if (unattended.contains(e.side) || e.speed_kts < 1.0) return;
+            const double reach = e.speed_kts * ground::WARNING_SEC / 3600.0;
+            const double room = sea_room_nm(e.x_nm, e.y_nm, e.course_made_good_deg(), reach);
+            const bool near = room < reach;
+            if (near && !e.land_reported)
+                tell_damage(e, "HELM", "land ahead, " + std::to_string(std::max(1, static_cast<int>(std::lround(room / e.speed_kts * 60.0)))) + " min");
+            e.land_reported = near;
+            return;
+        }
+        const double wanted = e.ordered_heading_deg.value_or(e.heading_deg);
+        double reach = ground::lookout_nm(e.speed_kts);
+        if (!e.route.empty()) // Land beyond the next point does not matter yet.
+            reach = std::min(reach, std::max(1.0, std::hypot(e.route.front().first - e.x_nm, e.route.front().second - e.y_nm)));
+        const double course = ground::clear_course(e.heading_deg, wanted, reach, e.lookout_side,
+            [&](double way, double nm) { return sea_room_nm(e.x_nm, e.y_nm, way, nm); });
+        e.lookout_course_deg = e.lookout_side || course != wanted ? course : -1.0;
+        const double ahead = sea_room_nm(e.x_nm, e.y_nm, e.heading_deg, 3.0);
+        const double astern = sea_room_nm(e.x_nm, e.y_nm, e.heading_deg + 180.0, 0.5);
+        const bool must_turn = std::abs(game_ship_handling::turn_between(e.heading_deg, course)) > 10.0;
+        e.lookout_backing = !e.is_submarine && must_turn && astern > 0.2 && ahead < (e.lookout_backing ? ground::BACKED_OFF_NM : ground::BACK_OFF_NM);
+        e.lookout_limit_kts = ahead < 3.0 ? ground::safe_speed_kts(ahead) : 0.0;
+    }
+
+    // The last step took it from the water onto the shore.
+    void meet_shore(Entity& e, double from_x, double from_y) {
+        if (!coastline || !e.handles_as_ship() || (e.x_nm == from_x && e.y_nm == from_y) || !shore_between(from_x, from_y, e.x_nm, e.y_nm)) return;
+        if (!ashore(e)) return; // One that started on land gets off it.
+        e.x_nm = from_x; e.y_nm = from_y;
+        const double speed = e.speed_kts;
+        e.speed_kts = 0.0;
+        e.aground_until_sec = sim_time + game_grounding::aground_sec(damage_die(e, 6), damage_die(e, 6));
+        e.route.clear(); e.ramming_id = 0; e.lookout_course_deg = -1.0; e.lookout_backing = e.land_reported = false;
+        if (!unattended.contains(e.side)) e.ordered_speed_kts = 0.0; // Not straight back onto the shore.
+        tell_damage(e, "DAMAGE", "ran aground, about " + std::to_string(static_cast<int>((e.aground_until_sec - sim_time) / 60.0)) + " min to float free");
+        apply_hull_damage(e, game_grounding::damage(damage_die(e, 6), speed), "Grounding", {game_critical_hits::Cause::Collision});
+    }
+
     // Whether a ship or submarine is on land, as far as the coastline can tell.
     bool ashore(const Entity& e) const {
         if (!coastline || e.is_missile || e.vertical.domain == OperatingDomain::Air) return false;
@@ -4301,7 +4390,9 @@ public:
             follow_route(e, dt_sec);
             follow_ram(e);
             hold_joined(e, dt_sec);
+            keep_lookout(e);
             if (e.handles_as_ship()) handle_ship(e, dt_sec);
+            const double from_x = e.x_nm, from_y = e.y_nm;
             const double made_good = e.speed_kts * (e.steers_evasively() ? game_ship_handling::EVASIVE_ADVANCE : 1.0);
             const auto next = units::advance_planar(
                 {units::nm_to_m(e.x_nm), units::nm_to_m(e.y_nm)},
@@ -4309,6 +4400,7 @@ public:
                 units::knots_to_mps(made_good), dt_sec);
             e.x_nm = units::m_to_nm(next.x_m);
             e.y_nm = units::m_to_nm(next.y_m);
+            meet_shore(e, from_x, from_y);
             game_vertical_motion::advance(e.vertical, e.vertical_limits,
                 units::knots_to_mps(e.blowing ? game_vertical_motion::blow_speed_kts(e.speed_kts) : e.speed_kts), dt_sec,
                 e.blowing || e.crash_diving);
@@ -4712,6 +4804,7 @@ private:
                     t.routes_finished = e.routes_finished;
                     if (const SideContact* prey = e.ramming_id ? contact_for(e.side, e.ramming_id) : nullptr)
                         t.ram_target = debug_truth ? e.ramming_id : prey->public_handle;
+                    t.aground_min = static_cast<float>(e.aground_until_sec >= 0.0 ? std::max(1.0, (e.aground_until_sec - sim_time) / 60.0) : 0.0);
                     t.joined = !e.joined_id ? 0 : e.joined_as_striker ? 2 : 1;
                     for (const auto& [x, y] : e.route) {
                         if (t.route_count == MAX_ROUTE_POINTS) break;
