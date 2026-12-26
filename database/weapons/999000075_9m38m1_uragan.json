@@ -1,0 +1,56 @@
+{
+  "weapon_id": 999000075,
+  "name": "SA-N-7 Gadfly [9M38M1 Uragan]",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Buk_missile_system"
+  },
+  "description": "Medium-range naval surface-to-air missile.",
+  "game_attributes": {
+    "target_domains": [
+      "air"
+    ],
+    "min_range_nm": 1.9,
+    "max_range_nm": 13.5,
+    "speed_kts": 1652,
+    "damage_dp": 27,
+    "guidance": "Semi-active radar homing",
+    "role": "surface_to_air",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "air_tracking",
+        "radar_illumination"
+      ],
+      "post_launch_support": [
+        "continuous_radar_illumination"
+      ],
+      "terminal_seeker": [
+        "semi_active_radar"
+      ],
+      "confidence": "medium",
+      "notes": "Needs an illuminator until intercept."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "semi_active_radar"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "medium",
+      "notes": "Receives the energy of the ship's illuminator."
+    },
+    "hit_probability": 0.7,
+    "radar_signature": "very_small",
+    "reload_sec": 6,
+    "sea_skimmer_capable": false,
+    "target_altitude_max_m": 15000,
+    "sea_skimmer_partial": true
+  },
+  "notes": "ESTIMATED (GR-032). 70 kg warhead from Wikipedia (Buk). PROVISIONAL: 3.5 to 25 km, 850 m/s and 15,000 m are the usual public figures for the early naval missile; 6 s between launches from the two single-arm launchers; partly able to engage sea-skimmers."
+}

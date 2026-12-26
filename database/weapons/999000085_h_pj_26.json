@@ -1,0 +1,63 @@
+{
+  "weapon_id": 999000085,
+  "name": "H/PJ-26 76 mm HE Burst [2 rnds]",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/AK-176"
+  },
+  "description": "Chinese version of the AK-176.",
+  "notes": "ESTIMATED (GR-032). Range, damage and anti-air strength are those of the AK-176 it was developed from (Harpoon V Jumpstart, 1 March 2026 edition).",
+  "game_attributes": {
+    "target_domains": [
+      "air",
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 7.4,
+    "damage_by_range": [
+      {
+        "to_nm": 2.22,
+        "damage_dp": 17
+      },
+      {
+        "to_nm": 4.44,
+        "damage_dp": 14
+      },
+      {
+        "to_nm": 5.92,
+        "damage_dp": 12
+      },
+      {
+        "to_nm": 7.41,
+        "damage_dp": 11
+      }
+    ],
+    "rounds_per_salvo": 2,
+    "reload_sec": 1,
+    "harpoon_aa_strength": 3.0,
+    "autonomous_ciws": false,
+    "sea_skimmer_capable": false,
+    "caliber_mm": 76,
+    "role": "gun",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Director-controlled gunfire; not a guided projectile."
+    }
+  }
+}

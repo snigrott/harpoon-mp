@@ -130,6 +130,11 @@
           "minimum": 0,
           "description": "Harpoon V damage points for one hit. Guns use damage_by_range instead."
         },
+        "submarine_damage_dp": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Torpedoes that explode under the keel: damage to a submarine, when it differs from damage_dp (GR-032)."
+        },
         "damage_by_range": {
           "type": "array",
           "minItems": 1,
@@ -393,6 +398,7 @@
               "maximum": 4,
               "description": "Harpoon V generation of an active-radar seeker. Sets its clutter resistance and, without seeker_range_nm, its reach by target size (GR-015, GR-025)."
             },
+            "activation_range_nm": {"type": "number", "exclusiveMinimum": 0, "description": "Distance from the target at which the seeker switches on and any terminal_profile starts. Omit for a quarter of weapon range, at least 2 nm."},
             "seeker_range_nm": {
               "type": [
                 "number",

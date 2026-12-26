@@ -1,0 +1,55 @@
+{
+  "weapon_id": 999000078,
+  "name": "HHQ-16",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/HQ-16"
+  },
+  "description": "Chinese medium-range vertically launched surface-to-air missile.",
+  "game_attributes": {
+    "target_domains": [
+      "air"
+    ],
+    "min_range_nm": 1.9,
+    "max_range_nm": 21.6,
+    "speed_kts": 1652,
+    "damage_dp": 27,
+    "guidance": "Semi-active radar homing",
+    "role": "surface_to_air",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "air_tracking",
+        "radar_illumination"
+      ],
+      "post_launch_support": [
+        "continuous_radar_illumination"
+      ],
+      "terminal_seeker": [
+        "semi_active_radar"
+      ],
+      "confidence": "medium",
+      "notes": "Needs an illuminator until intercept."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "semi_active_radar"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "medium",
+      "notes": "Receives the energy of the ship's illuminator."
+    },
+    "hit_probability": 0.7,
+    "radar_signature": "very_small",
+    "reload_sec": 5,
+    "sea_skimmer_capable": true,
+    "target_altitude_max_m": 25000
+  },
+  "notes": "ESTIMATED (GR-032). Range 40 km (Wikipedia, HQ-16A). Derived from the Buk, so the 70 kg warhead and 850 m/s of the 9M38M1 are assumed. PROVISIONAL: able to engage sea-skimmers, from the 15 m minimum height quoted for a later version; 25,000 m limit."
+}

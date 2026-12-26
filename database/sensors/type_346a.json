@@ -1,0 +1,53 @@
+{
+  "sensor_id": 999000065,
+  "name": "Type 346A [Dragon Eye]",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Type_346_radar"
+  },
+  "description": "Fixed four-face active array: search, tracking and missile guidance.",
+  "game_attributes": {
+    "max_range_nm": 216,
+    "active": true,
+    "passive": false,
+    "engagement_channels": 8,
+    "radar_generation": 6
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "capabilities": [
+      "air_search",
+      "3d",
+      "altitude_information",
+      "surface_search",
+      "fire_control",
+      "weapon_director",
+      "surface_to_air",
+      "air_tracking",
+      "command_guidance"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Public detection range spread over target sizes (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
+    "air_detection_range_nm": {
+      "large": 216,
+      "medium": 216,
+      "small": 154,
+      "very_small": 62,
+      "stealthy": 18
+    },
+    "surface_detection_range_nm": {
+      "large": 40,
+      "medium": 40,
+      "small": 25,
+      "very_small": 14,
+      "stealthy": 7.9
+    },
+    "notes": "Estimates, not published figures."
+  },
+  "notes": "ESTIMATED (GR-032). The public 400 km is taken as both the instrumented maximum and the range against a medium target. PROVISIONAL: 8 targets guided at once. Surface ranges copy the pattern of a high-mounted surface-search radar with a 25 nm range against a small ship."
+}

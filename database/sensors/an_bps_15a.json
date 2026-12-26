@@ -13,10 +13,10 @@
   },
   "description": "Radar, surface-search medium range.",
   "game_attributes": {
-    "max_range_nm": 90,
+    "max_range_nm": 32,
     "active": true,
     "passive": false,
-    "radar_generation": 3
+    "radar_generation": 4
   },
   "source_parameters": {
     "generation": "Late 1970s",
@@ -31,19 +31,18 @@
     ],
     "notes": "CMO DB3000 platform sensor listing. Source maximum range and scan interval are preserved; Harpoon-MP detection behavior remains separately modeled."
   },
-  "notes": "Canonicalized to the verified CMO DB3000 sensor record ID. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third).",
+  "notes": "Canonicalized to the verified CMO DB3000 sensor record ID. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third). 2026-12-25 estimates (GR-032): the 90 nm maximum is an instrument range that a small periscope-mast radar cannot use. Ranges now copy the published Pechora 1. Generation 4 from its late-1970s date.",
   "derived_attributes": {
     "status": "calculated",
-    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
-    "model_version": "harpoon-mp-radar-v2",
-    "reference_size": "medium",
+    "method": "Copied from the published Pechora 1, a comparable small navigation set (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
     "surface_detection_range_nm": {
-      "large": 115.2,
-      "medium": 90.0,
-      "small": 51.3,
-      "very_small": 28.8,
-      "stealthy": 16.2
+      "large": 32,
+      "medium": 21,
+      "small": 12,
+      "very_small": 7,
+      "stealthy": 3.8
     },
-    "notes": "Harpoon-MP calculation, not CMO values."
+    "notes": "Estimates, not published figures."
   }
 }

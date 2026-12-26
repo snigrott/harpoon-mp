@@ -1,0 +1,46 @@
+{
+  "sensor_id": 999000066,
+  "name": "Type 364",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Type_364_radar"
+  },
+  "description": "Chinese low-altitude air and surface search radar.",
+  "game_attributes": {
+    "max_range_nm": 68,
+    "active": true,
+    "passive": false,
+    "radar_generation": 5
+  },
+  "source_parameters": {
+    "scan_interval_sec": 2,
+    "capabilities": [
+      "air_search",
+      "surface_search",
+      "low_altitude_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Public detection range spread over target sizes (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
+    "air_detection_range_nm": {
+      "large": 68,
+      "medium": 57,
+      "small": 40,
+      "very_small": 16,
+      "stealthy": 4.8
+    },
+    "surface_detection_range_nm": {
+      "large": 56,
+      "medium": 44,
+      "small": 25,
+      "very_small": 14,
+      "stealthy": 7.9
+    },
+    "notes": "Estimates, not published figures."
+  },
+  "notes": "ESTIMATED (GR-032). Wikipedia gives 75 km against a 2 square metre aircraft. The surface range is assumed equal to that of the SPS-55 (25 nm against a small ship)."
+}

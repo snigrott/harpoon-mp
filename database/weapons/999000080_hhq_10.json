@@ -1,0 +1,52 @@
+{
+  "weapon_id": 999000080,
+  "name": "HHQ-10 [FL-3000N]",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/HQ-10"
+  },
+  "description": "Chinese short-range self-defence missile.",
+  "game_attributes": {
+    "target_domains": [
+      "air"
+    ],
+    "min_range_nm": 0.27,
+    "max_range_nm": 4.9,
+    "speed_kts": 1322,
+    "damage_dp": 9,
+    "guidance": "Imaging infrared homing",
+    "role": "surface_to_air",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "infrared"
+      ],
+      "confidence": "medium",
+      "notes": "Homes by itself after launch."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "infrared"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "medium",
+      "notes": "Imaging infrared homing."
+    },
+    "hit_probability": 0.7,
+    "radar_signature": "very_small",
+    "reload_sec": 3,
+    "sea_skimmer_capable": true,
+    "target_altitude_max_m": 6000
+  },
+  "notes": "ESTIMATED (GR-032). Range 0.5 to 9 km, 6,000 m and a 3 kg warhead (Wikipedia). PROVISIONAL: Mach 2; 3 s between launches, though Wikipedia says the launcher can empty in about 10 s."
+}

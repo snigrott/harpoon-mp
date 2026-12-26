@@ -36,8 +36,9 @@ Published figures are used where they exist. The others are fitted to them:
   (221 kg, 40), SM-1 (62 kg, 25) and Kh-22 (1,000 kg, 65) are all within one
   point. The fit is six high for the P-120 (500 kg, 46) and two low for the
   Osa (15 kg, 18), so estimates can be off by that much.
-- **Torpedoes:** 13.7 × ∛(charge in kg of TNT). Published 53-56 (400 kg, 101) and
-  Mk46 (44 kg at 1.25 times TNT, 52) are both within one point.
+- **Torpedoes:** small ones that must touch the target, 12.1 × ∛(charge in kg of
+  TNT). Large ones explode under the keel and do more damage, with a separate
+  figure for submarines. Both formulas are in [GR-032](GR-032-estimates.md).
 
 The "+D6" after a published missile figure is extra critical hits, not damage.
 

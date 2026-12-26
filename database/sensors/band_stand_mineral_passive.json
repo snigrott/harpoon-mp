@@ -1,0 +1,25 @@
+{
+  "sensor_id": 999000063,
+  "name": "Band Stand (passive) [Mineral / Type 366]",
+  "category": "esm",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Type_366_radar"
+  },
+  "description": "Passive channel of the anti-ship missile targeting complex.",
+  "game_attributes": {
+    "max_range_nm": 500,
+    "active": false,
+    "passive": true,
+    "esm_generation": 3,
+    "bearing_error_deg": 11
+  },
+  "source_parameters": {
+    "scan_interval_sec": 20,
+    "capabilities": [
+      "direction_finding"
+    ]
+  },
+  "notes": "ESTIMATED (GR-032). Copied from the Monolit-T passive channel; range is limited by the horizon in play."
+}

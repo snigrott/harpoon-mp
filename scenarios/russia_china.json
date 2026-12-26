@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "russia_china",
+    "title": "New Navies: Soviet and Chinese Warships",
+    "description": "A fictional test meeting in open ocean. BLUE has the Soviet destroyers Udaloy and Sovremenny; RED has a Chinese Type 054A frigate and Type 052D destroyer. All four ships, and most of their equipment, use figures estimated from public facts (GR-032)."
+  },
+  "time": {"start_time_utc": null, "elapsed_sec": 0, "duration_min": null, "tick_sec": null},
+  "environment": {
+    "sea_state": 3,
+    "visibility_nm": null,
+    "game_sensor_environment": {"rain": "none", "terrain_screens": []},
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {"coordinate_system": "WGS84", "center_lat": 20.0, "center_lon": 135.0, "distance_unit": "nm"},
+  "sides": [
+    {"id": "BLUE", "name": "Blue", "relations": {"RED": "hostile", "NEUTRAL": "neutral"}},
+    {"id": "RED", "name": "Red", "relations": {"BLUE": "hostile", "NEUTRAL": "neutral"}}
+  ],
+  "units": [
+    {"unit_id": 1, "ship_id": 999000089, "name": "Udaloy", "side": "BLUE", "position": {"x_nm": -4, "y_nm": -20}, "navigation": {"course_deg": 0, "heading_deg": 0, "speed_kts": 18}, "emcon": {"inherit": false, "radar": "active", "sonar": "passive", "oecm": "passive"}},
+    {"unit_id": 2, "ship_id": 999000090, "name": "Sovremenny", "side": "BLUE", "position": {"x_nm": 4, "y_nm": -20}, "navigation": {"course_deg": 0, "heading_deg": 0, "speed_kts": 18}, "emcon": {"inherit": false, "radar": "active", "sonar": "passive", "oecm": "passive"}},
+    {"unit_id": 3, "ship_id": 999000091, "name": "Type 054A frigate", "side": "RED", "position": {"x_nm": -4, "y_nm": 20}, "navigation": {"course_deg": 180, "heading_deg": 180, "speed_kts": 18}, "emcon": {"inherit": false, "radar": "active", "sonar": "passive", "oecm": "passive"}},
+    {"unit_id": 4, "ship_id": 999000092, "name": "Type 052D destroyer", "side": "RED", "position": {"x_nm": 4, "y_nm": 20}, "navigation": {"course_deg": 180, "heading_deg": 180, "speed_kts": 18}, "emcon": {"inherit": false, "radar": "active", "sonar": "passive", "oecm": "passive"}}
+  ]
+}

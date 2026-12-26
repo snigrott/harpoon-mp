@@ -21,8 +21,8 @@
       "generation": 7,
       "mounting": "all_round",
       "passive_range_nm": {
-        "VLF": 6.8,
-        "LF": 6.8
+        "VLF": 9.0,
+        "LF": 9.0
       },
       "data_quality": "estimated"
     }
@@ -39,5 +39,5 @@
     ],
     "notes": "CMO source maximum range and scan interval; maximum range is reference data, not a guaranteed detection distance. Runtime sonar fidelity is implemented separately."
   },
-  "notes": "Canonicalized to the verified CMO DB3000 sensor record ID. 2026-12-25 rules audit: 1 degree bearing error (engine default made explicit). 2026-12-25 sonar review (GR-022): Not rated below the TB-23 (6.8 nm in the rulebook examples)."
+  "notes": "Canonicalized to the verified CMO DB3000 sensor record ID. 2026-12-25 rules audit: 1 degree bearing error (engine default made explicit). 2026-12-25 sonar review (GR-022): Not rated below the TB-23 (6.8 nm in the rulebook examples). 2026-12-25 estimates (GR-032): rated as a long array of generation 7."
 }
