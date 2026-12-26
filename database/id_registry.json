@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000096,
+  "next_id": 999000098,
   "allocated": [
     {
       "id": 999000000,
@@ -678,6 +678,20 @@
       "path": "database/ships/kilo_project_877.json",
       "name": "PL Project 877 Paltus [Kilo]",
       "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000096,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000096_mq8b_fire_scout.json",
+      "name": "MQ-8B Fire Scout",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000097,
+      "entity_type": "sensor",
+      "path": "database/sensors/brite_star_ii.json",
+      "name": "BRITE Star II",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
     }
   ]
 }

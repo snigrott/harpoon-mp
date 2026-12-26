@@ -78,7 +78,7 @@
       "properties": {
         "crew": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 0
         },
         "length_m": {
           "type": "number",
@@ -115,6 +115,16 @@
           "type": "number",
           "exclusiveMinimum": 0
         }
+      }
+    },
+    "control_link": {
+      "type": "object",
+      "description": "GR-043. Unmanned vehicles only.",
+      "additionalProperties": false,
+      "required": ["line_of_sight_nm"],
+      "properties": {
+        "line_of_sight_nm": { "type": "number", "exclusiveMinimum": 0 },
+        "satellite": { "type": "boolean" }
       }
     },
     "game_attributes": {

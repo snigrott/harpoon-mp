@@ -92,6 +92,8 @@ Some torpedoes have two speeds ([GR-040](../rules/GR-040-two-speed-torpedoes.md)
 
 Ships run aground on the coastline ([GR-041](../rules/GR-041-grounding.md)). The helm warns of land ahead, but does not turn for you.
 
+An unmanned helicopter takes a new route at once. For a direct course, speed or altitude order its operator first needs 3 minutes to take over ([GR-043](../rules/GR-043-unmanned-vehicles.md)). Try it in `scenarios/fire_scout.json`.
+
 A ship that starts in port with its engines shut down needs time before it can move. Order a speed to begin ([GR-042](../rules/GR-042-getting-underway.md)).
 
 To ram, right-click a contact and choose **Ram Contact** ([GR-039](../rules/GR-039-ramming.md)). Set the speed yourself; a new course breaks it off. If your ship gets stuck, order it astern for three minutes.
