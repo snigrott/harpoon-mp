@@ -8,7 +8,7 @@
     "url": "https://cmano-db.com/ship/664/"
   },
   "description": "Single 76 mm dual-purpose gun.",
-  "notes": "2026-12-25 data review: 6 nm surface range, 2-round burst and 1 s interval are published CMO values; damage 2 is the CMO value for the equivalent H/PJ-26 two-round burst. PROVISIONAL: AA strength 3.9 copies the catalogue AK-726. Exact CMO weapon ID unverified, so a Harpoon-MP ID is used. 2026-12-25 published values: max_range_nm 6 to 7.4, harpoon_aa_strength 3.9 to 3.0 (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet). Damage is unchanged.",
+  "notes": "2026-12-25 data review: 6 nm surface range, 2-round burst and 1 s interval are published CMO values. PROVISIONAL: AA strength 3.9 copies the catalogue AK-726. Exact CMO weapon ID unverified, so a Harpoon-MP ID is used. 2026-12-25 published values: max_range_nm 6 to 7.4, harpoon_aa_strength 3.9 to 3.0 (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet). 2026-12-25 damage conversion (GR-026): damage is for three minutes of fire; published Harpoon V figures.",
   "game_attributes": {
     "target_domains": [
       "air",
@@ -17,7 +17,24 @@
     ],
     "min_range_nm": 0,
     "max_range_nm": 7.4,
-    "damage_dp": 2,
+    "damage_by_range": [
+      {
+        "to_nm": 2.22,
+        "damage_dp": 17
+      },
+      {
+        "to_nm": 4.44,
+        "damage_dp": 14
+      },
+      {
+        "to_nm": 5.92,
+        "damage_dp": 12
+      },
+      {
+        "to_nm": 7.41,
+        "damage_dp": 11
+      }
+    ],
     "rounds_per_salvo": 2,
     "reload_sec": 1,
     "harpoon_aa_strength": 3.0,

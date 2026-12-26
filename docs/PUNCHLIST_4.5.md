@@ -101,24 +101,24 @@ This workstream is explicitly added to the roadmap. It is a core game mechanic, 
 - [ ] Audit movement, speed, acceleration/deceleration and turn behavior against Harpoon V rules and current runtime fields.
 - [ ] Correctly name and document acceleration values and units; remove ambiguous fields or conversions that can be mistaken for speed or distance.
 - [ ] Ensure movement calculations use the agreed SI runtime model and do not mix legacy scenario/wire units with authoritative state.
-- [ ] Apply damage/degradation through defined movement performance thresholds rather than arbitrary linear speed scaling.
+- [x] Apply damage/degradation through defined movement performance thresholds rather than arbitrary linear speed scaling.
 - [ ] Test acceleration, deceleration, speed limits, turning and damage effects across representative surface, air and submarine platforms.
 
 #### Generalized damage model
 
-- [ ] Implement damage effects using stepped thresholds based on **original/undamaged DP**, not a linear percentage reduction in speed or capability.
+- [x] Implement damage effects using stepped thresholds based on **original/undamaged DP**, not a linear percentage reduction in speed or capability.
 - [ ] Apply the agreed individual-hit gate: a hit must be at least 1% of the platform's original DP before it can trigger the critical-hit check.
 - [ ] Implement critical-hit checks and effects in `sim_core`, driven by the rules and platform/equipment characteristics.
 - [ ] Implement armour/penetration checks as the gate for applicable starred critical effects.
 - [ ] Represent belt and deck armour independently where the rules require it; define the correct impact/attack geometry and penetration comparison.
 - [ ] Apply damage and critical effects to the appropriate platform systems and fitted equipment, not just a single aggregate platform status.
 - [ ] Ensure disabled/damaged equipment changes availability for the relevant sensor, weapon, propulsion or defensive function through the common equipment-state model.
-- [ ] Keep original DP immutable for threshold calculations; current DP/damage is runtime state.
+- [x] Keep original DP immutable for threshold calculations; current DP/damage is runtime state.
 - [ ] Add regression cases at every damage threshold, immediately below/at/above the 1% individual-hit gate, with and without armour penetration, and for system-specific damage.
 
 #### Torpedo and mine damage rule
 
-- [ ] Implement the agreed Harpoon V single-hit rule: a single torpedo or mine hit causing damage of at least 60% of original DP triggers the D10 sinking check.
+- [x] Implement the agreed Harpoon V single-hit rule: a single torpedo or mine hit causing damage of at least 60% of original DP triggers the D10 sinking check. (Torpedoes and missiles; there are no mines yet.)
 - [ ] Keep this rule in the common combat-resolution engine, not in individual torpedo, mine or ship exceptions.
 - [ ] Test below-threshold, exactly-at-threshold and above-threshold damage, including interaction with remaining DP and other damage effects.
 

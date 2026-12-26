@@ -20,7 +20,24 @@
     "max_range_nm": 11,
     "reload_sec": 2,
     "rounds_per_salvo": 2,
-    "damage_dp": 8,
+    "damage_by_range": [
+      {
+        "to_nm": 3.3,
+        "damage_dp": 26
+      },
+      {
+        "to_nm": 6.6,
+        "damage_dp": 22
+      },
+      {
+        "to_nm": 8.8,
+        "damage_dp": 20
+      },
+      {
+        "to_nm": 11,
+        "damage_dp": 18
+      }
+    ],
     "caliber_mm": 130,
     "role": "gun",
     "fire_control": {
@@ -52,11 +69,5 @@
     "burst_rounds": 2,
     "notes": "Range, mount capacity, fire interval and burst size are transcribed from the public CMO/CMANO DB3000 platform and weapon records."
   },
-  "derived_attributes": {
-    "status": "provisional_gameplay",
-    "damage_dp": 8,
-    "method": "Harpoon-MP provisional damage value aligned with the existing 127 mm-class game fixture; it is not a CMO value.",
-    "notes": "CMO projectile effects are not reproduced by this simplified damage-point engine."
-  },
-  "notes": "Anti-air strength 3.0 for the Slava fit: Russia's Navy errata, 10 August 2026, Admiralty Trilogy Group. Not rated for sea-skimmers (default)."
+  "notes": "Anti-air strength 3.0 for the Slava fit: Russia's Navy errata, 10 August 2026, Admiralty Trilogy Group. Not rated for sea-skimmers (default). 2026-12-25 damage conversion (GR-026): damage is for three minutes of fire; 22 at medium range is the rulebook's own AK-130 example; the other bands copy the published 5-inch Mk42, which also gives 22 there. Band limits are 30, 60, 80 and 100% of maximum range, as for the published guns."
 }

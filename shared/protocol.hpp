@@ -171,7 +171,7 @@ inline JoinResultCode evaluate_join(const JoinPacket& request, bool joined) {
 }
 
 // What keeps a loaded weapon from its full range at the moment (GR-023).
-enum class WeaponLimit : uint8_t { None = 0, FireControlRadar = 1, HeightRadar = 2, TooDeep = 3, Submerged = 4, TooHigh = 5 };
+enum class WeaponLimit : uint8_t { None = 0, FireControlRadar = 1, HeightRadar = 2, TooDeep = 3, Submerged = 4, TooHigh = 5, Damaged = 6 };
 struct WeaponState {
     uint8_t weapon_id;       // Stable per-platform inventory index
     uint8_t weapon_type;     // 1 = missile, 2 = gun, 3 = inventory-only, 4 = torpedo, 5 = defensive store

@@ -16,7 +16,24 @@
     "min_range_nm": 0.1,
     "max_range_nm": 8.5,
     "speed_kts": 1850,
-    "damage_dp": 2.4,
+    "damage_by_range": [
+      {
+        "to_nm": 2.55,
+        "damage_dp": 17
+      },
+      {
+        "to_nm": 5.1,
+        "damage_dp": 14
+      },
+      {
+        "to_nm": 6.8,
+        "damage_dp": 12
+      },
+      {
+        "to_nm": 8.5,
+        "damage_dp": 11
+      }
+    ],
     "guidance": "Command / Fire Control Radar",
     "harpoon_aa_strength": 3.9,
     "autonomous_ciws": false,
@@ -42,5 +59,5 @@
     "rounds_per_salvo": 2,
     "role": "gun"
   },
-  "notes": "Harpoon V Krivak I example gives the AK-726 system AA strength 3.9; not sea-skimmer capable. 2026-12-25 data review: salvo size added from the CMO burst name."
+  "notes": "Harpoon V Krivak I example gives the AK-726 system AA strength 3.9; not sea-skimmer capable. 2026-12-25 data review: salvo size added from the CMO burst name. 2026-12-25 damage conversion (GR-026): damage is for three minutes of fire; estimate, copied from the published AK-176. Band limits are 30, 60, 80 and 100% of maximum range."
 }

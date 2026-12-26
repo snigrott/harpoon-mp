@@ -16,7 +16,24 @@
     "min_range_nm": 0.1,
     "max_range_nm": 9.9,
     "speed_kts": 1800,
-    "damage_dp": 2.6,
+    "damage_by_range": [
+      {
+        "to_nm": 2.96,
+        "damage_dp": 18
+      },
+      {
+        "to_nm": 5.97,
+        "damage_dp": 15
+      },
+      {
+        "to_nm": 7.95,
+        "damage_dp": 14
+      },
+      {
+        "to_nm": 9.92,
+        "damage_dp": 12
+      }
+    ],
     "guidance": "Command / Fire Control Radar",
     "fire_control": {
       "status": "partial",
@@ -42,7 +59,7 @@
     "harpoon_aa_strength": 3.9,
     "sea_skimmer_capable": false
   },
-  "notes": "2026-12-25 data review: salvo size (4-round burst) and 3 s fire interval added from the CMO burst name and the CMO 1769 launcher record. Without a salvo size the engine reports the gun as out of ammunition. 2026-12-25 published values: max_range_nm 8.8 to 9.9, harpoon_aa_strength None to 3.9, sea_skimmer_capable None to False (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Doyle sheet). Damage is unchanged.",
+  "notes": "2026-12-25 data review: salvo size (4-round burst) and 3 s fire interval added from the CMO burst name and the CMO 1769 launcher record. Without a salvo size the engine reports the gun as out of ammunition. 2026-12-25 published values: max_range_nm 8.8 to 9.9, harpoon_aa_strength None to 3.9, sea_skimmer_capable None to False (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Doyle sheet). 2026-12-25 damage conversion (GR-026): damage is for three minutes of fire; published Harpoon V figures.",
   "harpoon_v": {
     "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
     "source_url": "https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart",

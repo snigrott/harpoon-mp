@@ -1,4 +1,5 @@
 #pragma once
+#include "game_damage.hpp"
 #include "game_vertical_motion.hpp"
 #include "game_visual.hpp"
 #include "protocol.hpp"
@@ -55,7 +56,8 @@ struct WeaponInventoryItem {
     std::optional<double> flight_altitude_m; // Game altitude (MSL); unset uses the Very Low profile.
     double terminal_speed_kts = 0.0; // Low-level attack profile; zero when the weapon has none.
     std::optional<double> terminal_altitude_m;
-    double damage_dp = 0.0;
+    double damage_dp = 0.0; // Guns: the shortest band's three-minute figure.
+    std::vector<game_damage::GunDamageBand> gun_damage;
     double reload_sec = 0.0;
     int rounds_per_salvo = 0;
     bool director_required = false;
@@ -192,6 +194,8 @@ struct Entity {
     // Harpoon Damage Points (DP) & Critical Degradation
     int dp = 0;
     int max_dp = 0;
+    double partial_dp = 0.0; // Damage taken since the last whole point.
+    bool massive_damage() const { return game_damage::massive_damage(max_dp, dp); }
     bool radar_damaged = false;
 
     // radar_active is the current emission state, not merely a requested mode.
@@ -252,7 +256,6 @@ struct Entity {
     char gun_name[32]{};
     int gun_catalogue_id = -1; // Display slots are matched by ID: names are truncated.
     double gun_range_nm = 0.0;
-    int gun_damage_dp = 0;
     double gun_reload_sec = 0.0;
     double gun_cooldown_sec = 0.0;
     int gun_rounds_per_salvo = 0;
@@ -631,40 +634,74 @@ public:
         queue_side_event(viewer_side, client_full);
     }
 
-    void apply_hull_damage(Entity& tgt, int dmg_dp, const char* source_name) {
-        tgt.dp -= dmg_dp;
-        const char* destroyed = tgt.contact_type == "air" ? " — AIRCRAFT DESTROYED!" :
+    void reject_massive_damage(const Entity& ship) {
+        log_event("LAUNCH REJECTED: [%s] %s is too badly damaged; its weapons are out of action",
+                  side_str(ship.side), ship.name);
+    }
+
+    // Harpoon V 14.1.2: one torpedo or missile worth 60% of a ship can break its keel.
+    bool breaks_keel(const Entity& shot, const Entity& target, bool torpedo) const {
+        return !target.is_submarine && target.vertical.domain == OperatingDomain::Surface &&
+            game_damage::can_break_keel(target.max_dp, shot.missile_damage_dp) &&
+            weapon_roll(shot, target.id, 6) < (torpedo ? game_damage::TORPEDO_KEEL_BREAK : game_damage::MISSILE_KEEL_BREAK);
+    }
+
+    // GR-026. A burst of gunfire can be worth a fraction of a point, so
+    // fractions add up until a whole point is lost.
+    void apply_hull_damage(Entity& tgt, double damage, const char* source_name, bool keel_broken = false) {
+        const bool aircraft = tgt.vertical.domain == OperatingDomain::Air && !tgt.is_missile;
+        int dmg_dp = 0;
+        if (aircraft) { // Harpoon V 14.1: an aircraft that is hit is out of play.
+            dmg_dp = tgt.dp;
+        } else if (keel_broken) {
+            log_event("KEEL BROKEN: [%s] %s", side_str(tgt.side), tgt.name);
+            dmg_dp = tgt.dp;
+        } else {
+            tgt.partial_dp += std::max(0.0, damage);
+            dmg_dp = static_cast<int>(std::floor(tgt.partial_dp + 1e-9));
+            if (dmg_dp <= 0) return;
+            tgt.partial_dp = std::max(0.0, tgt.partial_dp - dmg_dp);
+        }
+        const bool weapons_were_out = tgt.massive_damage();
+        tgt.dp = std::max(0, tgt.dp - dmg_dp);
+        const bool lost = tgt.dp <= 0;
+        const bool weapons_lost = !lost && !weapons_were_out && tgt.massive_damage();
+        if (!lost) {
+            tgt.max_speed_kts = tgt.base_max_speed_kts * game_damage::speed_fraction(tgt.max_dp, tgt.max_dp - tgt.dp);
+            tgt.speed_kts = std::min(tgt.speed_kts, tgt.max_speed_kts);
+        }
+        const char* destroyed = aircraft ? " — AIRCRAFT DESTROYED!" :
             tgt.is_submarine ? " — SUBMARINE SUNK!" : " — SHIP SUNK!";
+        char limits[96]{};
+        if (!lost) std::snprintf(limits, sizeof(limits), ", max speed %.0f kt%s", tgt.max_speed_kts,
+                                 weapons_lost ? ", weapons out of action" : "");
         // Own ship's measured damage is known to its side. The attacker
         // identity is not: use a generic weapons-impact description.
         char own_hit[384]{};
         std::snprintf(own_hit, sizeof(own_hit),
-                      "[T+%06.1fs] IMPACT: [%s] %s took %d DP (Remaining DP: %d/%d)%s",
-                      sim_time, side_str(tgt.side), tgt.name, dmg_dp,
-                      std::max(0, tgt.dp), tgt.max_dp,
-                      tgt.dp <= 0 ? destroyed : "");
+                      "[T+%06.1fs] IMPACT: [%s] %s took %d DP (Remaining DP: %d/%d%s)%s",
+                      sim_time, side_str(tgt.side), tgt.name, dmg_dp, tgt.dp, tgt.max_dp, limits,
+                      lost ? destroyed : "");
         queue_side_event(tgt.side, own_hit);
-        if (tgt.dp <= 0) {
-            tgt.dp = 0;
+        if (lost) {
             tgt.alive = false;
             log_event("IMPACT: %s hit #%u %s for %d DP%s",
                       source_name, tgt.id, tgt.name, dmg_dp, destroyed);
             return;
         }
 
-        double hp_ratio = static_cast<double>(tgt.dp) / tgt.max_dp;
-        tgt.max_speed_kts = std::min(tgt.base_max_speed_kts, std::max(8.0, std::round(tgt.base_max_speed_kts * hp_ratio)));
-        if (tgt.speed_kts > tgt.max_speed_kts) {
-            tgt.speed_kts = tgt.max_speed_kts;
-        }
-        if (hp_ratio <= 0.5 && !tgt.radar_damaged) {
+        // Stands in for sensor critical hits, which are not modelled yet.
+        if (tgt.dp * 2 <= tgt.max_dp && !tgt.radar_damaged) {
             tgt.radar_damaged = true;
             tgt.radar_active = false;
-            log_event("CRITICAL HIT: [%s] %s search radar knocked out! Max speed reduced to %.0f kts.",
-                      side_str(tgt.side), tgt.name, tgt.max_speed_kts);
+            log_event("CRITICAL HIT: [%s] %s search radar knocked out!", side_str(tgt.side), tgt.name);
         }
-        log_event("IMPACT: %s hit #%u %s for %d DP (Remaining DP: %d/%d, Max SPD: %.0f kts)",
-                  source_name, tgt.id, tgt.name, dmg_dp, tgt.dp, tgt.max_dp, tgt.max_speed_kts);
+        if (weapons_lost && tgt.is_submarine && tgt.vertical_limits.controllable) {
+            tgt.vertical.ordered_elevation_m = 0.0;
+            log_event("HELM: [%s] %s must surface", side_str(tgt.side), tgt.name);
+        }
+        log_event("IMPACT: %s hit #%u %s for %d DP (Remaining DP: %d/%d%s)",
+                  source_name, tgt.id, tgt.name, dmg_dp, tgt.dp, tgt.max_dp, limits);
     }
 
     // Load scenario-owned state from JSON. Ship definitions are resolved from
@@ -1282,6 +1319,14 @@ public:
                         item.max_range_nm = optional_number(ga, "max_range_nm", 0.0);
                         item.speed_kts = optional_number(ga, "speed_kts", 0.0);
                         item.damage_dp = optional_number(ga, "damage_dp", 0.0);
+                        for (const auto& band : ga.value("damage_by_range", nlohmann::json::array())) {
+                            const game_damage::GunDamageBand entry{band.at("to_nm").get<double>(), band.at("damage_dp").get<double>()};
+                            if (!std::isfinite(entry.to_nm) || !std::isfinite(entry.damage_dp) || entry.damage_dp < 0.0 ||
+                                entry.to_nm <= (item.gun_damage.empty() ? 0.0 : item.gun_damage.back().to_nm))
+                                throw std::runtime_error("invalid damage_by_range for weapon " + std::to_string(weapon_id));
+                            item.gun_damage.push_back(entry);
+                        }
+                        if (!item.gun_damage.empty()) item.damage_dp = item.gun_damage.front().damage_dp;
                         item.reload_sec = optional_number(ga, "reload_sec", 0.0);
                         item.rounds_per_salvo = optional_number(ga, "rounds_per_salvo", 0);
                         item.director_required = director_required;
@@ -1357,7 +1402,6 @@ public:
                         std::snprintf(ent.gun_name, sizeof(ent.gun_name), "%s", wname.c_str());
                         ent.gun_catalogue_id = weapon_id;
                         ent.gun_range_nm = optional_number(ga, "max_range_nm", 0.0);
-                        ent.gun_damage_dp = static_cast<int>(std::lround(optional_number(ga, "damage_dp", 0.0)));
                         ent.gun_reload_sec = optional_number(ga, "reload_sec", 0.0);
                         ent.gun_rounds_per_salvo = optional_number(ga, "rounds_per_salvo", 0);
                         ent.gun_ammo = ent.gun_max_ammo = quantity;
@@ -1688,6 +1732,7 @@ public:
     std::string gr017_refusal(const Entity& ship, const Entity& target,
                               const WeaponInventoryItem& weapon, Munition kind, bool bearing_only) const {
         namespace rules = game_weapon_employment;
+        if (ship.massive_damage()) return "is out of action: the ship is too badly damaged";
         if (weapon.quantity <= 0) return "is out of ammunition";
         if (!weapon.supported_by_current_employment_model) return "has no usable performance data";
         if (kind != Munition::Torpedo && (ship.vertical.domain == OperatingDomain::Periscope ||
@@ -2009,7 +2054,7 @@ public:
             target->alive = false;
             side_weapon_event(target->side, std::string("WEAPON LOST: ") + target->name + " shot down");
         } else {
-            apply_hull_damage(*target, sam.missile_damage_dp, sam.name);
+            apply_hull_damage(*target, sam.missile_damage_dp, sam.name, breaks_keel(sam, *target, false));
         }
     }
 
@@ -2069,7 +2114,8 @@ public:
                               torpedo.id, torpedo.name, target->id, target->name);
                     side_weapon_event(torpedo.side, std::string(hit ? "TORPEDO HIT: " : "TORPEDO MISS: ") + torpedo.name +
                         (hit ? " detonated (damage unconfirmed)" : " passed its target"));
-                    if (hit) apply_hull_damage(*target, torpedo.missile_damage_dp, torpedo.name);
+                    if (hit) apply_hull_damage(*target, torpedo.missile_damage_dp, torpedo.name,
+                        breaks_keel(torpedo, *target, true));
                     return;
                 }
                 torpedo.heading_deg = heading_to(torpedo, target->x_nm, target->y_nm);
@@ -2222,6 +2268,10 @@ public:
 
     void fire_gun_salvo(Entity& ship, Entity& enemy, WeaponInventoryItem& weapon,
                         double d, bool auto_triggered) {
+        if (ship.massive_damage()) {
+            if (!auto_triggered) reject_massive_damage(ship);
+            return;
+        }
         if (weapon.quantity < weapon.rounds_per_salvo || weapon.rounds_per_salvo <= 0) return;
         weapon.quantity = std::max(0, weapon.quantity - weapon.rounds_per_salvo);
         ship.record_magazine_expenditure(weapon.magazine_id, weapon.rounds_per_salvo);
@@ -2242,7 +2292,7 @@ public:
             log_event("GUNFIRE HIT%s: [%s] %s scored direct hits on %s at %.1f nm (Ammo: %d)",
                       auto_triggered ? " [AUTO]" : "", side_str(ship.side),
                       weapon.name.c_str(), enemy.name, d, weapon.quantity);
-            apply_hull_damage(enemy, static_cast<int>(std::lround(weapon.damage_dp)),
+            apply_hull_damage(enemy, game_damage::gun_burst_damage(weapon.gun_damage, d, weapon.reload_sec),
                               weapon.name.c_str());
         } else {
             log_event("GUNFIRE MISS%s: [%s] %s bracketed %s at %.1f nm (Ammo: %d)",
@@ -2253,6 +2303,10 @@ public:
 
     bool launch_single_missile(Entity& ship, Entity& enemy,
                                 WeaponInventoryItem& weapon, bool auto_triggered) {
+        if (ship.massive_damage()) {
+            if (!auto_triggered) reject_massive_damage(ship);
+            return false;
+        }
         if (const auto kind = gr017_munition(weapon, enemy))
             return launch_gr017_weapon(ship, enemy, weapon, *kind, auto_triggered);
         if (weapon.category != WeaponInventoryCategory::Missile || weapon.quantity <= 0 ||
@@ -2697,7 +2751,10 @@ private:
     void apply_vertical_order(Entity& unit, const CommandPacket& cmd) {
         auto& vertical = unit.vertical;
         if (cmd.set_elevation && unit.vertical_limits.controllable) {
-            const double ordered = std::clamp(static_cast<double>(cmd.target_elevation_m),
+            const bool must_surface = unit.is_submarine && unit.massive_damage();
+            if (must_surface && cmd.target_elevation_m < 0.0f)
+                log_event("HELM: [%s] %s is too badly damaged to dive", side_str(unit.side), unit.name);
+            const double ordered = must_surface ? 0.0 : std::clamp(static_cast<double>(cmd.target_elevation_m),
                 unit.vertical_limits.min_elevation_m, unit.vertical_limits.max_elevation_m);
             // Its altitude was never specified, so there is nothing to climb from.
             if (vertical.domain == OperatingDomain::Air && !vertical.altitude_m)
@@ -3089,7 +3146,7 @@ public:
                 if (dist <= 4.0 && sim_time + 1e-9 >= e.next_point_defense_sec &&
                     tgt->defense.auto_ciws &&
                     tgt->defense.posture != DoctrinePosture::Hold &&
-                    tgt->point_defense_aa_strength > 0.0 &&
+                    tgt->point_defense_aa_strength > 0.0 && !tgt->massive_damage() &&
                     (tgt->point_defense_director_roles.empty() ||
                      game_fire_control::has_compatible_director(*tgt, tgt->point_defense_director_roles, dist))) {
                     // Harpoon V missile movement is resolved in 30-second
@@ -3145,7 +3202,7 @@ public:
                                   sim_time, side_str(e.side), designation.c_str());
                     queue_side_event(e.side, impact_report);
                     e.alive = false;
-                    apply_hull_damage(*tgt, e.missile_damage_dp, e.name);
+                    apply_hull_damage(*tgt, e.missile_damage_dp, e.name, breaks_keel(e, *tgt, false));
                     continue;
                 }
 
@@ -3623,6 +3680,7 @@ private:
     // holds it back. Zero reach when it cannot be fired at all.
     struct WeaponReach { double nm = 0.0; WeaponLimit limit = WeaponLimit::None; };
     static WeaponReach weapon_reach(const Entity& ship, const WeaponInventoryItem& weapon) {
+        if (ship.massive_damage()) return {0.0, WeaponLimit::Damaged};
         const bool gun = weapon.category == WeaponInventoryCategory::Gun;
         const bool torpedo = weapon.category == WeaponInventoryCategory::Torpedo;
         if (weapon.quantity < (gun ? std::max(1, weapon.rounds_per_salvo) : 1) ||

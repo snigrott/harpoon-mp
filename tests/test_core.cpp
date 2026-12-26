@@ -5561,7 +5561,7 @@ int main() {
                         cruised = cruised || !low; attacked = attacked || low;
                     }
                     check(highest == 14000.0 && previousHeight < 100.0);
-                    check(cruised && attacked && target.dp == std::max(0, before - 410));
+                    check(cruised && attacked && target.dp == std::max(0, before - 59));
                 }
         }
 
@@ -6035,9 +6035,96 @@ int main() {
             check(sim.entities.back().vertical.domain == OperatingDomain::Submerged);
             for (int i = 0; i < 7000 && sim.entities.back().alive; ++i) sim.tick(0.1);
             check(!sim.entities.back().alive && perry.dp == perry.max_dp);
-            if (victor.dp == before - 88) ++hits; else check(victor.dp == before);
+            if (victor.dp == before - 52) ++hits; else check(victor.dp == before);
         }
         check(hits >= 10 && hits < 20); // 80% nominal once homing.
+
+        // GR-026: published damage points, breakpoints and effects.
+        for (const auto& file : std::filesystem::directory_iterator(root / "database" / "ships")) {
+            if (file.path().extension() != ".json") continue;
+            std::ifstream input(file.path());
+            nlohmann::json record;
+            input >> record;
+            if (!record.contains("harpoon_v")) continue;
+            const int points = record["game_attributes"]["damage_points"].get<int>();
+            const auto& steps = record["harpoon_v"]["damage_steps"];
+            check(steps.size() == 6 && steps[5]["damage_points"] == points);
+            const double fractions[] = {0.25, 0.50, 0.75, 0.90};
+            for (int i = 0; i < 4; ++i) {
+                const int lost = steps[i + 1]["damage_points"].get<int>();
+                check(game_damage::breakpoint_dp(points, fractions[i]) == lost);
+                check(game_damage::speed_fraction(points, lost - 1) > game_damage::speed_fraction(points, lost));
+            }
+        }
+        {
+            Simulation sim;
+            setup(sim, 1769, 130, 5.0);
+            Entity& perry = sim.entities[0];
+            Entity& victor = sim.entities[1];
+            auto& gun = weapon(perry, "76mm");
+            check(perry.max_dp == 143 && victor.max_dp == 145 && weapon(perry, "Harpoon").damage_dp == 40.0);
+            // 18 points in three minutes at short range, 15 at medium, 12 beyond the last band.
+            const auto burst = [&](double nm) { return game_damage::gun_burst_damage(gun.gun_damage, nm, gun.reload_sec); };
+            check(std::abs(burst(1.0) * 60 - 18.0) < 1e-9 && std::abs(burst(5.0) * 60 - 15.0) < 1e-9 && std::abs(burst(12.0) * 60 - 12.0) < 1e-9);
+            for (int i = 0; i < 60; ++i) sim.apply_hull_damage(perry, burst(1.0), "gun");
+            check(perry.dp == 143 - 18);
+            const auto harpoon_limit = [&]() {
+                const auto snapshot = sim.build_snapshot(perry.side);
+                for (size_t i = 0; i < snapshot.track_count; ++i)
+                    if (snapshot.tracks[i].id == perry.id)
+                        for (size_t w = 0; w < snapshot.tracks[i].weapon_count; ++w)
+                            if (std::strstr(snapshot.tracks[i].weapons[w].name, "Harpoon")) return snapshot.tracks[i].weapons[w].limit;
+                check(false);
+                return WeaponLimit::None;
+            };
+            perry.speed_kts = perry.max_speed_kts;
+            sim.apply_hull_damage(perry, 17, "test");
+            check(perry.max_speed_kts == perry.base_max_speed_kts); // 35 lost.
+            sim.apply_hull_damage(perry, 1, "test");
+            check(perry.max_speed_kts == perry.base_max_speed_kts * 0.75 && perry.speed_kts == perry.max_speed_kts);
+            sim.apply_hull_damage(perry, 71, "test"); // 107 lost, 36 left: just over a quarter.
+            check(!perry.massive_damage() && harpoon_limit() != WeaponLimit::Damaged);
+            sim.apply_hull_damage(perry, 1, "test");
+            check(perry.massive_damage() && perry.alive);
+            check(harpoon_limit() == WeaponLimit::Damaged);
+            track(sim, perry.side, victor, FireControlQuality::Positional);
+            check(!sim.launch_single_missile(perry, victor, weapon(perry, "Mk46"), false));
+            const int rounds = gun.quantity;
+            sim.fire_gun_salvo(perry, victor, gun, 1.0, true);
+            check(gun.quantity == rounds);
+            sim.apply_hull_damage(perry, 21, "test"); // 129 lost: stopped.
+            check(perry.max_speed_kts == 0.0 && perry.speed_kts == 0.0 && perry.alive);
+            sim.apply_hull_damage(perry, 500, "test");
+            check(perry.dp == 0 && !perry.alive);
+            // A submarine this badly damaged comes up and stays up.
+            victor.vertical.domain = OperatingDomain::Submerged; victor.vertical.depth_m = 100.0;
+            victor.vertical.ordered_elevation_m = -100.0;
+            sim.apply_hull_damage(victor, 109, "test");
+            check(victor.vertical.ordered_elevation_m == 0.0);
+            CommandPacket dive{}; dive.controlled_id = victor.id;
+            dive.set_elevation = 1; dive.target_elevation_m = -200.0f;
+            check(sim.queue_command(victor.side, dive));
+            for (int i = 0; i < 600; ++i) sim.tick(0.1);
+            check(victor.vertical.ordered_elevation_m == 0.0 && victor.vertical.depth_m < 100.0);
+            check(std::any_of(sim.event_log.begin(), sim.event_log.end(), [](const auto& line) {
+                return std::string(line).find("too badly damaged to dive") != std::string::npos; }));
+        }
+        { // One large hit can break a surface ship's keel; a small one cannot.
+            int torpedo = 0, missile = 0;
+            for (uint32_t id = 1; id <= 400; ++id) {
+                Simulation sim;
+                Entity shot{}; shot.id = id; shot.missile_damage_dp = 60;
+                Entity ship{}; ship.id = 9000; ship.dp = ship.max_dp = 100;
+                torpedo += sim.breaks_keel(shot, ship, true); missile += sim.breaks_keel(shot, ship, false);
+                shot.missile_damage_dp = 59; check(!sim.breaks_keel(shot, ship, true));
+                shot.missile_damage_dp = 90; ship.is_submarine = true; check(!sim.breaks_keel(shot, ship, true));
+            }
+            check(torpedo > 280 && torpedo < 360 && missile > 120 && missile < 200);
+            Simulation sim;
+            Entity plane{}; plane.id = 9001; plane.dp = plane.max_dp = 5; plane.vertical.domain = OperatingDomain::Air;
+            sim.apply_hull_damage(plane, 0.5, "test");
+            check(!plane.alive);
+        }
 
         // A torpedo sent to an empty datum searches there and runs out.
         {
@@ -6099,7 +6186,7 @@ int main() {
             for (int i = 0; i < 1500 && sim.entities.size() == before; ++i) sim.tick(0.1);
             check(sim.entities.size() == before + 1 && !sim.entities[before - 1].alive);
             const Entity& torpedo = sim.entities.back();
-            check(torpedo.munition.kind == Munition::Torpedo && torpedo.missile_damage_dp == 47);
+            check(torpedo.munition.kind == Munition::Torpedo && torpedo.missile_damage_dp == 54);
             check(std::hypot(torpedo.x_nm - columbia.x_nm, torpedo.y_nm - columbia.y_nm) < 0.5);
             Simulation surface;
             setup(surface, 664, 1769, 10.0);
@@ -6223,7 +6310,8 @@ int main() {
                 const auto& weapon = weapons.at(fit.at("weapon_id").get<int>());
                 const std::string category = weapon.at("category").get<std::string>();
                 if (category == "countermeasure") continue;
-                for (const char* key : {"min_range_nm", "max_range_nm", "damage_dp", "role"}) need(weapon, ga, key);
+                for (const char* key : {"min_range_nm", "max_range_nm", "role"}) need(weapon, ga, key);
+                need(weapon, ga, category == "gun" ? "damage_by_range" : "damage_dp"); // GR-026
                 if (category != "gun") need(weapon, ga, "speed_kts");
                 if (category == "gun") { need(weapon, ga, "rounds_per_salvo"); need(weapon, ga, "reload_sec"); }
                 if (category == "torpedo") { need(weapon, ga, "hit_probability"); need(weapon, ga, "acoustic_seeker_range_nm"); }

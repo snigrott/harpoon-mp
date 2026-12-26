@@ -11,7 +11,7 @@
     "url": "https://cmo-db.com/en/cmo/submarine/130"
   },
   "description": "533mm Soviet/Russian dual-purpose heavyweight torpedo for anti-submarine and anti-surface use, with active/passive acoustic and acoustic wake-homing modes.",
-  "notes": "Bespoke Harpoon-MP catalogue record because a distinct current CMO DB3000 weapon-record ID could not be verified. CMO DB3000 submarine record 130 identifies USET-80K in the 1992 Victor III 533mm torpedo-tube fit. Updated game performance values use the supplied Harpoon V/reference profile: 43 kt cruise, 48 kt maximum, and approximately 18 km (9.7 nmi) cruise range. Damage is a derived contact-fuze estimate using a representative 250 kg charge and TE 1.25; the source material gives a 200–300 kg warhead range rather than a verified exact USET-80K charge mass. Magnetic influence-fuze damage is not yet represented by the current single-value damage model. USET-80K is not wire-guided; do not inherit the Victor III platform's generic two-way wire-control capability as a weapon attribute. 2026-12-25 rules audit: 80% hit chance (GR-017); 1.51 nm seeker range from the 2.8 km in source_parameters; depth limit 1,000 m (weaponsystems.net, USET-80).",
+  "notes": "Bespoke Harpoon-MP catalogue record because a distinct current CMO DB3000 weapon-record ID could not be verified. CMO DB3000 submarine record 130 identifies USET-80K in the 1992 Victor III 533mm torpedo-tube fit. Updated game performance values use the supplied Harpoon V/reference profile: 43 kt cruise, 48 kt maximum, and approximately 18 km (9.7 nmi) cruise range. Damage is a derived contact-fuze estimate using a representative 250 kg charge and TE 1.25; the source material gives a 200–300 kg warhead range rather than a verified exact USET-80K charge mass. Magnetic influence-fuze damage is not yet represented by the current single-value damage model. USET-80K is not wire-guided; do not inherit the Victor III platform's generic two-way wire-control capability as a weapon attribute. 2026-12-25 rules audit: 80% hit chance (GR-017); 1.51 nm seeker range from the 2.8 km in source_parameters; depth limit 1,000 m (weaponsystems.net, USET-80). 2026-12-25 damage conversion (GR-026): damage estimate, 13.7 x 312.5^(1/3) for a 250 kg charge at 1.25 TNT equivalence.",
   "game_attributes": {
     "target_domains": [
       "surface",
@@ -20,7 +20,7 @@
     "min_range_nm": 0,
     "max_range_nm": 9.7,
     "speed_kts": 43,
-    "damage_dp": 82,
+    "damage_dp": 93,
     "guidance": "Passive/active acoustic homing against submarines; acoustic wake homing against surface ships (Keramika seeker); no wire guidance",
     "role": "dual_role",
     "caliber_mm": 533,
@@ -79,22 +79,22 @@
   },
   "derived_attributes": {
     "contact_fuze_damage": {
-      "formula": "12.1 * (W_kg * TNT_equivalence)^(1/3)",
+      "formula": "13.7 * (W_kg * TNT_equivalence)^(1/3)",
       "representative_charge_weight_kg": 250,
       "tnt_equivalence": 1.25,
-      "damage_points_unrounded": 82.11,
-      "damage_points": 82,
+      "damage_points_unrounded": 92.97,
+      "damage_points": 93,
       "assumption": "Representative midpoint charge with aluminized-fill TNT equivalence; gameplay DP rounded to nearest integer.",
       "sensitivity": {
-        "200kg_at_TE_1_0": 71,
-        "200kg_at_TE_1_25": 76,
-        "200kg_at_TE_1_30": 77,
-        "250kg_at_TE_1_0": 76,
-        "250kg_at_TE_1_25": 82,
-        "250kg_at_TE_1_30": 83,
-        "300kg_at_TE_1_0": 81,
-        "300kg_at_TE_1_25": 87,
-        "300kg_at_TE_1_30": 88
+        "200kg_at_TE_1_0": 80,
+        "200kg_at_TE_1_25": 86,
+        "200kg_at_TE_1_30": 87,
+        "250kg_at_TE_1_0": 86,
+        "250kg_at_TE_1_25": 93,
+        "250kg_at_TE_1_30": 94,
+        "300kg_at_TE_1_0": 92,
+        "300kg_at_TE_1_25": 99,
+        "300kg_at_TE_1_30": 100
       }
     },
     "magnetic_influence_fuze": {

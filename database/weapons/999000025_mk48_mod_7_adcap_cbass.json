@@ -13,7 +13,7 @@
     "url": "https://cmo-db.com/en/cmo/submarine/301"
   },
   "description": "533mm heavyweight wire-guided, active/passive acoustic-homing submarine torpedo. Mod 7 CBASS variant optimized for deep and littoral-water operation.",
-  "notes": "The current CMO DB3000 S 802 Walrus platform record 301 explicitly lists Mk48 Mod 7 ADCAP CBASS as its 533mm TT payload; Columbia's CMO platform record 685 only says 'Mk48' and does not specify a variant. Mod 7 is therefore used as a representative current-service Mk48 profile, not claimed as a verified Columbia-specific load. CMO's public platform page confirms the variant, but its weapon detail page/weapon ID was not independently recoverable; bespoke Harpoon-MP ID used rather than inventing a CMO weapon ID. Speed and damage are estimates from public Mk48 family references, not CMO-reported weapon values. 2026-12-25 rules audit: 80% hit chance (GR-017); 1 nm seeker range (GR-017); depth limit 800 m estimate (Wikipedia; officially over 1,200 ft).",
+  "notes": "The current CMO DB3000 S 802 Walrus platform record 301 explicitly lists Mk48 Mod 7 ADCAP CBASS as its 533mm TT payload; Columbia's CMO platform record 685 only says 'Mk48' and does not specify a variant. Mod 7 is therefore used as a representative current-service Mk48 profile, not claimed as a verified Columbia-specific load. CMO's public platform page confirms the variant, but its weapon detail page/weapon ID was not independently recoverable; bespoke Harpoon-MP ID used rather than inventing a CMO weapon ID. Speed and damage are estimates from public Mk48 family references, not CMO-reported weapon values. 2026-12-25 rules audit: 80% hit chance (GR-017); 1 nm seeker range (GR-017); depth limit 800 m estimate (Wikipedia; officially over 1,200 ft). 2026-12-25 damage conversion (GR-026): damage estimate, 13.7 x 365.6^(1/3) for a 292.5 kg charge at 1.25 TNT equivalence.",
   "game_attributes": {
     "target_domains": [
       "surface",
@@ -22,7 +22,7 @@
     "min_range_nm": 0,
     "max_range_nm": 21,
     "speed_kts": 55,
-    "damage_dp": 87,
+    "damage_dp": 98,
     "guidance": "Two-way wire guidance; active/passive acoustic homing; CBASS broadband seeker",
     "role": "dual_role",
     "caliber_mm": 533,
@@ -67,10 +67,10 @@
   },
   "derived_attributes": {
     "damage_points": {
-      "formula": "12.1 * (W_kg * TNT_equivalence)^(1/3)",
+      "formula": "13.7 * (W_kg * TNT_equivalence)^(1/3)",
       "charge_weight_kg": 292.5,
       "tnt_equivalence": 1.25,
-      "damage_points": 87,
+      "damage_points": 98,
       "confidence": "estimated",
       "note": "Provisional Harpoon-MP estimate; CMO damage points for this weapon were not available in the public source material reviewed."
     }
