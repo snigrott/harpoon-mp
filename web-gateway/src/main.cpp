@@ -229,7 +229,7 @@ json track_json(const TrackState& t) {
       {"esm_bearing_error_deg",t.esm_bearing_error_deg},{"esm_bearing2_error_deg",t.esm_bearing2_error_deg},{"emitter",safe(t.emitter,sizeof(t.emitter))},{"esm_lob_max_range_nm",t.esm_lob_max_range_nm},{"esm_bearing2_deg",t.esm_bearing2_deg},
       {"esm_bearing2_origin_x_nm",t.esm_bearing2_origin_x_nm},{"esm_bearing2_origin_y_nm",t.esm_bearing2_origin_y_nm},
       {"x_nm",t.x_nm},{"y_nm",t.y_nm},{"heading_deg",t.heading_deg},{"speed_kts",t.speed_kts},
-      {"ordered_heading_deg",t.ordered_heading_deg},{"ordered_speed_kts",t.ordered_speed_kts},{"speed_limit_kts",t.speed_limit_kts},{"astern",bool(t.astern)},{"sea_limited",bool(t.sea_limited)},{"helm",static_cast<int>(t.helm)},
+      {"ordered_heading_deg",t.ordered_heading_deg},{"ordered_speed_kts",t.ordered_speed_kts},{"speed_limit_kts",t.speed_limit_kts},{"astern",bool(t.astern)},{"sea_limited",bool(t.sea_limited)},{"helm",static_cast<int>(t.helm)},{"route_points",t.route_count},
       {"missile_impact_sec",t.missile_estimated_impact_sec},{"weapon_target_id",std::to_string(t.weapon_target_id)},{"inbound",static_cast<int>(t.inbound)},
       {"elevation_known",bool(t.elevation_known)},{"elevation_controllable",bool(t.elevation_controllable)},{"elevation_m",t.elevation_m},
       {"ordered_elevation_m",t.ordered_elevation_m},{"vertical_rate_mps",t.vertical_rate_mps},
@@ -272,6 +272,7 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
     auto number=[&](const char*k,float fallback){return j.contains(k)&&j[k].is_number()?j[k].get<float>():fallback;};
     c.target_heading_deg=number("heading_deg",0.0f);
     c.target_speed_kts=number("speed_kts",0.0f);
+    if(j.contains("new_course")&&j["new_course"].is_boolean())c.new_course=j["new_course"].get<bool>()?1:0;
     if(!std::isfinite(c.target_heading_deg)||!std::isfinite(c.target_speed_kts)||
        c.target_heading_deg<0||c.target_heading_deg>=360||c.target_speed_kts<-1000||c.target_speed_kts>1000)return false;
     if(j.contains("helm")&&j["helm"].is_number_integer())c.helm=static_cast<HelmMode>(std::clamp(j["helm"].get<int>(),0,4));
@@ -340,6 +341,9 @@ void web_session(Socket fd,const std::string& request,const Config& config) {
             Side requested;if(!parse_player_side(lower(j["side"].get<std::string>()),requested)){
               emit({{"type","join_result"},{"accepted",false},{"reason","Invalid side"}});continue;}
             side=requested;join_requested=true;if(transport_connected){JoinPacket p{PacketType::JoinSide,side};ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);join_requested=false;}
+          } else if(j.value("type","")=="time_rate"&&joined){
+            TimeRatePacket p;p.rate=static_cast<uint8_t>(std::clamp(j.value("rate",1),1,255));
+            ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);
           } else if(j.value("type","")=="command"&&joined){
             if(!send_command(host,peer,j,own_ids))emit({{"type","command_result"},{"accepted",false},{"reason","Invalid order or unit is not owned by this side"}});
             else emit({{"type","command_result"},{"accepted",true}});
@@ -364,7 +368,7 @@ void web_session(Socket fd,const std::string& request,const Config& config) {
             if(decode_snapshot(data,n,snap)&&snapshot_matches_viewer(snap,side)){
               own_ids.clear();json tracks=json::array();
               for(size_t i=0;i<snap.track_count;++i){const auto&t=snap.tracks[i];if(t.solution==ContactSolution::Exact&&t.side==side&&t.id<=UINT32_MAX)own_ids.push_back(static_cast<uint32_t>(t.id));tracks.push_back(track_json(t));}
-              emit({{"type","snapshot"},{"sim_time_sec",snap.sim_time_sec},{"map_center_lat",snap.map_center_lat},
+              emit({{"type","snapshot"},{"sim_time_sec",snap.sim_time_sec},{"time_rate",snap.time_rate},{"time_rate_wanted",snap.time_rate_wanted},{"map_center_lat",snap.map_center_lat},
                 {"map_center_lon",snap.map_center_lon},{"track_count",snap.track_count},
                 {"total_visible_tracks",snap.total_visible_tracks},{"truncated",snap.truncated()},{"tracks",std::move(tracks)}});
             }

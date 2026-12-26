@@ -48,7 +48,8 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd whe
 | F1 or Ctrl+1 | Engage the selected contact: choose weapon and quantity |
 | Shift+F1 | Fire the selected weapon once, without the dialog |
 | F2 or Ctrl+2 | Set speed |
-| F3 or Ctrl+3 | Plot a course by clicking the destination; Shift+F3 to type it |
+| F3 or Ctrl+3 | Plot a course by clicking the destination, or a route with Shift+click; Shift+F3 to type a course |
+| ] / [ | Faster / slower time |
 | F9 or Ctrl+9 | Sensors and EMCON, in Unit Status |
 | Space / Backspace | Next / previous contact |
 | U | Command the next own unit |
@@ -78,6 +79,10 @@ A staff message appears over the map when a weapon is inbound to one of your uni
 **Orders > Speed** has Harpoon's named speeds: Stop, Creep (5 kt), Cruise (15 kt) and Flank, the most the ship can make.
 
 Ships take minutes to change speed and sail an arc when they turn ([GR-033](../rules/GR-033-ship-handling.md)). Unit Status shows an order still being carried out with an arrow, such as `12.4 → 25 kt`. A speed below zero is astern. **Helm**, below the speed, offers hard rudder, evasive steering and a crash stop; point at it for what each costs. In rough weather Unit Status shows how fast the ship may go.
+
+**Game > Time** speeds the game up to 30 times. It returns to real time when something needs you, such as a new contact. With two players, both must ask for it ([GR-034](../rules/GR-034-time-and-routes.md)).
+
+**Routes:** press F3 and Shift+click several points, or right-click open water and choose **Add Waypoint Here**. A new course, or **Orders > Clear Route**, ends the route.
 
 Staff messages report new contacts, missiles, damage, weapon impacts and refused orders without pausing the game. Choose which ones appear, and turn on sound, under **Panels > Staff Messages**. The event log still records every message.
 

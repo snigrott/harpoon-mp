@@ -245,6 +245,7 @@ private:
         // A unit already doing its best is not told to go faster every few seconds.
         const bool changing = std::abs(unit.ordered_speed_kts - speed) > 1.0 && !(speed > unit.ordered_speed_kts && asked_for(unit, speed));
         const bool climbing = elevation && unit.elevation_controllable && std::abs(unit.ordered_elevation_m - *elevation) > 5.0;
+        if (turning) order.new_course = 1;
         if (turning) order.target_heading_deg = static_cast<float>(course >= 359.99 ? 0.0 : course);
         if (changing) order.target_speed_kts = static_cast<float>(speed);
         if (climbing) { order.set_elevation = 1; order.target_elevation_m = static_cast<float>(*elevation); }
