@@ -1316,6 +1316,7 @@ public:
         int pick = damage_die(e, fitted) - 1;
         for (auto& item : e.weapon_inventory) {
             if (pick >= item.mounts) { pick -= item.mounts; continue; }
+            if (item.mounts_left <= 0) return; // All lost with the CIC.
             if (item.arcs.empty() ? pick >= item.mounts_left : item.arcs[static_cast<size_t>(pick)].wrecked) return;
             if (item.director_required && damage_die(e, 10) <= 2) {
                 const auto director = std::find_if(e.radars.begin(), e.radars.end(), [&](const RadarSensorRuntime& radar) {
