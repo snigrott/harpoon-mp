@@ -1,0 +1,278 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "drone_jamming",
+    "title": "Jammed: drones in the Arabian Sea",
+    "description": "A frigate with four MQ-8B unmanned helicopters and a Triton flown from ashore look for a corvette that jams control links. Invented situation to try GR-043; the jammer is invented too. The frigate's weapons are those of its older record."
+  },
+  "environment": {
+    "sea_state": 2,
+    "visibility_percent": 100,
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 18.0,
+    "center_lon": 62.0,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Blue",
+      "relations": {
+        "RED": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "satellite_links": 1
+    },
+    {
+      "id": "RED",
+      "name": "Red",
+      "rules_of_engagement": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight"
+      },
+      "relations": {
+        "BLUE": "hostile",
+        "NEUTRAL": "neutral"
+      }
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 999000056,
+      "name": "USS Halyburton",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 0,
+        "y_nm": 0
+      },
+      "navigation": {
+        "heading_deg": 0,
+        "speed_kts": 10
+      },
+      "emcon": {
+        "radar": "passive",
+        "sonar": "passive"
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 999000096,
+      "name": "Fire Scout 1",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 0,
+        "y_nm": 3
+      },
+      "navigation": {
+        "heading_deg": 0,
+        "speed_kts": 80
+      },
+      "emcon": {
+        "radar": "passive",
+        "sonar": "passive"
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 1000,
+      "controller_id": 1
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 999000096,
+      "name": "Fire Scout 2",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 3,
+        "y_nm": 0
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 80
+      },
+      "emcon": {
+        "radar": "passive",
+        "sonar": "passive"
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 1000,
+      "controller_id": 1,
+      "route": [
+        {
+          "x_nm": 40,
+          "y_nm": 0
+        },
+        {
+          "x_nm": 40,
+          "y_nm": 40
+        },
+        {
+          "x_nm": 5,
+          "y_nm": 5
+        }
+      ]
+    },
+    {
+      "unit_id": 4,
+      "ship_id": 999000096,
+      "name": "Fire Scout 3",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -3,
+        "y_nm": 0
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 80
+      },
+      "emcon": {
+        "radar": "passive",
+        "sonar": "passive"
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 1000,
+      "controller_id": 1,
+      "route": [
+        {
+          "x_nm": -40,
+          "y_nm": 0
+        },
+        {
+          "x_nm": -40,
+          "y_nm": 40
+        },
+        {
+          "x_nm": -5,
+          "y_nm": 5
+        }
+      ]
+    },
+    {
+      "unit_id": 5,
+      "ship_id": 999000096,
+      "name": "Fire Scout 4",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 0,
+        "y_nm": 8
+      },
+      "navigation": {
+        "heading_deg": 0,
+        "speed_kts": 80
+      },
+      "emcon": {
+        "radar": "passive",
+        "sonar": "passive"
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 1000,
+      "controller_id": 1,
+      "route": [
+        {
+          "x_nm": 0,
+          "y_nm": 60
+        },
+        {
+          "x_nm": 0,
+          "y_nm": 5
+        }
+      ]
+    },
+    {
+      "unit_id": 6,
+      "ship_id": 999000098,
+      "name": "Triton",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -150,
+        "y_nm": -60
+      },
+      "navigation": {
+        "heading_deg": 60,
+        "speed_kts": 300
+      },
+      "emcon": {
+        "radar": "active",
+        "sonar": "passive"
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 15000,
+      "route": [
+        {
+          "x_nm": -30,
+          "y_nm": 0
+        },
+        {
+          "x_nm": 60,
+          "y_nm": 40
+        },
+        {
+          "x_nm": -60,
+          "y_nm": 60
+        }
+      ]
+    },
+    {
+      "unit_id": 7,
+      "ship_id": 999000057,
+      "name": "Missile boat",
+      "side": "RED",
+      "position": {
+        "x_nm": 15,
+        "y_nm": 50
+      },
+      "navigation": {
+        "heading_deg": 200,
+        "speed_kts": 15
+      },
+      "emcon": {
+        "radar": "passive",
+        "sonar": "passive"
+      },
+      "link_jammer": {
+        "reach_ratio": 0.5,
+        "navigation_nm": 10,
+        "on": true
+      }
+    },
+    {
+      "unit_id": 8,
+      "ship_id": 999000000,
+      "name": "MT Desert Star",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": -20,
+        "y_nm": 30
+      },
+      "navigation": {
+        "heading_deg": 120,
+        "speed_kts": 13
+      },
+      "emcon": {
+        "radar": "active",
+        "sonar": "passive"
+      }
+    },
+    {
+      "unit_id": 9,
+      "ship_id": 999000001,
+      "name": "MV Orient",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 30,
+        "y_nm": 20
+      },
+      "navigation": {
+        "heading_deg": 270,
+        "speed_kts": 16
+      },
+      "emcon": {
+        "radar": "active",
+        "sonar": "passive"
+      }
+    }
+  ]
+}

@@ -346,6 +346,12 @@ Phase prepare(Platforms& platforms, const std::vector<GamePlatformEnvironment>& 
             phase.radar_emissions[platform.id].push_back({platform.id, 0,
                 game_esm::Emission::Standard, false, {}});
 
+        // GR-043. Heard like a radar, but as noise.
+        if constexpr (requires { platform.link_jammer; })
+            if (electromagnetic && platform.link_jammer.fitted && platform.link_jammer.on)
+                phase.radar_emissions[platform.id].push_back({platform.id, 0,
+                    game_esm::Emission::Standard, false, "Noise jammer"});
+
         for (auto& receiver : platform.esm_receivers) {
             schedule_scan(receiver, electromagnetic, now_sec);
             if (receiver.scan_due && receiver.radar_band)

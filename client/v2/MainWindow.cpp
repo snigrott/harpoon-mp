@@ -220,6 +220,9 @@ void MainWindow::buildInterface() {
     snorkel_ = new QCheckBox("Snorkel", statusGroup);
     snorkel_->setToolTip("Runs the diesels at periscope depth to charge the battery, 15 kt or less. It is loud, and radar and lookouts can find the mast.");
     statusForm->addRow(snorkel_);
+    linkJammer_ = new QCheckBox("Jam control links", statusGroup);
+    linkJammer_->setToolTip("Cuts the line-of-sight links of other sides' unmanned vehicles when this unit is near enough to the vehicle or to its ship. Others can take a bearing on it, as on a radar.");
+    statusForm->addRow(linkJammer_);
     // Ships have no depth or altitude to order, so these rows hide for them.
     elevationRows_ = {elevationPreset_, elevation_, mast_, statusForm->labelForField(elevationPreset_),
                       statusForm->labelForField(elevation_)};
@@ -813,6 +816,10 @@ void MainWindow::buildInterface() {
     });
     connect(snorkel_, &QCheckBox::clicked, this, [this](bool raise) {
         pendingSnorkel_ = raise ? MastOrder::Raise : MastOrder::Lower;
+        sendCommand();
+    });
+    connect(linkJammer_, &QCheckBox::clicked, this, [this](bool on) {
+        pendingLinkJammer_ = on ? SwitchOrder::On : SwitchOrder::Off;
         sendCommand();
     });
     connect(emcon_, qOverload<int>(&QComboBox::currentIndexChanged), this,
@@ -1532,8 +1539,11 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         case game_unmanned::Control::Autonomous: warnings << "Autonomous: takes routes at once, other orders in 3 min"; break;
         case game_unmanned::Control::TakingOver: warnings << QString("Operator takes over in about %1 min").arg(std::ceil(own->take_over_min), 0, 'f', 0); break;
         case game_unmanned::Control::Direct: warnings << "Direct control"; break;
-        case game_unmanned::Control::NoLink: warnings << "NO CONTROL LINK: reports nothing and takes no orders"; break;
+        case game_unmanned::Control::NoLink: warnings << QString("%1: reports nothing and takes no orders%2")
+            .arg(own->link_jammed ? "CONTROL LINK JAMMED" : "NO CONTROL LINK", own->navigation_lost ? ", satellite navigation jammed, wandering" : ""); break;
     }
+    if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Satellite)) warnings << (own->link_jammed ? "Satellite link, line of sight jammed" : "Satellite link");
+    if (own->link_jammer == 2) warnings << "Jamming control links";
     if (own->engine_readiness)
         warnings << (own->underway_min > 0.0f ? QString("GETTING UNDERWAY: engines ready in about %1 min").arg(std::ceil(own->underway_min), 0, 'f', 0)
             : own->engine_readiness == 1 ? QString("ENGINES COLD: order a speed to get underway") : QString("IN-PORT STEAMING: order a speed to raise full steam"));
@@ -1570,6 +1580,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     const auto torpedoSpeed = std::exchange(pendingTorpedoSpeed_, TorpedoSpeed::Automatic);
     const auto torpedoId = std::exchange(pendingTorpedoId_, 0u);
     const auto snorkel = std::exchange(pendingSnorkel_, MastOrder::Preserve);
+    const auto linkJammer = std::exchange(pendingLinkJammer_, SwitchOrder::Preserve);
     if (debugView_) return;
     if (!connected_ || !peer_) {
         statusBar()->showMessage("No server connection — command not sent", 3000);
@@ -1591,6 +1602,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     command.torpedo_speed = torpedoSpeed;
     command.torpedo_id = torpedoId;
     command.snorkel_order = snorkel;
+    command.link_jammer_order = linkJammer;
     command.target_contact_handle = targetHandle;
     command.emcon_order = emconOrder;
     command.sensor_family = sensorFamily; command.set_sensor_emcon = sensorFamily != SensorFamily::None;
@@ -1659,6 +1671,12 @@ void MainWindow::refreshElevation(const TrackState* own) {
     }
     snorkel_->setVisible(submarine && own->battery_pct >= 0);
     snorkel_->setEnabled(mast_->isEnabled());
+    {
+        const QSignalBlocker block(linkJammer_);
+        linkJammer_->setChecked(own && own->link_jammer == 2);
+    }
+    linkJammer_->setVisible(own && own->link_jammer);
+    linkJammer_->setEnabled(own && connected_ && !debugView_);
     if (!own) elevationStatus_->setText("No controlled unit");
     else if (!own->elevation_controllable)
         elevationStatus_->setText(own->is_aircraft ? "Altitude not set" : own->cavitating ? "Surface, CAVITATING" : "Surface");

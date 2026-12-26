@@ -121,10 +121,16 @@
       "type": "object",
       "description": "GR-043. Unmanned vehicles only.",
       "additionalProperties": false,
-      "required": ["line_of_sight_nm"],
+      "anyOf": [
+        { "required": ["line_of_sight_nm"] },
+        { "required": ["satellite"], "properties": { "satellite": { "const": true } } }
+      ],
+      "if": { "required": ["shore_station"], "properties": { "shore_station": { "const": true } } },
+      "then": { "required": ["satellite"], "properties": { "satellite": { "const": true } } },
       "properties": {
         "line_of_sight_nm": { "type": "number", "exclusiveMinimum": 0 },
-        "satellite": { "type": "boolean" }
+        "satellite": { "type": "boolean" },
+        "shore_station": { "type": "boolean", "description": "Flown from ashore by satellite, by a crew of its own." }
       }
     },
     "game_attributes": {

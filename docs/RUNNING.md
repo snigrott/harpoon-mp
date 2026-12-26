@@ -50,7 +50,7 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd whe
 | F2 or Ctrl+2 | Set speed |
 | F3 or Ctrl+3 | Plot a course by clicking the destination, or a route with Shift+click; Shift+F3 to type a course |
 | ] / [ | Faster / slower time |
-| Ctrl+D, Ctrl+R | Doctrine, rules of engagement |
+| Ctrl+D, Ctrl+R | Missions, rules of engagement |
 | Ctrl+I | Briefing |
 | Ctrl+O, Ctrl+E | Load a scenario, scenario editor |
 | F9 or Ctrl+9 | Sensors and EMCON, in Unit Status |
@@ -77,8 +77,8 @@ A staff message appears over the map when a weapon is inbound to one of your uni
 
 **Doctrine/ROE** has one window with two pages:
 
-- **Doctrine** (Ctrl+D) is what your side is trying to do: defend an area, blockade a port, attack shipping between two points, reach an area, or observe one. Pick the points on the map. **Define** shows how each one works and lets you make your own: whom to look at first, whether to attack, shadow or ignore enemies, distances, speeds, radars and when to withdraw. Your own are kept on this computer and travel inside the scenarios that use them. The computer follows it whenever it commands your side; while you command, it is a reminder on the map. See [GR-038](../rules/GR-038-doctrine-and-scenario-tools.md).
-- **Rules of Engagement** (Ctrl+R) is whom automatic weapons may fire at, how units defend themselves and how many rounds they use. Start with a preset. Pick the whole side or one unit; **Own** marks a setting a unit does not share with its side. Weapons start on Hold. Tight fires only at contacts marked HOSTILE; Free fires at anything not marked FRIENDLY or NEUTRAL, so mark neutral ships first. The same settings are on the unit card. See [GR-029](../rules/GR-029-doctrine.md).
+- **Missions** (Ctrl+D) are what your side is trying to do. Each has a name, a doctrine such as Anti-submarine patrol, Blockade a port or Attack shipping, an area and its units. Units without a mission follow the side's own doctrine. **New Mission** adds one; tick its units, choose the doctrine, pick the points on the map, then **Order Changes**. You can also right-click a unit and use **Mission**. **Define** shows how each one works and lets you make your own: whom to look at first, whether to attack, shadow or ignore enemies, distances, speeds, and the rules of engagement that come with it. Your own are kept on this computer and travel inside the scenarios that use them. The computer follows missions whenever it commands your side; while you command, ships wait for your orders, but the rules, radar and sonar settings of their mission count. See [GR-038](../rules/GR-038-doctrine-and-scenario-tools.md).
+- **Rules of Engagement** (Ctrl+R) is whom automatic weapons may fire at, how units defend themselves, how many rounds they use, whether radar and active sonar are on, and when a damaged ship withdraws. Pick the whole side, a mission or a unit. Each setting is looked up in the unit first, then in its mission, then in the side, and the window says where it comes from; **Own** marks one set right there ([GR-044](../rules/GR-044-missions-and-inheritance.md)). Start with a preset for the whole side and change only what differs. Weapons start on Hold. Tight fires only at contacts marked HOSTILE; Free fires at anything not marked FRIENDLY or NEUTRAL, so mark neutral ships first. The same settings are on the unit card. See [GR-029](../rules/GR-029-doctrine.md).
 
 **Map > Theme** changes the look of the whole client while you play: CMO Style (the default), Harpoon Style, or Night. The map uses the theme's colors unless you pick others under **Map > Map Color Scheme**, which also offers CADRG Chart and Dark Blue. With MIL-STD-2525 symbols the land has the colors of military paper charts, which change with the zoom; choose **CMO Style** or **Harpoon Style** under **Map Color Scheme** for plain theme land.
 
@@ -92,7 +92,7 @@ Some torpedoes have two speeds ([GR-040](../rules/GR-040-two-speed-torpedoes.md)
 
 Ships run aground on the coastline ([GR-041](../rules/GR-041-grounding.md)). The helm warns of land ahead, but does not turn for you.
 
-An unmanned helicopter takes a new route at once. For a direct course, speed or altitude order its operator first needs 3 minutes to take over ([GR-043](../rules/GR-043-unmanned-vehicles.md)). Try it in `scenarios/fire_scout.json`.
+An unmanned helicopter takes a new route at once. For a direct course, speed or altitude order its operator first needs 3 minutes to take over ([GR-043](../rules/GR-043-unmanned-vehicles.md)). Try it in `scenarios/fire_scout.json`. In `scenarios/drone_jamming.json` the other side jams the control links. A unit with such a jammer has a **Jam control links** box under its orders.
 
 A ship that starts in port with its engines shut down needs time before it can move. Order a speed to begin ([GR-042](../rules/GR-042-getting-underway.md)).
 
@@ -203,7 +203,7 @@ As NEUTRAL you can attack either side. The side you attack marks your ship hosti
 
 **Game > Load Scenario** (Ctrl+O) starts another scenario, or the same one again, for everybody on the server. Choose your side there. Only a player on the server's own computer can do this.
 
-To begin with, try **Convoy to Bergen**: BLUE brings two supply ships to Bergen and RED tries to stop them. It lasts about five hours of game time, so speed up the clock.
+To begin with, try **Convoy to Bergen**: BLUE brings two supply ships to Bergen and RED tries to stop them. It lasts about five hours of game time, so speed up the clock. **Three Missions** is shorter and shows several missions at work on each side.
 
 ### Making a scenario
 
@@ -211,7 +211,7 @@ To begin with, try **Convoy to Bergen**: BLUE brings two supply ships to Bergen 
 
 1. **Scenario** page: title, description, place on Earth, weather and time.
 2. **Add Unit**, then click the map. Drag a unit to move it, right-click it for a route, a copy or its own rules of engagement.
-3. **Sides** page: briefing, doctrine, rules of engagement and how each side regards the others. Do this for BLUE and RED.
+3. **Sides** page: briefing, missions, rules of engagement and how each side regards the others. Put units on a mission on the **Units** page. Do this for BLUE and RED.
 4. The list below the map says what is wrong or probably not meant.
 5. **Save**, then **Play** (F5).
 

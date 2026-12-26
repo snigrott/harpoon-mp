@@ -199,6 +199,7 @@
           "id": { "enum": ["BLUE", "RED", "NEUTRAL"] },
           "name": { "type": "string" },
           "briefing": { "type": "string", "description": "Shown to a player of this side." },
+          "satellite_links": { "type": "integer", "minimum": 0, "description": "GR-043. How many unmanned vehicles of this side can use a satellite link at a time. Default no limit." },
           "doctrine": { "$ref": "#/$defs/doctrine" },
           "rules_of_engagement": { "$ref": "#/$defs/rules_of_engagement" },
           "missions": { "type": "array", "maxItems": 16, "items": { "$ref": "#/$defs/mission" } },
@@ -757,7 +758,18 @@
           "controller_id": {
             "type": "integer",
             "minimum": 1,
-            "description": "GR-043. The unit_id of the ship that controls this unmanned vehicle. Without it, the nearest ship of its side."
+            "description": "GR-043. The unit_id of the ship that controls this unmanned vehicle. Without it, the nearest ship of its side. Not for vehicles flown from ashore."
+          },
+          "link_jammer": {
+            "type": "object",
+            "description": "GR-043. Equipment that jams the control links of other sides' unmanned vehicles.",
+            "additionalProperties": false,
+            "required": ["reach_ratio"],
+            "properties": {
+              "reach_ratio": { "type": "number", "exclusiveMinimum": 0, "maximum": 100, "description": "Drowns a signal when the jammer is nearer to the receiver than this many times the distance of the sender." },
+              "navigation_nm": { "type": "number", "minimum": 0, "description": "Range within which it also jams satellite navigation. Default none." },
+              "on": { "type": "boolean", "description": "Whether it starts switched on. Default false." }
+            }
           },
           "engine_readiness": {
             "enum": ["ready", "cold_iron", "inport_steaming"],
