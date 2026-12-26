@@ -6314,8 +6314,10 @@ int main() {
             Entity& perry = sim.entities[0];
             radiate(perry, false);
             perry.struck_sec = sim.sim_time;
+            check(Doctrine{}[DoctrineField::RadarWhenAttacked] == 1 && Doctrine{}[DoctrineField::ReturnFire] == 1);
+            perry.doctrine[DoctrineField::RadarWhenAttacked] = 0;
             sim.answer_attack(perry);
-            check(!perry.radar_active && perry.attacked_sec == sim.sim_time); // Off unless ordered.
+            check(!perry.radar_active && perry.attacked_sec == sim.sim_time); // Ordered to stay silent.
             perry.attacked_sec = -1.0; perry.doctrine[DoctrineField::RadarWhenAttacked] = 1;
             sim.answer_attack(perry);
             check(perry.radar_active && perry.emcon_mode == EmconMode::Active);

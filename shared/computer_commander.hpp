@@ -273,6 +273,7 @@ private:
             if (now[field] == static_cast<uint8_t>(WeaponControlStatus::Hold)) want(field, static_cast<uint8_t>(WeaponControlStatus::Tight));
         want(DoctrineField::RoundsSurface, SALVO);
         want(DoctrineField::RadarWhenAttacked, 1);
+        want(DoctrineField::ReturnFire, 0); // It decides on each salvo itself.
         if (order.doctrine_set) orders_.push_back(order);
     }
 

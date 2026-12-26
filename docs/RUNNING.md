@@ -151,7 +151,11 @@ Use executable-specific process names:
 
 Join as BLUE or RED, and after 20 seconds the computer commands the other side if nobody else has joined it. When a player joins that side, the computer hands over at once and puts its rules of engagement back as they were. If a player drops out, it takes over after the same 20 seconds. Join as NEUTRAL to watch the computer play both sides. Start the server with `--computer=off` to leave empty sides without a commander.
 
-The computer sees only what a player on its side would see, and fires only at ships it has positively identified or that have attacked it. In the default scenario its helicopter does most of the identifying, so shooting it down or keeping it away buys you time. See [GR-030](../rules/GR-030-computer-opponent.md).
+The computer sees only what a player on its side would see, and fires only at ships it has positively identified or that have attacked it.
+
+Your own ships defend themselves: when attacked they switch on their radars, shoot down missiles and return fire at contacts known to be hostile, even on Hold. They do not turn or flee; that is up to you. Change this with **Return fire** and **Radar on when attacked** in the Doctrine menu.
+
+In the default scenario the computer's helicopter does most of the identifying, so shooting it down or keeping it away buys you time. See [GR-030](../rules/GR-030-computer-opponent.md).
 
 ### What to try in the default scenario
 

@@ -32,6 +32,7 @@ inline const std::array<FieldInfo, DOCTRINE_FIELDS>& fields() {
         {"auto_chaff", "Automatic chaff", "Self-defense", 0, 1, 1, off_on},
         {"auto_point_defense", "Automatic point defense", "Self-defense", 0, 1, 1, off_on},
         {"radar_when_attacked", "Radar on when attacked", "Self-defense", 0, 1, 1, off_on},
+        {"return_fire", "Return fire", "Self-defense", 0, 1, 1, off_on},
         {"chaff_reserve", "Chaff kept back", "Self-defense", 0, 5, 1, {}},
         {"auto_guns", "Automatic guns", "Weapon use", 0, 1, 1, off_on},
         {"uncertain_targets", "Uncertain positions", "Weapon use", 0, 2, 1, {"Precise only", "Moderate", "Any"}},
@@ -124,13 +125,15 @@ inline double range_fraction(const Doctrine& d, TargetKind kind) {
 struct Permission { bool allowed = false; TargetKind kind = TargetKind::Unknown; const char* reason = ""; };
 
 // May automatic weapons engage this contact? Orders from the player never ask.
+// With return_fire, Hold becomes Tight: only contacts known to be hostile.
 template<class Contact>
-Permission may_engage(const Doctrine& d, const Contact& contact) {
+Permission may_engage(const Doctrine& d, const Contact& contact, bool return_fire = false) {
     const TargetKind kind = target_kind(contact);
     if (kind == TargetKind::Unknown) return {false, kind, "not known what it is"};
     if (contact.affiliation == ContactAffiliation::Friendly) return {false, kind, "marked friendly"};
     if (contact.affiliation == ContactAffiliation::Neutral) return {false, kind, "marked neutral"};
-    const auto control = static_cast<WeaponControlStatus>(d[control_for(kind)]);
+    auto control = static_cast<WeaponControlStatus>(d[control_for(kind)]);
+    if (control == WeaponControlStatus::Hold && return_fire) control = WeaponControlStatus::Tight;
     if (control == WeaponControlStatus::Hold) return {false, kind, "weapons hold"};
     if (control == WeaponControlStatus::Tight && contact.affiliation != ContactAffiliation::Hostile)
         return {false, kind, "weapons tight: not known to be hostile"};
@@ -150,5 +153,7 @@ inline constexpr double GUN_TOLERANCE_NM = 0.25, SAM_TOLERANCE_NM = 1.0, TORPEDO
 
 inline constexpr double ATTACK_WARNING_NM = 30.0; // A VAMPIRE this close counts as an attack.
 inline constexpr double ATTACK_OVER_SEC = 300.0;
+inline constexpr double TORPEDO_WARNING_NM = 8.0;
+inline constexpr double BYSTANDER_NM = 3.0;       // Homing weapons may take another ship this near the target.
 
 } // namespace game_doctrine
