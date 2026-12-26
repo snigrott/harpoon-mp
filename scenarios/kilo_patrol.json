@@ -1,0 +1,119 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "kilo_patrol",
+    "title": "Kilo Patrol",
+    "description": "RED's Kilo must close two BLUE escorts on its battery, or snorkel and risk being found. Try out batteries, snorkeling and depth."
+  },
+  "time": {
+    "start_time_utc": null,
+    "elapsed_sec": 0,
+    "duration_min": null,
+    "tick_sec": null
+  },
+  "environment": {
+    "sea_state": 3,
+    "visibility_nm": null,
+    "game_sensor_environment": {
+      "rain": "none",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 20.0,
+    "center_lon": 135.0,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Blue",
+      "relations": {
+        "RED": "hostile",
+        "NEUTRAL": "neutral"
+      }
+    },
+    {
+      "id": "RED",
+      "name": "Red",
+      "relations": {
+        "BLUE": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "doctrine": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight"
+      }
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 1769,
+      "name": "USS Perry",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -3,
+        "y_nm": -12
+      },
+      "navigation": {
+        "course_deg": 0,
+        "heading_deg": 0,
+        "speed_kts": 12
+      },
+      "emcon": {
+        "inherit": false,
+        "radar": "active",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 1769,
+      "name": "USS Clark",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 3,
+        "y_nm": -12
+      },
+      "navigation": {
+        "course_deg": 0,
+        "heading_deg": 0,
+        "speed_kts": 12
+      },
+      "emcon": {
+        "inherit": false,
+        "radar": "active",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 999000095,
+      "name": "Kilo",
+      "side": "RED",
+      "operating_domain": "PERISCOPE",
+      "battery_pct": 60,
+      "position": {
+        "x_nm": 0,
+        "y_nm": 12
+      },
+      "navigation": {
+        "course_deg": 180,
+        "heading_deg": 180,
+        "speed_kts": 5
+      },
+      "emcon": {
+        "inherit": false,
+        "radar": "passive",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    }
+  ]
+}

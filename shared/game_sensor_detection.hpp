@@ -386,7 +386,8 @@ std::optional<int> sonar_noise(const Target& target, double now_sec) {
         const bool conventional = target.acoustic_propulsion_type == AcousticPropulsionType::Diesel ||
             target.acoustic_propulsion_type == AcousticPropulsionType::DieselElectric;
         if (target.acoustic_ultra_quiet && target.speed_kts <= 3.0) *noise -= conventional ? 2 : 1;
-        if (conventional && target.vertical.domain == OperatingDomain::Surface) *noise += 3;
+        if (conventional && (target.vertical.domain == OperatingDomain::Surface || target.vertical.snorkel_deployed))
+            *noise += 3; // Its diesels are running.
     }
     return noise;
 }

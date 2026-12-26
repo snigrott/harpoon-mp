@@ -96,6 +96,23 @@
           "exclusiveMinimum": 0,
           "description": "Submarines only. Top speed on the surface (GR-035). Omit when not published."
         },
+        "crash_dive": {
+          "type": "boolean",
+          "description": "Submarines only: has tanks for a crash dive (GR-037)."
+        },
+        "battery": {
+          "type": "object",
+          "description": "Diesel-electric submarines (GR-037). Without it, submerged endurance is not limited.",
+          "required": ["charge_units"],
+          "additionalProperties": false,
+          "properties": {
+            "charge_units": {"type": "number", "exclusiveMinimum": 0, "description": "Harpoon V charge units."},
+            "old_technology": {"type": "boolean", "description": "Drains twice as fast from 10 knots. Most boats built before 1970."},
+            "lithium": {"type": "boolean", "description": "Charges twice as fast."},
+            "air_independent": {"type": "boolean"},
+            "air_independent_units": {"type": "number", "exclusiveMinimum": 0, "description": "Omit for the usual 2,400."}
+          }
+        },
         "max_speed_kts": {
           "type": "number",
           "exclusiveMinimum": 0,
@@ -485,7 +502,7 @@
               "type": "string"
             },
             "original_id": {
-              "type": "integer"
+              "type": ["integer", "null"]
             },
             "database_version": {
               "type": "integer"

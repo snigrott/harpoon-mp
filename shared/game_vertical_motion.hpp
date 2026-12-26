@@ -16,6 +16,9 @@ inline constexpr double PERISCOPE_LIMIT_M = 25.0;    // Harpoon V 3.2.1 periscop
 inline constexpr double MAX_MAST_SPEED_KTS = 15.0;   // Harpoon V 3.2.1.
 inline constexpr double VERY_LOW_ALTITUDE_M = 30.0;  // Harpoon V 4.5: sea-skimming flight.
 inline constexpr double MAX_MISSILE_LAUNCH_DEPTH_M = 50.0; // Shallow band, Harpoon V 3.2.1.
+// Harpoon V 3.2.1: flooding or blowing the tanks takes one Tactical Turn each way.
+inline constexpr double TANKS_SEC = 180.0;
+inline constexpr double CRASH_DIVE_DEPTH_M = 51.0;   // Intermediate I, reached in one turn (3.2.3).
 inline constexpr double DEFAULT_SUBMERGED_DEPTH_M = 60.0;
 inline constexpr double DEFAULT_MAX_DEPTH_M = 300.0; // Used when the catalogue has none.
 inline constexpr double DEFAULT_CEILING_M = 3000.0;
@@ -75,15 +78,23 @@ inline double max_vertical_speed(const GameVerticalState& state, const Limits& l
 
 // Constant-acceleration approach to the ordered elevation, braking in time to
 // level off on it. Does nothing until an order has been given.
-inline void advance(GameVerticalState& state, const Limits& limits, double speed_mps, double dt_sec) {
+inline void advance(GameVerticalState& state, const Limits& limits, double speed_mps, double dt_sec,
+                    bool hurry = false) {
     if (!limits.controllable || !state.ordered_elevation_m || dt_sec <= 0.0) return;
     const double target = std::clamp(*state.ordered_elevation_m,
         limits.min_elevation_m, limits.max_elevation_m);
     const double current = elevation_m(state);
     const double error = target - current;
     const double braking = std::sqrt(2.0 * 0.8 * limits.acceleration_mps2 * std::abs(error));
-    const double wanted = std::copysign(std::min(braking,
-        max_vertical_speed(state, limits, speed_mps, error > 0.0)), error);
+    double fastest = max_vertical_speed(state, limits, speed_mps, error > 0.0);
+    // GR-037: a boat stays awash while its tanks flood, and comes up slowly from
+    // periscope depth. An emergency blow or a crash dive does not wait.
+    if (state.domain != OperatingDomain::Air && !hurry) {
+        if (error < 0.0 && state.depth_m < SURFACED_DEPTH_M) fastest = SURFACED_DEPTH_M / TANKS_SEC;
+        else if (error > 0.0 && target > -SURFACED_DEPTH_M && state.depth_m <= PERISCOPE_LIMIT_M)
+            fastest = std::min(fastest, PERISCOPE_DEPTH_M / TANKS_SEC);
+    }
+    const double wanted = std::copysign(std::min(braking, fastest), error);
     const double change = limits.acceleration_mps2 * dt_sec;
     state.vertical_rate_mps += std::clamp(wanted - state.vertical_rate_mps, -change, change);
     double next = current + state.vertical_rate_mps * dt_sec;
@@ -98,7 +109,7 @@ inline void advance(GameVerticalState& state, const Limits& limits, double speed
     }
     state.depth_m = std::max(0.0, -next);
     state.domain = domain_at_depth(state.depth_m);
-    if (state.domain != OperatingDomain::Periscope) state.em_mast_deployed = false;
+    if (state.domain != OperatingDomain::Periscope) state.em_mast_deployed = state.snorkel_deployed = false;
 }
 
 inline constexpr double TORPEDO_RUN_DEPTH_M = 20.0; // Provisional.

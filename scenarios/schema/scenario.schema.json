@@ -764,6 +764,16 @@
           "em_mast_deployed": {
             "type": "boolean"
           },
+          "battery_pct": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Diesel submarines: charge at the start (GR-037). Omit for full."
+          },
+          "snorkeling": {
+            "type": "boolean",
+            "description": "Diesel submarines at periscope depth (GR-037)."
+          },
           "game_horizon_category": {
             "type": "string"
           },

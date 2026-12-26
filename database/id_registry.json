@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000093,
+  "next_id": 999000096,
   "allocated": [
     {
       "id": 999000000,
@@ -656,6 +656,27 @@
       "entity_type": "ship",
       "path": "database/ships/type_052d_luyang_iii.json",
       "name": "DDG Type 052D [Luyang III, 2014]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000093,
+      "entity_type": "sensor",
+      "path": "database/sensors/mgk_400_rubikon.json",
+      "name": "MGK-400 Rubikon",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000094,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000094_53_65k.json",
+      "name": "53-65K",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000095,
+      "entity_type": "ship",
+      "path": "database/ships/kilo_project_877.json",
+      "name": "PL Project 877 Paltus [Kilo]",
       "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
     }
   ]
