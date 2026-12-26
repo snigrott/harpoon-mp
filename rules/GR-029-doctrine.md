@@ -56,7 +56,7 @@ first, then the closest.
 - [Automatic classification](GR-028-automatic-classification.md) marks missiles and whoever fires at us.
 - `relations` in a scenario says how a side regards another. A ship gets that label
   once it has been identified, by eye or by sonar. Without `relations`, an identified
-  ship stays UNKNOWN.
+  ship stays UNKNOWN. Identifying a ship also corrects a wrong automatic guess.
 - The player can mark any contact, and that label stands.
 
 ## In scenarios

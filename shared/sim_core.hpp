@@ -4643,7 +4643,7 @@ private:
                 if (!contact.platform_identified || contact.automatic.identity_assessed || !target) continue;
                 contact.automatic.identity_assessed = true;
                 const auto view = views->second.find(target->side);
-                if (view == views->second.end() || contact.affiliation != ContactAffiliation::Unknown) continue;
+                if (view == views->second.end() || contact.affiliation_manually_assigned || contact.affiliation == view->second) continue;
                 contact.affiliation = view->second;
                 const std::string message = std::string("AFFILIATION [") + side_str(side) + "]: " +
                     contact_designators.format(contact.contact_type, contact.track_number) + " assessed " +

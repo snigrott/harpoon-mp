@@ -35,7 +35,8 @@ us: it is probably a SAM.
 
 A contact becomes HOSTILE when it is the only one that fits:
 
-- a VAMPIRE was first plotted within about 3 to 5 nm of it, as soon as it was detected; or
+- a VAMPIRE was first plotted within about 3 to 5 nm of it, as soon as it was detected, and it
+  lies far enough back along the missile's course; or
 - its launch flash was seen and the VAMPIRE came from its direction; or
 - it was seen firing within 45 seconds of shells landing on or near our unit.
 

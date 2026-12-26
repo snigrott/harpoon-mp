@@ -6151,6 +6151,18 @@ int main() {
             }
             check(keys.size() == DOCTRINE_FIELDS);
         }
+        { // GR-028: a merchant ahead of a missile's first plot did not fire it.
+            SideContact missile, ship;
+            missile.velocity_y = 600.0 / 3600.0; // North.
+            missile.automatic.origin_sigma_nm = 0.1; ship.uncertainty_major_nm = 0.1;
+            ship.estimated_y_nm = -2.0; check(game_auto_classification::distance_to_launch_nm(missile, ship) < 0.01);
+            ship.estimated_y_nm = 0.1; check(game_auto_classification::distance_to_launch_nm(missile, ship) < 0.2); // Within the error.
+            ship.estimated_y_nm = 2.0; check(std::isinf(game_auto_classification::distance_to_launch_nm(missile, ship)));
+            // Heard 12 seconds, or 2 nm, before the first plot.
+            missile.created_sec = 100.0; missile.automatic.origin_sec = 112.0;
+            ship.estimated_y_nm = -1.0; check(std::isinf(game_auto_classification::distance_to_launch_nm(missile, ship)));
+            ship.estimated_y_nm = -2.5; check(game_auto_classification::distance_to_launch_nm(missile, ship) < 0.01);
+        }
         { // GR-029: sides, units, orders and scenarios.
             auto scenario = base;
             scenario["units"][0]["ship_id"] = 1769; scenario["units"][1]["ship_id"] = 130;
@@ -6187,6 +6199,15 @@ int main() {
             contacts.at(enemy).affiliation = ContactAffiliation::Unknown;
             sim.tick(1.0);
             check(contacts.at(enemy).affiliation == ContactAffiliation::Unknown);
+            // Identifying a ship corrects a wrong guess, but not the player.
+            for (const bool manual : {false, true}) {
+                contacts.at(enemy).automatic.identity_assessed = false;
+                contacts.at(enemy).affiliation = ContactAffiliation::Neutral;
+                contacts.at(enemy).affiliation_manually_assigned = manual;
+                contacts.at(enemy).platform_identified = true;
+                sim.tick(1.0);
+                check(contacts.at(enemy).affiliation == (manual ? ContactAffiliation::Neutral : ContactAffiliation::Hostile));
+            }
             contacts.clear();
             const uint32_t chaff = doctrine_bit(DoctrineField::ChaffReserve), ships = doctrine_bit(DoctrineField::WeaponsSurface);
             const double heading = perry.heading_deg;
