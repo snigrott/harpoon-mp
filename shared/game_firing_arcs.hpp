@@ -107,6 +107,7 @@ struct Mount {
     Sectors arc = ALL; // Includes any turn after launch.
     int rounds = 0;    // Its share of the ammunition.
     bool wrecked = false;
+    Sectors launcher = ALL; // Where it points, without any turn.
 };
 
 } // namespace game_firing_arcs

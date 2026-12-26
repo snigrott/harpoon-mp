@@ -7,6 +7,7 @@
 #include "game_strategy.hpp"
 #include "StaffPicture.hpp"
 #include "game_route.hpp"
+#include "game_weapon_path.hpp"
 #include "Theme.hpp"
 
 #include <QPainter>
@@ -164,6 +165,7 @@ void TacticalPlotWidget::setControlledId(uint64_t id) {
         setTool(MapTool::Select);
     }
     if (leftDrag_ == LeftDrag::MayBend || leftDrag_ == LeftDrag::Bending) leftDrag_ = LeftDrag::None;
+    hideWeaponPath();
     controlledId_ = id;
     update();
 }
@@ -178,6 +180,7 @@ void TacticalPlotWidget::setDebugView(bool enabled) {
     debugView_ = enabled;
     leftDrag_ = LeftDrag::None;
     draft_.reset();
+    hideWeaponPath();
     if (tool_ == MapTool::PlotCourse) setTool(MapTool::Select);
     haveDebugTruth_ = false;
     debugTruth_ = SnapshotPacket{};
@@ -955,6 +958,17 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
             e->accept();
             return;
         }
+        if (tool_ == MapTool::PlotPath) {
+            if (weaponPlot_ && hitTest(e->position()) != weaponPlot_->target) {
+                const QPointF world = screenToWorld(e->position());
+                weaponPath_.x_nm[weaponPath_.count] = static_cast<float>(world.x());
+                weaponPath_.y_nm[weaponPath_.count++] = static_cast<float>(world.y());
+                if (weaponPath_.count < std::min<int>(weaponPlot_->points, MAX_WEAPON_POINTS)) { update(); e->accept(); return; }
+            }
+            setTool(MapTool::Select); // The target is the end of it, and so is the last point it can take.
+            e->accept();
+            return;
+        }
         if (tool_ == MapTool::PickPoint) {
             const QPointF world = screenToWorld(e->position());
             setTool(MapTool::Select);
@@ -1081,7 +1095,28 @@ void TacticalPlotWidget::startRoute(const RoutePacket& base) {
     setTool(MapTool::PlotCourse);
 }
 
+void TacticalPlotWidget::plotWeaponPath(const WeaponPlot& plot) {
+    if (debugView_ || plot.points <= 0) return;
+    if (tool_ != MapTool::Select) setTool(MapTool::Select);
+    weaponPlot_ = plot;
+    weaponPath_ = {};
+    setTool(MapTool::PlotPath);
+}
+void TacticalPlotWidget::showWeaponPath(const WeaponPlot& plot, const WeaponPath& path) {
+    if (tool_ == MapTool::PlotPath) return;
+    weaponPlot_ = plot;
+    weaponPath_ = path;
+    update();
+}
+void TacticalPlotWidget::hideWeaponPath() {
+    weaponPlot_.reset(); // First: leaving the tool then gives no path.
+    weaponPath_ = {};
+    if (tool_ == MapTool::PlotPath) setTool(MapTool::Select);
+    update();
+}
+
 void TacticalPlotWidget::undoRoutePoint() {
+    if (tool_ == MapTool::PlotPath && weaponPath_.count > 0) --weaponPath_.count;
     if (draft_ && draft_->count > draftKept_) game_route::erase(*draft_, draft_->count - 1u);
     update();
 }
@@ -1125,7 +1160,7 @@ TacticalPlotWidget::RouteHit TacticalPlotWidget::routeHit(const QPointF& at) con
 bool TacticalPlotWidget::event(QEvent* e) {
     if (e->type() == QEvent::ShortcutOverride) {
         const int key = static_cast<QKeyEvent*>(e)->key();
-        if ((tool_ == MapTool::PlotCourse && (key == Qt::Key_Backspace || key == Qt::Key_Return || key == Qt::Key_Enter)) ||
+        if (((tool_ == MapTool::PlotCourse || tool_ == MapTool::PlotPath) && (key == Qt::Key_Backspace || key == Qt::Key_Return || key == Qt::Key_Enter)) ||
             (key == Qt::Key_Delete && pointerInside_ && routeHit(cursor_).point >= 0)) {
             e->accept();
             return true;
@@ -1135,8 +1170,9 @@ bool TacticalPlotWidget::event(QEvent* e) {
 }
 
 void TacticalPlotWidget::keyPressEvent(QKeyEvent* e) {
-    if (tool_ == MapTool::PlotCourse && e->key() == Qt::Key_Backspace) return undoRoutePoint();
-    if (tool_ == MapTool::PlotCourse && (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter)) return setTool(MapTool::Select);
+    const bool drawing = tool_ == MapTool::PlotCourse || tool_ == MapTool::PlotPath;
+    if (drawing && e->key() == Qt::Key_Backspace) return undoRoutePoint();
+    if (drawing && (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter)) return setTool(MapTool::Select);
     if (e->key() == Qt::Key_Delete && pointerInside_)
         if (const int point = routeHit(cursor_).point; point >= 0) {
             RoutePacket route = game_route::from_track(*commandedUnit());
@@ -1149,7 +1185,7 @@ void TacticalPlotWidget::keyPressEvent(QKeyEvent* e) {
 }
 
 void TacticalPlotWidget::mouseDoubleClickEvent(QMouseEvent* e) {
-    if (e->button() == Qt::LeftButton && tool_ == MapTool::PlotCourse && !overviewRect().contains(e->position())) {
+    if (e->button() == Qt::LeftButton && (tool_ == MapTool::PlotCourse || tool_ == MapTool::PlotPath) && !overviewRect().contains(e->position())) {
         setTool(MapTool::Select); // The first of the two clicks has set the last point.
         e->accept();
         return;
@@ -1325,11 +1361,16 @@ void TacticalPlotWidget::setTool(MapTool tool) {
         setCursor(Qt::CrossCursor);
         cursor_ = mapFromGlobal(QCursor::pos());
     }
-    const bool changed = tool_ != tool;
+    const bool changed = tool_ != tool, plotted = changed && tool_ == MapTool::PlotPath && weaponPlot_;
     tool_ = tool;
     if (changed) emit toolChanged(tool);
     if (tool != MapTool::PlotCourse)
         if (const auto drawn = std::exchange(draft_, std::nullopt); drawn && drawn->count > draftKept_) emit routePlotted(*drawn);
+    if (plotted) {
+        const WeaponPath path = std::exchange(weaponPath_, {});
+        weaponPlot_.reset();
+        emit weaponPathPlotted(path);
+    }
     update();
 }
 
@@ -1472,8 +1513,49 @@ void TacticalPlotWidget::drawRoutes(QPainter& p) {
     p.restore();
 }
 
+// From the weapon's launcher over its waypoints to the target, or to the pointer first
+// while it is drawn. In the warning color when the weapon could not do it.
+void TacticalPlotWidget::drawWeaponPath(QPainter& p) {
+    if (!weaponPlot_) return;
+    const auto from = trackPosition(weaponPlot_->from), target = trackPosition(weaponPlot_->target);
+    if (!from || !target) return;
+    WeaponPath path = weaponPath_;
+    const bool drawing = tool_ == MapTool::PlotPath;
+    if (drawing && hitTest(cursor_) != weaponPlot_->target && path.count < MAX_WEAPON_POINTS) {
+        const QPointF world = screenToWorld(cursor_);
+        path.x_nm[path.count] = static_cast<float>(world.x()); path.y_nm[path.count++] = static_cast<float>(world.y());
+    }
+    const auto shape = game_weapon_path::measure(path, from->x(), from->y(), target->x(), target->y());
+    const std::string problem = game_weapon_path::problem(path, shape, weaponPlot_->points, weaponPlot_->range_nm, weaponPlot_->sharpest_deg);
+    const QColor ink = problem.empty() ? ToolInk : theme::current().warning;
+    QPolygonF line;
+    line << worldToScreen(static_cast<float>(from->x()), static_cast<float>(from->y()));
+    for (size_t i = 0; i < path.count; ++i) line << worldToScreen(path.x_nm[i], path.y_nm[i]);
+    line << worldToScreen(static_cast<float>(target->x()), static_cast<float>(target->y()));
+    p.setBrush(Qt::NoBrush);
+    p.setPen(QPen(QColor(0, 0, 0, 170), 3.5));
+    p.drawPolyline(line);
+    p.setPen(QPen(ink, 1.5, Qt::DashLine));
+    p.drawPolyline(line);
+    p.setPen(QPen(ink, 1.5));
+    const QFontMetricsF metrics(p.font());
+    const auto text = [&](const QPointF& at, const QString& words) {
+        QRectF box(at + QPointF(12, 10), QSizeF(metrics.horizontalAdvance(words) + 12, metrics.height() + 4));
+        if (box.right() > width() - 4) box.moveRight(at.x() - 12);
+        p.fillRect(box, QColor(0, 0, 0, 185));
+        p.drawText(box, Qt::AlignCenter, words);
+    };
+    for (int i = 0; i < weaponPath_.count; ++i) { p.drawEllipse(line[i + 1], 4.0, 4.0); text(line[i + 1], QString::number(i + 1)); }
+    if (!drawing) return;
+    QString words = QString("%1 nm to the target").arg(shape.length_nm, 0, 'f', 1);
+    if (weaponPlot_->range_nm > 0.0) words += QString(", range %1").arg(weaponPlot_->range_nm, 0, 'f', 0);
+    if (!problem.empty()) words = QString::fromStdString("It " + problem);
+    text(cursor_, words);
+}
+
 void TacticalPlotWidget::drawTools(QPainter& p) {
     p.save();
+    drawWeaponPath(p);
     const auto describe = [](const QPointF& from, const QPointF& to) {
         const auto line = staff::range_bearing(from.x(), from.y(), to.x(), to.y());
         return QString("%1°   %2 nm").arg(staff::orderable_course(line.bearing_deg), 5, 'f', 1, QChar('0'))

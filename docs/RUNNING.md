@@ -121,6 +121,13 @@ To change a route, drag a waypoint, or drag the line between two to add one. Poi
 
 To set only a heading, drag from the ship as before.
 
+**Weapon paths** ([GR-047](../rules/GR-047-weapon-paths.md)) are optional; choose a target and fire as always to send a weapon straight there. For a Harpoon IC, a YJ-83 or a wire-guided torpedo, the Engage window also has:
+
+- **Path > Plot on Map:** click where the weapon is to turn, then the target. The line turns red and says why when the weapon could not do it. The window comes back with the path; nothing is fired before **Fire**.
+- **Seeker on:** automatic, at a waypoint, or a distance before the target.
+
+While a torpedo is on its wire, right-click it and choose **Plot New Path**.
+
 Staff messages report new contacts, missiles, damage, weapon impacts and refused orders without pausing the game. Choose which ones appear, and turn on sound, under **Panels > Staff Messages**. The event log still records every message.
 
 ## Browser gateway
