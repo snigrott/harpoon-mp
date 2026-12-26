@@ -211,7 +211,7 @@ struct Entity {
     game_air_operations::Load load = game_air_operations::Load::None;
     game_air_operations::Host host;   // GR-050. Ships and bases that take aircraft.
     bool land_base = false;           // GR-052.
-    bool popup = false, popped = false; // GR-051. Missiles; their waypoints are in route.
+    bool popup = false, popped = false; // GR-051. Missiles.
     bool air_operations_out() const { return !host.fitted() || !alive || damage.power_out || damage.abandoned() || massive_damage() || runways_out(); }
     bool runways_out() const { return land_base && dp * 2 <= max_dp; } // PROVISIONAL.
     double course_made_good_deg() const { return astern ? std::fmod(heading_deg + 180.0, 360.0) : heading_deg; }
@@ -3934,7 +3934,7 @@ public:
 
     bool launch_single_missile(Entity& ship, Entity& enemy,
                                 WeaponInventoryItem& weapon, bool auto_triggered,
-                                TorpedoSpeed speed_order = TorpedoSpeed::Automatic, const CommandPacket* planned = nullptr) {
+                                TorpedoSpeed speed_order = TorpedoSpeed::Automatic) {
         if (ship.cannot_fire() || weapon.mounts_left <= 0) {
             if (!auto_triggered) reject_out_of_action(ship, weapon);
             return false;
@@ -4017,29 +4017,12 @@ public:
         }
         const MissileSeekerRuntime seeker = game_missile_guidance::seeker_from_catalogue(
             weapon.catalogue_attributes, weapon.max_range_nm);
-        const bool finds_by_itself = game_missile_guidance::has_modelled_seeker(seeker);
         const auto reject = [&](const std::string& why) {
             log_event("LAUNCH REJECTED: [%s] %s %s", side_str(ship.side), weapon.name.c_str(), why.c_str());
             side_weapon_event(ship.side, "LAUNCH REJECTED: " + weapon.name + " " + why);
             return false;
         };
-        if (enemy.land_base && finds_by_itself) return reject("has a seeker that only finds ships");
-        if (!bearing_only && finds_by_itself)
-            std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(
-                ship.x_nm, ship.y_nm, contact->estimated_x_nm, contact->estimated_y_nm,
-                contact->motion_known, contact->estimated_heading_deg,
-                contact->estimated_speed_kts, weapon.speed_kts);
-        // GR-051: what was planned for the flight.
-        game_missile_flight::Points legs;
-        const auto pop_up = game_missile_flight::pop_up(weapon.catalogue_attributes);
-        if (planned && planned->missile_points) {
-            for (size_t i = 0; i < planned->missile_points; ++i) legs.emplace_back(planned->missile_x_nm[i], planned->missile_y_nm[i]);
-            if (bearing_only) return reject("needs a position for a flight with waypoints");
-            const double to_x = finds_by_itself ? solution.aim_x_nm : contact->estimated_x_nm, to_y = finds_by_itself ? solution.aim_y_nm : contact->estimated_y_nm;
-            if (const auto why = game_missile_flight::problem(ship.x_nm, ship.y_nm, legs, to_x, to_y,
-                    game_missile_flight::waypoints(weapon.catalogue_attributes), weapon.max_range_nm); !why.empty()) return reject(why);
-        }
-        if (planned && planned->missile_popup && pop_up == game_missile_flight::PopUp::None) return reject("cannot make a pop-up attack");
+        if (enemy.land_base && game_missile_guidance::has_modelled_seeker(seeker)) return reject("has a seeker that only finds ships");
         if (weapon.director_required) mark_director_guiding(ship, weapon.director_roles, d);
         ship.show_flash(3, sim_time);
         if (ship.is_submarine) ship.make_launch_noise(6, sim_time); // A missile motor is Loud.
@@ -4075,9 +4058,7 @@ public:
         missile.missile_initial_fuel_nm = missile.fuel_remaining_nm;
         missile.missile_launcher_id = ship.id;
         missile.fired_at_id = enemy.id;
-        missile.popup = pop_up == game_missile_flight::PopUp::Always || (planned && planned->missile_popup);
-        for (const auto& [x, y] : legs) missile.route.push_back({x, y, {}});
-        if (finds_by_itself) {
+        if (game_missile_guidance::has_modelled_seeker(missile.missile_seeker)) {
             // The missile takes the launch solution, never the target entity.
             missile.missile_guidance = MissileGuidance::Midcourse;
             missile.missile_enable_distance_nm = std::max(2.0, weapon.min_range_nm);
@@ -4086,19 +4067,22 @@ public:
                 ? *weapon.terminal_altitude_m
                 : game_horizon_catalog.height_m(GameHorizonCategory::VeryLow);
             if (!bearing_only) {
+                std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(
+                    ship.x_nm, ship.y_nm, contact->estimated_x_nm, contact->estimated_y_nm,
+                    contact->motion_known, contact->estimated_heading_deg,
+                    contact->estimated_speed_kts, weapon.speed_kts);
                 solution.sigma_nm = contact->uncertainty_major_nm;
                 solution.bearing_deg = std::fmod(std::atan2(solution.aim_x_nm - ship.x_nm,
                     solution.aim_y_nm - ship.y_nm) / game_esm::rad + 360.0, 360.0);
             }
             missile.missile_launch = solution;
             missile.heading_deg = solution.bearing_deg;
-            missile.update_missile_seeker_emission(!legs.empty() ? std::numeric_limits<double>::infinity() : game_missile_guidance::activation_distance(
+            missile.update_missile_seeker_emission(game_missile_guidance::activation_distance(
                 solution, missile.x_nm, missile.y_nm, 0.0, missile.missile_enable_distance_nm));
         } else {
             missile.target_id = enemy.id;
             missile.update_missile_seeker_emission(d);
         }
-        if (!legs.empty()) missile.heading_deg = heading_to(missile, legs.front().first, legs.front().second);
         entities.push_back(missile);
         if (bearing_only) {
             log_event("LAUNCH: [%s] %s fired #%u %s down bearing %03.0f at #%u %s (bearing-only, Ammo left: %d)",
@@ -4867,12 +4851,11 @@ private:
             cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ram > 1 ||
             cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && !std::isfinite(cmd.follow_nm)) || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
             static_cast<unsigned>(cmd.torpedo_speed) > 2 || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
-            static_cast<unsigned>(cmd.air_order) > 4 || cmd.accept_risk > 1 || cmd.missile_popup > 1 || cmd.missile_points > MAX_MISSILE_POINTS ||
+            static_cast<unsigned>(cmd.air_order) > 4 || cmd.accept_risk > 1 || 
             static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
             (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
         if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
         if (cmd.torpedo_id) { order_torpedo_speed(side, cmd); return nullptr; }
-        for (size_t i = 0; i < cmd.missile_points; ++i) if (!std::isfinite(cmd.missile_x_nm[i]) || !std::isfinite(cmd.missile_y_nm[i])) return nullptr;
         if (cmd.air_order != AirOrder::None) { order_aircraft(side, cmd); return nullptr; }
         Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
         if (!ship || !ship->alive || ship->is_missile || ship->side != side) return nullptr;
@@ -5177,7 +5160,7 @@ private:
                     log_event("LAUNCH REJECTED: [%s] %s out of range",
                               side_str(side), selected->name.c_str());
                 } else {
-                    launch_single_missile(*ship, *target, *selected, false, TorpedoSpeed::Automatic, &cmd);
+                    launch_single_missile(*ship, *target, *selected, false);
                 }
             } else {
                 log_event("WEAPON RELEASE REJECTED: [%s] selected inventory item has no employment model",
@@ -5218,17 +5201,12 @@ private:
             if (!missile.alive) return;
         }
 
-        if (missile.missile_guidance == MissileGuidance::Terminal) missile.route.clear();
         // Inertial flight to the aim point, or along the launch bearing.
-        if (missile.route.empty() && missile.missile_guidance != MissileGuidance::Terminal &&
+        if (missile.missile_guidance != MissileGuidance::Terminal &&
             !launch.bearing_only && !launch.aim_reached) {
             const double dx = launch.aim_x_nm - missile.x_nm, dy = launch.aim_y_nm - missile.y_nm;
-            const double course = std::fmod(std::atan2(dx, dy) / game_esm::rad + 360.0, 360.0);
-            // After its last waypoint it may still be turning when it passes the aim point.
-            if (std::hypot(dx, dy) <= missile.speed_kts * dt_sec / 3600.0 ||
-                (missile.missile_guidance == MissileGuidance::Search && std::hypot(dx, dy) < 1.0 && std::abs(std::remainder(course - missile.heading_deg, 360.0)) > 90.0))
-                launch.aim_reached = true;
-            else missile.heading_deg = game_flight::turn_towards(missile.heading_deg, course, game_missile_flight::turn_rate(missile.speed_kts) * dt_sec);
+            if (std::hypot(dx, dy) <= missile.speed_kts * dt_sec / 3600.0) launch.aim_reached = true;
+            else missile.heading_deg = std::fmod(std::atan2(dx, dy) / game_esm::rad + 360.0, 360.0);
         }
 
         game_sensor_availability::schedule_scan(seeker, missile.missile_seeker_emitting, sim_time);
@@ -5454,16 +5432,12 @@ public:
                 continue;
             }
 
-            fly_missile_leg(e, dt_sec);
             if (e.missile_guidance != MissileGuidance::Direct) steer_seeker_missile(e, dt_sec);
             if (!e.alive) continue;
-            const bool on_legs = !e.route.empty();
             Entity* tgt = e.missile_guidance == MissileGuidance::Direct ||
                 e.missile_guidance == MissileGuidance::Terminal ? find_by_id(e.target_id) : nullptr;
-            if (!on_legs) mind_popup(e, tgt);
-            if (on_legs) {
-                tgt = nullptr;
-            } else if (tgt || e.missile_guidance == MissileGuidance::Direct) {
+            mind_popup(e, tgt);
+            if (tgt || e.missile_guidance == MissileGuidance::Direct) {
                 if (!tgt || !tgt->alive) {
                     log_event("MISSILE SELF-DESTRUCT: %s lost target", e.name);
                     e.alive = false;
@@ -5574,7 +5548,7 @@ public:
                 e.missile_distance_travelled_nm += dist_nm;
                 const Entity* seeker_target = find_by_id(e.target_id);
                 if (e.missile_guidance != MissileGuidance::Direct) {
-                    e.update_missile_seeker_emission(on_legs ? std::numeric_limits<double>::infinity() : game_missile_guidance::activation_distance(
+                    e.update_missile_seeker_emission(game_missile_guidance::activation_distance(
                         e.missile_launch, e.x_nm, e.y_nm, e.missile_distance_travelled_nm,
                         e.missile_enable_distance_nm));
                 } else if (seeker_target && seeker_target->alive) {
@@ -5901,14 +5875,9 @@ private:
                     const auto& launch = e.missile_launch;
                     const bool inertial = e.missile_guidance == MissileGuidance::Midcourse ||
                         e.missile_guidance == MissileGuidance::Search;
-                    for (const auto& leg : e.route) { // GR-051.
-                        if (t.route_count == MAX_ROUTE_POINTS) break;
-                        t.route_x_nm[t.route_count] = static_cast<float>(leg.x_nm);
-                        t.route_y_nm[t.route_count++] = static_cast<float>(leg.y_nm);
-                    }
                     if (inertial && !launch.bearing_only && !launch.aim_reached) {
-                        t.missile_estimated_impact_sec = static_cast<float>(game_missile_flight::length_nm(e.x_nm, e.y_nm,
-                            legs_of(e), launch.aim_x_nm, launch.aim_y_nm) / e.speed_kts * 3600.0);
+                        t.missile_estimated_impact_sec = static_cast<float>(std::hypot(
+                            launch.aim_x_nm - e.x_nm, launch.aim_y_nm - e.y_nm) / e.speed_kts * 3600.0);
                     } else if (const Entity* target = inertial ? nullptr : find_by_id(e.target_id);
                                target && target->alive) {
                         // A seeker sees its target. A SAM goes where the side's track is.
@@ -6027,7 +5996,6 @@ private:
                         const auto reach = weapon_reach(e, item);
                         w.reach_nm = static_cast<float>(reach.nm);
                         w.limit = reach.limit;
-                        w.waypoints = static_cast<uint8_t>(game_missile_flight::waypoints(item.catalogue_attributes));
                         w.popup = static_cast<uint8_t>(game_missile_flight::pop_up(item.catalogue_attributes));
                         w.arc = item.arc_now(item.category == WeaponInventoryCategory::Gun ? std::max(1, item.rounds_per_salvo) : 1);
                         w.speed_kts = static_cast<float>(item.speed_kts);

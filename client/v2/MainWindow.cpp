@@ -1,7 +1,6 @@
 #include "MainWindow.hpp"
 #include "RouteEditor.hpp"
 #include "AirOperationsWindow.hpp"
-#include "game_missile_flight.hpp"
 #include "game_unmanned.hpp"
 #include "Theme.hpp"
 #include "PanelSection.hpp"
@@ -612,20 +611,12 @@ void MainWindow::buildInterface() {
         }
     });
     connect(plot_, &TacticalPlotWidget::toolChanged, this, [this](MapTool tool) {
-        toolLabel_->setText(tool == MapTool::PlotCourse && planning_ ? "MISSILE ROUTE: click each waypoint, Backspace takes one back. Double-click, right-click or Enter to finish"
-            : tool == MapTool::PlotCourse ? "DRAW ROUTE: click each waypoint, Backspace takes one back. Double-click, right-click, Enter or Esc to finish"
+        toolLabel_->setText(tool == MapTool::PlotCourse ? "DRAW ROUTE: click each waypoint, Backspace takes one back. Double-click, right-click, Enter or Esc to finish"
             : tool == MapTool::Measure ? "MEASURE: click start and end, Esc to cancel" : QString());
         toolLabel_->setVisible(tool != MapTool::Select);
     });
     connect(plot_, &TacticalPlotWidget::coursePlotted, this, &MainWindow::orderCourseTo);
     connect(plot_, &TacticalPlotWidget::routePlotted, this, &MainWindow::sendRoute);
-    connect(plot_, &TacticalPlotWidget::missilePlanned, this, [this](const RoutePacket& drawn) {
-        auto plan = std::exchange(planning_, std::nullopt);
-        if (!plan) return;
-        plan->points.clear();
-        for (size_t i = 0; i < drawn.count; ++i) plan->points.emplace_back(drawn.x_nm[i], drawn.y_nm[i]);
-        engage(plan);
-    }, Qt::QueuedConnection);
     // Queued: a dialog must not open inside the map's mouse event.
     connect(plot_, &TacticalPlotWidget::waypointActivated, this, [this](int index) {
         const TrackState* own = canCommand() ? findTrack(controlledId_) : nullptr;
@@ -1742,7 +1733,6 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     const auto computer = std::exchange(pendingComputer_, SwitchOrder::Preserve);
     const auto torpedoSpeed = std::exchange(pendingTorpedoSpeed_, TorpedoSpeed::Automatic);
     const auto torpedoId = std::exchange(pendingTorpedoId_, 0u);
-    const auto plan = std::exchange(pendingPlan_, std::nullopt);
     const auto snorkel = std::exchange(pendingSnorkel_, MastOrder::Preserve);
     const auto linkJammer = std::exchange(pendingLinkJammer_, SwitchOrder::Preserve);
     if (debugView_) return;
@@ -1777,14 +1767,6 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     }
     command.torpedo_speed = torpedoSpeed;
     command.torpedo_id = torpedoId;
-    if (plan) {
-        command.missile_popup = plan->popup ? 1 : 0;
-        for (const QPointF& at : plan->points) {
-            if (command.missile_points == MAX_MISSILE_POINTS) break;
-            command.missile_x_nm[command.missile_points] = static_cast<float>(at.x());
-            command.missile_y_nm[command.missile_points++] = static_cast<float>(at.y());
-        }
-    }
     command.snorkel_order = snorkel;
     command.link_jammer_order = linkJammer;
     command.target_contact_handle = targetHandle;
@@ -2829,12 +2811,10 @@ void MainWindow::stepSelection(int step, bool ownUnits) {
     plot_->ensureTrackVisible(id);
 }
 
-void MainWindow::allocateWeapons() { engage(std::nullopt); }
-
-void MainWindow::engage(const std::optional<MissilePlan>& plan) {
+void MainWindow::allocateWeapons() {
     if (!canCommand()) return;
-    const uint64_t targetId = plan ? plan->target : selectedId_;
-    const uint32_t shooterId = plan ? plan->shooter : controlledId_;
+    const uint64_t targetId = selectedId_;
+    const uint32_t shooterId = controlledId_;
     const TrackState* own = findTrack(shooterId);
     const TrackState* target = findTrack(targetId);
     if (!own || !target || target->solution == ContactSolution::Exact) {
@@ -2860,22 +2840,6 @@ void MainWindow::engage(const std::optional<MissilePlan>& plan) {
     torpedoSpeed->addItem("Fast, short range", static_cast<int>(TorpedoSpeed::Fast));
     torpedoSpeed->setToolTip("Automatic runs fast when the target is well within that range. Every torpedo speeds up once it finds a target.");
     form->addRow("Torpedo speed", torpedoSpeed);
-    // GR-051.
-    std::vector<QPointF> points = plan ? plan->points : std::vector<QPointF>{};
-    auto* flightPath = new QWidget(&dialog);
-    auto* pathLayout = new QHBoxLayout(flightPath);
-    pathLayout->setContentsMargins(0, 0, 0, 0);
-    auto* pathText = new QLabel(flightPath);
-    auto* onMap = new QPushButton("Plan on Map…", flightPath);
-    onMap->setToolTip("Sets the points where the missile changes course before it turns to the target.");
-    onMap->setAutoDefault(false);
-    pathLayout->addWidget(pathText, 1);
-    pathLayout->addWidget(onMap);
-    form->addRow("Flight path", flightPath);
-    auto* popUp = new QCheckBox("Pop-up attack", &dialog);
-    popUp->setToolTip("Climbs before the target and dives onto it. Close defence then has no penalty against a sea-skimmer, and the missile gets no second chance.");
-    popUp->setChecked(plan && plan->popup);
-    form->addRow(popUp);
     form->addRow("Fire", quantity);
     form->addRow(assessment);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
@@ -2886,7 +2850,7 @@ void MainWindow::engage(const std::optional<MissilePlan>& plan) {
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
 
     const int row = weaponTable_->currentRow();
-    const QVariant chosen = plan ? QVariant(static_cast<uint>(plan->weapon)) : row >= 0 && weaponTable_->item(row, 0) ? weaponTable_->item(row, 0)->data(Qt::UserRole) : QVariant();
+    const QVariant chosen = row >= 0 && weaponTable_->item(row, 0) ? weaponTable_->item(row, 0)->data(Qt::UserRole) : QVariant();
     // Start on a weapon that can be fired now; keep the panel's choice if it can.
     const double targetRange = is_positional_display_solution(target->solution)
         ? staff::range_bearing(own->x_nm, own->y_nm, target->x_nm, target->y_nm).range_nm : 0.0;
@@ -2931,12 +2895,6 @@ void MainWindow::engage(const std::optional<MissilePlan>& plan) {
         const bool twoSpeeds = weapon && weapon->fast_range_nm > 0.0f;
         torpedoSpeed->setVisible(twoSpeeds);
         form->labelForField(torpedoSpeed)->setVisible(twoSpeeds);
-        const bool turns = weapon && weapon->waypoints > 0 && weapon->weapon_type == 1;
-        flightPath->setVisible(turns);
-        form->labelForField(flightPath)->setVisible(turns);
-        onMap->setEnabled(contact && is_positional_display_solution(contact->solution));
-        pathText->setText(points.empty() ? QString("Direct") : QString("%1 waypoint%2").arg(points.size()).arg(points.size() == 1 ? "" : "s"));
-        popUp->setVisible(weapon && weapon->popup == 1);
         const auto wantedSpeed = static_cast<TorpedoSpeed>(torpedoSpeed->currentData().toInt());
         const auto runsFast = [&](double range) {
             return twoSpeeds && (wantedSpeed == TorpedoSpeed::Fast || (wantedSpeed == TorpedoSpeed::Automatic &&
@@ -2960,16 +2918,7 @@ void MainWindow::engage(const std::optional<MissilePlan>& plan) {
                     problem = QString("Out of range: this weapon reaches %1 nm.").arg(reach, 0, 'f', 1);
                 else {
                     outlook = QString("Maximum range %1 nm.").arg(reach, 0, 'f', 1);
-                    double way = line.range_nm;
-                    if (turns && !points.empty()) {
-                        game_missile_flight::Points legs;
-                        for (const QPointF& at : points) legs.emplace_back(at.x(), at.y());
-                        way = game_missile_flight::length_nm(ship->x_nm, ship->y_nm, legs, contact->x_nm, contact->y_nm);
-                        outlook += QString(" With these waypoints it flies %1 nm.").arg(way, 0, 'f', 1);
-                        if (const auto why = game_missile_flight::problem(ship->x_nm, ship->y_nm, legs, contact->x_nm, contact->y_nm, weapon->waypoints, reach); !why.empty())
-                            problem = "This missile " + QString::fromStdString(why) + ".";
-                    }
-                    const double minutes = staff::travel_minutes(way, runsFast(line.range_nm) ? weapon->fast_speed_kts : weapon->speed_kts);
+                    const double minutes = staff::travel_minutes(line.range_nm, runsFast(line.range_nm) ? weapon->fast_speed_kts : weapon->speed_kts);
                     if (weapon->weapon_type != 2 && minutes >= 0.0)
                         outlook += QString(weapon->weapon_type == 4 ? " Run time about %1 min %2 s." : " Flight time about %1 min %2 s.").arg(static_cast<int>(minutes))
                             .arg(static_cast<int>(minutes * 60.0) % 60);
@@ -2986,30 +2935,13 @@ void MainWindow::engage(const std::optional<MissilePlan>& plan) {
         fire->setEnabled(problem.isEmpty());
     };
     refresh();
-    if (plan) quantity->setValue(plan->quantity);
-    constexpr int ToMap = 2;
-    connect(onMap, &QPushButton::clicked, &dialog, [&] { dialog.done(ToMap); });
     connect(weaponChoice, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [&](int) { refresh(); });
     connect(torpedoSpeed, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [&](int) { refresh(); });
     QTimer live;
     connect(&live, &QTimer::timeout, &dialog, [&] { refresh(); });
     live.start(250);
 
-    const int answer = dialog.exec();
-    live.stop();
-    const auto chosenWeapon = [&] { return static_cast<uint8_t>(weaponChoice->currentData().toUInt()); };
-    if (answer == ToMap) {
-        const TrackState* ship = findTrack(shooterId);
-        const TrackState* contact = findTrack(targetId);
-        size_t most = 0;
-        for (uint8_t i = 0; ship && i < ship->weapon_count; ++i) if (ship->weapons[i].weapon_id == chosenWeapon()) most = ship->weapons[i].waypoints;
-        if (!ship || !contact || !most || controlledId_ != shooterId) return;
-        planning_ = MissilePlan{shooterId, targetId, chosenWeapon(), quantity->value(), popUp->isChecked(), {}};
-        plot_->startMissile(most, QPointF(contact->x_nm, contact->y_nm));
-        plot_->setFocus();
-        return;
-    }
-    if (answer != QDialog::Accepted) return;
+    if (dialog.exec() != QDialog::Accepted) return;
     refresh();
     if (!fire->isEnabled()) {
         statusBar()->showMessage("Not fired: " + assessment->text(), 5000);
@@ -3018,8 +2950,6 @@ void MainWindow::engage(const std::optional<MissilePlan>& plan) {
     const auto weaponId = static_cast<uint8_t>(weaponChoice->currentData().toUInt());
     for (int i = 0; i < quantity->value(); ++i) {
         pendingTorpedoSpeed_ = static_cast<TorpedoSpeed>(torpedoSpeed->currentData().toInt());
-        const bool turns = !flightPath->isHidden(), climbs = !popUp->isHidden() && popUp->isChecked();
-        if (turns || climbs) pendingPlan_ = MissilePlan{shooterId, targetId, weaponId, 1, climbs, turns ? points : std::vector<QPointF>{}};
         sendCommand(1, weaponId, targetId);
     } // The server checks each round.
 }

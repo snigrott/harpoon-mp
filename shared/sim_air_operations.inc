@@ -355,24 +355,6 @@
 
     // ---- GR-051: missiles with waypoints and pop-up attacks ----
 
-    static game_missile_flight::Points legs_of(const Entity& e) {
-        game_missile_flight::Points legs;
-        for (const auto& point : e.route) legs.emplace_back(point.x_nm, point.y_nm);
-        return legs;
-    }
-
-    static void fly_missile_leg(Entity& e, double dt_sec) {
-        if (e.route.empty()) return;
-        const double rate = game_missile_flight::turn_rate(e.speed_kts);
-        const double dx = e.route.front().x_nm - e.x_nm, dy = e.route.front().y_nm - e.y_nm;
-        // It starts to turn a little early, so as not to swing wide of the next leg.
-        if (std::hypot(dx, dy) <= std::max(e.speed_kts * dt_sec / 3600.0, 0.5 * game_flight::turn_radius_nm(rate, e.speed_kts))) {
-            e.route.erase(e.route.begin());
-            if (e.route.empty()) return;
-        }
-        e.heading_deg = game_flight::turn_towards(e.heading_deg, heading_to(e, e.route.front().x_nm, e.route.front().y_nm), rate * dt_sec);
-    }
-
     // Climbs before the target and dives onto it. Meanwhile it is no sea-skimmer.
     void mind_popup(Entity& e, const Entity* target) {
         if (!e.popup) return;

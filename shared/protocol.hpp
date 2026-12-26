@@ -311,7 +311,6 @@ struct WeaponState {
     uint8_t bearing_only_launch = 0; // 1 when the weapon may be fired down a line of bearing
     float fast_speed_kts = 0.0f, fast_range_nm = 0.0f; // GR-040: two-speed torpedoes; range_nm is the slow setting.
     uint16_t arc = 0x0FFF;           // GR-036: 30-degree sectors it can fire into now, clockwise from the bow.
-    uint8_t waypoints = 0;           // GR-051: course changes it can be given before launch.
     uint8_t popup = 0;               // 1 can climb and dive at the end, 2 always does.
 };
 
@@ -329,7 +328,6 @@ enum class TorpedoSpeed : uint8_t { Automatic = 0, Slow = 1, Fast = 2 };
 // GR-050: orders about an aircraft. Return may name another base; the rest are for aircraft aboard.
 enum class AirOrder : uint8_t { None = 0, Prepare = 1, Launch = 2, StandDown = 3, Return = 4 };
 // GR-051: course changes a missile can be given before it is fired.
-inline constexpr size_t MAX_MISSILE_POINTS = 4;
 
 struct CommandPacket {
     PacketType type = PacketType::CommandOrder;
@@ -379,9 +377,6 @@ struct CommandPacket {
     AirOrder air_order = AirOrder::None; // GR-050. Such an order does nothing else.
     uint32_t base_id = 0;                // Return: where to; zero for the nearest.
     uint8_t accept_risk = 0;             // Launch: in a sea that is too high for it.
-    uint8_t missile_points = 0;          // GR-051: for the launch ordered here.
-    uint8_t missile_popup = 0;
-    float missile_x_nm[MAX_MISSILE_POINTS]{}, missile_y_nm[MAX_MISSILE_POINTS]{};
     uint8_t by_computer = 0; // Steering it by hand takes a unit back; the computer's own orders do not.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };

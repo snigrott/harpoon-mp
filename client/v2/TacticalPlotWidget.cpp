@@ -955,7 +955,7 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
             const auto position = onto && onto != controlledId_ ? trackPosition(onto) : std::nullopt;
             const QPointF world = position ? *position : screenToWorld(e->position());
             if (draft_) game_route::insert(*draft_, draft_->count, world.x(), world.y());
-            if (!draft_ || draft_->count == (missilePoints_ ? missilePoints_ : MAX_ROUTE_POINTS)) setTool(MapTool::Select);
+            if (!draft_ || draft_->count == MAX_ROUTE_POINTS) setTool(MapTool::Select);
             update();
             e->accept();
             return;
@@ -1084,13 +1084,6 @@ void TacticalPlotWidget::startRoute(const RoutePacket& base) {
     draft_->edit = base.count ? 1 : 0;
     draftKept_ = base.count;
     setTool(MapTool::PlotCourse);
-}
-
-void TacticalPlotWidget::startMissile(size_t most, const QPointF& targetNm) {
-    startRoute();
-    if (tool_ != MapTool::PlotCourse || !draft_) return;
-    missilePoints_ = std::min(most, MAX_ROUTE_POINTS);
-    missileTarget_ = targetNm;
 }
 
 void TacticalPlotWidget::undoRoutePoint() {
@@ -1340,11 +1333,8 @@ void TacticalPlotWidget::setTool(MapTool tool) {
     const bool changed = tool_ != tool;
     tool_ = tool;
     if (changed) emit toolChanged(tool);
-    if (tool != MapTool::PlotCourse) {
-        const auto drawn = std::exchange(draft_, std::nullopt);
-        if (std::exchange(missilePoints_, 0) && drawn) emit missilePlanned(*drawn);
-        else if (drawn && drawn->count > draftKept_) emit routePlotted(*drawn);
-    }
+    if (tool != MapTool::PlotCourse)
+        if (const auto drawn = std::exchange(draft_, std::nullopt); drawn && drawn->count > draftKept_) emit routePlotted(*drawn);
     update();
 }
 
@@ -1451,8 +1441,7 @@ void TacticalPlotWidget::drawRoute(QPainter& p, const TrackState& unit, const Ro
     p.setBrush(Qt::NoBrush);
     p.drawPolyline(line);
     p.setPen(QPen(ink, 1.3));
-    const bool timed = commanded && !missilePoints_;
-    const auto times = timed ? staff::route_minutes(unit, start->x(), start->y(), route) : std::vector<double>{};
+    const auto times = commanded ? staff::route_minutes(unit, start->x(), start->y(), route) : std::vector<double>{};
     for (size_t i = 0; i < route.count; ++i) {
         const QPointF at = line[static_cast<qsizetype>(i) + 1];
         const RouteOrders orders = route.orders[i];
@@ -1462,7 +1451,7 @@ void TacticalPlotWidget::drawRoute(QPainter& p, const TrackState& unit, const Ro
         if (!commanded) continue;
         QStringList lines{QString::number(i + 1)};
         const bool pointed = pointerInside_ && std::hypot(at.x() - cursor_.x(), at.y() - cursor_.y()) < 9.0;
-        if (timed && (pointed || i + 1u == route.count) && times[i] >= 0.0 && !editing_)
+        if ((pointed || i + 1u == route.count) && times[i] >= 0.0 && !editing_)
             lines[0] += QString("   in %1 h %2 min").arg(static_cast<int>(times[i]) / 60).arg(static_cast<int>(times[i]) % 60, 2, 10, QChar('0'));
         if (i == 0 && unit.route_hold_min > 0.0f) lines[0] += QString("   %1 min left here").arg(std::ceil(unit.route_hold_min), 0, 'f', 0);
         if (game_route::any(orders)) lines << QString::fromStdString(game_route::describe(orders, unit.is_aircraft != 0));
@@ -1488,14 +1477,6 @@ void TacticalPlotWidget::drawRoutes(QPainter& p) {
         drawRoute(p, unit, game_route::from_track(unit));
     }
     if (const TrackState* unit = commandedUnit(); unit && (draft_ || leftDrag_ == LeftDrag::Bending)) drawRoute(p, *unit, draft_ ? *draft_ : bent_);
-    if (const TrackState* unit = missilePoints_ && draft_ ? commandedUnit() : nullptr) {
-        const auto start = draft_->count ? std::optional(QPointF(draft_->x_nm[draft_->count - 1], draft_->y_nm[draft_->count - 1])) : trackPosition(*unit);
-        if (start) {
-            p.setPen(QPen(ToolInk, 1.3, Qt::DotLine));
-            p.drawLine(worldToScreen(static_cast<float>(start->x()), static_cast<float>(start->y())),
-                       worldToScreen(static_cast<float>(missileTarget_.x()), static_cast<float>(missileTarget_.y())));
-        }
-    }
     p.restore();
 }
 
@@ -1519,16 +1500,6 @@ void TacticalPlotWidget::drawTools(QPainter& p) {
             QString label = moving ? "Move here" : describe(*from, to);
             for (size_t i = 0; i < snapshot_.track_count && !moving; ++i) {
                 if (snapshot_.tracks[i].id != controlledId_) continue;
-                if (missilePoints_ && ship) { // The whole way of the missile, on to its target.
-                    double way = std::hypot(to.x() - from->x(), to.y() - from->y()) + std::hypot(missileTarget_.x() - to.x(), missileTarget_.y() - to.y());
-                    QPointF at = *ship;
-                    for (size_t k = 0; draft_ && k < draft_->count; ++k) {
-                        way += std::hypot(draft_->x_nm[k] - at.x(), draft_->y_nm[k] - at.y());
-                        at = QPointF(draft_->x_nm[k], draft_->y_nm[k]);
-                    }
-                    label += QString("   total %1 nm").arg(way, 0, 'f', 1);
-                    break;
-                }
                 double minutes = staff::travel_minutes(
                     std::hypot(to.x() - from->x(), to.y() - from->y()), snapshot_.tracks[i].speed_kts);
                 if (continued) { // The whole way, at the speeds planned.
