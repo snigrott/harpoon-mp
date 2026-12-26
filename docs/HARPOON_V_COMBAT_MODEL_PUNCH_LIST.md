@@ -604,7 +604,7 @@ A single Perry Phalanx successfully serviced a sequence of P-500s with no mount-
 
 ## Doctrine / formation-defense TODO
 
-Do not implement until the current contact/ESM debugging is complete:
+Side and unit doctrine is in place ([GR-029](../rules/GR-029-doctrine.md)). Still to do:
 
 - Add explicit SELF DEFENSE / FORMATION DEFENSE / AREA DEFENSE behavior.
 - Formation defense should permit an escort to engage a hostile missile threatening another friendly unit when the missile enters the escort's valid weapon engagement envelope.

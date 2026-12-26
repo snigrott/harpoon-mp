@@ -71,4 +71,4 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
   records that use them.
 - Values marked `estimated`, `calculated` or PROVISIONAL are this project's own.
 - [*Multi-Agent Simulation of Human Behavior in Naval Air Defense*](https://hdl.handle.net/10945/36571), Sharif H. Calfee and Neil C. Rowe, Naval Postgraduate School, 2004: the idea of scoring course, speed and height in [GR-028](rules/GR-028-automatic-classification.md). No figures were copied.
-- [*Command: Modern Operations* manual](https://ftp.matrixgames.com/pub/CommandModernOperations/CMO%20manual%20EBOOK.pdf): how contact status and side postures work, for comparison in GR-028.
+- [*Command: Modern Operations* manual](https://ftp.matrixgames.com/pub/CommandModernOperations/CMO%20manual%20EBOOK.pdf): how contact status and side postures work, for comparison in GR-028, and the model for [GR-029](rules/GR-029-doctrine.md).

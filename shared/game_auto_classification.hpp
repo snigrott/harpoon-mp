@@ -1,5 +1,6 @@
 #pragma once
 
+#include <limits>
 #include "game_esm.hpp"
 #include "protocol.hpp"
 #include <algorithm>
@@ -38,6 +39,8 @@ inline std::string domain_of(const std::string& type) { return is_missile(type) 
 // Kept with the side's track.
 struct Memory {
     bool missile = false, vampire = false;
+    bool shooter_wanted = false;   // Waits until the missile's course is known.
+    bool identity_assessed = false; // Label from relations between sides, given once.
     bool hostile_assessed = false; // Once only, so a player's later choice stands.
     double closing_since_sec = -1.0;
     double origin_x_nm = 0.0, origin_y_nm = 0.0, origin_sigma_nm = 0.0, origin_sec = -1.0;
@@ -85,12 +88,18 @@ bool on_collision_course(const Contact& c, const OwnUnit& unit) {
 }
 
 // How far a contact lies from the stretch a missile flew before it was plotted.
+// It was already flying when first detected, so whoever fired it is at least
+// that far back.
 template<class Contact>
 double distance_to_launch_nm(const Contact& missile, const Contact& other) {
     const double bx = -missile.velocity_x * UNSEEN_FLIGHT_SEC, by = -missile.velocity_y * UNSEEN_FLIGHT_SEC;
     const double x = other.estimated_x_nm - missile.automatic.origin_x_nm;
     const double y = other.estimated_y_nm - missile.automatic.origin_y_nm;
     const double length2 = bx * bx + by * by;
+    const double behind = length2 > 0.0 ? (x * bx + y * by) / std::sqrt(length2) : 0.0;
+    const double flown = std::hypot(missile.velocity_x, missile.velocity_y) *
+        std::max(0.0, missile.automatic.origin_sec - missile.created_sec);
+    if (behind < flown - (missile.automatic.origin_sigma_nm + other.uncertainty_major_nm)) return std::numeric_limits<double>::infinity();
     const double along = length2 > 0.0 ? std::clamp((x * bx + y * by) / length2, 0.0, 1.0) : 0.0;
     return std::hypot(x - along * bx, y - along * by);
 }
@@ -113,7 +122,8 @@ std::vector<HostileAct> assess(Contacts& contacts, const Logs& logs, const std::
         auto& c = contacts.at(id);
         if (c.automatic.hostile_assessed || c.affiliation_manually_assigned) return;
         c.automatic.hostile_assessed = true;
-        if (c.affiliation == ContactAffiliation::Hostile) return;
+        // Knowing whose ship it is beats a guess about who fired.
+        if (c.affiliation != ContactAffiliation::Unknown) return;
         c.affiliation = ContactAffiliation::Hostile;
         acts.push_back({id, reason});
     };
@@ -212,7 +222,11 @@ std::vector<HostileAct> assess(Contacts& contacts, const Logs& logs, const std::
     };
     for (const uint32_t id : new_vampires) {
         hostile(id, contacts.at(id).automatic.reason);
-        const auto& missile = contacts.at(id);
+        contacts.at(id).automatic.shooter_wanted = true;
+    }
+    for (auto& [id, missile] : contacts) {
+        if (!missile.automatic.shooter_wanted || !missile.motion_known) continue;
+        missile.automatic.shooter_wanted = false;
         // Its first plot says where it came from only if it was plotted at once.
         if (missile.automatic.origin_sec < 0.0 || missile.automatic.origin_sec - missile.created_sec > UNSEEN_FLIGHT_SEC) continue;
         uint32_t shooter = only(id, [&](const auto& c) {

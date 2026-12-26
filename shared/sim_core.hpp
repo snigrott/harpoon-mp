@@ -1,6 +1,7 @@
 #pragma once
 #include "game_critical_hits.hpp"
 #include "game_damage.hpp"
+#include "game_doctrine.hpp"
 #include "game_vertical_motion.hpp"
 #include "game_visual.hpp"
 #include "protocol.hpp"
@@ -257,8 +258,10 @@ struct Entity {
     }
 
     // Doctrines (Defensive + Offensive WRA)
-    DefenseDoctrine defense{};
-    OffenseDoctrine offense{};
+    Doctrine doctrine{};       // In effect now (GR-029).
+    uint32_t doctrine_own = 0; // Settings made for this unit; the rest follow its side.
+    double attacked_sec = -1.0; // Last sign of an attack on this unit.
+    double struck_sec = -1.0;
     double salvo_cooldown_sec = 0.0; // Prevents rippling entire magazine on consecutive ticks
 
     // Terminal Defenses (Harpoon V point-defense + chaff)
@@ -681,6 +684,8 @@ public:
 
     // Deterministic, so a replay with the same orders gives the same result.
     uint32_t damage_rolls = 0;
+    std::map<Side, Doctrine> side_doctrine; // GR-029.
+    std::map<Side, std::map<Side, ContactAffiliation>> relations; // How a side regards ships it has identified.
     int damage_die(const Entity& e, int sides) {
         const double roll = game_radar_detection_roll(e.id, ++damage_rolls, 0x270000, sim_time);
         return std::min(sides, 1 + static_cast<int>(roll * sides));
@@ -772,6 +777,7 @@ public:
         }
         log_event("IMPACT: %s hit #%u %s for %d DP (Remaining DP: %d/%d%s)",
                   source_name, tgt.id, tgt.name, dmg_dp, tgt.dp, tgt.max_dp, limits);
+        if (source.cause != Cause::None) tgt.struck_sec = sim_time;
         if (source.cause != Cause::None && source.cause != Cause::Gun) roll_critical_hits(tgt, dmg_dp, source);
         if (tgt.alive) obey_depth_limit(tgt);
     }
@@ -1139,7 +1145,7 @@ public:
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         event_log.clear(); last_event_line.clear();
         blue_client_event_line.clear(); red_client_event_line.clear(); neutral_client_event_line.clear();
-        damage_rolls = 0; client_event_history.clear(); next_client_event_sequence.clear(); issued_contact_handles.clear();
+        damage_rolls = 0; side_doctrine.clear(); relations.clear(); client_event_history.clear(); next_client_event_sequence.clear(); issued_contact_handles.clear();
         game_radar_visibility_scale = 1.0;
         game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
         game_surface_horizon_scale_nm = 0.0;
@@ -1157,6 +1163,24 @@ public:
             scenario_units::adapt_scenario(root);
             if (!root.contains("units") || !root["units"].is_array() || root["units"].empty())
                 throw std::runtime_error("scenario JSON must contain a non-empty units array");
+            if (root.contains("sides") && root.at("sides").is_array())
+                for (const auto& entry : root.at("sides")) {
+                    if (!entry.is_object() || !(entry.contains("doctrine") || entry.contains("relations"))) continue;
+                    const auto side_named = [](const std::string& id) {
+                        if (id != "BLUE" && id != "RED" && id != "NEUTRAL") throw std::runtime_error("doctrine for unknown side '" + id + "'");
+                        return id == "BLUE" ? Side::Blue : id == "RED" ? Side::Red : Side::Neutral;
+                    };
+                    const Side side = side_named(entry.value("id", std::string{}));
+                    if (entry.contains("doctrine")) game_doctrine::read(entry.at("doctrine"), side_doctrine[side]);
+                    if (!entry.contains("relations")) continue;
+                    for (const auto& [other, view] : entry.at("relations").items()) {
+                        const std::string word = view.is_string() ? view.get<std::string>() : std::string{};
+                        if (word != "hostile" && word != "neutral" && word != "friendly")
+                            throw std::runtime_error("relations must be hostile, neutral or friendly");
+                        relations[side][side_named(other)] = word == "hostile" ? ContactAffiliation::Hostile
+                            : word == "neutral" ? ContactAffiliation::Neutral : ContactAffiliation::Friendly;
+                    }
+                }
             const auto environment = root.value("environment", nlohmann::json::object());
             if (environment.contains("game_sensor_environment"))
                 game_sensor_environment = GameSensorEnvironment::parse(
@@ -2006,7 +2030,9 @@ public:
                 if (matched_radar_overrides.size() != radar_overrides.size())
                     throw std::runtime_error("emcon.radars references an unknown physical radar ID for unit " + name);
                 if (!std::isfinite(ent.x_nm)||!std::isfinite(ent.y_nm)||!std::isfinite(ent.heading_deg)||!std::isfinite(ent.speed_kts)||ent.heading_deg<0.0||ent.heading_deg>=360.0||ent.speed_kts<0.0) throw std::runtime_error("scenario unit has invalid position or navigation state: "+name);
-                ent.offense.wcs=WeaponControlStatus::Hold; entities.push_back(ent);
+                ent.doctrine_own = unit.contains("doctrine") ? game_doctrine::read(unit.at("doctrine"), ent.doctrine) : 0;
+                game_doctrine::inherit(ent.doctrine, ent.doctrine_own, side_doctrine[ent.side]);
+                entities.push_back(ent);
                 log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.x_nm,ent.y_nm,ent.heading_deg,ent.speed_kts);
             }
             if (!reserved_ids.empty()) next_id = std::max(next_id, *reserved_ids.rbegin() + 1);
@@ -2023,7 +2049,7 @@ public:
     }
 
     bool try_deploy_chaff(Entity& ship, bool respect_reserve, bool auto_triggered) {
-        if (respect_reserve && ship.chaff_count <= static_cast<int>(ship.defense.chaff_reserve)) {
+        if (respect_reserve && ship.chaff_count <= static_cast<int>(ship.doctrine[DoctrineField::ChaffReserve])) {
             return false;
         }
         if (ship.chaff_count > 0 && ship.chaff_timer_sec <= 0.0) {
@@ -2406,11 +2432,11 @@ public:
             // GR-028: only what this side has recognized as a missile. One that
             // is not closing on us is engaged only when defending freely.
             const SideContact* contact = contact_for(ship.side, missile.id);
-            if (!contact || !(ship.defense.posture == DoctrinePosture::Free
+            if (!contact || !(ship.doctrine.self_defense() == DoctrinePosture::Free
                     ? game_auto_classification::is_missile(contact->contact_type)
                     : game_auto_classification::is_vampire(contact->contact_type)) || contact->fcs_quality < FireControlQuality::Positional ||
                 sim_time - contact->last_evidence_sec > rules::SAM_TRACK_MAX_AGE_SEC) continue;
-            if (weapons_in_flight(ship.side, missile.id) >= rules::SAM_MAX_IN_FLIGHT_PER_TARGET) continue;
+            if (weapons_in_flight(ship.side, missile.id) >= ship.doctrine[DoctrineField::RoundsMissile]) continue;
             threats.push_back({&missile, contact_range_nm(ship.side, ship, missile)});
         }
         std::sort(threats.begin(), threats.end(), [](const Threat& a, const Threat& b) {
@@ -2621,7 +2647,7 @@ public:
     }
 
     bool deploy_torpedo_decoy(Entity& target) {
-        if (target.defense.posture == DoctrinePosture::Hold || !target.defense.auto_chaff) return false;
+        if (target.doctrine.self_defense() == DoctrinePosture::Hold || !target.doctrine[DoctrineField::AutoChaff]) return false;
         for (auto& store : target.countermeasure_inventory) {
             if (store.quantity <= 0 || !store.is_torpedo_decoy()) continue;
             --store.quantity;
@@ -2918,13 +2944,13 @@ public:
 
     void evaluate_defense_doctrine(Entity& ship) {
         if (!ship.alive || ship.is_missile) return;
-        if (ship.defense.posture == DoctrinePosture::Hold) return;
+        if (ship.doctrine.self_defense() == DoctrinePosture::Hold) return;
 
         evaluate_missile_defense(ship);
 
-        if (ship.defense.auto_chaff && ship.chaff_timer_sec <= 0.0) {
+        if (ship.doctrine[DoctrineField::AutoChaff] && ship.chaff_timer_sec <= 0.0) {
             const double chaff_trigger_nm =
-                (ship.defense.posture == DoctrinePosture::Free) ? 4.0 : 3.0;
+                (ship.doctrine.self_defense() == DoctrinePosture::Free) ? 4.0 : 3.0;
 
             for (const auto& m : entities) {
                 if (!m.alive || m.side == ship.side) continue;
@@ -2935,7 +2961,7 @@ public:
                 const bool near = is_positional(contact->kind)
                     ? game_auto_classification::is_vampire(contact->contact_type) &&
                         contact_range_nm(ship.side, ship, m) <= chaff_trigger_nm
-                    : ship.defense.posture == DoctrinePosture::Free && platform_bearing(ship, m.id).has_value();
+                    : ship.doctrine.self_defense() == DoctrinePosture::Free && platform_bearing(ship, m.id).has_value();
                 if (near) {
                     if (try_deploy_chaff(ship, true, true)) {
                         break;
@@ -2945,46 +2971,86 @@ public:
         }
     }
 
-    void evaluate_offense_doctrine(Entity& ship) {
-        if (!ship.alive || ship.is_missile ||
-            ship.offense.wcs == WeaponControlStatus::Hold) return;
+    // Position error the weapon can absorb.
+    static double weapon_tolerance_nm(const WeaponInventoryItem& weapon) {
+        if (weapon.category == WeaponInventoryCategory::Gun) return game_doctrine::GUN_TOLERANCE_NM;
+        if (weapon.surface_to_air) return game_doctrine::SAM_TOLERANCE_NM;
+        return weapon.category == WeaponInventoryCategory::Torpedo || weapon.payload.payload_damage_dp > 0.0
+            ? game_doctrine::TORPEDO_TOLERANCE_NM : game_doctrine::HOMING_MISSILE_TOLERANCE_NM;
+    }
 
+    // GR-029: signs of an attack that the unit itself can see, and the radar order they trigger.
+    void answer_attack(Entity& ship) {
+        const double hit = std::max(ship.struck_sec, ship.shelled_sec);
+        bool attacked = hit >= 0.0 && hit >= sim_time - 1.0;
+        const auto& contacts = ship.side == Side::Blue ? blue_contacts : ship.side == Side::Red ? red_contacts : neutral_contacts;
+        for (const auto& [id, contact] : contacts) {
+            if (attacked) break;
+            if (!game_auto_classification::is_vampire(contact.contact_type) ||
+                sim_time - contact.last_evidence_sec > game_auto_classification::EVIDENCE_AGE_SEC) continue;
+            attacked = is_positional(contact.kind)
+                ? std::hypot(contact.estimated_x_nm - ship.x_nm, contact.estimated_y_nm - ship.y_nm) <= game_doctrine::ATTACK_WARNING_NM
+                : platform_bearing(ship, id).has_value();
+        }
+        if (!attacked) return;
+        const bool new_attack = ship.attacked_sec < 0.0 || sim_time - ship.attacked_sec > game_doctrine::ATTACK_OVER_SEC;
+        ship.attacked_sec = sim_time;
+        // Once for each attack, so the player can still order silence.
+        if (!new_attack || !ship.doctrine[DoctrineField::RadarWhenAttacked] || ship.radar_damaged || ship.radars.empty() ||
+            !ship.vertical.electromagnetic_exposed()) return;
+        ship.emcon_mode = EmconMode::Active;
+        ship.radar_active = true;
+        for (auto& radar : ship.radars) {
+            radar.mode_overridden = false;
+            radar.operating_mode = EmconMode::Active;
+            radar.active_emitting = true;
+        }
+        side_weapon_event(ship.side, std::string("EMCON: ") + ship.name + " is under attack; radars on");
+    }
+
+    // GR-029: who may be engaged depends on what the side knows, never on the truth.
+    void evaluate_offense_doctrine(Entity& ship) {
+        if (!ship.alive || ship.is_missile) return;
         struct Candidate {
             Entity* target;
+            const SideContact* contact;
+            game_doctrine::TargetKind kind;
             double range;
-            bool hostile;
         };
         std::vector<Candidate> candidates;
-
         for (auto& target : entities) {
-            if (!target.alive || target.is_missile || target.side == ship.side ||
-                target.side == Side::Neutral) continue;
-
-            const double d = contact_range_nm(ship.side, ship, target);
-            // Weapon release requires a side-owned positional solution.
-            // A single passive LOB is not enough; two separated ESM receivers
-            // may provide a passive fix without the firing ship radiating.
-            if (side_fcs_quality(ship.side, target) < FireControlQuality::Positional) continue;
-
+            if (!target.alive || target.side == ship.side) continue;
             const SideContact* contact = contact_for(ship.side, target.id);
-            candidates.push_back({&target, d, contact && contact->affiliation == ContactAffiliation::Hostile});
+            // Weapon release requires a side-owned positional solution.
+            if (!contact || side_fcs_quality(ship.side, target) < FireControlQuality::Positional) continue;
+            const auto permission = game_doctrine::may_engage(ship.doctrine, *contact);
+            if (!permission.allowed) continue;
+            candidates.push_back({&target, contact, permission.kind, contact_range_nm(ship.side, ship, target)});
         }
-
-        // Contacts known to be hostile first, then the closest.
-        std::sort(candidates.begin(), candidates.end(),
-            [](const Candidate& a, const Candidate& b) {
-                if (a.hostile != b.hostile) return a.hostile > b.hostile;
-                return a.range < b.range;
-            });
-
         if (candidates.empty()) return;
 
-        if (ship.offense.auto_guns && ship.gun_cooldown_sec <= 0.0) {
+        // Contacts known to be hostile first, then the closest.
+        std::sort(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) {
+            const bool hostile_a = a.contact->affiliation == ContactAffiliation::Hostile;
+            const bool hostile_b = b.contact->affiliation == ContactAffiliation::Hostile;
+            return hostile_a != hostile_b ? hostile_a : a.range < b.range;
+        });
+        // A weapon must suit the target as it is believed to be, and as it is:
+        // the launch itself would fail otherwise.
+        const auto suits = [&](const Candidate& candidate, const WeaponInventoryItem& weapon) {
+            const char* believed = game_doctrine::domain_name(candidate.kind);
+            return std::string(believed) == domain_name(candidate.target->vertical.domain) &&
+                game_weapon_employment::lists(weapon.target_domains, believed) &&
+                game_doctrine::position_good_enough(ship.doctrine, *candidate.contact, weapon_tolerance_nm(weapon));
+        };
+
+        if (ship.doctrine[DoctrineField::AutoGuns] && ship.gun_cooldown_sec <= 0.0) {
             for (const auto& candidate : candidates) {
+                if (candidate.target->is_missile) continue;
                 auto gun = std::find_if(ship.weapon_inventory.begin(), ship.weapon_inventory.end(),
                     [&](const WeaponInventoryItem& item) {
                         return gun_can_engage(item, candidate.target->vertical.domain, candidate.range) &&
-                            gun_has_director(ship, item, candidate.range);
+                            suits(candidate, item) && gun_has_director(ship, item, candidate.range);
                     });
                 if (gun != ship.weapon_inventory.end()) {
                     fire_gun_salvo(ship, *candidate.target, *gun, candidate.range, true);
@@ -2994,32 +3060,26 @@ public:
         }
 
         if (ship.salvo_cooldown_sec > 0.0) return;
-        const double range_pct =
-            std::clamp(static_cast<int>(ship.offense.max_range_pct), 20, 100) / 100.0;
-        const int reserve = static_cast<int>(ship.offense.missile_reserve);
-        const int salvo_size =
-            std::clamp(static_cast<int>(ship.offense.missile_salvo_size), 1, 4);
-
+        const int reserve = ship.doctrine[DoctrineField::MissileReserve];
         for (const auto& candidate : candidates) {
             Entity& target = *candidate.target;
+            const int salvo_size = game_doctrine::rounds(ship.doctrine, candidate.kind);
+            const double range_fraction = game_doctrine::range_fraction(ship.doctrine, candidate.kind);
             int fired = 0;
             for (auto& weapon : ship.weapon_inventory) {
                 if (weapon.category == WeaponInventoryCategory::Gun ||
                     !weapon.supported_by_current_employment_model ||
-                    weapon.quantity <= reserve || weapon.max_range_nm <= 0.0) continue;
-                if (candidate.range > weapon.max_range_nm * range_pct + 0.01) continue;
-                if (std::find(weapon.target_domains.begin(), weapon.target_domains.end(),
-                              target.vertical.domain == OperatingDomain::Air ? "air" :
-                              (target.vertical.domain == OperatingDomain::Surface ? "surface" : "subsurface"))
-                    == weapon.target_domains.end()) continue;
+                    weapon.quantity <= reserve || weapon.max_range_nm <= 0.0 || !suits(candidate, weapon)) continue;
+                if (candidate.range > weapon.max_range_nm * range_fraction + 0.01) continue;
                 if (const auto kind = gr017_munition(weapon, target)) {
                     // One weapon type per target, topped up to the salvo size.
                     // SAMs are kept for air targets unless ordered manually.
-                    if (*kind == Munition::Sam && target.vertical.domain != OperatingDomain::Air) continue;
+                    if (*kind == Munition::Sam && candidate.kind != game_doctrine::TargetKind::Air) continue;
                     if (weapons_in_flight(ship.side, target.id) >= salvo_size) break;
                     if (launch_gr017_weapon(ship, target, weapon, *kind, true)) { ++fired; break; }
                     continue;
                 }
+                if (target.is_missile) continue;
                 const int rounds = std::min(salvo_size, weapon.quantity - reserve);
                 for (int n = 0; n < rounds; ++n)
                     if (launch_single_missile(ship, target, weapon, true)) ++fired;
@@ -3044,6 +3104,36 @@ private:
     struct PendingOrder { Side side; CommandPacket command; };
     std::deque<PendingOrder> pending_orders;
 
+    // GR-029: change only the named settings, for a unit or its whole side.
+    void apply_doctrine_order(Side side, const CommandPacket& cmd) {
+        const bool whole_side = cmd.doctrine_scope == DoctrineScope::Side;
+        Entity* unit = whole_side ? nullptr : find_by_id(cmd.controlled_id);
+        if (!whole_side && (!unit || !unit->alive || unit->is_missile || unit->side != side)) return;
+        for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
+            if ((cmd.doctrine_set & (1u << i)) && !game_doctrine::valid(static_cast<DoctrineField>(i), cmd.doctrine.value[i])) return;
+        Doctrine& settings = whole_side ? side_doctrine[side] : unit->doctrine;
+        const auto tell = [&](DoctrineField field, const std::string& value) {
+            const std::string line = std::string("DOCTRINE: ") + (whole_side ? "all units" : unit->name) + ": " +
+                game_doctrine::info(field).label + ": " + value;
+            side_weapon_event(side, line);
+            log_event("[%s] %s", side_str(side), line.c_str());
+        };
+        for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) {
+            const auto field = static_cast<DoctrineField>(i);
+            const uint32_t bit = doctrine_bit(field);
+            if (cmd.doctrine_set & bit) {
+                settings.value[i] = cmd.doctrine.value[i];
+                if (unit) unit->doctrine_own |= bit;
+                tell(field, game_doctrine::text(field, settings.value[i]));
+            } else if (unit && (cmd.doctrine_reset & bit) && (unit->doctrine_own & bit)) {
+                unit->doctrine_own &= ~bit;
+                tell(field, "as side");
+            }
+        }
+        for (auto& e : entities)
+            if (e.side == side && !e.is_missile) game_doctrine::inherit(e.doctrine, e.doctrine_own, side_doctrine[side]);
+    }
+
     Entity* apply_order_state(Side side, const CommandPacket& cmd) {
         if (side != Side::Blue && side != Side::Red && side != Side::Neutral) return nullptr;
         if (cmd.type != PacketType::CommandOrder || cmd.protocol_version != NETWORK_PROTOCOL_VERSION ||
@@ -3057,14 +3147,10 @@ private:
             cmd.fire_missile > 1 || cmd.weapon_slot >= MAX_TRACK_WEAPONS ||
             cmd.deploy_chaff > 1 || cmd.fire_gun > 1 || cmd.set_contact_affiliation > 1 ||
             static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
-            static_cast<unsigned>(cmd.defense.posture) > 2 ||
-            static_cast<unsigned>(cmd.offense.wcs) > 2 ||
-            cmd.defense.auto_chaff > 1 || cmd.defense.auto_ciws > 1 || cmd.offense.auto_guns > 1 ||
-            cmd.defense.chaff_reserve > 5 || cmd.offense.missile_reserve > 3 ||
-            cmd.offense.missile_salvo_size < 1 || cmd.offense.missile_salvo_size > 4 ||
+            static_cast<unsigned>(cmd.doctrine_scope) > 2 ||
             cmd.set_elevation > 1 || static_cast<unsigned>(cmd.mast_order) > 2 ||
-            (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m)) ||
-            cmd.offense.max_range_pct < 25 || cmd.offense.max_range_pct > 100) return nullptr;
+            (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
+        if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
         Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
         if (!ship || !ship->alive || ship->is_missile || ship->side != side) return nullptr;
 
@@ -3105,34 +3191,6 @@ private:
             }
             if (!found) return nullptr;
             log_event("EMCON: [%s] %s sensor #%u set to %s", side_str(side), ship->name, cmd.sensor_id, emcon_mode_name(cmd.sensor_emcon));
-        }
-
-        if (ship->defense.posture != cmd.defense.posture ||
-            ship->defense.auto_chaff != cmd.defense.auto_chaff ||
-            ship->defense.auto_ciws != cmd.defense.auto_ciws ||
-            ship->defense.chaff_reserve != cmd.defense.chaff_reserve) {
-            ship->defense = cmd.defense;
-            log_event("DEFENSE DOCTRINE: [%s] %s Posture=%s AutoChaff=%s AutoCIWS=%s Reserve=%u",
-                      side_str(side), ship->name,
-                      posture_str(ship->defense.posture),
-                      ship->defense.auto_chaff ? "ON" : "OFF",
-                      ship->defense.auto_ciws ? "ON" : "OFF",
-                      ship->defense.chaff_reserve);
-        }
-
-        if (ship->offense.wcs != cmd.offense.wcs ||
-            ship->offense.missile_salvo_size != cmd.offense.missile_salvo_size ||
-            ship->offense.max_range_pct != cmd.offense.max_range_pct ||
-            ship->offense.missile_reserve != cmd.offense.missile_reserve ||
-            ship->offense.auto_guns != cmd.offense.auto_guns) {
-            ship->offense = cmd.offense;
-            log_event("OFFENSE WRA: [%s] %s WCS=%s Salvo=%u Range=%u%% Reserve=%u AutoGuns=%s",
-                      side_str(side), ship->name,
-                      wcs_str(ship->offense.wcs),
-                      ship->offense.missile_salvo_size,
-                      ship->offense.max_range_pct,
-                      ship->offense.missile_reserve,
-                      ship->offense.auto_guns ? "ON" : "OFF");
         }
 
         if (cmd.emcon_order != EmconModeOrder::Preserve) {
@@ -3547,6 +3605,7 @@ public:
         for (size_t i = 0; i < initial_count; ++i) {
             auto& e = entities[i];
             if (e.alive && !e.is_missile) {
+                answer_attack(e);
                 evaluate_defense_doctrine(e);
                 evaluate_offense_doctrine(e);
             }
@@ -3597,8 +3656,8 @@ public:
                 // missile enters the 0-4 nmi Point Defense band. Autonomous
                 // CIWS gets two attacks; conventional AA guns get one.
                 if (dist <= 4.0 && sim_time + 1e-9 >= e.next_point_defense_sec &&
-                    tgt->defense.auto_ciws &&
-                    tgt->defense.posture != DoctrinePosture::Hold &&
+                    tgt->doctrine[DoctrineField::AutoPointDefense] &&
+                    tgt->doctrine.self_defense() != DoctrinePosture::Hold &&
                     tgt->point_defense_aa_strength > 0.0 && !tgt->weapons_out() &&
                     (tgt->point_defense_director_roles.empty() ||
                      game_fire_control::has_compatible_director(*tgt, tgt->point_defense_director_roles, dist))) {
@@ -3725,8 +3784,8 @@ public:
                         e.id, side_str(e.side), e.name, e.x_nm, e.y_nm,
                         e.heading_deg, e.speed_kts, e.dp, e.max_dp,
                         e.has_current_radar_emission() ? "ON " : "OFF",
-                        posture_str(e.defense.posture),
-                        wcs_str(e.offense.wcs));
+                        posture_str(e.doctrine.self_defense()),
+                        game_doctrine::text(DoctrineField::WeaponsSurface, e.doctrine[DoctrineField::WeaponsSurface]).c_str());
         }
         std::fflush(stdout);
     }
@@ -3746,6 +3805,8 @@ private:
         snap.sim_time_sec = sim_time;
         snap.map_center_lat = map_center_lat;
         snap.map_center_lon = map_center_lon;
+        if (const auto rules = side_doctrine.find(viewer_side); !debug_truth && rules != side_doctrine.end())
+            snap.side_doctrine = rules->second;
 
         const std::string& client_event =
             viewer_side == Side::Blue ? blue_client_event_line :
@@ -4052,8 +4113,8 @@ private:
                         t.weapons[t.weapon_count++] = w;
                     }
                 }
-                t.defense = friendly ? e.defense : DefenseDoctrine{};
-                t.offense = friendly ? e.offense : OffenseDoctrine{};
+                t.doctrine = friendly ? e.doctrine : Doctrine{};
+                t.doctrine_own = friendly ? e.doctrine_own : 0;
                 const std::string display_name = friendly || t.platform_identified
                     ? std::string(e.name)
                     : contact_designators.format(
@@ -4575,6 +4636,21 @@ private:
                 contact_designators.format(contact.contact_type, contact.track_number) + " assessed HOSTILE (" + act.reason + ")";
             log_side_sensor_event(side, message.c_str(), (message + " [ENTITY #" + std::to_string(act.target_id) + "]").c_str());
         }
+        // GR-029: whoever recognizes a ship also knows whose it is.
+        if (const auto views = relations.find(side); views != relations.end())
+            for (auto& [id, contact] : contacts) {
+                const Entity* target = find_by_id(id);
+                if (!contact.platform_identified || contact.automatic.identity_assessed || !target) continue;
+                contact.automatic.identity_assessed = true;
+                const auto view = views->second.find(target->side);
+                if (view == views->second.end() || contact.affiliation_manually_assigned || contact.affiliation == view->second) continue;
+                contact.affiliation = view->second;
+                const std::string message = std::string("AFFILIATION [") + side_str(side) + "]: " +
+                    contact_designators.format(contact.contact_type, contact.track_number) + " assessed " +
+                    (view->second == ContactAffiliation::Hostile ? "HOSTILE" : view->second == ContactAffiliation::Neutral ? "NEUTRAL" : "FRIENDLY") +
+                    " (identified)";
+                log_side_sensor_event(side, message.c_str(), (message + " [ENTITY #" + std::to_string(id) + "]").c_str());
+            }
         for (const auto& [id, contact] : contacts) {
             const Entity* target = find_by_id(id);
             if (!contact.platform_identified || identified.count(id) || !target) continue;
@@ -4608,11 +4684,6 @@ private:
     static const char* posture_str(DoctrinePosture p) {
         if (p == DoctrinePosture::Hold)      return "HOLD";
         if (p == DoctrinePosture::Defensive) return "DEFENSIVE";
-        return "FREE";
-    }
-    static const char* wcs_str(WeaponControlStatus w) {
-        if (w == WeaponControlStatus::Hold)  return "HOLD";
-        if (w == WeaponControlStatus::Tight) return "TIGHT";
         return "FREE";
     }
     static const char* side_str(Side s) {

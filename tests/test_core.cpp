@@ -2389,8 +2389,8 @@ int main() {
     ringTrack.active_sonar_range_nm = 0;
     ringTrack.gun_range_nm = 0;
     ringTrack.weapon_range_nm = 20;
-    ringTrack.offense.max_range_pct = 50;
-    ringTrack.offense.wcs = WeaponControlStatus::Hold;
+    ringTrack.doctrine[DoctrineField::RangeSurface] = 50;
+    ringTrack.doctrine.set_weapon_control(WeaponControlStatus::Hold);
     ringTrack.id = 1;
     TrackState secondOwn = ringTrack;
     secondOwn.id = 2;
@@ -2605,8 +2605,6 @@ int main() {
     crossSideSpoof.target_contact_handle = bluePublicHandle;
     crossSideSpoof.set_contact_affiliation = 1;
     crossSideSpoof.contact_affiliation = ContactAffiliation::Hostile;
-    crossSideSpoof.defense = DefenseDoctrine{};
-    crossSideSpoof.offense = OffenseDoctrine{};
     crossSidePrivacy.queue_command(Side::Red, crossSideSpoof);
     crossSidePrivacy.tick(1.0);
     check(crossSidePrivacy.red_contacts.at(neutralContact.id).affiliation ==
@@ -2625,8 +2623,6 @@ int main() {
     markHostile.target_contact_handle = originalContactHandle;
     markHostile.set_contact_affiliation = 1;
     markHostile.contact_affiliation = ContactAffiliation::Hostile;
-    markHostile.defense = DefenseDoctrine{};
-    markHostile.offense = OffenseDoctrine{};
     // A client cannot substitute a raw Entity.id for a public contact handle.
     CommandPacket rawIdSpoof = markHostile;
     rawIdSpoof.target_contact_handle = radarTarget.id;
@@ -3592,8 +3588,6 @@ int main() {
     merchantOrder.controlled_id = merchantIds.front();
     merchantOrder.target_heading_deg = merchantDecoded.tracks[0].heading_deg;
     merchantOrder.target_speed_kts = merchantDecoded.tracks[0].speed_kts;
-    merchantOrder.defense = merchantDecoded.tracks[0].defense;
-    merchantOrder.offense = merchantDecoded.tracks[0].offense;
     merchantOrder.set_sensor_emcon = 1;
     merchantOrder.sensor_family = SensorFamily::Radar;
     merchantOrder.sensor_id = merchantDecoded.tracks[0].sensors[0].sensor_id;
@@ -4508,7 +4502,6 @@ int main() {
             command.set_elevation = elevation ? 1 : 0;
             command.target_elevation_m = elevation.value_or(0.0f);
             command.mast_order = mast;
-            command.defense = DefenseDoctrine{}; command.offense = OffenseDoctrine{};
             dive.queue_command(Side::Blue, command);
             dive.tick(1.0);
         };
@@ -5360,7 +5353,7 @@ int main() {
             auto shown = map_range_rings(ring(shooter), true, pick);
             check(shown.size() == 1 && shown[0].kind == RangeRingKind::Gun && shown[0].state == RangeRingState::Inactive);
             check(shown[0].radius_nm == 11.0 && shown[0].label == "AK-130, needs fire-control radar, range");
-            shooter.offense.max_range_pct = 100;
+            shooter.doctrine[DoctrineField::RangeSurface] = 100;
             shown = map_range_rings(ring(shooter), true); // Nothing selected: both, the gun dimmed.
             check(shown.size() == 2 && shown[0].state == RangeRingState::Inactive && shown[1].radius_nm == 60.0);
             shooter.radar_active = true;
@@ -5368,7 +5361,7 @@ int main() {
             check(std::any_of(shown.begin(), shown.end(), [](const RangeRing& r) {
                 return r.kind == RangeRingKind::Gun && r.state == RangeRingState::Available && r.radius_nm == 8.0; }));
             pick.selected_weapon = 0;
-            shooter.offense.wcs = WeaponControlStatus::Hold; shooter.offense.max_range_pct = 50;
+            shooter.doctrine.set_weapon_control(WeaponControlStatus::Hold); shooter.doctrine[DoctrineField::RangeSurface] = 50;
             shown = map_range_rings(ring(shooter), true, pick);
             check(std::count_if(shown.begin(), shown.end(), [](const RangeRing& r) {
                 return r.kind == RangeRingKind::WeaponLimit && (r.radius_nm == 60.0 || r.radius_nm == 30.0); }) == 2);
@@ -5535,8 +5528,8 @@ int main() {
                     Entity& target = sim.entities[1];
                     target.x_nm = kirov.x_nm + 150.0; target.y_nm = kirov.y_nm;
                     target.point_defense_aa_strength = 0.0; target.chaff_count = 0;
-                    target.offense.wcs = WeaponControlStatus::Hold;
-                    target.defense.posture = DoctrinePosture::Hold; // No SAMs (GR-017): this follows the missile.
+                    target.doctrine.set_weapon_control(WeaponControlStatus::Hold);
+                    target.doctrine.set_self_defense(DoctrinePosture::Hold); // No SAMs (GR-017): this follows the missile.
                     auto& contact = sim.blue_contacts[target.id];
                     contact.target_id = target.id; contact.public_handle = 0x100000002ULL;
                     contact.kind = ContactKind::PassiveFix; contact.fcs_quality = FireControlQuality::Positional;
@@ -5655,7 +5648,7 @@ int main() {
             e.id = id; e.side = side; e.x_nm = x; e.y_nm = y;
             e.dp = e.max_dp = 1000; e.radar_signature = RadarSignature::Large;
             e.emcon_mode = emitting ? EmconMode::Active : EmconMode::Passive;
-            e.defense.posture = DoctrinePosture::Hold;
+            e.doctrine.set_self_defense(DoctrinePosture::Hold);
             return e;
         };
         auto shooter = [&](uint32_t id, double x, double y) {
@@ -5878,8 +5871,8 @@ int main() {
             check(sim.load_scenario(path.string().c_str(), root));
             check(sim.entities.size() == 2 && sim.entities[0].side != sim.entities[1].side);
             for (auto& e : sim.entities) {
-                e.offense.wcs = WeaponControlStatus::Hold;
-                e.defense.posture = DoctrinePosture::Hold;
+                e.doctrine.set_weapon_control(WeaponControlStatus::Hold);
+                e.doctrine.set_self_defense(DoctrinePosture::Hold);
                 e.speed_kts = 0.0; e.heading_deg = 0.0;
             }
             sim.entities[1].x_nm = sim.entities[0].x_nm + range_nm;
@@ -6015,7 +6008,7 @@ int main() {
             };
             radiate(ship, true);
             check(defend().empty()); // Hold posture.
-            ship.defense.posture = DoctrinePosture::Defensive;
+            ship.doctrine.set_self_defense(DoctrinePosture::Defensive);
             radiate(ship, false);
             check(defend().empty());
             radiate(ship, true);
@@ -6036,7 +6029,7 @@ int main() {
             setup(sim, 1769, 130, 3.0);
             Entity& perry = sim.entities[0];
             Entity& victor = sim.entities[1];
-            victor.defense.posture = DoctrinePosture::Hold;
+            victor.doctrine.set_self_defense(DoctrinePosture::Hold);
             sim.sim_time = trial * 7.0;
             track(sim, perry.side, victor, FireControlQuality::Positional);
             const int before = victor.dp;
@@ -6117,6 +6110,163 @@ int main() {
             check(victor.vertical.ordered_elevation_m == 0.0 && victor.vertical.depth_m < 100.0);
             check(std::any_of(sim.event_log.begin(), sim.event_log.end(), [](const auto& line) {
                 return std::string(line).find("too badly damaged to dive") != std::string::npos; }));
+        }
+        { // GR-029: who may be engaged, from side knowledge alone.
+            namespace rules = game_doctrine;
+            Doctrine d;
+            SideContact c;
+            c.contact_type = "surface";
+            const auto allowed = [&] { return rules::may_engage(d, c).allowed; };
+            for (const auto who : {ContactAffiliation::Unknown, ContactAffiliation::Hostile}) { c.affiliation = who; check(!allowed()); }
+            d[DoctrineField::WeaponsSurface] = 1; // Tight.
+            c.affiliation = ContactAffiliation::Unknown; check(!allowed());
+            c.affiliation = ContactAffiliation::Hostile; check(allowed());
+            c.contact_type = "air"; check(!allowed()); // Each kind of target has its own setting.
+            c.contact_type = "surface"; d[DoctrineField::WeaponsSurface] = 2; // Free.
+            c.affiliation = ContactAffiliation::Unknown; check(allowed());
+            c.affiliation = ContactAffiliation::Neutral; check(!allowed());
+            c.affiliation = ContactAffiliation::Friendly; check(!allowed());
+            c.affiliation = ContactAffiliation::Hostile; d.set_weapon_control(WeaponControlStatus::Free);
+            for (const char* type : {"hostile_anti_ship_missile", "torpedo", "emitter", "unknown"}) { c.contact_type = type; check(!allowed()); }
+            c.motion_known = true; check(allowed() && rules::target_kind(c) == rules::TargetKind::Surface);
+            c.uncertainty_major_nm = 2.0;
+            d[DoctrineField::UncertainTargets] = 0; check(!rules::position_good_enough(d, c, 1.0));
+            d[DoctrineField::UncertainTargets] = 1; check(rules::position_good_enough(d, c, 1.0) && !rules::position_good_enough(d, c, 0.5));
+            d[DoctrineField::UncertainTargets] = 2; check(rules::position_good_enough(d, c, 0.1));
+
+            Doctrine read;
+            check(rules::read(nlohmann::json{{"weapons_air", "tight"}, {"uncertain_targets", "precise_only"}, {"auto_guns", false}, {"range_air", 50}}, read) ==
+                  (doctrine_bit(DoctrineField::WeaponsAir) | doctrine_bit(DoctrineField::UncertainTargets) |
+                   doctrine_bit(DoctrineField::AutoGuns) | doctrine_bit(DoctrineField::RangeAir)));
+            check(read[DoctrineField::WeaponsAir] == 1 && read[DoctrineField::UncertainTargets] == 0 && read[DoctrineField::AutoGuns] == 0 && read[DoctrineField::RangeAir] == 50);
+            for (const auto& bad : {nlohmann::json{{"weapon_air", "tight"}}, nlohmann::json{{"weapons_air", "maybe"}}, nlohmann::json{{"range_air", 52}}, nlohmann::json{{"rounds_air", 0}}}) {
+                bool refused = false;
+                try { rules::read(bad, read); } catch (const std::exception&) { refused = true; }
+                check(refused);
+            }
+            std::set<std::string> keys;
+            for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) {
+                check(rules::valid(static_cast<DoctrineField>(i), Doctrine{}.value[i]));
+                keys.insert(rules::fields()[i].key);
+            }
+            check(keys.size() == DOCTRINE_FIELDS);
+        }
+        { // GR-028: a merchant ahead of a missile's first plot did not fire it.
+            SideContact missile, ship;
+            missile.velocity_y = 600.0 / 3600.0; // North.
+            missile.automatic.origin_sigma_nm = 0.1; ship.uncertainty_major_nm = 0.1;
+            ship.estimated_y_nm = -2.0; check(game_auto_classification::distance_to_launch_nm(missile, ship) < 0.01);
+            ship.estimated_y_nm = 0.1; check(game_auto_classification::distance_to_launch_nm(missile, ship) < 0.2); // Within the error.
+            ship.estimated_y_nm = 2.0; check(std::isinf(game_auto_classification::distance_to_launch_nm(missile, ship)));
+            // Heard 12 seconds, or 2 nm, before the first plot.
+            missile.created_sec = 100.0; missile.automatic.origin_sec = 112.0;
+            ship.estimated_y_nm = -1.0; check(std::isinf(game_auto_classification::distance_to_launch_nm(missile, ship)));
+            ship.estimated_y_nm = -2.5; check(game_auto_classification::distance_to_launch_nm(missile, ship) < 0.01);
+        }
+        { // GR-029: sides, units, orders and scenarios.
+            auto scenario = base;
+            scenario["units"][0]["ship_id"] = 1769; scenario["units"][1]["ship_id"] = 130;
+            const std::string first = scenario["units"][0]["side"];
+            scenario["sides"] = {{{"id", first}, {"doctrine", {{"weapons_surface", "tight"}, {"chaff_reserve", 3}}},
+                {"relations", {{"RED", "hostile"}, {"BLUE", "hostile"}}}}};
+            scenario["units"][0]["doctrine"] = {{"chaff_reserve", 0}};
+            const auto path = dir / "doctrine.json";
+            std::ofstream(path) << scenario.dump();
+            Simulation sim;
+            check(sim.load_scenario(path.string().c_str(), root));
+            Entity& perry = sim.entities[0];
+            const Side side = perry.side;
+            const auto value = [](const Entity& e, DoctrineField f) { return static_cast<int>(e.doctrine[f]); };
+            check(value(perry, DoctrineField::WeaponsSurface) == 1 && value(perry, DoctrineField::ChaffReserve) == 0);
+            check(value(sim.entities[1], DoctrineField::WeaponsSurface) == 0);
+            const auto order = [&](Side from, DoctrineScope scope, uint32_t set, uint32_t reset, DoctrineField field, int number) {
+                CommandPacket cmd{}; cmd.controlled_id = perry.id; cmd.doctrine_scope = scope;
+                cmd.target_heading_deg = 123.0f; cmd.target_speed_kts = 1.0f; // Must be ignored.
+                cmd.doctrine_set = set; cmd.doctrine_reset = reset; cmd.doctrine[field] = static_cast<uint8_t>(number);
+                sim.queue_command(from, cmd); sim.tick(0.1);
+            };
+            // Nobody is hostile until identified, and the player's label stands.
+            const uint32_t enemy = sim.entities[1].id;
+            auto& contacts = side == Side::Blue ? sim.blue_contacts : sim.red_contacts;
+            track(sim, side, sim.entities[1], FireControlQuality::Positional);
+            contacts.at(enemy).contact_type = "surface"; contacts.at(enemy).classified = true;
+            contacts.at(enemy).platform_identified = false; contacts.at(enemy).affiliation = ContactAffiliation::Unknown;
+            sim.tick(1.0);
+            check(contacts.at(enemy).affiliation == ContactAffiliation::Unknown);
+            contacts.at(enemy).platform_identified = true;
+            sim.tick(1.0);
+            check(contacts.at(enemy).affiliation == ContactAffiliation::Hostile);
+            contacts.at(enemy).affiliation = ContactAffiliation::Unknown;
+            sim.tick(1.0);
+            check(contacts.at(enemy).affiliation == ContactAffiliation::Unknown);
+            // Identifying a ship corrects a wrong guess, but not the player.
+            for (const bool manual : {false, true}) {
+                contacts.at(enemy).automatic.identity_assessed = false;
+                contacts.at(enemy).affiliation = ContactAffiliation::Neutral;
+                contacts.at(enemy).affiliation_manually_assigned = manual;
+                contacts.at(enemy).platform_identified = true;
+                sim.tick(1.0);
+                check(contacts.at(enemy).affiliation == (manual ? ContactAffiliation::Neutral : ContactAffiliation::Hostile));
+            }
+            contacts.clear();
+            const uint32_t chaff = doctrine_bit(DoctrineField::ChaffReserve), ships = doctrine_bit(DoctrineField::WeaponsSurface);
+            const double heading = perry.heading_deg;
+            order(side, DoctrineScope::Side, ships | chaff, 0, DoctrineField::WeaponsSurface, 2);
+            check(value(perry, DoctrineField::WeaponsSurface) == 2 && value(perry, DoctrineField::ChaffReserve) == 0 && perry.heading_deg == heading);
+            order(side, DoctrineScope::Unit, 0, chaff, DoctrineField::ChaffReserve, 5);
+            check(value(perry, DoctrineField::ChaffReserve) == 1 && perry.doctrine_own == 0); // Now the side's.
+            order(side, DoctrineScope::Unit, ships, 0, DoctrineField::WeaponsSurface, 0);
+            order(side, DoctrineScope::Side, ships, 0, DoctrineField::WeaponsSurface, 1);
+            check(value(perry, DoctrineField::WeaponsSurface) == 0 && perry.doctrine_own == ships);
+            order(side, DoctrineScope::Unit, ships, 0, DoctrineField::WeaponsSurface, 9); // Not a setting.
+            order(sim.entities[1].side, DoctrineScope::Unit, ships, 0, DoctrineField::WeaponsSurface, 2); // Not theirs.
+            check(value(perry, DoctrineField::WeaponsSurface) == 0);
+            CommandPacket turn{}; turn.controlled_id = perry.id; turn.target_heading_deg = 45.0f; turn.target_speed_kts = 5.0f;
+            sim.queue_command(side, turn); sim.tick(0.1);
+            check(perry.heading_deg == 45.0 && value(perry, DoctrineField::WeaponsSurface) == 0); // Steering changes no rules.
+            const auto snapshot = sim.build_snapshot(side), other = sim.build_snapshot(sim.entities[1].side);
+            check(snapshot.side_doctrine[DoctrineField::WeaponsSurface] == 1 && other.side_doctrine[DoctrineField::WeaponsSurface] == 0);
+        }
+        { // GR-029: automatic fire obeys labels, even against a neutral ship.
+            Simulation sim;
+            setup(sim, 1769, 593, 8.0);
+            Entity& perry = sim.entities[0];
+            Entity& other = sim.entities[1];
+            const auto fires = [&](WeaponControlStatus control, ContactAffiliation label, double error_nm) {
+                std::erase_if(sim.entities, [](const Entity& e) { return e.is_missile; });
+                radiate(perry, true);
+                track(sim, perry.side, other, FireControlQuality::Positional);
+                auto& known = (perry.side == Side::Blue ? sim.blue_contacts : sim.red_contacts)[other.id];
+                known.contact_type = "surface"; known.classified = true; known.affiliation = label; known.uncertainty_major_nm = error_nm;
+                perry.doctrine.set_weapon_control(control);
+                perry.doctrine[DoctrineField::AutoGuns] = 0; perry.salvo_cooldown_sec = 0.0;
+                sim.evaluate_offense_doctrine(perry);
+                return std::any_of(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.is_missile; });
+            };
+            check(!fires(WeaponControlStatus::Hold, ContactAffiliation::Hostile, 0.1));
+            check(!fires(WeaponControlStatus::Tight, ContactAffiliation::Unknown, 0.1));
+            check(fires(WeaponControlStatus::Tight, ContactAffiliation::Hostile, 0.1));
+            check(fires(WeaponControlStatus::Free, ContactAffiliation::Unknown, 0.1));
+            check(!fires(WeaponControlStatus::Free, ContactAffiliation::Neutral, 0.1));
+            check(!fires(WeaponControlStatus::Free, ContactAffiliation::Hostile, 20.0));
+            other.side = Side::Neutral; // The truth protects nobody.
+            check(fires(WeaponControlStatus::Free, ContactAffiliation::Unknown, 0.1));
+        }
+        { // GR-029: radars come on once for each attack.
+            Simulation sim;
+            setup(sim, 1769, 593, 60.0);
+            Entity& perry = sim.entities[0];
+            radiate(perry, false);
+            perry.struck_sec = sim.sim_time;
+            sim.answer_attack(perry);
+            check(!perry.radar_active && perry.attacked_sec == sim.sim_time); // Off unless ordered.
+            perry.attacked_sec = -1.0; perry.doctrine[DoctrineField::RadarWhenAttacked] = 1;
+            sim.answer_attack(perry);
+            check(perry.radar_active && perry.emcon_mode == EmconMode::Active);
+            radiate(perry, false);
+            perry.struck_sec = sim.sim_time;
+            sim.answer_attack(perry);
+            check(!perry.radar_active); // The player's order stands.
         }
         { // GR-028: decisions from synthetic tracks.
             namespace autoclass = game_auto_classification;
@@ -6237,7 +6387,7 @@ int main() {
             Simulation blind;
             setup(blind, 1769, 593, 60.0);
             Entity& ship = blind.entities[0];
-            ship.defense.posture = DoctrinePosture::Defensive; ship.defense.auto_chaff = 1; ship.chaff_count = 6;
+            ship.doctrine.set_self_defense(DoctrinePosture::Defensive); ship.doctrine[DoctrineField::AutoChaff] = 1; ship.chaff_count = 6;
             Entity& near = inbound(blind, ship, 5401, 2.5);
             blind.evaluate_defense_doctrine(ship);
             check(ship.chaff_count == 6);
@@ -6497,7 +6647,7 @@ int main() {
             Simulation sim;
             setup(sim, 1769, 685, 2.0);
             Entity& columbia = sim.entities[1];
-            columbia.defense.posture = hold ? DoctrinePosture::Hold : DoctrinePosture::Defensive;
+            columbia.doctrine.set_self_defense(hold ? DoctrinePosture::Hold : DoctrinePosture::Defensive);
             track(sim, sim.entities[0].side, columbia, FireControlQuality::Positional);
             check(sim.launch_single_missile(sim.entities[0], columbia, weapon(sim.entities[0], "Mk46"), false));
             for (int i = 0; i < 6000 && sim.entities.back().alive; ++i) sim.tick(0.1);
@@ -6509,10 +6659,12 @@ int main() {
             Simulation sim;
             setup(sim, 664, 685, 2.5);
             Entity& krivak = sim.entities[0];
-            krivak.offense.wcs = WeaponControlStatus::Tight;
-            krivak.offense.missile_salvo_size = 2;
+            krivak.doctrine.set_weapon_control(WeaponControlStatus::Tight);
+            krivak.doctrine[DoctrineField::RoundsSubsurface] = 2;
             for (int i = 0; i < 10; ++i) {
                 track(sim, krivak.side, sim.entities[1], FireControlQuality::Positional);
+                auto& known = (krivak.side == Side::Blue ? sim.blue_contacts : sim.red_contacts)[sim.entities[1].id];
+                known.contact_type = "subsurface"; known.affiliation = ContactAffiliation::Hostile;
                 krivak.salvo_cooldown_sec = 0.0;
                 sim.evaluate_offense_doctrine(krivak);
             }
@@ -6620,7 +6772,7 @@ int main() {
             Entity& target = sim.entities[1];
             own.side = Side::Blue; target.side = Side::Red;
             target.x_nm = own.x_nm + range_nm; target.y_nm = own.y_nm;
-            target.defense.posture = DoctrinePosture::Hold; target.chaff_count = 0;
+            target.doctrine.set_self_defense(DoctrinePosture::Hold); target.chaff_count = 0;
             auto& contact = sim.blue_contacts[target.id];
             contact.target_id = target.id; contact.public_handle = 0x100000002ULL;
             contact.kind = ContactKind::PassiveFix; contact.fcs_quality = FireControlQuality::Positional;
@@ -6736,7 +6888,9 @@ int main() {
         {
             Simulation sim; load(sim, 1769, 130); track(sim, 3.0); // Perry against a submerged boat.
             Entity& own = sim.entities[0];
-            own.offense.wcs = WeaponControlStatus::Free; own.offense.auto_guns = 1;
+            own.doctrine.set_weapon_control(WeaponControlStatus::Free); own.doctrine[DoctrineField::AutoGuns] = 1;
+            auto& known = sim.blue_contacts[sim.entities[1].id];
+            known.contact_type = "surface";
             own.emcon_mode = EmconMode::Active;
             for (auto& radar : own.radars) { radar.operating_mode = EmconMode::Active; radar.active_emitting = true; }
             own.radar_active = true;

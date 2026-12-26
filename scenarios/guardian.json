@@ -33,11 +33,13 @@
   "sides": [
     {
       "id": "BLUE",
-      "name": "Blue"
+      "name": "Blue",
+      "relations": { "RED": "hostile", "NEUTRAL": "neutral" }
     },
     {
       "id": "RED",
-      "name": "Red"
+      "name": "Red",
+      "relations": { "BLUE": "hostile", "NEUTRAL": "neutral" }
     }
   ],
   "units": [

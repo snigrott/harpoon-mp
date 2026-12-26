@@ -42,8 +42,8 @@ static void DrawNTDSSymbol(ImDrawList* dl, ImVec2 pos, const TrackState& t, floa
         dl->AddCircle(pos, t.gun_range_nm * px_per_nm, IM_COL32(255, 175, 65, 115), 48, 1.0f);
     }
 
-    if (show_wra_ring && t.weapon_range_nm > 0.0f && !t.is_missile && t.offense.wcs != WeaponControlStatus::Hold) {
-        float wra_range_nm = t.weapon_range_nm * (static_cast<float>(t.offense.max_range_pct) / 100.0f);
+    if (show_wra_ring && t.weapon_range_nm > 0.0f && !t.is_missile && t.doctrine[DoctrineField::WeaponsSurface] != 0) {
+        float wra_range_nm = t.weapon_range_nm * (static_cast<float>(t.doctrine[DoctrineField::RangeSurface]) / 100.0f);
         dl->AddCircle(pos, wra_range_nm * px_per_nm, IM_COL32(255, 95, 95, 95), 64, 1.0f);
     }
 
@@ -171,15 +171,15 @@ int main(int argc, char** argv) {
                                 cmd_heading = t.heading_deg;
                                 cmd_speed = t.speed_kts;
                                 cmd_emcon_mode = static_cast<int>(t.radar_emcon);
-                                posture_idx = static_cast<int>(t.defense.posture);
-                                auto_chaff = (t.defense.auto_chaff != 0);
-                                auto_ciws = (t.defense.auto_ciws != 0);
-                                chaff_reserve = static_cast<int>(t.defense.chaff_reserve);
-                                wcs_idx = static_cast<int>(t.offense.wcs);
-                                salvo_size = static_cast<int>(t.offense.missile_salvo_size);
-                                max_range_pct = static_cast<int>(t.offense.max_range_pct);
-                                missile_reserve = static_cast<int>(t.offense.missile_reserve);
-                                auto_guns = (t.offense.auto_guns != 0);
+                                posture_idx = static_cast<int>(t.doctrine.self_defense());
+                                auto_chaff = (t.doctrine[DoctrineField::AutoChaff] != 0);
+                                auto_ciws = (t.doctrine[DoctrineField::AutoPointDefense] != 0);
+                                chaff_reserve = static_cast<int>(t.doctrine[DoctrineField::ChaffReserve]);
+                                wcs_idx = static_cast<int>(t.doctrine[DoctrineField::WeaponsSurface]);
+                                salvo_size = static_cast<int>(t.doctrine[DoctrineField::RoundsSurface]);
+                                max_range_pct = static_cast<int>(t.doctrine[DoctrineField::RangeSurface]);
+                                missile_reserve = static_cast<int>(t.doctrine[DoctrineField::MissileReserve]);
+                                auto_guns = (t.doctrine[DoctrineField::AutoGuns] != 0);
                                 synced_initial_orders = true;
                                 break;
                             }
@@ -364,13 +364,14 @@ int main(int argc, char** argv) {
         order_changed |= emcon_changed;
 
         ImGui::Separator();
+        bool doctrine_changed = false;
         ImGui::Text("Defense Doctrine");
         const char* postures[] = { "Hold", "Defensive", "Free" };
-        order_changed |= ImGui::Combo("Posture", &posture_idx, postures, IM_ARRAYSIZE(postures));
-        order_changed |= ImGui::Checkbox("Auto-Chaff", &auto_chaff);
+        doctrine_changed |= ImGui::Combo("Posture", &posture_idx, postures, IM_ARRAYSIZE(postures));
+        doctrine_changed |= ImGui::Checkbox("Auto-Chaff", &auto_chaff);
         ImGui::SameLine();
-        order_changed |= ImGui::Checkbox("Auto-CIWS", &auto_ciws);
-        order_changed |= ImGui::SliderInt("Chaff Reserve", &chaff_reserve, 0, 5);
+        doctrine_changed |= ImGui::Checkbox("Auto-CIWS", &auto_ciws);
+        doctrine_changed |= ImGui::SliderInt("Chaff Reserve", &chaff_reserve, 0, 5);
 
         char chaff_btn_label[64];
         if (own_ship && own_ship->chaff_active) {
@@ -383,11 +384,11 @@ int main(int argc, char** argv) {
         ImGui::Separator();
         ImGui::Text("Offense WRA Doctrine");
         const char* wcs_modes[] = { "Hold", "Tight", "Free" };
-        order_changed |= ImGui::Combo("Weapons Control", &wcs_idx, wcs_modes, IM_ARRAYSIZE(wcs_modes));
-        order_changed |= ImGui::SliderInt("Salvo Size", &salvo_size, 1, 4);
-        order_changed |= ImGui::SliderInt("Release Range %", &max_range_pct, 25, 100);
-        order_changed |= ImGui::SliderInt("Missile Reserve", &missile_reserve, 0, 3);
-        order_changed |= ImGui::Checkbox("Auto-Guns", &auto_guns);
+        doctrine_changed |= ImGui::Combo("Weapons Control", &wcs_idx, wcs_modes, IM_ARRAYSIZE(wcs_modes));
+        doctrine_changed |= ImGui::SliderInt("Salvo Size", &salvo_size, 1, 4);
+        doctrine_changed |= ImGui::SliderInt("Release Range %", &max_range_pct, 25, 100);
+        doctrine_changed |= ImGui::SliderInt("Missile Reserve", &missile_reserve, 0, 3);
+        doctrine_changed |= ImGui::Checkbox("Auto-Guns", &auto_guns);
         if (own_ship && own_ship->salvo_cooldown_sec > 0) {
             ImGui::TextColored(ImVec4(1.0f, 0.75f, 0.25f, 1.0f), "WRA Salvo Cooldown: %us", (unsigned)own_ship->salvo_cooldown_sec);
         }
@@ -422,22 +423,34 @@ int main(int argc, char** argv) {
         }
 
         ImGui::EndDisabled();
+        if (connected && own_ship && doctrine_changed) {
+            CommandPacket rules{};
+            rules.controlled_id = own_ship->id;
+            rules.doctrine_scope = DoctrineScope::Unit;
+            const auto set = [&](DoctrineField field, int value) {
+                if (rules.doctrine[field] = static_cast<uint8_t>(value); own_ship->doctrine[field] != rules.doctrine[field])
+                    rules.doctrine_set |= doctrine_bit(field);
+            };
+            set(DoctrineField::SelfDefense, posture_idx);
+            set(DoctrineField::AutoChaff, auto_chaff);
+            set(DoctrineField::AutoPointDefense, auto_ciws);
+            set(DoctrineField::ChaffReserve, chaff_reserve);
+            // One control for all three kinds of target; it shows the setting for ships.
+            const auto set_all = [&](DoctrineField air, DoctrineField surface, DoctrineField subsurface, int value) {
+                if (own_ship->doctrine[surface] == value) return;
+                for (const auto field : {air, surface, subsurface}) set(field, value);
+            };
+            set_all(DoctrineField::WeaponsAir, DoctrineField::WeaponsSurface, DoctrineField::WeaponsSubsurface, wcs_idx);
+            set_all(DoctrineField::RoundsAir, DoctrineField::RoundsSurface, DoctrineField::RoundsSubsurface, salvo_size);
+            set_all(DoctrineField::RangeAir, DoctrineField::RangeSurface, DoctrineField::RangeSubsurface, max_range_pct / 5 * 5);
+            set(DoctrineField::MissileReserve, missile_reserve);
+            set(DoctrineField::AutoGuns, auto_guns);
+            ENetPacket* pkt = enet_packet_create(&rules, sizeof(rules), ENET_PACKET_FLAG_RELIABLE);
+            if (pkt && enet_peer_send(peer, 0, pkt) != 0) enet_packet_destroy(pkt);
+        }
         if (connected && own_ship && (order_changed || fire_primary || fire_alt || deploy_chaff || fire_gun)) {
             uint8_t fire_flag = (fire_primary || fire_alt) ? 1 : 0;
             uint8_t weapon_slot = fire_alt ? 1 : 0;
-            DefenseDoctrine def_doc{
-                static_cast<DoctrinePosture>(posture_idx),
-                auto_chaff ? (uint8_t)1 : (uint8_t)0,
-                auto_ciws ? (uint8_t)1 : (uint8_t)0,
-                static_cast<uint8_t>(chaff_reserve)
-            };
-            OffenseDoctrine off_doc{
-                static_cast<WeaponControlStatus>(wcs_idx),
-                static_cast<uint8_t>(salvo_size),
-                static_cast<uint8_t>(max_range_pct),
-                static_cast<uint8_t>(missile_reserve),
-                auto_guns ? (uint8_t)1 : (uint8_t)0
-            };
             CommandPacket cp{};
             cp.controlled_id = own_ship->id;
             cp.target_heading_deg = cmd_heading;
@@ -448,8 +461,6 @@ int main(int argc, char** argv) {
             cp.weapon_slot = weapon_slot;
             cp.deploy_chaff = deploy_chaff ? 1 : 0;
             cp.fire_gun = fire_gun ? 1 : 0;
-            cp.defense = def_doc;
-            cp.offense = off_doc;
             ENetPacket* pkt = enet_packet_create(&cp, sizeof(cp), ENET_PACKET_FLAG_RELIABLE);
             if (pkt && enet_peer_send(peer, 0, pkt) != 0) enet_packet_destroy(pkt);
         }

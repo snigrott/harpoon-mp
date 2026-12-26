@@ -36,6 +36,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-026](GR-026-damage.md) | Damage points and damage effects | Implemented; live acceptance pending |
 | [GR-027](GR-027-critical-hits.md) | Critical hits, fire and flooding | Implemented; live acceptance pending |
 | [GR-028](GR-028-automatic-classification.md) | Automatic classification of missiles and hostile contacts | Implemented; live acceptance pending |
+| [GR-029](GR-029-doctrine.md) | Doctrine and rules of engagement | Implemented; live acceptance pending |
 
 The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.4.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
 

@@ -1,5 +1,9 @@
 #pragma once
 
+#include "game_doctrine.hpp"
+#include <array>
+#include <QElapsedTimer>
+
 #include "protocol.hpp"
 #include "version_info.hpp"
 #include "display_history.hpp"
@@ -80,6 +84,8 @@ private:
     bool canCommand() const;
     void addChoiceMenu(QMenu* parent, const QString& title, QComboBox* source, int count);
     void addDoctrineItems(QMenu* menu);
+    void sendDoctrine(uint32_t set, uint32_t reset);
+    void refreshDoctrine(const TrackState* controlled);
     void addSensorItems(QMenu* menu);
     void addSpeedItems(QMenu* menu);
     void setTheme(const Theme& choice);
@@ -166,16 +172,13 @@ private:
     void refreshElevation(const TrackState* own);
     QComboBox* emcon_{nullptr};
     QLabel* radarEmission_{nullptr};
-    QComboBox* defensePosture_{nullptr};
-    QComboBox* weaponControl_{nullptr};
     QTableWidget* weaponTable_{nullptr};
     QTableWidget* sensorTable_{nullptr};
     QPushButton* engageButton_{nullptr};
-    QDoubleSpinBox* salvoSize_{nullptr};
-    QDoubleSpinBox* maxRange_{nullptr};
-    QDoubleSpinBox* chaffReserve_{nullptr};
-    QDoubleSpinBox* missileReserve_{nullptr};
-    QCheckBox* autoChaff_{nullptr};
-    QCheckBox* autoCiws_{nullptr};
-    QCheckBox* autoGuns_{nullptr};
+    // One row for each setting in game_doctrine::fields().
+    QComboBox* doctrineScope_{nullptr};
+    std::array<QComboBox*, DOCTRINE_FIELDS> doctrineValue_{};
+    std::array<QCheckBox*, DOCTRINE_FIELDS> doctrineOwn_{};
+    QPushButton* doctrineReset_{nullptr};
+    QElapsedTimer doctrineEdited_;
 };

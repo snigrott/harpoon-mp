@@ -1,0 +1,85 @@
+# GR-029 — Doctrine and rules of engagement
+
+**Date:** 2026-12-25  
+**Status:** Implemented; live acceptance pending  
+**Source:** House rule, modelled on [Command: Modern Operations](https://ftp.matrixgames.com/pub/CommandModernOperations/CMO%20manual%20EBOOK.pdf) (sections 3.3.12 to 3.3.15). Harpoon V leaves these choices to the players.
+
+## Decision
+
+Doctrine says what units do without being told. Each side has its settings. A unit
+follows them unless given its own, one setting at a time.
+
+An order from a player is always carried out if it can be. Doctrine limits only
+automatic action.
+
+## Weapon control
+
+Set separately for aircraft, ships and submarines:
+
+| Setting | Automatic weapons fire at |
+|---|---|
+| Hold (default) | Nothing |
+| Tight | Contacts marked HOSTILE |
+| Free | Anything not marked FRIENDLY or NEUTRAL |
+
+Only the side's own knowledge counts: the label, the kind of contact and its position.
+**On Free, a neutral ship nobody has marked can be fired on.** Automatic fire used to
+know who was neutral.
+
+A slow plotted contact of unknown kind is taken for a ship. HOSTILE contacts come
+first, then the closest.
+
+## Other settings
+
+| Setting | Scenario name | Default |
+|---|---|---|
+| Missile defense: Hold, Defensive, Free | `self_defense` | Defensive |
+| Automatic chaff | `auto_chaff` | On |
+| Automatic point defense | `auto_point_defense` | On |
+| Radar on when attacked | `radar_when_attacked` | Off |
+| Chaff kept back | `chaff_reserve` | 1 |
+| Automatic guns | `auto_guns` | On |
+| Uncertain positions: Precise only, Moderate, Any | `uncertain_targets` | Moderate |
+| Weapons kept back, of each type | `missile_reserve` | 0 |
+| Rounds per missile, aircraft, ship, submarine | `rounds_missile`, `rounds_air`, `rounds_surface`, `rounds_subsurface` | 2 |
+| Range against aircraft, ships, submarines | `range_air`, `range_surface`, `range_subsurface` | 85% |
+
+- **Uncertain positions:** each weapon can absorb some position error: 0.25 nm for guns,
+  1 nm for SAMs, torpedoes and anti-submarine weapons, 3 nm for homing missiles.
+  Precise allows that much, Moderate three times as much.
+- **Radar on when attacked:** all radars come on when the unit is hit or shelled, or a
+  VAMPIRE is within 30 nm or on its own ESM. This happens once for each attack, so
+  the player can order silence again. An attack is over after five quiet minutes.
+
+## Who counts as hostile
+
+- [Automatic classification](GR-028-automatic-classification.md) marks missiles and whoever fires at us.
+- `relations` in a scenario says how a side regards another. A ship gets that label
+  once it has been identified, by eye or by sonar. Without `relations`, an identified
+  ship stays UNKNOWN. Identifying a ship also corrects a wrong automatic guess.
+- The player can mark any contact, and that label stands.
+
+## In scenarios
+
+```json
+"sides": [{ "id": "BLUE", "doctrine": { "weapons_surface": "tight" },
+            "relations": { "RED": "hostile", "NEUTRAL": "neutral" } }],
+"units": [{ "ship_id": 1769, "doctrine": { "radar_when_attacked": true } }]
+```
+
+Weapon control names are `weapons_air`, `weapons_surface` and `weapons_subsurface`.
+
+## For a computer opponent
+
+`shared/game_doctrine.hpp` holds one table of settings and `may_engage()`, which answers
+yes or no with a reason. It takes a side's contact, never the target, so a computer
+opponent can use the same settings and knowledge as a player.
+
+## Limitations
+
+- Tolerances and distances are provisional game values.
+- There are no missions, so CMO's middle level between side and unit is missing.
+- Hold does not return fire at a ship that shoots. Missile defense still works.
+- Not modelled: automatic evasion, withdrawing when damaged, and separate settings for
+  each weapon type.
+- Point defense still reacts to any missile within 4 nm that is aimed at the ship.
