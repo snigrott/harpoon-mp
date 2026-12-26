@@ -122,6 +122,7 @@ struct State {
     double bridge_out_until_sec = -1.0;
     bool bridge_out = false;
     bool rudder_jammed = false, rudder_disabled = false;
+    bool jammed_by_helm = false; // Easier to free than battle damage.
     int unjam_attempts = 0;
     double next_unjam_sec = -1.0;
     bool radars_lost = false;

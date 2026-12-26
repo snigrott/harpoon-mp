@@ -12,7 +12,7 @@ constexpr std::array<int, 3> nobody{0, 0, 0}, blue_player{0, 1, 0}, both_players
 TrackState own_ship(uint32_t id, float x, float y) {
     TrackState t{};
     t.id = id; t.solution = ContactSolution::Exact; t.affiliation = ContactAffiliation::Friendly;
-    t.x_nm = x; t.y_nm = y; t.heading_deg = 90; t.speed_kts = 15; t.dp = t.max_dp = 100;
+    t.x_nm = x; t.y_nm = y; t.heading_deg = t.ordered_heading_deg = 90; t.speed_kts = t.ordered_speed_kts = 15; t.dp = t.max_dp = 100;
     t.weapon_range_nm = 60; t.gun_range_nm = 8; t.esm_range_nm = 200;
     WeaponState missile{};
     missile.weapon_id = 0; missile.weapon_type = 1; missile.ammo = missile.max_ammo = 8; missile.ready = 1;
@@ -164,11 +164,13 @@ int main() {
         ComputerCommander c;
         CHECK(std::abs(course_of(c.protect(picture(10, {ship, torpedo})), 1) - 180.0) < 1.0);
         CHECK(!c.take_notices().empty());
-        auto turned = ship; turned.heading_deg = 180; turned.speed_kts = 29;
+        auto turning = ship; turning.ordered_heading_deg = 180; turning.ordered_speed_kts = 29; turning.heading_deg = 100;
+        CHECK(c.protect(picture(20, {turning, torpedo})).empty()); // Still coming round: nobody took the helm.
+        auto turned = turning; turned.heading_deg = 180; turned.speed_kts = 29;
         CHECK(std::abs(course_of(c.protect(picture(300, {turned})), 1) - 90.0) < 1.0); // Over: back to 090.
         ComputerCommander d;
         d.protect(picture(10, {ship, torpedo}));
-        auto steered = ship; steered.heading_deg = 45;
+        auto steered = ship; steered.ordered_heading_deg = 45;
         CHECK(d.protect(picture(20, {steered, torpedo})).empty());
         ComputerCommander e;
         ship.doctrine[DoctrineField::Evade] = 0;

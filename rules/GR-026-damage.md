@@ -58,4 +58,4 @@ Fractions add up until a whole point is lost. One burst from a 76 mm gun is wort
 - Not modelled: armor, torpedo protection, small craft (classes F and G), the
   narrow-aspect torpedo rule, more visible damaged ships, and time to sink.
 - One gun fires at a time, so barrel multipliers apply only to the Iowa test guns.
-- A damaged ship slows at once; coasting belongs with acceleration.
+- A damaged ship slows down gradually ([GR-033](GR-033-ship-handling.md)).

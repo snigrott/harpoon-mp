@@ -50,6 +50,5 @@ Harpoon V data sheet, the others by comparison.
 
 ## Limitations
 
-- Turning, acceleration, rough-sea speed limits, and gunfire do not
-  use size yet.
+- Gunfire uses size only against evasive steering ([GR-033](GR-033-ship-handling.md)).
 - Few sensors have published ranges (GR-020, GR-022). The rest are calculated.

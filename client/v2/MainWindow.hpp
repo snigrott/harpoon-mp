@@ -158,6 +158,7 @@ private:
     QAction* followAction_{nullptr};
     QDoubleSpinBox* heading_{nullptr};
     QDoubleSpinBox* speed_{nullptr};
+    QComboBox* helm_{nullptr};
     // GR-018: a positive depth or altitude in metres, whichever applies.
     QDoubleSpinBox* elevation_{nullptr};
     QComboBox* elevationPreset_{nullptr};
@@ -168,6 +169,7 @@ private:
     double elevationUnitsPerMetre_{1.0}; // Aircraft altitude is shown in feet (GR-009).
     std::optional<float> pendingElevation_;
     MastOrder pendingMast_{MastOrder::Preserve};
+    HelmMode pendingHelm_{HelmMode::Preserve};
     void configureElevation(const TrackState& own);
     void refreshElevation(const TrackState* own);
     QComboBox* emcon_{nullptr};

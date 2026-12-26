@@ -229,6 +229,7 @@ json track_json(const TrackState& t) {
       {"esm_bearing_error_deg",t.esm_bearing_error_deg},{"esm_bearing2_error_deg",t.esm_bearing2_error_deg},{"emitter",safe(t.emitter,sizeof(t.emitter))},{"esm_lob_max_range_nm",t.esm_lob_max_range_nm},{"esm_bearing2_deg",t.esm_bearing2_deg},
       {"esm_bearing2_origin_x_nm",t.esm_bearing2_origin_x_nm},{"esm_bearing2_origin_y_nm",t.esm_bearing2_origin_y_nm},
       {"x_nm",t.x_nm},{"y_nm",t.y_nm},{"heading_deg",t.heading_deg},{"speed_kts",t.speed_kts},
+      {"ordered_heading_deg",t.ordered_heading_deg},{"ordered_speed_kts",t.ordered_speed_kts},{"speed_limit_kts",t.speed_limit_kts},{"astern",bool(t.astern)},{"sea_limited",bool(t.sea_limited)},{"helm",static_cast<int>(t.helm)},
       {"missile_impact_sec",t.missile_estimated_impact_sec},{"weapon_target_id",std::to_string(t.weapon_target_id)},{"inbound",static_cast<int>(t.inbound)},
       {"elevation_known",bool(t.elevation_known)},{"elevation_controllable",bool(t.elevation_controllable)},{"elevation_m",t.elevation_m},
       {"ordered_elevation_m",t.ordered_elevation_m},{"vertical_rate_mps",t.vertical_rate_mps},
@@ -272,7 +273,8 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
     c.target_heading_deg=number("heading_deg",0.0f);
     c.target_speed_kts=number("speed_kts",0.0f);
     if(!std::isfinite(c.target_heading_deg)||!std::isfinite(c.target_speed_kts)||
-       c.target_heading_deg<0||c.target_heading_deg>=360||c.target_speed_kts<0||c.target_speed_kts>1000)return false;
+       c.target_heading_deg<0||c.target_heading_deg>=360||c.target_speed_kts<-1000||c.target_speed_kts>1000)return false;
+    if(j.contains("helm")&&j["helm"].is_number_integer())c.helm=static_cast<HelmMode>(std::clamp(j["helm"].get<int>(),0,4));
     if(j.contains("target_handle")){try{c.target_contact_handle=j["target_handle"].is_string()?std::stoull(j["target_handle"].get<std::string>()):j["target_handle"].get<uint64_t>();}catch(...){return false;}}
     if(j.contains("elevation_m")&&j["elevation_m"].is_number()){
       c.target_elevation_m=j["elevation_m"].get<float>();

@@ -4,6 +4,7 @@
 #include "game_doctrine.hpp"
 #include "game_vertical_motion.hpp"
 #include "game_visual.hpp"
+#include "game_ship_handling.hpp"
 #include "protocol.hpp"
 #include "scenario_units.hpp"
 #include "contact_designator.hpp"
@@ -132,6 +133,24 @@ struct Entity {
     double speed_kts = 0.0;
     double max_speed_kts = 0.0;
     double base_max_speed_kts = 0.0;
+    // GR-033. Without an order the unit keeps its course and speed.
+    std::optional<double> ordered_heading_deg, ordered_speed_kts;
+    bool astern = false; // speed_kts is never negative.
+    HelmMode helm = HelmMode::Standard;
+    int rudder = 0;
+    bool merchant_hull = false, controllable_pitch = false;
+    double course_made_good_deg() const { return astern ? std::fmod(heading_deg + 180.0, 360.0) : heading_deg; }
+    // Aircraft, and hulls of unknown size, still turn and change speed at once.
+    bool handles_as_ship() const { return !is_missile && displacement_t > 0.0 && vertical.domain != OperatingDomain::Air; }
+    bool submerged() const { return is_submarine && vertical.domain != OperatingDomain::Surface; }
+    game_ship_handling::Hull hull() const {
+        return {game_visual::size_class(displacement_t), merchant_hull, controllable_pitch, base_max_speed_kts};
+    }
+    bool steers_evasively() const {
+        return helm == HelmMode::Evasive && handles_as_ship() && !is_submarine && !astern &&
+            speed_kts >= game_ship_handling::EVASIVE_MIN_KTS && game_ship_handling::can_evade(hull().size) &&
+            !damage.rudder_jammed && !damage.rudder_disabled && !damage.bridge_out;
+    }
     // Individual radar performance is retained at runtime. radar_range_nm is
     // kept only as a compatibility/display maximum; detection uses radars[].
     double radar_range_nm = 0.0;
@@ -152,6 +171,8 @@ struct Entity {
     bool anechoic_coating = false;
     bool acoustic_ultra_quiet = false;
     bool acoustic_cavitating = false;
+    bool labouring = false;  // Crash stop, or a submerged boat at full acceleration.
+    double astern_sec = 0.0;
     int launch_noise = 0; // GR-022: noise modifier while a submarine launches a weapon.
     double launch_noise_until_sec = -1.0;
     void make_launch_noise(int modifier, double now_sec) {
@@ -717,7 +738,122 @@ public:
         e.max_speed_kts = e.base_max_speed_kts * fraction;
         if (e.severity(e.damage.flood_pct) >= game_critical_hits::Severity::Major)
             e.max_speed_kts = std::min(e.max_speed_kts, 15.0);
-        e.speed_kts = std::min(e.speed_kts, e.max_speed_kts);
+        if (!e.handles_as_ship()) e.speed_kts = std::min(e.speed_kts, e.max_speed_kts);
+    }
+
+    double speed_limit_kts(const Entity& e) const {
+        if (!e.handles_as_ship()) return e.max_speed_kts;
+        return std::min(e.max_speed_kts,
+            game_ship_handling::sea_limit_kts(e.hull(), e.is_submarine, e.submerged(), sea_state));
+    }
+
+    // GR-033: the helm answers over time.
+    void handle_ship(Entity& e, double dt_sec) {
+        namespace handling = game_ship_handling;
+        const double limit = speed_limit_kts(e);
+        if (!e.ordered_speed_kts && e.speed_kts > limit) e.ordered_speed_kts = e.astern ? -e.speed_kts : e.speed_kts;
+        const bool crash = e.helm == HelmMode::CrashStop;
+        handling::Helm helm;
+        helm.course_deg = e.ordered_heading_deg.value_or(e.heading_deg);
+        helm.speed_kts = e.ordered_speed_kts.value_or(e.astern ? -e.speed_kts : e.speed_kts);
+        helm.limit_kts = limit;
+        helm.hard = e.helm == HelmMode::Hard;
+        helm.crash_stop = crash;
+        helm.coasting = e.damage.power_out || e.damage.abandoned();
+        helm.quiet = e.submerged() && !helm.hard && !crash;
+        helm.submerged = e.submerged();
+        helm.jammed = e.damage.rudder_jammed;
+        helm.steering_disabled = e.damage.rudder_disabled;
+        handling::Motion motion{e.heading_deg, e.astern ? -e.speed_kts : e.speed_kts, e.rudder};
+        const double before = std::abs(motion.speed_kts);
+        handling::advance(motion, e.hull(), helm, dt_sec);
+        e.heading_deg = motion.heading_deg;
+        e.rudder = motion.rudder;
+        e.astern = motion.speed_kts < 0.0;
+        e.speed_kts = std::abs(motion.speed_kts);
+        // Reversed or hard-driven propellers are heard.
+        e.labouring = (crash && before > 0.0) || (e.submerged() && helm.hard && e.speed_kts > before);
+        if (crash && e.speed_kts <= 0.0) {
+            e.helm = HelmMode::Standard;
+            e.ordered_speed_kts = 0.0;
+        }
+        if (e.vertical.em_mast_deployed && e.speed_kts > game_vertical_motion::MAX_MAST_SPEED_KTS) {
+            e.vertical.em_mast_deployed = false;
+            log_event("HELM: [%s] %s mast lowered above %.0f kt", side_str(e.side), e.name,
+                game_vertical_motion::MAX_MAST_SPEED_KTS);
+        }
+        if (!e.astern) { e.astern_sec = 0.0; return; }
+        // A cable astern of the ship ends up under it.
+        const auto towed = std::find_if(e.sonars.begin(), e.sonars.end(), [&](const SonarSensorRuntime& sonar) {
+            return (sonar.array_type == SonarArrayType::Towed || sonar.array_type == SonarArrayType::VariableDepth) &&
+                sonar_array_ready(e, sonar); });
+        if (towed == e.sonars.end()) return;
+        e.astern_sec += dt_sec;
+        if (e.astern_sec < handling::TURN_SEC) return;
+        e.astern_sec = 0.0;
+        if (damage_die(e, 100) <= handling::TOWED_LOSS_CHANCE * 100) {
+            tell_damage(e, "HELM", std::string(towed->name) + " lost: going astern cut its cable");
+            e.sonars.erase(towed);
+            sensors_changed(e);
+        }
+        if (damage_die(e, 100) <= handling::TOWED_FOULS_CHANCE * 100) {
+            std::vector<std::string> report;
+            engineering_hit(e, report);
+            update_speed_limit(e);
+            tell_damage(e, "HELM", "propeller fouled by the sonar cable");
+        }
+    }
+
+    // Engine damage without the fire that a weapon would start.
+    void engineering_hit(Entity& e, std::vector<std::string>& report) {
+        const int nth = ++e.damage.engineering;
+        report.push_back("engineering hit");
+        if (damage_die(e, 6) > (nth == 1 ? 1 : nth == 2 ? 3 : 5)) return;
+        e.damage.power_out = e.radar_damaged = true;
+        e.radar_active = false;
+        e.damage.power_out_until_sec = std::max(e.damage.power_out_until_sec, sim_time) +
+            damage_die(e, 6) * game_critical_hits::CONTROL_SEC;
+        report.push_back("all power lost");
+    }
+
+    void apply_helm_order(Entity& ship, const CommandPacket& cmd) {
+        namespace handling = game_ship_handling;
+        const bool turning = std::abs(handling::turn_between(ship.heading_deg, cmd.target_heading_deg)) > 0.05;
+        const bool new_course = turning && ship.ordered_heading_deg.value_or(ship.heading_deg) != cmd.target_heading_deg;
+        if (!ship.damage.rudder_jammed) ship.ordered_heading_deg = cmd.target_heading_deg;
+        else if (new_course) log_event("HELM REJECTED: [%s] %s rudder is jammed", side_str(ship.side), ship.name);
+        const double ordered = std::clamp(static_cast<double>(cmd.target_speed_kts),
+            ship.is_submarine ? 0.0 : -handling::ASTERN_SPEED * ship.base_max_speed_kts, ship.base_max_speed_kts);
+        const bool new_speed = ordered != ship.ordered_speed_kts.value_or(ship.astern ? -ship.speed_kts : ship.speed_kts);
+        ship.ordered_speed_kts = ordered;
+
+        const bool was_hard = ship.helm == HelmMode::Hard;
+        if (ship.helm == HelmMode::CrashStop && new_speed && cmd.helm == HelmMode::Preserve) ship.helm = HelmMode::Standard;
+        if (cmd.helm != HelmMode::Preserve && cmd.helm != ship.helm) {
+            if (cmd.helm == HelmMode::Evasive && (ship.is_submarine || !handling::can_evade(ship.hull().size))) {
+                log_event("HELM REJECTED: [%s] %s cannot steer evasively", side_str(ship.side), ship.name);
+            } else {
+                ship.helm = cmd.helm;
+                if (cmd.helm == HelmMode::CrashStop) {
+                    if (ship.speed_kts > 0.0) tell_damage(ship, "HELM", "engines full astern");
+                    if (ship.speed_kts > 0.0 && damage_die(ship, 100) <= handling::CRASH_STOP_DAMAGE_CHANCE * 100) {
+                        std::vector<std::string> report;
+                        engineering_hit(ship, report);
+                        update_speed_limit(ship);
+                        tell_damage(ship, "HELM", "crash stop damaged the engines" + std::string(report.size() > 1 ? ", all power lost" : ""));
+                    }
+                }
+            }
+        }
+        // Rudder hard over: each new turn risks jamming it.
+        if (ship.helm == HelmMode::Hard && turning && (new_course || !was_hard) && ship.speed_kts > 0.0 && !ship.damage.rudder_jammed &&
+            damage_die(ship, 100) <= handling::HARD_RUDDER_JAM_CHANCE * 100) {
+            ship.rudder = handling::turn_between(ship.heading_deg, cmd.target_heading_deg) < 0.0 ? -1 : 1;
+            ship.damage.rudder_jammed = ship.damage.jammed_by_helm = true;
+            ship.damage.unjam_attempts = 0;
+            ship.damage.next_unjam_sec = sim_time + game_damage::GUN_TURN_SEC;
+            tell_damage(ship, "HELM", "rudder jammed hard over; the ship is circling");
+        }
     }
 
     void obey_depth_limit(Entity& e) {
@@ -959,16 +1095,8 @@ public:
             report.push_back("CIC destroyed");
             return;
         case Hit::Engineering: {
-            const int nth = ++e.damage.engineering;
             small_fire(-2);
-            report.push_back("engineering hit");
-            if (damage_die(e, 6) <= (nth == 1 ? 1 : nth == 2 ? 3 : 5)) {
-                e.damage.power_out = e.radar_damaged = true;
-                e.radar_active = false;
-                e.damage.power_out_until_sec = std::max(e.damage.power_out_until_sec, sim_time) +
-                    damage_die(e, 6) * game_critical_hits::CONTROL_SEC;
-                report.push_back("all power lost");
-            }
+            engineering_hit(e, report);
             return;
         }
         case Hit::Bridge:
@@ -990,8 +1118,11 @@ public:
                     e.damage.unjam_attempts = 0;
                     e.damage.next_unjam_sec = sim_time + damage_die(e, 6) * game_damage::GUN_TURN_SEC;
                 }
+                // It stays where it was. A weaving ship could have it anywhere.
+                if (!e.damage.rudder_jammed && e.steers_evasively()) e.rudder = (damage_die(e, 6) + 1) / 2 - 2;
                 e.damage.rudder_jammed = true;
-                report.push_back("rudder jammed");
+                e.damage.jammed_by_helm = false;
+                report.push_back(e.rudder ? "rudder jammed, circling" : "rudder jammed");
             } else {
                 e.damage.rudder_disabled = true;
                 report.push_back("steering disabled");
@@ -1067,12 +1198,14 @@ public:
         }
         if (state.rudder_jammed && state.next_unjam_sec >= 0.0 && sim_time >= state.next_unjam_sec) {
             ++state.unjam_attempts;
-            state.next_unjam_sec = state.unjam_attempts < 3 ? sim_time + game_damage::GUN_TURN_SEC : -1.0;
-            if (damage_die(e, 10) <= 2 * state.unjam_attempts) {
-                state.rudder_jammed = false;
+            state.next_unjam_sec = state.unjam_attempts < 3 || state.jammed_by_helm ? sim_time + game_damage::GUN_TURN_SEC : -1.0;
+            if (state.jammed_by_helm ? damage_die(e, 100) <= game_ship_handling::UNJAM_CHANCE * 100
+                                     : damage_die(e, 10) <= 2 * state.unjam_attempts) {
+                state.rudder_jammed = state.jammed_by_helm = false;
+                if (e.handles_as_ship()) e.ordered_heading_deg = e.heading_deg; // Steady as she goes.
                 state.next_unjam_sec = -1.0;
                 tell_damage(e, "DAMAGE CONTROL", "rudder freed");
-            } else if (state.unjam_attempts == 3) tell_damage(e, "DAMAGE CONTROL", "rudder cannot be freed");
+            } else if (state.unjam_attempts == 3 && !state.jammed_by_helm) tell_damage(e, "DAMAGE CONTROL", "rudder cannot be freed");
         }
         if (state.burns.empty() && state.next_control_sec < 0.0) return;
 
@@ -1416,12 +1549,17 @@ public:
                 ent.max_speed_kts=ent.base_max_speed_kts; ent.dp=ent.max_dp;
                 ent.in_service_year = attrs.value("in_service_year", 1960);
                 ent.single_shaft = attrs.value("single_shaft", false);
+                ent.merchant_hull = attrs.contains("cargo");
                 ent.double_hull = attrs.value("double_hull", false);
                 ent.cargo = attrs.value("cargo", std::string{});
                 if (const auto body = ship.find("characteristics"); body != ship.end() && body->is_object()) {
                     const auto tonnes = [&](const char* key) {
                         return body->contains(key) && (*body)[key].is_number() ? (*body)[key].get<double>() : 0.0;
                     };
+                    if (const auto engines = body->find("propulsion"); engines != body->end() && engines->is_object()) {
+                        const auto pitch = engines->find("controllable_pitch");
+                        ent.controllable_pitch = pitch != engines->end() && pitch->is_boolean() && pitch->get<bool>();
+                    }
                     ent.displacement_t = game_visual::size_displacement_t(tonnes("displacement_standard_t"),
                         tonnes("displacement_full_t"), tonnes("displacement_empty_t"), ent.is_submarine);
                 }
@@ -2290,6 +2428,8 @@ public:
         const bool bearing_only = kind == Munition::Torpedo && weapon.bearing_only_launch && contact &&
             contact->fcs_quality == FireControlQuality::BearingOnly;
         std::string refusal = gr017_refusal(ship, target, weapon, kind, bearing_only);
+        if (refusal.empty() && kind == Munition::Torpedo && ship.steers_evasively())
+            refusal = "cannot be aimed while steering evasively";
         MissileLaunchSolution solution{};
         solution.origin_x_nm = ship.x_nm; solution.origin_y_nm = ship.y_nm;
         solution.launched_sec = sim_time;
@@ -2782,7 +2922,13 @@ public:
 
         const double range = weapon.max_range_nm;
         const double range_factor = range > 0.0 ? 1.0 - (d / (range * 1.25)) : -1.0;
-        const double hit_prob = std::clamp(0.35 + range_factor * 0.50, 0.25, 0.85);
+        double hit_prob = std::clamp(0.35 + range_factor * 0.50, 0.25, 0.85);
+        if (caliber != weapon.catalogue_attributes.end() && caliber->is_number() &&
+            caliber->get<double>() > game_ship_handling::LIGHT_GUN_MM) { // GR-033: evasive steering spoils the aim of both.
+            const int steps = (enemy.steers_evasively() ? game_ship_handling::evasive_target_steps(enemy.hull().size) : 0) +
+                (ship.steers_evasively() ? game_ship_handling::EVASIVE_SHOOTER_STEPS : 0);
+            hit_prob = std::max(0.0, hit_prob - steps * (d <= range * 0.5 ? 0.05 : 0.03));
+        }
         static thread_local std::mt19937 gun_rng{std::random_device{}()};
         std::uniform_real_distribution<double> roll(0.0, 1.0);
 
@@ -3225,7 +3371,7 @@ private:
         if (cmd.type != PacketType::CommandOrder || cmd.protocol_version != NETWORK_PROTOCOL_VERSION ||
             !std::isfinite(cmd.target_heading_deg) ||
             !std::isfinite(cmd.target_speed_kts) || cmd.target_heading_deg < 0 ||
-            cmd.target_heading_deg >= 360 || cmd.target_speed_kts < 0 ||
+            cmd.target_heading_deg >= 360 || cmd.target_speed_kts < -1000 || static_cast<unsigned>(cmd.helm) > 4 ||
             static_cast<unsigned>(cmd.emcon_order) > 3 ||
             static_cast<unsigned>(cmd.sensor_family) > static_cast<unsigned>(SensorFamily::ESM) ||
             cmd.set_sensor_emcon > 1 || static_cast<unsigned>(cmd.sensor_emcon) > 2 ||
@@ -3324,15 +3470,21 @@ private:
                       side_str(side), ship->name, emcon_mode_name(mode));
         }
 
-        if (ship->damage.bridge_out && (ship->heading_deg != cmd.target_heading_deg || ship->speed_kts != cmd.target_speed_kts ||
-                                        cmd.set_elevation)) {
+        if (ship->damage.bridge_out &&
+            (static_cast<float>(ship->ordered_heading_deg.value_or(ship->heading_deg)) != cmd.target_heading_deg ||
+             static_cast<float>(ship->ordered_speed_kts.value_or(ship->speed_kts)) != cmd.target_speed_kts ||
+             (cmd.helm != HelmMode::Preserve && cmd.helm != ship->helm) || cmd.set_elevation)) {
             log_event("HELM REJECTED: [%s] %s bridge is out of action", side_str(side), ship->name);
             return ship;
         }
-        if (!ship->damage.rudder_jammed) ship->heading_deg = cmd.target_heading_deg;
-        else if (ship->heading_deg != cmd.target_heading_deg)
-            log_event("HELM REJECTED: [%s] %s rudder is jammed", side_str(side), ship->name);
-        ship->speed_kts = std::fmin(std::fmax(0.0, cmd.target_speed_kts), ship->max_speed_kts);
+        if (ship->handles_as_ship()) {
+            apply_helm_order(*ship, cmd);
+        } else {
+            if (!ship->damage.rudder_jammed) ship->heading_deg = cmd.target_heading_deg;
+            else if (ship->heading_deg != cmd.target_heading_deg)
+                log_event("HELM REJECTED: [%s] %s rudder is jammed", side_str(side), ship->name);
+            ship->speed_kts = std::fmin(std::fmax(0.0, cmd.target_speed_kts), ship->max_speed_kts);
+        }
         apply_vertical_order(*ship, cmd);
 
         return ship;
@@ -3662,19 +3814,21 @@ public:
             if (!e.alive || e.is_missile) continue;
             // Transitional boundary: ordinary platform movement executes in SI
             // while the existing flat-map state and packet fields remain legacy.
+            if (e.handles_as_ship()) handle_ship(e, dt_sec);
+            const double made_good = e.speed_kts * (e.steers_evasively() ? game_ship_handling::EVASIVE_ADVANCE : 1.0);
             const auto next = units::advance_planar(
                 {units::nm_to_m(e.x_nm), units::nm_to_m(e.y_nm)},
-                units::degrees_to_rad(e.heading_deg),
-                units::knots_to_mps(e.speed_kts), dt_sec);
+                units::degrees_to_rad(e.course_made_good_deg()),
+                units::knots_to_mps(made_good), dt_sec);
             e.x_nm = units::m_to_nm(next.x_m);
             e.y_nm = units::m_to_nm(next.y_m);
             game_vertical_motion::advance(e.vertical, e.vertical_limits,
                 units::knots_to_mps(e.speed_kts), dt_sec);
             e.vertical.mast_exposed_sec = e.vertical.em_mast_deployed
                 ? e.vertical.mast_exposed_sec + dt_sec : 0.0;
-            e.acoustic_cavitating = e.vertical.domain != OperatingDomain::Air &&
+            e.acoustic_cavitating = e.vertical.domain != OperatingDomain::Air && (e.labouring ||
                 game_acoustic_layer::cavitates(game_sensor_detection::acoustic_noise_rank(e.passive_acoustic_noise_class),
-                    e.speed_kts, e.vertical.depth_m);
+                    e.speed_kts, e.vertical.depth_m));
         }
 
         last_tick_phases.push_back(TickPhase::PlannedActions);
@@ -4043,6 +4197,14 @@ private:
                 t.speed_kts = static_cast<float>(friendly ? e.speed_kts :
                     (persisted_contact && persisted_contact->motion_known
                         ? persisted_contact->estimated_speed_kts : 0.0));
+                if (friendly && !e.is_missile) {
+                    t.ordered_heading_deg = static_cast<float>(e.ordered_heading_deg.value_or(e.heading_deg));
+                    t.ordered_speed_kts = static_cast<float>(e.ordered_speed_kts.value_or(e.astern ? -e.speed_kts : e.speed_kts));
+                    t.speed_limit_kts = static_cast<float>(speed_limit_kts(e));
+                    t.sea_limited = t.speed_limit_kts < static_cast<float>(e.max_speed_kts) ? 1 : 0;
+                    t.astern = e.astern ? 1 : 0;
+                    t.helm = e.helm;
+                }
                 t.missile_estimated_impact_sec = -1.0f;
                 if (friendly && !e.is_missile && e.vertical.domain != OperatingDomain::Air) {
                     t.cavitating = e.acoustic_cavitating ? 1 : 0;
@@ -4083,7 +4245,7 @@ private:
                         t.missile_estimated_impact_sec = static_cast<float>(game_missile_guidance::intercept_seconds(
                             (tracked ? track->estimated_x_nm : target->x_nm) - e.x_nm,
                             (tracked ? track->estimated_y_nm : target->y_nm) - e.y_nm,
-                            tracked ? track->estimated_heading_deg : target->heading_deg,
+                            tracked ? track->estimated_heading_deg : target->course_made_good_deg(),
                             tracked ? (track->motion_known ? track->estimated_speed_kts : 0.0) : target->speed_kts, e.speed_kts));
                     }
                 }
@@ -4711,8 +4873,8 @@ private:
         std::vector<game_auto_classification::OwnUnit> own, own_missiles;
         for (const auto& e : entities)
             if (e.alive && e.side == side && (!e.is_missile || e.munition.kind == Munition::AntiShip))
-                (e.is_missile ? own_missiles : own).push_back({e.x_nm, e.y_nm, std::sin(e.heading_deg * game_esm::rad) * e.speed_kts / 3600.0,
-                    std::cos(e.heading_deg * game_esm::rad) * e.speed_kts / 3600.0, e.shelled_sec});
+                (e.is_missile ? own_missiles : own).push_back({e.x_nm, e.y_nm, std::sin(e.course_made_good_deg() * game_esm::rad) * e.speed_kts / 3600.0,
+                    std::cos(e.course_made_good_deg() * game_esm::rad) * e.speed_kts / 3600.0, e.shelled_sec});
         const auto acts = game_auto_classification::assess(contacts, platform_contacts[side], own, own_missiles, sim_time);
         for (const auto& [id, contact] : contacts) {
             if (!contact.classified || contact.contact_type == previous.at(id)) continue;
@@ -4842,8 +5004,8 @@ private:
                 in_range_of = unit.id;
             }
             if (!closing || !contact.motion_known) continue;
-            const classify::OwnUnit own{unit.x_nm, unit.y_nm, std::sin(unit.heading_deg * game_esm::rad) * unit.speed_kts / 3600.0,
-                std::cos(unit.heading_deg * game_esm::rad) * unit.speed_kts / 3600.0};
+            const classify::OwnUnit own{unit.x_nm, unit.y_nm, std::sin(unit.course_made_good_deg() * game_esm::rad) * unit.speed_kts / 3600.0,
+                std::cos(unit.course_made_good_deg() * game_esm::rad) * unit.speed_kts / 3600.0};
             if (!classify::on_collision_course(contact, own)) continue;
             const double vx = contact.velocity_x - own.vx_nm_sec, vy = contact.velocity_y - own.vy_nm_sec;
             const double seconds = -(x * vx + y * vy) / (vx * vx + vy * vy);

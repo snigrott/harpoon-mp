@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 29;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 31;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -200,11 +200,15 @@ struct WeaponState {
 constexpr uint8_t MAX_TRACK_WEAPONS = 64;
 
 enum class MastOrder : uint8_t { Preserve = 0, Lower = 1, Raise = 2 };
+// GR-033. How an order to turn or change speed is carried out. It stays in effect
+// until another one is given; a crash stop ends when the ship has stopped.
+enum class HelmMode : uint8_t { Preserve = 0, Standard = 1, Hard = 2, Evasive = 3, CrashStop = 4 };
+
 struct CommandPacket {
     PacketType type = PacketType::CommandOrder;
     uint32_t controlled_id;     // Friendly platform receiving this command
     float target_heading_deg;
-    float target_speed_kts;
+    float target_speed_kts;     // Negative is astern, for surface ships
     uint64_t target_contact_handle; // Opaque side-scoped handle; zero means no target
     EmconModeOrder emcon_order = EmconModeOrder::Preserve;
     SensorFamily sensor_family = SensorFamily::None;
@@ -226,6 +230,7 @@ struct CommandPacket {
     uint8_t set_elevation = 0;
     float target_elevation_m = 0.0f;
     MastOrder mast_order = MastOrder::Preserve;
+    HelmMode helm = HelmMode::Preserve;
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
@@ -276,6 +281,13 @@ struct TrackState {
     float y_nm;
     float heading_deg;
     float speed_kts;
+    // GR-033. Own units only: the orders being carried out and what is possible now.
+    float ordered_heading_deg = 0.0f;
+    float ordered_speed_kts = 0.0f; // Negative is astern.
+    float speed_limit_kts = 0.0f;   // Damage and sea state included.
+    uint8_t astern = 0;             // speed_kts is then the speed astern.
+    uint8_t sea_limited = 0;
+    HelmMode helm = HelmMode::Standard;
     // Estimated time until a weapon in flight arrives; negative when unknown.
     float missile_estimated_impact_sec = -1.0f;
     // What it was fired at (own weapons) or the own unit it threatens (contacts).
