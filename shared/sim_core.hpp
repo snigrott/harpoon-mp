@@ -198,13 +198,15 @@ struct Entity {
     double backing_sec = 0.0;
     HelmMode helm = HelmMode::Standard;
     int rudder = 0;
-    bool merchant_hull = false, controllable_pitch = false;
+    bool merchant_hull = false, controllable_pitch = false, waterjet = false;
+    bool press_on = false;            // GR-033: ignores the limit the sea sets.
+    double pounding_sec = 0.0;        // So long too fast for the sea.
     double course_made_good_deg() const { return astern ? std::fmod(heading_deg + 180.0, 360.0) : heading_deg; }
     // Aircraft, and hulls of unknown size, still turn and change speed at once.
     bool handles_as_ship() const { return !is_missile && displacement_t > 0.0 && vertical.domain != OperatingDomain::Air; }
     bool submerged() const { return is_submarine && vertical.domain != OperatingDomain::Surface; }
     game_ship_handling::Hull hull() const {
-        return {game_visual::size_class(displacement_t), merchant_hull, controllable_pitch, base_max_speed_kts};
+        return {game_visual::size_class(displacement_t), merchant_hull, controllable_pitch, base_max_speed_kts, waterjet};
     }
     double evading_missile_until_sec = -1.0; // GR-046, aircraft only.
     bool throws_off_missile(double now_sec) const { return now_sec <= evading_missile_until_sec; }
@@ -676,6 +678,7 @@ public:
     // Side -> observing platform -> target. Each platform owns its own sensor
     // log; SideContact remains the fused side-level picture published to clients.
     PlatformEvidenceStore platform_contacts;
+    PlatformEvidenceLogs drone_records; // GR-043: what vehicles noted while nobody could hear them. No side knows it yet.
 
     std::string load_error;
 
@@ -839,8 +842,45 @@ public:
         if (e.is_submarine && !e.submerged() && e.surfaced_max_speed_kts > 0.0) limit = std::min(limit, e.surfaced_max_speed_kts);
         if (!e.diesels_running()) limit = game_submarine_battery::limit_kts(e.battery, limit);
         if (e.lookout_limit_kts > 0.0) limit = std::min(limit, e.lookout_limit_kts);
-        return std::min(limit,
-            game_ship_handling::sea_limit_kts(e.hull(), e.is_submarine, e.submerged(), sea_state));
+        return e.press_on ? limit : std::min(limit, sea_limit_kts(e));
+    }
+    double sea_limit_kts(const Entity& e) const {
+        return game_ship_handling::sea_limit_kts(e.hull(), e.is_submarine, e.submerged(), sea_state);
+    }
+
+    // GR-033: what the sea does to a ship that will not slow down.
+    void pound(Entity& e, double dt_sec) {
+        namespace handling = game_ship_handling;
+        const double limit = sea_limit_kts(e);
+        const bool heave_to = handling::must_heave_to(e.base_max_speed_kts, limit);
+        if (!e.press_on || e.speed_kts <= (heave_to ? handling::HEAVE_TO_MAX_KTS : limit + 0.05)) { e.pounding_sec = 0.0; return; }
+        if (e.pounding_sec == 0.0)
+            tell_damage(e, "HELM", heave_to ? "must heave to, or it will be lost in 3 min" : "pounding in heavy seas");
+        e.pounding_sec += dt_sec;
+        if (e.pounding_sec < handling::TURN_SEC) return;
+        e.pounding_sec = dt_sec; // The next three minutes, without another warning.
+        if (heave_to) { sink(e, "foundered in heavy seas"); return; }
+        if (damage_die(e, 100) > std::lround(handling::pounding_chance(e.speed_kts, limit, e.base_max_speed_kts) * 100.0)) return;
+        std::vector<std::string> report;
+        double secondary_dp = 0.0;
+        const auto dome = std::find_if(e.sonars.begin(), e.sonars.end(), [](const SonarSensorRuntime& sonar) { return sonar.array_type == SonarArrayType::Hull; });
+        const auto part = handling::pounding_damage(damage_die(e, 6));
+        if (part == handling::Pounding::SonarDome && dome != e.sonars.end()) {
+            report.push_back(std::string(dome->name) + " lost");
+            e.sonars.erase(dome);
+            sensors_changed(e);
+        } else if (part == handling::Pounding::Steering) {
+            apply_critical_hit(e, game_critical_hits::Hit::Rudder, false, false, secondary_dp, report);
+        } else {
+            report.push_back("hull plates buckled");
+            apply_critical_hit(e, game_critical_hits::Hit::Flooding, false, false, secondary_dp, report);
+        }
+        if (!e.alive) return;
+        update_speed_limit(e);
+        std::string text = "heavy seas";
+        for (const auto& item : report) text += (&item == &report.front() ? ": " : ", ") + item;
+        tell_damage(e, "DAMAGE", text);
+        if (secondary_dp > 0.0) apply_hull_damage(e, secondary_dp, "Flooding");
     }
 
     // GR-035: 250 yards, or 100 with small craft, is too close. One throw each
@@ -1033,6 +1073,7 @@ public:
     void set_computer_command(Entity& e, bool on) {
         if (e.computer_commanded == on) return;
         e.computer_commanded = on;
+        if (on) e.press_on = false;
         e.fire_held = false;
         if (!unattended.contains(e.side)) tell_damage(e, "HELM", on ? "now under the computer's command" : "back under your command");
     }
@@ -1951,7 +1992,7 @@ public:
 
     bool load_scenario_json(nlohmann::json root, const std::filesystem::path& project_root) {
         contact_trace_counts.clear(); next_contact_trace_sec = 15.0;
-        load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); next_id = 1;
+        load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); drone_records.clear(); next_id = 1;
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         event_log.clear(); last_event_line.clear();
         blue_client_event_line.clear(); red_client_event_line.clear(); neutral_client_event_line.clear();
@@ -2266,6 +2307,7 @@ public:
                     if (const auto engines = body->find("propulsion"); engines != body->end() && engines->is_object()) {
                         const auto pitch = engines->find("controllable_pitch");
                         ent.controllable_pitch = pitch != engines->end() && pitch->is_boolean() && pitch->get<bool>();
+                        ent.waterjet = engines->value("waterjet", false);
                     }
                     ent.displacement_t = game_visual::size_displacement_t(tonnes("displacement_standard_t"),
                         tonnes("displacement_full_t"), tonnes("displacement_empty_t"), ent.is_submarine);
@@ -2501,6 +2543,8 @@ public:
                         runtime.surface_search = has_capability("surface_search");
                         runtime.submarine_search = has_capability("submarine_search");
                         runtime.acoustic_intercept = has_capability("acoustic_intercept");
+                        if (!runtime.surface_search && !runtime.submarine_search && !runtime.acoustic_intercept)
+                            throw std::runtime_error("sonar " + std::to_string(sensor_id) + " names nothing it can hear in source_parameters.capabilities");
                         if (has_capability("hull_mounted")) runtime.array_type = SonarArrayType::Hull;
                         else if (has_capability("towed_array")) runtime.array_type = SonarArrayType::Towed;
                         else if (has_capability("flank_array")) runtime.array_type = SonarArrayType::Flank;
@@ -4392,6 +4436,72 @@ public:
         return target_id > u.reported_id || sim_time >= u.reported_until_sec + 2.0 * game_unmanned::CHECK_SEC;
     }
 
+    // Once a vehicle has a link that can carry them, it sends its records. What is fresh
+    // enough for the plot goes there; all of it is told as text, newest first.
+    void hand_over_records(Entity& e) {
+        const auto found = drone_records.find(e.id);
+        if (found == drone_records.end()) return;
+        auto records = std::move(found->second);
+        drone_records.erase(found);
+        auto& logs = platform_contacts[e.side];
+        std::vector<const PlatformContactRecord*> news;
+        for (auto& [target_id, record] : records) {
+            game_platform_knowledge::assess(record, contact_designators, entities, sim_time);
+            if (sim_time - record.last_evidence_sec <= CONTACT_DROP_SEC) {
+                game_sensor_evidence::FreshObservations noted;
+                noted.radar = record.radar_observations; noted.passive_sonar = record.sonar_observations;
+                noted.active_sonar = record.active_sonar_observations; noted.visual = record.visual_observations;
+                noted.esm = record.esm_observations;
+                if (record.best_sonar_classification.classification_level > 0) { // Kept apart from the newest sample.
+                    auto& best = logs[e.id][target_id].best_sonar_classification;
+                    if (record.best_sonar_classification.classification_level > best.classification_level) best = record.best_sonar_classification;
+                }
+                game_sensor_evidence::record_target(logs, target_id, noted);
+            }
+            const SideContact* held = contact_for(e.side, target_id);
+            if (!held || (record.platform_identified && !held->platform_identified)) news.push_back(&record);
+        }
+        std::sort(news.begin(), news.end(), [](const auto* a, const auto* b) { return a->last_evidence_sec > b->last_evidence_sec; });
+        const auto minutes = [&](double since) { return std::to_string(std::lround((sim_time - since) / 60.0)); };
+        for (size_t i = 0; i < news.size() && i < game_unmanned::MAX_REPORT_LINES; ++i)
+            tell_damage(e, "RECORD", describe_record(*news[i]) + ", " + minutes(news[i]->created_sec) + " to " + minutes(news[i]->last_evidence_sec) + " min ago");
+        if (news.size() > game_unmanned::MAX_REPORT_LINES)
+            tell_damage(e, "RECORD", "and " + std::to_string(news.size() - game_unmanned::MAX_REPORT_LINES) + " older contacts");
+    }
+
+    // Only what the vehicle's own sensors made out: what it was, and where from there.
+    std::string describe_record(const PlatformContactRecord& record) const {
+        const Entity* truth = record.platform_identified ? find_by_id(record.target_id) : nullptr;
+        std::string text = truth ? truth->name : record.contact_type == "surface" ? "a ship" : record.contact_type == "subsurface" ? "a submarine"
+            : record.contact_type == "air" ? "an aircraft" : record.contact_type == "torpedo" ? "a torpedo" : "an unknown contact";
+        double newest = -1.0, bearing = 0.0, range = -1.0, x = 0.0, y = 0.0;
+        const auto take = [&](double time, double bearing_deg, double range_nm, double from_x, double from_y) {
+            if (time < newest || (time == newest && range_nm < 0.0)) return;
+            newest = time; bearing = bearing_deg; range = range_nm; x = from_x; y = from_y;
+        };
+        for (const auto& o : record.esm_observations) {
+            take(o.measurement_time_sec >= 0.0 ? o.measurement_time_sec : o.time_sec, o.degrees, -1.0, o.x, o.y);
+            if (!truth && o.emitter[0] && text.find(o.emitter.data()) == std::string::npos) text += std::string(" with ") + o.emitter.data();
+        }
+        const auto sonar = [&](const auto& list) { for (const auto& o : list) if (o.kind != SonarObservationKind::Presence)
+            take(o.time_sec, o.measured_bearing_deg, o.kind == SonarObservationKind::BearingRange || o.kind == SonarObservationKind::ActiveEcho ? o.measured_range_nm : -1.0, o.observer_x_nm, o.observer_y_nm); };
+        sonar(record.sonar_observations); sonar(record.active_sonar_observations);
+        for (const auto& o : record.radar_observations) take(o.time_sec, o.measured_bearing_deg, o.measured_range_nm, o.observer_x_nm, o.observer_y_nm);
+        for (const auto& o : record.visual_observations) take(o.time_sec, o.measured_bearing_deg, o.measured_range_nm, o.observer_x_nm, o.observer_y_nm);
+        if (newest < 0.0) return text + ", no bearing";
+        const double lon_nm = 60.0 * std::cos(map_center_lat * game_esm::rad);
+        const auto angle = [](double value, char plus, char minus, int width) {
+            const int tenths = static_cast<int>(std::lround(std::abs(value) * 600.0));
+            char out[32]; std::snprintf(out, sizeof(out), "%0*d-%04.1f%c", width, tenths / 600, tenths % 600 / 10.0, value < 0.0 ? minus : plus);
+            return std::string(out);
+        };
+        char where[96];
+        if (range >= 0.0) std::snprintf(where, sizeof(where), ", last bearing %03.0f at %.1f nm from ", std::fmod(std::round(bearing), 360.0), range);
+        else std::snprintf(where, sizeof(where), ", last bearing %03.0f from ", std::fmod(std::round(bearing), 360.0));
+        return text + where + angle(map_center_lat + y / 60.0, 'N', 'S', 2) + " " +
+            angle(std::remainder(map_center_lon + (std::abs(lon_nm) > 1e-6 ? x / lon_nm : 0.0), 360.0), 'E', 'W', 3);
+    }
+
     void mind_unmanned(Entity& e) {
         auto& u = e.unmanned;
         if (!u.fitted) return;
@@ -4418,6 +4528,7 @@ public:
             }
             u.on_route = !e.route.empty();
             u.link = link;
+            if (link && checked.via != game_unmanned::Link::Acoustic) hand_over_records(e);
             u.lost = !link && navigation_jammed(e);
         }
         if (u.coming_up) come_up(e);
@@ -4641,7 +4752,7 @@ private:
             static_cast<unsigned>(cmd.doctrine_scope) > 3 ||
             cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ram > 1 ||
             cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && !std::isfinite(cmd.follow_nm)) || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
-            static_cast<unsigned>(cmd.torpedo_speed) > 3 || static_cast<unsigned>(cmd.link_jammer_order) > 2 ||
+            static_cast<unsigned>(cmd.torpedo_speed) > 3 || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
             static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
             (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
         if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
@@ -4715,6 +4826,11 @@ private:
                       side_str(side), ship->name, emcon_mode_name(mode));
         }
 
+        if (cmd.press_on_order != SwitchOrder::Preserve && ship->handles_as_ship()) {
+            const bool on = cmd.press_on_order == SwitchOrder::On;
+            if (ship->press_on != on) tell_damage(*ship, "HELM", on ? "presses on whatever the sea" : "slows down for the sea again");
+            ship->press_on = on;
+        }
         if (cmd.link_jammer_order != SwitchOrder::Preserve && ship->link_jammer.fitted) {
             const bool on = cmd.link_jammer_order == SwitchOrder::On;
             if (ship->link_jammer.on != on) tell_damage(*ship, "EMCON", on ? "jams control links" : "stopped jamming control links");
@@ -5137,7 +5253,8 @@ public:
             hold_joined(e, dt_sec);
             get_underway(e);
             keep_lookout(e);
-            if (e.handles_as_ship()) handle_ship(e, dt_sec);
+            if (e.handles_as_ship()) { handle_ship(e, dt_sec); pound(e, dt_sec); }
+            if (!e.alive) continue;
             const double from_x = e.x_nm, from_y = e.y_nm;
             const double made_good = e.speed_kts * (e.steers_evasively() ? game_ship_handling::EVASIVE_ADVANCE : 1.0);
             const auto next = units::advance_planar(
@@ -5158,9 +5275,9 @@ public:
             }
             e.vertical.mast_exposed_sec = e.vertical.em_mast_deployed || e.vertical.snorkel_deployed
                 ? e.vertical.mast_exposed_sec + dt_sec : 0.0;
-            e.acoustic_cavitating = e.vertical.domain != OperatingDomain::Air && (e.labouring ||
+            e.acoustic_cavitating = e.vertical.domain != OperatingDomain::Air && (e.labouring || (!e.waterjet &&
                 game_acoustic_layer::cavitates(game_sensor_detection::acoustic_noise_rank(e.passive_acoustic_noise_class),
-                    e.speed_kts, e.vertical.depth_m));
+                    e.speed_kts, e.vertical.depth_m)));
         }
 
         check_collisions();
@@ -5548,7 +5665,9 @@ private:
                     t.ordered_speed_kts = static_cast<float>(e.ordered_speed_kts.value_or(e.astern ? -e.speed_kts : e.speed_kts));
                     t.speed_limit_kts = static_cast<float>(speed_limit_kts(e));
                     t.sea_limited = e.handles_as_ship() && t.speed_limit_kts < static_cast<float>(e.max_speed_kts) &&
-                        game_ship_handling::sea_limit_kts(e.hull(), e.is_submarine, e.submerged(), sea_state) <= t.speed_limit_kts ? 1 : 0;
+                        sea_limit_kts(e) <= t.speed_limit_kts ? 1 : 0;
+                    t.sea_limit_kts = e.handles_as_ship() ? static_cast<float>(sea_limit_kts(e)) : 0.0f;
+                    t.press_on = e.press_on ? 1 : 0;
                     t.astern = e.astern ? 1 : 0;
                     t.helm = e.helm;
                     t.routes_finished = e.routes_finished;
@@ -6151,7 +6270,7 @@ private:
                 std::vector<game_sensor_evidence::MissedEsmScan> missed_esm;
                 for (auto& sensor : entities) {
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
-                    if (sensor.unmanned.fitted && (!sensor.unmanned.link || !may_report(sensor, target.id))) continue; // Nobody receives it.
+                    const bool only_recorded = sensor.unmanned.fitted && (!sensor.unmanned.link || !may_report(sensor, target.id)); // Nobody receives it.
                     const double d = distance(sensor, target);
                     const auto environment = evaluate_detection_environment(sensor, target);
                     auto pair_availability = game_sensor_availability::evaluate_pair(
@@ -6159,6 +6278,13 @@ private:
                     pair_availability.audible_aircraft = environment.target_low && !target.is_missile;
                     const auto detected = game_sensor_detection::evaluate_pair(
                         sensor, target, d, sim_time, environment, pair_availability, availability);
+                    if (only_recorded) {
+                        remember_sonar_contact(sensor.id, target.id, detected);
+                        game_sensor_evidence::FreshObservations noted;
+                        noted.append(detected);
+                        if (noted.has_fresh_evidence()) game_sensor_evidence::record_target(drone_records, target.id, noted);
+                        continue;
+                    }
                     if (sensor.unmanned.via == game_unmanned::Link::Acoustic && sim_time >= sensor.unmanned.reported_until_sec && detected.any()) {
                         sensor.unmanned.reported_id = target.id;
                         sensor.unmanned.reported_until_sec = sim_time + game_unmanned::REPORT_SEC;

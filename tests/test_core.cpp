@@ -6344,6 +6344,15 @@ int main() {
             check(handling::sea_limit_kts(frigate, true, false, 5) == 32.0 && handling::sea_limit_kts(frigate, true, true, 9) == 32.0);
             check(handling::sea_limit_kts(frigate, false, false, 9) == handling::HEAVE_TO_KTS);
 
+            // Waterjets turn as one class smaller, 60 degrees at a time, and gather way as with controllable pitch.
+            const handling::Hull jet{2, false, false, 32.0, true}, big{0, false, false, 32.0, true}, boat{5, false, false, 20.0, true};
+            check(handling::turning(jet, false, false).advance_yd == 200 && handling::turning(big, false, false).advance_yd == 300 && handling::turning(boat, false, false).advance_yd == 100);
+            check(handling::speed_change(jet).low == 18 && handling::speed_change(boat).low == 25 && handling::speed_change(big).low == handling::speed_change({0, false, false, 32.0}).low);
+            check(near(go({0, 32}, jet, helm(90, 32), 200 * 0.9144 / units::knots_to_mps(32.0)).heading_deg, 60.0, 1.5));
+            // Too fast for the sea: the chance grows with the speed. Heaving to is another matter.
+            check(handling::pounding_chance(24, 24, 32) == 0.0 && handling::pounding_chance(32, 24, 32) == 0.25 && handling::pounding_chance(32, 8, 32) == 0.75);
+            check(handling::must_heave_to(32, 4) && !handling::must_heave_to(32, 8));
+
             // Where a ship's data sheet is published, the class tables give the same figures.
             int published = 0;
             for (const auto& file : std::filesystem::directory_iterator(std::string(HARPOON_SOURCE_DIR) + "/database/ships")) {
@@ -6427,6 +6436,24 @@ int main() {
             // Rough weather, shown to the player.
             perry = fresh; sim.sea_state = 6; order(0.0f, 29.0f); run(600);
             check(perry.speed_kts == perry.base_max_speed_kts / 2 && shown(side).sea_limited);
+            // Pressing on is an order. It breaks the sonar dome, the steering or the hull.
+            const auto press = [&](SwitchOrder what) { CommandPacket cmd{}; cmd.controlled_id = perry.id; cmd.target_speed_kts = 29.0f; cmd.press_on_order = what;
+                sim.queue_command(side, cmd); sim.tick(0.1); };
+            int domes = 0, steering = 0, flooded = 0, sound = 0;
+            const size_t fitted = fresh.sonars.size();
+            for (int i = 0; i < 60; ++i) {
+                perry = fresh; perry.speed_kts = 29.0; press(SwitchOrder::On); run(200);
+                check(perry.alive && perry.speed_kts > 20.0);
+                if (perry.sonars.size() < fitted) ++domes;
+                else if (perry.damage.rudder_jammed || perry.damage.rudder_disabled) ++steering;
+                else if (perry.dp < fresh.dp || perry.damage.flood_pct > 0.0) ++flooded;
+                else ++sound;
+            }
+            check(domes > 2 && steering > 2 && flooded > 2 && sound > 15 && sound < 50);
+            perry = fresh; perry.speed_kts = 29.0; press(SwitchOrder::On); check(shown(side).press_on && shown(side).sea_limit_kts == 14.5f);
+            press(SwitchOrder::Off); run(300); check(!perry.press_on && perry.speed_kts == perry.base_max_speed_kts / 2);
+            sim.sea_state = 9; perry = fresh; order(0.0f, 29.0f); run(1200); check(perry.alive && perry.speed_kts == 4.0); // Heaves to by itself.
+            press(SwitchOrder::On); run(400); check(!perry.alive);
         }
         { // GR-035: the rulebook's own collision examples (3.3.1, 3.3.2).
             namespace crash = game_collision;
@@ -7408,6 +7435,24 @@ int main() {
             check(sim.may_report(at(2), 6));
             put(2, 0, 5); run(6.0);
             check(!at(2).unmanned.link);
+            // Out of touch it takes notes, and nobody knows of them until it has a mast link.
+            {
+                const auto plotted = [&](uint32_t id) { return sim.blue_contacts.contains(id); };
+                const auto count = [&](const char* text) { return std::count_if(sim.event_log.begin(), sim.event_log.end(), [&](const std::string& line) { return line.find(text) != std::string::npos; }); };
+                put(1, 0, 0); put(2, 0, 300); at(2).heading_deg = 0.0; at(2).ordered_heading_deg = 0.0; at(2).vertical.depth_m = 60.0; at(2).vertical.ordered_elevation_m = -60.0; at(2).vertical.domain = OperatingDomain::Submerged;
+                at(2).vertical.em_mast_deployed = false; at(2).unmanned.coming_up = false;
+                const auto abeam = [&] { put(6, 0.5, 300.0); at(6).speed_kts = 12.0; at(6).ordered_speed_kts = 12.0; };
+                sim.drone_records.clear(); sim.event_log.clear(); at(5).unmanned.fitted = at(4).unmanned.fitted = at(3).unmanned.fitted = false; // Only the submarine's notes.
+                abeam(); run(6.0); at(2).unmanned.check_in_sec = sim.sim_time + 1.0e6;
+                for (int i = 0; i < 90; ++i) { abeam(); run(10.0); }
+                check(!at(2).unmanned.link && sim.drone_records[2].contains(6) && !plotted(6) && count("RECORD: ") == 0);
+                put(6, 300, 40); run(400.0); // Gone before the report.
+                at(2).unmanned.coming_up = true; run(1500.0);
+                at(3).unmanned.fitted = at(4).unmanned.fitted = at(5).unmanned.fitted = true;
+                check(at(2).unmanned.link && sim.drone_records.empty() && count("RECORD: ") >= 1 && count("last bearing") >= 1 && !plotted(6));
+                const auto line = std::find_if(sim.event_log.begin(), sim.event_log.end(), [](const std::string& l) { return l.find("RECORD: ") != std::string::npos; });
+                std::printf("%s\n", line == sim.event_log.end() ? "no record" : line->c_str());
+            }
             // A surface vessel out of touch turns back to its ship.
             put(3, 90, 0); at(3).speed_kts = at(3).unmanned.satellite ? 10.0 : 0.0; at(3).ordered_speed_kts = 10.0; at(3).unmanned.satellite = false;
             run(300.0);
