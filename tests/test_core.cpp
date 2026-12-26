@@ -7009,6 +7009,29 @@ int main() {
             check(!sim.launch_single_missile(victor, perry, weapon(victor, "SA-N-8"), false));
         }
 
+        // The server's coastline, and no scenario starts a ship ashore.
+        {
+            auto coastline = std::make_shared<Coastline>();
+            std::string problem;
+            const std::filesystem::path root(HARPOON_SOURCE_DIR);
+            check(!coastline->load(root / "maps/none.geojson", problem) && !problem.empty());
+            check(coastline->load(root / "maps/regional/ne_10m_land.geojson", problem));
+            check(coastline->is_land(60.5, 7.5) && !coastline->is_land(61.2847, 2.8618)); // Norway; the North Sea.
+            check(coastline->is_land(40.0, -100.0) && coastline->is_land(40.0, 260.0));
+            check(coastline->is_land(-85.0, 0.0) && !coastline->is_land(20.0, 135.0));
+            check(!coastline->is_land(42.0, 51.0)); // The Caspian is a hole in Asia.
+            for (const auto& file : std::filesystem::directory_iterator(root / "scenarios")) {
+                if (file.path().extension() != ".json") continue;
+                Simulation sim;
+                check(sim.load_scenario(file.path().string().c_str()));
+                sim.coastline = coastline;
+                for (const auto& ship : sim.entities) check(!sim.ashore(ship) || file.path().stem().string().rfind("twoship", 0) == 0);
+                auto& ship = sim.entities.front();
+                sim.map_center_lat = 60.5; sim.map_center_lon = 7.5; ship.x_nm = ship.y_nm = 0.0;
+                check(sim.ashore(ship));
+            }
+        }
+
         // GR-040: two-speed torpedoes.
         {
             const auto fire = [&](double range, TorpedoSpeed order, auto then) {

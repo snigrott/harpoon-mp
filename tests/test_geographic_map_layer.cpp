@@ -1,11 +1,13 @@
 #include "GeographicMapLayer.hpp"
+#include "ElevationMapLayer.hpp"
 
 #include <QImage>
 #include <QPainter>
 #include <QTemporaryFile>
+#include <cmath>
 #include <iostream>
 
-#define CHECK(expr) do { if (!(expr)) { std::cerr << "Failed: " << #expr << "\\n"; return 1; } } while (false)
+#define CHECK(expr) do { if (!(expr)) { std::cerr << "Failed: " << #expr << "\n"; return 1; } } while (false)
 
 static bool loadLayer(GeographicMapLayer& layer, const QByteArray& json, QString& error) {
     QTemporaryFile file;
@@ -16,50 +18,59 @@ static bool loadLayer(GeographicMapLayer& layer, const QByteArray& json, QString
 }
 
 int main() {
-    // The elevation polygon deliberately extends well beyond the land polygon.
-    // Only the part over land may be painted by the elevation layer.
+    // A square of land with a lake in it.
     const QByteArray landJson = R"JSON({
       "type":"FeatureCollection","features":[{
         "type":"Feature","properties":{},
-        "geometry":{"type":"Polygon","coordinates":[[
-          [-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]
-        ]]}
+        "geometry":{"type":"Polygon","coordinates":[
+          [[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]],
+          [[-0.5,-0.5],[0.5,-0.5],[0.5,0.5],[-0.5,0.5],[-0.5,-0.5]]]}
       }]
     })JSON";
-    const QByteArray elevationJson = R"JSON({
-      "type":"FeatureCollection","features":[{
-        "type":"Feature","properties":{"elevation_min_m":200},
-        "geometry":{"type":"Polygon","coordinates":[[
-          [-2,-2],[2,-2],[2,2],[-2,2],[-2,-2]
-        ]]}
-      }]
-    })JSON";
-
     GeographicMapLayer land;
-    GeographicMapLayer elevation;
     QString error;
     CHECK(loadLayer(land, landJson, error));
-    CHECK(loadLayer(elevation, elevationJson, error));
     land.setOrigin(0.0, 0.0);
-    elevation.setOrigin(0.0, 0.0);
     CHECK(!land.landMaskPathNm().isEmpty());
+    const QRectF view(0, 0, 600, 600);
+    const auto at = [&](const QPainterPath& path, double x, double y) { return path.contains(QPointF(x, y)); };
+    QPainterPath path = land.visiblePath(view, {}, 1.0);
+    CHECK(at(path, 345, 300) && !at(path, 300, 300) && !at(path, 370, 300));
+    // Zoomed in with one edge crossing the view: cut to size, same answer.
+    path = land.visiblePath(view, QPointF(60, 0), 50.0);
+    CHECK(at(path, 290, 300) && !at(path, 310, 300));
+    CHECK(path.boundingRect().width() < 700);
+    CHECK(land.visiblePath(view, QPointF(5000, 0), 1.0).isEmpty());
 
-    constexpr int size = 600;
-    const QColor water("#8FB7C8");
-    const QColor landBase("#514735");
-    QImage image(size, size, QImage::Format_ARGB32_Premultiplied);
-    image.fill(water);
-    QPainter painter(&image);
+    // The shipped coastline and heights, near Bergen and across the date line.
+    const QString maps = QStringLiteral(HARPOON_SOURCE_DIR "/maps");
+    GeographicMapLayer world;
+    CHECK(world.load(maps + "/regional/ne_10m_land.geojson", error));
+    ElevationMapLayer heights;
+    CHECK(!heights.load(maps, error));
+    CHECK(heights.load(maps + "/elevation", error));
     MapPalette palette;
-    elevation.draw(painter, QRectF(0,0,size,size), QPointF(0,0), 1.0,
-                   landBase, QColor(0,0,0,0), palette, true,
-                   &land.landMaskPathNm());
-    painter.end();
-
-    // At x=210 the point is inside the oversized elevation polygon but
-    // outside the authoritative land polygon. It must remain water-colored.
-    CHECK(image.pixelColor(210, 300) == water);
-    // The center point is inside both polygons and receives its elevation band.
-    CHECK(image.pixelColor(300, 300) == QColor(QString::fromStdString(palette.elevation_color(200))));
+    MapPalette::LandTints tints{"test", 0.0, "", palette.elevation};
+    const auto height = [&](double lat, double lon, double originLon, double pixelsPerNm) {
+        QImage image(100, 100, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        heights.draw(painter, QRectF(0, 0, 100, 100), lat, originLon,
+            QPointF((lon - originLon) * 60.0 * std::cos(lat * 3.14159265358979 / 180.0), 0), pixelsPerNm, tints);
+        painter.end();
+        return image.pixelColor(50, 50);
+    };
+    const auto band = [&](double metres) { return QColor(QString::fromStdString(palette.elevation_color(metres))); };
+    for (const double scale : {0.4, 1.0, 10.0}) {
+        CHECK(height(33.0, 56.0, 60.0, scale) == band(900));    // Iran.
+        CHECK(height(61.0, 2.0, 5.0, scale).alpha() == 0);      // The North Sea.
+        CHECK(height(-25.0, 125.0, 130.0, scale) == band(450)); // Western Australia.
+        CHECK(height(67.0, 183.0, 175.0, scale).alpha() == height(67.0, -177.0, -170.0, scale).alpha());
+    }
+    // Level ground has its own color on an ONC, whatever its height.
+    tints = palette.cadrg_tints(1.0);
+    CHECK(tints.series == "onc" && palette.cadrg_tints(12.0).series == "tpc" && palette.cadrg_tints(60.0).series == "jog");
+    CHECK(height(40.0, -100.0, -95.0, 1.0) == QColor(QString::fromStdString(tints.level))); // Kansas.
+    CHECK(height(61.0, 8.0, 5.0, 1.0) != QColor(QString::fromStdString(tints.level)));      // Norway.
     return 0;
 }

@@ -41,6 +41,27 @@ struct MapPalette {
     std::vector<Band> depth_onc{{0,"#8FB7C8"},{10,"#79AFC4"},{50,"#5E9BB7"},
         {200,"#3D789B"},{1000,"#285B7D"},{2000,"#1D4566"},{3000,"#153650"},{6000,"#0B2238"}};
 
+    // Land tints of the paper charts behind CADRG, by scale; see GR-006. The
+    // series follows the zoom. "level" is for nearly level ground at any height;
+    // empty means the height tint applies there too.
+    struct LandTints {
+        std::string series;
+        double from_pixels_per_nm = 0.0;
+        std::string level;
+        std::vector<Band> elevation;
+    };
+    std::vector<LandTints> cadrg{
+        {"onc", 0, "#ADC5AB", {{0,"#D4DED5"},{1500,"#E8E9AF"},{2700,"#FFFFA4"}}},
+        {"tpc", 10, "", {{0,"#FFFFFD"},{150,"#FFFEDA"},{300,"#FFFFA4"},{600,"#FEF683"},{1500,"#FDF06B"},{2700,"#FCE950"}}},
+        {"jog", 20, "", {{0,"#FCFCDE"},{100,"#FCFBAD"},{200,"#F3F2B0"},{300,"#EDE445"},{600,"#EFEBD0"},{1200,"#E3D691"},{1800,"#D9DAD3"},{2700,"#A8AA9C"}}}};
+
+    const LandTints& cadrg_tints(double pixels_per_nm) const {
+        const LandTints* chosen = &cadrg.front();
+        for (const auto& tints : cadrg)
+            if (pixels_per_nm >= tints.from_pixels_per_nm) chosen = &tints;
+        return *chosen;
+    }
+
     // A chart that belongs to a client theme. Unlike the depth-only schemes
     // above it also replaces the land colors.
     struct Chart {
@@ -48,18 +69,18 @@ struct MapPalette {
         std::vector<Band> elevation, depth;
     };
     Chart night{"#2D302C", "#33402F", "#7A8074", "#272C2A",
-        {{0,"#2D302C"},{100,"#32342E"},{200,"#383930"},{300,"#3E3D33"},{600,"#454236"},
-         {1200,"#4B473A"},{1800,"#514C3F"},{2700,"#585347"},{3600,"#625E54"},{5000,"#737069"}},
+        {{0,"#2D302C"},{100,"#353A2F"},{200,"#3F4233"},{300,"#4A4937"},{600,"#574F3A"},
+         {1200,"#5C4B39"},{1800,"#574238"},{2700,"#625248"},{3600,"#736860"},{5000,"#8F8983"}},
         {{0,"#203D4C"},{10,"#1D3846"},{50,"#1A3240"},{200,"#152A36"},
          {1000,"#12242F"},{2000,"#0F1F29"},{3000,"#0D1B24"},{6000,"#0A161D"}}};
     Chart cmo{"#2F3A2A", "#35462D", "#8A8F45", "#28322A",
-        {{0,"#2F3A2A"},{100,"#36402C"},{200,"#3D462F"},{300,"#454B32"},{600,"#4D5036"},
-         {1200,"#55543B"},{1800,"#5D5942"},{2700,"#66614B"},{3600,"#726D5B"},{5000,"#86826F"}},
+        {{0,"#2F3A2A"},{100,"#3F4F30"},{200,"#566238"},{300,"#6F7043"},{600,"#87774A"},
+         {1200,"#8A6B45"},{1800,"#7D5A40"},{2700,"#8C7460"},{3600,"#A5978A"},{5000,"#CFCCC6"}},
         {{0,"#12305C"},{10,"#102B54"},{50,"#0E274D"},{200,"#0B2145"},
          {1000,"#091C3B"},{2000,"#071732"},{3000,"#06132B"},{6000,"#050F24"}}};
     Chart harpoon{"#3F8A3F", "#3F8A3F", "#0A2A0A", "#357535",
-        {{0,"#3F8A3F"},{100,"#468E41"},{200,"#4E9243"},{300,"#579546"},{600,"#64974A"},
-         {1200,"#74984F"},{1800,"#849655"},{2700,"#94955E"},{3600,"#A39B73"},{5000,"#BDB79A"}},
+        {{0,"#3F8A3F"},{100,"#55993F"},{200,"#72A544"},{300,"#93AD4C"},{600,"#B0A857"},
+         {1200,"#A98F50"},{1800,"#966F45"},{2700,"#A28665"},{3600,"#B8A58E"},{5000,"#DAD4C6"}},
         {{0,"#285CBE"},{10,"#2657B6"},{50,"#2352AE"},{200,"#1E489F"},
          {1000,"#1A4092"},{2000,"#163884"},{3000,"#123077"},{6000,"#0E286A"}}};
 
@@ -164,6 +185,12 @@ struct MapPalette {
                 colors->elevation = read_bands(v.at("elevation_bands"));
                 colors->depth = read_bands(v.at("depth_bands"));
             }
+            if (root.contains("cadrg"))
+                for (auto& tints : next.cadrg) {
+                    const auto& v = root.at("cadrg").at(tints.series);
+                    tints.level = v.contains("level") ? read_color(v.at("level")) : std::string{};
+                    tints.elevation = read_bands(v.at("elevation_bands"));
+                }
             if (root.at("schema_version") == 2) {
                 const auto& styles = root.at("styles");
                 next.topographic = read_base_colors(styles.at("topographic"));

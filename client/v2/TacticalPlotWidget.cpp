@@ -54,29 +54,25 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     if (!reloadMapPalette(error)) qWarning() << "Map palette: using built-in defaults:" << error;
     bathymetry_.setColorScheme(mapColorScheme_);
 
-    QString landPath = QStringLiteral("maps/regional/ne_50m_land.geojson");
+    QString landPath = QStringLiteral("maps/regional/ne_10m_land.geojson");
 #ifdef HARPOON_SOURCE_DIR
     if (!QFile::exists(landPath))
-        landPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/regional/ne_50m_land.geojson");
+        landPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/regional/ne_10m_land.geojson");
 #endif
     QString landError;
     if (geographicMap_.load(landPath, landError))
-        qInfo() << "1:50m geographic land layer loaded:" << landPath
+        qInfo() << "1:10m geographic land layer loaded:" << landPath
                 << "(" << geographicMap_.polygonCount() << "polygons)";
     else
-        qWarning() << "1:50m geographic land layer unavailable:" << landError;
+        qWarning() << "1:10m geographic land layer unavailable:" << landError;
 
-    QString elevationPath = QStringLiteral("maps/regional/etopo2022_norwegian_sea_onc_elevation_bands.geojson");
+    QString elevationPath = QStringLiteral("maps/elevation");
 #ifdef HARPOON_SOURCE_DIR
-    if (!QFile::exists(elevationPath))
-        elevationPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/regional/etopo2022_norwegian_sea_onc_elevation_bands.geojson");
+    if (!QFile::exists(elevationPath)) elevationPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/elevation");
 #endif
     QString elevationError;
-    if (elevationMap_.load(elevationPath, elevationError))
-        qInfo() << "Norwegian Sea ONC elevation bands loaded:" << elevationPath
-                << "(" << elevationMap_.polygonCount() << " polygons)";
-    else
-        qWarning() << "Norwegian Sea elevation bands unavailable:" << elevationError;
+    if (elevationMap_.load(elevationPath, elevationError)) qInfo() << "World land elevation loaded:" << elevationPath;
+    else qWarning() << "World land elevation unavailable:" << elevationError;
 
     QString bathymetryPath = QStringLiteral("maps/regional/ne_10m_norwegian_sea_bathymetry.geojson");
 #ifdef HARPOON_SOURCE_DIR
@@ -110,7 +106,7 @@ bool TacticalPlotWidget::reloadMapPalette(QString& error) {
     }
     bathymetry_.setPalette(palette_);
     shownPalette_ = palette_.for_scheme(mapColorScheme_);
-    overviewMap_ = QPixmap(); // Redraw it with the new colors.
+    geography_ = overviewMap_ = QPixmap(); // Redraw them with the new colors.
     error.clear();
     qInfo() << "Map palette loaded:" << QString::fromStdString(path.string());
     update();
@@ -126,6 +122,13 @@ void TacticalPlotWidget::setMapColorScheme(MapColorScheme scheme) {
     mapColorScheme_ = scheme;
     shownPalette_ = palette_.for_scheme(scheme);
     bathymetry_.setColorScheme(scheme);
+    update();
+}
+
+void TacticalPlotWidget::setCadrgLand(bool on) {
+    if (cadrgLand_ == on) return;
+    cadrgLand_ = on;
+    geography_ = overviewMap_ = QPixmap();
     update();
 }
 
@@ -192,6 +195,54 @@ void TacticalPlotWidget::setDebugTruth(const SnapshotPacket& snapshot) {
     update();
 }
 
+// The land in view with its heights and coastline.
+void TacticalPlotWidget::drawLand(QPainter& p, const QRectF& area, double lat, double lon, const QPointF& center, double pixelsPerNm) {
+    geographicMap_.setOrigin(lat, lon);
+    const QPainterPath land = geographicMap_.visiblePath(area, center, pixelsPerNm);
+    if (land.isEmpty()) return;
+    // Heights may only color what is already land, never the sea.
+    const double ratio = p.device()->devicePixelRatioF();
+    QImage surface((area.size() * ratio).toSize(), QImage::Format_ARGB32_Premultiplied);
+    surface.setDevicePixelRatio(ratio);
+    surface.fill(Qt::transparent);
+    QPainter ground(&surface);
+    ground.setRenderHint(QPainter::Antialiasing, true);
+    ground.translate(-area.topLeft());
+    const MapPalette::LandTints tints = cadrgLand_ ? shownPalette_.cadrg_tints(pixelsPerNm)
+        : MapPalette::LandTints{"theme", 0.0, "", shownPalette_.elevation};
+    const std::string base = !cadrgLand_ ? shownPalette_.base_colors(mapStyle_).land
+        : tints.level.empty() ? tints.elevation.front().color : tints.level;
+    ground.fillPath(land, QColor(QString::fromStdString(base)));
+    ground.setCompositionMode(QPainter::CompositionMode_SourceAtop);
+    elevationMap_.draw(ground, area, lat, lon, center, pixelsPerNm, tints);
+    ground.end();
+    p.drawImage(area.topLeft(), surface);
+    p.strokePath(land, QPen(QColor(QString::fromStdString(shownPalette_.coastline)), 0.65));
+}
+
+// Sea, land and coastline change only with the view, so they are kept as a
+// picture somewhat larger than the window and moved along while the map pans.
+void TacticalPlotWidget::drawGeography(QPainter& p, double lat, double lon) {
+    const double ratio = devicePixelRatioF(), margin = std::round(std::max(width(), height()) / 4.0);
+    const GeographyView view{lat, lon, pixelsPerNm_, ratio, mapColorScheme_, mapStyle_, size()};
+    QPointF shift = (geographyCenterNm_ - panNm_) * pixelsPerNm_;
+    if (geography_.isNull() || view != geographyView_ || std::abs(shift.x()) > margin || std::abs(shift.y()) > margin) {
+        geographyView_ = view;
+        geographyCenterNm_ = panNm_;
+        shift = {};
+        const QRectF area(-margin, -margin, width() + 2 * margin, height() + 2 * margin);
+        geography_ = QPixmap((area.size() * ratio).toSize());
+        geography_.setDevicePixelRatio(ratio);
+        geography_.fill(QColor(QString::fromStdString(shownPalette_.depth_color(0.0, mapColorScheme_))));
+        QPainter map(&geography_);
+        map.setRenderHint(QPainter::Antialiasing, true);
+        map.translate(margin, margin);
+        bathymetry_.draw(map, area, lat, lon, panNm_, pixelsPerNm_);
+        drawLand(map, area, lat, lon, panNm_, pixelsPerNm_);
+    }
+    p.drawPixmap(QPointF(std::round(shift.x() * ratio) / ratio - margin, std::round(-shift.y() * ratio) / ratio - margin), geography_);
+}
+
 void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     // Every draw in this frame samples interpolation at the same time.
     paintFrameMs_ = renderClock_.elapsed();
@@ -211,27 +262,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         debugView_ && haveDebugTruth_ ? debugTruth_ : snapshot_;
     const double centerLat = geographicSource.map_center_lat;
     const double centerLon = geographicSource.map_center_lon;
-    geographicMap_.setOrigin(centerLat, centerLon);
-    const auto mapColors = shownPalette_.base_colors(mapStyle_);
-    // GEBCO depth tint and isobaths are a presentation-only layer beneath
-    // the Natural Earth 1:50m coastline. They do not feed simulation logic.
-    bathymetry_.draw(p, QRectF(rect()), centerLat, centerLon, panNm_, pixelsPerNm_);
-    // Draw the base coastline/land first. ETOPO elevation polygons are a
-    // thematic overlay, not a replacement land mask: clip every elevation
-    // pixel to Natural Earth land so no elevation color can paint over water
-    // or conceal the bathymetric depth bands.
-    const QColor baseLand(QString::fromStdString(mapColors.land));
-    const QColor noOutline(0,0,0,0);
-    geographicMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
-                        baseLand, noOutline, shownPalette_, true);
-    elevationMap_.setOrigin(centerLat, centerLon);
-    elevationMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
-                       baseLand, noOutline, shownPalette_, true,
-                       &geographicMap_.landMaskPathNm());
-    // The authoritative coastline remains the final geographic stroke.
-    geographicMap_.draw(p, QRectF(rect()), panNm_, pixelsPerNm_,
-                        baseLand, QColor(QString::fromStdString(shownPalette_.coastline)),
-                        shownPalette_, false);
+    drawGeography(p, centerLat, centerLon);
     const double lonNmPerDegree = 60.0 * std::cos(centerLat * Pi / 180.0);
     const double centerX = rect().center().x();
     const double centerY = rect().center().y();
@@ -1292,9 +1323,7 @@ void TacticalPlotWidget::drawOverview(QPainter& p) {
         overviewMap_.fill(QColor(QString::fromStdString(shownPalette_.depth_color(0.0, mapColorScheme_))).darker(125));
         QPainter map(&overviewMap_);
         map.setRenderHint(QPainter::Antialiasing, true);
-        geographicMap_.draw(map, QRectF(QPointF(0, 0), area.size()), center, overviewPixelsPerNm_,
-                            QColor(QString::fromStdString(shownPalette_.base_colors(mapStyle_).land)),
-                            QColor(QString::fromStdString(shownPalette_.coastline)), shownPalette_, true);
+        drawLand(map, QRectF(QPointF(0, 0), area.size()), snapshot_.map_center_lat, snapshot_.map_center_lon, center, overviewPixelsPerNm_);
     }
     const auto place = [&](const QPointF& worldNm) {
         const QPointF offset = (worldNm - overviewCenterNm_) * overviewPixelsPerNm_;

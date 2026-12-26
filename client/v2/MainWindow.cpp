@@ -634,6 +634,7 @@ void MainWindow::buildInterface() {
         action->setChecked(choice.second == shownSymbols);
         connect(action, &QAction::triggered, this, [this, style = choice.second]() {
             plot_->setContactSymbolStyle(style);
+            applyMapScheme();
             QSettings("Harpoon MP", "Client").setValue("map/symbols", static_cast<int>(style));
         });
     }
@@ -660,7 +661,7 @@ void MainWindow::buildInterface() {
         {"CMO Style", static_cast<int>(MapColorScheme::Cmo)},
         {"Harpoon Style", static_cast<int>(MapColorScheme::Harpoon)},
         {"Night", static_cast<int>(MapColorScheme::Night)},
-        {"ONC", static_cast<int>(MapColorScheme::ONC)},
+        {"CADRG Chart", static_cast<int>(MapColorScheme::ONC)},
         {"Dark Blue", static_cast<int>(MapColorScheme::DefaultMap)}};
     for (const auto& [text, scheme] : schemes) {
         QAction* action = colorSchemeMenu->addAction(text);
@@ -1533,7 +1534,11 @@ void MainWindow::selectContact(uint64_t id, bool takeCommand) {
 }
 
 void MainWindow::applyMapScheme() {
-    plot_->setMapColorScheme(mapScheme_ < 0 ? theme::current().chart : static_cast<MapColorScheme>(mapScheme_));
+    const auto scheme = mapScheme_ < 0 ? theme::current().chart : static_cast<MapColorScheme>(mapScheme_);
+    plot_->setMapColorScheme(scheme);
+    // Paper-chart land goes with MIL-STD-2525 symbols, except on the dark Night map.
+    plot_->setCadrgLand(scheme == MapColorScheme::ONC || (mapScheme_ < 0 && scheme != MapColorScheme::Night &&
+        plot_->contactSymbolStyle() == ContactSymbolStyle::MilStd2525));
 }
 
 void MainWindow::setTheme(const Theme& choice) {

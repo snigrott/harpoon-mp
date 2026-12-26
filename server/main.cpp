@@ -622,6 +622,17 @@ int main(int argc, char** argv) {
                     t.label + ": " + missing + " (missing or not modeled)");
         }
     }
+    {
+        const auto root = data_root_arg.empty() ? std::filesystem::absolute(scenario_json_path).parent_path().parent_path() : data_root_arg;
+        auto coastline = std::make_shared<Coastline>();
+        std::string problem;
+        if (coastline->load(root / "maps" / "regional" / "ne_10m_land.geojson", problem)) {
+            log_line("Coastline ready: Natural Earth 1:10m, " + std::to_string(coastline->polygon_count()) + " land areas");
+            sim.coastline = std::move(coastline);
+            for (const auto& entity : sim.entities)
+                if (sim.ashore(entity)) log_line(std::string("[WARN] ") + entity.name + " starts on land");
+        } else log_line("[WARN] Coastline unavailable: " + problem);
+    }
     log_line(std::string("Scenario ready: ") + scenario_json_path.string());
     if (allow_debug_view) log_line("[DEBUG] Server-truth view enabled for joined clients" +
         std::string(allow_remote_debug_view ? " on ANY address" : " on this computer only") + "; not for competitive play");

@@ -73,7 +73,7 @@ ctest --test-dir build --output-on-failure
 - The loader derives the project root from `scenario_path.parent_path().parent_path()`, so scenarios must live one level under the repo root (e.g. `scenarios/`) to find `database/` and `config/`. Use `--data-root=PATH` for external scenarios.
 - Tests receive data paths via compile definitions (`HARPOON_TEST_DATABASE`, `HARPOON_TEST_PALETTE`); scenario-based tests resolve the repo root the same way.
 - Catalog IDs: use a verified CMO DB3000 ID, else a bespoke ID in `999000000–999999999` registered in `database/id_registry.json`. Never guess a CMO ID; never reuse/recycle IDs.
-- Do not hand-edit generated map data in `maps/regional/`; `etopo2022_norwegian_sea_onc_elevation_bands.geojson` is produced by `tools/map_import/generate_elevation_bands.py` via CI.
+- Do not hand-edit generated map data: `maps/regional/ne_10m_land.geojson` comes from `tools/map_import/generate_land.py`, and `maps/elevation/` from `tools/map_import/generate_elevation_tiles.py`.
 
 ## Gameplay rules
 

@@ -74,7 +74,7 @@ A staff message appears over the map when a weapon is inbound to one of your uni
 
 **Doctrine** sets what units do without being told: whom automatic weapons may fire at, how they defend themselves and how many rounds they use. Pick **Whole side** to change every unit, or **This unit** for one exception; **Own** marks a setting the unit does not share with its side. Weapons start on Hold. Tight fires only at contacts marked HOSTILE; Free fires at anything not marked FRIENDLY or NEUTRAL, so mark neutral ships first. See [GR-029](../rules/GR-029-doctrine.md).
 
-**Map > Theme** changes the look of the whole client while you play: CMO Style (the default), Harpoon Style, or Night. The map uses the theme's colors unless you pick others under **Map > Map Color Scheme**, which also offers ONC and Dark Blue.
+**Map > Theme** changes the look of the whole client while you play: CMO Style (the default), Harpoon Style, or Night. The map uses the theme's colors unless you pick others under **Map > Map Color Scheme**, which also offers CADRG Chart and Dark Blue. With MIL-STD-2525 symbols the land has the colors of military paper charts, which change with the zoom; choose **CMO Style** or **Harpoon Style** under **Map Color Scheme** for plain theme land.
 
 **Orders > Speed** has Harpoon's named speeds: Stop, Creep (5 kt), Cruise (15 kt) and Flank, the most the ship can make.
 
