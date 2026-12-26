@@ -6509,4 +6509,37 @@ int main() {
                           item.payload.payload_target_domains == std::vector<std::string>{"subsurface"});
         }
     }
+
+    // GR-015: a chaff cloud gets one 25% chance against each missile, however
+    // long the missile stays near it and however fast the server ticks.
+    for (const double dt : {0.1, 0.02}) {
+        Simulation sim;
+        Entity ship{};
+        ship.id = 1; ship.side = Side::Blue;
+        ship.dp = ship.max_dp = 100000;
+        ship.chaff_count = 5;
+        sim.entities = {ship};
+        constexpr int missiles = 2000;
+        for (int i = 0; i < missiles; ++i) {
+            Entity missile{};
+            missile.id = 100 + i; missile.side = Side::Red; missile.is_missile = true;
+            missile.target_id = 1; missile.x_nm = 2.4; missile.speed_kts = 1.0; missile.fuel_remaining_nm = 100.0; // Stays near the cloud.
+            sim.entities.push_back(missile);
+        }
+        const auto left = [&] {
+            return std::count_if(sim.entities.begin() + 1, sim.entities.end(),
+                [](const Entity& missile) { return missile.alive; });
+        };
+        check(sim.try_deploy_chaff(sim.entities[0], false, false));
+        sim.tick(dt);
+        const auto after_first = left();
+        check(after_first > missiles * 0.70 && after_first < missiles * 0.80);
+        for (int i = 0; i < 50; ++i) sim.tick(dt);
+        check(left() == after_first);
+        // Another cloud is another chance.
+        sim.entities[0].chaff_timer_sec = 0.0;
+        check(sim.try_deploy_chaff(sim.entities[0], false, false));
+        for (int i = 0; i < 50; ++i) sim.tick(dt);
+        check(left() > after_first * 0.68 && left() < after_first * 0.82);
+    }
 }
