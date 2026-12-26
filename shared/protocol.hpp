@@ -66,7 +66,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 46;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 47;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
