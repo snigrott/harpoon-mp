@@ -13,3 +13,6 @@ Harpoon 5 Reference/
 reference/
 CMakeCache.txt
 CMakeFiles/
+
+# Scenarios made with the editor. build_and_run would refuse to update otherwise.
+scenarios/user/

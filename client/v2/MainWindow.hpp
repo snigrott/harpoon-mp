@@ -36,7 +36,12 @@ class QPushButton;
 class QTableWidget;
 class QAction;
 class QMenu;
+class QDialog;
 class StaffMessagePanel;
+class RulesPanel;
+class OrdersWindow;
+class ScenarioLoader;
+class ScenarioEditor;
 
 class MainWindow final : public QMainWindow {
     Q_OBJECT
@@ -60,7 +65,16 @@ private slots:
 
 private:
     void buildInterface();
-    void connectToServer(const QString& host);
+    void connectToServer();
+    void switchSide(Side side);
+    void resetGame(); // Forget the picture of a game that is over.
+    void readGameInfo(const std::string& text);
+    void readScenarioList(const std::string& text);
+    void showBriefing();
+    void openLoader();
+    void openEditor(const QString& file);
+    void requestScenario(ScenarioAction action, const QString& file = {});
+    void showArea(const Strategy& strategy, bool draft);
     void sendCommand(uint8_t action = 0, uint8_t weaponSlot = 0, uint64_t targetHandle = 0,
                      EmconModeOrder emconOrder = EmconModeOrder::Preserve,
                      SensorFamily sensorFamily = SensorFamily::None, uint32_t sensorId = 0,
@@ -86,7 +100,7 @@ private:
     bool canCommand() const;
     void addChoiceMenu(QMenu* parent, const QString& title, QComboBox* source, int count);
     void addDoctrineItems(QMenu* menu);
-    void sendDoctrine(uint32_t set, uint32_t reset);
+    void sendRules(uint32_t unit, uint32_t set, uint32_t reset, const Doctrine& values); // Unit zero is the side.
     void refreshDoctrine(const TrackState* controlled);
     void addSensorItems(QMenu* menu);
     void addSpeedItems(QMenu* menu);
@@ -116,6 +130,18 @@ private:
     struct StaffOptions { bool contacts = true, threats = true, weapons = true, refused = true, sound = false; };
 
     Side side_;
+    QString host_;
+    uint16_t game_{0};         // As told by the server; pictures of another game are ignored.
+    bool host_player_{false};  // On the server's computer, so allowed to choose the scenario.
+    bool briefingDue_{false}, showAllDue_{false};
+    bool areaDraft_{false};
+    int picking_{-1};          // The point of the doctrine being picked on the map.
+    std::optional<Side> nextSide_; // To change to once the requested scenario has started.
+    QString scenarioFile_, scenarioTitle_, scenarioDescription_, briefing_;
+    OrdersWindow* orders_{nullptr};
+    ScenarioLoader* loader_{nullptr};
+    ScenarioEditor* editor_{nullptr};
+    QDialog* briefingWindow_{nullptr};
     ENetHost* client_{nullptr};
     ENetPeer* peer_{nullptr};
     bool enetInitialized_{false};
@@ -188,10 +214,7 @@ private:
     QTableWidget* weaponTable_{nullptr};
     QTableWidget* sensorTable_{nullptr};
     QPushButton* engageButton_{nullptr};
-    // One row for each setting in game_doctrine::fields().
     QComboBox* doctrineScope_{nullptr};
-    std::array<QComboBox*, DOCTRINE_FIELDS> doctrineValue_{};
-    std::array<QCheckBox*, DOCTRINE_FIELDS> doctrineOwn_{};
-    QPushButton* doctrineReset_{nullptr};
+    RulesPanel* rules_{nullptr};
     QElapsedTimer doctrineEdited_;
 };

@@ -1,5 +1,6 @@
 #include "sim_core.hpp"
 #include "computer_players.hpp"
+#include "scenario_files.hpp"
 #include "game_clock.hpp"
 #include "snapshot_diagnostics.hpp"
 #include "database_maintenance.hpp"
@@ -22,6 +23,7 @@
 #include <initializer_list>
 #include <iterator>
 #include <map>
+#include <memory>
 #include <vector>
 #include <fstream>
 #include <iomanip>
@@ -136,6 +138,8 @@ struct ClientConnection {
     bool joined = false;
     std::string endpoint;
     uint64_t last_side_event_sequence = 0;
+    uint64_t event_base = 0; // Numbers sent to a client go on counting when another scenario starts.
+    bool host = false;       // Connected from this computer: may choose the scenario.
     SnapshotDiagnosticSampler picture_diagnostics;
     bool debug_truth = false;
     bool debug_allowed = false;
@@ -160,6 +164,21 @@ static std::string peer_endpoint(const ENetPeer* peer) {
     // Numeric only: a reverse lookup would block the simulation loop on a DNS
     // server that the connecting party may control.
     return std::string(ip) + ":" + std::to_string(peer->address.port);
+}
+
+static void send_text(ENetPeer* peer, PacketType type, const nlohmann::json& content) {
+    const auto bytes = encode_text(type, scenario_files::dump(content));
+    ENetPacket* packet = bytes.empty() ? nullptr : enet_packet_create(bytes.data(), bytes.size(), ENET_PACKET_FLAG_RELIABLE);
+    if (packet && enet_peer_send(peer, 1, packet) != 0) enet_packet_destroy(packet);
+}
+
+// What a player is told about the game: never the other side's orders.
+static void send_game_info(ENetPeer* peer, const ClientConnection& client, const Simulation& sim,
+                           uint16_t game, const std::string& file) {
+    const auto briefing = sim.briefings.find(client.side);
+    send_text(peer, PacketType::GameInfo, {{"game", game}, {"file", file}, {"title", sim.scenario_title},
+        {"description", sim.scenario_description}, {"briefing", briefing == sim.briefings.end() ? std::string{} : briefing->second},
+        {"host", client.host}});
 }
 
 static std::string client_label(const ClientConnection& client) {
@@ -612,16 +631,19 @@ int main(int argc, char** argv) {
     sim.event_log.clear();
     // Authoritative startup diagnostics only: report display-data coverage
     // without interpreting an absent field as proof of a platform defect.
-    for (const auto side : {Side::Blue, Side::Red, Side::Neutral}) {
-        const auto snapshot = sim.build_snapshot(side);
-        for (size_t i = 0; i < snapshot.track_count; ++i) {
-            const auto& t = snapshot.tracks[i];
-            const auto missing = unavailable_range_categories(t);
-            if (!missing.empty())
-                log_line(std::string("[WARN] Range overlay data unavailable for ") +
-                    t.label + ": " + missing + " (missing or not modeled)");
+    const auto report_missing_ranges = [&sim] {
+        for (const auto side : {Side::Blue, Side::Red, Side::Neutral}) {
+            const auto snapshot = sim.build_snapshot(side);
+            for (size_t i = 0; i < snapshot.track_count; ++i) {
+                const auto& t = snapshot.tracks[i];
+                const auto missing = unavailable_range_categories(t);
+                if (!missing.empty())
+                    log_line(std::string("[WARN] Range overlay data unavailable for ") +
+                        t.label + ": " + missing + " (missing or not modeled)");
+            }
         }
-    }
+    };
+    report_missing_ranges();
     log_line(std::string("Scenario ready: ") + scenario_json_path.string());
     if (allow_debug_view) log_line("[DEBUG] Server-truth view enabled for joined clients" +
         std::string(allow_remote_debug_view ? " on ANY address" : " on this computer only") + "; not for competitive play");
@@ -637,6 +659,37 @@ int main(int argc, char** argv) {
     int shown_rate = 1;
     std::map<std::pair<Side, uint32_t>, std::string> reported_progress;
 
+    // Scenarios can be changed while the server runs. The game in progress goes on
+    // if the new one cannot be loaded.
+    const auto project_root = data_root_arg.empty() ? Simulation::project_root_of(scenario_json_path) : data_root_arg;
+    uint16_t game = 1;
+    std::string scenario_file = scenario_files::utf8(scenario_json_path.filename());
+    if (std::filesystem::path(scenario_json_path).parent_path().filename() == "user") scenario_file = "user/" + scenario_file;
+    const auto change_scenario = [&](const std::string& file) -> std::string {
+        const auto path = scenario_files::find(project_root, file);
+        if (!path) return "There is no scenario '" + file + "' on the server.";
+        auto next = std::make_unique<Simulation>();
+        next->trace_contact_pipeline = true;
+        if (!next->load_scenario(path->string().c_str(), project_root)) return next->load_error;
+        sim = std::move(*next);
+        scenario_file = file;
+        ++game;
+        computer_players = ComputerPlayers(computer);
+        game_clock = GameClock{};
+        shown_rate = 1;
+        reported_progress.clear();
+        next_contact_lineage_report_sec = 15.0;
+        last_tick_time = std::chrono::steady_clock::now();
+        report_missing_ranges();
+        log_line("Scenario ready: " + path->string());
+        for (auto& [peer, client] : clients) {
+            client.event_base += client.last_side_event_sequence;
+            client.last_side_event_sequence = 0;
+            if (client.joined) send_game_info(peer, client, sim, game, scenario_file);
+        }
+        return {};
+    };
+
     while (true) {
         set_crash_checkpoint(CrashCheckpoint::NetworkEvents);
         ENetEvent event;
@@ -647,6 +700,7 @@ int main(int argc, char** argv) {
                 client.endpoint = peer_endpoint(event.peer);
                 client.debug_allowed = allow_debug_view &&
                     (allow_remote_debug_view || peer_is_loopback(event.peer));
+                client.host = peer_is_loopback(event.peer);
                 log_line("[NET] UNASSIGNED " + clients[event.peer].endpoint + " CONNECTED");
             } else if (event.type == ENET_EVENT_TYPE_RECEIVE) {
                 const auto sender = clients.find(event.peer);
@@ -680,6 +734,7 @@ int main(int argc, char** argv) {
                                     it->second.side = request.side;
                                     it->second.joined = true;
                                     log_line("[NET] " + client_label(it->second) + " JOINED");
+                                    send_game_info(event.peer, it->second, sim, game, scenario_file);
                                 }
                             }
                         }
@@ -706,6 +761,33 @@ int main(int argc, char** argv) {
                         const auto it = clients.find(event.peer);
                         if (it != clients.end() && it->second.joined && !it->second.debug_truth)
                             sim.order_route(it->second.side, route);
+                    } else if (type == PacketType::Strategy && event.packet->dataLength == sizeof(StrategyPacket)) {
+                        StrategyPacket order{};
+                        std::memcpy(&order, event.packet->data, sizeof(order));
+                        const auto it = clients.find(event.peer);
+                        if (it != clients.end() && it->second.joined && !it->second.debug_truth)
+                            sim.order_strategy(it->second.side, order);
+                    } else if (type == PacketType::ScenarioRequest && event.packet->dataLength == sizeof(ScenarioRequestPacket)) {
+                        ScenarioRequestPacket request{};
+                        std::memcpy(&request, event.packet->data, sizeof(request));
+                        request.file[sizeof(request.file) - 1] = '\0';
+                        const auto it = clients.find(event.peer);
+                        if (it != clients.end() && it->second.joined && request.protocol_version == NETWORK_PROTOCOL_VERSION) {
+                            nlohmann::json answer{{"current", scenario_file}, {"scenarios", nlohmann::json::array()}};
+                            std::string problem;
+                            if (!it->second.host) problem = "Only a player on the server's own computer can choose the scenario.";
+                            else if (request.action == ScenarioAction::Load) {
+                                log_line("[NET] " + client_label(it->second) + " starts scenario " + request.file);
+                                problem = change_scenario(request.file);
+                                if (!problem.empty()) log_line("[WARN] Scenario not loaded: " + problem, sim.sim_time);
+                            }
+                            if (!problem.empty()) answer["error"] = problem;
+                            answer["loaded"] = request.action == ScenarioAction::Load && problem.empty();
+                            answer["host"] = it->second.host;
+                            answer["current"] = scenario_file;
+                            if (it->second.host) answer["scenarios"] = scenario_files::list(project_root);
+                            send_text(event.peer, PacketType::ScenarioList, answer);
+                        }
                     } else if (type == PacketType::CommandOrder && event.packet->dataLength == sizeof(CommandPacket)) {
                         CommandPacket command{};
                         std::memcpy(&command, event.packet->data, sizeof(command));
@@ -784,7 +866,7 @@ int main(int argc, char** argv) {
             for (const auto& entry : sim.events_for_side(client.side)) {
                 if (entry.sequence <= client.last_side_event_sequence) continue;
                 SideEventPacket event_packet{};
-                event_packet.sequence = entry.sequence;
+                event_packet.sequence = client.event_base + entry.sequence;
                 std::snprintf(event_packet.text, sizeof(event_packet.text), "%s", entry.text.c_str());
                 ENetPacket* reliable = enet_packet_create(
                     &event_packet, sizeof(event_packet), ENET_PACKET_FLAG_RELIABLE);
@@ -798,6 +880,7 @@ int main(int argc, char** argv) {
 
             set_crash_checkpoint(CrashCheckpoint::SnapshotBuild);
             SnapshotPacket snap = sim.build_snapshot(client.side);
+            snap.game = game;
             snap.time_rate = static_cast<uint8_t>(shown_rate);
             snap.time_rate_wanted = static_cast<uint8_t>(game_clock.wanted(client.side));
             if (!snapshot_matches_viewer(snap, client.side)) {
@@ -815,7 +898,9 @@ int main(int argc, char** argv) {
                     log_line("[PICTURE TX " + client_label(client) + "] " + line, sim.sim_time);
             }
             if (client.debug_allowed && client.debug_truth) {
-                const auto truth_bytes = encode_snapshot(sim.build_debug_truth_snapshot(), PacketType::DebugTruthSnapshot);
+                SnapshotPacket truth_picture = sim.build_debug_truth_snapshot();
+                truth_picture.game = game;
+                const auto truth_bytes = encode_snapshot(truth_picture, PacketType::DebugTruthSnapshot);
                 if (!truth_bytes.empty()) {
                     ENetPacket* truth = enet_packet_create(truth_bytes.data(), truth_bytes.size(),
                                                           ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT);

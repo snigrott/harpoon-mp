@@ -1,0 +1,108 @@
+#pragma once
+
+#include "protocol.hpp"
+#include <nlohmann/json.hpp>
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+// GR-037: finds scenario files and says what is in them, for the server's list and
+// for the scenario editor. The scenarios that come with the game are in
+// scenarios/, a player's own in scenarios/user/.
+namespace scenario_files {
+using Json = nlohmann::json;
+namespace fs = std::filesystem;
+
+inline std::string utf8(const fs::path& path) { const auto text = path.generic_u8string(); return {text.begin(), text.end()}; }
+inline fs::path from_utf8(const std::string& text) { return fs::path(std::u8string(text.begin(), text.end())); }
+// Text files may hold anything; a packet must not fail over one bad letter.
+inline std::string dump(const Json& value) { return value.dump(-1, ' ', false, Json::error_handler_t::replace); }
+
+struct Platform {
+    int id = 0;
+    std::string name, type, country;
+    PlatformDomain domain = PlatformDomain::Surface;
+    double max_speed_kts = 30.0;
+};
+
+inline std::map<int, Platform> platforms(const fs::path& root) {
+    std::map<int, Platform> found;
+    for (const bool aircraft : {false, true}) {
+        std::error_code error;
+        for (const auto& entry : fs::directory_iterator(root / "database" / (aircraft ? "aircraft" : "ships"), error)) {
+            if (entry.path().extension() != ".json") continue;
+            try {
+                std::ifstream input(entry.path());
+                const Json record = Json::parse(input);
+                Platform p;
+                p.id = record.at(aircraft ? "aircraft_id" : "ship_id").get<int>();
+                p.name = record.value("name", "Unit " + std::to_string(p.id));
+                p.type = record.value(aircraft ? "category" : "ship_type", std::string(aircraft ? "Aircraft" : "Ship"));
+                if (!p.type.empty()) p.type[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(p.type[0])));
+                p.country = record.value("operator_country", std::string{});
+                const std::string domain = record.value("contact_type", std::string{});
+                p.domain = aircraft ? PlatformDomain::Air : domain == "subsurface" || domain == "submarine" ? PlatformDomain::Subsurface : PlatformDomain::Surface;
+                const auto attributes = record.value("game_attributes", Json::object());
+                if (attributes.contains("max_speed_kts") && attributes.at("max_speed_kts").is_number()) p.max_speed_kts = attributes.at("max_speed_kts").get<double>();
+                found[p.id] = std::move(p);
+            } catch (const std::exception&) {} // The loader reports a broken record when it is used.
+        }
+    }
+    return found;
+}
+
+// What a player may know before the game: no ship names or classes of the enemy.
+inline Json summary(const fs::path& path, const std::string& file, bool user, const std::map<int, Platform>& catalog) {
+    Json result{{"file", file}, {"user", user}, {"title", utf8(path.stem())}, {"description", ""}, {"forces", Json::object()}};
+    try {
+        std::ifstream input(path);
+        const Json root = Json::parse(input);
+        const auto about = root.value("scenario", Json::object());
+        result["title"] = about.value("title", about.value("id", utf8(path.stem())));
+        result["description"] = about.value("description", std::string{});
+        std::map<std::string, std::array<int, 3>> forces;
+        for (const auto& unit : root.at("units")) {
+            const auto platform = catalog.find(unit.at("ship_id").get<int>());
+            const auto domain = platform == catalog.end() ? PlatformDomain::Surface : platform->second.domain;
+            ++forces[unit.value("side", std::string("NEUTRAL"))][domain == PlatformDomain::Air ? 2 : domain == PlatformDomain::Subsurface ? 1 : 0];
+        }
+        for (const auto& [side, counts] : forces) result["forces"][side] = {{"ships", counts[0]}, {"submarines", counts[1]}, {"aircraft", counts[2]}};
+    } catch (const std::exception& problem) { result["error"] = problem.what(); }
+    return result;
+}
+
+inline fs::path folder(const fs::path& root, bool user) { return user ? root / "scenarios" / "user" : root / "scenarios"; }
+
+// Built-in scenarios first, then the player's own, each by title.
+inline Json list(const fs::path& root) {
+    const auto catalog = platforms(root);
+    Json result = Json::array();
+    for (const bool user : {false, true}) {
+        std::vector<Json> found;
+        std::error_code error;
+        for (const auto& entry : fs::directory_iterator(folder(root, user), error))
+            if (entry.is_regular_file(error) && entry.path().extension() == ".json")
+                found.push_back(summary(entry.path(), (user ? "user/" : "") + utf8(entry.path().filename()), user, catalog));
+        std::sort(found.begin(), found.end(), [](const Json& a, const Json& b) { return a["title"].get<std::string>() < b["title"].get<std::string>(); });
+        for (auto& item : found) result.push_back(std::move(item));
+    }
+    return result;
+}
+
+// Only a file directly in one of the two folders. A request can name nothing else.
+inline std::optional<fs::path> find(const fs::path& root, const std::string& file) {
+    const bool user = file.rfind("user/", 0) == 0;
+    const std::string name = user ? file.substr(5) : file;
+    std::error_code error;
+    for (const auto& entry : fs::directory_iterator(folder(root, user), error))
+        if (entry.is_regular_file(error) && entry.path().extension() == ".json" && utf8(entry.path().filename()) == name) return entry.path();
+    return std::nullopt;
+}
+
+} // namespace scenario_files

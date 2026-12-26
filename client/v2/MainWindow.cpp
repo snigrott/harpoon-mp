@@ -8,6 +8,12 @@
 #include "database_maintenance.hpp"
 #include "contact_presentation.hpp"
 #include "StaffMessagePanel.hpp"
+#include "OrderPanels.hpp"
+#include "OrdersWindow.hpp"
+#include "ScenarioLoader.hpp"
+#include "ScenarioEditor.hpp"
+#include "scenario_files.hpp"
+#include <QTextBrowser>
 
 #include <enet/enet.h>
 #include <QCloseEvent>
@@ -65,14 +71,15 @@ const VersionInfo ClientVersion{HARPOON_MP_VERSION, HARPOON_GIT_COMMIT};
 }
 
 MainWindow::MainWindow(Side side, const QString& host, QWidget* parent)
-    : QMainWindow(parent), side_(side) {
+    : QMainWindow(parent), side_(side), host_(host) {
     buildInterface();
-    connectToServer(host);
+    connectToServer();
     connect(&networkTimer_, &QTimer::timeout, this, &MainWindow::pollNetwork);
     networkTimer_.start(20);
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
+    if (editor_ && editor_->isVisible() && !editor_->close()) { event->ignore(); return; } // Unsaved work.
     QSettings settings("Harpoon MP", "Client");
     settings.setValue("layout/geometry", saveGeometry());
     // Leave "map only" first, so that the next start is not a bare map.
@@ -214,34 +221,19 @@ void MainWindow::buildInterface() {
     refreshElevation(nullptr);
     emcon_->setToolTip("Ship-level EMCON for fitted radars and active-capable sonars. Mixed is a derived status, not an order.");
     auto* doctrineGroup = new QWidget(panel);
-    auto* doctrineForm = new QGridLayout(doctrineGroup);
+    auto* doctrineForm = new QVBoxLayout(doctrineGroup);
     doctrineScope_ = new QComboBox(doctrineGroup);
     doctrineScope_->addItems({"This unit", "Whole side"});
-    doctrineForm->addWidget(new QLabel("Applies to", doctrineGroup), 0, 0);
-    doctrineForm->addWidget(doctrineScope_, 0, 1);
-    int doctrineRow = 1;
-    const char* doctrineHeading = "";
-    for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) {
-        const auto& field = game_doctrine::fields()[i];
-        if (std::string(field.group) != doctrineHeading) {
-            doctrineHeading = field.group;
-            auto* heading = new QLabel(QString("<b>%1</b>").arg(field.group), doctrineGroup);
-            doctrineForm->addWidget(heading, doctrineRow++, 0, 1, 3);
-        }
-        auto* value = doctrineValue_[i] = new QComboBox(doctrineGroup);
-        for (int v = field.min; v <= field.max; v += field.step)
-            value->addItem(QString::fromStdString(game_doctrine::text(static_cast<DoctrineField>(i), static_cast<uint8_t>(v))), v);
-        auto* own = doctrineOwn_[i] = new QCheckBox("Own", doctrineGroup);
-        own->setToolTip("On: this unit keeps its own setting. Off: it follows the side.");
-        doctrineForm->addWidget(new QLabel(field.label, doctrineGroup), doctrineRow, 0);
-        doctrineForm->addWidget(value, doctrineRow, 1);
-        doctrineForm->addWidget(own, doctrineRow++, 2);
-        connect(value, qOverload<int>(&QComboBox::currentIndexChanged), this, [this, i](int) { sendDoctrine(1u << i, 0); });
-        connect(own, &QCheckBox::toggled, this, [this, i](bool on) { sendDoctrine(on ? 1u << i : 0, on ? 0 : 1u << i); });
-    }
-    doctrineReset_ = new QPushButton("Follow the Side in Everything", doctrineGroup);
-    doctrineForm->addWidget(doctrineReset_, doctrineRow, 0, 1, 3);
-    connect(doctrineReset_, &QPushButton::clicked, this, [this] { sendDoctrine(0, (1u << DOCTRINE_FIELDS) - 1); });
+    auto* scopeRow = new QHBoxLayout;
+    scopeRow->addWidget(new QLabel("Applies to", doctrineGroup));
+    scopeRow->addWidget(doctrineScope_, 1);
+    doctrineForm->addLayout(scopeRow);
+    rules_ = new RulesPanel(doctrineGroup);
+    doctrineForm->addWidget(rules_);
+    connect(rules_, &RulesPanel::edited, this, [this](uint32_t set, uint32_t reset) {
+        sendRules(doctrineScope_->currentIndex() == 1 ? 0 : controlledId_, set, reset, rules_->values());
+        doctrineEdited_.start();
+    });
     connect(doctrineScope_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) {
         doctrineEdited_.invalidate();
         refreshDoctrine(controlledId_ ? findTrack(controlledId_) : nullptr);
@@ -307,7 +299,7 @@ void MainWindow::buildInterface() {
     movementSection_ = new PanelSection("movement", "Course and Speed", statusGroup, true, card);
     weaponSection_ = new PanelSection("weapons", "Weapons", weapons, true, card);
     sensorSection_ = new PanelSection("sensors", "Sensors and EMCON", sensors, false, card);
-    doctrineSection_ = new PanelSection("doctrine", "Doctrine", doctrineGroup, false, card);
+    doctrineSection_ = new PanelSection("doctrine", "Rules of Engagement", doctrineGroup, false, card);
     sections_ = {movementSection_, weaponSection_, sensorSection_, doctrineSection_};
     for (PanelSection* section : sections_) cardLayout->addWidget(section);
     cardLayout->addStretch(1);
@@ -427,6 +419,11 @@ void MainWindow::buildInterface() {
     command(timeMenu, "Faster", {QKeySequence("]")}, [this] { stepTimeRate(1); });
     command(timeMenu, "Slower", {QKeySequence("[")}, [this] { stepTimeRate(-1); });
     gameMenu->addSeparator();
+    command(gameMenu, "Load Scenario…", {QKeySequence("Ctrl+O")}, [this] { openLoader(); });
+    command(gameMenu, "Scenario Editor…", {QKeySequence("Ctrl+E")}, [this] {
+        openEditor(QString());
+    });
+    gameMenu->addSeparator();
     QAction* exitAction = gameMenu->addAction("Exit");
     connect(exitAction, &QAction::triggered, this, &QWidget::close);
 
@@ -453,10 +450,46 @@ void MainWindow::buildInterface() {
         sensorTable_->setFocus();
     });
 
-    auto* doctrineMenu = menuBar()->addMenu("&Doctrine");
-    addDoctrineItems(doctrineMenu);
+    // Doctrine is what the side is to do, rules of engagement how it may fight.
+    orders_ = new OrdersWindow(this);
+    connect(orders_, &OrdersWindow::strategyOrdered, this, [this](const Strategy& strategy) {
+        StrategyPacket order{};
+        order.strategy = strategy;
+        if (canCommand()) sendPacket(&order, sizeof(order), "Doctrine not sent");
+    });
+    connect(orders_, &OrdersWindow::rulesOrdered, this, &MainWindow::sendRules);
+    connect(orders_, &OrdersWindow::previewChanged, this, &MainWindow::showArea);
+    connect(orders_, &OrdersWindow::pickRequested, this, [this](int which, const QString& name) {
+        picking_ = which;
+        plot_->setTool(MapTool::PickPoint);
+        toolLabel_->setText("CLICK THE MAP: " + name.toLower() + ". Esc to cancel");
+        orders_->hide(); // It would cover the map.
+        plot_->setFocus();
+    });
+    connect(plot_, &TacticalPlotWidget::toolChanged, this, [this](MapTool tool) {
+        if (tool != MapTool::Select || picking_ < 0) return;
+        QTimer::singleShot(0, this, [this] { // After the point itself has arrived, or none was picked.
+            picking_ = -1;
+            orders_->show();
+            orders_->raise();
+        });
+    });
+    connect(plot_, &TacticalPlotWidget::pointPicked, this, [this](double x, double y) {
+        if (picking_ < 0) return;
+        orders_->setPoint(picking_, x, y);
+    });
+    auto* doctrineMenu = menuBar()->addMenu("&Doctrine/ROE");
+    command(doctrineMenu, "Doctrine…", {QKeySequence("Ctrl+D")}, [this] {
+        orders_->suggestPoint(plot_->viewCenter());
+        orders_->showDoctrine();
+        orders_->update(snapshot_, canCommand());
+    });
+    command(doctrineMenu, "Rules of Engagement…", {QKeySequence("Ctrl+R")}, [this] {
+        orders_->showRules(0);
+        orders_->update(snapshot_, canCommand());
+    });
     doctrineMenu->addSeparator();
-    command(doctrineMenu, "Salvo, Range and Reserves…", {}, [this] { showSection(doctrineSection_); });
+    addDoctrineItems(doctrineMenu);
 
     // Everything about how the map looks. Choices are kept between sessions.
     auto* mapMenu = menuBar()->addMenu("&Map");
@@ -685,6 +718,7 @@ void MainWindow::buildInterface() {
     menuBar()->addMenu(panelsMenu);
 
     auto* reportsMenu = menuBar()->addMenu("&Reports");
+    command(reportsMenu, "Briefing", {QKeySequence("Ctrl+I")}, [this] { showBriefing(); });
     command(reportsMenu, "Order of Battle", {QKeySequence("Ctrl+B")}, [this] {
         showPanel(unitDock_);
         unitTable_->setFocus();
@@ -770,13 +804,14 @@ void MainWindow::buildInterface() {
             });
 }
 
-void MainWindow::connectToServer(const QString& host) {
-    if (enet_initialize() != 0) {
+void MainWindow::connectToServer() {
+    const QString& host = host_;
+    if (!enetInitialized_ && enet_initialize() != 0) {
         connectionLabel_->setText("ENet initialization failed");
         return;
     }
     enetInitialized_ = true;
-    client_ = enet_host_create(nullptr, 1, 2, 0, 0);
+    if (!client_) client_ = enet_host_create(nullptr, 1, 2, 0, 0);
     if (!client_) {
         connectionLabel_->setText("Could not create ENet client");
         return;
@@ -831,10 +866,24 @@ void MainWindow::pollNetwork() {
                 std::memcpy(&version, event.packet->data, sizeof(version));
                 serverVersion_ = read_version_packet(version);
                 refreshVersion();
+            } else if (std::string text; connected_ && decode_text(event.packet->data, event.packet->dataLength, PacketType::GameInfo, text)) {
+                readGameInfo(text);
+                if (nextSide_) { // This packet belongs to the old connection.
+                    enet_packet_destroy(event.packet);
+                    if (loader_) loader_->hide();
+                    switchSide(*std::exchange(nextSide_, std::nullopt));
+                    return;
+                }
+            } else if (std::string text; connected_ && decode_text(event.packet->data, event.packet->dataLength, PacketType::ScenarioList, text)) {
+                readScenarioList(text);
             } else if (connected_ && event.packet->dataLength > 0 &&
                        event.packet->data[0] == static_cast<uint8_t>(PacketType::WorldSnapshot)) {
                 SnapshotPacket incoming{};
                 if (!decode_snapshot(event.packet->data, event.packet->dataLength, incoming)) {
+                    enet_packet_destroy(event.packet);
+                    continue;
+                }
+                if (incoming.game != game_) { // Of the game before, or its description is still on the way.
                     enet_packet_destroy(event.packet);
                     continue;
                 }
@@ -850,7 +899,7 @@ void MainWindow::pollNetwork() {
                        event.packet->data[0] == static_cast<uint8_t>(PacketType::DebugTruthSnapshot)) {
                 SnapshotPacket truth{};
                 if (decode_snapshot(event.packet->data, event.packet->dataLength, truth,
-                                    PacketType::DebugTruthSnapshot)) {
+                                    PacketType::DebugTruthSnapshot) && truth.game == game_) {
                     for (auto& track : truth.tracks) track.label[sizeof(track.label) - 1] = 0;
                     plot_->setDebugTruth(truth);
                 }
@@ -884,33 +933,179 @@ void MainWindow::pollNetwork() {
             serverVersion_ = {};
             refreshVersion();
             debugViewAvailable_ = false;
-            resetDebugView();
-            receivedSnapshot_ = false;
-            syncedOrders_ = false;
-            emcon_->setEnabled(false);
-            radarEmission_->setText("Disconnected");
-            sensorTable_->setRowCount(0);
-            refreshUnitCard(nullptr);
             lastEventSequence_ = 0;
-            snapshot_ = SnapshotPacket{};
-            history_.clear();
-            pictureDiagnostics_.clear();
-            pictureWatch_.reset();
-            staffPanel_->clear();
-            selectedId_ = controlledId_ = 0;
-            plot_->clearMeasurement();
-            plot_->setTool(MapTool::Select);
-            plot_->setFollowedId(0);
-            plot_->setSelectedId(0);
-            timeLabel_->clear();
-            shipLabel_->clear();
-            plot_->setControlledId(0);
-            plot_->setWorldState(snapshot_, history_);
-            refreshUnitList();
+            host_player_ = false;
+            game_ = 0;
+            resetGame();
+            radarEmission_->setText("Disconnected");
             connectionLabel_->setText("Disconnected from server");
             refreshWeaponControls();
         }
     }
+}
+
+void MainWindow::resetGame() {
+    resetDebugView();
+    receivedSnapshot_ = false;
+    syncedOrders_ = false;
+    emcon_->setEnabled(false);
+    sensorTable_->setRowCount(0);
+    refreshUnitCard(nullptr);
+    snapshot_ = SnapshotPacket{};
+    history_.clear();
+    pictureDiagnostics_.clear();
+    pictureWatch_.reset();
+    staffPanel_->clear();
+    selectedId_ = controlledId_ = 0;
+    plot_->clearMeasurement();
+    plot_->setTool(MapTool::Select);
+    plot_->setFollowedId(0);
+    plot_->setSelectedId(0);
+    timeLabel_->clear();
+    shipLabel_->clear();
+    plot_->setControlledId(0);
+    plot_->setAreas({});
+    plot_->setWorldState(snapshot_, history_);
+    orders_->restart();
+    areaDraft_ = false;
+    refreshUnitList();
+    refreshWeaponControls();
+}
+
+// Leaves the server and joins it again on the other side.
+void MainWindow::switchSide(Side side) {
+    if (side == side_) return;
+    if (peer_) enet_peer_disconnect_now(peer_, 0);
+    peer_ = nullptr;
+    connected_ = false;
+    lastEventSequence_ = 0;
+    game_ = 0;
+    showAllDue_ = true;
+    side_ = side;
+    resetGame();
+    eventLog_->clear();
+    refreshVersion();
+    if (loader_) loader_->setSide(side);
+    connectToServer();
+}
+
+void MainWindow::readGameInfo(const std::string& text) {
+    const auto info = nlohmann::json::parse(text, nullptr, false);
+    if (!info.is_object()) return;
+    const auto word = [&](const char* key) {
+        return info.contains(key) && info[key].is_string() ? QString::fromStdString(info[key].get<std::string>()) : QString();
+    };
+    const uint16_t game = info.contains("game") && info["game"].is_number_unsigned() ? info["game"].get<uint16_t>() : 0;
+    if (game != game_ && game_ != 0) { // Another scenario has started.
+        resetGame();
+        showAllDue_ = true;
+    }
+    game_ = game;
+    host_player_ = info.contains("host") && info["host"].is_boolean() && info["host"].get<bool>();
+    scenarioFile_ = word("file");
+    scenarioTitle_ = word("title");
+    scenarioDescription_ = word("description");
+    briefing_ = word("briefing");
+    briefingDue_ = !briefing_.isEmpty();
+    if (briefingWindow_) briefingWindow_->hide();
+    appendEvent("Scenario: " + scenarioTitle_);
+    refreshVersion();
+}
+
+void MainWindow::showBriefing() {
+    if (!briefingWindow_) {
+        briefingWindow_ = new QDialog(this);
+        briefingWindow_->resize(520, 420);
+        auto* layout = new QVBoxLayout(briefingWindow_);
+        auto* browser = new QTextBrowser(briefingWindow_);
+        browser->setObjectName("Briefing");
+        layout->addWidget(browser);
+        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, briefingWindow_);
+        connect(buttons, &QDialogButtonBox::rejected, briefingWindow_, &QDialog::hide);
+        layout->addWidget(buttons);
+    }
+    const auto paragraph = [](const QString& text) { return "<p>" + text.toHtmlEscaped().replace("\n", "<br>") + "</p>"; };
+    QString html = "<h2>" + scenarioTitle_.toHtmlEscaped() + "</h2>" + paragraph(scenarioDescription_);
+    html += QString("<h3>Orders for %1</h3>").arg(player_side_name(side_)) +
+        paragraph(briefing_.isEmpty() ? QString("There is no briefing for this side.") : briefing_);
+    if (const auto& orders = snapshot_.side_strategy; orders.type != StrategyType::None)
+        html += QString("<p><b>Doctrine:</b> %1. The area is shown on the map.</p>").arg(game_strategy::info(orders.type).label);
+    briefingWindow_->setWindowTitle("Briefing");
+    briefingWindow_->findChild<QTextBrowser*>("Briefing")->setHtml(html);
+    briefingWindow_->show();
+    briefingWindow_->raise();
+}
+
+void MainWindow::requestScenario(ScenarioAction action, const QString& file) {
+    ScenarioRequestPacket request{};
+    request.action = action;
+    const QByteArray name = file.toUtf8();
+    if (name.size() >= static_cast<int>(sizeof(request.file))) {
+        statusBar()->showMessage("The scenario's file name is too long", 5000);
+        return;
+    }
+    std::memcpy(request.file, name.constData(), static_cast<size_t>(name.size()));
+    if (!sendPacket(&request, sizeof(request), "Not connected to a server")) nextSide_.reset();
+}
+
+void MainWindow::openLoader() {
+    if (!loader_) {
+        loader_ = new ScenarioLoader(side_, this);
+        connect(loader_, &ScenarioLoader::playRequested, this, [this](const QString& file, Side side) {
+            nextSide_ = side == side_ ? std::nullopt : std::optional<Side>(side);
+            requestScenario(ScenarioAction::Load, file);
+        });
+        connect(loader_, &ScenarioLoader::editRequested, this, [this](const QString& file) { openEditor(file.isEmpty() ? "new" : file); });
+    }
+    loader_->setSide(side_);
+    // Files on this computer can be edited even without a server to play them on.
+    loader_->setScenarios(scenario_files::list(ScenarioEditor::dataRoot()), scenarioFile_, false,
+        connected_ ? "Asking the server…" : "Not connected to a server: scenarios can be edited, not played.");
+    loader_->show();
+    loader_->raise();
+    if (connected_) requestScenario(ScenarioAction::List);
+}
+
+void MainWindow::readScenarioList(const std::string& text) {
+    const auto answer = nlohmann::json::parse(text, nullptr, false);
+    if (!answer.is_object() || !answer.contains("scenarios") || !answer["scenarios"].is_array()) return;
+    const QString problem = answer.contains("error") && answer["error"].is_string() ? QString::fromStdString(answer["error"].get<std::string>()) : QString();
+    if (!problem.isEmpty()) nextSide_.reset();
+    const bool loaded = answer.contains("loaded") && answer["loaded"] == true;
+    if (loader_) {
+        if (loaded) loader_->hide();
+        if (!answer["scenarios"].empty()) loader_->setScenarios(answer["scenarios"], scenarioFile_, host_player_, problem);
+        else loader_->setStatus(problem);
+    }
+    if (!problem.isEmpty() && (!loader_ || !loader_->isVisible())) QMessageBox::warning(this, "Scenario", "The scenario was not started.\n\n" + problem);
+}
+
+void MainWindow::openEditor(const QString& file) {
+    if (!editor_) {
+        editor_ = new ScenarioEditor(this);
+        editor_->setMapScheme(mapScheme_ >= 0 ? static_cast<MapColorScheme>(mapScheme_) : theme::current().chart);
+        connect(editor_, &ScenarioEditor::playRequested, this, [this](const QString& saved) {
+            nextSide_.reset();
+            requestScenario(ScenarioAction::Load, saved);
+            raise();
+            activateWindow();
+        });
+    }
+    if (!file.isEmpty()) editor_->openFile(file);
+    editor_->setCanPlay(connected_ && host_player_);
+    editor_->show();
+    editor_->raise();
+    editor_->activateWindow();
+}
+
+// Own orders on the map; a draft is shown until it is ordered or dropped.
+void MainWindow::showArea(const Strategy& strategy, bool draft) {
+    areaDraft_ = draft;
+    std::vector<MapArea> areas;
+    if (strategy.type != StrategyType::None)
+        areas.push_back({strategy, draft ? theme::current().unknown : theme::current().friendly,
+            QString::fromLatin1(game_strategy::info(strategy.type).label) + (draft ? " (not ordered yet)" : "")});
+    plot_->setAreas(std::move(areas));
 }
 
 void MainWindow::resetDebugView() {
@@ -984,6 +1179,10 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     plot_->setWorldState(snapshot_, history_);
     for (const auto& alert : pictureWatch_.update(snapshot_)) postAlert(alert);
     staffPanel_->updateThreats(staff::inbound_threats(snapshot_));
+    if (!areaDraft_) showArea(snapshot_.side_strategy, false);
+    orders_->update(snapshot_, canCommand());
+    if (std::exchange(showAllDue_, false)) plot_->showAllUnits(6.0); // Some sea around them.
+    if (std::exchange(briefingDue_, false)) showBriefing();
 
     // Keep a stable controlled platform. Selecting another friendly ship
     // changes both the command panel and the inventory shown here.
@@ -1297,7 +1496,7 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     for (uint8_t i = 0; i < own->weapon_count; ++i) ready += weapon_is_available(own->weapons[i]) ? 1 : 0;
     weaponSection_->setSummary(QString("%1 ready").arg(ready));
     sensorSection_->setSummary(QString("%1%2").arg(emcon_->currentText(), own->radar_active ? ", transmitting" : ""));
-    const auto control = [&](DoctrineField field) { return doctrineValue_[static_cast<size_t>(field)]->currentText(); };
+    const auto control = [&](DoctrineField field) { return rules_->value(field)->currentText(); };
     const QString air = control(DoctrineField::WeaponsAir), ships = control(DoctrineField::WeaponsSurface),
         subs = control(DoctrineField::WeaponsSubsurface);
     doctrineSection_->setSummary(air == ships && ships == subs ? "Weapons " + air
@@ -1864,7 +2063,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         }
         addChoiceMenu(&menu, "EMCON", emcon_, 3);
         addSensorItems(menu.addMenu("Sensors"));
-        addDoctrineItems(menu.addMenu("Doctrine"));
+        addDoctrineItems(menu.addMenu("Rules of Engagement"));
         QAction* chaff = menu.addAction("Deploy Chaff");
         chaff->setEnabled(canCommand());
         connect(chaff, &QAction::triggered, this, &MainWindow::deployChaff);
@@ -1955,54 +2154,34 @@ void MainWindow::addDoctrineItems(QMenu* menu) {
     menu->addSeparator();
     for (const auto field : {DoctrineField::WeaponsAir, DoctrineField::WeaponsSurface, DoctrineField::WeaponsSubsurface})
         addChoiceMenu(menu, QString("Weapons ") + QString(game_doctrine::info(field).label).toLower(),
-                      doctrineValue_[static_cast<size_t>(field)], 3);
+                      rules_->value(field), 3);
     menu->addSeparator();
     for (const auto field : {DoctrineField::SelfDefense, DoctrineField::AutoChaff, DoctrineField::AutoPointDefense,
                              DoctrineField::RadarWhenAttacked, DoctrineField::ReturnFire, DoctrineField::Evade, DoctrineField::AutoGuns}) {
-        QComboBox* source = doctrineValue_[static_cast<size_t>(field)];
+        QComboBox* source = rules_->value(field);
         addChoiceMenu(menu, game_doctrine::info(field).label, source, source->count());
     }
 }
 
 // Sends only what changed, so two quick edits never undo each other.
-void MainWindow::sendDoctrine(uint32_t set, uint32_t reset) {
+void MainWindow::sendRules(uint32_t unit, uint32_t set, uint32_t reset, const Doctrine& values) {
     if (!canCommand() || !peer_) return;
-    const bool side = doctrineScope_->currentIndex() == 1;
     CommandPacket command{};
-    command.controlled_id = controlledId_;
-    command.doctrine_scope = side ? DoctrineScope::Side : DoctrineScope::Unit;
+    command.controlled_id = unit ? unit : controlledId_;
+    command.doctrine_scope = unit ? DoctrineScope::Unit : DoctrineScope::Side;
     command.doctrine_set = set;
-    command.doctrine_reset = side ? 0 : reset;
-    for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
-        command.doctrine.value[i] = static_cast<uint8_t>(doctrineValue_[i]->currentData().toInt());
-    ENetPacket* packet = enet_packet_create(&command, sizeof(command), ENET_PACKET_FLAG_RELIABLE);
-    if (!packet || enet_peer_send(peer_, 0, packet) != 0) {
-        if (packet) enet_packet_destroy(packet);
-        statusBar()->showMessage("Failed to send doctrine", 3000);
-        return;
-    }
-    enet_host_flush(client_);
-    doctrineEdited_.start();
+    command.doctrine_reset = unit ? reset : 0;
+    command.doctrine = values;
+    sendPacket(&command, sizeof(command), "Rules of engagement not sent");
 }
 
 void MainWindow::refreshDoctrine(const TrackState* controlled) {
     const bool side = doctrineScope_->currentIndex() == 1;
-    const bool usable = canCommand() && controlled;
-    doctrineReset_->setVisible(!side);
-    doctrineReset_->setEnabled(usable && controlled->doctrine_own != 0);
+    rules_->setEnabled(canCommand() && controlled);
     // Leave a fresh edit alone until the server has answered.
-    const bool settling = doctrineEdited_.isValid() && doctrineEdited_.elapsed() < 1000;
-    for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) {
-        doctrineValue_[i]->setEnabled(usable);
-        doctrineOwn_[i]->setEnabled(usable);
-        doctrineOwn_[i]->setVisible(!side);
-        if (!controlled || settling || doctrineValue_[i]->view()->isVisible()) continue;
-        const QSignalBlocker value(doctrineValue_[i]);
-        const QSignalBlocker own(doctrineOwn_[i]);
-        const uint8_t current = side ? snapshot_.side_doctrine.value[i] : controlled->doctrine.value[i];
-        doctrineValue_[i]->setCurrentIndex(doctrineValue_[i]->findData(int(current)));
-        doctrineOwn_[i]->setChecked((controlled->doctrine_own >> i) & 1u);
-    }
+    if (!controlled || (doctrineEdited_.isValid() && doctrineEdited_.elapsed() < 1000)) return;
+    if (side) rules_->display(snapshot_.side_doctrine, 0, false);
+    else rules_->display(controlled->doctrine, controlled->doctrine_own, true);
 }
 
 // One submenu for each sensor of the ship under command, rebuilt when opened
@@ -2379,6 +2558,12 @@ void MainWindow::showKeyboardShortcuts() {
     add("A or Home", "Show all units");
     add("Z / X", "Zoom in / out");
     add("Arrow keys", "Move the map");
+    heading("Doctrine and scenarios");
+    add(ctrl + "D", "Doctrine: what your side is to do");
+    add(ctrl + "R", "Rules of engagement for the side or one unit");
+    add(ctrl + "I", "Briefing");
+    add(ctrl + "O", "Load a scenario");
+    add(ctrl + "E", "Scenario editor");
     heading("Tools");
     add(ctrl + "F", "Measure range and bearing");
     add(ctrl + "B", "Order of battle");

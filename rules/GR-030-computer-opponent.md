@@ -26,9 +26,14 @@ already the rule for players' contacts, and the computer follows it:
   for five minutes, or when two ships keep the same course and speed for four
   minutes. A merchant's radar makes it the last to be looked at.
 
+## Doctrine
+
+Where ships go and whom they go after follows the side's doctrine
+([GR-037](GR-037-doctrine-and-scenario-tools.md)). What follows is for a side without one.
+
 ## Rules of engagement
 
-**Doctrine decides, not the computer.** It never changes the settings of its side, and
+**The side's settings decide, not the computer.** It never changes the settings of its side, and
 only ever fires less than they allow. On Hold it attacks nobody: it keeps its distance,
 defends itself and returns fire. On Tight it attacks ships known to be hostile, on Free
 also unknown ones.
@@ -62,7 +67,7 @@ all, so RED could never have identified anybody. Rain still affects radar and so
 ## Limitations
 
 - Numbers are provisional game values. There is one level of skill.
-- Units act on their own: escorts do not stay with a cruiser, and there are no missions.
+- Units act on their own: escorts do not stay with a cruiser.
 - Land is not avoided.
 - Submarines rarely fight each other, because automatic fire needs a position and they
   usually have only a bearing.

@@ -4,6 +4,7 @@
 #include "contact_presentation.hpp"
 #include "ContactSymbolRenderer.hpp"
 #include "game_esm.hpp"
+#include "game_strategy.hpp"
 #include "StaffPicture.hpp"
 #include "Theme.hpp"
 
@@ -341,6 +342,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     // Grid and axis overlays are intentionally omitted. The plot remains
     // free-panning/zooming with contact symbols and weapon/sensor range rings.
 
+    drawAreas(p);
     for (const auto& [id, record] : history_.records) {
         if (show_historical_contact(record.current, contactDisplayOptions_) && !record.track.is_missile)
             drawTrack(p, record.track, true, history_.fadeAlpha(record));
@@ -893,6 +895,13 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
             e->accept();
             return;
         }
+        if (tool_ == MapTool::PickPoint) {
+            const QPointF world = screenToWorld(e->position());
+            setTool(MapTool::Select);
+            emit pointPicked(world.x(), world.y());
+            e->accept();
+            return;
+        }
         if (tool_ == MapTool::Measure) {
             // Snap to a unit so the measurement follows it as it moves.
             const uint64_t onto = hitTest(e->position());
@@ -995,7 +1004,7 @@ void TacticalPlotWidget::mouseReleaseEvent(QMouseEvent* e) {
         update();
         // Letting go on the ship itself gives no order.
         if (plotted && (e->position() - leftPressPosition_).manhattanLength() > DragThresholdPx) {
-            const uint64_t onto = hitTest(e->position());
+            const uint64_t onto = editing_ ? 0 : hitTest(e->position());
             const auto position = onto && onto != controlledId_ ? trackPosition(onto) : std::nullopt;
             const QPointF world = position ? *position : screenToWorld(e->position());
             if (onto != controlledId_) emit coursePlotted(world.x(), world.y());
@@ -1061,10 +1070,73 @@ std::optional<QPointF> TacticalPlotWidget::trackPosition(const TrackState& track
 
 QColor TacticalPlotWidget::trackColor(const TrackState& t) const {
     if (debugView_) return t.side == Side::Blue ? theme::current().friendly : t.side == Side::Red ? theme::current().hostile : theme::current().unknown;
-    if (t.solution == ContactSolution::Exact || t.affiliation == ContactAffiliation::Friendly) return theme::current().friendly;
+    if (t.affiliation == ContactAffiliation::Friendly || (t.solution == ContactSolution::Exact && !editing_)) return theme::current().friendly;
     if (t.affiliation == ContactAffiliation::Hostile) return theme::current().hostile;
     if (t.affiliation == ContactAffiliation::Neutral) return theme::current().neutral;
     return theme::current().unknown;
+}
+
+void TacticalPlotWidget::setAreas(std::vector<MapArea> areas) {
+    areas_ = std::move(areas);
+    update();
+}
+
+bool TacticalPlotWidget::onLand(const QPointF& worldNm) {
+    geographicMap_.setOrigin(snapshot_.map_center_lat, snapshot_.map_center_lon);
+    return geographicMap_.isLoaded() && geographicMap_.landMaskPathNm().contains(worldNm);
+}
+
+// The area a side has been sent to, and how far beyond it contacts are followed.
+void TacticalPlotWidget::drawAreas(QPainter& p) {
+    for (const auto& area : areas_) {
+        const Strategy& s = area.strategy;
+        if (s.type == StrategyType::None || !game_strategy::problem(s).empty()) continue;
+        p.save();
+        const QPointF at = worldToScreen(s.x_nm, s.y_nm), to = worldToScreen(s.to_x_nm, s.to_y_nm);
+        const double radius = (s.type == StrategyType::Blockade ? game_strategy::line_radius_nm(s) : s.radius_nm) * pixelsPerNm_;
+        const double beyond = s.pursuit_nm * pixelsPerNm_;
+        QColor line = area.color, fill = area.color, faint = area.color;
+        line.setAlpha(190); fill.setAlpha(22); faint.setAlpha(80);
+        const QPen edge(line, 1.6), limit(faint, 1.0, Qt::DashLine);
+        QPointF label = at;
+        if (s.type == StrategyType::Raid) {
+            const auto band = [&](double width) {
+                QPainterPath path(at);
+                path.lineTo(to);
+                QPainterPathStroker stroker;
+                stroker.setWidth(2.0 * width);
+                stroker.setCapStyle(Qt::RoundCap);
+                stroker.setCurveThreshold(0.01);
+                return stroker.createStroke(path).simplified();
+            };
+            p.setPen(edge); p.setBrush(fill); p.drawPath(band(radius));
+            p.setPen(limit); p.setBrush(Qt::NoBrush); p.drawPath(band(radius + beyond));
+            p.setPen(QPen(line, 1.2, Qt::DashDotLine)); p.drawLine(at, to);
+            label = (at + to) / 2.0;
+        } else if (s.type == StrategyType::Blockade) {
+            const double middle = std::atan2(s.to_x_nm - s.x_nm, s.to_y_nm - s.y_nm) * 180.0 / Pi;
+            const int start = static_cast<int>(std::lround((90.0 - middle - game_strategy::LINE_HALF_ANGLE_DEG) * 16.0));
+            const int span = static_cast<int>(std::lround(game_strategy::LINE_HALF_ANGLE_DEG * 32.0));
+            p.setPen(Qt::NoPen); p.setBrush(fill); p.drawPie(QRectF(at.x() - radius, at.y() - radius, 2 * radius, 2 * radius), start, span);
+            p.setBrush(Qt::NoBrush);
+            p.setPen(QPen(line, 3.0)); p.drawArc(QRectF(at.x() - radius, at.y() - radius, 2 * radius, 2 * radius), start, span);
+            p.setPen(limit); p.drawEllipse(at, radius + beyond, radius + beyond);
+            p.setPen(edge); p.drawRect(QRectF(at.x() - 4, at.y() - 4, 8, 8));
+            label = (at + to) / 2.0;
+        } else {
+            p.setPen(edge); p.setBrush(fill); p.drawEllipse(at, radius, radius);
+            p.setPen(limit); p.setBrush(Qt::NoBrush); p.drawEllipse(at, radius + beyond, radius + beyond);
+            p.setPen(edge); p.drawLine(at - QPointF(5, 0), at + QPointF(5, 0)); p.drawLine(at - QPointF(0, 5), at + QPointF(0, 5));
+        }
+        const QFontMetricsF metrics(p.font());
+        const QPointF corner = label + QPointF(-metrics.horizontalAdvance(area.label) / 2.0, metrics.height() + 6.0);
+        p.setPen(LabelEdge);
+        for (const QPointF& offset : {QPointF(-1, 0), QPointF(1, 0), QPointF(0, -1), QPointF(0, 1)}) p.drawText(corner + offset, area.label);
+        line.setAlpha(255);
+        p.setPen(line);
+        p.drawText(corner, area.label);
+        p.restore();
+    }
 }
 
 void TacticalPlotWidget::setTool(MapTool tool) {
@@ -1122,7 +1194,7 @@ void TacticalPlotWidget::setFollowedId(uint64_t id) {
     update();
 }
 
-void TacticalPlotWidget::showAllUnits() {
+void TacticalPlotWidget::showAllUnits(double closest) {
     QRectF bounds;
     bool any = false;
     for (size_t i = 0; i < snapshot_.track_count; ++i) {
@@ -1137,7 +1209,7 @@ void TacticalPlotWidget::showAllUnits() {
     // Leave room for symbols and labels at the edges.
     pixelsPerNm_ = std::clamp(std::min(std::max(100.0, width() - 220.0) / std::max(10.0, bounds.width()),
                                        std::max(100.0, height() - 160.0) / std::max(10.0, bounds.height())),
-                              MinPixelsPerNm, MaxPixelsPerNm);
+                              MinPixelsPerNm, std::min(closest, MaxPixelsPerNm));
 }
 
 void TacticalPlotWidget::zoomBy(double factor) {
@@ -1202,11 +1274,12 @@ void TacticalPlotWidget::drawTools(QPainter& p) {
         // With Shift the next point continues the route.
         if (from && onRoute && tool_ == MapTool::PlotCourse && (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier)) from = routeEnd;
         if (from) {
-            const uint64_t onto = hitTest(cursor_);
+            const uint64_t onto = editing_ ? 0 : hitTest(cursor_);
             const auto snapped = onto && onto != controlledId_ ? trackPosition(onto) : std::nullopt;
             const QPointF to = snapped ? *snapped : screenToWorld(cursor_);
-            QString label = describe(*from, to);
-            for (size_t i = 0; i < snapshot_.track_count; ++i) {
+            const bool moving = editing_ && leftDrag_ == LeftDrag::Plotting;
+            QString label = moving ? "Move here" : describe(*from, to);
+            for (size_t i = 0; i < snapshot_.track_count && !moving; ++i) {
                 if (snapshot_.tracks[i].id != controlledId_) continue;
                 const double minutes = staff::travel_minutes(
                     std::hypot(to.x() - from->x(), to.y() - from->y()), snapshot_.tracks[i].speed_kts);

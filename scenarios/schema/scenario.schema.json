@@ -8,7 +8,28 @@
     "units"
   ],
   "$defs": {
+    "point": {
+      "type": "object",
+      "required": ["x_nm", "y_nm"],
+      "properties": { "x_nm": { "type": "number", "minimum": -10000, "maximum": 10000 }, "y_nm": { "type": "number", "minimum": -10000, "maximum": 10000 } },
+      "additionalProperties": false
+    },
     "doctrine": {
+      "type": "object",
+      "description": "What a side is to do and where (GR-037). Older files keep rules of engagement here, which is still read.",
+      "properties": {
+        "strategy": { "enum": ["none", "defend", "blockade", "raid", "transit"] },
+        "point": { "$ref": "#/$defs/point" },
+        "to": { "$ref": "#/$defs/point" },
+        "radius_nm": { "type": "number", "minimum": 2, "maximum": 200 },
+        "pursuit_nm": { "type": "number", "minimum": 0, "maximum": 200 }
+      },
+      "allOf": [
+        { "if": { "required": ["strategy"], "properties": { "strategy": { "enum": ["defend", "blockade", "raid", "transit"] } } }, "then": { "required": ["point"] } },
+        { "if": { "required": ["strategy"], "properties": { "strategy": { "enum": ["blockade", "raid"] } } }, "then": { "required": ["to"] } }
+      ]
+    },
+    "rules_of_engagement": {
       "type": "object",
       "description": "Rules of engagement (GR-029). Omitted settings use the default, or the side's for a unit.",
       "additionalProperties": false,
@@ -145,7 +166,9 @@
         "properties": {
           "id": { "enum": ["BLUE", "RED", "NEUTRAL"] },
           "name": { "type": "string" },
+          "briefing": { "type": "string", "description": "Shown to a player of this side." },
           "doctrine": { "$ref": "#/$defs/doctrine" },
+          "rules_of_engagement": { "$ref": "#/$defs/rules_of_engagement" },
           "relations": {
             "type": "object",
             "description": "How this side labels ships of another side once it has identified them (GR-029).",
@@ -546,7 +569,13 @@
           "position"
         ],
         "properties": {
-          "doctrine": { "$ref": "#/$defs/doctrine" },
+          "rules_of_engagement": { "$ref": "#/$defs/rules_of_engagement" },
+          "route": {
+            "type": "array",
+            "maxItems": 8,
+            "items": { "$ref": "#/$defs/point" },
+            "description": "Points the unit steers for, one after another (GR-034)."
+          },
           "unit_id": {
             "type": "integer",
             "minimum": 1,

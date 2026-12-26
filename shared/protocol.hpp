@@ -5,6 +5,7 @@
 #include <cmath>
 #include <vector>
 #include <utility>
+#include <string>
 #include <string_view>
 
 enum class Side : uint8_t { Neutral = 0, Blue = 1, Red = 2 };
@@ -65,7 +66,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 33;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 35;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -76,6 +77,10 @@ enum class PacketType : uint8_t {
     DebugTruthSnapshot = 7,
     TimeRate = 9,
     Route = 10,
+    GameInfo = 11,        // Text packet, after joining and whenever another scenario starts.
+    ScenarioRequest = 12, // Only from the computer the server runs on.
+    ScenarioList = 13,    // Text packet answering it.
+    Strategy = 14,
     ServerVersion = 8, // Sent before JoinResult. Older clients ignore it.
     SideEvent = 4 // Reliable, ordered side-scoped event stream on ENet channel 1
 };
@@ -135,6 +140,30 @@ struct Doctrine {
         for (const auto field : {DoctrineField::WeaponsAir, DoctrineField::WeaponsSurface, DoctrineField::WeaponsSubsurface})
             (*this)[field] = static_cast<uint8_t>(status);
     }
+};
+
+// GR-037. What a side is trying to do and where, in scenario coordinates.
+enum class StrategyType : uint8_t { None = 0, Defend = 1, Blockade = 2, Raid = 3, Transit = 4, Count };
+struct Strategy {
+    StrategyType type = StrategyType::None;
+    float x_nm = 0.0f, y_nm = 0.0f;       // Center, port, start of a route or destination.
+    float to_x_nm = 0.0f, to_y_nm = 0.0f; // Middle of a blockade line, or end of a route.
+    float radius_nm = 15.0f;
+    float pursuit_nm = 10.0f;             // How far outside the area a contact is still followed.
+    bool operator==(const Strategy&) const = default;
+};
+struct StrategyPacket {
+    PacketType type = PacketType::Strategy;
+    Strategy strategy;
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
+};
+
+enum class ScenarioAction : uint8_t { List = 0, Load = 1 };
+struct ScenarioRequestPacket {
+    PacketType type = PacketType::ScenarioRequest;
+    ScenarioAction action = ScenarioAction::List;
+    char file[160]{}; // As named in the list.
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
 enum class DoctrineScope : uint8_t { None = 0, Unit = 1, Side = 2 };
@@ -389,6 +418,8 @@ struct SnapshotWireHeader {
     uint32_t total_visible_tracks = 0;
     char recent_event[128]{};
     Doctrine side_doctrine; // The viewer's own side.
+    Strategy side_strategy;
+    uint16_t game = 0; // Counts scenarios started by this server; matches GameInfo.
     uint8_t time_rate = 1, time_rate_wanted = 1; // GR-034: now, and asked for by the viewer's side.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
@@ -429,6 +460,26 @@ inline bool snapshot_is_debug_truth(const SnapshotPacket& snapshot) {
         if (t.solution != ContactSolution::Exact ||
             (t.side != Side::Blue && t.side != Side::Red && t.side != Side::Neutral)) return false;
     }
+    return true;
+}
+
+// A text packet is its type, the protocol version and JSON text.
+inline constexpr size_t MAX_TEXT_PACKET = 512 * 1024;
+inline std::vector<uint8_t> encode_text(PacketType type, const std::string& text) {
+    const uint16_t version = NETWORK_PROTOCOL_VERSION;
+    if (text.size() > MAX_TEXT_PACKET) return {};
+    std::vector<uint8_t> bytes(3 + text.size());
+    bytes[0] = static_cast<uint8_t>(type);
+    std::memcpy(bytes.data() + 1, &version, sizeof(version));
+    if (!text.empty()) std::memcpy(bytes.data() + 3, text.data(), text.size());
+    return bytes;
+}
+inline bool decode_text(const void* data, size_t length, PacketType expected, std::string& text) {
+    uint16_t version = 0;
+    if (!data || length < 3 || length > MAX_TEXT_PACKET + 3 || *static_cast<const uint8_t*>(data) != static_cast<uint8_t>(expected)) return false;
+    std::memcpy(&version, static_cast<const uint8_t*>(data) + 1, sizeof(version));
+    if (version != NETWORK_PROTOCOL_VERSION) return false;
+    text.assign(static_cast<const char*>(data) + 3, length - 3);
     return true;
 }
 
