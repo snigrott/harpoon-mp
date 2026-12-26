@@ -235,6 +235,12 @@ enum class PlatformDomain : uint8_t { Unknown = 0, Surface = 1, Air = 2, Subsurf
 // Not yet connected to Entity or simulation behavior.
 enum class WeaponKind : uint8_t { None = 0, Missile = 1, Torpedo = 2 };
 
+enum class InboundThreat : uint8_t {
+    None = 0,
+    Inbound = 1,       // On course for an own unit.
+    InWeaponRange = 2  // A missile inside an own unit's air-defense range; course unknown or elsewhere.
+};
+
 struct TrackState {
     uint64_t id; // Own units: Entity.id. Non-friendly contacts: opaque side-scoped handle.
     Side side; // Authoritative side is populated for own units only; do not infer contact affiliation from this.
@@ -270,9 +276,11 @@ struct TrackState {
     float y_nm;
     float heading_deg;
     float speed_kts;
-    // Friendly missiles only: current straight-line time to the assigned
-    // target at missile speed. Negative means unavailable/not applicable.
+    // Estimated time until a weapon in flight arrives; negative when unknown.
     float missile_estimated_impact_sec = -1.0f;
+    // What it was fired at (own weapons) or the own unit it threatens (contacts).
+    uint64_t weapon_target_id = 0;
+    InboundThreat inbound = InboundThreat::None; // Contacts only, from side knowledge.
     // GR-018. For a contact only elevation_known and elevation_m may be set, and
     // only from a 3D radar measurement; the remaining fields are for own units.
     uint8_t elevation_known = 0;

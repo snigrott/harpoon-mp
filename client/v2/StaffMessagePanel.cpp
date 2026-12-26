@@ -8,9 +8,11 @@
 #include <QPushButton>
 #include <QTimer>
 #include <QVBoxLayout>
+#include <algorithm>
 
 namespace {
-constexpr int MaxCards = 4;
+constexpr int MaxCards = 4, ThreatOverMs = 3000;
+constexpr int FrameWidth = 6, FrameHeight = 2; // Borders in card_style().
 struct Style { const char* color; int seconds; };
 Style style_for(staff::AlertKind kind) {
     switch (kind) {
@@ -47,6 +49,9 @@ void StaffMessagePanel::refreshTheme() {
 void StaffMessagePanel::post(const staff::Alert& alert) {
     const Style style = style_for(alert.kind);
     const QString message = QString::fromStdString(alert.text);
+    const QString key = QString::fromStdString(alert.key);
+    for (QFrame* card : cards_)
+        if (!key.isEmpty() && card->property("key").toString() == key) return; // updateThreats() keeps it current.
     // A salvo reports each hit separately: count repeats on one card.
     for (QFrame* card : cards_) {
         if (card->property("message").toString() != message) continue;
@@ -61,6 +66,8 @@ void StaffMessagePanel::post(const staff::Alert& alert) {
     card->setObjectName("StaffCard");
     card->setProperty("message", message);
     card->setProperty("count", 1);
+    card->setProperty("key", key);
+    card->setProperty("track", QVariant::fromValue<qulonglong>(alert.track_id));
     card->setProperty("stripe", QString::fromLatin1(style.color));
     card->setStyleSheet(card_style(QString::fromLatin1(style.color)));
     auto* row = new QHBoxLayout(card);
@@ -72,8 +79,8 @@ void StaffMessagePanel::post(const staff::Alert& alert) {
     if (alert.track_id) {
         auto* show = new QPushButton("Show", card);
         show->setFocusPolicy(Qt::NoFocus);
-        const uint64_t id = alert.track_id;
-        connect(show, &QPushButton::clicked, this, [this, card, id] {
+        connect(show, &QPushButton::clicked, this, [this, card] {
+            const uint64_t id = card->property("track").toULongLong(); // The first to arrive changes.
             remove(card);
             emit showRequested(id);
         });
@@ -86,7 +93,12 @@ void StaffMessagePanel::post(const staff::Alert& alert) {
 
     layout_->insertWidget(0, card);
     cards_.prepend(card);
-    while (cards_.size() > MaxCards) remove(cards_.last());
+    while (cards_.size() > MaxCards) {
+        QFrame* oldest = cards_.last();
+        for (QFrame* other : cards_)
+            if (other != card && other->property("key").toString().isEmpty()) oldest = other; // Threats stay longest.
+        remove(oldest);
+    }
     auto* expiry = new QTimer(card);
     expiry->setSingleShot(true);
     connect(expiry, &QTimer::timeout, this, [this, card] { remove(card); });
@@ -94,6 +106,28 @@ void StaffMessagePanel::post(const staff::Alert& alert) {
     card->show();
     show();
     place();
+}
+
+void StaffMessagePanel::updateThreats(const std::vector<staff::Alert>& threats) {
+    bool changed = false;
+    for (QFrame* card : cards_) {
+        const std::string key = card->property("key").toString().toStdString();
+        if (key.empty()) continue;
+        auto* expiry = card->findChild<QTimer*>();
+        const auto threat = std::find_if(threats.begin(), threats.end(), [&](const staff::Alert& t) { return t.key == key; });
+        if (threat == threats.end()) {
+            if (expiry->interval() != ThreatOverMs) expiry->start(ThreatOverMs);
+            continue;
+        }
+        expiry->start(style_for(threat->kind).seconds * 1000);
+        card->setProperty("track", QVariant::fromValue<qulonglong>(threat->track_id));
+        const QString text = QString::fromStdString(threat->text);
+        if (card->property("message").toString() == text) continue;
+        card->setProperty("message", text);
+        card->findChild<QLabel*>()->setText(text);
+        changed = true;
+    }
+    if (changed) place();
 }
 
 void StaffMessagePanel::remove(QFrame* card) {
@@ -122,8 +156,13 @@ bool StaffMessagePanel::eventFilter(QObject* watched, QEvent* event) {
 
 void StaffMessagePanel::place() {
     const int width = qMin(460, parentWidget()->width() - 40);
-    layout_->activate();
-    const int height = layout_->hasHeightForWidth() ? layout_->totalHeightForWidth(width) : layout_->totalSizeHint().height();
+    // Measured here: the layout keeps the old height when a text needs another line.
+    int height = 0;
+    for (QFrame* card : cards_) {
+        card->layout()->invalidate();
+        card->setFixedHeight(card->layout()->heightForWidth(width - FrameWidth) + FrameHeight);
+        height += card->height() + (height ? layout_->spacing() : 0);
+    }
     setGeometry((parentWidget()->width() - width) / 2, 26, width, height);
     raise();
 }
