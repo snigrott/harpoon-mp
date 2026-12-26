@@ -552,6 +552,11 @@
           "name": {
             "type": "string"
           },
+          "nationality": {
+            "type": "string",
+            "maxLength": 23,
+            "description": "Shown once the unit is identified. Neutral units without one get a random nationality (GR-031)."
+          },
           "side": {
             "enum": [
               "BLUE",

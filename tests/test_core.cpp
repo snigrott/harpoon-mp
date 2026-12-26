@@ -6976,4 +6976,32 @@ int main() {
         for (int i = 0; i < 50; ++i) sim.tick(dt);
         check(left() > after_first * 0.68 && left() < after_first * 0.82);
     }
+
+    // GR-031: neutrals get a random nationality, seen by others only once identified.
+    {
+        const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios" / "default.json";
+        std::set<std::string> drawn;
+        for (int game = 0; game < 12; ++game) {
+            Simulation sim;
+            check(sim.load_scenario(scenario.string().c_str()));
+            for (const auto& e : sim.entities) {
+                check((e.nationality[0] != 0) == (e.side == Side::Neutral));
+                if (e.side == Side::Neutral) drawn.insert(e.nationality);
+            }
+            if (game) continue;
+            bool hidden = false, shown = false;
+            for (int i = 0; i < 2400; ++i) {
+                sim.tick(0.1);
+                const auto view = sim.build_snapshot(Side::Blue);
+                for (size_t t = 0; t < view.track_count; ++t) {
+                    const auto& track = view.tracks[t];
+                    if (track.solution == ContactSolution::Exact) continue;
+                    if (!track.platform_identified) { check(!track.nationality[0]); hidden = true; }
+                    else if (track.affiliation == ContactAffiliation::Neutral) shown |= track.nationality[0] != 0;
+                }
+            }
+            check(hidden && shown);
+        }
+        check(drawn.size() > 3);
+    }
 }
