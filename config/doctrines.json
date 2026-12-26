@@ -1,5 +1,5 @@
 {
-  "_comment": "The doctrines that come with the game (GR-038). Make your own with Doctrine/ROE > Define Doctrines; they are kept in doctrines_user.json. Settings left out have their default.",
+  "_comment": "The doctrines that come with the game (GR-038). Make your own with Doctrine/ROE > Define Doctrines; they are kept in doctrines_user.json. Settings left out have their default. rules_of_engagement is what a mission with this doctrine starts with (GR-044).",
   "doctrines": [
     { "key": "none", "name": "No special orders", "shape": "anywhere",
       "summary": "For a side that just happens to be there." },
@@ -11,7 +11,24 @@
       "summary": "For cutting the enemy's supply line. Escorts are only in the way." },
     { "key": "transit", "name": "Reach an area", "shape": "circle", "travel_first": true, "supply_ships": true, "submarine_kts": 12,
       "summary": "For a convoy, or a group that has to be somewhere." },
-    { "key": "observe", "name": "Observe an area", "shape": "circle", "look_first": "nearest", "look_on_hold": true, "enemy": "shadow", "keep_nm": 20, "radar": "silent", "submarine_kts": 6, "withdraw_pct": 70,
-      "summary": "For finding out who is there without starting anything. Use it with weapons on Hold." }
+    { "key": "observe", "name": "Observe an area", "shape": "circle", "look_first": "nearest", "look_on_hold": true, "enemy": "shadow", "keep_nm": 20, "submarine_kts": 6,
+      "rules_of_engagement": { "radar": "passive", "withdraw_below": 70 },
+      "summary": "For finding out who is there without starting anything. Use it with weapons on Hold." },
+    { "key": "asw_patrol", "name": "Anti-submarine patrol", "shape": "circle", "radius_nm": 20, "targets": "submarines", "look_first": "nearest", "look_on_hold": true, "patrol_kts": 12, "submarine_kts": 6,
+      "rules_of_engagement": { "weapons_subsurface": "free", "sonar": "active" },
+      "summary": "Keeps an area clear of submarines. Ships search with active sonar. Own submarines should stay out of it: anything not known to be friendly is attacked." },
+    { "key": "surface_patrol", "name": "Anti-surface patrol", "shape": "circle", "radius_nm": 30, "pursuit_nm": 20, "targets": "ships", "submarine_kts": 8,
+      "summary": "Finds and fights enemy ships in an area. Submarines are somebody else's business." },
+    { "key": "sea_control", "name": "Sea control patrol", "shape": "circle", "radius_nm": 30, "pursuit_nm": 15, "submarine_kts": 8,
+      "rules_of_engagement": { "weapons_subsurface": "free" },
+      "summary": "Against ships and submarines alike, so that others can use the sea." },
+    { "key": "air_defense", "name": "Air defense patrol", "shape": "circle", "radius_nm": 10, "targets": "aircraft", "look_first": "nobody", "enemy": "ignore",
+      "rules_of_engagement": { "radar": "active" },
+      "summary": "A picket: stays where it is needed with its radar on and shoots at what comes by air." },
+    { "key": "choke_point", "name": "Choke point control", "shape": "circle", "radius_nm": 8, "pursuit_nm": 4, "look_first": "nearest", "look_on_hold": true, "inspect_nm": 3, "submarine_kts": 6,
+      "summary": "For a strait. Everybody who comes through is looked at, nobody is followed far." },
+    { "key": "sub_ambush", "name": "Submarine ambush", "shape": "circle", "radius_nm": 12, "pursuit_nm": 8, "look_first": "nobody", "submarine_kts": 4,
+      "rules_of_engagement": { "radar": "passive", "sonar": "passive" },
+      "summary": "Sea denial: lies in wait, slow and silent, and attacks known enemies that come near." }
   ]
 }

@@ -23,8 +23,15 @@
         "point": { "$ref": "#/$defs/point" },
         "to": { "$ref": "#/$defs/point" },
         "radius_nm": { "type": "number", "minimum": 2, "maximum": 200 },
-        "pursuit_nm": { "type": "number", "minimum": 0, "maximum": 200 }
+        "pursuit_nm": { "type": "number", "minimum": 0, "maximum": 200 },
+        "rules_of_engagement": { "$ref": "#/$defs/rules_of_engagement", "description": "For the units with these orders, before those of their side (GR-044). Omitted: as the doctrine suggests." }
       }
+    },
+    "mission": {
+      "description": "One of several things a side does at once (GR-044): a doctrine with a name. Units join it with \"mission\".",
+      "allOf": [{ "$ref": "#/$defs/doctrine" }],
+      "required": ["name"],
+      "properties": { "name": { "type": "string", "minLength": 1, "maxLength": 39 } }
     },
     "doctrine_definition": {
       "type": "object",
@@ -35,25 +42,30 @@
         "key": { "type": "string", "pattern": "^[a-z0-9_]{1,23}$" },
         "name": { "type": "string", "minLength": 1, "maxLength": 39 },
         "shape": { "enum": ["anywhere", "circle", "route", "line"] },
+        "targets": { "enum": ["any", "ships", "submarines", "aircraft"], "description": "Whom it looks for and goes after. The rules of engagement say whom it may fire at." },
         "look_first": { "enum": ["warships", "merchants", "nearest", "nobody"] },
         "look_on_hold": { "type": "boolean" },
         "inspect_nm": { "type": "number", "minimum": 1, "maximum": 50 },
         "enemy": { "enum": ["attack", "shadow", "ignore"] },
         "keep_nm": { "type": "number", "minimum": 0, "maximum": 200 },
-        "radar": { "enum": ["as_set", "active", "silent"] },
+        "radar": { "enum": ["as_set", "active", "silent"], "description": "Older form of the rule \"radar\"." },
         "travel_first": { "type": "boolean" },
         "supply_ships": { "type": "boolean" },
         "patrol_kts": { "type": "number", "minimum": 0, "maximum": 60 },
         "submarine_kts": { "type": "number", "minimum": 0, "maximum": 60 },
-        "withdraw_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "withdraw_pct": { "type": "number", "minimum": 0, "maximum": 100, "description": "Older form of the rule \"withdraw_below\"." },
+        "rules_of_engagement": { "$ref": "#/$defs/rules_of_engagement" },
         "arc_deg": { "type": "number", "minimum": 5, "maximum": 180 }
       }
     },
     "rules_of_engagement": {
       "type": "object",
-      "description": "Rules of engagement (GR-029). Omitted settings use the default, or the side's for a unit.",
+      "description": "Rules of engagement (GR-029). Omitted settings use the default, or for a unit those of its mission and then its side (GR-044).",
       "additionalProperties": false,
       "properties": {
+        "radar": { "enum": ["active", "passive", "intermittent"], "description": "EMCON. Submarines follow only their own." },
+        "sonar": { "enum": ["active", "passive", "intermittent"], "description": "EMCON of active sonar. Submarines follow only their own." },
+        "withdraw_below": { "type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 5, "description": "Percent of hull points left at which a ship withdraws; 0 is never." },
         "weapons_air": {
           "enum": [
             "hold",
@@ -189,6 +201,7 @@
           "briefing": { "type": "string", "description": "Shown to a player of this side." },
           "doctrine": { "$ref": "#/$defs/doctrine" },
           "rules_of_engagement": { "$ref": "#/$defs/rules_of_engagement" },
+          "missions": { "type": "array", "maxItems": 16, "items": { "$ref": "#/$defs/mission" } },
           "relations": {
             "type": "object",
             "description": "How this side labels ships of another side once it has identified them (GR-029).",
@@ -590,6 +603,7 @@
         ],
         "properties": {
           "rules_of_engagement": { "$ref": "#/$defs/rules_of_engagement" },
+          "mission": { "type": "string", "description": "Name of one of its side's missions (GR-044). Omitted: the side's own doctrine." },
           "route": {
             "type": "array",
             "maxItems": 8,

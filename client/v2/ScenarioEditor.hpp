@@ -59,6 +59,7 @@ private:
     void refreshUnits();
     void refreshUnit();
     void refreshSide();
+    void setOrders(const std::string& id, const Strategy& orders);
     void refreshScenario();
     void runChecks();
     void select(uint32_t id);
@@ -99,6 +100,7 @@ private:
     QLabel *elevationName_{nullptr}, *place_{nullptr}, *routeText_{nullptr};
     QComboBox *radar_{nullptr}, *sonar_{nullptr}, *engines_{nullptr};
     QLabel* enginesName_{nullptr};
+    QComboBox* unitMission_{nullptr};
     QPushButton* unitRules_{nullptr};
     QPushButton* clearRoute_{nullptr};
 
@@ -108,6 +110,11 @@ private:
     QComboBox* regard_[2]{};
     StrategyPanel* strategy_{nullptr};
     RulesPanel* rules_{nullptr};
+    std::string chosenMission_; // Empty: the units without one.
+    QComboBox *mission_{nullptr}, *ruleScope_{nullptr};
+    QPushButton* deleteMission_{nullptr};
+    QLineEdit* missionName_{nullptr};
+    QLabel *missionNameLabel_{nullptr}, *missionUnits_{nullptr};
 
     QLineEdit* title_{nullptr};
     QPlainTextEdit* description_{nullptr};

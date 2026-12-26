@@ -138,6 +138,7 @@ struct SonarSensorRuntime {
     int sensor_id = 0;
     char name[48]{};
     bool active_capable = false;
+    bool mode_overridden = false; // Set for this sonar alone; keeps its mode when the ship's orders change.
     bool passive_capable = false;
     double scan_interval_sec = 1.0; // Provisional game scheduling default.
     double next_scan_sec = -1.0;

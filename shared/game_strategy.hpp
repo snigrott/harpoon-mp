@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game_doctrine.hpp"
 #include "protocol.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -30,7 +31,8 @@ inline constexpr std::array<Choice, 4> SHAPES{{{"anywhere", "Anywhere: around th
 inline constexpr std::array<Choice, 4> LOOKS{{{"warships", "Likely warships first"}, {"merchants", "Merchant ships first"},
     {"nearest", "The nearest first"}, {"nobody", "At nobody"}}};
 inline constexpr std::array<Choice, 3> ENEMIES{{{"attack", "Goes after them"}, {"shadow", "Follows them at a distance"}, {"ignore", "Leaves them alone"}}};
-inline constexpr std::array<Choice, 3> RADARS{{{"as_set", "As the scenario sets them"}, {"active", "On"}, {"silent", "Off until an enemy is near"}}};
+inline constexpr std::array<Choice, 4> TARGETS{{{"any", "Ships and submarines"}, {"ships", "Ships only"}, {"submarines", "Submarines only"},
+    {"aircraft", "Aircraft only: wait for them"}}};
 
 // What the points and the radius of a shape are; empty when it has none.
 struct ShapeInfo { const char* point; const char* to; const char* radius; };
@@ -48,15 +50,21 @@ template<size_t N> void set_text(char (&field)[N], const std::string& text) {
     std::copy_n(text.data(), length, field);
 }
 
+// A name of its own where `name` is taken: "Patrol 2".
+inline void number_name(char (&field)[sizeof(Mission::name)], const std::string& name, int n) {
+    char start[sizeof(Mission::name) - 4];
+    set_text(start, name);
+    set_text(field, std::string(start) + " " + std::to_string(n));
+}
+
 // Empty when the definition makes sense, otherwise what is wrong with it.
 inline std::string problem(const DoctrineStyle& d) {
     const auto within = [](float value, float low, float high) { return std::isfinite(value) && value >= low && value <= high; };
     if (!d.key[0] || !std::all_of(d.key, d.key + std::char_traits<char>::length(d.key), [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'; }))
         return "its key must be small letters, digits and _";
     if (!d.name[0]) return "it needs a name";
-    if (d.shape >= DoctrineShape::Count || d.look_first >= LookFirst::Count || d.enemy >= EnemyAction::Count || d.radar >= RadarUse::Count ||
+    if (d.shape >= DoctrineShape::Count || d.look_first >= LookFirst::Count || d.enemy >= EnemyAction::Count || d.targets >= TargetChoice::Count ||
         d.look_on_hold > 1 || d.travel_first > 1 || d.supply_ships > 1) return "a setting has an unknown value";
-    if (d.withdraw_pct > 100) return "withdraw_pct must be 0 to 100";
     if (!within(d.patrol_kts, 0, 60) || !within(d.submarine_kts, 0, 60)) return "speeds must be 0 to 60 kt";
     if (!within(d.inspect_nm, 1, 50)) return "inspect_nm must be 1 to 50";
     if (!within(d.keep_nm, 0, 200)) return "keep_nm must be 0 to 200";
@@ -71,6 +79,7 @@ inline double line_radius_nm(const Strategy& s) { return std::hypot(s.to_x_nm - 
 inline std::string problem(const Strategy& s) {
     if (std::memchr(s.style.key, '\0', sizeof(s.style.key)) == nullptr || std::memchr(s.style.name, '\0', sizeof(s.style.name)) == nullptr) return "a name is too long";
     if (const std::string wrong = problem(s.style); !wrong.empty()) return wrong;
+    if (!game_doctrine::valid_rules(s)) return "a rule of engagement has an unknown value";
     for (const float value : {s.x_nm, s.y_nm, s.to_x_nm, s.to_y_nm})
         if (!std::isfinite(value) || std::abs(value) > MAX_COORDINATE_NM) return "a position is out of range";
     if (!std::isfinite(s.radius_nm) || s.radius_nm < MIN_RADIUS_NM || s.radius_nm > MAX_RADIUS_NM) return "the radius must be 2 to 200 nm";
@@ -95,6 +104,18 @@ inline double outside_nm(const Strategy& s, double x, double y) {
 inline bool concerns(const Strategy& s, double x, double y) { return outside_nm(s, x, y) <= s.pursuit_nm; }
 
 struct Point { double x = 0.0, y = 0.0; };
+inline Point middle(const Strategy& s) {
+    if (s.style.shape == DoctrineShape::Route) return {(s.x_nm + s.to_x_nm) / 2.0, (s.y_nm + s.to_y_nm) / 2.0};
+    if (s.style.shape == DoctrineShape::Line) return {s.to_x_nm, s.to_y_nm};
+    return {s.x_nm, s.y_nm};
+}
+
+// Whom the orders are about. A contact of unknown kind could be a ship or a submarine.
+inline bool about(const DoctrineStyle& d, PlatformDomain domain) {
+    if (d.targets == TargetChoice::Aircraft || domain == PlatformDomain::Air) return false;
+    return d.targets == TargetChoice::Any || domain == PlatformDomain::Unknown ||
+        (d.targets == TargetChoice::Submarines) == (domain == PlatformDomain::Subsurface);
+}
 
 // Where a ship should go while nothing happens. Ship number `index` of `count`
 // alternates between the points of its own beat as `leg` counts up.
@@ -123,6 +144,9 @@ inline std::string explain(const DoctrineStyle& d) {
     std::string text = d.travel_first ? "Ships go straight to the area and look for nobody on the way; aircraft scout ahead. Then they " : "Ships ";
     text += d.shape == DoctrineShape::Circle ? "patrol a circle." : d.shape == DoctrineShape::Route ? "sweep a route from end to end." :
         d.shape == DoctrineShape::Line ? "share a line across an approach, " + number(d.arc_deg) + " degrees to each side." : "stay around their starting positions.";
+    if (d.targets == TargetChoice::Aircraft) text += " They wait there for aircraft and go after nobody.";
+    else if (d.targets != TargetChoice::Any) text += std::string(" They are only after ") + (d.targets == TargetChoice::Ships ? "ships." : "submarines.");
+    if (d.targets == TargetChoice::Aircraft) return text + (d.supply_ships ? " Supply ships come along." : "");
     if (d.look_first == LookFirst::Nobody) text += " They do not go to look at unknown contacts.";
     else {
         text += d.look_first == LookFirst::Merchants ? " They look at merchant ships first" : d.look_first == LookFirst::Nearest ? " They look at the nearest contact first" : " They look at likely warships first";
@@ -130,11 +154,21 @@ inline std::string explain(const DoctrineStyle& d) {
     }
     text += d.enemy == EnemyAction::Ignore ? " They leave known enemies alone." : d.enemy == EnemyAction::Shadow ? " They follow known enemies at a distance" : " They go after known enemies";
     if (d.enemy != EnemyAction::Ignore) text += d.keep_nm > 0.0f ? ", keeping " + number(d.keep_nm) + " nm away." : ".";
-    if (d.radar == RadarUse::Active) text += " Radars are on.";
-    if (d.radar == RadarUse::Silent) text += " Radars are off until an enemy is near.";
     if (d.supply_ships) text += " Supply ships come along.";
-    text += d.withdraw_pct ? " A ship withdraws when it has less than " + std::to_string(d.withdraw_pct) + "% of its hull points left." : " Ships do not withdraw because of damage.";
     return text;
+}
+// The rules of engagement that come with the orders, or nothing.
+inline std::string explain_rules(const Doctrine& rules, uint32_t rules_set) {
+    std::string text;
+    for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) {
+        const auto field = static_cast<DoctrineField>(i);
+        if (!(rules_set & doctrine_bit(field))) continue;
+        std::string label = game_doctrine::info(field).label;
+        if (std::string(game_doctrine::info(field).group) == "Weapon control") label = "weapons " + std::string(1, static_cast<char>(label[0] + 32)) + label.substr(1);
+        else label[0] = static_cast<char>(label[0] + 32);
+        text += (text.empty() ? "Comes with its own rules: " : ", ") + label + " " + game_doctrine::text(field, rules[field]);
+    }
+    return text.empty() ? text : text + ".";
 }
 
 // Files. A definition as it stands in a catalog or a scenario:
@@ -143,6 +177,7 @@ struct Definition {
     DoctrineStyle style;
     std::string summary;
     float radius_nm = 15.0f, pursuit_nm = 10.0f; // What new orders start with.
+    Doctrine rules; uint32_t rules_set = 0;      // The same.
     bool user = false;
 };
 
@@ -173,32 +208,46 @@ template<class Json> DoctrineStyle read_style(const Json& object) {
         field = static_cast<float>(object.at(key).template get<double>());
     };
     text("key", d.key); text("name", d.name);
-    choice("shape", SHAPES, d.shape); choice("look_first", LOOKS, d.look_first); choice("enemy", ENEMIES, d.enemy); choice("radar", RADARS, d.radar);
+    choice("shape", SHAPES, d.shape); choice("look_first", LOOKS, d.look_first); choice("enemy", ENEMIES, d.enemy); choice("targets", TARGETS, d.targets);
     flag("look_on_hold", d.look_on_hold); flag("travel_first", d.travel_first); flag("supply_ships", d.supply_ships);
-    float withdraw = d.withdraw_pct;
-    number("withdraw_pct", withdraw);
-    if (!(withdraw >= 0.0f && withdraw <= 100.0f)) throw fail("withdraw_pct must be 0 to 100");
-    d.withdraw_pct = static_cast<uint8_t>(std::lround(withdraw));
     number("patrol_kts", d.patrol_kts); number("submarine_kts", d.submarine_kts); number("inspect_nm", d.inspect_nm);
     number("keep_nm", d.keep_nm); number("arc_deg", d.arc_deg);
     if (const std::string wrong = problem(d); !wrong.empty()) throw fail(wrong);
     return d;
+}
+// The rules of engagement a definition brings along. The first doctrines had two
+// settings of their own for what the rules now say.
+template<class Json, class Orders> void read_rules(const Json& definition, Orders& into) {
+    const auto set = [&](DoctrineField field, uint8_t value) { into.rules[field] = value; into.rules_set |= doctrine_bit(field); };
+    if (definition.contains("radar")) {
+        const auto& word = definition.at("radar");
+        if (word == "active") set(DoctrineField::Radar, static_cast<uint8_t>(EmconMode::Active));
+        else if (word == "silent") set(DoctrineField::Radar, static_cast<uint8_t>(EmconMode::Passive));
+        else if (word != "as_set") throw std::runtime_error("doctrine: unknown value for radar");
+    }
+    if (definition.contains("withdraw_pct")) {
+        const auto& number = definition.at("withdraw_pct");
+        const double share = number.is_number() ? number.template get<double>() : -1.0;
+        if (!(share >= 0.0 && share <= 100.0)) throw std::runtime_error("doctrine: withdraw_pct must be 0 to 100");
+        const auto value = static_cast<uint8_t>(5 * std::lround(share / 5.0));
+        if (value != Doctrine{}[DoctrineField::WithdrawBelow]) set(DoctrineField::WithdrawBelow, value);
+    }
+    if (definition.contains("rules_of_engagement")) into.rules_set |= game_doctrine::read(definition.at("rules_of_engagement"), into.rules);
 }
 inline double tidy(float value) { return std::round(value * 100.0) / 100.0; }
 template<class Json> Json write_style(const DoctrineStyle& d) {
     Json object = Json::object();
     object["key"] = std::string(d.key); object["name"] = std::string(d.name);
     object["shape"] = SHAPES[static_cast<size_t>(d.shape)].key;
+    object["targets"] = TARGETS[static_cast<size_t>(d.targets)].key;
     object["look_first"] = LOOKS[static_cast<size_t>(d.look_first)].key;
     object["look_on_hold"] = d.look_on_hold != 0;
     object["inspect_nm"] = tidy(d.inspect_nm);
     object["enemy"] = ENEMIES[static_cast<size_t>(d.enemy)].key;
     object["keep_nm"] = tidy(d.keep_nm);
-    object["radar"] = RADARS[static_cast<size_t>(d.radar)].key;
     object["travel_first"] = d.travel_first != 0;
     object["supply_ships"] = d.supply_ships != 0;
     object["patrol_kts"] = tidy(d.patrol_kts); object["submarine_kts"] = tidy(d.submarine_kts);
-    object["withdraw_pct"] = d.withdraw_pct;
     object["arc_deg"] = tidy(d.arc_deg);
     return object;
 }
@@ -227,6 +276,16 @@ public:
         for (const auto& d : list) if (key == d.style.key) return &d;
         return nullptr;
     }
+    // Changes orders to another doctrine. Rules that came with the one before go with
+    // it; those somebody has changed stay.
+    static void choose(Strategy& orders, const Definition* before, const Definition& chosen) {
+        for (size_t i = 0; before && i < DOCTRINE_FIELDS; ++i)
+            if ((before->rules_set >> i & 1u) && orders.rules.value[i] == before->rules.value[i]) orders.rules_set &= ~(1u << i);
+        for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
+            if (chosen.rules_set >> i & 1u) { orders.rules_set |= 1u << i; orders.rules.value[i] = chosen.rules.value[i]; }
+        game_doctrine::tidy_rules(orders);
+        orders.style = chosen.style; orders.radius_nm = chosen.radius_nm; orders.pursuit_nm = chosen.pursuit_nm;
+    }
     // A scenario needs to carry a definition unless everybody has it.
     bool supplied(const DoctrineStyle& style) const {
         const auto* known = find(style.key);
@@ -239,6 +298,7 @@ public:
             if (!d.user) continue;
             auto object = write_style<nlohmann::ordered_json>(d.style);
             object["summary"] = d.summary; object["radius_nm"] = tidy(d.radius_nm); object["pursuit_nm"] = tidy(d.pursuit_nm);
+            if (d.rules_set) object["rules_of_engagement"] = game_doctrine::write<nlohmann::ordered_json>(d.rules, d.rules_set);
             all.push_back(std::move(object));
         }
         const auto file = user_file(root);
@@ -265,6 +325,7 @@ private:
             d.style = read_style(entry);
             d.summary = entry.value("summary", std::string{});
             d.user = user;
+            read_rules(entry, d);
             Strategy orders;
             orders.style = d.style; orders.to_x_nm = 20.0f;
             orders.radius_nm = d.radius_nm = entry.value("radius_nm", d.radius_nm);
@@ -286,12 +347,14 @@ Strategy read(Json& object, const Catalog& catalog) {
     if (!object.is_object()) throw std::runtime_error("doctrine must be an object");
     if (object.contains("definition")) {
         s.style = read_style(object.at("definition"));
+        read_rules(object.at("definition"), s);
         if (object.contains("strategy") && object.at("strategy") != std::string(s.style.key)) throw std::runtime_error("doctrine: strategy and definition differ");
     } else if (object.contains("strategy")) {
         const std::string key = object.at("strategy").is_string() ? object.at("strategy").template get<std::string>() : std::string{};
         const auto* known = catalog.find(key);
         if (!known) throw std::runtime_error("unknown doctrine '" + key + "'");
         s.style = known->style; s.radius_nm = known->radius_nm; s.pursuit_nm = known->pursuit_nm;
+        s.rules = known->rules; s.rules_set = known->rules_set;
     }
     const auto number = [&](const Json& from, const char* key, float fallback) {
         if (!from.contains(key)) return fallback;
@@ -312,8 +375,10 @@ Strategy read(Json& object, const Catalog& catalog) {
     place("to", shape.to[0] != '\0', s.to_x_nm, s.to_y_nm);
     s.radius_nm = number(object, "radius_nm", s.radius_nm);
     s.pursuit_nm = number(object, "pursuit_nm", s.pursuit_nm);
+    if (object.contains("rules_of_engagement")) { s.rules = {}; s.rules_set = game_doctrine::read(object.at("rules_of_engagement"), s.rules); }
+    game_doctrine::tidy_rules(s);
     if (const std::string wrong = problem(s); !wrong.empty()) throw std::runtime_error("doctrine: " + wrong);
-    for (const char* key : {"strategy", "definition", "point", "to", "radius_nm", "pursuit_nm"}) object.erase(key);
+    for (const char* key : {"strategy", "definition", "rules_of_engagement", "point", "to", "radius_nm", "pursuit_nm"}) object.erase(key);
     return s;
 }
 
@@ -327,11 +392,43 @@ Json write(const Strategy& s, const Catalog& catalog) {
     if (shape.to[0]) object["to"] = place(s.to_x_nm, s.to_y_nm);
     if (shape.radius[0]) object["radius_nm"] = tidy(s.radius_nm);
     if (bounded(s)) object["pursuit_nm"] = tidy(s.pursuit_nm);
-    if (!catalog.supplied(s.style)) object["definition"] = write_style<Json>(s.style);
+    const bool supplied = catalog.supplied(s.style);
+    if (!supplied) object["definition"] = write_style<Json>(s.style);
+    Strategy usual;
+    if (supplied) { const auto* known = catalog.find(s.style.key); usual.rules = known->rules; usual.rules_set = known->rules_set; game_doctrine::tidy_rules(usual); }
+    if (!(usual.rules == s.rules) || usual.rules_set != s.rules_set) object["rules_of_engagement"] = game_doctrine::write<Json>(s.rules, s.rules_set);
     return object;
 }
 
 // The plainest orders: what a side without a doctrine has.
-inline bool nothing_ordered(const Strategy& s) { return s.style == DoctrineStyle{}; }
+inline bool nothing_ordered(const Strategy& s) { return s.style == DoctrineStyle{} && s.rules_set == 0; }
+
+// Scenario form of a side's missions: a list of doctrines as above, each with a "name".
+template<class Json>
+std::vector<Mission> read_missions(const Json& list, const Catalog& catalog) {
+    if (!list.is_array() || list.size() > MAX_MISSIONS) throw std::runtime_error("missions must be a list of at most " + std::to_string(MAX_MISSIONS));
+    std::vector<Mission> missions;
+    for (const auto& entry : list) {
+        const std::string name = entry.is_object() && entry.contains("name") && entry.at("name").is_string() ? entry.at("name").template get<std::string>() : std::string{};
+        if (name.empty() || name.size() >= sizeof(Mission::name)) throw std::runtime_error("every mission needs a name of at most " + std::to_string(sizeof(Mission::name) - 1) + " letters");
+        for (const auto& other : missions) if (name == other.name) throw std::runtime_error("two missions are called '" + name + "'");
+        Mission m;
+        m.id = static_cast<uint8_t>(missions.size() + 1);
+        set_text(m.name, name);
+        auto orders = entry;
+        try { m.orders = read(orders, catalog); }
+        catch (const std::exception& problem) { throw std::runtime_error("mission '" + name + "': " + problem.what()); }
+        missions.push_back(m);
+    }
+    return missions;
+}
+template<class Json>
+Json write_mission(const Mission& m, const Catalog& catalog) {
+    Json object = Json::object();
+    object["name"] = std::string(m.name);
+    const Json orders = write<Json>(m.orders, catalog);
+    for (const auto& [key, value] : orders.items()) object[key] = value;
+    return object;
+}
 
 } // namespace game_strategy

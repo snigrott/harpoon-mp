@@ -132,6 +132,71 @@ public:
         if (game_strategy::nothing_ordered(strategy)) side(id).erase("doctrine");
         else side(id)["doctrine"] = game_strategy::write<Json>(strategy, doctrines);
     }
+    // GR-044. Missions of a side, in the order of the file. Units name theirs.
+    std::vector<Mission> missions(const std::string& id) {
+        auto& entry = side(id);
+        return entry.contains("missions") ? game_strategy::read_missions(entry["missions"], doctrines) : std::vector<Mission>{};
+    }
+    // Replaces the mission of that name, or adds one. Returns the name it got.
+    std::string set_mission(const std::string& id, const std::string& before, Mission mission) {
+        auto& entry = side(id);
+        if (!entry.contains("missions") || !entry["missions"].is_array()) entry["missions"] = Json::array();
+        auto& list = entry["missions"];
+        size_t at = list.size();
+        std::set<std::string> taken;
+        for (size_t i = 0; i < list.size(); ++i) {
+            const std::string name = list[i].value("name", std::string{});
+            if (name == before && !before.empty()) at = i; else taken.insert(name);
+        }
+        if (at == list.size() && at >= MAX_MISSIONS) throw std::runtime_error("a side has at most " + std::to_string(MAX_MISSIONS) + " missions");
+        if (!mission.name[0]) game_strategy::set_text(mission.name, "Mission");
+        const std::string wanted = mission.name;
+        for (int n = 2; taken.count(mission.name); ++n) game_strategy::number_name(mission.name, wanted, n);
+        auto written = game_strategy::write_mission<Json>(mission, doctrines);
+        if (at == list.size()) list.push_back(std::move(written)); else list[at] = std::move(written);
+        if (!before.empty() && before != mission.name)
+            for (auto& unit : root_["units"]) if (unit.value("side", std::string{}) == id && unit.value("mission", std::string{}) == before) unit["mission"] = std::string(mission.name);
+        return mission.name;
+    }
+    void remove_mission(const std::string& id, const std::string& name) {
+        auto& entry = side(id);
+        if (!entry.contains("missions")) return;
+        auto& list = entry["missions"];
+        for (size_t i = 0; i < list.size(); ++i) if (list[i].value("name", std::string{}) == name) { list.erase(i); break; }
+        if (list.empty()) entry.erase("missions");
+        for (auto& unit : root_["units"]) if (unit.value("side", std::string{}) == id && unit.value("mission", std::string{}) == name) unit.erase("mission");
+    }
+    // What a unit follows where it sets nothing itself.
+    struct Above { std::string mission; Strategy orders; Doctrine side; };
+    Above above(const Json& unit) {
+        const std::string id = unit.value("side", std::string("NEUTRAL"));
+        Above a;
+        a.orders = strategy(id);
+        if (const std::string name = unit.value("mission", std::string{}); !name.empty())
+            for (const auto& m : missions(id)) if (name == m.name) { a.mission = name; a.orders = m.orders; }
+        read_rules(side(id), a.side);
+        return a;
+    }
+    // A unit's rules of engagement in effect; returns which of them are its own.
+    uint32_t unit_rules(const Json& unit, bool submarine, Doctrine& rules) {
+        const Above a = above(unit);
+        uint32_t own = read_rules(unit, rules);
+        // As the game reads it: a starting state that differs from the orders is the unit's own.
+        const auto emcon = unit.value("emcon", Json::object());
+        for (const auto field : {DoctrineField::Radar, DoctrineField::Sonar}) {
+            const char* key = game_doctrine::info(field).key;
+            if ((own & doctrine_bit(field)) || !emcon.is_object() || !emcon.contains(key)) continue;
+            Doctrine start;
+            Json one = Json::object();
+            one[key] = emcon[key];
+            game_doctrine::read(one, start);
+            if (start[field] == game_doctrine::inherited(field, a.orders, a.side, submarine)) continue;
+            rules[field] = start[field];
+            own |= doctrine_bit(field);
+        }
+        game_doctrine::inherit(rules, own, a.orders, a.side, submarine);
+        return own;
+    }
     // Settings a side or unit gives itself; the rest keep the value they have.
     uint32_t read_rules(const Json& entry, Doctrine& doctrine) const {
         uint32_t given = 0;
@@ -141,10 +206,12 @@ public:
     }
     void set_rule(Json& entry, DoctrineField field, uint8_t value) {
         move_old_rules(entry);
+        forget_start(entry, field);
         entry["rules_of_engagement"][game_doctrine::info(field).key] = game_doctrine::written<Json>(field, value);
     }
     void clear_rule(Json& entry, DoctrineField field) {
         move_old_rules(entry);
+        forget_start(entry, field);
         if (!entry.contains("rules_of_engagement")) return;
         entry["rules_of_engagement"].erase(game_doctrine::info(field).key);
         if (entry["rules_of_engagement"].empty()) entry.erase("rules_of_engagement");
@@ -212,8 +279,8 @@ public:
         const bool civil = side_id == "NEUTRAL";
         Json unit{{"unit_id", id}, {"ship_id", platform.id}, {"name", short_name(platform.name, id)}, {"side", side_id},
             {"position", {{"x_nm", 0.0}, {"y_nm", 0.0}}},
-            {"navigation", {{"heading_deg", 0.0}, {"speed_kts", std::min(platform.domain == PlatformDomain::Air ? 90.0 : platform.domain == PlatformDomain::Subsurface ? 6.0 : 14.0, platform.max_speed_kts)}}},
-            {"emcon", {{"radar", civil ? "active" : "passive"}, {"sonar", "passive"}}}};
+            {"navigation", {{"heading_deg", 0.0}, {"speed_kts", std::min(platform.domain == PlatformDomain::Air ? 90.0 : platform.domain == PlatformDomain::Subsurface ? 6.0 : 14.0, platform.max_speed_kts)}}}};
+        if (civil) unit["emcon"] = Json::object({{"radar", "active"}}); // Merchants do; everybody else follows orders.
         set_place(unit, x, y);
         set_elevation(unit, platform.domain, platform.domain == PlatformDomain::Air ? 300.0 : platform.domain == PlatformDomain::Subsurface ? -60.0 : 0.0);
         units().push_back(std::move(unit));
@@ -274,10 +341,20 @@ public:
             const bool knows = views != trial.relations.end() && views->second.count(which == Side::Blue ? Side::Red : Side::Blue) &&
                 views->second.at(which == Side::Blue ? Side::Red : Side::Blue) == ContactAffiliation::Hostile;
             if (attacks && !knows) found.push_back({false, id + " may attack known enemies, but does not regard " + enemy + " as hostile. It will only answer attacks.", 0});
-            const auto orders = trial.side_strategy.find(which);
-            if (orders != trial.side_strategy.end() && !attacks &&
-                orders->second.style.enemy == EnemyAction::Attack && orders->second.style.look_first == LookFirst::Merchants)
-                found.push_back({false, id + "'s doctrine \"" + orders->second.style.name + "\" is to attack, but its rules of engagement let it attack nobody.", 0});
+            std::vector<Mission> all = trial.missions[which];
+            if (const auto orders = trial.side_strategy.find(which); orders != trial.side_strategy.end()) { Mission own; own.orders = orders->second; all.push_back(own); }
+            for (const auto& mission : all) {
+                size_t units = 0; bool may_attack = false;
+                for (const auto& e : trial.entities) {
+                    if (e.side != which || e.mission != mission.id) continue;
+                    ++units;
+                    may_attack |= e.doctrine[DoctrineField::WeaponsSurface] > 0 || e.doctrine[DoctrineField::WeaponsSubsurface] > 0;
+                }
+                const std::string name = mission.id ? "mission \"" + std::string(mission.name) + "\"" : "doctrine \"" + std::string(mission.orders.style.name) + "\"";
+                if (!units && mission.id) found.push_back({false, "Nobody is assigned to " + id + "'s " + name + ".", 0});
+                if (units && !may_attack && mission.orders.style.enemy == EnemyAction::Attack && mission.orders.style.look_first == LookFirst::Merchants)
+                    found.push_back({false, id + "'s " + name + " is to attack, but its rules of engagement let it attack nobody.", 0});
+            }
         }
         if (count["BLUE"] && count["RED"] && !anybody_attacks)
             found.push_back({false, "Neither side may attack first. With the computer on both sides nothing will happen.", 0});
@@ -304,6 +381,12 @@ private:
         if (const auto cut = name.find(" ["); cut != std::string::npos) name.resize(cut);
         name.resize(std::min<size_t>(name.size(), 26));
         return name + " " + std::to_string(id);
+    }
+    // "emcon" is how a unit starts; a rule replaces it.
+    static void forget_start(Json& entry, DoctrineField field) {
+        if ((field != DoctrineField::Radar && field != DoctrineField::Sonar) || !entry.contains("emcon") || !entry["emcon"].is_object()) return;
+        entry["emcon"].erase(game_doctrine::info(field).key);
+        if (entry["emcon"].empty()) entry.erase("emcon");
     }
     // Files from before GR-038 keep rules of engagement under "doctrine".
     void move_old_rules(Json& entry) const {
