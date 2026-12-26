@@ -1300,6 +1300,11 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     if (own->cavitating) warnings << "Cavitating";
     if (own->sea_limited && std::abs(own->ordered_speed_kts) > own->speed_limit_kts + 0.5f)
         warnings << QString("Rough sea: %1 kt at most").arg(own->speed_limit_kts, 0, 'f', 0);
+    if (own->ram_target) {
+        const TrackState* prey = findTrack(own->ram_target);
+        warnings << "RAMMING " + (prey ? QString::fromUtf8(prey->label) : QString("a contact")) + ": a new course breaks it off";
+    }
+    if (own->joined) warnings << (own->joined == 2 ? "STUCK in another vessel: order astern for 3 minutes to pull clear" : "HELD FAST by another vessel");
     if (own->route_count) warnings << QString("On a route, %1 point%2 to go").arg(own->route_count).arg(own->route_count == 1 ? "" : "s");
     unitWarning_->setText(warnings.join(", "));
     unitWarning_->setVisible(!warnings.isEmpty());
@@ -1328,6 +1333,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     const bool newCourse = std::exchange(pendingCourse_, false);
     const bool blow = std::exchange(pendingBlow_, false);
     const bool crashDive = std::exchange(pendingCrashDive_, false);
+    const bool ram = std::exchange(pendingRam_, false);
     const auto snorkel = std::exchange(pendingSnorkel_, MastOrder::Preserve);
     if (debugView_) return;
     if (!connected_ || !peer_) {
@@ -1346,6 +1352,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     command.new_course = newCourse ? 1 : 0;
     command.emergency_blow = blow ? 1 : 0;
     command.crash_dive = crashDive ? 1 : 0;
+    command.ram = ram ? 1 : 0;
     command.snorkel_order = snorkel;
     command.target_contact_handle = targetHandle;
     command.emcon_order = emconOrder;
@@ -1914,6 +1921,10 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         QAction* course = menu.addAction("Set Course Toward Contact");
         course->setEnabled(canCommand() && positional);
         connect(course, &QAction::triggered, this, [this, position] { orderCourseTo(position.x(), position.y()); });
+        const TrackState* self = findTrack(controlledId_);
+        QAction* ram = menu.addAction("Ram Contact");
+        ram->setEnabled(canCommand() && positional && self && !self->is_aircraft && track->platform_domain != PlatformDomain::Air);
+        connect(ram, &QAction::triggered, this, [this, id] { ramContact(id); });
         QMenu* mark = menu.addMenu("Mark Contact");
         auto addAffiliation = [this, mark, id, track](const QString& text, ContactAffiliation affiliation) {
             QAction* action = mark->addAction(text);
@@ -2153,6 +2164,12 @@ void MainWindow::crashDive() {
     }
     pendingCrashDive_ = true;
     sendCommand();
+}
+
+void MainWindow::ramContact(uint64_t handle) {
+    if (!canCommand()) return;
+    pendingRam_ = true;
+    sendCommand(0, 0, handle);
 }
 
 void MainWindow::requestTimeRate(int rate) {

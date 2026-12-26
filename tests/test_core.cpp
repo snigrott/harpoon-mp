@@ -6434,6 +6434,68 @@ int main() {
             one = first; two = second; one.x_nm = one.y_nm = two.x_nm = 0; two.y_nm = 0.2;
             sim.tick(0.5); check(sim.passing_close.empty()); // 400 yards is clear.
         }
+        { // GR-039: ramming on purpose, and ships that stay joined.
+            namespace crash = game_collision;
+            // The rulebook's example: 30 knots against 20, whose bridge is out.
+            crash::Vessel rammer{1, 30.0, 0.0, 0.0, 300.0}, target{2, 20.0, 90.0, 180.0, 160.0, false, true};
+            check(crash::ram_modifiers(rammer, target, false) == 5);
+            target.bridge_out = false;
+            for (const auto& [speed, step] : {std::pair{3.0, 4}, {7.5, 3}, {15.0, 2}, {30.0, 0}, {37.5, -1}, {60.0, -4}, {90.0, -4}}) {
+                target.speed_kts = speed; check(crash::ram_modifiers(rammer, target, false) == 2 + step);
+            }
+            target.speed_kts = 0.0; target.bridge_out = target.rudder_out = true;
+            check(crash::ram_modifiers(rammer, target, true) == 7); // Stopped: its damage no longer matters.
+            rammer.rudder_out = true; check(crash::ram_modifiers(rammer, target, false) == 0);
+
+            Simulation sim;
+            setup(sim, 1769, 593, 8.0);
+            const Entity first = sim.entities[0], second = sim.entities[1];
+            int joined = 0, struck = 0, freed = 0; const int trials = 60;
+            for (int i = 0; i < trials; ++i) {
+                sim.entities = {first, second};
+                Entity& one = sim.entities[0]; Entity& two = sim.entities[1];
+                for (Entity* e : {&one, &two}) { e->weapon_inventory.clear(); e->max_dp = e->dp = 1000; }
+                one.x_nm = one.y_nm = 0; two.x_nm = 0.5; two.y_nm = 1.5;
+                one.heading_deg = 0; one.speed_kts = 20; two.heading_deg = 270; two.speed_kts = 6; two.ordered_speed_kts = 6.0;
+                sim.passing_close.clear();
+                radiate(one, true); radiate(two, true);
+                CommandPacket order{}; order.controlled_id = one.id; order.target_speed_kts = 20.0f; order.ram = 1;
+                order.target_contact_handle = 12345; // No such contact.
+                sim.queue_command(one.side, order); sim.tick(0.5); check(!one.ramming_id);
+                auto& known = one.side == Side::Blue ? sim.blue_contacts : sim.red_contacts;
+                for (int t = 0; t < 60 && !known.contains(two.id); ++t) sim.tick(0.5);
+                check(known.contains(two.id));
+                const SideContact* contact = &known.at(two.id);
+                check(is_positional(contact->kind));
+                order.target_contact_handle = contact->public_handle;
+                sim.queue_command(one.side, order); sim.tick(0.5); check(one.ramming_id == two.id);
+                if (i == 0) {
+                    const auto mine = sim.build_snapshot(one.side), theirs = sim.build_snapshot(two.side);
+                    for (size_t n = 0; n < mine.track_count; ++n) if (mine.tracks[n].id == one.id) check(mine.tracks[n].ram_target == contact->public_handle);
+                    for (size_t n = 0; n < theirs.track_count; ++n) check(theirs.tracks[n].ram_target == 0);
+                }
+                for (int t = 0; t < 900 && one.dp == one.max_dp && one.ramming_id; ++t) sim.tick(0.5);
+                if (one.dp == one.max_dp) continue;
+                ++struck; check(!one.ramming_id);
+                if (!one.joined_id) continue;
+                ++joined; check(two.joined_id == one.id);
+                Entity& striker = one.joined_as_striker ? one : two;
+                for (int t = 0; t < 800; ++t) sim.tick(0.5);
+                check(one.speed_kts == 0.0 && two.speed_kts == 0.0 && one.joined_id);
+                if (striker.damage.power_out || striker.damage.bridge_out) continue;
+                order.ram = 0; order.controlled_id = striker.id; order.target_speed_kts = -5.0f;
+                order.target_heading_deg = static_cast<float>(striker.heading_deg);
+                sim.queue_command(striker.side, order);
+                for (int t = 0; t < 500; ++t) sim.tick(0.5);
+                if (!one.joined_id && !two.joined_id && striker.astern) ++freed;
+            }
+            check(struck > trials / 3 && joined > 5 && freed > 0);
+            // A new course breaks off a ram.
+            sim.entities = {first, second};
+            Entity& one = sim.entities[0]; one.ramming_id = sim.entities[1].id;
+            CommandPacket turn{}; turn.controlled_id = one.id; turn.target_heading_deg = 90.0f; turn.target_speed_kts = 10.0f; turn.new_course = 1;
+            sim.queue_command(one.side, turn); sim.tick(0.5); check(!one.ramming_id);
+        }
         { // GR-035: sea floor, surfaced speed and emergency blow.
             namespace motion = game_vertical_motion;
             check(std::isinf(motion::deepest_above_bottom(0.0, false)) && motion::deepest_above_bottom(30.0, false) == 0.0);
