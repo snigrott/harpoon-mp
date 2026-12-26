@@ -1552,6 +1552,8 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     if (own->cavitating) warnings << "Cavitating";
     if (own->press_on && own->sea_limit_kts > 0.0f && own->speed_kts > own->sea_limit_kts + 1.0f)
         warnings << QString("POUNDING: the sea allows %1 kt").arg(own->sea_limit_kts, 0, 'f', 0);
+    if (own->is_submarine && own->water_to_m > 0.0f && own->elevation_controllable && std::floor(-own->min_elevation_m) <= 0.0)
+        warnings << "Too shallow to dive";
     if (own->sea_limited && std::abs(own->ordered_speed_kts) > own->speed_limit_kts + 0.5f)
         warnings << QString("Rough sea: %1 kt at most").arg(own->speed_limit_kts, 0, 'f', 0);
     if (own->ram_target) {
@@ -1707,6 +1709,9 @@ void MainWindow::configureElevation(const TrackState& own) {
 
 void MainWindow::refreshElevation(const TrackState* own) {
     const bool controllable = own && own->elevation_controllable && connected_ && !debugView_;
+    // The sea floor changes how deep it can go.
+    if (own && own->is_submarine && own->elevation_controllable && !elevation_->hasFocus() && !elevationPreset_->view()->isVisible() &&
+        std::floor(-own->min_elevation_m) != elevation_->maximum()) configureElevation(*own);
     elevation_->setEnabled(controllable);
     elevationPreset_->setEnabled(controllable);
     for (QWidget* row : elevationRows_) row->setVisible(own && own->elevation_controllable);
@@ -1747,6 +1752,10 @@ void MainWindow::refreshElevation(const TrackState* own) {
         if (submarine && own->thermal_layer_m > 0.0f)
             text += QString("\nThermal layer at %1 m (%2)").arg(own->thermal_layer_m, 0, 'f', 0)
                 .arg(-own->elevation_m > own->thermal_layer_m ? "below it" : "above it");
+        if (submarine && own->water_to_m > 0.0f)
+            text += own->water_from_m < own->water_to_m
+                ? QString("\nSea %1 to %2 m deep").arg(own->water_from_m, 0, 'f', 0).arg(own->water_to_m, 0, 'f', 0)
+                : QString("\nSea %1 m deep").arg(own->water_to_m, 0, 'f', 0);
         if (own->cavitating) text += "\nCAVITATING: slow down or go deeper";
         if (own->battery_pct >= 0) {
             text += QString("\nBattery %1%").arg(own->battery_pct);

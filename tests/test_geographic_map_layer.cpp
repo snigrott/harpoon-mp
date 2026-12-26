@@ -1,5 +1,6 @@
 #include "GeographicMapLayer.hpp"
 #include "ElevationMapLayer.hpp"
+#include "BathymetryMapLayer.hpp"
 
 #include <QImage>
 #include <QPainter>
@@ -66,6 +67,27 @@ int main() {
         CHECK(height(61.0, 2.0, 5.0, scale).alpha() == 0);      // The North Sea.
         CHECK(height(-25.0, 125.0, 130.0, scale) == band(450)); // Western Australia.
         CHECK(height(67.0, 183.0, 175.0, scale).alpha() == height(67.0, -177.0, -170.0, scale).alpha());
+    }
+    CHECK(world.isLoaded());
+    world.setOrigin(61.0, 5.0);
+    CHECK(world.isLand(QPointF(120.0, 0.0)) && !world.isLand(QPointF(-60.0, 0.0)));
+    // Sea depths (GR-046) at the same places on the globe whatever the scale and origin.
+    BathymetryMapLayer depths;
+    CHECK(!depths.load(maps + "/none.bin", error) && !depths.isLoaded());
+    CHECK(depths.load(maps + "/depth/world_depth_bands.bin", error));
+    const auto sea = [&](double lat, double lon, double originLon, double pixelsPerNm) {
+        QImage image(100, 100, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        depths.draw(painter, QRectF(0, 0, 100, 100), lat, originLon,
+            QPointF((lon - originLon) * 60.0 * std::cos(lat * 3.14159265358979 / 180.0), 0), pixelsPerNm, palette.depth, false);
+        painter.end();
+        return image.pixelColor(50, 50);
+    };
+    for (const double scale : {0.1, 0.4, 1.0, 10.0}) {
+        CHECK(sea(57.5, 1.0, 5.0, scale) == QColor(QString::fromStdString(palette.depth_color(90.0)))); // The North Sea.
+        CHECK(sea(20.0, 135.0, 130.0, scale) == QColor(QString::fromStdString(palette.depth_color(5760.0))));
+        CHECK(sea(30.0, 181.0, 175.0, scale) == sea(30.0, -179.0, -170.0, scale));
     }
     // Level ground has its own color on an ONC, whatever its height.
     tints = palette.cadrg_tints(1.0);

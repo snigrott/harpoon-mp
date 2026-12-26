@@ -14,6 +14,7 @@ public:
     void setOrigin(double centerLatitude, double centerLongitude);
     // The land in view, in viewport pixels, with no more detail than can be seen.
     QPainterPath visiblePath(const QRectF& viewport, const QPointF& panNm, double pixelsPerNm) const;
+    bool isLand(const QPointF& placeNm) const; // Relative to the origin.
     bool isLoaded() const { return loaded_; }
     int polygonCount() const { return static_cast<int>(geographicPolygons_.size()); }
     const QPainterPath& landMaskPathNm() const { return landMaskPathNm_; }

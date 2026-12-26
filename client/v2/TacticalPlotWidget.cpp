@@ -55,7 +55,6 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     QString error;
     shownPalette_ = palette_.for_scheme(mapColorScheme_);
     if (!reloadMapPalette(error)) qWarning() << "Map palette: using built-in defaults:" << error;
-    bathymetry_.setColorScheme(mapColorScheme_);
 
     QString landPath = QStringLiteral("maps/regional/ne_10m_land.geojson");
 #ifdef HARPOON_SOURCE_DIR
@@ -77,22 +76,13 @@ TacticalPlotWidget::TacticalPlotWidget(QWidget* parent) : QWidget(parent) {
     if (elevationMap_.load(elevationPath, elevationError)) qInfo() << "World land elevation loaded:" << elevationPath;
     else qWarning() << "World land elevation unavailable:" << elevationError;
 
-    QString bathymetryPath = QStringLiteral("maps/regional/ne_10m_norwegian_sea_bathymetry.geojson");
+    QString depthPath = QString::fromLatin1(SeaDepths::MAP_FILE);
 #ifdef HARPOON_SOURCE_DIR
-    if (!QFile::exists(bathymetryPath)) {
-        const QString root = QString::fromUtf8(HARPOON_SOURCE_DIR) + QStringLiteral("/maps/regional/");
-        bathymetryPath = root + QStringLiteral("ne_10m_norwegian_sea_bathymetry.geojson");
-    }
+    if (!QFile::exists(depthPath)) depthPath = QString::fromUtf8(HARPOON_SOURCE_DIR) + '/' + depthPath;
 #endif
-    QString bathymetryError;
-    if (bathymetry_.load(bathymetryPath, palette_, bathymetryError)) {
-        depthStatus_.clear();
-        qInfo() << "Natural Earth 10m Norwegian Sea vector bathymetry loaded:"
-                << bathymetryPath << "(" << bathymetry_.contourCount() << " contour features)";
-    } else {
-        depthStatus_ = QStringLiteral("Depth: vector dataset unavailable");
-        qWarning() << "Natural Earth vector bathymetry unavailable:" << bathymetryError;
-    }
+    QString depthError;
+    if (bathymetry_.load(depthPath, depthError)) qInfo() << "World sea depths loaded:" << depthPath;
+    else qWarning() << "World sea depths unavailable:" << depthError;
 }
 
 bool TacticalPlotWidget::reloadMapPalette(QString& error) {
@@ -107,7 +97,6 @@ bool TacticalPlotWidget::reloadMapPalette(QString& error) {
         error = QString::fromStdString(path.string() + ": " + detail);
         return false;
     }
-    bathymetry_.setPalette(palette_);
     shownPalette_ = palette_.for_scheme(mapColorScheme_);
     geography_ = overviewMap_ = QPixmap(); // Redraw them with the new colors.
     error.clear();
@@ -124,7 +113,6 @@ void TacticalPlotWidget::setMapStyle(MapStyle style) {
 void TacticalPlotWidget::setMapColorScheme(MapColorScheme scheme) {
     mapColorScheme_ = scheme;
     shownPalette_ = palette_.for_scheme(scheme);
-    bathymetry_.setColorScheme(scheme);
     update();
 }
 
@@ -247,10 +235,25 @@ void TacticalPlotWidget::drawGeography(QPainter& p, double lat, double lon) {
         QPainter map(&geography_);
         map.setRenderHint(QPainter::Antialiasing, true);
         map.translate(margin, margin);
-        bathymetry_.draw(map, area, lat, lon, panNm_, pixelsPerNm_);
+        bathymetry_.draw(map, area, lat, lon, panNm_, pixelsPerNm_, shownPalette_.depth_bands(mapColorScheme_), true);
         drawLand(map, area, lat, lon, panNm_, pixelsPerNm_);
     }
     p.drawPixmap(QPointF(std::round(shift.x() * ratio) / ratio - margin, std::round(-shift.y() * ratio) / ratio - margin), geography_);
+}
+
+// How deep the sea is under the pointer (GR-046).
+QString TacticalPlotWidget::depthText() {
+    if (!bathymetry_.isLoaded()) return QStringLiteral("Sea depths unavailable");
+    if (!pointerInside_ || overviewRect().contains(cursor_)) return {};
+    const SnapshotPacket& shown = debugView_ && haveDebugTruth_ ? debugTruth_ : snapshot_;
+    const QPointF at = screenToWorld(cursor_);
+    if (at != depthAtNm_) { depthAtNm_ = at; depthOnLand_ = geographicMap_.isLand(at); }
+    if (depthOnLand_) return {};
+    if (shown.scenario_depth_m > 0.0f) return QStringLiteral("Sea depth %1 m (set by the scenario)").arg(shown.scenario_depth_m, 0, 'f', 0);
+    const double lonNm = 60.0 * std::cos(shown.map_center_lat * Pi / 180.0);
+    if (std::abs(lonNm) < 1e-6) return {};
+    const auto band = bathymetry_.at(shown.map_center_lat + at.y() / 60.0, shown.map_center_lon + at.x() / lonNm);
+    return band ? QStringLiteral("Sea depth %1 to %2 m").arg(band->from_m, 0, 'f', 0).arg(band->to_m, 0, 'f', 0) : QString();
 }
 
 void TacticalPlotWidget::paintEvent(QPaintEvent*) {
@@ -447,9 +450,12 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     drawTools(p);
     drawOverview(p);
 
-    if (!depthStatus_.isEmpty()) { // Say so only when map data is missing.
-        p.setPen(QColor(200, 210, 215));
-        p.drawText(QRect(12, height() - 26, width() - 24, 18), Qt::AlignLeft | Qt::AlignVCenter, depthStatus_);
+    if (const QString depth = depthText(); !depth.isEmpty()) {
+        const QRect box(12, height() - 26, width() - 24, 18);
+        p.setPen(QColor(10, 20, 28, 210));
+        p.drawText(box.translated(1, 1), Qt::AlignLeft | Qt::AlignVCenter, depth);
+        p.setPen(QColor(225, 233, 238));
+        p.drawText(box, Qt::AlignLeft | Qt::AlignVCenter, depth);
     }
 }
 
@@ -1254,7 +1260,7 @@ void TacticalPlotWidget::setAreas(std::vector<MapArea> areas) {
 
 bool TacticalPlotWidget::onLand(const QPointF& worldNm) {
     geographicMap_.setOrigin(snapshot_.map_center_lat, snapshot_.map_center_lon);
-    return geographicMap_.isLoaded() && geographicMap_.landMaskPathNm().contains(worldNm);
+    return geographicMap_.isLand(worldNm);
 }
 
 // The area a side has been sent to, and how far beyond it contacts are followed.
@@ -1559,7 +1565,10 @@ void TacticalPlotWidget::drawOverview(QPainter& p) {
         overviewMap_.fill(QColor(QString::fromStdString(shownPalette_.depth_color(0.0, mapColorScheme_))).darker(125));
         QPainter map(&overviewMap_);
         map.setRenderHint(QPainter::Antialiasing, true);
-        drawLand(map, QRectF(QPointF(0, 0), area.size()), snapshot_.map_center_lat, snapshot_.map_center_lon, center, overviewPixelsPerNm_);
+        const QRectF whole(QPointF(0, 0), area.size());
+        bathymetry_.draw(map, whole, snapshot_.map_center_lat, snapshot_.map_center_lon, center, overviewPixelsPerNm_, shownPalette_.depth_bands(mapColorScheme_), false);
+        map.fillRect(whole, QColor(0, 0, 0, 50));
+        drawLand(map, whole, snapshot_.map_center_lat, snapshot_.map_center_lon, center, overviewPixelsPerNm_);
     }
     const auto place = [&](const QPointF& worldNm) {
         const QPointF offset = (worldNm - overviewCenterNm_) * overviewPixelsPerNm_;
