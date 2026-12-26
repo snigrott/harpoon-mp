@@ -168,6 +168,20 @@ int main() {
         CHECK(sim.order_strategy(Side::Blue, order) && sim.build_snapshot(Side::Blue).side_strategy == raid);
         order.strategy.to_x_nm = std::nanf(""); CHECK(!sim.order_strategy(Side::Blue, order));
         order.strategy = raid; order.protocol_version = 1; CHECK(!sim.order_strategy(Side::Blue, order));
+        // GR-034: orders at a point, and a route that repeats.
+        file["units"][0]["route"] = Json::array({Json{{"x_nm", 3}, {"y_nm", 0}, {"speed_kts", 8}, {"elevation_m", -40}, {"radar", "passive"}, {"sonar", "active"}, {"hold_min", 15}}, Json{{"x_nm", 3}, {"y_nm", 9}}});
+        file["units"][0]["route_repeat"] = true;
+        CHECK(sim.load_scenario_json(file, root) && sim.build_snapshot(Side::Blue).tracks[0].route_loop == 1);
+        file["units"][0].erase("route_repeat");
+        for (const auto& [key, bad] : std::map<std::string, Json>{{"speed_kts", -1}, {"radar", "loud"}, {"hold_min", 5000}, {"elevation_m", 1e9}}) {
+            auto broken = file; broken["units"][0]["route"][0][key] = bad;
+            CHECK(!sim.load_scenario_json(broken, root));
+        }
+        { auto broken = file; broken["units"][0]["route_repeat"] = true; broken["units"][0]["route"].erase(1); CHECK(!sim.load_scenario_json(broken, root)); }
+        {
+            const Json point = file["units"][0]["route"][0];
+            CHECK(game_route::write<Json>(3, 0, game_route::read(point)) == point);
+        }
         file["units"][0]["route"] = Json::array();
         for (size_t i = 0; i <= MAX_ROUTE_POINTS; ++i) file["units"][0]["route"].push_back({{"x_nm", i}, {"y_nm", 0}});
         CHECK(!sim.load_scenario_json(file, root));
@@ -271,6 +285,53 @@ int main() {
         CHECK(ordered({ship, enemy}, 1).target_speed_kts == 9.0f);
         // Under other rules of engagement nothing changes about who may fire.
         for (auto o : commander.think(picture)) CHECK(!o.fire_missile);
+    }
+    // Missions of one side with different EMCON and weapon use at the same time, and
+    // above them the radar and sonar orders at the points of a route (GR-034, GR-044).
+    {
+        const auto radar = DoctrineField::Radar;
+        Json file = scenario(Json::object({{"strategy", "none"}}), Json::array({unit(1, 1769, "BLUE", 0, 0, 0, 10), unit(2, 1769, "BLUE", 20, 0, 0, 10),
+            unit(3, 1769, "BLUE", 40, 0, 0, 10), unit(4, 130, "BLUE", 60, 0, 0, 5)}));
+        file["sides"][0]["rules_of_engagement"] = {{"radar", "intermittent"}, {"rounds_surface", 1}, {"range_surface", 50}};
+        file["sides"][0]["missions"] = Json::array({
+            {{"name", "Loud"}, {"strategy", "air_defense"}, {"point", {{"x_nm", 0}, {"y_nm", 0}}}, {"rules_of_engagement", {{"radar", "active"}, {"rounds_surface", 4}, {"range_surface", 100}}}},
+            {{"name", "Quiet"}, {"strategy", "observe"}, {"point", {{"x_nm", 20}, {"y_nm", 0}}}, {"rules_of_engagement", {{"radar", "passive"}, {"range_surface", 25}}}}});
+        file["units"][0]["mission"] = "Loud"; file["units"][1]["mission"] = "Quiet"; file["units"][3]["mission"] = "Loud";
+        Simulation sim; CHECK(sim.load_scenario_json(file, root));
+        const auto value = [&](uint32_t id, DoctrineField field) { return int(entity(sim, id).doctrine[field]); };
+        const auto mode = [&](uint32_t id) { return entity(sim, id).emcon_mode; };
+        CHECK(mode(1) == EmconMode::Active && mode(2) == EmconMode::Passive && mode(3) == EmconMode::Intermittent && mode(4) == EmconMode::Passive);
+        CHECK(value(1, DoctrineField::RoundsSurface) == 4 && value(2, DoctrineField::RoundsSurface) == 1 && value(3, DoctrineField::RoundsSurface) == 1);
+        CHECK(value(1, DoctrineField::RangeSurface) == 100 && value(2, DoctrineField::RangeSurface) == 25 && value(3, DoctrineField::RangeSurface) == 50);
+
+        const auto pass = [&](uint32_t id, EmconModeOrder order) { // A point where the unit is.
+            RoutePacket route; route.controlled_id = id;
+            game_route::insert(route, 0, entity(sim, id).x_nm, entity(sim, id).y_nm); game_route::insert(route, 1, entity(sim, id).x_nm, 60);
+            route.orders[0].radar = route.orders[0].sonar = order;
+            CHECK(sim.order_route(Side::Blue, route)); sim.tick(0.1);
+            CHECK(entity(sim, id).route.size() == 1);
+        };
+        const auto mission_rule = [&](uint8_t mission, int number) {
+            CommandPacket c{}; c.controlled_id = mission; c.doctrine_scope = DoctrineScope::Mission; c.doctrine_set = doctrine_bit(radar); c.doctrine[radar] = static_cast<uint8_t>(number);
+            sim.queue_command(Side::Blue, c); sim.tick(0.1);
+        };
+        pass(1, EmconModeOrder::Passive); pass(2, EmconModeOrder::Active);
+        CHECK(mode(1) == EmconMode::Passive && mode(2) == EmconMode::Active && mode(3) == EmconMode::Intermittent); // Each ship for itself.
+        CHECK(value(1, DoctrineField::RoundsSurface) == 4 && value(2, DoctrineField::RangeSurface) == 25); // The rest still comes from the mission.
+        mission_rule(1, 2); mission_rule(1, 0); mission_rule(2, 2); mission_rule(2, 1); // The missions change their minds; the waypoints stand.
+        CHECK(mode(1) == EmconMode::Passive && mode(2) == EmconMode::Active);
+        const auto shown = sim.build_snapshot(Side::Blue);
+        for (size_t i = 0; i < shown.track_count; ++i) if (shown.tracks[i].id == 1) CHECK(shown.tracks[i].doctrine_own & doctrine_bit(radar));
+        pass(1, EmconModeOrder::Follow); pass(2, EmconModeOrder::Follow);
+        CHECK(mode(1) == EmconMode::Active && mode(2) == EmconMode::Passive && entity(sim, 1).doctrine_own == 0 && entity(sim, 2).doctrine_own == 0);
+        mission_rule(1, 1); CHECK(mode(1) == EmconMode::Passive); // Following again.
+        // A submarine transmits when its own route says so, and is silent when handed back.
+        pass(4, EmconModeOrder::Active); CHECK(mode(4) == EmconMode::Active);
+        pass(4, EmconModeOrder::Follow); CHECK(mode(4) == EmconMode::Passive);
+        for (const auto& sonar : entity(sim, 4).sonars) CHECK(!sonar.active_emitting);
+        // In a file.
+        const Json point{{"x_nm", 1.0}, {"y_nm", 2.0}, {"radar", "follow"}, {"sonar", "passive"}};
+        CHECK(game_route::write<Json>(1, 2, game_route::read(point)) == point);
     }
     // GR-044: unit, then mission, then side, for each setting on its own.
     {

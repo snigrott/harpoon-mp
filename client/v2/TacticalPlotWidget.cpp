@@ -6,6 +6,7 @@
 #include "game_esm.hpp"
 #include "game_strategy.hpp"
 #include "StaffPicture.hpp"
+#include "game_route.hpp"
 #include "Theme.hpp"
 
 #include <QPainter>
@@ -15,6 +16,7 @@
 #include <QCursor>
 #include <QMouseEvent>
 #include <QWheelEvent>
+#include <QKeyEvent>
 #include <QPaintEvent>
 #include <QFontMetricsF>
 #include <QStringList>
@@ -169,6 +171,11 @@ void TacticalPlotWidget::setSelectedWeapon(int weaponId) {
 
 void TacticalPlotWidget::setControlledId(uint64_t id) {
     if (controlledId_ == id) return;
+    if (tool_ == MapTool::PlotCourse) { // What has been drawn belongs to the former unit.
+        if (!id) draft_.reset();
+        setTool(MapTool::Select);
+    }
+    if (leftDrag_ == LeftDrag::MayBend || leftDrag_ == LeftDrag::Bending) leftDrag_ = LeftDrag::None;
     controlledId_ = id;
     update();
 }
@@ -182,6 +189,8 @@ QPointF TacticalPlotWidget::worldToScreen(float xNm, float yNm) const {
 void TacticalPlotWidget::setDebugView(bool enabled) {
     debugView_ = enabled;
     leftDrag_ = LeftDrag::None;
+    draft_.reset();
+    if (tool_ == MapTool::PlotCourse) setTool(MapTool::Select);
     haveDebugTruth_ = false;
     debugTruth_ = SnapshotPacket{};
     update();
@@ -387,6 +396,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         if (snapshot_.tracks[i].is_missile) drawTrack(p, snapshot_.tracks[i], false);
     }
 
+    drawRoutes(p);
     drawLabels(p);
 
     // Adaptive nautical-mile scale: keep it compact at close zoom levels
@@ -933,13 +943,9 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
             const uint64_t onto = hitTest(e->position());
             const auto position = onto && onto != controlledId_ ? trackPosition(onto) : std::nullopt;
             const QPointF world = position ? *position : screenToWorld(e->position());
-            if (e->modifiers() & Qt::ShiftModifier) { // More points may follow.
-                emit waypointPlotted(world.x(), world.y());
-                e->accept();
-                return;
-            }
-            setTool(MapTool::Select);
-            emit coursePlotted(world.x(), world.y());
+            if (draft_) game_route::insert(*draft_, draft_->count, world.x(), world.y());
+            if (!draft_ || draft_->count == MAX_ROUTE_POINTS) setTool(MapTool::Select);
+            update();
             e->accept();
             return;
         }
@@ -961,6 +967,15 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
             e->accept();
             return;
         }
+        if (const RouteHit hit = routeHit(e->position()); hit.point >= 0 || hit.leg >= 0) {
+            bent_ = game_route::from_track(*commandedUnit());
+            bentInsert_ = hit.point < 0;
+            bentPoint_ = static_cast<size_t>(bentInsert_ ? hit.leg : hit.point);
+            leftPressPosition_ = e->position();
+            leftDrag_ = LeftDrag::MayBend;
+            e->accept();
+            return;
+        }
         const uint64_t id = hitTest(e->position());
         if (id) {
             selectedId_ = id;
@@ -977,6 +992,7 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
 
 void TacticalPlotWidget::mouseMoveEvent(QMouseEvent* e) {
     cursor_ = e->position();
+    pointerInside_ = true;
     const bool far = (e->position() - leftPressPosition_).manhattanLength() > DragThresholdPx;
     if (leftDrag_ == LeftDrag::MayPlot && far) {
         leftDrag_ = LeftDrag::Plotting;
@@ -985,6 +1001,19 @@ void TacticalPlotWidget::mouseMoveEvent(QMouseEvent* e) {
         leftDrag_ = LeftDrag::Panning;
         setFollowedId(0);
         setCursor(Qt::ClosedHandCursor);
+    }
+    if (leftDrag_ == LeftDrag::MayBend && far) {
+        const QPointF world = screenToWorld(leftPressPosition_);
+        if (bentInsert_ && !game_route::insert(bent_, bentPoint_, world.x(), world.y())) leftDrag_ = LeftDrag::None; // Full.
+        else { leftDrag_ = LeftDrag::Bending; setCursor(Qt::SizeAllCursor); }
+    }
+    if (leftDrag_ == LeftDrag::Bending) {
+        const QPointF world = screenToWorld(e->position());
+        bent_.x_nm[bentPoint_] = static_cast<float>(world.x());
+        bent_.y_nm[bentPoint_] = static_cast<float>(world.y());
+        update();
+        e->accept();
+        return;
     }
     if (leftDrag_ == LeftDrag::Panning) {
         panByPixels(e->position() - lastMousePosition_);
@@ -1015,41 +1044,134 @@ void TacticalPlotWidget::panByPixels(const QPointF& delta) {
 // A hand over a unit shows that it can be clicked.
 void TacticalPlotWidget::updatePointer() {
     if (tool_ != MapTool::Select) return;
-    if (!debugView_ && !overviewRect().contains(cursor_) && hitTest(cursor_)) setCursor(Qt::PointingHandCursor);
+    const RouteHit route = overviewRect().contains(cursor_) ? RouteHit{} : routeHit(cursor_);
+    if (route.point >= 0) setCursor(Qt::SizeAllCursor);
+    else if (route.leg >= 0) setCursor(Qt::CrossCursor);
+    else if (!debugView_ && !overviewRect().contains(cursor_) && hitTest(cursor_)) setCursor(Qt::PointingHandCursor);
     else unsetCursor();
 }
 
 void TacticalPlotWidget::leaveEvent(QEvent* e) {
+    pointerInside_ = false;
     if (tool_ == MapTool::Select && leftDrag_ == LeftDrag::None && !panning_) unsetCursor();
     QWidget::leaveEvent(e);
 }
 
 bool TacticalPlotWidget::cancelDrag() {
-    if (leftDrag_ != LeftDrag::Plotting) return false;
+    if (leftDrag_ != LeftDrag::Plotting && leftDrag_ != LeftDrag::Bending) return false;
     leftDrag_ = LeftDrag::None;
     updatePointer();
     update();
     return true;
 }
 
+void TacticalPlotWidget::startRoute(const RoutePacket& base) {
+    if (!controlledId_ || debugView_) return;
+    if (tool_ == MapTool::PlotCourse) setTool(MapTool::Select);
+    draft_ = base;
+    draft_->controlled_id = static_cast<uint32_t>(controlledId_);
+    draft_->edit = base.count ? 1 : 0;
+    draftKept_ = base.count;
+    setTool(MapTool::PlotCourse);
+}
+
+void TacticalPlotWidget::undoRoutePoint() {
+    if (draft_ && draft_->count > draftKept_) game_route::erase(*draft_, draft_->count - 1u);
+    update();
+}
+
+const TrackState* TacticalPlotWidget::commandedUnit() const {
+    const TrackState* unit = staff::track_with_id(snapshot_, controlledId_);
+    return unit && unit->solution == ContactSolution::Exact && !debugView_ ? unit : nullptr;
+}
+
+TacticalPlotWidget::RouteHit TacticalPlotWidget::routeHit(const QPointF& at) const {
+    const TrackState* unit = tool_ == MapTool::Select ? commandedUnit() : nullptr;
+    const auto start = unit && unit->route_count ? trackPosition(*unit) : std::nullopt;
+    if (!start) return {};
+    const auto away = [&](const QPointF& point) { return std::hypot(point.x() - at.x(), point.y() - at.y()); };
+    std::vector<QPointF> points;
+    for (size_t i = 0; i < unit->route_count; ++i) points.push_back(worldToScreen(unit->route_x_nm[i], unit->route_y_nm[i]));
+    RouteHit hit;
+    double best = 9.0;
+    for (size_t i = 0; i < points.size(); ++i)
+        if (away(points[i]) < best) { best = away(points[i]); hit.point = static_cast<int>(i); }
+    if (const uint64_t under = hitTest(at)) { // The nearer of a unit and a point.
+        const auto position = trackPosition(under);
+        if (hit.point < 0 || !position ||
+            away(worldToScreen(static_cast<float>(position->x()), static_cast<float>(position->y()))) <= best) return {};
+    }
+    if (hit.point >= 0) return hit;
+    QPointF from = worldToScreen(static_cast<float>(start->x()), static_cast<float>(start->y()));
+    if (unit->route_loop) points.push_back(points.front());
+    best = 5.0;
+    for (size_t i = 0; i < points.size(); ++i) {
+        const QPointF leg = points[i] - from;
+        const double square = QPointF::dotProduct(leg, leg);
+        const double along = square > 0.0 ? std::clamp(QPointF::dotProduct(at - from, leg) / square, 0.0, 1.0) : 0.0;
+        if (away(from + leg * along) < best) { best = away(from + leg * along); hit.leg = static_cast<int>(i); }
+        from = points[i];
+    }
+    return hit;
+}
+
+// Keys that belong to the route while it is drawn or pointed at, and to menus otherwise.
+bool TacticalPlotWidget::event(QEvent* e) {
+    if (e->type() == QEvent::ShortcutOverride) {
+        const int key = static_cast<QKeyEvent*>(e)->key();
+        if ((tool_ == MapTool::PlotCourse && (key == Qt::Key_Backspace || key == Qt::Key_Return || key == Qt::Key_Enter)) ||
+            (key == Qt::Key_Delete && pointerInside_ && routeHit(cursor_).point >= 0)) {
+            e->accept();
+            return true;
+        }
+    }
+    return QWidget::event(e);
+}
+
+void TacticalPlotWidget::keyPressEvent(QKeyEvent* e) {
+    if (tool_ == MapTool::PlotCourse && e->key() == Qt::Key_Backspace) return undoRoutePoint();
+    if (tool_ == MapTool::PlotCourse && (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter)) return setTool(MapTool::Select);
+    if (e->key() == Qt::Key_Delete && pointerInside_)
+        if (const int point = routeHit(cursor_).point; point >= 0) {
+            RoutePacket route = game_route::from_track(*commandedUnit());
+            route.edit = 1;
+            game_route::erase(route, static_cast<size_t>(point));
+            emit routePlotted(route);
+            return;
+        }
+    QWidget::keyPressEvent(e);
+}
+
 void TacticalPlotWidget::mouseDoubleClickEvent(QMouseEvent* e) {
+    if (e->button() == Qt::LeftButton && tool_ == MapTool::PlotCourse && !overviewRect().contains(e->position())) {
+        setTool(MapTool::Select); // The first of the two clicks has set the last point.
+        e->accept();
+        return;
+    }
     if (e->button() != Qt::LeftButton || debugView_ || tool_ != MapTool::Select ||
         overviewRect().contains(e->position())) {
         mousePressEvent(e); // The second click of a tool or the overview counts as a click.
         return;
     }
     leftDrag_ = LeftDrag::None;
-    if (const uint64_t id = hitTest(e->position())) emit contactActivated(id);
+    if (const RouteHit hit = routeHit(e->position()); hit.point >= 0) emit waypointActivated(hit.point);
+    else if (const uint64_t id = hitTest(e->position())) emit contactActivated(id);
     else centerOn(screenToWorld(e->position()));
     e->accept();
 }
 
 void TacticalPlotWidget::mouseReleaseEvent(QMouseEvent* e) {
     if (e->button() == Qt::LeftButton && leftDrag_ != LeftDrag::None) {
-        const bool plotted = std::exchange(leftDrag_, LeftDrag::None) == LeftDrag::Plotting;
+        const LeftDrag done = std::exchange(leftDrag_, LeftDrag::None);
+        const bool plotted = done == LeftDrag::Plotting;
         cursor_ = e->position();
         updatePointer();
         update();
+        if (done == LeftDrag::Bending) {
+            bent_.edit = 1;
+            if (!game_route::can_repeat(bent_)) bent_.loop = 0;
+            emit routePlotted(bent_);
+        }
         // Letting go on the ship itself gives no order.
         if (plotted && (e->position() - leftPressPosition_).manhattanLength() > DragThresholdPx) {
             const uint64_t onto = editing_ ? 0 : hitTest(e->position());
@@ -1063,12 +1185,13 @@ void TacticalPlotWidget::mouseReleaseEvent(QMouseEvent* e) {
     if (e->button() == Qt::RightButton && panning_) {
         panning_ = false;
         if (tool_ == MapTool::Select) unsetCursor(); else setCursor(Qt::CrossCursor);
-        if (!rightDragged_ && tool_ != MapTool::Select) { // Right click cancels a tool.
+        if (!rightDragged_ && tool_ != MapTool::Select) { // Right click ends a tool.
             clearMeasurement();
             setTool(MapTool::Select);
         } else if (!rightDragged_ && !debugView_ && !overviewRect().contains(e->position())) {
-            const uint64_t id = hitTest(e->position());
-            emit contextMenuRequested(id, e->globalPosition().toPoint());
+            const QPoint at = e->globalPosition().toPoint();
+            if (const RouteHit hit = routeHit(e->position()); hit.point >= 0) emit waypointMenuRequested(hit.point, at);
+            else emit contextMenuRequested(hitTest(e->position()), at);
         }
         e->accept();
         return;
@@ -1199,6 +1322,8 @@ void TacticalPlotWidget::setTool(MapTool tool) {
     const bool changed = tool_ != tool;
     tool_ = tool;
     if (changed) emit toolChanged(tool);
+    if (tool != MapTool::PlotCourse)
+        if (const auto drawn = std::exchange(draft_, std::nullopt); drawn && drawn->count > draftKept_) emit routePlotted(*drawn);
     update();
 }
 
@@ -1288,30 +1413,61 @@ void TacticalPlotWidget::drawToolLine(QPainter& p, const QPointF& fromNm, const 
     p.drawText(box, Qt::AlignCenter, label);
 }
 
-void TacticalPlotWidget::drawTools(QPainter& p) {
+void TacticalPlotWidget::drawRoute(QPainter& p, const TrackState& unit, const RoutePacket& route) {
+    const auto start = trackPosition(unit);
+    if (!start || route.count == 0) return;
+    const bool commanded = unit.id == controlledId_;
+    QPolygonF line;
+    line << worldToScreen(static_cast<float>(start->x()), static_cast<float>(start->y()));
+    for (size_t i = 0; i < route.count; ++i) line << worldToScreen(route.x_nm[i], route.y_nm[i]);
+    if (route.loop) line << line[1];
+    QColor ink = ToolInk;
+    ink.setAlpha(commanded ? 220 : 90);
+    p.setPen(QPen(ink, 1.3, Qt::DotLine));
+    p.setBrush(Qt::NoBrush);
+    p.drawPolyline(line);
+    p.setPen(QPen(ink, 1.3));
+    const auto times = commanded ? staff::route_minutes(unit, start->x(), start->y(), route) : std::vector<double>{};
+    for (size_t i = 0; i < route.count; ++i) {
+        const QPointF at = line[static_cast<qsizetype>(i) + 1];
+        const RouteOrders orders = route.orders[i];
+        p.setPen(QPen(ink, 1.3));
+        p.setBrush(game_route::any(orders) ? QBrush(ink) : QBrush(Qt::NoBrush)); // Filled: something happens there.
+        p.drawEllipse(at, 4.0, 4.0);
+        if (!commanded) continue;
+        QStringList lines{QString::number(i + 1)};
+        const bool pointed = pointerInside_ && std::hypot(at.x() - cursor_.x(), at.y() - cursor_.y()) < 9.0;
+        if ((pointed || i + 1u == route.count) && times[i] >= 0.0 && !editing_)
+            lines[0] += QString("   in %1 h %2 min").arg(static_cast<int>(times[i]) / 60).arg(static_cast<int>(times[i]) % 60, 2, 10, QChar('0'));
+        if (i == 0 && unit.route_hold_min > 0.0f) lines[0] += QString("   %1 min left here").arg(std::ceil(unit.route_hold_min), 0, 'f', 0);
+        if (game_route::any(orders)) lines << QString::fromStdString(game_route::describe(orders, unit.is_aircraft != 0));
+        // Placed with the units' names, so that neither hides the other.
+        labelObstacles_.push_back({at.x() - 4.0, at.y() - 4.0, 8.0, 8.0});
+        if (!rect().contains(at.toPoint())) continue;
+        LabelRequest request;
+        request.id = (uint64_t{1} << 63) + i;
+        request.x = at.x(); request.y = at.y();
+        request.radius = 6.0;
+        request.priority = 1;
+        labels_.push_back({request, lines, ToolInk, false, false});
+    }
+    p.setBrush(Qt::NoBrush);
+}
+
+void TacticalPlotWidget::drawRoutes(QPainter& p) {
     p.save();
-    QPointF routeEnd;
-    bool onRoute = false;
     for (size_t i = 0; i < snapshot_.track_count; ++i) {
         const auto& unit = snapshot_.tracks[i];
         if (unit.solution != ContactSolution::Exact || unit.route_count == 0 || debugView_) continue;
-        const auto start = trackPosition(unit.id);
-        if (!start) continue;
-        const bool commanded = unit.id == controlledId_;
-        QPolygonF line;
-        line << worldToScreen(static_cast<float>(start->x()), static_cast<float>(start->y()));
-        for (size_t leg = 0; leg < unit.route_count; ++leg) line << worldToScreen(unit.route_x_nm[leg], unit.route_y_nm[leg]);
-        QColor ink = ToolInk;
-        ink.setAlpha(commanded ? 220 : 90);
-        p.setPen(QPen(ink, 1.3, Qt::DotLine));
-        p.setBrush(Qt::NoBrush);
-        p.drawPolyline(line);
-        for (qsizetype point = 1; point < line.size(); ++point) p.drawEllipse(line[point], 3.5, 3.5);
-        if (commanded) {
-            onRoute = true;
-            routeEnd = QPointF(unit.route_x_nm[unit.route_count - 1], unit.route_y_nm[unit.route_count - 1]);
-        }
+        if (unit.id == controlledId_ && (draft_ || leftDrag_ == LeftDrag::Bending)) continue; // Shown as it will be.
+        drawRoute(p, unit, game_route::from_track(unit));
     }
+    if (const TrackState* unit = commandedUnit(); unit && (draft_ || leftDrag_ == LeftDrag::Bending)) drawRoute(p, *unit, draft_ ? *draft_ : bent_);
+    p.restore();
+}
+
+void TacticalPlotWidget::drawTools(QPainter& p) {
+    p.save();
     const auto describe = [](const QPointF& from, const QPointF& to) {
         const auto line = staff::range_bearing(from.x(), from.y(), to.x(), to.y());
         return QString("%1°   %2 nm").arg(staff::orderable_course(line.bearing_deg), 5, 'f', 1, QChar('0'))
@@ -1319,8 +1475,9 @@ void TacticalPlotWidget::drawTools(QPainter& p) {
     };
     if ((tool_ == MapTool::PlotCourse || leftDrag_ == LeftDrag::Plotting) && controlledId_) {
         auto from = trackPosition(controlledId_);
-        // With Shift the next point continues the route.
-        if (from && onRoute && tool_ == MapTool::PlotCourse && (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier)) from = routeEnd;
+        const auto ship = from;
+        const bool continued = draft_ && draft_->count;
+        if (from && continued) from = QPointF(draft_->x_nm[draft_->count - 1], draft_->y_nm[draft_->count - 1]);
         if (from) {
             const uint64_t onto = editing_ ? 0 : hitTest(cursor_);
             const auto snapped = onto && onto != controlledId_ ? trackPosition(onto) : std::nullopt;
@@ -1329,8 +1486,14 @@ void TacticalPlotWidget::drawTools(QPainter& p) {
             QString label = moving ? "Move here" : describe(*from, to);
             for (size_t i = 0; i < snapshot_.track_count && !moving; ++i) {
                 if (snapshot_.tracks[i].id != controlledId_) continue;
-                const double minutes = staff::travel_minutes(
+                double minutes = staff::travel_minutes(
                     std::hypot(to.x() - from->x(), to.y() - from->y()), snapshot_.tracks[i].speed_kts);
+                if (continued) { // The whole way, at the speeds planned.
+                    RoutePacket whole = *draft_;
+                    if (!game_route::insert(whole, whole.count, to.x(), to.y())) break;
+                    minutes = staff::route_minutes(snapshot_.tracks[i], ship->x(), ship->y(), whole).back();
+                    label += "   total";
+                }
                 if (minutes >= 0.0) label += QString("   %1 h %2 min").arg(static_cast<int>(minutes) / 60)
                     .arg(static_cast<int>(minutes) % 60);
             }

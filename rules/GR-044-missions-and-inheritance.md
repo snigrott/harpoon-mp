@@ -29,7 +29,8 @@ only the differences below it.
 - A change to a mission or side switches the sensors of the units that follow it. Sensors
   set one by one keep their mode. Setting a radar back to what its unit does makes it follow again.
 - Radars switched on because the ship is under attack stay on until something changes.
-- Ordering EMCON for a unit from the map or its card makes it the unit's own.
+- Ordering EMCON for a unit from the map or its card makes it the unit's own. So does an
+  order at a point of its route, where *Follow* hands it back to its mission ([GR-034](GR-034-time-and-routes.md)).
 - `emcon` in a scenario says how a unit **starts**. Where that is what its mission or side
   says anyway, the unit goes on following them; otherwise it is the unit's own. To pin it
   in either case, put `radar` or `sonar` in the unit's `rules_of_engagement`.

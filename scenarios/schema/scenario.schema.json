@@ -14,6 +14,21 @@
       "properties": { "x_nm": { "type": "number", "minimum": -10000, "maximum": 10000 }, "y_nm": { "type": "number", "minimum": -10000, "maximum": 10000 } },
       "additionalProperties": false
     },
+    "route_point": {
+      "type": "object",
+      "description": "A point of a route, and what the unit does when it gets there (GR-034). Settings left out stay as they are.",
+      "required": ["x_nm", "y_nm"],
+      "properties": {
+        "x_nm": { "type": "number", "minimum": -10000, "maximum": 10000 },
+        "y_nm": { "type": "number", "minimum": -10000, "maximum": 10000 },
+        "speed_kts": { "type": "number", "minimum": 0, "maximum": 2000 },
+        "elevation_m": { "type": "number", "minimum": -50000, "maximum": 50000, "description": "Altitude, or depth as a negative number." },
+        "radar": { "enum": ["active", "passive", "intermittent", "follow"], "description": "From here on, above what its mission and side say; follow goes back to them (GR-044)." },
+        "sonar": { "enum": ["active", "passive", "intermittent", "follow"], "description": "Sonars that can transmit." },
+        "hold_min": { "type": "integer", "minimum": 0, "maximum": 1440, "description": "Circles the point this long; with speed_kts 0 it lies still, then takes up its former speed." }
+      },
+      "additionalProperties": false
+    },
     "doctrine": {
       "type": "object",
       "description": "What a side is to do and where (GR-038). Older files keep rules of engagement here, which is still read.",
@@ -616,9 +631,13 @@
           "mission": { "type": "string", "description": "Name of one of its side's missions (GR-044). Omitted: the side's own doctrine." },
           "route": {
             "type": "array",
-            "maxItems": 8,
-            "items": { "$ref": "#/$defs/point" },
+            "maxItems": 16,
+            "items": { "$ref": "#/$defs/route_point" },
             "description": "Points the unit steers for, one after another (GR-034)."
+          },
+          "route_repeat": {
+            "type": "boolean",
+            "description": "Starts the route again after its last point. It must reach at least 2 nm from its first point. Default false."
           },
           "unit_id": {
             "type": "integer",

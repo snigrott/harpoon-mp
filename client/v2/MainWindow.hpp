@@ -112,6 +112,7 @@ private:
     void beginPlotCourse();
     void addWaypoint(double xNm, double yNm);
     void clearRoute();
+    void sendRoute(const RoutePacket& route);
     void emergencyBlow();
     void crashDive();
     void callUp();

@@ -1,5 +1,7 @@
 #include "TacticalPlotWidget.hpp"
+#include "game_route.hpp"
 #include <QApplication>
+#include <QKeyEvent>
 #include <QMouseEvent>
 #include <cmath>
 #include <cstdio>
@@ -80,6 +82,72 @@ int main(int argc, char** argv) {
     CHECK(selected.size() == before && courses.size() == 2);
     press(map, ship + QPointF(100, 0)); release(map, ship + QPointF(100, 0));
     CHECK(selected.back() == 1);
+
+    // GR-034: drawing a route. Nothing is ordered before it is finished.
+    std::vector<RoutePacket> routes;
+    std::vector<int> opened, menus;
+    QObject::connect(&map, &TacticalPlotWidget::routePlotted, [&](const RoutePacket& route) { routes.push_back(route); });
+    QObject::connect(&map, &TacticalPlotWidget::waypointActivated, [&](int index) { opened.push_back(index); });
+    QObject::connect(&map, &TacticalPlotWidget::waypointMenuRequested, [&](int index, const QPoint&) { menus.push_back(index); });
+    const auto key = [&](int code) { QKeyEvent event(QEvent::KeyPress, code, Qt::NoModifier); QApplication::sendEvent(&map, &event); };
+    const auto right = [&](const QPointF& at) {
+        send(map, QEvent::MouseButtonPress, at, Qt::RightButton, Qt::RightButton);
+        send(map, QEvent::MouseButtonRelease, at, Qt::RightButton, Qt::NoButton);
+    };
+    const auto click = [&](const QPointF& at) { press(map, at); release(map, at); };
+    const auto near = [](double a, double b) { return std::abs(a - b) < 0.3; };
+    map.centerOn({0.0, 0.0});
+    const auto px = [&](double x, double y) { return ship + QPointF(x * pxPerNm, -y * pxPerNm); };
+    map.startRoute();
+    click(px(0, 10)); click(px(10, 20)); click(px(30, 20)); key(Qt::Key_Backspace); click(px(20, 0));
+    CHECK(routes.empty() && map.tool() == MapTool::PlotCourse);
+    send(map, QEvent::MouseButtonDblClick, px(20, 0), Qt::LeftButton, Qt::LeftButton); release(map, px(20, 0));
+    CHECK(map.tool() == MapTool::Select && routes.size() == 1 && routes[0].count == 3 && routes[0].controlled_id == 1 && !routes[0].edit);
+    CHECK(near(routes[0].y_nm[0], 10) && near(routes[0].x_nm[1], 10) && std::abs(routes[0].x_nm[2] - 20.0f) < 0.01f); // Snapped to the contact.
+    CHECK(courses.size() == 2);
+    // Enter, a right click and any other tool finish it too; without a point nothing is sent.
+    map.startRoute(); click(px(5, 5)); key(Qt::Key_Return); CHECK(routes.size() == 2 && routes[1].count == 1);
+    map.startRoute(); click(px(5, 5)); right(px(5, 5)); CHECK(routes.size() == 3 && menus.empty());
+    map.startRoute(); click(px(5, 5)); map.setTool(MapTool::Measure); CHECK(routes.size() == 4 && map.tool() == MapTool::Measure);
+    map.setTool(MapTool::Select);
+    map.startRoute(); map.setTool(MapTool::Select); map.startRoute(); click(px(5, 5)); key(Qt::Key_Backspace); map.setTool(MapTool::Select);
+    CHECK(routes.size() == 4);
+    // It ends by itself when full.
+    map.startRoute(); for (size_t i = 0; i < MAX_ROUTE_POINTS; ++i) click(px(-5.0 - static_cast<double>(i), 5));
+    CHECK(map.tool() == MapTool::Select && routes.size() == 5 && routes[4].count == MAX_ROUTE_POINTS);
+
+    // Changing the route the unit is on: 0,20 then 30,20 with orders.
+    auto& routed = picture.tracks[0];
+    routed.route_count = 2; routed.route_passed = 7;
+    routed.route_x_nm[0] = 0; routed.route_y_nm[0] = 20; routed.route_x_nm[1] = 30; routed.route_y_nm[1] = 20;
+    routed.route_orders[1].hold_min = 15;
+    map.setWorldState(picture, DisplayHistory{});
+    routes.clear();
+    press(map, px(0, 20)); move(map, px(-3, 22)); move(map, px(-5, 25)); CHECK(routes.empty()); release(map, px(-5, 25));
+    CHECK(routes.size() == 1 && routes[0].count == 2 && routes[0].edit == 1 && routes[0].based_on == 7);
+    CHECK(near(routes[0].x_nm[0], -5) && near(routes[0].y_nm[0], 25) && routes[0].orders[1].hold_min == 15);
+    // Pulling at a leg puts a point into it.
+    press(map, px(15, 20)); move(map, px(15, 25)); release(map, px(15, 25));
+    CHECK(routes.size() == 2 && routes[1].count == 3 && near(routes[1].x_nm[1], 15) && near(routes[1].y_nm[1], 25) && routes[1].orders[2].hold_min == 15);
+    // Esc drops it, a click alone changes nothing.
+    press(map, px(0, 20)); move(map, px(-5, 25)); CHECK(map.cancelDrag()); release(map, px(-5, 25)); click(px(0, 20)); click(px(15, 20));
+    CHECK(routes.size() == 2);
+    send(map, QEvent::MouseButtonDblClick, px(30, 20), Qt::LeftButton, Qt::LeftButton); release(map, px(30, 20));
+    right(px(0, 20));
+    CHECK(opened == std::vector<int>{1} && menus == std::vector<int>{0} && activated.size() == 1);
+    move(map, px(0, 20)); key(Qt::Key_Delete);
+    CHECK(routes.size() == 3 && routes[2].count == 1 && routes[2].orders[0].hold_min == 15);
+    // Going on from a point keeps what comes before it.
+    { RoutePacket kept = game_route::from_track(routed); kept.count = 1; map.startRoute(kept); }
+    key(Qt::Key_Backspace); click(px(8, 8)); key(Qt::Key_Return);
+    CHECK(routes.size() == 4 && routes[3].count == 2 && routes[3].edit == 1 && near(routes[3].y_nm[0], 20) && near(routes[3].x_nm[1], 8));
+    map.setTool(MapTool::Select);
+    map.centerOn({0.0, 0.0});
+    { QPixmap page(map.size()); map.render(&page); } // Draws without trouble.
+    map.startRoute(); click(px(5, 5)); map.setDebugView(true); // God Mode takes no orders.
+    CHECK(routes.size() == 4 && map.tool() == MapTool::Select);
+    map.setDebugView(false);
+    map.panBy(-100.0 / 800.0, 0.0); // Where the next check expects the ship.
 
     // God Mode is read-only.
     map.setDebugView(true);

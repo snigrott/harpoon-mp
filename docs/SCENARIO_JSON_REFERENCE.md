@@ -93,9 +93,13 @@ Units start with the default loadout from their database record. A unit may stat
 ([GR-038](../rules/GR-038-doctrine-and-scenario-tools.md)), `missions`
 ([GR-044](../rules/GR-044-missions-and-inheritance.md)), `rules_of_engagement` and
 `relations` ([GR-029](../rules/GR-029-doctrine.md)). A unit may have a `mission`, its own
-`rules_of_engagement`, and a `route` of up to 8 points with `x_nm` and `y_nm`. Instead of a
-route it may `follow` other units of its side, and `computer` hands it to the computer
-([GR-045](../rules/GR-045-follow-and-computer-command.md)).
+`rules_of_engagement`, and a `route` of up to 16 points with `x_nm` and `y_nm`.
+A point may add what the unit does there: `speed_kts`, `elevation_m` (negative is depth),
+`radar` and `sonar` (`active`, `passive`, `intermittent`, or `follow` for what its mission or
+side says) and `hold_min`. `"route_repeat": true` starts the route again after its last point
+([GR-034](../rules/GR-034-time-and-routes.md)).
+Instead of a route it may `follow` other units of its side, and `computer` hands it to the
+computer ([GR-045](../rules/GR-045-follow-and-computer-command.md)).
 
 The scenario editor (**Game > Scenario Editor**) writes all of these. Scenarios may be in
 any folder up to three levels below the project; the player's own are in `scenarios/user/`.
