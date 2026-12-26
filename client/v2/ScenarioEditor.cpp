@@ -760,7 +760,6 @@ void ScenarioEditor::refreshUnit() {
         choose(loadout_, unit->value("loadout", std::string("default")).c_str());
         elevation_->setMaximum(domain == PlatformDomain::Air ? 20000.0 : 3500.0);
         elevation_->setValue(std::abs(ScenarioDocument::elevation(*unit, domain)));
-        const bool submarine = domain == PlatformDomain::Subsurface;
         const QString mission = text_of(*unit, "mission");
         unitMission_->clear();
         unitMission_->addItem("None: its side's own doctrine", QString());
@@ -768,7 +767,7 @@ void ScenarioEditor::refreshUnit() {
         choose(unitMission_, mission);
         guarded([&] {
             Doctrine rules;
-            const uint32_t own = document_->unit_rules(*unit, submarine, rules);
+            const uint32_t own = document_->unit_rules(*unit, rules);
             for (auto [box, field] : {std::pair{radar_, DoctrineField::Radar}, std::pair{sonar_, DoctrineField::Sonar}}) {
                 box->setItemText(0, QString("Follow: %1").arg(QString::fromStdString(game_doctrine::text(field, rules[field])).toLower()));
                 box->setCurrentIndex(own & doctrine_bit(field) ? rules[field] + 1 : 0);
@@ -1029,10 +1028,9 @@ void ScenarioEditor::editUnitRules() {
         guarded([&] {
             auto* now = document_->unit(selected_);
             Doctrine values;
-            const bool submarine = ScenarioDocument::domain(*now, catalog_->platforms) == PlatformDomain::Subsurface;
-            const uint32_t own = document_->unit_rules(*now, submarine, values);
+            const uint32_t own = document_->unit_rules(*now, values);
             const auto above = document_->above(*now);
-            panel->displayUnit(values, own, above.orders, QString::fromStdString(above.mission), submarine);
+            panel->displayUnit(values, own, above.orders, QString::fromStdString(above.mission));
         });
     };
     refresh();

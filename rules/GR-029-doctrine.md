@@ -40,7 +40,7 @@ first, then the closest.
 | Missile defense: Hold, Defensive, Free | `self_defense` | Defensive |
 | Automatic chaff | `auto_chaff` | On |
 | Automatic point defense | `auto_point_defense` | On |
-| Radar on when attacked | `radar_when_attacked` | On (Off until 2026-12-25) |
+| Radar on when attacked | `radar_when_attacked` | On |
 | Return fire | `return_fire` | On |
 | Evade when attacked | `evade` | On |
 | Chaff kept back | `chaff_reserve` | 1 |
@@ -55,11 +55,11 @@ first, then the closest.
   Precise allows that much, Moderate three times as much.
 - **Radar on when attacked:** all radars come on when the unit is hit or shelled, or a
   VAMPIRE is within 30 nm or on its own ESM. This happens once for each attack, so
-  the player can order silence again. An attack is over after five quiet minutes.
+  the player can order silence again. An attack is over after five quiet minutes; the radars then go back to the EMCON the unit follows.
 - **Return fire:** once a unit is under attack, as above or because it hears a torpedo
-  within 8 nm or on its own sonar, all ships and aircraft of its side treat Hold as
+  within 8 nm or on its own sonar, every unit of its side with this setting, submarines and drones included, treats Hold as
   Tight. They fire only at contacts known to be HOSTILE, until five quiet minutes have
-  passed. A submarine joins in only when it is itself attacked or hears the torpedo.
+  passed. To keep a submarine out of it, switch this off for the submarine or its mission.
 - **Clear shot:** automatic missiles and torpedoes are not fired while a friendly, neutral
   or unknown ship could be within 5 nm of the target when they arrive, except on Free.
   The estimate allows for both ships moving.
@@ -98,6 +98,5 @@ opponent can use the same settings and knowledge as a player.
 ## Limitations
 
 - Tolerances and distances are provisional game values.
-- CMO's middle level between side and unit, the mission, is missing.
 - Not modelled: separate settings for each weapon type.
 - Point defense still reacts to any missile within 4 nm that is aimed at the ship.

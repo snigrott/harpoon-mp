@@ -42,7 +42,9 @@
       "rules_of_engagement": {
         "weapons_air": "tight",
         "weapons_surface": "tight",
-        "weapons_subsurface": "tight"
+        "weapons_subsurface": "tight",
+        "radar": "passive",
+        "sonar": "passive"
       },
       "relations": {
         "RED": "hostile",
@@ -70,7 +72,9 @@
         "weapons_air": "tight",
         "weapons_surface": "tight",
         "weapons_subsurface": "tight",
-        "rounds_surface": 4
+        "rounds_surface": 4,
+        "radar": "passive",
+        "sonar": "passive"
       },
       "relations": {
         "BLUE": "hostile",
@@ -79,7 +83,10 @@
     },
     {
       "id": "NEUTRAL",
-      "name": "Neutral"
+      "name": "Neutral",
+      "rules_of_engagement": {
+        "radar": "active"
+      }
     }
   ],
   "units": [
@@ -95,10 +102,6 @@
       "navigation": {
         "heading_deg": 125,
         "speed_kts": 14
-      },
-      "emcon": {
-        "radar": "passive",
-        "sonar": "passive"
       }
     },
     {
@@ -113,10 +116,6 @@
       "navigation": {
         "heading_deg": 125,
         "speed_kts": 14
-      },
-      "emcon": {
-        "radar": "passive",
-        "sonar": "passive"
       }
     },
     {
@@ -132,9 +131,8 @@
         "heading_deg": 125,
         "speed_kts": 14
       },
-      "emcon": {
-        "radar": "active",
-        "sonar": "passive"
+      "rules_of_engagement": {
+        "radar": "active"
       }
     },
     {
@@ -150,9 +148,8 @@
         "heading_deg": 125,
         "speed_kts": 13
       },
-      "emcon": {
-        "radar": "active",
-        "sonar": "passive"
+      "rules_of_engagement": {
+        "radar": "active"
       }
     },
     {
@@ -168,12 +165,11 @@
         "heading_deg": 125,
         "speed_kts": 90
       },
-      "emcon": {
-        "radar": "active",
-        "sonar": "passive"
-      },
       "operating_domain": "AIR",
-      "altitude_m": 300
+      "altitude_m": 300,
+      "rules_of_engagement": {
+        "radar": "active"
+      }
     },
     {
       "unit_id": 6,
@@ -187,10 +183,6 @@
       "navigation": {
         "heading_deg": 240,
         "speed_kts": 16
-      },
-      "emcon": {
-        "radar": "passive",
-        "sonar": "passive"
       }
     },
     {
@@ -205,10 +197,6 @@
       "navigation": {
         "heading_deg": 240,
         "speed_kts": 16
-      },
-      "emcon": {
-        "radar": "passive",
-        "sonar": "passive"
       }
     },
     {
@@ -224,10 +212,6 @@
         "heading_deg": 300,
         "speed_kts": 8
       },
-      "emcon": {
-        "radar": "passive",
-        "sonar": "passive"
-      },
       "operating_domain": "SUBMERGED"
     },
     {
@@ -242,10 +226,6 @@
       "navigation": {
         "heading_deg": 10,
         "speed_kts": 14
-      },
-      "emcon": {
-        "radar": "active",
-        "sonar": "passive"
       },
       "route": [
         {

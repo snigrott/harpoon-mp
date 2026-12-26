@@ -4,6 +4,7 @@
 #include "game_esm.hpp"
 #include "game_sensor_environment.hpp"
 #include "game_unmanned.hpp"
+#include <optional>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -42,6 +43,7 @@ struct RadarSensorRuntime {
     // Per-physical-radar EMCON; otherwise inherit platform default.
     EmconMode operating_mode = EmconMode::Active;
     bool mode_overridden = false;
+    std::optional<EmconMode> own_mode_before_alarm; // Set one by one before an attack switched it on.
     double emcon_period_sec = 60.0;
     double emcon_duration_sec = 30.0;
     double emcon_elapsed_sec = 0.0;

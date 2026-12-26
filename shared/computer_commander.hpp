@@ -29,7 +29,6 @@ public:
     // handed_over_only: a player commands the side and has given it some units (GR-045).
     std::vector<CommandPacket> think(const SnapshotPacket& picture, bool handed_over_only = false) {
         if (!look(picture)) return {};
-        side_ = picture.side_doctrine;
 
         for (const TrackState* c : contacts_) note(*c);
         investigated_.clear();
@@ -60,7 +59,6 @@ public:
                 continue;
             }
             if (!surviving) steer(*unit, memory);
-            if (!unit->is_aircraft) set_radars(*unit, memory);
             pace_fire(*unit, memory);
         }
         return std::move(orders_);
@@ -115,16 +113,13 @@ public:
     std::vector<RoutePacket> take_routes() { return std::exchange(routes_, {}); }
     std::vector<std::string> take_notices() { return std::exchange(notices_, {}); }
 
-    // Leaves the units' weapon control as it was, for the player who takes over.
+    // Releases fire that was held back, for the player who takes over.
     std::vector<CommandPacket> hand_over(const SnapshotPacket& picture) {
         orders_.clear();
         for (size_t i = 0; i < picture.track_count; ++i) {
             const auto& t = picture.tracks[i];
             const auto found = units_.find(t.id);
-            if (t.solution != ContactSolution::Exact || found == units_.end() || !found->second.holding) continue;
-            CommandPacket order = doctrine_order(&t);
-            release(order, found->second);
-            orders_.push_back(order);
+            if (t.solution == ContactSolution::Exact && found != units_.end() && found->second.holding) hold_fire(t, false);
         }
         units_.clear(); evidence_.clear(); next_think_sec_ = 0.0;
         return std::move(orders_);
@@ -135,7 +130,6 @@ private:
         double home_x = 0.0, home_y = 0.0, home_course = 0.0, home_speed = 0.0;
         double cruise_elevation = 0.0;
         double evade_until = -1.0, evade_course = 0.0;
-        double alert_until = -1.0;
         double withdraw_until = -1.0, withdraw_course = -1.0;
         int last_dp = -1;
         bool dodging = false, evading = false, withdrew = false;  // Used while protecting a player's ship.
@@ -153,10 +147,6 @@ private:
         bool arrived = false; // Has been where doctrine sends it.
         unsigned leg = 0; // Counts the points of its beat that it has reached.
         Strategy orders;  // As last seen, without the rules of engagement.
-        EmconMode radar = EmconMode::Passive; // What its orders say, mission and side included.
-        uint32_t doctrine_own = 0;
-        Doctrine doctrine;
-        std::map<uint32_t, EmconMode> radars; // As the scenario or the last player left them.
     };
 
     // What has been noticed about a contact that nobody has identified. This only
@@ -176,8 +166,6 @@ private:
     static constexpr double TORPEDO_ALARM_NM = 8.0;
     static constexpr double EVADE_SEC = 180.0;
     static constexpr double ALERT_SEC = 300.0;
-    static constexpr double RADAR_ON_NM = 25.0;          // Enemy ship this close: silence no longer pays.
-    static constexpr double MISSILE_ALARM_NM = 40.0;
     static constexpr double UNKNOWN_STANDOFF_NM = 17.0;  // Ships wait here while an aircraft takes a look.
     static constexpr double LEG_SEC = 600.0;             // Time on each leg while keeping a distance.
     static constexpr double SCOUT_STANDOFF_NM = 30.0;
@@ -199,7 +187,6 @@ private:
     double now_ = 0.0, next_think_sec_ = 0.0;
     bool has_scout_ = false; // Somebody on the same mission who can take a look first.
     uint8_t mission_ = 0;
-    Doctrine side_;
     Strategy task_; // Of the unit being commanded at the moment.
     std::map<uint64_t, Unit> units_;
     std::map<uint64_t, Evidence> evidence_;
@@ -209,16 +196,9 @@ private:
     std::vector<std::string> notices_;
     std::vector<RoutePacket> routes_;
 
-    // The player has taken this unit back: leave its weapon control as it was.
+    // The player has taken this unit back. The server releases its fire.
     void give_back(const TrackState& unit) {
-        const auto found = units_.find(unit.id);
-        if (found == units_.end()) return;
-        if (found->second.holding) {
-            CommandPacket order = doctrine_order(&unit);
-            release(order, found->second);
-            orders_.push_back(order);
-        }
-        units_.erase(found);
+        units_.erase(unit.id);
         ordered_speed_.erase(unit.id);
     }
 
@@ -242,9 +222,6 @@ private:
         Strategy plain = task_;
         plain.rules = {}; plain.rules_set = 0;
         if (!(plain == memory.orders)) { memory.orders = plain; memory.leg = 0; memory.arrived = false; } // New orders: start afresh.
-        // Its radars follow new orders too.
-        const auto radar = static_cast<EmconMode>(unit.doctrine[DoctrineField::Radar]);
-        if (radar != memory.radar) { memory.radar = radar; for (auto& [sensor, mode] : memory.radars) mode = radar; }
         has_scout_ = std::any_of(own_.begin(), own_.end(), [&](const TrackState* t) { return t->is_aircraft && t->mission == mission_; });
     }
 
@@ -354,10 +331,6 @@ private:
         memory.home_course = memory.search_bearing = unit.heading_deg;
         memory.home_speed = unit.speed_kts;
         memory.cruise_elevation = unit.ordered_elevation_m;
-        memory.doctrine = unit.doctrine; memory.doctrine_own = unit.doctrine_own;
-        memory.radar = static_cast<EmconMode>(unit.doctrine[DoctrineField::Radar]);
-        for (size_t i = 0; i < unit.sensor_count; ++i)
-            if (unit.sensors[i].family == SensorFamily::Radar) memory.radars[unit.sensors[i].sensor_id] = unit.sensors[i].mode;
     }
 
     // Orders
@@ -372,10 +345,10 @@ private:
         }
         return order;
     }
-    static CommandPacket doctrine_order(const TrackState* unit) {
-        CommandPacket order = blank(unit);
-        order.doctrine_scope = unit ? DoctrineScope::Unit : DoctrineScope::Side;
-        return order;
+    void hold_fire(const TrackState& unit, bool hold) {
+        CommandPacket order = blank(&unit);
+        order.fire_hold = hold ? SwitchOrder::On : SwitchOrder::Off;
+        orders_.push_back(order);
     }
     void go(const TrackState& unit, double course, double speed, std::optional<double> elevation = {}) {
         if (unit.bridge_out) return; // Nobody there to carry it out.
@@ -406,18 +379,13 @@ private:
         return last != ordered_speed_.end() && std::abs(last->second - speed) <= 1.0;
     }
 
-    // The rule of engagement against ships, whatever this commander has set since.
-    WeaponControlStatus allowed(const Unit& memory) const {
-        const auto field = DoctrineField::WeaponsSurface;
-        return static_cast<WeaponControlStatus>(memory.doctrine_own & doctrine_bit(field) ? memory.doctrine[field]
-            : game_doctrine::inherited(field, task_, side_, false));
+    // Weapon control and range of the unit, whoever set them: itself, its mission or its side.
+    static WeaponControlStatus allowed(const TrackState& unit, bool submarine = false) {
+        return static_cast<WeaponControlStatus>(unit.doctrine[submarine ? DoctrineField::WeaponsSubsurface : DoctrineField::WeaponsSurface]);
     }
-    static void release(CommandPacket& order, const Unit& memory) {
-        const auto field = DoctrineField::WeaponsSurface;
-        if (memory.doctrine_own & doctrine_bit(field)) {
-            order.doctrine_set |= doctrine_bit(field);
-            order.doctrine[field] = memory.doctrine[field];
-        } else order.doctrine_reset |= doctrine_bit(field);
+    // Part of a weapon's range from which to attack: no more than the rules allow.
+    static double share(const TrackState& unit, double wanted, bool submarine = false) {
+        return std::min(wanted, unit.doctrine[submarine ? DoctrineField::RangeSubsurface : DoctrineField::RangeSurface] / 100.0 * 0.95);
     }
 
     // Homing weapons take what they find. Is anybody else near the target, or
@@ -442,11 +410,10 @@ private:
     }
 
     // Fire a salvo, then wait for its result before spending another. Only holds
-    // back fire that doctrine allows. On Hold nothing is fired except in return.
+    // back fire that the rules allow, and leaves the rules as they are. On Hold nothing is fired except in return.
     void pace_fire(const TrackState& unit, Unit& memory) {
-        const auto control = allowed(memory);
+        const auto control = allowed(unit);
         if (unit.is_aircraft || control == WeaponControlStatus::Hold) return;
-        CommandPacket order = doctrine_order(&unit);
         int fired = 0; double slowest = 0.0;
         const WeaponState* missile = nullptr; const WeaponState* longest = nullptr;
         for (size_t i = 0; i < unit.weapon_count; ++i) {
@@ -482,10 +449,7 @@ private:
         const bool hold = !close && (memory.waiting || fouled || too_far || !target);
         if (hold != memory.holding) {
             memory.holding = hold;
-            if (hold) {
-                order.doctrine_set |= doctrine_bit(DoctrineField::WeaponsSurface);
-                order.doctrine[DoctrineField::WeaponsSurface] = static_cast<uint8_t>(WeaponControlStatus::Hold);
-            } else release(order, memory);
+            hold_fire(unit, hold);
         }
         // Automatic fire goes to the nearest enemy. When that one is shielded by
         // somebody else, order a salvo at one that is not.
@@ -497,30 +461,6 @@ private:
                 shot.fire_missile = 1; shot.weapon_slot = missile->weapon_id; shot.target_contact_handle = other->id;
                 for (int n = 0; n < std::min<int>(unit.doctrine[DoctrineField::RoundsSurface], missile->ammo); ++n) orders_.push_back(shot);
             }
-        if (order.doctrine_set || order.doctrine_reset) orders_.push_back(order);
-    }
-
-    // Radars stay as they were until the enemy is close or shooting.
-    void set_radars(const TrackState& unit, Unit& memory) {
-        if (unit.is_submarine || unit.radar_damaged) return;
-        const bool alarm = std::any_of(contacts_.begin(), contacts_.end(), [&](const TrackState* c) {
-            if (c->solution_age_sec > 30.0f || c->affiliation != ContactAffiliation::Hostile || !plotted(*c)) return false;
-            return distance(unit, *c) <= (fast(*c) ? MISSILE_ALARM_NM : RADAR_ON_NM) && c->platform_domain != PlatformDomain::Subsurface;
-        });
-        if (alarm) memory.alert_until = now_ + ALERT_SEC;
-        for (size_t i = 0; i < unit.sensor_count; ++i) {
-            const auto& sensor = unit.sensors[i];
-            const auto normal = memory.radars.find(sensor.sensor_id);
-            if (sensor.family != SensorFamily::Radar || !sensor.controllable || normal == memory.radars.end()) continue;
-            const EmconMode wanted = now_ < memory.alert_until ? EmconMode::Active : normal->second;
-            if (sensor.mode == wanted) continue;
-            CommandPacket order = orders_.empty() || orders_.back().controlled_id != unit.id || orders_.back().doctrine_scope != DoctrineScope::None
-                ? blank(&unit) : orders_.back(); // Keep the course just ordered.
-            order.set_sensor_emcon = 1; order.sensor_family = SensorFamily::Radar;
-            order.sensor_id = sensor.sensor_id; order.sensor_emcon = wanted;
-            order.set_elevation = 0;
-            orders_.push_back(order);
-        }
     }
 
     // Movement
@@ -529,7 +469,7 @@ private:
         memory.arrived = memory.arrived || game_strategy::outside_nm(task_, unit.x_nm, unit.y_nm) <= 0.0;
         travelling_ = style().travel_first && !memory.arrived;
         scouting_ = travelling_ && unit.is_aircraft;
-        may_look_ = style().look_on_hold || allowed(memory) != WeaponControlStatus::Hold;
+        may_look_ = style().look_on_hold || allowed(unit) != WeaponControlStatus::Hold;
         if (unit.is_aircraft) return fly(unit, memory);
         if (unit.is_submarine) return stalk(unit, memory);
         sail(unit, memory);
@@ -663,14 +603,16 @@ private:
 
     // GR-036: the nearest course on which something can fire at a target in range.
     double unmask(const TrackState& unit, const Unit& memory, const TrackState& target, double course) const {
-        if (memory.waiting || memory.holding || allowed(memory) == WeaponControlStatus::Hold) return course;
+        const bool submerged = target.platform_domain == PlatformDomain::Subsurface;
+        if ((!submerged && (memory.waiting || memory.holding)) || allowed(unit, submerged) == WeaponControlStatus::Hold) return course;
         const double relative = turn(course, bearing(unit, target)), range = distance(unit, target);
         double best = 360.0;
         for (size_t i = 0; i < unit.weapon_count; ++i) {
             const auto& w = unit.weapons[i];
-            const double share = w.weapon_type == 4 ? TORPEDO_SHOT : w.weapon_type == 2 ? 1.0 : unit.doctrine[DoctrineField::RangeSurface] / 100.0;
+            const double part = w.weapon_type == 4 ? share(unit, TORPEDO_SHOT, submerged) : w.weapon_type == 2 ? 1.0
+                : unit.doctrine[submerged ? DoctrineField::RangeSubsurface : DoctrineField::RangeSurface] / 100.0;
             if (!(w.weapon_type == 4 || w.weapon_type == 2 || (w.weapon_type == 1 && w.weapon_id <= 1)) ||
-                w.ammo == 0 || range > w.reach_nm * share || !(w.arc & game_firing_arcs::ALL)) continue;
+                w.ammo == 0 || range > w.reach_nm * part || !(w.arc & game_firing_arcs::ALL)) continue;
             const double needed = game_firing_arcs::turn_to_bear(w.arc, relative);
             if (std::abs(needed) < std::abs(best)) best = needed;
         }
@@ -751,9 +693,9 @@ private:
             // Fight from missile range. Without missiles, or on Hold, keep away:
             // guns are for an enemy that has stopped.
             const bool shadow = style().enemy == EnemyAction::Shadow;
-            const bool attack = !shadow && allowed(memory) != WeaponControlStatus::Hold;
+            const bool attack = !shadow && allowed(unit) != WeaponControlStatus::Hold;
             const bool stopped = enemy->motion_known && enemy->speed_kts < 3.0f;
-            const double wanted = style().keep_nm > 0.0f ? style().keep_nm : shadow ? SHADOW_NM : attack && unit.weapon_range_nm > 0.0f ? std::min<double>(unit.weapon_range_nm * 0.7, SHIP_STANDOFF_NM)
+            const double wanted = style().keep_nm > 0.0f ? style().keep_nm : shadow ? SHADOW_NM : attack && unit.weapon_range_nm > 0.0f ? std::min<double>(unit.weapon_range_nm * share(unit, 0.7), SHIP_STANDOFF_NM)
                 : attack && stopped ? unit.gun_range_nm * 0.7 : SHIP_STANDOFF_NM;
             const double speed = 25.0;
             if (!attack && !shadow && distance(unit, *enemy) > SHIP_STANDOFF_NM * 1.1) return patrol(unit, memory, cruise);
@@ -796,7 +738,7 @@ private:
         if (reach <= 0.0) return false; // It keeps listening on its station.
         const TrackState* boat = nearest(unit, [&](const TrackState& c) { return c.platform_domain == PlatformDomain::Subsurface && fair_game(unit, c); });
         if (!boat) return cross_bearing(unit, 12.0); // Slow enough to go on hearing it.
-        const double speed = style().enemy == EnemyAction::Attack ? 15.0 : 12.0, wanted = style().keep_nm > 0.0f ? style().keep_nm : style().enemy == EnemyAction::Attack ? reach * 0.6 : SHADOW_NM;
+        const double speed = style().enemy == EnemyAction::Attack ? 15.0 : 12.0, wanted = style().keep_nm > 0.0f ? style().keep_nm : style().enemy == EnemyAction::Attack && allowed(unit, true) != WeaponControlStatus::Hold ? reach * share(unit, 0.6, true) : SHADOW_NM;
         go(unit, unmask(unit, memory, *boat, course_to_range(unit, *boat, wanted, speed)), speed);
         return true;
     }
@@ -822,7 +764,9 @@ private:
             double reach = 0.0;
             for (size_t i = 0; i < unit.weapon_count; ++i)
                 if (unit.weapons[i].weapon_type != 2 && unit.weapons[i].ammo > 0) reach = std::max<double>(reach, unit.weapons[i].reach_nm);
-            const double wanted = style().keep_nm > 0.0f ? style().keep_nm : style().enemy == EnemyAction::Shadow || allowed(memory) == WeaponControlStatus::Hold ? SHADOW_NM : std::clamp(reach * 0.35, 3.0, SUBMARINE_STANDOFF_NM);
+            const bool boat = target->platform_domain == PlatformDomain::Subsurface;
+            const double wanted = style().keep_nm > 0.0f ? style().keep_nm : style().enemy == EnemyAction::Shadow || allowed(unit, boat) == WeaponControlStatus::Hold ? SHADOW_NM
+                : std::min(std::clamp(reach * 0.35, 3.0, SUBMARINE_STANDOFF_NM), reach * share(unit, 1.0, boat));
             const double speed = quiet(distance(unit, *target) > 2.0 * wanted ? 12.0 : 7.0);
             return go(unit, unmask(unit, memory, *target, course_to_range(unit, *target, wanted, speed)), speed, depth);
         }
@@ -837,7 +781,7 @@ private:
         // A torpedo attack needs a low pass over the submarine.
         if (std::any_of(unit.weapons, unit.weapons + unit.weapon_count, [](const WeaponState& w) { return w.weapon_type == 4 && w.ammo > 0; }))
             if (const TrackState* boat = nearest(unit, [&](const TrackState& c) {
-                    return style().enemy == EnemyAction::Attack && c.platform_domain == PlatformDomain::Subsurface && fair_game(unit, c) && c.solution_age_sec < 120.0f; });
+                    return style().enemy == EnemyAction::Attack && allowed(unit, true) != WeaponControlStatus::Hold && c.platform_domain == PlatformDomain::Subsurface && fair_game(unit, c) && c.solution_age_sec < 120.0f; });
                 boat && distance(unit, *boat) < 40.0)
                 return go(unit, bearing(unit, *boat), speed, distance(unit, *boat) < 5.0 ? 60.0 : memory.cruise_elevation);
         // Look at whatever nobody has identified yet, one aircraft for each.

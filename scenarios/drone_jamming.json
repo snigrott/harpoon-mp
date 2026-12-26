@@ -24,7 +24,14 @@
         "RED": "hostile",
         "NEUTRAL": "neutral"
       },
-      "satellite_links": 1
+      "satellite_links": 1,
+      "rules_of_engagement": {
+        "weapons_air": "hold",
+        "weapons_surface": "hold",
+        "weapons_subsurface": "hold",
+        "radar": "passive",
+        "sonar": "passive"
+      }
     },
     {
       "id": "RED",
@@ -32,11 +39,20 @@
       "rules_of_engagement": {
         "weapons_air": "tight",
         "weapons_surface": "tight",
-        "weapons_subsurface": "tight"
+        "weapons_subsurface": "tight",
+        "radar": "passive",
+        "sonar": "passive"
       },
       "relations": {
         "BLUE": "hostile",
         "NEUTRAL": "neutral"
+      }
+    },
+    {
+      "id": "NEUTRAL",
+      "name": "Neutral",
+      "rules_of_engagement": {
+        "radar": "active"
       }
     }
   ],
@@ -53,10 +69,6 @@
       "navigation": {
         "heading_deg": 0,
         "speed_kts": 10
-      },
-      "emcon": {
-        "radar": "passive",
-        "sonar": "passive"
       }
     },
     {
@@ -71,10 +83,6 @@
       "navigation": {
         "heading_deg": 0,
         "speed_kts": 80
-      },
-      "emcon": {
-        "radar": "passive",
-        "sonar": "passive"
       },
       "operating_domain": "AIR",
       "altitude_m": 1000,
@@ -92,10 +100,6 @@
       "navigation": {
         "heading_deg": 90,
         "speed_kts": 80
-      },
-      "emcon": {
-        "radar": "passive",
-        "sonar": "passive"
       },
       "operating_domain": "AIR",
       "altitude_m": 1000,
@@ -128,10 +132,6 @@
         "heading_deg": 270,
         "speed_kts": 80
       },
-      "emcon": {
-        "radar": "passive",
-        "sonar": "passive"
-      },
       "operating_domain": "AIR",
       "altitude_m": 1000,
       "controller_id": 1,
@@ -163,10 +163,6 @@
         "heading_deg": 0,
         "speed_kts": 80
       },
-      "emcon": {
-        "radar": "passive",
-        "sonar": "passive"
-      },
       "operating_domain": "AIR",
       "altitude_m": 1000,
       "controller_id": 1,
@@ -194,10 +190,6 @@
         "heading_deg": 60,
         "speed_kts": 300
       },
-      "emcon": {
-        "radar": "active",
-        "sonar": "passive"
-      },
       "operating_domain": "AIR",
       "altitude_m": 15000,
       "route": [
@@ -213,7 +205,10 @@
           "x_nm": -60,
           "y_nm": 60
         }
-      ]
+      ],
+      "rules_of_engagement": {
+        "radar": "active"
+      }
     },
     {
       "unit_id": 7,
@@ -227,10 +222,6 @@
       "navigation": {
         "heading_deg": 200,
         "speed_kts": 15
-      },
-      "emcon": {
-        "radar": "passive",
-        "sonar": "passive"
       },
       "link_jammer": {
         "reach_ratio": 0.5,
@@ -250,10 +241,6 @@
       "navigation": {
         "heading_deg": 120,
         "speed_kts": 13
-      },
-      "emcon": {
-        "radar": "active",
-        "sonar": "passive"
       }
     },
     {
@@ -268,10 +255,6 @@
       "navigation": {
         "heading_deg": 270,
         "speed_kts": 16
-      },
-      "emcon": {
-        "radar": "active",
-        "sonar": "passive"
       }
     }
   ]

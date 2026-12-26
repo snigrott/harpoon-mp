@@ -320,6 +320,6 @@ void OrdersWindow::update(const SnapshotPacket& picture, bool canCommand) {
         if (t.solution != ContactSolution::Exact || t.id != id) continue;
         QString mission;
         for (const auto& m : picture.missions) if (m.id == t.mission) mission = QString::fromUtf8(m.name);
-        rules_->displayUnit(t.doctrine, t.doctrine_own, picture.orders_of(t.mission), mission, t.is_submarine);
+        rules_->displayUnit(t.doctrine, t.doctrine_own, picture.orders_of(t.mission), mission);
     }
 }

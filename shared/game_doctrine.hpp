@@ -77,29 +77,26 @@ Json written(DoctrineField field, uint8_t value) {
 }
 
 // GR-044. Where a value comes from: the nearest level that sets it. Each setting is
-// looked up on its own.
-enum class Level : uint8_t { Unit, Mission, Side, Submarine };
+// looked up on its own, and the same way for every ship, submarine, aircraft and drone.
+enum class Level : uint8_t { Unit, Mission, Side };
 inline constexpr uint32_t ALL_FIELDS = (1u << DOCTRINE_FIELDS) - 1;
 inline constexpr uint32_t EMCON_FIELDS = doctrine_bit(DoctrineField::Radar) | doctrine_bit(DoctrineField::Sonar);
-inline Level level_of(DoctrineField field, uint32_t own, const Strategy& mission, bool submarine) {
+inline Level level_of(DoctrineField field, uint32_t own, const Strategy& mission) {
     const uint32_t bit = doctrine_bit(field);
     if (own & bit) return Level::Unit;
-    // A submarine gives itself away by transmitting, so nobody orders that in passing.
-    if (submarine && (bit & EMCON_FIELDS)) return Level::Submarine;
     return mission.rules_set & bit ? Level::Mission : Level::Side;
 }
-inline uint8_t inherited(DoctrineField field, const Strategy& mission, const Doctrine& side, bool submarine) {
-    const Level level = level_of(field, 0, mission, submarine);
-    return level == Level::Submarine ? static_cast<uint8_t>(EmconMode::Passive) : level == Level::Mission ? mission.rules[field] : side[field];
+inline uint8_t inherited(DoctrineField field, const Strategy& mission, const Doctrine& side) {
+    return level_of(field, 0, mission) == Level::Mission ? mission.rules[field] : side[field];
 }
-inline void inherit(Doctrine& unit, uint32_t own_fields, const Strategy& mission, const Doctrine& side, bool submarine) {
+inline void inherit(Doctrine& unit, uint32_t own_fields, const Strategy& mission, const Doctrine& side) {
     for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
-        if (!(own_fields & (1u << i))) unit.value[i] = inherited(static_cast<DoctrineField>(i), mission, side, submarine);
+        if (!(own_fields & (1u << i))) unit.value[i] = inherited(static_cast<DoctrineField>(i), mission, side);
 }
 // What a mission's units have unless they set something themselves.
 inline Doctrine of_mission(const Strategy& mission, const Doctrine& side) {
     Doctrine d = side;
-    inherit(d, 0, mission, side, false);
+    inherit(d, 0, mission, side);
     return d;
 }
 // Settings that do not count are kept at their default, so that equal orders compare equal.
