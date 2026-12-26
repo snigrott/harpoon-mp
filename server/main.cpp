@@ -1,5 +1,6 @@
 #include "sim_core.hpp"
 #include "computer_players.hpp"
+#include "game_clock.hpp"
 #include "snapshot_diagnostics.hpp"
 #include "database_maintenance.hpp"
 #include "range_presentation.hpp"
@@ -632,6 +633,8 @@ int main(int argc, char** argv) {
     auto last_tick_time = std::chrono::steady_clock::now();
     double next_contact_lineage_report_sec = 15.0;
     ComputerPlayers computer_players(computer);
+    GameClock game_clock;
+    int shown_rate = 1;
     std::map<std::pair<Side, uint32_t>, std::string> reported_progress;
 
     while (true) {
@@ -691,6 +694,18 @@ int main(int argc, char** argv) {
                             log_line("[DEBUG] " + client_label(it->second) +
                                      (it->second.debug_truth ? " TRUTH VIEW ON" : " TRUTH VIEW OFF"));
                         }
+                    } else if (type == PacketType::TimeRate && event.packet->dataLength == sizeof(TimeRatePacket)) {
+                        TimeRatePacket request{};
+                        std::memcpy(&request, event.packet->data, sizeof(request));
+                        const auto it = clients.find(event.peer);
+                        if (it != clients.end() && it->second.joined && request.protocol_version == NETWORK_PROTOCOL_VERSION)
+                            game_clock.request(it->second.side, request.rate);
+                    } else if (type == PacketType::Route && event.packet->dataLength == sizeof(RoutePacket)) {
+                        RoutePacket route{};
+                        std::memcpy(&route, event.packet->data, sizeof(route));
+                        const auto it = clients.find(event.peer);
+                        if (it != clients.end() && it->second.joined && !it->second.debug_truth)
+                            sim.order_route(it->second.side, route);
                     } else if (type == PacketType::CommandOrder && event.packet->dataLength == sizeof(CommandPacket)) {
                         CommandPacket command{};
                         std::memcpy(&command, event.packet->data, sizeof(command));
@@ -722,8 +737,23 @@ int main(int argc, char** argv) {
         std::array<int, 3> players{};
         for (const auto& [peer, client] : clients)
             if (client.joined) ++players[static_cast<size_t>(client.side)];
-        computer_players.update(sim, players);
-        sim.tick(dt_sec);
+        // GR-034: faster time means more steps of the usual size, not larger ones.
+        const int time_rate = game_clock.rate(players);
+        if (time_rate != shown_rate) {
+            shown_rate = time_rate;
+            log_line("TIME: now " + std::to_string(time_rate) + "x", sim.sim_time);
+        }
+        const double game_sec = dt_sec * time_rate;
+        const int steps = std::max(1, static_cast<int>(std::ceil(game_sec / GameClock::STEP_SEC - 1e-9)));
+        for (int step = 0; step < steps; ++step) {
+            computer_players.update(sim, players);
+            sim.tick(game_sec / steps);
+        }
+        for (const Side side : {Side::Neutral, Side::Blue, Side::Red}) {
+            if (players[static_cast<size_t>(side)] == 0) continue;
+            if (const auto reason = game_clock.watch(side, sim.build_snapshot(side)))
+                sim.queue_side_event(side, "TIME: back to real time: " + *reason);
+        }
 
         if (sim.sim_time + 1e-9 >= next_contact_lineage_report_sec) {
             for (const auto& lineage : sim.contact_lineage_diagnostics())
@@ -768,6 +798,8 @@ int main(int argc, char** argv) {
 
             set_crash_checkpoint(CrashCheckpoint::SnapshotBuild);
             SnapshotPacket snap = sim.build_snapshot(client.side);
+            snap.time_rate = static_cast<uint8_t>(shown_rate);
+            snap.time_rate_wanted = static_cast<uint8_t>(game_clock.wanted(client.side));
             if (!snapshot_matches_viewer(snap, client.side)) {
                 log_line("[NET] Suppressed wrongly scoped snapshot for " + client_label(client));
                 continue;

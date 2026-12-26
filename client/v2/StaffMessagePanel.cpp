@@ -20,6 +20,7 @@ Style style_for(staff::AlertKind kind) {
         case staff::AlertKind::OwnDamage: return {"#ff4b4b", 30};
         case staff::AlertKind::WeaponResult: return {"#50dc80", 15};
         case staff::AlertKind::OrderRejected: return {"#d29922", 10};
+        case staff::AlertKind::Notice:
         case staff::AlertKind::NewContact: break;
     }
     return {"#ffe267", 15};

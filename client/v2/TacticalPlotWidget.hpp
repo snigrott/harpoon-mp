@@ -70,6 +70,7 @@ signals:
     void contactSelected(uint64_t id);
     void contactActivated(uint64_t id); // Double-clicked.
     void coursePlotted(double worldXNm, double worldYNm);
+    void waypointPlotted(double worldXNm, double worldYNm);
     void toolChanged(MapTool tool);
     void followChanged(uint64_t id);
     void contextMenuRequested(uint64_t id, const QPoint& globalPosition);

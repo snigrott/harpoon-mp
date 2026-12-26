@@ -136,6 +136,8 @@ struct Entity {
     // GR-033. Without an order the unit keeps its course and speed.
     std::optional<double> ordered_heading_deg, ordered_speed_kts;
     bool astern = false; // speed_kts is never negative.
+    std::vector<std::pair<double, double>> route; // GR-034: points still ahead.
+    uint8_t routes_finished = 0;
     HelmMode helm = HelmMode::Standard;
     int rudder = 0;
     bool merchant_hull = false, controllable_pitch = false;
@@ -745,6 +747,52 @@ public:
         if (!e.handles_as_ship()) return e.max_speed_kts;
         return std::min(e.max_speed_kts,
             game_ship_handling::sea_limit_kts(e.hull(), e.is_submarine, e.submerged(), sea_state));
+    }
+
+    // GR-034: true when the route was accepted.
+    bool order_route(Side side, const RoutePacket& order) {
+        Entity* unit = order.protocol_version == NETWORK_PROTOCOL_VERSION && order.count <= MAX_ROUTE_POINTS &&
+            order.append <= 1 ? find_by_id(order.controlled_id) : nullptr;
+        if (!unit || !unit->alive || unit->is_missile || unit->side != side) return false;
+        for (size_t i = 0; i < order.count; ++i)
+            if (!std::isfinite(order.x_nm[i]) || !std::isfinite(order.y_nm[i]) ||
+                std::hypot(order.x_nm[i], order.y_nm[i]) > 10000.0) return false;
+        if (unit->damage.bridge_out) {
+            log_event("HELM REJECTED: [%s] %s bridge is out of action", side_str(side), unit->name);
+            return false;
+        }
+        if (unit->route.size() * order.append + order.count > MAX_ROUTE_POINTS) {
+            log_event("HELM REJECTED: [%s] %s route is full", side_str(side), unit->name);
+            return false;
+        }
+        if (!order.append) unit->route.clear();
+        for (size_t i = 0; i < order.count; ++i) unit->route.emplace_back(order.x_nm[i], order.y_nm[i]);
+        return true;
+    }
+
+    // Steers for the next point. A ship needs room to turn, so it counts as there
+    // once it is within its turning radius, or has the point abeam near by.
+    void follow_route(Entity& e, double dt_sec) {
+        while (!e.route.empty()) {
+            const double dx = e.route.front().first - e.x_nm, dy = e.route.front().second - e.y_nm;
+            const double range = std::hypot(dx, dy), step = e.speed_kts * dt_sec / 3600.0;
+            double radius = 0.0;
+            if (e.handles_as_ship())
+                radius = units::m_to_nm(game_ship_handling::turning(e.hull(), e.submerged(), e.helm == HelmMode::Hard).advance_yd *
+                    game_ship_handling::YARD_M * 4.0 / 3.14159265358979323846);
+            const double course = std::fmod(std::atan2(dx, dy) / game_esm::rad + 360.0, 360.0);
+            const bool abeam = range < 2.5 * radius &&
+                std::abs(game_ship_handling::turn_between(e.heading_deg, course)) > 60.0;
+            if (range > std::max({0.05, radius, step * 1.5}) && !abeam) {
+                if (e.handles_as_ship()) e.ordered_heading_deg = course;
+                else e.heading_deg = course;
+                return;
+            }
+            e.route.erase(e.route.begin());
+            if (!e.route.empty()) continue;
+            ++e.routes_finished;
+            tell_damage(e, "HELM", "end of the route, holding course");
+        }
     }
 
     // GR-033: the helm answers over time.
@@ -3381,7 +3429,7 @@ private:
             cmd.deploy_chaff > 1 || cmd.fire_gun > 1 || cmd.set_contact_affiliation > 1 ||
             static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
             static_cast<unsigned>(cmd.doctrine_scope) > 2 ||
-            cmd.set_elevation > 1 || static_cast<unsigned>(cmd.mast_order) > 2 ||
+            cmd.set_elevation > 1 || cmd.new_course > 1 || static_cast<unsigned>(cmd.mast_order) > 2 ||
             (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
         if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
         Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
@@ -3471,18 +3519,24 @@ private:
                       side_str(side), ship->name, emcon_mode_name(mode));
         }
 
+        // On a route the course changes by itself; an older one must not bring it back.
+        CommandPacket steering = cmd;
+        if (!ship->route.empty() && !cmd.new_course)
+            steering.target_heading_deg = static_cast<float>(ship->ordered_heading_deg.value_or(ship->heading_deg));
+        const CommandPacket& orders = steering;
         if (ship->damage.bridge_out &&
-            (static_cast<float>(ship->ordered_heading_deg.value_or(ship->heading_deg)) != cmd.target_heading_deg ||
+            (static_cast<float>(ship->ordered_heading_deg.value_or(ship->heading_deg)) != orders.target_heading_deg ||
              static_cast<float>(ship->ordered_speed_kts.value_or(ship->speed_kts)) != cmd.target_speed_kts ||
              (cmd.helm != HelmMode::Preserve && cmd.helm != ship->helm) || cmd.set_elevation)) {
             log_event("HELM REJECTED: [%s] %s bridge is out of action", side_str(side), ship->name);
             return ship;
         }
+        if (cmd.new_course) ship->route.clear();
         if (ship->handles_as_ship()) {
-            apply_helm_order(*ship, cmd);
+            apply_helm_order(*ship, orders);
         } else {
-            if (!ship->damage.rudder_jammed) ship->heading_deg = cmd.target_heading_deg;
-            else if (ship->heading_deg != cmd.target_heading_deg)
+            if (!ship->damage.rudder_jammed) ship->heading_deg = orders.target_heading_deg;
+            else if (ship->heading_deg != orders.target_heading_deg)
                 log_event("HELM REJECTED: [%s] %s rudder is jammed", side_str(side), ship->name);
             ship->speed_kts = std::fmin(std::fmax(0.0, cmd.target_speed_kts), ship->max_speed_kts);
         }
@@ -3815,6 +3869,7 @@ public:
             if (!e.alive || e.is_missile) continue;
             // Transitional boundary: ordinary platform movement executes in SI
             // while the existing flat-map state and packet fields remain legacy.
+            follow_route(e, dt_sec);
             if (e.handles_as_ship()) handle_ship(e, dt_sec);
             const double made_good = e.speed_kts * (e.steers_evasively() ? game_ship_handling::EVASIVE_ADVANCE : 1.0);
             const auto next = units::advance_planar(
@@ -4205,6 +4260,12 @@ private:
                     t.sea_limited = t.speed_limit_kts < static_cast<float>(e.max_speed_kts) ? 1 : 0;
                     t.astern = e.astern ? 1 : 0;
                     t.helm = e.helm;
+                    t.routes_finished = e.routes_finished;
+                    for (const auto& [x, y] : e.route) {
+                        if (t.route_count == MAX_ROUTE_POINTS) break;
+                        t.route_x_nm[t.route_count] = static_cast<float>(x);
+                        t.route_y_nm[t.route_count++] = static_cast<float>(y);
+                    }
                 }
                 t.missile_estimated_impact_sec = -1.0f;
                 if (friendly && !e.is_missile && e.vertical.domain != OperatingDomain::Air) {

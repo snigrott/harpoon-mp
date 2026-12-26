@@ -883,6 +883,11 @@ void TacticalPlotWidget::mousePressEvent(QMouseEvent* e) {
             const uint64_t onto = hitTest(e->position());
             const auto position = onto && onto != controlledId_ ? trackPosition(onto) : std::nullopt;
             const QPointF world = position ? *position : screenToWorld(e->position());
+            if (e->modifiers() & Qt::ShiftModifier) { // More points may follow.
+                emit waypointPlotted(world.x(), world.y());
+                e->accept();
+                return;
+            }
             setTool(MapTool::Select);
             emit coursePlotted(world.x(), world.y());
             e->accept();
@@ -1165,13 +1170,37 @@ void TacticalPlotWidget::drawToolLine(QPainter& p, const QPointF& fromNm, const 
 
 void TacticalPlotWidget::drawTools(QPainter& p) {
     p.save();
+    QPointF routeEnd;
+    bool onRoute = false;
+    for (size_t i = 0; i < snapshot_.track_count; ++i) {
+        const auto& unit = snapshot_.tracks[i];
+        if (unit.solution != ContactSolution::Exact || unit.route_count == 0 || debugView_) continue;
+        const auto start = trackPosition(unit.id);
+        if (!start) continue;
+        const bool commanded = unit.id == controlledId_;
+        QPolygonF line;
+        line << worldToScreen(static_cast<float>(start->x()), static_cast<float>(start->y()));
+        for (size_t leg = 0; leg < unit.route_count; ++leg) line << worldToScreen(unit.route_x_nm[leg], unit.route_y_nm[leg]);
+        QColor ink = ToolInk;
+        ink.setAlpha(commanded ? 220 : 90);
+        p.setPen(QPen(ink, 1.3, Qt::DotLine));
+        p.setBrush(Qt::NoBrush);
+        p.drawPolyline(line);
+        for (qsizetype point = 1; point < line.size(); ++point) p.drawEllipse(line[point], 3.5, 3.5);
+        if (commanded) {
+            onRoute = true;
+            routeEnd = QPointF(unit.route_x_nm[unit.route_count - 1], unit.route_y_nm[unit.route_count - 1]);
+        }
+    }
     const auto describe = [](const QPointF& from, const QPointF& to) {
         const auto line = staff::range_bearing(from.x(), from.y(), to.x(), to.y());
         return QString("%1°   %2 nm").arg(staff::orderable_course(line.bearing_deg), 5, 'f', 1, QChar('0'))
             .arg(line.range_nm, 0, 'f', 1);
     };
     if ((tool_ == MapTool::PlotCourse || leftDrag_ == LeftDrag::Plotting) && controlledId_) {
-        const auto from = trackPosition(controlledId_);
+        auto from = trackPosition(controlledId_);
+        // With Shift the next point continues the route.
+        if (from && onRoute && tool_ == MapTool::PlotCourse && (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier)) from = routeEnd;
         if (from) {
             const uint64_t onto = hitTest(cursor_);
             const auto snapped = onto && onto != controlledId_ ? trackPosition(onto) : std::nullopt;
