@@ -5,6 +5,7 @@
 #include <QElapsedTimer>
 
 #include "protocol.hpp"
+#include "game_clock.hpp"
 #include "version_info.hpp"
 #include "display_history.hpp"
 #include "snapshot_diagnostics.hpp"
@@ -30,6 +31,7 @@ class QLabel;
 class QDoubleSpinBox;
 class QComboBox;
 class QCheckBox;
+class QActionGroup;
 class QPushButton;
 class QTableWidget;
 class QAction;
@@ -93,6 +95,11 @@ private:
     int mapScheme_{-1}; // A MapColorScheme, or -1 to follow the theme.
     QElapsedTimer lastOrder_;
     void beginPlotCourse();
+    void addWaypoint(double xNm, double yNm);
+    void clearRoute();
+    void requestTimeRate(int rate);
+    void stepTimeRate(int direction);
+    bool sendPacket(const void* data, size_t size, const char* failure);
     void orderCourseTo(double xNm, double yNm);
     void askCourse();
     void askSpeed();
@@ -158,6 +165,7 @@ private:
     QAction* followAction_{nullptr};
     QDoubleSpinBox* heading_{nullptr};
     QDoubleSpinBox* speed_{nullptr};
+    QComboBox* helm_{nullptr};
     // GR-018: a positive depth or altitude in metres, whichever applies.
     QDoubleSpinBox* elevation_{nullptr};
     QComboBox* elevationPreset_{nullptr};
@@ -168,6 +176,9 @@ private:
     double elevationUnitsPerMetre_{1.0}; // Aircraft altitude is shown in feet (GR-009).
     std::optional<float> pendingElevation_;
     MastOrder pendingMast_{MastOrder::Preserve};
+    HelmMode pendingHelm_{HelmMode::Preserve};
+    bool pendingCourse_{false};
+    QActionGroup* timeRates_{nullptr};
     void configureElevation(const TrackState& own);
     void refreshElevation(const TrackState* own);
     QComboBox* emcon_{nullptr};

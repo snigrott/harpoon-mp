@@ -6083,7 +6083,7 @@ int main() {
             sim.apply_hull_damage(perry, 17, "test");
             check(perry.max_speed_kts == perry.base_max_speed_kts); // 35 lost.
             sim.apply_hull_damage(perry, 1, "test");
-            check(perry.max_speed_kts == perry.base_max_speed_kts * 0.75 && perry.speed_kts == perry.max_speed_kts);
+            check(perry.max_speed_kts == perry.base_max_speed_kts * 0.75);
             sim.apply_hull_damage(perry, 71, "test"); // 107 lost, 36 left: just over a quarter.
             check(!perry.massive_damage() && harpoon_limit() != WeaponLimit::Damaged);
             sim.apply_hull_damage(perry, 1, "test");
@@ -6095,7 +6095,7 @@ int main() {
             sim.fire_gun_salvo(perry, victor, gun, 1.0, true);
             check(gun.quantity == rounds);
             sim.apply_hull_damage(perry, 21, "test"); // 129 lost: stopped.
-            check(perry.max_speed_kts == 0.0 && perry.speed_kts == 0.0 && perry.alive);
+            check(perry.max_speed_kts == 0.0 && perry.alive);
             sim.apply_hull_damage(perry, 500, "test");
             check(perry.dp == 0 && !perry.alive);
             // A submarine this badly damaged comes up and stays up.
@@ -6279,9 +6279,129 @@ int main() {
             check(value(perry, DoctrineField::WeaponsSurface) == 0);
             CommandPacket turn{}; turn.controlled_id = perry.id; turn.target_heading_deg = 45.0f; turn.target_speed_kts = 5.0f;
             sim.queue_command(side, turn); sim.tick(0.1);
-            check(perry.heading_deg == 45.0 && value(perry, DoctrineField::WeaponsSurface) == 0); // Steering changes no rules.
+            check(perry.ordered_heading_deg == 45.0 && value(perry, DoctrineField::WeaponsSurface) == 0); // Steering changes no rules.
             const auto snapshot = sim.build_snapshot(side), other = sim.build_snapshot(sim.entities[1].side);
             check(snapshot.side_doctrine[DoctrineField::WeaponsSurface] == 1 && other.side_doctrine[DoctrineField::WeaponsSurface] == 0);
+        }
+        { // GR-033: the rulebook's three-minute steps, as smooth motion.
+            namespace handling = game_ship_handling;
+            const auto near = [](double a, double b, double by) { return std::abs(a - b) <= by; };
+            const auto go = [](handling::Motion m, const handling::Hull& hull, const handling::Helm& helm, double seconds) {
+                for (double t = 0.0; t < seconds - 1e-9; t += 0.1) handling::advance(m, hull, helm, 0.1);
+                return m;
+            };
+            const handling::Hull frigate{2, false, false, 32.0}, tanker{0, true, false, 15.0};
+            const auto helm = [](double course, double speed) {
+                handling::Helm h; h.course_deg = course; h.speed_kts = speed; h.limit_kts = 32.0; return h; };
+            check(near(go({}, frigate, helm(0, 32), 180).speed_kts, 12.0, 0.01));
+            check(near(go({0, 25}, frigate, helm(0, 32), 180).speed_kts, 31.0, 0.01));
+            check(near(go({0, 30}, frigate, helm(0, 0), 180).speed_kts, 15.0, 0.01));
+            check(near(go({}, tanker, helm(0, 15), 180).speed_kts, 4.0, 0.01));
+            auto crash = helm(0, 30); crash.crash_stop = true;
+            check(near(go({0, 30}, frigate, crash, 180).speed_kts, 0.0, 0.01));
+            auto drift = helm(0, 30); drift.coasting = true;
+            check(near(go({0, 30}, frigate, drift, 180).speed_kts, 22.5, 0.01));
+            const auto back = go({0, 5}, frigate, helm(0, -16), 240); // One minute to stop, three gathering sternway.
+            check(near(back.speed_kts, -6.0, 0.05) && back.heading_deg == 0.0);
+            // One advance, 300 yards, brings the bow round by 45 degrees; the shorter way.
+            const double advance_sec = 300 * 0.9144 / units::knots_to_mps(32.0);
+            const auto turned = go({0, 32}, frigate, helm(270, 32), advance_sec);
+            check(near(turned.heading_deg, 315.0, 1.5) && turned.rudder == -1 && near(turned.speed_kts, 31.2, 0.25));
+            const auto tight = [&] { auto h = helm(90, 32); h.hard = true; return go({0, 32}, frigate, h, advance_sec); }();
+            check(tight.heading_deg > 62.0 && tight.speed_kts < turned.speed_kts);
+            check(go({0, 32}, frigate, helm(90, 32), 120).heading_deg == 90.0);
+            check(go({0, 0}, frigate, helm(90, 0), 600).heading_deg == 0.0); // No steerage without way.
+            auto circle = helm(0, 32); circle.jammed = true;
+            const auto circling = go({0, 32, 1}, frigate, circle, 1800);
+            check(circling.speed_kts > 12.0 && circling.speed_kts < 26.0);
+            // Heavy weather. A submarine on the surface counts one class larger.
+            check(handling::sea_limit_kts(frigate, false, false, 4) == 32.0 && handling::sea_limit_kts(frigate, false, false, 5) == 24.0);
+            check(handling::sea_limit_kts(frigate, true, false, 5) == 32.0 && handling::sea_limit_kts(frigate, true, true, 9) == 32.0);
+            check(handling::sea_limit_kts(frigate, false, false, 9) == handling::HEAVE_TO_KTS);
+
+            // Where a ship's data sheet is published, the class tables give the same figures.
+            int published = 0;
+            for (const auto& file : std::filesystem::directory_iterator(std::string(HARPOON_SOURCE_DIR) + "/database/ships")) {
+                if (file.path().extension() != ".json") continue;
+                std::ifstream in(file.path()); const auto record = nlohmann::json::parse(in);
+                if (!record.contains("harpoon_v") || !record["harpoon_v"].contains("maneuver")) continue;
+                const auto& m = record["harpoon_v"]["maneuver"]; const auto& body = record["characteristics"];
+                const auto tonnes = [&](const char* key) { return body.contains(key) && body[key].is_number() ? body[key].get<double>() : 0.0; };
+                const handling::Hull hull{game_visual::size_class(game_visual::size_displacement_t(tonnes("displacement_standard_t"), tonnes("displacement_full_t"), 0.0, false)),
+                    false, body["propulsion"].value("controllable_pitch", false), record["game_attributes"]["max_speed_kts"].get<double>()};
+                const auto table = handling::speed_change(hull);
+                check(table.low == m["acceleration_kts"]["to_75_percent"] && table.high == m["acceleration_kts"]["above_75_percent"] && table.braking == m["deceleration_kts"]);
+                for (const bool hard : {false, true}) {
+                    const auto& turn = m[hard ? "hard_turn" : "standard_turn"]; const auto ours = handling::turning(hull, false, hard);
+                    check(ours.advance_yd == turn["advance_yd"] && ours.speed_loss_kts == turn["speed_loss_kts"]);
+                }
+                ++published;
+            }
+            check(published == 4);
+        }
+        { // GR-033: orders, limits and side effects in a game.
+            Simulation sim;
+            setup(sim, 1769, 593, 8.0);
+            Entity& perry = sim.entities[0];
+            Entity& target = sim.entities[1];
+            const Side side = perry.side;
+            perry.heading_deg = 0.0; perry.speed_kts = 20.0;
+            const Entity fresh = perry;
+            const auto order = [&](float course, float speed, HelmMode mode = HelmMode::Preserve) {
+                CommandPacket cmd{}; cmd.controlled_id = perry.id; cmd.target_heading_deg = course; cmd.target_speed_kts = speed; cmd.helm = mode;
+                sim.queue_command(side, cmd); sim.tick(0.1);
+            };
+            const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
+            const auto shown = [&](Side viewer) { const auto view = sim.build_snapshot(viewer);
+                for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].solution == ContactSolution::Exact && view.tracks[i].id == perry.id) return view.tracks[i];
+                return TrackState{}; };
+            check(perry.controllable_pitch && !perry.merchant_hull);
+            run(30); check(perry.speed_kts == 20.0 && perry.heading_deg == 0.0); // No order: carries on.
+            order(90.0f, 60.0f);
+            check(perry.heading_deg > 0.0 && perry.heading_deg < 1.0 && perry.speed_kts < 20.1);
+            check(shown(side).ordered_heading_deg == 90.0f && shown(side).ordered_speed_kts == static_cast<float>(perry.base_max_speed_kts));
+            run(420); check(perry.heading_deg == 90.0 && perry.speed_kts == perry.base_max_speed_kts);
+            // Other sides are told nothing about orders.
+            const auto other = sim.build_snapshot(target.side);
+            for (size_t i = 0; i < other.track_count; ++i)
+                if (other.tracks[i].solution != ContactSolution::Exact) check(other.tracks[i].ordered_heading_deg == 0.0f && other.tracks[i].ordered_speed_kts == 0.0f && other.tracks[i].speed_limit_kts == 0.0f);
+
+            // Damage takes the way off gradually, and repair brings it back.
+            perry.damage.power_out = true; perry.damage.power_out_until_sec = sim.sim_time + 60.0; Simulation::update_speed_limit(perry);
+            run(30); check(perry.speed_kts > 20.0 && perry.speed_kts < perry.base_max_speed_kts);
+            run(600); check(perry.speed_kts == perry.base_max_speed_kts);
+
+            // Astern: half speed at most, and the ship moves backwards.
+            perry = fresh; perry.sonars.clear();
+            order(0.0f, -60.0f); run(900);
+            check(perry.astern && perry.speed_kts == perry.base_max_speed_kts / 2 && shown(side).astern && perry.heading_deg == 0.0);
+            const double y = perry.y_nm; run(10); check(perry.y_nm < y);
+
+            // Evasive steering costs a quarter of the distance and needs 20 knots.
+            perry = fresh; order(0.0f, 25.0f, HelmMode::Evasive); run(300);
+            const double from = perry.y_nm; run(360);
+            check(perry.steers_evasively() && std::abs(perry.y_nm - from - 25.0 * 0.1 * 0.75) < 0.01);
+            perry.speed_kts = 19.0; check(!perry.steers_evasively());
+
+            // Crash stop: twice as quick, heard, and over when the ship lies still.
+            perry = fresh; order(0.0f, 20.0f, HelmMode::CrashStop); run(1);
+            check(perry.acoustic_cavitating); run(120);
+            check(perry.speed_kts == 0.0 && perry.helm == HelmMode::Standard && perry.ordered_speed_kts == 0.0);
+
+            // Hard rudder jams about once in twenty turns, then the ship circles until it is freed.
+            int jams = 0;
+            for (int i = 0; i < 600; ++i) {
+                perry = fresh; order(i % 2 ? 90.0f : 270.0f, 20.0f, HelmMode::Hard);
+                if (!perry.damage.rudder_jammed) continue;
+                if (++jams > 1) continue;
+                run(170); check(perry.heading_deg != 90.0 && perry.heading_deg != 270.0 && perry.rudder != 0);
+                run(20000); check(!perry.damage.rudder_jammed && perry.rudder == 0);
+            }
+            check(jams > 10 && jams < 60);
+
+            // Rough weather, shown to the player.
+            perry = fresh; sim.sea_state = 6; order(0.0f, 29.0f); run(600);
+            check(perry.speed_kts == perry.base_max_speed_kts / 2 && shown(side).sea_limited);
         }
         { // GR-029: automatic fire obeys labels, even against a neutral ship.
             Simulation sim;
@@ -6550,15 +6670,15 @@ int main() {
             perry.damage.bridge_out = true; perry.damage.bridge_out_until_sec = sim.sim_time + 100.0;
             helm(90.0f, 5.0f); check(perry.heading_deg == 10.0 && perry.speed_kts == 10.0);
             perry.damage.bridge_out = false; perry.damage.rudder_jammed = true;
-            helm(90.0f, 5.0f); check(perry.heading_deg == 10.0 && perry.speed_kts == 5.0);
+            helm(90.0f, 5.0f); check(perry.heading_deg == 10.0 && perry.ordered_speed_kts == 5.0);
             perry.damage.rudder_jammed = false;
-            helm(90.0f, 5.0f); check(perry.heading_deg == 90.0);
+            helm(90.0f, 5.0f); check(perry.ordered_heading_deg == 90.0 && perry.rudder == 1);
 
             // Without power nothing works, and only the owner is told.
             perry.damage.power_out = perry.radar_damaged = true; perry.damage.power_out_until_sec = sim.sim_time + 50.0;
             perry.damage.fire_pct = 3.0;
             Simulation::update_speed_limit(perry);
-            check(perry.weapons_out() && perry.max_speed_kts == 0.0 && perry.speed_kts == 0.0);
+            check(perry.weapons_out() && perry.max_speed_kts == 0.0);
             const auto shown = [&](Side side) {
                 const auto snapshot = sim.build_snapshot(side);
                 for (size_t i = 0; i < snapshot.track_count; ++i)

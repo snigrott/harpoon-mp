@@ -44,6 +44,8 @@
     "propulsion": {
       "engine_id": 812,
       "name": "2x General Electric LM-2500 Gas Turbines (COGAG; CMO DB3000)",
+      "shaft_count": 1,
+      "controllable_pitch": true,
       "speed_bands": [
         {
           "throttle": "Creep",

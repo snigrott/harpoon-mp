@@ -1,0 +1,43 @@
+# GR-033 — Ship handling
+
+**Decision date:** December 26, 2026
+**Status:** Implemented; live acceptance pending
+**Branch:** `version-2.5`
+
+## Decision
+
+Ships and submarines take time to turn and to change speed. Harpoon V (3.1.1 to 3.1.6) gives steps for a three-minute turn. The game uses the same figures as rates, so a change takes as long as in the rulebook but happens smoothly. The code is in [game_ship_handling.hpp](../shared/game_ship_handling.hpp).
+
+| Rule | In real time |
+|---|---|
+| Acceleration and deceleration by size class | The three-minute figure divided by 180, in knots per second. Slower above 75% of top speed; half while turning; half when gathering way astern |
+| Advance before each 45° of turn | The ship sails an arc on which one advance turns it 45°. A size C ship at 32 knots turns at about 2.7° a second |
+| Speed lost for each 45° | Lost evenly through the turn. The figure applies at top speed and shrinks with speed, so a ship that keeps circling settles near half speed instead of stopping |
+| Astern | Surface ships only, up to half of top speed |
+| Sea state | Limits speed by size class. A surfaced submarine counts one class larger; a submerged one is not affected. "Heave to" is 4 knots |
+| No power | The ship coasts, at half the normal deceleration |
+
+Size comes from displacement ([GR-024](GR-024-ship-size-classes.md)). Ships with `cargo` use the merchant tables. `characteristics.propulsion.controllable_pitch` selects the faster column; when it is missing the slower one is used. No other data is needed. The derived values equal the published ones for all four ships whose data sheets are in the catalogue.
+
+## Orders
+
+An order gives a course, a speed (negative is astern) and optionally how to carry it out. It stays in effect: a ship slowed by a turn, by damage or by the sea returns to the ordered speed when it can. Before its first order a unit keeps its course and speed.
+
+- **Standard rudder** is the default. A submerged submarine then changes speed at half the rate, which keeps it quiet.
+- **Hard rudder** turns tighter and loses more speed. Each turn has a 5% chance of jamming the rudder. The ship then circles; every three minutes there is a 25% chance of freeing it. A submerged submarine also uses full power and cavitates while it speeds up.
+- **Evasive steering** needs 20 knots, size B or smaller, and a working bridge and rudder. The ship covers 75% of the distance. Guns above 65 mm hit it less often, and its own do too. It cannot fire torpedoes.
+- **Crash stop** doubles the deceleration, cavitates, and has a 5% chance of an engineering hit. It ends when the ship has stopped.
+
+A ship going astern may lose its towed or variable-depth sonar (50% every three minutes) and foul its propeller (10%).
+
+A rudder jammed by a hit stays where it was: a turning ship circles, others go straight. With disabled steering a ship turns at a third of the normal rate.
+
+The owner sees the ordered course and speed beside the present ones, and any limit set by the sea. Nothing about orders is sent to other sides.
+
+## Limitations
+
+- Aircraft still turn and change speed at once. So does a hull whose size is unknown.
+- Controllable pitch is recorded only where published. Elsewhere the slower column may be wrong.
+- Not modelled: waterjets, passenger liners as fast merchants, wind, the damage of ignoring heavy seas, and separate surfaced and submerged top speeds.
+- Evasive steering changes the game's own gunfire chance by the rulebook's steps: 5% each to half of the gun's range, 3% beyond. The other gunnery modifiers are not used yet.
+- Collisions and grounding are not modelled.

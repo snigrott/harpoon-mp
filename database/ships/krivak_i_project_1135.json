@@ -41,7 +41,7 @@
     "propulsion": {
       "name": "1x M-7K gas turbine + 2x M-62 gas turbines (COGAG)",
       "engine_count": 3,
-      "shaft_count": 1
+      "shaft_count": 2
     },
     "aircraft_facilities": [],
     "signatures": [

@@ -178,6 +178,15 @@ void MainWindow::buildInterface() {
     heading_->setRange(0.0, 359.9); heading_->setDecimals(1); heading_->setSuffix(" °");
     speed_ = new QDoubleSpinBox(statusGroup);
     speed_->setRange(0.0, 60.0); speed_->setDecimals(1); speed_->setSuffix(" kt");
+    speed_->setToolTip("Ordered speed. The ship takes minutes to reach it. Below zero is astern.");
+    helm_ = new QComboBox(statusGroup);
+    helm_->addItem("Standard rudder", static_cast<int>(HelmMode::Standard));
+    helm_->addItem("Hard rudder", static_cast<int>(HelmMode::Hard));
+    helm_->addItem("Evasive steering", static_cast<int>(HelmMode::Evasive));
+    helm_->addItem("Crash stop", static_cast<int>(HelmMode::CrashStop));
+    helm_->setToolTip("Hard rudder turns tighter but loses more speed and can jam. A submerged submarine also changes speed at full power, which is heard.\n"
+                      "Evasive steering spoils gunfire, needs 20 kt and costs a quarter of the distance.\n"
+                      "Crash stop reverses the engines: it stops in half the time, is heard, and can damage them.");
     emcon_ = new QComboBox(statusGroup);
     emcon_->addItems({"Active", "Passive", "Intermittent", "Mixed"});
     if (auto* model = qobject_cast<QStandardItemModel*>(emcon_->model()); model && model->item(3))
@@ -187,6 +196,7 @@ void MainWindow::buildInterface() {
     radarEmission_ = new QLabel("No controlled ship", statusGroup);
     statusForm->addRow("Course", heading_);
     statusForm->addRow("Speed", speed_);
+    statusForm->addRow("Helm", helm_);
     elevationPreset_ = new QComboBox(statusGroup);
     elevation_ = new QDoubleSpinBox(statusGroup);
     elevation_->setDecimals(0); elevation_->setSuffix(" m"); elevation_->setSingleStep(10);
@@ -403,6 +413,20 @@ void MainWindow::buildInterface() {
     };
 
     auto* gameMenu = menuBar()->addMenu("&Game");
+    auto* timeMenu = gameMenu->addMenu("Time");
+    timeRates_ = new QActionGroup(this);
+    for (const int rate : GameClock::RATES) {
+        QAction* action = timeMenu->addAction(rate == 1 ? QString("Real Time") : QString("%1x").arg(rate));
+        action->setCheckable(true);
+        action->setData(rate);
+        action->setChecked(rate == 1);
+        timeRates_->addAction(action);
+        connect(action, &QAction::triggered, this, [this, rate] { requestTimeRate(rate); });
+    }
+    timeMenu->addSeparator();
+    command(timeMenu, "Faster", {QKeySequence("]")}, [this] { stepTimeRate(1); });
+    command(timeMenu, "Slower", {QKeySequence("[")}, [this] { stepTimeRate(-1); });
+    gameMenu->addSeparator();
     QAction* exitAction = gameMenu->addAction("Exit");
     connect(exitAction, &QAction::triggered, this, &QWidget::close);
 
@@ -416,6 +440,7 @@ void MainWindow::buildInterface() {
     command(ordersMenu, "Plot Course on Map", {QKeySequence("F3"), QKeySequence("Ctrl+3")},
             [this] { beginPlotCourse(); });
     command(ordersMenu, "Set Course…", {QKeySequence("Shift+F3")}, [this] { askCourse(); });
+    command(ordersMenu, "Clear Route", {}, [this] { clearRoute(); });
     ordersMenu->addSeparator();
     command(ordersMenu, "Deploy Chaff", {}, [this] { deployChaff(); });
 
@@ -484,11 +509,12 @@ void MainWindow::buildInterface() {
         }
     });
     connect(plot_, &TacticalPlotWidget::toolChanged, this, [this](MapTool tool) {
-        toolLabel_->setText(tool == MapTool::PlotCourse ? "PLOT COURSE: click a destination, Esc to cancel"
+        toolLabel_->setText(tool == MapTool::PlotCourse ? "PLOT COURSE: click a destination, or Shift+click several for a route. Esc to finish"
             : tool == MapTool::Measure ? "MEASURE: click start and end, Esc to cancel" : QString());
         toolLabel_->setVisible(tool != MapTool::Select);
     });
     connect(plot_, &TacticalPlotWidget::coursePlotted, this, &MainWindow::orderCourseTo);
+    connect(plot_, &TacticalPlotWidget::waypointPlotted, this, &MainWindow::addWaypoint);
 
     auto* panelsMenu = new QMenu("&Panels", this);
     for (auto* group : {&lowerPanels_, &upperPanels_})
@@ -715,9 +741,13 @@ void MainWindow::buildInterface() {
     // Real-time control: every completed adjustment immediately sends the current
     // ship settings. Initial values are populated with signals blocked above.
     connect(heading_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-            [this](double) { if (syncedOrders_) sendCommand(); });
+            [this](double) { pendingCourse_ = true; if (syncedOrders_) sendCommand(); });
     connect(speed_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             [this](double) { if (syncedOrders_) sendCommand(); });
+    connect(helm_, qOverload<int>(&QComboBox::activated), this, [this](int) {
+        pendingHelm_ = static_cast<HelmMode>(helm_->currentData().toInt());
+        sendCommand();
+    });
     connect(elevation_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [this](double value) {
         if (!syncedOrders_ || !elevation_->isEnabled()) return;
         pendingElevation_ = static_cast<float>((elevationIsDepth_ ? -value : value) / elevationUnitsPerMetre_);
@@ -1142,9 +1172,10 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 const QSignalBlocker b1(heading_);
                 const QSignalBlocker b2(speed_);
                 const QSignalBlocker b3(emcon_);
-                heading_->setValue(t.heading_deg);
-                speed_->setMaximum(t.is_aircraft ? 1000.0 : 60.0);
-                speed_->setValue(t.speed_kts);
+                heading_->setValue(t.ordered_heading_deg);
+                speed_->setRange(t.is_aircraft || t.is_submarine ? 0.0 : -30.0, t.is_aircraft ? 1000.0 : 60.0);
+                speed_->setValue(t.ordered_speed_kts);
+                helm_->setEnabled(!t.is_aircraft);
                 configureElevation(t);
                 emcon_->setCurrentIndex(static_cast<int>(t.radar_emcon));
                 syncedOrders_ = true;
@@ -1153,12 +1184,18 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         }
     }
 
-    // A ship may be slower than ordered. Show its real speed once the order has
-    // had time to arrive, unless a new value is being typed.
-    if (controlled && syncedOrders_ && !speed_->hasFocus() && lastOrder_.isValid() && lastOrder_.elapsed() > 1500 &&
-        controlled->speed_kts < speed_->value() - 0.05) {
-        const QSignalBlocker blocker(speed_);
-        speed_->setValue(controlled->speed_kts);
+    // Show the orders the server is carrying out: it holds them to what the ship
+    // can do. Not until an order has had time to arrive, nor while one is typed.
+    if (controlled && syncedOrders_ && (!lastOrder_.isValid() || lastOrder_.elapsed() > 1500)) {
+        const auto follow = [](QDoubleSpinBox* box, double value) {
+            if (box->hasFocus() || std::abs(box->value() - value) < 0.05) return;
+            const QSignalBlocker blocker(box);
+            box->setValue(value);
+        };
+        follow(heading_, controlled->ordered_heading_deg);
+        follow(speed_, controlled->ordered_speed_kts);
+        if (!helm_->hasFocus() || controlled->helm == HelmMode::Standard)
+            helm_->setCurrentIndex(std::max(0, helm_->findData(static_cast<int>(controlled->helm))));
     }
     refreshElevation(controlled);
     refreshDoctrine(controlled);
@@ -1184,8 +1221,13 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     // Event history is delivered independently as ordered, reliable packets.
     // Snapshot.recent_event is legacy-only and intentionally ignored here.
     // A permanent label, so that it does not overwrite status messages.
-    timeLabel_->setText(QString("T+%1 s   |   %2 tracks")
-        .arg(snapshot_.sim_time_sec, 0, 'f', 1).arg(snapshot_.track_count)
+    for (QAction* action : timeRates_->actions())
+        if (action->data().toInt() == snapshot_.time_rate_wanted) action->setChecked(true);
+    const QString rate = snapshot_.time_rate_wanted > snapshot_.time_rate
+        ? QString("  %1x, waiting for the other side to agree to %2x").arg(snapshot_.time_rate).arg(snapshot_.time_rate_wanted)
+        : snapshot_.time_rate > 1 ? QString("  %1x").arg(snapshot_.time_rate) : QString();
+    timeLabel_->setText(QString("T+%1 s%2   |   %3 tracks")
+        .arg(snapshot_.sim_time_sec, 0, 'f', 1).arg(rate).arg(snapshot_.track_count)
         + (snapshot_.truncated() ? QString(" / %1 visible — snapshot limit reached").arg(snapshot_.total_visible_tracks) : QString()));
     shipLabel_->setText(controlled ? QString("%1   %2°   %3 kt   |  ").arg(QString::fromUtf8(controlled->label))
         .arg(controlled->heading_deg, 3, 'f', 0, QChar('0')).arg(controlled->speed_kts, 0, 'f', 0) : QString());
@@ -1207,8 +1249,16 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     unitType_->setText(QString("%1, %2 side").arg(own->is_submarine ? "Submarine" : own->is_aircraft ? "Aircraft" : "Surface ship",
         side_ == Side::Blue ? "Blue" : side_ == Side::Red ? "Red" : "Neutral") +
         (own->nationality[0] ? ", " + QString::fromUtf8(own->nationality) : QString{}));
-    const QString course = QString("%1°").arg(own->heading_deg, 3, 'f', 0, QChar('0'));
-    const QString speed = QString("%1 kt").arg(own->speed_kts, 0, 'f', own->speed_kts < 100.0f ? 1 : 0);
+    // The order follows an arrow while the ship is still answering it.
+    QString course = QString("%1°").arg(own->heading_deg, 3, 'f', 0, QChar('0'));
+    if (std::abs(std::remainder(own->ordered_heading_deg - own->heading_deg, 360.0f)) >= 0.5f)
+        course += QString(" → %1°").arg(own->ordered_heading_deg, 3, 'f', 0, QChar('0'));
+    const float moving = own->astern ? -own->speed_kts : own->speed_kts;
+    const float wanted = own->helm == HelmMode::CrashStop ? 0.0f
+        : std::clamp(own->ordered_speed_kts, -own->speed_limit_kts, own->speed_limit_kts);
+    QString speed = QString::number(moving, 'f', own->speed_kts < 100.0f ? 1 : 0);
+    if (std::abs(wanted - moving) >= 0.1f) speed += QString(" → %1").arg(wanted, 0, 'f', 0);
+    speed += " kt";
     unitCourse_->setText(course);
     unitSpeed_->setText(speed);
     unitHull_->setText(QString("%1 / %2").arg(own->dp).arg(own->max_dp));
@@ -1231,6 +1281,9 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     if (own->radar_damaged) warnings << "Radar damaged";
     if (own->sensors_lost) warnings << QString("%1 sensor%2 lost").arg(own->sensors_lost).arg(own->sensors_lost == 1 ? "" : "s");
     if (own->cavitating) warnings << "Cavitating";
+    if (own->sea_limited && std::abs(own->ordered_speed_kts) > own->speed_limit_kts + 0.5f)
+        warnings << QString("Rough sea: %1 kt at most").arg(own->speed_limit_kts, 0, 'f', 0);
+    if (own->route_count) warnings << QString("On a route, %1 point%2 to go").arg(own->route_count).arg(own->route_count == 1 ? "" : "s");
     unitWarning_->setText(warnings.join(", "));
     unitWarning_->setVisible(!warnings.isEmpty());
 
@@ -1254,6 +1307,8 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
                              SensorFamily sensorFamily, uint32_t sensorId, EmconMode sensorMode) {
     const auto elevation = std::exchange(pendingElevation_, std::nullopt);
     const auto mast = std::exchange(pendingMast_, MastOrder::Preserve);
+    const auto helm = std::exchange(pendingHelm_, HelmMode::Preserve);
+    const bool newCourse = std::exchange(pendingCourse_, false);
     if (debugView_) return;
     if (!connected_ || !peer_) {
         statusBar()->showMessage("No server connection — command not sent", 3000);
@@ -1267,6 +1322,8 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     command.set_elevation = elevation ? 1 : 0;
     command.target_elevation_m = elevation.value_or(0.0f);
     command.mast_order = mast;
+    command.helm = helm;
+    command.new_course = newCourse ? 1 : 0;
     command.target_contact_handle = targetHandle;
     command.emcon_order = emconOrder;
     command.sensor_family = sensorFamily; command.set_sensor_emcon = sensorFamily != SensorFamily::None;
@@ -1763,6 +1820,9 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         QAction* course = menu.addAction("Set Course Here");
         course->setEnabled(canCommand());
         connect(course, &QAction::triggered, this, [this, here] { orderCourseTo(here.x(), here.y()); });
+        QAction* waypoint = menu.addAction("Add Waypoint Here");
+        waypoint->setEnabled(canCommand());
+        connect(waypoint, &QAction::triggered, this, [this, here] { addWaypoint(here.x(), here.y()); });
         menu.addSeparator();
         connect(menu.addAction("Range / Bearing From Here"), &QAction::triggered, this,
                 [this, here] { plot_->startMeasurement(here); });
@@ -1782,6 +1842,9 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         QMenu* movement = menu.addMenu("Course and Speed");
         connect(movement->addAction("Plot Course on Map"), &QAction::triggered, this, [this] { beginPlotCourse(); });
         connect(movement->addAction("Set Course…"), &QAction::triggered, this, [this] { askCourse(); });
+        QAction* clear = movement->addAction("Clear Route");
+        clear->setEnabled(track->route_count > 0);
+        connect(clear, &QAction::triggered, this, [this] { clearRoute(); });
         connect(movement->addAction("Set Speed…"), &QAction::triggered, this, [this] { askSpeed(); });
         movement->addSeparator();
         addSpeedItems(movement);
@@ -1982,10 +2045,64 @@ void MainWindow::orderCourseTo(double xNm, double yNm) {
     }
     const double course = staff::orderable_course(
         staff::range_bearing(own->x_nm, own->y_nm, xNm, yNm).bearing_deg);
+    if (own->route_count > 0 && std::abs(heading_->value() - course) < 0.05) { // Ends the route even so.
+        pendingCourse_ = true;
+        sendCommand();
+    }
     heading_->setValue(course); // Sends the order when it changes.
     statusBar()->showMessage(QString("%1: course %2°%3").arg(QString::fromUtf8(own->label))
         .arg(course, 5, 'f', 1, QChar('0'))
         .arg(speed_->value() > 0.0 ? QString() : QStringLiteral(" — ship is stopped, press F2 to set speed")), 5000);
+}
+
+bool MainWindow::sendPacket(const void* data, size_t size, const char* failure) {
+    ENetPacket* packet = connected_ && peer_ ? enet_packet_create(data, size, ENET_PACKET_FLAG_RELIABLE) : nullptr;
+    if (!packet || enet_peer_send(peer_, 0, packet) != 0) {
+        if (packet) enet_packet_destroy(packet);
+        statusBar()->showMessage(failure, 3000);
+        return false;
+    }
+    enet_host_flush(client_);
+    return true;
+}
+
+void MainWindow::addWaypoint(double xNm, double yNm) {
+    const TrackState* own = canCommand() ? findTrack(controlledId_) : nullptr;
+    if (!own) {
+        statusBar()->showMessage("No ship under command", 3000);
+        return;
+    }
+    if (own->route_count >= MAX_ROUTE_POINTS) {
+        statusBar()->showMessage(QString("A route has at most %1 points").arg(MAX_ROUTE_POINTS), 3000);
+        return;
+    }
+    RoutePacket route{};
+    route.controlled_id = controlledId_;
+    route.append = 1;
+    route.count = 1;
+    route.x_nm[0] = static_cast<float>(xNm);
+    route.y_nm[0] = static_cast<float>(yNm);
+    if (sendPacket(&route, sizeof(route), "Waypoint not sent"))
+        statusBar()->showMessage(QString("%1: waypoint added").arg(QString::fromUtf8(own->label)), 3000);
+}
+
+void MainWindow::clearRoute() {
+    if (!canCommand()) return;
+    RoutePacket route{};
+    route.controlled_id = controlledId_;
+    if (sendPacket(&route, sizeof(route), "Order not sent")) statusBar()->showMessage("Route cleared, holding course", 3000);
+}
+
+void MainWindow::requestTimeRate(int rate) {
+    TimeRatePacket request{};
+    request.rate = static_cast<uint8_t>(rate);
+    sendPacket(&request, sizeof(request), "No server connection — time unchanged");
+}
+
+void MainWindow::stepTimeRate(int direction) {
+    const auto& rates = GameClock::RATES;
+    const auto now = std::find(rates.begin(), rates.end(), static_cast<int>(snapshot_.time_rate_wanted)) - rates.begin();
+    requestTimeRate(rates[static_cast<size_t>(std::clamp<std::ptrdiff_t>(now + direction, 0, rates.size() - 1))]);
 }
 
 void MainWindow::askCourse() {
@@ -2167,6 +2284,7 @@ void MainWindow::postAlert(const staff::Alert& alert) {
     using staff::AlertKind;
     const bool threat = alert.kind == AlertKind::IncomingMissile || alert.kind == AlertKind::OwnDamage;
     const bool wanted = threat ? staffOptions_.threats
+        : alert.kind == AlertKind::Notice ? true
         : alert.kind == AlertKind::NewContact ? staffOptions_.contacts
         : alert.kind == AlertKind::WeaponResult ? staffOptions_.weapons : staffOptions_.refused;
     if (!wanted || debugView_) return;
