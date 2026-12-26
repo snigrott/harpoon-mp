@@ -160,7 +160,7 @@ struct Entity {
     bool astern = false; // speed_kts is never negative.
     std::vector<std::pair<double, double>> route; // GR-034: points still ahead.
     uint8_t routes_finished = 0;
-    uint32_t ramming_id = 0; // GR-038: always steered by the side's own contact, never by the truth.
+    uint32_t ramming_id = 0; // GR-039: always steered by the side's own contact, never by the truth.
     uint32_t joined_id = 0;  // Stuck fast to this vessel after a bow collision.
     bool joined_as_striker = false;
     double backing_sec = 0.0;
@@ -864,7 +864,7 @@ public:
     }
     std::set<std::pair<uint32_t, uint32_t>> passing_close;
 
-    // GR-038: steers to meet the target where the side's contact says it will be.
+    // GR-039: steers to meet the target where the side's contact says it will be.
     void follow_ram(Entity& e) {
         if (!e.ramming_id) return;
         const SideContact* contact = contact_for(e.side, e.ramming_id);

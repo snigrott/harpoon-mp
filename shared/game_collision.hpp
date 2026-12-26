@@ -31,7 +31,7 @@ inline int modifiers(const Vessel& a, const Vessel& b, double visibility_pct) {
     return total;
 }
 
-// GR-038: one vessel means to hit the other (Harpoon V 3.3.1). The rammer
+// GR-039: one vessel means to hit the other (Harpoon V 3.3.1). The rammer
 // cannot try at all without a working bridge.
 inline constexpr double STOPPED_KTS = 0.5;
 inline constexpr double BREAK_FREE_SEC = 180.0; // Backing down this long pulls joined ships apart.

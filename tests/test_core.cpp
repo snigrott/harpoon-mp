@@ -6434,7 +6434,7 @@ int main() {
             one = first; two = second; one.x_nm = one.y_nm = two.x_nm = 0; two.y_nm = 0.2;
             sim.tick(0.5); check(sim.passing_close.empty()); // 400 yards is clear.
         }
-        { // GR-038: ramming on purpose, and ships that stay joined.
+        { // GR-039: ramming on purpose, and ships that stay joined.
             namespace crash = game_collision;
             // The rulebook's example: 30 knots against 20, whose bridge is out.
             crash::Vessel rammer{1, 30.0, 0.0, 0.0, 300.0}, target{2, 20.0, 90.0, 180.0, 160.0, false, true};

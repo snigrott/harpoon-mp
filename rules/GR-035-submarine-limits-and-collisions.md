@@ -26,7 +26,7 @@ Each owner learns that its ship collided, not with whom.
 
 ## Limitations
 
-- Ramming on purpose is in GR-038.
+- Ramming on purpose is in GR-039.
 - Two ships side by side count as glancing. Belt armor and reinforced bows are ignored.
 - Ships do not steer clear of each other by themselves.
 - Grounding is not modelled: the server has no coastline, and one depth holds for the whole scenario.

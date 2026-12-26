@@ -1,4 +1,4 @@
-# GR-038 — Ramming
+# GR-039 — Ramming
 
 **Decision date:** December 26, 2026
 **Status:** Implemented; live acceptance pending
