@@ -15,7 +15,8 @@
   "map": {"coordinate_system": "WGS84", "center_lat": 20.0, "center_lon": 135.0, "distance_unit": "nm"},
   "sides": [
     {"id": "BLUE", "name": "Blue", "relations": {"RED": "hostile", "NEUTRAL": "neutral"}},
-    {"id": "RED", "name": "Red", "relations": {"BLUE": "hostile", "NEUTRAL": "neutral"}}
+    {"id": "RED", "name": "Red", "relations": {"BLUE": "hostile", "NEUTRAL": "neutral"},
+     "doctrine": {"weapons_air": "tight", "weapons_surface": "tight", "weapons_subsurface": "tight"}}
   ],
   "units": [
     {"unit_id": 1, "ship_id": 999000089, "name": "Udaloy", "side": "BLUE", "position": {"x_nm": -4, "y_nm": -20}, "navigation": {"course_deg": 0, "heading_deg": 0, "speed_kts": 18}, "emcon": {"inherit": false, "radar": "active", "sonar": "passive", "oecm": "passive"}},
