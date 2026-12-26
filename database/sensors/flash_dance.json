@@ -1,0 +1,46 @@
+{
+  "sensor_id": 877,
+  "name": "Flash Dance [N-007 Zaslon]",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 877,
+    "url": "https://cmano-db.com/sensor/877/"
+  },
+  "description": "MiG-31 phased-array radar and fire control",
+  "notes": "Maximum range from the CMO record. Radar generation follows the decade it entered service (GR-018). Four targets at once, the published figure for the R-33. Scan interval and arc are estimates.",
+  "game_attributes": {
+    "max_range_nm": 170,
+    "active": true,
+    "passive": false,
+    "radar_generation": 4,
+    "arc_deg": 140,
+    "engagement_channels": 4
+  },
+  "source_parameters": {
+    "scan_interval_sec": 2,
+    "max_detection_range_nm": 170,
+    "capabilities": [
+      "air_search",
+      "3d",
+      "fire_control",
+      "weapon_director",
+      "air_tracking",
+      "radar_illumination"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
+    "model_version": "harpoon-mp-radar-v2",
+    "reference_size": "large",
+    "air_detection_range_nm": {
+      "large": 170.0,
+      "medium": 141.7,
+      "small": 101.0,
+      "very_small": 40.7,
+      "stealthy": 12.0
+    },
+    "notes": "Harpoon-MP calculation, not CMO values."
+  }
+}

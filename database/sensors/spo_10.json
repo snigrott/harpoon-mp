@@ -1,0 +1,26 @@
+{
+  "sensor_id": 2750,
+  "name": "SPO-10 Sirena-3M",
+  "category": "esm",
+  "source": {
+    "system": "CMO",
+    "original_id": 2750,
+    "url": "https://cmano-db.com/sensor/2750/"
+  },
+  "description": "Soviet radar warning receiver",
+  "notes": "Range from the CMO record. Second-generation bearing error and 5 s scan interval as for the comparable receivers in this catalogue (GR-020).",
+  "game_attributes": {
+    "max_range_nm": 120,
+    "active": false,
+    "passive": true,
+    "esm_generation": "standard",
+    "bearing_error_deg": 13
+  },
+  "source_parameters": {
+    "scan_interval_sec": 5,
+    "max_detection_range_nm": 120,
+    "capabilities": [
+      "radar_warning"
+    ]
+  }
+}

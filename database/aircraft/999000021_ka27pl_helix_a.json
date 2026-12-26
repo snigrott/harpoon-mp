@@ -9,7 +9,7 @@
     "original_id": null
   },
   "description": "Shipborne anti-submarine warfare helicopter; primary Soviet/Russian naval ASW helicopter from the early 1980s.",
-  "notes": "Bespoke Harpoon-MP catalogue identity. The old public CMO viewer exposed a 1982 Ka-27PL profile, but an exact current DB3000 aircraft ID was not verifiable; the internal ID therefore uses the reserved 999 namespace. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. MAD stays descriptive: the engine has no MAD model. 2026-12-25 rules audit: 7 m/s climb rate (GR-018). 2026-12-25 rules audit: 1 x AT-3 [UMGT-1 Orlan] fitted (the listed payloads have no records; NavWeaps gives AT-3 as a helicopter torpedo). The quantity is a representative game load. 2026-12-25 sonar review (GR-022): dipping sonar fitted; it works only from a hover. 2026-12-25 size review (GR-024): Small radar signature, estimated from the similar-sized SH-60B.",
+  "notes": "Bespoke Harpoon-MP catalogue identity. The old public CMO viewer exposed a 1982 Ka-27PL profile, but an exact current DB3000 aircraft ID was not verifiable; the internal ID therefore uses the reserved 999 namespace. 2026-12-25 data review: runtime radar/ESM fitted from sensor_fit. MAD stays descriptive: the engine has no MAD model. 2026-12-25 rules audit: 7 m/s climb rate (GR-018). 2026-12-25 rules audit: 1 x AT-3 [UMGT-1 Orlan] fitted (the listed payloads have no records; NavWeaps gives AT-3 as a helicopter torpedo). The quantity is a representative game load. 2026-12-25 sonar review (GR-022): dipping sonar fitted; it works only from a hover. 2026-12-25 size review (GR-024): Small radar signature, estimated from the similar-sized SH-60B. 2026-12-26 flight data (GR-049): cruise 205 km/h from Wikipedia (Kamov Ka-27); the maneuver rating is an estimate.",
   "characteristics": {
     "crew": 3,
     "length_m": 11.3,
@@ -32,7 +32,24 @@
     "agility": 1,
     "radar_signature": "small",
     "role": "anti_submarine_warfare",
-    "climb_rate_mps": 7
+    "climb_rate_mps": 7,
+    "flight": {
+      "engine": "turboshaft",
+      "size": "small",
+      "maneuver_rating": 1.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 111,
+          "full_military": 135
+        },
+        "medium": {
+          "cruise": 111,
+          "full_military": 135
+        }
+      },
+      "cruise_range_nm": 432,
+      "data_quality": "estimated"
+    }
   },
   "sensor_fit": [
     {

@@ -1,0 +1,45 @@
+{
+  "sensor_id": 2914,
+  "name": "Slot Back [N-019 Rubin]",
+  "category": "radar",
+  "source": {
+    "system": "CMO",
+    "original_id": 2914,
+    "url": "https://cmano-db.com/sensor/2914/"
+  },
+  "description": "MiG-29 radar and fire control",
+  "notes": "Maximum range from the CMO record. Radar generation follows the decade it entered service (GR-018). Scan interval and arc are estimates.",
+  "game_attributes": {
+    "max_range_nm": 40,
+    "active": true,
+    "passive": false,
+    "radar_generation": 4,
+    "arc_deg": 130
+  },
+  "source_parameters": {
+    "scan_interval_sec": 2,
+    "max_detection_range_nm": 40,
+    "capabilities": [
+      "air_search",
+      "3d",
+      "fire_control",
+      "weapon_director",
+      "air_tracking",
+      "radar_illumination"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
+    "model_version": "harpoon-mp-radar-v2",
+    "reference_size": "large",
+    "air_detection_range_nm": {
+      "large": 40.0,
+      "medium": 33.3,
+      "small": 23.8,
+      "very_small": 9.6,
+      "stealthy": 2.8
+    },
+    "notes": "Harpoon-MP calculation, not CMO values."
+  }
+}

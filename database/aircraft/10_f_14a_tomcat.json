@@ -1,0 +1,160 @@
+{
+  "aircraft_id": 10,
+  "name": "F-14A Tomcat",
+  "category": "fixed_wing",
+  "operator_country": "United States",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 10,
+    "database_version": 498,
+    "url": "https://cmano-db.com/aircraft/10/"
+  },
+  "description": "U.S. Navy two-seat fleet-defence fighter.",
+  "notes": "Weights, engines and equipment from the CMO record for 1986. Wikipedia: Mach 2.34, 794 kt at sea level, cruise 420 kt, stall 118 kt, 16,200 lb of fuel, 53,000 ft. Its 1,600 nm is taken to include two tanks and is split between internal fuel and tanks by weight. Estimates: maneuver rating, runway need, speeds in bands for which no figure was found, and a practical climb rate; the published best climb needs full afterburner at light weight. The gun is not modelled.",
+  "characteristics": {
+    "crew": 2,
+    "length_m": 19.1,
+    "wingspan_m": 19.6,
+    "height_m": 4.9,
+    "empty_weight_kg": 18110,
+    "max_takeoff_weight_kg": 32098,
+    "max_payload_kg": 5900,
+    "engine_model": "TF30-PW-414A",
+    "engine_count": 2,
+    "fuel_kg": 7348,
+    "best_climb_mps": 229
+  },
+  "game_attributes": {
+    "max_speed_kts": 1342,
+    "max_range_nm": 1311,
+    "climb_rate_mps": 45,
+    "max_altitude_ft": 53000,
+    "damage_points": 10,
+    "agility": 4,
+    "radar_signature": "medium",
+    "role": "fighter",
+    "flight": {
+      "engine": "jet",
+      "size": "medium",
+      "maneuver_rating": 3.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 420,
+          "full_military": 580,
+          "afterburner": 794
+        },
+        "medium": {
+          "cruise": 420,
+          "full_military": 590,
+          "afterburner": 950
+        },
+        "high": {
+          "cruise": 420,
+          "full_military": 550,
+          "afterburner": 1342
+        }
+      },
+      "cruise_range_nm": 1311,
+      "minimum_speed_kts": 118,
+      "drop_tanks": {
+        "max": 2,
+        "added_range_nm": 144
+      },
+      "runway_m": 1200,
+      "data_quality": "estimated"
+    }
+  },
+  "sensor_fit": [
+    {
+      "model": "AN/AWG-9",
+      "type": "air-to-air fire-control radar",
+      "range_nm": 180.0
+    },
+    {
+      "model": "AN/ALR-45",
+      "type": "radar warning receiver",
+      "range_nm": 120.0
+    },
+    {
+      "model": "AN/ALR-50",
+      "type": "missile warning receiver"
+    },
+    {
+      "model": "AN/AXX-1 TCS",
+      "type": "television camera set"
+    },
+    {
+      "model": "AN/ALQ-126A",
+      "type": "defensive jammer"
+    }
+  ],
+  "payload_options": [
+    {
+      "name": "AIM-54A Phoenix",
+      "original_id": 444,
+      "status": "verified"
+    },
+    {
+      "name": "AIM-7M Sparrow III",
+      "original_id": 1400,
+      "status": "verified"
+    },
+    {
+      "name": "AIM-9M Sidewinder",
+      "original_id": 1384,
+      "status": "verified"
+    },
+    {
+      "name": "M61A1 20 mm gun, 675 rounds",
+      "original_id": null,
+      "status": "unresolved"
+    },
+    {
+      "name": "267 USG drop tank",
+      "original_id": 1525,
+      "status": "verified"
+    }
+  ],
+  "references": [
+    {
+      "title": "CMO database, F-14A Tomcat, record 10",
+      "url": "https://cmano-db.com/aircraft/10/"
+    },
+    {
+      "title": "Wikipedia, Grumman F-14 Tomcat",
+      "url": "https://en.wikipedia.org/wiki/Grumman_F-14_Tomcat"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 2003,
+      "quantity": 1,
+      "label": "AN/AWG-9"
+    },
+    {
+      "sensor_id": 2874,
+      "quantity": 1,
+      "label": "AN/ALR-45"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 444,
+      "label": "AIM-54A Phoenix",
+      "quantity": 4,
+      "notes": "Representative load."
+    },
+    {
+      "weapon_id": 1400,
+      "label": "AIM-7M Sparrow III",
+      "quantity": 2,
+      "notes": "Representative load."
+    },
+    {
+      "weapon_id": 1384,
+      "label": "AIM-9M Sidewinder",
+      "quantity": 2,
+      "notes": "Representative load."
+    }
+  ]
+}

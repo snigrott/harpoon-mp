@@ -1,0 +1,40 @@
+{
+  "facility_id": 999000110,
+  "name": "Vagar",
+  "class_name": "Air Base",
+  "category": "air_base",
+  "operator_country": "Faroe Islands",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Airport in the Faroe Islands. Listed as a NATO base in the Harpoon Classic 97 GIUK tables.",
+  "notes": "Position and runways from Wikipedia. The runway is given its length before the extension of 2011. Damage points and aircraft capacity are estimates.",
+  "location": {
+    "latitude": 62.0636,
+    "longitude": -7.2772,
+    "elevation_m": 85
+  },
+  "runways_m": [
+    1250
+  ],
+  "game_attributes": {
+    "damage_points": 300,
+    "aircraft_capacity": 40,
+    "helicopter_spots": 4,
+    "game_horizon_category": "high"
+  },
+  "sensors": [
+    {
+      "sensor_id": 3161,
+      "quantity": 1,
+      "label": "AN/TPS-43"
+    }
+  ],
+  "references": [
+    {
+      "title": "Wikipedia, Vágar Airport",
+      "url": "https://en.wikipedia.org/wiki/Vágar_Airport"
+    }
+  ]
+}

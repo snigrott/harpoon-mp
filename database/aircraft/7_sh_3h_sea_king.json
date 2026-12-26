@@ -1,0 +1,119 @@
+{
+  "aircraft_id": 7,
+  "name": "SH-3H Sea King",
+  "category": "helicopter",
+  "operator_country": "United States",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 7,
+    "database_version": 498,
+    "url": "https://cmano-db.com/aircraft/7/"
+  },
+  "description": "U.S. Navy anti-submarine helicopter.",
+  "notes": "Weights, engines and equipment from the CMO record for 1984. Wikipedia: cruise 118 kt, 542 nm, 14,700 ft. Climb rate as for the other helicopters (GR-018). The maneuver rating is an estimate. Sonobuoys and the magnetic detector are not modelled.",
+  "characteristics": {
+    "crew": 4,
+    "length_m": 16.5,
+    "height_m": 5.1,
+    "empty_weight_kg": 5340,
+    "max_takeoff_weight_kg": 10000,
+    "engine_model": "T58-GE-402",
+    "engine_count": 2
+  },
+  "game_attributes": {
+    "max_speed_kts": 140,
+    "max_range_nm": 542,
+    "climb_rate_mps": 7,
+    "max_altitude_ft": 14700,
+    "damage_points": 5,
+    "agility": 1,
+    "radar_signature": "small",
+    "role": "anti_submarine_warfare",
+    "flight": {
+      "engine": "turboshaft",
+      "size": "small",
+      "maneuver_rating": 1.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 118,
+          "full_military": 140
+        },
+        "medium": {
+          "cruise": 118,
+          "full_military": 140
+        }
+      },
+      "cruise_range_nm": 542,
+      "data_quality": "estimated"
+    }
+  },
+  "sensor_fit": [
+    {
+      "model": "AN/AQS-13B",
+      "type": "dipping sonar",
+      "range_nm": 3.0
+    },
+    {
+      "model": "AN/ALR-54",
+      "type": "radar receiver",
+      "range_nm": 120.0
+    },
+    {
+      "model": "AN/ASQ-81(V)2",
+      "type": "magnetic anomaly detector",
+      "range_nm": 1.0
+    }
+  ],
+  "payload_options": [
+    {
+      "name": "Mk46 NEARTIP Mod 5",
+      "original_id": 2210,
+      "status": "verified"
+    },
+    {
+      "name": "Mk46 Mod 2",
+      "original_id": 1688,
+      "status": "verified"
+    },
+    {
+      "name": "AN/SSQ-62A DICASS sonobuoys",
+      "original_id": null,
+      "status": "unresolved"
+    },
+    {
+      "name": "225 USG drop tank",
+      "original_id": 1776,
+      "status": "verified"
+    }
+  ],
+  "references": [
+    {
+      "title": "CMO database, SH-3H Sea King, record 7",
+      "url": "https://cmano-db.com/aircraft/7/"
+    },
+    {
+      "title": "Wikipedia, Sikorsky SH-3 Sea King",
+      "url": "https://en.wikipedia.org/wiki/Sikorsky_SH-3_Sea_King"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 2937,
+      "quantity": 1,
+      "label": "AN/AQS-13B"
+    },
+    {
+      "sensor_id": 4854,
+      "quantity": 1,
+      "label": "AN/ALR-54"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 2210,
+      "label": "Mk46 NEARTIP Mod 5",
+      "quantity": 2,
+      "notes": "Representative load."
+    }
+  ]
+}

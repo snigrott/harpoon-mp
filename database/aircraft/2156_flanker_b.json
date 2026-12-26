@@ -1,0 +1,149 @@
+{
+  "aircraft_id": 2156,
+  "name": "Flanker B",
+  "national_designation": "Su-27P",
+  "category": "fixed_wing",
+  "operator_country": "Soviet Union",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 2156,
+    "database_version": 498,
+    "url": "https://cmano-db.com/aircraft/2156/"
+  },
+  "description": "Soviet air-defence fighter.",
+  "notes": "Weights, engines and equipment from the CMO record for 1987. Wikipedia: 2,500 km/h, 1,400 km/h at sea level, 3,530 km, 9,400 kg of fuel, 18,500 m. Estimates: maneuver rating, runway need, speeds in bands for which no figure was found, and a practical climb rate; the published best climb needs full afterburner at light weight. The gun and the infrared search set are not modelled.",
+  "characteristics": {
+    "crew": 1,
+    "length_m": 21.9,
+    "wingspan_m": 14.7,
+    "height_m": 5.9,
+    "empty_weight_kg": 16300,
+    "max_takeoff_weight_kg": 30450,
+    "max_payload_kg": 5220,
+    "engine_model": "AL-31F",
+    "engine_count": 2,
+    "fuel_kg": 9400,
+    "best_climb_mps": 300
+  },
+  "game_attributes": {
+    "max_speed_kts": 1350,
+    "max_range_nm": 1906,
+    "climb_rate_mps": 50,
+    "max_altitude_ft": 60700,
+    "damage_points": 10,
+    "agility": 5,
+    "radar_signature": "medium",
+    "role": "fighter",
+    "flight": {
+      "engine": "jet",
+      "size": "medium",
+      "maneuver_rating": 4.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 430,
+          "full_military": 600,
+          "afterburner": 756
+        },
+        "medium": {
+          "cruise": 450,
+          "full_military": 610,
+          "afterburner": 950
+        },
+        "high": {
+          "cruise": 450,
+          "full_military": 570,
+          "afterburner": 1350
+        }
+      },
+      "cruise_range_nm": 1906,
+      "minimum_speed_kts": 130,
+      "runway_m": 1200,
+      "data_quality": "estimated"
+    }
+  },
+  "sensor_fit": [
+    {
+      "model": "Slot Back [N-001 Mech]",
+      "type": "air-to-air fire-control radar",
+      "range_nm": 90.0
+    },
+    {
+      "model": "OLS-27",
+      "type": "infrared search and track",
+      "range_nm": 54.0
+    },
+    {
+      "model": "SPO-15 Beryoza [L-006]",
+      "type": "radar warning receiver",
+      "range_nm": 120.0
+    }
+  ],
+  "payload_options": [
+    {
+      "name": "AA-10 Alamo A [R-27R]",
+      "original_id": 1901,
+      "status": "verified"
+    },
+    {
+      "name": "AA-10 Alamo B [R-27T]",
+      "original_id": 1900,
+      "status": "verified"
+    },
+    {
+      "name": "AA-10 Alamo C [R-27ER]",
+      "original_id": 1899,
+      "status": "verified"
+    },
+    {
+      "name": "AA-10 Alamo D [R-27ET]",
+      "original_id": 1101,
+      "status": "verified"
+    },
+    {
+      "name": "AA-11 Archer [R-73]",
+      "original_id": 1896,
+      "status": "verified"
+    },
+    {
+      "name": "GSh-30-1 30 mm gun, 150 rounds",
+      "original_id": null,
+      "status": "unresolved"
+    }
+  ],
+  "references": [
+    {
+      "title": "CMO database, Flanker B, record 2156",
+      "url": "https://cmano-db.com/aircraft/2156/"
+    },
+    {
+      "title": "Wikipedia, Sukhoi Su-27",
+      "url": "https://en.wikipedia.org/wiki/Sukhoi_Su-27"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 622,
+      "quantity": 1,
+      "label": "Slot Back [N-001 Mech]"
+    },
+    {
+      "sensor_id": 2943,
+      "quantity": 1,
+      "label": "SPO-15 Beryoza [L-006]"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 1901,
+      "label": "AA-10 Alamo A [R-27R]",
+      "quantity": 4,
+      "notes": "Representative load."
+    },
+    {
+      "weapon_id": 1896,
+      "label": "AA-11 Archer [R-73]",
+      "quantity": 4,
+      "notes": "Representative load."
+    }
+  ]
+}

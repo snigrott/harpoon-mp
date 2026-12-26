@@ -1,0 +1,27 @@
+{
+  "sensor_id": 1522,
+  "name": "AN/ALR-66A(V)3",
+  "category": "esm",
+  "source": {
+    "system": "CMO",
+    "original_id": 1522,
+    "url": "https://cmano-db.com/sensor/1522/"
+  },
+  "description": "P-3C emitter location receiver",
+  "notes": "Range from the CMO record. Second-generation bearing error and 5 s scan interval as for the comparable receivers in this catalogue (GR-020).",
+  "game_attributes": {
+    "max_range_nm": 500,
+    "active": false,
+    "passive": true,
+    "esm_generation": "standard",
+    "bearing_error_deg": 13
+  },
+  "source_parameters": {
+    "scan_interval_sec": 5,
+    "max_detection_range_nm": 500,
+    "capabilities": [
+      "radar_warning",
+      "emitter_detection"
+    ]
+  }
+}

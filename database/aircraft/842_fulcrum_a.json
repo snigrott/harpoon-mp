@@ -1,0 +1,138 @@
+{
+  "aircraft_id": 842,
+  "name": "Fulcrum A",
+  "national_designation": "MiG-29",
+  "category": "fixed_wing",
+  "operator_country": "Soviet Union",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 842,
+    "database_version": 498,
+    "url": "https://cmano-db.com/aircraft/842/"
+  },
+  "description": "Soviet frontal-aviation fighter.",
+  "notes": "Weights, engines and equipment from the CMO record for 1987. Wikipedia: 2,450 km/h, 1,430 km on internal fuel and 2,100 km with one tank, 3,500 kg of fuel, 18,000 m. Estimates: maneuver rating, runway need, speeds in bands for which no figure was found, and a practical climb rate; the published best climb needs full afterburner at light weight. The gun and the infrared search set are not modelled.",
+  "characteristics": {
+    "crew": 1,
+    "length_m": 17.3,
+    "wingspan_m": 11.4,
+    "height_m": 4.73,
+    "empty_weight_kg": 10200,
+    "max_takeoff_weight_kg": 18500,
+    "max_payload_kg": 4000,
+    "engine_model": "RD-33",
+    "engine_count": 2,
+    "fuel_kg": 3500,
+    "best_climb_mps": 330
+  },
+  "game_attributes": {
+    "max_speed_kts": 1323,
+    "max_range_nm": 772,
+    "climb_rate_mps": 50,
+    "max_altitude_ft": 59000,
+    "damage_points": 8,
+    "agility": 5,
+    "radar_signature": "small",
+    "role": "fighter",
+    "flight": {
+      "engine": "jet",
+      "size": "small",
+      "maneuver_rating": 4.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 430,
+          "full_military": 600,
+          "afterburner": 810
+        },
+        "medium": {
+          "cruise": 440,
+          "full_military": 600,
+          "afterburner": 950
+        },
+        "high": {
+          "cruise": 440,
+          "full_military": 560,
+          "afterburner": 1323
+        }
+      },
+      "cruise_range_nm": 772,
+      "minimum_speed_kts": 130,
+      "drop_tanks": {
+        "max": 1,
+        "added_range_nm": 362
+      },
+      "runway_m": 1000,
+      "data_quality": "estimated"
+    }
+  },
+  "sensor_fit": [
+    {
+      "model": "Slot Back [N-019 Rubin]",
+      "type": "air-to-air fire-control radar",
+      "range_nm": 40.0
+    },
+    {
+      "model": "OLS-K",
+      "type": "infrared search and track",
+      "range_nm": 40.0
+    },
+    {
+      "model": "SPO-15 Beryoza [L-006]",
+      "type": "radar warning receiver",
+      "range_nm": 120.0
+    }
+  ],
+  "payload_options": [
+    {
+      "name": "AA-10 Alamo A [R-27R]",
+      "original_id": 1901,
+      "status": "verified"
+    },
+    {
+      "name": "AA-11 Archer [R-73]",
+      "original_id": 1896,
+      "status": "verified"
+    },
+    {
+      "name": "GSh-30-1 30 mm gun, 150 rounds",
+      "original_id": null,
+      "status": "unresolved"
+    }
+  ],
+  "references": [
+    {
+      "title": "CMO database, Fulcrum A, record 842",
+      "url": "https://cmano-db.com/aircraft/842/"
+    },
+    {
+      "title": "Wikipedia, Mikoyan MiG-29",
+      "url": "https://en.wikipedia.org/wiki/Mikoyan_MiG-29"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 2914,
+      "quantity": 1,
+      "label": "Slot Back [N-019 Rubin]"
+    },
+    {
+      "sensor_id": 2943,
+      "quantity": 1,
+      "label": "SPO-15 Beryoza [L-006]"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 1901,
+      "label": "AA-10 Alamo A [R-27R]",
+      "quantity": 2,
+      "notes": "Representative load."
+    },
+    {
+      "weapon_id": 1896,
+      "label": "AA-11 Archer [R-73]",
+      "quantity": 4,
+      "notes": "Representative load."
+    }
+  ]
+}

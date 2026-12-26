@@ -8,7 +8,7 @@
     "original_id": null
   },
   "description": "Large unmanned aircraft for maritime patrol from high altitude. Flown from ashore over a satellite link by the U.S. Navy since 2018.",
-  "notes": "Bespoke identity: no CMO record ID was verified. Size, weights, speed, endurance and ceiling are from Wikipedia; NAVAIR gives above 50,000 ft and more than 24 hours. Damage points, climb rate and radar signature are estimates. Its cameras and its electronic support receiver are not fitted, so it finds ships but does not identify them.",
+  "notes": "Bespoke identity: no CMO record ID was verified. Size, weights, speed, endurance and ceiling are from Wikipedia; NAVAIR gives above 50,000 ft and more than 24 hours. Damage points, climb rate and radar signature are estimates. Its cameras and its electronic support receiver are not fitted, so it finds ships but does not identify them. 2026-12-26 flight data (GR-049): range is cruise speed times the 30 hours of endurance; the other values are estimates.",
   "characteristics": {
     "crew": 0,
     "length_m": 14.5,
@@ -30,7 +30,30 @@
     "agility": 1,
     "radar_signature": "medium",
     "role": "maritime_patrol",
-    "climb_rate_mps": 10
+    "climb_rate_mps": 10,
+    "flight": {
+      "engine": "jet",
+      "size": "medium",
+      "maneuver_rating": 0.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 250,
+          "full_military": 300
+        },
+        "medium": {
+          "cruise": 290,
+          "full_military": 320
+        },
+        "high": {
+          "cruise": 310,
+          "full_military": 320
+        }
+      },
+      "cruise_range_nm": 9300,
+      "minimum_speed_kts": 150,
+      "runway_m": 2000,
+      "data_quality": "estimated"
+    }
   },
   "sensor_fit": [
     {

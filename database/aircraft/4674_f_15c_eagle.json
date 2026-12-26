@@ -1,0 +1,150 @@
+{
+  "aircraft_id": 4674,
+  "name": "F-15C Eagle",
+  "category": "fixed_wing",
+  "operator_country": "United States",
+  "source": {
+    "system": "CMO DB3000",
+    "original_id": 4674,
+    "database_version": 498,
+    "url": "https://cmano-db.com/aircraft/4674/"
+  },
+  "description": "U.S. Air Force air-superiority fighter, as based at Keflavik.",
+  "notes": "Weights, engines and equipment from the CMO record for Keflavik, 1985. Wikipedia: Mach 2.5, 800 kt at sea level, cruise 496 kt, 13,455 lb of fuel, 65,000 ft. Its 2,144 nm with three tanks is split here between internal fuel and tanks by weight. Estimates: maneuver rating, runway need, speeds in bands for which no figure was found, and a practical climb rate; the published best climb needs full afterburner at light weight. The gun is not modelled.",
+  "characteristics": {
+    "crew": 1,
+    "length_m": 19.3,
+    "wingspan_m": 13.1,
+    "height_m": 4.65,
+    "empty_weight_kg": 13240,
+    "max_takeoff_weight_kg": 30845,
+    "max_payload_kg": 7260,
+    "engine_model": "F100-PW-220E",
+    "engine_count": 2,
+    "fuel_kg": 6103,
+    "best_climb_mps": 340
+  },
+  "game_attributes": {
+    "max_speed_kts": 1433,
+    "max_range_nm": 1132,
+    "climb_rate_mps": 50,
+    "max_altitude_ft": 65000,
+    "damage_points": 10,
+    "agility": 5,
+    "radar_signature": "medium",
+    "role": "fighter",
+    "flight": {
+      "engine": "jet",
+      "size": "medium",
+      "maneuver_rating": 4.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 450,
+          "full_military": 600,
+          "afterburner": 800
+        },
+        "medium": {
+          "cruise": 496,
+          "full_military": 610,
+          "afterburner": 1000
+        },
+        "high": {
+          "cruise": 496,
+          "full_military": 570,
+          "afterburner": 1433
+        }
+      },
+      "cruise_range_nm": 1132,
+      "minimum_speed_kts": 130,
+      "drop_tanks": {
+        "max": 3,
+        "added_range_nm": 337
+      },
+      "runway_m": 1200,
+      "data_quality": "estimated"
+    }
+  },
+  "sensor_fit": [
+    {
+      "model": "AN/APG-63",
+      "type": "air-to-air fire-control radar",
+      "range_nm": 95.0
+    },
+    {
+      "model": "AN/ALR-56C",
+      "type": "radar warning receiver",
+      "range_nm": 120.0
+    },
+    {
+      "model": "AN/ALQ-128",
+      "type": "electronic warfare warning set"
+    },
+    {
+      "model": "AN/ALQ-135",
+      "type": "defensive jammer"
+    }
+  ],
+  "payload_options": [
+    {
+      "name": "AIM-7M Sparrow III",
+      "original_id": 1400,
+      "status": "verified"
+    },
+    {
+      "name": "AIM-9M Sidewinder",
+      "original_id": 1384,
+      "status": "verified"
+    },
+    {
+      "name": "M61A1 20 mm gun, 940 rounds",
+      "original_id": null,
+      "status": "unresolved"
+    },
+    {
+      "name": "600 USG drop tank",
+      "original_id": 1515,
+      "status": "verified"
+    },
+    {
+      "name": "FAST pack",
+      "original_id": 3512,
+      "status": "verified"
+    }
+  ],
+  "references": [
+    {
+      "title": "CMO database, F-15C Eagle, record 4674",
+      "url": "https://cmano-db.com/aircraft/4674/"
+    },
+    {
+      "title": "Wikipedia, McDonnell Douglas F-15 Eagle",
+      "url": "https://en.wikipedia.org/wiki/McDonnell_Douglas_F-15_Eagle"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 927,
+      "quantity": 1,
+      "label": "AN/APG-63"
+    },
+    {
+      "sensor_id": 839,
+      "quantity": 1,
+      "label": "AN/ALR-56C"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 1400,
+      "label": "AIM-7M Sparrow III",
+      "quantity": 4,
+      "notes": "Representative load."
+    },
+    {
+      "weapon_id": 1384,
+      "label": "AIM-9M Sidewinder",
+      "quantity": 4,
+      "notes": "Representative load."
+    }
+  ]
+}

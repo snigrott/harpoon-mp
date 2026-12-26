@@ -127,14 +127,43 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "name"],
-        "anyOf": [ { "required": ["sensors"] }, { "required": ["weapons"] } ],
+        "required": [
+          "id",
+          "name"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "sensors"
+            ]
+          },
+          {
+            "required": [
+              "weapons"
+            ]
+          }
+        ],
         "properties": {
-          "id": { "type": "string", "pattern": "^[a-z0-9_]+$", "not": { "const": "default" } },
-          "name": { "type": "string", "minLength": 1 },
-          "notes": { "type": "string" },
-          "sensors": { "$ref": "#/properties/sensors" },
-          "weapons": { "$ref": "#/properties/weapons" }
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "not": {
+              "const": "default"
+            }
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "notes": {
+            "type": "string"
+          },
+          "sensors": {
+            "$ref": "#/properties/sensors"
+          },
+          "weapons": {
+            "$ref": "#/properties/weapons"
+          }
         }
       }
     },
@@ -143,15 +172,54 @@
       "description": "GR-043. Unmanned vehicles only.",
       "additionalProperties": false,
       "anyOf": [
-        { "required": ["line_of_sight_nm"] },
-        { "required": ["satellite"], "properties": { "satellite": { "const": true } } }
+        {
+          "required": [
+            "line_of_sight_nm"
+          ]
+        },
+        {
+          "required": [
+            "satellite"
+          ],
+          "properties": {
+            "satellite": {
+              "const": true
+            }
+          }
+        }
       ],
-      "if": { "required": ["shore_station"], "properties": { "shore_station": { "const": true } } },
-      "then": { "required": ["satellite"], "properties": { "satellite": { "const": true } } },
+      "if": {
+        "required": [
+          "shore_station"
+        ],
+        "properties": {
+          "shore_station": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "satellite"
+        ],
+        "properties": {
+          "satellite": {
+            "const": true
+          }
+        }
+      },
       "properties": {
-        "line_of_sight_nm": { "type": "number", "exclusiveMinimum": 0 },
-        "satellite": { "type": "boolean" },
-        "shore_station": { "type": "boolean", "description": "Flown from ashore by satellite, by a crew of its own." }
+        "line_of_sight_nm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "satellite": {
+          "type": "boolean"
+        },
+        "shore_station": {
+          "type": "boolean",
+          "description": "Flown from ashore by satellite, by a crew of its own."
+        }
       }
     },
     "game_attributes": {
@@ -210,6 +278,179 @@
         },
         "role": {
           "type": "string"
+        },
+        "flight": {
+          "type": "object",
+          "description": "GR-049. How the aircraft flies: speeds by throttle and altitude band, fuel and turning. Without it speed and course change at once and fuel is not counted.",
+          "additionalProperties": false,
+          "required": [
+            "engine",
+            "size",
+            "maneuver_rating",
+            "speeds_kts",
+            "cruise_range_nm",
+            "data_quality"
+          ],
+          "properties": {
+            "engine": {
+              "enum": [
+                "jet",
+                "propeller",
+                "turboshaft"
+              ]
+            },
+            "size": {
+              "enum": [
+                "very_small",
+                "small",
+                "medium",
+                "large"
+              ],
+              "description": "Sets ready times (GR-050)."
+            },
+            "maneuver_rating": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "speeds_kts": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "low"
+              ],
+              "description": "Low to 2,000 m, medium to 7,500 m, high to 15,500 m, very high above. A band left out takes the one below.",
+              "properties": {
+                "low": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "cruise",
+                    "full_military"
+                  ],
+                  "properties": {
+                    "cruise": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "full_military": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "afterburner": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "medium": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "cruise",
+                    "full_military"
+                  ],
+                  "properties": {
+                    "cruise": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "full_military": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "afterburner": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "high": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "cruise",
+                    "full_military"
+                  ],
+                  "properties": {
+                    "cruise": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "full_military": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "afterburner": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                },
+                "very_high": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "cruise",
+                    "full_military"
+                  ],
+                  "properties": {
+                    "cruise": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "full_military": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    },
+                    "afterburner": {
+                      "type": "number",
+                      "exclusiveMinimum": 0
+                    }
+                  }
+                }
+              }
+            },
+            "minimum_speed_kts": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Omit for a fifth of full military speed. Ignored for turboshaft."
+            },
+            "cruise_range_nm": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "On internal fuel at cruise speed."
+            },
+            "drop_tanks": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "max",
+                "added_range_nm"
+              ],
+              "properties": {
+                "max": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "added_range_nm": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "description": "For each tank."
+                }
+              }
+            },
+            "runway_m": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "description": "Runway needed. Omit for aircraft that take off vertically."
+            },
+            "data_quality": {
+              "enum": [
+                "estimated",
+                "rulebook"
+              ]
+            }
+          }
         }
       }
     },
