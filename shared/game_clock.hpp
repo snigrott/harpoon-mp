@@ -1,0 +1,80 @@
+#pragma once
+
+#include "protocol.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <map>
+#include <optional>
+#include <set>
+#include <string>
+
+// GR-034: how fast game time passes. Harpoon V uses 30-minute turns while nothing
+// happens and 3-minute turns once there is contact (2.3); here the players speed
+// up the clock and it falls back to real time when something needs a decision.
+class GameClock {
+public:
+    static constexpr std::array<int, 5> RATES{1, 2, 5, 10, 30};
+    static constexpr double STEP_SEC = 0.25; // The simulation never takes larger steps.
+
+    static bool valid(int rate) { return std::find(RATES.begin(), RATES.end(), rate) != RATES.end(); }
+
+    void request(Side side, int rate) { if (valid(rate)) seat(side).wanted = rate; }
+    int wanted(Side side) const { return seats_[static_cast<size_t>(side)].wanted; }
+
+    // Every side with a player has to agree. Observers do not count unless
+    // nobody else is there. players: joined clients per side, indexed by Side.
+    int rate(const std::array<int, 3>& players) {
+        const bool combatants = players[static_cast<size_t>(Side::Blue)] + players[static_cast<size_t>(Side::Red)] > 0;
+        int result = 0;
+        for (const Side side : {Side::Neutral, Side::Blue, Side::Red}) {
+            if (players[static_cast<size_t>(side)] == 0) { seat(side) = {}; continue; }
+            if (side == Side::Neutral && combatants) continue;
+            result = result ? std::min(result, seat(side).wanted) : seat(side).wanted;
+        }
+        return std::max(1, result);
+    }
+
+    // Looks at what one side can see. If something new needs its attention, the
+    // side goes back to real time and the reason is returned.
+    std::optional<std::string> watch(Side side, const SnapshotPacket& picture) {
+        Seat& mine = seat(side);
+        std::string reason;
+        std::map<uint64_t, Own> own;
+        for (size_t i = 0; i < picture.track_count; ++i) {
+            const auto& t = picture.tracks[i];
+            const std::string name(t.label);
+            if (t.solution == ContactSolution::Exact) {
+                if (t.is_missile) continue;
+                const Own now{t.dp, t.routes_finished};
+                const auto before = mine.own.find(t.id);
+                if (before != mine.own.end()) {
+                    if (now.dp < before->second.dp) reason = name + " is damaged";
+                    else if (reason.empty() && now.routes != before->second.routes) reason = name + " has finished its route";
+                }
+                own[t.id] = now;
+                continue;
+            }
+            const bool threat = t.inbound == InboundThreat::Inbound;
+            if (threat && mine.threats.insert(t.id).second) reason = name + " is inbound";
+            if (mine.contacts.insert(t.id).second && reason.empty()) reason = "new contact " + name;
+        }
+        for (const auto& [id, before] : mine.own) if (!own.contains(id)) reason = "a unit is lost";
+        mine.own = std::move(own);
+        const bool first = !std::exchange(mine.started, true);
+        if (reason.empty() || first || mine.wanted == 1) return std::nullopt;
+        mine.wanted = 1;
+        return reason;
+    }
+
+private:
+    struct Own { int dp = 0, routes = 0; };
+    struct Seat {
+        int wanted = 1;
+        bool started = false;
+        std::map<uint64_t, Own> own;
+        std::set<uint64_t> contacts, threats;
+    };
+    Seat& seat(Side side) { return seats_[static_cast<size_t>(side)]; }
+    std::array<Seat, 3> seats_;
+};

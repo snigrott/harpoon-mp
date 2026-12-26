@@ -1,5 +1,6 @@
 // GR-030: the computer plays by a player's rules and with a player's knowledge.
 #include "computer_players.hpp"
+#include "game_clock.hpp"
 #include <cstdio>
 #include <cstdlib>
 #include <set>
@@ -113,6 +114,67 @@ int main() {
             for (const auto& e : sim.entities) if (e.side == Side::Neutral) CHECK(e.dp == e.max_dp);
         }
         CHECK(launches > 0 || seen.size() > 0);
+    }
+
+    // GR-034: time runs as fast as every player agrees to, and slows down when something happens.
+    {
+        GameClock clock;
+        CHECK(clock.rate(blue_player) == 1);
+        clock.request(Side::Blue, 10); clock.request(Side::Blue, 7); CHECK(clock.rate(blue_player) == 10); // 7 is not offered.
+        CHECK(clock.rate(both_players) == 1); // Red has not agreed.
+        clock.request(Side::Red, 5); CHECK(clock.rate(both_players) == 5);
+        CHECK(clock.rate({1, 1, 1}) == 5); // An observer has no say.
+        CHECK(clock.rate(blue_player) == 10 && clock.rate(both_players) == 1); // Red left and came back.
+        clock.request(Side::Neutral, 30); CHECK(clock.rate(spectator) == 30);
+
+        GameClock solo;
+        auto ship = own_ship(1, 0, 0);
+        const auto known = contact(502, 5, 5, ContactAffiliation::Unknown);
+        const auto look = [&](std::vector<TrackState> tracks) { solo.request(Side::Blue, 10); return solo.watch(Side::Blue, picture(1, std::move(tracks))); };
+        CHECK(!look({ship, known})); // The picture at the start is not news.
+        CHECK(!look({ship, known}) && solo.rate(blue_player) == 10);
+        auto fresh = contact(503, 9, 9, ContactAffiliation::Unknown);
+        CHECK(look({ship, known, fresh}) && solo.rate(blue_player) == 1);
+        CHECK(!look({ship, known, fresh}) && solo.rate(blue_player) == 10); // The player may speed up again.
+        fresh.inbound = InboundThreat::Inbound; CHECK(look({ship, known, fresh}) && !look({ship, known, fresh}));
+        ship.route_count = 1; CHECK(!look({ship, known})); ship.route_count = 0; CHECK(!look({ship, known})); ship.routes_finished = 1; CHECK(look({ship, known}));
+        ship.dp = 60; CHECK(look({ship, known}));
+        CHECK(look({known})); // Lost.
+    }
+
+    // GR-034: routes.
+    {
+        Simulation sim; CHECK(sim.load_scenario(scenario.c_str()));
+        Entity& ship = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.side == Side::Blue && e.handles_as_ship() && !e.is_submarine; });
+        ship.heading_deg = 0.0; ship.speed_kts = 20.0;
+        const double x = ship.x_nm, y = ship.y_nm;
+        RoutePacket route; route.controlled_id = ship.id; route.count = 3;
+        const double px[]{x, x + 3, x + 3}, py[]{y + 3, y + 3, y};
+        for (int i = 0; i < 3; ++i) { route.x_nm[i] = static_cast<float>(px[i]); route.y_nm[i] = static_cast<float>(py[i]); }
+        CHECK(!sim.order_route(Side::Red, route)); // Not theirs.
+        CHECK(sim.order_route(Side::Blue, route) && ship.route.size() == 3);
+        double nearest[]{99, 99, 99}; double seconds = 0.0;
+        while (!ship.route.empty() && seconds < 4000) {
+            sim.tick(0.5); seconds += 0.5;
+            for (int i = 0; i < 3; ++i) nearest[i] = std::min(nearest[i], std::hypot(ship.x_nm - px[i], ship.y_nm - py[i]));
+            if (seconds == 60.0) { // A speed or firing order with an old course leaves the route alone.
+                CommandPacket order{}; order.controlled_id = ship.id; order.target_heading_deg = 270.0f; order.target_speed_kts = 20.0f;
+                sim.queue_command(Side::Blue, order);
+            }
+        }
+        for (const double miss : nearest) CHECK(miss < 0.3);
+        CHECK(seconds > 1400 && seconds < 1900); // Nine miles at 20 knots, less the corners.
+        CHECK(sim.order_route(Side::Blue, route));
+        CommandPacket turn{}; turn.controlled_id = ship.id; turn.target_heading_deg = 270.0f; turn.target_speed_kts = 20.0f; turn.new_course = 1;
+        sim.queue_command(Side::Blue, turn); sim.tick(0.5);
+        CHECK(ship.route.empty() && ship.ordered_heading_deg == 270.0);
+        route.append = 1; route.count = 8; CHECK(sim.order_route(Side::Blue, route) && !sim.order_route(Side::Blue, route)); // Full.
+        route.append = 0; route.count = 1; route.x_nm[0] = std::numeric_limits<float>::infinity(); CHECK(!sim.order_route(Side::Blue, route) && ship.route.size() == 8);
+        // A point beside the ship does not make it circle for ever.
+        route.count = 1; route.x_nm[0] = static_cast<float>(ship.x_nm + 0.3); route.y_nm[0] = static_cast<float>(ship.y_nm);
+        ship.heading_deg = 0.0; CHECK(sim.order_route(Side::Blue, route));
+        for (int i = 0; i < 1200 && !ship.route.empty(); ++i) sim.tick(0.5);
+        CHECK(ship.route.empty());
     }
 
     // Holds fire while somebody else is near the target, or nobody is identified.

@@ -74,6 +74,8 @@ enum class PacketType : uint8_t {
     JoinResult = 5,
     DebugViewRequest = 6,
     DebugTruthSnapshot = 7,
+    TimeRate = 9,
+    Route = 10,
     ServerVersion = 8, // Sent before JoinResult. Older clients ignore it.
     SideEvent = 4 // Reliable, ordered side-scoped event stream on ENet channel 1
 };
@@ -166,6 +168,25 @@ struct DebugViewRequestPacket {
     uint8_t enabled = 0;
 };
 
+// GR-034. The speed of time this side asks for: 1, 2, 5, 10 or 30.
+struct TimeRatePacket {
+    PacketType type = PacketType::TimeRate;
+    uint8_t rate = 1;
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
+};
+
+// GR-034. Points a unit steers for, one after another. No points cancels the route.
+inline constexpr size_t MAX_ROUTE_POINTS = 8;
+struct RoutePacket {
+    PacketType type = PacketType::Route;
+    uint32_t controlled_id = 0;
+    uint8_t append = 0; // 1 adds to the present route.
+    uint8_t count = 0;
+    float x_nm[MAX_ROUTE_POINTS]{};
+    float y_nm[MAX_ROUTE_POINTS]{};
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
+};
+
 inline bool debug_view_request_allowed(const DebugViewRequestPacket& request, bool server_enabled, bool joined) {
     return server_enabled && joined && request.type == PacketType::DebugViewRequest &&
            request.protocol_version == NETWORK_PROTOCOL_VERSION && request.enabled <= 1;
@@ -231,6 +252,8 @@ struct CommandPacket {
     float target_elevation_m = 0.0f;
     MastOrder mast_order = MastOrder::Preserve;
     HelmMode helm = HelmMode::Preserve;
+    // A unit on a route ignores the course above unless this is 1, which ends the route.
+    uint8_t new_course = 0;
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
@@ -288,6 +311,10 @@ struct TrackState {
     uint8_t astern = 0;             // speed_kts is then the speed astern.
     uint8_t sea_limited = 0;
     HelmMode helm = HelmMode::Standard;
+    uint8_t route_count = 0;
+    uint8_t routes_finished = 0; // Counts up when the last point is reached; wraps round.
+    float route_x_nm[MAX_ROUTE_POINTS]{};
+    float route_y_nm[MAX_ROUTE_POINTS]{};
     // Estimated time until a weapon in flight arrives; negative when unknown.
     float missile_estimated_impact_sec = -1.0f;
     // What it was fired at (own weapons) or the own unit it threatens (contacts).
@@ -361,6 +388,7 @@ struct SnapshotWireHeader {
     uint32_t total_visible_tracks = 0;
     char recent_event[128]{};
     Doctrine side_doctrine; // The viewer's own side.
+    uint8_t time_rate = 1, time_rate_wanted = 1; // GR-034: now, and asked for by the viewer's side.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 #pragma pack(pop)
@@ -443,6 +471,7 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
     decoded.recent_event[sizeof(decoded.recent_event) - 1] = '\0';
     for (auto& track : decoded.tracks) {
         if (track.sensor_count > MAX_TRACK_SENSORS) track.sensor_count = MAX_TRACK_SENSORS;
+        if (track.route_count > MAX_ROUTE_POINTS) track.route_count = MAX_ROUTE_POINTS;
         if (track.weapon_count > MAX_TRACK_WEAPONS) track.weapon_count = MAX_TRACK_WEAPONS;
         track.label[sizeof(track.label) - 1] = '\0';
         track.nationality[sizeof(track.nationality) - 1] = '\0';
