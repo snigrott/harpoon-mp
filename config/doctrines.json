@@ -16,7 +16,7 @@
       "summary": "For finding out who is there without starting anything. Use it with weapons on Hold." },
     { "key": "asw_patrol", "name": "Anti-submarine patrol", "shape": "circle", "radius_nm": 20, "targets": "submarines", "look_first": "nearest", "look_on_hold": true, "patrol_kts": 12, "submarine_kts": 6,
       "rules_of_engagement": { "weapons_subsurface": "free", "sonar": "active" },
-      "summary": "Keeps an area clear of submarines. Ships search with active sonar. Own submarines should stay out of it: anything not known to be friendly is attacked." },
+      "summary": "Keeps an area clear of submarines. Everybody on it searches with active sonar. Own submarines should stay out of it: anything not known to be friendly is attacked." },
     { "key": "surface_patrol", "name": "Anti-surface patrol", "shape": "circle", "radius_nm": 30, "pursuit_nm": 20, "targets": "ships", "submarine_kts": 8,
       "summary": "Finds and fights enemy ships in an area. Submarines are somebody else's business." },
     { "key": "sea_control", "name": "Sea control patrol", "shape": "circle", "radius_nm": 30, "pursuit_nm": 15, "submarine_kts": 8,

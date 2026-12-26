@@ -2418,7 +2418,7 @@ void MainWindow::refreshDoctrine(const TrackState* controlled) {
     const Strategy& orders = snapshot_.orders_of(controlled->mission);
     if (scope == 2) rules_->displaySide(snapshot_.side_doctrine);
     else if (scope == 1) rules_->displayMission(orders, snapshot_.side_doctrine);
-    else rules_->displayUnit(controlled->doctrine, controlled->doctrine_own, orders, mission, controlled->is_submarine);
+    else rules_->displayUnit(controlled->doctrine, controlled->doctrine_own, orders, mission);
 }
 
 // One submenu for each sensor of the ship under command, rebuilt when opened

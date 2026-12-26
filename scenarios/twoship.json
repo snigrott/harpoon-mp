@@ -29,11 +29,22 @@
   "sides": [
     {
       "id": "BLUE",
-      "name": "Blue"
+      "name": "Blue",
+      "rules_of_engagement": {
+        "weapons_air": "hold",
+        "weapons_surface": "hold",
+        "weapons_subsurface": "hold",
+        "radar": "passive",
+        "sonar": "passive"
+      }
     },
     {
       "id": "RED",
-      "name": "Red"
+      "name": "Red",
+      "rules_of_engagement": {
+        "radar": "active",
+        "sonar": "passive"
+      }
     }
   ],
   "units": [
@@ -50,12 +61,6 @@
         "course_deg": 90,
         "heading_deg": 90,
         "speed_kts": 0
-      },
-      "emcon": {
-        "inherit": false,
-        "radar": "passive",
-        "sonar": "passive",
-        "oecm": "passive"
       }
     },
     {
@@ -71,12 +76,6 @@
         "course_deg": 270,
         "heading_deg": 270,
         "speed_kts": 0
-      },
-      "emcon": {
-        "inherit": false,
-        "radar": "active",
-        "sonar": "passive",
-        "oecm": "passive"
       }
     }
   ]

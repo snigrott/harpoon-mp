@@ -33,17 +33,40 @@
     {
       "id": "BLUE",
       "name": "Blue",
-      "relations": { "RED": "hostile", "NEUTRAL": "neutral" }
+      "relations": {
+        "RED": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "hold",
+        "weapons_surface": "hold",
+        "weapons_subsurface": "hold",
+        "radar": "passive",
+        "sonar": "passive"
+      }
     },
     {
       "id": "RED",
       "name": "Red",
-      "rules_of_engagement": { "weapons_air": "tight", "weapons_surface": "tight", "weapons_subsurface": "tight", "rounds_surface": 4 },
-      "relations": { "BLUE": "hostile", "NEUTRAL": "neutral" }
+      "rules_of_engagement": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "rounds_surface": 4,
+        "radar": "passive",
+        "sonar": "passive"
+      },
+      "relations": {
+        "BLUE": "hostile",
+        "NEUTRAL": "neutral"
+      }
     },
     {
       "id": "NEUTRAL",
-      "name": "Neutral"
+      "name": "Neutral",
+      "rules_of_engagement": {
+        "radar": "active"
+      }
     }
   ],
   "units": [
@@ -60,13 +83,6 @@
         "course_deg": 225,
         "heading_deg": 225,
         "speed_kts": 12
-      },
-      "emcon": {
-        "_comment": "Inheritance reserved for future side, mission and group-level EMCON controls.",
-        "inherit": false,
-        "radar": "passive",
-        "sonar": "passive",
-        "oecm": "passive"
       }
     },
     {
@@ -82,13 +98,6 @@
         "course_deg": 225,
         "heading_deg": 225,
         "speed_kts": 12
-      },
-      "emcon": {
-        "_comment": "Inheritance reserved for future side, mission and group-level EMCON controls.",
-        "inherit": false,
-        "radar": "passive",
-        "sonar": "passive",
-        "oecm": "passive"
       }
     },
     {
@@ -104,13 +113,6 @@
         "course_deg": 35,
         "heading_deg": 35,
         "speed_kts": 15
-      },
-      "emcon": {
-        "_comment": "Inheritance reserved for future side, mission and group-level EMCON controls.",
-        "inherit": false,
-        "radar": "passive",
-        "sonar": "passive",
-        "oecm": "passive"
       }
     },
     {
@@ -128,11 +130,7 @@
         "speed_kts": 15
       },
       "emcon": {
-        "_comment": "LOB debug profile: radar OFF 30s / ON 30s; all other default emitters remain passive.",
-        "inherit": false,
         "radar": "intermittent",
-        "sonar": "passive",
-        "oecm": "passive",
         "radar_period_sec": 60,
         "radar_on_sec": 30
       }
@@ -150,13 +148,6 @@
         "course_deg": 20,
         "heading_deg": 20,
         "speed_kts": 13
-      },
-      "emcon": {
-        "_comment": "Civilian navigation radar active for neutral detection/classification testing.",
-        "inherit": false,
-        "radar": "active",
-        "sonar": "passive",
-        "oecm": "passive"
       }
     },
     {
@@ -172,13 +163,6 @@
         "course_deg": 115,
         "heading_deg": 115,
         "speed_kts": 14
-      },
-      "emcon": {
-        "_comment": "Civilian navigation radar active for neutral detection/classification testing.",
-        "inherit": false,
-        "radar": "active",
-        "sonar": "passive",
-        "oecm": "passive"
       }
     },
     {
@@ -197,11 +181,8 @@
       },
       "operating_domain": "AIR",
       "altitude_m": 150,
-      "emcon": {
-        "inherit": false,
-        "radar": "active",
-        "sonar": "passive",
-        "oecm": "passive"
+      "rules_of_engagement": {
+        "radar": "active"
       }
     },
     {
@@ -221,11 +202,8 @@
       "operating_domain": "AIR",
       "altitude_m": 300,
       "computer": true,
-      "emcon": {
-        "inherit": false,
-        "radar": "active",
-        "sonar": "passive",
-        "oecm": "passive"
+      "rules_of_engagement": {
+        "radar": "active"
       }
     },
     {
@@ -242,13 +220,7 @@
         "heading_deg": 170,
         "speed_kts": 8
       },
-      "operating_domain": "SUBMERGED",
-      "emcon": {
-        "inherit": false,
-        "radar": "passive",
-        "sonar": "passive",
-        "oecm": "passive"
-      }
+      "operating_domain": "SUBMERGED"
     },
     {
       "unit_id": 9,
@@ -264,13 +236,7 @@
         "heading_deg": 350,
         "speed_kts": 10
       },
-      "operating_domain": "SUBMERGED",
-      "emcon": {
-        "inherit": false,
-        "radar": "passive",
-        "sonar": "passive",
-        "oecm": "passive"
-      }
+      "operating_domain": "SUBMERGED"
     }
   ]
 }

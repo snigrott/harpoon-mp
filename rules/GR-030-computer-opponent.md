@@ -51,9 +51,12 @@ commands the side, who can change them at any time.
 | Aircraft | Flies past unknown contacts at 600 m, above the haze, for up to ten minutes. Then shadows the enemy from 30 nm, or searches around its ships |
 | Any ship or submarine | Saves itself first, exactly as a player's ship does ([Evade when attacked](GR-029-doctrine.md)) |
 
-- **Radar** stays as the scenario set it until an identified enemy ship is within 25 nm
-  or a missile within 40 nm. It returns to that five minutes later.
-- **Fire** pauses after four rounds, until their result is known.
+- **Radar and sonar** are used as the unit, its mission or its side says (EMCON, [GR-044](GR-044-missions-and-inheritance.md)). The computer
+  switches nothing by itself. Until 2026-12-26 it turned radars on when an enemy was near. *Radar on when
+  attacked* ([GR-029](GR-029-doctrine.md)) works for its units as for a player's.
+- **Fire** pauses after four rounds, until their result is known. This is not a change of the
+  rules: the unit goes on showing and following those of its mission and side.
+- **Distances** to fight from stay within the range that the rules allow (`range_surface`, `range_subsurface`).
 - **Clear shot:** no missile or torpedo is fired while a friendly, neutral or unknown
   ship could be near the target when it arrives. If another enemy is clear, that one
   is attacked instead.

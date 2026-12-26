@@ -175,6 +175,7 @@ struct Entity {
     std::optional<double> route_resume_kts;  // Speed to take up again after a stop there.
     std::vector<uint32_t> following; // GR-045: own units, and contacts as this side knows them.
     double follow_nm = 0.0;
+    bool fire_held = false;           // GR-030: the computer waits for a better shot. Not a rule of engagement.
     bool computer_commanded = false;  // While a player commands the rest of the side.
     uint32_t ramming_id = 0; // GR-039: always steered by the side's own contact, never by the truth.
     uint32_t joined_id = 0;  // Stuck fast to this vessel after a bow collision.
@@ -357,6 +358,7 @@ struct Entity {
     // Doctrines (Defensive + Offensive WRA)
     Doctrine doctrine{};       // In effect now (GR-029).
     uint32_t doctrine_own = 0; // Settings made for this unit; the rest follow its mission, then its side.
+    bool radar_alarm = false;  // Radars are on because of an attack, not by EMCON.
     uint8_t mission = 0;       // GR-044. 0: the side's own doctrine.
     EmconMode radar_followed = EmconMode::Passive, sonar_followed = EmconMode::Passive; // Last taken from the above.
     double attacked_sec = -1.0; // Last sign of an attack on this unit.
@@ -1068,6 +1070,7 @@ public:
         if (e.computer_commanded == on) return;
         e.computer_commanded = on;
         if (on) e.press_on = false;
+        e.fire_held = false;
         if (!unattended.contains(e.side)) tell_damage(e, "HELM", on ? "now under the computer's command" : "back under your command");
     }
 
@@ -1226,7 +1229,7 @@ public:
         for (auto& e : entities) if (e.side == side && !e.is_missile) follow_orders(e);
     }
     void follow_orders(Entity& e) {
-        game_doctrine::inherit(e.doctrine, e.doctrine_own, orders_for(e.side, e.mission), side_doctrine[e.side], e.is_submarine);
+        game_doctrine::inherit(e.doctrine, e.doctrine_own, orders_for(e.side, e.mission), side_doctrine[e.side]);
         // Only a change is acted on, so that a radar switched on under attack stays on.
         const auto radar = static_cast<EmconMode>(e.doctrine[DoctrineField::Radar]), sonar = static_cast<EmconMode>(e.doctrine[DoctrineField::Sonar]);
         if (radar != e.radar_followed) set_radar_emcon(e, radar, false);
@@ -1237,6 +1240,7 @@ public:
     // An order to the whole unit also covers sensors that were set one by one; a
     // change further up leaves those alone.
     void set_radar_emcon(Entity& ship, EmconMode mode, bool every_one) {
+        ship.radar_alarm = false;
         const bool changed = mode != ship.emcon_mode;
         ship.emcon_mode = mode;
         if (changed && mode == EmconMode::Intermittent) ship.emcon_elapsed_sec = 0.0;
@@ -1337,7 +1341,7 @@ public:
         const uint32_t bit = doctrine_bit(field);
         if (order == EmconModeOrder::Follow) {
             e.doctrine_own &= ~bit;
-            e.doctrine[field] = game_doctrine::inherited(field, orders_for(e.side, e.mission), side_doctrine[e.side], e.is_submarine);
+            e.doctrine[field] = game_doctrine::inherited(field, orders_for(e.side, e.mission), side_doctrine[e.side]);
         } else {
             e.doctrine_own |= bit;
             e.doctrine[field] = static_cast<uint8_t>(static_cast<uint8_t>(order) - 1);
@@ -2981,7 +2985,7 @@ public:
                                                          std::tuple{DoctrineField::Sonar, emcon.contains("sonar"), ent.sonar_followed}}) {
                     const auto value = static_cast<uint8_t>(mode);
                     if (!given || (ent.doctrine_own & doctrine_bit(field)) ||
-                        value == game_doctrine::inherited(field, orders_for(ent.side, ent.mission), side_doctrine[ent.side], ent.is_submarine)) continue;
+                        value == game_doctrine::inherited(field, orders_for(ent.side, ent.mission), side_doctrine[ent.side])) continue;
                     ent.doctrine[field] = value;
                     ent.doctrine_own |= doctrine_bit(field);
                 }
@@ -4095,15 +4099,28 @@ public:
             if (begins && ship.doctrine[DoctrineField::ReturnFire])
                 side_weapon_event(ship.side, std::string("DOCTRINE: ") + ship.name + " is under attack; returning fire at hostile contacts");
         }
+        // The exception ends with the attack; then the unit's EMCON applies again.
+        if (!attacked && ship.radar_alarm && sim_time - ship.attacked_sec > game_doctrine::ATTACK_OVER_SEC) {
+            // Radars somebody has set one by one keep that, from during the attack or before it.
+            set_radar_emcon(ship, static_cast<EmconMode>(ship.doctrine[DoctrineField::Radar]), false);
+            for (auto& radar : ship.radars) if (!radar.mode_overridden && radar.own_mode_before_alarm) {
+                radar.operating_mode = *radar.own_mode_before_alarm;
+                radar.active_emitting = radar.operating_mode == EmconMode::Active && !ship.radar_damaged;
+                radar.mode_overridden = true;
+            }
+            side_weapon_event(ship.side, std::string("EMCON: ") + ship.name + ": attack over, radars as ordered");
+        }
         if (!attacked) return;
         const bool new_attack = ship.attacked_sec < 0.0 || sim_time - ship.attacked_sec > game_doctrine::ATTACK_OVER_SEC;
         ship.attacked_sec = sim_time;
         // Once for each attack, so the player can still order silence.
         if (!new_attack || !ship.doctrine[DoctrineField::RadarWhenAttacked] || ship.radar_damaged || ship.radars.empty() ||
             !ship.vertical.electromagnetic_exposed()) return;
+        ship.radar_alarm = ship.doctrine[DoctrineField::Radar] != static_cast<uint8_t>(EmconMode::Active);
         ship.emcon_mode = EmconMode::Active;
         ship.radar_active = true;
         for (auto& radar : ship.radars) {
+            radar.own_mode_before_alarm = radar.mode_overridden ? std::optional(radar.operating_mode) : std::nullopt;
             radar.mode_overridden = false;
             radar.operating_mode = EmconMode::Active;
             radar.active_emitting = true;
@@ -4111,15 +4128,14 @@ public:
         side_weapon_event(ship.side, std::string("EMCON: ") + ship.name + " is under attack; radars on");
     }
 
-    // GR-029: an attack on one ship is answered by all. A submarine stays hidden
-    // unless it is attacked itself.
+    // GR-029: an attack on one is answered by every unit of the side whose own rules say so.
     bool may_return_fire(const Entity& ship) const {
         if (!ship.doctrine[DoctrineField::ReturnFire]) return false;
         const auto attacked = [&](const Entity& e) {
             return e.return_fire_sec >= 0.0 && sim_time - e.return_fire_sec <= game_doctrine::ATTACK_OVER_SEC;
         };
         if (attacked(ship)) return true;
-        return !ship.is_submarine && std::any_of(entities.begin(), entities.end(), [&](const Entity& e) {
+        return std::any_of(entities.begin(), entities.end(), [&](const Entity& e) {
             return e.side == ship.side && !e.is_missile && attacked(e);
         });
     }
@@ -4149,6 +4165,8 @@ public:
     void evaluate_offense_doctrine(Entity& ship) {
         if (!ship.alive || ship.is_missile) return;
         const bool return_fire = may_return_fire(ship);
+        Doctrine rules = ship.doctrine;
+        if (ship.fire_held) rules[DoctrineField::WeaponsSurface] = static_cast<uint8_t>(WeaponControlStatus::Hold);
         struct Candidate {
             Entity* target;
             const SideContact* contact;
@@ -4161,7 +4179,7 @@ public:
             const SideContact* contact = contact_for(ship.side, target.id);
             // Weapon release requires a side-owned positional solution.
             if (!contact || side_fcs_quality(ship.side, target) < FireControlQuality::Positional) continue;
-            const auto permission = game_doctrine::may_engage(ship.doctrine, *contact, return_fire);
+            const auto permission = game_doctrine::may_engage(rules, *contact, return_fire);
             if (!permission.allowed) continue;
             candidates.push_back({&target, contact, permission.kind, contact_range_nm(ship.side, ship, target)});
         }
@@ -4211,7 +4229,7 @@ public:
                     weapon.quantity <= reserve || weapon.max_range_nm <= 0.0 || !suits(candidate, weapon)) continue;
                 if (candidate.range > weapon.max_range_nm * range_fraction + 0.01) continue;
                 // Nobody ordered this shot, so it must not endanger others, unless on Free.
-                if (ship.doctrine[game_doctrine::control_for(candidate.kind)] != static_cast<uint8_t>(WeaponControlStatus::Free) &&
+                if (rules[game_doctrine::control_for(candidate.kind)] != static_cast<uint8_t>(WeaponControlStatus::Free) &&
                     candidate.kind != game_doctrine::TargetKind::Air &&
                     bystander_near(ship, target.id, *candidate.contact, candidate.range, weapon.speed_kts)) continue;
                 if (const auto kind = gr017_munition(weapon, target)) {
@@ -4679,7 +4697,7 @@ private:
             static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
             static_cast<unsigned>(cmd.doctrine_scope) > 3 ||
             cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ram > 1 ||
-            cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && !std::isfinite(cmd.follow_nm)) || static_cast<unsigned>(cmd.computer_order) > 2 ||
+            cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && !std::isfinite(cmd.follow_nm)) || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
             static_cast<unsigned>(cmd.torpedo_speed) > 2 || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
             static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
             (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
@@ -4765,6 +4783,7 @@ private:
             ship->link_jammer.on = on;
         }
 
+        if (cmd.fire_hold != SwitchOrder::Preserve) { if (cmd.by_computer) ship->fire_held = cmd.fire_hold == SwitchOrder::On; return nullptr; }
         if (cmd.computer_order != SwitchOrder::Preserve) { set_computer_command(*ship, cmd.computer_order == SwitchOrder::On); return nullptr; }
         if (ship->computer_commanded && !cmd.by_computer && (cmd.set_follow || cmd.new_course || cmd.set_elevation || cmd.ram || cmd.emergency_blow || cmd.crash_dive ||
                 std::abs(cmd.target_speed_kts - ship->ordered_speed_kts.value_or(ship->speed_kts)) > 1.0)) set_computer_command(*ship, false);

@@ -364,6 +364,7 @@ struct CommandPacket {
     float follow_nm = 0.0f;
     uint64_t follow[MAX_FOLLOWED]{};
     SwitchOrder computer_order = SwitchOrder::Preserve; // Hand this unit to the computer, or take it back.
+    SwitchOrder fire_hold = SwitchOrder::Preserve; // The computer's own: no automatic fire at ships for now.
     uint8_t by_computer = 0; // Steering it by hand takes a unit back; the computer's own orders do not.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
