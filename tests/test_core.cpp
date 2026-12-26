@@ -7166,6 +7166,7 @@ int main() {
         {
             Simulation sim; load(sim, 1769, 130); track(sim, 3.0); // Perry against a submerged boat.
             Entity& own = sim.entities[0];
+            own.heading_deg = 0.0; // GR-036: its gun is amidships and cannot fire ahead.
             own.doctrine.set_weapon_control(WeaponControlStatus::Free); own.doctrine[DoctrineField::AutoGuns] = 1;
             auto& known = sim.blue_contacts[sim.entities[1].id];
             known.contact_type = "surface";
@@ -7186,6 +7187,113 @@ int main() {
             for (auto& radar : own.radars) { radar.operating_mode = EmconMode::Active; radar.active_emitting = true; }
             sim.evaluate_offense_doctrine(own);
             check(rounds(own) == before - 4);
+        }
+        { // GR-036: the arcs of the rulebook's diagram.
+            namespace arcs = game_firing_arcs;
+            const auto in = [](const char* name, double deg) { return arcs::covers(arcs::named(name), deg); };
+            check(in("F", 0) && in("F", 149) && in("F", -149) && !in("F", 151) && !in("F", 180) && in("A", 180) && !in("A", 29) && !in("A", 331));
+            check(in("S", 31) && !in("S", 29) && in("P", 270) && !in("P", 90) && in("SS", 0) && in("SS", 180) && in("PS", 0) && !in("PS", 90));
+            check(in("SW", 1) && !in("SW", 151) && in("PW", 211) && in("SQ", 135) && !in("SQ", 45) && in("PQ", 200) && in("SA", 179) && !in("SA", 20));
+            check(in("PA", 185) && in("SB", 45) && !in("SB", 100) && in("PB", -45) && in("ALL", 77) && !in("BOW", 90));
+            check(in("F", 150) && in("F", 210) && in("PB", 270)); // An edge is inside.
+            const auto split = arcs::parse("PB/SQ", 4), both = arcs::parse("P&S", 1);
+            check(split.size() == 4 && split[0] == split[2] && split[1] == arcs::named("SQ") && both[0] == (arcs::named("P") | arcs::named("S")));
+            for (const auto& [text, mounts] : {std::pair{"PB/SQ", 3}, {"X", 1}, {"", 1}, {"P&", 1}, {"F", 0}}) {
+                bool refused = false;
+                try { (void)arcs::parse(text, mounts); } catch (const std::runtime_error&) { refused = true; }
+                check(refused);
+            }
+            const auto torpedo = arcs::widened(arcs::BOW, 90.0), wire = arcs::widened(arcs::BOW, 120.0);
+            check(arcs::covers(torpedo, 89) && !arcs::covers(torpedo, 91) && arcs::covers(wire, -119) && !arcs::covers(wire, 121));
+            check(arcs::widened(arcs::named("PB"), 90.0) == arcs::between(180, 90) && arcs::widened(arcs::named("F"), 0.0) == arcs::named("F"));
+            check(arcs::widened(arcs::named("PB"), 270.0) == arcs::ALL);
+            check(arcs::turn_to_bear(arcs::named("F"), 90) == 0.0 && arcs::turn_to_bear(arcs::named("F"), 170) == 22.0 && arcs::turn_to_bear(arcs::named("F"), 190) == -22.0);
+            check(arcs::turn_to_bear(arcs::named("A"), 10) == -22.0 && arcs::turn_text(-22.0) == "turn 22 degrees to port");
+
+            // Every gun, missile and torpedo has an arc, and published ones are used as they are.
+            const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
+            for (const auto& file : std::filesystem::directory_iterator(root / "database/ships")) {
+                if (file.path().extension() != ".json") continue;
+                nlohmann::json ship; std::ifstream(file.path()) >> ship;
+                std::multiset<std::string> published, used;
+                if (ship.contains("harpoon_v"))
+                    for (const auto& mount : ship["harpoon_v"].value("mounts", nlohmann::json::array()))
+                        if (mount.contains("arc") && mount["arc"] != "aft") published.insert(mount["arc"].get<std::string>());
+                for (const auto& ref : ship["weapons"]) {
+                    if (ref.contains("firing_arc")) { used.insert(ref["firing_arc"].get<std::string>()); (void)arcs::parse(ref["firing_arc"].get<std::string>(), ref.value("mounts", 1)); }
+                    for (const auto& weapon : std::filesystem::directory_iterator(root / "database/weapons")) {
+                        if (weapon.path().extension() != ".json") continue;
+                        nlohmann::json record; std::ifstream(weapon.path()) >> record;
+                        if (record["weapon_id"] == ref["weapon_id"] && record["category"] != "countermeasure") check(ref.contains("firing_arc"));
+                    }
+                }
+                for (const auto& arc : published) check(used.contains(arc));
+            }
+        }
+        { // GR-036: in play. The target is to the east.
+            Simulation sim; load(sim, 999000055, 593); track(sim, 20.0); // Biddle.
+            Entity& own = sim.entities[0]; Entity& target = sim.entities[1];
+            const auto item = [&](int id) -> WeaponInventoryItem& {
+                return *std::find_if(own.weapon_inventory.begin(), own.weapon_inventory.end(), [&](const WeaponInventoryItem& w) { return w.catalogue_id == id; }); };
+            auto& phalanx = item(999000020); auto& gun = item(999000052); auto& harpoon = item(1912);
+            own.heading_deg = 90.0; // Head on: the after gun and both Phalanx are masked.
+            check(!sim.bears(own, gun, target.id) && !sim.bears(own, phalanx, target.id) && sim.bears(own, harpoon, target.id));
+            check(sim.arc_refusal(own, gun, target.id).find("turn 32 degrees to") != std::string::npos);
+            track(sim, 5.0);
+            for (auto& radar : own.radars) { radar.operating_mode = EmconMode::Active; radar.active_emitting = true; }
+            own.emcon_mode = EmconMode::Active; own.radar_active = true;
+            CommandPacket shot{}; shot.controlled_id = own.id; shot.target_contact_handle = 0x100000002ULL; shot.fire_gun = 1;
+            shot.target_heading_deg = 90.0f; shot.target_speed_kts = static_cast<float>(own.speed_kts);
+            const int shells = gun.quantity;
+            sim.queue_command(Side::Blue, shot); sim.tick(0.1);
+            check(gun.quantity == shells && std::any_of(sim.event_log.begin(), sim.event_log.end(), [](const std::string& line) {
+                return line.find("GUNFIRE REJECTED") != std::string::npos && line.find("cannot bear on the target: turn") != std::string::npos; }));
+            own.heading_deg = 0.0; // Broadside.
+            check(sim.bears(own, gun, target.id) && sim.bears(own, phalanx, target.id));
+            TrackState seen_own{}, seen_target{};
+            seen_own.id = 1; seen_target.id = 2; seen_target.x_nm = 5.0f; seen_target.solution = ContactSolution::RadarTrack;
+            WeaponState state{}; state.weapon_type = 2; state.ammo = 5; state.range_nm = state.reach_nm = 12.0f; state.weapon_id = 2; state.arc = gun.arc_now(2);
+            check(turn_to_fire(seen_own, state, seen_target) == 0.0);
+            seen_own.heading_deg = 90.0f; check(std::abs(std::abs(turn_to_fire(seen_own, state, seen_target)) - 32.0) < 0.01);
+            seen_own.weapons[0] = state; seen_own.weapon_count = 1; seen_own.solution = ContactSolution::Exact; seen_own.gun_range_nm = 12.0f;
+            for (const auto& ring : selected_range_rings(seen_own)) if (ring.kind == RangeRingKind::Gun) check(ring.arc == game_firing_arcs::named("A"));
+            // Five bursts a side. The other side's do not help.
+            check(phalanx.arcs.size() == 2 && phalanx.arcs[0].rounds == 5);
+            for (int n = 0; n < 5; ++n) phalanx.spend(1, 90.0);
+            check(phalanx.quantity == 5 && phalanx.arcs[1].rounds == 0 && !sim.bears(own, phalanx, target.id));
+            check(phalanx.arc_now(1) == game_firing_arcs::named("P") && phalanx.arc_now(0) == (game_firing_arcs::named("P") | game_firing_arcs::named("S")));
+            own.heading_deg = 180.0; check(sim.bears(own, phalanx, target.id));
+            // Point defense takes the strongest gun that can point there.
+            own.heading_deg = 0.0;
+            Simulation::choose_point_defense(own, 90.0); check(std::string(own.point_defense_name) == phalanx.name.substr(0, sizeof(own.point_defense_name) - 1));
+            Simulation::choose_point_defense(own, 180.0); check(std::string(own.point_defense_name) == gun.name.substr(0, sizeof(own.point_defense_name) - 1));
+            Simulation::choose_point_defense(own, 0.0); check(own.point_defense_aa_strength == 0.0);
+            // A hit on one mount takes only that side and its ammunition.
+            Simulation hit; load(hit, 999000055, 593);
+            bool seen = false;
+            for (int n = 0; n < 400 && !seen; ++n) {
+                hit.sim_time += 7.0; double points = 0.0; std::vector<std::string> report;
+                Entity& e = hit.entities[0]; e.alive = true;
+                hit.hit_weapon(e, points, report);
+                for (const auto& w : e.weapon_inventory) {
+                    int left = 0, wrecked = 0;
+                    for (const auto& mount : w.arcs) { left += mount.rounds; wrecked += mount.wrecked; }
+                    check(w.arcs.empty() || (left == w.quantity && wrecked == w.mounts - w.mounts_left));
+                    if (w.mounts == 2 && w.mounts_left == 1) { seen = true; check(w.arc_now(0) == (w.arcs[0].wrecked ? w.arcs[1].arc : w.arcs[0].arc)); }
+                }
+            }
+            check(seen);
+        }
+        { // GR-036: fixed forward launchers, and the refusal the player sees.
+            Simulation sim; load(sim, 593, 1769); track(sim, 60.0);
+            Entity& own = sim.entities[0];
+            auto& bazalt = *std::find_if(own.weapon_inventory.begin(), own.weapon_inventory.end(), [](const WeaponInventoryItem& w) { return w.catalogue_id == 140; });
+            own.heading_deg = 270.0;
+            check(!sim.launch_single_missile(own, sim.entities[1], bazalt, false) && bazalt.quantity == 16);
+            const std::string refusal = sim.arc_refusal(sim.entities[0], bazalt, sim.entities[1].id);
+            check(refusal.find("cannot bear on the target: turn 92 degrees to") != std::string::npos);
+            sim.entities[0].heading_deg = 0.0; // Just abeam.
+            check(sim.launch_single_missile(sim.entities[0], sim.entities[1], bazalt, false));
         }
         {
             Simulation sim; load(sim, 593, 1769); // Slava's anti-ship missile has a long name.

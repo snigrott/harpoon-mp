@@ -5,7 +5,7 @@
     "system": "Harpoon-MP",
     "original_id": null
   },
-  "notes": "Project 1234.1 rocket cutter Aysberg as fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Length is a CMO value for platform 68, seen in a search result for a mirror site that is offline. Loads marked as estimates are not on the sheet. harpoon_v holds the published points for the planned conversion. 2026-12-25 damage conversion (GR-026): damage points from the published Harpoon V sheet.",
+  "notes": "Project 1234.1 rocket cutter Aysberg as fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Length is a CMO value for platform 68, seen in a search result for a mirror site that is offline. Loads marked as estimates are not on the sheet. harpoon_v holds the published points for the planned conversion. 2026-12-25 damage conversion (GR-026): damage points from the published Harpoon V sheet. 2026-12-26 firing arcs (GR-036): from this ship's published arcs in harpoon_v.",
   "class_name": "Nanuchka III / Project 1234.1",
   "ship_type": "Guided Missile Corvette",
   "operator_country": "Soviet Union",
@@ -49,23 +49,27 @@
   "weapons": [
     {
       "weapon_id": 999000053,
+      "firing_arc": "PB&SB",
       "label": "P-120 Malakhit [SS-N-9 Siren]",
       "quantity": 6,
       "mounts": 2
     },
     {
       "weapon_id": 1760,
+      "firing_arc": "F",
       "label": "9M33M Osa-M [SA-N-4b Gecko]",
       "quantity": 20
     },
     {
       "weapon_id": 999000027,
+      "firing_arc": "A",
       "label": "AK-176 76mm/60 HE Burst [2 rnds]",
       "quantity": 152,
       "notes": "Estimated load, as on the Krivak I."
     },
     {
       "weapon_id": 999000026,
+      "firing_arc": "A",
       "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
       "quantity": 5,
       "notes": "Estimated load."

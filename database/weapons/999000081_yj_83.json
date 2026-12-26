@@ -16,6 +16,7 @@
     "max_range_nm": 97,
     "speed_kts": 595,
     "damage_dp": 37,
+    "waypoints": 3,
     "guidance": "Inertial + active radar homing",
     "role": "anti_ship",
     "fire_control": {
@@ -52,5 +53,5 @@
     "radar_signature": "very_small",
     "flight_altitude_m": 25
   },
-  "notes": "ESTIMATED (GR-032). Range 180 km, Mach 0.9 at 20 to 30 m, Mach 1.4 at 5 to 7 m in the attack, and a 190 kg warhead (Wikipedia). PROVISIONAL: 5 nm minimum range."
+  "notes": "ESTIMATED (GR-032). Range 180 km, Mach 0.9 at 20 to 30 m, Mach 1.4 at 5 to 7 m in the attack, and a 190 kg warhead (Wikipedia). PROVISIONAL: 5 nm minimum range. 2026-12-26: three waypoints, from the brochure of its export version, the C-802A (https://www.defensemedianetwork.com/stories/chinas-eagle-strike-eight-anti-ship-cruise-missiles-the-yj-83-c803-and-the-family-tree/), GR-036."
 }

@@ -6,7 +6,7 @@
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/Sovremenny-class_destroyer"
   },
-  "notes": "ESTIMATED (GR-032): equipment and performance from public facts. Damage points are the Damage Point Summary entry in harpoon_v; the formula gives 225. SET-65M stands in for the TEST-71 and TEST-96 torpedoes. The hull sonar is recorded as the MGK-335, the type usually quoted. ESTIMATED loads: gun, AK-630, RBU-1000 and decoy rounds.",
+  "notes": "ESTIMATED (GR-032): equipment and performance from public facts. Damage points are the Damage Point Summary entry in harpoon_v; the formula gives 225. SET-65M stands in for the TEST-71 and TEST-96 torpedoes. The hull sonar is recorded as the MGK-335, the type usually quoted. ESTIMATED loads: gun, AK-630, RBU-1000 and decoy rounds. 2026-12-26 firing arcs (GR-036): estimated from the layout of the ship.",
   "class_name": "Project 956 Sarych",
   "hull_number": null,
   "ship_type": "Guided Missile Destroyer",
@@ -79,36 +79,48 @@
   "weapons": [
     {
       "weapon_id": 999000076,
+      "firing_arc": "PB&SB",
+      "firing_arc_status": "estimated",
       "label": "SS-N-22 Sunburn [P-270 / 3M80 Moskit]",
       "quantity": 8,
       "mounts": 2
     },
     {
       "weapon_id": 999000075,
+      "firing_arc": "F/A",
+      "firing_arc_status": "estimated",
       "label": "SA-N-7 Gadfly [9M38M1 Uragan]",
       "quantity": 48,
       "mounts": 2
     },
     {
       "weapon_id": 1414,
+      "firing_arc": "F/A",
+      "firing_arc_status": "estimated",
       "label": "AK-130 130mm/54 Twin HE Burst [2 rnds]",
       "quantity": 180,
       "mounts": 2
     },
     {
       "weapon_id": 999000026,
+      "firing_arc": "PW/SW/PA/SA",
+      "firing_arc_status": "estimated",
       "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
       "quantity": 40,
       "mounts": 4
     },
     {
       "weapon_id": 611,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
       "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
       "quantity": 4,
       "mounts": 2
     },
     {
       "weapon_id": 999000077,
+      "firing_arc": "A",
+      "firing_arc_status": "estimated",
       "label": "RGB-10 ASW Rocket Salvo [RBU-1000, 6 rnds]",
       "quantity": 8,
       "mounts": 2

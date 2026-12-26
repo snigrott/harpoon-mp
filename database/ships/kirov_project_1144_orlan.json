@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/153"
   },
-  "notes": "Original Project 1144 Kirov reference fit from CMO DB3000 platform record 153. Kirov historically commissioned in 1980 and was renamed Admiral Ushakov in 1992. The CMO record's Year Commissioned field displays 1984; this is retained separately as the CMO configuration/reference year rather than replacing the historical commissioning date. This is the original Project 1144 fit, not a later Project 1144.2 refit. Sensor group parent records are not listed as additional physical sensors; only their physical radar/visual/laser components are associated with the platform to prevent duplicate runtime detections. CMO platform record 153 remains the selected representative configuration. Research-only public class-context block removed; concise provenance remains in source and notes. The 1984 Kirov representative now carries three Ka-25PL/Hormone A helicopters. Project 1144 sources describe the early fit as three Ka-25s; later Ka-27 variants could reduce the embarked complement to two. 2026-12-25 data review: added AK-100, AK-630M and PK-2 decoys, which existed only as empty mounts; SET-65M load filled from the 10-round CMO magazine. Full missile loads: 96 SA-N-6, 40 SA-N-4, 14 SS-N-14 (Wikipedia, Kirov-class battlecruiser). 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v.",
+  "notes": "Original Project 1144 Kirov reference fit from CMO DB3000 platform record 153. Kirov historically commissioned in 1980 and was renamed Admiral Ushakov in 1992. The CMO record's Year Commissioned field displays 1984; this is retained separately as the CMO configuration/reference year rather than replacing the historical commissioning date. This is the original Project 1144 fit, not a later Project 1144.2 refit. Sensor group parent records are not listed as additional physical sensors; only their physical radar/visual/laser components are associated with the platform to prevent duplicate runtime detections. CMO platform record 153 remains the selected representative configuration. Research-only public class-context block removed; concise provenance remains in source and notes. The 1984 Kirov representative now carries three Ka-25PL/Hormone A helicopters. Project 1144 sources describe the early fit as three Ka-25s; later Ka-27 variants could reduce the embarked complement to two. 2026-12-25 data review: added AK-100, AK-630M and PK-2 decoys, which existed only as empty mounts; SET-65M load filled from the 10-round CMO magazine. Full missile loads: 96 SA-N-6, 40 SA-N-4, 14 SS-N-14 (Wikipedia, Kirov-class battlecruiser). 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v. 2026-12-26 firing arcs (GR-036): estimated from the layout of the ship.",
   "class_name": "Project 1144 Orlan",
   "hull_number": null,
   "ship_type": "Nuclear Powered Guided Missile Cruiser",
@@ -230,24 +230,32 @@
   "weapons": [
     {
       "weapon_id": 109,
+      "firing_arc": "PB&SB",
+      "firing_arc_status": "estimated",
       "label": "SS-N-19 Shipwreck [P-700 Granit]",
       "quantity": 20,
       "mounts": 20
     },
     {
       "weapon_id": 1136,
+      "firing_arc": "F",
+      "firing_arc_status": "estimated",
       "label": "SS-N-14 Silex [85RU, Dual-Role]",
       "quantity": 14,
       "notes": "Verified model association: CMO platform 153 lists the SS-N-14 Silex Twin Rail; CMO weapon 411 identifies the Silex missile."
     },
     {
       "weapon_id": 1674,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
       "label": "SA-N-6a Grumble [5R55RM]",
       "quantity": 96,
       "mounts": 12
     },
     {
       "weapon_id": 3698,
+      "firing_arc": "PW/SW",
+      "firing_arc_status": "estimated",
       "label": "SA-N-4b Gecko [9M33M3 Osa-2M]",
       "quantity": 40,
       "notes": "Canonical CMO DB3000 weapon 3698 for the selected SA-N-4b / Osa-2M launcher fit.",
@@ -255,17 +263,23 @@
     },
     {
       "weapon_id": 2310,
+      "firing_arc": "F",
+      "firing_arc_status": "estimated",
       "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
       "quantity": 6
     },
     {
       "weapon_id": 611,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
       "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
       "quantity": 10,
       "mounts": 2
     },
     {
       "weapon_id": 999000028,
+      "firing_arc": "A",
+      "firing_arc_status": "estimated",
       "label": "AK-100 100mm/70 Frag",
       "quantity": 350,
       "notes": "Two mounts x 175 ready rounds.",
@@ -273,6 +287,8 @@
     },
     {
       "weapon_id": 999000026,
+      "firing_arc": "PW/SW/PA/SA",
+      "firing_arc_status": "estimated",
       "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
       "quantity": 40,
       "notes": "Eight mounts x 5 ready bursts.",

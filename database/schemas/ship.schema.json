@@ -339,6 +339,15 @@
             "type": "integer",
             "minimum": 1,
             "description": "Separate launchers or guns sharing this quantity; a weapon hit wrecks one (GR-027). Omit for 1."
+          },
+          "firing_arc": {
+            "type": "string",
+            "pattern": "^(S|P|SS|PS|SW|PW|SQ|PQ|SA|PA|SB|PB|F|A|ALL|BOW)([/&](S|P|SS|PS|SW|PW|SQ|PQ|SA|PA|SB|PB|F|A|ALL|BOW))*$",
+            "description": "Harpoon V arc (GR-036). A slash shares the mounts between arcs, an ampersand joins arcs. ALL is a vertical launcher, BOW a tube that points ahead. Omit for no limit."
+          },
+          "firing_arc_status": {
+            "enum": ["same_class", "estimated"],
+            "description": "Where the arc comes from. Omit when it is published for this ship."
           }
         },
         "additionalProperties": false

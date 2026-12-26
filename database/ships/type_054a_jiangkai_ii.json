@@ -6,7 +6,7 @@
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/Type_054A_frigate"
   },
-  "notes": "ESTIMATED (GR-032): equipment and performance from public facts. Damage points are the Damage Point Summary entry in harpoon_v; the formula gives 192. ESTIMATED split of the 32 cells: 24 HHQ-16 and 8 Yu-8. The two Type 87 rocket launchers and the MR-36A radar are not carried because no public performance figures were found.",
+  "notes": "ESTIMATED (GR-032): equipment and performance from public facts. Damage points are the Damage Point Summary entry in harpoon_v; the formula gives 192. ESTIMATED split of the 32 cells: 24 HHQ-16 and 8 Yu-8. The two Type 87 rocket launchers and the MR-36A radar are not carried because no public performance figures were found. 2026-12-26 firing arcs (GR-036): estimated from the layout of the ship.",
   "class_name": "Type 054A",
   "hull_number": null,
   "ship_type": "Guided Missile Frigate",
@@ -73,33 +73,45 @@
   "weapons": [
     {
       "weapon_id": 999000081,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
       "label": "YJ-83",
       "quantity": 8,
       "mounts": 2
     },
     {
       "weapon_id": 999000078,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
       "label": "HHQ-16",
       "quantity": 24
     },
     {
       "weapon_id": 999000084,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
       "label": "Yu-8 [Yu-7 torpedo]",
       "quantity": 8
     },
     {
       "weapon_id": 999000085,
+      "firing_arc": "F",
+      "firing_arc_status": "estimated",
       "label": "H/PJ-26 76 mm HE Burst [2 rnds]",
       "quantity": 152
     },
     {
       "weapon_id": 999000087,
+      "firing_arc": "PA/SA",
+      "firing_arc_status": "estimated",
       "label": "Type 730 30 mm Burst [400 rnds]",
       "quantity": 10,
       "mounts": 2
     },
     {
       "weapon_id": 999000083,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
       "label": "Yu-7",
       "quantity": 6,
       "mounts": 2

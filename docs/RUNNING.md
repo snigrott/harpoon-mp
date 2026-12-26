@@ -82,6 +82,8 @@ Ships take minutes to change speed and sail an arc when they turn ([GR-033](../r
 
 **Orders > Emergency Blow** brings a submarine up quickly and loudly. Ships that pass within 250 yards of each other may collide ([GR-035](../rules/GR-035-submarine-limits-and-collisions.md)).
 
+Weapons only fire where the ship's structure lets them ([GR-036](../rules/GR-036-firing-arcs.md)). Their range ring shows the open sectors, and the weapon table says how far to turn, such as `Turn 32° port`.
+
 **Game > Time** speeds the game up to 30 times. It returns to real time when something needs you, such as a new contact. With two players, both must ask for it ([GR-034](../rules/GR-034-time-and-routes.md)).
 
 **Routes:** press F3 and Shift+click several points, or right-click open water and choose **Add Waypoint Here**. A new course, or **Orders > Clear Route**, ends the route.

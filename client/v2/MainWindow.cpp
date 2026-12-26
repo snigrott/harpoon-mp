@@ -1022,6 +1022,16 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         std::stable_sort(ordered.begin(), ordered.end(), [&](const auto* a, const auto* b) {
             return categoryOrder(a->weapon_type) < categoryOrder(b->weapon_type);
         });
+        // GR-036: how far to turn before the weapon bears on the selected contact.
+        const TrackState* aimed = selectedId_ ? findTrack(selectedId_) : nullptr;
+        if (aimed && aimed->solution == ContactSolution::Exact) aimed = nullptr;
+        const auto weaponStatus = [&](const WeaponState& weapon) -> QString {
+            if (weapon.weapon_type == 5) return "Defensive";
+            if (weapon.weapon_type == 3) return "No data";
+            if (!weapon.ready || !weapon.ammo) return "Not ready";
+            const int turn = aimed ? qRound(turn_to_fire(own, weapon, *aimed)) : 0;
+            return turn == 0 ? QString("Ready") : QString("Turn %1\u00b0 %2").arg(std::abs(turn)).arg(turn < 0 ? "port" : "stbd");
+        };
         int desiredRows = static_cast<int>(ordered.size());
         for (int i = 0; i < static_cast<int>(ordered.size()); ++i)
             if (i == 0 || categoryOrder(ordered[i]->weapon_type) != categoryOrder(ordered[i-1]->weapon_type))
@@ -1036,9 +1046,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
             const auto* magazineItem = weaponTable_->item(compareRow, 1);
             const auto* rangeItem = weaponTable_->item(compareRow, 2);
             const auto* statusItem = weaponTable_->item(compareRow, 3);
-            const QString status = weapon->weapon_type == 5 ? "Defensive" :
-                weapon->weapon_type == 3 ? "No data" :
-                (weapon->ready && weapon->ammo ? "Ready" : "Not ready");
+            const QString status = weaponStatus(*weapon);
             const QString magazine = weapon->max_ammo > 0
                 ? QString("%1/%2").arg(weapon->ammo).arg(weapon->max_ammo)
                 : QString("—");
@@ -1096,10 +1104,10 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 weaponTable_->setItem(row, 2,
                     new QTableWidgetItem(weapon.range_nm > 0
                         ? QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1) : QString("—")));
-                const QString status = weapon.weapon_type == 5 ? "Defensive" :
-                    weapon.weapon_type == 3 ? "No data" :
-                    (weapon.ready && weapon.ammo ? "Ready" : "Not ready");
-                weaponTable_->setItem(row, 3, new QTableWidgetItem(status));
+                const QString status = weaponStatus(weapon);
+                auto* statusItem = new QTableWidgetItem(status);
+                if (status.startsWith("Turn")) statusItem->setToolTip("The ship's structure masks this weapon. Turn this far to fire at the selected contact.");
+                weaponTable_->setItem(row, 3, statusItem);
                 ++row;
             }
             int restoreRow = -1;

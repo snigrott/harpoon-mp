@@ -54,6 +54,22 @@ double course_of(const std::vector<CommandPacket>& orders, uint32_t unit) {
 int main() {
     const std::string scenario = std::string(HARPOON_SOURCE_DIR) + "/scenarios/default.json";
 
+    // GR-036: with launchers fixed forward, it turns towards the enemy to fire while keeping its distance.
+    {
+        const auto course = [](uint16_t arc) {
+            ComputerCommander c;
+            auto ship = own_ship(1, 0, 0); ship.weapons[0].arc = arc;
+            const auto enemy = contact(0x100000009ULL, 20, 0, ContactAffiliation::Hostile); // Too close: it opens the range.
+            double last = -1.0;
+            for (double now = 0.0; now <= 12.0; now += 4.0)
+                if (const double ordered = course_of(c.think(picture(now, {ship, enemy})), 1); ordered >= 0.0) last = ordered;
+            return last;
+        };
+        const double open = course(0x0FFF), forward = course(game_firing_arcs::named("PB") | game_firing_arcs::named("SB"));
+        CHECK(std::abs(std::remainder(open - 90.0, 360.0)) > 95.0);
+        CHECK(forward >= 0.0 && std::abs(std::remainder(forward - 90.0, 360.0)) <= 90.0);
+    }
+
     // Who commands: only an empty side, only when somebody is there, and after a pause.
     {
         Simulation sim; CHECK(sim.load_scenario(scenario.c_str()));

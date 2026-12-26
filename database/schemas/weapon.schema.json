@@ -130,6 +130,11 @@
           "minimum": 0,
           "description": "Harpoon V damage points for one hit. Guns use damage_by_range instead."
         },
+        "waypoints": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Course changes a missile can be given before launch, each of up to 90 degrees (GR-036). Omit when none are known."
+        },
         "submarine_damage_dp": {
           "type": "number",
           "exclusiveMinimum": 0,
