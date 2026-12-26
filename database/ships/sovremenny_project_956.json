@@ -1,13 +1,14 @@
 {
   "ship_id": 999000090,
-  "name": "EM Sovremenny [Pr.956 Sarych, 1985]",
+  "name": "Sovremenny [1985]",
+  "national_designation": "Project 956 Sarych",
   "source": {
     "system": "Harpoon-MP",
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/Sovremenny-class_destroyer"
   },
   "notes": "ESTIMATED (GR-032): equipment and performance from public facts. Damage points are the Damage Point Summary entry in harpoon_v; the formula gives 225. SET-65M stands in for the TEST-71 and TEST-96 torpedoes. The hull sonar is recorded as the MGK-335, the type usually quoted. ESTIMATED loads: gun, AK-630, RBU-1000 and decoy rounds. 2026-12-26 firing arcs (GR-036): estimated from the layout of the ship.",
-  "class_name": "Project 956 Sarych",
+  "class_name": "Sovremenny",
   "hull_number": null,
   "ship_type": "Guided Missile Destroyer",
   "operator_country": "Soviet Union",

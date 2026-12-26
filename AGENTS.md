@@ -60,7 +60,7 @@ ctest --test-dir build --output-on-failure
 - `web-gateway/src/main.cpp` + `web-ui/` — gateway and browser UI.
 - `database/` — ships/aircraft/sensors/weapons JSON catalogs + `schemas/` + `id_registry.json`.
 - `client/v2/ScenarioEditor`, `ScenarioLoader`, `OrdersWindow`, `OrderPanels.hpp` — GR-038 tools. The editor works on `shared/scenario_document.hpp`, which has no Qt; include it before any Qt header (`signals`).
-- "Doctrine" on screen is the side's strategy (`game_strategy.hpp`). Doctrines are data (`config/doctrines.json`, `doctrines_user.json`): never name one in code, add a setting instead. `game_doctrine.hpp` and `Doctrine` are the rules of engagement (GR-029).
+- "Doctrine" on screen is the side's strategy (`game_strategy.hpp`). Doctrines are data (`config/doctrines.json`, `doctrines_user.json`): never name one in code, add a setting instead. `game_doctrine.hpp` and `Doctrine` are the rules of engagement (GR-029). Every setting is looked up unit > mission > side (GR-044): change `side_doctrine`, a mission or `doctrine_own`, then call `follow_orders`; never write `Entity::doctrine` alone.
 - `scenarios/` — scenario JSON and authoring schema, `scenarios/user/` is the player's own and ignored by git; `config/` — runtime catalogs (contact designators, map palette); `maps/` — committed GeoJSON; `tools/map_import/` — Python map generation.
 - `rules/` — authoritative gameplay decision records (GR-001..GR-017); `docs/` — build/run/roadmap/status.
 

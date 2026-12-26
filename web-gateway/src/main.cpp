@@ -220,7 +220,7 @@ json track_json(const TrackState& t) {
       {"id",std::to_string(t.id)},{"side",side_text(t.side)},{"affiliation",static_cast<int>(t.affiliation)},
       {"missile",bool(t.is_missile)},{"submarine",bool(t.is_submarine)},{"aircraft",bool(t.is_aircraft)},
       {"domain",static_cast<int>(t.platform_domain)},{"radar_active",bool(t.radar_active)},
-      {"classified",bool(t.classified)},{"identified",bool(t.platform_identified)},{"nationality",safe(t.nationality,sizeof(t.nationality))},{"motion_known",bool(t.motion_known)},
+      {"classified",bool(t.classified)},{"identified",bool(t.platform_identified)},{"class_name",safe(t.class_name,sizeof(t.class_name))},{"nationality",safe(t.nationality,sizeof(t.nationality))},{"motion_known",bool(t.motion_known)},
       {"solution",static_cast<int>(t.solution)},{"fcs",static_cast<int>(t.fcs_quality)},
       {"solution_age_sec",t.solution_age_sec},{"bearing_deg",t.bearing_deg},
       {"uncertainty_major_nm",t.uncertainty_major_nm},{"uncertainty_minor_nm",t.uncertainty_minor_nm},
@@ -261,6 +261,7 @@ json track_json(const TrackState& t) {
         {"name",safe(w.name,sizeof(w.name))}});
     }
     for(size_t i=0;i<DOCTRINE_FIELDS;++i)j["doctrine"][game_doctrine::fields()[i].key]=t.doctrine.value[i];
+    j["mission"]=t.mission;
     return j;
 }
 bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<uint32_t>& own_ids) {
@@ -310,7 +311,7 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
     }
     if(j.contains("doctrine")){ // Changes only the settings given, for this unit or its side.
       try{c.doctrine_set=game_doctrine::read(j["doctrine"],c.doctrine);}catch(...){return false;}
-      c.doctrine_scope=j.value("doctrine_scope",std::string("unit"))=="side"?DoctrineScope::Side:DoctrineScope::Unit;
+      c.doctrine_scope=j.value("doctrine_scope",std::string("unit"))=="side"?DoctrineScope::Side:DoctrineScope::Unit; // Missions are for the desktop client.
     }
     ENetPacket*p=enet_packet_create(&c,sizeof(c),ENET_PACKET_FLAG_RELIABLE);
     if(!p)return false;

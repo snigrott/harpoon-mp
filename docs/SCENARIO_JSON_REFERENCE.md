@@ -90,12 +90,14 @@ Units start with the default loadout from their database record. A unit may stat
 ([GR-019](../rules/GR-019-starting-loadouts.md)).
 
 `sides` lists what belongs to a whole side: `briefing`, `doctrine`
-([GR-038](../rules/GR-038-doctrine-and-scenario-tools.md)), `rules_of_engagement` and
-`relations` ([GR-029](../rules/GR-029-doctrine.md)). A unit may have its own
-`rules_of_engagement`, and a `route` of up to 16 points with `x_nm` and `y_nm`. A point may
-add what the unit does there: `speed_kts`, `elevation_m` (negative is depth), `radar` and
-`sonar` (`active`, `passive` or `intermittent`) and `hold_min`. `"route_repeat": true` starts
-the route again after its last point ([GR-034](../rules/GR-034-time-and-routes.md)).
+([GR-038](../rules/GR-038-doctrine-and-scenario-tools.md)), `missions`
+([GR-044](../rules/GR-044-missions-and-inheritance.md)), `rules_of_engagement` and
+`relations` ([GR-029](../rules/GR-029-doctrine.md)). A unit may have a `mission`, its own
+`rules_of_engagement`, and a `route` of up to 16 points with `x_nm` and `y_nm`.
+A point may add what the unit does there: `speed_kts`, `elevation_m` (negative is depth),
+`radar` and `sonar` (`active`, `passive`, `intermittent`, or `follow` for what its mission or
+side says) and `hold_min`. `"route_repeat": true` starts the route again after its last point
+([GR-034](../rules/GR-034-time-and-routes.md)).
 
 The scenario editor (**Game > Scenario Editor**) writes all of these. Scenarios may be in
 any folder up to three levels below the project; the player's own are in `scenarios/user/`.
@@ -109,7 +111,8 @@ Original catalog/source fields remain unchanged pending the full catalog migrati
 
 ### Individual sensor EMCON
 
-The platform-level mode is the default for all fitted sensors of that family. Physical sensors may override it by catalogue sensor ID:
+These are the modes a unit starts with; its mission and side may change them later
+([GR-044](../rules/GR-044-missions-and-inheritance.md)). The platform-level mode is the default for all fitted sensors of that family. Physical sensors may override it by catalogue sensor ID:
 
 ```json
 {

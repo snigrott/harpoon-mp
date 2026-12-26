@@ -232,7 +232,7 @@ void MainWindow::buildInterface() {
     auto* doctrineGroup = new QWidget(panel);
     auto* doctrineForm = new QVBoxLayout(doctrineGroup);
     doctrineScope_ = new QComboBox(doctrineGroup);
-    doctrineScope_->addItems({"This unit", "Whole side"});
+    doctrineScope_->addItems({"This unit", "Its mission", "Whole side"});
     auto* scopeRow = new QHBoxLayout;
     scopeRow->addWidget(new QLabel("Applies to", doctrineGroup));
     scopeRow->addWidget(doctrineScope_, 1);
@@ -240,7 +240,11 @@ void MainWindow::buildInterface() {
     rules_ = new RulesPanel(doctrineGroup);
     doctrineForm->addWidget(rules_);
     connect(rules_, &RulesPanel::edited, this, [this](uint32_t set, uint32_t reset) {
-        sendRules(doctrineScope_->currentIndex() == 1 ? 0 : controlledId_, set, reset, rules_->values());
+        const TrackState* unit = findTrack(controlledId_);
+        const int scope = doctrineScope_->currentIndex();
+        if (scope == 0) sendRules(DoctrineScope::Unit, controlledId_, set, reset, rules_->values());
+        if (scope == 1 && unit) sendRules(DoctrineScope::Mission, unit->mission, set, reset, rules_->values());
+        if (scope == 2) sendRules(DoctrineScope::Side, 0, set, reset, rules_->values());
         doctrineEdited_.start();
     });
     connect(doctrineScope_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) {
@@ -463,13 +467,14 @@ void MainWindow::buildInterface() {
 
     // Doctrine is what the side is to do, rules of engagement how it may fight.
     orders_ = new OrdersWindow(this);
-    connect(orders_, &OrdersWindow::strategyOrdered, this, [this](const Strategy& strategy) {
-        StrategyPacket order{};
-        order.strategy = strategy;
-        if (canCommand()) sendPacket(&order, sizeof(order), "Doctrine not sent");
+    connect(orders_, &OrdersWindow::ordered, this, [this](const StrategyPacket& order) {
+        if (canCommand()) sendPacket(&order, sizeof(order), "Mission order not sent");
     });
     connect(orders_, &OrdersWindow::rulesOrdered, this, &MainWindow::sendRules);
-    connect(orders_, &OrdersWindow::previewChanged, this, &MainWindow::showArea);
+    connect(orders_, &OrdersWindow::previewChanged, this, [this](uint8_t mission, const Strategy& strategy, bool draft) {
+        areaDraft_ = draft; draftMission_ = mission; draftOrders_ = strategy;
+        showAreas();
+    });
     connect(orders_, &OrdersWindow::pickRequested, this, [this](int which, const QString& name) {
         picking_ = which;
         plot_->setTool(MapTool::PickPoint);
@@ -490,13 +495,14 @@ void MainWindow::buildInterface() {
         orders_->setPoint(picking_, x, y);
     });
     auto* doctrineMenu = menuBar()->addMenu("&Doctrine/ROE");
-    command(doctrineMenu, "Doctrine…", {QKeySequence("Ctrl+D")}, [this] {
+    command(doctrineMenu, "Missions…", {QKeySequence("Ctrl+D")}, [this] {
         orders_->suggestPoint(plot_->viewCenter());
-        orders_->showDoctrine();
+        orders_->showMissions();
         orders_->update(snapshot_, canCommand());
     });
     command(doctrineMenu, "Rules of Engagement…", {QKeySequence("Ctrl+R")}, [this] {
-        orders_->showRules(0);
+        orders_->suggestPoint(plot_->viewCenter());
+        orders_->showRules(DoctrineScope::Side, 0);
         orders_->update(snapshot_, canCommand());
     });
     command(doctrineMenu, "Define Doctrines…", {}, [this] { DoctrineEditor(snapshot_.side_strategy.style.key, this).exec(); });
@@ -1062,6 +1068,13 @@ void MainWindow::showBriefing() {
     if (const auto& orders = snapshot_.side_strategy; !game_strategy::nothing_ordered(orders))
         html += QString("<p><b>Doctrine: %1.</b> %2%3</p>").arg(QString::fromUtf8(orders.style.name).toHtmlEscaped(),
             QString::fromStdString(game_strategy::explain(orders.style)).toHtmlEscaped(), game_strategy::bounded(orders) ? " The area is shown on the map." : "");
+    for (const auto& mission : snapshot_.missions) {
+        QStringList units;
+        for (size_t i = 0; i < snapshot_.track_count; ++i)
+            if (snapshot_.tracks[i].solution == ContactSolution::Exact && snapshot_.tracks[i].mission == mission.id) units << QString::fromUtf8(snapshot_.tracks[i].label);
+        html += QString("<p><b>Mission: %1 (%2).</b> %3<br>Units: %4</p>").arg(QString::fromUtf8(mission.name).toHtmlEscaped(), QString::fromUtf8(mission.orders.style.name).toHtmlEscaped(),
+            QString::fromStdString(game_strategy::explain(mission.orders.style)).toHtmlEscaped(), units.isEmpty() ? QString("none") : units.join(", ").toHtmlEscaped());
+    }
     briefingWindow_->setWindowTitle("Briefing");
     briefingWindow_->findChild<QTextBrowser*>("Briefing")->setHtml(html);
     briefingWindow_->show();
@@ -1131,12 +1144,17 @@ void MainWindow::openEditor(const QString& file) {
 }
 
 // Own orders on the map; a draft is shown until it is ordered or dropped.
-void MainWindow::showArea(const Strategy& strategy, bool draft) {
-    areaDraft_ = draft;
+void MainWindow::showAreas() {
     std::vector<MapArea> areas;
-    if (game_strategy::bounded(strategy))
-        areas.push_back({strategy, draft ? theme::current().unknown : theme::current().friendly,
-            QString::fromUtf8(strategy.style.name) + (draft ? " (not ordered yet)" : "")});
+    const auto add = [&](uint8_t id, const Strategy& ordered, const char* name) {
+        const bool draft = areaDraft_ && draftMission_ == id;
+        const Strategy& orders = draft ? draftOrders_ : ordered;
+        if (game_strategy::bounded(orders))
+            areas.push_back({orders, draft ? theme::current().unknown : theme::current().friendly,
+                QString::fromUtf8(id ? name : orders.style.name) + (draft ? " (not ordered yet)" : "")});
+    };
+    add(0, snapshot_.side_strategy, "");
+    for (const auto& mission : snapshot_.missions) add(mission.id, mission.orders, mission.name);
     plot_->setAreas(std::move(areas));
 }
 
@@ -1211,7 +1229,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     plot_->setWorldState(snapshot_, history_);
     for (const auto& alert : pictureWatch_.update(snapshot_)) postAlert(alert);
     staffPanel_->updateThreats(staff::inbound_threats(snapshot_));
-    if (!areaDraft_) showArea(snapshot_.side_strategy, false);
+    showAreas();
     orders_->update(snapshot_, canCommand());
     if (std::exchange(showAllDue_, false)) plot_->showAllUnits(6.0); // Some sea around them.
     if (std::exchange(briefingDue_, false)) showBriefing();
@@ -1488,6 +1506,7 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     unitName_->setText(QString::fromUtf8(own->label));
     unitType_->setText(QString("%1, %2 side").arg(own->is_submarine ? "Submarine" : own->is_aircraft ? "Aircraft" : "Surface ship",
         side_ == Side::Blue ? "Blue" : side_ == Side::Red ? "Red" : "Neutral") +
+        (own->class_name[0] ? ", " + QString::fromUtf8(own->class_name) : QString{}) +
         (own->nationality[0] ? ", " + QString::fromUtf8(own->nationality) : QString{}));
     // The order follows an arrow while the ship is still answering it.
     QString course = QString("%1°").arg(own->heading_deg, 3, 'f', 0, QChar('0'));
@@ -2076,6 +2095,7 @@ void MainWindow::refreshInspector() {
         details += QString("Emitter observed: %1<br>Platform ID: %2")
                        .arg(historical ? "HISTORICAL ONLY" : track->radar_active ? "ACTIVE" : "NO CURRENT EMISSION")
                        .arg(track->platform_identified ? "POSITIVE" : "NOT ESTABLISHED");
+        if (track->class_name[0]) details += "<br>Class: " + QString::fromUtf8(track->class_name).toHtmlEscaped();
         if (track->nationality[0]) details += "<br>Nationality: " + QString::fromUtf8(track->nationality).toHtmlEscaped();
     }
 
@@ -2184,6 +2204,7 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
         addChoiceMenu(&menu, "EMCON", emcon_, 3);
         addSensorItems(menu.addMenu("Sensors"));
         addDoctrineItems(menu.addMenu("Rules of Engagement"));
+        addMissionItems(menu.addMenu("Mission"), *track);
         QAction* chaff = menu.addAction("Deploy Chaff");
         chaff->setEnabled(canCommand());
         connect(chaff, &QAction::triggered, this, &MainWindow::deployChaff);
@@ -2273,6 +2294,36 @@ void MainWindow::addChoiceMenu(QMenu* parent, const QString& title, QComboBox* s
     });
 }
 
+// Which mission a unit is on (GR-044).
+void MainWindow::addMissionItems(QMenu* menu, const TrackState& unit) {
+    menu->setEnabled(canCommand());
+    const uint32_t id = static_cast<uint32_t>(unit.id);
+    const auto item = [&](const QString& text, uint8_t mission) {
+        QAction* action = menu->addAction(text);
+        action->setCheckable(true);
+        action->setChecked(unit.mission == mission);
+        connect(action, &QAction::triggered, this, [this, id, mission] {
+            StrategyPacket order;
+            order.order = MissionOrder::Assign; order.unit = id; order.mission = mission;
+            if (canCommand()) sendPacket(&order, sizeof(order), "Mission order not sent");
+        });
+    };
+    item("None: the side's own doctrine", 0);
+    for (const auto& mission : snapshot_.missions) item(QString::fromUtf8(mission.name).replace("&", "&&"), mission.id);
+    menu->addSeparator();
+    connect(menu->addAction("New Mission with This Unit…"), &QAction::triggered, this, [this, id] {
+        orders_->suggestPoint(plot_->viewCenter());
+        orders_->showMissions();
+        orders_->update(snapshot_, canCommand());
+        orders_->newMissionFor(id);
+    });
+    connect(menu->addAction("Missions…"), &QAction::triggered, this, [this] {
+        orders_->suggestPoint(plot_->viewCenter());
+        orders_->showMissions();
+        orders_->update(snapshot_, canCommand());
+    });
+}
+
 void MainWindow::addDoctrineItems(QMenu* menu) {
     addChoiceMenu(menu, "Applies To", doctrineScope_, doctrineScope_->count());
     menu->addSeparator();
@@ -2288,24 +2339,30 @@ void MainWindow::addDoctrineItems(QMenu* menu) {
 }
 
 // Sends only what changed, so two quick edits never undo each other.
-void MainWindow::sendRules(uint32_t unit, uint32_t set, uint32_t reset, const Doctrine& values) {
+void MainWindow::sendRules(DoctrineScope scope, uint32_t id, uint32_t set, uint32_t reset, const Doctrine& values) {
     if (!canCommand() || !peer_) return;
     CommandPacket command{};
-    command.controlled_id = unit ? unit : controlledId_;
-    command.doctrine_scope = unit ? DoctrineScope::Unit : DoctrineScope::Side;
+    command.controlled_id = id;
+    command.doctrine_scope = scope;
     command.doctrine_set = set;
-    command.doctrine_reset = unit ? reset : 0;
+    command.doctrine_reset = scope == DoctrineScope::Side ? 0 : reset;
     command.doctrine = values;
     sendPacket(&command, sizeof(command), "Rules of engagement not sent");
 }
 
 void MainWindow::refreshDoctrine(const TrackState* controlled) {
-    const bool side = doctrineScope_->currentIndex() == 1;
+    const int scope = doctrineScope_->currentIndex();
+    QString mission;
+    if (controlled) for (const auto& m : snapshot_.missions) if (m.id == controlled->mission) mission = QString::fromUtf8(m.name);
+    const QString second = !controlled || mission.isEmpty() ? QString("Units without a mission") : "Mission: " + mission;
+    if (doctrineScope_->itemText(1) != second) doctrineScope_->setItemText(1, second);
     rules_->setEnabled(canCommand() && controlled);
     // Leave a fresh edit alone until the server has answered.
     if (!controlled || (doctrineEdited_.isValid() && doctrineEdited_.elapsed() < 1000)) return;
-    if (side) rules_->display(snapshot_.side_doctrine, 0, false);
-    else rules_->display(controlled->doctrine, controlled->doctrine_own, true);
+    const Strategy& orders = snapshot_.orders_of(controlled->mission);
+    if (scope == 2) rules_->displaySide(snapshot_.side_doctrine);
+    else if (scope == 1) rules_->displayMission(orders, snapshot_.side_doctrine);
+    else rules_->displayUnit(controlled->doctrine, controlled->doctrine_own, orders, mission, controlled->is_submarine);
 }
 
 // One submenu for each sensor of the ship under command, rebuilt when opened
@@ -2744,7 +2801,7 @@ void MainWindow::showKeyboardShortcuts() {
     add("Z / X", "Zoom in / out");
     add("Arrow keys", "Move the map");
     heading("Doctrine and scenarios");
-    add(ctrl + "D", "Doctrine: what your side is to do");
+    add(ctrl + "D", "Missions: what your side is to do, and who does it");
     add(ctrl + "R", "Rules of engagement for the side or one unit");
     add(ctrl + "I", "Briefing");
     add(ctrl + "O", "Load a scenario");

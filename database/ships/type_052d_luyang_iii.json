@@ -1,13 +1,14 @@
 {
   "ship_id": 999000092,
-  "name": "DDG Type 052D [Luyang III, 2014]",
+  "name": "Luyang III [2014]",
+  "national_designation": "Type 052D",
   "source": {
     "system": "Harpoon-MP",
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/Type_052D_destroyer"
   },
   "notes": "ESTIMATED (GR-032): equipment and performance from public facts. Damage points are the Damage Point Summary entry in harpoon_v; the formula gives 293. ESTIMATED load of the 64 cells: 40 HHQ-9B, 16 YJ-18A and 8 Yu-8, which stands in for the CY-5. CJ-10 and YJ-20 are not carried. The Type 517B or 518 radar has no record because no public range was found. The towed array is taken to be the same as on the Type 054A. 2026-12-26 firing arcs (GR-036): estimated from the layout of the ship.",
-  "class_name": "Type 052D",
+  "class_name": "Luyang III",
   "hull_number": null,
   "ship_type": "Guided Missile Destroyer",
   "operator_country": "China",

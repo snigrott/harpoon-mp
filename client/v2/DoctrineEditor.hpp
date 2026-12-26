@@ -50,6 +50,7 @@ private:
     void fillList(const std::string& key);
     void display(const game_strategy::Definition& definition);
     void read();
+    void editRules();
     void refresh();
     bool save();
     bool maySwitch();
@@ -62,9 +63,9 @@ private:
     QFormLayout* rows_{nullptr};
     QLineEdit* name_{nullptr};
     QPlainTextEdit* summary_{nullptr};
-    QComboBox *shape_{nullptr}, *look_{nullptr}, *enemy_{nullptr}, *radar_{nullptr};
+    QComboBox *shape_{nullptr}, *look_{nullptr}, *enemy_{nullptr}, *targets_{nullptr};
     QCheckBox *travel_{nullptr}, *onHold_{nullptr}, *supply_{nullptr};
-    QDoubleSpinBox *arc_{nullptr}, *inspect_{nullptr}, *keep_{nullptr}, *patrol_{nullptr}, *submarine_{nullptr}, *withdraw_{nullptr}, *radius_{nullptr}, *pursuit_{nullptr};
-    QLabel *words_{nullptr}, *state_{nullptr};
-    QPushButton *save_{nullptr}, *delete_{nullptr}, *copy_{nullptr};
+    QDoubleSpinBox *arc_{nullptr}, *inspect_{nullptr}, *keep_{nullptr}, *patrol_{nullptr}, *submarine_{nullptr}, *radius_{nullptr}, *pursuit_{nullptr};
+    QLabel *words_{nullptr}, *state_{nullptr}, *rulesText_{nullptr};
+    QPushButton *save_{nullptr}, *delete_{nullptr}, *copy_{nullptr}, *rules_{nullptr};
 };

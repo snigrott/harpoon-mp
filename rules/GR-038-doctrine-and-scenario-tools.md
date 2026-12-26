@@ -6,9 +6,10 @@
 
 ## Decision
 
-- **Doctrine** is what a side is trying to do, and where. There is one for each side.
+- **Doctrine** is what units are trying to do, and where. A side has one, and each of its
+  missions ([GR-044](GR-044-missions-and-inheritance.md)) has its own.
 - **Rules of engagement** ([GR-029](GR-029-doctrine.md)) are when and how its units may
-  fire. The side has them, and each unit may have exceptions.
+  fire. The side has them, and each mission and unit may have exceptions.
 
 Both are in one window. Doctrine never permits firing: a side told to attack shipping
 with its weapons on Hold finds the ships and leaves them alone. The computer reads both.
@@ -34,18 +35,22 @@ on without it.
 | `arc_deg` | 50 | How far a line reaches to each side |
 | `travel_first` | false | Go straight there, looking for nobody; aircraft scout ahead |
 | `supply_ships` | false | Unarmed ships take part. Otherwise they keep their course |
+| `targets` | `any`, `ships`, `submarines`, `aircraft` | Whom it looks for and goes after. With `aircraft` ships only wait on their stations |
 | `look_first` | `warships`, `merchants`, `nearest`, `nobody` | Which unknown contacts to look at first |
 | `inspect_nm` | 5 | How close to go for that |
 | `look_on_hold` | false | Look even when the rules let the side attack nobody |
 | `enemy` | `attack`, `shadow`, `ignore` | What to do about known enemies |
 | `keep_nm` | 0 | Distance kept from them. 0: as the weapons suggest, or 15 nm when shadowing |
-| `radar` | `as_set`, `active`, `silent` | Radars. `silent` ends when an enemy is near, as [GR-030](GR-030-computer-opponent.md) says |
 | `patrol_kts`, `submarine_kts` | 0 | Speed on patrol. 0: as in the scenario. A submarine never goes so fast that it cavitates |
-| `withdraw_pct` | 40 | Hull points left at which a ship withdraws from an enemy within 40 nm. 0: never |
 | `radius_nm`, `pursuit_nm` | 15, 10 | What new orders start with |
+| `rules_of_engagement` | none | Rules that come with the doctrine, EMCON and withdrawal included ([GR-044](GR-044-missions-and-inheritance.md)) |
+
+The first version had `radar` (`as_set`, `active`, `silent`) and `withdraw_pct` here. Files that
+still do are read as the rules `radar` and `withdraw_below`.
 
 Supplied: No special orders, Defend an area, Blockade a port, Attack shipping, Reach an
-area, Observe an area.
+area, Observe an area, Anti-submarine patrol, Anti-surface patrol, Sea control patrol, Air
+defense patrol, Choke point control, Submarine ambush.
 
 - `radius_nm` (2 to 200) is the size of the area, or the width to each side of a route.
 - `pursuit_nm` (0 to 200) is how far beyond it contacts are still followed.
@@ -95,6 +100,6 @@ keeps to a unit's `route`, and takes it up again after a fight, unless its side 
 
 - Distances and angles are provisional game values.
 - Land is not avoided, so place lines and areas at sea.
-- One doctrine for each side: no groups or separate missions, and escorts do not stay with a convoy.
+- Escorts do not stay with a convoy.
 - There is no winner: no victory conditions, points or time limit.
 - The browser client can neither choose scenarios nor set doctrine.

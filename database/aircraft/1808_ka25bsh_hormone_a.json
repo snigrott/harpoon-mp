@@ -1,6 +1,7 @@
 {
   "aircraft_id": 1808,
-  "name": "Ka-25BSh Hormone A [Ka-25PL]",
+  "name": "Hormone A",
+  "national_designation": "Ka-25BSh / Ka-25PL",
   "category": "helicopter",
   "operator_country": "India",
   "source": {

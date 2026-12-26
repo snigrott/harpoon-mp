@@ -22,19 +22,23 @@ inline bool any(const RouteOrders& o) {
 inline bool valid(const RouteOrders& o) {
     return o.set_speed <= 1 && o.set_elevation <= 1 && std::isfinite(o.speed_kts) && o.speed_kts >= 0.0f && o.speed_kts <= MAX_SPEED_KTS &&
         std::isfinite(o.elevation_m) && std::abs(o.elevation_m) <= MAX_ELEVATION_M &&
-        static_cast<unsigned>(o.radar) <= 3 && static_cast<unsigned>(o.sonar) <= 3 && o.hold_min <= MAX_HOLD_MIN;
+        static_cast<unsigned>(o.radar) <= 4 && static_cast<unsigned>(o.sonar) <= 4 && o.hold_min <= MAX_HOLD_MIN;
 }
 inline bool same(const RouteOrders& a, const RouteOrders& b) {
     return a.set_speed == b.set_speed && a.set_elevation == b.set_elevation && a.speed_kts == b.speed_kts &&
         a.elevation_m == b.elevation_m && a.radar == b.radar && a.sonar == b.sonar && a.hold_min == b.hold_min;
 }
 
+inline const char* mode_text(EmconModeOrder order) {
+    return order == EmconModeOrder::Active ? "active" : order == EmconModeOrder::Passive ? "passive" :
+        order == EmconModeOrder::Intermittent ? "intermittent" : "follow";
+}
+
 // "10 kt, depth 60 m, radar passive, hold 20 min". Altitudes are in feet (GR-009).
 inline std::string describe(const RouteOrders& o, bool aircraft) {
     std::string text;
     const auto add = [&](const std::string& part) { text += (text.empty() ? "" : ", ") + part; };
-    const auto mode = [](EmconModeOrder order) {
-        return std::string(order == EmconModeOrder::Active ? "active" : order == EmconModeOrder::Passive ? "passive" : "intermittent"); };
+    const auto mode = [](EmconModeOrder order) { return order == EmconModeOrder::Follow ? std::string("as its mission") : std::string(mode_text(order)); };
     if (o.set_speed) add(o.speed_kts > 0.0f ? std::to_string(std::lround(o.speed_kts)) + " kt" : std::string("stop"));
     if (o.set_elevation) add(aircraft ? "altitude " + std::to_string(std::lround(o.elevation_m / 0.3048)) + " ft"
                                       : "depth " + std::to_string(std::lround(std::max(0.0f, -o.elevation_m))) + " m");
@@ -96,6 +100,7 @@ template<class Json> RouteOrders read(const Json& point) {
         if (text == "active") return EmconModeOrder::Active;
         if (text == "passive") return EmconModeOrder::Passive;
         if (text == "intermittent") return EmconModeOrder::Intermittent;
+        if (text == "follow") return EmconModeOrder::Follow;
         throw std::runtime_error(std::string("invalid ") + key + " mode at a route point: " + text);
     };
     if (point.contains("speed_kts")) { o.set_speed = 1; o.speed_kts = point.at("speed_kts").template get<float>(); }
@@ -114,7 +119,7 @@ template<class Json> Json write(double x_nm, double y_nm, const RouteOrders& o) 
     point["x_nm"] = two(x_nm); point["y_nm"] = two(y_nm);
     const auto mode = [&](const char* key, EmconModeOrder order) {
         if (order != EmconModeOrder::Preserve)
-            point[key] = order == EmconModeOrder::Active ? "active" : order == EmconModeOrder::Passive ? "passive" : "intermittent"; };
+            point[key] = mode_text(order); };
     if (o.set_speed) point["speed_kts"] = two(o.speed_kts);
     if (o.set_elevation) point["elevation_m"] = two(o.elevation_m);
     mode("radar", o.radar);

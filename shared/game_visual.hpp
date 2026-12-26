@@ -141,6 +141,14 @@ inline bool class_identified(double roll, double distance_kyd, double sighting_k
     return hull_up && value >= 9;
 }
 
+// Aircraft can fly up to a ship and look. Inside the distance where sighting is
+// certain its class is certain too, and alongside it is even at night.
+inline constexpr double ALONGSIDE_KYD = 1.0 / NM_PER_KYD; // Estimate: one nautical mile.
+inline bool identified_from_air(double distance_kyd, double sighting_kyd, bool can_see_detail) {
+    return distance_kyd <= sighting_kyd && (distance_kyd <= ALONGSIDE_KYD ||
+        (can_see_detail && distance_kyd <= chance_ranges_kyd(sighting_kyd)[0]));
+}
+
 // Astronomy, good to about a degree, from days since 2000-01-01 12:00 UTC.
 inline constexpr double DEG = 3.14159265358979323846 / 180.0;
 inline double sun_altitude_deg(double days, double lat_deg, double lon_deg) {

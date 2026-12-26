@@ -32,9 +32,12 @@ Each point can hold orders. The unit carries them out when it gets there, and re
 | Depth or altitude | Held to the unit's limits ([GR-018](GR-018-altitude-and-depth.md)) |
 | Radar | All radars; ends their individual modes ([GR-008](GR-008-radar-emcon-control.md)) |
 | Sonar | All sonars that can transmit |
+| Follow, for radar or sonar | Back to what its mission or side says |
 | Hold | Circles the point for up to 24 hours. With a speed of 0 it lies still, then takes up its former speed |
 
 - An order given by hand counts until a later point says otherwise.
+- **A radar or sonar order overrides the unit's mission and side** ([GR-044](GR-044-missions-and-inheritance.md)). It becomes the unit's own setting: later changes to the mission or side do not undo it, and it stays after the route ends. Order *Follow* at a later point to return the unit to its mission.
+- Points do not change weapon settings. Those come from the unit, its mission or its side.
 - With the bridge out of action, speed and depth orders are not carried out; radar and sonar orders are.
 - The orders belong to the unit, so an unmanned vehicle needs no operator for them, and follows them without a link ([GR-043](GR-043-unmanned-vehicles.md)).
 - A ship that evades a torpedo comes back to its route with all its orders, and starts an interrupted hold again.

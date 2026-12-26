@@ -4305,6 +4305,31 @@ int main() {
         check(!sight::class_identified(0.75, 16.2, 20.5, true, 60, false)); // GR-025: needs a 9.
         check(sight::class_identified(0.85, 16.2, 20.5, true, 60, false));
         check(!sight::class_identified(0.99, 16.2, 20.5, false, 60, false)); // Hull down.
+        // A helicopter identifies every ship in visual range by day, and alongside even at night.
+        check(sight::identified_from_air(12.9, 19.2, true) && !sight::identified_from_air(13.5, 19.2, true));
+        check(!sight::identified_from_air(4.0, 19.2, false) && sight::identified_from_air(2.0, 19.2, false));
+        check(!sight::identified_from_air(2.0, 1.5, true)); // Not what it cannot see.
+        for (const bool night : {false, true}) for (const uint32_t ship_id : {5u, 3u}) for (const double nm : {0.5, 4.0}) for (const uint32_t helicopter_id : {100u, 101u, 102u, 103u}) {
+            Simulation sim;
+            const std::filesystem::path root = HARPOON_SOURCE_DIR;
+            check(sim.load_scenario((root / "scenarios/default.json").string().c_str(), root));
+            sim.sighting.night = night;
+            if (night) sim.sighting.visibility_percent = 30.0;
+            Entity helicopter, ship;
+            for (const auto& e : sim.entities) { if (e.id == 7) helicopter = e; if (e.id == ship_id) ship = e; }
+            helicopter.id = helicopter_id; helicopter.side = Side::Blue;
+            helicopter.x_nm = helicopter.y_nm = ship.y_nm = 0.0; ship.x_nm = nm;
+            for (Entity* e : {&helicopter, &ship}) { e->speed_kts = 0.0; e->ordered_speed_kts = 0.0; e->route.clear(); }
+            ship.weapon_inventory.clear();
+            sim.entities = {helicopter, ship};
+            for (int i = 0; i < 60; ++i) sim.tick(0.5);
+            const auto view = sim.build_snapshot(Side::Blue);
+            const auto track = std::find_if(view.tracks.begin(), view.tracks.begin() + view.track_count, [&](const TrackState& t) { return t.side != Side::Blue || t.id != helicopter_id; });
+            check(track != view.tracks.begin() + view.track_count);
+            const bool close = !night || nm < 1.0;
+            check((track->platform_identified != 0) == close);
+            check(!close || track->affiliation == (ship_id == 5 ? ContactAffiliation::Neutral : ContactAffiliation::Hostile));
+        }
 
         // Sun and moon against published events.
         check(std::abs(sight::sun_altitude_deg(sight::parse_utc("2024-03-20T12:07:00Z"), 0, 0) - 90.0) < 1.0);
@@ -7985,6 +8010,7 @@ int main() {
                 for (size_t t = 0; t < view.track_count; ++t) {
                     const auto& track = view.tracks[t];
                     if (track.solution == ContactSolution::Exact) continue;
+                    check((track.class_name[0] != 0) == (track.platform_identified != 0));
                     if (!track.platform_identified) { check(!track.nationality[0]); hidden = true; }
                     else if (track.affiliation == ContactAffiliation::Neutral) shown |= track.nationality[0] != 0;
                 }

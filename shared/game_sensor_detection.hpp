@@ -696,7 +696,8 @@ std::optional<VisualObservation> evaluate_visual(
     // One throw decides each Tactical Turn for the whole platform, so a closing
     // target is seen when it comes inside the range that throw allows. Contact,
     // once made, is kept until the target leaves sighting range.
-    const double probability = environment.visually_held || kyd < 0.3 ? 1.0
+    const bool ship_from_air = from_air && !pair_availability.airborne && environment.target_domain == OperatingDomain::Surface;
+    const double probability = environment.visually_held || kyd < 0.3 || (ship_from_air && kyd <= sight::ALONGSIDE_KYD) ? 1.0
         : mast_only ? std::clamp(sight::periscope_chance(environment.sea_state, target.speed_kts >= 5.0,
               target.vertical.mast_exposed_sec >= game_radar_altitude::TACTICAL_TURN_SEC) + environment.sight_bonus, 0.0, 1.0)
         : sight::detection_chance(kyd, reach, environment.sight_bonus);
@@ -732,10 +733,11 @@ std::optional<VisualObservation> evaluate_visual(
     // A missile in flight or a bare mast offers nothing to identify it by. At
     // night a class needs illumination or night vision. The table is for ships;
     // aircraft are named once inside the range where sighting is certain.
-    observation.recognized = !target.is_missile && !mast_only && (!environment.night || visual.night_vision) &&
-        (pair_availability.airborne ? kyd <= sight::chance_ranges_kyd(reach)[0]
+    const bool detail = !environment.night || visual.night_vision;
+    observation.recognized = !target.is_missile && !mast_only &&
+        ((ship_from_air && sight::identified_from_air(kyd, reach, detail)) || (detail && (pair_availability.airborne ? kyd <= sight::chance_ranges_kyd(reach)[0]
             : sight::class_identified(turn_draw(0x33000000), kyd, reach,
-                from_air || kyd <= sight::horizon_kyd(eye), visibility, visual.night_vision));
+                from_air || kyd <= sight::horizon_kyd(eye), visibility, visual.night_vision))));
     observation.detection_probability = probability;
     observation.detection_roll = roll;
     return observation;

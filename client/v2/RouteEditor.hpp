@@ -46,8 +46,9 @@ inline bool askOrders(QWidget* parent, const TrackState& unit, int number, Route
 
     const auto mode = [&](const QString& name, EmconModeOrder now, SensorFamily family) {
         auto* box = new QComboBox(&dialog);
-        box->addItems({"Unchanged", "Active", "Passive", "Intermittent"}); // As in EmconModeOrder.
+        box->addItems({"Unchanged", "Active", "Passive", "Intermittent", "Follow its mission or side"}); // As in EmconModeOrder.
         box->setCurrentIndex(static_cast<int>(now));
+        box->setToolTip("Counts above what its mission and side say, from this point on. Follow goes back to them.");
         bool fitted = unit.sensor_count == 0; // The scenario editor does not know.
         for (size_t i = 0; i < unit.sensor_count; ++i)
             fitted = fitted || (unit.sensors[i].family == family && unit.sensors[i].controllable);

@@ -1,0 +1,252 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "missions",
+    "title": "Three Missions",
+    "description": "A supply ship has to cross water where a submarine lies in wait. BLUE clears the way, keeps a radar picket and brings the ship through, each as a mission of its own; RED has an ambush and a surface patrol. Shows how missions, sides and units share out rules of engagement and radar silence. About three hours of game time."
+  },
+  "time": {
+    "start_time_utc": "1985-06-14T06:00:00Z"
+  },
+  "environment": {
+    "sea_state": 2,
+    "thermal_layer": "moderate",
+    "water_depth_m": 350,
+    "visibility_percent": 70,
+    "game_sensor_environment": {
+      "rain": "none",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 61.0,
+    "center_lon": 1.7,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Blue",
+      "briefing": "Atlantic Trader must reach the circle in the southeast. A Soviet submarine is believed to be waiting on the track, and surface ships patrol further east.\n\nYour units have their missions already. \"Submarine screen\" clears the track and may attack any submarine not known to be friendly. \"Radar picket\" watches the air and the surface with its radar on, so that everybody else can stay silent. The supply ship has no mission of its own and follows the side's doctrine. Press Ctrl+D to see the missions and change them.",
+      "doctrine": {
+        "strategy": "transit",
+        "point": {
+          "x_nm": 38,
+          "y_nm": -22
+        },
+        "radius_nm": 6,
+        "pursuit_nm": 8
+      },
+      "missions": [
+        {
+          "name": "Submarine screen",
+          "strategy": "asw_patrol",
+          "point": {
+            "x_nm": 8,
+            "y_nm": -4
+          },
+          "radius_nm": 14,
+          "pursuit_nm": 10
+        },
+        {
+          "name": "Radar picket",
+          "strategy": "air_defense",
+          "point": {
+            "x_nm": 20,
+            "y_nm": 12
+          },
+          "radius_nm": 6,
+          "pursuit_nm": 10
+        }
+      ],
+      "rules_of_engagement": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight"
+      },
+      "relations": {
+        "RED": "hostile",
+        "NEUTRAL": "neutral"
+      }
+    },
+    {
+      "id": "RED",
+      "name": "Red",
+      "briefing": "An enemy supply ship will pass from west to east. Your submarine waits on its track; your frigate and a missile boat look for enemy ships further east. Identify before you fire: neutral ships also use these waters.",
+      "missions": [
+        {
+          "name": "Ambush",
+          "strategy": "sub_ambush",
+          "point": {
+            "x_nm": 16,
+            "y_nm": -9
+          },
+          "radius_nm": 8,
+          "pursuit_nm": 10
+        },
+        {
+          "name": "Surface patrol",
+          "strategy": "surface_patrol",
+          "point": {
+            "x_nm": 52,
+            "y_nm": -6
+          },
+          "radius_nm": 14,
+          "pursuit_nm": 20
+        }
+      ],
+      "rules_of_engagement": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "rounds_surface": 4
+      },
+      "relations": {
+        "BLUE": "hostile",
+        "NEUTRAL": "neutral"
+      }
+    },
+    {
+      "id": "NEUTRAL",
+      "name": "Neutral"
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 1769,
+      "name": "USS Clark",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -10,
+        "y_nm": 3
+      },
+      "navigation": {
+        "heading_deg": 110,
+        "speed_kts": 14
+      },
+      "mission": "Submarine screen"
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 7542,
+      "name": "Clark Seahawk",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -8,
+        "y_nm": 2
+      },
+      "navigation": {
+        "heading_deg": 110,
+        "speed_kts": 90
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 300,
+      "mission": "Submarine screen"
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 999000056,
+      "name": "USS Doyle",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -6,
+        "y_nm": 14
+      },
+      "navigation": {
+        "heading_deg": 90,
+        "speed_kts": 16
+      },
+      "mission": "Radar picket"
+    },
+    {
+      "unit_id": 4,
+      "ship_id": 999000001,
+      "name": "Atlantic Trader",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -24,
+        "y_nm": 2
+      },
+      "navigation": {
+        "heading_deg": 110,
+        "speed_kts": 13
+      }
+    },
+    {
+      "unit_id": 5,
+      "ship_id": 130,
+      "name": "Victor III",
+      "side": "RED",
+      "position": {
+        "x_nm": 18,
+        "y_nm": -9
+      },
+      "navigation": {
+        "heading_deg": 300,
+        "speed_kts": 5
+      },
+      "operating_domain": "SUBMERGED",
+      "mission": "Ambush"
+    },
+    {
+      "unit_id": 6,
+      "ship_id": 664,
+      "name": "Bodry",
+      "side": "RED",
+      "position": {
+        "x_nm": 78,
+        "y_nm": 2
+      },
+      "navigation": {
+        "heading_deg": 240,
+        "speed_kts": 14
+      },
+      "mission": "Surface patrol"
+    },
+    {
+      "unit_id": 8,
+      "ship_id": 999000058,
+      "name": "Rassvet",
+      "side": "RED",
+      "position": {
+        "x_nm": 72,
+        "y_nm": -12
+      },
+      "navigation": {
+        "heading_deg": 280,
+        "speed_kts": 14
+      },
+      "mission": "Surface patrol"
+    },
+    {
+      "unit_id": 7,
+      "ship_id": 999000001,
+      "name": "MV Solveig",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 10,
+        "y_nm": -34
+      },
+      "navigation": {
+        "heading_deg": 10,
+        "speed_kts": 14
+      },
+      "emcon": {
+        "radar": "active"
+      },
+      "route": [
+        {
+          "x_nm": 18,
+          "y_nm": 14
+        },
+        {
+          "x_nm": 6,
+          "y_nm": 50
+        }
+      ]
+    }
+  ]
+}

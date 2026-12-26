@@ -40,7 +40,7 @@
     {
       "unit_id": 1,
       "ship_id": 664,
-      "name": "SKR Krivak I",
+      "name": "Krivak I",
       "side": "BLUE",
       "position": {
         "x_nm": -2.5,
@@ -62,7 +62,7 @@
       "unit_id": 2,
       "ship_id": 130,
       "operating_domain": "SUBMERGED",
-      "name": "PLA-671RTMK Victor III",
+      "name": "Victor III",
       "side": "RED",
       "position": {
         "x_nm": 2.5,

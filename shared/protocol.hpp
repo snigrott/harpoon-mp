@@ -49,7 +49,8 @@ enum class ContactSolution : uint8_t {
 enum class EmconMode : uint8_t { Active = 0, Passive = 1, Intermittent = 2 };
 
 // A normal order must not change the ship-level EMCON mode.
-enum class EmconModeOrder : uint8_t { Preserve = 0, Active = 1, Passive = 2, Intermittent = 3 };
+// Follow, only at a point of a route, is what the mission or side says (GR-044).
+enum class EmconModeOrder : uint8_t { Preserve = 0, Active = 1, Passive = 2, Intermittent = 3, Follow = 4 };
 constexpr EmconModeOrder emcon_order_for_mode(EmconMode mode) {
     return static_cast<EmconModeOrder>(static_cast<uint8_t>(mode) + 1);
 }
@@ -66,7 +67,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 47;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 49;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -124,14 +125,15 @@ inline EmconDisplayMode summarize_ship_emcon(const SensorState* sensors, size_t 
 enum class DoctrineField : uint8_t {
     WeaponsAir, WeaponsSurface, WeaponsSubsurface, SelfDefense, AutoChaff, AutoPointDefense, RadarWhenAttacked,
     ReturnFire, Evade, ChaffReserve, AutoGuns, UncertainTargets, MissileReserve, RoundsMissile, RoundsAir, RoundsSurface,
-    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Count
+    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Radar, Sonar, WithdrawBelow, Count
 };
 inline constexpr size_t DOCTRINE_FIELDS = static_cast<size_t>(DoctrineField::Count);
 constexpr uint32_t doctrine_bit(DoctrineField field) { return 1u << static_cast<unsigned>(field); }
 
 struct Doctrine {
     // Weapons start on Hold so that opening fire stays deliberate.
-    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85};
+    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85, 1, 1, 40};
+    bool operator==(const Doctrine&) const = default;
     uint8_t& operator[](DoctrineField field) { return value[static_cast<size_t>(field)]; }
     uint8_t operator[](DoctrineField field) const { return value[static_cast<size_t>(field)]; }
     DoctrinePosture self_defense() const { return static_cast<DoctrinePosture>((*this)[DoctrineField::SelfDefense]); }
@@ -148,36 +150,51 @@ struct Doctrine {
 enum class DoctrineShape : uint8_t { Anywhere = 0, Circle = 1, Route = 2, Line = 3, Count };
 enum class LookFirst : uint8_t { Warships = 0, Merchants = 1, Nearest = 2, Nobody = 3, Count };
 enum class EnemyAction : uint8_t { Attack = 0, Shadow = 1, Ignore = 2, Count };
-enum class RadarUse : uint8_t { AsSet = 0, Active = 1, Silent = 2, Count };
+enum class TargetChoice : uint8_t { Any = 0, Ships = 1, Submarines = 2, Aircraft = 3, Count };
 struct DoctrineStyle {
     char key[24]{'n', 'o', 'n', 'e'}; // Scenario name.
     char name[40]{'N', 'o', ' ', 's', 'p', 'e', 'c', 'i', 'a', 'l', ' ', 'o', 'r', 'd', 'e', 'r', 's'};
     DoctrineShape shape = DoctrineShape::Anywhere;
     LookFirst look_first = LookFirst::Warships;
     EnemyAction enemy = EnemyAction::Attack;
-    RadarUse radar = RadarUse::AsSet;
+    TargetChoice targets = TargetChoice::Any; // Whom it looks for and goes after. Not whom it may fire at.
     uint8_t look_on_hold = 0;   // Looks at contacts even when it may attack nobody.
     uint8_t travel_first = 0;   // Goes straight there before doing anything else.
     uint8_t supply_ships = 0;   // Unarmed ships take part instead of keeping their course.
-    uint8_t withdraw_pct = 40;  // Hull points left at which a ship withdraws.
     float patrol_kts = 0.0f, submarine_kts = 0.0f; // Zero: as the ship was going.
     float inspect_nm = 5.0f;    // How close it goes to see what a contact is.
     float keep_nm = 0.0f;       // Distance kept from an enemy. Zero: as its weapons suggest.
     float arc_deg = 50.0f;      // How far a line reaches to each side.
     bool operator==(const DoctrineStyle&) const = default;
 };
-// What a side has been told to do, and where, in scenario coordinates.
+// What units have been told to do, and where, in scenario coordinates.
 struct Strategy {
     DoctrineStyle style;
     float x_nm = 0.0f, y_nm = 0.0f;       // Center, or start of a route.
     float to_x_nm = 0.0f, to_y_nm = 0.0f; // End of a route, or middle of a line.
     float radius_nm = 15.0f;
     float pursuit_nm = 10.0f;             // How far outside the area a contact is still followed.
+    Doctrine rules;         // GR-044: rules of engagement for the units with these orders.
+    uint32_t rules_set = 0; // Those of them that count; the rest follow the side.
     bool operator==(const Strategy&) const = default;
 };
+// GR-044. Several missions can run at once. Units without one carry out their side's
+// own doctrine, which counts as mission 0.
+inline constexpr size_t MAX_MISSIONS = 16;
+struct Mission {
+    uint8_t id = 0; // From 1.
+    char name[40]{};
+    Strategy orders;
+};
+enum class MissionOrder : uint8_t { Set = 0, Delete = 1, Assign = 2 };
+inline constexpr uint8_t NEW_MISSION = 255;
 struct StrategyPacket {
     PacketType type = PacketType::Strategy;
-    Strategy strategy;
+    MissionOrder order = MissionOrder::Set;
+    uint8_t mission = 0;   // NEW_MISSION with Set adds one.
+    uint32_t unit = 0;     // Assign only.
+    char name[40]{};       // Set only, and not for mission 0.
+    Strategy strategy;     // Set only.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
@@ -189,7 +206,8 @@ struct ScenarioRequestPacket {
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
-enum class DoctrineScope : uint8_t { None = 0, Unit = 1, Side = 2 };
+// For Mission, controlled_id is the mission's number.
+enum class DoctrineScope : uint8_t { None = 0, Unit = 1, Side = 2, Mission = 3 };
 
 struct JoinPacket {
     PacketType type = PacketType::JoinSide;
@@ -319,7 +337,7 @@ struct CommandPacket {
     uint8_t set_contact_affiliation; // 1 when affiliation below is an operator override
     ContactAffiliation contact_affiliation = ContactAffiliation::Unknown;
     // GR-029. Only the settings named in doctrine_set change; those in
-    // doctrine_reset go back to the side's. Such an order does nothing else.
+    // doctrine_reset follow the next level again (GR-044). Such an order does nothing else.
     DoctrineScope doctrine_scope = DoctrineScope::None;
     uint32_t doctrine_set = 0, doctrine_reset = 0;
     Doctrine doctrine;
@@ -474,9 +492,11 @@ struct TrackState {
     uint8_t weapon_count;
     WeaponState weapons[MAX_TRACK_WEAPONS];
     Doctrine doctrine;          // In effect now. Own units only.
-    uint32_t doctrine_own = 0;  // Settings made for this unit; the rest follow its side.
+    uint32_t doctrine_own = 0;  // Settings made for this unit; the rest follow its mission, then its side.
+    uint8_t mission = 0;        // Own units only.
     char label[32];
     char nationality[24]{}; // Own units, and contacts once identified. Empty when not given.
+    char class_name[32]{};  // NATO name of the class or type. Own units, and contacts once identified.
 };
 
 // Reliable message stream independent from the lossy, high-frequency world
@@ -488,7 +508,7 @@ struct SideEventPacket {
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
-// Fixed header plus exactly track_count TrackState records on the wire.
+// Fixed header plus exactly track_count TrackState and mission_count Mission records.
 struct SnapshotWireHeader {
     PacketType type = PacketType::WorldSnapshot;
     double sim_time_sec = 0;
@@ -499,6 +519,7 @@ struct SnapshotWireHeader {
     char recent_event[128]{};
     Doctrine side_doctrine; // The viewer's own side.
     Strategy side_strategy;
+    uint8_t mission_count = 0; // Mission records after the tracks.
     uint16_t game = 0; // Counts scenarios started by this server; matches GameInfo.
     uint8_t time_rate = 1, time_rate_wanted = 1; // GR-034: now, and asked for by the viewer's side.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
@@ -511,6 +532,12 @@ inline constexpr size_t MAX_NETWORK_EVENTS_PER_TICK = 128;
 struct SnapshotPacket : SnapshotWireHeader {
     // A small default allocation preserves indexed construction by existing callers.
     std::vector<TrackState> tracks = std::vector<TrackState>(16);
+    std::vector<Mission> missions; // GR-044: the viewer's own side's.
+    // The orders a mission number stands for: the side's own for 0, or one that is gone.
+    const Strategy& orders_of(uint8_t mission) const {
+        for (const auto& m : missions) if (m.id == mission) return m.orders;
+        return side_strategy;
+    }
     bool truncated() const { return total_visible_tracks > track_count; }
 };
 
@@ -567,7 +594,7 @@ inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot,
         PacketType expected = PacketType::WorldSnapshot) {
     if (snapshot.track_count > MAX_SNAPSHOT_TRACKS ||
         snapshot.track_count > snapshot.tracks.size() ||
-        snapshot.total_visible_tracks < snapshot.track_count ||
+        snapshot.total_visible_tracks < snapshot.track_count || snapshot.missions.size() > MAX_MISSIONS ||
         !std::isfinite(snapshot.sim_time_sec) || snapshot.sim_time_sec < 0 ||
         !std::isfinite(snapshot.map_center_lat) || snapshot.map_center_lat < -90.0 || snapshot.map_center_lat > 90.0 ||
         !std::isfinite(snapshot.map_center_lon) || snapshot.map_center_lon < -180.0 || snapshot.map_center_lon > 180.0 ||
@@ -576,9 +603,13 @@ inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot,
          (expected != PacketType::DebugTruthSnapshot || !snapshot_is_debug_truth(snapshot))) ||
         snapshot.protocol_version != NETWORK_PROTOCOL_VERSION) return {};
     const size_t payload = snapshot.track_count * sizeof(TrackState);
-    std::vector<uint8_t> bytes(sizeof(SnapshotWireHeader) + payload);
-    std::memcpy(bytes.data(), static_cast<const SnapshotWireHeader*>(&snapshot), sizeof(SnapshotWireHeader));
+    const size_t missions = snapshot.missions.size() * sizeof(Mission);
+    std::vector<uint8_t> bytes(sizeof(SnapshotWireHeader) + payload + missions);
+    SnapshotWireHeader header = snapshot;
+    header.mission_count = static_cast<uint8_t>(snapshot.missions.size());
+    std::memcpy(bytes.data(), &header, sizeof(header));
     if (payload) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader), snapshot.tracks.data(), payload);
+    if (missions) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader) + payload, snapshot.missions.data(), missions);
     return bytes;
 }
 inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& output,
@@ -592,13 +623,19 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         !std::isfinite(header.sim_time_sec) || header.sim_time_sec < 0 ||
         !std::isfinite(header.map_center_lat) || header.map_center_lat < -90.0 || header.map_center_lat > 90.0 ||
         !std::isfinite(header.map_center_lon) || header.map_center_lon < -180.0 || header.map_center_lon > 180.0 ||
-        length != sizeof(header) + header.track_count * sizeof(TrackState)) return false;
+        header.mission_count > MAX_MISSIONS ||
+        length != sizeof(header) + header.track_count * sizeof(TrackState) + header.mission_count * sizeof(Mission)) return false;
     SnapshotPacket decoded;
     static_cast<SnapshotWireHeader&>(decoded) = header;
     decoded.tracks.resize(header.track_count);
     if (header.track_count) std::memcpy(decoded.tracks.data(), static_cast<const uint8_t*>(data) + sizeof(header),
                                        header.track_count * sizeof(TrackState));
-    decoded.side_strategy.style.key[sizeof(DoctrineStyle::key) - 1] = decoded.side_strategy.style.name[sizeof(DoctrineStyle::name) - 1] = '\0';
+    decoded.missions.resize(header.mission_count);
+    if (header.mission_count) std::memcpy(decoded.missions.data(), static_cast<const uint8_t*>(data) + sizeof(header) +
+        header.track_count * sizeof(TrackState), header.mission_count * sizeof(Mission));
+    const auto end_names = [](Strategy& s) { s.style.key[sizeof(s.style.key) - 1] = s.style.name[sizeof(s.style.name) - 1] = '\0'; };
+    end_names(decoded.side_strategy);
+    for (auto& mission : decoded.missions) { mission.name[sizeof(mission.name) - 1] = '\0'; end_names(mission.orders); }
     // The sender is untrusted: every consumer indexes these arrays by count
     // and reads these names as C strings.
     decoded.recent_event[sizeof(decoded.recent_event) - 1] = '\0';
@@ -608,6 +645,7 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         if (track.weapon_count > MAX_TRACK_WEAPONS) track.weapon_count = MAX_TRACK_WEAPONS;
         track.label[sizeof(track.label) - 1] = '\0';
         track.nationality[sizeof(track.nationality) - 1] = '\0';
+        track.class_name[sizeof(track.class_name) - 1] = '\0';
         track.weapon_name[sizeof(track.weapon_name) - 1] = '\0';
         track.alt_weapon_name[sizeof(track.alt_weapon_name) - 1] = '\0';
         for (auto& sensor : track.sensors) sensor.name[sizeof(sensor.name) - 1] = '\0';
