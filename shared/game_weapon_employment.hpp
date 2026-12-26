@@ -19,7 +19,9 @@ enum class Munition : uint8_t {
 };
 
 // Everything a weapon in flight needs beyond the common missile state.
+struct TorpedoSetting { double kts = 0.0, range_nm = 0.0; };
 struct MunitionProfile {
+    TorpedoSetting slow, fast; // GR-040: both zero for a torpedo with one speed.
     Munition kind = Munition::AntiShip;
     uint32_t intended_target_id = 0; // The contact fired at; used for guidance links and salvo limits.
     std::vector<std::string> target_domains;
@@ -63,6 +65,7 @@ inline constexpr double TORPEDO_HIT_PROBABILITY = 0.80;
 inline constexpr double TORPEDO_SEEKER_RANGE_NM = 1.0;  // When the record has no acoustic_seeker_range_nm.
 inline constexpr double TORPEDO_SEEKER_HALF_ANGLE_DEG = 60.0;
 inline constexpr double TORPEDO_ACQUISITION_PROBABILITY = 0.50; // Per one-second scan.
+inline constexpr double TORPEDO_FAST_MARGIN = 0.9; // GR-040: share of the fast range used without being told.
 inline constexpr double TORPEDO_ENABLE_DISTANCE_NM = 0.5;
 inline constexpr double TORPEDO_SEARCH_TURN_DEG_PER_SEC = 6.0;
 inline constexpr double TORPEDO_BELOW_LAYER_M = 10.0;     // Search depth under the layer.

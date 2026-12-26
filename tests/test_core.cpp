@@ -7009,6 +7009,59 @@ int main() {
             check(!sim.launch_single_missile(victor, perry, weapon(victor, "SA-N-8"), false));
         }
 
+        // GR-040: two-speed torpedoes.
+        {
+            const auto fire = [&](double range, TorpedoSpeed order, auto then) {
+                Simulation sim;
+                setup(sim, 685, 593, range); // Mk 48: 27 nm at 40 kt, 21 nm at 55.
+                Entity& boat = sim.entities[0];
+                track(sim, boat.side, sim.entities[1], FireControlQuality::Positional);
+                const bool fired = sim.launch_single_missile(boat, sim.entities[1], weapon(boat, "Mk48"), false, order);
+                then(sim, fired);
+            };
+            const auto speed = [&](double range, TorpedoSpeed order, double kts, double run_nm) {
+                fire(range, order, [&](Simulation& sim, bool fired) {
+                    check(fired && sim.entities.back().speed_kts == kts && std::abs(sim.entities.back().fuel_remaining_nm - run_nm * 1.15) < 1e-9); });
+            };
+            speed(5.0, TorpedoSpeed::Automatic, 55.0, 21.0); speed(24.0, TorpedoSpeed::Automatic, 40.0, 27.0);
+            speed(5.0, TorpedoSpeed::Slow, 40.0, 27.0); speed(20.5, TorpedoSpeed::Fast, 55.0, 21.0);
+            fire(24.0, TorpedoSpeed::Fast, [&](Simulation&, bool fired) { check(!fired); });
+            fire(15.0, TorpedoSpeed::Slow, [&](Simulation& sim, bool) {
+                const uint32_t id = sim.entities.back().id;
+                const Side side = sim.entities[0].side, other = sim.entities[1].side;
+                const auto order = [&](Side from, TorpedoSpeed wanted) {
+                    CommandPacket command{}; command.torpedo_id = id; command.torpedo_speed = wanted;
+                    sim.queue_command(from, command); sim.tick(0.1);
+                    return std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; });
+                };
+                order(other, TorpedoSpeed::Fast); // Not theirs to command.
+                auto torpedo = order(side, TorpedoSpeed::Slow);
+                check(torpedo->speed_kts == 40.0);
+                const double left = torpedo->fuel_remaining_nm / 27.0;
+                torpedo = order(side, TorpedoSpeed::Fast);
+                check(torpedo->speed_kts == 55.0 && std::abs(torpedo->fuel_remaining_nm / 21.0 - left) < 0.001);
+                const auto mine = sim.build_snapshot(side);
+                for (size_t i = 0; i < mine.track_count; ++i)
+                    if (mine.tracks[i].id == id) check(mine.tracks[i].torpedo_speed == TorpedoSpeed::Fast && mine.tracks[i].on_wire);
+                torpedo->munition.wire_guided = false;
+                check(order(side, TorpedoSpeed::Slow)->speed_kts == 55.0); // The wire is gone.
+            });
+            // A slow torpedo speeds up by itself once it has found its target.
+            bool sped_up = false;
+            for (int trial = 0; trial < 5 && !sped_up; ++trial)
+                fire(3.0, TorpedoSpeed::Slow, [&](Simulation& sim, bool) {
+                    const uint32_t id = sim.entities.back().id;
+                    for (int i = 0; i < 6000; ++i) {
+                        sim.tick(0.1);
+                        const auto it = std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id && e.alive; });
+                        if (it == sim.entities.end()) break;
+                        check(it->speed_kts == (it->missile_guidance == MissileGuidance::Terminal ? 55.0 : 40.0));
+                        sped_up |= it->speed_kts == 55.0;
+                    }
+                });
+            check(sped_up);
+        }
+
         // Wake homing ignores a stopped ship. A submerged boat cannot fire a SAM.
         {
             Simulation sim;

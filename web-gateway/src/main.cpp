@@ -230,7 +230,7 @@ json track_json(const TrackState& t) {
       {"esm_bearing2_origin_x_nm",t.esm_bearing2_origin_x_nm},{"esm_bearing2_origin_y_nm",t.esm_bearing2_origin_y_nm},
       {"x_nm",t.x_nm},{"y_nm",t.y_nm},{"heading_deg",t.heading_deg},{"speed_kts",t.speed_kts},
       {"ordered_heading_deg",t.ordered_heading_deg},{"ordered_speed_kts",t.ordered_speed_kts},{"speed_limit_kts",t.speed_limit_kts},{"astern",bool(t.astern)},{"sea_limited",bool(t.sea_limited)},{"helm",static_cast<int>(t.helm)},{"route_points",t.route_count},{"ram_target",std::to_string(t.ram_target)},{"joined",static_cast<int>(t.joined)},
-      {"missile_impact_sec",t.missile_estimated_impact_sec},{"weapon_target_id",std::to_string(t.weapon_target_id)},{"inbound",static_cast<int>(t.inbound)},
+      {"missile_impact_sec",t.missile_estimated_impact_sec},{"torpedo_speed",static_cast<int>(t.torpedo_speed)},{"on_wire",bool(t.on_wire)},{"weapon_target_id",std::to_string(t.weapon_target_id)},{"inbound",static_cast<int>(t.inbound)},
       {"elevation_known",bool(t.elevation_known)},{"elevation_controllable",bool(t.elevation_controllable)},{"elevation_m",t.elevation_m},
       {"ordered_elevation_m",t.ordered_elevation_m},{"vertical_rate_mps",t.vertical_rate_mps},
       {"min_elevation_m",t.min_elevation_m},{"max_elevation_m",t.max_elevation_m},{"em_mast",bool(t.em_mast_deployed)},{"cavitating",bool(t.cavitating)},{"battery_pct",t.battery_pct},{"battery_rate_pct_per_hour",t.battery_rate_pct_per_hour},{"battery_hours",t.battery_hours},{"aip_pct",t.aip_pct},{"snorkel",bool(t.snorkel_deployed)},{"diesels_running",bool(t.diesels_running)},{"can_crash_dive",bool(t.can_crash_dive)},{"thermal_layer_m",t.thermal_layer_m},
@@ -283,6 +283,8 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
       c.set_elevation=1;
     }
     if(j.contains("emergency_blow")&&j["emergency_blow"].is_boolean())c.emergency_blow=j["emergency_blow"].get<bool>()?1:0;
+    if(j.contains("torpedo_speed")&&j["torpedo_speed"].is_number_integer())c.torpedo_speed=static_cast<TorpedoSpeed>(std::clamp(j["torpedo_speed"].get<int>(),0,2));
+    if(j.contains("torpedo_id")&&j["torpedo_id"].is_number_unsigned())c.torpedo_id=j["torpedo_id"].get<uint32_t>();
     if(j.contains("ram")&&j["ram"].is_boolean())c.ram=j["ram"].get<bool>()?1:0;
     if(j.contains("crash_dive")&&j["crash_dive"].is_boolean())c.crash_dive=j["crash_dive"].get<bool>()?1:0;
     if(j.contains("snorkel")&&j["snorkel"].is_boolean())c.snorkel_order=j["snorkel"].get<bool>()?MastOrder::Raise:MastOrder::Lower;
