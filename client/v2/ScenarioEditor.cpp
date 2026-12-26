@@ -590,7 +590,7 @@ void ScenarioEditor::buildScenarioPage(QTabWidget* tabs) {
     depth_->setRange(0, 11000);
     depth_->setSingleStep(50);
     depth_->setSuffix(" m");
-    depth_->setSpecialValueText("Deep ocean");
+    depth_->setSpecialValueText("From the map");
     shipping_ = choices(page, {{"Default", ""}, {"Light", "light"}, {"Moderate", "moderate"}, {"Heavy", "heavy"}});
     shipping_->setToolTip("Noise of distant shipping, for sonar");
     form->addRow("Title", title_);
@@ -655,6 +655,7 @@ void ScenarioEditor::refreshPicture() {
     SnapshotPacket picture;
     picture.map_center_lat = document_->center_lat();
     picture.map_center_lon = document_->center_lon();
+    picture.scenario_depth_m = static_cast<float>(number_of(document_->root().value("environment", Json::object()), "water_depth_m", 0));
     picture.tracks.clear();
     for (const auto& unit : document_->units()) {
         TrackState t{};

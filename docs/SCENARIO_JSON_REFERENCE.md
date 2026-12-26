@@ -57,8 +57,9 @@ Visual detection (GR-021) reads these optional fields:
 detection. `environment.thermal_layer` is `none`, `shallow`, `moderate` or `deep`. Sonar also uses
 `water_depth_m`, `shipping` (`light`, `moderate`, `heavy`), `ice` (`none`,
 `marginal`, `pack`), `sea_bottom` (`soft`, `rocky`) and `ocean` (`open`,
-`mediterranean`); see [GR-022](../rules/GR-022-sonar-detection.md). Without a
-depth the water counts as deep, with no convergence zones or bottom bounce.
+`mediterranean`); see [GR-022](../rules/GR-022-sonar-detection.md). Leave
+`water_depth_m` out to use the real depth of every place
+([GR-046](../rules/GR-046-sea-depths.md)); a value holds for the whole sea instead.
 
 `visibility_nm` / `visibility_m`, time metadata other than `start_time_utc`,
 sonar, OECM and EMCON inheritance are reserved or descriptive in the present

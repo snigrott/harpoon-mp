@@ -103,9 +103,7 @@ is reported as a torpedo.
 - **BQQ-10, TB-16D, TB-29A, TB-34, BQS-15, Arfa-M and the Chinese sets** use the
   lines by generation in [GR-032](GR-032-estimates.md) instead.
 - Annex K would replace these estimates. Annex A gives quiet launch systems.
-- The default scenario's 350 m depth lies between two nearby oil fields,
-  [Visund](https://www.norskpetroleum.no/en/facts/field/visund/) at 335 m and
-  Vega at 370 m.
+- Water depth comes from the sea depth map ([GR-046](GR-046-sea-depths.md)) unless a scenario sets one.
 - The Ka-27 sonar uses CMO record 2397, as listed in a search result; the site
   itself had closed.
 

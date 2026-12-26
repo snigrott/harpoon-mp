@@ -113,6 +113,7 @@ if(BUILD_TESTING)
         tests/test_geographic_map_layer.cpp
         client/v2/GeographicMapLayer.cpp
         client/v2/ElevationMapLayer.cpp
+        client/v2/BathymetryMapLayer.cpp
     )
     target_include_directories(test_geographic_map_layer PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
     target_link_libraries(test_geographic_map_layer PRIVATE sim_core Qt6::Widgets)

@@ -168,3 +168,14 @@ QPainterPath GeographicMapLayer::visiblePath(const QRectF& viewport,const QPoint
     }
     return path;
 }
+
+bool GeographicMapLayer::isLand(const QPointF& placeNm) const {
+    for (const auto& polygon : projected_) {
+        if (!polygon.boundsNm.contains(placeNm)) continue;
+        bool inside = false; // Counting every ring makes a lake water again.
+        for (const auto& ring : polygon.ringsNm)
+            if (ring.containsPoint(placeNm, Qt::OddEvenFill)) inside = !inside;
+        if (inside) return true;
+    }
+    return false;
+}

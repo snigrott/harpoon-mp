@@ -8,8 +8,7 @@
   "environment": {
     "sea_state": 2,
     "visibility_percent": 100,
-    "game_surface_horizon_scale_nm": 8.8,
-    "water_depth_m": 400
+    "game_surface_horizon_scale_nm": 8.8
   },
   "map": {
     "coordinate_system": "WGS84",

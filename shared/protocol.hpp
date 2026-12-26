@@ -67,7 +67,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 53;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 54;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -478,6 +478,7 @@ struct TrackState {
     float elevation_m = 0.0f;
     float ordered_elevation_m = 0.0f;
     float vertical_rate_mps = 0.0f;
+    float water_from_m = 0.0f, water_to_m = 0.0f; // GR-046: depth of the sea here. Zero when unknown.
     float min_elevation_m = 0.0f;
     float max_elevation_m = 0.0f;
     int16_t dp;
@@ -534,6 +535,7 @@ struct SnapshotWireHeader {
     double sim_time_sec = 0;
     double map_center_lat = 0.0;
     double map_center_lon = 0.0;
+    float scenario_depth_m = 0.0f; // GR-046: set by the scenario for the whole sea. Zero: see the depth map.
     uint16_t track_count = 0;
     uint32_t total_visible_tracks = 0;
     char recent_event[128]{};

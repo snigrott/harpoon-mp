@@ -656,6 +656,11 @@ int main(int argc, char** argv) {
             log_line("Coastline ready: Natural Earth 1:10m, " + std::to_string(coastline->polygon_count()) + " land areas");
             sim.coastline = std::move(coastline);
         } else log_line("[WARN] Coastline unavailable: " + problem);
+        auto depths = std::make_shared<SeaDepths>();
+        if (depths->load(root / SeaDepths::MAP_FILE, problem)) {
+            log_line("Sea depths ready: NOAA ETOPO 2022, " + std::to_string(depths->band_count()) + " depth bands");
+            sim.use_sea_depths(std::move(depths));
+        } else log_line("[WARN] Sea depths unavailable: " + problem);
         report_ashore();
     }
     log_line(std::string("Scenario ready: ") + scenario_json_path.string());
@@ -685,7 +690,8 @@ int main(int argc, char** argv) {
         auto next = std::make_unique<Simulation>();
         next->trace_contact_pipeline = true;
         if (!next->load_scenario(path->string().c_str(), project_root)) return next->load_error;
-        next->coastline = sim.coastline; // The map outlives the scenario.
+        next->coastline = sim.coastline; // The maps outlive the scenario.
+        next->use_sea_depths(sim.sea_depths);
         sim = std::move(*next);
         scenario_file = file;
         ++game;

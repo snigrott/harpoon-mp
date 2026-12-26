@@ -1,5 +1,6 @@
 #pragma once
 #include "game_coastline.hpp"
+#include "game_sea_depth.hpp"
 #include "game_grounding.hpp"
 #include "game_underway.hpp"
 #include "game_follow.hpp"
@@ -200,6 +201,8 @@ struct Entity {
     int rudder = 0;
     bool merchant_hull = false, controllable_pitch = false, waterjet = false;
     bool press_on = false;            // GR-033: ignores the limit the sea sets.
+    double hull_depth_m = 0.0;        // Submarines: the deepest the boat itself, or the scenario, allows.
+    bool small_boat = false, shoal_reported = false;
     double pounding_sec = 0.0;        // So long too fast for the sea.
     double course_made_good_deg() const { return astern ? std::fmod(heading_deg + 180.0, 360.0) : heading_deg; }
     // Aircraft, and hulls of unknown size, still turn and change speed at once.
@@ -452,6 +455,7 @@ public:
     std::vector<ActiveSonarEmitter> active_sonar_emissions;
 
     double sim_time = 0.0;
+    std::shared_ptr<const SeaDepths> sea_depths; // GR-046. Set by the server, as the coastline.
     std::shared_ptr<const Coastline> coastline; // Set by the server; empty when there is no map.
     double map_center_lat = 0.0;
     game_visual::Conditions sighting; // GR-021 light, visibility and clouds.
@@ -2226,11 +2230,12 @@ public:
                         max_depth = attrs["max_depth_m"].get<double>();
                     if (!std::isfinite(max_depth) || max_depth <= game_vertical_motion::PERISCOPE_LIMIT_M)
                         throw std::runtime_error("invalid max_depth_m for ship " + std::to_string(ship_id));
-                    max_depth = std::min(max_depth, game_vertical_motion::deepest_above_bottom(
-                        sonar_conditions.water_depth_m, ent.displacement_t > 0.0 && game_visual::size_class(ent.displacement_t) >= 4));
+                    ent.small_boat = ent.displacement_t > 0.0 && game_visual::size_class(ent.displacement_t) >= 4;
+                    max_depth = std::min(max_depth, game_vertical_motion::deepest_above_bottom(sonar_conditions.water_depth_m, ent.small_boat));
                     if (ent.vertical.domain != OperatingDomain::Surface && max_depth <= 0.0)
                         throw std::runtime_error("water_depth_m is too shallow for a submerged submarine: " + name);
                     ent.vertical_limits = game_vertical_motion::submarine_limits(max_depth);
+                    ent.hull_depth_m = max_depth;
                     if (unit.contains("depth_m")) {
                         scenario_units::validate_number(unit, "depth_m", 0.0, max_depth);
                         ent.vertical.depth_m = unit.at("depth_m").get<double>();
@@ -3393,7 +3398,7 @@ public:
             shot.vertical.depth_m = std::max(ship.vertical.depth_m, game_vertical_motion::TORPEDO_RUN_DEPTH_M);
             // Only what the side holds decides the depth; anything else would reveal it.
             shot.munition.search_depth_m = torpedo_search_depth_m(shot.munition,
-                contact->contact_type == "submarine" || contact->contact_type == "subsurface");
+                contact->contact_type == "submarine" || contact->contact_type == "subsurface", solution.aim_x_nm, solution.aim_y_nm);
         } else {
             shot.vertical.domain = OperatingDomain::Air;
             shot.vertical.altitude_m = kind == Munition::AswCarrier ? weapon.carrier_altitude_m
@@ -3612,14 +3617,15 @@ public:
     }
 
     // GR-025: search on the target's side of the layer. Zero without a layer.
-    double torpedo_search_depth_m(const MunitionProfile& torpedo, bool against_submarine) const {
+    double torpedo_search_depth_m(const MunitionProfile& torpedo, bool against_submarine, double at_x_nm, double at_y_nm) const {
         namespace rules = game_weapon_employment;
         if (thermal_layer == ThermalLayer::None) return 0.0;
         if (!against_submarine && rules::lists(torpedo.target_domains, "surface"))
             return game_vertical_motion::TORPEDO_RUN_DEPTH_M;
         double depth = game_acoustic_layer::layer_depth_m(thermal_layer) + rules::TORPEDO_BELOW_LAYER_M;
         if (torpedo.max_target_depth_m > 0.0) depth = std::min(depth, torpedo.max_target_depth_m);
-        return sonar_conditions.water_depth_m > 0.0 ? std::min(depth, sonar_conditions.water_depth_m) : depth;
+        const double water = water_depth_m(at_x_nm, at_y_nm);
+        return water > 0.0 ? std::min(depth, water) : depth;
     }
     double torpedo_reach_nm(const Entity& torpedo, const Entity& target) const {
         const bool hears = !torpedo.munition.wake_homing_only; // A wake is followed, not heard.
@@ -3797,7 +3803,7 @@ public:
         torpedo.munition.seeker_range_nm = shot.munition.payload_seeker_range_nm;
         make_torpedo_body(torpedo);
         torpedo.vertical.depth_m = game_vertical_motion::TORPEDO_RUN_DEPTH_M;
-        torpedo.munition.search_depth_m = torpedo_search_depth_m(torpedo.munition, true);
+        torpedo.munition.search_depth_m = torpedo_search_depth_m(torpedo.munition, true, torpedo.x_nm, torpedo.y_nm);
         log_event("ASW PAYLOAD: #%u %s released #%u %s", shot.id, shot.name, torpedo.id, torpedo.name);
         side_weapon_event(shot.side, std::string("ASW PAYLOAD: ") + torpedo.name + " in the water");
         return torpedo;
@@ -4550,6 +4556,80 @@ public:
         return reach_nm * shore_between(x, y, x + std::sin(angle) * reach_nm, y + std::cos(angle) * reach_nm).value_or(1.0);
     }
 
+    // GR-046: the sea here. A scenario that names a depth means it for the whole sea.
+    std::optional<DepthBand> water_at(double x_nm, double y_nm) const {
+        if (sonar_conditions.water_depth_m > 0.0) return DepthBand{sonar_conditions.water_depth_m, sonar_conditions.water_depth_m};
+        const double lon_nm = 60.0 * std::cos(map_center_lat * game_esm::rad);
+        if (!sea_depths || std::abs(lon_nm) <= 1e-6) return std::nullopt;
+        return sea_depths->at(map_center_lat + y_nm / 60.0, map_center_lon + x_nm / lon_nm);
+    }
+    // Zero where it is unknown, which counts as deep but gives no long sonar paths.
+    double water_depth_m(double x_nm, double y_nm) const {
+        const auto water = water_at(x_nm, y_nm);
+        return water ? water->middle_m() : 0.0;
+    }
+
+    // The sonar rules know one depth. Between two places that is the shallower of the
+    // two, and for the long paths the shallowest on the way.
+    void set_water_between(game_sonar::Conditions& sonar, double x1, double y1, double x2, double y2) const {
+        if (sonar_conditions.water_depth_m > 0.0 || !sea_depths) return;
+        const double here = water_depth_m(x1, y1), there = water_depth_m(x2, y2);
+        sonar.water_depth_m = here > 0.0 && there > 0.0 ? std::min(here, there) : std::max(here, there);
+        sonar.path_depth_m = here > 0.0 && there > 0.0 ? sonar.water_depth_m : 0.0;
+        if (sonar.path_depth_m < game_sea_floor::LONG_PATH_MIN_M) return;
+        const double range = std::hypot(x2 - x1, y2 - y1);
+        const int steps = std::min(game_sea_floor::MAX_SAMPLES, static_cast<int>(range / game_sea_floor::SAMPLE_NM));
+        for (int i = 1; i < steps && sonar.path_depth_m >= game_sea_floor::LONG_PATH_MIN_M; ++i)
+            sonar.path_depth_m = std::min(sonar.path_depth_m, water_depth_m(x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps));
+    }
+
+    // Boats that the scenario placed below the real sea floor start above it.
+    void use_sea_depths(std::shared_ptr<const SeaDepths> map) {
+        sea_depths = std::move(map);
+        for (auto& e : entities) {
+            if (!e.is_submarine) continue;
+            mind_sea_floor(e, false);
+            const double deepest = -e.vertical_limits.min_elevation_m;
+            if (e.vertical.depth_m <= deepest) continue;
+            log_event("WARNING: %s starts at %.0f m instead of %.0f m, the sea is no deeper there", e.name, deepest, e.vertical.depth_m);
+            e.vertical.depth_m = deepest;
+            e.vertical.domain = game_vertical_motion::domain_at_depth(deepest);
+            e.vertical.ordered_elevation_m = -deepest;
+        }
+    }
+
+    // Keeps a submarine off the bottom, here and a little way ahead.
+    void mind_sea_floor(Entity& e, bool under_way = true) {
+        if (!e.is_submarine || !e.vertical_limits.controllable || sonar_conditions.water_depth_m > 0.0 || !sea_depths) return;
+        double deepest = e.hull_depth_m;
+        const double way = e.course_made_good_deg() * game_esm::rad;
+        for (const double nm : {0.0, 0.5, 1.0}) {
+            if (nm > 0.0 && e.speed_kts < 0.5) break;
+            if (const auto water = water_at(e.x_nm + std::sin(way) * nm, e.y_nm + std::cos(way) * nm))
+                deepest = std::min(deepest, game_vertical_motion::deepest_above_bottom(std::max(0.1, water->from_m), e.small_boat));
+        }
+        e.vertical_limits.min_elevation_m = -deepest;
+        if (!under_way) return;
+        const bool too_deep = e.vertical.depth_m > deepest + 0.5;
+        if (too_deep && !e.vertical.ordered_elevation_m) e.vertical.ordered_elevation_m = -e.vertical.depth_m;
+        if (too_deep && !e.shoal_reported)
+            tell_damage(e, "HELM", deepest > 0.0 ? "shoal water, comes up to " + std::to_string(static_cast<int>(deepest)) + " m" : "too shallow to stay submerged, surfacing");
+        e.shoal_reported = too_deep;
+    }
+
+    // How far a vessel can go this way: to the shore, or for a submerged boat to
+    // water it cannot stay submerged in.
+    double room_nm(const Entity& e, double course_deg, double reach_nm) const {
+        double room = sea_room_nm(e.x_nm, e.y_nm, course_deg, reach_nm);
+        if (!e.submerged() || sonar_conditions.water_depth_m > 0.0 || !sea_depths) return room;
+        const double way = course_deg * game_esm::rad;
+        for (double nm = 0.5; nm < room; nm += 0.5) {
+            const auto water = water_at(e.x_nm + std::sin(way) * nm, e.y_nm + std::cos(way) * nm);
+            if (water && game_vertical_motion::deepest_above_bottom(std::max(0.1, water->from_m), e.small_boat) <= 0.0) return nm;
+        }
+        return room;
+    }
+
     // Any order to move, by whoever gives it, starts the engines.
     void get_underway(Entity& e) {
         if (e.readiness == game_underway::Readiness::Ready) return;
@@ -4568,7 +4648,7 @@ public:
 
     void keep_lookout(Entity& e) {
         namespace ground = game_grounding;
-        if (!coastline || !e.handles_as_ship()) return;
+        if ((!coastline && !sea_depths) || !e.handles_as_ship()) return;
         if (e.aground_until_sec >= 0.0) {
             if (sim_time < e.aground_until_sec) return;
             e.aground_until_sec = -1.0;
@@ -4581,11 +4661,11 @@ public:
         if (!steers_clear) {
             e.lookout_course_deg = -1.0; e.lookout_side = 0; e.lookout_limit_kts = 0.0; e.lookout_backing = false;
             if (alone || e.speed_kts < 1.0) return;
-            const double reach = e.speed_kts * ground::WARNING_SEC / 3600.0;
-            const double room = sea_room_nm(e.x_nm, e.y_nm, e.course_made_good_deg(), reach);
+            const double reach = std::max(e.speed_kts * ground::WARNING_SEC / 3600.0, e.submerged() ? 2.0 : 0.0); // It rises from 1 nm.
+            const double room = room_nm(e, e.course_made_good_deg(), reach);
             const bool near = room < reach;
             if (near && !e.land_reported)
-                tell_damage(e, "HELM", "land ahead, " + std::to_string(std::max(1, static_cast<int>(std::lround(room / e.speed_kts * 60.0)))) + " min");
+                tell_damage(e, "HELM", (e.submerged() ? "land or shoal water ahead, " : "land ahead, ") + std::to_string(std::max(1, static_cast<int>(std::lround(room / e.speed_kts * 60.0)))) + " min");
             e.land_reported = near;
             return;
         }
@@ -4594,9 +4674,9 @@ public:
         if (!e.route.empty()) // Land beyond the next point does not matter yet.
             reach = std::min(reach, std::max(1.0, std::hypot(e.route.front().x_nm - e.x_nm, e.route.front().y_nm - e.y_nm)));
         const double course = ground::clear_course(e.heading_deg, wanted, reach, e.lookout_side,
-            [&](double way, double nm) { return sea_room_nm(e.x_nm, e.y_nm, way, nm); });
+            [&](double way, double nm) { return room_nm(e, way, nm); });
         e.lookout_course_deg = e.lookout_side || course != wanted ? course : -1.0;
-        const double ahead = sea_room_nm(e.x_nm, e.y_nm, e.heading_deg, 3.0);
+        const double ahead = room_nm(e, e.heading_deg, 3.0);
         const double astern = sea_room_nm(e.x_nm, e.y_nm, e.heading_deg + 180.0, 0.5);
         const bool must_turn = std::abs(game_ship_handling::turn_between(e.heading_deg, course)) > 10.0;
         e.lookout_backing = !e.is_submarine && must_turn && astern > 0.2 && ahead < (e.lookout_backing ? ground::BACKED_OFF_NM : ground::BACK_OFF_NM);
@@ -5214,6 +5294,7 @@ public:
             e.x_nm = units::m_to_nm(next.x_m);
             e.y_nm = units::m_to_nm(next.y_m);
             meet_shore(e, from_x, from_y);
+            mind_sea_floor(e);
             game_vertical_motion::advance(e.vertical, e.vertical_limits,
                 units::knots_to_mps(e.blowing ? game_vertical_motion::blow_speed_kts(e.speed_kts) : e.speed_kts), dt_sec,
                 e.blowing || e.crash_diving);
@@ -5419,8 +5500,8 @@ public:
                 platform.speed_kts > game_sonar::STREAMED_MAX_KTS) return false;
             if (!platform.is_submarine && sea_state > 5) return false;
         }
-        return sonar_conditions.water_depth_m <= 0.0 || sonar_conditions.water_depth_m >
-            game_acoustic_layer::array_depth_m(thermal_layer, true, platform.is_submarine, platform.vertical.depth_m);
+        const double water = water_depth_m(platform.x_nm, platform.y_nm);
+        return water <= 0.0 || water > game_acoustic_layer::array_depth_m(thermal_layer, true, platform.is_submarine, platform.vertical.depth_m);
     }
 
     void print_debug_telemetry() const {
@@ -5451,6 +5532,7 @@ private:
         if (debug_truth) snap.type = PacketType::DebugTruthSnapshot;
         snap.sim_time_sec = sim_time;
         snap.map_center_lat = map_center_lat;
+        snap.scenario_depth_m = static_cast<float>(sonar_conditions.water_depth_m);
         snap.map_center_lon = map_center_lon;
         if (const auto rules = side_doctrine.find(viewer_side); !debug_truth && rules != side_doctrine.end())
             snap.side_doctrine = rules->second;
@@ -5616,6 +5698,9 @@ private:
                     t.speed_limit_kts = static_cast<float>(speed_limit_kts(e));
                     t.sea_limited = e.handles_as_ship() && t.speed_limit_kts < static_cast<float>(e.max_speed_kts) &&
                         sea_limit_kts(e) <= t.speed_limit_kts ? 1 : 0;
+                    if (const auto water = e.vertical.domain == OperatingDomain::Air ? std::nullopt : water_at(e.x_nm, e.y_nm)) {
+                        t.water_from_m = static_cast<float>(water->from_m); t.water_to_m = static_cast<float>(water->to_m);
+                    }
                     t.sea_limit_kts = e.handles_as_ship() ? static_cast<float>(sea_limit_kts(e)) : 0.0f;
                     t.press_on = e.press_on ? 1 : 0;
                     t.astern = e.astern ? 1 : 0;
@@ -6016,6 +6101,7 @@ private:
         result.sea_state = sea_state;
         result.thermal_layer = thermal_layer;
         result.sonar = sonar_conditions;
+        set_water_between(result.sonar, observer.x_nm, observer.y_nm, target.x_nm, target.y_nm);
         if (const auto memory = sonar_memory.find({observer.id, target.id}); memory != sonar_memory.end()) {
             const auto turn = [&](double time) {
                 return game_sensor_detection::sonar_turn(target.id, observer.id, time);
