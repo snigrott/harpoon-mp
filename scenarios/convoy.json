@@ -1,0 +1,262 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "convoy",
+    "title": "Convoy to Bergen",
+    "description": "Two supply ships must reach the approaches to Bergen. RED has sent a frigate, a missile boat and a submarine to stop them on the way. Shows the doctrines \"Reach an area\" and \"Attack shipping\"; about five hours of game time, so speed up the clock."
+  },
+  "time": {
+    "start_time_utc": "1985-06-14T06:00:00Z"
+  },
+  "environment": {
+    "sea_state": 2,
+    "thermal_layer": "moderate",
+    "water_depth_m": 350,
+    "visibility_percent": 70,
+    "game_sensor_environment": {
+      "rain": "none",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 61.0,
+    "center_lon": 2.9,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Blue",
+      "briefing": "Bring Northern Star and Atlantic Trader to the approaches to Bergen. A Soviet surface group and at least one submarine are somewhere between you and the coast. Stay with the supply ships: they are what matters. Fire on ships known to be hostile only; there is civilian traffic in the area.",
+      "doctrine": {
+        "strategy": "transit",
+        "point": {
+          "x_nm": 52,
+          "y_nm": -36
+        },
+        "radius_nm": 6,
+        "pursuit_nm": 10
+      },
+      "rules_of_engagement": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight"
+      },
+      "relations": {
+        "RED": "hostile",
+        "NEUTRAL": "neutral"
+      }
+    },
+    {
+      "id": "RED",
+      "name": "Red",
+      "briefing": "An enemy convoy is on its way to Bergen. Search its route, shown on your map, and sink the supply ships. The escorts are secondary. Identify before you fire: neutral ships also use this route.",
+      "doctrine": {
+        "strategy": "raid",
+        "point": {
+          "x_nm": -12,
+          "y_nm": 10
+        },
+        "to": {
+          "x_nm": 46,
+          "y_nm": -32
+        },
+        "radius_nm": 15,
+        "pursuit_nm": 10
+      },
+      "rules_of_engagement": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "rounds_surface": 4
+      },
+      "relations": {
+        "BLUE": "hostile",
+        "NEUTRAL": "neutral"
+      }
+    },
+    {
+      "id": "NEUTRAL",
+      "name": "Neutral"
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 1769,
+      "name": "USS Clark",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -18,
+        "y_nm": 18
+      },
+      "navigation": {
+        "heading_deg": 125,
+        "speed_kts": 14
+      },
+      "emcon": {
+        "radar": "passive",
+        "sonar": "passive"
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 999000056,
+      "name": "USS Doyle",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -24,
+        "y_nm": 11
+      },
+      "navigation": {
+        "heading_deg": 125,
+        "speed_kts": 14
+      },
+      "emcon": {
+        "radar": "passive",
+        "sonar": "passive"
+      }
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 999000001,
+      "name": "Atlantic Trader",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -23,
+        "y_nm": 17
+      },
+      "navigation": {
+        "heading_deg": 125,
+        "speed_kts": 14
+      },
+      "emcon": {
+        "radar": "active",
+        "sonar": "passive"
+      }
+    },
+    {
+      "unit_id": 4,
+      "ship_id": 999000000,
+      "name": "Northern Star",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -26,
+        "y_nm": 19
+      },
+      "navigation": {
+        "heading_deg": 125,
+        "speed_kts": 13
+      },
+      "emcon": {
+        "radar": "active",
+        "sonar": "passive"
+      }
+    },
+    {
+      "unit_id": 5,
+      "ship_id": 7542,
+      "name": "Clark Seahawk",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -15,
+        "y_nm": 16
+      },
+      "navigation": {
+        "heading_deg": 125,
+        "speed_kts": 90
+      },
+      "emcon": {
+        "radar": "active",
+        "sonar": "passive"
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 300
+    },
+    {
+      "unit_id": 6,
+      "ship_id": 664,
+      "name": "Bodry",
+      "side": "RED",
+      "position": {
+        "x_nm": 40,
+        "y_nm": 4
+      },
+      "navigation": {
+        "heading_deg": 240,
+        "speed_kts": 16
+      },
+      "emcon": {
+        "radar": "passive",
+        "sonar": "passive"
+      }
+    },
+    {
+      "unit_id": 7,
+      "ship_id": 999000058,
+      "name": "Rassvet",
+      "side": "RED",
+      "position": {
+        "x_nm": 44,
+        "y_nm": -6
+      },
+      "navigation": {
+        "heading_deg": 240,
+        "speed_kts": 16
+      },
+      "emcon": {
+        "radar": "passive",
+        "sonar": "passive"
+      }
+    },
+    {
+      "unit_id": 8,
+      "ship_id": 130,
+      "name": "K-324",
+      "side": "RED",
+      "position": {
+        "x_nm": 22,
+        "y_nm": -14
+      },
+      "navigation": {
+        "heading_deg": 300,
+        "speed_kts": 8
+      },
+      "emcon": {
+        "radar": "passive",
+        "sonar": "passive"
+      },
+      "operating_domain": "SUBMERGED"
+    },
+    {
+      "unit_id": 9,
+      "ship_id": 999000001,
+      "name": "MV Solveig",
+      "side": "NEUTRAL",
+      "position": {
+        "x_nm": 10,
+        "y_nm": -32
+      },
+      "navigation": {
+        "heading_deg": 10,
+        "speed_kts": 14
+      },
+      "emcon": {
+        "radar": "active",
+        "sonar": "passive"
+      },
+      "route": [
+        {
+          "x_nm": 16,
+          "y_nm": 10
+        },
+        {
+          "x_nm": 6,
+          "y_nm": 50
+        }
+      ]
+    }
+  ]
+}

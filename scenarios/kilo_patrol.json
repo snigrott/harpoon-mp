@@ -42,7 +42,7 @@
         "BLUE": "hostile",
         "NEUTRAL": "neutral"
       },
-      "doctrine": {
+      "rules_of_engagement": {
         "weapons_air": "tight",
         "weapons_surface": "tight",
         "weapons_subsurface": "tight"

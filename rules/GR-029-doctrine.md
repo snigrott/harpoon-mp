@@ -6,11 +6,15 @@
 
 ## Decision
 
-Doctrine says what units do without being told. Each side has its settings. A unit
+These settings say what units do without being told. The game calls them rules of
+engagement; a side's *doctrine*, what it is trying to do, is [GR-038](GR-038-doctrine-and-scenario-tools.md). Each side has its settings. A unit
 follows them unless given its own, one setting at a time.
 
-An order from a player is always carried out if it can be. Doctrine limits only
+An order from a player is always carried out if it can be. These settings limit only
 automatic action.
+
+A **preset** sets weapon control, return fire and missile defense together: Do not fire,
+Self-defense only (the default), Known enemies, or Anyone not cleared.
 
 ## Weapon control
 
@@ -78,12 +82,12 @@ first, then the closest.
 ## In scenarios
 
 ```json
-"sides": [{ "id": "BLUE", "doctrine": { "weapons_surface": "tight" },
+"sides": [{ "id": "BLUE", "rules_of_engagement": { "weapons_surface": "tight" },
             "relations": { "RED": "hostile", "NEUTRAL": "neutral" } }],
-"units": [{ "ship_id": 1769, "doctrine": { "radar_when_attacked": true } }]
+"units": [{ "ship_id": 1769, "rules_of_engagement": { "radar_when_attacked": true } }]
 ```
 
-Weapon control names are `weapons_air`, `weapons_surface` and `weapons_subsurface`.
+The older name `doctrine` is still read. Weapon control names are `weapons_air`, `weapons_surface` and `weapons_subsurface`.
 
 ## For a computer opponent
 
@@ -94,6 +98,6 @@ opponent can use the same settings and knowledge as a player.
 ## Limitations
 
 - Tolerances and distances are provisional game values.
-- There are no missions, so CMO's middle level between side and unit is missing.
+- CMO's middle level between side and unit, the mission, is missing.
 - Not modelled: separate settings for each weapon type.
 - Point defense still reacts to any missile within 4 nm that is aimed at the ship.

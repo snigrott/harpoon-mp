@@ -66,14 +66,54 @@ inline void inherit(Doctrine& unit, uint32_t own_fields, const Doctrine& side) {
         if (!(own_fields & (1u << i))) unit.value[i] = side.value[i];
 }
 
-// Reads a scenario's "doctrine" object. Returns which settings it gave.
+// The value as a scenario file writes it.
+template<class Json>
+Json written(DoctrineField field, uint8_t value) {
+    const auto& f = info(field);
+    if (f.choices.empty()) return Json(static_cast<int>(value));
+    if (f.max == 1) return Json(value != 0);
+    std::string word = f.choices[std::min<size_t>(value, f.choices.size() - 1)];
+    for (char& c : word) c = c == ' ' ? '_' : static_cast<char>(c >= 'A' && c <= 'Z' ? c + 32 : c);
+    return Json(word);
+}
+
+// Common rules of engagement, so that nobody has to go through every setting.
+// Each sets when weapons may be used; numbers and ranges stay as they are.
+struct Preset { const char* label; const char* summary; uint8_t control, return_fire, self_defense; };
+inline const std::array<Preset, 4>& presets() {
+    static const std::array<Preset, 4> list{{
+        {"Do not fire", "No automatic fire at ships, aircraft or submarines, not even in return. Missiles are still shot down.", 0, 0, 1},
+        {"Self-defense only", "Nobody is attacked. Once attacked, everybody fires back at known enemies.", 0, 1, 1},
+        {"Known enemies", "Fire at contacts known to be hostile.", 1, 1, 1},
+        {"Anyone not cleared", "Fire at everything not known to be friendly or neutral. Civilians nobody has identified are at risk.", 2, 1, 2},
+    }};
+    return list;
+}
+inline constexpr std::array<DoctrineField, 5> PRESET_FIELDS{DoctrineField::WeaponsAir, DoctrineField::WeaponsSurface,
+    DoctrineField::WeaponsSubsurface, DoctrineField::ReturnFire, DoctrineField::SelfDefense};
+inline void apply(Doctrine& d, const Preset& preset) {
+    d.set_weapon_control(static_cast<WeaponControlStatus>(preset.control));
+    d[DoctrineField::ReturnFire] = preset.return_fire;
+    d[DoctrineField::SelfDefense] = preset.self_defense;
+}
+// Which preset these settings match, or -1.
+inline int preset_of(const Doctrine& d) {
+    for (size_t i = 0; i < presets().size(); ++i) {
+        Doctrine same = d;
+        apply(same, presets()[i]);
+        if (std::equal(std::begin(same.value), std::end(same.value), std::begin(d.value))) return static_cast<int>(i);
+    }
+    return -1;
+}
+
+// Reads a scenario's "rules_of_engagement" object. Returns which settings it gave.
 template<class Json>
 uint32_t read(const Json& object, Doctrine& doctrine) {
-    if (!object.is_object()) throw std::runtime_error("doctrine must be an object");
+    if (!object.is_object()) throw std::runtime_error("rules of engagement must be an object");
     uint32_t given = 0;
     for (const auto& [key, value] : object.items()) {
         const auto found = std::find_if(fields().begin(), fields().end(), [&](const FieldInfo& f) { return key == f.key; });
-        if (found == fields().end()) throw std::runtime_error("unknown doctrine setting '" + key + "'");
+        if (found == fields().end()) throw std::runtime_error("unknown rules of engagement setting '" + key + "'");
         const auto field = static_cast<DoctrineField>(found - fields().begin());
         int number = -1;
         if (value.is_number_integer()) number = value.template get<int>();
@@ -86,7 +126,7 @@ uint32_t read(const Json& object, Doctrine& doctrine) {
                 if (choice == wanted) number = static_cast<int>(i);
             }
         }
-        if (!valid(field, number)) throw std::runtime_error("invalid value for doctrine setting '" + key + "'");
+        if (!valid(field, number)) throw std::runtime_error("invalid value for rules of engagement setting '" + key + "'");
         doctrine[field] = static_cast<uint8_t>(number);
         given |= doctrine_bit(field);
     }

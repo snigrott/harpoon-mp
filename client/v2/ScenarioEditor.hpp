@@ -1,0 +1,117 @@
+#pragma once
+
+#include "map_palette.hpp"
+#include "protocol.hpp"
+#include <QMainWindow>
+#include <QTimer>
+#include <filesystem>
+#include <functional>
+#include <memory>
+
+class QAction;
+class QComboBox;
+class QDoubleSpinBox;
+class QFormLayout;
+class QLabel;
+class QLineEdit;
+class QListWidget;
+class QPlainTextEdit;
+class QPushButton;
+class QSpinBox;
+class QTabWidget;
+class QTableWidget;
+class RulesPanel;
+class ScenarioDocument;
+class StrategyPanel;
+class TacticalPlotWidget;
+
+// Makes and changes scenarios. The map is the game's own: click a unit to select it,
+// drag it to move it. Scenarios that come with the game are never overwritten; a
+// changed one is saved among the player's own.
+class ScenarioEditor final : public QMainWindow {
+    Q_OBJECT
+public:
+    explicit ScenarioEditor(QWidget* parent = nullptr);
+    ~ScenarioEditor() override;
+    // The folder with scenarios/ and database/.
+    static std::filesystem::path dataRoot();
+    void openFile(const QString& file); // As listed, or "new".
+    void setCanPlay(bool on);
+    void setMapScheme(MapColorScheme scheme);
+
+signals:
+    void playRequested(const QString& file);
+
+protected:
+    void closeEvent(QCloseEvent* event) override;
+
+private:
+    enum class Pick { None, AddUnit, CopyUnit, AreaPoint, RoutePoint };
+    void buildUnitsPage(QTabWidget* tabs);
+    void buildSidesPage(QTabWidget* tabs);
+    void buildScenarioPage(QTabWidget* tabs);
+    void pick(Pick what, const QString& prompt);
+    void picked(double x, double y);
+    template<class Change> void edit(const std::string& what, Change change);
+    void changed();
+    void refreshAll();
+    void refreshPicture();
+    void refreshUnits();
+    void refreshUnit();
+    void refreshSide();
+    void refreshScenario();
+    void runChecks();
+    void select(uint32_t id);
+    void chooseNewUnit(bool atPoint, double x = 0.0, double y = 0.0);
+    void addUnit(double x, double y);
+    void removeUnit();
+    void editUnitRules();
+    void showMapMenu(uint64_t id, const QPoint& at);
+    bool mayDiscard();
+    bool save(bool askName);
+    void play();
+    void guarded(const std::function<void()>& action);
+
+    std::unique_ptr<ScenarioDocument> document_;
+    std::unique_ptr<struct EditorCatalog> catalog_;
+    QString file_; // As listed; empty until saved.
+    bool dirty_{false}, canPlay_{false}, valid_{false}, filling_{false};
+    uint32_t selected_{0};
+    Pick pick_{Pick::None};
+    int areaPoint_{0};
+    int newPlatform_{0};
+    QString newSide_{"BLUE"};
+    QTimer checkTimer_;
+
+    TacticalPlotWidget* plot_{nullptr};
+    QTabWidget* tabs_{nullptr};
+    QListWidget* checks_{nullptr};
+    QLabel* prompt_{nullptr};
+    QAction *undo_{nullptr}, *redo_{nullptr}, *copy_{nullptr}, *delete_{nullptr}, *play_{nullptr};
+
+    QTableWidget* units_{nullptr};
+    QWidget* unitForm_{nullptr};
+    QLineEdit* name_{nullptr};
+    QComboBox* unitSide_{nullptr};
+    QComboBox* platform_{nullptr};
+    QLineEdit* nationality_{nullptr};
+    QDoubleSpinBox *course_{nullptr}, *speed_{nullptr}, *elevation_{nullptr};
+    QLabel *elevationName_{nullptr}, *place_{nullptr}, *routeText_{nullptr};
+    QComboBox *radar_{nullptr}, *sonar_{nullptr};
+    QPushButton* unitRules_{nullptr};
+    QPushButton* clearRoute_{nullptr};
+
+    QComboBox* side_{nullptr};
+    QPlainTextEdit* briefing_{nullptr};
+    QLabel* regardName_[2]{};
+    QComboBox* regard_[2]{};
+    StrategyPanel* strategy_{nullptr};
+    RulesPanel* rules_{nullptr};
+
+    QLineEdit* title_{nullptr};
+    QPlainTextEdit* description_{nullptr};
+    QDoubleSpinBox *latitude_{nullptr}, *longitude_{nullptr};
+    QLineEdit* start_{nullptr};
+    QComboBox *light_{nullptr}, *rain_{nullptr}, *layer_{nullptr}, *shipping_{nullptr};
+    QSpinBox *seaState_{nullptr}, *visibility_{nullptr}, *depth_{nullptr};
+};

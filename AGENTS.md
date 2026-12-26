@@ -21,7 +21,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 - Run one test: `ctest --test-dir build -R core --output-on-failure`, or run the binary directly: `./build/test_core`.
-- Registered CTest names: `network_state`, `units`, `core`, `display_history`, `map_palette`, `geographic_map_layer`, `contact_symbols`, `platform_import`, `staff_picture`, `theme`, `map_mouse`, `computer`.
+- Registered CTest names: `network_state`, `units`, `core`, `display_history`, `map_palette`, `geographic_map_layer`, `contact_symbols`, `platform_import`, `staff_picture`, `theme`, `map_mouse`, `computer`, `scenario_tools`.
 - Tests are plain executables with their own `main` and `CHECK` macros; a failure aborts (non-zero exit). There is no unit-test framework.
 - CMake fetches ENet and nlohmann/json from GitHub at configure time (network needed). Delete `build/` after toolchain/Qt/dependency changes.
 - CMake embeds the short git commit into the server/client build — reconfigure after pulling to refresh it.
@@ -59,7 +59,9 @@ ctest --test-dir build --output-on-failure
 - `client/v2/` — Qt 6 desktop client (map layers, tactical plot, symbols). Display-independent logic for alerts, unit order and course plotting is in `StaffPicture.hpp`; it uses only side-owned snapshots and events. Shortcuts are listed in `MainWindow::showKeyboardShortcuts` and `docs/RUNNING.md`; keep both in step.
 - `web-gateway/src/main.cpp` + `web-ui/` — gateway and browser UI.
 - `database/` — ships/aircraft/sensors/weapons JSON catalogs + `schemas/` + `id_registry.json`.
-- `scenarios/` — scenario JSON and authoring schema; `config/` — runtime catalogs (contact designators, map palette); `maps/` — committed GeoJSON; `tools/map_import/` — Python map generation.
+- `client/v2/ScenarioEditor`, `ScenarioLoader`, `OrdersWindow`, `OrderPanels.hpp` — GR-038 tools. The editor works on `shared/scenario_document.hpp`, which has no Qt; include it before any Qt header (`signals`).
+- "Doctrine" on screen is the side's strategy (`game_strategy.hpp`). `game_doctrine.hpp` and `Doctrine` are the rules of engagement (GR-029).
+- `scenarios/` — scenario JSON and authoring schema, `scenarios/user/` is the player's own and ignored by git; `config/` — runtime catalogs (contact designators, map palette); `maps/` — committed GeoJSON; `tools/map_import/` — Python map generation.
 - `rules/` — authoritative gameplay decision records (GR-001..GR-017); `docs/` — build/run/roadmap/status.
 
 ## Gotchas that docs get wrong
@@ -70,7 +72,7 @@ ctest --test-dir build --output-on-failure
 ## Data / scenario conventions
 
 - Scenario `schema_version` is `"1.0"` or `"1.1"`. Each unit needs `ship_id` resolving to `database/ships` or `database/aircraft`; missing references fail load.
-- The loader derives the project root from `scenario_path.parent_path().parent_path()`, so scenarios must live one level under the repo root (e.g. `scenarios/`) to find `database/` and `config/`. Use `--data-root=PATH` for external scenarios.
+- The loader takes the nearest folder above the scenario (up to three levels) that has `database/` and `config/`. Use `--data-root=PATH` for external scenarios.
 - Tests receive data paths via compile definitions (`HARPOON_TEST_DATABASE`, `HARPOON_TEST_PALETTE`); scenario-based tests resolve the repo root the same way.
 - Catalog IDs: use a verified CMO DB3000 ID, else a bespoke ID in `999000000–999999999` registered in `database/id_registry.json`. Never guess a CMO ID; never reuse/recycle IDs.
 - Do not hand-edit generated map data in `maps/regional/`; `etopo2022_norwegian_sea_onc_elevation_bands.geojson` is produced by `tools/map_import/generate_elevation_bands.py` via CI.
