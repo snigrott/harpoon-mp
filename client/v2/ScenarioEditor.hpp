@@ -102,8 +102,8 @@ private:
     QLineEdit* nationality_{nullptr};
     QDoubleSpinBox *course_{nullptr}, *speed_{nullptr}, *elevation_{nullptr};
     QLabel *elevationName_{nullptr}, *place_{nullptr}, *routeText_{nullptr};
-    QComboBox *radar_{nullptr}, *sonar_{nullptr}, *engines_{nullptr};
-    QLabel* enginesName_{nullptr};
+    QComboBox *radar_{nullptr}, *sonar_{nullptr}, *engines_{nullptr}, *loadout_{nullptr};
+    QLabel *enginesName_{nullptr}, *loadoutName_{nullptr};
     QPushButton* unitRules_{nullptr};
     QPushButton* clearRoute_{nullptr};
 

@@ -449,6 +449,7 @@ void MainWindow::buildInterface() {
     command(ordersMenu, "Clear Route", {}, [this] { clearRoute(); });
     command(ordersMenu, "Emergency Blow (Submarine)", {}, [this] { emergencyBlow(); });
     command(ordersMenu, "Crash Dive (Submarine)", {}, [this] { crashDive(); });
+    command(ordersMenu, "Call Up to Report (Underwater Vehicle)", {}, [this] { callUp(); });
     ordersMenu->addSeparator();
     command(ordersMenu, "Deploy Chaff", {}, [this] { deployChaff(); });
 
@@ -1533,9 +1534,10 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         case game_unmanned::Control::TakingOver: warnings << QString("Operator takes over in about %1 min").arg(std::ceil(own->take_over_min), 0, 'f', 0); break;
         case game_unmanned::Control::Direct: warnings << "Direct control"; break;
         case game_unmanned::Control::NoLink: warnings << QString("%1: reports nothing and takes no orders%2")
-            .arg(own->link_jammed ? "CONTROL LINK JAMMED" : "NO CONTROL LINK", own->navigation_lost ? ", satellite navigation jammed, wandering" : ""); break;
+            .arg(own->link_jammed ? "CONTROL LINK JAMMED" : "NO CONTROL LINK", own->navigation_lost ? ", satellite navigation jammed, wandering" : own->can_call_up == 2 ? ", coming up to report" : own->can_call_up == 1 ? ", can be called up from the Orders menu" : ""); break;
     }
     if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Satellite)) warnings << (own->link_jammed ? "Satellite link, line of sight jammed" : "Satellite link");
+    if (own->control_link == static_cast<uint8_t>(game_unmanned::Link::Acoustic)) warnings << "Acoustic link: reports one contact at a time";
     if (own->link_jammer == 2) warnings << "Jamming control links";
     if (own->engine_readiness)
         warnings << (own->underway_min > 0.0f ? QString("GETTING UNDERWAY: engines ready in about %1 min").arg(std::ceil(own->underway_min), 0, 'f', 0)
@@ -1572,6 +1574,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     const bool newCourse = std::exchange(pendingCourse_, false);
     const bool blow = std::exchange(pendingBlow_, false);
     const bool crashDive = std::exchange(pendingCrashDive_, false);
+    const bool callUp = std::exchange(pendingCallUp_, false);
     const bool ram = std::exchange(pendingRam_, false);
     const auto torpedoSpeed = std::exchange(pendingTorpedoSpeed_, TorpedoSpeed::Automatic);
     const auto torpedoId = std::exchange(pendingTorpedoId_, 0u);
@@ -1594,6 +1597,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     command.new_course = newCourse ? 1 : 0;
     command.emergency_blow = blow ? 1 : 0;
     command.crash_dive = crashDive ? 1 : 0;
+    command.call_up = callUp ? 1 : 0;
     command.ram = ram ? 1 : 0;
     command.torpedo_speed = torpedoSpeed;
     command.torpedo_id = torpedoId;
@@ -2174,6 +2178,8 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
                 connect(elevation->addAction("Emergency Blow"), &QAction::triggered, this, [this] { emergencyBlow(); });
             if (const TrackState* own = findTrack(controlledId_); own && own->can_crash_dive)
                 connect(elevation->addAction("Crash Dive"), &QAction::triggered, this, [this] { crashDive(); });
+            if (const TrackState* own = findTrack(controlledId_); own && own->can_call_up == 1)
+                connect(elevation->addAction("Call Up to Report"), &QAction::triggered, this, [this] { callUp(); });
         }
         addChoiceMenu(&menu, "EMCON", emcon_, 3);
         addSensorItems(menu.addMenu("Sensors"));
@@ -2417,6 +2423,16 @@ void MainWindow::emergencyBlow() {
         return;
     }
     pendingBlow_ = true;
+    sendCommand();
+}
+
+void MainWindow::callUp() {
+    const TrackState* own = canCommand() ? findTrack(controlledId_) : nullptr;
+    if (!own || own->can_call_up != 1) {
+        statusBar()->showMessage(own && own->can_call_up == 2 ? "It is already coming up" : "Only for a submerged vehicle with a modem, within 20 nm of its ship", 4000);
+        return;
+    }
+    pendingCallUp_ = true;
     sendCommand();
 }
 

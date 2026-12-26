@@ -179,6 +179,10 @@ struct Entity {
     double underway_at_sec = -1.0;    // Engines ready; negative before the order.
     game_unmanned::State unmanned;    // GR-043.
     game_unmanned::Jammer link_jammer;
+    double acoustic_signal_until_sec = -1.0; // Calling an underwater vehicle.
+    bool vehicle_waits() const { return unmanned.fitted && unmanned.control() != game_unmanned::Control::Direct; }
+    // Harpoon V 3.2.1: a submerged boat needs a mast for radio.
+    bool radio_up() const { return !submerged() || (vertical.domain == OperatingDomain::Periscope && vertical.em_mast_deployed); }
     double next_lookout_sec = 0.0;
     double lookout_course_deg = -1.0; // Steered instead of the ordered course, to clear land.
     int lookout_side = 0;
@@ -291,7 +295,7 @@ struct Entity {
     bool single_shaft = false, double_hull = false;
     std::string cargo; // Merchants only.
     char size_letter() const { return static_cast<char>('A' + (displacement_t > 0.0 ? game_visual::size_class(displacement_t) : visual_size())); }
-    bool cannot_fire() const { return weapons_out() || crash_diving; } // Harpoon V 3.2.3.
+    bool cannot_fire() const { return weapons_out() || crash_diving || vehicle_waits(); } // Harpoon V 3.2.3.
     bool weapons_out() const {
         return massive_damage() || damage.power_out || damage.magazines_flooded || damage.abandoned();
     }
@@ -753,7 +757,7 @@ public:
 
     void reject_out_of_action(const Entity& ship, const WeaponInventoryItem& weapon) {
         log_event("LAUNCH REJECTED: [%s] %s %s %s", side_str(ship.side), ship.name, weapon.name.c_str(),
-            ship.crash_diving ? "cannot fire during a crash dive" : "is out of action");
+            ship.crash_diving ? "cannot fire during a crash dive" : ship.vehicle_waits() ? "can only be fired under direct control" : "is out of action");
     }
 
     // Harpoon V 14.1.2: one torpedo or missile worth 60% of a ship can break its keel.
@@ -1888,7 +1892,8 @@ public:
                 } else {
                     throw std::runtime_error("scenario references missing ship_id/aircraft_id " + std::to_string(ship_id));
                 }
-                const auto& ship = *platform_record;
+                const nlohmann::json chosen = with_loadout(*platform_record, unit);
+                const auto& ship = chosen;
                 Entity ent{};
                 if (unit.contains("unit_id")) ent.id = unit.at("unit_id").get<uint32_t>();
                 else {
@@ -2089,7 +2094,7 @@ public:
                 // surface-combat weapons from the ship's referenced JSON records.
                 VisualSensorRuntime lookout{};
                 std::snprintf(lookout.name, sizeof(lookout.name), "Lookout");
-                ent.visual_sensors.push_back(lookout);
+                if (!ship.contains("control_link")) ent.visual_sensors.push_back(lookout); // Nobody is aboard an unmanned vehicle.
                 for (const auto& ref : ship.value("sensors", nlohmann::json::array())) {
                     const int sensor_id = ref.at("sensor_id").get<int>();
                     const auto it = sensors.find(sensor_id);
@@ -2699,12 +2704,15 @@ public:
                     }
                 }
                 game_doctrine::inherit(ent.doctrine, ent.doctrine_own, side_doctrine[ent.side]);
-                if (ship.value("category", std::string{}) == "uav") {
+                if (ship.contains("control_link")) {
                     const auto& link = ship.at("control_link");
                     ent.unmanned.fitted = true;
                     ent.unmanned.range_nm = link.value("line_of_sight_nm", 0.0);
                     ent.unmanned.satellite = link.value("satellite", false);
                     ent.unmanned.shore = link.value("shore_station", false);
+                    ent.unmanned.acoustic_nm = link.value("acoustic_modem_nm", 0.0);
+                    if (ent.unmanned.acoustic_nm > 0.0 && !ent.is_submarine)
+                        throw std::runtime_error(std::string(ent.name) + ": only an underwater vehicle has an acoustic modem");
                     if (ent.unmanned.shore ? !ent.unmanned.satellite : !(ent.unmanned.range_nm > 0.0) && !ent.unmanned.satellite)
                         throw std::runtime_error(std::string(ent.name) + ": its control link is incomplete");
                     ent.unmanned.controller_id = unit.value("controller_id", 0u);
@@ -2763,9 +2771,19 @@ public:
             if (unit.contains(key))
                 throw std::runtime_error("scenario unit '" + name + "' sets '" + key +
                     "'; units start with the default loadout from the database");
-        if (unit.contains("loadout") && unit.at("loadout") != "default")
-            throw std::runtime_error("scenario unit '" + name +
-                "' has an unsupported loadout; only \"default\" is available");
+    }
+
+    // Harpoon V 2.5.2: sensors and weapons of an unmanned vehicle are chosen before launch.
+    static nlohmann::json with_loadout(nlohmann::json record, const nlohmann::json& unit) {
+        if (!unit.contains("loadout") || unit.at("loadout") == "default") return record;
+        const auto& wanted = unit.at("loadout");
+        for (const auto& loadout : record.value("loadouts", nlohmann::json::array()))
+            if (wanted.is_string() && loadout.at("id") == wanted) {
+                for (const char* key : {"sensors", "weapons"}) if (loadout.contains(key)) record[key] = loadout.at(key);
+                return record;
+            }
+        throw std::runtime_error("scenario unit '" + unit.value("name", std::string("unnamed")) +
+            "' has an unsupported loadout; its database record has no such one");
     }
 
     static void load_employment_data(WeaponInventoryItem& item, const nlohmann::json& ga,
@@ -3547,6 +3565,7 @@ public:
             return launch_gr017_weapon(ship, enemy, weapon, *kind, auto_triggered, speed_order);
         if (weapon.category != WeaponInventoryCategory::Missile || weapon.quantity <= 0 ||
             weapon.max_range_nm <= 0.0 || weapon.speed_kts <= 0.0) return false;
+        if (auto_triggered && ship.unmanned.fitted) return false; // Harpoon V 2.5: no reaction fire.
         if (ship.vertical.depth_m > game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M) {
             log_event("LAUNCH REJECTED: [%s] %s is too deep to fire missiles (%.0f m, limit %.0f m)",
                       side_str(ship.side), ship.name, ship.vertical.depth_m,
@@ -3947,22 +3966,28 @@ public:
         using game_unmanned::Link;
         const auto& u = e.unmanned;
         LinkCheck result;
+        const Entity* controller = nullptr;
+        double range = 0.0;
         if (!u.shore) {
-            const auto controller = std::find_if(entities.begin(), entities.end(), [&](const Entity& o) { return o.id == u.controller_id; });
-            if (controller == entities.end() || !controller->alive || controller->damage.power_out ||
-                controller->damage.abandoned() || controller->submerged()) return result;
-            const double range = distance(*controller, e);
-            if (range <= u.range_nm && range <= evaluate_detection_environment(*controller, e).horizon_nm) {
-                // Orders are drowned at the vehicle, reports at the ship.
-                result.jammed = link_drowned(e, range) || link_drowned(*controller, range);
-                if (!result.jammed) { result.via = Link::LineOfSight; return result; }
-            }
+            const auto found = std::find_if(entities.begin(), entities.end(), [&](const Entity& o) { return o.id == u.controller_id; });
+            if (found == entities.end() || !found->alive || found->damage.power_out || found->damage.abandoned()) return result;
+            controller = &*found;
+            range = distance(*controller, e);
         }
-        if (!u.satellite) return result;
-        const auto limit = satellite_links.find(e.side);
-        const auto in_use = std::count_if(entities.begin(), entities.end(), [&](const Entity& o) {
-            return o.id != e.id && o.alive && o.side == e.side && o.unmanned.fitted && o.unmanned.via == Link::Satellite; });
-        if (limit == satellite_links.end() || in_use < limit->second) result.via = Link::Satellite;
+        const bool radio = e.radio_up() && (!controller || controller->radio_up()) &&
+            (!e.submerged() || (e.vertical.mast_exposed_sec >= game_unmanned::MAST_UP_SEC && sim_time >= u.radio_from_sec));
+        if (radio && controller && range <= u.range_nm && range <= evaluate_detection_environment(*controller, e).horizon_nm) {
+            // Orders are drowned at the vehicle, reports at the ship.
+            result.jammed = link_drowned(e, range) || link_drowned(*controller, range);
+            if (!result.jammed) { result.via = Link::LineOfSight; return result; }
+        }
+        if (radio && u.satellite) {
+            const auto limit = satellite_links.find(e.side);
+            const auto in_use = std::count_if(entities.begin(), entities.end(), [&](const Entity& o) {
+                return o.id != e.id && o.alive && o.side == e.side && o.unmanned.fitted && o.unmanned.via == Link::Satellite; });
+            if (limit == satellite_links.end() || in_use < limit->second) { result.via = Link::Satellite; return result; }
+        }
+        if (controller && u.acoustic_nm > 0.0 && range <= u.acoustic_nm) result.via = Link::Acoustic;
         return result;
     }
     bool control_link(const Entity& e) const { return check_link(e).via != game_unmanned::Link::None; }
@@ -3972,9 +3997,9 @@ public:
         auto& u = e.unmanned;
         if (u.direct) return true;
         const double course = u.waiting ? u.waiting->target_heading_deg : e.ordered_heading_deg.value_or(e.heading_deg);
-        const double speed = u.waiting ? u.waiting->target_speed_kts : e.speed_kts;
+        const double speed = u.waiting ? u.waiting->target_speed_kts : e.ordered_speed_kts.value_or(e.speed_kts);
         const double height = u.waiting && u.waiting->set_elevation ? u.waiting->target_elevation_m
-            : e.vertical.ordered_elevation_m.value_or(e.vertical.altitude_m.value_or(0.0));
+            : e.vertical.ordered_elevation_m.value_or(game_vertical_motion::elevation_m(e.vertical));
         const bool turning = (cmd.new_course || e.route.empty()) && std::abs(std::remainder(cmd.target_heading_deg - course, 360.0)) > 0.6;
         const bool climbing = cmd.set_elevation && std::abs(cmd.target_elevation_m - height) > 1.0;
         if (!turning && !climbing && std::abs(cmd.target_speed_kts - speed) <= 0.6) return false;
@@ -4006,6 +4031,46 @@ public:
         return false;
     }
 
+    static void steer_vehicle(Entity& e, double course) {
+        if (e.handles_as_ship()) e.ordered_heading_deg = course; else e.heading_deg = course;
+    }
+
+    void come_up(Entity& e) {
+        e.vertical.ordered_elevation_m = -game_vertical_motion::PERISCOPE_DEPTH_M;
+        if (e.vertical.domain != OperatingDomain::Periscope) return;
+        if (e.route.empty()) e.ordered_speed_kts = 0.0;
+        if (e.speed_kts <= game_vertical_motion::MAX_MAST_SPEED_KTS) e.vertical.em_mast_deployed = true;
+    }
+
+    // Whether a signal from its controller would reach a submerged vehicle.
+    const Entity* can_call_up(const Entity& e) const {
+        if (!e.unmanned.fitted || !e.submerged() || e.unmanned.shore || !(e.unmanned.acoustic_nm > 0.0)) return nullptr;
+        for (const auto& o : entities)
+            if (o.id == e.unmanned.controller_id)
+                return o.alive && !o.damage.power_out && !o.damage.abandoned() && distance(o, e) <= game_unmanned::CALL_NM ? &o : nullptr;
+        return nullptr;
+    }
+
+    void call_up(Entity& e) {
+        const Entity* controller = can_call_up(e);
+        if (!controller || e.unmanned.coming_up) {
+            tell_damage(e, "HELM", e.unmanned.coming_up ? "is already coming up" : "cannot be called: it must be submerged, within 20 nm of its ship");
+            return;
+        }
+        find_by_id(controller->id)->acoustic_signal_until_sec = sim_time + game_unmanned::CALL_SIGNAL_SEC;
+        e.unmanned.coming_up = true;
+        e.unmanned.radio_from_sec = sim_time + (damage_die(e, 6) + damage_die(e, 6)) * game_unmanned::TURN_SEC;
+        tell_damage(e, "HELM", "called by acoustic signal, answers in 6 to 36 min");
+    }
+
+    // Over the modem a vehicle reports one contact for three minutes, then the next one it holds.
+    bool may_report(const Entity& vehicle, uint32_t target_id) const {
+        const auto& u = vehicle.unmanned;
+        if (u.via != game_unmanned::Link::Acoustic) return true;
+        if (sim_time < u.reported_until_sec) return target_id == u.reported_id;
+        return target_id > u.reported_id || sim_time >= u.reported_until_sec + 2.0 * game_unmanned::CHECK_SEC;
+    }
+
     void mind_unmanned(Entity& e) {
         auto& u = e.unmanned;
         if (!u.fitted) return;
@@ -4014,26 +4079,36 @@ public:
             const auto checked = check_link(e);
             const bool link = checked.via != game_unmanned::Link::None;
             if (link && u.link && checked.via != u.via)
-                tell_damage(e, "HELM", checked.via == game_unmanned::Link::Satellite ? "now controlled by satellite" : "now controlled in line of sight");
+                tell_damage(e, "HELM", std::string("now controlled ") + game_unmanned::link_name(checked.via));
             u.via = checked.via; u.jammed = checked.jammed;
             if (link) if (const Entity* controller = find_by_id(u.controller_id)) { u.home_x = controller->x_nm; u.home_y = controller->y_nm; }
             if (u.link && !link) {
-                if (u.direct) e.route.clear();
+                if (u.direct && !e.is_submarine) e.route.clear(); // Losing touch is normal under water.
                 u.direct = false; u.direct_at_sec = -1.0; u.waiting.reset();
                 tell_damage(e, "HELM", std::string(u.jammed ? "control link jammed" : "control link lost") +
-                    (e.route.empty() ? ", returning" : ", flies on along its route"));
-            } else if (!u.link && link) tell_damage(e, "HELM", "control link restored");
+                    (!e.route.empty() ? ", goes on along its route" : e.is_submarine ? ", comes up to report in an hour" : ", returning"));
+                u.check_in_sec = sim_time + game_unmanned::CHECK_IN_SEC;
+            } else if (!u.link && link) tell_damage(e, "HELM", std::string("control link restored, ") + game_unmanned::link_name(checked.via));
+            if (link && checked.via != game_unmanned::Link::Acoustic) u.coming_up = false;
+            // It reports in when its route ends, or in time after its last contact.
+            if (!link && e.is_submarine && !u.coming_up && e.route.empty() && (u.on_route || sim_time >= u.check_in_sec)) {
+                u.coming_up = true;
+                log_event("HELM: [%s] %s comes up to report", side_str(e.side), e.name); // Its side cannot know yet.
+            }
+            u.on_route = !e.route.empty();
             u.link = link;
             u.lost = !link && navigation_jammed(e);
         }
+        if (u.coming_up) come_up(e);
         if (!u.link) {
             if (u.lost) { // It cannot tell where it is.
                 if (sim_time < u.next_wander_sec) return;
                 u.next_wander_sec = sim_time + game_unmanned::WANDER_SEC;
-                e.heading_deg = 30.0 * (damage_die(e, 12) - 1);
+                steer_vehicle(e, 30.0 * (damage_die(e, 12) - 1));
                 return;
             }
-            if (e.route.empty()) e.heading_deg = std::fmod(std::atan2(u.home_x - e.x_nm, u.home_y - e.y_nm) / game_esm::rad + 360.0, 360.0);
+            if (e.route.empty() && !e.is_submarine)
+                steer_vehicle(e, std::fmod(std::atan2(u.home_x - e.x_nm, u.home_y - e.y_nm) / game_esm::rad + 360.0, 360.0));
             return;
         }
         if (u.direct_at_sec < 0.0 || sim_time < u.direct_at_sec) return;
@@ -4115,10 +4190,11 @@ public:
         }
         if (sim_time < e.next_lookout_sec) return;
         e.next_lookout_sec = sim_time + ground::LOOKOUT_SEC;
-        const bool steers_clear = unattended.contains(e.side) && !e.ramming_id && !e.damage.bridge_out && e.ordered_speed_kts.value_or(e.speed_kts) > 0.0;
+        const bool alone = unattended.contains(e.side) || e.vehicle_waits(); // GR-043: nobody steers it.
+        const bool steers_clear = alone && !e.ramming_id && !e.damage.bridge_out && e.ordered_speed_kts.value_or(e.speed_kts) > 0.0;
         if (!steers_clear) {
             e.lookout_course_deg = -1.0; e.lookout_side = 0; e.lookout_limit_kts = 0.0; e.lookout_backing = false;
-            if (unattended.contains(e.side) || e.speed_kts < 1.0) return;
+            if (alone || e.speed_kts < 1.0) return;
             const double reach = e.speed_kts * ground::WARNING_SEC / 3600.0;
             const double room = sea_room_nm(e.x_nm, e.y_nm, e.course_made_good_deg(), reach);
             const bool near = room < reach;
@@ -4284,6 +4360,7 @@ private:
         if (cmd.torpedo_id) { order_torpedo_speed(side, cmd); return nullptr; }
         Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
         if (!ship || !ship->alive || ship->is_missile || ship->side != side) return nullptr;
+        if (cmd.call_up) { if (ship->unmanned.fitted) call_up(*ship); return nullptr; }
         if (ship->unmanned.fitted && !ship->unmanned.link && !cmd.set_contact_affiliation) {
             if (!unattended.contains(side)) tell_damage(*ship, "HELM", "no control link, order not received");
             return nullptr;
@@ -4345,7 +4422,13 @@ private:
             ship->link_jammer.on = on;
         }
 
+        if (ship->unmanned.fitted && !ship->unmanned.direct && ship->is_submarine) { // Masts need no operator.
+            CommandPacket masts{};
+            masts.mast_order = cmd.mast_order; masts.snorkel_order = cmd.snorkel_order;
+            apply_vertical_order(*ship, masts);
+        }
         if (ship->unmanned.fitted && !steer_unmanned(*ship, cmd)) return ship;
+        if (cmd.set_elevation) ship->unmanned.coming_up = false;
 
         // On a route the course changes by itself; an older one must not bring it back.
         CommandPacket steering = cmd;
@@ -5163,6 +5246,7 @@ private:
                     t.unmanned_control = static_cast<uint8_t>(e.unmanned.control());
                     t.control_link = static_cast<uint8_t>(e.unmanned.via);
                     t.link_jammed = e.unmanned.jammed ? 1 : 0;
+                    t.can_call_up = !e.unmanned.fitted || !can_call_up(e) ? 0 : e.unmanned.coming_up ? 2 : 1;
                     t.navigation_lost = e.unmanned.lost ? 1 : 0;
                     t.link_jammer = !e.link_jammer.fitted ? 0 : e.link_jammer.on ? 2 : 1;
                     t.take_over_min = static_cast<float>(e.unmanned.direct_at_sec >= 0.0 ? std::max(1.0, (e.unmanned.direct_at_sec - sim_time) / 60.0) : 0.0);
@@ -5741,9 +5825,9 @@ private:
                 if (!target.alive || target.side == viewer_side) continue;
                 TargetEvidenceReport report{&target, {}, {}};
                 std::vector<game_sensor_evidence::MissedEsmScan> missed_esm;
-                for (const auto& sensor : entities) {
+                for (auto& sensor : entities) {
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
-                    if (sensor.unmanned.fitted && !sensor.unmanned.link) continue; // Nobody receives it.
+                    if (sensor.unmanned.fitted && (!sensor.unmanned.link || !may_report(sensor, target.id))) continue; // Nobody receives it.
                     const double d = distance(sensor, target);
                     const auto environment = evaluate_detection_environment(sensor, target);
                     auto pair_availability = game_sensor_availability::evaluate_pair(
@@ -5751,6 +5835,10 @@ private:
                     pair_availability.audible_aircraft = environment.target_low && !target.is_missile;
                     const auto detected = game_sensor_detection::evaluate_pair(
                         sensor, target, d, sim_time, environment, pair_availability, availability);
+                    if (sensor.unmanned.via == game_unmanned::Link::Acoustic && sim_time >= sensor.unmanned.reported_until_sec && detected.any()) {
+                        sensor.unmanned.reported_id = target.id;
+                        sensor.unmanned.reported_until_sec = sim_time + game_unmanned::REPORT_SEC;
+                    }
                     for (const auto& hit : detected.radar)
                         report.radar_sources.push_back({&sensor, &sensor.radars[hit.radar_index],
                             d, hit.observation.detection_probability});

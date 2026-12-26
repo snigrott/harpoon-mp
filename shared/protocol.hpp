@@ -336,6 +336,7 @@ struct CommandPacket {
     TorpedoSpeed torpedo_speed = TorpedoSpeed::Automatic; // For a launch, or for the torpedo below.
     uint32_t torpedo_id = 0; // GR-040: own torpedo on its wire. Such an order does nothing else.
     SwitchOrder link_jammer_order = SwitchOrder::Preserve; // GR-043.
+    uint8_t call_up = 0; // GR-043: signal a submerged vehicle to come up and report. Such an order does nothing else.
     uint8_t ram = 0; // GR-039: steer to hit target_contact_handle. A new course or route ends it.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
@@ -401,7 +402,8 @@ struct TrackState {
     uint8_t engine_readiness = 0; // 0 ready, 1 cold iron, 2 in-port steaming.
     uint8_t unmanned_control = 0; // GR-043: 0 manned, 1 autonomous, 2 being taken over, 3 direct, 4 no link. Own units only.
     float take_over_min = 0.0f;
-    uint8_t control_link = 0;      // 0 none, 1 line of sight, 2 satellite.
+    uint8_t control_link = 0;      // 0 none, 1 line of sight, 2 satellite, 3 acoustic.
+    uint8_t can_call_up = 0;       // 1 it would hear a signal to come up, 2 it is coming up.
     uint8_t link_jammed = 0;
     uint8_t navigation_lost = 0;   // Neither link nor satellite navigation.
     uint8_t link_jammer = 0;       // 0 not fitted, 1 off, 2 on.

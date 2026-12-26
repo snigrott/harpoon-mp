@@ -16,6 +16,12 @@ same platform therefore start equal.
   `ammo` or `countermeasures`, stops the scenario from loading with a message
   that names the unit. Such fields used to be ignored without a warning.
 
+## Exception: unmanned vehicles
+
+Harpoon V 2.5.2 lets the payload of an unmanned vehicle be chosen before launch.
+Its record can list `loadouts`, and the scenario names one of them
+([GR-043](GR-043-unmanned-vehicles.md)). It cannot change during the game.
+
 ## Later work
 
 Choosing other loadouts belongs to the scenario loader and editor, a separate

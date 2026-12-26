@@ -1,0 +1,82 @@
+{
+  "ship_id": 999000100,
+  "name": "Orca XLUUV",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "notes": "Large underwater vehicle, first delivered in December 2023. Length, speed (8 kt, usually 3) and payload are from Wikipedia. Weight (50 short tons) and depth (3,000 m) are those published for its forerunner, the Echo Voyager. Mast with communications: Boeing. Damage points from the Harpoon formula (GR-026). The modem range is the rulebook's. The 20 nm mast link, the sonar and the noise class are estimates. Endurance is weeks, so the battery is not counted.",
+  "class_name": "Orca",
+  "hull_number": null,
+  "ship_type": "Unmanned Submarine",
+  "operator_country": "United States",
+  "characteristics": {
+    "year_commissioned": 2023,
+    "length_m": 15.5,
+    "beam_m": 2.6,
+    "displacement_full_t": 45,
+    "crew": 0,
+    "propulsion": {
+      "name": "Diesel generator, lithium-ion battery, electric motor",
+      "shaft_count": 1
+    }
+  },
+  "control_link": {
+    "line_of_sight_nm": 20,
+    "satellite": true,
+    "acoustic_modem_nm": 4
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000101,
+      "label": "Passive sonar payload",
+      "quantity": 1,
+      "notes": "Assumed."
+    },
+    {
+      "sensor_id": 5851,
+      "label": "Mast camera",
+      "quantity": 1,
+      "notes": "Assumed; generic low-light periscope."
+    }
+  ],
+  "loadouts": [
+    {
+      "id": "electronic_surveillance",
+      "name": "Electronic surveillance",
+      "notes": "The Navy asked for electronic warfare payloads; the receiver is a stand-in.",
+      "sensors": [
+        {
+          "sensor_id": 970,
+          "label": "Mast ESM receiver",
+          "quantity": 1,
+          "notes": "Stand-in."
+        },
+        {
+          "sensor_id": 5851,
+          "label": "Mast camera",
+          "quantity": 1,
+          "notes": "Assumed."
+        }
+      ]
+    }
+  ],
+  "weapons": [],
+  "mounts": [],
+  "aircraft": [],
+  "contact_type": "subsurface",
+  "game_attributes": {
+    "damage_points": 5,
+    "max_depth_m": 3000,
+    "max_speed_kts": 8,
+    "single_shaft": true,
+    "acoustic_model": {
+      "passive_noise_class": "extremely_quiet",
+      "propulsion_type": "diesel_electric",
+      "anechoic_coating": false,
+      "data_quality": "estimated",
+      "notes": "Estimated: about 18 kW of electric power at 8 knots at most."
+    },
+    "game_horizon_category": "waterline"
+  }
+}
