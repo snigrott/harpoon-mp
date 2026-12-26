@@ -73,7 +73,7 @@ attacker is told only that the weapon hit.
 - Not modelled: armor and critical hit protection, aircraft carriers, aircraft
   aboard, small craft, communications, batteries, repairs after battle, help from
   other ships, moving weapon crews to damage control, slow helm after a bridge
-  hit, reduced turning with disabled steering, and loss of depth control.
+  hit, and loss of depth control.
 - Missiles sharing one launcher, such as the Perry's Mk 13, are lost separately.
 - Tubes and canisters explode with at most four weapons.
 - Every torpedo is treated as contact-fuzed when it floods a ship.
