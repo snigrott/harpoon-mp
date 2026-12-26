@@ -38,6 +38,7 @@ first, then the closest.
 | Automatic point defense | `auto_point_defense` | On |
 | Radar on when attacked | `radar_when_attacked` | On (Off until 2026-12-25) |
 | Return fire | `return_fire` | On |
+| Evade when attacked | `evade` | On |
 | Chaff kept back | `chaff_reserve` | 1 |
 | Automatic guns | `auto_guns` | On |
 | Uncertain positions: Precise only, Moderate, Any | `uncertain_targets` | Moderate |
@@ -55,8 +56,16 @@ first, then the closest.
   within 8 nm or on its own sonar, all ships and aircraft of its side treat Hold as
   Tight. They fire only at contacts known to be HOSTILE, until five quiet minutes have
   passed. A submarine joins in only when it is itself attacked or hears the torpedo.
-  Such a shot is not taken while a friendly, neutral or unknown ship could be near the
-  target. Ships do not change course by themselves.
+- **Clear shot:** automatic missiles and torpedoes are not fired while a friendly, neutral
+  or unknown ship could be within 5 nm of the target when they arrive, except on Free.
+  The estimate allows for both ships moving.
+- **Evade when attacked:** the ship comes first, on either side and whoever commands it.
+  A ship or submarine turns away from a torpedo within 8 nm or heard on its own sonar,
+  at full speed; a submarine also changes depth. A ship withdraws from the enemy when it
+  is hit, when a missile within 30 nm comes at it, and below 40% of its hull points while
+  an enemy ship is within 40 nm. After a torpedo it returns to its course or route, and its speed;
+  after withdrawing it keeps heading away at its former speed. **A new course or route from the
+  player ends this for five minutes.** The log says what a ship does and why.
 
 ## Who counts as hostile
 
@@ -86,6 +95,5 @@ opponent can use the same settings and knowledge as a player.
 
 - Tolerances and distances are provisional game values.
 - There are no missions, so CMO's middle level between side and unit is missing.
-- Not modelled: automatic evasion, withdrawing when damaged, and separate settings for
-  each weapon type.
+- Not modelled: separate settings for each weapon type.
 - Point defense still reacts to any missile within 4 nm that is aimed at the ship.

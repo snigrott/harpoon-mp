@@ -39,12 +39,12 @@ cd harpoon-mp
 .\build_and_run.cmd
 ```
 
-Double-clicking `build_and_run.cmd` does the same. The launcher:
+Double-clicking `build_and_run.cmd` does the same. The launcher first asks which side you want to play; the computer commands the others. To skip the question, add `-Side blue`, `red`, `neutral` (watch) or `all` (no computer opponent). It then:
 
 1. updates `version-2.5` from GitHub;
 2. closes any running copy of the game and deletes `build\` and `build-web-gateway\`;
 3. builds the server, desktop client and browser gateway, and runs the tests;
-4. opens BLUE, RED and NEUTRAL clients, starts the browser gateway, and shows the server console in the same window.
+4. opens the client for your side, starts the browser gateway, and shows the server console in the same window.
 
 The first build takes several minutes. Press **Ctrl-C** in the server window to end the session; the clients and gateway close with it.
 
