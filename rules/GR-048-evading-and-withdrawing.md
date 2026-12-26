@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-26  
 **Status:** Implemented; live acceptance pending  
-**Source:** Harpoon V 3.5.1, 4.4.5, 6.3.3, 6.5.2 for evading; withdrawing is a house rule after Command: Modern Operations.
+**Source:** Harpoon V 3.5.1, 4.4.5, 6.3.3, 6.5.2 for what evading does. The two settings, and withdrawing as a whole, follow the doctrine window of Command: Modern Operations.
 
 ## Is it in the rules?
 
