@@ -4,6 +4,7 @@
 #include <QProgressBar>
 #include "harpoon_version.hpp"
 #include "../../shared/game_vertical_motion.hpp"
+#include "../../shared/game_weapon_employment.hpp"
 #include "TacticalPlotWidget.hpp"
 #include "database_maintenance.hpp"
 #include "contact_presentation.hpp"
@@ -1533,6 +1534,8 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     const bool blow = std::exchange(pendingBlow_, false);
     const bool crashDive = std::exchange(pendingCrashDive_, false);
     const bool ram = std::exchange(pendingRam_, false);
+    const auto torpedoSpeed = std::exchange(pendingTorpedoSpeed_, TorpedoSpeed::Automatic);
+    const auto torpedoId = std::exchange(pendingTorpedoId_, 0u);
     const auto snorkel = std::exchange(pendingSnorkel_, MastOrder::Preserve);
     if (debugView_) return;
     if (!connected_ || !peer_) {
@@ -1552,6 +1555,8 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     command.emergency_blow = blow ? 1 : 0;
     command.crash_dive = crashDive ? 1 : 0;
     command.ram = ram ? 1 : 0;
+    command.torpedo_speed = torpedoSpeed;
+    command.torpedo_id = torpedoId;
     command.snorkel_order = snorkel;
     command.target_contact_handle = targetHandle;
     command.emcon_order = emconOrder;
@@ -1973,6 +1978,9 @@ void MainWindow::refreshInspector() {
     if (!historical && friendly && track->is_missile) {
         details += QString("Target: %1<br><b>Time to impact: %2</b><br>")
                        .arg(shown(staff::track_with_id(snapshot_, track->weapon_target_id)), arrival(*track));
+        if (track->torpedo_speed != TorpedoSpeed::Automatic)
+            details += QString("Speed setting: %1%2<br>").arg(track->torpedo_speed == TorpedoSpeed::Fast ? "fast" : "slow",
+                track->on_wire ? ", on its wire" : "");
     } else if (!historical && track->inbound != InboundThreat::None) {
         details += QString("%1: %2<br>").arg(track->inbound == InboundThreat::Inbound ? "Heading for" : "Within weapon range of",
             shown(staff::track_with_id(snapshot_, track->weapon_target_id)));
@@ -2082,6 +2090,16 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
     const bool positional = is_positional_display_solution(track->solution);
     const QPointF position(track->x_nm, track->y_nm);
 
+    if (own && track->is_missile && track->torpedo_speed != TorpedoSpeed::Automatic) {
+        const bool slow = track->torpedo_speed == TorpedoSpeed::Slow;
+        QAction* speed = menu.addAction(slow ? "Torpedo to Fast Speed" : "Torpedo to Slow Speed");
+        speed->setEnabled(canCommand() && track->on_wire);
+        connect(speed, &QAction::triggered, this, [this, slow, torpedo = static_cast<uint32_t>(track->id)] {
+            pendingTorpedoId_ = torpedo;
+            pendingTorpedoSpeed_ = slow ? TorpedoSpeed::Fast : TorpedoSpeed::Slow;
+            sendCommand();
+        });
+    }
     if (own && !track->is_missile) {
         QMenu* movement = menu.addMenu("Course and Speed");
         connect(movement->addAction("Plot Course on Map"), &QAction::triggered, this, [this] { beginPlotCourse(); });
@@ -2436,6 +2454,12 @@ void MainWindow::allocateWeapons() {
     assessment->setMinimumWidth(330);
     form->addRow("Target", situation);
     form->addRow("Weapon", weaponChoice);
+    auto* torpedoSpeed = new QComboBox(&dialog);
+    torpedoSpeed->addItem("Automatic", static_cast<int>(TorpedoSpeed::Automatic));
+    torpedoSpeed->addItem("Slow, long range", static_cast<int>(TorpedoSpeed::Slow));
+    torpedoSpeed->addItem("Fast, short range", static_cast<int>(TorpedoSpeed::Fast));
+    torpedoSpeed->setToolTip("Automatic runs fast when the target is well within that range. Every torpedo speeds up once it finds a target.");
+    form->addRow("Torpedo speed", torpedoSpeed);
     form->addRow("Fire", quantity);
     form->addRow(assessment);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
@@ -2488,6 +2512,14 @@ void MainWindow::allocateWeapons() {
                 if (ship->weapons[i].weapon_id == weaponChoice->currentData().toUInt()) weapon = &ship->weapons[i];
         QString problem;
         QString outlook;
+        const bool twoSpeeds = weapon && weapon->fast_range_nm > 0.0f;
+        torpedoSpeed->setVisible(twoSpeeds);
+        form->labelForField(torpedoSpeed)->setVisible(twoSpeeds);
+        const auto wantedSpeed = static_cast<TorpedoSpeed>(torpedoSpeed->currentData().toInt());
+        const auto runsFast = [&](double range) {
+            return twoSpeeds && (wantedSpeed == TorpedoSpeed::Fast || (wantedSpeed == TorpedoSpeed::Automatic &&
+                range <= weapon->fast_range_nm * game_weapon_employment::TORPEDO_FAST_MARGIN)); };
+        const double reach = !weapon ? 0.0 : twoSpeeds && wantedSpeed == TorpedoSpeed::Fast ? weapon->fast_range_nm : weapon->range_nm;
         if (!canCommand() || controlledId_ != shooterId || !ship) problem = "The firing ship is no longer under command.";
         else if (!contact) problem = "The contact has been lost.";
         else if (!weapon || weapon->ammo == 0) problem = "No ammunition left.";
@@ -2502,11 +2534,11 @@ void MainWindow::allocateWeapons() {
             if (weapon && problem.isEmpty()) {
                 if (is_bearing_only_launch(contact, weapon))
                     outlook = "Bearing-only launch: the seeker may lock any ship along the line.";
-                else if (ranged && line.range_nm > weapon->range_nm)
-                    problem = QString("Out of range: this weapon reaches %1 nm.").arg(weapon->range_nm, 0, 'f', 1);
+                else if (ranged && line.range_nm > reach)
+                    problem = QString("Out of range: this weapon reaches %1 nm.").arg(reach, 0, 'f', 1);
                 else {
-                    outlook = QString("Maximum range %1 nm.").arg(weapon->range_nm, 0, 'f', 1);
-                    const double minutes = staff::travel_minutes(line.range_nm, weapon->speed_kts);
+                    outlook = QString("Maximum range %1 nm.").arg(reach, 0, 'f', 1);
+                    const double minutes = staff::travel_minutes(line.range_nm, runsFast(line.range_nm) ? weapon->fast_speed_kts : weapon->speed_kts);
                     if (weapon->weapon_type != 2 && minutes >= 0.0)
                         outlook += QString(weapon->weapon_type == 4 ? " Run time about %1 min %2 s." : " Flight time about %1 min %2 s.").arg(static_cast<int>(minutes))
                             .arg(static_cast<int>(minutes * 60.0) % 60);
@@ -2524,6 +2556,7 @@ void MainWindow::allocateWeapons() {
     };
     refresh();
     connect(weaponChoice, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [&](int) { refresh(); });
+    connect(torpedoSpeed, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [&](int) { refresh(); });
     QTimer live;
     connect(&live, &QTimer::timeout, &dialog, [&] { refresh(); });
     live.start(250);
@@ -2535,7 +2568,10 @@ void MainWindow::allocateWeapons() {
         return;
     }
     const auto weaponId = static_cast<uint8_t>(weaponChoice->currentData().toUInt());
-    for (int i = 0; i < quantity->value(); ++i) sendCommand(1, weaponId, targetId); // The server checks each round.
+    for (int i = 0; i < quantity->value(); ++i) {
+        pendingTorpedoSpeed_ = static_cast<TorpedoSpeed>(torpedoSpeed->currentData().toInt());
+        sendCommand(1, weaponId, targetId);
+    } // The server checks each round.
 }
 
 void MainWindow::postAlert(const staff::Alert& alert) {

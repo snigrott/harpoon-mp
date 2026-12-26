@@ -245,6 +245,7 @@ struct WeaponState {
     float reach_nm = 0.0f;           // Current reach; zero when it cannot be fired.
     WeaponLimit limit = WeaponLimit::None;
     uint8_t bearing_only_launch = 0; // 1 when the weapon may be fired down a line of bearing
+    float fast_speed_kts = 0.0f, fast_range_nm = 0.0f; // GR-040: two-speed torpedoes; range_nm is the slow setting.
     uint16_t arc = 0x0FFF;           // GR-036: 30-degree sectors it can fire into now, clockwise from the bow.
 };
 
@@ -254,6 +255,9 @@ enum class MastOrder : uint8_t { Preserve = 0, Lower = 1, Raise = 2 };
 // GR-033. How an order to turn or change speed is carried out. It stays in effect
 // until another one is given; a crash stop ends when the ship has stopped.
 enum class HelmMode : uint8_t { Preserve = 0, Standard = 1, Hard = 2, Evasive = 3, CrashStop = 4 };
+
+// GR-040. Automatic: fast when the target is well within that range.
+enum class TorpedoSpeed : uint8_t { Automatic = 0, Slow = 1, Fast = 2 };
 
 struct CommandPacket {
     PacketType type = PacketType::CommandOrder;
@@ -287,6 +291,8 @@ struct CommandPacket {
     uint8_t emergency_blow = 0; // GR-035: submarines only. Cannot be stopped before the surface.
     uint8_t crash_dive = 0;     // GR-037: surfaced submarines built for it.
     MastOrder snorkel_order = MastOrder::Preserve;
+    TorpedoSpeed torpedo_speed = TorpedoSpeed::Automatic; // For a launch, or for the torpedo below.
+    uint32_t torpedo_id = 0; // GR-040: own torpedo on its wire. Such an order does nothing else.
     uint8_t ram = 0; // GR-039: steer to hit target_contact_handle. A new course or route ends it.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
@@ -353,6 +359,8 @@ struct TrackState {
     float route_y_nm[MAX_ROUTE_POINTS]{};
     // Estimated time until a weapon in flight arrives; negative when unknown.
     float missile_estimated_impact_sec = -1.0f;
+    TorpedoSpeed torpedo_speed = TorpedoSpeed::Automatic; // Own two-speed torpedoes: the setting in use.
+    uint8_t on_wire = 0;
     // What it was fired at (own weapons) or the own unit it threatens (contacts).
     uint64_t weapon_target_id = 0;
     InboundThreat inbound = InboundThreat::None; // Contacts only, from side knowledge.

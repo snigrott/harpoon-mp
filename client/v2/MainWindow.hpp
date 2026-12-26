@@ -212,6 +212,8 @@ private:
     bool pendingBlow_{false};
     bool pendingCrashDive_{false};
     bool pendingRam_{false};
+    TorpedoSpeed pendingTorpedoSpeed_{TorpedoSpeed::Automatic};
+    uint32_t pendingTorpedoId_{0};
     QActionGroup* timeRates_{nullptr};
     void configureElevation(const TrackState& own);
     void refreshElevation(const TrackState* own);

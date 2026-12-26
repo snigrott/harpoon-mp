@@ -2610,6 +2610,17 @@ public:
         item.payload.caliber_mm = number(ga, "caliber_mm", 0.0);
         item.payload.submarine_damage_dp = number(ga, "submarine_damage_dp", 0.0);
         item.wire_guided = listed("post_launch_support", "wire_guidance");
+        if (const auto profile = ga.find("range_speed_profile"); torpedo && profile != ga.end() && !profile->is_null()) {
+            // GR-040: two paired settings, and the record's own figures are the slow one.
+            if (!profile->is_array() || profile->size() != 2) throw std::runtime_error("range_speed_profile needs two settings");
+            TorpedoSetting one{number(profile->at(0), "speed_kts", 0.0), number(profile->at(0), "range_nm", 0.0)};
+            TorpedoSetting two{number(profile->at(1), "speed_kts", 0.0), number(profile->at(1), "range_nm", 0.0)};
+            if (one.kts > two.kts) std::swap(one, two);
+            if (one.kts <= 0.0 || one.kts >= two.kts || two.range_nm <= 0.0 || one.range_nm <= two.range_nm ||
+                one.kts != item.speed_kts || one.range_nm != item.max_range_nm)
+                throw std::runtime_error("range_speed_profile does not match speed_kts and max_range_nm: " + item.name);
+            item.payload.slow = one; item.payload.fast = two;
+        }
         item.wake_homing_only = listed("terminal_seeker", "wake") &&
             !listed("terminal_seeker", "active_acoustic") && !listed("terminal_seeker", "passive_acoustic");
         item.max_target_altitude_m = number(ga, "target_altitude_max_m", 0.0);
@@ -2786,7 +2797,7 @@ public:
     }
 
     bool launch_gr017_weapon(Entity& ship, Entity& target, WeaponInventoryItem& weapon,
-                             Munition kind, bool auto_triggered) {
+                             Munition kind, bool auto_triggered, TorpedoSpeed speed_order = TorpedoSpeed::Automatic) {
         namespace rules = game_weapon_employment;
         const SideContact* contact = contact_for(ship.side, target.id);
         const bool bearing_only = kind == Munition::Torpedo && weapon.bearing_only_launch && contact &&
@@ -2803,6 +2814,20 @@ public:
                 solution.bearing_deg = bearing->degrees;
                 solution.bearing_sigma_deg = bearing->sigma_deg;
             } else refusal = "needs a current line of bearing from this platform";
+        }
+        // GR-040: slow reaches farther, and is safer when the range is not known.
+        TorpedoSetting setting{weapon.speed_kts, weapon.max_range_nm};
+        if (refusal.empty() && kind == Munition::Torpedo && weapon.payload.fast.kts > 0.0 && speed_order != TorpedoSpeed::Slow) {
+            const auto& fast = weapon.payload.fast;
+            if (bearing_only) { if (speed_order == TorpedoSpeed::Fast) setting = fast; }
+            else {
+                const auto [x, y] = game_missile_guidance::predicted_aim_point(ship.x_nm, ship.y_nm, contact->estimated_x_nm,
+                    contact->estimated_y_nm, contact->motion_known, contact->estimated_heading_deg, contact->estimated_speed_kts, fast.kts);
+                const double run = std::hypot(x - ship.x_nm, y - ship.y_nm);
+                if (speed_order == TorpedoSpeed::Fast && contact_range_nm(ship.side, ship, target) > fast.range_nm + 0.01)
+                    refusal = "is out of range at its fast setting";
+                else if (speed_order == TorpedoSpeed::Fast || run <= fast.range_nm * rules::TORPEDO_FAST_MARGIN) setting = fast;
+            }
         }
         if (!refusal.empty()) {
             if (!auto_triggered)
@@ -2826,10 +2851,10 @@ public:
         shot.contact_type = "unknown_missile";
         std::snprintf(shot.name, sizeof(shot.name), "%s", weapon.name.c_str());
         shot.x_nm = ship.x_nm; shot.y_nm = ship.y_nm;
-        shot.speed_kts = weapon.speed_kts;
+        shot.speed_kts = setting.kts;
         // A fractional warhead value still counts as a hit.
         shot.missile_damage_dp = std::max(1, static_cast<int>(std::lround(weapon.damage_dp)));
-        shot.fuel_remaining_nm = shot.missile_initial_fuel_nm = weapon.max_range_nm * 1.15;
+        shot.fuel_remaining_nm = shot.missile_initial_fuel_nm = setting.range_nm * 1.15;
         shot.missile_launcher_id = ship.id;
         shot.fired_at_id = target.id;
         shot.munition = weapon.payload;
@@ -2847,7 +2872,7 @@ public:
         if (!bearing_only) {
             std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(
                 ship.x_nm, ship.y_nm, contact->estimated_x_nm, contact->estimated_y_nm, contact->motion_known,
-                contact->estimated_heading_deg, contact->estimated_speed_kts, weapon.speed_kts);
+                contact->estimated_heading_deg, contact->estimated_speed_kts, setting.kts);
             solution.sigma_nm = contact->uncertainty_major_nm;
             solution.bearing_deg = std::fmod(std::atan2(solution.aim_x_nm - ship.x_nm,
                 solution.aim_y_nm - ship.y_nm) / game_esm::rad + 360.0, 360.0);
@@ -2979,6 +3004,16 @@ public:
                     (!chosen || weapon.max_range_nm > chosen->max_range_nm)) chosen = &weapon;
             if (chosen && launch_gr017_weapon(ship, *threat.missile, *chosen, Munition::Sam, true)) return;
         }
+    }
+
+    // GR-040: the share of the run still left stays the same at the new speed.
+    static bool set_torpedo_speed(Entity& torpedo, bool fast) {
+        const auto& to = fast ? torpedo.munition.fast : torpedo.munition.slow;
+        const auto& from = fast ? torpedo.munition.slow : torpedo.munition.fast;
+        if (to.kts <= 0.0 || torpedo.speed_kts == to.kts) return false;
+        torpedo.fuel_remaining_nm *= to.range_nm / from.range_nm;
+        torpedo.speed_kts = to.kts;
+        return true;
     }
 
     void advance_munition(Entity& shot, double dt_sec) {
@@ -3169,6 +3204,7 @@ public:
                     torpedo.missile_guidance = MissileGuidance::Terminal;
                     torpedo.target_id = chosen->id;
                     profile.wire_guided = false;
+                    set_torpedo_speed(torpedo, true);
                     log_event("TORPEDO HOMING: #%u %s acquired #%u %s at %.2f nm",
                               torpedo.id, torpedo.name, chosen->id, chosen->name, best);
                 }
@@ -3311,13 +3347,14 @@ public:
     }
 
     bool launch_single_missile(Entity& ship, Entity& enemy,
-                                WeaponInventoryItem& weapon, bool auto_triggered) {
+                                WeaponInventoryItem& weapon, bool auto_triggered,
+                                TorpedoSpeed speed_order = TorpedoSpeed::Automatic) {
         if (ship.weapons_out() || weapon.mounts_left <= 0) {
             if (!auto_triggered) reject_out_of_action(ship, weapon);
             return false;
         }
         if (const auto kind = gr017_munition(weapon, enemy))
-            return launch_gr017_weapon(ship, enemy, weapon, *kind, auto_triggered);
+            return launch_gr017_weapon(ship, enemy, weapon, *kind, auto_triggered, speed_order);
         if (weapon.category != WeaponInventoryCategory::Missile || weapon.quantity <= 0 ||
             weapon.max_range_nm <= 0.0 || weapon.speed_kts <= 0.0) return false;
         if (ship.vertical.depth_m > game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M) {
@@ -3706,6 +3743,18 @@ private:
     struct PendingOrder { Side side; CommandPacket command; };
     std::deque<PendingOrder> pending_orders;
 
+    void order_torpedo_speed(Side side, const CommandPacket& cmd) {
+        Entity* torpedo = find_by_id(cmd.torpedo_id);
+        if (!torpedo || !torpedo->alive || torpedo->side != side || torpedo->munition.kind != Munition::Torpedo ||
+            torpedo->munition.fast.kts <= 0.0 || cmd.torpedo_speed == TorpedoSpeed::Automatic) return;
+        const Entity* launcher = find_by_id(torpedo->missile_launcher_id);
+        if (!torpedo->munition.wire_guided || !launcher || !launcher->alive)
+            side_weapon_event(side, std::string("TORPEDO: ") + torpedo->name + " is no longer on its wire");
+        else if (set_torpedo_speed(*torpedo, cmd.torpedo_speed == TorpedoSpeed::Fast))
+            side_weapon_event(side, std::string("TORPEDO: ") + torpedo->name + " ordered to " +
+                std::to_string(static_cast<int>(torpedo->speed_kts)) + " kt");
+    }
+
     // GR-029: change only the named settings, for a unit or its whole side.
     void apply_doctrine_order(Side side, const CommandPacket& cmd) {
         const bool whole_side = cmd.doctrine_scope == DoctrineScope::Side;
@@ -3751,9 +3800,11 @@ private:
             static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
             static_cast<unsigned>(cmd.doctrine_scope) > 2 ||
             cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ram > 1 ||
+            static_cast<unsigned>(cmd.torpedo_speed) > 2 ||
             static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
             (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
         if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
+        if (cmd.torpedo_id) { order_torpedo_speed(side, cmd); return nullptr; }
         Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
         if (!ship || !ship->alive || ship->is_missile || ship->side != side) return nullptr;
 
@@ -4030,7 +4081,7 @@ private:
                 }
             } else if (selected->supported_by_current_employment_model &&
                        gr017_munition(*selected, *target)) {
-                launch_single_missile(*ship, *target, *selected, false);
+                launch_single_missile(*ship, *target, *selected, false, cmd.torpedo_speed);
             } else if (selected->category == WeaponInventoryCategory::Missile &&
                        selected->supported_by_current_employment_model) {
                 const FireControlQuality quality = side_fcs_quality(side, *target);
@@ -4715,6 +4766,10 @@ private:
                             tracked ? (track->motion_known ? track->estimated_speed_kts : 0.0) : target->speed_kts, e.speed_kts));
                     }
                 }
+                if (friendly && e.munition.kind == Munition::Torpedo && e.munition.fast.kts > 0.0) {
+                    t.torpedo_speed = e.speed_kts == e.munition.fast.kts ? TorpedoSpeed::Fast : TorpedoSpeed::Slow;
+                    t.on_wire = e.munition.wire_guided ? 1 : 0;
+                }
                 if (friendly && e.is_missile && e.fired_at_id) {
                     const SideContact* aimed = contact_for(e.side, e.fired_at_id);
                     t.weapon_target_id = debug_truth ? e.fired_at_id : aimed ? aimed->public_handle : 0;
@@ -4819,6 +4874,8 @@ private:
                         w.limit = reach.limit;
                         w.arc = item.arc_now(item.category == WeaponInventoryCategory::Gun ? std::max(1, item.rounds_per_salvo) : 1);
                         w.speed_kts = static_cast<float>(item.speed_kts);
+                        w.fast_speed_kts = static_cast<float>(item.payload.fast.kts);
+                        w.fast_range_nm = static_cast<float>(item.payload.fast.range_nm);
                         w.damage_dp = static_cast<int16_t>(std::clamp(
                             static_cast<int>(std::lround(item.damage_dp)), -32768, 32767));
                         std::snprintf(w.name, sizeof(w.name), "%s", item.name.c_str());
