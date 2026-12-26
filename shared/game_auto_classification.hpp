@@ -1,0 +1,238 @@
+#pragma once
+
+#include "game_esm.hpp"
+#include "protocol.hpp"
+#include <algorithm>
+#include <cmath>
+#include <string>
+#include <vector>
+
+// GR-028: recognizes missiles and hostile acts from what a side has observed.
+// It sees tracks, recorded sensor evidence and the side's own units, and never
+// the target itself. Every decision carries its reason. Provisional game values.
+namespace game_auto_classification {
+
+inline constexpr double FLYING_KTS = 100.0;       // No ship is this fast.
+inline constexpr double NOT_A_MISSILE_KTS = 200.0;
+inline constexpr double LOW_HEIGHT_M = 100.0, HIGH_HEIGHT_M = 3000.0;
+inline constexpr double EVIDENCE_AGE_SEC = 30.0;
+inline constexpr double CLOSING_HOLD_SEC = 5.0;   // A collision course has to last.
+inline constexpr double CLOSING_HORIZON_SEC = 900.0;
+inline constexpr double MISS_DISTANCE_NM = 2.0, MAX_MISS_DISTANCE_NM = 5.0;
+inline constexpr double ORIGIN_NM = 3.0, MAX_ORIGIN_NM = 5.0;
+inline constexpr double UNSEEN_FLIGHT_SEC = 20.0; // Flight before the first plot.
+inline constexpr double SHOOTER_PLOT_AGE_SEC = 60.0;
+inline constexpr double STEADY_BEARING_SEC = 15.0, STEADY_BEARING_DEG = 2.0;
+inline constexpr double INTERCEPT_SEC = 60.0, INTERCEPT_NM = 0.5; // A SAM meeting our own missile.
+inline constexpr double FIRING_AGE_SEC = 45.0;
+inline constexpr double BACK_BEARING_DEG = 5.0;
+inline constexpr int MISSILE_SCORE = 4;
+
+inline bool is_missile(const std::string& type) {
+    return type == "unknown_missile" || type == "hostile_anti_ship_missile";
+}
+inline bool is_vampire(const std::string& type) { return type == "hostile_anti_ship_missile"; }
+// The domain a weapon must be rated for.
+inline std::string domain_of(const std::string& type) { return is_missile(type) ? "air" : type; }
+
+// Kept with the side's track.
+struct Memory {
+    bool missile = false, vampire = false;
+    bool hostile_assessed = false; // Once only, so a player's later choice stands.
+    double closing_since_sec = -1.0;
+    double origin_x_nm = 0.0, origin_y_nm = 0.0, origin_sigma_nm = 0.0, origin_sec = -1.0;
+    double firing_seen_sec = -1.0;
+    uint32_t seeker_observer = 0;
+    double seeker_bearing_deg = 0.0, seeker_since_sec = -1.0;
+    std::string reason;
+};
+
+struct OwnUnit {
+    double x_nm = 0.0, y_nm = 0.0, vx_nm_sec = 0.0, vy_nm_sec = 0.0;
+    double shelled_sec = -1.0; // Last time gunfire landed on or near it.
+};
+
+struct HostileAct { uint32_t target_id = 0; std::string reason; };
+
+// 300 and 700 kt suggest a missile, 1,000 kt settles it.
+inline int speed_score(double knots) { return knots >= 1000.0 ? 4 : knots >= 700.0 ? 3 : knots >= 300.0 ? 2 : 0; }
+
+template<class Contact>
+double speed_sigma_kts(const Contact& c) { return std::sqrt(std::max(0.0, c.velocity_var)) * 3600.0; }
+
+template<class Contact>
+bool meets_own_missile(const Contact& c, const OwnUnit& missile) {
+    const double x = c.estimated_x_nm - missile.x_nm, y = c.estimated_y_nm - missile.y_nm;
+    const double vx = c.velocity_x - missile.vx_nm_sec, vy = c.velocity_y - missile.vy_nm_sec;
+    const double v2 = vx * vx + vy * vy;
+    if (v2 <= 0.0) return false;
+    const double t = -(x * vx + y * vy) / v2;
+    return t > 0.0 && t <= INTERCEPT_SEC && std::hypot(x + vx * t, y + vy * t) <= INTERCEPT_NM + c.uncertainty_major_nm +
+        t * std::sqrt(std::max(0.0, c.velocity_var));
+}
+
+template<class Contact>
+bool on_collision_course(const Contact& c, const OwnUnit& unit) {
+    const double x = c.estimated_x_nm - unit.x_nm, y = c.estimated_y_nm - unit.y_nm;
+    const double vx = c.velocity_x - unit.vx_nm_sec, vy = c.velocity_y - unit.vy_nm_sec;
+    const double v2 = vx * vx + vy * vy;
+    if (v2 <= 0.0) return false;
+    const double t = -(x * vx + y * vy) / v2;
+    if (t <= 0.0 || t > CLOSING_HORIZON_SEC) return false;
+    const double allowed = std::min(MAX_MISS_DISTANCE_NM,
+        MISS_DISTANCE_NM + c.uncertainty_major_nm + t * std::sqrt(std::max(0.0, c.velocity_var)));
+    return std::hypot(x + vx * t, y + vy * t) <= allowed;
+}
+
+// How far a contact lies from the stretch a missile flew before it was plotted.
+template<class Contact>
+double distance_to_launch_nm(const Contact& missile, const Contact& other) {
+    const double bx = -missile.velocity_x * UNSEEN_FLIGHT_SEC, by = -missile.velocity_y * UNSEEN_FLIGHT_SEC;
+    const double x = other.estimated_x_nm - missile.automatic.origin_x_nm;
+    const double y = other.estimated_y_nm - missile.automatic.origin_y_nm;
+    const double length2 = bx * bx + by * by;
+    const double along = length2 > 0.0 ? std::clamp((x * bx + y * by) / length2, 0.0, 1.0) : 0.0;
+    return std::hypot(x - along * bx, y - along * by);
+}
+
+template<class Contact>
+bool on_back_bearing(const Contact& missile, const Contact& other) {
+    const double x = other.estimated_x_nm - missile.automatic.origin_x_nm;
+    const double y = other.estimated_y_nm - missile.automatic.origin_y_nm;
+    const double back = std::atan2(-missile.velocity_x, -missile.velocity_y);
+    return std::abs(std::remainder(std::atan2(x, y) - back, 2.0 * 3.14159265358979323846)) / game_esm::rad <= BACK_BEARING_DEG;
+}
+
+// Runs after the sensor-based classification, which it only refines.
+template<class Contacts, class Logs>
+std::vector<HostileAct> assess(Contacts& contacts, const Logs& logs, const std::vector<OwnUnit>& units,
+                               const std::vector<OwnUnit>& own_missiles, double now) {
+    std::vector<HostileAct> acts;
+    std::vector<uint32_t> new_vampires;
+    const auto hostile = [&](uint32_t id, const std::string& reason) {
+        auto& c = contacts.at(id);
+        if (c.automatic.hostile_assessed || c.affiliation_manually_assigned) return;
+        c.automatic.hostile_assessed = true;
+        if (c.affiliation == ContactAffiliation::Hostile) return;
+        c.affiliation = ContactAffiliation::Hostile;
+        acts.push_back({id, reason});
+    };
+
+    for (auto& [id, c] : contacts) {
+        Memory& memory = c.automatic;
+        bool seeker = false;
+        const game_esm::Bearing* line = nullptr; // One observer keeps the watch on the bearing.
+        for (const auto& [observer, targets] : logs) {
+            (void)observer;
+            const auto held = targets.find(id);
+            if (held == targets.end()) continue;
+            for (const auto& bearing : held->second.esm_observations) {
+                const double heard = bearing.measurement_time_sec >= 0.0 ? bearing.measurement_time_sec : bearing.time_sec;
+                if (!bearing.missile_seeker || now - heard > EVIDENCE_AGE_SEC) continue;
+                seeker = true;
+                if (!line || (bearing.observer == memory.seeker_observer && line->observer != memory.seeker_observer)) line = &bearing;
+            }
+            for (const auto& sight : held->second.visual_observations)
+                if (sight.firing) memory.firing_seen_sec = std::max(memory.firing_seen_sec, sight.time_sec);
+        }
+        const bool plotted = c.last_position_sec >= 0.0 && now - c.last_position_sec <= EVIDENCE_AGE_SEC;
+        if (plotted && memory.origin_sec < 0.0) {
+            memory.origin_x_nm = c.estimated_x_nm; memory.origin_y_nm = c.estimated_y_nm;
+            memory.origin_sigma_nm = c.uncertainty_major_nm; memory.origin_sec = now;
+        }
+        if (c.contact_type == "subsurface" || c.contact_type == "torpedo") continue;
+
+        const bool moving = plotted && c.motion_known;
+        const double slowest = c.estimated_speed_kts - speed_sigma_kts(c);
+        const bool flying = moving && c.estimated_speed_kts - 2.0 * speed_sigma_kts(c) > FLYING_KTS;
+        const bool closing = flying && std::any_of(units.begin(), units.end(),
+                [&](const OwnUnit& unit) { return on_collision_course(c, unit); }) &&
+            std::none_of(own_missiles.begin(), own_missiles.end(), [&](const OwnUnit& own) { return meets_own_missile(c, own); });
+        if (!closing) memory.closing_since_sec = -1.0;
+        else if (memory.closing_since_sec < 0.0) memory.closing_since_sec = now;
+        bool steady = closing && now - memory.closing_since_sec >= CLOSING_HOLD_SEC;
+        // Without a range, a missile whose bearing does not change is coming here.
+        if (!line) memory.seeker_since_sec = -1.0;
+        else if (memory.seeker_since_sec < 0.0 || memory.seeker_observer != line->observer ||
+                 std::abs(std::remainder(line->degrees - memory.seeker_bearing_deg, 360.0)) > std::max(STEADY_BEARING_DEG, line->error)) {
+            memory.seeker_observer = line->observer;
+            memory.seeker_bearing_deg = line->degrees;
+            memory.seeker_since_sec = now;
+        }
+        const bool steady_bearing = !moving && memory.seeker_since_sec >= 0.0 && now - memory.seeker_since_sec >= STEADY_BEARING_SEC;
+
+        if (seeker && !memory.missile) {
+            memory.missile = true;
+            memory.reason = "missile seeker heard";
+        }
+        if (flying && !memory.missile) {
+            const bool height = c.height_time_sec >= 0.0 && now - c.height_time_sec <= EVIDENCE_AGE_SEC;
+            const bool low = height && c.height_m <= LOW_HEIGHT_M;
+            const int speed = speed_score(slowest);
+            int score = speed + (steady ? 2 : 0) + (low ? 2 : 0);
+            // An airliner overhead is on a collision course too, but far too high.
+            if (height && c.height_m > HIGH_HEIGHT_M && speed < 3) score -= 2;
+            if (speed > 0 && score >= MISSILE_SCORE) {
+                memory.missile = true;
+                memory.reason = std::to_string(static_cast<int>(std::lround(c.estimated_speed_kts / 10.0)) * 10) + " kt" +
+                    (low ? ", very low" : "") + (steady ? ", closing" : "");
+            }
+        }
+        // Too slow after all, unless its seeker is on the air.
+        if (memory.missile && !seeker && moving &&
+            c.estimated_speed_kts + speed_sigma_kts(c) < NOT_A_MISSILE_KTS) {
+            memory.missile = memory.vampire = false;
+            memory.reason.clear();
+        }
+        steady |= steady_bearing;
+        if (memory.missile && steady && !memory.vampire) {
+            if (steady_bearing) memory.reason += ", steady bearing";
+            memory.vampire = true;
+            new_vampires.push_back(id);
+        }
+        if (memory.missile) {
+            c.classified = true;
+            c.contact_type = memory.vampire ? "hostile_anti_ship_missile" : "unknown_missile";
+        } else if (flying) {
+            c.classified = true;
+            c.contact_type = "air"; // A surface-search radar cannot tell; the speed can.
+        }
+    }
+
+    // Who fired? Only a single match counts: a wrong guess could be a merchant.
+    const auto only = [&](uint32_t self, auto&& matches) {
+        uint32_t found = 0;
+        int count = 0;
+        for (const auto& [id, c] : contacts) {
+            if (id == self || c.automatic.missile || c.contact_type == "torpedo" || c.last_position_sec < 0.0 ||
+                now - c.last_position_sec > SHOOTER_PLOT_AGE_SEC) continue;
+            if (matches(c)) { found = id; ++count; }
+        }
+        return count == 1 ? found : 0u;
+    };
+    for (const uint32_t id : new_vampires) {
+        hostile(id, contacts.at(id).automatic.reason);
+        const auto& missile = contacts.at(id);
+        // Its first plot says where it came from only if it was plotted at once.
+        if (missile.automatic.origin_sec < 0.0 || missile.automatic.origin_sec - missile.created_sec > UNSEEN_FLIGHT_SEC) continue;
+        uint32_t shooter = only(id, [&](const auto& c) {
+            return distance_to_launch_nm(missile, c) <= std::min(MAX_ORIGIN_NM,
+                ORIGIN_NM + missile.automatic.origin_sigma_nm + c.uncertainty_major_nm);
+        });
+        if (!shooter) shooter = only(id, [&](const auto& c) {
+            return c.automatic.firing_seen_sec >= 0.0 && c.automatic.firing_seen_sec <= missile.automatic.origin_sec &&
+                now - c.automatic.firing_seen_sec <= CLOSING_HORIZON_SEC && on_back_bearing(missile, c);
+        });
+        if (shooter) hostile(shooter, "missile came from it");
+    }
+    double shelled = -1.0;
+    for (const auto& unit : units) shelled = std::max(shelled, unit.shelled_sec);
+    if (shelled >= 0.0 && now - shelled <= FIRING_AGE_SEC)
+        if (const uint32_t shooter = only(0, [&](const auto& c) {
+                return c.automatic.firing_seen_sec >= 0.0 &&
+                    std::abs(c.automatic.firing_seen_sec - shelled) <= FIRING_AGE_SEC; }))
+            hostile(shooter, "seen firing while we are under fire");
+    return acts;
+}
+
+} // namespace game_auto_classification

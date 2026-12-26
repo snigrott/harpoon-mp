@@ -5994,13 +5994,17 @@ int main() {
             Simulation sim;
             setup(sim, ship_id, 1169, 80.0);
             Entity& ship = sim.entities[0];
+            std::string recognized = "hostile_anti_ship_missile";
             std::vector<uint32_t> ids;
             for (int i = 0; i < 8; ++i) ids.push_back(inbound(sim, ship, 5200 + i, 14.0 + 0.01 * i).id);
             const auto defend = [&]() {
                 for (int i = 0; i < 40; ++i) {
                     for (const auto id : ids)
                         for (const auto& e : sim.entities)
-                            if (e.id == id) track(sim, ship.side, e, FireControlQuality::Positional);
+                            if (e.id == id) {
+                                track(sim, ship.side, e, FireControlQuality::Positional);
+                                (ship.side == Side::Blue ? sim.blue_contacts : sim.red_contacts)[id].contact_type = recognized;
+                            }
                     ship.sam_cooldown_sec = 0.0;
                     sim.evaluate_defense_doctrine(ship);
                 }
@@ -6015,6 +6019,11 @@ int main() {
             radiate(ship, false);
             check(defend().empty());
             radiate(ship, true);
+            recognized = "air";
+            check(defend().empty()); // GR-028: not recognized as a missile.
+            recognized = "unknown_missile";
+            check(defend().empty()); // Not closing on us.
+            recognized = "hostile_anti_ship_missile";
             const auto engaged = defend();
             check(static_cast<int>(engaged.size()) >= expected);
             for (const auto& [id, count] : engaged) check(count <= 2);
@@ -6108,6 +6117,135 @@ int main() {
             check(victor.vertical.ordered_elevation_m == 0.0 && victor.vertical.depth_m < 100.0);
             check(std::any_of(sim.event_log.begin(), sim.event_log.end(), [](const auto& line) {
                 return std::string(line).find("too badly damaged to dive") != std::string::npos; }));
+        }
+        { // GR-028: decisions from synthetic tracks.
+            namespace autoclass = game_auto_classification;
+            std::map<uint32_t, SideContact> contacts;
+            PlatformEvidenceLogs logs;
+            std::vector<autoclass::OwnUnit> own{{0.0, 0.0, 0.0, 0.0}};
+            std::vector<autoclass::OwnUnit> own_missiles;
+            double now = 100.0;
+            const auto plot = [&](uint32_t id, double x, double y, double heading, double speed, const char* type) -> SideContact& {
+                auto& c = contacts[id];
+                c.target_id = id; c.created_sec = now; c.contact_type = type; c.classified = c.contact_type != "unknown";
+                c.kind = ContactKind::ActiveRadar; c.last_position_sec = now; c.motion_known = true;
+                c.estimated_x_nm = x; c.estimated_y_nm = y; c.uncertainty_major_nm = 0.2;
+                c.estimated_speed_kts = speed; c.estimated_heading_deg = heading;
+                c.velocity_x = std::sin(heading * game_esm::rad) * speed / 3600.0;
+                c.velocity_y = std::cos(heading * game_esm::rad) * speed / 3600.0;
+                c.velocity_var = std::pow(5.0 / 3600.0, 2);
+                return c;
+            };
+            const auto reset = [&] { contacts.clear(); logs.clear(); now = 100.0; };
+            const auto settle = [&] {
+                std::vector<autoclass::HostileAct> all;
+                for (int i = 0; i < 8; ++i) {
+                    for (auto& [id, c] : contacts) if (c.last_position_sec >= 0.0) c.last_position_sec = now;
+                    for (const auto& act : autoclass::assess(contacts, logs, own, own_missiles, now)) all.push_back(act);
+                    now += 1.0;
+                }
+                return all;
+            };
+            // Subsonic and closing: a VAMPIRE, once the course has held.
+            plot(1, 20.0, 0.0, 270.0, 480.0, "surface");
+            autoclass::assess(contacts, logs, own, own_missiles, now);
+            check(contacts[1].contact_type == "air");
+            check(settle().size() == 1 && contacts[1].contact_type == "hostile_anti_ship_missile" &&
+                  contacts[1].affiliation == ContactAffiliation::Hostile);
+            // Crossing: only an aircraft, or a missile if very low.
+            reset(); plot(1, 20.0, 0.0, 0.0, 480.0, "air"); settle();
+            check(contacts[1].contact_type == "air" && contacts[1].affiliation == ContactAffiliation::Unknown);
+            contacts[1].height_m = 15.0; contacts[1].height_time_sec = now; settle();
+            check(contacts[1].contact_type == "unknown_missile" && contacts[1].affiliation == ContactAffiliation::Unknown);
+            // An airliner overhead, a helicopter and a warship stay what they are.
+            reset(); plot(1, 40.0, 0.0, 270.0, 480.0, "air").height_m = 10000.0; contacts[1].height_time_sec = now;
+            plot(2, 10.0, 0.0, 270.0, 140.0, "air"); plot(3, 10.0, 0.0, 270.0, 35.0, "surface"); settle();
+            check(contacts[1].contact_type == "air" && contacts[2].contact_type == "air" && contacts[3].contact_type == "surface");
+            // A recognized seeker is enough without a position; a slow track is no missile.
+            reset(); contacts[1].contact_type = "emitter";
+            game_esm::Bearing heard{}; heard.missile_seeker = true; heard.time_sec = heard.measurement_time_sec = now;
+            logs[9][1].esm_observations.push_back(heard); settle();
+            check(contacts[1].contact_type == "unknown_missile" && contacts[1].affiliation == ContactAffiliation::Unknown);
+            settle(); // Its bearing has not moved for 15 seconds.
+            check(contacts[1].contact_type == "hostile_anti_ship_missile" && contacts[1].affiliation == ContactAffiliation::Hostile);
+            reset(); contacts[1].contact_type = "emitter"; heard.time_sec = heard.measurement_time_sec = now;
+            logs[9][1].esm_observations.push_back(heard);
+            for (int i = 0; i < 25; ++i, now += 1.0) {
+                logs[9][1].esm_observations[0].degrees += 0.5; // Crossing.
+                autoclass::assess(contacts, logs, own, own_missiles, now);
+            }
+            check(contacts[1].contact_type == "unknown_missile");
+            // A SAM chasing our own missile is not aimed at the ship behind it.
+            reset(); plot(1, 20.0, 0.0, 270.0, 1800.0, "air"); own_missiles.push_back({8.0, 0.0, 480.0 / 3600.0, 0.0}); settle();
+            check(contacts[1].contact_type == "unknown_missile" && contacts[1].affiliation == ContactAffiliation::Unknown);
+            own_missiles.clear(); settle();
+            check(contacts[1].contact_type == "hostile_anti_ship_missile");
+            reset(); contacts[1].contact_type = "emitter"; heard.time_sec = heard.measurement_time_sec = now;
+            logs[9][1].esm_observations.push_back(heard); settle();
+            now += 60.0; plot(1, 20.0, 0.0, 270.0, 120.0, "unknown"); settle();
+            check(contacts[1].contact_type == "air");
+
+            // The shooter: one contact at the launch point, never one of two.
+            reset(); plot(1, 20.0, 0.0, 270.0, 480.0, "air"); plot(2, 21.0, 0.5, 0.0, 15.0, "surface"); plot(3, 40.0, 0.0, 0.0, 15.0, "surface");
+            check(settle().size() == 2 && contacts[2].affiliation == ContactAffiliation::Hostile && contacts[3].affiliation == ContactAffiliation::Unknown);
+            reset(); plot(1, 20.0, 0.0, 270.0, 480.0, "air"); plot(2, 21.0, 0.5, 0.0, 15.0, "surface"); plot(3, 21.0, -0.5, 0.0, 15.0, "surface");
+            check(settle().size() == 1 && contacts[2].affiliation == ContactAffiliation::Unknown && contacts[3].affiliation == ContactAffiliation::Unknown);
+            // Farther back, a flash is needed too.
+            VisualObservation flash{}; flash.firing = true; flash.time_sec = 90.0;
+            reset(); plot(1, 20.0, 0.0, 270.0, 480.0, "air"); plot(3, 40.0, 0.0, 0.0, 15.0, "surface");
+            logs[9][3].visual_observations.push_back(flash);
+            check(settle().size() == 2 && contacts[3].affiliation == ContactAffiliation::Hostile);
+            // Under fire, with one contact seen firing.
+            reset(); plot(3, 10.0, 0.0, 0.0, 15.0, "surface"); plot(4, 12.0, 5.0, 0.0, 15.0, "surface");
+            logs[9][3].visual_observations.push_back(flash);
+            check(settle().empty());
+            own[0].shelled_sec = now;
+            check(settle().size() == 1 && contacts[3].affiliation == ContactAffiliation::Hostile && contacts[4].affiliation == ContactAffiliation::Unknown);
+            // The player has the last word, before and after.
+            contacts[3].affiliation = ContactAffiliation::Unknown;
+            check(settle().empty() && contacts[3].affiliation == ContactAffiliation::Unknown);
+            reset(); auto& marked = plot(3, 10.0, 0.0, 0.0, 15.0, "surface");
+            marked.affiliation = ContactAffiliation::Neutral; marked.affiliation_manually_assigned = true;
+            logs[9][3].visual_observations.push_back(flash); own[0].shelled_sec = now;
+            check(settle().empty() && marked.affiliation == ContactAffiliation::Neutral);
+        }
+        { // GR-028: the whole chain, with real sensors.
+            Simulation sim;
+            setup(sim, 1769, 593, 60.0);
+            Entity& perry = sim.entities[0];
+            const Side side = perry.side;
+            const uint32_t slava = sim.entities[1].id;
+            radiate(perry, true);
+            inbound(sim, perry, 5400, 12.0);
+            const auto& contacts = side == Side::Blue ? sim.blue_contacts : sim.red_contacts;
+            bool vampire = false;
+            for (int i = 0; i < 600 && !vampire; ++i) {
+                sim.tick(0.1);
+                const auto it = contacts.find(5400);
+                vampire = it != contacts.end() && it->second.contact_type == "hostile_anti_ship_missile";
+            }
+            check(vampire && contacts.at(5400).affiliation == ContactAffiliation::Hostile);
+            check(!contacts.count(slava) || contacts.at(slava).affiliation == ContactAffiliation::Unknown);
+            const auto snapshot = sim.build_snapshot(side);
+            bool shown = false;
+            for (size_t i = 0; i < snapshot.track_count; ++i)
+                if (std::string(snapshot.tracks[i].label).rfind("VAMPIRE", 0) == 0)
+                    shown = snapshot.tracks[i].platform_domain == PlatformDomain::Air && !snapshot.tracks[i].is_missile;
+            check(shown);
+
+            // Chaff answers a missile the ship knows about, not one it has missed.
+            Simulation blind;
+            setup(blind, 1769, 593, 60.0);
+            Entity& ship = blind.entities[0];
+            ship.defense.posture = DoctrinePosture::Defensive; ship.defense.auto_chaff = 1; ship.chaff_count = 6;
+            Entity& near = inbound(blind, ship, 5401, 2.5);
+            blind.evaluate_defense_doctrine(ship);
+            check(ship.chaff_count == 6);
+            track(blind, ship.side, near, FireControlQuality::Positional);
+            auto& known = (ship.side == Side::Blue ? blind.blue_contacts : blind.red_contacts)[5401];
+            known.kind = ContactKind::ActiveRadar; known.contact_type = "hostile_anti_ship_missile";
+            blind.evaluate_defense_doctrine(ship);
+            check(ship.chaff_count == 5);
         }
         { // GR-027: the published tables and worked examples.
             namespace crit = game_critical_hits;

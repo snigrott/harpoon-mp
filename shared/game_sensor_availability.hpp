@@ -109,6 +109,7 @@ struct ActiveEmitter {
     game_esm::Emission profile = game_esm::Emission::Standard;
     bool weapon_radar = false; // Seekers and directors controlling a weapon are always heard.
     std::string name;
+    bool missile_seeker = false;
 };
 
 struct ActiveSonarEmitter {
@@ -323,7 +324,7 @@ Phase prepare(Platforms& platforms, const std::vector<GamePlatformEnvironment>& 
             if (platform.alive && platform.missile_seeker_emitting &&
                 conditions.electromagnetic_exposed) {
                 phase.radar_emissions[platform.id].push_back({platform.id, 0,
-                    game_esm::Emission::Standard, true, "Missile seeker"});
+                    game_esm::Emission::Standard, true, "Missile seeker", true});
             }
             continue;
         }

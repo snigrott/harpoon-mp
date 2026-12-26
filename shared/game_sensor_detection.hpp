@@ -191,6 +191,7 @@ struct VisualObservation {
     bool recognized = false;
     double detection_probability = 0.0;
     double detection_roll = 0.0;
+    bool firing = false; // Its launch or gun flash was seen.
 };
 
 
@@ -725,6 +726,7 @@ std::optional<VisualObservation> evaluate_visual(
     observation.measured_range_nm = std::max(0.0, d +
         observation.range_sigma_nm * UNIFORM_LIMIT * (2.0 * draw(0x32000000u) - 1.0));
     observation.airborne = pair_availability.airborne;
+    observation.firing = environment.target_firing;
     // A missile in flight or a bare mast offers nothing to identify it by. At
     // night a class needs illumination or night vision. The table is for ships;
     // aircraft are named once inside the range where sighting is certain.
@@ -799,8 +801,10 @@ std::optional<game_esm::Bearing> evaluate_esm(
     bearing.receiver_sensor_id = receiver.sensor_id;
     bearing.valid_sec = game_esm::sample_valid_sec(receiver.scan_interval_sec);
     // First-generation warning receivers cannot tell the type of radar.
-    if (!receiver.warning_only || receiver.generation >= game_esm::Generation::Standard)
+    if (!receiver.warning_only || receiver.generation >= game_esm::Generation::Standard) {
         std::snprintf(bearing.emitter.data(), bearing.emitter.size(), "%s", heard->name.c_str());
+        bearing.missile_seeker = heard->missile_seeker;
+    }
     bearing.detection_probability = detection_probability;
     bearing.detection_roll = detection_roll;
     return bearing;

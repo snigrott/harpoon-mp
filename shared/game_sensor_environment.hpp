@@ -125,6 +125,7 @@ struct GameDetectionEnvironment {
     double radar_horizon(bool can_use_duct) const {
         return can_use_duct ? std::max(horizon_nm, ducted_horizon_nm) : horizon_nm;
     }
+    bool target_firing = false; // A launch or gun flash is visible (GR-028).
 };
 
 struct GameHorizonPath {
