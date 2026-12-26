@@ -6715,6 +6715,13 @@ int main() {
             sim.sim_time += game_doctrine::ATTACK_OVER_SEC + 1.0;
             sim.answer_attack(perry);
             check(!perry.radar_active && perry.emcon_mode == EmconMode::Passive && !perry.radar_alarm);
+            perry.radars[0].operating_mode = EmconMode::Active; perry.radars[0].mode_overridden = true; // Set by itself.
+            perry.struck_sec = sim.sim_time;
+            sim.answer_attack(perry);
+            check(perry.radar_active && perry.radars[1].active_emitting);
+            sim.sim_time += game_doctrine::ATTACK_OVER_SEC + 1.0;
+            sim.answer_attack(perry);
+            check(!perry.radar_active && perry.radars[0].active_emitting && perry.radars[0].mode_overridden && !perry.radars[1].active_emitting);
         }
         { // GR-044: return fire is the same for every kind of unit of the side.
             Simulation sim;

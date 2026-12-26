@@ -304,6 +304,25 @@ int main() {
         CHECK(look({known})); // Lost.
     }
 
+    // A route and following end each other, a stay at a waypoint included (GR-034, GR-045).
+    {
+        Simulation sim; CHECK(sim.load_scenario(scenario.c_str()));
+        Entity& ship = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.id == 2; });
+        CommandPacket follow{}; follow.controlled_id = 2; follow.set_follow = 1; follow.follow_nm = 3.0f; follow.follow_count = 1; follow.follow[0] = 1;
+        const auto order = [&] { sim.queue_command(Side::Blue, follow); sim.tick(0.5); sim.tick(0.5); };
+        order(); CHECK(ship.following.size() == 1);
+        RoutePacket route; route.controlled_id = 2;
+        game_route::insert(route, 0, ship.x_nm, ship.y_nm); game_route::insert(route, 1, ship.x_nm, ship.y_nm + 9);
+        route.orders[0].set_speed = 1; route.orders[0].hold_min = 60; // Lies still.
+        CHECK(sim.order_route(Side::Blue, route) && ship.following.empty()); sim.tick(0.5);
+        CHECK(ship.route_hold_until_sec > 0.0 && *ship.ordered_speed_kts == 0.0);
+        order(); CHECK(ship.route.empty() && ship.route_hold_until_sec < 0.0 && *ship.ordered_speed_kts > 5.0);
+        // The computer may give a route without giving the unit back; a player's takes it back.
+        ship.computer_commanded = true;
+        CHECK(sim.order_route(Side::Blue, route, true) && ship.computer_commanded);
+        CHECK(sim.order_route(Side::Blue, route) && !ship.computer_commanded);
+    }
+
     // GR-034: routes.
     {
         Simulation sim; CHECK(sim.load_scenario(scenario.c_str()));

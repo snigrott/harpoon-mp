@@ -98,8 +98,8 @@ A point may add what the unit does there: `speed_kts`, `elevation_m` (negative i
 `radar` and `sonar` (`active`, `passive`, `intermittent`, or `follow` for what its mission or
 side says) and `hold_min`. `"route_repeat": true` starts the route again after its last point
 ([GR-034](../rules/GR-034-time-and-routes.md)).
-Instead of a route it may `follow` other units of its side, and `computer` hands it to the
-computer ([GR-045](../rules/GR-045-follow-and-computer-command.md)).
+Instead of a route it may `follow` other units of its side, and `computer` hands it to the computer
+([GR-045](../rules/GR-045-follow-and-computer-command.md)).
 
 The scenario editor (**Game > Scenario Editor**) writes all of these. Scenarios may be in
 any folder up to three levels below the project; the player's own are in `scenarios/user/`.

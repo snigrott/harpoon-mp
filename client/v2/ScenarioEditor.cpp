@@ -930,6 +930,7 @@ void ScenarioEditor::storeRoute(const RoutePacket& route) {
         if (!unit) return;
         unit->erase("route");
         unit->erase("route_repeat");
+        if (route.count) unit->erase("follow"); // One or the other (GR-045).
         for (size_t i = 0; i < route.count; ++i)
             (*unit)["route"].push_back(game_route::write<Json>(route.x_nm[i], route.y_nm[i], route.orders[i]));
         if (route.loop && game_route::can_repeat(route)) (*unit)["route_repeat"] = true;

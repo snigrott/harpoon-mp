@@ -4057,7 +4057,13 @@ public:
         }
         // The exception ends with the attack; then the unit's EMCON applies again.
         if (!attacked && ship.radar_alarm && sim_time - ship.attacked_sec > game_doctrine::ATTACK_OVER_SEC) {
-            set_radar_emcon(ship, static_cast<EmconMode>(ship.doctrine[DoctrineField::Radar]), true);
+            // Radars somebody has set one by one keep that, from during the attack or before it.
+            set_radar_emcon(ship, static_cast<EmconMode>(ship.doctrine[DoctrineField::Radar]), false);
+            for (auto& radar : ship.radars) if (!radar.mode_overridden && radar.own_mode_before_alarm) {
+                radar.operating_mode = *radar.own_mode_before_alarm;
+                radar.active_emitting = radar.operating_mode == EmconMode::Active && !ship.radar_damaged;
+                radar.mode_overridden = true;
+            }
             side_weapon_event(ship.side, std::string("EMCON: ") + ship.name + ": attack over, radars as ordered");
         }
         if (!attacked) return;
@@ -4070,6 +4076,7 @@ public:
         ship.emcon_mode = EmconMode::Active;
         ship.radar_active = true;
         for (auto& radar : ship.radars) {
+            radar.own_mode_before_alarm = radar.mode_overridden ? std::optional(radar.operating_mode) : std::nullopt;
             radar.mode_overridden = false;
             radar.operating_mode = EmconMode::Active;
             radar.active_emitting = true;

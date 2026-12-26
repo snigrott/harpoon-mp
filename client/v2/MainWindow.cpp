@@ -807,7 +807,7 @@ void MainWindow::buildInterface() {
     connect(heading_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
             [this](double) { pendingCourse_ = true; if (syncedOrders_) sendCommand(); });
     connect(speed_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-            [this](double) { if (syncedOrders_) sendCommand(); });
+            [this](double) { pendingSpeed_ = true; if (syncedOrders_) sendCommand(); });
     connect(helm_, qOverload<int>(&QComboBox::activated), this, [this](int) {
         pendingHelm_ = static_cast<HelmMode>(helm_->currentData().toInt());
         sendCommand();
@@ -1603,6 +1603,7 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     const bool blow = std::exchange(pendingBlow_, false);
     const bool crashDive = std::exchange(pendingCrashDive_, false);
     const bool callUp = std::exchange(pendingCallUp_, false);
+    const bool newSpeed = std::exchange(pendingSpeed_, false);
     const bool ram = std::exchange(pendingRam_, false);
     const auto follow = std::exchange(pendingFollow_, std::nullopt);
     const auto computer = std::exchange(pendingComputer_, SwitchOrder::Preserve);
@@ -1619,7 +1620,11 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     CommandPacket command{};
     command.controlled_id = controlledId_;
     command.target_heading_deg = static_cast<float>(heading_->value());
-    command.target_speed_kts = static_cast<float>(speed_->value());
+    // The panel can be behind while its field has the focus, and a waypoint may have
+    // changed the speed since: only an order for speed takes it from there.
+    const TrackState* own = findTrack(controlledId_);
+    const bool panel = newSpeed || !own || (lastOrder_.isValid() && lastOrder_.elapsed() <= 1500);
+    command.target_speed_kts = panel ? static_cast<float>(speed_->value()) : own->ordered_speed_kts;
     command.set_elevation = elevation ? 1 : 0;
     command.target_elevation_m = elevation.value_or(0.0f);
     command.mast_order = mast;

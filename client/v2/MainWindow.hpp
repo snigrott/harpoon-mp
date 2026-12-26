@@ -219,6 +219,7 @@ private:
     SwitchOrder pendingLinkJammer_{SwitchOrder::Preserve};
     HelmMode pendingHelm_{HelmMode::Preserve};
     bool pendingCourse_{false};
+    bool pendingSpeed_{false};
     bool pendingBlow_{false};
     bool pendingCrashDive_{false};
     bool pendingCallUp_{false};
