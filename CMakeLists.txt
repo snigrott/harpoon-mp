@@ -64,6 +64,8 @@ add_executable(sim_client
     client/v2/BathymetryMapLayer.hpp
     client/v2/BathymetryMapLayer.cpp
     client/v2/OrderPanels.hpp
+    client/v2/DoctrineEditor.hpp
+    client/v2/DoctrineEditor.cpp
     client/v2/OrdersWindow.hpp
     client/v2/OrdersWindow.cpp
     client/v2/ScenarioLoader.hpp

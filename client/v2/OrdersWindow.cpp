@@ -53,7 +53,7 @@ OrdersWindow::OrdersWindow(QWidget* parent) : QDialog(parent) {
         refreshButtons();
     });
     connect(strategy_, &StrategyPanel::pickRequested, this, [this](int which) {
-        emit pickRequested(which, StrategyPanel::pointName(strategy_->strategy().type, which));
+        emit pickRequested(which, StrategyPanel::pointName(strategy_->strategy().style.shape, which));
     });
     connect(order_, &QPushButton::clicked, this, [this] {
         current_ = strategy_->strategy();
