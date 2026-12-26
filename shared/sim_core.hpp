@@ -1335,6 +1335,12 @@ public:
         }
         order_emcon(e, DoctrineField::Radar, planned.radar);
         order_emcon(e, DoctrineField::Sonar, planned.sonar);
+        if (planned.rules_set || planned.rules_follow) { // GR-044: above its mission and side, like radar and sonar.
+            for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
+                if (planned.rules_set & (1u << i)) e.doctrine.value[i] = planned.rules.value[i];
+            e.doctrine_own = (e.doctrine_own | planned.rules_set) & ~planned.rules_follow;
+            follow_orders(e);
+        }
         if (planned.hold_min) e.route_hold_until_sec = sim_time + planned.hold_min * 60.0;
     }
 

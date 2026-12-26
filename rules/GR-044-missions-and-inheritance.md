@@ -17,7 +17,8 @@ only the differences below it.
 
 **This holds for every unit alike:** ships, submarines, aircraft, drones and merchants, whoever
 commands them. All settings are included: weapon control, rounds and range (WRA), defense, EMCON and
-withdrawal. Only a player or the scenario can make an exception, and the client shows it as *Own*.
+withdrawal. Only a player or the scenario can make an exception, also for later at a point of a route
+([GR-034](GR-034-time-and-routes.md)), and the client shows it as *Own*.
 The computer makes none.
 
 - The settings are the rules of engagement, and now also **radar**, **active sonar**

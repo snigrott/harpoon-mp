@@ -67,7 +67,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 53;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 54;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -256,6 +256,10 @@ struct RouteOrders {
     EmconModeOrder radar = EmconModeOrder::Preserve;
     EmconModeOrder sonar = EmconModeOrder::Preserve;
     uint16_t hold_min = 0;    // Stays at the point this long, circling it if it has way on.
+    // GR-044. Rules of engagement that become the unit's own, and those it takes from
+    // its mission or side again. Radar and sonar have their orders above.
+    uint32_t rules_set = 0, rules_follow = 0;
+    Doctrine rules;
 };
 
 // Points a unit steers for, one after another. No points cancels the route.

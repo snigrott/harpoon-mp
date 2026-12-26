@@ -115,7 +115,7 @@ Weapons only fire where the ship's structure lets them ([GR-036](../rules/GR-036
 
 1. Press F3 and click each waypoint, up to 16. Backspace takes the last one back.
 2. Finish with a double-click on the last one, a right-click, Enter, Esc or F3. Only then is it ordered, and it replaces the former route.
-3. Double-click a waypoint for orders to carry out there: speed, depth or altitude, radar, sonar, and how long to hold. Filled waypoints have orders.
+3. Double-click a waypoint for orders to carry out there: speed, depth or altitude, radar, sonar, weapon rules such as tight or free, and how long to hold. Filled waypoints have orders.
 
 To change a route, drag a waypoint, or drag the line between two to add one. Point at a waypoint and press Delete to remove it. Right-click it to redraw the route from there or to repeat the route as a patrol. Right-click open water and choose **Add Waypoint Here** to add one at the end. A new course, or **Orders > Clear Route**, ends the route.
 

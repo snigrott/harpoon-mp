@@ -25,7 +25,9 @@
         "elevation_m": { "type": "number", "minimum": -50000, "maximum": 50000, "description": "Altitude, or depth as a negative number." },
         "radar": { "enum": ["active", "passive", "intermittent", "follow"], "description": "From here on, above what its mission and side say; follow goes back to them (GR-044)." },
         "sonar": { "enum": ["active", "passive", "intermittent", "follow"], "description": "Sonars that can transmit." },
-        "hold_min": { "type": "integer", "minimum": 0, "maximum": 1440, "description": "Circles the point this long; with speed_kts 0 it lies still, then takes up its former speed." }
+        "hold_min": { "type": "integer", "minimum": 0, "maximum": 1440, "description": "Circles the point this long; with speed_kts 0 it lies still, then takes up its former speed." },
+        "rules_of_engagement": { "$ref": "#/$defs/rules_of_engagement", "description": "Become the unit's own from here on (GR-044). Not for radar and sonar, which are above." },
+        "rules_follow": { "type": "array", "items": { "type": "string" }, "description": "Rules of engagement it takes from its mission or side again, by the names used in rules_of_engagement." }
       },
       "additionalProperties": false
     },
