@@ -1,0 +1,48 @@
+{
+  "weapon_id": 999000103,
+  "name": "APKWS 70mm Rocket",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Laser-guided 70 mm rocket (AGR-20 APKWS)",
+  "notes": "Range 1,100 to 5,000 m from helicopters and speed 739 m/s from Wikipedia. Damage is an estimate: about one round of a 76 mm gun, as the 70 mm warhead is of the same size. The laser is not modelled: a rocket launched at a fixed contact flies to it.",
+  "game_attributes": {
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 0.6,
+    "max_range_nm": 2.7,
+    "speed_kts": 1436,
+    "damage_dp": 2,
+    "guidance": "Semi-active laser",
+    "role": "anti_ship",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "semi_active_laser"
+      ],
+      "confidence": "low",
+      "notes": "The vehicle's own camera turret holds the laser. No radar is involved."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "semi_active_laser"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "Homes on laser light."
+    },
+    "sea_skimmer_capable": false,
+    "radar_signature": "stealthy"
+  }
+}

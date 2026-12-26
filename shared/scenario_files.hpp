@@ -29,6 +29,7 @@ struct Platform {
     std::string name, type, country;
     PlatformDomain domain = PlatformDomain::Surface;
     double max_speed_kts = 30.0;
+    std::vector<std::pair<std::string, std::string>> loadouts; // Id and name of those to choose from, besides the default.
 };
 
 inline std::map<int, Platform> platforms(const fs::path& root) {
@@ -50,6 +51,8 @@ inline std::map<int, Platform> platforms(const fs::path& root) {
                 p.domain = aircraft ? PlatformDomain::Air : domain == "subsurface" || domain == "submarine" ? PlatformDomain::Subsurface : PlatformDomain::Surface;
                 const auto attributes = record.value("game_attributes", Json::object());
                 if (attributes.contains("max_speed_kts") && attributes.at("max_speed_kts").is_number()) p.max_speed_kts = attributes.at("max_speed_kts").get<double>();
+                for (const auto& loadout : record.value("loadouts", Json::array()))
+                    p.loadouts.emplace_back(loadout.at("id").get<std::string>(), loadout.at("name").get<std::string>());
                 found[p.id] = std::move(p);
             } catch (const std::exception&) {} // The loader reports a broken record when it is used.
         }

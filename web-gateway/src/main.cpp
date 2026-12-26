@@ -229,7 +229,7 @@ json track_json(const TrackState& t) {
       {"esm_bearing_error_deg",t.esm_bearing_error_deg},{"esm_bearing2_error_deg",t.esm_bearing2_error_deg},{"emitter",safe(t.emitter,sizeof(t.emitter))},{"esm_lob_max_range_nm",t.esm_lob_max_range_nm},{"esm_bearing2_deg",t.esm_bearing2_deg},
       {"esm_bearing2_origin_x_nm",t.esm_bearing2_origin_x_nm},{"esm_bearing2_origin_y_nm",t.esm_bearing2_origin_y_nm},
       {"x_nm",t.x_nm},{"y_nm",t.y_nm},{"heading_deg",t.heading_deg},{"speed_kts",t.speed_kts},
-      {"ordered_heading_deg",t.ordered_heading_deg},{"ordered_speed_kts",t.ordered_speed_kts},{"speed_limit_kts",t.speed_limit_kts},{"aground_min",t.aground_min},{"unmanned_control",t.unmanned_control},{"take_over_min",t.take_over_min},{"control_link",t.control_link},{"link_jammed",bool(t.link_jammed)},{"navigation_lost",bool(t.navigation_lost)},{"link_jammer",t.link_jammer},{"engine_readiness",t.engine_readiness},{"underway_min",t.underway_min},{"astern",bool(t.astern)},{"sea_limited",bool(t.sea_limited)},{"helm",static_cast<int>(t.helm)},{"route_points",t.route_count},{"ram_target",std::to_string(t.ram_target)},{"joined",static_cast<int>(t.joined)},
+      {"ordered_heading_deg",t.ordered_heading_deg},{"ordered_speed_kts",t.ordered_speed_kts},{"speed_limit_kts",t.speed_limit_kts},{"aground_min",t.aground_min},{"unmanned_control",t.unmanned_control},{"take_over_min",t.take_over_min},{"control_link",t.control_link},{"can_call_up",t.can_call_up},{"link_jammed",bool(t.link_jammed)},{"navigation_lost",bool(t.navigation_lost)},{"link_jammer",t.link_jammer},{"engine_readiness",t.engine_readiness},{"underway_min",t.underway_min},{"astern",bool(t.astern)},{"sea_limited",bool(t.sea_limited)},{"helm",static_cast<int>(t.helm)},{"route_points",t.route_count},{"ram_target",std::to_string(t.ram_target)},{"joined",static_cast<int>(t.joined)},
       {"missile_impact_sec",t.missile_estimated_impact_sec},{"torpedo_speed",static_cast<int>(t.torpedo_speed)},{"on_wire",bool(t.on_wire)},{"weapon_target_id",std::to_string(t.weapon_target_id)},{"inbound",static_cast<int>(t.inbound)},
       {"elevation_known",bool(t.elevation_known)},{"elevation_controllable",bool(t.elevation_controllable)},{"elevation_m",t.elevation_m},
       {"ordered_elevation_m",t.ordered_elevation_m},{"vertical_rate_mps",t.vertical_rate_mps},
@@ -287,6 +287,7 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
     if(j.contains("torpedo_id")&&j["torpedo_id"].is_number_unsigned())c.torpedo_id=j["torpedo_id"].get<uint32_t>();
     if(j.contains("ram")&&j["ram"].is_boolean())c.ram=j["ram"].get<bool>()?1:0;
     if(j.contains("crash_dive")&&j["crash_dive"].is_boolean())c.crash_dive=j["crash_dive"].get<bool>()?1:0;
+    if(j.contains("call_up")&&j["call_up"].is_boolean())c.call_up=j["call_up"].get<bool>()?1:0;
     if(j.contains("jam_links")&&j["jam_links"].is_boolean())c.link_jammer_order=j["jam_links"].get<bool>()?SwitchOrder::On:SwitchOrder::Off;
     if(j.contains("snorkel")&&j["snorkel"].is_boolean())c.snorkel_order=j["snorkel"].get<bool>()?MastOrder::Raise:MastOrder::Lower;
     if(j.contains("raise_mast")&&j["raise_mast"].is_boolean())c.mast_order=j["raise_mast"].get<bool>()?MastOrder::Raise:MastOrder::Lower;

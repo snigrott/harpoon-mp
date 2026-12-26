@@ -279,6 +279,112 @@
         "null"
       ]
     },
+    "loadouts": {
+      "type": "array",
+      "description": "GR-043. Unmanned vehicles: sensors and weapons that can be chosen before launch. A list given here replaces the record's own.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "sensors"
+            ]
+          },
+          {
+            "required": [
+              "weapons"
+            ]
+          }
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]+$",
+            "not": {
+              "const": "default"
+            }
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "notes": {
+            "type": "string"
+          },
+          "sensors": {
+            "$ref": "#/properties/sensors"
+          },
+          "weapons": {
+            "$ref": "#/properties/weapons"
+          }
+        }
+      }
+    },
+    "control_link": {
+      "type": "object",
+      "description": "GR-043. Unmanned vehicles only: there is nobody aboard.",
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "line_of_sight_nm"
+          ]
+        },
+        {
+          "required": [
+            "satellite"
+          ],
+          "properties": {
+            "satellite": {
+              "const": true
+            }
+          }
+        }
+      ],
+      "if": {
+        "required": [
+          "shore_station"
+        ],
+        "properties": {
+          "shore_station": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "satellite"
+        ],
+        "properties": {
+          "satellite": {
+            "const": true
+          }
+        }
+      },
+      "properties": {
+        "line_of_sight_nm": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "satellite": {
+          "type": "boolean"
+        },
+        "shore_station": {
+          "type": "boolean",
+          "description": "Flown from ashore by satellite, by a crew of its own."
+        },
+        "acoustic_modem_nm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Underwater vehicles only: range of the modem to its ship."
+        }
+      }
+    },
     "characteristics": {
       "type": "object"
     },
