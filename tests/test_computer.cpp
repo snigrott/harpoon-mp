@@ -31,6 +31,7 @@ TrackState contact(uint64_t handle, float x, float y, ContactAffiliation label) 
 }
 SnapshotPacket picture(double now, std::vector<TrackState> tracks) {
     SnapshotPacket p;
+    p.side_doctrine.set_weapon_control(WeaponControlStatus::Tight);
     p.sim_time_sec = now; p.tracks = std::move(tracks);
     p.track_count = static_cast<uint16_t>(p.tracks.size()); p.total_visible_tracks = p.track_count;
     return p;
@@ -63,7 +64,8 @@ int main() {
         const auto before = sim.build_snapshot(Side::Red);
         run(blue_player, 40); CHECK(computer.commands(Side::Red) && !computer.commands(Side::Blue));
         const auto during = sim.build_snapshot(Side::Red);
-        CHECK(during.side_doctrine[DoctrineField::WeaponsSurface] == static_cast<uint8_t>(WeaponControlStatus::Tight));
+        // Doctrine sets the rules of engagement; the computer does not rewrite them.
+        for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) CHECK(during.side_doctrine.value[i] == before.side_doctrine.value[i]);
         // A player who joins finds the rules of engagement as they were.
         run(both_players, 5); CHECK(!computer.commands(Side::Red));
         const auto after = sim.build_snapshot(Side::Red);
@@ -128,7 +130,15 @@ int main() {
         const auto orders = d.think(picture(10, {ship, hostile(0), contact(502, 1, 31, ContactAffiliation::Neutral), contact(503, 40, 0, ContactAffiliation::Hostile)}));
         int rounds = 0;
         for (const auto& o : orders) if (o.fire_missile) { CHECK(o.target_contact_handle == 503); ++rounds; }
-        CHECK(rounds == 4);
+        CHECK(rounds == Doctrine{}[DoctrineField::RoundsSurface]);
+    }
+
+    // On Hold it neither fires nor lifts the hold, however good the shot.
+    {
+        ComputerCommander c;
+        auto view = picture(10, {own_ship(1, 0, 0), contact(501, 0, 30, ContactAffiliation::Hostile)});
+        view.side_doctrine.set_weapon_control(WeaponControlStatus::Hold);
+        for (const auto& o : c.think(view)) CHECK(!o.fire_missile && !o.doctrine_set && !o.doctrine_reset);
     }
 
     // Turns away from a torpedo, and withdraws when badly damaged.
@@ -142,6 +152,29 @@ int main() {
         auto hurt = own_ship(1, 0, 0); hurt.dp = 20;
         CHECK(std::abs(course_of(d.think(picture(10, {hurt, contact(501, 20, 0, ContactAffiliation::Hostile)})), 1) - 270.0) < 1.0);
     }
+    // A player's ship saves itself in the same way, goes back to its course, and
+    // obeys the player who steers it meanwhile.
+    {
+        auto torpedo = contact(601, 0, 4, ContactAffiliation::Unknown);
+        torpedo.platform_domain = PlatformDomain::Subsurface; torpedo.heading_deg = 180; torpedo.speed_kts = 45;
+        std::snprintf(torpedo.label, sizeof(torpedo.label), "TORPEDO-001");
+        auto ship = own_ship(1, 0, 0);
+        ComputerCommander quiet;
+        CHECK(quiet.protect(picture(10, {ship, contact(501, 0, 30, ContactAffiliation::Hostile)})).empty()); // Nothing to fear yet.
+        ComputerCommander c;
+        CHECK(std::abs(course_of(c.protect(picture(10, {ship, torpedo})), 1) - 180.0) < 1.0);
+        CHECK(!c.take_notices().empty());
+        auto turned = ship; turned.heading_deg = 180; turned.speed_kts = 29;
+        CHECK(std::abs(course_of(c.protect(picture(300, {turned})), 1) - 90.0) < 1.0); // Over: back to 090.
+        ComputerCommander d;
+        d.protect(picture(10, {ship, torpedo}));
+        auto steered = ship; steered.heading_deg = 45;
+        CHECK(d.protect(picture(20, {steered, torpedo})).empty());
+        ComputerCommander e;
+        ship.doctrine[DoctrineField::Evade] = 0;
+        CHECK(e.protect(picture(10, {ship, torpedo})).empty());
+    }
+
     // GR-029: a player who does nothing still sees their ships shoot back when the
     // computer attacks, and only then. Switched off, Hold means Hold.
     for (const bool return_fire : {true, false}) {

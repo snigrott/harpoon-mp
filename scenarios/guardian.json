@@ -39,6 +39,7 @@
     {
       "id": "RED",
       "name": "Red",
+      "doctrine": { "weapons_air": "tight", "weapons_surface": "tight", "weapons_subsurface": "tight" },
       "relations": { "BLUE": "hostile", "NEUTRAL": "neutral" }
     }
   ],

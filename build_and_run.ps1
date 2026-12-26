@@ -10,9 +10,12 @@
 .PARAMETER QtPath
     Qt MSVC kit, for example C:\Qt\6.8.3\msvc2022_64. Found automatically below
     C:\Qt when omitted.
+.PARAMETER Side
+    Side to play: blue, red, neutral (watch) or all (one window for each side and
+    no computer opponent). Asked when omitted.
 #>
 # Keep this file ASCII: Windows PowerShell 5.1 misreads UTF-8 without a BOM.
-param([string]$QtPath = "")
+param([string]$QtPath = "", [ValidateSet("", "blue", "red", "neutral", "all")][string]$Side = "")
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -57,6 +60,29 @@ $ServerBind = Setting "SIM_SERVER_BIND" "0.0.0.0"
 Set-Location $Root
 Write-Host "== Harpoon MP 2.5 update/clean-build/run (Windows) =="
 Write-Host "Repository: $Root"
+
+# Ask before the build, so that it can run unattended. The computer commands
+# every side without a player.
+if (-not $Side) {
+    Write-Host "`nWhich side do you want to play?"
+    Write-Host "  1) BLUE     the computer commands RED"
+    Write-Host "  2) RED      the computer commands BLUE"
+    Write-Host "  3) NEUTRAL  watch the computer command both"
+    Write-Host "  4) All      one window for each side, no computer opponent"
+    if ([Console]::IsInputRedirected) {
+        $Side = "blue"
+        Write-Host "No terminal to ask: using BLUE. Choose with -Side."
+    }
+    while (-not $Side) {
+        switch -Regex ((Read-Host "Choose 1-4 [1]").Trim()) {
+            '^(|1|b|blue)$' { $Side = "blue" }
+            '^(2|r|red)$' { $Side = "red" }
+            '^(3|n|neutral)$' { $Side = "neutral" }
+            '^(4|a|all)$' { $Side = "all" }
+            default { Write-Host "Please type 1, 2, 3 or 4." }
+        }
+    }
+}
 
 # --- Tools -------------------------------------------------------------------
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
@@ -114,7 +140,7 @@ if ((Get-GitText @("rev-parse", "HEAD")) -ne (Get-GitText @("rev-parse", "origin
 }
 if ($before -ne (Get-GitText @("hash-object", $PSCommandPath))) {
     Write-Host "Launcher updated; restarting with latest version."
-    & $PSCommandPath -QtPath $QtPath
+    & $PSCommandPath -QtPath $QtPath -Side $Side
     exit $LASTEXITCODE
 }
 Invoke-Checked "git log" "git" @("log", "-1", "--oneline")
@@ -172,11 +198,15 @@ try {
     if (-not $ready) { Fail "Browser gateway did not become healthy. See logs\web-gateway-$stamp.err.log" }
     Write-Host "Browser gateway: http://${healthHost}:$GatewayPort/"
 
-    foreach ($side in "blue", "red", "neutral") {
-        Write-Host "Starting $side client"
-        $env:HARPOON_CLIENT_LOG = Join-Path $logs "client-$side-$stamp.log"
-        $children += Start-Logged $ClientExe @($side, "127.0.0.1") (Join-Path $logs "client-$side-$stamp")
+    # PowerShell ignores case in names, so the loop needs another one than $Side.
+    $clientSides = if ($Side -eq "all") { @("blue", "red", "neutral") } else { @($Side) }
+    foreach ($clientSide in $clientSides) {
+        Write-Host "Starting $clientSide client"
+        $env:HARPOON_CLIENT_LOG = Join-Path $logs "client-$clientSide-$stamp.log"
+        $children += Start-Logged $ClientExe @($clientSide, "127.0.0.1") (Join-Path $logs "client-$clientSide-$stamp")
     }
+    if ($Side -eq "all") { Write-Host "All sides have a player: no computer opponent." }
+    else { Write-Host "The computer commands BLUE or RED after 20 seconds while it has no player." }
 
     Section "Starting live server console"
     Write-Host "Press Ctrl-C to stop the session. Press Ctrl+Shift+G in a client to toggle server truth."

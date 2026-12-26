@@ -3066,7 +3066,7 @@ public:
         const double hours = weapon_speed_kts > 0.0 ? range_nm / weapon_speed_kts : 0.0;
         const auto near = [&](double x, double y, double speed) {
             return std::hypot(x - target.estimated_x_nm, y - target.estimated_y_nm) <=
-                std::max(game_doctrine::BYSTANDER_NM, 3.0 * target.uncertainty_major_nm) + speed * hours;
+                game_doctrine::bystander_distance_nm(target.uncertainty_major_nm, speed, hours);
         };
         for (const Entity& e : entities)
             if (e.alive && !e.is_missile && e.side == ship.side && e.id != ship.id && !e.is_submarine && !e.vertical.altitude_m &&
@@ -3090,7 +3090,6 @@ public:
             const SideContact* contact;
             game_doctrine::TargetKind kind;
             double range;
-            bool answering; // Allowed only because the side was attacked.
         };
         std::vector<Candidate> candidates;
         for (auto& target : entities) {
@@ -3100,8 +3099,7 @@ public:
             if (!contact || side_fcs_quality(ship.side, target) < FireControlQuality::Positional) continue;
             const auto permission = game_doctrine::may_engage(ship.doctrine, *contact, return_fire);
             if (!permission.allowed) continue;
-            candidates.push_back({&target, contact, permission.kind, contact_range_nm(ship.side, ship, target),
-                                  !game_doctrine::may_engage(ship.doctrine, *contact).allowed});
+            candidates.push_back({&target, contact, permission.kind, contact_range_nm(ship.side, ship, target)});
         }
         if (candidates.empty()) return;
 
@@ -3147,8 +3145,9 @@ public:
                     !weapon.supported_by_current_employment_model ||
                     weapon.quantity <= reserve || weapon.max_range_nm <= 0.0 || !suits(candidate, weapon)) continue;
                 if (candidate.range > weapon.max_range_nm * range_fraction + 0.01) continue;
-                // Nobody ordered this shot, so it must not endanger others.
-                if (candidate.answering && candidate.kind != game_doctrine::TargetKind::Air &&
+                // Nobody ordered this shot, so it must not endanger others, unless on Free.
+                if (ship.doctrine[game_doctrine::control_for(candidate.kind)] != static_cast<uint8_t>(WeaponControlStatus::Free) &&
+                    candidate.kind != game_doctrine::TargetKind::Air &&
                     bystander_near(ship, target.id, *candidate.contact, candidate.range, weapon.speed_kts)) continue;
                 if (const auto kind = gr017_munition(weapon, target)) {
                     // One weapon type per target, topped up to the salvo size.

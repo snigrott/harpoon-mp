@@ -5,6 +5,9 @@
 # with desktop clients and browser gateway. macOS and Debian/Ubuntu Linux.
 #
 #   ./build_and_run.sh               Get the latest version-2.5 and play.
+#   ./build_and_run.sh --side=blue   Play that side without being asked: blue,
+#                                    red, neutral (watch) or all (one window for
+#                                    each side and no computer opponent).
 #   ./build_and_run.sh --build-only  Build and test this folder exactly as it
 #                                    is: no update, no launch.
 #
@@ -36,15 +39,50 @@ echo "== Harpoon MP 2.5 update/clean-build/run =="
 echo "Repository: $SCRIPT_DIR"
 
 BUILD_ONLY=0
+SIDE=""
 for argument in "$@"; do
     case "$argument" in
         --build-only) BUILD_ONLY=1 ;;
-        -h|--help) sed -n '3,16p' "$SCRIPT_DIR/build_and_run.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --side=blue|--side=red|--side=neutral|--side=all) SIDE="${argument#--side=}" ;;
+        --side=*) echo "ERROR: Unknown side: ${argument#--side=} (blue, red, neutral or all)" >&2; exit 1 ;;
+        -h|--help) sed -n '3,19p' "$SCRIPT_DIR/build_and_run.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "ERROR: Unknown option: $argument (try --help)" >&2; exit 1 ;;
     esac
 done
 
 OS=$(uname -s)
+
+# Ask before the build, so that it can run unattended. The computer commands
+# every side without a player.
+DESKTOP=1
+if [ "$OS" = Linux ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then DESKTOP=0; fi
+if [ "$BUILD_ONLY" -eq 0 ] && [ -z "$SIDE" ] && [ "$DESKTOP" -eq 1 ]; then
+    if [ -t 0 ]; then
+        echo
+        echo "Which side do you want to play?"
+        echo "  1) BLUE     the computer commands RED"
+        echo "  2) RED      the computer commands BLUE"
+        echo "  3) NEUTRAL  watch the computer command both"
+        echo "  4) All      one window for each side, no computer opponent"
+        while [ -z "$SIDE" ]; do
+            printf 'Choose 1-4 [1]: '
+            read -r ANSWER || ANSWER=1
+            case "$ANSWER" in
+                ""|1|[Bb]|[Bb][Ll][Uu][Ee]) SIDE=blue ;;
+                2|[Rr]|[Rr][Ee][Dd]) SIDE=red ;;
+                3|[Nn]|[Nn][Ee][Uu][Tt][Rr][Aa][Ll]) SIDE=neutral ;;
+                4|[Aa]|[Aa][Ll][Ll]) SIDE=all ;;
+                *) echo "Please type 1, 2, 3 or 4." ;;
+            esac
+        done
+    else
+        SIDE=blue
+        echo "No terminal to ask which side to play: using BLUE. Choose with --side=."
+    fi
+    # A restart after an update must not ask again.
+    set -- "$@" "--side=$SIDE"
+fi
+
 QT_PREFIX="${QT_PREFIX:-}"
 OPENSSL_PREFIX=""
 
@@ -340,10 +378,12 @@ echo "  Bind:      $WEB_GATEWAY_BIND"
 
 CLIENT_LOG_STAMP=$(date +%Y%m%d-%H%M%S)
 CLIENT_PIDS=""
-if [ "$OS" = Linux ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+if [ "$DESKTOP" -eq 0 ]; then
     echo "No graphical desktop found: starting the server and browser gateway without desktop clients."
 else
-    for side in blue red neutral; do
+    CLIENT_SIDES="$SIDE"
+    [ "$SIDE" != all ] || CLIENT_SIDES="blue red neutral"
+    for side in $CLIENT_SIDES; do
         CLIENT_LOG="logs/client-$side-$CLIENT_LOG_STAMP.log"
         echo "== Starting $side client =="
         HARPOON_CLIENT_LOG="$CLIENT_LOG" "./$BUILD_DIR/sim_client" "$side" "$SERVER_HOST" >"$CLIENT_LOG" 2>&1 &
@@ -355,7 +395,7 @@ else
     for pid in $CLIENT_PIDS; do
         if ! kill -0 "$pid" 2>/dev/null; then
             echo "ERROR: A desktop client stopped immediately. Its log:" >&2
-            tail -n 15 "logs/client-blue-$CLIENT_LOG_STAMP.log" >&2
+            tail -n 15 "logs/client-${CLIENT_SIDES%% *}-$CLIENT_LOG_STAMP.log" >&2
             # shellcheck disable=SC2086 # Separate process IDs.
             kill "$WEB_GATEWAY_PID" $CLIENT_PIDS 2>/dev/null || true
             exit 1
@@ -364,7 +404,13 @@ else
     echo
     echo "Harpoon MP clients started."
     echo "  Revision:    $(git rev-parse --short HEAD)"
-    echo "  Client logs: logs/client-{blue,red,neutral}-$CLIENT_LOG_STAMP.log"
+    echo "  Client logs: logs/client-*-$CLIENT_LOG_STAMP.log"
+    case "$SIDE" in
+        all) echo "  All sides have a player: no computer opponent." ;;
+        neutral) echo "  The computer commands BLUE and RED after 20 seconds." ;;
+        *) echo "  You play $SIDE. The computer commands the other side after 20 seconds,"
+           echo "  unless somebody joins it from another computer or the browser." ;;
+    esac
 fi
 echo
 echo

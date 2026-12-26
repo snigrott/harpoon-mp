@@ -26,19 +26,29 @@ already the rule for players' contacts, and the computer follows it:
   for five minutes, or when two ships keep the same course and speed for four
   minutes. A merchant's radar makes it the last to be looked at.
 
+## Rules of engagement
+
+**Doctrine decides, not the computer.** It never changes the settings of its side, and
+only ever fires less than they allow. On Hold it attacks nobody: it keeps its distance,
+defends itself and returns fire. On Tight it attacks ships known to be hostile, on Free
+also unknown ones.
+
+In `default.json` and `guardian.json` RED is on Tight and BLUE on Hold: RED attacks, and
+BLUE under the computer only defends itself. The same settings apply when a player
+commands the side, who can change them at any time.
+
 ## What it does
 
 | Unit | Behaviour |
 |---|---|
-| Ship | Keeps 17 nm from an unknown contact while an aircraft takes a look, then goes to 5 nm. Fights from 70% of its missile range, at most 40 nm; without missiles it closes to use its guns |
+| Ship | Keeps 17 nm from an unknown contact while an aircraft takes a look, then goes to 5 nm. Fights from 70% of its missile range, at most 40 nm; without missiles it keeps 40 nm away, except to finish off a ship that has stopped |
 | Submarine | Stays below the speed at which it cavitates. Cuts across a bearing, then closes to attack |
 | Aircraft | Flies past unknown contacts at 600 m, above the haze, for up to ten minutes. Then shadows the enemy from 30 nm, or searches around its ships |
-| Any ship or submarine | Turns away from a torpedo within 8 nm. Withdraws below 40% of its hull points |
+| Any ship or submarine | Saves itself first, exactly as a player's ship does ([Evade when attacked](GR-029-doctrine.md)) |
 
 - **Radar** stays as the scenario set it until an identified enemy ship is within 25 nm
   or a missile within 40 nm. It returns to that five minutes later.
-- **Fire** goes out in salvos of four, and the next waits for the result.
-- **Return fire** is off for the computer, which decides on each salvo itself.
+- **Fire** pauses after four rounds, until their result is known.
 - **Clear shot:** no missile or torpedo is fired while a friendly, neutral or unknown
   ship could be near the target when it arrives. If another enemy is clear, that one
   is attacked instead.

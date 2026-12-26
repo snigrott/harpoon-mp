@@ -33,6 +33,7 @@ inline const std::array<FieldInfo, DOCTRINE_FIELDS>& fields() {
         {"auto_point_defense", "Automatic point defense", "Self-defense", 0, 1, 1, off_on},
         {"radar_when_attacked", "Radar on when attacked", "Self-defense", 0, 1, 1, off_on},
         {"return_fire", "Return fire", "Self-defense", 0, 1, 1, off_on},
+        {"evade", "Evade when attacked", "Self-defense", 0, 1, 1, off_on},
         {"chaff_reserve", "Chaff kept back", "Self-defense", 0, 5, 1, {}},
         {"auto_guns", "Automatic guns", "Weapon use", 0, 1, 1, off_on},
         {"uncertain_targets", "Uncertain positions", "Weapon use", 0, 2, 1, {"Precise only", "Moderate", "Any"}},
@@ -154,6 +155,12 @@ inline constexpr double GUN_TOLERANCE_NM = 0.25, SAM_TOLERANCE_NM = 1.0, TORPEDO
 inline constexpr double ATTACK_WARNING_NM = 30.0; // A VAMPIRE this close counts as an attack.
 inline constexpr double ATTACK_OVER_SEC = 300.0;
 inline constexpr double TORPEDO_WARNING_NM = 8.0;
-inline constexpr double BYSTANDER_NM = 3.0;       // Homing weapons may take another ship this near the target.
+inline constexpr double BYSTANDER_NM = 5.0;       // Homing weapons may take another ship this near the target.
+inline constexpr double RUNNING_KTS = 30.0;       // A target may run while the weapon is on its way.
+
+// How far from the target another ship must be for a homing weapon to leave it alone.
+inline double bystander_distance_nm(double target_uncertainty_nm, double bystander_speed_kts, double flight_hours) {
+    return std::max(BYSTANDER_NM, 3.0 * target_uncertainty_nm) + (bystander_speed_kts + RUNNING_KTS) * flight_hours;
+}
 
 } // namespace game_doctrine

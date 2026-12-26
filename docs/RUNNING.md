@@ -110,6 +110,15 @@ On Debian/Linux and macOS, the recommended workflow is `./build_and_run.sh`; on 
 5. Starts the browser gateway, desktop clients and simulation server; server remains in foreground for its dashboard.
 6. Stops gateway and clients when the foreground server session ends.
 
+The launcher first asks which side you want to play and opens only that client. The computer commands the others after 20 seconds, unless somebody joins them from another computer or the browser:
+
+| Choice | Option | What opens |
+|---|---|---|
+| 1 (Enter) | `--side=blue` | BLUE; the computer commands RED |
+| 2 | `--side=red` | RED; the computer commands BLUE |
+| 3 | `--side=neutral` | NEUTRAL; watch the computer command both |
+| 4 | `--side=all` | One client for each side, no computer opponent |
+
 `./build_and_run.sh --build-only` builds and tests the folder as it is, without updating or launching. `HARPOON_NO_INSTALL=1` reports missing software instead of installing it. Without a graphical desktop, Linux starts only the server and browser gateway. On Windows, install Visual Studio and a Qt MSVC kit yourself. The launcher refuses to overwrite local work or silently reconcile divergent branches.
 
 Gateway environment overrides:
@@ -151,9 +160,11 @@ Use executable-specific process names:
 
 Join as BLUE or RED, and after 20 seconds the computer commands the other side if nobody else has joined it. When a player joins that side, the computer hands over at once and puts its rules of engagement back as they were. If a player drops out, it takes over after the same 20 seconds. Join as NEUTRAL to watch the computer play both sides. Start the server with `--computer=off` to leave empty sides without a commander.
 
-The computer sees only what a player on its side would see, and fires only at ships it has positively identified or that have attacked it.
+The computer sees only what a player on its side would see, and in the supplied scenarios fires only at ships it has positively identified or that have attacked it.
 
-Your own ships defend themselves: when attacked they switch on their radars, shoot down missiles and return fire at contacts known to be hostile, even on Hold. They do not turn or flee; that is up to you. Change this with **Return fire** and **Radar on when attacked** in the Doctrine menu.
+Your own ships defend themselves: when attacked they switch on their radars, shoot down missiles and return fire at contacts known to be hostile, even on Hold. They also turn away from torpedoes and withdraw under attack, and the log tells you when. Order a new course to take the helm back. Change this with **Evade when attacked**, **Return fire** and **Radar on when attacked** in the Doctrine menu.
+
+Doctrine also decides what the computer may do. In the default scenario RED may attack ships it knows to be hostile, while BLUE only defends itself; so play BLUE for a fight, or RED to be the attacker.
 
 In the default scenario the computer's helicopter does most of the identifying, so shooting it down or keeping it away buys you time. See [GR-030](../rules/GR-030-computer-opponent.md).
 

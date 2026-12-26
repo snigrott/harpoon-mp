@@ -22,16 +22,19 @@ public:
             if (!vacant) {
                 seat.vacant_since = -1.0;
                 if (seat.commander) release(sim, seat, players);
+                protect(sim, seat);
                 continue;
             }
             if (seat.vacant_since < 0.0) seat.vacant_since = sim.sim_time;
             if (!seat.commander) {
-                if (sim.sim_time - seat.vacant_since < WAIT_SEC) continue;
-                const std::string number = sim.contact_designators.format("torpedo", 1);
-                seat.commander.emplace(number.substr(0, number.rfind('-')));
+                if (sim.sim_time - seat.vacant_since < WAIT_SEC) { protect(sim, seat); continue; }
+                seat.guard.reset();
+                seat.commander.emplace(torpedo_designator(sim));
                 announce(sim, players, std::string("COMPUTER: now commands ") + player_side_name(seat.side));
             }
+            if (!seat.commander->due(sim.sim_time)) continue; // A picture is costly to draw.
             for (const auto& order : seat.commander->think(sim.build_snapshot(seat.side))) sim.queue_command(seat.side, order);
+            seat.commander->take_notices(); // Nobody there to read them.
         }
     }
 
@@ -41,7 +44,19 @@ public:
     }
 
 private:
-    struct Seat { Side side; double vacant_since = -1.0; std::optional<ComputerCommander> commander; };
+    struct Seat { Side side; double vacant_since = -1.0; std::optional<ComputerCommander> commander, guard; };
+
+    static std::string torpedo_designator(const Simulation& sim) {
+        const std::string number = sim.contact_designators.format("torpedo", 1);
+        return number.substr(0, number.rfind('-'));
+    }
+    // Ships save themselves whoever commands them, unless told not to (GR-029).
+    static void protect(Simulation& sim, Seat& seat) {
+        if (!seat.guard) seat.guard.emplace(torpedo_designator(sim));
+        if (!seat.guard->due(sim.sim_time)) return;
+        for (const auto& order : seat.guard->protect(sim.build_snapshot(seat.side))) sim.queue_command(seat.side, order);
+        for (const auto& notice : seat.guard->take_notices()) sim.queue_side_event(seat.side, notice);
+    }
 
     static void announce(Simulation& sim, const std::array<int, 3>& players, const std::string& text) {
         sim.log_event("%s", text.c_str());
@@ -57,5 +72,5 @@ private:
 
     bool enabled_;
     // Neutral shipping simply keeps to its course.
-    std::array<Seat, 2> seats_{Seat{Side::Blue, -1.0, {}}, Seat{Side::Red, -1.0, {}}};
+    std::array<Seat, 2> seats_{Seat{Side::Blue, -1.0, {}, {}}, Seat{Side::Red, -1.0, {}, {}}};
 };
