@@ -1,0 +1,56 @@
+{
+  "weapon_id": 999000082,
+  "name": "YJ-18A",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/YJ-18"
+  },
+  "description": "Chinese vertically launched anti-ship missile with a supersonic attack stage.",
+  "game_attributes": {
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 10,
+    "max_range_nm": 290,
+    "speed_kts": 529,
+    "damage_dp": 44,
+    "guidance": "Inertial and satellite + active radar homing",
+    "role": "anti_ship",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_radar"
+      ],
+      "confidence": "medium",
+      "notes": "Inertial flight, then its own radar."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "active_radar"
+      ],
+      "rf_emission_mode": "active_radar",
+      "rf_emission_activation_phase": "terminal_acquisition",
+      "confidence": "medium",
+      "notes": "Active-radar terminal homing. The attack stage starts 40 km (21.6 nm) out.",
+      "seeker_generation": 4,
+      "activation_range_nm": 21.6
+    },
+    "terminal_profile": {
+      "speed_kts": 1653,
+      "altitude_m": 10
+    },
+    "sea_skimmer_capable": false,
+    "radar_signature": "very_small",
+    "flight_altitude_m": 25
+  },
+  "notes": "ESTIMATED (GR-032). Range 290 nm, Mach 0.8 cruise and a Mach 2.5 to 3 attack over the last 40 km (Wikipedia). Its warhead is quoted as 140 to 300 kg; 300 kg is used. PROVISIONAL: 25 m cruise height, 10 nm minimum range."
+}

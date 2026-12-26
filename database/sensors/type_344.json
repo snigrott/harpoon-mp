@@ -1,0 +1,29 @@
+{
+  "sensor_id": 999000067,
+  "name": "Type 344",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Type_344_radar"
+  },
+  "description": "Chinese gun fire-control radar.",
+  "game_attributes": {
+    "max_range_nm": 13.5,
+    "active": true,
+    "passive": false,
+    "radar_generation": 4,
+    "engagement_channels": 1
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "capabilities": [
+      "fire_control",
+      "weapon_director",
+      "gun",
+      "surface_tracking",
+      "air_tracking"
+    ]
+  },
+  "notes": "ESTIMATED (GR-032). About 25 km (Wikipedia). Stands in for the Type 347G on the Type 054A."
+}

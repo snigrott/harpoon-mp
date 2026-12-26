@@ -1,0 +1,56 @@
+{
+  "weapon_id": 999000079,
+  "name": "HHQ-9B",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/HQ-9"
+  },
+  "description": "Chinese long-range vertically launched surface-to-air missile.",
+  "game_attributes": {
+    "target_domains": [
+      "air"
+    ],
+    "min_range_nm": 3.2,
+    "max_range_nm": 140,
+    "speed_kts": 2644,
+    "damage_dp": 37,
+    "guidance": "Track-via-missile",
+    "role": "surface_to_air",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "air_tracking",
+        "command_guidance"
+      ],
+      "post_launch_support": [
+        "midcourse_update",
+        "command_link"
+      ],
+      "terminal_seeker": [
+        "semi_active_radar"
+      ],
+      "confidence": "medium",
+      "notes": "Guided through the ship's array radar."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "semi_active_radar"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "medium",
+      "notes": "Receives the energy of the ship's illuminator."
+    },
+    "hit_probability": 0.7,
+    "radar_signature": "very_small",
+    "reload_sec": 5,
+    "sea_skimmer_capable": true,
+    "target_altitude_max_m": 50000
+  },
+  "notes": "ESTIMATED (GR-032). Range 260 km, 50 km ceiling, Mach 4 and a 180 kg warhead (Wikipedia). The Mach number is taken at sea level. PROVISIONAL: 6 km minimum range; able to engage sea-skimmers."
+}

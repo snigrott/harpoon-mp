@@ -1,0 +1,35 @@
+{
+  "sensor_id": 999000071,
+  "name": "H/SJG-206",
+  "category": "sonar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Type_054A_frigate"
+  },
+  "description": "Chinese passive towed array.",
+  "game_attributes": {
+    "max_range_nm": 70,
+    "active": false,
+    "passive": true,
+    "bearing_error_deg": 1.0,
+    "sonar": {
+      "generation": 5,
+      "mounting": "all_round",
+      "data_quality": "estimated",
+      "passive_range_nm": {
+        "VLF": 4.4,
+        "LF": 4.4
+      }
+    }
+  },
+  "source_parameters": {
+    "scan_interval_sec": 15,
+    "capabilities": [
+      "submarine_search",
+      "surface_search",
+      "towed_array"
+    ]
+  },
+  "notes": "ESTIMATED (GR-032). PROVISIONAL: array length is not public; rated as a short array one generation behind its date."
+}

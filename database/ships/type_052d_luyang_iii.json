@@ -1,0 +1,255 @@
+{
+  "ship_id": 999000092,
+  "name": "DDG Type 052D [Luyang III, 2014]",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Type_052D_destroyer"
+  },
+  "notes": "ESTIMATED (GR-032): equipment and performance from public facts. Damage points are the Damage Point Summary entry in harpoon_v; the formula gives 293. ESTIMATED load of the 64 cells: 40 HHQ-9B, 16 YJ-18A and 8 Yu-8, which stands in for the CY-5. CJ-10 and YJ-20 are not carried. The Type 517B or 518 radar has no record because no public range was found. The towed array is taken to be the same as on the Type 054A.",
+  "class_name": "Type 052D",
+  "hull_number": null,
+  "ship_type": "Guided Missile Destroyer",
+  "operator_country": "China",
+  "characteristics": {
+    "displacement_full_t": 7500,
+    "length_m": 157,
+    "beam_m": 17,
+    "draft_m": 6,
+    "crew": 280,
+    "year_commissioned": 2014,
+    "propulsion": {
+      "name": "2 x QC-280 gas turbines and 2 diesels (CODOG)",
+      "engine_count": 4,
+      "shaft_count": 2
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000065,
+      "label": "Type 346A [Dragon Eye]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000066,
+      "label": "Type 364",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000062,
+      "label": "Band Stand [Mineral / Type 366]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000063,
+      "label": "Band Stand (passive) [Mineral / Type 366]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000067,
+      "label": "Type 344",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000068,
+      "label": "Racal RM-1290 / Type 760",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000070,
+      "label": "NRJ-6A",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000072,
+      "label": "SJD-9",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000073,
+      "label": "SJG-311",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000071,
+      "label": "H/SJG-206",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000082,
+      "label": "YJ-18A",
+      "quantity": 16
+    },
+    {
+      "weapon_id": 999000079,
+      "label": "HHQ-9B",
+      "quantity": 40
+    },
+    {
+      "weapon_id": 999000084,
+      "label": "Yu-8 [Yu-7 torpedo]",
+      "quantity": 8
+    },
+    {
+      "weapon_id": 999000080,
+      "label": "HHQ-10 [FL-3000N]",
+      "quantity": 24
+    },
+    {
+      "weapon_id": 999000086,
+      "label": "H/PJ-45 130 mm HE Burst [2 rnds]",
+      "quantity": 180
+    },
+    {
+      "weapon_id": 999000087,
+      "label": "Type 730 30 mm Burst [400 rnds]",
+      "quantity": 5
+    },
+    {
+      "weapon_id": 999000083,
+      "label": "Yu-7",
+      "quantity": 6,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000088,
+      "label": "Type 726-4 Chaff",
+      "quantity": 36,
+      "mounts": 2
+    }
+  ],
+  "mounts": [
+    {
+      "label": "64-cell vertical launcher (YJ-18A)",
+      "weapons": [
+        {
+          "weapon_id": 999000082,
+          "label": "YJ-18A",
+          "quantity": 16
+        }
+      ]
+    },
+    {
+      "label": "64-cell vertical launcher (HHQ-9B)",
+      "weapons": [
+        {
+          "weapon_id": 999000079,
+          "label": "HHQ-9B",
+          "quantity": 40
+        }
+      ]
+    },
+    {
+      "label": "64-cell vertical launcher (Yu-8)",
+      "weapons": [
+        {
+          "weapon_id": 999000084,
+          "label": "Yu-8 [Yu-7 torpedo]",
+          "quantity": 8
+        }
+      ]
+    },
+    {
+      "label": "HHQ-10 24-cell launcher",
+      "weapons": [
+        {
+          "weapon_id": 999000080,
+          "label": "HHQ-10 [FL-3000N]",
+          "quantity": 24
+        }
+      ]
+    },
+    {
+      "label": "H/PJ-45 130 mm",
+      "weapons": [
+        {
+          "weapon_id": 999000086,
+          "label": "H/PJ-45 130 mm HE Burst [2 rnds]",
+          "quantity": 180
+        }
+      ]
+    },
+    {
+      "label": "Type 730",
+      "weapons": [
+        {
+          "weapon_id": 999000087,
+          "label": "Type 730 30 mm Burst [400 rnds]",
+          "quantity": 5
+        }
+      ]
+    },
+    {
+      "label": "324 mm torpedo tubes (2 sets)",
+      "weapons": [
+        {
+          "weapon_id": 999000083,
+          "label": "Yu-7",
+          "quantity": 6
+        }
+      ]
+    },
+    {
+      "label": "Type 726-4 decoy launchers",
+      "weapons": [
+        {
+          "weapon_id": 999000088,
+          "label": "Type 726-4 Chaff",
+          "quantity": 36
+        }
+      ]
+    }
+  ],
+  "game_attributes": {
+    "game_horizon_category": "destroyer",
+    "max_speed_kts": 30,
+    "acoustic_model": {
+      "passive_noise_class": "quiet",
+      "propulsion_type": "combined",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Gas-turbine warships are usually rated quiet. No measured value is asserted."
+    },
+    "damage_points": 297
+  },
+  "aircraft": [
+    {
+      "aircraft_id": 999000021,
+      "quantity": 1,
+      "role": "shipborne ASW",
+      "notes": "The Ka-27PL record stands in for the Z-9 (Wikipedia)."
+    }
+  ],
+  "contact_type": "surface",
+  "harpoon_v": {
+    "source": "Admiralty Trilogy 2012 Standard Damage Point Summary, 17 February 2015, Admiralty Trilogy Group (Harpoon section; predates Harpoon V)",
+    "source_url": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf",
+    "listed_as": "Type 052D [Luyang III]",
+    "size_class": "B",
+    "displacement_t": 6500,
+    "displacement_basis": "standard",
+    "damage_modifiers_pct": {},
+    "damage_steps": [
+      {
+        "damage_points": 0
+      },
+      {
+        "damage_points": 74
+      },
+      {
+        "damage_points": 149
+      },
+      {
+        "damage_points": 223
+      },
+      {
+        "damage_points": 267
+      },
+      {
+        "damage_points": 297
+      }
+    ]
+  }
+}

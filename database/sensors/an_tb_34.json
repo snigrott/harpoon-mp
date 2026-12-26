@@ -21,8 +21,8 @@
       "generation": 7,
       "mounting": "all_round",
       "passive_range_nm": {
-        "VLF": 4.9,
-        "LF": 4.9
+        "VLF": 5.5,
+        "LF": 5.5
       },
       "high_speed_array": true,
       "data_quality": "estimated"
@@ -38,5 +38,5 @@
       "towed_array"
     ]
   },
-  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit). 2026-12-25 sonar review (GR-022): TB-16A value scaled by CMO maximum. High-speed array is an estimate for the thick-line type."
+  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit). 2026-12-25 sonar review (GR-022): TB-16A value scaled by CMO maximum. High-speed array is an estimate for the thick-line type. 2026-12-25 estimates (GR-032): rated as a short array of generation 7."
 }

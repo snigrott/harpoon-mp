@@ -1,0 +1,26 @@
+{
+  "sensor_id": 999000069,
+  "name": "HZ-100",
+  "category": "esm",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Type_054A_frigate"
+  },
+  "description": "Shipboard radar-warning and intelligence receiver.",
+  "game_attributes": {
+    "max_range_nm": 500,
+    "active": false,
+    "passive": true,
+    "esm_generation": 3,
+    "bearing_error_deg": 11
+  },
+  "source_parameters": {
+    "scan_interval_sec": 20,
+    "capabilities": [
+      "direction_finding",
+      "emitter_detection"
+    ]
+  },
+  "notes": "ESTIMATED (GR-032). Generation from a 2008 service date. Range is limited by the horizon in play."
+}

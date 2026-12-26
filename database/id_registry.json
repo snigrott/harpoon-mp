@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000059,
+  "next_id": 999000093,
   "allocated": [
     {
       "id": 999000000,
@@ -419,6 +419,244 @@
       "path": "database/ships/nanuchka_iii_project_1234_1_osa_ma.json",
       "name": "MRK Rassvet [Pr.1234.1 Nanuchka III, Monolit-T / Osa-MA]",
       "purpose": "Built from a Harpoon V Jumpstart data sheet; no CMO record ID asserted."
+    },
+    {
+      "id": 999000059,
+      "entity_type": "sensor",
+      "path": "database/sensors/top_plate_fregat_ma.json",
+      "name": "Top Plate [MR-760 Fregat-MA]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000060,
+      "entity_type": "sensor",
+      "path": "database/sensors/cross_sword_3r95.json",
+      "name": "Cross Sword [3R95]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000061,
+      "entity_type": "sensor",
+      "path": "database/sensors/front_dome_mr_90.json",
+      "name": "Front Dome [MR-90 Orekh]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000062,
+      "entity_type": "sensor",
+      "path": "database/sensors/band_stand_mineral.json",
+      "name": "Band Stand [Mineral / Type 366]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000063,
+      "entity_type": "sensor",
+      "path": "database/sensors/band_stand_mineral_passive.json",
+      "name": "Band Stand (passive) [Mineral / Type 366]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000064,
+      "entity_type": "sensor",
+      "path": "database/sensors/type_382.json",
+      "name": "Type 382",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000065,
+      "entity_type": "sensor",
+      "path": "database/sensors/type_346a.json",
+      "name": "Type 346A [Dragon Eye]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000066,
+      "entity_type": "sensor",
+      "path": "database/sensors/type_364.json",
+      "name": "Type 364",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000067,
+      "entity_type": "sensor",
+      "path": "database/sensors/type_344.json",
+      "name": "Type 344",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000068,
+      "entity_type": "sensor",
+      "path": "database/sensors/rm_1290.json",
+      "name": "Racal RM-1290 / Type 760",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000069,
+      "entity_type": "sensor",
+      "path": "database/sensors/hz_100.json",
+      "name": "HZ-100",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000070,
+      "entity_type": "sensor",
+      "path": "database/sensors/nrj_6a.json",
+      "name": "NRJ-6A",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000071,
+      "entity_type": "sensor",
+      "path": "database/sensors/h_sjg_206.json",
+      "name": "H/SJG-206",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000072,
+      "entity_type": "sensor",
+      "path": "database/sensors/sjd_9.json",
+      "name": "SJD-9",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000073,
+      "entity_type": "sensor",
+      "path": "database/sensors/sjg_311.json",
+      "name": "SJG-311",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000074,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000074_9m330_kinzhal.json",
+      "name": "SA-N-9 Gauntlet [9M330 Kinzhal]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000075,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000075_9m38m1_uragan.json",
+      "name": "SA-N-7 Gadfly [9M38M1 Uragan]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000076,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000076_p_270_moskit.json",
+      "name": "SS-N-22 Sunburn [P-270 / 3M80 Moskit]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000077,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000077_rgb_10_salvo.json",
+      "name": "RGB-10 ASW Rocket Salvo [RBU-1000, 6 rnds]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000078,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000078_hhq_16.json",
+      "name": "HHQ-16",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000079,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000079_hhq_9b.json",
+      "name": "HHQ-9B",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000080,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000080_hhq_10.json",
+      "name": "HHQ-10 [FL-3000N]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000081,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000081_yj_83.json",
+      "name": "YJ-83",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000082,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000082_yj_18a.json",
+      "name": "YJ-18A",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000083,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000083_yu_7.json",
+      "name": "Yu-7",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000084,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000084_yu_8.json",
+      "name": "Yu-8 [Yu-7 torpedo]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000085,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000085_h_pj_26.json",
+      "name": "H/PJ-26 76 mm HE Burst [2 rnds]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000086,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000086_h_pj_45.json",
+      "name": "H/PJ-45 130 mm HE Burst [2 rnds]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000087,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000087_type_730.json",
+      "name": "Type 730 30 mm Burst [400 rnds]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000088,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000088_type_726_chaff.json",
+      "name": "Type 726-4 Chaff",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000089,
+      "entity_type": "ship",
+      "path": "database/ships/udaloy_project_1155.json",
+      "name": "BPK Udaloy [Pr.1155 Fregat, 1985]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000090,
+      "entity_type": "ship",
+      "path": "database/ships/sovremenny_project_956.json",
+      "name": "EM Sovremenny [Pr.956 Sarych, 1985]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000091,
+      "entity_type": "ship",
+      "path": "database/ships/type_054a_jiangkai_ii.json",
+      "name": "FFG Type 054A [Jiangkai II, 2008]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
+    },
+    {
+      "id": 999000092,
+      "entity_type": "ship",
+      "path": "database/ships/type_052d_luyang_iii.json",
+      "name": "DDG Type 052D [Luyang III, 2014]",
+      "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
     }
   ]
 }

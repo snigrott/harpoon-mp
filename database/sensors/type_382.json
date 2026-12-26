@@ -1,0 +1,39 @@
+{
+  "sensor_id": 999000064,
+  "name": "Type 382",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Type_382_radar"
+  },
+  "description": "Chinese 3D air-search radar derived from the Fregat.",
+  "game_attributes": {
+    "max_range_nm": 162,
+    "active": true,
+    "passive": false,
+    "radar_generation": 5
+  },
+  "source_parameters": {
+    "scan_interval_sec": 3,
+    "capabilities": [
+      "air_search",
+      "3d",
+      "altitude_information"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Public detection range spread over target sizes (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
+    "air_detection_range_nm": {
+      "large": 162,
+      "medium": 162,
+      "small": 124,
+      "very_small": 50,
+      "stealthy": 15
+    },
+    "notes": "Estimates, not published figures."
+  },
+  "notes": "ESTIMATED (GR-032). Ranges are the export figures quoted for the Fregat-M2EM, which it resembles."
+}
