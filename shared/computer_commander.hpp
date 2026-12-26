@@ -15,8 +15,8 @@
 
 // GR-030: commands one side. It is given the same picture as a player's client
 // and answers with the same orders, so it cannot use anything a player in its
-// place would not know. The side's doctrine (GR-038) says where to go and whom to go
-// after. The rules of engagement (GR-029) say who may be fired on: it never allows
+// place would not know. A unit's mission, or else its side's doctrine (GR-038, GR-044),
+// says where to go and whom to go after. The rules of engagement (GR-029) say who may be fired on: it never allows
 // itself more than its side and units are allowed.
 class ComputerCommander {
 public:
@@ -28,18 +28,14 @@ public:
     std::vector<CommandPacket> think(const SnapshotPacket& picture) {
         if (!look(picture)) return {};
         side_ = picture.side_doctrine;
-        if (!(picture.side_strategy == orders_from_above_)) { // New orders: start afresh.
-            orders_from_above_ = picture.side_strategy;
-            for (auto& [id, unit] : units_) { unit.leg = 0; unit.arrived = false; }
-        }
 
         for (const TrackState* c : contacts_) note(*c);
-        has_scout_ = std::any_of(own_.begin(), own_.end(), [](const TrackState* t) { return t->is_aircraft; });
         investigated_.clear();
         for (const TrackState* unit : own_) {
             auto [entry, is_new] = units_.try_emplace(unit->id);
             Unit& memory = entry->second;
             if (is_new) remember(*unit, memory);
+            take_up(picture, *unit, memory);
             // A route from the scenario or an earlier player is kept through a fight.
             if (unit->route_count > 0) {
                 memory.resume_route.clear();
@@ -48,7 +44,7 @@ public:
             memory.routes_finished = unit->routes_finished;
             const bool surviving = survive(*unit, memory);
             if (!armed(*unit) && !unit->is_aircraft) { // Supply ships otherwise keep to their course.
-                if (!surviving && style().supply_ships && game_strategy::bounded(orders_from_above_)) hold_station(*unit, memory, cruise_speed(memory));
+                if (!surviving && style().supply_ships && game_strategy::bounded(task_)) hold_station(*unit, memory, cruise_speed(memory));
                 else if (!surviving && back_on_route(*unit, memory)) go(*unit, unit->ordered_heading_deg, memory.home_speed);
                 else if (!surviving) start_route(*unit, std::max(memory.home_speed, 12.0));
                 continue;
@@ -137,6 +133,8 @@ private:
         uint8_t routes_finished = 0;
         bool arrived = false; // Has been where doctrine sends it.
         unsigned leg = 0; // Counts the points of its beat that it has reached.
+        Strategy orders;  // As last seen, without the rules of engagement.
+        EmconMode radar = EmconMode::Passive; // What its orders say, mission and side included.
         uint32_t doctrine_own = 0;
         Doctrine doctrine;
         std::map<uint32_t, EmconMode> radars; // As the scenario or the last player left them.
@@ -177,9 +175,10 @@ private:
 
     std::string torpedo_;
     double now_ = 0.0, next_think_sec_ = 0.0;
-    bool has_scout_ = false;
+    bool has_scout_ = false; // Somebody on the same mission who can take a look first.
+    uint8_t mission_ = 0;
     Doctrine side_;
-    Strategy orders_from_above_;
+    Strategy task_; // Of the unit being commanded at the moment.
     std::map<uint64_t, Unit> units_;
     std::map<uint64_t, Evidence> evidence_;
     std::vector<const TrackState*> own_, contacts_;
@@ -202,6 +201,18 @@ private:
         return true;
     }
 
+    void take_up(const SnapshotPacket& picture, const TrackState& unit, Unit& memory) {
+        task_ = picture.orders_of(unit.mission);
+        mission_ = unit.mission;
+        Strategy plain = task_;
+        plain.rules = {}; plain.rules_set = 0;
+        if (!(plain == memory.orders)) { memory.orders = plain; memory.leg = 0; memory.arrived = false; } // New orders: start afresh.
+        // Its radars follow new orders too.
+        const auto radar = static_cast<EmconMode>(unit.doctrine[DoctrineField::Radar]);
+        if (radar != memory.radar) { memory.radar = radar; for (auto& [sensor, mode] : memory.radars) mode = radar; }
+        has_scout_ = std::any_of(own_.begin(), own_.end(), [&](const TrackState* t) { return t->is_aircraft && t->mission == mission_; });
+    }
+
     static double wrap(double course) { course = std::fmod(course, 360.0); return course < 0.0 ? course + 360.0 : course; }
     static double turn(double from, double to) { return std::remainder(to - from, 360.0); }
     static double distance(const TrackState& a, const TrackState& b) { return std::hypot(a.x_nm - b.x_nm, a.y_nm - b.y_nm); }
@@ -221,18 +232,18 @@ private:
     // looks for nobody, but its aircraft look ahead.
     bool concerns(const TrackState& c) const {
         if (travelling_) return scouting_;
-        return game_strategy::concerns(orders_from_above_, c.x_nm, c.y_nm);
+        return game_strategy::concerns(task_, c.x_nm, c.y_nm);
     }
     bool chased_too_far(const TrackState& unit) const {
-        return !travelling_ && game_strategy::bounded(orders_from_above_) &&
-            game_strategy::outside_nm(orders_from_above_, unit.x_nm, unit.y_nm) > orders_from_above_.pursuit_nm + 1.0;
+        return !travelling_ && game_strategy::bounded(task_) &&
+            game_strategy::outside_nm(task_, unit.x_nm, unit.y_nm) > task_.pursuit_nm + 1.0;
     }
     // For the unit being steered: still on its way to the area, or flying ahead of those who are.
     bool travelling_ = false, scouting_ = false;
-    const DoctrineStyle& style() const { return orders_from_above_.style; }
+    const DoctrineStyle& style() const { return task_.style; }
     double cruise_speed(const Unit& memory) const { return style().patrol_kts > 0.0f ? style().patrol_kts : std::max(memory.home_speed, 12.0); }
     // The enemies doctrine lets a unit go after.
-    bool quarry(const TrackState& c) const { return style().enemy != EnemyAction::Ignore && hostile_vessel(c) && concerns(c); }
+    bool quarry(const TrackState& c) const { return style().enemy != EnemyAction::Ignore && game_strategy::about(style(), c.platform_domain) && hostile_vessel(c) && concerns(c); }
     // Something that could be a ship or submarine and still has to be told apart.
     bool unknown_vessel(const TrackState& c) const {
         return plotted(c) && !c.platform_identified && c.affiliation == ContactAffiliation::Unknown &&
@@ -295,7 +306,7 @@ private:
         const TrackState* best = nullptr;
         if (style().look_first == LookFirst::Nobody) return nullptr;
         for (const TrackState* c : contacts_) {
-            if (!unknown_vessel(*c) || !concerns(*c) || !wanted(*c)) continue;
+            if (!unknown_vessel(*c) || !game_strategy::about(style(), c->platform_domain) || !concerns(*c) || !wanted(*c)) continue;
             const int now = interest(*c), before = best ? interest(*best) : -2;
             if (!best || now > before || (now == before && distance(unit, *c) < distance(unit, *best))) best = c;
         }
@@ -308,6 +319,7 @@ private:
         memory.home_speed = unit.speed_kts;
         memory.cruise_elevation = unit.ordered_elevation_m;
         memory.doctrine = unit.doctrine; memory.doctrine_own = unit.doctrine_own;
+        memory.radar = static_cast<EmconMode>(unit.doctrine[DoctrineField::Radar]);
         for (size_t i = 0; i < unit.sensor_count; ++i)
             if (unit.sensors[i].family == SensorFamily::Radar) memory.radars[unit.sensors[i].sensor_id] = unit.sensors[i].mode;
     }
@@ -360,7 +372,8 @@ private:
     // The rule of engagement against ships, whatever this commander has set since.
     WeaponControlStatus allowed(const Unit& memory) const {
         const auto field = DoctrineField::WeaponsSurface;
-        return static_cast<WeaponControlStatus>(memory.doctrine_own & doctrine_bit(field) ? memory.doctrine[field] : side_[field]);
+        return static_cast<WeaponControlStatus>(memory.doctrine_own & doctrine_bit(field) ? memory.doctrine[field]
+            : game_doctrine::inherited(field, task_, side_, false));
     }
     static void release(CommandPacket& order, const Unit& memory) {
         const auto field = DoctrineField::WeaponsSurface;
@@ -457,8 +470,7 @@ private:
             const auto& sensor = unit.sensors[i];
             const auto normal = memory.radars.find(sensor.sensor_id);
             if (sensor.family != SensorFamily::Radar || !sensor.controllable || normal == memory.radars.end()) continue;
-            const EmconMode wanted = now_ < memory.alert_until || style().radar == RadarUse::Active ? EmconMode::Active
-                : style().radar == RadarUse::Silent ? EmconMode::Passive : normal->second;
+            const EmconMode wanted = now_ < memory.alert_until ? EmconMode::Active : normal->second;
             if (sensor.mode == wanted) continue;
             CommandPacket order = orders_.empty() || orders_.back().controlled_id != unit.id || orders_.back().doctrine_scope != DoctrineScope::None
                 ? blank(&unit) : orders_.back(); // Keep the course just ordered.
@@ -472,7 +484,7 @@ private:
     // Movement
 
     void steer(const TrackState& unit, Unit& memory) {
-        memory.arrived = memory.arrived || game_strategy::outside_nm(orders_from_above_, unit.x_nm, unit.y_nm) <= 0.0;
+        memory.arrived = memory.arrived || game_strategy::outside_nm(task_, unit.x_nm, unit.y_nm) <= 0.0;
         travelling_ = style().travel_first && !memory.arrived;
         scouting_ = travelling_ && unit.is_aircraft;
         if (unit.is_aircraft) return fly(unit, memory);
@@ -493,7 +505,7 @@ private:
         if (hit || missile) memory.withdraw_until = now_ + ALERT_SEC;
         const TrackState* enemy = nearest(unit, [&](const TrackState& c) {
             return hostile_vessel(c) && c.platform_domain != PlatformDomain::Subsurface; });
-        const bool crippled = unit.max_dp > 0 && unit.dp < unit.max_dp * style().withdraw_pct / 100.0 && enemy && distance(unit, *enemy) < SAFE_NM;
+        const bool crippled = unit.max_dp > 0 && unit.dp < unit.max_dp * unit.doctrine[DoctrineField::WithdrawBelow] / 100.0 && enemy && distance(unit, *enemy) < SAFE_NM;
         if (now_ >= memory.withdraw_until && !crippled) return false;
         if (!memory.withdrew) notices_.push_back(std::string("HELM: ") + unit.label + (crippled ? " is badly damaged and withdraws" : " is under attack and withdraws"));
         memory.withdrew = true;
@@ -588,15 +600,15 @@ private:
     }
 
     // The next point of this ship's part of the area or line. Ships and submarines
-    // share it out separately.
+    // of a mission share it out separately.
     void hold_station(const TrackState& unit, Unit& memory, double speed, std::optional<double> elevation = {}) {
         size_t index = 0, count = 0;
         for (const TrackState* other : own_) {
-            if (other->is_aircraft || other->is_submarine != unit.is_submarine) continue;
+            if (other->is_aircraft || other->is_submarine != unit.is_submarine || other->mission != unit.mission) continue;
             if (other->id < unit.id) ++index;
             ++count;
         }
-        const auto& orders = orders_from_above_;
+        const auto& orders = task_;
         auto at = game_strategy::station(orders, index, count, memory.leg);
         const double reach = orders.style.travel_first && memory.leg == 0 ? std::max(STATION_NM, 0.5 * orders.radius_nm) : STATION_NM;
         if (std::hypot(at.x - unit.x_nm, at.y - unit.y_nm) <= reach) at = game_strategy::station(orders, index, count, ++memory.leg);
@@ -626,7 +638,7 @@ private:
     }
 
     void patrol(const TrackState& unit, Unit& memory, double speed) {
-        if (game_strategy::bounded(orders_from_above_)) return hold_station(unit, memory, speed);
+        if (game_strategy::bounded(task_)) return hold_station(unit, memory, speed);
         if (unit.route_count > 0) return start_route(unit, speed); // It has been told where to go.
         if (back_on_route(unit, memory)) return go(unit, unit.ordered_heading_deg, speed);
         const double away = std::hypot(unit.x_nm - memory.home_x, unit.y_nm - memory.home_y);
@@ -640,6 +652,7 @@ private:
     void sail(const TrackState& unit, Unit& memory) {
         const double cruise = cruise_speed(memory);
         if (chased_too_far(unit)) return hold_station(unit, memory, 20.0);
+        if (hunt_submarine(unit, memory)) return;
         const TrackState* enemy = nearest(unit, [&](const TrackState& c) {
             return quarry(c) && c.platform_domain != PlatformDomain::Subsurface; });
         if (enemy) {
@@ -665,6 +678,43 @@ private:
         patrol(unit, memory, cruise);
     }
 
+    // A bearing alone: cut across it, which also helps to work out the range.
+    // Nobody knows how far away it is, so a ship on its way elsewhere leaves it alone.
+    bool cross_bearing(const TrackState& unit, double speed, std::optional<double> depth = {}) {
+        if (travelling_ || style().enemy == EnemyAction::Ignore) return false;
+        for (const TrackState* c : contacts_)
+            if (game_strategy::about(style(), c->platform_domain) &&
+                (style().look_first != LookFirst::Nobody || c->affiliation == ContactAffiliation::Hostile) &&
+                c->solution == ContactSolution::BearingOnly && c->solution_age_sec <= 120.0f && !torpedo(*c) &&
+                c->affiliation != ContactAffiliation::Neutral && c->affiliation != ContactAffiliation::Friendly &&
+                c->platform_domain != PlatformDomain::Air &&
+                std::hypot(c->bearing_origin_x_nm - unit.x_nm, c->bearing_origin_y_nm - unit.y_nm) < 1.0) {
+                const double right = wrap(c->bearing_deg + 40.0), left = wrap(c->bearing_deg - 40.0);
+                go(unit, std::abs(turn(unit.heading_deg, right)) <= std::abs(turn(unit.heading_deg, left)) ? right : left, speed, depth);
+                return true;
+            }
+        return false;
+    }
+
+    // Ships leave submarines to others unless submarines are what they are there for.
+    bool hunt_submarine(const TrackState& unit, const Unit& memory) {
+        if (style().targets != TargetChoice::Submarines) return false;
+        double reach = 0.0;
+        for (size_t i = 0; i < unit.weapon_count; ++i)
+            if (unit.weapons[i].weapon_type == 4 && unit.weapons[i].ammo > 0) reach = std::max<double>(reach, unit.weapons[i].reach_nm);
+        if (reach <= 0.0) return false; // It keeps listening on its station.
+        const TrackState* boat = nearest(unit, [&](const TrackState& c) { return c.platform_domain == PlatformDomain::Subsurface && fair_game(unit, c); });
+        if (!boat) return cross_bearing(unit, 12.0); // Slow enough to go on hearing it.
+        const double speed = style().enemy == EnemyAction::Attack ? 15.0 : 12.0, wanted = style().keep_nm > 0.0f ? style().keep_nm : style().enemy == EnemyAction::Attack ? reach * 0.6 : SHADOW_NM;
+        go(unit, unmask(unit, memory, *boat, course_to_range(unit, *boat, wanted, speed)), speed);
+        return true;
+    }
+    // A submarine to go after: a known enemy, or anyone at all when the rules say so.
+    bool fair_game(const TrackState& unit, const TrackState& c) const {
+        return quarry(c) || (unit.doctrine[DoctrineField::WeaponsSubsurface] == static_cast<uint8_t>(WeaponControlStatus::Free) && style().enemy != EnemyAction::Ignore &&
+            game_strategy::about(style(), c.platform_domain) && unknown_vessel(c) && concerns(c));
+    }
+
     void stalk(const TrackState& unit, Unit& memory) {
         // Quiet comes first: never faster than the propeller stays silent.
         if (unit.cavitating && unit.helm != HelmMode::Hard) memory.quiet_speed = std::max(4.0, std::min(memory.quiet_speed, unit.speed_kts - 1.5));
@@ -685,19 +735,9 @@ private:
             const double speed = quiet(distance(unit, *target) > 2.0 * wanted ? 12.0 : 7.0);
             return go(unit, unmask(unit, memory, *target, course_to_range(unit, *target, wanted, speed)), speed, depth);
         }
-        // A bearing alone: cut across it, which also helps to work out the range.
-        // Nobody knows how far away it is, so a ship on its way elsewhere leaves it alone.
-        for (const TrackState* c : contacts_)
-            if (!travelling_ && style().look_first != LookFirst::Nobody &&
-                c->solution == ContactSolution::BearingOnly && c->solution_age_sec <= 120.0f && !torpedo(*c) &&
-                c->affiliation != ContactAffiliation::Neutral && c->affiliation != ContactAffiliation::Friendly &&
-                c->platform_domain != PlatformDomain::Air &&
-                std::hypot(c->bearing_origin_x_nm - unit.x_nm, c->bearing_origin_y_nm - unit.y_nm) < 1.0) {
-                const double right = wrap(c->bearing_deg + 40.0), left = wrap(c->bearing_deg - 40.0);
-                return go(unit, std::abs(turn(unit.heading_deg, right)) <= std::abs(turn(unit.heading_deg, left)) ? right : left, quiet(8.0), depth);
-            }
+        if (cross_bearing(unit, quiet(8.0), depth)) return;
         const double speed = quiet(style().submarine_kts > 0.0f ? style().submarine_kts : std::clamp(memory.home_speed, 5.0, 10.0));
-        if (game_strategy::bounded(orders_from_above_)) return hold_station(unit, memory, speed, depth);
+        if (game_strategy::bounded(task_)) return hold_station(unit, memory, speed, depth);
         patrol(unit, memory, speed);
     }
 
@@ -706,7 +746,7 @@ private:
         // A torpedo attack needs a low pass over the submarine.
         if (std::any_of(unit.weapons, unit.weapons + unit.weapon_count, [](const WeaponState& w) { return w.weapon_type == 4 && w.ammo > 0; }))
             if (const TrackState* boat = nearest(unit, [&](const TrackState& c) {
-                    return style().enemy == EnemyAction::Attack && quarry(c) && c.platform_domain == PlatformDomain::Subsurface && c.solution_age_sec < 120.0f; });
+                    return style().enemy == EnemyAction::Attack && c.platform_domain == PlatformDomain::Subsurface && fair_game(unit, c) && c.solution_age_sec < 120.0f; });
                 boat && distance(unit, *boat) < 40.0)
                 return go(unit, bearing(unit, *boat), speed, distance(unit, *boat) < 5.0 ? 60.0 : memory.cruise_elevation);
         // Look at whatever nobody has identified yet, one aircraft for each.
@@ -720,11 +760,16 @@ private:
         if (const TrackState* enemy = nearest(unit, [&](const TrackState& c) {
                 return quarry(c) && c.platform_domain != PlatformDomain::Subsurface; }))
             return go(unit, course_to_range(unit, *enemy, SCOUT_STANDOFF_NM, speed), speed, memory.cruise_elevation);
-        // Search around the ships it works with.
-        double x = memory.home_x, y = memory.home_y;
-        for (const TrackState* ship : own_) if (!ship->is_aircraft && !ship->is_submarine) { x = ship->x_nm; y = ship->y_nm; break; }
+        // Search around the ships it works with, or over the area when it is there alone.
+        double x = memory.home_x, y = memory.home_y, radius = SEARCH_RADIUS_NM;
+        const auto ship = std::find_if(own_.begin(), own_.end(), [&](const TrackState* t) { return !t->is_aircraft && !t->is_submarine && t->mission == unit.mission; });
+        if (ship != own_.end()) { x = (*ship)->x_nm; y = (*ship)->y_nm; }
+        else if (game_strategy::bounded(task_)) {
+            const auto middle = game_strategy::middle(task_);
+            x = middle.x; y = middle.y; radius = std::clamp<double>(task_.radius_nm * 0.7, 3.5, SEARCH_RADIUS_NM);
+        }
         const double radians = memory.search_bearing * 3.14159265358979323846 / 180.0;
-        const double to_x = x + std::sin(radians) * SEARCH_RADIUS_NM, to_y = y + std::cos(radians) * SEARCH_RADIUS_NM;
+        const double to_x = x + std::sin(radians) * radius, to_y = y + std::cos(radians) * radius;
         if (std::hypot(to_x - unit.x_nm, to_y - unit.y_nm) < 3.0) memory.search_bearing = wrap(memory.search_bearing + 60.0);
         go(unit, bearing(unit.x_nm, unit.y_nm, to_x, to_y), speed, memory.cruise_elevation);
     }

@@ -90,7 +90,8 @@ int main() {
         const auto after = sim.build_snapshot(Side::Red);
         for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) CHECK(after.side_doctrine.value[i] == before.side_doctrine.value[i]);
         for (size_t i = 0; i < after.track_count; ++i)
-            if (after.tracks[i].solution == ContactSolution::Exact) CHECK(after.tracks[i].doctrine_own == 0);
+            for (size_t j = 0; j < before.track_count; ++j)
+                if (after.tracks[i].solution == ContactSolution::Exact && before.tracks[j].id == after.tracks[i].id) CHECK(after.tracks[i].doctrine_own == before.tracks[j].doctrine_own);
         run(spectator, 30); CHECK(computer.commands(Side::Red) && computer.commands(Side::Blue));
 
         Simulation other; CHECK(other.load_scenario(scenario.c_str()));

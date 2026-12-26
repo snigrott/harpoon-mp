@@ -74,7 +74,7 @@ private:
     void openLoader();
     void openEditor(const QString& file);
     void requestScenario(ScenarioAction action, const QString& file = {});
-    void showArea(const Strategy& strategy, bool draft);
+    void showAreas();
     void sendCommand(uint8_t action = 0, uint8_t weaponSlot = 0, uint64_t targetHandle = 0,
                      EmconModeOrder emconOrder = EmconModeOrder::Preserve,
                      SensorFamily sensorFamily = SensorFamily::None, uint32_t sensorId = 0,
@@ -100,7 +100,8 @@ private:
     bool canCommand() const;
     void addChoiceMenu(QMenu* parent, const QString& title, QComboBox* source, int count);
     void addDoctrineItems(QMenu* menu);
-    void sendRules(uint32_t unit, uint32_t set, uint32_t reset, const Doctrine& values); // Unit zero is the side.
+    void addMissionItems(QMenu* menu, const TrackState& unit);
+    void sendRules(DoctrineScope scope, uint32_t id, uint32_t set, uint32_t reset, const Doctrine& values);
     void refreshDoctrine(const TrackState* controlled);
     void addSensorItems(QMenu* menu);
     void addSpeedItems(QMenu* menu);
@@ -138,6 +139,8 @@ private:
     bool host_player_{false};  // On the server's computer, so allowed to choose the scenario.
     bool briefingDue_{false}, showAllDue_{false};
     bool areaDraft_{false};
+    uint8_t draftMission_{0};
+    Strategy draftOrders_{};
     int picking_{-1};          // The point of the doctrine being picked on the map.
     std::optional<Side> nextSide_; // To change to once the requested scenario has started.
     QString scenarioFile_, scenarioTitle_, scenarioDescription_, briefing_;

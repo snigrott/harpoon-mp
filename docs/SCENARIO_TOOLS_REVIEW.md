@@ -44,7 +44,8 @@ CMO's word "doctrine" covers what is called rules of engagement here.
 | Victory conditions, scoring, time limit | Yes | Yes | | Next: the game has no winner yet |
 | Random starting positions, chance to appear | | Yes | Yes | Next: makes a scenario worth replaying |
 | Saved game | Yes | | | Next |
-| Several missions for a side, groups and formations | Yes | Yes | | Later: needs escorts that keep station |
+| Several missions for a side | Yes | Yes | | Done: [GR-044](../rules/GR-044-missions-and-inheritance.md) |
+| Groups and formations | Yes | Yes | | Later: needs escorts that keep station |
 | Loadouts | Yes | Yes | | Later: only default loadouts exist |
 | Sides beyond BLUE, RED and NEUTRAL | Yes | | | Later |
 | Events, triggers, scripts | Yes | Staff notes | | Later |

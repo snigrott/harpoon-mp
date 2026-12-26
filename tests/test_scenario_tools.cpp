@@ -218,7 +218,7 @@ int main() {
         const auto style = read_style(picket);
         CHECK(style.enemy == EnemyAction::Shadow && style.keep_nm == 12.0f && style.inspect_nm == 5.0f);
         CHECK(read_style(write_style<Json>(style)) == style);
-        for (const auto& [key, value] : std::vector<std::pair<std::string, Json>>{{"shape", "square"}, {"keep_nm", -1}, {"keep_nm", "far"}, {"inspect_nm", 0}, {"withdraw_pct", 101},
+        for (const auto& [key, value] : std::vector<std::pair<std::string, Json>>{{"shape", "square"}, {"keep_nm", -1}, {"keep_nm", "far"}, {"inspect_nm", 0}, {"targets", "whales"},
                 {"supply_ships", 1}, {"key", "Ice Picket"}, {"key", "../x"}, {"name", ""}, {"name", std::string(60, 'x')}, {"arc_deg", 500}}) {
             Json bad = picket; bad[key] = value;
             bool refused = false; try { read_style(bad); } catch (const std::exception&) { refused = true; }
@@ -272,6 +272,122 @@ int main() {
         // Under other rules of engagement nothing changes about who may fire.
         for (auto o : commander.think(picture)) CHECK(!o.fire_missile);
     }
+    // GR-044: unit, then mission, then side, for each setting on its own.
+    {
+        const uint32_t ships = doctrine_bit(DoctrineField::WeaponsSurface), radar = doctrine_bit(DoctrineField::Radar);
+        Json file = scenario(Json::object({{"strategy", "none"}}), Json::array({unit(1, 1769, "BLUE", 0, 0, 0, 10), unit(2, 1769, "BLUE", 5, 0, 0, 10), unit(3, 130, "BLUE", 9, 0, 0, 5),
+            unit(4, 1769, "BLUE", 14, 0, 0, 10), unit(5, 1769, "RED", 150, 0, 0, 10)}));
+        file["sides"][0]["missions"] = Json::array({
+            {{"name", "Screen"}, {"strategy", "asw_patrol"}, {"point", {{"x_nm", 10}, {"y_nm", 0}}}},
+            {{"name", "Picket"}, {"strategy", "air_defense"}, {"point", {{"x_nm", 40}, {"y_nm", 0}}}, {"rules_of_engagement", {{"radar", "active"}, {"weapons_surface", "hold"}}}}});
+        file["units"][0]["mission"] = "Picket"; file["units"][1]["mission"] = "Picket"; file["units"][2]["mission"] = "Picket"; file["units"][3]["mission"] = "Screen";
+        file["units"][1]["rules_of_engagement"] = Json::object({{"weapons_surface", "free"}});
+        file["units"][1]["emcon"] = Json::object({{"radar", "passive"}}); // Not what the mission says: its own.
+        file["units"][4]["emcon"] = Json::object({{"radar", "passive"}}); // What it is told anyway.
+        Simulation sim;
+        const bool loads = sim.load_scenario_json(file, root);
+        if (!loads) std::printf("%s\n", sim.load_error.c_str());
+        CHECK(loads);
+        const auto value = [&](uint32_t id, DoctrineField field) { return int(entity(sim, id).doctrine[field]); };
+        const auto on = [&](uint32_t id) { return entity(sim, id).radar_active; };
+        CHECK(value(1, DoctrineField::WeaponsSurface) == 0 && value(2, DoctrineField::WeaponsSurface) == 2 && value(4, DoctrineField::WeaponsSurface) == 1);
+        CHECK(value(4, DoctrineField::WeaponsSubsurface) == 2 && value(1, DoctrineField::WeaponsSubsurface) == 0); // From the doctrine itself.
+        CHECK(on(1) && !on(2) && !on(3) && !on(4)); // A submarine does not radiate on somebody else's word.
+        CHECK(entity(sim, 1).doctrine_own == 0 && entity(sim, 2).doctrine_own == (ships | radar) && entity(sim, 5).doctrine_own == 0);
+
+        const auto rule = [&](DoctrineScope scope, uint32_t id, uint32_t set, uint32_t reset, DoctrineField field, int number, Side from = Side::Blue) {
+            CommandPacket c{}; c.controlled_id = id; c.doctrine_scope = scope; c.doctrine_set = set; c.doctrine_reset = reset; c.doctrine[field] = static_cast<uint8_t>(number);
+            sim.queue_command(from, c); sim.tick(0.1);
+        };
+        rule(DoctrineScope::Side, 0, radar, 0, DoctrineField::Radar, 0); // The side goes active.
+        CHECK(on(4) && !on(2) && !on(3) && !on(5));
+        rule(DoctrineScope::Mission, 2, radar, 0, DoctrineField::Radar, 1); // The picket does not.
+        CHECK(!on(1) && on(4));
+        rule(DoctrineScope::Mission, 2, 0, radar, DoctrineField::Radar, 0); // Nor sets it any more.
+        CHECK(on(1) && !on(2));
+        rule(DoctrineScope::Unit, 2, 0, radar, DoctrineField::Radar, 0);
+        CHECK(on(2) && entity(sim, 2).doctrine_own == ships);
+        rule(DoctrineScope::Unit, 3, radar, 0, DoctrineField::Radar, 0); CHECK(entity(sim, 3).emcon_mode == EmconMode::Active); // Its own word counts.
+        rule(DoctrineScope::Mission, 9, radar, 0, DoctrineField::Radar, 1); rule(DoctrineScope::Mission, 1, radar, 0, DoctrineField::Radar, 1, Side::Red);
+        CHECK(on(1) && on(4)); // No such mission; not theirs.
+        { // The old order for the whole unit makes it the unit's own.
+            CommandPacket c{}; c.controlled_id = 4; c.target_heading_deg = 0; c.target_speed_kts = 10; c.emcon_order = EmconModeOrder::Passive;
+            sim.queue_command(Side::Blue, c); sim.tick(0.1);
+            CHECK(!on(4) && (entity(sim, 4).doctrine_own & radar));
+            rule(DoctrineScope::Side, 0, radar, 0, DoctrineField::Radar, 1); rule(DoctrineScope::Side, 0, radar, 0, DoctrineField::Radar, 0);
+            CHECK(!on(4) && on(1));
+        }
+
+        // Missions come and go during the game.
+        StrategyPacket order; order.mission = NEW_MISSION; order.strategy = raid; set_text(order.name, "Picket");
+        order.strategy.rules[DoctrineField::RoundsSurface] = 4; order.strategy.rules_set = doctrine_bit(DoctrineField::RoundsSurface);
+        CHECK(sim.order_strategy(Side::Blue, order) && sim.missions[Side::Blue].size() == 3 && std::string(sim.missions[Side::Blue][2].name) == "Picket 2");
+        StrategyPacket join; join.order = MissionOrder::Assign; join.mission = 3; join.unit = 1;
+        CHECK(!sim.order_strategy(Side::Red, join) && sim.order_strategy(Side::Blue, join) && value(1, DoctrineField::RoundsSurface) == 4 && value(1, DoctrineField::WeaponsSurface) == 1);
+        join.mission = 7; CHECK(!sim.order_strategy(Side::Blue, join));
+        order.strategy.rules[DoctrineField::RoundsSurface] = 9; CHECK(!sim.order_strategy(Side::Blue, order));
+        const auto mine = sim.build_snapshot(Side::Blue), theirs = sim.build_snapshot(Side::Red);
+        SnapshotPacket received;
+        const auto bytes = encode_snapshot(mine);
+        CHECK(decode_snapshot(bytes.data(), bytes.size(), received) && received.missions.size() == 3 && received.missions[2].orders == sim.missions[Side::Blue][2].orders);
+        CHECK(!decode_snapshot(bytes.data(), bytes.size() - 1, received) && theirs.missions.empty() && sim.build_debug_truth_snapshot().missions.empty());
+        for (size_t i = 0; i < theirs.track_count; ++i) CHECK(theirs.tracks[i].mission == 0);
+        StrategyPacket end; end.order = MissionOrder::Delete; end.mission = 3;
+        CHECK(sim.order_strategy(Side::Blue, end) && sim.missions[Side::Blue].size() == 2 && entity(sim, 1).mission == 0 && value(1, DoctrineField::RoundsSurface) == 2);
+        CHECK(!sim.order_strategy(Side::Blue, end));
+
+        // Each mission is carried out by its own ships.
+        bool screen = false, picket = false, late = false;
+        file["sides"][0]["missions"][0]["point"]["y_nm"] = -40;
+        play(file, 200, [&](const Simulation& game, int minute) {
+            if (minute < 190) return;
+            late = true;
+            screen = std::hypot(entity(game, 4).x_nm - 10, entity(game, 4).y_nm + 40) < 20.5;
+            picket = std::hypot(entity(game, 1).x_nm - 40, entity(game, 1).y_nm) < 10.5 && std::hypot(entity(game, 2).x_nm - 40, entity(game, 2).y_nm) < 10.5;
+        });
+        CHECK(late && screen && picket);
+
+        // What a file must not say.
+        const auto refuses = [&](auto change) { Json bad = file; change(bad); Simulation s; return !s.load_scenario_json(bad, root); };
+        CHECK(refuses([](Json& f) { f["units"][0]["mission"] = "Nobody knows"; }) && refuses([](Json& f) { f["units"][4]["mission"] = "Picket"; }));
+        CHECK(refuses([](Json& f) { f["sides"][0]["missions"][1]["name"] = "Screen"; }) && refuses([](Json& f) { f["sides"][0]["missions"][0].erase("name"); }));
+        CHECK(refuses([](Json& f) { f["sides"][0]["missions"][0].erase("point"); }) && refuses([](Json& f) { f["sides"][0]["missions"] = "Screen"; }));
+
+        // The editor's side of it.
+        const fs::path place = fs::temp_directory_path() / "harpoon_mission_test.json";
+        std::ofstream(place) << file;
+        auto d = ScenarioDocument::open(place, catalog_of_game);
+        fs::remove(place);
+        auto list = d.missions("BLUE");
+        CHECK(list.size() == 2 && list[1].orders.rules_set == (radar | ships));
+        set_text(list[1].name, "Radar picket"); list[1].orders.radius_nm = 6;
+        CHECK(d.set_mission("BLUE", "Picket", list[1]) == "Radar picket" && (*d.unit(1))["mission"] == "Radar picket" && d.missions("BLUE")[1].orders.radius_nm == 6.0f);
+        CHECK(d.set_mission("BLUE", "", list[1]) == "Radar picket 2" && d.missions("BLUE").size() == 3);
+        Doctrine rules; CHECK(d.unit_rules(*d.unit(2), false, rules) == (ships | radar) && rules[DoctrineField::Radar] == 1 && rules[DoctrineField::WeaponsSurface] == 2);
+        d.clear_rule(*d.unit(2), DoctrineField::Radar);
+        rules = {}; CHECK(d.unit_rules(*d.unit(2), false, rules) == ships && rules[DoctrineField::Radar] == 0 && !d.unit(2)->contains("emcon"));
+        d.remove_mission("BLUE", "Radar picket"); CHECK(!d.unit(1)->contains("mission") && d.missions("BLUE").size() == 2);
+        CHECK(sim.load_scenario_json(Json::parse(d.root().dump()), root));
+    }
+    // Orders that say whom they are about; and the older settings for radar and withdrawal.
+    {
+        DoctrineStyle s; CHECK(about(s, PlatformDomain::Surface) && about(s, PlatformDomain::Subsurface) && !about(s, PlatformDomain::Air));
+        s.targets = TargetChoice::Submarines; CHECK(!about(s, PlatformDomain::Surface) && about(s, PlatformDomain::Subsurface) && about(s, PlatformDomain::Unknown));
+        s.targets = TargetChoice::Ships; CHECK(about(s, PlatformDomain::Surface) && !about(s, PlatformDomain::Subsurface));
+        s.targets = TargetChoice::Aircraft; CHECK(!about(s, PlatformDomain::Surface) && !about(s, PlatformDomain::Unknown));
+        Json older = Json::object({{"definition", {{"key", "older"}, {"name", "Older"}, {"radar", "silent"}, {"withdraw_pct", 33}}}});
+        const auto read_back = read(older, catalog_of_game);
+        CHECK(read_back.rules[DoctrineField::WithdrawBelow] == 35 && read_back.rules[DoctrineField::Radar] == 1 && read_back.rules_set == (doctrine_bit(DoctrineField::WithdrawBelow) | doctrine_bit(DoctrineField::Radar)));
+        auto written = write<Json>(read_back, catalog_of_game);
+        CHECK(read(written, catalog_of_game) == read_back);
+        CHECK(throws(Json::object({{"definition", {{"key", "older"}, {"name", "Older"}, {"withdraw_pct", 101}}}})));
+        // Changing the doctrine takes its rules along and leaves the player's.
+        Strategy orders; const auto *asw = catalog_of_game.find("asw_patrol"), *observe = catalog_of_game.find("observe");
+        Catalog::choose(orders, nullptr, *asw);
+        orders.rules[DoctrineField::ChaffReserve] = 3; orders.rules_set |= doctrine_bit(DoctrineField::ChaffReserve);
+        Catalog::choose(orders, asw, *observe);
+        CHECK(orders.rules_set == (observe->rules_set | doctrine_bit(DoctrineField::ChaffReserve)) && orders.rules[DoctrineField::WeaponsSubsurface] == 0 && orders.rules[DoctrineField::WithdrawBelow] == 70);
+    }
     // The player's own file: kept beside the supplied one, checked, and never in the way of the game.
     {
         const fs::path place = fs::temp_directory_path() / "harpoon_doctrine_test";
@@ -280,11 +396,12 @@ int main() {
         auto mine = Catalog::load(place);
         const size_t before = mine.list.size();
         Definition d; d.style = supplied("defend"); set_text(d.style.key, "strait"); set_text(d.style.name, "Hold the strait"); d.summary = "Mine."; d.radius_nm = 8; d.user = true;
-        d.style.withdraw_pct = 0;
+        d.rules[DoctrineField::WithdrawBelow] = 0; d.rules_set = doctrine_bit(DoctrineField::WithdrawBelow);
         mine.list.push_back(d);
         mine.save_user(place);
         const auto again = Catalog::load(place);
         CHECK(again.list.size() == before + 1 && again.find("strait")->style == d.style && again.find("strait")->summary == "Mine." && again.find("strait")->radius_nm == 8.0f && again.find("strait")->user);
+        CHECK(again.find("strait")->rules_set == d.rules_set && again.find("strait")->rules == d.rules);
         CHECK(!again.supplied(d.style) && again.supplied(supplied("raid")));
         std::ofstream(place / "config" / "doctrines_user.json") << "{ broken";
         const auto broken = Catalog::load(place);
