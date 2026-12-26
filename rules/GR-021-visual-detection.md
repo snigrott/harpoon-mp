@@ -42,6 +42,23 @@ A flash helps for 30 seconds (provisional). Formations of three to eight aircraf
 
 The optional Visual Classification Table is used, as revised in 2026 (GR-025): once every three minutes, a throw modified by distance and visibility gives the ship's class. Only a ship whose hull is above the horizon can be identified. At night a class needs a low-light optic. Partial results (size or type) are not shown. Aircraft are named inside the distance where sighting is certain.
 
+### From the air
+
+An aircraft with a crew or a camera always identifies a surface ship in two cases. The table above still gives it a chance farther out.
+
+- **In visual range:** inside the distance where sighting is certain, about two-thirds of the sighting range. By day, or at night with a low-light optic.
+- **Alongside:** within 1 nm, even at night, unless the weather hides the ship altogether. Sighting is then certain too. The distance is an estimate.
+
+| Conditions | Merchant or cruiser (class B) | Missile boat (class E) |
+|---|---:|---:|
+| Clear day, above 500 m | 16 nm | 10 nm |
+| Clear day, 500 m or lower | 12.8 nm | 8 nm |
+| 60% visibility, 500 m or lower | 6.4 nm | 4 nm |
+
+Identifying a ship also shows whose it is, so a merchant becomes neutral and an enemy hostile ([GR-029](GR-029-doctrine.md)).
+
+In normal play the rulebook identifies every ship as soon as it is seen (5.8.8). The game keeps the harder optional table for ships looking at ships.
+
 ## Not modelled
 
 Squalls, stack smoke, fires, starshells, contrails, carrier deck lights, land targets and visual signals. Infrared sensors and wake detectors have no detecting equipment in the catalogue.
