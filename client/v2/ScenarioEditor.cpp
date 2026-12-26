@@ -2,6 +2,7 @@
 #include "scenario_document.hpp"
 
 #include "ScenarioEditor.hpp"
+#include "DoctrineEditor.hpp"
 
 #include "OrderPanels.hpp"
 #include "TacticalPlotWidget.hpp"
@@ -83,7 +84,7 @@ std::filesystem::path ScenarioEditor::dataRoot() {
 }
 
 ScenarioEditor::ScenarioEditor(QWidget* parent)
-    : QMainWindow(parent), document_(std::make_unique<ScenarioDocument>(ScenarioDocument::blank())), catalog_(std::make_unique<EditorCatalog>()) {
+    : QMainWindow(parent), document_(std::make_unique<ScenarioDocument>(ScenarioDocument::blank(DoctrineStore::instance().catalog()))), catalog_(std::make_unique<EditorCatalog>()) {
     catalog_->platforms = scenario_files::platforms(dataRoot());
     resize(1280, 820);
     plot_ = new TacticalPlotWidget(this);
@@ -186,6 +187,18 @@ ScenarioEditor::ScenarioEditor(QWidget* parent)
     connect(checks_, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
         if (const uint32_t id = item->data(Qt::UserRole).toUInt()) { select(id); plot_->ensureTrackVisible(id); tabs_->setCurrentIndex(0); }
     });
+    connect(&DoctrineStore::instance(), &DoctrineStore::changed, this, [this] { document_->doctrines = DoctrineStore::instance().catalog(); });
+    connect(&DoctrineStore::instance(), &DoctrineStore::replaced, this, [this](const DoctrineStyle& before, const DoctrineStyle& after) {
+        for (const char* id : ScenarioDocument::SIDES) {
+            guarded([&] {
+                Strategy orders = document_->strategy(id);
+                if (!(orders.style == before)) return;
+                orders.style = after;
+                if (game_strategy::problem(orders).empty()) edit("doctrine changed", [&] { document_->set_strategy(id, orders); });
+            });
+        }
+        refreshSide();
+    });
     checkTimer_.setSingleShot(true);
     checkTimer_.setInterval(350);
     connect(&checkTimer_, &QTimer::timeout, this, &ScenarioEditor::runChecks);
@@ -235,18 +248,18 @@ void ScenarioEditor::openFile(const QString& file) {
     if (dirty_ && isVisible() && !mayDiscard()) return;
     try {
         if (file == "new") {
-            *document_ = ScenarioDocument::blank();
+            *document_ = ScenarioDocument::blank(DoctrineStore::instance().catalog());
             file_.clear();
         } else {
             const auto path = scenario_files::find(dataRoot(), file.toStdString());
             if (!path) throw std::runtime_error("there is no scenario " + file.toStdString() + " on this computer");
-            *document_ = ScenarioDocument::open(*path);
+            *document_ = ScenarioDocument::open(*path, DoctrineStore::instance().catalog());
             file_ = file;
         }
         selected_ = 0;
         refreshAll();
     } catch (const std::exception& problem) {
-        *document_ = ScenarioDocument::blank();
+        *document_ = ScenarioDocument::blank(DoctrineStore::instance().catalog());
         file_.clear();
         selected_ = 0;
         refreshAll();
@@ -425,14 +438,14 @@ void ScenarioEditor::buildSidesPage(QTabWidget* tabs) {
     });
     connect(strategy_, &StrategyPanel::pickRequested, this, [this](int which) {
         areaPoint_ = which;
-        pick(Pick::AreaPoint, "CLICK THE MAP: " + StrategyPanel::pointName(strategy_->strategy().type, which).toLower() + ". Esc to cancel");
+        pick(Pick::AreaPoint, "CLICK THE MAP: " + StrategyPanel::pointName(strategy_->strategy().style.shape, which).toLower() + ". Esc to cancel");
     });
     connect(rules_, &RulesPanel::edited, this, [this](uint32_t set, uint32_t) {
         const std::string id = side_->currentText().toStdString();
         const Doctrine wanted = rules_->values();
         edit("", [&] {
             for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
-                if ((set >> i) & 1u) ScenarioDocument::set_rule(document_->side(id), static_cast<DoctrineField>(i), wanted.value[i]);
+                if ((set >> i) & 1u) document_->set_rule(document_->side(id), static_cast<DoctrineField>(i), wanted.value[i]);
         });
         refreshSide();
     });
@@ -558,8 +571,8 @@ void ScenarioEditor::refreshPicture() {
     for (const char* id : ScenarioDocument::SIDES) {
         Strategy orders{};
         try { orders = document_->strategy(id); } catch (const std::exception&) { continue; } // The checks report it.
-        if (orders.type != StrategyType::None)
-            areas.push_back({orders, side_color(id, false), QString("%1: %2").arg(id, QString(game_strategy::info(orders.type).label).toLower())});
+        if (game_strategy::bounded(orders))
+            areas.push_back({orders, side_color(id, false), QString("%1: %2").arg(id, QString::fromUtf8(orders.style.name).toLower())});
     }
     plot_->setAreas(std::move(areas));
     const QString title = text_of(document_->root()["scenario"], "title");
@@ -621,7 +634,7 @@ void ScenarioEditor::refreshUnit() {
         routeText_->setText(points == 0 ? "None: keeps its course" : QString("%1 point%2").arg(points).arg(points == 1 ? "" : "s"));
         clearRoute_->setEnabled(points > 0);
         Doctrine unused;
-        unitRules_->setText(ScenarioDocument::read_rules(*unit, unused) ? "Its own in part…" : "Same as its side…");
+        unitRules_->setText(document_->read_rules(*unit, unused) ? "Its own in part…" : "Same as its side…");
     }
     filling_ = false;
 }
@@ -641,7 +654,7 @@ void ScenarioEditor::refreshSide() {
     strategy_->suggest(plot_->viewCenter());
     strategy_->display(document_->strategy(id));
     Doctrine rules;
-    ScenarioDocument::read_rules(entry, rules);
+    document_->read_rules(entry, rules);
     rules_->display(rules, 0, false);
     filling_ = false;
 }
@@ -824,8 +837,8 @@ void ScenarioEditor::editUnitRules() {
         guarded([&] {
             auto* now = document_->unit(selected_);
             Doctrine values;
-            ScenarioDocument::read_rules(document_->side(text_of(*now, "side").toStdString()), values);
-            const uint32_t own = ScenarioDocument::read_rules(*now, values);
+            document_->read_rules(document_->side(text_of(*now, "side").toStdString()), values);
+            const uint32_t own = document_->read_rules(*now, values);
             panel->display(values, own, true);
         });
     };
@@ -836,8 +849,8 @@ void ScenarioEditor::editUnitRules() {
         edit("", [&] {
             auto& now = *document_->unit(selected_);
             for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) {
-                if ((set >> i) & 1u) ScenarioDocument::set_rule(now, static_cast<DoctrineField>(i), wanted.value[i]);
-                if ((reset >> i) & 1u) ScenarioDocument::clear_rule(now, static_cast<DoctrineField>(i));
+                if ((set >> i) & 1u) document_->set_rule(now, static_cast<DoctrineField>(i), wanted.value[i]);
+                if ((reset >> i) & 1u) document_->clear_rule(now, static_cast<DoctrineField>(i));
             }
         });
         refresh();

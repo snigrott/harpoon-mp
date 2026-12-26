@@ -36,7 +36,7 @@ CMO's word "doctrine" covers what is called rules of engagement here.
 | Briefing for each side | Yes | Yes | | **Now** |
 | How sides regard each other | Yes | | | **Now**: hostile, neutral, friendly, unknown |
 | Weather, sea, time of day | Yes | | | **Now** |
-| A task and area the computer follows | Yes | Yes | Yes | **Now**: four doctrines |
+| A task and area the computer follows | Yes | Yes | Yes | **Now**: supplied doctrines, and the player's own |
 | Weapon control, return fire, evasion, ranges, salvos | Yes | | | **Now**: had been there; presets added |
 | Exceptions for a unit | Yes | | | **Now** |
 | Check for mistakes | | Yes | | **Now** |

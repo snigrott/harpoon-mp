@@ -1,0 +1,17 @@
+{
+  "_comment": "The doctrines that come with the game (GR-038). Make your own with Doctrine/ROE > Define Doctrines; they are kept in doctrines_user.json. Settings left out have their default.",
+  "doctrines": [
+    { "key": "none", "name": "No special orders", "shape": "anywhere",
+      "summary": "For a side that just happens to be there." },
+    { "key": "defend", "name": "Defend an area", "shape": "circle", "submarine_kts": 8,
+      "summary": "For a channel or a harbor approach. Nobody is chased far beyond it." },
+    { "key": "blockade", "name": "Blockade a port", "shape": "line", "look_on_hold": true, "submarine_kts": 8,
+      "summary": "Nothing gets in or out unseen. Whether it is stopped is up to the rules of engagement." },
+    { "key": "raid", "name": "Attack shipping", "shape": "route", "look_first": "merchants", "submarine_kts": 8,
+      "summary": "For cutting the enemy's supply line. Escorts are only in the way." },
+    { "key": "transit", "name": "Reach an area", "shape": "circle", "travel_first": true, "supply_ships": true, "submarine_kts": 12,
+      "summary": "For a convoy, or a group that has to be somewhere." },
+    { "key": "observe", "name": "Observe an area", "shape": "circle", "look_first": "nearest", "look_on_hold": true, "enemy": "shadow", "keep_nm": 20, "radar": "silent", "submarine_kts": 6, "withdraw_pct": 70,
+      "summary": "For finding out who is there without starting anything. Use it with weapons on Hold." }
+  ]
+}

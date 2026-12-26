@@ -1107,16 +1107,16 @@ bool TacticalPlotWidget::onLand(const QPointF& worldNm) {
 void TacticalPlotWidget::drawAreas(QPainter& p) {
     for (const auto& area : areas_) {
         const Strategy& s = area.strategy;
-        if (s.type == StrategyType::None || !game_strategy::problem(s).empty()) continue;
+        if (!game_strategy::bounded(s) || !game_strategy::problem(s).empty()) continue;
         p.save();
         const QPointF at = worldToScreen(s.x_nm, s.y_nm), to = worldToScreen(s.to_x_nm, s.to_y_nm);
-        const double radius = (s.type == StrategyType::Blockade ? game_strategy::line_radius_nm(s) : s.radius_nm) * pixelsPerNm_;
+        const double radius = (s.style.shape == DoctrineShape::Line ? game_strategy::line_radius_nm(s) : s.radius_nm) * pixelsPerNm_;
         const double beyond = s.pursuit_nm * pixelsPerNm_;
         QColor line = area.color, fill = area.color, faint = area.color;
         line.setAlpha(190); fill.setAlpha(22); faint.setAlpha(80);
         const QPen edge(line, 1.6), limit(faint, 1.0, Qt::DashLine);
         QPointF label = at;
-        if (s.type == StrategyType::Raid) {
+        if (s.style.shape == DoctrineShape::Route) {
             const auto band = [&](double width) {
                 QPainterPath path(at);
                 path.lineTo(to);
@@ -1130,10 +1130,10 @@ void TacticalPlotWidget::drawAreas(QPainter& p) {
             p.setPen(limit); p.setBrush(Qt::NoBrush); p.drawPath(band(radius + beyond));
             p.setPen(QPen(line, 1.2, Qt::DashDotLine)); p.drawLine(at, to);
             label = (at + to) / 2.0;
-        } else if (s.type == StrategyType::Blockade) {
+        } else if (s.style.shape == DoctrineShape::Line) {
             const double middle = std::atan2(s.to_x_nm - s.x_nm, s.to_y_nm - s.y_nm) * 180.0 / Pi;
-            const int start = static_cast<int>(std::lround((90.0 - middle - game_strategy::LINE_HALF_ANGLE_DEG) * 16.0));
-            const int span = static_cast<int>(std::lround(game_strategy::LINE_HALF_ANGLE_DEG * 32.0));
+            const int start = static_cast<int>(std::lround((90.0 - middle - s.style.arc_deg) * 16.0));
+            const int span = static_cast<int>(std::lround(s.style.arc_deg * 32.0));
             p.setPen(Qt::NoPen); p.setBrush(fill); p.drawPie(QRectF(at.x() - radius, at.y() - radius, 2 * radius, 2 * radius), start, span);
             p.setBrush(Qt::NoBrush);
             p.setPen(QPen(line, 3.0)); p.drawArc(QRectF(at.x() - radius, at.y() - radius, 2 * radius, 2 * radius), start, span);

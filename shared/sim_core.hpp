@@ -748,6 +748,7 @@ public:
     uint32_t damage_rolls = 0;
     std::map<Side, Doctrine> side_doctrine; // GR-029.
     std::map<Side, Strategy> side_strategy; // GR-038.
+    game_strategy::Catalog doctrines; // Those a scenario may name.
     std::string scenario_title, scenario_description;
     std::map<Side, std::string> briefings;
     std::map<Side, std::map<Side, ContactAffiliation>> relations; // How a side regards ships it has identified.
@@ -946,7 +947,7 @@ public:
         if (order.protocol_version != NETWORK_PROTOCOL_VERSION || !game_strategy::problem(order.strategy).empty()) return false;
         if (side_strategy[side] == order.strategy) return true;
         side_strategy[side] = order.strategy;
-        log_event("DOCTRINE: [%s] %s", side_str(side), game_strategy::describe(order.strategy).c_str());
+        log_event("DOCTRINE: [%s] %s", side_str(side), order.strategy.style.name);
         return true;
     }
 
@@ -1601,6 +1602,8 @@ public:
             scenario_units::adapt_scenario(root);
             if (!root.contains("units") || !root["units"].is_array() || root["units"].empty())
                 throw std::runtime_error("scenario JSON must contain a non-empty units array");
+            doctrines = game_strategy::Catalog::load(project_root);
+            if (!doctrines.user_problem.empty()) log_event("[WARN] Own doctrines not read: %s", doctrines.user_problem.c_str());
             if (root.contains("sides") && root.at("sides").is_array())
                 for (const auto& entry : root.at("sides")) {
                     if (!entry.is_object() || !(entry.contains("doctrine") || entry.contains("rules_of_engagement") ||
@@ -1614,7 +1617,7 @@ public:
                     if (entry.contains("doctrine")) {
                         // Rules of engagement used to be kept here and still may be.
                         auto doctrine = entry.at("doctrine");
-                        side_strategy[side] = game_strategy::read(doctrine);
+                        side_strategy[side] = game_strategy::read(doctrine, doctrines);
                         game_doctrine::read(doctrine, side_doctrine[side]);
                     }
                     if (entry.contains("rules_of_engagement")) game_doctrine::read(entry.at("rules_of_engagement"), side_doctrine[side]);

@@ -16,3 +16,6 @@ CMakeFiles/
 
 # Scenarios made with the editor. build_and_run would refuse to update otherwise.
 scenarios/user/
+
+# Doctrines defined by the player.
+config/doctrines_user.json
