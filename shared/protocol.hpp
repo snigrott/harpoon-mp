@@ -67,7 +67,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 53;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 56;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -256,6 +256,10 @@ struct RouteOrders {
     EmconModeOrder radar = EmconModeOrder::Preserve;
     EmconModeOrder sonar = EmconModeOrder::Preserve;
     uint16_t hold_min = 0;    // Stays at the point this long, circling it if it has way on.
+    // GR-044. Rules of engagement that become the unit's own, and those it takes from
+    // its mission or side again. Radar and sonar have their orders above.
+    uint32_t rules_set = 0, rules_follow = 0;
+    Doctrine rules;
 };
 
 // Points a unit steers for, one after another. No points cancels the route.
@@ -480,6 +484,7 @@ struct TrackState {
     float elevation_m = 0.0f;
     float ordered_elevation_m = 0.0f;
     float vertical_rate_mps = 0.0f;
+    float water_from_m = 0.0f, water_to_m = 0.0f; // GR-046: depth of the sea here. Zero when unknown.
     float min_elevation_m = 0.0f;
     float max_elevation_m = 0.0f;
     int16_t dp;
@@ -536,6 +541,7 @@ struct SnapshotWireHeader {
     double sim_time_sec = 0;
     double map_center_lat = 0.0;
     double map_center_lon = 0.0;
+    float scenario_depth_m = 0.0f; // GR-046: set by the scenario for the whole sea. Zero: see the depth map.
     uint16_t track_count = 0;
     uint32_t total_visible_tracks = 0;
     char recent_event[128]{};

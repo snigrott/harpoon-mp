@@ -1,26 +1,21 @@
 #pragma once
+#include "game_sea_depth.hpp"
 #include "map_palette.hpp"
-#include <QPainterPath>
-#include <QRectF>
 #include <QPointF>
+#include <QRectF>
 #include <QString>
+#include <memory>
 #include <vector>
 class QPainter;
+
+// Worldwide sea depths as tints and depth lines (GR-046), from the file the server uses too.
 class BathymetryMapLayer final {
 public:
-    bool load(const QString& path, const MapPalette& palette, QString& error);
-    void draw(QPainter& painter, const QRectF& viewport, double centerLatitude,
-              double centerLongitude, const QPointF& panNm, double pixelsPerNm) const;
-    void setColorScheme(MapColorScheme scheme) { colorScheme_ = scheme; }
-    void setPalette(const MapPalette& palette) { palette_ = palette; }
-    bool isLoaded() const { return loaded_; }
-    size_t contourCount() const { return contours_.size(); }
+    bool load(const QString& path, QString& error);
+    void draw(QPainter& painter, const QRectF& viewport, double centerLatitude, double centerLongitude,
+              const QPointF& panNm, double pixelsPerNm, const std::vector<MapPalette::Band>& tints, bool lines) const;
+    bool isLoaded() const { return depths_ != nullptr; }
+    std::optional<DepthBand> at(double latitude, double longitude) const { return depths_ ? depths_->at(latitude, longitude) : std::nullopt; }
 private:
-    struct Contour { double depthMetres{0.0}; QPainterPath path; };
-    struct Area { double depthMetres{0.0}; QPainterPath path; };
-    std::vector<Contour> contours_;
-    std::vector<Area> areas_;
-    MapPalette palette_{};
-    MapColorScheme colorScheme_{MapColorScheme::DefaultMap};
-    bool loaded_{false};
+    std::shared_ptr<const SeaDepths> depths_;
 };

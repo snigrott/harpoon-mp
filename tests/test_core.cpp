@@ -4966,7 +4966,7 @@ int main() {
         sim.thermal_layer = ThermalLayer::Moderate; // 50 m.
         const auto depth_of = [&](std::vector<std::string> domains, bool submarine) {
             MunitionProfile torpedo{}; torpedo.target_domains = std::move(domains);
-            return sim.torpedo_search_depth_m(torpedo, submarine);
+            return sim.torpedo_search_depth_m(torpedo, submarine, 0.0, 0.0);
         };
         check(depth_of({"subsurface"}, false) == 60.0 && depth_of({"surface", "subsurface"}, true) == 60.0);
         check(depth_of({"surface", "subsurface"}, false) == 20.0);
@@ -6577,7 +6577,6 @@ int main() {
             check(motion::blow_speed_kts(5.0) == 15.0 && motion::blow_speed_kts(28.0) == 31.0 && motion::blow_speed_kts(33.0) == 33.0);
             Simulation sim;
             check(sim.load_scenario((std::string(HARPOON_SOURCE_DIR) + "/scenarios/default.json").c_str()));
-            for (const auto& e : sim.entities) if (e.is_submarine) check(-e.vertical_limits.min_elevation_m < 350.0); // Water is 350 m deep.
             Entity& boat = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.surfaced_max_speed_kts > 0.0; });
             std::erase_if(sim.entities, [&](const Entity& e) { return e.id != boat.id; });
             Entity& sub = sim.entities.front();
@@ -7134,6 +7133,93 @@ int main() {
                 auto& ship = sim.entities.front();
                 sim.map_center_lat = 60.5; sim.map_center_lon = 7.5; ship.x_nm = ship.y_nm = 0.0;
                 check(sim.ashore(ship));
+            }
+        }
+
+        // GR-046: sea depths. East of the origin 30 nm of deep sea, 30 nm of 36 to 200 m, then shoals.
+        {
+            const auto number = [](std::vector<char>& out, uint32_t value, int size) { for (int i = 0; i < size; ++i) out.push_back(static_cast<char>(value >> (8 * i))); };
+            std::vector<char> bytes{'H', 'M', 'P', 'D', 'E', 'P', 'T', 'H'}, data;
+            number(bytes, 1, 2); number(bytes, 5, 2);
+            for (const uint32_t edge : {10u, 36u, 200u, 2100u, 6000u}) number(bytes, edge, 2);
+            const auto put = [&](int band, int cells) { for (; cells > 0; cells -= 255) { data.push_back(static_cast<char>(band)); data.push_back(static_cast<char>(std::min(cells, 255))); } };
+            std::vector<uint32_t> offsets{0};
+            for (int piece = 0; piece < SeaDepths::HEIGHT * 12; ++piece) {
+                if (piece % 12 == 6) { put(5, 30); put(3, 30); put(1, 1740); } else put(piece % 12 == 11 ? 0 : 5, 1800);
+                offsets.push_back(static_cast<uint32_t>(data.size()));
+            }
+            for (const uint32_t offset : offsets) number(bytes, offset, 4);
+            bytes.insert(bytes.end(), data.begin(), data.end());
+            auto sea = std::make_shared<SeaDepths>();
+            std::string problem;
+            check(!sea->at(0, 0) && !sea->load("no such file", problem) && !problem.empty());
+            for (const size_t cut : {size_t{0}, size_t{11}, size_t{400}, bytes.size() - 2}) check(!sea->read({bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>(cut)}, problem));
+            { auto bad = bytes; bad[bad.size() - 2] = 9; check(!sea->read(bad, problem)); }
+            { auto bad = bytes; bad[bad.size() - 1] = 9; check(!sea->read(bad, problem)); }
+            check(!sea->loaded() && sea->read(bytes, problem) && sea->band_count() == 5);
+            check(sea->at(0.0, 0.1)->from_m == 2100.0 && sea->at(0.0, 0.6)->to_m == 200.0 && sea->at(50.0, 360.6)->to_m == 200.0);
+            check(sea->at(0.0, 160.0)->to_m == 10.0 && !sea->at(91.0, 0.0)); // Inland in the data: the shallowest.
+            check(sea->at(90.0, 180.0) && sea->at(-90.0, -180.0));
+
+            const auto dive = [&](bool unattended, double depth_m, double seconds, auto each) {
+                Simulation sim;
+                check(sim.load_scenario((std::string(HARPOON_SOURCE_DIR) + "/scenarios/default.json").c_str()));
+                const uint32_t id = std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.surfaced_max_speed_kts > 0.0; })->id;
+                std::erase_if(sim.entities, [&](const Entity& e) { return e.id != id; });
+                Entity& boat = sim.entities.front();
+                sim.map_center_lat = sim.map_center_lon = 0.0;
+                boat.x_nm = 27.0; boat.y_nm = 0.0; boat.heading_deg = 90.0; boat.ordered_heading_deg = 90.0; boat.route.clear();
+                boat.speed_kts = 12.0; boat.ordered_speed_kts = 12.0; boat.small_boat = false;
+                boat.vertical = {}; boat.vertical.domain = OperatingDomain::Submerged; boat.vertical.depth_m = depth_m; boat.vertical.ordered_elevation_m = -depth_m;
+                if (unattended) sim.unattended.insert(boat.side);
+                sim.use_sea_depths(sea);
+                for (double t = 0.0; t < seconds; t += 0.5) { sim.tick(0.5); each(sim, sim.entities.front(), t); }
+            };
+            const auto told = [](const Simulation& sim, const char* text) {
+                return std::any_of(sim.event_log.begin(), sim.event_log.end(), [&](const std::string& line) { return line.find(text) != std::string::npos; }); };
+            // It rises for the shelf, stays off the bottom, and goes down again beyond it.
+            bool rose = false;
+            dive(false, 200.0, 4000.0, [&](Simulation& sim, Entity& boat, double t) {
+                if (boat.x_nm > 30.0) check(boat.vertical.depth_m <= 36.0);
+                if (boat.x_nm > 30.0 && boat.x_nm < 32.0 && t < 2000.0) { rose = true; boat.heading_deg = 270.0; boat.ordered_heading_deg = 270.0; }
+                if (t == 3999.0) check(told(sim, "shoal water") && boat.x_nm < 28.0 && std::abs(boat.vertical.depth_m - 200.0) < 1.0);
+            });
+            check(rose);
+            // With nobody at the helm it turns away from water it cannot stay down in.
+            dive(true, 20.0, 12000.0, [&](Simulation&, Entity& boat, double) { check(boat.x_nm < 60.0 && boat.submerged()); });
+            // Ordered on, it is told and surfaces.
+            dive(false, 20.0, 11000.0, [&](Simulation& sim, Entity& boat, double t) {
+                if (t == 10999.0) check(boat.x_nm > 60.0 && !boat.submerged() && told(sim, "shoal water ahead") && told(sim, "surfacing"));
+            });
+
+            Simulation sim;
+            sim.map_center_lat = sim.map_center_lon = 0.0;
+            sim.use_sea_depths(sea);
+            const auto between = [&](double x1, double x2) { auto sonar = sim.sonar_conditions; sim.set_water_between(sonar, x1, 0.0, x2, 0.0); return sonar; };
+            check(!between(2.0, 20.0).shallow() && between(2.0, 20.0).long_path_depth_m() == 4050.0);
+            check(between(2.0, 40.0).shallow() && between(40.0, 2.0).shallow() && between(2.0, 40.0).long_path_depth_m() < 200.0);
+            check(game_sonar::zones_possible(between(2.0, 20.0), AcousticBand::LF, 4) && !game_sonar::zones_possible(between(2.0, 40.0), AcousticBand::LF, 4));
+            // Deep at both ends, shoals between them.
+            check(!between(-5.0, 1801.0).shallow() && between(-5.0, 1801.0).long_path_depth_m() < 2000.0);
+            sim.sonar_conditions.water_depth_m = 350.0; // A scenario's own depth counts everywhere.
+            check(sim.water_depth_m(70.0, 0.0) == 350.0 && between(2.0, 70.0).water_depth_m == 350.0 && between(2.0, 70.0).path_depth_m < 0.0);
+            check(sim.build_snapshot(Side::Blue).scenario_depth_m == 350.0f);
+
+            // The shipped map. Every scenario's submarines start in the water they need.
+            auto world = std::make_shared<SeaDepths>();
+            check(world->load(std::filesystem::path(HARPOON_SOURCE_DIR) / SeaDepths::MAP_FILE, problem));
+            const auto within = [&](double lat, double lon, double metres) { const auto band = world->at(lat, lon); return band && band->from_m < metres && metres <= band->to_m; };
+            check(within(61.28, 2.5, 306.0) && within(61.0, 0.0, 148.0) && within(66.0, 5.0, 958.0) && within(20.0, 135.0, 5760.0) && within(18.0, 115.0, 3728.0));
+            check(world->at(11.37, 142.59)->to_m == 11000.0); // Challenger Deep.
+            for (const auto& file : std::filesystem::directory_iterator(std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios")) {
+                if (file.path().extension() != ".json") continue;
+                Simulation game;
+                check(game.load_scenario(file.path().string().c_str()));
+                game.use_sea_depths(world);
+                for (const auto& e : game.entities) if (e.is_submarine) {
+                    check(-e.vertical_limits.min_elevation_m > 20.0);
+                    if (told(game, "the sea is no deeper there")) std::printf("%s: %s starts higher\n", file.path().stem().string().c_str(), e.name);
+                }
             }
         }
 

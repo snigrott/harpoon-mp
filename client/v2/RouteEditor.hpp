@@ -9,11 +9,62 @@
 #include <QDoubleSpinBox>
 #include <QFormLayout>
 #include <QLabel>
+#include <QGridLayout>
 #include <QMenu>
+#include <QPushButton>
+#include <QScrollArea>
+#include <QVBoxLayout>
 #include <QSpinBox>
+#include <array>
 #include <functional>
+#include <string>
 
 namespace route_editor {
+
+// Every rule of engagement (GR-029) that a point can change.
+inline void askRules(QWidget* parent, int number, RouteOrders& orders) {
+    QDialog dialog(parent);
+    dialog.setWindowTitle(QString("Waypoint %1 — Rules of Engagement").arg(number));
+    dialog.resize(460, 600);
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* about = new QLabel("From this waypoint on, above what its mission and side say. Follow goes back to them.", &dialog);
+    about->setWordWrap(true);
+    layout->addWidget(about);
+    auto* page = new QWidget;
+    auto* grid = new QGridLayout(page);
+    std::array<QComboBox*, DOCTRINE_FIELDS> boxes{};
+    std::string group;
+    int row = 0;
+    for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) {
+        if (!(game_route::RULE_FIELDS & (1u << i))) continue;
+        const auto& field = game_doctrine::fields()[i];
+        if (group != field.group) { group = field.group; grid->addWidget(new QLabel(QString("<b>%1</b>").arg(field.group), page), row++, 0, 1, 2); }
+        auto* box = boxes[i] = new QComboBox(page);
+        box->addItem("Unchanged", -1);
+        for (int v = field.min; v <= field.max; v += field.step)
+            box->addItem(QString::fromStdString(game_doctrine::text(static_cast<DoctrineField>(i), static_cast<uint8_t>(v))), v);
+        box->addItem("Follow its mission or side", -2);
+        box->setCurrentIndex(box->findData(orders.rules_follow & (1u << i) ? -2 : orders.rules_set & (1u << i) ? int(orders.rules.value[i]) : -1));
+        grid->addWidget(new QLabel(field.label, page), row, 0);
+        grid->addWidget(box, row++, 1);
+    }
+    auto* scroll = new QScrollArea(&dialog);
+    scroll->setWidgetResizable(true);
+    scroll->setWidget(page);
+    layout->addWidget(scroll);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    if (dialog.exec() != QDialog::Accepted) return;
+    orders.rules_set = orders.rules_follow = 0;
+    orders.rules = Doctrine{};
+    for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) {
+        const int value = boxes[i] ? boxes[i]->currentData().toInt() : -1;
+        if (value == -2) orders.rules_follow = orders.rules_follow | 1u << i;
+        if (value >= 0) { orders.rules_set = orders.rules_set | 1u << i; orders.rules.value[i] = static_cast<uint8_t>(value); }
+    }
+}
 
 // Asks what the unit is to do at a point. False when nothing was changed.
 inline bool askOrders(QWidget* parent, const TrackState& unit, int number, RouteOrders& orders) {
@@ -59,6 +110,35 @@ inline bool askOrders(QWidget* parent, const TrackState& unit, int number, Route
     auto* radar = mode("Radar", orders.radar, SensorFamily::Radar);
     auto* sonar = mode("Active sonar", orders.sonar, SensorFamily::Sonar);
 
+    // Weapon control for every kind of target at once; the button has each on its own.
+    RouteOrders rules = orders;
+    auto* weapons = new QComboBox(&dialog);
+    weapons->addItems({"Unchanged", "Hold", "Tight", "Free", "Follow its mission or side", "Different for each target"});
+    weapons->setToolTip("Whom automatic weapons may fire at from here on. Tight: known enemies only. Free: anyone not marked friendly or neutral.");
+    auto* more = new QPushButton(&dialog);
+    const auto showRules = [&] {
+        const size_t air = static_cast<size_t>(DoctrineField::WeaponsAir);
+        const uint32_t given = (rules.rules_set | rules.rules_follow) & game_route::WEAPON_CONTROL;
+        const bool alike = rules.rules.value[air] == rules.rules.value[air + 1] && rules.rules.value[air] == rules.rules.value[air + 2];
+        weapons->setCurrentIndex(!given ? 0 : (rules.rules_follow & game_route::WEAPON_CONTROL) == game_route::WEAPON_CONTROL ? 4
+            : (rules.rules_set & game_route::WEAPON_CONTROL) == game_route::WEAPON_CONTROL && alike ? 1 + rules.rules.value[air] : 5);
+        int count = 0;
+        for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) count += ((rules.rules_set | rules.rules_follow) >> i) & 1u;
+        more->setText(count ? QString("All Rules (%1 changed)…").arg(count) : QString("All Rules…"));
+    };
+    showRules();
+    QObject::connect(weapons, qOverload<int>(&QComboBox::activated), &dialog, [&](int index) {
+        if (index == 5) { askRules(&dialog, number, rules); return showRules(); }
+        rules.rules_set = rules.rules_set & ~game_route::WEAPON_CONTROL;
+        rules.rules_follow = rules.rules_follow & ~game_route::WEAPON_CONTROL;
+        if (index == 4) rules.rules_follow = rules.rules_follow | game_route::WEAPON_CONTROL;
+        else if (index > 0) { rules.rules_set = rules.rules_set | game_route::WEAPON_CONTROL; rules.rules.set_weapon_control(static_cast<WeaponControlStatus>(index - 1)); }
+        showRules();
+    });
+    QObject::connect(more, &QPushButton::clicked, &dialog, [&] { askRules(&dialog, number, rules); showRules(); });
+    form->addRow("Weapons", weapons);
+    form->addRow("", more);
+
     auto* hold = new QSpinBox(&dialog);
     hold->setRange(0, game_route::MAX_HOLD_MIN);
     hold->setSingleStep(5);
@@ -83,6 +163,7 @@ inline bool askOrders(QWidget* parent, const TrackState& unit, int number, Route
     chosen.radar = static_cast<EmconModeOrder>(radar->currentIndex());
     chosen.sonar = static_cast<EmconModeOrder>(sonar->currentIndex());
     chosen.hold_min = static_cast<uint16_t>(hold->value());
+    chosen.rules_set = rules.rules_set; chosen.rules_follow = rules.rules_follow; chosen.rules = rules.rules;
     if (game_route::same(chosen, orders)) return false;
     orders = chosen;
     return true;
