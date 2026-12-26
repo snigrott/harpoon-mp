@@ -491,7 +491,7 @@ int main() {
         ComputerCommander c;
         auto torpedo = contact(601, 0, 4, ContactAffiliation::Unknown);
         torpedo.platform_domain = PlatformDomain::Subsurface; torpedo.heading_deg = 180; torpedo.speed_kts = 45;
-        std::snprintf(torpedo.label, sizeof(torpedo.label), "TORPEDO-001");
+        std::snprintf(torpedo.label, sizeof(torpedo.label), "Mk48 Mod 7"); torpedo.known_torpedo = 1; // Identified by name: still a torpedo.
         CHECK(std::abs(course_of(c.think(picture(10, {own_ship(1, 0, 0), torpedo})), 1) - 180.0) < 1.0);
         ComputerCommander d;
         auto hurt = own_ship(1, 0, 0); hurt.dp = 20;
@@ -502,7 +502,7 @@ int main() {
     {
         auto torpedo = contact(601, 0, 4, ContactAffiliation::Unknown);
         torpedo.platform_domain = PlatformDomain::Subsurface; torpedo.heading_deg = 180; torpedo.speed_kts = 45;
-        std::snprintf(torpedo.label, sizeof(torpedo.label), "TORPEDO-001");
+        std::snprintf(torpedo.label, sizeof(torpedo.label), "Mk48 Mod 7"); torpedo.known_torpedo = 1; // Identified by name: still a torpedo.
         auto ship = own_ship(1, 0, 0);
         ComputerCommander quiet;
         CHECK(quiet.protect(picture(10, {ship, contact(501, 0, 30, ContactAffiliation::Hostile)})).empty()); // Nothing to fear yet.
@@ -561,6 +561,9 @@ int main() {
         CHECK(evading(orders)); for (const auto& o : orders) CHECK(!o.new_course); // Goes on as long as the missile does.
         orders = c.protect(picture(40, {turned, enemy}));
         CHECK(!evading(orders) && std::abs(course_of(orders, 1) - 180.0) < 1.0); // Then away from the enemy.
+        auto warned = helicopter; warned.missile_warning = 1; warned.missile_warning_deg = 90; // Only the radar, no contact.
+        ComputerCommander w; orders = w.protect(picture(10, {warned}));
+        CHECK(evading(orders) && std::abs(std::remainder(course_of(orders, 1), 180.0)) < 1.0);
         auto far_off = missile; far_off.y_nm = 25;
         ComputerCommander d; CHECK(d.protect(picture(10, {helicopter, far_off})).empty());
         auto told = helicopter; told.doctrine[DoctrineField::Evade] = 0; told.doctrine_own = doctrine_bit(DoctrineField::Evade);

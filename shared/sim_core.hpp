@@ -209,6 +209,7 @@ struct Entity {
         return {game_visual::size_class(displacement_t), merchant_hull, controllable_pitch, base_max_speed_kts, waterjet};
     }
     double evading_missile_until_sec = -1.0; // GR-046, aircraft only.
+    double guided_on_until_sec = -1.0, guided_on_deg = 0.0;
     bool throws_off_missile(double now_sec) const { return now_sec <= evading_missile_until_sec; }
     // Nobody aboard feels a missile coming, so a drone turns away without gaining anything by it.
     bool evades_missile(double now_sec) const { return throws_off_missile(now_sec) && !unmanned.fitted; }
@@ -3601,6 +3602,11 @@ public:
                 return;
             }
             mark_director_guiding(*launcher, sam.munition.director_roles, distance(*launcher, *target));
+            // The crew notices the radar on them. A missile without one comes as a surprise.
+            if (!target->is_missile && target->vertical.domain == OperatingDomain::Air && !target->unmanned.fitted) {
+                target->guided_on_until_sec = sim_time + 1.0;
+                target->guided_on_deg = heading_to(*target, launcher->x_nm, launcher->y_nm);
+            }
         }
         const double closing = (sam.speed_kts + target->speed_kts) * dt_sec / 3600.0;
         if (distance(sam, *target) > std::max(0.1, closing)) {
@@ -5581,6 +5587,11 @@ private:
                 const std::string known_domain = friendly ? e.contact_type :
                     (persisted_contact && persisted_contact->classified
                         ? persisted_contact->contact_type : std::string{});
+                if (friendly && sim_time <= e.guided_on_until_sec) {
+                    t.missile_warning = 1;
+                    t.missile_warning_deg = static_cast<float>(e.guided_on_deg);
+                }
+                t.known_torpedo = !friendly && known_domain == "torpedo" ? 1 : 0;
                 if (known_domain == "air") t.platform_domain = PlatformDomain::Air;
                 else if (known_domain == "subsurface" || known_domain == "submarine" || known_domain == "torpedo")
                     t.platform_domain = PlatformDomain::Subsurface;

@@ -455,6 +455,9 @@ struct TrackState {
     float missile_estimated_impact_sec = -1.0f;
     TorpedoSpeed torpedo_speed = TorpedoSpeed::Automatic; // Own torpedoes with several speeds: the setting in use.
     uint8_t torpedo_has_medium = 0;
+    uint8_t missile_warning = 0; // Own aircraft: a radar guides a missile onto it, GR-046.
+    float missile_warning_deg = 0.0f; // Where that radar is.
+    uint8_t known_torpedo = 0; // A contact this side takes for a torpedo, whatever its label says.
     uint8_t on_wire = 0;
     // What it was fired at (own weapons) or the own unit it threatens (contacts).
     uint64_t weapon_target_id = 0;

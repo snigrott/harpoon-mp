@@ -21,9 +21,6 @@
 // itself more than its side and units are allowed.
 class ComputerCommander {
 public:
-    // The designator separates torpedoes from submarines, as it does for a player.
-    explicit ComputerCommander(std::string torpedo_designator = "TORPEDO") : torpedo_(std::move(torpedo_designator)) {}
-
     static constexpr double THINK_SEC = 5.0;
 
     // handed_over_only: a player commands the side and has given it some units (GR-045).
@@ -185,7 +182,6 @@ private:
     static constexpr double FOLLOW_UP_SEC = 3600.0;      // After this long on a bearing it gives up.
     static constexpr double STATION_NM = 1.5;            // Near enough to a point of the beat to turn for the next.
 
-    std::string torpedo_;
     double now_ = 0.0, next_think_sec_ = 0.0;
     bool has_scout_ = false; // Somebody on the same mission who can take a look first.
     uint8_t mission_ = 0;
@@ -241,7 +237,7 @@ private:
         return std::any_of(unit.weapons, unit.weapons + unit.weapon_count, shootable);
     }
     static float maximum_speed() { return 1000.0f; } // The server holds an order to what the unit can do.
-    bool torpedo(const TrackState& c) const { return std::string(c.label).rfind(torpedo_, 0) == 0; }
+    static bool torpedo(const TrackState& c) { return c.known_torpedo != 0; }
     // Near enough to where this side has been sent. A ship on its way somewhere
     // looks for nobody, but its aircraft look ahead.
     bool concerns(const TrackState& c) const {
@@ -508,9 +504,11 @@ private:
 
     // GR-046. Across the missile's path, which is hardest for it to follow.
     bool evade_missile(const TrackState& unit, Unit& memory) {
-        if (const TrackState* missile = missile_at_aircraft(unit)) {
+        const TrackState* missile = missile_at_aircraft(unit);
+        if (missile || unit.missile_warning) {
             memory.withdraw_until = now_ + ALERT_SEC; // Afterwards it keeps away from whoever fired.
-            const double from = missile->solution == ContactSolution::BearingOnly ? missile->bearing_deg : bearing(unit, *missile);
+            const double from = !missile ? unit.missile_warning_deg : missile->solution == ContactSolution::BearingOnly ? missile->bearing_deg : bearing(unit, *missile);
+            memory.withdraw_course = wrap(from + 180.0);
             const double right = wrap(from + 90.0), left = wrap(from - 90.0);
             if (!memory.dodging) memory.evade_course = std::abs(turn(unit.heading_deg, right)) >= std::abs(turn(unit.heading_deg, left)) ? right : left; // The harder turn.
             memory.evade_until = now_ + 2.0 * THINK_SEC;

@@ -45,8 +45,8 @@ The computer makes none.
 ## Withdrawal
 
 `withdraw_below` is the percentage of hull points left at which a ship withdraws from an
-enemy within 40 nm, in steps of 5. The default is 40; 0 is never. It applies wherever a
-ship saves itself ([GR-029](GR-029-doctrine.md), Evade).
+enemy within 40 nm, in steps of 5. The default is 40; 0 is never. It applies to ships
+and submarines, also with *Evade when attacked* off ([GR-046](GR-046-evading-and-withdrawing.md)).
 
 ## The computer
 
@@ -95,7 +95,6 @@ given. Scenarios without missions work as before. `scenarios/three_missions.json
 
 ## Limitations
 
-- Aircraft and drones in the air have the settings *Evade when attacked* and *Withdraw below* but do not act on them.
 - No groups yet. They belong between unit and mission. Escorts do not keep station.
 - No strikes on a list of targets, no patrol of an area by turns, and no times at which a
   mission starts.

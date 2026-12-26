@@ -7626,6 +7626,25 @@ int main() {
             sim.entities[0].unmanned.fitted = true; check(!sim.entities[0].evades_missile(sim.sim_time)); sim.entities[0].unmanned.fitted = false;
             for (int i = 0; i < 100; ++i) sim.tick(0.1);
             check(!sim.entities[0].throws_off_missile(sim.sim_time));
+
+            // Its crew notices the radar that guides a missile; without one it is a surprise.
+            for (const bool guided : {true, false}) for (const bool drone : {false, true}) {
+                Simulation air;
+                setup(air, 999000055, 7542, 8.0);
+                Entity& ship = air.entities[0]; Entity& target = air.entities[1];
+                target.vertical.altitude_m = 300.0; target.unmanned.fitted = drone;
+                ship.radar_active = true;
+                Entity sam{};
+                sam.id = 9100; sam.is_missile = true; sam.side = ship.side; sam.x_nm = ship.x_nm; sam.y_nm = ship.y_nm;
+                sam.speed_kts = 1600; sam.fuel_remaining_nm = 50; sam.target_id = target.id; sam.missile_launcher_id = ship.id;
+                sam.munition.kind = Munition::Sam; sam.munition.hit_probability = 0.7;
+                if (guided) sam.munition.director_roles = weapon(ship, "RIM-67").director_roles;
+                air.update_sam(sam, 0.1);
+                check(sam.alive);
+                const auto view = air.build_snapshot(target.side);
+                for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == target.id)
+                    check((view.tracks[i].missile_warning != 0) == (guided && !drone) && (!guided || drone || std::abs(view.tracks[i].missile_warning_deg - 270.0f) < 1.0f));
+            }
         }
 
         // Wake homing ignores a stopped ship. A submerged boat cannot fire a SAM.
