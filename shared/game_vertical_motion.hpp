@@ -102,7 +102,8 @@ inline void advance(GameVerticalState& state, const Limits& limits, double speed
         next = target;
         state.vertical_rate_mps = 0.0;
     }
-    next = std::clamp(next, limits.min_elevation_m, limits.max_elevation_m);
+    // Where the sea gets shallower a boat can be below its limit; it rises, and does not jump.
+    next = std::clamp(next, std::min(current, limits.min_elevation_m), limits.max_elevation_m);
     if (state.domain == OperatingDomain::Air) {
         state.altitude_m = next;
         return;

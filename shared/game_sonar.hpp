@@ -30,6 +30,7 @@ inline constexpr int PINGING_NOISE = 8;
 // and gives no convergence zones or bottom bounce.
 struct Conditions {
     double water_depth_m = 0.0;
+    double path_depth_m = -1.0; // Shallowest on the way of a long path; below zero, as water_depth_m.
     int shipping = 0; // 0 light, 1 moderate, 2 heavy.
     int rain = 0;     // 0 none to 4 torrential.
     Ice ice = Ice::None;
@@ -41,6 +42,8 @@ struct Conditions {
     bool contact_held = false; // Heard in an earlier turn and still held.
 
     bool shallow() const { return water_depth_m > 0.0 && water_depth_m <= SHALLOW_WATER_M; }
+
+    double long_path_depth_m() const { return path_depth_m >= 0.0 ? path_depth_m : water_depth_m; }
 
     static Conditions parse(const nlohmann::json& environment, const std::string& rain_name, double latitude_deg) {
         Conditions result;
@@ -148,7 +151,7 @@ inline int zone_at(double range_nm, double spacing_nm) {
     return zone >= 1 && std::abs(range_nm - zone * spacing_nm) <= 0.05 * zone * spacing_nm ? zone : 0;
 }
 inline bool zones_possible(const Conditions& water, AcousticBand band, int generation) {
-    return generation >= 3 && water.water_depth_m >= CONVERGENCE_DEPTH_M && band != AcousticBand::HF &&
+    return generation >= 3 && water.long_path_depth_m() >= CONVERGENCE_DEPTH_M && band != AcousticBand::HF &&
         (band != AcousticBand::MF || water.mediterranean);
 }
 inline int searcher_zone_modifier(double searcher_kts) {
@@ -178,8 +181,8 @@ inline double long_path_chance(int modifier_total, int zone = 1) {
 // The table is linear in depth: 4-8 nm at 2,000 m to 10-20 nm at 5,000 m.
 inline bool bottom_bounce_reaches(const Conditions& water, AcousticBand band, int generation, double range_nm) {
     return water.rocky_bottom && band == AcousticBand::LMF && generation >= 3 &&
-        water.water_depth_m >= 2000.0 && water.water_depth_m <= 5000.0 &&
-        range_nm >= water.water_depth_m / 500.0 && range_nm <= water.water_depth_m / 250.0;
+        water.long_path_depth_m() >= 2000.0 && water.long_path_depth_m() <= 5000.0 &&
+        range_nm >= water.long_path_depth_m() / 500.0 && range_nm <= water.long_path_depth_m() / 250.0;
 }
 
 // ---- Acoustic intercept receivers (5.4.5) ----

@@ -179,7 +179,9 @@ private:
     uint64_t controlledId_{0};
     QPointF panNm_{30.0, 0.0};
     double pixelsPerNm_{5.8};
-    QString depthStatus_{QStringLiteral("Depth: dataset unavailable")};
+    QString depthText();
+    QPointF depthAtNm_{1e9, 1e9}; // Where depthOnLand_ was last found out.
+    bool depthOnLand_{false};
     bool panning_{false};
     QPointF lastMousePosition_{};
     QPointF rightPressPosition_{};

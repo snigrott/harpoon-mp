@@ -565,7 +565,7 @@
         "water_depth_m": {
           "type": ["number", "null"],
           "exclusiveMinimum": 0,
-          "description": "Typical depth (GR-022). 200 m or less is shallow water; 2,100 m or more allows convergence zones."
+          "description": "One depth for the whole sea instead of the real depths (GR-046). 200 m or less is shallow water; 2,100 m or more allows convergence zones."
         },
         "shipping": { "enum": ["light", "moderate", "heavy", null] },
         "ice": { "enum": ["none", "marginal", "pack", null] },

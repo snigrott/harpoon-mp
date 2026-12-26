@@ -7,7 +7,7 @@
 
 ## Submarines (Harpoon V 3.2.1)
 
-- **Sea floor:** where the scenario gives `water_depth_m`, that also limits depth. A submarine needs 36 m of water to dive, a very small one 18 m. It keeps two fifths of that under the keel (provisional). Without `water_depth_m` only the boat's own limit applies.
+- **Sea floor:** the depth of the sea at that place ([GR-046](GR-046-sea-depths.md)) also limits depth. A submarine needs 36 m of water to dive, a very small one 18 m. It keeps two fifths of that under the keel (provisional). A scenario's `water_depth_m` replaces the real depths. Without either, only the boat's own limit applies.
 - **Surfaced speed:** `surfaced_max_speed_kts` limits a boat on the surface. The Los Angeles class has 20 knots ([Wikipedia](https://en.wikipedia.org/wiki/Los_Angeles-class_submarine)). No figure was found in our sources for the Victor III, so it has none.
 - **Emergency blow:** the boat rises as if it were 10 knots faster, up to the rate at 31 knots. It cavitates and is Loud. It works without power and cannot be stopped before the surface. It needs more than 25 m of depth; the rulebook asks for three depth zones.
 
@@ -29,5 +29,5 @@ Each owner learns that its ship collided, not with whom.
 - Ramming on purpose is in GR-039.
 - Two ships side by side count as glancing. Belt armor and reinforced bows are ignored.
 - Ships do not steer clear of each other by themselves.
-- Grounding is in GR-041. One water depth holds for the whole scenario.
+- Grounding is in GR-041.
 - Crash dives, batteries and air-independent power are in GR-037.

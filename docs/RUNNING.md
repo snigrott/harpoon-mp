@@ -37,6 +37,7 @@ The map is the main window, and most of the game can be played on it:
 | Drag open water, or right-drag | Move the map |
 | Right-click | All orders for that unit or place, including depth, sensors and rules of engagement |
 | Point at a unit | Show its details |
+| Point at the sea | Show how deep it is there, at the bottom left |
 | Wheel | Zoom |
 
 The panels stack as tabs beside the map: Units and Log above; Contact Report and Unit Status below. Drag a panel by its title, or use the pop-out button there, to make it a window of its own, on another monitor if you like. The **Panels** menu shows or hides each one; **Map Only** (F11) hides them all and brings them back, and **Stack All Panels** returns to the default. The client remembers the layout and the choices in the **Map** menu between sessions.
@@ -243,7 +244,7 @@ Times are for ships left on their starting course, as BLUE with radars off. The 
 | 0–20 min | The Seahawk flies by itself: past the tanker, then southwest to the RED ships, and passes Petrov at about 9 nm | Follow, taking it over and handing it back |
 | 1–3 min | First traces of Slava's radar and Petrov's noise | Bearing lines, passive fixes, turning radar on and what it gives away |
 | 7–8 min | The RED helicopter finds both frigates, and identifies them when it comes within about 6 nm | SAMs, once it is inside 25 nm at about 16 min |
-| 3–9 min | Petrov and Slava are located, and identified by their sound | Harpoon attacks. The seeker takes whatever ship it finds, so check where the merchants are first |
+| 3–18 min | Petrov and Slava are located, and identified by their sound; Slava last, as she starts over shallower water | Harpoon attacks. The seeker takes whatever ship it finds, so check where the merchants are first |
 | 14–17 min | Columbia hears and identifies the Victor III, 3 to 4 nm away | Torpedoes, depth and the thermal layer |
 
 With no scenario argument, the server loads `scenarios/default.json`. `scenarios/guardian.json` is a 1989 escort action with the Harpoon V data-sheet ships. `scenarios/russia_china.json` tries out the Udaloy, Sovremenny, Type 054A and Type 052D. `scenarios/kilo_patrol.json` sets a diesel submarine against two frigates. Use `--data-root=/path/to/harpoon-mp` for external scenarios that need project `database/` and `config/` resources.

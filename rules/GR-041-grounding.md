@@ -20,7 +20,7 @@ A torpedo that reaches land is lost.
 ## Differences from the rulebook
 
 - The rulebook gives a chance of grounding within 2,000 yards of shore, by size. The map is not accurate enough for that, so only the coastline itself counts. Size has no effect, so neither does the rule that a surfaced submarine counts one class larger in shoal water (3.2).
-- There is no water depth near the shore, and there are no harbours or channels.
+- Depths near the shore ([GR-046](GR-046-sea-depths.md)) are too coarse for surface ships to run aground on, and there are no harbours or channels.
 
 ## Limitations
 

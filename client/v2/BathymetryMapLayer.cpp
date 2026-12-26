@@ -1,148 +1,115 @@
 #include "BathymetryMapLayer.hpp"
 #include <QColor>
-#include <QFile>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
+#include <QImage>
 #include <QLineF>
 #include <QPainter>
-#include <QPen>
-#include <QFont>
 #include <algorithm>
-#include <array>
 #include <cmath>
-#include <utility>
+#include <map>
 
-bool BathymetryMapLayer::load(const QString& path, const MapPalette& palette, QString& error) {
-    QFile file(path);
-    if (!file.open(QIODevice::ReadOnly)) { error = QStringLiteral("cannot open %1: %2").arg(path, file.errorString()); return false; }
-    QJsonParseError parseError{};
-    const auto document = QJsonDocument::fromJson(file.readAll(), &parseError);
-    if (parseError.error != QJsonParseError::NoError || !document.isObject()) {
-        error = QStringLiteral("%1: invalid GeoJSON: %2").arg(path, parseError.errorString()); return false;
-    }
+namespace {
+constexpr double LinesFromPixelsPerNm = 1.5; // Below this the lines would run together.
+}
 
-    std::vector<Contour> parsedContours;
-    std::vector<Area> parsedAreas;
-    const auto features=document.object().value(QStringLiteral("features")).toArray();
-    for (const auto& value : features) {
-        const auto feature=value.toObject();
-        const double depth=feature.value(QStringLiteral("properties")).toObject()
-                               .value(QStringLiteral("depth_m")).toDouble(-1);
-        // Retain all source depth bands for cartographic context, including
-        // deep-ocean shading beyond the operating depths of game units.
-        if (!std::isfinite(depth) || depth <= 0.0) continue;
-        const auto geometry=feature.value(QStringLiteral("geometry")).toObject();
-        const auto coordinates=geometry.value(QStringLiteral("coordinates")).toArray();
-        const auto type=geometry.value(QStringLiteral("type")).toString();
-
-        QPainterPath areaPath;
-        areaPath.setFillRule(Qt::OddEvenFill);
-        auto appendLine = [&](const QJsonArray& line) {
-            if (line.size() < 2) return;
-            QPainterPath linePath;
-            bool first=true;
-            QPointF firstPoint, lastPoint;
-            for (const auto& value : line) {
-                const auto xy=value.toArray();
-                if (xy.size()<2 || !xy[0].isDouble() || !xy[1].isDouble()) return;
-                const double lon=xy[0].toDouble(), lat=xy[1].toDouble();
-                if (!std::isfinite(lon) || !std::isfinite(lat) || lat < -90 || lat > 90) return;
-                const QPointF point(lon,lat);
-                if(first){linePath.moveTo(point);firstPoint=point;first=false;}
-                else linePath.lineTo(point);
-                lastPoint=point;
-            }
-            if(first) return;
-            parsedContours.push_back({depth,linePath});
-            // Source rings are closed boundaries of nested Natural Earth
-            // polygons. Odd-even filling retains holes within each feature.
-            if (QLineF(firstPoint,lastPoint).length() < 1.0e-8) {
-                linePath.closeSubpath();
-                areaPath.addPath(linePath);
-            }
-        };
-
-        if(type==QStringLiteral("LineString")) appendLine(coordinates);
-        else if(type==QStringLiteral("MultiLineString"))
-            for(const auto& line:coordinates) appendLine(line.toArray());
-
-        if (!areaPath.isEmpty()) parsedAreas.push_back({depth,std::move(areaPath)});
-    }
-    if(parsedContours.empty()){error=QStringLiteral("%1: GeoJSON contains no usable depth contours").arg(path);return false;}
-    if(parsedAreas.empty()){error=QStringLiteral("%1: GeoJSON contains no closed bathymetry polygon rings").arg(path);return false;}
-    std::stable_sort(parsedAreas.begin(),parsedAreas.end(),
-                     [](const Area& a,const Area& b){return a.depthMetres<b.depthMetres;});
-    contours_=std::move(parsedContours);
-    areas_=std::move(parsedAreas);
-    palette_=palette;
-    loaded_=true;
-    error.clear();
+bool BathymetryMapLayer::load(const QString& path, QString& error) {
+    // Every map of this program shows the same sea.
+    static std::map<QString, std::weak_ptr<const SeaDepths>> shared;
+    depths_ = shared[path].lock();
+    if (depths_) return true;
+    auto depths = std::make_shared<SeaDepths>();
+    std::string problem;
+    if (!depths->load(std::filesystem::path(path.toStdU16String()), problem)) { error = QString::fromStdString(problem); return false; }
+    depths_ = std::move(depths);
+    shared[path] = depths_;
     return true;
 }
 
-void BathymetryMapLayer::draw(QPainter& painter,const QRectF& viewport,double centerLatitude,
-                              double centerLongitude,const QPointF& panNm,double pixelsPerNm) const {
-    if(!loaded_ || !std::isfinite(pixelsPerNm) || pixelsPerNm<=0) return;
-    const double lonScale=60.0*std::cos(centerLatitude*3.14159265358979323846/180.0);
-    if(std::abs(lonScale)<1.0e-6) return;
-    const QPointF center=viewport.center();
+void BathymetryMapLayer::draw(QPainter& painter, const QRectF& viewport, double centerLatitude, double centerLongitude,
+                              const QPointF& panNm, double pixelsPerNm, const std::vector<MapPalette::Band>& tints, bool lines) const {
+    const double lonNm = 60.0 * std::cos(centerLatitude * 3.14159265358979323846 / 180.0);
+    if (!isLoaded() || tints.empty() || !std::isfinite(pixelsPerNm) || pixelsPerNm <= 0.0 || lonNm < 1.0e-6) return;
+    // Zoomed out, only every step-th cell is looked at.
+    const int step = std::clamp(static_cast<int>(1.0 / pixelsPerNm), 1, 30);
+    const double perDegree = static_cast<double>(SeaDepths::PER_DEGREE) / step;
+    const int width = SeaDepths::WIDTH / step, height = SeaDepths::HEIGHT / step;
+    const double halfX = viewport.width() / (2.0 * pixelsPerNm), halfY = viewport.height() / (2.0 * pixelsPerNm);
+    const auto column = [&](double xNm) { return (centerLongitude + xNm / lonNm + 180.0) * perDegree; };
+    const auto row = [&](double yNm) { return (90.0 - centerLatitude - yNm / 60.0) * perDegree; };
+    const double middle = column(0.0);
+    const int left = static_cast<int>(std::floor(std::max(column(panNm.x() - halfX), middle - width / 2))) - 1;
+    const int right = static_cast<int>(std::ceil(std::min(column(panNm.x() + halfX), middle + width / 2))) + 1;
+    const int top = std::max(0, static_cast<int>(std::floor(row(panNm.y() + halfY))) - 1);
+    const int bottom = std::min(height, static_cast<int>(std::ceil(row(panNm.y() - halfY))) + 1);
+    if (left >= right || top >= bottom) return;
+
+    // Each cell gets the number of its tint.
+    std::vector<uint8_t> tint_of(depths_->band_count() + 1, 0);
+    for (size_t band = 1; band < tint_of.size(); ++band)
+        for (size_t i = 0; i < tints.size(); ++i)
+            if (depths_->band(static_cast<int>(band)).from_m >= tints[i].from_m) tint_of[band] = static_cast<uint8_t>(i);
+    QImage view(right - left, bottom - top, QImage::Format_Indexed8);
+    if (view.isNull()) return;
+    QList<QRgb> colors(256, QColor(QString::fromStdString(tints.back().color)).rgb());
+    for (size_t i = 0; i < tints.size() && i < 256; ++i) colors[static_cast<qsizetype>(i)] = QColor(QString::fromStdString(tints[i].color)).rgb();
+    view.setColorTable(colors);
+    std::vector<uint8_t> cells;
+    for (int y = top; y < bottom; ++y) {
+        depths_->row(y * step + step / 2, cells);
+        uchar* out = view.scanLine(y - top);
+        for (int x = left; x < right; ++x)
+            *out++ = tint_of[cells[static_cast<size_t>((((x % width) + width) % width) * step + step / 2)]];
+    }
+    const auto screen = [&](double cellX, double cellY) {
+        const double xNm = (cellX / perDegree - 180.0 - centerLongitude) * lonNm;
+        const double yNm = (90.0 - cellY / perDegree - centerLatitude) * 60.0;
+        return QPointF(viewport.center().x() + (xNm - panNm.x()) * pixelsPerNm, viewport.center().y() - (yNm - panNm.y()) * pixelsPerNm);
+    };
     painter.save();
-    painter.setClipRect(viewport,Qt::IntersectClip);
-    const double leftNm=panNm.x()-viewport.width()/(2.0*pixelsPerNm);
-    const double rightNm=panNm.x()+viewport.width()/(2.0*pixelsPerNm);
-    const double bottomNm=panNm.y()-viewport.height()/(2.0*pixelsPerNm);
-    const double topNm=panNm.y()+viewport.height()/(2.0*pixelsPerNm);
-    const double west=centerLongitude+leftNm/lonScale, east=centerLongitude+rightNm/lonScale;
-    const double south=centerLatitude+bottomNm/60.0, north=centerLatitude+topNm/60.0;
-    const QRectF visible(QPointF(std::min(west,east),std::min(south,north)),
-                         QPointF(std::max(west,east),std::max(south,north)));
-    painter.translate(center.x()-panNm.x()*pixelsPerNm,center.y()+panNm.y()*pixelsPerNm);
-    painter.scale(lonScale*pixelsPerNm,-60.0*pixelsPerNm);
-    painter.translate(-centerLongitude,-centerLatitude);
+    painter.setClipRect(viewport, Qt::IntersectClip);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform, true);
+    painter.drawImage(QRectF(screen(left, top), screen(right, bottom)), view.convertToFormat(QImage::Format_ARGB32_Premultiplied));
 
-    // The bathymetric map background represents the 0 m layer (shallow
-    // water). Natural Earth 200, 1,000, 2,000 and 3,000 m polygons overlay
-    // it from shallow to deep; deeper palette bands remain available to
-    // future higher-resolution source data.
-    painter.setPen(Qt::NoPen);
-    for(const auto& area:areas_){
-        if(!area.path.boundingRect().intersects(visible)) continue;
-        painter.setBrush(QColor(QString::fromStdString(palette_.depth_color(area.depthMetres, colorScheme_))));
-        painter.drawPath(area.path);
-    }
-
-    constexpr std::array<double,4> levels{200,1000,2000,3000};
-    std::array<bool,4> labelled{};
-    std::vector<std::pair<QPointF,QString>> labels;
-    for(const auto& contour:contours_){
-        if(!contour.path.boundingRect().intersects(visible)) continue;
-        const QColor color(QString::fromStdString(palette_.depth_color(contour.depthMetres, colorScheme_)));
-        QPen pen(color);
-        pen.setWidthF(contour.depthMetres==200?1.0:0.8);
-        pen.setCosmetic(true);
-        painter.setPen(pen);
-        painter.setBrush(Qt::NoBrush);
-        painter.drawPath(contour.path);
-        for(size_t i=0;i<levels.size();++i){
-            if(labelled[i] || std::abs(contour.depthMetres-levels[i])>0.1 || contour.path.length()<0.12) continue;
-            const QPointF labelScreen=painter.transform().map(contour.path.pointAtPercent(0.5));
-            if(viewport.adjusted(8,8,-8,-8).contains(labelScreen)){
-                labels.emplace_back(labelScreen,QString("%1 m").arg(static_cast<int>(levels[i])));
-                labelled[i]=true;
+    if (lines && pixelsPerNm >= LinesFromPixelsPerNm) {
+        // Marching squares between cell centers, one depth step at a time.
+        QList<QPointF> labels;
+        for (size_t level = 1; level < tints.size(); ++level) {
+            QList<QLineF> segments;
+            QPointF label;
+            double nearest = 1.0e9;
+            for (int y = 0; y + 1 < view.height(); ++y) {
+                const uchar* upper = view.constScanLine(y);
+                const uchar* lower = view.constScanLine(y + 1);
+                for (int x = 0; x + 1 < view.width(); ++x) {
+                    const bool a = upper[x] >= level, b = upper[x + 1] >= level, c = lower[x + 1] >= level, d = lower[x] >= level;
+                    if (a == b && b == c && c == d) continue;
+                    QPointF crossing[4];
+                    int count = 0;
+                    const double cx = left + x + 0.5, cy = top + y + 0.5;
+                    if (a != b) crossing[count++] = screen(cx + 0.5, cy);
+                    if (b != c) crossing[count++] = screen(cx + 1.0, cy + 0.5);
+                    if (c != d) crossing[count++] = screen(cx + 0.5, cy + 1.0);
+                    if (d != a) crossing[count++] = screen(cx, cy + 0.5);
+                    segments.append(QLineF(crossing[0], crossing[1]));
+                    if (count == 4) segments.append(QLineF(crossing[2], crossing[3]));
+                    const double off = QLineF(crossing[0], viewport.center()).length();
+                    if (off < nearest) { nearest = off; label = crossing[0]; }
+                }
             }
-            break;
+            if (segments.isEmpty()) continue;
+            const QColor tint(QString::fromStdString(tints[level].color));
+            painter.setPen(QPen(tint.lightness() < 128 ? tint.lighter(135) : tint.darker(120), 0.8));
+            painter.drawLines(segments);
+            if (std::any_of(labels.begin(), labels.end(), [&](const QPointF& other) { return std::abs(other.x() - label.x()) < 50 && std::abs(other.y() - label.y()) < 14; })) continue;
+            labels.append(label);
+            QFont font = painter.font();
+            font.setPointSizeF(8.0);
+            painter.setFont(font);
+            const QString text = QStringLiteral("%1 m").arg(tints[level].from_m, 0, 'f', 0);
+            painter.setPen(QColor(5, 25, 45, 200));
+            painter.drawText(label + QPointF(1, 1), text);
+            painter.setPen(QColor(210, 235, 245, 220));
+            painter.drawText(label, text);
         }
-    }
-    painter.resetTransform();
-    QFont labelFont=painter.font();
-    labelFont.setPointSizeF(8.0);
-    painter.setFont(labelFont);
-    for(const auto& [point,text]:labels){
-        painter.setPen(QPen(QColor(5,25,45,220),3.0));
-        painter.drawText(point+QPointF(1,1),text);
-        painter.setPen(QPen(QColor(210,235,245,230),1.0));
-        painter.drawText(point,text);
     }
     painter.restore();
 }
