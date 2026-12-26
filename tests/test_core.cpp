@@ -6163,6 +6163,62 @@ int main() {
             ship.estimated_y_nm = -1.0; check(std::isinf(game_auto_classification::distance_to_launch_nm(missile, ship)));
             ship.estimated_y_nm = -2.5; check(game_auto_classification::distance_to_launch_nm(missile, ship) < 0.01);
         }
+        { // Time to impact, and which unit a weapon contact threatens.
+            using game_missile_guidance::intercept_seconds;
+            check(std::abs(intercept_seconds(10.0, 0.0, 0.0, 0.0, 600.0) - 60.0) < 1e-6);
+            check(std::abs(intercept_seconds(10.0, 0.0, 270.0, 600.0, 600.0) - 30.0) < 1e-6); // Head on.
+            check(std::abs(intercept_seconds(10.0, 0.0, 90.0, 300.0, 600.0) - 120.0) < 1e-6); // Chasing.
+            check(intercept_seconds(10.0, 0.0, 90.0, 600.0, 600.0) < 0.0 && intercept_seconds(10.0, 0.0, 90.0, 0.0, 0.0) < 0.0);
+
+            Simulation sim;
+            setup(sim, 1769, 593, 60.0);
+            Entity& perry = sim.entities[0];
+            perry.speed_kts = 0.0;
+            Entity shot{}; shot.id = 900; shot.is_missile = true; shot.alive = true; shot.side = sim.entities[1].side;
+            shot.x_nm = perry.x_nm; shot.y_nm = perry.y_nm + 40.0; shot.speed_kts = 600.0; shot.fired_at_id = sim.entities[1].id;
+            sim.entities.push_back(shot);
+            const Side side = sim.entities[0].side;
+            const uint32_t own = sim.entities[0].id;
+            track(sim, side, shot, FireControlQuality::Positional);
+            auto& c = (side == Side::Blue ? sim.blue_contacts : sim.red_contacts)[900];
+            c.contact_type = "hostile_anti_ship_missile"; c.classified = true; c.motion_known = true;
+            c.estimated_speed_kts = 600.0; c.estimated_heading_deg = 180.0; c.velocity_x = 0.0; c.velocity_y = -600.0 / 3600.0;
+            const auto seen = [&] {
+                const auto picture = sim.build_snapshot(side);
+                for (size_t i = 0; i < picture.track_count; ++i) if (picture.tracks[i].id == c.public_handle) return TrackState(picture.tracks[i]);
+                check(false); return TrackState{};
+            };
+            auto t = seen();
+            check(t.inbound == InboundThreat::Inbound && t.weapon_target_id == own && std::abs(t.missile_estimated_impact_sec - 240.0f) < 0.1f);
+            // From the track, not the truth: the real missile is elsewhere.
+            sim.entities.back().y_nm += 20.0;
+            check(std::abs(seen().missile_estimated_impact_sec - 240.0f) < 0.1f);
+            c.contact_type = "unknown_missile"; // Not yet judged, or passing by.
+            check(seen().inbound == InboundThreat::None);
+            c.estimated_y_nm = sim.entities[0].y_nm + 10.0; c.velocity_x = 600.0 / 3600.0; c.velocity_y = 0.0;
+            t = seen();
+            check(t.inbound == InboundThreat::InWeaponRange && t.weapon_target_id == own && t.missile_estimated_impact_sec < 0.0f);
+            for (auto& item : sim.entities[0].weapon_inventory) if (item.surface_to_air) item.quantity = 0;
+            check(seen().inbound == InboundThreat::None);
+            // Only a bearing: whoever hears the steady seeker is the target, time unknown.
+            c.contact_type = "hostile_anti_ship_missile"; c.kind = ContactKind::EsmLob; c.motion_known = false;
+            c.automatic.seeker_observer = own;
+            t = seen();
+            check(t.inbound == InboundThreat::Inbound && t.weapon_target_id == own && t.missile_estimated_impact_sec < 0.0f);
+            // A ship is never an inbound weapon.
+            c.contact_type = "surface"; check(seen().inbound == InboundThreat::None);
+            // Its owner sees what it was fired at only while that is a contact.
+            const Side firing = sim.entities[1].side;
+            sim.entities.back().fired_at_id = own;
+            const auto aimed = [&] {
+                const auto picture = sim.build_snapshot(firing);
+                for (size_t i = 0; i < picture.track_count; ++i) if (picture.tracks[i].id == 900) return uint64_t{picture.tracks[i].weapon_target_id};
+                check(false); return uint64_t{0};
+            };
+            check(aimed() == 0);
+            track(sim, firing, sim.entities[0], FireControlQuality::Positional);
+            check(aimed() == 0x100000000ULL + own);
+        }
         { // GR-029: sides, units, orders and scenarios.
             auto scenario = base;
             scenario["units"][0]["ship_id"] = 1769; scenario["units"][1]["ship_id"] = 130;
