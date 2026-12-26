@@ -22,7 +22,9 @@
 #include <QPlainTextEdit>
 #include <QDoubleSpinBox>
 #include <QScrollArea>
+#include <QAbstractItemView>
 #include <QComboBox>
+#include <QGridLayout>
 #include <QStandardItemModel>
 #include <QCheckBox>
 #include <QTableWidget>
@@ -202,27 +204,38 @@ void MainWindow::buildInterface() {
     refreshElevation(nullptr);
     emcon_->setToolTip("Ship-level EMCON for fitted radars and active-capable sonars. Mixed is a derived status, not an order.");
     auto* doctrineGroup = new QWidget(panel);
-    auto* doctrineForm = new QFormLayout(doctrineGroup);
-    defensePosture_ = new QComboBox(doctrineGroup);
-    defensePosture_->addItems({"Hold", "Defensive", "Free"});
-    weaponControl_ = new QComboBox(doctrineGroup);
-    weaponControl_->addItems({"Hold", "Tight", "Free"});
-    salvoSize_ = new QDoubleSpinBox(doctrineGroup); salvoSize_->setRange(1, 4); salvoSize_->setDecimals(0);
-    maxRange_ = new QDoubleSpinBox(doctrineGroup); maxRange_->setRange(25, 100); maxRange_->setSuffix(" %");
-    chaffReserve_ = new QDoubleSpinBox(doctrineGroup); chaffReserve_->setRange(0, 5); chaffReserve_->setDecimals(0);
-    missileReserve_ = new QDoubleSpinBox(doctrineGroup); missileReserve_->setRange(0, 3); missileReserve_->setDecimals(0);
-    autoChaff_ = new QCheckBox("Automatic chaff", doctrineGroup);
-    autoCiws_ = new QCheckBox("Automatic point defense", doctrineGroup);
-    autoGuns_ = new QCheckBox("Automatic guns", doctrineGroup);
-    doctrineForm->addRow("Self-defense", defensePosture_);
-    doctrineForm->addRow("Weapon control", weaponControl_);
-    doctrineForm->addRow("Missile salvo", salvoSize_);
-    doctrineForm->addRow("Max release range", maxRange_);
-    doctrineForm->addRow("Chaff reserve", chaffReserve_);
-    doctrineForm->addRow("Missile reserve", missileReserve_);
-    doctrineForm->addRow("", autoChaff_);
-    doctrineForm->addRow("", autoCiws_);
-    doctrineForm->addRow("", autoGuns_);
+    auto* doctrineForm = new QGridLayout(doctrineGroup);
+    doctrineScope_ = new QComboBox(doctrineGroup);
+    doctrineScope_->addItems({"This unit", "Whole side"});
+    doctrineForm->addWidget(new QLabel("Applies to", doctrineGroup), 0, 0);
+    doctrineForm->addWidget(doctrineScope_, 0, 1);
+    int doctrineRow = 1;
+    const char* doctrineHeading = "";
+    for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) {
+        const auto& field = game_doctrine::fields()[i];
+        if (std::string(field.group) != doctrineHeading) {
+            doctrineHeading = field.group;
+            auto* heading = new QLabel(QString("<b>%1</b>").arg(field.group), doctrineGroup);
+            doctrineForm->addWidget(heading, doctrineRow++, 0, 1, 3);
+        }
+        auto* value = doctrineValue_[i] = new QComboBox(doctrineGroup);
+        for (int v = field.min; v <= field.max; v += field.step)
+            value->addItem(QString::fromStdString(game_doctrine::text(static_cast<DoctrineField>(i), static_cast<uint8_t>(v))), v);
+        auto* own = doctrineOwn_[i] = new QCheckBox("Own", doctrineGroup);
+        own->setToolTip("On: this unit keeps its own setting. Off: it follows the side.");
+        doctrineForm->addWidget(new QLabel(field.label, doctrineGroup), doctrineRow, 0);
+        doctrineForm->addWidget(value, doctrineRow, 1);
+        doctrineForm->addWidget(own, doctrineRow++, 2);
+        connect(value, qOverload<int>(&QComboBox::currentIndexChanged), this, [this, i](int) { sendDoctrine(1u << i, 0); });
+        connect(own, &QCheckBox::toggled, this, [this, i](bool on) { sendDoctrine(on ? 1u << i : 0, on ? 0 : 1u << i); });
+    }
+    doctrineReset_ = new QPushButton("Follow the Side in Everything", doctrineGroup);
+    doctrineForm->addWidget(doctrineReset_, doctrineRow, 0, 1, 3);
+    connect(doctrineReset_, &QPushButton::clicked, this, [this] { sendDoctrine(0, (1u << DOCTRINE_FIELDS) - 1); });
+    connect(doctrineScope_, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int) {
+        doctrineEdited_.invalidate();
+        refreshDoctrine(controlledId_ ? findTrack(controlledId_) : nullptr);
+    });
 
     // Scroll in a short window instead of forcing the whole column taller.
     const auto scrolling = [](QWidget* content, QDockWidget* dock) {
@@ -696,7 +709,7 @@ void MainWindow::buildInterface() {
 
     // Send a typed value once it is complete (Enter, Tab or leaving the field).
     // Otherwise typing 270 would order 2, then 27, then 270.
-    for (QDoubleSpinBox* field : {heading_, speed_, salvoSize_, maxRange_, chaffReserve_, missileReserve_})
+    for (QDoubleSpinBox* field : {heading_, speed_})
         field->setKeyboardTracking(false);
 
     // Real-time control: every completed adjustment immediately sends the current
@@ -724,24 +737,6 @@ void MainWindow::buildInterface() {
                 if (syncedOrders_ && connected_ && i >= 0 && i <= 2)
                     sendCommand(0, 0, 0, emcon_order_for_mode(static_cast<EmconMode>(i)));
             });
-    connect(defensePosture_, qOverload<int>(&QComboBox::currentIndexChanged), this,
-            [this](int) { if (syncedOrders_) sendCommand(); });
-    connect(weaponControl_, qOverload<int>(&QComboBox::currentIndexChanged), this,
-            [this](int) { if (syncedOrders_) sendCommand(); });
-    connect(salvoSize_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-            [this](double) { if (syncedOrders_) sendCommand(); });
-    connect(maxRange_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-            [this](double) { if (syncedOrders_) sendCommand(); });
-    connect(chaffReserve_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-            [this](double) { if (syncedOrders_) sendCommand(); });
-    connect(missileReserve_, qOverload<double>(&QDoubleSpinBox::valueChanged), this,
-            [this](double) { if (syncedOrders_) sendCommand(); });
-    connect(autoChaff_, &QCheckBox::toggled, this,
-            [this](bool) { if (syncedOrders_) sendCommand(); });
-    connect(autoCiws_, &QCheckBox::toggled, this,
-            [this](bool) { if (syncedOrders_) sendCommand(); });
-    connect(autoGuns_, &QCheckBox::toggled, this,
-            [this](bool) { if (syncedOrders_) sendCommand(); });
 }
 
 void MainWindow::connectToServer(const QString& host) {
@@ -1146,29 +1141,11 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 const QSignalBlocker b1(heading_);
                 const QSignalBlocker b2(speed_);
                 const QSignalBlocker b3(emcon_);
-                const QSignalBlocker b4(defensePosture_);
-                const QSignalBlocker b5(autoChaff_);
-                const QSignalBlocker b6(autoCiws_);
-                const QSignalBlocker b7(chaffReserve_);
-                const QSignalBlocker b8(weaponControl_);
-                const QSignalBlocker b9(salvoSize_);
-                const QSignalBlocker b10(maxRange_);
-                const QSignalBlocker b11(missileReserve_);
-                const QSignalBlocker b12(autoGuns_);
                 heading_->setValue(t.heading_deg);
                 speed_->setMaximum(t.is_aircraft ? 1000.0 : 60.0);
                 speed_->setValue(t.speed_kts);
                 configureElevation(t);
                 emcon_->setCurrentIndex(static_cast<int>(t.radar_emcon));
-                defensePosture_->setCurrentIndex(static_cast<int>(t.defense.posture));
-                autoChaff_->setChecked(t.defense.auto_chaff != 0);
-                autoCiws_->setChecked(t.defense.auto_ciws != 0);
-                chaffReserve_->setValue(t.defense.chaff_reserve);
-                weaponControl_->setCurrentIndex(static_cast<int>(t.offense.wcs));
-                salvoSize_->setValue(t.offense.missile_salvo_size);
-                maxRange_->setValue(t.offense.max_range_pct);
-                missileReserve_->setValue(t.offense.missile_reserve);
-                autoGuns_->setChecked(t.offense.auto_guns != 0);
                 syncedOrders_ = true;
                 break;
             }
@@ -1183,6 +1160,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         speed_->setValue(controlled->speed_kts);
     }
     refreshElevation(controlled);
+    refreshDoctrine(controlled);
     if (controlled) {
         const auto summary = summarize_ship_emcon(controlled->sensors, controlled->sensor_count);
         const int displayedMode = summary == EmconDisplayMode::Unavailable
@@ -1263,7 +1241,11 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     for (uint8_t i = 0; i < own->weapon_count; ++i) ready += weapon_is_available(own->weapons[i]) ? 1 : 0;
     weaponSection_->setSummary(QString("%1 ready").arg(ready));
     sensorSection_->setSummary(QString("%1%2").arg(emcon_->currentText(), own->radar_active ? ", transmitting" : ""));
-    doctrineSection_->setSummary("Weapons " + weaponControl_->currentText());
+    const auto control = [&](DoctrineField field) { return doctrineValue_[static_cast<size_t>(field)]->currentText(); };
+    const QString air = control(DoctrineField::WeaponsAir), ships = control(DoctrineField::WeaponsSurface),
+        subs = control(DoctrineField::WeaponsSubsurface);
+    doctrineSection_->setSummary(air == ships && ships == subs ? "Weapons " + air
+        : QString("Air %1, ships %2, subs %3").arg(air, ships, subs));
 }
 
 void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t targetHandle, EmconModeOrder emconOrder,
@@ -1291,15 +1273,6 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     command.weapon_slot = weaponSlot;
     command.deploy_chaff = action == 2 ? 1 : 0;
     command.fire_gun = action == 3 ? 1 : 0;
-    command.defense.posture = static_cast<DoctrinePosture>(defensePosture_->currentIndex());
-    command.defense.auto_chaff = autoChaff_->isChecked() ? 1 : 0;
-    command.defense.auto_ciws = autoCiws_->isChecked() ? 1 : 0;
-    command.defense.chaff_reserve = static_cast<uint8_t>(chaffReserve_->value());
-    command.offense.wcs = static_cast<WeaponControlStatus>(weaponControl_->currentIndex());
-    command.offense.missile_salvo_size = static_cast<uint8_t>(salvoSize_->value());
-    command.offense.max_range_pct = static_cast<uint8_t>(maxRange_->value());
-    command.offense.missile_reserve = static_cast<uint8_t>(missileReserve_->value());
-    command.offense.auto_guns = autoGuns_->isChecked() ? 1 : 0;
 
     ENetPacket* packet = enet_packet_create(&command, sizeof(command), ENET_PACKET_FLAG_RELIABLE);
     if (!packet || enet_peer_send(peer_, 0, packet) != 0) {
@@ -1383,15 +1356,6 @@ void MainWindow::setContactAffiliation(uint64_t targetHandle, ContactAffiliation
     command.target_contact_handle = targetHandle;
     command.set_contact_affiliation = 1;
     command.contact_affiliation = affiliation;
-    command.defense.posture = static_cast<DoctrinePosture>(defensePosture_->currentIndex());
-    command.defense.auto_chaff = autoChaff_->isChecked() ? 1 : 0;
-    command.defense.auto_ciws = autoCiws_->isChecked() ? 1 : 0;
-    command.defense.chaff_reserve = static_cast<uint8_t>(chaffReserve_->value());
-    command.offense.wcs = static_cast<WeaponControlStatus>(weaponControl_->currentIndex());
-    command.offense.missile_salvo_size = static_cast<uint8_t>(salvoSize_->value());
-    command.offense.max_range_pct = static_cast<uint8_t>(maxRange_->value());
-    command.offense.missile_reserve = static_cast<uint8_t>(missileReserve_->value());
-    command.offense.auto_guns = autoGuns_->isChecked() ? 1 : 0;
     ENetPacket* packet = enet_packet_create(&command, sizeof(command), ENET_PACKET_FLAG_RELIABLE);
     if (!packet || enet_peer_send(peer_, 0, packet) != 0) {
         if (packet) enet_packet_destroy(packet);
@@ -1883,17 +1847,57 @@ void MainWindow::addChoiceMenu(QMenu* parent, const QString& title, QComboBox* s
 }
 
 void MainWindow::addDoctrineItems(QMenu* menu) {
-    addChoiceMenu(menu, "Weapon Control", weaponControl_, weaponControl_->count());
-    addChoiceMenu(menu, "Self-Defense", defensePosture_, defensePosture_->count());
+    addChoiceMenu(menu, "Applies To", doctrineScope_, doctrineScope_->count());
     menu->addSeparator();
-    for (QCheckBox* source : {autoChaff_, autoCiws_, autoGuns_}) {
-        QAction* action = menu->addAction(source->text());
-        action->setCheckable(true);
-        connect(action, &QAction::triggered, this, [this, source](bool on) { if (canCommand()) source->setChecked(on); });
-        connect(menu, &QMenu::aboutToShow, action, [this, action, source] {
-            action->setEnabled(canCommand());
-            action->setChecked(source->isChecked());
-        });
+    for (const auto field : {DoctrineField::WeaponsAir, DoctrineField::WeaponsSurface, DoctrineField::WeaponsSubsurface})
+        addChoiceMenu(menu, QString("Weapons ") + QString(game_doctrine::info(field).label).toLower(),
+                      doctrineValue_[static_cast<size_t>(field)], 3);
+    menu->addSeparator();
+    for (const auto field : {DoctrineField::SelfDefense, DoctrineField::AutoChaff, DoctrineField::AutoPointDefense,
+                             DoctrineField::RadarWhenAttacked, DoctrineField::AutoGuns}) {
+        QComboBox* source = doctrineValue_[static_cast<size_t>(field)];
+        addChoiceMenu(menu, game_doctrine::info(field).label, source, source->count());
+    }
+}
+
+// Sends only what changed, so two quick edits never undo each other.
+void MainWindow::sendDoctrine(uint32_t set, uint32_t reset) {
+    if (!canCommand() || !peer_) return;
+    const bool side = doctrineScope_->currentIndex() == 1;
+    CommandPacket command{};
+    command.controlled_id = controlledId_;
+    command.doctrine_scope = side ? DoctrineScope::Side : DoctrineScope::Unit;
+    command.doctrine_set = set;
+    command.doctrine_reset = side ? 0 : reset;
+    for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
+        command.doctrine.value[i] = static_cast<uint8_t>(doctrineValue_[i]->currentData().toInt());
+    ENetPacket* packet = enet_packet_create(&command, sizeof(command), ENET_PACKET_FLAG_RELIABLE);
+    if (!packet || enet_peer_send(peer_, 0, packet) != 0) {
+        if (packet) enet_packet_destroy(packet);
+        statusBar()->showMessage("Failed to send doctrine", 3000);
+        return;
+    }
+    enet_host_flush(client_);
+    doctrineEdited_.start();
+}
+
+void MainWindow::refreshDoctrine(const TrackState* controlled) {
+    const bool side = doctrineScope_->currentIndex() == 1;
+    const bool usable = canCommand() && controlled;
+    doctrineReset_->setVisible(!side);
+    doctrineReset_->setEnabled(usable && controlled->doctrine_own != 0);
+    // Leave a fresh edit alone until the server has answered.
+    const bool settling = doctrineEdited_.isValid() && doctrineEdited_.elapsed() < 1000;
+    for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) {
+        doctrineValue_[i]->setEnabled(usable);
+        doctrineOwn_[i]->setEnabled(usable);
+        doctrineOwn_[i]->setVisible(!side);
+        if (!controlled || settling || doctrineValue_[i]->view()->isVisible()) continue;
+        const QSignalBlocker value(doctrineValue_[i]);
+        const QSignalBlocker own(doctrineOwn_[i]);
+        const uint8_t current = side ? snapshot_.side_doctrine.value[i] : controlled->doctrine.value[i];
+        doctrineValue_[i]->setCurrentIndex(doctrineValue_[i]->findData(int(current)));
+        doctrineOwn_[i]->setChecked((controlled->doctrine_own >> i) & 1u);
     }
 }
 

@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 24;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 25;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -86,8 +86,8 @@ enum class DoctrinePosture : uint8_t {
 
 enum class WeaponControlStatus : uint8_t {
     Hold = 0,   // Manual weapons release only
-    Tight = 1,  // Auto-fire only on positively classified radar tracks
-    Free = 2    // Auto-fire on radar tracks or active-emitter ESM bearing cues
+    Tight = 1,  // Auto-fire only on contacts known to be hostile
+    Free = 2    // Auto-fire on anything not marked friendly or neutral
 };
 
 #pragma pack(push, 1)
@@ -113,20 +113,29 @@ inline EmconDisplayMode summarize_ship_emcon(const SensorState* sensors, size_t 
     return found ? static_cast<EmconDisplayMode>(first) : EmconDisplayMode::Unavailable;
 }
 
-struct DefenseDoctrine {
-    DoctrinePosture posture = DoctrinePosture::Defensive;
-    uint8_t auto_chaff = 1;
-    uint8_t auto_ciws = 1;
-    uint8_t chaff_reserve = 1; // Keep at least this many chaff salvos for manual use
+// GR-029. The order here is the order in game_doctrine::fields().
+enum class DoctrineField : uint8_t {
+    WeaponsAir, WeaponsSurface, WeaponsSubsurface, SelfDefense, AutoChaff, AutoPointDefense, RadarWhenAttacked,
+    ChaffReserve, AutoGuns, UncertainTargets, MissileReserve, RoundsMissile, RoundsAir, RoundsSurface,
+    RoundsSubsurface, RangeAir, RangeSurface, RangeSubsurface, Count
+};
+inline constexpr size_t DOCTRINE_FIELDS = static_cast<size_t>(DoctrineField::Count);
+constexpr uint32_t doctrine_bit(DoctrineField field) { return 1u << static_cast<unsigned>(field); }
+
+struct Doctrine {
+    // Weapons start on Hold so that firing stays deliberate.
+    uint8_t value[DOCTRINE_FIELDS]{0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0, 2, 2, 2, 2, 85, 85, 85};
+    uint8_t& operator[](DoctrineField field) { return value[static_cast<size_t>(field)]; }
+    uint8_t operator[](DoctrineField field) const { return value[static_cast<size_t>(field)]; }
+    DoctrinePosture self_defense() const { return static_cast<DoctrinePosture>((*this)[DoctrineField::SelfDefense]); }
+    void set_self_defense(DoctrinePosture posture) { (*this)[DoctrineField::SelfDefense] = static_cast<uint8_t>(posture); }
+    void set_weapon_control(WeaponControlStatus status) {
+        for (const auto field : {DoctrineField::WeaponsAir, DoctrineField::WeaponsSurface, DoctrineField::WeaponsSubsurface})
+            (*this)[field] = static_cast<uint8_t>(status);
+    }
 };
 
-struct OffenseDoctrine {
-    WeaponControlStatus wcs = WeaponControlStatus::Hold; // Default Hold so manual fire stays deliberate
-    uint8_t missile_salvo_size = 2;   // Missiles released per automated salvo (1..4)
-    uint8_t max_range_pct = 85;       // Release missiles within this % of max weapon range
-    uint8_t missile_reserve = 0;      // Keep at least this many primary missiles in reserve
-    uint8_t auto_guns = 1;            // Auto-fire naval gun inside gun range under Tight/Free
-};
+enum class DoctrineScope : uint8_t { None = 0, Unit = 1, Side = 2 };
 
 struct JoinPacket {
     PacketType type = PacketType::JoinSide;
@@ -208,8 +217,11 @@ struct CommandPacket {
     uint8_t fire_gun;         // Legacy compatibility field
     uint8_t set_contact_affiliation; // 1 when affiliation below is an operator override
     ContactAffiliation contact_affiliation = ContactAffiliation::Unknown;
-    DefenseDoctrine defense;
-    OffenseDoctrine offense;
+    // GR-029. Only the settings named in doctrine_set change; those in
+    // doctrine_reset go back to the side's. Such an order does nothing else.
+    DoctrineScope doctrine_scope = DoctrineScope::None;
+    uint32_t doctrine_set = 0, doctrine_reset = 0;
+    Doctrine doctrine;
     // GR-018. Elevation is metres above (+) or below (-) mean sea level.
     uint8_t set_elevation = 0;
     float target_elevation_m = 0.0f;
@@ -304,8 +316,8 @@ struct TrackState {
     char alt_weapon_name[32];
     uint8_t weapon_count;
     WeaponState weapons[MAX_TRACK_WEAPONS];
-    DefenseDoctrine defense;
-    OffenseDoctrine offense;
+    Doctrine doctrine;          // In effect now. Own units only.
+    uint32_t doctrine_own = 0;  // Settings made for this unit; the rest follow its side.
     char label[32];
 };
 
@@ -327,6 +339,7 @@ struct SnapshotWireHeader {
     uint16_t track_count = 0;
     uint32_t total_visible_tracks = 0;
     char recent_event[128]{};
+    Doctrine side_doctrine; // The viewer's own side.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 #pragma pack(pop)

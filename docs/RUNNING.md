@@ -59,13 +59,15 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd whe
 | Esc | Cancel a drag or tool, clear a measurement, dismiss a staff message, return keys to the map |
 | Ctrl+Shift+G | God Mode, when the server allows it |
 
-Single keys work while the map has focus: click it or press Esc. Typed courses, speeds and doctrine values are sent when you press Enter or leave the field.
+Single keys work while the map has focus: click it or press Esc. Typed courses and speeds are sent when you press Enter or leave the field.
 
 Each unit on the map shows its name. Select it or point at it for course, speed and fix details; **Map > Contact Display > Show Full Details on Every Label** shows them all. `(held)` and `(stale)` mark positions that are no longer being updated.
 
 Range rings belong to the unit under command: one radar, one active sonar, the gun and the weapon limit. **Map > Range Rings** adds every fitted radar and sonar, or the rings of all own units.
 
 **Unit Status** describes the ship under command: name, course, speed, hull points and warnings, then fold-out sections for Course and Speed, Weapons, Sensors and EMCON, and Doctrine. Click a section's title to open or close it; a closed one still shows a short summary. The button at the right of the title opens the section in its own window, and closing that window puts it back. The client remembers all of this; **Panels > Stack All Panels** puts every section back.
+
+**Doctrine** sets what units do without being told: whom automatic weapons may fire at, how they defend themselves and how many rounds they use. Pick **Whole side** to change every unit, or **This unit** for one exception; **Own** marks a setting the unit does not share with its side. Weapons start on Hold. Tight fires only at contacts marked HOSTILE; Free fires at anything not marked FRIENDLY or NEUTRAL, so mark neutral ships first. See [GR-029](../rules/GR-029-doctrine.md).
 
 **Map > Theme** changes the look of the whole client while you play: CMO Style (the default), Harpoon Style, or Night. The map uses the theme's colors unless you pick others under **Map > Map Color Scheme**, which also offers ONC and Dark Blue.
 

@@ -1,4 +1,5 @@
 #include "protocol.hpp"
+#include "game_doctrine.hpp"
 #include "rate_limiter.hpp"
 #include <enet/enet.h>
 #include <nlohmann/json.hpp>
@@ -258,11 +259,7 @@ json track_json(const TrackState& t) {
         {"bearing_only_launch",bool(w.bearing_only_launch)},
         {"name",safe(w.name,sizeof(w.name))}});
     }
-    j["defense"]={{"posture",int(t.defense.posture)},{"auto_chaff",bool(t.defense.auto_chaff)},
-      {"auto_ciws",bool(t.defense.auto_ciws)},{"chaff_reserve",t.defense.chaff_reserve}};
-    j["offense"]={{"wcs",int(t.offense.wcs)},{"missile_salvo_size",t.offense.missile_salvo_size},
-      {"max_range_pct",t.offense.max_range_pct},{"missile_reserve",t.offense.missile_reserve},
-      {"auto_guns",bool(t.offense.auto_guns)}};
+    for(size_t i=0;i<DOCTRINE_FIELDS;++i)j["doctrine"][game_doctrine::fields()[i].key]=t.doctrine.value[i];
     return j;
 }
 bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<uint32_t>& own_ids) {
@@ -300,17 +297,9 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
         c.set_contact_affiliation=1;c.contact_affiliation=static_cast<ContactAffiliation>(std::clamp(a.value("value",0),0,3));
       }
     }
-    if(j.contains("defense")&&j["defense"].is_object()){
-      auto d=j["defense"];c.defense.posture=static_cast<DoctrinePosture>(std::clamp(d.value("posture",1),0,2));
-      c.defense.auto_chaff=d.value("auto_chaff",true)?1:0;c.defense.auto_ciws=d.value("auto_ciws",true)?1:0;
-      c.defense.chaff_reserve=static_cast<uint8_t>(std::clamp(d.value("chaff_reserve",1),0,255));
-    }
-    if(j.contains("offense")&&j["offense"].is_object()){
-      auto o=j["offense"];c.offense.wcs=static_cast<WeaponControlStatus>(std::clamp(o.value("wcs",0),0,2));
-      c.offense.missile_salvo_size=static_cast<uint8_t>(std::clamp(o.value("salvo_size",2),1,4));
-      c.offense.max_range_pct=static_cast<uint8_t>(std::clamp(o.value("max_range_pct",85),1,100));
-      c.offense.missile_reserve=static_cast<uint8_t>(std::clamp(o.value("missile_reserve",0),0,255));
-      c.offense.auto_guns=o.value("auto_guns",true)?1:0;
+    if(j.contains("doctrine")){ // Changes only the settings given, for this unit or its side.
+      try{c.doctrine_set=game_doctrine::read(j["doctrine"],c.doctrine);}catch(...){return false;}
+      c.doctrine_scope=j.value("doctrine_scope",std::string("unit"))=="side"?DoctrineScope::Side:DoctrineScope::Unit;
     }
     ENetPacket*p=enet_packet_create(&c,sizeof(c),ENET_PACKET_FLAG_RELIABLE);
     if(!p)return false;

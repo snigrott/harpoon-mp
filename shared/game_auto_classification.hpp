@@ -38,6 +38,7 @@ inline std::string domain_of(const std::string& type) { return is_missile(type) 
 // Kept with the side's track.
 struct Memory {
     bool missile = false, vampire = false;
+    bool identity_assessed = false; // Label from relations between sides, given once.
     bool hostile_assessed = false; // Once only, so a player's later choice stands.
     double closing_since_sec = -1.0;
     double origin_x_nm = 0.0, origin_y_nm = 0.0, origin_sigma_nm = 0.0, origin_sec = -1.0;

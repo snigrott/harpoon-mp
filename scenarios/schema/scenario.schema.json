@@ -7,7 +7,146 @@
     "schema_version",
     "units"
   ],
+  "$defs": {
+    "doctrine": {
+      "type": "object",
+      "description": "Rules of engagement (GR-029). Omitted settings use the default, or the side's for a unit.",
+      "additionalProperties": false,
+      "properties": {
+        "weapons_air": {
+          "enum": [
+            "hold",
+            "tight",
+            "free"
+          ],
+          "description": "Weapon control: against aircraft."
+        },
+        "weapons_surface": {
+          "enum": [
+            "hold",
+            "tight",
+            "free"
+          ],
+          "description": "Weapon control: against ships."
+        },
+        "weapons_subsurface": {
+          "enum": [
+            "hold",
+            "tight",
+            "free"
+          ],
+          "description": "Weapon control: against submarines."
+        },
+        "self_defense": {
+          "enum": [
+            "hold",
+            "defensive",
+            "free"
+          ],
+          "description": "Self-defense: missile defense."
+        },
+        "auto_chaff": {
+          "type": "boolean",
+          "description": "Self-defense: automatic chaff."
+        },
+        "auto_point_defense": {
+          "type": "boolean",
+          "description": "Self-defense: automatic point defense."
+        },
+        "radar_when_attacked": {
+          "type": "boolean",
+          "description": "Self-defense: radar on when attacked."
+        },
+        "chaff_reserve": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5,
+          "description": "Self-defense: chaff kept back."
+        },
+        "auto_guns": {
+          "type": "boolean",
+          "description": "Weapon use: automatic guns."
+        },
+        "uncertain_targets": {
+          "enum": [
+            "precise_only",
+            "moderate",
+            "any"
+          ],
+          "description": "Weapon use: uncertain positions."
+        },
+        "missile_reserve": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "description": "Weapon use: weapons kept back."
+        },
+        "rounds_missile": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "description": "Weapon use: rounds per missile."
+        },
+        "rounds_air": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "description": "Weapon use: rounds per aircraft."
+        },
+        "rounds_surface": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "description": "Weapon use: rounds per ship."
+        },
+        "rounds_subsurface": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "description": "Weapon use: rounds per submarine."
+        },
+        "range_air": {
+          "type": "integer",
+          "minimum": 25,
+          "maximum": 100,
+          "multipleOf": 5,
+          "description": "Weapon use: range against aircraft."
+        },
+        "range_surface": {
+          "type": "integer",
+          "minimum": 25,
+          "maximum": 100,
+          "multipleOf": 5,
+          "description": "Weapon use: range against ships."
+        },
+        "range_subsurface": {
+          "type": "integer",
+          "minimum": 25,
+          "maximum": 100,
+          "multipleOf": 5,
+          "description": "Weapon use: range against submarines."
+        }
+      }
+    }
+  },
   "properties": {
+    "sides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "enum": ["BLUE", "RED", "NEUTRAL"] },
+          "name": { "type": "string" },
+          "doctrine": { "$ref": "#/$defs/doctrine" },
+          "relations": {
+            "type": "object",
+            "description": "How this side labels ships of another side once it has identified them (GR-029).",
+            "propertyNames": { "enum": ["BLUE", "RED", "NEUTRAL"] },
+            "additionalProperties": { "enum": ["hostile", "neutral", "friendly"] }
+          }
+        }
+      }
+    },
     "schema_version": {
       "enum": [
         "1.0",
@@ -399,6 +538,7 @@
           "position"
         ],
         "properties": {
+          "doctrine": { "$ref": "#/$defs/doctrine" },
           "unit_id": {
             "type": "integer",
             "minimum": 1,

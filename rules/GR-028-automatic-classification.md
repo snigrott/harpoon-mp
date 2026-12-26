@@ -52,7 +52,7 @@ class or name.
 - SAMs engage a VAMPIRE. With the Free posture they also engage any MISSILE.
 - Chaff needs a known VAMPIRE in range. With the Free posture, a seeker the ship hears
   without a range is enough.
-- Automatic fire takes HOSTILE contacts first, then the closest.
+- Automatic fire follows [doctrine](GR-029-doctrine.md) and takes HOSTILE contacts first.
 
 These used to react to missiles nobody had detected.
 
@@ -73,5 +73,3 @@ These used to react to missiles nobody had detected.
 - An enemy SAM can be called a VAMPIRE for a few seconds after it passes our missile.
 - No IFF, airliner routes or radio challenge.
 - Guns and CIWS still react to any missile within 4 nm that is aimed at the ship.
-- Automatic fire still knows which side a contact is really on. Which UNKNOWN contacts
-  it may engage belongs to doctrine.

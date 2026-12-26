@@ -116,8 +116,8 @@ inline std::vector<RangeRing> selected_range_rings(
             const auto ring = weapon_ring(w, options);
             rings.push_back(ring);
             // Doctrine may hold automatic fire to a shorter range.
-            if (w.weapon_type == 1 && t.offense.max_range_pct < 100 && ring.state == RangeRingState::Available)
-                rings.push_back({ring.kind, "Automatic fire", w.reach_nm * (t.offense.max_range_pct / 100.0), ring.state});
+            if (w.weapon_type == 1 && t.doctrine[DoctrineField::RangeSurface] < 100 && ring.state == RangeRingState::Available)
+                rings.push_back({ring.kind, "Automatic fire", w.reach_nm * (t.doctrine[DoctrineField::RangeSurface] / 100.0), ring.state});
         }
         return rings;
     }
@@ -125,7 +125,7 @@ inline std::vector<RangeRing> selected_range_rings(
     const double gun = t.gun_range_nm;
     // Retain the existing doctrine-scaled illustrative radius; the display
     // option is independent of automatic release permission.
-    const double limit = t.weapon_range_nm * (t.offense.max_range_pct / 100.0);
+    const double limit = t.weapon_range_nm * (t.doctrine[DoctrineField::RangeSurface] / 100.0);
     // Without a selection: the main gun and the longest anti-ship missile.
     // One that is only held back stays visible, as above.
     const auto held_back = [&](int first, int last, double reach, RangeRing ring) {
