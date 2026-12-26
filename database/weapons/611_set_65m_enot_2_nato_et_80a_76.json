@@ -9,7 +9,7 @@
     "url": "https://cmo-db.com/en/cmo/weapon/611"
   },
   "description": "533mm SET-65M Enot-2 anti-submarine torpedo. CMO DB3000 record 611 identifies a 4 nm subsurface range, 65% hit rate, and a 250 kg HE torpedo warhead.",
-  "notes": "Canonical SET-65M record. Harpoon-MP retains 40 kt as a provisional gameplay parameter from the earlier local duplicate; it is not asserted as CMO performance values. CMO DB3000 record 611 is the canonical source identity and is carried by the selected Krivak, Slava and Kirov platform records. 2026-12-25 data review: calibre added. GR-017: acoustic homing range from NavWeaps (about 800 m, SET-65). 2026-12-25 rules audit: 80% hit chance (GR-017); depth limit 400 m (weaponsystems.net, SET-65). 2026-12-25 damage conversion (GR-026): damage estimate, 13.7 x 205^(1/3) for its 205 kg charge (NavWeaps, SET-65).",
+  "notes": "Canonical SET-65M record. Harpoon-MP retains 40 kt as a provisional gameplay parameter from the earlier local duplicate; it is not asserted as CMO performance values. CMO DB3000 record 611 is the canonical source identity and is carried by the selected Krivak, Slava and Kirov platform records. 2026-12-25 data review: calibre added. GR-017: acoustic homing range from NavWeaps (about 800 m, SET-65). 2026-12-25 rules audit: 80% hit chance (GR-017); depth limit 400 m (weaponsystems.net, SET-65). 2026-12-25 damage conversion (GR-026): damage estimate, 13.7 x 205^(1/3) for its 205 kg charge (NavWeaps, SET-65). 2026-12-25 estimates (GR-032): damage from the under-keel formula for submarines, 205 kg charge.",
   "game_attributes": {
     "target_domains": [
       "subsurface"
@@ -17,7 +17,7 @@
     "min_range_nm": 0,
     "max_range_nm": 4,
     "speed_kts": 40,
-    "damage_dp": 81,
+    "damage_dp": 93,
     "guidance": "Active/passive acoustic homing",
     "role": "asw",
     "fire_control": {

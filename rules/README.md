@@ -39,6 +39,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-029](GR-029-doctrine.md) | Doctrine and rules of engagement | Implemented; live acceptance pending |
 | [GR-030](GR-030-computer-opponent.md) | Computer opponent | Implemented; live acceptance pending |
 | [GR-031](GR-031-neutral-nationality.md) | Nationality of neutral shipping | Implemented; live acceptance pending |
+| [GR-032](GR-032-estimates.md) | Ratings estimated from public facts | Implemented; live acceptance pending |
 
 The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.4.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
 

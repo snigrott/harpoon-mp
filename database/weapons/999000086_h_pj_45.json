@@ -1,0 +1,63 @@
+{
+  "weapon_id": 999000086,
+  "name": "H/PJ-45 130 mm HE Burst [2 rnds]",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/H/PJ-45_130mm_naval_gun"
+  },
+  "description": "Chinese single 130 mm dual-purpose gun.",
+  "game_attributes": {
+    "target_domains": [
+      "air",
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 15.7,
+    "reload_sec": 3,
+    "rounds_per_salvo": 2,
+    "damage_by_range": [
+      {
+        "to_nm": 4.71,
+        "damage_dp": 26
+      },
+      {
+        "to_nm": 9.42,
+        "damage_dp": 22
+      },
+      {
+        "to_nm": 12.56,
+        "damage_dp": 20
+      },
+      {
+        "to_nm": 15.7,
+        "damage_dp": 18
+      }
+    ],
+    "caliber_mm": 130,
+    "role": "gun",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "AK-130 is normally integrated with a dedicated gun fire-control system/director (commonly MR-184/Lev-218 family depending on installation). This weapon record alone does not identify the fitted director or whether local optical control is available; platform mount records must resolve compatibility."
+    },
+    "harpoon_aa_strength": 3.0,
+    "autonomous_ciws": false,
+    "sea_skimmer_capable": false
+  },
+  "notes": "ESTIMATED (GR-032). Range 29 km and 40 rounds per minute (AFCEA Signal). Damage is that of the AK-130, spread over the same shares of its range."
+}

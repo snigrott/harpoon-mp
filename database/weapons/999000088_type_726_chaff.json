@@ -1,0 +1,32 @@
+{
+  "weapon_id": 999000088,
+  "name": "Type 726-4 Chaff",
+  "category": "countermeasure",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Type_054A_frigate"
+  },
+  "description": "Chinese shipborne decoy rocket.",
+  "notes": "ESTIMATED (GR-032). Effect as for any other chaff round.",
+  "game_attributes": {
+    "target_domains": [],
+    "countermeasure_type": "chaff",
+    "role": "countermeasure",
+    "fire_control": {
+      "status": "complete",
+      "launch_solution": "none",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "high",
+      "notes": "Decoy; no target fire-control solution required."
+    }
+  }
+}

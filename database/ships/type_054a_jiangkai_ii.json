@@ -1,0 +1,236 @@
+{
+  "ship_id": 999000091,
+  "name": "FFG Type 054A [Jiangkai II, 2008]",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Type_054A_frigate"
+  },
+  "notes": "ESTIMATED (GR-032): equipment and performance from public facts. Damage points are the Damage Point Summary entry in harpoon_v; the formula gives 192. ESTIMATED split of the 32 cells: 24 HHQ-16 and 8 Yu-8. The two Type 87 rocket launchers and the MR-36A radar are not carried because no public performance figures were found.",
+  "class_name": "Type 054A",
+  "hull_number": null,
+  "ship_type": "Guided Missile Frigate",
+  "operator_country": "China",
+  "characteristics": {
+    "displacement_full_t": 3963,
+    "length_m": 134,
+    "beam_m": 16,
+    "draft_m": 5,
+    "year_commissioned": 2008,
+    "propulsion": {
+      "name": "4 x SEMT Pielstick diesels (CODAD)",
+      "engine_count": 4,
+      "shaft_count": 2
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000064,
+      "label": "Type 382",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000062,
+      "label": "Band Stand [Mineral / Type 366]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000063,
+      "label": "Band Stand (passive) [Mineral / Type 366]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000061,
+      "label": "Front Dome [MR-90 Orekh]",
+      "quantity": 4
+    },
+    {
+      "sensor_id": 999000067,
+      "label": "Type 344",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000068,
+      "label": "Racal RM-1290 / Type 760",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 999000069,
+      "label": "HZ-100",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1362,
+      "label": "Bull Nose [MGK-335 Platina]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000071,
+      "label": "H/SJG-206",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000081,
+      "label": "YJ-83",
+      "quantity": 8,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000078,
+      "label": "HHQ-16",
+      "quantity": 24
+    },
+    {
+      "weapon_id": 999000084,
+      "label": "Yu-8 [Yu-7 torpedo]",
+      "quantity": 8
+    },
+    {
+      "weapon_id": 999000085,
+      "label": "H/PJ-26 76 mm HE Burst [2 rnds]",
+      "quantity": 152
+    },
+    {
+      "weapon_id": 999000087,
+      "label": "Type 730 30 mm Burst [400 rnds]",
+      "quantity": 10,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000083,
+      "label": "Yu-7",
+      "quantity": 6,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000088,
+      "label": "Type 726-4 Chaff",
+      "quantity": 36,
+      "mounts": 2
+    }
+  ],
+  "mounts": [
+    {
+      "label": "YJ-83 quadruple launchers (2)",
+      "weapons": [
+        {
+          "weapon_id": 999000081,
+          "label": "YJ-83",
+          "quantity": 8
+        }
+      ]
+    },
+    {
+      "label": "32-cell vertical launcher",
+      "weapons": [
+        {
+          "weapon_id": 999000078,
+          "label": "HHQ-16",
+          "quantity": 24
+        }
+      ]
+    },
+    {
+      "label": "32-cell vertical launcher (Yu-8)",
+      "weapons": [
+        {
+          "weapon_id": 999000084,
+          "label": "Yu-8 [Yu-7 torpedo]",
+          "quantity": 8
+        }
+      ]
+    },
+    {
+      "label": "H/PJ-26 76 mm",
+      "weapons": [
+        {
+          "weapon_id": 999000085,
+          "label": "H/PJ-26 76 mm HE Burst [2 rnds]",
+          "quantity": 152
+        }
+      ]
+    },
+    {
+      "label": "Type 730 (2)",
+      "weapons": [
+        {
+          "weapon_id": 999000087,
+          "label": "Type 730 30 mm Burst [400 rnds]",
+          "quantity": 10
+        }
+      ]
+    },
+    {
+      "label": "324 mm triple torpedo tubes (2)",
+      "weapons": [
+        {
+          "weapon_id": 999000083,
+          "label": "Yu-7",
+          "quantity": 6
+        }
+      ]
+    },
+    {
+      "label": "Type 726-4 decoy launchers (2 x 18)",
+      "weapons": [
+        {
+          "weapon_id": 999000088,
+          "label": "Type 726-4 Chaff",
+          "quantity": 36
+        }
+      ]
+    }
+  ],
+  "game_attributes": {
+    "game_horizon_category": "frigate",
+    "max_speed_kts": 27,
+    "acoustic_model": {
+      "passive_noise_class": "noisy",
+      "propulsion_type": "diesel",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Diesel warships are usually rated noisy. No measured value is asserted."
+    },
+    "damage_points": 193
+  },
+  "aircraft": [
+    {
+      "aircraft_id": 999000021,
+      "quantity": 1,
+      "role": "shipborne ASW",
+      "notes": "Ka-28, the export Ka-27 (Wikipedia: Z-9C or Ka-28). The Ka-27PL record stands in."
+    }
+  ],
+  "contact_type": "surface",
+  "harpoon_v": {
+    "source": "Admiralty Trilogy 2012 Standard Damage Point Summary, 17 February 2015, Admiralty Trilogy Group (Harpoon section; predates Harpoon V)",
+    "source_url": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf",
+    "listed_as": "Type 054A [Jiankai II]",
+    "size_class": "C",
+    "displacement_t": 3400,
+    "displacement_basis": "standard",
+    "damage_modifiers_pct": {},
+    "damage_steps": [
+      {
+        "damage_points": 0
+      },
+      {
+        "damage_points": 48
+      },
+      {
+        "damage_points": 97
+      },
+      {
+        "damage_points": 145
+      },
+      {
+        "damage_points": 174
+      },
+      {
+        "damage_points": 193
+      }
+    ]
+  }
+}

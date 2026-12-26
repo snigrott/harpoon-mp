@@ -1,0 +1,223 @@
+{
+  "about": "Public facts behind the estimated records. Run tools/harpoon_estimates.py check to compare the records with the formulas (GR-032).",
+  "ships": [
+    {
+      "record": "ships/udaloy_project_1155.json",
+      "standard_t": 6930,
+      "modifiers": [
+        "soviet",
+        "aluminum_superstructure"
+      ],
+      "published": 227
+    },
+    {
+      "record": "ships/sovremenny_project_956.json",
+      "standard_t": 6600,
+      "modifiers": [
+        "soviet",
+        "aluminum_superstructure"
+      ],
+      "published": 223
+    },
+    {
+      "record": "ships/type_054a_jiangkai_ii.json",
+      "full_t": 3963,
+      "published": 193
+    },
+    {
+      "record": "ships/type_052d_luyang_iii.json",
+      "full_t": 7500,
+      "published": 297
+    }
+  ],
+  "radars": [
+    {
+      "record": "sensors/top_plate_fregat_ma.json",
+      "kind": "air",
+      "fighter_km": 230,
+      "maximum_km": 300,
+      "year": 1985
+    },
+    {
+      "record": "sensors/type_382.json",
+      "kind": "air",
+      "fighter_km": 230,
+      "maximum_km": 300,
+      "year": 2008
+    },
+    {
+      "record": "sensors/type_346a.json",
+      "kind": "air",
+      "medium_km": 400,
+      "maximum_km": 400,
+      "year": 2014
+    },
+    {
+      "record": "sensors/type_346a.json",
+      "kind": "surface",
+      "fighter_km": 46.3,
+      "maximum_km": 74.1
+    },
+    {
+      "record": "sensors/type_364.json",
+      "kind": "air",
+      "fighter_km": 75,
+      "year": 2004
+    },
+    {
+      "record": "sensors/type_364.json",
+      "kind": "surface",
+      "fighter_km": 46.3
+    },
+    {
+      "record": "sensors/rm_1290.json",
+      "kind": "surface",
+      "medium_km": 46.3,
+      "year": 1990
+    }
+  ],
+  "missiles": [
+    {
+      "record": "weapons/999000074_9m330_kinzhal.json",
+      "warhead_kg": 15
+    },
+    {
+      "record": "weapons/999000075_9m38m1_uragan.json",
+      "warhead_kg": 70
+    },
+    {
+      "record": "weapons/999000076_p_270_moskit.json",
+      "warhead_kg": 300
+    },
+    {
+      "record": "weapons/999000078_hhq_16.json",
+      "warhead_kg": 70
+    },
+    {
+      "record": "weapons/999000079_hhq_9b.json",
+      "warhead_kg": 180
+    },
+    {
+      "record": "weapons/999000080_hhq_10.json",
+      "warhead_kg": 3
+    },
+    {
+      "record": "weapons/999000081_yj_83.json",
+      "warhead_kg": 190
+    },
+    {
+      "record": "weapons/999000082_yj_18a.json",
+      "warhead_kg": 300
+    }
+  ],
+  "torpedoes": [
+    {
+      "record": "weapons/999000083_yu_7.json",
+      "charge_kg": 45,
+      "explosive": "soviet",
+      "fuze": "contact",
+      "targets": "submarines"
+    },
+    {
+      "record": "weapons/999000025_mk48_mod_7_adcap_cbass.json",
+      "charge_kg": 292.5,
+      "explosive": "pbxn103",
+      "fuze": "influence"
+    },
+    {
+      "record": "weapons/999000024_uset_80k_torpedo.json",
+      "charge_kg": 250,
+      "explosive": "soviet",
+      "fuze": "influence"
+    },
+    {
+      "record": "weapons/1680_65_76_kit_wh.json",
+      "charge_kg": 450,
+      "explosive": "soviet",
+      "fuze": "influence",
+      "targets": "ships"
+    },
+    {
+      "record": "weapons/611_set_65m_enot_2_nato_et_80a_76.json",
+      "charge_kg": 205,
+      "explosive": "soviet",
+      "fuze": "influence",
+      "targets": "submarines"
+    }
+  ],
+  "sonars": [
+    {
+      "record": "sensors/h_sjg_206.json",
+      "type": "towed_short",
+      "generation": 5,
+      "passive_bands": [
+        "VLF",
+        "LF"
+      ]
+    },
+    {
+      "record": "sensors/sjd_9.json",
+      "type": "hull_mf",
+      "generation": 6,
+      "passive_bands": [
+        "MF"
+      ]
+    },
+    {
+      "record": "sensors/sjg_311.json",
+      "type": "hull_mf",
+      "generation": 6,
+      "passive_bands": [
+        "MF"
+      ]
+    },
+    {
+      "record": "sensors/an_bqq_10_arci.json",
+      "type": "submarine_bow_lmf",
+      "generation": 7,
+      "passive_bands": [
+        "LMF"
+      ],
+      "conformal_bands": [
+        "LF"
+      ]
+    },
+    {
+      "record": "sensors/an_tb_16d.json",
+      "type": "towed_short",
+      "generation": 6,
+      "passive_bands": [
+        "VLF",
+        "LF"
+      ]
+    },
+    {
+      "record": "sensors/an_tb_34.json",
+      "type": "towed_short",
+      "generation": 7,
+      "passive_bands": [
+        "VLF",
+        "LF"
+      ]
+    },
+    {
+      "record": "sensors/an_tb_29a.json",
+      "type": "towed_long",
+      "generation": 7,
+      "passive_bands": [
+        "VLF",
+        "LF"
+      ]
+    },
+    {
+      "record": "sensors/an_bqs_15.json",
+      "type": "obstacle_avoidance",
+      "generation": 4
+    },
+    {
+      "record": "sensors/mg_519_arfa_m.json",
+      "type": "obstacle_avoidance",
+      "generation": 4
+    }
+  ]
+}

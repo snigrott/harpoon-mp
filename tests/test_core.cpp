@@ -6614,6 +6614,41 @@ int main() {
             check(!plane.alive);
         }
 
+        // GR-032: a charge under the keel hurts a submarine less than a ship.
+        for (const auto& [target, damage] : {std::pair{130, 123}, std::pair{593, 174}}) {
+            Simulation sim;
+            setup(sim, 685, target, 2.0);
+            Entity& boat = sim.entities[0];
+            Entity& victim = sim.entities[1];
+            victim.dp = victim.max_dp = 5000;
+            track(sim, boat.side, victim, FireControlQuality::Positional);
+            auto& mk48 = weapon(boat, "Mk48");
+            mk48.payload.hit_probability = mk48.hit_probability = 1.0;
+            check(sim.launch_single_missile(boat, victim, mk48, false));
+            for (int i = 0; i < 6000 && sim.entities.back().alive; ++i) sim.tick(0.1);
+            check(sim.entities.back().missile_damage_dp == damage && sim.entities[1].max_dp - sim.entities[1].dp >= damage);
+        }
+
+        // GR-032: a missile with a known attack distance flies slowly until then.
+        {
+            Simulation sim;
+            setup(sim, 999000092, 999000090, 60.0);
+            Entity& luyang = sim.entities[0];
+            Entity& sovremenny = sim.entities[1];
+            check(luyang.max_dp == 297 && sovremenny.max_dp == 223);
+            track(sim, luyang.side, sovremenny, FireControlQuality::Positional);
+            check(sim.launch_single_missile(luyang, sovremenny, weapon(luyang, "YJ-18A"), false));
+            const uint32_t id = sim.entities.back().id;
+            double switched = 0.0;
+            for (int i = 0; i < 6000 && switched == 0.0; ++i) {
+                sim.tick(0.1);
+                const auto shot = std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; });
+                if (shot == sim.entities.end() || !shot->alive) break;
+                if (shot->speed_kts > 1000.0) switched = std::hypot(shot->x_nm - sim.entities[1].x_nm, shot->y_nm - sim.entities[1].y_nm);
+            }
+            check(std::abs(switched - 21.6) < 1.0);
+        }
+
         // A torpedo sent to an empty datum searches there and runs out.
         {
             Simulation sim;

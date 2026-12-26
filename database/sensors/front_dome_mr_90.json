@@ -1,0 +1,29 @@
+{
+  "sensor_id": 999000061,
+  "name": "Front Dome [MR-90 Orekh]",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/List_of_NATO_reporting_names_for_equipment"
+  },
+  "description": "Target illuminator for the Uragan and HHQ-16 missiles.",
+  "game_attributes": {
+    "max_range_nm": 22,
+    "active": true,
+    "passive": false,
+    "radar_generation": 4,
+    "engagement_channels": 1
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "capabilities": [
+      "fire_control",
+      "weapon_director",
+      "surface_to_air",
+      "air_tracking",
+      "radar_illumination"
+    ]
+  },
+  "notes": "ESTIMATED (GR-032). PROVISIONAL: no public range was found, so it reaches as far as the longest missile it guides here (HHQ-16, 40 km). One target for each illuminator."
+}
