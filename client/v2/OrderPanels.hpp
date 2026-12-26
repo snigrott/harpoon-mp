@@ -2,6 +2,7 @@
 
 #include "game_doctrine.hpp"
 #include "game_strategy.hpp"
+#include "DoctrineEditor.hpp"
 #include <QAbstractItemView>
 #include <QCheckBox>
 #include <QComboBox>
@@ -112,19 +113,24 @@ private:
     QPushButton* reset_{nullptr};
 };
 
-// Doctrine (GR-038): what a side is to do and where.
+// Doctrine (GR-038): what a side is to do and where. Offers the doctrines this
+// computer knows, and shows orders that use another one as they are.
 class StrategyPanel final : public QWidget {
     Q_OBJECT
 public:
     explicit StrategyPanel(QWidget* parent = nullptr) : QWidget(parent) {
         form_ = new QFormLayout(this);
         form_->setContentsMargins(0, 0, 0, 0);
+        auto* choice = new QHBoxLayout;
         type_ = new QComboBox(this);
-        for (const auto& type : game_strategy::types()) type_->addItem(type.label);
-        form_->addRow("Doctrine", type_);
+        auto* define = new QPushButton("Define…", this);
+        define->setToolTip("Look at how each doctrine works, or make your own");
+        choice->addWidget(type_, 1);
+        choice->addWidget(define);
+        form_->addRow("Doctrine", choice);
         summary_ = new QLabel(this);
         summary_->setWordWrap(true);
-        summary_->setMinimumHeight(summary_->fontMetrics().height() * 3); // The rows below stay where they are.
+        summary_->setMinimumHeight(summary_->fontMetrics().height() * 6); // The rows below stay where they are.
         summary_->setAlignment(Qt::AlignTop);
         form_->addRow(summary_);
         for (int i : {0, 1}) {
@@ -152,16 +158,23 @@ public:
         pursuitName_ = new QLabel("Follow beyond it", this);
         form_->addRow(pursuitName_, pursuit_);
         connect(type_, qOverload<int>(&QComboBox::activated), this, [this](int index) {
-            const auto chosen = static_cast<StrategyType>(index);
+            const auto* chosen = DoctrineStore::instance().catalog().find(type_->itemData(index).toString().toStdString());
+            if (!chosen) return; // The one already in use, which is not known here.
+            const bool placed = game_strategy::bounded(strategy_);
+            strategy_.style = chosen->style;
+            strategy_.radius_nm = chosen->radius_nm; strategy_.pursuit_nm = chosen->pursuit_nm;
             // Something to see at once; the points can then be moved.
-            const bool placed = strategy_.type != StrategyType::None;
-            strategy_.type = chosen;
-            if (!placed && chosen != StrategyType::None) {
-                strategy_.x_nm = static_cast<float>(suggestion_.x()); strategy_.y_nm = static_cast<float>(suggestion_.y());
-            }
-            if (game_strategy::info(chosen).to[0] && game_strategy::line_radius_nm(strategy_) < 5.0) {
-                strategy_.to_x_nm = strategy_.x_nm + 20.0f; strategy_.to_y_nm = strategy_.y_nm;
-            }
+            if (!placed) { strategy_.x_nm = static_cast<float>(suggestion_.x()); strategy_.y_nm = static_cast<float>(suggestion_.y()); }
+            complete();
+            refresh();
+            emit edited();
+        });
+        connect(define, &QPushButton::clicked, this, [this] { DoctrineEditor(strategy_.style.key, window()).exec(); });
+        connect(&DoctrineStore::instance(), &DoctrineStore::changed, this, [this] { refresh(); });
+        connect(&DoctrineStore::instance(), &DoctrineStore::replaced, this, [this](const DoctrineStyle& before, const DoctrineStyle& after) {
+            if (!(strategy_.style == before)) return;
+            strategy_.style = after;
+            complete();
             refresh();
             emit edited();
         });
@@ -183,23 +196,41 @@ public:
         refresh();
         emit edited();
     }
-    static QString pointName(StrategyType type, int which) { return which ? game_strategy::info(type).to : game_strategy::info(type).point; }
+    static QString pointName(DoctrineShape shape, int which) { return which ? game_strategy::shape_info(shape).to : game_strategy::shape_info(shape).point; }
 
 signals:
     void edited();
     void pickRequested(int which); // 0 or 1.
 
 private:
+    void complete() { // A second point, where the shape needs one and there is none.
+        if (game_strategy::shape_info(strategy_.style.shape).to[0] && game_strategy::line_radius_nm(strategy_) < 5.0) {
+            strategy_.to_x_nm = strategy_.x_nm + 20.0f; strategy_.to_y_nm = strategy_.y_nm;
+        }
+    }
     void refresh() {
-        const auto& info = game_strategy::info(strategy_.type);
+        const auto& catalog = DoctrineStore::instance().catalog();
+        const auto& style = strategy_.style;
+        const auto& shape = game_strategy::shape_info(style.shape);
         const QSignalBlocker a(type_), b(radius_), c(pursuit_);
-        type_->setCurrentIndex(static_cast<int>(strategy_.type));
-        summary_->setText(info.summary);
+        type_->clear();
+        const game_strategy::Definition* known = nullptr;
+        for (const auto& d : catalog.list) {
+            type_->addItem(QString::fromUtf8(d.style.name) + (d.user ? "  (mine)" : ""), QString(d.style.key));
+            type_->setItemData(type_->count() - 1, QString::fromStdString(d.summary), Qt::ToolTipRole);
+            if (d.style == style) { known = &d; type_->setCurrentIndex(type_->count() - 1); }
+        }
+        if (!known) { // From a scenario or another computer.
+            type_->addItem(QString::fromUtf8(style.name) + "  (from the scenario)", QString());
+            type_->setCurrentIndex(type_->count() - 1);
+        }
+        const QString summary = known ? QString::fromStdString(known->summary) : QString();
+        summary_->setText((summary.isEmpty() ? QString() : summary + "\n\n") + QString::fromStdString(game_strategy::explain(style)));
         radius_->setValue(strategy_.radius_nm);
         pursuit_->setValue(strategy_.pursuit_nm);
         const float xs[] = {strategy_.x_nm, strategy_.to_x_nm}, ys[] = {strategy_.y_nm, strategy_.to_y_nm};
         for (int i : {0, 1}) {
-            const QString name = pointName(strategy_.type, i);
+            const QString name = pointName(style.shape, i);
             pointName_[i]->setText(name);
             pointName_[i]->setVisible(!name.isEmpty());
             pointRow_[i]->setVisible(!name.isEmpty());
@@ -207,11 +238,11 @@ private:
                 .arg(std::abs(ys[i]), 0, 'f', 1).arg(ys[i] < 0 ? "south" : "north"));
             pointText_[i]->setToolTip("From the center of the scenario map");
         }
-        radiusName_->setText(info.radius);
-        radiusName_->setVisible(info.radius[0]);
-        radius_->setVisible(info.radius[0]);
-        pursuitName_->setVisible(strategy_.type != StrategyType::None);
-        pursuit_->setVisible(strategy_.type != StrategyType::None);
+        radiusName_->setText(shape.radius);
+        radiusName_->setVisible(shape.radius[0]);
+        radius_->setVisible(shape.radius[0]);
+        pursuitName_->setVisible(game_strategy::bounded(strategy_));
+        pursuit_->setVisible(game_strategy::bounded(strategy_));
     }
 
     Strategy strategy_{};

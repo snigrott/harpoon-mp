@@ -21,8 +21,9 @@ public:
     using Json = nlohmann::ordered_json;
     static constexpr const char* SIDES[3] = {"BLUE", "RED", "NEUTRAL"};
 
-    static ScenarioDocument blank() {
+    static ScenarioDocument blank(game_strategy::Catalog doctrines) {
         ScenarioDocument d;
+        d.doctrines = std::move(doctrines);
         d.root_ = {{"schema_version", "1.1"},
             {"scenario", {{"id", "new"}, {"title", "New scenario"}, {"description", ""}}},
             {"environment", {{"sea_state", 2}, {"visibility_percent", 80}, {"thermal_layer", "moderate"},
@@ -36,10 +37,11 @@ public:
     }
 
     // Throws when the file cannot be read as a scenario at all.
-    static ScenarioDocument open(const std::filesystem::path& path) {
+    static ScenarioDocument open(const std::filesystem::path& path, game_strategy::Catalog doctrines) {
         std::ifstream input(path);
         if (!input) throw std::runtime_error("cannot open " + path.string());
         ScenarioDocument d;
+        d.doctrines = std::move(doctrines);
         d.root_ = Json::parse(input);
         if (!d.root_.is_object()) throw std::runtime_error("this is not a scenario file");
         if (!d.root_.contains("units")) d.root_["units"] = Json::array();
@@ -89,6 +91,7 @@ public:
         return name.empty() || reserved.count(name) ? "scenario" + (name.empty() ? "" : "_" + name) : name;
     }
 
+    game_strategy::Catalog doctrines; // Those it may name without spelling them out.
     const Json& root() const { return root_; }
     Json& section(const char* key) { return root_[key]; }
     Json& units() { return root_["units"]; }
@@ -122,25 +125,25 @@ public:
         auto& entry = side(id);
         if (!entry.contains("doctrine")) return {};
         auto copy = entry["doctrine"];
-        return game_strategy::read(copy);
+        return game_strategy::read(copy, doctrines);
     }
     void set_strategy(const std::string& id, const Strategy& strategy) {
         move_old_rules(side(id));
-        if (strategy.type == StrategyType::None) side(id).erase("doctrine");
-        else side(id)["doctrine"] = game_strategy::write<Json>(strategy);
+        if (game_strategy::nothing_ordered(strategy)) side(id).erase("doctrine");
+        else side(id)["doctrine"] = game_strategy::write<Json>(strategy, doctrines);
     }
     // Settings a side or unit gives itself; the rest keep the value they have.
-    static uint32_t read_rules(const Json& entry, Doctrine& doctrine) {
+    uint32_t read_rules(const Json& entry, Doctrine& doctrine) const {
         uint32_t given = 0;
-        if (entry.contains("doctrine")) { auto old = entry["doctrine"]; game_strategy::read(old); given |= game_doctrine::read(old, doctrine); }
+        if (entry.contains("doctrine")) { auto old = entry["doctrine"]; game_strategy::read(old, doctrines); given |= game_doctrine::read(old, doctrine); }
         if (entry.contains("rules_of_engagement")) given |= game_doctrine::read(entry["rules_of_engagement"], doctrine);
         return given;
     }
-    static void set_rule(Json& entry, DoctrineField field, uint8_t value) {
+    void set_rule(Json& entry, DoctrineField field, uint8_t value) {
         move_old_rules(entry);
         entry["rules_of_engagement"][game_doctrine::info(field).key] = game_doctrine::written<Json>(field, value);
     }
-    static void clear_rule(Json& entry, DoctrineField field) {
+    void clear_rule(Json& entry, DoctrineField field) {
         move_old_rules(entry);
         if (!entry.contains("rules_of_engagement")) return;
         entry["rules_of_engagement"].erase(game_doctrine::info(field).key);
@@ -273,8 +276,8 @@ public:
             if (attacks && !knows) found.push_back({false, id + " may attack known enemies, but does not regard " + enemy + " as hostile. It will only answer attacks.", 0});
             const auto orders = trial.side_strategy.find(which);
             if (orders != trial.side_strategy.end() && !attacks &&
-                (orders->second.type == StrategyType::Raid || orders->second.type == StrategyType::Blockade))
-                found.push_back({false, id + " is to " + lower(game_strategy::describe(orders->second)) + ", but its rules of engagement let it attack nobody.", 0});
+                orders->second.style.enemy == EnemyAction::Attack && orders->second.style.look_first == LookFirst::Merchants)
+                found.push_back({false, id + "'s doctrine \"" + orders->second.style.name + "\" is to attack, but its rules of engagement let it attack nobody.", 0});
         }
         if (count["BLUE"] && count["RED"] && !anybody_attacks)
             found.push_back({false, "Neither side may attack first. With the computer on both sides nothing will happen.", 0});
@@ -303,14 +306,14 @@ private:
         return name + " " + std::to_string(id);
     }
     // Files from before GR-038 keep rules of engagement under "doctrine".
-    static void move_old_rules(Json& entry) {
+    void move_old_rules(Json& entry) const {
         if (!entry.contains("doctrine")) return;
         auto rest = entry["doctrine"];
-        const Strategy orders = game_strategy::read(rest);
+        const Strategy orders = game_strategy::read(rest, doctrines);
         for (auto& [key, value] : rest.items())
             if (!entry.contains("rules_of_engagement") || !entry["rules_of_engagement"].contains(key)) entry["rules_of_engagement"][key] = value;
-        if (orders.type == StrategyType::None) entry.erase("doctrine");
-        else entry["doctrine"] = game_strategy::write<Json>(orders);
+        if (game_strategy::nothing_ordered(orders)) entry.erase("doctrine");
+        else entry["doctrine"] = game_strategy::write<Json>(orders, doctrines);
     }
     bool swap(std::vector<Json>& from, std::vector<Json>& to) {
         if (from.empty()) return false;

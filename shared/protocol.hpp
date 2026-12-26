@@ -66,7 +66,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 43;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 44;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -142,12 +142,35 @@ struct Doctrine {
     }
 };
 
-// GR-038. What a side is trying to do and where, in scenario coordinates.
-enum class StrategyType : uint8_t { None = 0, Defend = 1, Blockade = 2, Raid = 3, Transit = 4, Count };
+// GR-038. A doctrine as data. The game knows only these values, never a doctrine by
+// its name, so that players can define their own. Orders carry the whole definition:
+// server and clients need not have the same files.
+enum class DoctrineShape : uint8_t { Anywhere = 0, Circle = 1, Route = 2, Line = 3, Count };
+enum class LookFirst : uint8_t { Warships = 0, Merchants = 1, Nearest = 2, Nobody = 3, Count };
+enum class EnemyAction : uint8_t { Attack = 0, Shadow = 1, Ignore = 2, Count };
+enum class RadarUse : uint8_t { AsSet = 0, Active = 1, Silent = 2, Count };
+struct DoctrineStyle {
+    char key[24]{'n', 'o', 'n', 'e'}; // Scenario name.
+    char name[40]{'N', 'o', ' ', 's', 'p', 'e', 'c', 'i', 'a', 'l', ' ', 'o', 'r', 'd', 'e', 'r', 's'};
+    DoctrineShape shape = DoctrineShape::Anywhere;
+    LookFirst look_first = LookFirst::Warships;
+    EnemyAction enemy = EnemyAction::Attack;
+    RadarUse radar = RadarUse::AsSet;
+    uint8_t look_on_hold = 0;   // Looks at contacts even when it may attack nobody.
+    uint8_t travel_first = 0;   // Goes straight there before doing anything else.
+    uint8_t supply_ships = 0;   // Unarmed ships take part instead of keeping their course.
+    uint8_t withdraw_pct = 40;  // Hull points left at which a ship withdraws.
+    float patrol_kts = 0.0f, submarine_kts = 0.0f; // Zero: as the ship was going.
+    float inspect_nm = 5.0f;    // How close it goes to see what a contact is.
+    float keep_nm = 0.0f;       // Distance kept from an enemy. Zero: as its weapons suggest.
+    float arc_deg = 50.0f;      // How far a line reaches to each side.
+    bool operator==(const DoctrineStyle&) const = default;
+};
+// What a side has been told to do, and where, in scenario coordinates.
 struct Strategy {
-    StrategyType type = StrategyType::None;
-    float x_nm = 0.0f, y_nm = 0.0f;       // Center, port, start of a route or destination.
-    float to_x_nm = 0.0f, to_y_nm = 0.0f; // Middle of a blockade line, or end of a route.
+    DoctrineStyle style;
+    float x_nm = 0.0f, y_nm = 0.0f;       // Center, or start of a route.
+    float to_x_nm = 0.0f, to_y_nm = 0.0f; // End of a route, or middle of a line.
     float radius_nm = 15.0f;
     float pursuit_nm = 10.0f;             // How far outside the area a contact is still followed.
     bool operator==(const Strategy&) const = default;
@@ -545,6 +568,7 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
     decoded.tracks.resize(header.track_count);
     if (header.track_count) std::memcpy(decoded.tracks.data(), static_cast<const uint8_t*>(data) + sizeof(header),
                                        header.track_count * sizeof(TrackState));
+    decoded.side_strategy.style.key[sizeof(DoctrineStyle::key) - 1] = decoded.side_strategy.style.name[sizeof(DoctrineStyle::name) - 1] = '\0';
     // The sender is untrusted: every consumer indexes these arrays by count
     // and reads these names as C strings.
     decoded.recent_event[sizeof(decoded.recent_event) - 1] = '\0';

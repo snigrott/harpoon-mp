@@ -494,6 +494,7 @@ void MainWindow::buildInterface() {
         orders_->showRules(0);
         orders_->update(snapshot_, canCommand());
     });
+    command(doctrineMenu, "Define Doctrines…", {}, [this] { DoctrineEditor(snapshot_.side_strategy.style.key, this).exec(); });
     doctrineMenu->addSeparator();
     addDoctrineItems(doctrineMenu);
 
@@ -1039,8 +1040,9 @@ void MainWindow::showBriefing() {
     QString html = "<h2>" + scenarioTitle_.toHtmlEscaped() + "</h2>" + paragraph(scenarioDescription_);
     html += QString("<h3>Orders for %1</h3>").arg(player_side_name(side_)) +
         paragraph(briefing_.isEmpty() ? QString("There is no briefing for this side.") : briefing_);
-    if (const auto& orders = snapshot_.side_strategy; orders.type != StrategyType::None)
-        html += QString("<p><b>Doctrine:</b> %1. The area is shown on the map.</p>").arg(game_strategy::info(orders.type).label);
+    if (const auto& orders = snapshot_.side_strategy; !game_strategy::nothing_ordered(orders))
+        html += QString("<p><b>Doctrine: %1.</b> %2%3</p>").arg(QString::fromUtf8(orders.style.name).toHtmlEscaped(),
+            QString::fromStdString(game_strategy::explain(orders.style)).toHtmlEscaped(), game_strategy::bounded(orders) ? " The area is shown on the map." : "");
     briefingWindow_->setWindowTitle("Briefing");
     briefingWindow_->findChild<QTextBrowser*>("Briefing")->setHtml(html);
     briefingWindow_->show();
@@ -1113,9 +1115,9 @@ void MainWindow::openEditor(const QString& file) {
 void MainWindow::showArea(const Strategy& strategy, bool draft) {
     areaDraft_ = draft;
     std::vector<MapArea> areas;
-    if (strategy.type != StrategyType::None)
+    if (game_strategy::bounded(strategy))
         areas.push_back({strategy, draft ? theme::current().unknown : theme::current().friendly,
-            QString::fromLatin1(game_strategy::info(strategy.type).label) + (draft ? " (not ordered yet)" : "")});
+            QString::fromUtf8(strategy.style.name) + (draft ? " (not ordered yet)" : "")});
     plot_->setAreas(std::move(areas));
 }
 

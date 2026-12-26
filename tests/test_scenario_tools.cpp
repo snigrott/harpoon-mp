@@ -19,7 +19,12 @@ const Entity& entity(const Simulation& sim, uint32_t id) {
     for (const auto& e : sim.entities) if (e.id == id) return e;
     CHECK(false); return sim.entities.front();
 }
-bool throws(Json object) { try { game_strategy::read(object); return false; } catch (const std::exception&) { return true; } }
+const game_strategy::Catalog catalog_of_game = game_strategy::Catalog::load(root);
+DoctrineStyle supplied(const char* key) { const auto* d = catalog_of_game.find(key); CHECK(d); return d->style; }
+Strategy orders_for(const char* key, float x, float y, float to_x, float to_y, float radius, float pursuit) {
+    return {supplied(key), x, y, to_x, to_y, radius, pursuit};
+}
+bool throws(Json object) { try { game_strategy::read(object, catalog_of_game); return false; } catch (const std::exception&) { return true; } }
 
 Json unit(int id, int ship, const char* side, double x, double y, double course, double speed) {
     return {{"unit_id", id}, {"ship_id", ship}, {"name", std::string(side) + std::to_string(id)}, {"side", side}, {"position", {{"x_nm", x}, {"y_nm", y}}},
@@ -90,13 +95,13 @@ int main() {
         }
     }
     // Areas.
-    Strategy defend; defend.type = StrategyType::Defend; defend.x_nm = 10; defend.radius_nm = 20; defend.pursuit_nm = 5;
+    Strategy defend = orders_for("defend", 10, 0, 0, 0, 20, 5);
     CHECK(outside_nm(defend, 10, 19) == 0.0 && std::abs(outside_nm(defend, 10, 23) - 3.0) < 1e-6);
     CHECK(concerns(defend, 10, 24.9) && !concerns(defend, 10, 25.1));
     CHECK(concerns(Strategy{}, 5000, 5000)); // Without orders everything matters.
-    Strategy raid; raid.type = StrategyType::Raid; raid.to_x_nm = 100; raid.radius_nm = 10; raid.pursuit_nm = 0;
+    Strategy raid = orders_for("raid", 0, 0, 100, 0, 10, 0);
     CHECK(concerns(raid, 50, 9) && !concerns(raid, 50, 11) && concerns(raid, 108, 0) && !concerns(raid, 112, 0));
-    Strategy blockade; blockade.type = StrategyType::Blockade; blockade.to_x_nm = 30;
+    Strategy blockade = orders_for("blockade", 0, 0, 30, 0, 15, 10);
     // Three ships share the line: always on it, on its side of the port, in order.
     for (unsigned leg : {0u, 1u, 2u}) {
         double last = 1e9;
@@ -111,9 +116,10 @@ int main() {
     defend.radius_nm = std::nanf(""); CHECK(!problem(defend).empty());
 
     // Scenario form, both ways, and what must be refused.
-    for (const Strategy& s : {raid, Strategy{StrategyType::Defend, 1.5f, -2.25f, 0, 0, 12, 4}, Strategy{StrategyType::Transit, 3, 4, 0, 0, 6, 9}, Strategy{StrategyType::Blockade, 1, 2, 30, 4, 15, 8}, Strategy{}}) {
-        auto written = write<Json>(s);
-        CHECK(read(written) == s && written.empty());
+    for (const Strategy& s : {raid, orders_for("defend", 1.5f, -2.25f, 0, 0, 12, 4), orders_for("transit", 3, 4, 0, 0, 6, 9), orders_for("blockade", 1, 2, 30, 4, 15, 8), Strategy{}}) {
+        auto written = write<Json>(s, catalog_of_game);
+        CHECK(!written.contains("definition")); // Everybody has these.
+        CHECK(read(written, catalog_of_game) == s && written.empty());
     }
     CHECK(throws(Json::object({{"strategy", "win"}})));
     CHECK(throws(Json::object({{"strategy", "defend"}})));
@@ -137,9 +143,9 @@ int main() {
         file["units"][0]["rules_of_engagement"] = Json::object({{"weapons_air", "free"}});
         Simulation sim; CHECK(sim.load_scenario_json(file, root));
         const auto view = sim.build_snapshot(Side::Blue);
-        CHECK(view.side_strategy.type == StrategyType::Defend && view.side_strategy.radius_nm == 12.0f);
-        CHECK(sim.build_snapshot(Side::Red).side_strategy.type == StrategyType::None); // The enemy is not told.
-        CHECK(sim.build_debug_truth_snapshot().side_strategy.type == StrategyType::None);
+        CHECK(view.side_strategy.style == supplied("defend") && view.side_strategy.radius_nm == 12.0f);
+        CHECK(nothing_ordered(sim.build_snapshot(Side::Red).side_strategy)); // The enemy is not told.
+        CHECK(nothing_ordered(sim.build_debug_truth_snapshot().side_strategy));
         CHECK(view.side_doctrine[DoctrineField::WeaponsSurface] == 1 && view.tracks[0].doctrine[DoctrineField::WeaponsAir] == 2 && view.tracks[0].route_count == 2);
         CHECK(sim.briefings[Side::Blue] == "Hold on.");
         file["sides"][0]["doctrine"]["weapons_surface"] = "free"; // Old place; the new name wins.
@@ -192,6 +198,92 @@ int main() {
         CHECK(arrived && nearest_end < 3.0 && nearest_start < 3.0);
     }
 
+    // Doctrines are data. One that nobody has ever heard of does what its settings say.
+    {
+        for (const auto& d : catalog_of_game.list) CHECK(problem(d.style).empty() && !d.summary.empty() && !explain(d.style).empty() && !d.user);
+        CHECK(supplied("none") == DoctrineStyle{});
+        const Json picket{{"key", "ice_picket"}, {"name", "Ice picket"}, {"shape", "circle"}, {"enemy", "shadow"}, {"keep_nm", 12}, {"look_first", "nobody"},
+            {"patrol_kts", 9}, {"supply_ships", true}};
+        const auto style = read_style(picket);
+        CHECK(style.enemy == EnemyAction::Shadow && style.keep_nm == 12.0f && style.inspect_nm == 5.0f);
+        CHECK(read_style(write_style<Json>(style)) == style);
+        for (const auto& [key, value] : std::vector<std::pair<std::string, Json>>{{"shape", "square"}, {"keep_nm", -1}, {"keep_nm", "far"}, {"inspect_nm", 0}, {"withdraw_pct", 101},
+                {"supply_ships", 1}, {"key", "Ice Picket"}, {"key", "../x"}, {"name", ""}, {"name", std::string(60, 'x')}, {"arc_deg", 500}}) {
+            Json bad = picket; bad[key] = value;
+            bool refused = false; try { read_style(bad); } catch (const std::exception&) { refused = true; }
+            CHECK(refused);
+        }
+        Json bad = picket; bad["shape"] = "anywhere"; bad["travel_first"] = true;
+        bool refused = false; try { read_style(bad); } catch (const std::exception&) { refused = true; }
+        CHECK(refused);
+
+        // A scenario carries it along, so it can be sent to somebody who does not have it.
+        Strategy orders{style, 5, 5, 0, 0, 12, 40};
+        auto written = write<Json>(orders, catalog_of_game);
+        CHECK(written.contains("definition"));
+        auto copy = written; CHECK(read(copy, catalog_of_game) == orders && copy.empty());
+        written.erase("definition"); CHECK(throws(written));
+        // Changing a supplied one counts as another doctrine.
+        Strategy changed = raid; changed.style.keep_nm = 30;
+        CHECK(write<Json>(changed, catalog_of_game).contains("definition"));
+
+        // It keeps its distance from a known enemy, at its own speed when there is none, and takes supply ships along.
+        ComputerCommander commander;
+        TrackState ship{}; ship.id = 1; ship.solution = ContactSolution::Exact; ship.affiliation = ContactAffiliation::Friendly; ship.dp = ship.max_dp = 100;
+        ship.x_nm = 5; ship.y_nm = 5; ship.speed_kts = ship.ordered_speed_kts = 15; ship.weapon_range_nm = 60; ship.doctrine[DoctrineField::WeaponsSurface] = 1;
+        ship.weapon_count = 1; ship.weapons[0].weapon_type = 1; ship.weapons[0].ammo = 8; ship.weapons[0].ready = 1; ship.weapons[0].range_nm = ship.weapons[0].reach_nm = 60;
+        TrackState tanker = ship; tanker.id = 2; tanker.weapon_count = 0; tanker.x_nm = 4;
+        TrackState enemy{}; enemy.id = 900; enemy.solution = ContactSolution::RadarTrack; enemy.affiliation = ContactAffiliation::Hostile; enemy.platform_domain = PlatformDomain::Surface;
+        enemy.platform_identified = 1; enemy.x_nm = 5; enemy.y_nm = 25; enemy.motion_known = 1; enemy.speed_kts = 10; enemy.heading_deg = 90;
+        TrackState stranger = enemy; stranger.id = 901; stranger.affiliation = ContactAffiliation::Unknown; stranger.platform_identified = 0; stranger.x_nm = 15; stranger.y_nm = 5;
+        SnapshotPacket picture; picture.side_strategy = orders; picture.side_doctrine.set_weapon_control(WeaponControlStatus::Tight);
+        double now = 0;
+        const auto ordered = [&](std::vector<TrackState> tracks, uint32_t id) {
+            picture.sim_time_sec = now += 10; picture.tracks = std::move(tracks); picture.track_count = static_cast<uint16_t>(picture.tracks.size());
+            CommandPacket found{}; found.controlled_id = 0;
+            ComputerCommander fresh; // What it decides at first sight.
+            for (const auto& o : fresh.think(picture)) if (o.controlled_id == id && o.doctrine_scope == DoctrineScope::None && !o.set_sensor_emcon) found = o;
+            return found;
+        };
+        const auto heads_for = [](const CommandPacket& o, double course) { return o.controlled_id && std::abs(std::remainder(o.target_heading_deg - course, 360.0)) < 30.0; };
+        CHECK(heads_for(ordered({ship, enemy}, 1), 0)); // 20 nm away: closer.
+        TrackState near_enemy = enemy; near_enemy.y_nm = 11;
+        CHECK(heads_for(ordered({ship, near_enemy}, 1), 180)); // 6 nm away: further off.
+        auto alone = ordered({ship, tanker, stranger}, 1);
+        CHECK(alone.controlled_id && alone.target_speed_kts == 9.0f); // Nobody is looked at: that takes 18 kt.
+        CHECK(ordered({ship, tanker}, 2).controlled_id == 2);
+        picture.side_strategy.style.look_first = LookFirst::Nearest;
+        CHECK(heads_for(ordered({ship, stranger}, 1), 90) && ordered({ship, stranger}, 1).target_speed_kts == 18.0f);
+        picture.side_strategy.style.supply_ships = 0;
+        CHECK(ordered({ship, tanker}, 2).controlled_id == 0);
+        picture.side_strategy.style.enemy = EnemyAction::Ignore; picture.side_strategy.style.look_first = LookFirst::Nobody;
+        CHECK(ordered({ship, enemy}, 1).target_speed_kts == 9.0f);
+        // Under other rules of engagement nothing changes about who may fire.
+        for (auto o : commander.think(picture)) CHECK(!o.fire_missile);
+    }
+    // The player's own file: kept beside the supplied one, checked, and never in the way of the game.
+    {
+        const fs::path place = fs::temp_directory_path() / "harpoon_doctrine_test";
+        fs::remove_all(place); fs::create_directories(place / "config");
+        fs::copy_file(root / "config" / "doctrines.json", place / "config" / "doctrines.json");
+        auto mine = Catalog::load(place);
+        const size_t before = mine.list.size();
+        Definition d; d.style = supplied("defend"); set_text(d.style.key, "strait"); set_text(d.style.name, "Hold the strait"); d.summary = "Mine."; d.radius_nm = 8; d.user = true;
+        d.style.withdraw_pct = 0;
+        mine.list.push_back(d);
+        mine.save_user(place);
+        const auto again = Catalog::load(place);
+        CHECK(again.list.size() == before + 1 && again.find("strait")->style == d.style && again.find("strait")->summary == "Mine." && again.find("strait")->radius_nm == 8.0f && again.find("strait")->user);
+        CHECK(!again.supplied(d.style) && again.supplied(supplied("raid")));
+        std::ofstream(place / "config" / "doctrines_user.json") << "{ broken";
+        const auto broken = Catalog::load(place);
+        CHECK(broken.list.size() == before && !broken.user_problem.empty());
+        std::ofstream(place / "config" / "doctrines_user.json") << R"({"doctrines":[{"key":"raid","name":"Mine"}]})"; // Would change what a scenario means.
+        CHECK(!Catalog::load(place).user_problem.empty());
+        fs::remove_all(place);
+        char field[8]; set_text(field, "\u00e9\u00e9\u00e9\u00e9"); CHECK(std::string(field).size() == 6); // Cut between letters.
+    }
+
     // The files that come with the game: listed, loadable, and nothing else can be asked for.
     const auto list = scenario_files::list(root);
     CHECK(list.size() >= 6);
@@ -207,7 +299,7 @@ int main() {
     const auto catalog = scenario_files::platforms(root);
     CHECK(catalog.at(1769).domain == PlatformDomain::Surface && catalog.at(685).domain == PlatformDomain::Subsurface && catalog.at(7542).domain == PlatformDomain::Air);
     {
-        auto d = ScenarioDocument::blank();
+        auto d = ScenarioDocument::blank(catalog_of_game);
         CHECK(d.check(root, catalog).front().error);
         const uint32_t ship = d.add(catalog.at(1769), "BLUE", 1.234, 5), boat = d.add(catalog.at(130), "RED", 20, 5), plane = d.add(catalog.at(7542), "BLUE", 2, 5);
         d.add(catalog.at(999000001), "NEUTRAL", -20, 5);
@@ -218,7 +310,7 @@ int main() {
         ScenarioDocument::set_elevation(*d.unit(boat), PlatformDomain::Subsurface, -5000);
         CHECK(d.check(root, catalog).front().error); // The game's own answer.
         d.set_strategy("RED", raid);
-        ScenarioDocument::set_rule(d.side("RED"), DoctrineField::WeaponsSurface, 1);
+        d.set_rule(d.side("RED"), DoctrineField::WeaponsSurface, 1);
         CHECK(d.strategy("RED") == raid);
         // Undo: quick changes to one thing count as one.
         const auto before = d.root();
@@ -233,7 +325,7 @@ int main() {
     fs::remove_all(folder);
     for (const auto& entry : list) {
         const auto path = *scenario_files::find(root, entry["file"]);
-        auto d = ScenarioDocument::open(path);
+        auto d = ScenarioDocument::open(path, catalog_of_game);
         for (auto& u : d.units()) { const auto at = d.place(u); d.set_place(u, at.x, at.y); CHECK(std::hypot(d.place(u).x - at.x, d.place(u).y - at.y) < 0.02); }
         for (const auto& c : d.check(root, catalog)) CHECK(!c.error);
         d.save(folder / path.filename());
@@ -253,12 +345,12 @@ int main() {
         auto old = scenario(Json::object({{"weapons_air", "tight"}}), Json::array({unit(1, 1769, "BLUE", 0, 0, 0, 5)}));
         old["sides"][0].erase("rules_of_engagement"); old["note"] = "kept";
         std::ofstream(folder / "old.json") << old;
-        auto d = ScenarioDocument::open(folder / "old.json");
-        ScenarioDocument::set_rule(d.side("BLUE"), DoctrineField::Evade, 0);
+        auto d = ScenarioDocument::open(folder / "old.json", catalog_of_game);
+        d.set_rule(d.side("BLUE"), DoctrineField::Evade, 0);
         CHECK(!d.side("BLUE").contains("doctrine") && d.side("BLUE")["rules_of_engagement"]["weapons_air"] == "tight" && d.side("BLUE")["rules_of_engagement"]["evade"] == false);
         CHECK(d.root()["note"] == "kept");
         std::ofstream(folder / "bad.json") << "{\"units\": 5}";
-        bool refused = false; try { ScenarioDocument::open(folder / "bad.json"); } catch (const std::exception&) { refused = true; }
+        bool refused = false; try { ScenarioDocument::open(folder / "bad.json", catalog_of_game); } catch (const std::exception&) { refused = true; }
         CHECK(refused);
     }
     fs::remove_all(folder);
