@@ -692,6 +692,20 @@
       "path": "database/sensors/brite_star_ii.json",
       "name": "BRITE Star II",
       "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000098,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000098_mq4c_triton.json",
+      "name": "MQ-4C Triton",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
+    },
+    {
+      "id": 999000099,
+      "entity_type": "sensor",
+      "path": "database/sensors/an_zpy_3.json",
+      "name": "AN/ZPY-3 MFAS",
+      "purpose": "From public facts, with estimates marked in the record; no CMO record ID asserted."
     }
   ]
 }

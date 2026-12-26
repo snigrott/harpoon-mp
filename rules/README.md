@@ -1,4 +1,4 @@
-> **Branch policy:** This document is maintained on the `version-2.4` branch only. All code, rules, tests, and documentation changes must target `version-2.4`. Follow [Development Workflow](../docs/DEVELOPMENT_WORKFLOW.md).
+> **Branch policy:** This document is maintained on the `version-2.5` branch only. All code, rules, tests, and documentation changes must target `version-2.5`. Follow [Development Workflow](../docs/DEVELOPMENT_WORKFLOW.md).
 
 # Harpoon MP game logic and rules reference
 

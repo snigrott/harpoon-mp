@@ -1,0 +1,37 @@
+{
+  "sensor_id": 999000099,
+  "name": "AN/ZPY-3 MFAS",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "MQ-4C Triton maritime search radar, X band, electronically scanned, all round",
+  "notes": "No public detection range was found. The ranges are estimates: 200 nm against a large ship, and the other sizes in the proportions of the AN/APS-124. The generation follows its 2010s date. Identity: https://en.wikipedia.org/wiki/Northrop_Grumman_MQ-4C_Triton",
+  "game_attributes": {
+    "max_range_nm": 200,
+    "active": true,
+    "passive": false,
+    "radar_generation": 6
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "max_detection_range_nm": 200,
+    "capabilities": [
+      "surface_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "200 nm for a large ship; other sizes in the proportions of the AN/APS-124",
+    "model_version": "harpoon-v-2026-03",
+    "surface_detection_range_nm": {
+      "large": 200,
+      "medium": 155,
+      "small": 89,
+      "very_small": 50,
+      "stealthy": 28
+    },
+    "notes": null
+  }
+}

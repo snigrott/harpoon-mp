@@ -65,9 +65,18 @@ int main() {
             if (!sim.load_scenario_json(scenario(Json::object(), units), root)) return 0u;
             return entity(sim, 9 + static_cast<uint32_t>(vehicles)).unmanned.controller_id;
         };
-        CHECK(controller(1, 0) == 2 && controller(3, 0) == 2 && controller(4, 0) == 1); // The nearest that has room.
-        CHECK(controller(1, 1) == 1 && controller(3, 1) == 1 && controller(4, 1) == 0);
+        CHECK(controller(1, 0) == 2 && controller(4, 0) == 2 && controller(5, 0) == 1); // The nearest that has room.
+        CHECK(controller(1, 1) == 1 && controller(4, 1) == 1 && controller(5, 1) == 0);
         CHECK(controller(1, 3) == 0 && controller(1, 99) == 0); // Not an enemy, not nobody.
+        const auto loads = [](const Json& extra, int vehicle) {
+            Json units = Json::array({unit(1, 1769, "BLUE", 0, 0, 0, 10), unit(2, vehicle, "BLUE", 20, 0, 0, 80)});
+            units.back().update(extra);
+            Simulation sim;
+            return sim.load_scenario_json(scenario(Json::object(), units), root);
+        };
+        CHECK(loads(Json::object(), 999000098) && !loads({{"controller_id", 1}}, 999000098)); // Flown from ashore.
+        CHECK(loads({{"link_jammer", {{"reach_ratio", 0.5}}}}, 1769) && !loads({{"link_jammer", {{"reach_ratio", 0}}}}, 1769));
+        CHECK(!loads({{"link_jammer", {{"reach_ratio", 1}, {"navigation_nm", -1}}}}, 1769) && !loads({{"link_jammer", {{"on", true}}}}, 1769));
     }
     // GR-042: engines shut down in port.
     {
