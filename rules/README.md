@@ -54,6 +54,10 @@ This folder records game-design decisions, rationale, data ownership, and implem
 
 The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.4.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
 
+## Not needed in real time
+
+Harpoon V 2 and 3 also contain rules for playing on a table: turn phases, plotting orders, impulse movement (3.1.7), hidden submarine plots (3.2.2) and the arrival of units (3.7). The simulation moves and detects everything continuously, so it does not need them.
+
 ## Record conventions
 
 - Stable ID, decision date, status, scope, rationale, source/context and alternatives.

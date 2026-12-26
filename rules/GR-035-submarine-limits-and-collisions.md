@@ -15,7 +15,7 @@
 
 Ships closer than 250 yards may collide; the distance is 100 yards if either is a small craft. Submarines count when surfaced or at periscope depth. Two submerged submarines never collide.
 
-There is one throw each time two vessels come that close: 16 or more on two ten-sided dice, with the rulebook's modifiers for visibility, damage, size and speed. Otherwise the owners are told of a near collision.
+There is one throw each time two vessels come that close: 16 or more on two ten-sided dice, with the rulebook's modifiers for visibility, damage, size and speed. Two points are added when ships of one side sail in company (within 15° and 3 knots) and one has lost speed or its rudder in the last three minutes. Otherwise the owners are told of a near collision.
 
 - **Damage** is 3 to 30% of the other vessel's original points, plus 1% for each 5 knots. It is doubled for merchants. It counts as underwater damage, and the first critical hit is flooding.
 - **Glancing** (both bow or stern on): half damage.
@@ -29,5 +29,5 @@ Each owner learns that its ship collided, not with whom.
 - Ramming on purpose is in GR-039.
 - Two ships side by side count as glancing. Belt armor and reinforced bows are ignored.
 - Ships do not steer clear of each other by themselves.
-- Grounding is not modelled: the server has no coastline, and one depth holds for the whole scenario.
+- Grounding is in GR-041. One water depth holds for the whole scenario.
 - Crash dives, batteries and air-independent power are in GR-037.

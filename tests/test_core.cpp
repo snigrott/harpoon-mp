@@ -6433,6 +6433,28 @@ int main() {
             check(hits > trials * 0.05 && hits < trials * 0.30); // 16 or more on 2D10, one step easier or harder.
             one = first; two = second; one.x_nm = one.y_nm = two.x_nm = 0; two.y_nm = 0.2;
             sim.tick(0.5); check(sim.passing_close.empty()); // 400 yards is clear.
+
+            // The ship ahead loses most of its speed. One in company has little time to react.
+            const auto rate = [&](bool company) {
+                int struck = 0;
+                for (int i = 0; i < trials; ++i) {
+                    one = first; two = second; two.side = company ? one.side : second.side;
+                    for (Entity* e : {&one, &two}) {
+                        e->weapon_inventory.clear(); e->heading_deg = 0; e->speed_kts = 15; e->ordered_speed_kts = 15.0; e->x_nm = 0;
+                    }
+                    one.y_nm = 0; two.y_nm = 0.2;
+                    sim.passing_close.clear(); sim.sim_time = i * 13.0;
+                    sim.tick(0.5);
+                    check(two.mobility_lost_sec < 0.0);
+                    two.max_speed_kts = 3.0;
+                    for (int t = 0; t < 340 && one.alive && two.alive && sim.passing_close.empty(); ++t) sim.tick(0.5);
+                    check(!sim.passing_close.empty() && two.mobility_lost_sec >= 0.0);
+                    if (one.dp < one.max_dp || two.dp < two.max_dp) ++struck;
+                }
+                return struck;
+            };
+            const int strangers = rate(false), company = rate(true);
+            check(company > strangers * 1.3 && company < trials * 0.45);
         }
         { // GR-039: ramming on purpose, and ships that stay joined.
             namespace crash = game_collision;
@@ -6609,9 +6631,15 @@ int main() {
             order([](CommandPacket& c) { c.set_elevation = 1; c.target_elevation_m = 0.0f; });
             until(OperatingDomain::Surface); run(120);
             sub.can_crash_dive = true;
-            order([](CommandPacket& c) { c.crash_dive = 1; }); check(sub.crash_diving);
+            order([](CommandPacket& c) { c.crash_dive = 1; }); check(sub.crash_diving && sub.cannot_fire());
+            { // Harpoon V 3.2.3: no weapon until it is down.
+                Entity& enemy = sim.entities[1];
+                const auto torpedo = std::find_if(sub.weapon_inventory.begin(), sub.weapon_inventory.end(), [](const auto& w) { return w.category == WeaponInventoryCategory::Torpedo; });
+                check(torpedo != sub.weapon_inventory.end() &&
+                    sim.gr017_refusal(sub, enemy, *torpedo, Munition::Torpedo, false) == "cannot fire during a crash dive");
+            }
             int dive = 0; while (sub.vertical.depth_m < 51.0 && dive < 1000) { sim.tick(1.0); ++dive; }
-            check(dive < 180 && !sub.crash_diving);
+            check(dive < 180 && !sub.crash_diving && !sub.cannot_fire());
         }
         { // GR-029: automatic fire obeys labels, even against a neutral ship.
             Simulation sim;
