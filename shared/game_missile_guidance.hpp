@@ -158,6 +158,21 @@ inline std::pair<double, double> predicted_aim_point(double ship_x, double ship_
     return {x, y};
 }
 
+// Seconds until a weapon steering for a moving target meets it; negative if it
+// never does. x and y are the target's position relative to the weapon.
+inline double intercept_seconds(double x_nm, double y_nm, double target_heading_deg, double target_kts, double weapon_kts) {
+    const double vx = std::sin(target_heading_deg * game_esm::rad) * target_kts;
+    const double vy = std::cos(target_heading_deg * game_esm::rad) * target_kts;
+    const double a = weapon_kts * weapon_kts - target_kts * target_kts, b = x_nm * vx + y_nm * vy;
+    const double c = x_nm * x_nm + y_nm * y_nm;
+    if (weapon_kts <= 0.0) return -1.0;
+    if (std::abs(a) < 1e-9) return b < 0.0 ? -c / (2.0 * b) * 3600.0 : -1.0;
+    const double root = b * b + a * c;
+    if (root < 0.0) return -1.0;
+    const double hours = (b + std::sqrt(root)) / a;
+    return hours >= 0.0 ? hours * 3600.0 : -1.0;
+}
+
 // Distance the activation rule is measured on: to the aim point, or for a
 // bearing-only launch (range unknown) switch on once the missile is past the
 // weapon's minimum range and search the whole line from there.

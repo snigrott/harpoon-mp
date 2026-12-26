@@ -120,6 +120,7 @@ struct Entity {
     double missile_terminal_altitude_m = 0.0;
     int missile_missed_scans = 0;
     uint32_t missile_launcher_id = 0;
+    uint32_t fired_at_id = 0; // For reports only; guidance never uses it.
     MunitionProfile munition;        // GR-017
     double sam_cooldown_sec = 0.0;   // Platform launch interval, not missile state.
     char name[32]{};
@@ -2303,6 +2304,7 @@ public:
         shot.missile_damage_dp = std::max(1, static_cast<int>(std::lround(weapon.damage_dp)));
         shot.fuel_remaining_nm = shot.missile_initial_fuel_nm = weapon.max_range_nm * 1.15;
         shot.missile_launcher_id = ship.id;
+        shot.fired_at_id = target.id;
         shot.munition = weapon.payload;
         shot.munition.kind = kind;
         shot.munition.intended_target_id = target.id;
@@ -2700,6 +2702,7 @@ public:
         torpedo.missile_damage_dp = std::max(1, static_cast<int>(std::lround(shot.munition.payload_damage_dp)));
         torpedo.fuel_remaining_nm = torpedo.missile_initial_fuel_nm = shot.munition.payload_run_nm;
         torpedo.missile_launcher_id = shot.missile_launcher_id;
+        torpedo.fired_at_id = shot.fired_at_id;
         torpedo.missile_launch = launch;
         torpedo.missile_launch.aim_reached = true;
         torpedo.missile_guidance = MissileGuidance::Search;
@@ -2887,6 +2890,7 @@ public:
         missile.fuel_remaining_nm = weapon.max_range_nm * 1.15;
         missile.missile_initial_fuel_nm = missile.fuel_remaining_nm;
         missile.missile_launcher_id = ship.id;
+        missile.fired_at_id = enemy.id;
         if (game_missile_guidance::has_modelled_seeker(seeker)) {
             // The missile takes the launch solution, never the target entity.
             missile.missile_guidance = MissileGuidance::Midcourse;
@@ -3990,12 +3994,21 @@ private:
                             launch.aim_x_nm - e.x_nm, launch.aim_y_nm - e.y_nm) / e.speed_kts * 3600.0);
                     } else if (const Entity* target = inertial ? nullptr : find_by_id(e.target_id);
                                target && target->alive) {
-                        const double distance_nm = std::hypot(target->x_nm - e.x_nm,
-                                                              target->y_nm - e.y_nm);
-                        t.missile_estimated_impact_sec = static_cast<float>(
-                            distance_nm / e.speed_kts * 3600.0);
+                        // A seeker sees its target. A SAM goes where the side's track is.
+                        const SideContact* track = e.munition.kind == Munition::Sam ? contact_for(e.side, target->id) : nullptr;
+                        const bool tracked = track && is_positional(track->kind);
+                        t.missile_estimated_impact_sec = static_cast<float>(game_missile_guidance::intercept_seconds(
+                            (tracked ? track->estimated_x_nm : target->x_nm) - e.x_nm,
+                            (tracked ? track->estimated_y_nm : target->y_nm) - e.y_nm,
+                            tracked ? track->estimated_heading_deg : target->heading_deg,
+                            tracked ? (track->motion_known ? track->estimated_speed_kts : 0.0) : target->speed_kts, e.speed_kts));
                     }
                 }
+                if (friendly && e.is_missile && e.fired_at_id) {
+                    const SideContact* aimed = contact_for(e.side, e.fired_at_id);
+                    t.weapon_target_id = debug_truth ? e.fired_at_id : aimed ? aimed->public_handle : 0;
+                }
+                if (!friendly && persisted_contact) describe_threat(viewer_side, *persisted_contact, t);
                 t.dp = static_cast<int16_t>(friendly ? e.dp : 0);
                 t.max_dp = static_cast<int16_t>(friendly ? e.max_dp : 0);
                 t.chaff_count = static_cast<uint8_t>(friendly ? e.chaff_count : 0);
@@ -4712,6 +4725,57 @@ private:
         if (strength <= 0.0) return 0.02; // Golden BB
         const int tenth = std::clamp(static_cast<int>(std::lround(strength * 10.0)), 1, 106);
         return ph[tenth - 1];
+    }
+
+    // Which own unit a weapon contact threatens, and when it arrives. Uses only
+    // the side's track and its own units.
+    void describe_threat(Side side, const SideContact& contact, TrackState& t) const {
+        namespace classify = game_auto_classification;
+        const bool missile = classify::is_missile(contact.contact_type);
+        if (!missile && contact.contact_type != "torpedo") return;
+        const bool vampire = classify::is_vampire(contact.contact_type);
+        const bool plotted = is_positional(contact.kind);
+        const auto& memory = contact.automatic;
+        const bool closing = !missile || vampire || (memory.closing_since_sec >= 0.0 &&
+            sim_time - memory.closing_since_sec >= classify::CLOSING_HOLD_SEC);
+        double nearest_miss = std::numeric_limits<double>::infinity();
+        double nearest_nm = std::numeric_limits<double>::infinity();
+        uint32_t in_range_of = 0;
+        for (const auto& unit : entities) {
+            if (!unit.alive || unit.is_missile || unit.side != side) continue;
+            if (!plotted) {
+                // A seeker on a steady bearing is coming at whoever hears it.
+                if (vampire && unit.id == memory.seeker_observer) {
+                    t.inbound = InboundThreat::Inbound;
+                    t.weapon_target_id = unit.id;
+                }
+                continue;
+            }
+            const double x = contact.estimated_x_nm - unit.x_nm, y = contact.estimated_y_nm - unit.y_nm;
+            const double range = std::hypot(x, y);
+            if (missile && range < nearest_nm && std::any_of(unit.weapon_inventory.begin(), unit.weapon_inventory.end(),
+                    [&](const WeaponInventoryItem& w) { return w.surface_to_air && w.quantity > 0 && range <= w.max_range_nm; })) {
+                nearest_nm = range;
+                in_range_of = unit.id;
+            }
+            if (!closing || !contact.motion_known) continue;
+            const classify::OwnUnit own{unit.x_nm, unit.y_nm, std::sin(unit.heading_deg * game_esm::rad) * unit.speed_kts / 3600.0,
+                std::cos(unit.heading_deg * game_esm::rad) * unit.speed_kts / 3600.0};
+            if (!classify::on_collision_course(contact, own)) continue;
+            const double vx = contact.velocity_x - own.vx_nm_sec, vy = contact.velocity_y - own.vy_nm_sec;
+            const double seconds = -(x * vx + y * vy) / (vx * vx + vy * vy);
+            const double miss = std::hypot(x + vx * seconds, y + vy * seconds);
+            if (miss >= nearest_miss) continue;
+            nearest_miss = miss;
+            t.inbound = InboundThreat::Inbound;
+            t.weapon_target_id = unit.id;
+            t.missile_estimated_impact_sec = static_cast<float>(seconds);
+        }
+        if (vampire && plotted && !contact.motion_known && t.inbound == InboundThreat::None) t.inbound = InboundThreat::Inbound;
+        if (t.inbound == InboundThreat::None && in_range_of) {
+            t.inbound = InboundThreat::InWeaponRange;
+            t.weapon_target_id = in_range_of;
+        }
     }
 
     SideContact* contact_for_handle(Side viewer_side, uint64_t public_handle) {
