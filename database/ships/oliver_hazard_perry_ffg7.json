@@ -211,7 +211,8 @@
       "weapon_id": 2210,
       "quantity": 24,
       "label": "Mk46 NEARTIP Mod 5",
-      "notes": "6 in torpedo tubes plus 18 magazine"
+      "notes": "6 in torpedo tubes plus 18 magazine",
+      "mounts": 2
     },
     {
       "weapon_id": 2501,
@@ -328,7 +329,8 @@
       "anechoic_coating": null,
       "data_quality": "estimated",
       "notes": "Quiet, as the Harpoon V Jumpstart, 1 March 2026 edition rates the class. Gas-turbine propulsion is represented separately; no measured radiated-noise value or anechoic fit is asserted."
-    }
+    },
+    "single_shaft": true
   },
   "equipment_fit": {
     "source": {

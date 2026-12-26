@@ -107,12 +107,12 @@ This workstream is explicitly added to the roadmap. It is a core game mechanic, 
 #### Generalized damage model
 
 - [x] Implement damage effects using stepped thresholds based on **original/undamaged DP**, not a linear percentage reduction in speed or capability.
-- [ ] Apply the agreed individual-hit gate: a hit must be at least 1% of the platform's original DP before it can trigger the critical-hit check.
-- [ ] Implement critical-hit checks and effects in `sim_core`, driven by the rules and platform/equipment characteristics.
+- [x] Apply the agreed individual-hit gate: a hit must be at least 1% of the platform's original DP before it can trigger the critical-hit check.
+- [x] Implement critical-hit checks and effects in `sim_core`, driven by the rules and platform/equipment characteristics.
 - [ ] Implement armour/penetration checks as the gate for applicable starred critical effects.
 - [ ] Represent belt and deck armour independently where the rules require it; define the correct impact/attack geometry and penetration comparison.
-- [ ] Apply damage and critical effects to the appropriate platform systems and fitted equipment, not just a single aggregate platform status.
-- [ ] Ensure disabled/damaged equipment changes availability for the relevant sensor, weapon, propulsion or defensive function through the common equipment-state model.
+- [x] Apply damage and critical effects to the appropriate platform systems and fitted equipment, not just a single aggregate platform status.
+- [x] Ensure disabled/damaged equipment changes availability for the relevant sensor, weapon, propulsion or defensive function through the common equipment-state model.
 - [x] Keep original DP immutable for threshold calculations; current DP/damage is runtime state.
 - [ ] Add regression cases at every damage threshold, immediately below/at/above the 1% individual-hit gate, with and without armour penetration, and for system-specific damage.
 

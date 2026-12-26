@@ -121,7 +121,8 @@
       "weapon_id": 999000025,
       "label": "Mk48 Mod 7 ADCAP CBASS (representative variant)",
       "quantity": 24,
-      "notes": "Representative Mod 7 variant; 24 is the CMO platform 685 torpedo-room capacity."
+      "notes": "Representative Mod 7 variant; 24 is the CMO platform 685 torpedo-room capacity.",
+      "mounts": 2
     }
   ],
   "mounts": [

@@ -76,7 +76,8 @@
     {
       "weapon_id": 1912,
       "label": "RGM-84D Harpoon IC",
-      "quantity": 8
+      "quantity": 8,
+      "mounts": 2
     },
     {
       "weapon_id": 999000052,
@@ -88,13 +89,15 @@
       "weapon_id": 999000020,
       "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
       "quantity": 10,
-      "notes": "Two mounts, five bursts each, as on the short-hull Perry."
+      "notes": "Two mounts, five bursts each, as on the short-hull Perry.",
+      "mounts": 2
     },
     {
       "weapon_id": 2210,
       "label": "Mk46 NEARTIP Mod 5",
       "quantity": 18,
-      "notes": "6 in tubes, 12 reloads."
+      "notes": "6 in tubes, 12 reloads.",
+      "mounts": 2
     },
     {
       "weapon_id": 2501,

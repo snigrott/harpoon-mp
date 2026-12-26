@@ -80,6 +80,8 @@ static void test_event_alerts() {
     alert = staff::alert_from_event("[T+0099.5s] WEAPON IMPACT: [RED] Missile struck SKUNK-003 (damage unconfirmed)");
     CHECK(alert && alert->kind == AlertKind::WeaponResult);
     CHECK(alert->text == "Missile struck SKUNK-003 (damage unconfirmed)");
+    alert = staff::alert_from_event("[T+0099.5s] DAMAGE: [RED] Slava: fire 4%, CIC destroyed");
+    CHECK(alert && alert->kind == AlertKind::OwnDamage && alert->text == "Slava: fire 4%, CIC destroyed");
     CHECK(!staff::alert_from_event("[T+0090.0s] PASSIVE SONAR [BLUE]: GOBLIN-006 - sensor 4578"));
     CHECK(!staff::alert_from_event("[T+0001.0s] EMCON: [BLUE] USS Smitty ship EMCON set to Active"));
     CHECK(!staff::alert_from_event(""));

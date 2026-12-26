@@ -6035,7 +6035,7 @@ int main() {
             check(sim.entities.back().vertical.domain == OperatingDomain::Submerged);
             for (int i = 0; i < 7000 && sim.entities.back().alive; ++i) sim.tick(0.1);
             check(!sim.entities.back().alive && perry.dp == perry.max_dp);
-            if (victor.dp == before - 52) ++hits; else check(victor.dp == before);
+            if (!victor.alive || victor.damage.abandoned() || victor.dp <= before - 52) ++hits; else check(victor.dp == before);
         }
         check(hits >= 10 && hits < 20); // 80% nominal once homing.
 
@@ -6108,6 +6108,148 @@ int main() {
             check(victor.vertical.ordered_elevation_m == 0.0 && victor.vertical.depth_m < 100.0);
             check(std::any_of(sim.event_log.begin(), sim.event_log.end(), [](const auto& line) {
                 return std::string(line).find("too badly damaged to dive") != std::string::npos; }));
+        }
+        { // GR-027: the published tables and worked examples.
+            namespace crit = game_critical_hits;
+            check(crit::count(46, 120, 4) == 2 && crit::count(46, 43, 3) == 8); // Jumpstart: Doyle, Biddle.
+            check(crit::count(5, 100, 6) == 1 && crit::count(5, 100, 5) == 0 && crit::count(50, 100, 1) == 1 &&
+                  crit::count(100, 100, 6) == 11 && crit::count(150, 100, 1) == 8);
+            check(crit::missile_extra(9, 6) == 0 && crit::missile_extra(18, 6) == 2 && crit::missile_extra(40, 5) == 3 && crit::missile_extra(46, 6) == 6);
+            check(crit::roll(crit::Column::GuidedVsCombatant, 40) == crit::Hit::Cic && crit::roll(crit::Column::GuidedVsCombatant, 41) == crit::Hit::Engineering);
+            check(crit::roll(crit::Column::Merchant, 60) == crit::Hit::Cargo && crit::roll(crit::Column::SubmarineMajor, 35) == crit::Hit::HullPenetration);
+            for (int column = 0; column < 6; ++column)
+                for (int d = 1; d <= 100; ++d) check(crit::roll(static_cast<crit::Column>(column), d) != crit::Hit::None);
+            check(!crit::gun_can_cause(20, crit::Hit::Fire) && crit::gun_can_cause(30, crit::Hit::Fire) &&
+                  !crit::gun_can_cause(57, crit::Hit::Engineering) && crit::gun_can_cause(76, crit::Hit::Engineering));
+            // Forrestal, 1955: 11/16/18. A 1970s Type 42 with 9% is minor.
+            check(crit::severity(11, 'A', 1955) == crit::Severity::Minor && crit::severity(16, 'A', 1955) == crit::Severity::Major &&
+                  crit::severity(18, 'A', 1955) == crit::Severity::Severe && crit::severity(19, 'A', 1955) == crit::Severity::Overwhelmed);
+            check(crit::severity(9, 'C', 1975) == crit::Severity::Minor);
+            check(crit::control_dice(crit::Severity::Minor, 4) == -1 && crit::control_dice(crit::Severity::Minor, 9) == 1 &&
+                  crit::control_dice(crit::Severity::Overwhelmed, 12) == 2);
+            check(crit::torpedo_penetration_pct(533, false, 1) == 80 && crit::torpedo_penetration_pct(324, true, 1) == 70 &&
+                  crit::rocket_penetration_pct(true, 1) == 15 && crit::rocket_penetration_pct(false, 1) == 30);
+        }
+        { // GR-027: effects on catalogue ships.
+            namespace crit = game_critical_hits;
+            using crit::Hit;
+            Simulation sim;
+            setup(sim, 1769, 130, 5.0);
+            Entity& perry = sim.entities[0];
+            const Entity fresh = perry;
+            double extra = 0.0;
+            std::vector<std::string> report;
+            const auto strike = [&](Hit hit) { extra = 0.0; report.clear(); sim.apply_critical_hit(perry, hit, false, false, extra, report); };
+            const auto run = [&](double seconds) {
+                for (double t = 0.0; t < seconds && perry.alive; t += 1.0) { sim.sim_time += 1.0; sim.update_damage(perry, 1.0); }
+            };
+
+            // Fire: its share of the hull goes in nine minutes, evenly.
+            sim.start_casualty(perry, true, 7.0, false, extra, report);
+            run(270.0);
+            check(perry.dp == 143 - 5);
+            run(269.0);
+            check(perry.dp == 143 - 9 || perry.dp == 143 - 10);
+            run(1.0);
+            check(perry.dp <= 143 - 10);
+            check(perry.damage.fire_pct != 7.0 || perry.damage.next_control_sec > sim.sim_time);
+
+            // It ends: every ship either puts the fire out or is lost.
+            int saved = 0, lost = 0;
+            for (int trial = 0; trial < 200; ++trial) {
+                perry = fresh; sim.sim_time = trial * 11.0;
+                sim.start_casualty(perry, true, trial % 2 ? 4.0 : 25.0, false, extra, report);
+                run(60000.0);
+                if (!perry.alive) ++lost;
+                else { check(perry.damage.fire_pct == 0.0 && perry.damage.burns.empty()); ++saved; }
+            }
+            check(saved > 60 && lost > 40);
+
+            // Engineering: a single shaft loses two steps for each hit.
+            perry = fresh; check(perry.single_shaft);
+            strike(Hit::Engineering);
+            perry.damage.power_out = false; Simulation::update_speed_limit(perry);
+            check(perry.max_speed_kts == perry.base_max_speed_kts * 0.5);
+
+            // CIC: only the bridge radar and the self-directed gun are left.
+            perry = fresh;
+            perry.damage.sensors_fitted = Simulation::sensor_count(perry);
+            strike(Hit::Cic);
+            check(!perry.radars.empty() && std::all_of(perry.radars.begin(), perry.radars.end(),
+                [](const RadarSensorRuntime& radar) { return radar.navigation; }));
+            check(perry.sonars.empty() && perry.esm_receivers.empty() && perry.damage.sensors_lost > 2);
+            check(weapon(perry, "Phalanx").mounts_left == 1 && weapon(perry, "Harpoon").mounts_left == 0 && perry.point_defense_aa_strength > 0.0);
+            strike(Hit::Bridge);
+            check(perry.radars.empty() && perry.radar_damaged && !perry.has_current_radar_emission());
+
+            // Weapons: a mount takes its share; hits on wrecks do nothing more.
+            perry = fresh;
+            for (int i = 0; i < 400 && perry.alive; ++i) strike(Hit::Weapon);
+            if (perry.alive) for (const auto& item : perry.weapon_inventory) check(item.mounts_left == 0 || item.director_required);
+            int seen_half = 0;
+            for (int trial = 0; trial < 200; ++trial) {
+                perry = fresh; strike(Hit::Weapon);
+                const auto& tubes = weapon(perry, "Mk46");
+                if (perry.alive && tubes.mounts_left == 1) { check(tubes.quantity == 12); ++seen_half; }
+                if (weapon(perry, "Phalanx").mounts_left == 0) check(perry.point_defense_aa_strength < fresh.point_defense_aa_strength);
+            }
+            check(seen_half > 15);
+
+            // Helm orders: refused while the bridge is out, no turns with a jammed rudder.
+            perry = fresh; perry.heading_deg = 10.0; perry.speed_kts = 10.0;
+            const auto helm = [&](float heading, float speed) {
+                CommandPacket order{}; order.controlled_id = perry.id; order.target_heading_deg = heading; order.target_speed_kts = speed;
+                sim.queue_command(perry.side, order); sim.tick(0.1);
+            };
+            perry.damage.bridge_out = true; perry.damage.bridge_out_until_sec = sim.sim_time + 100.0;
+            helm(90.0f, 5.0f); check(perry.heading_deg == 10.0 && perry.speed_kts == 10.0);
+            perry.damage.bridge_out = false; perry.damage.rudder_jammed = true;
+            helm(90.0f, 5.0f); check(perry.heading_deg == 10.0 && perry.speed_kts == 5.0);
+            perry.damage.rudder_jammed = false;
+            helm(90.0f, 5.0f); check(perry.heading_deg == 90.0);
+
+            // Without power nothing works, and only the owner is told.
+            perry.damage.power_out = perry.radar_damaged = true; perry.damage.power_out_until_sec = sim.sim_time + 50.0;
+            perry.damage.fire_pct = 3.0;
+            Simulation::update_speed_limit(perry);
+            check(perry.weapons_out() && perry.max_speed_kts == 0.0 && perry.speed_kts == 0.0);
+            const auto shown = [&](Side side) {
+                const auto snapshot = sim.build_snapshot(side);
+                for (size_t i = 0; i < snapshot.track_count; ++i)
+                    if (snapshot.tracks[i].power_out || snapshot.tracks[i].fire_pct) return true;
+                return false;
+            };
+            check(shown(perry.side) && !shown(sim.entities[1].side));
+            perry.damage.fire_pct = 0.0;
+            run(51.0);
+            check(!perry.damage.power_out && !perry.radar_damaged && perry.max_speed_kts == perry.base_max_speed_kts);
+        }
+        { // GR-027: whole hits.
+            namespace crit = game_critical_hits;
+            Simulation sim;
+            setup(sim, 1769, 130, 5.0);
+            const Entity ship = sim.entities[0], boat = sim.entities[1];
+            Entity& target = sim.entities[0];
+            int crippled = 0, sunk = 0, ruptured = 0;
+            for (int trial = 0; trial < 300; ++trial) {
+                target = ship; sim.sim_time = trial * 7.0;
+                sim.apply_hull_damage(target, 46, "missile", {crit::Cause::Missile, 46.0});
+                if (!target.alive) { ++sunk; continue; }
+                check(target.damage.fire_pct >= 1.0 && target.dp <= 143 - 46);
+                crippled += target.damage.sensors_lost > 0 || target.damage.engineering > 0 || target.damage.flood_pct > 0.0;
+                sim.apply_hull_damage(target, 0.4, "burst", {crit::Cause::Gun, 18.0, 76.0});
+                check(target.damage.gun_dp == 0.4 && target.damage.gun_until_sec == sim.sim_time + 180.0);
+            }
+            check(crippled > 200 && sunk < 40);
+            for (int trial = 0; trial < 300; ++trial) {
+                target = boat; sim.sim_time = trial * 7.0;
+                target.vertical.domain = OperatingDomain::Submerged; target.vertical.depth_m = trial % 2 ? 90.0 : 200.0;
+                sim.apply_hull_damage(target, 52, "torpedo", {crit::Cause::Torpedo, 52.0, 324.0});
+                if (target.damage.abandoned()) check(trial % 2 && target.weapons_out() && *target.vertical.ordered_elevation_m == 0.0);
+                ruptured += !target.alive || target.damage.abandoned();
+                if (target.alive) check(target.passive_acoustic_noise_class == PassiveAcousticNoiseClass::Noisy);
+            }
+            check(ruptured > 190 && ruptured < 260); // 70% and the major damage table.
         }
         { // One large hit can break a surface ship's keel; a small one cannot.
             int torpedo = 0, missile = 0;

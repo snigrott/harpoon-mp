@@ -53,7 +53,11 @@ public:
             if (track.solution == ContactSolution::Exact) {
                 if (track.is_missile) continue;
                 const auto previous = own_.find(id);
-                if (previous != own_.end() && track.dp < previous->second.dp)
+                // Fire and flooding wear a ship down a point at a time; the
+                // damage-control messages cover that.
+                const bool wearing = (track.fire_pct || track.flood_pct) && previous != own_.end() &&
+                    previous->second.dp - track.dp == 1;
+                if (previous != own_.end() && track.dp < previous->second.dp && !wearing)
                     alerts.push_back({AlertKind::OwnDamage, track.id, track_name(track) + " hit: hull " +
                         std::to_string(track.dp) + " of " + std::to_string(track.max_dp)});
                 own[id] = {track.dp, track_name(track)};
@@ -116,6 +120,7 @@ inline std::optional<Alert> alert_from_event(const std::string& event) {
     if (category.size() > suffix.size() &&
         category.compare(category.size() - suffix.size(), suffix.size(), suffix) == 0)
         return Alert{AlertKind::OrderRejected, 0, "Order refused: " + detail};
+    if (category == "DAMAGE" || category == "DAMAGE CONTROL") return Alert{AlertKind::OwnDamage, 0, detail};
     if (category == "WEAPON IMPACT") return Alert{AlertKind::WeaponResult, 0, detail};
     return std::nullopt;
 }

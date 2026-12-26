@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 23;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 24;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -293,6 +293,11 @@ struct TrackState {
     float esm_range_nm;
     EmconMode radar_emcon; // Ship-level EMCON mode; friendly units only
     uint8_t radar_damaged; // Friendly system status only
+    // GR-027. Own units only.
+    uint8_t fire_pct = 0, flood_pct = 0; // Percent of the original hull lost each 30 minutes.
+    uint8_t steering = 0;                // 1 jammed, 2 disabled.
+    uint8_t power_out = 0, bridge_out = 0, abandoned = 0;
+    uint8_t sensors_lost = 0;
     uint8_t sensor_count = 0;
     SensorState sensors[MAX_TRACK_SENSORS]{};
     char weapon_name[32];
