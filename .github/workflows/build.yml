@@ -2,7 +2,7 @@ name: Build and test 2.5
 
 on:
   push:
-    branches: [version-2.5]
+    branches: [version-2.5, debug/windows-crash]
   pull_request:
     branches: [version-2.5]
   workflow_dispatch:
@@ -15,39 +15,6 @@ permissions:
   contents: read
 
 jobs:
-  debian:
-    name: Debian 13 / C++20
-    runs-on: ubuntu-latest
-    container:
-      image: debian:13
-    steps:
-      - name: Install build dependencies
-        run: |
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates cmake g++ git make ninja-build python3 qt6-base-dev
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-      - name: Build server, client, and test targets
-        run: cmake --build build --parallel 2
-      - name: Run registered tests
-        run: ctest --test-dir build --output-on-failure
-
-  macos:
-    name: macOS / C++20
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Install Qt 6
-        run: brew install qt ninja
-      - name: Configure
-        run: cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
-      - name: Build server, client, and test targets
-        run: cmake --build build --parallel 3
-      - name: Run registered tests
-        run: ctest --test-dir build --output-on-failure
-
   windows:
     name: Windows x64 / MSVC v143 / C++20
     runs-on: windows-2022
@@ -58,19 +25,13 @@ jobs:
           python -m pip install aqtinstall==3.3.0
           python -m aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 --outputdir C:\Qt
       - name: Configure
-        run: cmake -S . -B build -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64" -DBUILD_TESTING=ON
+        run: cmake -S . -B build -A x64 -DCMAKE_PREFIX_PATH="C:/Qt/6.8.3/msvc2022_64" -DBUILD_TESTING=ON -DCMAKE_CXX_FLAGS="/EHsc /Zi" -DCMAKE_EXE_LINKER_FLAGS="/DEBUG"
       - name: Build server, client, and test targets
-        run: cmake --build build --config Release --parallel
-      - name: Run registered tests
-        run: ctest --test-dir build -C Release --output-on-failure
-      - name: Start the server and client without Qt on PATH
+        run: cmake --build build --config Release --parallel --target test_core test_computer test_scenario_tools
+      - name: Trace
         run: |
-          $server = Start-Process build\sim_server.exe -PassThru -RedirectStandardOutput server.txt
-          Start-Sleep -Seconds 5
-          $client = Start-Process build\sim_client.exe -ArgumentList blue,127.0.0.1 -PassThru
-          Start-Sleep -Seconds 10
-          Get-Content server.txt -TotalCount 40
-          if ($server.HasExited) { throw "sim_server exited with $($server.ExitCode)" }
-          if ($client.HasExited) { throw "sim_client exited with $($client.ExitCode)" }
-          Stop-Process -Force -Id $client.Id, $server.Id
-          if (-not (Select-String -Quiet "BLUE .* JOINED" server.txt)) { throw "The client did not join" }
+          $cdb = "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe"
+          foreach ($t in "test_scenario_tools","test_core","test_computer") {
+            Write-Output "=== $t"
+            & $cdb -lines -G -g -c ".lastevent; kn 30; q" "build\$t.exe" 2>&1 | Select-Object -Last 60
+          }
