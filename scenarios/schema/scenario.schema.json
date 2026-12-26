@@ -78,8 +78,8 @@
       "description": "Rules of engagement (GR-029). Omitted settings use the default, or for a unit those of its mission and then its side (GR-044).",
       "additionalProperties": false,
       "properties": {
-        "radar": { "enum": ["active", "passive", "intermittent"], "description": "EMCON. Submarines follow only their own." },
-        "sonar": { "enum": ["active", "passive", "intermittent"], "description": "EMCON of active sonar. Submarines follow only their own." },
+        "radar": { "enum": ["active", "passive", "intermittent"], "description": "EMCON, for every kind of unit." },
+        "sonar": { "enum": ["active", "passive", "intermittent"], "description": "EMCON of active sonar, for every kind of unit." },
         "withdraw_below": { "type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 5, "description": "Percent of hull points left at which a ship withdraws; 0 is never." },
         "weapons_air": {
           "enum": [

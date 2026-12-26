@@ -34,13 +34,32 @@
     {
       "id": "BLUE",
       "name": "Blue",
-      "relations": { "RED": "hostile", "NEUTRAL": "neutral" }
+      "relations": {
+        "RED": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "hold",
+        "weapons_surface": "hold",
+        "weapons_subsurface": "hold",
+        "radar": "passive",
+        "sonar": "passive"
+      }
     },
     {
       "id": "RED",
       "name": "Red",
-      "rules_of_engagement": { "weapons_air": "tight", "weapons_surface": "tight", "weapons_subsurface": "tight" },
-      "relations": { "BLUE": "hostile", "NEUTRAL": "neutral" }
+      "rules_of_engagement": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "radar": "passive",
+        "sonar": "passive"
+      },
+      "relations": {
+        "BLUE": "hostile",
+        "NEUTRAL": "neutral"
+      }
     }
   ],
   "units": [
@@ -57,12 +76,6 @@
         "course_deg": 180,
         "heading_deg": 180,
         "speed_kts": 8
-      },
-      "emcon": {
-        "inherit": false,
-        "radar": "passive",
-        "sonar": "passive",
-        "oecm": "passive"
       }
     },
     {
@@ -78,12 +91,6 @@
         "course_deg": 180,
         "heading_deg": 180,
         "speed_kts": 8
-      },
-      "emcon": {
-        "inherit": false,
-        "radar": "passive",
-        "sonar": "passive",
-        "oecm": "passive"
       }
     },
     {
@@ -99,12 +106,6 @@
         "course_deg": 0,
         "heading_deg": 0,
         "speed_kts": 100
-      },
-      "emcon": {
-        "inherit": false,
-        "radar": "passive",
-        "sonar": "passive",
-        "oecm": "passive"
       },
       "operating_domain": "AIR",
       "altitude_m": 100
@@ -122,12 +123,6 @@
         "course_deg": 180,
         "heading_deg": 180,
         "speed_kts": 24
-      },
-      "emcon": {
-        "inherit": false,
-        "radar": "passive",
-        "sonar": "passive",
-        "oecm": "passive"
       }
     },
     {
@@ -144,11 +139,8 @@
         "heading_deg": 180,
         "speed_kts": 24
       },
-      "emcon": {
-        "inherit": false,
-        "radar": "active",
-        "sonar": "passive",
-        "oecm": "passive"
+      "rules_of_engagement": {
+        "radar": "active"
       }
     }
   ]

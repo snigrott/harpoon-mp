@@ -36,17 +36,18 @@ SnapshotPacket picture(double now, std::vector<TrackState> tracks) {
     SnapshotPacket p;
     p.side_doctrine.set_weapon_control(WeaponControlStatus::Tight);
     p.sim_time_sec = now; p.tracks = std::move(tracks);
+    for (auto& t : p.tracks) if (t.solution == ContactSolution::Exact) game_doctrine::inherit(t.doctrine, t.doctrine_own, p.side_strategy, p.side_doctrine); // As the server does.
     p.track_count = static_cast<uint16_t>(p.tracks.size()); p.total_visible_tracks = p.track_count;
     return p;
 }
 bool releases_fire(const std::vector<CommandPacket>& orders, uint32_t unit) {
     for (const auto& o : orders)
-        if (o.controlled_id == unit && (o.fire_missile || (o.doctrine_reset & doctrine_bit(DoctrineField::WeaponsSurface)))) return true;
+        if (o.controlled_id == unit && (o.fire_missile || o.fire_hold == SwitchOrder::Off)) return true;
     return false;
 }
 double course_of(const std::vector<CommandPacket>& orders, uint32_t unit) {
     for (const auto& o : orders)
-        if (o.controlled_id == unit && o.doctrine_scope == DoctrineScope::None) return o.target_heading_deg;
+        if (o.controlled_id == unit && o.doctrine_scope == DoctrineScope::None && o.fire_hold == SwitchOrder::Preserve) return o.target_heading_deg;
     return -1.0;
 }
 }
@@ -462,8 +463,8 @@ int main() {
     {
         ComputerCommander c;
         auto view = picture(10, {own_ship(1, 0, 0), contact(501, 0, 30, ContactAffiliation::Hostile)});
-        view.side_doctrine.set_weapon_control(WeaponControlStatus::Hold);
-        for (const auto& o : c.think(view)) CHECK(!o.fire_missile && !o.doctrine_set && !o.doctrine_reset);
+        view.side_doctrine.set_weapon_control(WeaponControlStatus::Hold); view.tracks[0].doctrine = view.side_doctrine;
+        for (const auto& o : c.think(view)) CHECK(!o.fire_missile && !o.doctrine_set && !o.doctrine_reset && o.fire_hold == SwitchOrder::Preserve);
     }
 
     // Turns away from a torpedo, and withdraws when badly damaged.
@@ -523,7 +524,7 @@ int main() {
         auto rerouted = away; rerouted.route_count = 1;
         CHECK(n.protect(picture(20, {rerouted, torpedo})).empty());
         ComputerCommander e;
-        ship.doctrine[DoctrineField::Evade] = 0;
+        ship.doctrine[DoctrineField::Evade] = 0; ship.doctrine_own = doctrine_bit(DoctrineField::Evade);
         CHECK(e.protect(picture(10, {ship, torpedo})).empty());
     }
 

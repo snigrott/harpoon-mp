@@ -265,9 +265,10 @@ int main() {
         double now = 0;
         const auto ordered = [&](std::vector<TrackState> tracks, uint32_t id) {
             picture.sim_time_sec = now += 10; picture.tracks = std::move(tracks); picture.track_count = static_cast<uint16_t>(picture.tracks.size());
+            for (auto& t : picture.tracks) if (t.solution == ContactSolution::Exact) game_doctrine::inherit(t.doctrine, t.doctrine_own, picture.side_strategy, picture.side_doctrine);
             CommandPacket found{}; found.controlled_id = 0;
             ComputerCommander fresh; // What it decides at first sight.
-            for (const auto& o : fresh.think(picture)) if (o.controlled_id == id && o.doctrine_scope == DoctrineScope::None && !o.set_sensor_emcon) found = o;
+            for (const auto& o : fresh.think(picture)) if (o.controlled_id == id && o.doctrine_scope == DoctrineScope::None && o.fire_hold == SwitchOrder::Preserve) found = o;
             return found;
         };
         const auto heads_for = [](const CommandPacket& o, double course) { return o.controlled_id && std::abs(std::remainder(o.target_heading_deg - course, 360.0)) < 30.0; };
@@ -300,7 +301,7 @@ int main() {
         Simulation sim; CHECK(sim.load_scenario_json(file, root));
         const auto value = [&](uint32_t id, DoctrineField field) { return int(entity(sim, id).doctrine[field]); };
         const auto mode = [&](uint32_t id) { return entity(sim, id).emcon_mode; };
-        CHECK(mode(1) == EmconMode::Active && mode(2) == EmconMode::Passive && mode(3) == EmconMode::Intermittent && mode(4) == EmconMode::Passive);
+        CHECK(mode(1) == EmconMode::Active && mode(2) == EmconMode::Passive && mode(3) == EmconMode::Intermittent && mode(4) == EmconMode::Active); // The submarine too.
         CHECK(value(1, DoctrineField::RoundsSurface) == 4 && value(2, DoctrineField::RoundsSurface) == 1 && value(3, DoctrineField::RoundsSurface) == 1);
         CHECK(value(1, DoctrineField::RangeSurface) == 100 && value(2, DoctrineField::RangeSurface) == 25 && value(3, DoctrineField::RangeSurface) == 50);
 
@@ -353,7 +354,7 @@ int main() {
         const auto on = [&](uint32_t id) { return entity(sim, id).radar_active; };
         CHECK(value(1, DoctrineField::WeaponsSurface) == 0 && value(2, DoctrineField::WeaponsSurface) == 2 && value(4, DoctrineField::WeaponsSurface) == 1);
         CHECK(value(4, DoctrineField::WeaponsSubsurface) == 2 && value(1, DoctrineField::WeaponsSubsurface) == 0); // From the doctrine itself.
-        CHECK(on(1) && !on(2) && !on(3) && !on(4)); // A submarine does not radiate on somebody else's word.
+        CHECK(on(1) && !on(2) && on(3) && !on(4)); // Unit 3 is a submarine: the same rules for all.
         CHECK(entity(sim, 1).doctrine_own == 0 && entity(sim, 2).doctrine_own == (ships | radar) && entity(sim, 5).doctrine_own == 0);
 
         const auto rule = [&](DoctrineScope scope, uint32_t id, uint32_t set, uint32_t reset, DoctrineField field, int number, Side from = Side::Blue) {
@@ -361,9 +362,9 @@ int main() {
             sim.queue_command(from, c); sim.tick(0.1);
         };
         rule(DoctrineScope::Side, 0, radar, 0, DoctrineField::Radar, 0); // The side goes active.
-        CHECK(on(4) && !on(2) && !on(3) && !on(5));
+        CHECK(on(4) && !on(2) && on(3) && !on(5));
         rule(DoctrineScope::Mission, 2, radar, 0, DoctrineField::Radar, 1); // The picket does not.
-        CHECK(!on(1) && on(4));
+        CHECK(!on(1) && !on(3) && on(4));
         rule(DoctrineScope::Mission, 2, 0, radar, DoctrineField::Radar, 0); // Nor sets it any more.
         CHECK(on(1) && !on(2));
         rule(DoctrineScope::Unit, 2, 0, radar, DoctrineField::Radar, 0);
@@ -424,11 +425,84 @@ int main() {
         set_text(list[1].name, "Radar picket"); list[1].orders.radius_nm = 6;
         CHECK(d.set_mission("BLUE", "Picket", list[1]) == "Radar picket" && (*d.unit(1))["mission"] == "Radar picket" && d.missions("BLUE")[1].orders.radius_nm == 6.0f);
         CHECK(d.set_mission("BLUE", "", list[1]) == "Radar picket 2" && d.missions("BLUE").size() == 3);
-        Doctrine rules; CHECK(d.unit_rules(*d.unit(2), false, rules) == (ships | radar) && rules[DoctrineField::Radar] == 1 && rules[DoctrineField::WeaponsSurface] == 2);
+        Doctrine rules; CHECK(d.unit_rules(*d.unit(2), rules) == (ships | radar) && rules[DoctrineField::Radar] == 1 && rules[DoctrineField::WeaponsSurface] == 2);
         d.clear_rule(*d.unit(2), DoctrineField::Radar);
-        rules = {}; CHECK(d.unit_rules(*d.unit(2), false, rules) == ships && rules[DoctrineField::Radar] == 0 && !d.unit(2)->contains("emcon"));
+        rules = {}; CHECK(d.unit_rules(*d.unit(2), rules) == ships && rules[DoctrineField::Radar] == 0 && !d.unit(2)->contains("emcon"));
         d.remove_mission("BLUE", "Radar picket"); CHECK(!d.unit(1)->contains("mission") && d.missions("BLUE").size() == 2);
         CHECK(sim.load_scenario_json(Json::parse(d.root().dump()), root));
+    }
+    // Every platform in the database follows its side and its mission in every setting,
+    // whatever it is: ships, submarines, aircraft, drones.
+    {
+        const auto platforms = scenario_files::platforms(root);
+        CHECK(platforms.size() > 20);
+        Json file = scenario(Json::object({{"strategy", "none"}}), Json::array());
+        file["map"] = {{"center_lat", 45.0}, {"center_lon", -30.0}}; // Open ocean.
+        file["sides"][0]["rules_of_engagement"] = {{"weapons_air", "free"}, {"radar", "active"}, {"sonar", "active"}, {"rounds_surface", 3}, {"range_subsurface", 60}, {"withdraw_below", 20}};
+        file["sides"][0]["missions"] = Json::array({ {{"name", "All"}, {"strategy", "none"}, {"rules_of_engagement", {{"radar", "intermittent"}, {"rounds_air", 1}}}} });
+        uint32_t id = 0;
+        for (const auto& [number, platform] : platforms) {
+            Json one = unit(static_cast<int>(++id), number, "BLUE", 30.0 * (id % 6), 30.0 * (id / 6), 0, 0);
+            if (platform.domain == PlatformDomain::Air) { one["operating_domain"] = "AIR"; one["altitude_m"] = 300; one["navigation"]["speed_kts"] = std::min(60.0, platform.max_speed_kts); }
+            file["units"].push_back(one);
+        }
+        Simulation sim;
+        const bool loads = sim.load_scenario_json(file, root);
+        if (!loads) std::printf("%s\n", sim.load_error.c_str());
+        CHECK(loads && sim.entities.size() == platforms.size());
+        int radars = 0, sonars = 0;
+        const auto all_follow = [&](uint8_t mission) {
+            const Doctrine wanted = game_doctrine::of_mission(sim.orders_for(Side::Blue, mission), sim.side_doctrine[Side::Blue]);
+            for (const auto& e : sim.entities) {
+                if (!(e.doctrine == wanted) || e.doctrine_own) std::printf("%s does not follow\n", e.name);
+                CHECK(e.doctrine == wanted && e.doctrine_own == 0 && e.emcon_mode == static_cast<EmconMode>(wanted[DoctrineField::Radar]));
+                for (const auto& r : e.radars) { CHECK(r.operating_mode == e.emcon_mode); ++radars; }
+                for (const auto& s : e.sonars) if (s.active_capable) { CHECK(s.operating_mode == static_cast<EmconMode>(wanted[DoctrineField::Sonar])); ++sonars; }
+            }
+        };
+        all_follow(0);
+        for (uint32_t n = 1; n <= id; ++n) { StrategyPacket join; join.order = MissionOrder::Assign; join.mission = 1; join.unit = n; CHECK(sim.order_strategy(Side::Blue, join)); }
+        all_follow(1);
+        for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) { // One after the other, for the side and then for the mission.
+            const auto& f = game_doctrine::fields()[i];
+            for (const auto scope : {DoctrineScope::Side, DoctrineScope::Mission}) {
+                CommandPacket c{}; c.controlled_id = scope == DoctrineScope::Mission ? 1 : 0; c.doctrine_scope = scope; c.doctrine_set = 1u << i;
+                c.doctrine.value[i] = static_cast<uint8_t>(scope == DoctrineScope::Side ? f.max : f.min);
+                sim.queue_command(Side::Blue, c); sim.tick(0.05);
+                all_follow(1);
+            }
+        }
+        CHECK(radars > 100 && sonars > 100);
+    }
+    // The computer holds back a shot without touching anybody's rules, which the player can
+    // change at any time while it commands the unit.
+    {
+        Json file = scenario(Json::object({{"strategy", "none"}}), Json::array({unit(1, 1769, "BLUE", 0, 0, 0, 10), unit(2, 130, "BLUE", 5, 0, 0, 5)}));
+        Simulation sim; CHECK(sim.load_scenario_json(file, root));
+        CommandPacket hold{}; hold.controlled_id = 1; hold.target_heading_deg = 0; hold.target_speed_kts = 10; hold.fire_hold = SwitchOrder::On;
+        sim.queue_command(Side::Blue, hold); sim.tick(0.1);
+        CHECK(!entity(sim, 1).fire_held); // Not an order for players.
+        hold.by_computer = 1;
+        sim.queue_command(Side::Blue, hold); sim.tick(0.1);
+        CHECK(entity(sim, 1).fire_held && entity(sim, 1).doctrine_own == 0 && entity(sim, 1).doctrine[DoctrineField::WeaponsSurface] == 1);
+        CommandPacket free{}; free.doctrine_scope = DoctrineScope::Side; free.doctrine_set = doctrine_bit(DoctrineField::WeaponsSurface); free.doctrine[DoctrineField::WeaponsSurface] = 2;
+        sim.queue_command(Side::Blue, free); sim.tick(0.1);
+        CHECK(entity(sim, 1).doctrine[DoctrineField::WeaponsSurface] == 2 && entity(sim, 2).doctrine[DoctrineField::WeaponsSurface] == 2);
+    }
+    // In every scenario that comes with the game, a side's units differ from it only where the file says so.
+    for (const auto& entry : fs::directory_iterator(root / "scenarios")) {
+        if (entry.path().extension() != ".json") continue;
+        std::ifstream input(entry.path());
+        const Json file = Json::parse(input);
+        Simulation sim;
+        CHECK(sim.load_scenario_json(file, root));
+        for (const auto& u : file["units"]) {
+            const auto& e = entity(sim, u["unit_id"].get<uint32_t>());
+            const bool says_so = u.contains("rules_of_engagement") || u.contains("emcon");
+            if (e.doctrine_own && !says_so) std::printf("%s: %s\n", entry.path().filename().string().c_str(), e.name);
+            CHECK(says_so || e.doctrine_own == 0);
+            CHECK(u.value("emcon", Json::object()).count("inherit") == 0);
+        }
     }
     // Orders that say whom they are about; and the older settings for radar and withdrawal.
     {

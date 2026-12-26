@@ -15,6 +15,11 @@ A unit is on one mission or none. Units without one carry out the side's own doc
 side.** The first that has the setting decides. Set the usual case for the side, and
 only the differences below it.
 
+**This holds for every unit alike:** ships, submarines, aircraft, drones and merchants, whoever
+commands them. All settings are included: weapon control, rounds and range (WRA), defense, EMCON and
+withdrawal. Only a player or the scenario can make an exception, and the client shows it as *Own*.
+The computer makes none.
+
 - The settings are the rules of engagement, and now also **radar**, **active sonar**
   (EMCON) and the damage at which a ship **withdraws**.
 - For units without a mission, rules that come with the side's own doctrine count as those of a mission.
@@ -24,16 +29,18 @@ only the differences below it.
 
 ## EMCON
 
-- **Submarines follow only their own setting** for radar and active sonar, and are
-  otherwise silent. Transmitting gives them away, so nobody orders it in passing.
+- **Submarines follow too.** With active sonar on for the side, its submarines transmit and give
+  themselves away. Give them a mission of their own, such as Submarine ambush, or a setting of their
+  own. A radar does nothing while the submarine is submerged without its mast up.
 - A change to a mission or side switches the sensors of the units that follow it. Sensors
   set one by one keep their mode. Setting a radar back to what its unit does makes it follow again.
-- Radars switched on because the ship is under attack stay on until something changes.
+- Radars switched on because the ship is under attack go back to this five quiet minutes later.
 - Ordering EMCON for a unit from the map or its card makes it the unit's own. So does an
   order at a point of its route, where *Follow* hands it back to its mission ([GR-034](GR-034-time-and-routes.md)).
 - `emcon` in a scenario says how a unit **starts**. Where that is what its mission or side
   says anyway, the unit goes on following them; otherwise it is the unit's own. To pin it
-  in either case, put `radar` or `sonar` in the unit's `rules_of_engagement`.
+  in either case, put `radar` or `sonar` in the unit's `rules_of_engagement`. The scenarios that come
+  with the game set EMCON for each side, and for units only where they differ.
 
 ## Withdrawal
 
@@ -88,6 +95,7 @@ given. Scenarios without missions work as before. `scenarios/three_missions.json
 
 ## Limitations
 
+- Aircraft and drones in the air have the settings *Evade when attacked* and *Withdraw below* but do not act on them.
 - No groups yet. They belong between unit and mission. Escorts do not keep station.
 - No strikes on a list of targets, no patrol of an area by turns, and no times at which a
   mission starts.

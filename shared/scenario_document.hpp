@@ -178,7 +178,7 @@ public:
         return a;
     }
     // A unit's rules of engagement in effect; returns which of them are its own.
-    uint32_t unit_rules(const Json& unit, bool submarine, Doctrine& rules) {
+    uint32_t unit_rules(const Json& unit, Doctrine& rules) {
         const Above a = above(unit);
         uint32_t own = read_rules(unit, rules);
         // As the game reads it: a starting state that differs from the orders is the unit's own.
@@ -190,11 +190,11 @@ public:
             Json one = Json::object();
             one[key] = emcon[key];
             game_doctrine::read(one, start);
-            if (start[field] == game_doctrine::inherited(field, a.orders, a.side, submarine)) continue;
+            if (start[field] == game_doctrine::inherited(field, a.orders, a.side)) continue;
             rules[field] = start[field];
             own |= doctrine_bit(field);
         }
-        game_doctrine::inherit(rules, own, a.orders, a.side, submarine);
+        game_doctrine::inherit(rules, own, a.orders, a.side);
         return own;
     }
     // Settings a side or unit gives itself; the rest keep the value they have.

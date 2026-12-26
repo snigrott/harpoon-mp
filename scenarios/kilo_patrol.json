@@ -33,6 +33,13 @@
       "relations": {
         "RED": "hostile",
         "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "hold",
+        "weapons_surface": "hold",
+        "weapons_subsurface": "hold",
+        "radar": "active",
+        "sonar": "passive"
       }
     },
     {
@@ -45,7 +52,9 @@
       "rules_of_engagement": {
         "weapons_air": "tight",
         "weapons_surface": "tight",
-        "weapons_subsurface": "tight"
+        "weapons_subsurface": "tight",
+        "radar": "passive",
+        "sonar": "passive"
       }
     }
   ],
@@ -63,12 +72,6 @@
         "course_deg": 0,
         "heading_deg": 0,
         "speed_kts": 12
-      },
-      "emcon": {
-        "inherit": false,
-        "radar": "active",
-        "sonar": "passive",
-        "oecm": "passive"
       }
     },
     {
@@ -84,12 +87,6 @@
         "course_deg": 0,
         "heading_deg": 0,
         "speed_kts": 12
-      },
-      "emcon": {
-        "inherit": false,
-        "radar": "active",
-        "sonar": "passive",
-        "oecm": "passive"
       }
     },
     {
@@ -107,12 +104,6 @@
         "course_deg": 180,
         "heading_deg": 180,
         "speed_kts": 5
-      },
-      "emcon": {
-        "inherit": false,
-        "radar": "passive",
-        "sonar": "passive",
-        "oecm": "passive"
       }
     }
   ]

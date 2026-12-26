@@ -64,7 +64,9 @@
       "rules_of_engagement": {
         "weapons_air": "tight",
         "weapons_surface": "tight",
-        "weapons_subsurface": "tight"
+        "weapons_subsurface": "tight",
+        "radar": "passive",
+        "sonar": "passive"
       },
       "relations": {
         "RED": "hostile",
@@ -101,7 +103,9 @@
         "weapons_air": "tight",
         "weapons_surface": "tight",
         "weapons_subsurface": "tight",
-        "rounds_surface": 4
+        "rounds_surface": 4,
+        "radar": "passive",
+        "sonar": "passive"
       },
       "relations": {
         "BLUE": "hostile",
@@ -110,7 +114,10 @@
     },
     {
       "id": "NEUTRAL",
-      "name": "Neutral"
+      "name": "Neutral",
+      "rules_of_engagement": {
+        "radar": "active"
+      }
     }
   ],
   "units": [
@@ -233,9 +240,6 @@
       "navigation": {
         "heading_deg": 10,
         "speed_kts": 14
-      },
-      "emcon": {
-        "radar": "active"
       },
       "route": [
         {

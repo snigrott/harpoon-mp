@@ -107,11 +107,10 @@ public:
         display(game_doctrine::of_mission(orders, side), orders.rules_set, [](DoctrineField) { return QString("from side"); }, "Follow the Side in Everything");
     }
     // mission: its name, or empty for a unit without one.
-    void displayUnit(const Doctrine& d, uint32_t own, const Strategy& orders, const QString& mission, bool submarine) {
+    void displayUnit(const Doctrine& d, uint32_t own, const Strategy& orders, const QString& mission) {
         display(d, own, [&](DoctrineField field) {
-            const auto level = game_doctrine::level_of(field, 0, orders, submarine);
-            return level == game_doctrine::Level::Submarine ? QString("submarines keep silent")
-                : level == game_doctrine::Level::Side ? QString("from side")
+            const auto level = game_doctrine::level_of(field, 0, orders);
+            return level == game_doctrine::Level::Side ? QString("from side")
                 : mission.isEmpty() ? "from doctrine: " + QString::fromUtf8(orders.style.name) : "from mission: " + mission;
         }, "Follow Mission and Side in Everything");
     }
