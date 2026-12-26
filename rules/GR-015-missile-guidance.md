@@ -28,6 +28,8 @@ This applies to weapons whose `seeker_emission` declares `active_radar` with a k
 
 ## Seeker activation
 
+A player can choose another moment for one shot ([GR-047](GR-047-weapon-paths.md)).
+
 The catalogue's `rf_emission_activation_phase` decides when the seeker radiates. Once on, it stays on.
 
 - `launch`: at release.
@@ -61,7 +63,7 @@ Seeker activation, lock and loss are server-log diagnostics only; the firing sid
 
 ## Provisional values and limits
 
-The field of view, scan interval, gate, assumed target speed and default seeker reach are original game values, not equipment data or a Harpoon V table. Operator-selected seeker turn-on range, search patterns, passive/home-on-jam modes, datalink updates and seeker-aware countermeasures (#6) are not implemented.
+The field of view, scan interval, gate, assumed target speed and default seeker reach are original game values, not equipment data or a Harpoon V table. Search patterns, passive/home-on-jam modes, datalink updates and seeker-aware countermeasures (#6) are not implemented.
 
 ## Acceptance
 

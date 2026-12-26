@@ -29,7 +29,7 @@ fire all round, as aircraft weapons do.
 ## Turning after launch
 
 - **Torpedoes** may turn 90 degrees from the direction of the tube, or 120 when wire-guided (10.2.1). The rulebook gives the figures for submarines; they are used for ships as well.
-- **Missiles with waypoints** may turn 90 degrees at each (7.4.8). `waypoints` in the weapon record gives the number: three for the Harpoon IC and the YJ-83, enough for any direction.
+- **Missiles with waypoints** may turn 90 degrees at each (7.4.8). `waypoints` in the weapon record gives the number: three for the Harpoon IC and the YJ-83, enough for any direction. A player can place them ([GR-047](GR-047-weapon-paths.md)).
 - Everything else must point at the target.
 
 ## In play

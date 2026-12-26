@@ -372,6 +372,102 @@ int main() {
             auto broken = file; broken["units"][0]["route"][2].update(wrong); Simulation other; CHECK(!other.load_scenario_json(broken, root));
         }
     }
+    // GR-047: weapons on a plotted path.
+    {
+        const auto rules = Json{{"weapons_surface", "hold"}, {"weapons_subsurface", "hold"}, {"return_fire", false}, {"radar", "active"}, {"self_defense", "hold"}, {"evade", false}, {"auto_chaff", false}, {"auto_point_defense", false}};
+        const auto start = [&](Simulation& sim, int shooter, double target_y) {
+            Json file = scenario(Json::object({{"strategy", "none"}}), Json::array({unit(1, shooter, "BLUE", 0, 0, 0, 0), unit(2, 1769, "BLUE", -12, target_y - 6, 0, 0), unit(3, 1769, "RED", 0, target_y, 90, 0)}));
+            file["sides"][0]["rules_of_engagement"] = rules; file["sides"].push_back({{"id", "RED"}, {"rules_of_engagement", rules}});
+            if (!sim.load_scenario_json(file, root)) { std::printf("%s\n", sim.load_error.c_str()); CHECK(false); }
+            for (int i = 0; i < 480; ++i) sim.tick(0.25);
+        };
+        const auto shots = [](Simulation& sim) { std::vector<uint32_t> ids; for (const auto& e : sim.entities) if (e.is_missile && e.alive) ids.push_back(e.id); return ids; };
+        const auto slot = [](Simulation& sim, uint32_t ship, const char* name) {
+            const auto s = sim.build_snapshot(Side::Blue);
+            for (size_t i = 0; i < s.track_count; ++i) if (s.tracks[i].id == ship)
+                for (size_t w = 0; w < s.tracks[i].weapon_count; ++w) if (std::string(s.tracks[i].weapons[w].name).find(name) != std::string::npos) return s.tracks[i].weapons[w];
+            CHECK(false); return WeaponState{};
+        };
+        const auto fire = [&](Simulation& sim, const char* name, const WeaponPath& path) {
+            const auto picture = sim.build_snapshot(Side::Blue);
+            CommandPacket c{}; c.controlled_id = 1; c.fire_missile = 1; c.weapon_slot = slot(sim, 1, name).weapon_id; c.path = path;
+            for (size_t i = 0; i < picture.track_count; ++i) if (picture.tracks[i].solution != ContactSolution::Exact) c.target_contact_handle = picture.tracks[i].id;
+            const size_t before = shots(sim).size();
+            sim.queue_command(Side::Blue, c); sim.tick(0.05);
+            const auto now = shots(sim);
+            return now.size() > before ? now.back() : 0u;
+        };
+        const auto way = [](std::vector<std::pair<double, double>> points) { WeaponPath p; for (const auto& [x, y] : points) { p.x_nm[p.count] = static_cast<float>(x); p.y_nm[p.count++] = static_cast<float>(y); } return p; };
+        const auto dogleg = way({{10, 10}, {10, 25}});
+
+        Simulation sim; start(sim, 1769, 30);
+        CHECK(slot(sim, 1, "Harpoon").path_points == 3 && slot(sim, 1, "SM-1").path_points == 0 && slot(sim, 1, "Mk46").path_points == 0);
+        // Click and shoot stays as it was.
+        const uint32_t straight = fire(sim, "Harpoon", {});
+        CHECK(straight && std::abs(std::remainder(entity(sim, straight).heading_deg, 360.0)) < 2.0 && entity(sim, straight).missile_launch.path.empty());
+        std::erase_if(sim.entities, [&](const Entity& e) { return e.id == straight; });
+
+        // Over its points to the target, which it reaches from the last of them.
+        const int loaded = slot(sim, 1, "Harpoon").ammo;
+        uint32_t id = fire(sim, "Harpoon", dogleg);
+        CHECK(id && slot(sim, 1, "Harpoon").ammo == loaded - 1 && std::abs(entity(sim, id).heading_deg - 45.0) < 1.0);
+        const auto seen = [&](Side side) { const auto s = sim.build_snapshot(side); for (size_t i = 0; i < s.track_count; ++i) if (s.tracks[i].is_missile || side == Side::Red) if (s.tracks[i].route_count) return int(s.tracks[i].route_count); return 0; };
+        CHECK(seen(Side::Blue) == 3 && seen(Side::Red) == 0); // Only its own side sees the path.
+        double nearest[]{99, 99}, arrival = 0.0, switched = -1.0; bool hit = false;
+        const double due = [&] { const auto s = sim.build_snapshot(Side::Blue); for (size_t i = 0; i < s.track_count; ++i) if (s.tracks[i].id == id) return double(s.tracks[i].missile_estimated_impact_sec); return 0.0; }();
+        CHECK(std::abs(due - 40.3 / 561.0 * 3600.0) < 12.0);
+        const int hull = entity(sim, 3).dp;
+        for (double t = 0; t < 400 && entity(sim, id).alive; t += 0.1) {
+            const auto& m = entity(sim, id);
+            const double left = game_missile_guidance::remaining_nm(m.missile_launch, m.x_nm, m.y_nm);
+            if (m.missile_seeker_emitting && switched < 0) switched = left;
+            nearest[0] = std::min(nearest[0], std::hypot(m.x_nm - 10, m.y_nm - 10)); nearest[1] = std::min(nearest[1], std::hypot(m.x_nm - 10, m.y_nm - 25));
+            arrival = m.heading_deg;
+            sim.tick(0.1);
+        }
+        hit = entity(sim, 3).dp < hull;
+        CHECK(std::abs(switched - 11.2) < 0.3); // On the last leg, or it would cut the corner.
+        CHECK(nearest[0] < 0.1 && nearest[1] < 0.1 && hit && arrival > 285.0 && arrival < 310.0); // From the southeast.
+
+        // When it starts to search is up to the player.
+        const auto searches_after = [&](WeaponPath path) {
+            Simulation s; start(s, 1769, 30);
+            const uint32_t m = fire(s, "Harpoon", path); CHECK(m);
+            while (entity(s, m).alive && !entity(s, m).missile_seeker_emitting) s.tick(0.1);
+            return entity(s, m).missile_distance_travelled_nm;
+        };
+        auto early = dogleg; early.seeker_at = 1; CHECK(std::abs(searches_after(early) - 14.14) < 0.1);
+        auto late = dogleg; late.seeker_at = SEEKER_AT_DISTANCE; late.seeker_nm = 6.0f; CHECK(std::abs(searches_after(late) - 34.3) < 0.5);
+        auto direct = WeaponPath{}; direct.seeker_at = SEEKER_AT_DISTANCE; direct.seeker_nm = 8.0f; CHECK(std::abs(searches_after(direct) - 22.0) < 0.5);
+        CHECK(std::abs(searches_after(dogleg) - 29.1) < 0.3 && std::abs(searches_after({}) - 10.0) < 0.5); // Left alone: a quarter of its range before the target, but not before the last leg.
+
+        // Refused, and nothing is spent.
+        const auto refused = [&](const char* name, const WeaponPath& path) { const int before = slot(sim, 1, name).ammo; return !fire(sim, name, path) && slot(sim, 1, name).ammo == before; };
+        CHECK(refused("Harpoon", way({{0, 20}, {10, 10}}))); // Back on itself.
+        CHECK(refused("Harpoon", way({{5, 5}, {5, 10}, {5, 15}, {5, 20}}))); // One too many.
+        CHECK(refused("Harpoon", way({{30, 5}, {30, 40}}))); // 97 miles.
+        CHECK(refused("Mk46", way({{1, 1}})));
+        auto wrong = dogleg; wrong.x_nm[0] = std::nanf(""); CHECK(refused("Harpoon", wrong));
+        wrong = dogleg; wrong.seeker_at = 3; CHECK(refused("Harpoon", wrong));
+        wrong = dogleg; wrong.count = MAX_WEAPON_POINTS + 1; CHECK(refused("Harpoon", wrong));
+
+        // A torpedo on its wire, and a new path for it on the way.
+        Simulation deep; start(deep, 685, 12);
+        CHECK(slot(deep, 1, "48").path_points == game_weapon_path::WIRE_POINTS);
+        id = fire(deep, "48", way({{4, 4}, {4, 10}}));
+        CHECK(id && std::abs(entity(deep, id).heading_deg - 45.0) < 1.0);
+        while (entity(deep, id).missile_launch.path.size() == 2 && deep.sim_time < 3000) deep.tick(0.25);
+        CHECK(std::hypot(entity(deep, id).x_nm - 4, entity(deep, id).y_nm - 4) < 0.1 && entity(deep, id).missile_guidance == MissileGuidance::Midcourse);
+        CommandPacket turn{}; turn.controlled_id = 1; turn.torpedo_id = id; turn.set_path = 1; turn.path = way({{-3, 8}});
+        deep.queue_command(Side::Red, turn); deep.tick(0.25); CHECK(entity(deep, id).missile_launch.path.size() == 1 && entity(deep, id).missile_launch.path[0].first == 4.0);
+        deep.queue_command(Side::Blue, turn); deep.tick(0.25); CHECK(entity(deep, id).missile_launch.path[0].first == -3.0);
+        turn.path = way({{60, 60}}); deep.queue_command(Side::Blue, turn); deep.tick(0.25); CHECK(entity(deep, id).missile_launch.path[0].first == -3.0); // Too far.
+        while (!entity(deep, id).missile_launch.path.empty() && deep.sim_time < 5000) deep.tick(0.25);
+        CHECK(std::hypot(entity(deep, id).x_nm + 3, entity(deep, id).y_nm - 8) < 0.1);
+        for (auto& e : deep.entities) if (e.id == id) e.munition.wire_guided = false;
+        turn.path = way({{5, 9}});
+        deep.queue_command(Side::Blue, turn); deep.tick(0.25); CHECK(entity(deep, id).missile_launch.path.empty());
+    }
     // GR-044: unit, then mission, then side, for each setting on its own.
     {
         const uint32_t ships = doctrine_bit(DoctrineField::WeaponsSurface), radar = doctrine_bit(DoctrineField::Radar);

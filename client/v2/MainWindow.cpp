@@ -1,5 +1,6 @@
 #include "MainWindow.hpp"
 #include "RouteEditor.hpp"
+#include "game_weapon_path.hpp"
 #include "game_unmanned.hpp"
 #include "Theme.hpp"
 #include "PanelSection.hpp"
@@ -566,11 +567,13 @@ void MainWindow::buildInterface() {
     });
     connect(plot_, &TacticalPlotWidget::toolChanged, this, [this](MapTool tool) {
         toolLabel_->setText(tool == MapTool::PlotCourse ? "DRAW ROUTE: click each waypoint, Backspace takes one back. Double-click, right-click, Enter or Esc to finish"
+            : tool == MapTool::PlotPath ? "WEAPON PATH: click where it is to turn, then the target. Backspace takes one back. Nothing is fired yet"
             : tool == MapTool::Measure ? "MEASURE: click start and end, Esc to cancel" : QString());
         toolLabel_->setVisible(tool != MapTool::Select);
     });
     connect(plot_, &TacticalPlotWidget::coursePlotted, this, &MainWindow::orderCourseTo);
     connect(plot_, &TacticalPlotWidget::routePlotted, this, &MainWindow::sendRoute);
+    connect(plot_, &TacticalPlotWidget::weaponPathPlotted, this, &MainWindow::weaponPathPlotted, Qt::QueuedConnection);
     // Queued: a dialog must not open inside the map's mouse event.
     connect(plot_, &TacticalPlotWidget::waypointActivated, this, [this](int index) {
         const TrackState* own = canCommand() ? findTrack(controlledId_) : nullptr;
@@ -1624,6 +1627,8 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     const auto computer = std::exchange(pendingComputer_, SwitchOrder::Preserve);
     const auto torpedoSpeed = std::exchange(pendingTorpedoSpeed_, TorpedoSpeed::Automatic);
     const auto torpedoId = std::exchange(pendingTorpedoId_, 0u);
+    const WeaponPath path = std::exchange(pendingPath_, WeaponPath());
+    const bool setPath = std::exchange(pendingSetPath_, false);
     const auto snorkel = std::exchange(pendingSnorkel_, MastOrder::Preserve);
     const auto linkJammer = std::exchange(pendingLinkJammer_, SwitchOrder::Preserve);
     if (debugView_) return;
@@ -1658,6 +1663,8 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     }
     command.torpedo_speed = torpedoSpeed;
     command.torpedo_id = torpedoId;
+    command.path = path;
+    command.set_path = setPath ? 1 : 0;
     command.snorkel_order = snorkel;
     command.link_jammer_order = linkJammer;
     command.target_contact_handle = targetHandle;
@@ -2222,6 +2229,11 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
             });
         }
     }
+    if (own && track->is_missile && track->on_wire) {
+        QAction* path = menu.addAction("Plot New Path…");
+        path->setEnabled(canCommand() && track->weapon_target_id && findTrack(track->weapon_target_id));
+        connect(path, &QAction::triggered, this, [this, torpedo = uint64_t{track->id}] { plotTorpedoPath(torpedo); });
+    }
     if (own && !track->is_missile) {
         QMenu* movement = menu.addMenu("Course and Speed");
         connect(movement->addAction("Draw Route on Map"), &QAction::triggered, this, [this] { beginPlotCourse(); });
@@ -2695,6 +2707,36 @@ void MainWindow::stepSelection(int step, bool ownUnits) {
     plot_->ensureTrackVisible(id);
 }
 
+// GR-047: another way for a torpedo that is still on its wire.
+void MainWindow::plotTorpedoPath(uint64_t torpedo) {
+    const TrackState* track = canCommand() ? findTrack(torpedo) : nullptr;
+    if (!track || !track->on_wire) return;
+    const WeaponPlot plot{torpedo, track->weapon_target_id, game_weapon_path::WIRE_POINTS, 0.0, 0.0};
+    engagement_.reset();
+    plot_->plotWeaponPath(plot);
+    pathTorpedo_ = static_cast<uint32_t>(torpedo);
+    plot_->setFocus();
+}
+
+void MainWindow::weaponPathPlotted(const WeaponPath& path) {
+    if (const uint32_t torpedo = std::exchange(pathTorpedo_, 0u)) {
+        pendingTorpedoId_ = torpedo;
+        pendingSetPath_ = true;
+        pendingPath_ = path;
+        sendCommand();
+        return;
+    }
+    if (!engagement_) return;
+    if (!canCommand() || controlledId_ != engagement_->shooter || !findTrack(engagement_->target)) {
+        statusBar()->showMessage("Not fired: the ship or the contact is no longer there", 5000);
+        engagement_.reset();
+        return;
+    }
+    engagement_->path = path;
+    selectContact(engagement_->target, false);
+    allocateWeapons();
+}
+
 void MainWindow::allocateWeapons() {
     if (!canCommand()) return;
     const uint64_t targetId = selectedId_;
@@ -2705,6 +2747,9 @@ void MainWindow::allocateWeapons() {
         statusBar()->showMessage("Select a contact to engage first", 4000);
         return;
     }
+    auto resumed = std::exchange(engagement_, std::nullopt);
+    if (resumed && (resumed->shooter != shooterId || resumed->target != targetId)) resumed.reset();
+    WeaponPath path = resumed ? resumed->path : WeaponPath();
     auto employable = [](const WeaponState& weapon) { return weapon.weapon_type == 1 || weapon.weapon_type == 2 || weapon.weapon_type == 4; };
 
     QDialog dialog(this);
@@ -2724,6 +2769,28 @@ void MainWindow::allocateWeapons() {
     torpedoSpeed->addItem("Fast, short range", static_cast<int>(TorpedoSpeed::Fast));
     torpedoSpeed->setToolTip("Automatic takes the fastest speed that reaches the target with something to spare. Every torpedo speeds up once it finds a target.");
     form->addRow("Torpedo speed", torpedoSpeed);
+    // GR-047. Left alone, the weapon goes straight there and searches when it usually does.
+    auto* pathRow = new QWidget(&dialog);
+    auto* pathLayout = new QHBoxLayout(pathRow);
+    pathLayout->setContentsMargins(0, 0, 0, 0);
+    auto* pathText = new QLabel(pathRow);
+    auto* plotPath = new QPushButton("Plot on Map…", pathRow);
+    auto* straight = new QPushButton("Straight", pathRow);
+    plotPath->setAutoDefault(false); straight->setAutoDefault(false);
+    pathLayout->addWidget(pathText, 1); pathLayout->addWidget(plotPath); pathLayout->addWidget(straight);
+    form->addRow("Path", pathRow);
+    auto* searchRow = new QWidget(&dialog);
+    auto* searchLayout = new QHBoxLayout(searchRow);
+    searchLayout->setContentsMargins(0, 0, 0, 0);
+    auto* search = new QComboBox(searchRow);
+    auto* searchNm = new QDoubleSpinBox(searchRow);
+    searchNm->setRange(1.0, 200.0); searchNm->setDecimals(0); searchNm->setSuffix(" nm"); searchNm->setValue(10.0);
+    search->setToolTip("When the weapon starts to look for its target. Early finds one that has moved, but warns the enemy sooner and may take another ship.");
+    searchLayout->addWidget(search, 1); searchLayout->addWidget(searchNm);
+    form->addRow("Seeker on", searchRow);
+    search->addItem("Automatic", int(SEEKER_AUTOMATIC));
+    for (int i = 1; i <= path.count; ++i) search->addItem(QString("At waypoint %1").arg(i), i);
+    search->addItem("Before the target", int(SEEKER_AT_DISTANCE));
     form->addRow("Fire", quantity);
     form->addRow(assessment);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Cancel, &dialog);
@@ -2756,6 +2823,10 @@ void MainWindow::allocateWeapons() {
         return;
     }
     if (!chosenUsable && preferred >= 0) weaponChoice->setCurrentIndex(preferred);
+    if (resumed) {
+        weaponChoice->setCurrentIndex(std::max(0, weaponChoice->findData(static_cast<uint>(resumed->weapon))));
+        torpedoSpeed->setCurrentIndex(std::max(0, torpedoSpeed->findData(static_cast<int>(resumed->speed))));
+    }
     // The panel follows this choice, and the range ring follows the panel.
     const auto showChoice = [&] {
         for (int r = 0; r < weaponTable_->rowCount(); ++r)
@@ -2792,6 +2863,17 @@ void MainWindow::allocateWeapons() {
         };
         const double reach = !weapon ? 0.0 : twoSpeeds && wantedSpeed == TorpedoSpeed::Fast ? weapon->fast_range_nm
             : medium && wantedSpeed == TorpedoSpeed::Medium ? weapon->medium_range_nm : weapon->range_nm;
+        const bool plots = weapon && weapon->path_points > 0 && contact && is_positional_display_solution(contact->solution);
+        for (QWidget* part : {pathRow, searchRow}) { part->setVisible(plots); form->labelForField(part)->setVisible(plots); }
+        searchNm->setVisible(search->currentData().toInt() == SEEKER_AT_DISTANCE);
+        straight->setVisible(path.count > 0);
+        game_weapon_path::Shape way;
+        if (plots && ship) {
+            const WeaponPlot shown{shooterId, targetId, weapon->path_points, reach, weapon->weapon_type == 4 ? 0.0 : game_weapon_path::SHARPEST_TURN_DEG};
+            way = game_weapon_path::measure(path, ship->x_nm, ship->y_nm, contact->x_nm, contact->y_nm);
+            pathText->setText(path.count == 0 ? QString("Straight there") : QString("%1 waypoint%2, %3 nm").arg(path.count).arg(path.count == 1 ? "" : "s").arg(way.length_nm, 0, 'f', 1));
+            if (path.count > 0) plot_->showWeaponPath(shown, path); else plot_->hideWeaponPath();
+        } else plot_->hideWeaponPath();
         if (!canCommand() || controlledId_ != shooterId || !ship) problem = "The firing ship is no longer under command.";
         else if (!contact) problem = "The contact has been lost.";
         else if (!weapon || weapon->ammo == 0) problem = "No ammunition left.";
@@ -2808,9 +2890,14 @@ void MainWindow::allocateWeapons() {
                     outlook = "Bearing-only launch: the seeker may lock any ship along the line.";
                 else if (ranged && line.range_nm > reach)
                     problem = QString("Out of range: this weapon reaches %1 nm.").arg(reach, 0, 'f', 1);
+                else if (const std::string why = plots && path.count ? game_weapon_path::problem(path, way, weapon->path_points, reach,
+                             weapon->weapon_type == 4 ? 0.0 : game_weapon_path::SHARPEST_TURN_DEG) : std::string(); !why.empty())
+                    problem = QString::fromStdString("It " + why + ".");
                 else {
                     outlook = QString("Maximum range %1 nm.").arg(reach, 0, 'f', 1);
-                    const double minutes = staff::travel_minutes(line.range_nm, runSpeed(line.range_nm));
+                    if (path.count && !plots) outlook += " This weapon goes straight there; the path is not used.";
+                    const double run = plots && path.count ? way.length_nm : line.range_nm;
+                    const double minutes = staff::travel_minutes(run, runSpeed(run));
                     if (weapon->weapon_type != 2 && minutes >= 0.0)
                         outlook += QString(weapon->weapon_type == 4 ? " Run time about %1 min %2 s." : " Flight time about %1 min %2 s.").arg(static_cast<int>(minutes))
                             .arg(static_cast<int>(minutes * 60.0) % 60);
@@ -2829,19 +2916,53 @@ void MainWindow::allocateWeapons() {
     refresh();
     connect(weaponChoice, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [&](int) { refresh(); });
     connect(torpedoSpeed, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [&](int) { refresh(); });
+    if (resumed) quantity->setValue(resumed->quantity);
+    connect(search, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [&](int) { refresh(); });
+    connect(straight, &QPushButton::clicked, &dialog, [&] {
+        path = WeaponPath();
+        const bool before = search->currentData().toInt() == SEEKER_AT_DISTANCE;
+        while (search->count() > 2) search->removeItem(1);
+        search->setCurrentIndex(before ? 1 : 0);
+        refresh();
+    });
+    constexpr int PlotFirst = 2;
+    connect(plotPath, &QPushButton::clicked, &dialog, [&] { dialog.done(PlotFirst); });
     QTimer live;
     connect(&live, &QTimer::timeout, &dialog, [&] { refresh(); });
     live.start(250);
 
-    if (dialog.exec() != QDialog::Accepted) return;
-    refresh();
+    const int answer = dialog.exec();
+    live.stop();
+    if (answer == QDialog::Accepted) refresh(); // Before the path is taken off the map.
+    plot_->hideWeaponPath();
+    if (answer == PlotFirst) {
+        const TrackState* ship = findTrack(shooterId);
+        const WeaponState* weapon = nullptr;
+        for (uint8_t i = 0; ship && i < ship->weapon_count; ++i)
+            if (ship->weapons[i].weapon_id == weaponChoice->currentData().toUInt()) weapon = &ship->weapons[i];
+        if (!weapon) return;
+        const auto speed = static_cast<TorpedoSpeed>(torpedoSpeed->currentData().toInt());
+        plot_->plotWeaponPath({shooterId, targetId, weapon->path_points, speed == TorpedoSpeed::Fast && weapon->fast_range_nm > 0.0f ? weapon->fast_range_nm : weapon->range_nm,
+            weapon->weapon_type == 4 ? 0.0 : game_weapon_path::SHARPEST_TURN_DEG});
+        engagement_ = Engagement{shooterId, targetId, weapon->weapon_id, quantity->value(), speed, WeaponPath()};
+        pathTorpedo_ = 0;
+        plot_->setFocus();
+        return;
+    }
+    if (answer != QDialog::Accepted) return;
     if (!fire->isEnabled()) {
         statusBar()->showMessage("Not fired: " + assessment->text(), 5000);
         return;
     }
     const auto weaponId = static_cast<uint8_t>(weaponChoice->currentData().toUInt());
+    const bool pathed = !pathRow->isHidden(); // Otherwise the weapon cannot follow one.
     for (int i = 0; i < quantity->value(); ++i) {
         pendingTorpedoSpeed_ = static_cast<TorpedoSpeed>(torpedoSpeed->currentData().toInt());
+        if (pathed) {
+            pendingPath_ = path;
+            pendingPath_.seeker_at = static_cast<uint8_t>(search->currentData().toInt());
+            pendingPath_.seeker_nm = pendingPath_.seeker_at == SEEKER_AT_DISTANCE ? static_cast<float>(searchNm->value()) : 0.0f;
+        }
         sendCommand(1, weaponId, targetId);
     } // The server checks each round.
 }
@@ -2912,6 +3033,7 @@ void MainWindow::showKeyboardShortcuts() {
     add("Double-click", "Engage a contact; open an own ship's panel; center on open water");
     add("Drag from an own ship", "Set its course");
     add("Drag a waypoint, or a line between two", "Move it, or add one there; Delete removes the one pointed at");
+    add("Engage, then Plot on Map", "Give a weapon waypoints of its own on the way to the target");
     add("Double-click a waypoint", "Orders to carry out there: speed, depth, radar, sonar, weapons, hold");
     add("Drag open water", "Move the map");
     add("Right-click", "All orders for that unit or place");
