@@ -24,8 +24,14 @@ struct Vessel {
     bool merchant = false, bridge_out = false, rudder_out = false;
 };
 
-inline int modifiers(const Vessel& a, const Vessel& b, double visibility_pct) {
-    int total = visibility_pct < 20.0 ? 2 : 0;
+// Ships in company have little time to react when one of them suddenly slows or loses its rudder.
+inline constexpr double CASUALTY_SEC = 180.0;
+inline bool in_company(double course_a, double speed_a, double course_b, double speed_b) {
+    return std::abs(std::remainder(course_a - course_b, 360.0)) <= 15.0 && std::abs(speed_a - speed_b) <= 3.0;
+}
+
+inline int modifiers(const Vessel& a, const Vessel& b, double visibility_pct, bool casualty_in_formation = false) {
+    int total = (visibility_pct < 20.0 ? 2 : 0) + (casualty_in_formation ? 2 : 0);
     for (const Vessel* v : {&a, &b})
         total += (v->bridge_out ? 2 : 0) + (v->rudder_out ? 2 : 0) + (v->size >= 3 ? -1 : v->size == 0 ? 1 : 0) + (v->speed_kts > 20.0 ? 1 : 0);
     return total;

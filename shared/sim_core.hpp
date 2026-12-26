@@ -278,10 +278,14 @@ struct Entity {
     bool massive_damage() const { return game_damage::massive_damage(max_dp, dp); }
     // GR-027 critical hits.
     game_critical_hits::State damage;
+    // GR-035: when it last lost speed or its rudder, and how it was sailing then.
+    double mobility_seen_kts = -1.0, mobility_lost_sec = -1.0e9, steady_course_deg = 0.0, steady_speed_kts = 0.0;
+    bool rudder_seen_ok = true;
     int in_service_year = 1960;
     bool single_shaft = false, double_hull = false;
     std::string cargo; // Merchants only.
     char size_letter() const { return static_cast<char>('A' + (displacement_t > 0.0 ? game_visual::size_class(displacement_t) : visual_size())); }
+    bool cannot_fire() const { return weapons_out() || crash_diving; } // Harpoon V 3.2.3.
     bool weapons_out() const {
         return massive_damage() || damage.power_out || damage.magazines_flooded || damage.abandoned();
     }
@@ -742,7 +746,8 @@ public:
     }
 
     void reject_out_of_action(const Entity& ship, const WeaponInventoryItem& weapon) {
-        log_event("LAUNCH REJECTED: [%s] %s %s is out of action", side_str(ship.side), ship.name, weapon.name.c_str());
+        log_event("LAUNCH REJECTED: [%s] %s %s %s", side_str(ship.side), ship.name, weapon.name.c_str(),
+            ship.crash_diving ? "cannot fire during a crash dive" : "is out of action");
     }
 
     // Harpoon V 14.1.2: one torpedo or missile worth 60% of a ship can break its keel.
@@ -822,6 +827,13 @@ public:
             if (e.alive && e.handles_as_ship() &&
                 (e.vertical.domain == OperatingDomain::Surface || e.vertical.domain == OperatingDomain::Periscope)) afloat.push_back(&e);
         std::set<std::pair<uint32_t, uint32_t>> close;
+        for (Entity* e : afloat) {
+            const bool rudder_ok = !e->damage.rudder_jammed && !e->damage.rudder_disabled;
+            if (e->mobility_seen_kts > e->max_speed_kts + 1e-6 || (e->rudder_seen_ok && !rudder_ok)) e->mobility_lost_sec = sim_time;
+            e->mobility_seen_kts = e->max_speed_kts; e->rudder_seen_ok = rudder_ok;
+            if (sim_time - e->mobility_lost_sec <= crash::CASUALTY_SEC) continue; // Keep how it sailed before.
+            e->steady_course_deg = e->course_made_good_deg(); e->steady_speed_kts = e->speed_kts;
+        }
         for (size_t i = 0; i < afloat.size(); ++i)
             for (size_t k = i + 1; k < afloat.size(); ++k) {
                 Entity& a = *afloat[i]; Entity& b = *afloat[k];
@@ -840,7 +852,9 @@ public:
                 };
                 const auto one = vessel(a, b), two = vessel(b, a);
                 const double visibility = sighting.visibility(sighting.is_night(sim_time, map_center_lat, map_center_lon), game_sensor_environment.rain, sim_time);
-                const int modifiers = !rammer ? crash::modifiers(one, two, visibility)
+                const bool casualty = a.side == b.side && std::max(a.mobility_lost_sec, b.mobility_lost_sec) >= sim_time - crash::CASUALTY_SEC &&
+                    crash::in_company(a.steady_course_deg, a.steady_speed_kts, b.steady_course_deg, b.steady_speed_kts);
+                const int modifiers = !rammer ? crash::modifiers(one, two, visibility, casualty)
                     : rammer == &a ? crash::ram_modifiers(one, two, b.submerged()) : crash::ram_modifiers(two, one, a.submerged());
                 const int throw_total = damage_die(a, 10) + damage_die(b, 10) + modifiers;
                 if (rammer) {
@@ -2782,6 +2796,7 @@ public:
     std::string gr017_refusal(const Entity& ship, const Entity& target,
                               const WeaponInventoryItem& weapon, Munition kind, bool bearing_only) const {
         namespace rules = game_weapon_employment;
+        if (ship.crash_diving) return "cannot fire during a crash dive";
         if (ship.weapons_out() || weapon.mounts_left <= 0) return "is out of action";
         if (weapon.quantity <= 0) return "is out of ammunition";
         if (!weapon.supported_by_current_employment_model) return "has no usable performance data";
@@ -3361,7 +3376,7 @@ public:
 
     void fire_gun_salvo(Entity& ship, Entity& enemy, WeaponInventoryItem& weapon,
                         double d, bool auto_triggered) {
-        if (ship.weapons_out() || weapon.mounts_left <= 0) {
+        if (ship.cannot_fire() || weapon.mounts_left <= 0) {
             if (!auto_triggered) reject_out_of_action(ship, weapon);
             return;
         }
@@ -3405,7 +3420,7 @@ public:
     bool launch_single_missile(Entity& ship, Entity& enemy,
                                 WeaponInventoryItem& weapon, bool auto_triggered,
                                 TorpedoSpeed speed_order = TorpedoSpeed::Automatic) {
-        if (ship.weapons_out() || weapon.mounts_left <= 0) {
+        if (ship.cannot_fire() || weapon.mounts_left <= 0) {
             if (!auto_triggered) reject_out_of_action(ship, weapon);
             return false;
         }
@@ -4643,7 +4658,7 @@ public:
                 if (dist <= 4.0 && sim_time + 1e-9 >= e.next_point_defense_sec &&
                     tgt->doctrine[DoctrineField::AutoPointDefense] &&
                     tgt->doctrine.self_defense() != DoctrinePosture::Hold &&
-                    tgt->point_defense_aa_strength > 0.0 && !tgt->weapons_out() &&
+                    tgt->point_defense_aa_strength > 0.0 && !tgt->cannot_fire() &&
                     (tgt->point_defense_director_roles.empty() ||
                      game_fire_control::has_compatible_director(*tgt, tgt->point_defense_director_roles, dist))) {
                     // Harpoon V missile movement is resolved in 30-second
