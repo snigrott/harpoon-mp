@@ -1,0 +1,258 @@
+{
+  "ship_id": 999000089,
+  "name": "BPK Udaloy [Pr.1155 Fregat, 1985]",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Udaloy-class_destroyer"
+  },
+  "notes": "ESTIMATED (GR-032): equipment and performance from public facts. Damage points are the Damage Point Summary entry in harpoon_v; the formula gives 232. Early Project 1155 ships had few or no Kinzhal missiles; this is the complete fit. Speed 29 kt: Wikipedia says more than 28. The Strut Pair low-level search radar has no record because no public range was found. ESTIMATED loads: gun, AK-630, RBU-6000 and decoy rounds.",
+  "class_name": "Project 1155 Fregat",
+  "hull_number": null,
+  "ship_type": "Guided Missile Destroyer",
+  "operator_country": "Soviet Union",
+  "characteristics": {
+    "displacement_standard_t": 6930,
+    "displacement_full_t": 7570,
+    "length_m": 163,
+    "beam_m": 19.3,
+    "draft_m": 6.2,
+    "crew": 300,
+    "year_commissioned": 1980,
+    "propulsion": {
+      "name": "Gas turbines (COGAG)",
+      "shaft_count": 2
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000059,
+      "label": "Top Plate [MR-760 Fregat-MA]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1581,
+      "label": "Palm Frond [MR-212/201 Nayada]",
+      "quantity": 3
+    },
+    {
+      "sensor_id": 999000060,
+      "label": "Cross Sword [3R95]",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 3331,
+      "label": "Kite Screech A [Radar]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 3410,
+      "label": "Bass Tilt [Radar]",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 1949,
+      "label": "Bell Shroud",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 1951,
+      "label": "Bell Squat",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 4538,
+      "label": "Horse Jaw [Polinom]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1286,
+      "label": "Horse Tail [Polinom]",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 1136,
+      "label": "SS-N-14 Silex [85RU, Dual-Role, UMGT-1 Torpedo + 185kg Unitary]",
+      "quantity": 8,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000074,
+      "label": "SA-N-9 Gauntlet [9M330 Kinzhal]",
+      "quantity": 64,
+      "mounts": 8
+    },
+    {
+      "weapon_id": 999000028,
+      "label": "AK-100 100mm/70 Frag",
+      "quantity": 350,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000026,
+      "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
+      "quantity": 40,
+      "mounts": 4
+    },
+    {
+      "weapon_id": 611,
+      "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
+      "quantity": 8,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 2310,
+      "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
+      "quantity": 8,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000029,
+      "label": "PK-2 Chaff [TSP-47]",
+      "quantity": 60,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000030,
+      "label": "PK-2 Flare [TST-47]",
+      "quantity": 20
+    }
+  ],
+  "mounts": [
+    {
+      "label": "KT-R-1155 quadruple launchers (2)",
+      "weapons": [
+        {
+          "weapon_id": 1136,
+          "label": "SS-N-14 Silex [85RU, Dual-Role, UMGT-1 Torpedo + 185kg Unitary]",
+          "quantity": 8
+        }
+      ]
+    },
+    {
+      "label": "Kinzhal vertical launchers (8 x 8)",
+      "weapons": [
+        {
+          "weapon_id": 999000074,
+          "label": "SA-N-9 Gauntlet [9M330 Kinzhal]",
+          "quantity": 64
+        }
+      ]
+    },
+    {
+      "label": "AK-100 100 mm (2)",
+      "weapons": [
+        {
+          "weapon_id": 999000028,
+          "label": "AK-100 100mm/70 Frag",
+          "quantity": 350
+        }
+      ]
+    },
+    {
+      "label": "AK-630M (4)",
+      "weapons": [
+        {
+          "weapon_id": 999000026,
+          "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
+          "quantity": 40
+        }
+      ]
+    },
+    {
+      "label": "533 mm quadruple torpedo tubes (2)",
+      "weapons": [
+        {
+          "weapon_id": 611,
+          "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
+          "quantity": 8
+        }
+      ]
+    },
+    {
+      "label": "RBU-6000 (2)",
+      "weapons": [
+        {
+          "weapon_id": 2310,
+          "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
+          "quantity": 8
+        }
+      ]
+    },
+    {
+      "label": "PK-2 (2)",
+      "weapons": [
+        {
+          "weapon_id": 999000029,
+          "label": "PK-2 Chaff [TSP-47]",
+          "quantity": 60
+        }
+      ]
+    },
+    {
+      "label": "PK-2 (flares)",
+      "weapons": [
+        {
+          "weapon_id": 999000030,
+          "label": "PK-2 Flare [TST-47]",
+          "quantity": 20
+        }
+      ]
+    }
+  ],
+  "game_attributes": {
+    "game_horizon_category": "destroyer",
+    "max_speed_kts": 29,
+    "acoustic_model": {
+      "passive_noise_class": "quiet",
+      "propulsion_type": "gas_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Gas-turbine warships are usually rated quiet. No measured value is asserted."
+    },
+    "damage_points": 227
+  },
+  "aircraft": [
+    {
+      "aircraft_id": 999000021,
+      "quantity": 2,
+      "role": "shipborne ASW",
+      "notes": "Two Ka-27 (Wikipedia)."
+    }
+  ],
+  "contact_type": "surface",
+  "harpoon_v": {
+    "source": "Admiralty Trilogy 2012 Standard Damage Point Summary, 17 February 2015, Admiralty Trilogy Group (Harpoon section; predates Harpoon V)",
+    "source_url": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf",
+    "listed_as": "Pr. 1155.1, 1155, 1155R Udaloy",
+    "size_class": "B",
+    "displacement_t": 6700,
+    "displacement_basis": "standard",
+    "damage_modifiers_pct": {
+      "national": -10,
+      "aluminum_superstructure": -15
+    },
+    "damage_steps": [
+      {
+        "damage_points": 0
+      },
+      {
+        "damage_points": 57
+      },
+      {
+        "damage_points": 114
+      },
+      {
+        "damage_points": 170
+      },
+      {
+        "damage_points": 204
+      },
+      {
+        "damage_points": 227
+      }
+    ]
+  }
+}

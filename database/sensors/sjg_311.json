@@ -1,0 +1,37 @@
+{
+  "sensor_id": 999000073,
+  "name": "SJG-311",
+  "category": "sonar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Type_052D_destroyer"
+  },
+  "description": "Chinese variable-depth sonar.",
+  "game_attributes": {
+    "max_range_nm": 15,
+    "active": true,
+    "passive": true,
+    "bearing_error_deg": 1.0,
+    "sonar": {
+      "generation": 6,
+      "mounting": "all_round",
+      "data_quality": "estimated",
+      "active_band": "MF",
+      "active_range_nm": 3.1,
+      "passive_range_nm": {
+        "MF": 1.3
+      }
+    }
+  },
+  "source_parameters": {
+    "scan_interval_sec": 15,
+    "capabilities": [
+      "submarine_search",
+      "surface_search",
+      "range_information",
+      "variable_depth"
+    ]
+  },
+  "notes": "ESTIMATED (GR-032). PROVISIONAL: rated like the hull set of the same ship; the band is an assumption."
+}

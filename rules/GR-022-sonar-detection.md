@@ -100,6 +100,8 @@ is reported as a torpedo.
 - **Estimated:** everything else. [sonar_base_ranges.py](../tools/sonar_base_ranges.py)
   shows the calculation: the sonar equation for the SQS-56, which gives
   3.3 nm where the published figure is 3.0, and scaling by CMO maximum ranges for the rest.
+- **BQQ-10, TB-16D, TB-29A, TB-34, BQS-15, Arfa-M and the Chinese sets** use the
+  lines by generation in [GR-032](GR-032-estimates.md) instead.
 - Annex K would replace these estimates. Annex A gives quiet launch systems.
 - The default scenario's 350 m depth lies between two nearby oil fields,
   [Visund](https://www.norskpetroleum.no/en/facts/field/visund/) at 335 m and

@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/1169"
   },
-  "notes": "Representative late-service Iowa-class profile using CMO DB3000 platform record 1169 (1990 configuration). Runtime gun test weapons remain Harpoon-MP fixtures; the full CMO launcher, magazine, sensor and datalink inventory is recorded separately in equipment_fit. Missile and defensive payloads without a verified catalogue weapon record remain unresolved rather than inferred. Research-only sensor-fit notes and redundant configuration prose removed; the 1990 equipment inventory is represented in equipment_fit. Iowa has helicopter operating capability but no permanently assigned helicopter detachment in the selected 1990 profile; embarked aircraft remain scenario-assigned. 2026-12-25 data review: linked the existing Phalanx Block 0 record; chaff and flares filled as 8 SRBOC mounts x 6 tubes, split evenly as on FFG 7. 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v.",
+  "notes": "Representative late-service Iowa-class profile using CMO DB3000 platform record 1169 (1990 configuration). Runtime gun test weapons remain Harpoon-MP fixtures; the full CMO launcher, magazine, sensor and datalink inventory is recorded separately in equipment_fit. Missile and defensive payloads without a verified catalogue weapon record remain unresolved rather than inferred. Research-only sensor-fit notes and redundant configuration prose removed; the 1990 equipment inventory is represented in equipment_fit. Iowa has helicopter operating capability but no permanently assigned helicopter detachment in the selected 1990 profile; embarked aircraft remain scenario-assigned. 2026-12-25 data review: linked the existing Phalanx Block 0 record; chaff and flares filled as 8 SRBOC mounts x 6 tubes, split evenly as on FFG 7. 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v. 2026-12-25 estimates (GR-032): 16 Harpoon, four in each of the four Mk141 launchers (Wikipedia, Iowa-class battleship); the record had one per launcher. The 32 Tomahawk stay unresolved.",
   "class_name": "Iowa",
   "hull_number": "BB 61",
   "ship_type": "Battleship",
@@ -179,8 +179,8 @@
     {
       "weapon_id": 1912,
       "label": "RGM-84D Harpoon IC",
-      "quantity": 4,
-      "notes": "Provisional Harpoon-family payload association for the Mk141 launcher; exact 1990 CMO variant not explicit.",
+      "quantity": 16,
+      "notes": "Four Mk141 quadruple launchers. Exact 1990 variant not confirmed.",
       "mounts": 4
     },
     {
@@ -233,7 +233,7 @@
         {
           "weapon_id": 1912,
           "label": "RGM-84D Harpoon IC",
-          "quantity": 4,
+          "quantity": 16,
           "notes": "Provisional variant association; CMO 1169 lists Mk141 but does not state the exact Harpoon variant in the indexed row."
         }
       ]

@@ -12,11 +12,12 @@ copyright; free to download does not mean public domain.
 |---|---|---|---|
 | *Harpoon V Jumpstart*, 1 March 2026 | [Wargame Vault, free](https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart) | Repeated material must cite it | Data for four ships, the SH-60B and their equipment |
 | *Harpoon V Jumpstart*, 1 June 2021 | Superseded edition of the above | Same | One radar the new edition omits: SPS-49(V)5 |
-| *Admiralty Trilogy 2012 Standard Damage Point Summary*, 17 February 2015, by Larry Bond and Andy Doty | [Publisher, free PDF (June 2014 edition)](https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf) | None stated | Damage formula, modifiers and seven ship entries, below |
+| *Admiralty Trilogy 2012 Standard Damage Point Summary*, 17 February 2015, by Larry Bond and Andy Doty | [Publisher, free PDF (June 2014 edition)](https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf) | None stated | Damage formula, modifiers and eleven ship entries, below |
 | *Harpoon V Expanded Critical Hit Tables*, 1 March 2026 | [Publisher, free PDF](https://www.admiraltytrilogy.com/cic/Harpoon/H5_Expanded_Critical_Hit_Tables_20260301.pdf) | Reproduction must credit the Admiralty Trilogy Group | Critical hit tables and effects in [GR-027](rules/GR-027-critical-hits.md) |
 | *Harpoon V* errata: [June 2021 printing](https://www.admiraltytrilogy.com/cic/Harpoon/H5_June2021printingErrata_frozen20231001.pdf), [December 2025 printing](https://www.admiraltytrilogy.com/cic/Harpoon/Hpn%20V%201%20Dec%202025%20Printing%20Errata%2028%20Jul%2026.pdf), 28 July 2026 | Publisher, free PDFs | None stated | Corrections in [GR-025](rules/GR-025-publisher-corrections.md) |
 | [Russia's Navy errata](https://www.admiraltytrilogy.com/cic/Harpoon/H5_Russias_Navy_Errata_20260810.pdf), 10 August 2026 | Publisher, free PDF | None stated | AK-130 anti-air strength; Osa ratings |
 | *Harpoon*, fifth edition, printing corrected to 26 October 2021, by Larry Bond and Chris Carlson | [Sold by the publisher](https://www.admiraltytrilogy.com/harpoon.php) | No reproduction without written permission | Basis of the rules in `rules/`. Buy it for the original text and tables |
+| *America's Navy*, 2020 | [Sold by the publisher](https://www.admiraltytrilogy.com/harpoon.php) | No reproduction without written permission | Used to fit and check the formulas in [GR-032](rules/GR-032-estimates.md). Its figures are not repeated here |
 
 The publisher's [support page](https://www.admiraltytrilogy.com/gamesupport.php)
 lists corrections for each printing.
@@ -60,6 +61,10 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
 | Improved Los Angeles | Improved Los Angeles (7177 t) | B | 7177 | -50% | 40 / 80 / 119 / 143 / 159 |
 | Project 671RTMK | Pr. 671RTM Shchuka [Victor III] | B | not given | -50% | 36 / 73 / 109 / 131 / 145 |
 | Project 1135 Burevestnik | Pr. 1135 Burevestnik [Krivak I] | C | 3075 | -10% | 41 / 81 / 122 / 146 / 162 |
+| Project 1155 Fregat | Pr. 1155.1, 1155, 1155R Udaloy | B | 6700 | -25% | 57 / 114 / 170 / 204 / 227 |
+| Project 956 Sarych | Pr. 956 Sarych [Sovremennyy] | B | 6500 | -25% | 56 / 112 / 167 / 201 / 223 |
+| Type 054A | Type 054A [Jiangkai II] | C | 3400 | 0% | 48 / 97 / 145 / 174 / 193 |
+| Type 052D | Type 052D [Luyang III] | B | 6500 | 0% | 74 / 149 / 223 / 267 / 297 |
 | Oliver Hazard Perry | O.H. Perry (short hull) | C | 2770 | -15% | 36 / 72 / 107 / 129 / 143 |
 
 ## Other sources
@@ -69,6 +74,12 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
   sites have since closed.
 - **Wikipedia, NavWeaps, manufacturers and navies** are named in the notes of the
   records that use them.
+- **Russian and Chinese ships and equipment ([GR-032](rules/GR-032-estimates.md)):**
+  facts from the Wikipedia article linked in each record, under
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Fregat ranges:
+  [Key.Aero forum](https://www.key.aero/forum/modern-military-aviation/naval-aviation/72995-fregat-family-of-naval-radars),
+  quoting export brochures. H/PJ-45 gun:
+  [AFCEA Signal](https://www.afcea.org/signal-media/international/china-destroyer-consolidates-innovations-other-ship-advances).
 - Values marked `estimated`, `calculated` or PROVISIONAL are this project's own.
 - [*Multi-Agent Simulation of Human Behavior in Naval Air Defense*](https://hdl.handle.net/10945/36571), Sharif H. Calfee and Neil C. Rowe, Naval Postgraduate School, 2004: the idea of scoring course, speed and height in [GR-028](rules/GR-028-automatic-classification.md). No figures were copied.
 - [*Command: Modern Operations* manual](https://ftp.matrixgames.com/pub/CommandModernOperations/CMO%20manual%20EBOOK.pdf): how contact status and side postures work, for comparison in GR-028, and the model for [GR-029](rules/GR-029-doctrine.md).

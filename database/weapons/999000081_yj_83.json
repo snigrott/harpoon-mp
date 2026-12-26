@@ -1,0 +1,56 @@
+{
+  "weapon_id": 999000081,
+  "name": "YJ-83",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/YJ-83"
+  },
+  "description": "Chinese anti-ship missile.",
+  "game_attributes": {
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 5,
+    "max_range_nm": 97,
+    "speed_kts": 595,
+    "damage_dp": 37,
+    "guidance": "Inertial + active radar homing",
+    "role": "anti_ship",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_radar"
+      ],
+      "confidence": "medium",
+      "notes": "Inertial flight, then its own radar."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "active_radar"
+      ],
+      "rf_emission_mode": "active_radar",
+      "rf_emission_activation_phase": "terminal_acquisition",
+      "confidence": "medium",
+      "notes": "Active-radar terminal homing. The generation is an estimate. PROVISIONAL: the attack run starts 10 nm out.",
+      "seeker_generation": 4,
+      "activation_range_nm": 10
+    },
+    "terminal_profile": {
+      "speed_kts": 926,
+      "altitude_m": 6
+    },
+    "sea_skimmer_capable": false,
+    "radar_signature": "very_small",
+    "flight_altitude_m": 25
+  },
+  "notes": "ESTIMATED (GR-032). Range 180 km, Mach 0.9 at 20 to 30 m, Mach 1.4 at 5 to 7 m in the attack, and a 190 kg warhead (Wikipedia). PROVISIONAL: 5 nm minimum range."
+}

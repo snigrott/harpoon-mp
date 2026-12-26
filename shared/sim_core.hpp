@@ -2127,6 +2127,7 @@ public:
         if (item.hit_probability > 1.0) throw std::runtime_error("invalid weapon field: hit_probability");
         item.acoustic_seeker_range_nm = number(ga, "acoustic_seeker_range_nm", rules::TORPEDO_SEEKER_RANGE_NM);
         item.payload.caliber_mm = number(ga, "caliber_mm", 0.0);
+        item.payload.submarine_damage_dp = number(ga, "submarine_damage_dp", 0.0);
         item.wire_guided = listed("post_launch_support", "wire_guidance");
         item.wake_homing_only = listed("terminal_seeker", "wake") &&
             !listed("terminal_seeker", "active_acoustic") && !listed("terminal_seeker", "passive_acoustic");
@@ -2146,6 +2147,7 @@ public:
         item.payload.payload_speed_kts = number(attributes, "speed_kts", 0.0);
         item.payload.payload_damage_dp = number(attributes, "damage_dp", 0.0);
         item.payload.payload_caliber_mm = number(attributes, "caliber_mm", 0.0);
+        item.payload.payload_submarine_damage_dp = number(attributes, "submarine_damage_dp", 0.0);
         item.payload.payload_seeker_range_nm =
             number(attributes, "acoustic_seeker_range_nm", rules::TORPEDO_SEEKER_RANGE_NM);
         item.payload.payload_hit_probability =
@@ -2603,7 +2605,12 @@ public:
                               torpedo.id, torpedo.name, target->id, target->name);
                     side_weapon_event(torpedo.side, std::string(hit ? "TORPEDO HIT: " : "TORPEDO MISS: ") + torpedo.name +
                         (hit ? " detonated (damage unconfirmed)" : " passed its target"));
-                    if (hit) apply_hull_damage(*target, torpedo.missile_damage_dp, torpedo.name, impact_source(torpedo, *target));
+                    if (hit) {
+                        // GR-032: a charge under the keel hurts a ship more than a submarine.
+                        if (target->is_submarine && profile.submarine_damage_dp > 0.0)
+                            torpedo.missile_damage_dp = std::max(1, static_cast<int>(std::lround(profile.submarine_damage_dp)));
+                        apply_hull_damage(*target, torpedo.missile_damage_dp, torpedo.name, impact_source(torpedo, *target));
+                    }
                     return;
                 }
                 torpedo.heading_deg = heading_to(torpedo, target->x_nm, target->y_nm);
@@ -2730,6 +2737,7 @@ public:
         torpedo.missile_guidance = MissileGuidance::Search;
         torpedo.munition.kind = Munition::Torpedo;
         torpedo.munition.caliber_mm = shot.munition.payload_caliber_mm;
+        torpedo.munition.submarine_damage_dp = shot.munition.payload_submarine_damage_dp;
         torpedo.munition.intended_target_id = shot.munition.intended_target_id;
         torpedo.munition.target_domains = shot.munition.payload_target_domains;
         torpedo.munition.hit_probability = shot.munition.payload_hit_probability;

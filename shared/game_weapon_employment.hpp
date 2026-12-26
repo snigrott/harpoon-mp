@@ -36,6 +36,7 @@ struct MunitionProfile {
     bool sea_skimmer_partial = false;
     double search_depth_m = 0.0; // Torpedo: zero keeps its launch depth.
     bool decoy_attempted = false;
+    double submarine_damage_dp = 0.0, payload_submarine_damage_dp = 0.0; // GR-032: zero means the same as against ships.
     double caliber_mm = 0.0, payload_caliber_mm = 0.0; // Torpedo diameter, for hull penetration.
     // Released by a carrier; ordinary torpedoes ignore these.
     std::string payload_name;

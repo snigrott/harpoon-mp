@@ -1,0 +1,31 @@
+{
+  "sensor_id": 999000060,
+  "name": "Cross Sword [3R95]",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Tor_missile_system"
+  },
+  "description": "Director of the Kinzhal missile system.",
+  "game_attributes": {
+    "max_range_nm": 24,
+    "active": true,
+    "passive": false,
+    "radar_generation": 4,
+    "engagement_channels": 4
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "capabilities": [
+      "fire_control",
+      "weapon_director",
+      "surface_to_air",
+      "short_range",
+      "air_tracking",
+      "surface_tracking",
+      "command_guidance"
+    ]
+  },
+  "notes": "ESTIMATED (GR-032). Its own search radar reaches 45 km (Wikipedia, Tor). Four targets at once follows the four engaged by each naval fire-control set. It is a director only; the ship finds targets with its other radars."
+}

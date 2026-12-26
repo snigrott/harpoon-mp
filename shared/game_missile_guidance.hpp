@@ -76,6 +76,12 @@ inline MissileSeekerRuntime seeker_from_catalogue(const nlohmann::json& attribut
     // The catalogue gives an activation phase, not a distance. Game convention:
     // terminal activation in the final quarter of weapon range (2 nm minimum).
     profile.terminal_activation_range_nm = std::max(2.0, weapon_range_nm * 0.25);
+    if (seeker.contains("activation_range_nm")) { // GR-032: known from public sources.
+        const double range = seeker.at("activation_range_nm").get<double>();
+        if (!std::isfinite(range) || range <= 0.0)
+            throw std::runtime_error("invalid seeker_emission.activation_range_nm");
+        profile.terminal_activation_range_nm = range;
+    }
     profile.midcourse_activation_distance_nm = weapon_range_nm * 0.5;
     // A seeker is switched on where it can start to see: unless authored, its
     // reach against a Large target equals the terminal activation range.

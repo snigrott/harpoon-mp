@@ -16,11 +16,11 @@
     "passive": true,
     "bearing_error_deg": 1.0,
     "sonar": {
-      "generation": 5,
+      "generation": 6,
       "mounting": "all_round",
       "passive_range_nm": {
-        "VLF": 4.3,
-        "LF": 4.3
+        "VLF": 5.0,
+        "LF": 5.0
       },
       "high_speed_array": true,
       "data_quality": "estimated"
@@ -38,5 +38,5 @@
     ],
     "notes": "CMO source maximum range and scan interval; maximum range is reference data, not a guaranteed detection distance. Runtime sonar fidelity is implemented separately."
   },
-  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit). 2026-12-25 sonar review (GR-022): TB-16A value from the rulebook examples. High-speed array is an estimate for the thick-line type."
+  "notes": "2026-12-25 rules audit: 1 degree bearing error (engine default made explicit). 2026-12-25 sonar review (GR-022): TB-16A value from the rulebook examples. High-speed array is an estimate for the thick-line type. 2026-12-25 estimates (GR-032): rated as a short array of generation 6 (late 1980s)."
 }

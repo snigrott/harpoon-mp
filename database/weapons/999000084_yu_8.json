@@ -1,0 +1,56 @@
+{
+  "weapon_id": 999000084,
+  "name": "Yu-8 [Yu-7 torpedo]",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Type_054A_frigate"
+  },
+  "description": "Chinese vertically launched anti-submarine missile.",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "min_range_nm": 1,
+    "max_range_nm": 16,
+    "speed_kts": 660,
+    "damage_dp": 49,
+    "guidance": "Inertial; releases a Yu-7 torpedo",
+    "role": "asw",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "confidence": "low",
+      "notes": "Aimed at the sonar datum."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "medium",
+      "notes": "The missile has no seeker; the torpedo homes acoustically."
+    },
+    "flight_altitude_m": 400,
+    "payload": {
+      "weapon_id": 999000083,
+      "carrier_altitude_m": 400,
+      "run_nm": 4.3
+    },
+    "radar_signature": "very_small"
+  },
+  "notes": "ESTIMATED (GR-032). PROVISIONAL: the 30 km range is a commonly quoted figure; speed, height and torpedo run copy the catalogue ASROC and Metel. Damage is that of the torpedo."
+}

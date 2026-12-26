@@ -129,6 +129,12 @@ if(BUILD_TESTING)
         set_tests_properties(map_mouse theme PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
 
+    # GR-032: the estimated records must match the formulas and facts they came from.
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME estimates COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/harpoon_estimates.py check)
+    endif()
+
     add_executable(test_computer tests/test_computer.cpp)
     target_link_libraries(test_computer PRIVATE sim_core)
     target_compile_definitions(test_computer PRIVATE HARPOON_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\")

@@ -1,0 +1,43 @@
+{
+  "weapon_id": 999000083,
+  "name": "Yu-7",
+  "category": "torpedo",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Yu-7_torpedo"
+  },
+  "description": "Chinese 324 mm lightweight anti-submarine torpedo.",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "min_range_nm": 0.2,
+    "max_range_nm": 7.6,
+    "speed_kts": 45,
+    "damage_dp": 49,
+    "guidance": "Active/passive acoustic homing",
+    "role": "asw",
+    "caliber_mm": 324,
+    "hit_probability": 0.8,
+    "acoustic_seeker_range_nm": 1.0,
+    "target_depth_max_m": 400,
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": null,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "confidence": "medium",
+      "notes": "Homes by itself after launch."
+    }
+  },
+  "notes": "ESTIMATED (GR-032). Speed 45 kt, range 14.1 km, 400 m and a 45 kg shaped charge (Wikipedia). Its explosive is taken as equal to Soviet mixtures. Hit chance and seeker range are the game defaults (GR-017)."
+}

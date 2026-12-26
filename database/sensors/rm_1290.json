@@ -1,0 +1,39 @@
+{
+  "sensor_id": 999000068,
+  "name": "Racal RM-1290 / Type 760",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Type_054A_frigate"
+  },
+  "description": "Navigation radar.",
+  "game_attributes": {
+    "max_range_nm": 32,
+    "active": true,
+    "passive": false,
+    "esm_emission": "navigation",
+    "radar_generation": 4
+  },
+  "source_parameters": {
+    "scan_interval_sec": 2.5,
+    "capabilities": [
+      "surface_search",
+      "navigation"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Public detection range spread over target sizes (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
+    "surface_detection_range_nm": {
+      "large": 32,
+      "medium": 25,
+      "small": 14,
+      "very_small": 8.0,
+      "stealthy": 4.5
+    },
+    "notes": "Estimates, not published figures."
+  },
+  "notes": "ESTIMATED (GR-032). PROVISIONAL: no public detection range was found; the 25 nm range against a medium ship is that of the catalogue Palm Frond."
+}

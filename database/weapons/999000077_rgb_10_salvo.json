@@ -1,0 +1,39 @@
+{
+  "weapon_id": 999000077,
+  "name": "RGB-10 ASW Rocket Salvo [RBU-1000, 6 rnds]",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/RBU-1000"
+  },
+  "description": "300 mm anti-submarine rocket salvo.",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "min_range_nm": 0.05,
+    "max_range_nm": 0.54,
+    "speed_kts": 250,
+    "damage_dp": 32,
+    "guidance": "Unguided ballistic",
+    "role": "asw",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": false,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed at the sonar datum."
+    },
+    "radar_signature": "very_small"
+  },
+  "notes": "ESTIMATED (GR-032). Range 1,000 m and a 98 to 100 kg charge. Damage is the rulebook figure of 20 for a direct hit by the 23 kg RBU-1200 charge, scaled by the cube root of the charge as for the RBU-6000. PROVISIONAL: 250 kt flight speed."
+}
