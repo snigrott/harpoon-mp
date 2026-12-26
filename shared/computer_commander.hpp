@@ -227,8 +227,8 @@ private:
         CommandPacket order{};
         if (unit) {
             order.controlled_id = static_cast<uint32_t>(unit->id);
-            order.target_heading_deg = unit->heading_deg;
-            order.target_speed_kts = unit->speed_kts;
+            order.target_heading_deg = unit->ordered_heading_deg;
+            order.target_speed_kts = unit->ordered_speed_kts;
         }
         return order;
     }
@@ -241,23 +241,26 @@ private:
         if (unit.bridge_out) return; // Nobody there to carry it out.
         course = wrap(course);
         CommandPacket order = blank(&unit);
-        const bool turning = unit.steering != 1 && std::abs(turn(unit.heading_deg, course)) > 3.0;
+        const bool turning = unit.steering != 1 && std::abs(turn(unit.ordered_heading_deg, course)) > 3.0;
         // A unit already doing its best is not told to go faster every few seconds.
-        const bool changing = speed >= maximum_speed() ? !flat_out(unit) : std::abs(unit.speed_kts - speed) > 1.0 && !(speed > unit.speed_kts && flat_out(unit));
+        const bool changing = std::abs(unit.ordered_speed_kts - speed) > 1.0 && !(speed > unit.ordered_speed_kts && asked_for(unit, speed));
         const bool climbing = elevation && unit.elevation_controllable && std::abs(unit.ordered_elevation_m - *elevation) > 5.0;
         if (turning) order.target_heading_deg = static_cast<float>(course >= 359.99 ? 0.0 : course);
         if (changing) order.target_speed_kts = static_cast<float>(speed);
         if (climbing) { order.set_elevation = 1; order.target_elevation_m = static_cast<float>(*elevation); }
-        if (turning || changing || climbing) orders_.push_back(order);
-        auto& last = ordered_speed_[unit.id];
-        if (changing || turning || climbing) last = {changing ? speed : last.first, unit.speed_kts};
+        // GR-033: a submarine in a hurry accepts being heard.
+        const HelmMode helm = unit.is_submarine && speed >= maximum_speed() ? HelmMode::Hard : HelmMode::Standard;
+        const bool helm_change = helm != unit.helm && !unit.is_aircraft;
+        if (helm_change) order.helm = helm;
+        if (turning || changing || climbing || helm_change) orders_.push_back(order);
+        if (changing) ordered_speed_[unit.id] = speed;
     }
-    // What was last asked of a unit, and the speed it had then: asking again for
-    // more than it managed achieves nothing.
-    std::map<uint64_t, std::pair<double, double>> ordered_speed_;
-    bool flat_out(const TrackState& unit) const {
+    // What was last asked of a unit. The server holds it to what the unit can do,
+    // so asking again for more achieves nothing.
+    std::map<uint64_t, double> ordered_speed_;
+    bool asked_for(const TrackState& unit, double speed) const {
         const auto last = ordered_speed_.find(unit.id);
-        return last != ordered_speed_.end() && last->second.first > unit.speed_kts + 1.0;
+        return last != ordered_speed_.end() && std::abs(last->second - speed) <= 1.0;
     }
 
     // The computer opens fire on contacts it knows to be hostile, never on
@@ -433,7 +436,7 @@ private:
         // Keeps going back towards the start until it is well inside the area.
         const double back = bearing(unit.x_nm, unit.y_nm, memory.home_x, memory.home_y);
         if (away > PATROL_LIMIT_NM / 3.0 && std::abs(turn(unit.heading_deg, back)) < 30.0) return go(unit, back, speed);
-        go(unit, away > PATROL_LIMIT_NM / 3.0 || !memory.home_speed ? unit.heading_deg : memory.home_course, speed);
+        go(unit, away > PATROL_LIMIT_NM / 3.0 || !memory.home_speed ? unit.ordered_heading_deg : memory.home_course, speed);
     }
 
     void sail(const TrackState& unit, Unit& memory) {
@@ -457,7 +460,7 @@ private:
 
     void stalk(const TrackState& unit, Unit& memory) {
         // Quiet comes first: never faster than the propeller stays silent.
-        if (unit.cavitating) memory.quiet_speed = std::max(4.0, std::min(memory.quiet_speed, unit.speed_kts - 1.5));
+        if (unit.cavitating && unit.helm != HelmMode::Hard) memory.quiet_speed = std::max(4.0, std::min(memory.quiet_speed, unit.speed_kts - 1.5));
         const auto quiet = [&](double speed) { return std::min(speed, memory.quiet_speed); };
         const double depth = memory.cruise_elevation;
         const TrackState* target = nearest(unit, [&](const TrackState& c) { return hostile_vessel(c); });

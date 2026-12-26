@@ -98,7 +98,7 @@ This workstream is explicitly added to the roadmap. It is a core game mechanic, 
 
 #### Movement and acceleration
 
-- [ ] Audit movement, speed, acceleration/deceleration and turn behavior against Harpoon V rules and current runtime fields.
+- [x] (Ships and submarines, GR-033) Audit movement, speed, acceleration/deceleration and turn behavior against Harpoon V rules and current runtime fields.
 - [ ] Correctly name and document acceleration values and units; remove ambiguous fields or conversions that can be mistaken for speed or distance.
 - [ ] Ensure movement calculations use the agreed SI runtime model and do not mix legacy scenario/wire units with authoritative state.
 - [x] Apply damage/degradation through defined movement performance thresholds rather than arbitrary linear speed scaling.
