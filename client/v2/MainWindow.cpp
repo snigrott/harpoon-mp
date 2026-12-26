@@ -2870,6 +2870,11 @@ void MainWindow::allocateWeapons() {
     auto resumed = std::exchange(engagement_, std::nullopt);
     if (resumed && (resumed->shooter != shooterId || resumed->target != targetId)) resumed.reset();
     WeaponPath path = resumed ? resumed->path : WeaponPath();
+    // How far it goes at a torpedo setting. Automatic can fall back on the slowest.
+    const auto reachAt = [](const WeaponState& weapon, TorpedoSpeed speed) -> double {
+        return speed == TorpedoSpeed::Fast && weapon.fast_range_nm > 0.0f ? weapon.fast_range_nm
+            : speed == TorpedoSpeed::Medium && weapon.medium_range_nm > 0.0f ? weapon.medium_range_nm : weapon.range_nm;
+    };
     auto employable = [](const WeaponState& weapon) { return weapon.weapon_type == 1 || weapon.weapon_type == 2 || weapon.weapon_type == 4; };
 
     QDialog dialog(this);
@@ -2985,8 +2990,7 @@ void MainWindow::allocateWeapons() {
             if (medium && (wantedSpeed == TorpedoSpeed::Medium || (wantedSpeed == TorpedoSpeed::Automatic && within(weapon->medium_range_nm)))) return weapon->medium_speed_kts;
             return weapon->speed_kts;
         };
-        const double reach = !weapon ? 0.0 : twoSpeeds && wantedSpeed == TorpedoSpeed::Fast ? weapon->fast_range_nm
-            : medium && wantedSpeed == TorpedoSpeed::Medium ? weapon->medium_range_nm : weapon->range_nm;
+        const double reach = weapon ? reachAt(*weapon, wantedSpeed) : 0.0;
         const bool plots = weapon && weapon->path_points > 0 && contact && is_positional_display_solution(contact->solution);
         for (QWidget* part : {pathRow, searchRow}) { part->setVisible(plots); form->labelForField(part)->setVisible(plots); }
         popUp->setVisible(weapon && weapon->popup == 1);
@@ -3067,7 +3071,7 @@ void MainWindow::allocateWeapons() {
             if (ship->weapons[i].weapon_id == weaponChoice->currentData().toUInt()) weapon = &ship->weapons[i];
         if (!weapon) return;
         const auto speed = static_cast<TorpedoSpeed>(torpedoSpeed->currentData().toInt());
-        plot_->plotWeaponPath({shooterId, targetId, weapon->path_points, speed == TorpedoSpeed::Fast && weapon->fast_range_nm > 0.0f ? weapon->fast_range_nm : weapon->range_nm,
+        plot_->plotWeaponPath({shooterId, targetId, weapon->path_points, reachAt(*weapon, speed),
             weapon->weapon_type == 4 ? 0.0 : game_weapon_path::SHARPEST_TURN_DEG});
         engagement_ = Engagement{shooterId, targetId, weapon->weapon_id, quantity->value(), speed, WeaponPath()};
         engagement_->path.popup = popUp->isChecked() ? 1 : 0;

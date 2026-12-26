@@ -17,7 +17,7 @@ Some torpedoes have two or three settings: the slower, the farther and the quiet
 | Torpedo | Slow | Medium | Fast | Source |
 |---|---|---|---|---|
 | Mk 48 Mod 7 | 25 nm at 28 kt, very quiet | 22.6 nm at 40 kt, quiet | 15 nm at 65 kt | Harpoon V Annex F |
-| Mk 46 Mod 5 | 8 nm at 30 kt | | 5.9 nm at 45 kt | Harpoon V Annex F; 5.9 nm is the CMO figure, the annex says 6 |
+| Mk 46 Mod 5 | 8 nm at 30 kt | | 6 nm at 45 kt | Harpoon V Annex F, in place of the CMO figure of 5.9 nm by decision of the project owner |
 | 65-76 | 54 nm at 30 kt | | 27 nm at 50 kt | Its weapon record |
 
 In a weapon record, `range_speed_profile` holds the settings; `speed_kts` and `max_range_nm` repeat the slow one.
