@@ -74,6 +74,8 @@ int main() {
             Simulation sim;
             return sim.load_scenario_json(scenario(Json::object(), units), root);
         };
+        for (const char* loadout : {"default", "radar", "rockets"}) CHECK(loads({{"loadout", loadout}, {"controller_id", 1}}, 999000096));
+        CHECK(!loads({{"loadout", "torpedoes"}}, 999000096) && !loads({{"loadout", "radar"}}, 1769));
         CHECK(loads(Json::object(), 999000098) && !loads({{"controller_id", 1}}, 999000098)); // Flown from ashore.
         CHECK(loads({{"link_jammer", {{"reach_ratio", 0.5}}}}, 1769) && !loads({{"link_jammer", {{"reach_ratio", 0}}}}, 1769));
         CHECK(!loads({{"link_jammer", {{"reach_ratio", 1}, {"navigation_nm", -1}}}}, 1769) && !loads({{"link_jammer", {{"on", true}}}}, 1769));

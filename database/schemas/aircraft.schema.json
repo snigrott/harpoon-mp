@@ -117,6 +117,23 @@
         }
       }
     },
+    "loadouts": {
+      "type": "array",
+      "description": "GR-043. Unmanned vehicles: sensors and weapons that can be chosen before launch. A list given here replaces the record's own.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "anyOf": [ { "required": ["sensors"] }, { "required": ["weapons"] } ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9_]+$", "not": { "const": "default" } },
+          "name": { "type": "string", "minLength": 1 },
+          "notes": { "type": "string" },
+          "sensors": { "$ref": "#/properties/sensors" },
+          "weapons": { "$ref": "#/properties/weapons" }
+        }
+      }
+    },
     "control_link": {
       "type": "object",
       "description": "GR-043. Unmanned vehicles only.",

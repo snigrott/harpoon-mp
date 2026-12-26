@@ -7280,6 +7280,107 @@ int main() {
             check(!at(2).unmanned.lost && at(2).unmanned.link && at(2).heading_deg == 0.0); // Back on its route.
         }
 
+        // GR-043: underwater vehicles and payloads.
+        {
+            using game_unmanned::Control;
+            using game_unmanned::Link;
+            const std::filesystem::path root = HARPOON_SOURCE_DIR;
+            Simulation sim;
+            check(sim.load_scenario((root / "scenarios/orca_patrol.json").string().c_str(), root));
+            const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
+            const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
+            const auto put = [&](uint32_t id, double x, double y) { at(id).x_nm = x; at(id).y_nm = y; at(id).speed_kts = 0.0; at(id).ordered_speed_kts = 0.0; at(id).route.clear(); };
+            const auto send = [&](uint32_t id, auto change) {
+                CommandPacket cmd{};
+                cmd.controlled_id = id;
+                cmd.target_heading_deg = static_cast<float>(at(id).ordered_heading_deg.value_or(at(id).heading_deg));
+                cmd.target_speed_kts = static_cast<float>(at(id).ordered_speed_kts.value_or(at(id).speed_kts));
+                change(cmd);
+                sim.queue_command(Side::Blue, cmd); sim.tick(0.5);
+            };
+            const auto own = [&](uint32_t id) { const auto view = sim.build_snapshot(Side::Blue);
+                for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == id && view.tracks[i].solution == ContactSolution::Exact) return view.tracks[i];
+                return TrackState{}; };
+            // Payloads chosen in the scenario; nobody aboard keeps a lookout.
+            check(at(4).radars.size() == 1 && at(5).radars.empty() && at(4).weapon_inventory.empty() && at(5).weapon_inventory.size() == 1 && at(5).weapon_inventory[0].quantity == 7);
+            for (uint32_t id : {2u, 3u, 4u, 5u}) check(at(id).unmanned.fitted && std::none_of(at(id).visual_sensors.begin(), at(id).visual_sensors.end(), [](const auto& v) { return v.lookout; }));
+            check(std::any_of(at(1).visual_sensors.begin(), at(1).visual_sensors.end(), [](const auto& v) { return v.lookout; }));
+            // Submerged and far from its ship: no link. It goes on along its route, then comes up by itself.
+            for (uint32_t id : {1u, 6u, 7u, 8u, 9u}) put(id, id == 1 ? 0.0 : 400.0, id * 5.0);
+            put(1, 0, 0); put(2, 6, 10); at(2).speed_kts = 6.0; at(2).ordered_speed_kts = 6.0; at(2).route = {{6.0, 10.5}};
+            run(6.0);
+            check(at(2).unmanned.control() == Control::NoLink && !at(2).unmanned.coming_up);
+            for (int i = 0; i < 900 && !at(2).vertical.em_mast_deployed; ++i) sim.tick(0.5);
+            check(at(2).route.empty() && at(2).unmanned.coming_up && at(2).vertical.domain == OperatingDomain::Periscope && at(2).vertical.em_mast_deployed);
+            run(300.0);
+            check(at(2).unmanned.link && at(2).unmanned.via == Link::LineOfSight && !at(2).unmanned.coming_up && own(2).control_link == 1);
+            // Out of the ship's sight the satellite takes over.
+            put(1, 0, -60); run(6.0);
+            check(at(2).unmanned.via == Link::Satellite);
+            // Sent down again it is on its own, but not for ever.
+            put(1, 0, 0);
+            check(at(2).unmanned.control() == Control::Autonomous);
+            send(2, [](CommandPacket& c) { c.set_elevation = 1; c.target_elevation_m = -60.0f; c.target_speed_kts = 5.0f; });
+            check(at(2).unmanned.control() == Control::TakingOver);
+            run(200.0);
+            run(300.0);
+            check(at(2).submerged() && at(2).unmanned.control() == Control::NoLink && !at(2).unmanned.coming_up);
+            check(own(2).can_call_up == 1);
+            // The call: the ship is heard, the vehicle answers after 2D6 turns.
+            put(7, 12, 0); at(7).vertical.depth_m = 60.0;
+            send(2, [](CommandPacket& c) { c.call_up = 1; });
+            check(at(1).acoustic_signal_until_sec > sim.sim_time && at(2).unmanned.coming_up && own(2).can_call_up == 2);
+            const double answers = at(2).unmanned.radio_from_sec - sim.sim_time;
+            check(answers > 2 * 180.0 - 1.0 && answers <= 12 * 180.0);
+            run(40.0);
+            bool heard = false;
+            for (const auto& ping : sim.active_sonar_emissions) heard = heard || (ping.emitter_id == 1 && ping.active_range_nm == 5.0);
+            check(heard);
+            run(answers - 45.0);
+            check(!at(2).unmanned.link);
+            run(200.0);
+            check(at(2).unmanned.link && at(2).unmanned.via == Link::LineOfSight);
+            put(2, 0, 25); at(2).vertical.depth_m = 60.0; at(2).vertical.ordered_elevation_m = -60.0; at(2).vertical.domain = OperatingDomain::Submerged;
+            run(6.0);
+            check(own(2).can_call_up == 0);
+            send(2, [](CommandPacket& c) { c.call_up = 1; }); // Too far.
+            check(!at(2).unmanned.coming_up);
+            // Beside its ship it talks over the modem, one contact at a time.
+            put(2, 0, 3);
+            run(6.0);
+            check(at(2).unmanned.via == Link::Acoustic && own(2).control_link == 3);
+            check(sim.may_report(at(2), 7) && sim.may_report(at(2), 8));
+            at(2).unmanned.reported_id = 7; at(2).unmanned.reported_until_sec = sim.sim_time + 100.0;
+            check(sim.may_report(at(2), 7) && !sim.may_report(at(2), 6) && !sim.may_report(at(2), 8));
+            at(2).unmanned.reported_until_sec = sim.sim_time;
+            check(!sim.may_report(at(2), 6) && !sim.may_report(at(2), 7) && sim.may_report(at(2), 8)); // The next one first.
+            at(2).unmanned.reported_until_sec = sim.sim_time - 60.0;
+            check(sim.may_report(at(2), 6));
+            put(2, 0, 5); run(6.0);
+            check(!at(2).unmanned.link);
+            // A surface vessel out of touch turns back to its ship.
+            put(3, 90, 0); at(3).speed_kts = at(3).unmanned.satellite ? 10.0 : 0.0; at(3).ordered_speed_kts = 10.0; at(3).unmanned.satellite = false;
+            run(300.0);
+            check(!at(3).unmanned.link && std::abs(std::remainder(at(3).heading_deg - 270.0, 360.0)) < 5.0);
+            // Rockets need direct control.
+            check(at(5).vehicle_waits() == (at(5).unmanned.control() != Control::Direct));
+            at(5).unmanned.direct = false;
+            check(at(5).cannot_fire());
+            put(5, 1, 0); at(5).unmanned.link = true; at(5).unmanned.direct = true;
+            check(!at(5).cannot_fire());
+            put(6, 3, 0); put(1, 0, -80); at(5).vertical.altitude_m = 500.0; at(5).unmanned.satellite = true;
+            run(30.0);
+            Entity& scout = at(5);
+            scout.unmanned.direct = true;
+            const auto shots = [&] { return std::count_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.alive && e.is_missile && e.missile_launcher_id == 5; }); };
+            check(!sim.launch_single_missile(scout, at(6), scout.weapon_inventory[0], true) && shots() == 0); // Never by itself.
+            const int hull = at(6).dp;
+            check(sim.launch_single_missile(at(5), at(6), at(5).weapon_inventory[0], false) && shots() == 1 && at(5).weapon_inventory[0].quantity == 6);
+            for (int i = 0; i < 6; ++i) sim.launch_single_missile(at(5), at(6), at(5).weapon_inventory[0], false);
+            run(20.0);
+            check(shots() == 0 && at(6).dp < hull);
+        }
+
         // GR-042: getting underway from harbour.
         {
             namespace port = game_underway;

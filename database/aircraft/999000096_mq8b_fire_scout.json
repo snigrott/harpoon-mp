@@ -8,7 +8,7 @@
     "original_id": null
   },
   "description": "Unmanned helicopter for reconnaissance and targeting. Flew from U.S. Navy frigates from 2009 and later from Littoral Combat Ships.",
-  "notes": "Bespoke identity: no CMO record ID was verified. Speed and ceiling are the U.S. Navy's; Wikipedia gives 115 kt and 20,000 ft. The link range is an estimate: the Navy gives coverage out to 110 nm from the launch site, but no link range. No satellite link is assumed. Damage points, climb rate and very small signature are estimates from its size against the SH-60B. The later radar (AN/ZPY-4) and the weapons are not fitted.",
+  "notes": "Bespoke identity: no CMO record ID was verified. Speed and ceiling are the U.S. Navy's; Wikipedia gives 115 kt and 20,000 ft. The link range is an estimate: the Navy gives coverage out to 110 nm from the launch site, but no link range. No satellite link is assumed. Damage points, climb rate and very small signature are estimates from its size against the SH-60B. Radar and rockets are loadouts to choose from. The later radar (AN/ZPY-4) is not included.",
   "characteristics": {
     "crew": 0,
     "length_m": 7.3,
@@ -59,5 +59,36 @@
       "label": "BRITE Star II"
     }
   ],
-  "weapons": []
+  "weapons": [],
+  "loadouts": [
+    {
+      "id": "radar",
+      "name": "Camera and surveillance radar",
+      "notes": "Ordered for nine MQ-8Bs in December 2012.",
+      "sensors": [
+        {
+          "sensor_id": 999000097,
+          "quantity": 1,
+          "label": "BRITE Star II"
+        },
+        {
+          "sensor_id": 999000102,
+          "quantity": 1,
+          "label": "RDR-1700B"
+        }
+      ]
+    },
+    {
+      "id": "rockets",
+      "name": "Camera and seven laser-guided rockets",
+      "notes": "Fielded on the MQ-8B by February 2016. One seven-tube launcher is assumed.",
+      "weapons": [
+        {
+          "weapon_id": 999000103,
+          "quantity": 7,
+          "label": "APKWS 70mm Rocket"
+        }
+      ]
+    }
+  ]
 }

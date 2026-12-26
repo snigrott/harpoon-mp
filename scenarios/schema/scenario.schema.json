@@ -828,10 +828,9 @@
             }
           },
           "loadout": {
-            "description": "Starting stores. Only the database default exists until the scenario editor adds others.",
-            "enum": [
-              "default"
-            ]
+            "description": "Starting stores: \"default\", or for an unmanned vehicle the id of one of the loadouts in its database record (GR-019, GR-043).",
+            "type": "string",
+            "minLength": 1
           },
           "operating_domain": {
             "enum": [

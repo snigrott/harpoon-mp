@@ -3,7 +3,7 @@
 **Decision date:** December 26, 2026
 **Status:** Implemented; live acceptance pending
 **Branch:** `version-2.5`
-**Rules:** Harpoon V 2.5. Vehicles: MQ-8B Fire Scout, MQ-4C Triton.
+**Rules:** Harpoon V 2.5. Vehicles: MQ-8B Fire Scout, MQ-4C Triton, Sea Hunter, Orca.
 
 An unmanned vehicle is controlled by one ship of its side. The scenario names the ship (`controller_id`), or it is the nearest one with room. A ship can control four vehicles: the one its operator flies, and three that fly by themselves. While the operator changes over, all of them fly by themselves.
 
@@ -25,7 +25,32 @@ A vehicle uses one link at a time: line of sight if it can, otherwise a satellit
 
 A ship's links are lost when it sinks, is abandoned, loses all power or submerges.
 
-Without a link, a vehicle on a route flies on along it. One without a route, or under direct control, returns to where its ship was last heard. It is autonomous when the link comes back.
+Nobody aboard keeps a lookout, so a vehicle sees only with its sensors. Its weapons can be fired only under direct control, and never fire by themselves. A surface or underwater vehicle that nobody steers keeps clear of land by itself.
+
+Without a link, a vehicle on a route goes on along it. One without a route, or under direct control, returns to where its ship was last heard. It is autonomous when the link comes back.
+
+## Under water
+
+A submerged vehicle cannot use radio. There are three ways to talk to it:
+
+| Way | Reach | What it allows |
+|---|---|---|
+| Acoustic modem | 4 nm from its ship | Orders, and reports of one contact at a time, for 3 minutes each. Nobody else hears it |
+| Mast at periscope depth | Line of sight or satellite | Everything, after the mast has been up for 3 minutes |
+| **Call up to report** (Orders menu) | 20 nm from its ship | The vehicle comes to periscope depth and raises its mast. It answers after 2D6 × 3 minutes |
+
+The call is loud. Submarines and ships with an intercept receiver can hear the calling ship for a minute, like an active sonar with a 5 nm range.
+
+The rulebook does not say what the vehicle does when nobody calls it. Here it comes up by itself at the end of its route, or an hour after its last contact if it has none. It then waits at periscope depth until it has a link. Losing the link when it dives does not end its route.
+
+## Payloads
+
+Sensors and weapons are chosen before launch and cannot be changed later. The record lists them under `loadouts`, and the scenario picks one with `loadout`. In the scenario editor it is the **Payload** field.
+
+| Vehicle | Standard | Choices |
+|---|---|---|
+| MQ-8B | Camera | Camera and radar (RDR-1700B); camera and seven laser-guided rockets (APKWS) |
+| Orca | Passive sonar and mast camera | Radar warning receiver and mast camera |
 
 ## Jamming
 
@@ -42,7 +67,7 @@ Example, with a ratio of 0.5: a vehicle 40 nm from its ship is cut off within 20
 - Satellite links are not jammed.
 - With `navigation_nm`, it also jams satellite navigation within that range. A vehicle without a link then wanders: it follows no route and takes a random course every 3 minutes.
 
-`scenarios/fire_scout.json` tries out the control, `scenarios/drone_jamming.json` the jamming and the satellite link.
+`scenarios/fire_scout.json` tries out the control, `scenarios/drone_jamming.json` the jamming and the satellite link, `scenarios/orca_patrol.json` the underwater vehicle and the payloads.
 
 ## MQ-8B
 
@@ -52,6 +77,12 @@ Speed and ceiling are the U.S. Navy's (85 kt, 12,500 ft). The 110 nm link range 
 
 Size, speed (320 kt), endurance and ceiling (56,000 ft) are from Wikipedia. The Navy gives above 50,000 ft. The radar's 200 nm against a large ship is an estimate, as no range is published. Its cameras and its ESM are not fitted, so it finds ships but cannot identify them.
 
+## Orca and Sea Hunter
+
+Orca's length and speed (8 kt) are from Wikipedia. Its weight (50 short tons) and depth (3,000 m) are those published for its forerunner, the Echo Voyager. Its sonar is invented, as none is published: 1.5 nm in the LF and LMF bands. Sea Hunter's size and speed (27 kt) are from Wikipedia; its radar and camera are stand-ins. Both have a satellite link and an estimated 20 nm line-of-sight link.
+
+The rockets' range (0.6 to 2.7 nm) and speed are published. Their damage, 2 points each, is an estimate.
+
 ## Limitations
 
 - The player still sees the position of a vehicle without a link.
@@ -59,7 +90,7 @@ Size, speed (320 kt), endurance and ceiling (56,000 ft) are from Wikipedia. The 
 - Jammers come from the scenario; no ship record has one. The ratio of 0.5 in `drone_jamming.json` is invented.
 - Jamming ignores frequencies, directional antennas and transmitter power, except through the ratio. It never hurts the jammer's own side.
 - The scenario editor keeps jammers, controllers and satellite limits, but has no fields for them.
-- Computer players leave jammers as the scenario sets them, and do not react to a jammed link.
-- Payloads cannot be chosen yet.
+- Computer players leave jammers as the scenario sets them, and do not react to a jammed link. They do not call up underwater vehicles, and treat surface and underwater vehicles as ordinary ships and submarines.
+- What an underwater vehicle hears without a link is lost. The rulebook lets it send its records once it has a mast link.
+- A rocket flies to its target by itself; the laser that must stay on it is not modelled.
 - Endurance is not counted, as for other aircraft. Vehicles start in the air and cannot land.
-- There are no unmanned boats or underwater vehicles yet.

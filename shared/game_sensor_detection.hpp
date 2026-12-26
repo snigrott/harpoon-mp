@@ -213,6 +213,7 @@ struct PairDetections {
     // Receivers that scanned a receivable signal but failed the roll. This is
     // not an observation; it only separates a missed scan from a lost signal.
     std::vector<int> esm_missed_receivers;
+    bool any() const { return !radar.empty() || !passive_sonar.empty() || !active_sonar.empty() || !visual.empty() || !esm.empty(); }
 };
 
 // A due scan's deterministic roll/measurement key uses its scheduled boundary,

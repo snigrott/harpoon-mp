@@ -1,0 +1,58 @@
+{
+  "ship_id": 999000104,
+  "name": "Sea Hunter USV",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "notes": "Unmanned surface vessel, a 40 m trimaran launched in 2016. Displacement, length and speed are from Wikipedia. Damage points from the Harpoon formula for an aluminium-free hull (GR-026). The link range, the radar and the camera are stand-ins. Its sonar is not fitted. No satellite use is limited by the record.",
+  "class_name": "Sea Hunter",
+  "hull_number": null,
+  "ship_type": "Unmanned Surface Vessel",
+  "operator_country": "United States",
+  "characteristics": {
+    "year_commissioned": 2016,
+    "length_m": 40,
+    "displacement_standard_t": 135,
+    "displacement_full_t": 145,
+    "crew": 0,
+    "propulsion": {
+      "name": "2x diesel engines",
+      "shaft_count": 2
+    }
+  },
+  "control_link": {
+    "line_of_sight_nm": 20,
+    "satellite": true
+  },
+  "sensors": [
+    {
+      "sensor_id": 3304,
+      "label": "Navigation radar",
+      "quantity": 1,
+      "notes": "Stand-in."
+    },
+    {
+      "sensor_id": 999000097,
+      "label": "Camera",
+      "quantity": 1,
+      "notes": "Stand-in."
+    }
+  ],
+  "weapons": [],
+  "mounts": [],
+  "aircraft": [],
+  "contact_type": "surface",
+  "game_attributes": {
+    "damage_points": 23,
+    "max_speed_kts": 27,
+    "acoustic_model": {
+      "passive_noise_class": "quiet",
+      "propulsion_type": "diesel",
+      "anechoic_coating": false,
+      "data_quality": "estimated",
+      "notes": "Estimated: built to follow submarines."
+    },
+    "game_horizon_category": "patrol_craft"
+  }
+}

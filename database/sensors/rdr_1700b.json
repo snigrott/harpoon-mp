@@ -1,0 +1,37 @@
+{
+  "sensor_id": 999000102,
+  "name": "RDR-1700B",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Maritime surveillance radar payload of the MQ-8B, X band, all round",
+  "notes": "Maximum range 80 km, detailed range 25 km (Wikipedia, citing StrategyPage). The maximum is taken as the range against a large ship; other sizes are in the proportions of the AN/APS-124.",
+  "game_attributes": {
+    "max_range_nm": 43,
+    "active": true,
+    "passive": false,
+    "radar_generation": 5
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "max_detection_range_nm": 43,
+    "capabilities": [
+      "surface_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "80 km for a large ship; other sizes in the proportions of the AN/APS-124",
+    "model_version": "harpoon-v-2026-03",
+    "surface_detection_range_nm": {
+      "large": 43,
+      "medium": 33,
+      "small": 19,
+      "very_small": 11,
+      "stealthy": 6
+    },
+    "notes": null
+  }
+}

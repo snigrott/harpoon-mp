@@ -114,6 +114,7 @@ private:
     void clearRoute();
     void emergencyBlow();
     void crashDive();
+    void callUp();
     void ramContact(uint64_t handle);
     void requestTimeRate(int rate);
     void stepTimeRate(int direction);
@@ -216,6 +217,7 @@ private:
     bool pendingCourse_{false};
     bool pendingBlow_{false};
     bool pendingCrashDive_{false};
+    bool pendingCallUp_{false};
     bool pendingRam_{false};
     TorpedoSpeed pendingTorpedoSpeed_{TorpedoSpeed::Automatic};
     uint32_t pendingTorpedoId_{0};
