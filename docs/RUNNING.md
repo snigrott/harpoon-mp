@@ -92,7 +92,7 @@ Some torpedoes have two speeds ([GR-040](../rules/GR-040-two-speed-torpedoes.md)
 
 Ships run aground on the coastline ([GR-041](../rules/GR-041-grounding.md)). The helm warns of land ahead, but does not turn for you.
 
-An unmanned helicopter takes a new route at once. For a direct course, speed or altitude order its operator first needs 3 minutes to take over ([GR-043](../rules/GR-043-unmanned-vehicles.md)). Try it in `scenarios/fire_scout.json`.
+An unmanned helicopter takes a new route at once. For a direct course, speed or altitude order its operator first needs 3 minutes to take over ([GR-043](../rules/GR-043-unmanned-vehicles.md)). Try it in `scenarios/fire_scout.json`. In `scenarios/drone_jamming.json` the other side jams the control links. A unit with such a jammer has a **Jam control links** box under its orders.
 
 A ship that starts in port with its engines shut down needs time before it can move. Order a speed to begin ([GR-042](../rules/GR-042-getting-underway.md)).
 

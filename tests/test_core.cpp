@@ -7201,6 +7201,85 @@ int main() {
             check(!sim.control_link(at(2)));
         }
 
+        // GR-043: jammed links and satellites.
+        {
+            using game_unmanned::Control;
+            using game_unmanned::Link;
+            const std::filesystem::path root = HARPOON_SOURCE_DIR;
+            Simulation sim;
+            check(sim.load_scenario((root / "scenarios/drone_jamming.json").string().c_str(), root));
+            const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
+            const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
+            const auto put = [&](uint32_t id, double x, double y) { at(id).x_nm = x; at(id).y_nm = y; at(id).speed_kts = 0.0; at(id).ordered_speed_kts = 0.0; at(id).route.clear(); };
+            const auto own = [&](Side side, uint32_t id) { const auto view = sim.build_snapshot(side);
+                for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == id && view.tracks[i].solution == ContactSolution::Exact) return view.tracks[i];
+                return TrackState{}; };
+            const auto jam = [&](Side side, uint32_t id, SwitchOrder order) {
+                CommandPacket cmd{};
+                cmd.controlled_id = id; cmd.target_heading_deg = static_cast<float>(at(id).heading_deg); cmd.link_jammer_order = order;
+                sim.queue_command(side, cmd); sim.tick(0.5);
+            };
+            // Four vehicles on one ship; the Triton has its own crew ashore.
+            check(at(5).unmanned.controller_id == 1 && at(2).unmanned.control() == Control::Direct && at(6).unmanned.control() == Control::Direct);
+            check(at(6).unmanned.via == Link::Satellite && at(2).unmanned.via == Link::LineOfSight);
+            for (uint32_t id = 1; id <= 9; ++id) put(id, id >= 8 ? 500.0 : 0.0, id * 2.0);
+            put(1, 0, 0); put(2, 0, 40); put(3, 0, 40); put(7, 21, 40); // Half as far from the vehicle as the ship is: just too far.
+            run(6.0);
+            check(at(2).unmanned.control() == Control::Direct && !at(2).unmanned.jammed);
+            put(7, 19, 40);
+            run(6.0);
+            check(at(2).unmanned.control() == Control::NoLink && at(2).unmanned.jammed && !at(2).unmanned.lost && at(6).unmanned.link);
+            check(own(Side::Blue, 2).link_jammed == 1 && own(Side::Blue, 2).control_link == 0 && own(Side::Blue, 6).control_link == 2);
+            check(own(Side::Red, 7).link_jammer == 2 && own(Side::Blue, 1).link_jammer == 0);
+            check(at(2).heading_deg == 180.0); // On its way back.
+            // Near the ship it drowns the reports instead.
+            put(7, 19, 0); run(6.0);
+            check(!at(2).unmanned.jammed); // Below the ship's horizon.
+            put(7, 8, 0);
+            run(6.0);
+            check(at(2).unmanned.jammed);
+            jam(Side::Red, 7, SwitchOrder::Off); run(6.0);
+            check(at(7).link_jammer.on == false && own(Side::Red, 7).link_jammer == 1 && at(2).unmanned.control() == Control::Autonomous);
+            jam(Side::Blue, 1, SwitchOrder::On); // It has none.
+            check(!at(1).link_jammer.on && own(Side::Blue, 1).link_jammer == 0);
+            jam(Side::Red, 7, SwitchOrder::On); run(6.0);
+            check(at(2).unmanned.jammed);
+            at(7).damage.power_out = true; at(7).damage.power_out_until_sec = sim.sim_time + 60.0; run(6.0);
+            check(!at(2).unmanned.jammed);
+            at(7).damage.power_out = false;
+            // Out of sight it reaches nobody.
+            at(2).vertical.altitude_m = 5.0; at(3).vertical.altitude_m = 5.0; put(2, 0, 10); put(3, 0, 10); put(7, 0, 14.9);
+            at(7).link_jammer.reach_ratio = 100.0;
+            check(sim.control_link(at(2)) == !sim.link_drowned(at(2), 10.0));
+            at(7).x_nm = 60.0;
+            check(!sim.link_drowned(at(2), 10.0) && sim.control_link(at(2)));
+            at(2).vertical.altitude_m = 3000.0;
+            check(sim.link_drowned(at(2), 10.0) && !sim.control_link(at(2)));
+            at(7).link_jammer.reach_ratio = 0.5;
+            // It is heard like a radar, as noise.
+            put(7, 0, 15);
+            at(7).emcon_mode = EmconMode::Passive; at(7).radar_active = false;
+            run(400.0);
+            { const auto view = sim.build_snapshot(Side::Blue); bool noise = false;
+              for (size_t i = 0; i < view.track_count; ++i) noise = noise || std::string(view.tracks[i].emitter) == "Noise jammer";
+              check(noise); }
+            // One satellite channel: the second vehicle gets it when the first is gone.
+            put(2, 0, 40); put(7, 5, 40); at(2).unmanned.satellite = true;
+            run(6.0);
+            check(!at(2).unmanned.link && at(6).unmanned.via == Link::Satellite);
+            at(6).alive = false;
+            run(6.0);
+            check(at(2).unmanned.via == Link::Satellite && at(2).unmanned.link && at(2).unmanned.jammed);
+            // Without link and satellite navigation it wanders and follows no route.
+            at(2).unmanned.satellite = false; at(2).route = {{0.0, 80.0}};
+            at(7).link_jammer.navigation_nm = 100.0;
+            std::set<double> courses;
+            for (int i = 0; i < 12; ++i) { run(180.0); courses.insert(at(2).heading_deg); }
+            check(at(2).unmanned.lost && courses.size() > 3 && at(2).route.size() == 1 && own(Side::Blue, 2).navigation_lost == 1);
+            jam(Side::Red, 7, SwitchOrder::Off); run(6.0);
+            check(!at(2).unmanned.lost && at(2).unmanned.link && at(2).heading_deg == 0.0); // Back on its route.
+        }
+
         // GR-042: getting underway from harbour.
         {
             namespace port = game_underway;

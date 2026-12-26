@@ -1,0 +1,60 @@
+{
+  "aircraft_id": 999000098,
+  "name": "MQ-4C Triton",
+  "category": "uav",
+  "operator_country": "United States",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Large unmanned aircraft for maritime patrol from high altitude. Flown from ashore over a satellite link by the U.S. Navy since 2018.",
+  "notes": "Bespoke identity: no CMO record ID was verified. Size, weights, speed, endurance and ceiling are from Wikipedia; NAVAIR gives above 50,000 ft and more than 24 hours. Damage points, climb rate and radar signature are estimates. Its cameras and its electronic support receiver are not fitted, so it finds ships but does not identify them.",
+  "characteristics": {
+    "crew": 0,
+    "length_m": 14.5,
+    "wingspan_m": 39.9,
+    "empty_weight_kg": 6781,
+    "max_takeoff_weight_kg": 14630,
+    "engine_model": "Rolls-Royce AE 3007",
+    "engine_count": 1
+  },
+  "control_link": {
+    "satellite": true,
+    "shore_station": true
+  },
+  "game_attributes": {
+    "max_speed_kts": 320,
+    "endurance_hours": 30,
+    "max_altitude_ft": 56000,
+    "damage_points": 10,
+    "agility": 1,
+    "radar_signature": "medium",
+    "role": "maritime_patrol",
+    "climb_rate_mps": 10
+  },
+  "sensor_fit": [
+    {
+      "model": "AN/ZPY-3 MFAS",
+      "type": "surface-search radar",
+      "range_nm": 200
+    }
+  ],
+  "references": [
+    {
+      "title": "NAVAIR, MQ-4C Triton",
+      "url": "https://www.navair.navy.mil/product/MQ-4C"
+    },
+    {
+      "title": "Wikipedia, Northrop Grumman MQ-4C Triton",
+      "url": "https://en.wikipedia.org/wiki/Northrop_Grumman_MQ-4C_Triton"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 999000099,
+      "quantity": 1,
+      "label": "AN/ZPY-3 MFAS"
+    }
+  ],
+  "weapons": []
+}
