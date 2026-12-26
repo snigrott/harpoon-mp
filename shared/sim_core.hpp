@@ -267,6 +267,7 @@ struct Entity {
     // Terminal Defenses (Harpoon V point-defense + chaff)
     int chaff_count = 0;
     double chaff_timer_sec = 0.0; // > 0 means chaff bloom active
+    uint32_t chaff_clouds = 0;    // Clouds released so far; tells one cloud from the next.
     std::vector<CountermeasureInventoryItem> countermeasure_inventory;
     // Runtime expenditure only. Capacities and initial allocations remain in platform JSON.
     std::map<std::string, int> magazine_expenditures;
@@ -326,6 +327,8 @@ struct Entity {
     double fuel_remaining_nm = 0.0;
     uint32_t target_id = 0;
     double next_point_defense_sec = 0.0;
+    // The last chaff cloud this missile was tested against: ship, then cloud.
+    std::pair<uint32_t, uint32_t> chaff_tested{};
 
  
 };
@@ -2053,6 +2056,7 @@ public:
             ship.chaff_count--;
             for (auto& store : ship.countermeasure_inventory) if (store.countermeasure_type == "chaff" && store.quantity > 0) { --store.quantity; ship.record_magazine_expenditure(store.magazine_id, 1); break; }
             ship.chaff_timer_sec = 25.0;
+            ++ship.chaff_clouds;
             log_event("COUNTERMEASURES%s: [%s] %s deployed CHAFF SALVO (%d remaining)",
                       auto_triggered ? " [AUTO]" : "",
                       side_str(ship.side), ship.name, ship.chaff_count);
@@ -3635,7 +3639,11 @@ public:
                 double dy = tgt->y_nm - e.y_nm;
                 double dist = std::hypot(dx, dy);
 
-                if (dist <= 2.5 && tgt->chaff_timer_sec > 0.0) {
+                // GR-015: one chance per missile and cloud. Rolling on every tick
+                // would make the odds depend on the tick rate and reach certainty.
+                if (const std::pair cloud{tgt->id, tgt->chaff_clouds};
+                    dist <= 2.5 && tgt->chaff_timer_sec > 0.0 && e.chaff_tested != cloud) {
+                    e.chaff_tested = cloud;
                     if (roll(rng) < 0.25) {
                         log_event("SOFT-KILL: [%s] %s chaff seduced #%u %s at %.2f nm!",
                                   side_str(tgt->side), tgt->name, e.id, e.name, dist);
