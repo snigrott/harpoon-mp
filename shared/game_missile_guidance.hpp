@@ -8,6 +8,8 @@
 #include <nlohmann/json.hpp>
 #include <optional>
 #include <utility>
+#include <limits>
+#include <vector>
 
 // GR-015: launch solution, midcourse flight and active-radar seeker search.
 // Everything here works from the launch solution or from the missile's own
@@ -30,6 +32,11 @@ struct MissileLaunchSolution {
     double bearing_sigma_deg = 0.0;        // Bearing-only uncertainty.
     double launched_sec = 0.0;
     bool aim_reached = false;
+    // GR-047. Points still ahead, and when the player wants it to search.
+    std::vector<std::pair<double, double>> path;
+    bool seeker_ordered = false;
+    double seeker_nm = 0.0; // Way left when it starts.
+    int seeker_point = 0;   // Or this many points from here; zero for none.
 };
 
 namespace game_missile_guidance {
@@ -153,11 +160,11 @@ inline std::optional<OwnBearing> own_bearing(const PlatformContactRecord& custod
 // Lead the target using only the side's own track motion.
 inline std::pair<double, double> predicted_aim_point(double ship_x, double ship_y,
         double track_x, double track_y, bool motion_known, double heading_deg,
-        double speed_kts, double missile_kts) {
+        double speed_kts, double missile_kts, double flown_before_nm = 0.0) {
     double x = track_x, y = track_y;
     if (!motion_known || missile_kts <= 0.0 || speed_kts >= missile_kts) return {x, y};
     for (int i = 0; i < 8; ++i) {
-        const double travel = speed_kts * std::hypot(x - ship_x, y - ship_y) / missile_kts;
+        const double travel = speed_kts * (flown_before_nm + std::hypot(x - ship_x, y - ship_y)) / missile_kts;
         x = track_x + std::sin(heading_deg * game_esm::rad) * travel;
         y = track_y + std::cos(heading_deg * game_esm::rad) * travel;
     }
@@ -179,6 +186,25 @@ inline double intercept_seconds(double x_nm, double y_nm, double target_heading_
     return hours >= 0.0 ? hours * 3600.0 : -1.0;
 }
 
+// Way left to the aim point, over the points of its path.
+inline double remaining_nm(const MissileLaunchSolution& launch, double x_nm, double y_nm) {
+    double way = 0.0;
+    for (const auto& [x, y] : launch.path) { way += std::hypot(x - x_nm, y - y_nm); x_nm = x; y_nm = y; }
+    return way + (launch.aim_reached ? 0.0 : std::hypot(launch.aim_x_nm - x_nm, launch.aim_y_nm - y_nm));
+}
+
+// GR-047: the course to the next point of a path, taking off those it has reached.
+// Nothing once it is on the last leg.
+inline std::optional<double> follow_path(MissileLaunchSolution& launch, double x_nm, double y_nm, double step_nm) {
+    while (!launch.path.empty()) {
+        const double dx = launch.path.front().first - x_nm, dy = launch.path.front().second - y_nm;
+        if (std::hypot(dx, dy) > std::max(0.02, step_nm)) return std::fmod(std::atan2(dx, dy) / game_esm::rad + 360.0, 360.0);
+        launch.path.erase(launch.path.begin());
+        if (launch.seeker_point > 0 && --launch.seeker_point == 0) launch.seeker_nm = std::numeric_limits<double>::infinity();
+    }
+    return std::nullopt;
+}
+
 // Distance the activation rule is measured on: to the aim point, or for a
 // bearing-only launch (range unknown) switch on once the missile is past the
 // weapon's minimum range and search the whole line from there.
@@ -187,7 +213,7 @@ inline double activation_distance(const MissileLaunchSolution& launch, double x_
     if (launch.bearing_only)
         return travelled_nm + 1e-9 >= enable_distance_nm ? 0.0
             : std::numeric_limits<double>::infinity();
-    return launch.aim_reached ? 0.0 : std::hypot(launch.aim_x_nm - x_nm, launch.aim_y_nm - y_nm);
+    return remaining_nm(launch, x_nm, y_nm);
 }
 
 // Offset of a measured return from the launch solution, or nothing when it is
