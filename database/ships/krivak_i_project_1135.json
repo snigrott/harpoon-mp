@@ -174,25 +174,29 @@
       "weapon_id": 3698,
       "label": "SA-N-4b Gecko [9M33M3 Osa-2M]",
       "quantity": 40,
-      "notes": "Canonical CMO DB3000 weapon 3698 for the selected SA-N-4b / Osa-2M launcher fit."
+      "notes": "Canonical CMO DB3000 weapon 3698 for the selected SA-N-4b / Osa-2M launcher fit.",
+      "mounts": 2
     },
     {
       "weapon_id": 2310,
       "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
       "quantity": 6,
-      "notes": "CMO launcher comment specifies six salvos."
+      "notes": "CMO launcher comment specifies six salvos.",
+      "mounts": 2
     },
     {
       "weapon_id": 611,
       "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
       "quantity": 4,
-      "notes": "Canonical SET-65M record 611; duplicate record 2265 is not used."
+      "notes": "Canonical SET-65M record 611; duplicate record 2265 is not used.",
+      "mounts": 2
     },
     {
       "weapon_id": 999000027,
       "label": "AK-176 76mm/60 HE Burst [2 rnds]",
       "quantity": 152,
-      "notes": "76 two-round bursts, stored as rounds."
+      "notes": "76 two-round bursts, stored as rounds.",
+      "mounts": 2
     },
     {
       "weapon_id": 2540,

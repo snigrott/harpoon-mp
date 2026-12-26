@@ -237,6 +237,8 @@ json track_json(const TrackState& t) {
       {"gun_range_nm",t.gun_range_nm},{"missile_ammo",t.missile_ammo},{"alt_missile_ammo",t.alt_missile_ammo},
       {"gun_ammo",t.gun_ammo},{"salvo_cooldown_sec",t.salvo_cooldown_sec},{"weapon_range_nm",t.weapon_range_nm},
       {"radar_emcon",static_cast<int>(t.radar_emcon)},{"radar_damaged",bool(t.radar_damaged)},
+      {"fire_pct",t.fire_pct},{"flood_pct",t.flood_pct},{"steering",t.steering},{"power_out",bool(t.power_out)},
+      {"bridge_out",bool(t.bridge_out)},{"abandoned",bool(t.abandoned)},{"sensors_lost",t.sensors_lost},
       {"label",safe(t.label,sizeof(t.label))},{"weapon_name",safe(t.weapon_name,sizeof(t.weapon_name))},
       {"alt_weapon_name",safe(t.alt_weapon_name,sizeof(t.alt_weapon_name))},
       {"surface_radar_range_nm",arr(t.surface_radar_range_nm,5)},

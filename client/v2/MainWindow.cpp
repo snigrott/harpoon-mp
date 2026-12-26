@@ -1057,6 +1057,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                     nameItem->setToolTip(weapon.weapon_type == 5
                         ? "Defensive store retained separately from weapon employment."
                         : "Carried aboard; its catalogue record has no usable range, speed or damage.");
+                else if (weapon.limit == WeaponLimit::Damaged)
+                    nameItem->setToolTip("Out of action");
                 else if (!weapon.ready || weapon.ammo == 0)
                     nameItem->setToolTip("Unavailable, empty, or reloading");
                 weaponTable_->setItem(row, 0, nameItem);
@@ -1240,7 +1242,14 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         hullBar_->style()->polish(hullBar_);
     }
     QStringList warnings;
+    if (own->abandoned) warnings << "Sinking, abandoning ship";
+    if (own->power_out) warnings << "No power";
+    if (own->fire_pct) warnings << QString("Fire %1%").arg(own->fire_pct);
+    if (own->flood_pct) warnings << QString("Flooding %1%").arg(own->flood_pct);
+    if (own->bridge_out) warnings << "Bridge out";
+    if (own->steering) warnings << (own->steering == 1 ? "Rudder jammed" : "Steering disabled");
     if (own->radar_damaged) warnings << "Radar damaged";
+    if (own->sensors_lost) warnings << QString("%1 sensor%2 lost").arg(own->sensors_lost).arg(own->sensors_lost == 1 ? "" : "s");
     if (own->cavitating) warnings << "Cavitating";
     unitWarning_->setText(warnings.join(", "));
     unitWarning_->setVisible(!warnings.isEmpty());

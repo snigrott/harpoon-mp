@@ -197,7 +197,8 @@
     {
       "weapon_id": 140,
       "label": "SS-N-12 Sandbox Mod 1 [P-500 Bazalt]",
-      "quantity": 16
+      "quantity": 16,
+      "mounts": 8
     },
     {
       "weapon_id": 1414,
@@ -207,30 +208,35 @@
     {
       "weapon_id": 2310,
       "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
-      "quantity": 6
+      "quantity": 6,
+      "mounts": 2
     },
     {
       "weapon_id": 3698,
       "label": "SA-N-4b Gecko [9M33M3 Osa-2M]",
       "quantity": 40,
-      "notes": "Canonical CMO DB3000 weapon 3698 for the selected SA-N-4b / Osa-2M launcher fit."
+      "notes": "Canonical CMO DB3000 weapon 3698 for the selected SA-N-4b / Osa-2M launcher fit.",
+      "mounts": 2
     },
     {
       "weapon_id": 1674,
       "label": "SA-N-6 Grumble [5R55RM]",
       "quantity": 64,
-      "notes": "CMO DB3000 weapon 1674 lists Slava (1983/1992 configurations) among the SA-N-6 Grumble users. The platform's compatible illumination/director fit remains a separate fire-control validation item."
+      "notes": "CMO DB3000 weapon 1674 lists Slava (1983/1992 configurations) among the SA-N-6 Grumble users. The platform's compatible illumination/director fit remains a separate fire-control validation item.",
+      "mounts": 8
     },
     {
       "weapon_id": 611,
       "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
-      "quantity": 5
+      "quantity": 5,
+      "mounts": 2
     },
     {
       "weapon_id": 999000026,
       "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
       "quantity": 30,
-      "notes": "Six mounts x 5 ready bursts."
+      "notes": "Six mounts x 5 ready bursts.",
+      "mounts": 6
     },
     {
       "weapon_id": 999000029,
