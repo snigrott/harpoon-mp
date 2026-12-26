@@ -48,7 +48,7 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd whe
 | F1 or Ctrl+1 | Engage the selected contact: choose weapon and quantity |
 | Shift+F1 | Fire the selected weapon once, without the dialog |
 | F2 or Ctrl+2 | Set speed |
-| F3 or Ctrl+3 | Plot a course by clicking the destination, or a route with Shift+click; Shift+F3 to type a course |
+| F3 or Ctrl+3 | Draw a route: click each waypoint, double-click the last; Shift+F3 to type a course |
 | ] / [ | Faster / slower time |
 | Ctrl+D, Ctrl+R | Doctrine, rules of engagement |
 | Ctrl+I | Briefing |
@@ -104,7 +104,15 @@ Weapons only fire where the ship's structure lets them ([GR-036](../rules/GR-036
 
 **Game > Time** speeds the game up to 30 times. It returns to real time when something needs you, such as a new contact. With two players, both must ask for it ([GR-034](../rules/GR-034-time-and-routes.md)).
 
-**Routes:** press F3 and Shift+click several points, or right-click open water and choose **Add Waypoint Here**. A new course, or **Orders > Clear Route**, ends the route.
+**Routes** ([GR-034](../rules/GR-034-time-and-routes.md)):
+
+1. Press F3 and click each waypoint, up to 16. Backspace takes the last one back.
+2. Finish with a double-click on the last one, a right-click, Enter, Esc or F3. Only then is it ordered, and it replaces the former route.
+3. Double-click a waypoint for orders to carry out there: speed, depth or altitude, radar, sonar, and how long to hold. Filled waypoints have orders.
+
+To change a route, drag a waypoint, or drag the line between two to add one. Point at a waypoint and press Delete to remove it. Right-click it to redraw the route from there or to repeat the route as a patrol. Right-click open water and choose **Add Waypoint Here** to add one at the end. A new course, or **Orders > Clear Route**, ends the route.
+
+To set only a heading, drag from the ship as before.
 
 Staff messages report new contacts, missiles, damage, weapon impacts and refused orders without pausing the game. Choose which ones appear, and turn on sound, under **Panels > Staff Messages**. The event log still records every message.
 

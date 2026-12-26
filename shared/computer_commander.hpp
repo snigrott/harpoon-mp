@@ -3,6 +3,7 @@
 #include "game_doctrine.hpp"
 #include "game_strategy.hpp"
 #include "game_firing_arcs.hpp"
+#include "game_route.hpp"
 #include "protocol.hpp"
 #include <algorithm>
 #include <cmath>
@@ -42,9 +43,8 @@ public:
             if (is_new) remember(*unit, memory);
             // A route from the scenario or an earlier player is kept through a fight.
             if (unit->route_count > 0) {
-                memory.resume_route.clear();
-                for (size_t i = 0; i < unit->route_count; ++i) memory.resume_route.emplace_back(unit->route_x_nm[i], unit->route_y_nm[i]);
-            } else if (unit->routes_finished != memory.routes_finished) memory.resume_route.clear();
+                memory.resume_route = game_route::from_track(*unit);
+            } else if (unit->routes_finished != memory.routes_finished) memory.resume_route = RoutePacket();
             memory.routes_finished = unit->routes_finished;
             const bool surviving = survive(*unit, memory);
             if (!armed(*unit) && !unit->is_aircraft) { // Supply ships otherwise keep to their course.
@@ -76,19 +76,20 @@ public:
             }
             if (now_ < memory.hands_off_until) continue;
             if (!memory.evading) {
-                memory.resume_course = unit->ordered_heading_deg; memory.resume_speed = unit->ordered_speed_kts;
+                memory.resume_course = unit->ordered_heading_deg;
+                // Lying still at a waypoint for a while, it still has to get back there.
+                if (unit->route_hold_min <= 0.0f || unit->ordered_speed_kts != 0.0f) memory.resume_speed = unit->ordered_speed_kts;
                 memory.cruise_elevation = unit->ordered_elevation_m;
-                memory.resume_route.clear();
-                for (size_t i = 0; i < unit->route_count; ++i) memory.resume_route.emplace_back(unit->route_x_nm[i], unit->route_y_nm[i]);
+                memory.resume_route = game_route::from_track(*unit);
             }
             if (survive(*unit, memory)) {
                 memory.evading = true;
             } else if (memory.evading) {
                 memory.evading = false;
                 // Back to the player's course after a torpedo, but not back towards an attacker.
-                const bool on_route = !memory.withdrew && !memory.resume_route.empty();
+                const bool on_route = !memory.withdrew && memory.resume_route.count > 0;
                 if (on_route) {
-                    routes_.push_back(route_of(*unit, memory));
+                    routes_.push_back(memory.resume_route);
                 }
                 go(*unit, memory.withdrew || on_route ? unit->ordered_heading_deg : memory.resume_course, memory.resume_speed,
                    unit->is_submarine ? std::optional<double>(memory.cruise_elevation) : std::nullopt);
@@ -128,7 +129,7 @@ private:
         int last_dp = -1;
         bool dodging = false, evading = false, withdrew = false;  // Used while protecting a player's ship.
         double ordered_course = 0.0, resume_course = 0.0, resume_speed = 0.0, hands_off_until = -1.0;
-        std::vector<std::pair<double, double>> resume_route;
+        RoutePacket resume_route;
         double search_bearing = 0.0;
         double quiet_speed = 100.0; // Just below where the propeller was heard to cavitate.
         double fire_again_sec = -1.0; // While waiting to see what a salvo does.
@@ -603,22 +604,17 @@ private:
         go(unit, bearing(unit.x_nm, unit.y_nm, at.x, at.y), speed, elevation);
     }
 
-    static RoutePacket route_of(const TrackState& unit, const Unit& memory) {
-        RoutePacket route;
-        route.controlled_id = static_cast<uint32_t>(unit.id);
-        for (const auto& [x, y] : memory.resume_route) { route.x_nm[route.count] = static_cast<float>(x); route.y_nm[route.count++] = static_cast<float>(y); }
-        return route;
-    }
     // Takes up what is left of a route that a fight has interrupted.
     bool back_on_route(const TrackState& unit, const Unit& memory) {
-        if (unit.route_count > 0 || memory.resume_route.empty()) return false;
-        routes_.push_back(route_of(unit, memory));
+        if (unit.route_count > 0 || memory.resume_route.count == 0) return false;
+        routes_.push_back(memory.resume_route);
         return true;
     }
 
     // A ship lying still with a route, in port for example, has to be told to sail.
+    // One that waits at a waypoint sails by itself.
     void start_route(const TrackState& unit, double speed) {
-        if (unit.route_count == 0 || unit.ordered_speed_kts != 0.0f || unit.bridge_out || asked_for(unit, speed)) return;
+        if (unit.route_count == 0 || unit.route_hold_min > 0.0f || unit.ordered_speed_kts != 0.0f || unit.bridge_out || asked_for(unit, speed)) return;
         CommandPacket order = blank(&unit);
         order.target_speed_kts = static_cast<float>(speed);
         ordered_speed_[unit.id] = speed;

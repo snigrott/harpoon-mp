@@ -166,6 +166,20 @@ int main() {
         CHECK(sim.order_strategy(Side::Blue, order) && sim.build_snapshot(Side::Blue).side_strategy == raid);
         order.strategy.to_x_nm = std::nanf(""); CHECK(!sim.order_strategy(Side::Blue, order));
         order.strategy = raid; order.protocol_version = 1; CHECK(!sim.order_strategy(Side::Blue, order));
+        // GR-034: orders at a point, and a route that repeats.
+        file["units"][0]["route"] = Json::array({Json{{"x_nm", 3}, {"y_nm", 0}, {"speed_kts", 8}, {"elevation_m", -40}, {"radar", "passive"}, {"sonar", "active"}, {"hold_min", 15}}, Json{{"x_nm", 3}, {"y_nm", 9}}});
+        file["units"][0]["route_repeat"] = true;
+        CHECK(sim.load_scenario_json(file, root) && sim.build_snapshot(Side::Blue).tracks[0].route_loop == 1);
+        file["units"][0].erase("route_repeat");
+        for (const auto& [key, bad] : std::map<std::string, Json>{{"speed_kts", -1}, {"radar", "loud"}, {"hold_min", 5000}, {"elevation_m", 1e9}}) {
+            auto broken = file; broken["units"][0]["route"][0][key] = bad;
+            CHECK(!sim.load_scenario_json(broken, root));
+        }
+        { auto broken = file; broken["units"][0]["route_repeat"] = true; broken["units"][0]["route"].erase(1); CHECK(!sim.load_scenario_json(broken, root)); }
+        {
+            const Json point = file["units"][0]["route"][0];
+            CHECK(game_route::write<Json>(3, 0, game_route::read(point)) == point);
+        }
         file["units"][0]["route"] = Json::array();
         for (size_t i = 0; i <= MAX_ROUTE_POINTS; ++i) file["units"][0]["route"].push_back({{"x_nm", i}, {"y_nm", 0}});
         CHECK(!sim.load_scenario_json(file, root));

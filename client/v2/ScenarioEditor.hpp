@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <optional>
 
 class QAction;
 class QComboBox;
@@ -46,7 +47,7 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private:
-    enum class Pick { None, AddUnit, CopyUnit, AreaPoint, RoutePoint };
+    enum class Pick { None, AddUnit, CopyUnit, AreaPoint };
     void buildUnitsPage(QTabWidget* tabs);
     void buildSidesPage(QTabWidget* tabs);
     void buildScenarioPage(QTabWidget* tabs);
@@ -66,6 +67,10 @@ private:
     void addUnit(double x, double y);
     void removeUnit();
     void editUnitRules();
+    void drawRoute();
+    void storeRoute(const RoutePacket& route);
+    std::optional<TrackState> selectedTrack() const;
+    SnapshotPacket picture_{}; // As the map shows it.
     void showMapMenu(uint64_t id, const QPoint& at);
     bool mayDiscard();
     bool save(bool askName);

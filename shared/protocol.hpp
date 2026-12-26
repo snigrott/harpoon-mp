@@ -66,7 +66,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 45;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 46;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -227,15 +227,33 @@ struct TimeRatePacket {
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
-// GR-034. Points a unit steers for, one after another. No points cancels the route.
-inline constexpr size_t MAX_ROUTE_POINTS = 8;
+// GR-034. What a unit does when it reaches a point of its route. Everything not
+// ordered stays as it is.
+struct RouteOrders {
+    uint8_t set_speed = 0;
+    uint8_t set_elevation = 0;
+    float speed_kts = 0.0f;
+    float elevation_m = 0.0f; // Above (+) or below (-) mean sea level.
+    EmconModeOrder radar = EmconModeOrder::Preserve;
+    EmconModeOrder sonar = EmconModeOrder::Preserve;
+    uint16_t hold_min = 0;    // Stays at the point this long, circling it if it has way on.
+};
+
+// Points a unit steers for, one after another. No points cancels the route.
+inline constexpr size_t MAX_ROUTE_POINTS = 16;
 struct RoutePacket {
     PacketType type = PacketType::Route;
     uint32_t controlled_id = 0;
     uint8_t append = 0; // 1 adds to the present route.
+    uint8_t loop = 0;   // 1 starts again after the last point. Not for append.
+    // 1 when this is the present route with changes. Points reached since then, by
+    // TrackState::route_passed, are left out so that the unit does not turn back.
+    uint8_t edit = 0;
+    uint8_t based_on = 0;
     uint8_t count = 0;
     float x_nm[MAX_ROUTE_POINTS]{};
     float y_nm[MAX_ROUTE_POINTS]{};
+    RouteOrders orders[MAX_ROUTE_POINTS]{};
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
@@ -389,8 +407,12 @@ struct TrackState {
     uint8_t link_jammer = 0;       // 0 not fitted, 1 off, 2 on.
     uint8_t joined = 0;          // 1 held by a ship that struck it, 2 it struck and must back off.
     uint8_t routes_finished = 0; // Counts up when the last point is reached; wraps round.
+    uint8_t route_loop = 0;
+    uint8_t route_passed = 0;    // Counts up at every point; wraps round.
+    float route_hold_min = 0.0f; // Left of the stay at the first point; zero when not there.
     float route_x_nm[MAX_ROUTE_POINTS]{};
     float route_y_nm[MAX_ROUTE_POINTS]{};
+    RouteOrders route_orders[MAX_ROUTE_POINTS]{};
     // Estimated time until a weapon in flight arrives; negative when unknown.
     float missile_estimated_impact_sec = -1.0f;
     TorpedoSpeed torpedo_speed = TorpedoSpeed::Automatic; // Own two-speed torpedoes: the setting in use.

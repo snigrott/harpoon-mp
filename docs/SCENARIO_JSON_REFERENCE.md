@@ -92,7 +92,10 @@ Units start with the default loadout from their database record. A unit may stat
 `sides` lists what belongs to a whole side: `briefing`, `doctrine`
 ([GR-038](../rules/GR-038-doctrine-and-scenario-tools.md)), `rules_of_engagement` and
 `relations` ([GR-029](../rules/GR-029-doctrine.md)). A unit may have its own
-`rules_of_engagement`, and a `route` of up to 8 points with `x_nm` and `y_nm`.
+`rules_of_engagement`, and a `route` of up to 16 points with `x_nm` and `y_nm`. A point may
+add what the unit does there: `speed_kts`, `elevation_m` (negative is depth), `radar` and
+`sonar` (`active`, `passive` or `intermittent`) and `hold_min`. `"route_repeat": true` starts
+the route again after its last point ([GR-034](../rules/GR-034-time-and-routes.md)).
 
 The scenario editor (**Game > Scenario Editor**) writes all of these. Scenarios may be in
 any folder up to three levels below the project; the player's own are in `scenarios/user/`.

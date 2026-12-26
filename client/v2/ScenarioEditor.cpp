@@ -5,6 +5,7 @@
 #include "DoctrineEditor.hpp"
 
 #include "OrderPanels.hpp"
+#include "RouteEditor.hpp"
 #include "TacticalPlotWidget.hpp"
 #include "Theme.hpp"
 
@@ -182,6 +183,16 @@ ScenarioEditor::ScenarioEditor(QWidget* parent)
         refreshUnit();
     });
     connect(plot_, &TacticalPlotWidget::pointPicked, this, &ScenarioEditor::picked);
+    connect(plot_, &TacticalPlotWidget::routePlotted, this, &ScenarioEditor::storeRoute);
+    connect(plot_, &TacticalPlotWidget::waypointActivated, this, [this](int index) {
+        if (const auto unit = selectedTrack())
+            route_editor::askOrders(this, *unit, static_cast<size_t>(index), [this](const RoutePacket& route) { storeRoute(route); });
+    }, Qt::QueuedConnection);
+    connect(plot_, &TacticalPlotWidget::waypointMenuRequested, this, [this](int index, const QPoint& at) {
+        if (const auto unit = selectedTrack())
+            route_editor::showMenu(this, *unit, static_cast<size_t>(index), at, true, [this](const RoutePacket& route) { storeRoute(route); },
+                [this](const RoutePacket& kept) { plot_->startRoute(kept); plot_->setFocus(); });
+    });
     connect(plot_, &TacticalPlotWidget::contextMenuRequested, this, &ScenarioEditor::showMapMenu);
     connect(plot_, &TacticalPlotWidget::toolChanged, this, [this](MapTool tool) { if (tool == MapTool::Select) prompt_->clear(); });
     connect(checks_, &QListWidget::itemClicked, this, [this](QListWidgetItem* item) {
@@ -320,7 +331,7 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     place_ = new QLabel(unitForm_);
     routeText_ = new QLabel(unitForm_);
     auto* routeRow = new QHBoxLayout;
-    auto* addPoint = new QPushButton("Add Point", unitForm_);
+    auto* addPoint = new QPushButton("Draw", unitForm_);
     clearRoute_ = new QPushButton("Clear", unitForm_);
     routeRow->addWidget(routeText_, 1);
     routeRow->addWidget(addPoint);
@@ -390,15 +401,8 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
         connect(box, qOverload<int>(&QComboBox::activated), this, [change, box = box, key = key](int) {
             change(key, [&](Json& u) { u["emcon"][key] = box->currentData().toString().toStdString(); });
         });
-    connect(addPoint, &QPushButton::clicked, this, [this] {
-        const auto* unit = document_->unit(selected_);
-        if (unit && unit->contains("route") && (*unit)["route"].size() >= MAX_ROUTE_POINTS) {
-            statusBar()->showMessage(QString("A route has at most %1 points").arg(MAX_ROUTE_POINTS), 4000);
-            return;
-        }
-        pick(Pick::RoutePoint, "CLICK THE MAP: next point of the route. Esc to finish");
-    });
-    connect(clearRoute_, &QPushButton::clicked, this, [this, change] { change("", [](Json& u) { u.erase("route"); }); refreshUnit(); });
+    connect(addPoint, &QPushButton::clicked, this, [this] { drawRoute(); });
+    connect(clearRoute_, &QPushButton::clicked, this, [this, change] { change("", [](Json& u) { u.erase("route"); u.erase("route_repeat"); }); refreshUnit(); });
     connect(unitRules_, &QPushButton::clicked, this, [this] { editUnitRules(); });
 }
 
@@ -546,6 +550,12 @@ void ScenarioEditor::refreshAll() {
     redo_->setEnabled(document_->can_redo());
 }
 
+std::optional<TrackState> ScenarioEditor::selectedTrack() const {
+    for (size_t i = 0; i < picture_.track_count; ++i)
+        if (picture_.tracks[i].id == selected_) return picture_.tracks[i];
+    return std::nullopt;
+}
+
 void ScenarioEditor::refreshPicture() {
     SnapshotPacket picture;
     picture.map_center_lat = document_->center_lat();
@@ -569,15 +579,18 @@ void ScenarioEditor::refreshPicture() {
         if (unit.contains("route") && unit["route"].is_array())
             for (const auto& point : unit["route"]) {
                 if (t.route_count >= MAX_ROUTE_POINTS) break;
+                try { t.route_orders[t.route_count] = game_route::read(point); } catch (const std::exception&) {} // The checks report it.
                 t.route_x_nm[t.route_count] = static_cast<float>(number_of(point, "x_nm", 0.0));
                 t.route_y_nm[t.route_count++] = static_cast<float>(number_of(point, "y_nm", 0.0));
             }
+        t.route_loop = t.route_count && unit.contains("route_repeat") && unit["route_repeat"] == true ? 1 : 0;
         std::snprintf(t.label, sizeof(t.label), "%s", text_of(unit, "name").toUtf8().constData());
         picture.tracks.push_back(t);
         if (picture.tracks.size() >= MAX_SNAPSHOT_TRACKS) break;
     }
     picture.track_count = static_cast<uint16_t>(picture.tracks.size());
     picture.total_visible_tracks = picture.track_count;
+    picture_ = picture;
     plot_->setWorldState(picture, DisplayHistory{});
     plot_->setSelectedId(selected_);
     plot_->setControlledId(selected_);
@@ -748,20 +761,33 @@ void ScenarioEditor::picked(double x, double y) {
         plot_->setSelectedId(id);
     }
     if (what == Pick::AreaPoint) strategy_->setPoint(areaPoint_, x, y);
-    if (what == Pick::RoutePoint) {
-        size_t points = 0;
-        edit("", [&] {
-            auto* unit = document_->unit(selected_);
-            if (!unit) return;
-            auto& route = (*unit)["route"];
-            if (!route.is_array()) route = Json::array();
-            route.push_back(Json{{"x_nm", std::round(x * 100.0) / 100.0}, {"y_nm", std::round(y * 100.0) / 100.0}});
-            points = route.size();
-        });
-        refreshUnit();
-        // Keep going until Esc, as when plotting a course in the game.
-        if (points > 0 && points < MAX_ROUTE_POINTS) pick(Pick::RoutePoint, "CLICK THE MAP: next point of the route. Esc to finish");
+}
+
+// Goes on from the end of the route the unit has.
+void ScenarioEditor::drawRoute() {
+    const auto unit = selectedTrack();
+    if (!unit) return;
+    if (unit->route_count >= MAX_ROUTE_POINTS) {
+        statusBar()->showMessage(QString("A route has at most %1 points").arg(MAX_ROUTE_POINTS), 4000);
+        return;
     }
+    plot_->startRoute(game_route::from_track(*unit));
+    prompt_->setText("CLICK THE MAP: points of the route. Backspace takes one back. Double-click, right-click or Esc to finish");
+    plot_->setFocus();
+}
+
+void ScenarioEditor::storeRoute(const RoutePacket& route) {
+    document_->pause();
+    edit("", [&] {
+        auto* unit = document_->unit(route.controlled_id);
+        if (!unit) return;
+        unit->erase("route");
+        unit->erase("route_repeat");
+        for (size_t i = 0; i < route.count; ++i)
+            (*unit)["route"].push_back(game_route::write<Json>(route.x_nm[i], route.y_nm[i], route.orders[i]));
+        if (route.loop && game_route::can_repeat(route)) (*unit)["route_repeat"] = true;
+    });
+    refreshUnit();
 }
 
 // Remembers the last choice, so that several similar units are quick to add.
@@ -883,7 +909,9 @@ void ScenarioEditor::showMapMenu(uint64_t id, const QPoint& at) {
     connect(menu.addAction("Add Unit Here…"), &QAction::triggered, this, [this, world] { chooseNewUnit(true, world.x(), world.y()); });
     if (id) {
         menu.addSeparator();
-        connect(menu.addAction("Add Route Point…"), &QAction::triggered, this, [this] { pick(Pick::RoutePoint, "CLICK THE MAP: next point of the route. Esc to finish"); });
+        connect(menu.addAction("Draw Route"), &QAction::triggered, this, [this] { drawRoute(); });
+        if (const auto unit = selectedTrack(); unit && unit->route_count)
+            route_editor::addRepeatItem(menu, *unit, [this](const RoutePacket& route) { storeRoute(route); });
         connect(menu.addAction("Rules of Engagement…"), &QAction::triggered, this, [this] { editUnitRules(); });
         connect(menu.addAction("Copy…"), &QAction::triggered, copy_, &QAction::trigger);
         connect(menu.addAction("Delete"), &QAction::triggered, this, [this] { removeUnit(); });

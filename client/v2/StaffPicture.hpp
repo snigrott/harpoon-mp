@@ -3,6 +3,7 @@
 // and range/bearing tools. No Qt, so it is tested without a display. It uses
 // only the side-owned snapshot and event text the player already receives.
 #include "protocol.hpp"
+#include "game_route.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -229,6 +230,27 @@ inline double orderable_course(double degrees) {
 // Negative when the time is unknown.
 inline double travel_minutes(double range_nm, double speed_kts) {
     return speed_kts > 0.0 ? range_nm / speed_kts * 60.0 : -1.0;
+}
+
+// Minutes until each point of a route, at the speeds planned for it. Negative from
+// where the unit would lie still until told otherwise.
+inline std::vector<double> route_minutes(const TrackState& unit, double x_nm, double y_nm, const RoutePacket& route) {
+    std::vector<double> times;
+    const double limit = unit.speed_limit_kts > 0.0f ? unit.speed_limit_kts : 1e9;
+    double speed = std::min<double>(unit.ordered_speed_kts > 0.0f ? unit.ordered_speed_kts : unit.speed_kts, limit), time = 0.0;
+    for (size_t i = 0; i < route.count && i < MAX_ROUTE_POINTS; ++i) {
+        const bool there = i == 0 && unit.route_hold_min > 0.0f;
+        if (!there && time >= 0.0) {
+            const double leg = travel_minutes(std::hypot(route.x_nm[i] - x_nm, route.y_nm[i] - y_nm), speed);
+            time = leg < 0.0 ? -1.0 : time + leg;
+        }
+        times.push_back(time);
+        x_nm = route.x_nm[i]; y_nm = route.y_nm[i];
+        const RouteOrders orders = route.orders[i];
+        if (!there && orders.set_speed && (orders.speed_kts > 0.0f || !orders.hold_min)) speed = std::min<double>(orders.speed_kts, limit);
+        if (time >= 0.0) time += there ? unit.route_hold_min : orders.hold_min;
+    }
+    return times;
 }
 
 // Own units first, then contacts by threat and name. The unit list and the

@@ -24,6 +24,7 @@
 class QPainter;
 class QMouseEvent;
 class QWheelEvent;
+class QKeyEvent;
 class QPaintEvent;
 
 // What the next left click on the map means.
@@ -61,7 +62,11 @@ public:
     void setEditing(bool on) { editing_ = on; }
     QPointF viewCenter() const { return panNm_; }
     bool onLand(const QPointF& worldNm); // As drawn at this scale; false without a map.
-    void setTool(MapTool tool);
+    void setTool(MapTool tool); // Leaving PlotCourse gives the route drawn so far.
+    // Draws a route for the commanded unit, from its position or on from the end
+    // of the given one. Nothing is ordered until it is finished with a point added.
+    void startRoute(const RoutePacket& base = RoutePacket());
+    void undoRoutePoint();
     MapTool tool() const { return tool_; }
     // Start measuring from a point, or from a track that may move.
     void startMeasurement(const QPointF& worldNm, uint64_t trackId = 0);
@@ -83,7 +88,9 @@ signals:
     void contactSelected(uint64_t id);
     void contactActivated(uint64_t id); // Double-clicked.
     void coursePlotted(double worldXNm, double worldYNm);
-    void waypointPlotted(double worldXNm, double worldYNm);
+    void routePlotted(const RoutePacket& route); // Drawn, or changed on the map.
+    void waypointActivated(int index);           // Double-clicked; of the commanded unit.
+    void waypointMenuRequested(int index, const QPoint& globalPosition);
     void pointPicked(double worldXNm, double worldYNm);
     void toolChanged(MapTool tool);
     void followChanged(uint64_t id);
@@ -96,6 +103,8 @@ protected:
     void mouseReleaseEvent(QMouseEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
     void leaveEvent(QEvent* event) override;
+    bool event(QEvent* event) override;
+    void keyPressEvent(QKeyEvent* event) override;
     void wheelEvent(QWheelEvent* event) override;
 
 private:
@@ -108,6 +117,12 @@ private:
     QRectF overviewRect() const;
     void drawToolLine(QPainter& painter, const QPointF& fromNm, const QPointF& toNm, const QString& label) const;
     void drawTools(QPainter& painter);
+    void drawRoutes(QPainter& painter);
+    void drawRoute(QPainter& painter, const TrackState& unit, const RoutePacket& route);
+    const TrackState* commandedUnit() const;
+    // A point of the commanded unit's route, or a leg that ends at that point.
+    struct RouteHit { int point{-1}, leg{-1}; };
+    RouteHit routeHit(const QPointF& at) const;
     void panByPixels(const QPointF& delta);
     void updatePointer();
     void drawOverview(QPainter& painter);
@@ -171,9 +186,15 @@ private:
     bool rightDragged_{false};
     // Left button: a press on an own ship may become a course, and a press on
     // open water may become a pan. Neither starts until the pointer has moved.
-    enum class LeftDrag : uint8_t { None, MayPlot, Plotting, MayPan, Panning };
+    enum class LeftDrag : uint8_t { None, MayPlot, Plotting, MayPan, Panning, MayBend, Bending };
     LeftDrag leftDrag_{LeftDrag::None};
     QPointF leftPressPosition_{};
+    bool pointerInside_{false};
+    std::optional<RoutePacket> draft_{};  // The route being drawn.
+    size_t draftKept_{0};                 // Points it began with.
+    RoutePacket bent_{};                  // The route while one of its points is dragged.
+    size_t bentPoint_{0};
+    bool bentInsert_{false};              // The point is new, pulled out of a leg.
 
     struct Anchor { QPointF worldNm; uint64_t trackId{0}; }; // Follows its track while that is held.
     MapTool tool_{MapTool::Select};
