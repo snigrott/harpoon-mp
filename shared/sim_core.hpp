@@ -263,6 +263,7 @@ struct Entity {
     Doctrine doctrine{};       // In effect now (GR-029).
     uint32_t doctrine_own = 0; // Settings made for this unit; the rest follow its side.
     double attacked_sec = -1.0; // Last sign of an attack on this unit.
+    double return_fire_sec = -1.0; // The same, torpedoes included.
     double struck_sec = -1.0;
     double salvo_cooldown_sec = 0.0; // Prevents rippling entire magazine on consecutive ticks
 
@@ -3016,6 +3017,20 @@ public:
                 ? std::hypot(contact.estimated_x_nm - ship.x_nm, contact.estimated_y_nm - ship.y_nm) <= game_doctrine::ATTACK_WARNING_NM
                 : platform_bearing(ship, id).has_value();
         }
+        // Radars are no help against a torpedo, but the ship may still shoot back.
+        const bool torpedo = !attacked && std::any_of(contacts.begin(), contacts.end(), [&](const auto& entry) {
+            const SideContact& contact = entry.second;
+            if (contact.contact_type != "torpedo" || sim_time - contact.last_evidence_sec > game_auto_classification::EVIDENCE_AGE_SEC) return false;
+            return is_positional(contact.kind)
+                ? std::hypot(contact.estimated_x_nm - ship.x_nm, contact.estimated_y_nm - ship.y_nm) <= game_doctrine::TORPEDO_WARNING_NM
+                : platform_bearing(ship, entry.first).has_value();
+        });
+        if (attacked || torpedo) {
+            const bool begins = ship.return_fire_sec < 0.0 || sim_time - ship.return_fire_sec > game_doctrine::ATTACK_OVER_SEC;
+            ship.return_fire_sec = sim_time;
+            if (begins && ship.doctrine[DoctrineField::ReturnFire])
+                side_weapon_event(ship.side, std::string("DOCTRINE: ") + ship.name + " is under attack; returning fire at hostile contacts");
+        }
         if (!attacked) return;
         const bool new_attack = ship.attacked_sec < 0.0 || sim_time - ship.attacked_sec > game_doctrine::ATTACK_OVER_SEC;
         ship.attacked_sec = sim_time;
@@ -3032,14 +3047,50 @@ public:
         side_weapon_event(ship.side, std::string("EMCON: ") + ship.name + " is under attack; radars on");
     }
 
+    // GR-029: an attack on one ship is answered by all. A submarine stays hidden
+    // unless it is attacked itself.
+    bool may_return_fire(const Entity& ship) const {
+        if (!ship.doctrine[DoctrineField::ReturnFire]) return false;
+        const auto attacked = [&](const Entity& e) {
+            return e.return_fire_sec >= 0.0 && sim_time - e.return_fire_sec <= game_doctrine::ATTACK_OVER_SEC;
+        };
+        if (attacked(ship)) return true;
+        return !ship.is_submarine && std::any_of(entities.begin(), entities.end(), [&](const Entity& e) {
+            return e.side == ship.side && !e.is_missile && attacked(e);
+        });
+    }
+
+    // Could a homing weapon find somebody else near the target? Uses the side's
+    // own picture: anyone not known to be hostile counts.
+    bool bystander_near(const Entity& ship, uint32_t target_id, const SideContact& target, double range_nm, double weapon_speed_kts) const {
+        const double hours = weapon_speed_kts > 0.0 ? range_nm / weapon_speed_kts : 0.0;
+        const auto near = [&](double x, double y, double speed) {
+            return std::hypot(x - target.estimated_x_nm, y - target.estimated_y_nm) <=
+                std::max(game_doctrine::BYSTANDER_NM, 3.0 * target.uncertainty_major_nm) + speed * hours;
+        };
+        for (const Entity& e : entities)
+            if (e.alive && !e.is_missile && e.side == ship.side && e.id != ship.id && !e.is_submarine && !e.vertical.altitude_m &&
+                near(e.x_nm, e.y_nm, e.speed_kts)) return true;
+        const auto& contacts = ship.side == Side::Blue ? blue_contacts : ship.side == Side::Red ? red_contacts : neutral_contacts;
+        return std::any_of(contacts.begin(), contacts.end(), [&](const auto& entry) {
+            const SideContact& c = entry.second;
+            if (entry.first == target_id || c.affiliation == ContactAffiliation::Hostile || !is_positional(c.kind) ||
+                game_auto_classification::is_missile(c.contact_type) || c.contact_type == "torpedo" || c.contact_type == "air" ||
+                c.contact_type == "subsurface") return false;
+            return near(c.estimated_x_nm, c.estimated_y_nm, c.motion_known ? c.estimated_speed_kts : 20.0);
+        });
+    }
+
     // GR-029: who may be engaged depends on what the side knows, never on the truth.
     void evaluate_offense_doctrine(Entity& ship) {
         if (!ship.alive || ship.is_missile) return;
+        const bool return_fire = may_return_fire(ship);
         struct Candidate {
             Entity* target;
             const SideContact* contact;
             game_doctrine::TargetKind kind;
             double range;
+            bool answering; // Allowed only because the side was attacked.
         };
         std::vector<Candidate> candidates;
         for (auto& target : entities) {
@@ -3047,9 +3098,10 @@ public:
             const SideContact* contact = contact_for(ship.side, target.id);
             // Weapon release requires a side-owned positional solution.
             if (!contact || side_fcs_quality(ship.side, target) < FireControlQuality::Positional) continue;
-            const auto permission = game_doctrine::may_engage(ship.doctrine, *contact);
+            const auto permission = game_doctrine::may_engage(ship.doctrine, *contact, return_fire);
             if (!permission.allowed) continue;
-            candidates.push_back({&target, contact, permission.kind, contact_range_nm(ship.side, ship, target)});
+            candidates.push_back({&target, contact, permission.kind, contact_range_nm(ship.side, ship, target),
+                                  !game_doctrine::may_engage(ship.doctrine, *contact).allowed});
         }
         if (candidates.empty()) return;
 
@@ -3095,6 +3147,9 @@ public:
                     !weapon.supported_by_current_employment_model ||
                     weapon.quantity <= reserve || weapon.max_range_nm <= 0.0 || !suits(candidate, weapon)) continue;
                 if (candidate.range > weapon.max_range_nm * range_fraction + 0.01) continue;
+                // Nobody ordered this shot, so it must not endanger others.
+                if (candidate.answering && candidate.kind != game_doctrine::TargetKind::Air &&
+                    bystander_near(ship, target.id, *candidate.contact, candidate.range, weapon.speed_kts)) continue;
                 if (const auto kind = gr017_munition(weapon, target)) {
                     // One weapon type per target, topped up to the salvo size.
                     // SAMs are kept for air targets unless ordered manually.

@@ -1890,7 +1890,7 @@ void MainWindow::addDoctrineItems(QMenu* menu) {
                       doctrineValue_[static_cast<size_t>(field)], 3);
     menu->addSeparator();
     for (const auto field : {DoctrineField::SelfDefense, DoctrineField::AutoChaff, DoctrineField::AutoPointDefense,
-                             DoctrineField::RadarWhenAttacked, DoctrineField::AutoGuns}) {
+                             DoctrineField::RadarWhenAttacked, DoctrineField::ReturnFire, DoctrineField::AutoGuns}) {
         QComboBox* source = doctrineValue_[static_cast<size_t>(field)];
         addChoiceMenu(menu, game_doctrine::info(field).label, source, source->count());
     }

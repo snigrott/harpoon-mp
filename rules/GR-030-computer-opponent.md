@@ -38,6 +38,7 @@ already the rule for players' contacts, and the computer follows it:
 - **Radar** stays as the scenario set it until an identified enemy ship is within 25 nm
   or a missile within 40 nm. It returns to that five minutes later.
 - **Fire** goes out in salvos of four, and the next waits for the result.
+- **Return fire** is off for the computer, which decides on each salvo itself.
 - **Clear shot:** no missile or torpedo is fired while a friendly, neutral or unknown
   ship could be near the target when it arrives. If another enemy is clear, that one
   is attacked instead.

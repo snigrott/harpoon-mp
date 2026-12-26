@@ -18,7 +18,7 @@ Set separately for aircraft, ships and submarines:
 
 | Setting | Automatic weapons fire at |
 |---|---|
-| Hold (default) | Nothing |
+| Hold (default) | Nothing, unless attacked: see Return fire |
 | Tight | Contacts marked HOSTILE |
 | Free | Anything not marked FRIENDLY or NEUTRAL |
 
@@ -36,7 +36,8 @@ first, then the closest.
 | Missile defense: Hold, Defensive, Free | `self_defense` | Defensive |
 | Automatic chaff | `auto_chaff` | On |
 | Automatic point defense | `auto_point_defense` | On |
-| Radar on when attacked | `radar_when_attacked` | Off |
+| Radar on when attacked | `radar_when_attacked` | On (Off until 2026-12-25) |
+| Return fire | `return_fire` | On |
 | Chaff kept back | `chaff_reserve` | 1 |
 | Automatic guns | `auto_guns` | On |
 | Uncertain positions: Precise only, Moderate, Any | `uncertain_targets` | Moderate |
@@ -50,6 +51,12 @@ first, then the closest.
 - **Radar on when attacked:** all radars come on when the unit is hit or shelled, or a
   VAMPIRE is within 30 nm or on its own ESM. This happens once for each attack, so
   the player can order silence again. An attack is over after five quiet minutes.
+- **Return fire:** once a unit is under attack, as above or because it hears a torpedo
+  within 8 nm or on its own sonar, all ships and aircraft of its side treat Hold as
+  Tight. They fire only at contacts known to be HOSTILE, until five quiet minutes have
+  passed. A submarine joins in only when it is itself attacked or hears the torpedo.
+  Such a shot is not taken while a friendly, neutral or unknown ship could be near the
+  target. Ships do not change course by themselves.
 
 ## Who counts as hostile
 
@@ -79,7 +86,6 @@ opponent can use the same settings and knowledge as a player.
 
 - Tolerances and distances are provisional game values.
 - There are no missions, so CMO's middle level between side and unit is missing.
-- Hold does not return fire at a ship that shoots. Missile defense still works.
 - Not modelled: automatic evasion, withdrawing when damaged, and separate settings for
   each weapon type.
 - Point defense still reacts to any missile within 4 nm that is aimed at the ship.

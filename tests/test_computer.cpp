@@ -142,6 +142,30 @@ int main() {
         auto hurt = own_ship(1, 0, 0); hurt.dp = 20;
         CHECK(std::abs(course_of(d.think(picture(10, {hurt, contact(501, 20, 0, ContactAffiliation::Hostile)})), 1) - 270.0) < 1.0);
     }
+    // GR-029: a player who does nothing still sees their ships shoot back when the
+    // computer attacks, and only then. Switched off, Hold means Hold.
+    for (const bool return_fire : {true, false}) {
+        Simulation sim; CHECK(sim.load_scenario(scenario.c_str()));
+        for (auto& e : sim.entities) if (e.side == Side::Blue) e.doctrine[DoctrineField::ReturnFire] = return_fire;
+        ComputerPlayers computer(true);
+        double red_fired = -1.0, blue_answered = -1.0, blue_sam = -1.0;
+        std::set<uint32_t> seen;
+        for (double t = 0.0; t < 2700.0; t += 0.5) {
+            computer.update(sim, blue_player);
+            sim.tick(0.5);
+            for (const auto& e : sim.entities) {
+                if (!e.is_missile || !seen.insert(e.id).second) continue;
+                if (e.side == Side::Red && red_fired < 0.0) red_fired = sim.sim_time;
+                if (e.side == Side::Blue) (e.munition.kind == Munition::Sam ? blue_sam : blue_answered) = sim.sim_time;
+                if (e.side == Side::Blue) CHECK(red_fired >= 0.0); // Never opens fire by itself.
+            }
+            for (const auto& e : sim.entities) if (e.side == Side::Neutral) CHECK(e.dp == e.max_dp);
+        }
+        CHECK(red_fired >= 0.0);
+        CHECK(blue_sam >= 0.0);
+        CHECK((blue_answered >= 0.0) == return_fire);
+    }
+
     std::puts("test_computer passed");
     return 0;
 }

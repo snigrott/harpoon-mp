@@ -57,6 +57,10 @@
           "type": "boolean",
           "description": "Self-defense: radar on when attacked."
         },
+        "return_fire": {
+          "type": "boolean",
+          "description": "Self-defense: return fire at hostile contacts when attacked."
+        },
         "chaff_reserve": {
           "type": "integer",
           "minimum": 0,
