@@ -8,20 +8,24 @@
     }
     static double turn_radius_nm(const Entity& e) { return game_flight::turn_radius_nm(flight_turn_rate(e), e.speed_kts); }
 
-    void order_flight_speed(Entity& e, double knots) {
+    void order_flight_speed(Entity& e, double knots, bool tell = true) {
         const double most = speed_limit_kts(e), least = std::min(most, e.flight.spec.minimum_kts);
         const double ordered = std::clamp(knots, least, most);
         if (e.ordered_speed_kts == ordered) return;
         e.ordered_speed_kts = ordered;
+        if (!tell) return;
         if (knots < least - 0.5) tell_damage(e, "HELM", "flies no slower than " + std::to_string(std::lround(least)) + " kt");
         else if (knots > most + 0.5) tell_damage(e, "HELM", "flies no faster than " + std::to_string(std::lround(most)) + " kt at this height");
     }
+
+    // Throwing off a missile (GR-048). A drone needs its link for that.
+    bool steers_clear(const Entity& e) const { return e.throws_off_missile(sim_time) && (!e.unmanned.fitted || e.unmanned.link); }
 
     // GR-049: turning, speed and fuel over time.
     void handle_aircraft(Entity& e, double dt_sec) {
         auto& f = e.flight;
         mind_fuel(e);
-        if (f.returning_to) fly_home(e);
+        if (f.returning_to && !steers_clear(e)) fly_home(e);
         const double most = speed_limit_kts(e), least = std::min(most, f.spec.minimum_kts);
         const double wanted = std::clamp(e.ordered_speed_kts.value_or(e.speed_kts), least, most);
         const double step = game_flight::acceleration_kts(f.spec) * dt_sec;

@@ -21,9 +21,6 @@
 // itself more than its side and units are allowed.
 class ComputerCommander {
 public:
-    // The designator separates torpedoes from submarines, as it does for a player.
-    explicit ComputerCommander(std::string torpedo_designator = "TORPEDO") : torpedo_(std::move(torpedo_designator)) {}
-
     static constexpr double THINK_SEC = 5.0;
 
     // handed_over_only: a player commands the side and has given it some units (GR-045).
@@ -32,6 +29,7 @@ public:
 
         for (const TrackState* c : contacts_) note(*c);
         investigated_.clear();
+        guard_homeward(handed_over_only ? std::optional(true) : std::nullopt);
         for (const TrackState* unit : own_) {
             if (handed_over_only && !unit->computer_commanded) {
                 give_back(*unit);
@@ -70,6 +68,7 @@ public:
     // the computer does for its own. A player who steers the ship is not overruled.
     std::vector<CommandPacket> protect(const SnapshotPacket& picture) {
         if (!look(picture)) return {};
+        guard_homeward(false);
         for (const TrackState* unit : own_) {
             if (unit->computer_commanded) { units_.erase(unit->id); continue; } // It saves that one itself.
             auto [entry, is_new] = units_.try_emplace(unit->id);
@@ -77,7 +76,7 @@ public:
             if (is_new) remember(*unit, memory);
             if (memory.evading && !unit->bridge_out && unit->steering != 1 && (unit->route_count > 0 || unit->follow_count > 0 || std::abs(turn(unit->ordered_heading_deg, memory.ordered_course)) > 3.0)) {
                 memory.evading = false;
-                memory.hands_off_until = now_ + ALERT_SEC;
+                if (!unit->is_aircraft) memory.hands_off_until = now_ + ALERT_SEC; // A missile gives no time to argue.
             }
             if (now_ < memory.hands_off_until) continue;
             if (!memory.evading) {
@@ -165,6 +164,8 @@ private:
     static constexpr double STALE_SEC = 900.0;           // Older positions are not worth chasing.
     static constexpr double TORPEDO_ALARM_NM = 8.0;
     static constexpr double EVADE_SEC = 180.0;
+    static constexpr double AIRCRAFT_ALARM_NM = 15.0;    // A missile this close to an aircraft is meant for it.
+    static constexpr double QUIET_WITHDRAWAL_KTS = 10.0;
     static constexpr double ALERT_SEC = 300.0;
     static constexpr double UNKNOWN_STANDOFF_NM = 17.0;  // Ships wait here while an aircraft takes a look.
     static constexpr double LEG_SEC = 600.0;             // Time on each leg while keeping a distance.
@@ -183,7 +184,6 @@ private:
     static constexpr double FOLLOW_UP_SEC = 3600.0;      // After this long on a bearing it gives up.
     static constexpr double STATION_NM = 1.5;            // Near enough to a point of the beat to turn for the next.
 
-    std::string torpedo_;
     double now_ = 0.0, next_think_sec_ = 0.0;
     bool has_scout_ = false; // Somebody on the same mission who can take a look first.
     uint8_t mission_ = 0;
@@ -191,6 +191,7 @@ private:
     std::map<uint64_t, Unit> units_;
     std::map<uint64_t, Evidence> evidence_;
     std::vector<const TrackState*> own_, contacts_;
+    std::vector<const TrackState*> homeward_; // GR-049: aircraft going back to land.
     std::vector<uint64_t> investigated_;
     std::vector<CommandPacket> orders_;
     std::vector<std::string> notices_;
@@ -207,14 +208,24 @@ private:
         now_ = picture.sim_time_sec;
         if (now_ < next_think_sec_) return false;
         next_think_sec_ = now_ + THINK_SEC;
-        own_.clear(); contacts_.clear();
+        own_.clear(); contacts_.clear(); homeward_.clear();
         for (size_t i = 0; i < picture.track_count; ++i) {
             const auto& t = picture.tracks[i];
             if (t.solution != ContactSolution::Exact) {
                 if (t.platform_domain != PlatformDomain::Land) contacts_.push_back(&t); // GR-052: it has no orders about bases.
-            } else if (!t.is_missile && !t.abandoned && !t.is_base && !t.returning_to) own_.push_back(&t); // GR-049: some are going home for fuel.
+            } else if (!t.is_missile && !t.abandoned && !t.is_base) (t.returning_to ? homeward_ : own_).push_back(&t);
         }
         return true;
+    }
+
+    // They throw off a missile (GR-048) and then go on home. Nothing else concerns them.
+    void guard_homeward(std::optional<bool> handed_over) {
+        for (const TrackState* unit : homeward_) {
+            if (handed_over && (unit->computer_commanded != 0) != *handed_over) continue;
+            auto [entry, is_new] = units_.try_emplace(unit->id);
+            if (is_new) remember(*unit, entry->second);
+            if (unit->doctrine[DoctrineField::Evade]) evade_missile(*unit, entry->second);
+        }
     }
 
     void take_up(const SnapshotPacket& picture, const TrackState& unit, Unit& memory) {
@@ -240,7 +251,7 @@ private:
         return std::any_of(unit.weapons, unit.weapons + unit.weapon_count, shootable);
     }
     static float maximum_speed() { return 1000.0f; } // The server holds an order to what the unit can do.
-    bool torpedo(const TrackState& c) const { return std::string(c.label).rfind(torpedo_, 0) == 0; }
+    static bool torpedo(const TrackState& c) { return c.known_torpedo != 0; }
     // Near enough to where this side has been sent. A ship on its way somewhere
     // looks for nobody, but its aircraft look ahead.
     bool concerns(const TrackState& c) const {
@@ -481,12 +492,11 @@ private:
     bool survive(const TrackState& unit, Unit& memory) {
         const bool hit = memory.last_dp >= 0 && unit.dp < memory.last_dp;
         memory.last_dp = unit.dp;
-        if (unit.is_aircraft || !unit.doctrine[DoctrineField::Evade]) return false;
-        if (evade_torpedo(unit, memory)) return true;
-        if (unit.is_submarine) return false;
+        const bool evade = unit.doctrine[DoctrineField::Evade];
+        if (evade && (unit.is_aircraft ? evade_missile(unit, memory) : evade_torpedo(unit, memory))) return true;
 
-        const TrackState* missile = incoming_missile(unit);
-        if (hit || missile) memory.withdraw_until = now_ + ALERT_SEC;
+        const TrackState* missile = unit.is_submarine ? nullptr : unit.is_aircraft ? missile_at_aircraft(unit) : incoming_missile(unit);
+        if (evade && (hit || missile)) memory.withdraw_until = now_ + ALERT_SEC;
         const TrackState* enemy = nearest(unit, [&](const TrackState& c) {
             return hostile_vessel(c) && c.platform_domain != PlatformDomain::Subsurface; });
         const bool crippled = unit.max_dp > 0 && unit.dp < unit.max_dp * unit.doctrine[DoctrineField::WithdrawBelow] / 100.0 && enemy && distance(unit, *enemy) < SAFE_NM;
@@ -496,7 +506,34 @@ private:
         if (enemy) memory.withdraw_course = bearing(*enemy, unit);
         else if (missile) memory.withdraw_course = missile->solution == ContactSolution::BearingOnly ? missile->bearing_deg + 180.0 : bearing(*missile, unit);
         else if (memory.withdraw_course < 0.0) memory.withdraw_course = unit.heading_deg;
-        go(unit, clear_of_others(unit, memory.withdraw_course), maximum_speed());
+        // A submarine gets away by not being heard.
+        go(unit, clear_of_others(unit, memory.withdraw_course), unit.is_submarine ? std::min(memory.quiet_speed, QUIET_WITHDRAWAL_KTS) : maximum_speed());
+        return true;
+    }
+
+    const TrackState* missile_at_aircraft(const TrackState& unit) const {
+        const TrackState* missile = incoming_missile(unit);
+        return missile && missile->solution != ContactSolution::BearingOnly && distance(unit, *missile) > AIRCRAFT_ALARM_NM ? nullptr : missile;
+    }
+
+    // GR-048. Across the missile's path, which is hardest for it to follow.
+    bool evade_missile(const TrackState& unit, Unit& memory) {
+        const TrackState* missile = missile_at_aircraft(unit);
+        if (missile || unit.missile_warning) {
+            memory.withdraw_until = now_ + ALERT_SEC; // Afterwards it keeps away from whoever fired.
+            const double from = !missile ? unit.missile_warning_deg : missile->solution == ContactSolution::BearingOnly ? missile->bearing_deg : bearing(unit, *missile);
+            memory.withdraw_course = wrap(from + 180.0);
+            const double right = wrap(from + 90.0), left = wrap(from - 90.0);
+            if (!memory.dodging) memory.evade_course = std::abs(turn(unit.heading_deg, right)) >= std::abs(turn(unit.heading_deg, left)) ? right : left; // The harder turn.
+            memory.evade_until = now_ + 2.0 * THINK_SEC;
+        }
+        if (now_ >= memory.evade_until) { memory.dodging = false; return false; }
+        if (!memory.dodging) notices_.push_back(std::string("HELM: ") + unit.label + " evades a missile");
+        memory.dodging = true;
+        const size_t before = orders_.size();
+        go(unit, memory.evade_course, maximum_speed());
+        if (orders_.size() == before) orders_.push_back(blank(&unit)); // Already on that course.
+        orders_.back().evading_missile = 1;
         return true;
     }
 

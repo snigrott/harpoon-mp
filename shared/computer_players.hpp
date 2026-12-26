@@ -36,7 +36,7 @@ public:
             if (!seat.commander) {
                 if (sim.sim_time - seat.vacant_since < WAIT_SEC) { protect(sim, seat); continue; }
                 seat.guard.reset(); seat.helper.reset();
-                seat.commander.emplace(torpedo_designator(sim));
+                seat.commander.emplace();
                 announce(sim, players, std::string("COMPUTER: now commands ") + player_side_name(seat.side));
             }
             if (!seat.commander->due(sim.sim_time)) continue; // A picture is costly to draw.
@@ -54,14 +54,10 @@ public:
 private:
     struct Seat { Side side; double vacant_since = -1.0; std::optional<ComputerCommander> commander, guard, helper; };
 
-    static std::string torpedo_designator(const Simulation& sim) {
-        const std::string number = sim.contact_designators.format("torpedo", 1);
-        return number.substr(0, number.rfind('-'));
-    }
     // Ships save themselves whoever commands them, unless told not to (GR-029).
     static void protect(Simulation& sim, Seat& seat) {
         assist(sim, seat);
-        if (!seat.guard) seat.guard.emplace(torpedo_designator(sim));
+        if (!seat.guard) seat.guard.emplace();
         if (!seat.guard->due(sim.sim_time)) return;
         for (const auto& order : seat.guard->protect(sim.build_snapshot(seat.side))) sim.queue_command(seat.side, order);
         for (const auto& route : seat.guard->take_routes()) sim.order_route(seat.side, route, true);
@@ -73,7 +69,7 @@ private:
         const bool wanted = std::any_of(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) {
             return e.alive && e.computer_commanded && e.side == seat.side; });
         if (!wanted && !seat.helper) return;
-        if (!seat.helper) seat.helper.emplace(torpedo_designator(sim));
+        if (!seat.helper) seat.helper.emplace();
         if (!seat.helper->due(sim.sim_time)) return;
         for (const auto& order : seat.helper->think(sim.build_snapshot(seat.side), true)) sim.queue_command(seat.side, order);
         for (const auto& route : seat.helper->take_routes()) sim.order_route(seat.side, route, true);

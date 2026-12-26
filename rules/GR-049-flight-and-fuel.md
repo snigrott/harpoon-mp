@@ -42,6 +42,7 @@ Between two settings the use is in between. Drop tanks are used first and droppe
   ([GR-050](GR-050-air-operations.md)). If that is lost or full, it diverts.
 - **A new course, route or unit to follow calls the return off.** If fuel was already at
   Bingo, the aircraft is not turned back again. The computer's orders do not call a return off.
+- **A missile comes first.** An aircraft on its way home still evades ([GR-048](GR-048-evading-and-withdrawing.md)), then goes on home.
 - **Without fuel** the aircraft is lost.
 - Aircraft with nowhere to land are warned at 20% and carry on.
 

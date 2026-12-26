@@ -209,6 +209,26 @@ void diversion() {
     CHECK(g.sim.find_aboard(3) && g.aboard(3).host_id == 2);
 }
 
+// GR-048: a missile comes before the way home, and does not end it.
+void under_fire() {
+    Game g(scenario(Json::array({unit(1, PERRY, "BLUE", 0, 0), flying(2, SEAHAWK, "BLUE", 30, 0, 270, 100, 300), unit(3, PERRY, "RED", 300, 300)})));
+    g.air(Side::Blue, 2, AirOrder::Return);
+    g.run(10.0);
+    CHECK(std::abs(std::remainder(g.at(2).heading_deg - 270.0, 360.0)) < 5.0);
+    ComputerCommander guard;
+    CHECK(guard.protect(g.sim.build_snapshot(Side::Blue)).empty()); // Nothing to say while nobody fires.
+    int ordered = 0;
+    for (int i = 0; i < 120; ++i) { // Half a minute under a missile's radar.
+        g.at(2).guided_on_until_sec = g.sim.sim_time + 1.0; g.at(2).guided_on_deg = 270.0;
+        for (const auto& c : guard.protect(g.sim.build_snapshot(Side::Blue))) { CHECK(c.evading_missile); g.send(Side::Blue, c); ++ordered; }
+        g.sim.tick(0.25);
+    }
+    CHECK(ordered >= 5 && g.at(2).throws_off_missile(g.sim.sim_time) && g.at(2).flight.returning_to == 1);
+    CHECK(std::abs(std::abs(std::remainder(g.at(2).heading_deg - 270.0, 360.0)) - 90.0) < 5.0); // Across its path.
+    g.run(1800.0);
+    CHECK(g.sim.find_aboard(2) && g.aboard(2).host_id == 1);
+}
+
 const Entity* missile_of(const Simulation& sim) { for (const auto& e : sim.entities) if (e.is_missile && e.alive) return &e; return nullptr; }
 void missiles() {
     const auto file = scenario(Json::array({unit(1, PERRY, "BLUE", 0, 0, 0, 0), unit(2, 999000001, "RED", 40, 0, 0, 0)}));
@@ -312,6 +332,7 @@ int main() {
     on_the_ground();
     high_seas();
     diversion();
+    under_fire();
     missiles();
     bases();
     over_the_network();

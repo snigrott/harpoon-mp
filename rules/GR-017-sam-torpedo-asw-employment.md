@@ -52,7 +52,7 @@ A dual-role weapon such as SS-N-14 stays an anti-ship missile when fired at a sh
 - All values above are original provisional game values, not Harpoon V table data or equipment performance.
 - Submerged boats can launch only torpedoes.
 - Automatic missile defence is told that a track is an anti-ship missile. Classification from track behaviour is not modelled.
-- Launcher arcs are in [GR-036](GR-036-firing-arcs.md). Torpedo evasion and re-attack after a miss are not modelled.
+- Launcher arcs are in [GR-036](GR-036-firing-arcs.md). Evading torpedoes and missiles is in [GR-048](GR-048-evading-and-withdrawing.md). Re-attack after a miss is not modelled.
 - SAM altitude limits, torpedo depth and the thermal layer follow [GR-018](GR-018-altitude-and-depth.md).
 - Helicopters attack with torpedoes only; depth charges, sonobuoys, dipping sonar and air-launched missiles are not modelled.
 

@@ -72,7 +72,7 @@ gets for ships that are not listed.
 
 ## Corrections to older records
 
-- **Torpedoes:** Mk 48, USET-80K, 65-76 and SET-65M now use the under-keel formula.
+- **Torpedoes:** USET-80K, 65-76 and SET-65M use the under-keel formula. The Mk 48 has 175 and 124 from a supplied table ([GR-040](GR-040-two-speed-torpedoes.md)); the formula gave 174 and 123.
 - **Sonars:** BQQ-10, TB-16D, TB-29A, TB-34, BQS-15 and Arfa-M use the lines above.
 - **BPS-15A radar:** its listed maximum was an instrument range. It now copies the
   published Pechora 1, a comparable small set.
