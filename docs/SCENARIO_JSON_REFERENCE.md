@@ -96,7 +96,8 @@ Units start with the default loadout from their database record. A unit may stat
 `rules_of_engagement`, and a `route` of up to 16 points with `x_nm` and `y_nm`.
 A point may add what the unit does there: `speed_kts`, `elevation_m` (negative is depth),
 `radar` and `sonar` (`active`, `passive`, `intermittent`, or `follow` for what its mission or
-side says) and `hold_min`. `"route_repeat": true` starts the route again after its last point
+side says), `hold_min`, its own `rules_of_engagement`, and `rules_follow` with the names of rules
+to take from its mission or side again. `"route_repeat": true` starts the route again after its last point
 ([GR-034](../rules/GR-034-time-and-routes.md)).
 Instead of a route it may `follow` other units of its side, and `computer` hands it to the computer
 ([GR-045](../rules/GR-045-follow-and-computer-command.md)).

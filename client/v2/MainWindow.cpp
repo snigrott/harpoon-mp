@@ -2879,7 +2879,7 @@ void MainWindow::showKeyboardShortcuts() {
     add("Double-click", "Engage a contact; open an own ship's panel; center on open water");
     add("Drag from an own ship", "Set its course");
     add("Drag a waypoint, or a line between two", "Move it, or add one there; Delete removes the one pointed at");
-    add("Double-click a waypoint", "Orders to carry out there: speed, depth, radar, sonar, hold");
+    add("Double-click a waypoint", "Orders to carry out there: speed, depth, radar, sonar, weapons, hold");
     add("Drag open water", "Move the map");
     add("Right-click", "All orders for that unit or place");
     add("Point at a unit", "Show its details");

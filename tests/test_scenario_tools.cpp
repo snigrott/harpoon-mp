@@ -334,6 +334,44 @@ int main() {
         const Json point{{"x_nm", 1.0}, {"y_nm", 2.0}, {"radar", "follow"}, {"sonar", "passive"}};
         CHECK(game_route::write<Json>(1, 2, game_route::read(point)) == point);
     }
+    // Rules of engagement at a point of a route (GR-034, GR-044).
+    {
+        Json file = scenario(Json::object({{"strategy", "none"}}), Json::array({unit(1, 1769, "BLUE", 0, 0, 0, 12), unit(2, 1769, "BLUE", 5, 0, 0, 12), unit(3, 1769, "RED", 0, 20, 90, 5)}));
+        file["sides"][0]["rules_of_engagement"] = {{"weapons_surface", "hold"}, {"return_fire", false}, {"radar", "active"}, {"rounds_surface", 1}, {"range_surface", 100}};
+        file["sides"].push_back({{"id", "RED"}, {"rules_of_engagement", {{"weapons_surface", "hold"}, {"return_fire", false}, {"radar", "active"}}}});
+        file["units"][0]["route"] = Json::array({Json{{"x_nm", 0}, {"y_nm", 2}, {"rules_of_engagement", {{"weapons_surface", "free"}, {"rounds_surface", 3}}}},
+            Json{{"x_nm", 9}, {"y_nm", 2}, {"rules_follow", Json::array({"weapons_surface", "rounds_surface"})}}, Json{{"x_nm", 20}, {"y_nm", 2}}});
+        Simulation sim; if (!sim.load_scenario_json(file, root)) { std::printf("%s\n", sim.load_error.c_str()); CHECK(false); }
+        const auto fired = [&](uint32_t by) { return std::count_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.is_missile && e.missile_launcher_id == by; }); };
+        const uint32_t own = doctrine_bit(DoctrineField::WeaponsSurface) | doctrine_bit(DoctrineField::RoundsSurface);
+        while (entity(sim, 1).route.size() == 3 && sim.sim_time < 3600) { sim.tick(0.25); CHECK(!fired(1) || entity(sim, 1).route.size() == 2); } // Holds until it is there.
+        CHECK(entity(sim, 1).route.size() == 2 && entity(sim, 1).doctrine_own == own);
+        CHECK(entity(sim, 1).doctrine[DoctrineField::RoundsSurface] == 3 && entity(sim, 1).doctrine[DoctrineField::RangeSurface] == 100 && entity(sim, 2).doctrine_own == 0);
+        bool opened = fired(1) > 0;
+        for (int i = 0; i < 4 * 600; ++i) { sim.tick(0.25); opened |= fired(1) > 0; CHECK(!fired(2)); } // The other ship was told nothing.
+        CHECK(opened);
+        CommandPacket free{}; free.doctrine_scope = DoctrineScope::Side; free.doctrine_set = doctrine_bit(DoctrineField::RoundsSurface); free.doctrine[DoctrineField::RoundsSurface] = 2;
+        sim.queue_command(Side::Blue, free); sim.tick(0.25);
+        CHECK(entity(sim, 1).doctrine[DoctrineField::RoundsSurface] == 3 && entity(sim, 2).doctrine[DoctrineField::RoundsSurface] == 2);
+        while (entity(sim, 1).route.size() == 2 && sim.sim_time < 9000) sim.tick(0.25);
+        CHECK(entity(sim, 1).route.size() == 1 && entity(sim, 1).doctrine_own == 0 && entity(sim, 1).doctrine[DoctrineField::RoundsSurface] == 2 && entity(sim, 1).doctrine[DoctrineField::WeaponsSurface] == 0);
+
+        const auto shown = [&] { const auto s = sim.build_snapshot(Side::Blue); for (size_t i = 0; i < s.track_count; ++i) if (s.tracks[i].id == 2) return s.tracks[i]; return TrackState{}; };
+        const auto points = file["units"][0]["route"];
+        for (const auto& point : {points[0], points[1]}) CHECK(game_route::write<Json>(point["x_nm"], point["y_nm"], game_route::read(point)) == point);
+        RoutePacket route; route.controlled_id = 2; game_route::insert(route, 0, 60, 60); route.orders[0] = game_route::read(points[0]);
+        CHECK(sim.order_route(Side::Blue, route) && game_route::same(game_route::from_track(shown()).orders[0], route.orders[0]));
+        CHECK(game_route::describe(route.orders[0], false) == "weapons against ships free, rounds per ship 3");
+        RouteOrders all; all.rules_set = game_route::WEAPON_CONTROL; all.rules.set_weapon_control(WeaponControlStatus::Free);
+        CHECK(game_route::describe(all, false) == "weapons free");
+        // Refused: a value out of range, both at once, radar in the wrong place, no such rule.
+        auto bad = route; bad.orders[0].rules[DoctrineField::RoundsSurface] = 9; CHECK(!sim.order_route(Side::Blue, bad));
+        bad = route; bad.orders[0].rules_follow = bad.orders[0].rules_set; CHECK(!sim.order_route(Side::Blue, bad));
+        bad = route; bad.orders[0].rules_set = doctrine_bit(DoctrineField::Radar); CHECK(!sim.order_route(Side::Blue, bad));
+        for (const Json& wrong : {Json{{"rules_of_engagement", {{"radar", "active"}}}}, Json{{"rules_follow", Json::array({"morale"})}}, Json{{"rules_of_engagement", {{"rounds_surface", 9}}}}}) {
+            auto broken = file; broken["units"][0]["route"][2].update(wrong); Simulation other; CHECK(!other.load_scenario_json(broken, root));
+        }
+    }
     // GR-044: unit, then mission, then side, for each setting on its own.
     {
         const uint32_t ships = doctrine_bit(DoctrineField::WeaponsSurface), radar = doctrine_bit(DoctrineField::Radar);
