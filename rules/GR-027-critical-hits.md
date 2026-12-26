@@ -71,7 +71,7 @@ attacker is told only that the weapon hit.
 
 - Merchants count as such only if they have `cargo`.
 - Not modelled: armor and critical hit protection, aircraft carriers, aircraft
-  aboard, small craft, communications, batteries, repairs after battle, help from
+  aboard, small craft, communications, repairs after battle, help from
   other ships, moving weapon crews to damage control, slow helm after a bridge
   hit, and loss of depth control.
 - Missiles sharing one launcher, such as the Perry's Mk 13, are lost separately.

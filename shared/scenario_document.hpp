@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-// GR-037: a scenario being edited. It works on the file's own JSON, so everything
+// GR-038: a scenario being edited. It works on the file's own JSON, so everything
 // the editor does not know stays as the author wrote it.
 class ScenarioDocument {
 public:
@@ -195,7 +195,7 @@ public:
         return level == "SURFACE" ? 0.0 : level == "PERISCOPE" ? -game_vertical_motion::PERISCOPE_DEPTH_M : -game_vertical_motion::DEFAULT_SUBMERGED_DEPTH_M;
     }
     static void set_elevation(Json& unit, PlatformDomain domain, double metres) {
-        unit.erase("depth_m"); unit.erase("altitude_m"); unit.erase("operating_domain"); unit.erase("em_mast_deployed");
+        unit.erase("depth_m"); unit.erase("altitude_m"); unit.erase("operating_domain"); unit.erase("em_mast_deployed"); unit.erase("snorkeling");
         if (domain == PlatformDomain::Air) { unit["operating_domain"] = "AIR"; unit["altitude_m"] = metres; }
         if (domain != PlatformDomain::Subsurface) return;
         const double depth = std::max(0.0, -metres);
@@ -302,7 +302,7 @@ private:
         name.resize(std::min<size_t>(name.size(), 26));
         return name + " " + std::to_string(id);
     }
-    // Files from before GR-037 keep rules of engagement under "doctrine".
+    // Files from before GR-038 keep rules of engagement under "doctrine".
     static void move_old_rules(Json& entry) {
         if (!entry.contains("doctrine")) return;
         auto rest = entry["doctrine"];

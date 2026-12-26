@@ -96,6 +96,23 @@
           "exclusiveMinimum": 0,
           "description": "Submarines only. Top speed on the surface (GR-035). Omit when not published."
         },
+        "crash_dive": {
+          "type": "boolean",
+          "description": "Submarines only: has tanks for a crash dive (GR-037)."
+        },
+        "battery": {
+          "type": "object",
+          "description": "Diesel-electric submarines (GR-037). Without it, submerged endurance is not limited.",
+          "required": ["charge_units"],
+          "additionalProperties": false,
+          "properties": {
+            "charge_units": {"type": "number", "exclusiveMinimum": 0, "description": "Harpoon V charge units."},
+            "old_technology": {"type": "boolean", "description": "Drains twice as fast from 10 knots. Most boats built before 1970."},
+            "lithium": {"type": "boolean", "description": "Charges twice as fast."},
+            "air_independent": {"type": "boolean"},
+            "air_independent_units": {"type": "number", "exclusiveMinimum": 0, "description": "Omit for the usual 2,400."}
+          }
+        },
         "max_speed_kts": {
           "type": "number",
           "exclusiveMinimum": 0,
@@ -339,6 +356,15 @@
             "type": "integer",
             "minimum": 1,
             "description": "Separate launchers or guns sharing this quantity; a weapon hit wrecks one (GR-027). Omit for 1."
+          },
+          "firing_arc": {
+            "type": "string",
+            "pattern": "^(S|P|SS|PS|SW|PW|SQ|PQ|SA|PA|SB|PB|F|A|ALL|BOW)([/&](S|P|SS|PS|SW|PW|SQ|PQ|SA|PA|SB|PB|F|A|ALL|BOW))*$",
+            "description": "Harpoon V arc (GR-036). A slash shares the mounts between arcs, an ampersand joins arcs. ALL is a vertical launcher, BOW a tube that points ahead. Omit for no limit."
+          },
+          "firing_arc_status": {
+            "enum": ["same_class", "estimated"],
+            "description": "Where the arc comes from. Omit when it is published for this ship."
           }
         },
         "additionalProperties": false
@@ -476,7 +502,7 @@
               "type": "string"
             },
             "original_id": {
-              "type": "integer"
+              "type": ["integer", "null"]
             },
             "database_version": {
               "type": "integer"

@@ -215,6 +215,9 @@ void MainWindow::buildInterface() {
     statusForm->addRow("Depth / altitude", elevation_);
     statusForm->addRow("Current", elevationStatus_);
     statusForm->addRow(mast_);
+    snorkel_ = new QCheckBox("Snorkel", statusGroup);
+    snorkel_->setToolTip("Runs the diesels at periscope depth to charge the battery, 15 kt or less. It is loud, and radar and lookouts can find the mast.");
+    statusForm->addRow(snorkel_);
     // Ships have no depth or altitude to order, so these rows hide for them.
     elevationRows_ = {elevationPreset_, elevation_, mast_, statusForm->labelForField(elevationPreset_),
                       statusForm->labelForField(elevation_)};
@@ -439,6 +442,7 @@ void MainWindow::buildInterface() {
     command(ordersMenu, "Set Course…", {QKeySequence("Shift+F3")}, [this] { askCourse(); });
     command(ordersMenu, "Clear Route", {}, [this] { clearRoute(); });
     command(ordersMenu, "Emergency Blow (Submarine)", {}, [this] { emergencyBlow(); });
+    command(ordersMenu, "Crash Dive (Submarine)", {}, [this] { crashDive(); });
     ordersMenu->addSeparator();
     command(ordersMenu, "Deploy Chaff", {}, [this] { deployChaff(); });
 
@@ -795,6 +799,10 @@ void MainWindow::buildInterface() {
     });
     connect(mast_, &QCheckBox::clicked, this, [this](bool raise) {
         pendingMast_ = raise ? MastOrder::Raise : MastOrder::Lower;
+        sendCommand();
+    });
+    connect(snorkel_, &QCheckBox::clicked, this, [this](bool raise) {
+        pendingSnorkel_ = raise ? MastOrder::Raise : MastOrder::Lower;
         sendCommand();
     });
     connect(emcon_, qOverload<int>(&QComboBox::currentIndexChanged), this,
@@ -1221,6 +1229,16 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         std::stable_sort(ordered.begin(), ordered.end(), [&](const auto* a, const auto* b) {
             return categoryOrder(a->weapon_type) < categoryOrder(b->weapon_type);
         });
+        // GR-036: how far to turn before the weapon bears on the selected contact.
+        const TrackState* aimed = selectedId_ ? findTrack(selectedId_) : nullptr;
+        if (aimed && aimed->solution == ContactSolution::Exact) aimed = nullptr;
+        const auto weaponStatus = [&](const WeaponState& weapon) -> QString {
+            if (weapon.weapon_type == 5) return "Defensive";
+            if (weapon.weapon_type == 3) return "No data";
+            if (!weapon.ready || !weapon.ammo) return "Not ready";
+            const int turn = aimed ? qRound(turn_to_fire(own, weapon, *aimed)) : 0;
+            return turn == 0 ? QString("Ready") : QString("Turn %1\u00b0 %2").arg(std::abs(turn)).arg(turn < 0 ? "port" : "stbd");
+        };
         int desiredRows = static_cast<int>(ordered.size());
         for (int i = 0; i < static_cast<int>(ordered.size()); ++i)
             if (i == 0 || categoryOrder(ordered[i]->weapon_type) != categoryOrder(ordered[i-1]->weapon_type))
@@ -1235,9 +1253,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
             const auto* magazineItem = weaponTable_->item(compareRow, 1);
             const auto* rangeItem = weaponTable_->item(compareRow, 2);
             const auto* statusItem = weaponTable_->item(compareRow, 3);
-            const QString status = weapon->weapon_type == 5 ? "Defensive" :
-                weapon->weapon_type == 3 ? "No data" :
-                (weapon->ready && weapon->ammo ? "Ready" : "Not ready");
+            const QString status = weaponStatus(*weapon);
             const QString magazine = weapon->max_ammo > 0
                 ? QString("%1/%2").arg(weapon->ammo).arg(weapon->max_ammo)
                 : QString("—");
@@ -1295,10 +1311,10 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 weaponTable_->setItem(row, 2,
                     new QTableWidgetItem(weapon.range_nm > 0
                         ? QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1) : QString("—")));
-                const QString status = weapon.weapon_type == 5 ? "Defensive" :
-                    weapon.weapon_type == 3 ? "No data" :
-                    (weapon.ready && weapon.ammo ? "Ready" : "Not ready");
-                weaponTable_->setItem(row, 3, new QTableWidgetItem(status));
+                const QString status = weaponStatus(weapon);
+                auto* statusItem = new QTableWidgetItem(status);
+                if (status.startsWith("Turn")) statusItem->setToolTip("The ship's structure masks this weapon. Turn this far to fire at the selected contact.");
+                weaponTable_->setItem(row, 3, statusItem);
                 ++row;
             }
             int restoreRow = -1;
@@ -1510,6 +1526,8 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     const auto helm = std::exchange(pendingHelm_, HelmMode::Preserve);
     const bool newCourse = std::exchange(pendingCourse_, false);
     const bool blow = std::exchange(pendingBlow_, false);
+    const bool crashDive = std::exchange(pendingCrashDive_, false);
+    const auto snorkel = std::exchange(pendingSnorkel_, MastOrder::Preserve);
     if (debugView_) return;
     if (!connected_ || !peer_) {
         statusBar()->showMessage("No server connection — command not sent", 3000);
@@ -1526,6 +1544,8 @@ void MainWindow::sendCommand(uint8_t action, uint8_t weaponSlot, uint64_t target
     command.helm = helm;
     command.new_course = newCourse ? 1 : 0;
     command.emergency_blow = blow ? 1 : 0;
+    command.crash_dive = crashDive ? 1 : 0;
+    command.snorkel_order = snorkel;
     command.target_contact_handle = targetHandle;
     command.emcon_order = emconOrder;
     command.sensor_family = sensorFamily; command.set_sensor_emcon = sensorFamily != SensorFamily::None;
@@ -1588,6 +1608,12 @@ void MainWindow::refreshElevation(const TrackState* own) {
     }
     mast_->setEnabled(controllable && periscope &&
         own->speed_kts <= game_vertical_motion::MAX_MAST_SPEED_KTS);
+    {
+        const QSignalBlocker block(snorkel_);
+        snorkel_->setChecked(own && own->snorkel_deployed);
+    }
+    snorkel_->setVisible(submarine && own->battery_pct >= 0);
+    snorkel_->setEnabled(mast_->isEnabled());
     if (!own) elevationStatus_->setText("No controlled unit");
     else if (!own->elevation_controllable)
         elevationStatus_->setText(own->is_aircraft ? "Altitude not set" : own->cavitating ? "Surface, CAVITATING" : "Surface");
@@ -1604,6 +1630,15 @@ void MainWindow::refreshElevation(const TrackState* own) {
             text += QString("\nThermal layer at %1 m (%2)").arg(own->thermal_layer_m, 0, 'f', 0)
                 .arg(-own->elevation_m > own->thermal_layer_m ? "below it" : "above it");
         if (own->cavitating) text += "\nCAVITATING: slow down or go deeper";
+        if (own->battery_pct >= 0) {
+            text += QString("\nBattery %1%").arg(own->battery_pct);
+            const int minutes = qRound(own->battery_hours * 60.0f);
+            if (own->battery_hours >= 0.0f)
+                text += QString(own->battery_rate_pct_per_hour > 0.0f ? ", full in %1 h %2 min" : ", empty in %1 h %2 min")
+                    .arg(minutes / 60).arg(minutes % 60, 2, 10, QChar('0'));
+            if (own->diesels_running) text += "\nDIESELS RUNNING";
+            if (own->aip_pct >= 0) text += QString("\nAir-independent power %1%").arg(own->aip_pct);
+        }
         elevationStatus_->setText(text);
     }
 }
@@ -2060,6 +2095,8 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
             }
             if (elevationIsDepth_)
                 connect(elevation->addAction("Emergency Blow"), &QAction::triggered, this, [this] { emergencyBlow(); });
+            if (const TrackState* own = findTrack(controlledId_); own && own->can_crash_dive)
+                connect(elevation->addAction("Crash Dive"), &QAction::triggered, this, [this] { crashDive(); });
         }
         addChoiceMenu(&menu, "EMCON", emcon_, 3);
         addSensorItems(menu.addMenu("Sensors"));
@@ -2284,6 +2321,16 @@ void MainWindow::emergencyBlow() {
         return;
     }
     pendingBlow_ = true;
+    sendCommand();
+}
+
+void MainWindow::crashDive() {
+    const TrackState* own = canCommand() ? findTrack(controlledId_) : nullptr;
+    if (!own || !own->can_crash_dive) {
+        statusBar()->showMessage("This unit is not built for a crash dive", 3000);
+        return;
+    }
+    pendingCrashDive_ = true;
     sendCommand();
 }
 

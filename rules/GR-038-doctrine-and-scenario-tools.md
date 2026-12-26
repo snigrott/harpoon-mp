@@ -1,4 +1,4 @@
-# GR-037 — Doctrine and scenario tools
+# GR-038 — Doctrine and scenario tools
 
 **Date:** 2026-12-26  
 **Status:** Implemented; live acceptance pending  

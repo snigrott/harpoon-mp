@@ -6,7 +6,7 @@
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/Udaloy-class_destroyer"
   },
-  "notes": "ESTIMATED (GR-032): equipment and performance from public facts. Damage points are the Damage Point Summary entry in harpoon_v; the formula gives 232. Early Project 1155 ships had few or no Kinzhal missiles; this is the complete fit. Speed 29 kt: Wikipedia says more than 28. The Strut Pair low-level search radar has no record because no public range was found. ESTIMATED loads: gun, AK-630, RBU-6000 and decoy rounds.",
+  "notes": "ESTIMATED (GR-032): equipment and performance from public facts. Damage points are the Damage Point Summary entry in harpoon_v; the formula gives 232. Early Project 1155 ships had few or no Kinzhal missiles; this is the complete fit. Speed 29 kt: Wikipedia says more than 28. The Strut Pair low-level search radar has no record because no public range was found. ESTIMATED loads: gun, AK-630, RBU-6000 and decoy rounds. 2026-12-26 firing arcs (GR-036): estimated from the layout of the ship.",
   "class_name": "Project 1155 Fregat",
   "hull_number": null,
   "ship_type": "Guided Missile Destroyer",
@@ -74,36 +74,48 @@
   "weapons": [
     {
       "weapon_id": 1136,
+      "firing_arc": "PB&SB",
+      "firing_arc_status": "estimated",
       "label": "SS-N-14 Silex [85RU, Dual-Role, UMGT-1 Torpedo + 185kg Unitary]",
       "quantity": 8,
       "mounts": 2
     },
     {
       "weapon_id": 999000074,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
       "label": "SA-N-9 Gauntlet [9M330 Kinzhal]",
       "quantity": 64,
       "mounts": 8
     },
     {
       "weapon_id": 999000028,
+      "firing_arc": "F",
+      "firing_arc_status": "estimated",
       "label": "AK-100 100mm/70 Frag",
       "quantity": 350,
       "mounts": 2
     },
     {
       "weapon_id": 999000026,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
       "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
       "quantity": 40,
       "mounts": 4
     },
     {
       "weapon_id": 611,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
       "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
       "quantity": 8,
       "mounts": 2
     },
     {
       "weapon_id": 2310,
+      "firing_arc": "A",
+      "firing_arc_status": "estimated",
       "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
       "quantity": 8,
       "mounts": 2

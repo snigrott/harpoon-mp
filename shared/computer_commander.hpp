@@ -2,6 +2,7 @@
 
 #include "game_doctrine.hpp"
 #include "game_strategy.hpp"
+#include "game_firing_arcs.hpp"
 #include "protocol.hpp"
 #include <algorithm>
 #include <cmath>
@@ -14,7 +15,7 @@
 
 // GR-030: commands one side. It is given the same picture as a player's client
 // and answers with the same orders, so it cannot use anything a player in its
-// place would not know. The side's doctrine (GR-037) says where to go and whom to go
+// place would not know. The side's doctrine (GR-038) says where to go and whom to go
 // after. The rules of engagement (GR-029) say who may be fired on: it never allows
 // itself more than its side and units are allowed.
 class ComputerCommander {
@@ -560,6 +561,22 @@ private:
         return bearing(unit.x_nm, unit.y_nm, c.x_nm + std::sin(radians) * c.speed_kts * hours, c.y_nm + std::cos(radians) * c.speed_kts * hours);
     }
 
+    // GR-036: the nearest course on which something can fire at a target in range.
+    double unmask(const TrackState& unit, const Unit& memory, const TrackState& target, double course) const {
+        if (memory.waiting || memory.holding || allowed(memory) == WeaponControlStatus::Hold) return course;
+        const double relative = turn(course, bearing(unit, target)), range = distance(unit, target);
+        double best = 360.0;
+        for (size_t i = 0; i < unit.weapon_count; ++i) {
+            const auto& w = unit.weapons[i];
+            const double share = w.weapon_type == 4 ? TORPEDO_SHOT : w.weapon_type == 2 ? 1.0 : unit.doctrine[DoctrineField::RangeSurface] / 100.0;
+            if (!(w.weapon_type == 4 || w.weapon_type == 2 || (w.weapon_type == 1 && w.weapon_id <= 1)) ||
+                w.ammo == 0 || range > w.reach_nm * share || !(w.arc & game_firing_arcs::ALL)) continue;
+            const double needed = game_firing_arcs::turn_to_bear(w.arc, relative);
+            if (std::abs(needed) < std::abs(best)) best = needed;
+        }
+        return best == 360.0 ? course : wrap(course + best);
+    }
+
     // The next point of this ship's part of the area or line. Ships and submarines
     // share it out separately.
     void hold_station(const TrackState& unit, Unit& memory, double speed, std::optional<double> elevation = {}) {
@@ -615,7 +632,7 @@ private:
                 : attack && stopped ? unit.gun_range_nm * 0.7 : SHIP_STANDOFF_NM;
             const double speed = 25.0;
             if (!attack && distance(unit, *enemy) > SHIP_STANDOFF_NM * 1.1) return patrol(unit, memory, cruise);
-            return go(unit, course_to_range(unit, *enemy, wanted, speed), speed);
+            return go(unit, unmask(unit, memory, *enemy, course_to_range(unit, *enemy, wanted, speed)), speed);
         }
         // Going to look is for a side that may attack, or that was sent to stop everybody.
         if (const TrackState* contact = allowed(memory) == WeaponControlStatus::Hold && orders_from_above_.type != StrategyType::Blockade ? nullptr
@@ -646,7 +663,7 @@ private:
                 if (unit.weapons[i].weapon_type != 2 && unit.weapons[i].ammo > 0) reach = std::max<double>(reach, unit.weapons[i].reach_nm);
             const double wanted = allowed(memory) == WeaponControlStatus::Hold ? SHADOW_NM : std::clamp(reach * 0.35, 3.0, SUBMARINE_STANDOFF_NM);
             const double speed = quiet(distance(unit, *target) > 2.0 * wanted ? 12.0 : 7.0);
-            return go(unit, course_to_range(unit, *target, wanted, speed), speed, depth);
+            return go(unit, unmask(unit, memory, *target, course_to_range(unit, *target, wanted, speed)), speed, depth);
         }
         // A bearing alone: cut across it, which also helps to work out the range.
         // Nobody knows how far away it is, so a ship on its way elsewhere leaves it alone.

@@ -5,7 +5,7 @@
     "system": "Harpoon-MP",
     "original_id": null
   },
-  "notes": "Long-hull Perry as USS Doyle was fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Loads marked as estimates are not on the sheet. 2026-12-25 damage conversion (GR-026): damage points from the published Harpoon V sheet.",
+  "notes": "Long-hull Perry as USS Doyle was fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Loads marked as estimates are not on the sheet. 2026-12-25 damage conversion (GR-026): damage points from the published Harpoon V sheet. 2026-12-26 firing arcs (GR-036): from this ship's published arcs in harpoon_v.",
   "class_name": "Oliver Hazard Perry",
   "hull_number": "FFG 39",
   "ship_type": "Guided Missile Frigate",
@@ -61,29 +61,34 @@
   "weapons": [
     {
       "weapon_id": 999000031,
+      "firing_arc": "F",
       "label": "RIM-66E6 SM-1MR Blk VIB",
       "quantity": 36,
       "notes": "The sheet names Block VI."
     },
     {
       "weapon_id": 1912,
+      "firing_arc": "F",
       "label": "RGM-84D Harpoon IC",
       "quantity": 4
     },
     {
       "weapon_id": 1410,
+      "firing_arc": "P&S",
       "label": "76mm/62 HE-PD Burst [4 rnds]",
       "quantity": 200,
       "notes": "Estimated load, as on the short-hull Perry."
     },
     {
       "weapon_id": 2210,
+      "firing_arc": "PB/SB",
       "label": "Mk46 NEARTIP Mod 5",
       "quantity": 18,
       "mounts": 2
     },
     {
       "weapon_id": 999000020,
+      "firing_arc": "A",
       "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
       "quantity": 5,
       "notes": "Estimated load, as on the short-hull Perry."

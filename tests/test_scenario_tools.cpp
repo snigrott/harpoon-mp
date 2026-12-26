@@ -1,4 +1,4 @@
-// GR-037: doctrine strategies, scenario files and the document the editor works on.
+// GR-038: doctrine strategies, scenario files and the document the editor works on.
 #include "computer_commander.hpp"
 #include "computer_players.hpp"
 #include "scenario_document.hpp"

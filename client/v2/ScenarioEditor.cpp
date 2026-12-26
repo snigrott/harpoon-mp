@@ -342,7 +342,7 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
             const auto before = ScenarioDocument::domain(u, catalog_->platforms);
             const auto& p = catalog_->platforms.at(platform_->currentData().toInt());
             u["ship_id"] = p.id;
-            u.erase("game_horizon_category");
+            for (const char* key : {"game_horizon_category", "battery_pct", "snorkeling"}) u.erase(key); // They belong to the old class.
             // Settings for single sensors belong to the old class.
             if (u.contains("emcon") && u["emcon"].is_object()) { u["emcon"].erase("radars"); u["emcon"].erase("sonars"); }
             if (p.domain != before)

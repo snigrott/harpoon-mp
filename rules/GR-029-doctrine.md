@@ -7,7 +7,7 @@
 ## Decision
 
 These settings say what units do without being told. The game calls them rules of
-engagement; a side's *doctrine*, what it is trying to do, is [GR-037](GR-037-doctrine-and-scenario-tools.md). Each side has its settings. A unit
+engagement; a side's *doctrine*, what it is trying to do, is [GR-038](GR-038-doctrine-and-scenario-tools.md). Each side has its settings. A unit
 follows them unless given its own, one setting at a time.
 
 An order from a player is always carried out if it can be. These settings limit only

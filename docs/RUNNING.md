@@ -77,7 +77,7 @@ A staff message appears over the map when a weapon is inbound to one of your uni
 
 **Doctrine/ROE** has one window with two pages:
 
-- **Doctrine** (Ctrl+D) is what your side is trying to do: defend an area, blockade a port, attack shipping between two points, or reach an area. Pick the points on the map. The computer follows it whenever it commands your side; while you command, it is a reminder on the map. See [GR-037](../rules/GR-037-doctrine-and-scenario-tools.md).
+- **Doctrine** (Ctrl+D) is what your side is trying to do: defend an area, blockade a port, attack shipping between two points, or reach an area. Pick the points on the map. The computer follows it whenever it commands your side; while you command, it is a reminder on the map. See [GR-038](../rules/GR-038-doctrine-and-scenario-tools.md).
 - **Rules of Engagement** (Ctrl+R) is whom automatic weapons may fire at, how units defend themselves and how many rounds they use. Start with a preset. Pick the whole side or one unit; **Own** marks a setting a unit does not share with its side. Weapons start on Hold. Tight fires only at contacts marked HOSTILE; Free fires at anything not marked FRIENDLY or NEUTRAL, so mark neutral ships first. The same settings are on the unit card. See [GR-029](../rules/GR-029-doctrine.md).
 
 **Map > Theme** changes the look of the whole client while you play: CMO Style (the default), Harpoon Style, or Night. The map uses the theme's colors unless you pick others under **Map > Map Color Scheme**, which also offers ONC and Dark Blue.
@@ -87,6 +87,10 @@ A staff message appears over the map when a weapon is inbound to one of your uni
 Ships take minutes to change speed and sail an arc when they turn ([GR-033](../rules/GR-033-ship-handling.md)). Unit Status shows an order still being carried out with an arrow, such as `12.4 → 25 kt`. A speed below zero is astern. **Helm**, below the speed, offers hard rudder, evasive steering and a crash stop; point at it for what each costs. In rough weather Unit Status shows how fast the ship may go.
 
 **Orders > Emergency Blow** brings a submarine up quickly and loudly. Ships that pass within 250 yards of each other may collide ([GR-035](../rules/GR-035-submarine-limits-and-collisions.md)).
+
+Diesel submarines run on a battery under water ([GR-037](../rules/GR-037-diesel-submarines.md)). Unit Status shows the charge and how long it lasts at this speed. To charge it, go to periscope depth, slow to 15 knots or less and tick **Snorkel**, or surface; both are loud and visible.
+
+Weapons only fire where the ship's structure lets them ([GR-036](../rules/GR-036-firing-arcs.md)). Their range ring shows the open sectors, and the weapon table says how far to turn, such as `Turn 32° port`.
 
 **Game > Time** speeds the game up to 30 times. It returns to real time when something needs you, such as a new contact. With two players, both must ask for it ([GR-034](../rules/GR-034-time-and-routes.md)).
 
@@ -217,7 +221,7 @@ Times are for ships left on their starting course, as BLUE with radars off. The 
 | 9–12 min | Petrov and Slava are located and identified | Harpoon attacks. The seeker takes whatever ship it finds, so check where the merchants are first |
 | 14–17 min | Columbia hears and identifies the Victor III, 3 to 4 nm away | Torpedoes, depth and the thermal layer |
 
-With no scenario argument, the server loads `scenarios/default.json`. `scenarios/guardian.json` is a 1989 escort action with the Harpoon V data-sheet ships. `scenarios/russia_china.json` tries out the Udaloy, Sovremenny, Type 054A and Type 052D. Use `--data-root=/path/to/harpoon-mp` for external scenarios that need project `database/` and `config/` resources.
+With no scenario argument, the server loads `scenarios/default.json`. `scenarios/guardian.json` is a 1989 escort action with the Harpoon V data-sheet ships. `scenarios/russia_china.json` tries out the Udaloy, Sovremenny, Type 054A and Type 052D. `scenarios/kilo_patrol.json` sets a diesel submarine against two frigates. Use `--data-root=/path/to/harpoon-mp` for external scenarios that need project `database/` and `config/` resources.
 
 ## Remote multiplayer
 

@@ -8,7 +8,7 @@
 #include <stdexcept>
 #include <string>
 
-// GR-037: a side's doctrine is what it is trying to do and where. The rules of
+// GR-038: a side's doctrine is what it is trying to do and where. The rules of
 // engagement (GR-029) say how it may fight while doing it. Doctrine never permits
 // firing: it only decides where ships go and whom they go after.
 namespace game_strategy {

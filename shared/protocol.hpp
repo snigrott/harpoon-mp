@@ -66,7 +66,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 35;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 36;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -142,7 +142,7 @@ struct Doctrine {
     }
 };
 
-// GR-037. What a side is trying to do and where, in scenario coordinates.
+// GR-038. What a side is trying to do and where, in scenario coordinates.
 enum class StrategyType : uint8_t { None = 0, Defend = 1, Blockade = 2, Raid = 3, Transit = 4, Count };
 struct Strategy {
     StrategyType type = StrategyType::None;
@@ -245,6 +245,7 @@ struct WeaponState {
     float reach_nm = 0.0f;           // Current reach; zero when it cannot be fired.
     WeaponLimit limit = WeaponLimit::None;
     uint8_t bearing_only_launch = 0; // 1 when the weapon may be fired down a line of bearing
+    uint16_t arc = 0x0FFF;           // GR-036: 30-degree sectors it can fire into now, clockwise from the bow.
 };
 
 constexpr uint8_t MAX_TRACK_WEAPONS = 64;
@@ -284,6 +285,8 @@ struct CommandPacket {
     // A unit on a route ignores the course above unless this is 1, which ends the route.
     uint8_t new_course = 0;
     uint8_t emergency_blow = 0; // GR-035: submarines only. Cannot be stopped before the surface.
+    uint8_t crash_dive = 0;     // GR-037: surfaced submarines built for it.
+    MastOrder snorkel_order = MastOrder::Preserve;
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
@@ -356,6 +359,14 @@ struct TrackState {
     uint8_t elevation_controllable = 0;
     uint8_t em_mast_deployed = 0;
     uint8_t cavitating = 0;
+    // GR-037. Own diesel submarines only; -1 means not fitted or not told.
+    int8_t battery_pct = -1;
+    int8_t aip_pct = -1;
+    uint8_t snorkel_deployed = 0;
+    uint8_t diesels_running = 0;
+    uint8_t can_crash_dive = 0;
+    float battery_rate_pct_per_hour = 0.0f; // Positive while charging.
+    float battery_hours = -1.0f;            // Until empty or full at this rate.
     float thermal_layer_m = 0.0f; // Layer depth known to own ships; zero means none.
     float elevation_m = 0.0f;
     float ordered_elevation_m = 0.0f;

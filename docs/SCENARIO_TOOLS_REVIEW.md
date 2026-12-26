@@ -2,7 +2,7 @@
 
 2026-12-26. Decides what belongs in the scenario loader, the scenario editor and the
 doctrine and rules of engagement windows now, and what can wait. The rules are in
-[GR-037](../rules/GR-037-doctrine-and-scenario-tools.md).
+[GR-038](../rules/GR-038-doctrine-and-scenario-tools.md).
 
 ## Sources
 

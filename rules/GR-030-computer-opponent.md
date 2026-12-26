@@ -29,7 +29,7 @@ already the rule for players' contacts, and the computer follows it:
 ## Doctrine
 
 Where ships go and whom they go after follows the side's doctrine
-([GR-037](GR-037-doctrine-and-scenario-tools.md)). What follows is for a side without one.
+([GR-038](GR-038-doctrine-and-scenario-tools.md)). What follows is for a side without one.
 
 ## Rules of engagement
 
@@ -38,7 +38,7 @@ only ever fires less than they allow. On Hold it attacks nobody: it keeps its di
 defends itself and returns fire. On Tight it attacks ships known to be hostile, on Free
 also unknown ones.
 
-In `default.json` and `guardian.json` RED is on Tight and BLUE on Hold: RED attacks, and
+In `default.json`, `guardian.json` and `russia_china.json` RED is on Tight and BLUE on Hold: RED attacks, and
 BLUE under the computer only defends itself. The same settings apply when a player
 commands the side, who can change them at any time.
 
@@ -69,6 +69,9 @@ all, so RED could never have identified anybody. Rain still affects radar and so
 - Numbers are provisional game values. There is one level of skill.
 - Units act on their own: escorts do not stay with a cruiser.
 - Land is not avoided.
+- Two ship groups beyond radar range of each other may never fire. The computer keeps up
+  to 40 nm away, where only radar warning gives a position. That is too rough for a
+  clear shot when a second ship is near. `russia_china.json` shows this.
 - Submarines rarely fight each other, because automatic fire needs a position and they
   usually have only a bearing.
 - Without `relations` in the scenario, identified ships stay UNKNOWN and the computer

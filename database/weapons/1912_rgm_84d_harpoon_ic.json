@@ -15,6 +15,7 @@
     "max_range_nm": 80,
     "speed_kts": 561,
     "damage_dp": 40,
+    "waypoints": 3,
     "guidance": "Inertial + active radar homing",
     "role": "anti_ship",
     "fire_control": {
@@ -46,7 +47,7 @@
     "radar_signature": "very_small",
     "flight_altitude_m": 4
   },
-  "notes": "2026-12-25 data review: sea-skimming flag recorded; flight altitude stays on the Very Low game profile. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; seeker range is a quarter of maximum range (GR-015); 4 m flight height (Very Low profile, GR-001). 2026-12-25 published values: max_range_nm 75 to 80, speed_kts 500 to 561 (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Doyle sheet). 2026-12-25 damage conversion (GR-026): damage published Harpoon V figure.",
+  "notes": "2026-12-25 data review: sea-skimming flag recorded; flight altitude stays on the Very Low game profile. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; seeker range is a quarter of maximum range (GR-015); 4 m flight height (Very Low profile, GR-001). 2026-12-25 published values: max_range_nm 75 to 80, speed_kts 500 to 561 (Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Doyle sheet). 2026-12-25 damage conversion (GR-026): damage published Harpoon V figure. 2026-12-26: waypoints (https://www.thinkdefence.co.uk/docs/harpoon-anti-ship-missile/); the number, three, comes from a magazine article and is unconfirmed (GR-036).",
   "harpoon_v": {
     "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
     "source_url": "https://www.wargamevault.com/product/320161/Harpoon-V-Jumpstart",

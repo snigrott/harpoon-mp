@@ -59,7 +59,7 @@ ctest --test-dir build --output-on-failure
 - `client/v2/` — Qt 6 desktop client (map layers, tactical plot, symbols). Display-independent logic for alerts, unit order and course plotting is in `StaffPicture.hpp`; it uses only side-owned snapshots and events. Shortcuts are listed in `MainWindow::showKeyboardShortcuts` and `docs/RUNNING.md`; keep both in step.
 - `web-gateway/src/main.cpp` + `web-ui/` — gateway and browser UI.
 - `database/` — ships/aircraft/sensors/weapons JSON catalogs + `schemas/` + `id_registry.json`.
-- `client/v2/ScenarioEditor`, `ScenarioLoader`, `OrdersWindow`, `OrderPanels.hpp` — GR-037 tools. The editor works on `shared/scenario_document.hpp`, which has no Qt; include it before any Qt header (`signals`).
+- `client/v2/ScenarioEditor`, `ScenarioLoader`, `OrdersWindow`, `OrderPanels.hpp` — GR-038 tools. The editor works on `shared/scenario_document.hpp`, which has no Qt; include it before any Qt header (`signals`).
 - "Doctrine" on screen is the side's strategy (`game_strategy.hpp`). `game_doctrine.hpp` and `Doctrine` are the rules of engagement (GR-029).
 - `scenarios/` — scenario JSON and authoring schema, `scenarios/user/` is the player's own and ignored by git; `config/` — runtime catalogs (contact designators, map palette); `maps/` — committed GeoJSON; `tools/map_import/` — Python map generation.
 - `rules/` — authoritative gameplay decision records (GR-001..GR-017); `docs/` — build/run/roadmap/status.

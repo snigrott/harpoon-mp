@@ -28,7 +28,7 @@ class QPaintEvent;
 // What the next left click on the map means.
 enum class MapTool : uint8_t { Select = 0, PlotCourse = 1, Measure = 2, PickPoint = 3 };
 
-// Where a side has been sent (GR-037).
+// Where a side has been sent (GR-038).
 struct MapArea { Strategy strategy; QColor color; QString label; };
 
 enum class ContactSymbolStyle : uint8_t { Existing = 0, MilStd2525 = 1 };

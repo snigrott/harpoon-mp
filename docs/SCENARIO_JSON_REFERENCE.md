@@ -90,7 +90,7 @@ Units start with the default loadout from their database record. A unit may stat
 ([GR-019](../rules/GR-019-starting-loadouts.md)).
 
 `sides` lists what belongs to a whole side: `briefing`, `doctrine`
-([GR-037](../rules/GR-037-doctrine-and-scenario-tools.md)), `rules_of_engagement` and
+([GR-038](../rules/GR-038-doctrine-and-scenario-tools.md)), `rules_of_engagement` and
 `relations` ([GR-029](../rules/GR-029-doctrine.md)). A unit may have its own
 `rules_of_engagement`, and a `route` of up to 8 points with `x_nm` and `y_nm`.
 

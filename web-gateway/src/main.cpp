@@ -233,7 +233,7 @@ json track_json(const TrackState& t) {
       {"missile_impact_sec",t.missile_estimated_impact_sec},{"weapon_target_id",std::to_string(t.weapon_target_id)},{"inbound",static_cast<int>(t.inbound)},
       {"elevation_known",bool(t.elevation_known)},{"elevation_controllable",bool(t.elevation_controllable)},{"elevation_m",t.elevation_m},
       {"ordered_elevation_m",t.ordered_elevation_m},{"vertical_rate_mps",t.vertical_rate_mps},
-      {"min_elevation_m",t.min_elevation_m},{"max_elevation_m",t.max_elevation_m},{"em_mast",bool(t.em_mast_deployed)},{"cavitating",bool(t.cavitating)},{"thermal_layer_m",t.thermal_layer_m},
+      {"min_elevation_m",t.min_elevation_m},{"max_elevation_m",t.max_elevation_m},{"em_mast",bool(t.em_mast_deployed)},{"cavitating",bool(t.cavitating)},{"battery_pct",t.battery_pct},{"battery_rate_pct_per_hour",t.battery_rate_pct_per_hour},{"battery_hours",t.battery_hours},{"aip_pct",t.aip_pct},{"snorkel",bool(t.snorkel_deployed)},{"diesels_running",bool(t.diesels_running)},{"can_crash_dive",bool(t.can_crash_dive)},{"thermal_layer_m",t.thermal_layer_m},
      {"dp",t.dp},{"max_dp",t.max_dp},
       {"chaff_count",t.chaff_count},{"chaff_active",bool(t.chaff_active)},{"gun_cooldown_sec",t.gun_cooldown_sec},
       {"gun_range_nm",t.gun_range_nm},{"missile_ammo",t.missile_ammo},{"alt_missile_ammo",t.alt_missile_ammo},
@@ -257,7 +257,7 @@ json track_json(const TrackState& t) {
         const auto&w=t.weapons[i];j["weapons"].push_back({{"id",w.weapon_id},{"type",w.weapon_type},
         {"ammo",w.ammo},{"ready",bool(w.ready)},{"max_ammo",w.max_ammo},{"cooldown_sec",w.cooldown_sec},
         {"range_nm",w.range_nm},{"reach_nm",w.reach_nm},{"limit",int(w.limit)},{"speed_kts",w.speed_kts},{"damage_dp",w.damage_dp},
-        {"bearing_only_launch",bool(w.bearing_only_launch)},
+        {"bearing_only_launch",bool(w.bearing_only_launch)},{"arc",w.arc},
         {"name",safe(w.name,sizeof(w.name))}});
     }
     for(size_t i=0;i<DOCTRINE_FIELDS;++i)j["doctrine"][game_doctrine::fields()[i].key]=t.doctrine.value[i];
@@ -283,6 +283,8 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
       c.set_elevation=1;
     }
     if(j.contains("emergency_blow")&&j["emergency_blow"].is_boolean())c.emergency_blow=j["emergency_blow"].get<bool>()?1:0;
+    if(j.contains("crash_dive")&&j["crash_dive"].is_boolean())c.crash_dive=j["crash_dive"].get<bool>()?1:0;
+    if(j.contains("snorkel")&&j["snorkel"].is_boolean())c.snorkel_order=j["snorkel"].get<bool>()?MastOrder::Raise:MastOrder::Lower;
     if(j.contains("raise_mast")&&j["raise_mast"].is_boolean())c.mast_order=j["raise_mast"].get<bool>()?MastOrder::Raise:MastOrder::Lower;
     if(j.contains("emcon_order")&&j["emcon_order"].is_number_integer())c.emcon_order=static_cast<EmconModeOrder>(std::clamp(j["emcon_order"].get<int>(),0,3));
     if(j.contains("action")&&j["action"].is_string()){

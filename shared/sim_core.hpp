@@ -5,8 +5,10 @@
 #include "game_strategy.hpp"
 #include "game_vertical_motion.hpp"
 #include "game_visual.hpp"
+#include "game_submarine_battery.hpp"
 #include "game_ship_handling.hpp"
 #include "game_collision.hpp"
+#include "game_firing_arcs.hpp"
 #include "protocol.hpp"
 #include "scenario_units.hpp"
 #include "contact_designator.hpp"
@@ -55,6 +57,25 @@ struct WeaponInventoryItem {
     int quantity = 0;
     int max_quantity = 0;
     int mounts = 1, mounts_left = 1; // GR-027
+    // GR-036: one entry for each mount, or empty when it can fire all round.
+    std::vector<game_firing_arcs::Mount> arcs;
+
+    // Sectors that a mount with this much ammunition can fire into.
+    game_firing_arcs::Sectors arc_now(int rounds) const {
+        if (arcs.empty()) return game_firing_arcs::ALL;
+        game_firing_arcs::Sectors result = 0;
+        for (const auto& mount : arcs) if (!mount.wrecked && mount.rounds >= rounds) result |= mount.arc;
+        return result;
+    }
+    // Takes the ammunition from the fullest mount that bears.
+    void spend(int rounds, double relative_deg) {
+        quantity = std::max(0, quantity - rounds);
+        game_firing_arcs::Mount* chosen = nullptr;
+        for (auto& mount : arcs)
+            if (!mount.wrecked && mount.rounds >= rounds && game_firing_arcs::covers(mount.arc, relative_deg) &&
+                (!chosen || mount.rounds > chosen->rounds)) chosen = &mount;
+        if (chosen) chosen->rounds -= rounds;
+    }
     std::string magazine_id;
     double min_range_nm = 0.0;
     double max_range_nm = 0.0;
@@ -177,6 +198,13 @@ struct Entity {
     bool acoustic_cavitating = false;
     double surfaced_max_speed_kts = 0.0; // Submarines; zero when not catalogued.
     bool blowing = false;    // Emergency blow, until the surface.
+    // GR-037. A battery without capacity is not modelled.
+    game_submarine_battery::Battery battery;
+    int battery_warning = 0; // How many warnings the last discharge has brought.
+    bool can_crash_dive = false, crash_diving = false;
+    bool diesels_running() const {
+        return battery.fitted() && (vertical.domain == OperatingDomain::Surface || vertical.snorkel_deployed);
+    }
     bool labouring = false;  // Crash stop, or a submerged boat at full acceleration.
     double astern_sec = 0.0;
     int launch_noise = 0; // GR-022: noise modifier while a submarine launches a weapon.
@@ -715,7 +743,7 @@ public:
     // Deterministic, so a replay with the same orders gives the same result.
     uint32_t damage_rolls = 0;
     std::map<Side, Doctrine> side_doctrine; // GR-029.
-    std::map<Side, Strategy> side_strategy; // GR-037.
+    std::map<Side, Strategy> side_strategy; // GR-038.
     std::string scenario_title, scenario_description;
     std::map<Side, std::string> briefings;
     std::map<Side, std::map<Side, ContactAffiliation>> relations; // How a side regards ships it has identified.
@@ -756,6 +784,7 @@ public:
         if (!e.handles_as_ship()) return e.max_speed_kts;
         double limit = e.max_speed_kts;
         if (e.is_submarine && !e.submerged() && e.surfaced_max_speed_kts > 0.0) limit = std::min(limit, e.surfaced_max_speed_kts);
+        if (!e.diesels_running()) limit = game_submarine_battery::limit_kts(e.battery, limit);
         return std::min(limit,
             game_ship_handling::sea_limit_kts(e.hull(), e.is_submarine, e.submerged(), sea_state));
     }
@@ -830,7 +859,7 @@ public:
         return true;
     }
 
-    // GR-037: what the side is to do from now on.
+    // GR-038: what the side is to do from now on.
     bool order_strategy(Side side, const StrategyPacket& order) {
         if (order.protocol_version != NETWORK_PROTOCOL_VERSION || !game_strategy::problem(order.strategy).empty()) return false;
         if (side_strategy[side] == order.strategy) return true;
@@ -898,6 +927,10 @@ public:
             e.vertical.em_mast_deployed = false;
             log_event("HELM: [%s] %s mast lowered above %.0f kt", side_str(e.side), e.name,
                 game_vertical_motion::MAX_MAST_SPEED_KTS);
+        }
+        if (e.vertical.snorkel_deployed && e.speed_kts > game_vertical_motion::MAX_MAST_SPEED_KTS) {
+            e.vertical.snorkel_deployed = false;
+            tell_damage(e, "HELM", "snorkel lowered above 15 kt, diesels stopped");
         }
         if (!e.astern) { e.astern_sec = 0.0; return; }
         // A cable astern of the ship ends up under it.
@@ -971,6 +1004,27 @@ public:
             ship.damage.next_unjam_sec = sim_time + game_damage::GUN_TURN_SEC;
             tell_damage(ship, "HELM", "rudder jammed hard over; the ship is circling");
         }
+    }
+
+    // GR-037: the battery runs down under water and fills while the diesels run.
+    void run_battery(Entity& e, double dt_sec) {
+        namespace power = game_submarine_battery;
+        if (!e.battery.fitted()) return;
+        const bool diesels = e.diesels_running() && !e.damage.power_out;
+        const bool was_exhausted = e.battery.exhausted, was_full = e.battery.charge >= e.battery.capacity;
+        const bool had_aip = e.battery.aip_left > 0.0;
+        power::advance(e.battery, e.speed_kts, e.base_max_speed_kts, diesels, dt_sec);
+        if (had_aip && e.battery.aip_left <= 0.0) tell_damage(e, "BATTERY", "air-independent power used up");
+        if (diesels && !was_full && e.battery.charge >= e.battery.capacity) tell_damage(e, "BATTERY", "fully charged");
+        if (e.battery.exhausted && !was_exhausted)
+            tell_damage(e, "BATTERY", e.battery.aip_left > 0.0 ? "empty; air-independent power gives 6 kt at most"
+                : "empty; the boat drifts until it snorkels or surfaces");
+        constexpr double WARN_AT[]{0.5, 0.25, 0.1};
+        int warning = 0;
+        for (const double level : WARN_AT) if (e.battery.level() < level) ++warning;
+        if (warning > e.battery_warning && !diesels && !e.battery.exhausted)
+            tell_damage(e, "BATTERY", "below " + std::to_string(static_cast<int>(WARN_AT[warning - 1] * 100.0 + 0.5)) + "%");
+        e.battery_warning = warning;
     }
 
     void obey_depth_limit(Entity& e) {
@@ -1122,8 +1176,14 @@ public:
         const auto current = std::find_if(e.weapon_inventory.begin(), e.weapon_inventory.end(), [&](const WeaponInventoryItem& item) {
             return item.name.compare(0, sizeof(e.point_defense_name) - 1, e.point_defense_name) == 0; });
         if (current == e.weapon_inventory.end() || current->mounts_left > 0) return;
+        choose_point_defense(e);
+    }
+
+    // The strongest anti-air gun, or the strongest that can fire at a bearing.
+    static void choose_point_defense(Entity& e, std::optional<double> relative_deg = {}) {
         e.point_defense_aa_strength = 0.0;
         for (const auto& item : e.weapon_inventory) {
+            if (relative_deg && !game_firing_arcs::covers(item.arc_now(0), *relative_deg)) continue;
             const auto& ga = item.catalogue_attributes;
             const double aa = ga.contains("harpoon_aa_strength") && ga.at("harpoon_aa_strength").is_number()
                 ? ga.at("harpoon_aa_strength").get<double>() : 0.0;
@@ -1251,7 +1311,14 @@ public:
             if (e.cargo == "crude_oil") small_fire(1);
             return;
         case Hit::HullPenetration: rupture_pressure_hull(e); return;
-        case Hit::Battery: case Hit::None: return; // Submerged endurance is not modelled.
+        case Hit::Battery:
+            if (e.battery.fitted()) {
+                const int lost = damage_die(e, 6) * 5;
+                game_submarine_battery::lose_cells(e.battery, lost / 100.0);
+                report.push_back("battery hit, " + std::to_string(lost) + "% of its cells lost");
+            }
+            return;
+        case Hit::None: return;
         }
     }
 
@@ -1262,7 +1329,7 @@ public:
         int pick = damage_die(e, fitted) - 1;
         for (auto& item : e.weapon_inventory) {
             if (pick >= item.mounts) { pick -= item.mounts; continue; }
-            if (pick >= item.mounts_left) return; // Already wrecked.
+            if (item.arcs.empty() ? pick >= item.mounts_left : item.arcs[static_cast<size_t>(pick)].wrecked) return;
             if (item.director_required && damage_die(e, 10) <= 2) {
                 const auto director = std::find_if(e.radars.begin(), e.radars.end(), [&](const RadarSensorRuntime& radar) {
                     return game_fire_control::director_roles_match(radar, item.director_roles, 0.0); });
@@ -1273,7 +1340,12 @@ public:
                 return;
             }
             const int stored = item.quantity;
-            const int share = (item.quantity + item.mounts_left - 1) / item.mounts_left;
+            int share = (item.quantity + item.mounts_left - 1) / item.mounts_left;
+            if (!item.arcs.empty()) {
+                auto& mount = item.arcs[static_cast<size_t>(pick)];
+                share = std::min(item.quantity, std::exchange(mount.rounds, 0));
+                mount.wrecked = true;
+            }
             item.quantity -= share;
             if (--item.mounts_left == 0) item.quantity = 0;
             report.push_back(item.name + (item.mounts_left > 0 ? " mount lost" : " lost"));
@@ -1696,6 +1768,24 @@ public:
                 if (attrs.contains("max_speed_kts") && !attrs["max_speed_kts"].is_null()) ent.base_max_speed_kts = attrs["max_speed_kts"].get<double>();
                 if (attrs.contains("damage_points") && !attrs["damage_points"].is_null()) ent.max_dp = attrs["damage_points"].get<int>();
                 ent.surfaced_max_speed_kts = attrs.value("surfaced_max_speed_kts", 0.0);
+                ent.can_crash_dive = ent.is_submarine && attrs.value("crash_dive", false);
+                if (const auto cells = attrs.find("battery"); cells != attrs.end()) {
+                    if (!ent.is_submarine) throw std::runtime_error("battery requires a submarine: " + name);
+                    ent.battery.capacity = cells->at("charge_units").get<double>();
+                    if (!std::isfinite(ent.battery.capacity) || ent.battery.capacity <= 0.0)
+                        throw std::runtime_error("invalid battery for ship " + std::to_string(ship_id));
+                    ent.battery.old_technology = cells->value("old_technology", false);
+                    ent.battery.lithium = cells->value("lithium", false);
+                    ent.battery.aip_capacity = ent.battery.aip_left = !cells->value("air_independent", false) ? 0.0
+                        : cells->value("air_independent_units", game_submarine_battery::AIP_TOTAL_UNITS);
+                    const double percent = unit.value("battery_pct", 100.0);
+                    if (!std::isfinite(percent) || percent < 0.0 || percent > 100.0)
+                        throw std::runtime_error("battery_pct must be 0 to 100: " + name);
+                    ent.battery.charge = ent.battery.capacity * percent / 100.0;
+                } else if (unit.contains("battery_pct")) throw std::runtime_error("battery_pct requires a battery: " + name);
+                ent.vertical.snorkel_deployed = unit.value("snorkeling", false);
+                if (ent.vertical.snorkel_deployed && (!ent.battery.fitted() || ent.vertical.domain != OperatingDomain::Periscope))
+                    throw std::runtime_error("snorkeling requires a diesel submarine at periscope depth: " + name);
                 ent.max_speed_kts=ent.base_max_speed_kts; ent.dp=ent.max_dp;
                 ent.in_service_year = attrs.value("in_service_year", 1960);
                 ent.single_shaft = attrs.value("single_shaft", false);
@@ -2141,6 +2231,15 @@ public:
                                   fire_control.contains("bearing_only_launch") &&
                                   fire_control.at("bearing_only_launch").is_boolean() &&
                                   fire_control.at("bearing_only_launch").get<bool>());
+                        if (ref.contains("firing_arc")) {
+                            const double offset = item.category == WeaponInventoryCategory::Torpedo
+                                ? (item.wire_guided ? game_firing_arcs::WIRE_OFFSET_DEG : game_firing_arcs::HOMING_OFFSET_DEG)
+                                : optional_number(ga, "waypoints", 0) * game_firing_arcs::WAYPOINT_TURN_DEG;
+                            const auto arcs = game_firing_arcs::parse(ref.at("firing_arc").get<std::string>(), item.mounts);
+                            for (int i = 0; i < item.mounts; ++i)
+                                item.arcs.push_back({game_firing_arcs::widened(arcs[static_cast<size_t>(i)], offset),
+                                    quantity / item.mounts + (i < quantity % item.mounts ? 1 : 0)});
+                        }
                         ent.weapon_inventory.push_back(std::move(item));
                     }
 
@@ -2515,6 +2614,26 @@ public:
 
     // Empty when the weapon may be released. Automatic doctrine asks first so
     // it does not log a rejection on every tick.
+    // GR-036: where the side believes the target to be, relative to the bow.
+    std::optional<double> relative_bearing(const Entity& ship, uint32_t target_id) const {
+        const SideContact* contact = contact_for(ship.side, target_id);
+        if (contact && contact->fcs_quality >= FireControlQuality::Positional)
+            return heading_to(ship, contact->estimated_x_nm, contact->estimated_y_nm) - ship.heading_deg;
+        if (const auto bearing = platform_bearing(ship, target_id)) return bearing->degrees - ship.heading_deg;
+        return std::nullopt;
+    }
+    bool bears(const Entity& ship, const WeaponInventoryItem& weapon, uint32_t target_id) const {
+        return arc_refusal(ship, weapon, target_id).empty();
+    }
+    std::string arc_refusal(const Entity& ship, const WeaponInventoryItem& weapon, uint32_t target_id) const {
+        const auto relative = weapon.arcs.empty() ? std::nullopt : relative_bearing(ship, target_id);
+        if (!relative) return {};
+        const auto arc = weapon.arc_now(weapon.category == WeaponInventoryCategory::Gun ? std::max(1, weapon.rounds_per_salvo) : 1);
+        if (game_firing_arcs::covers(arc, *relative)) return {};
+        return arc ? "cannot bear on the target: " + game_firing_arcs::turn_text(game_firing_arcs::turn_to_bear(arc, *relative))
+            : std::string("has no mount with enough ammunition left");
+    }
+
     std::string gr017_refusal(const Entity& ship, const Entity& target,
                               const WeaponInventoryItem& weapon, Munition kind, bool bearing_only) const {
         namespace rules = game_weapon_employment;
@@ -2534,7 +2653,7 @@ public:
             if (contact->classified && contact->contact_type != "emitter" &&
                 !rules::lists(weapon.target_domains, game_auto_classification::domain_of(contact->contact_type).c_str()))
                 return "is not rated for a contact classified " + contact->contact_type;
-            return {};
+            return arc_refusal(ship, weapon, target.id);
         }
         if (!rules::lists(weapon.target_domains, domain_name(target.vertical.domain)))
             return std::string("is not rated for ") + domain_name(target.vertical.domain) + " targets";
@@ -2560,7 +2679,7 @@ public:
                     return "has no free guidance channel";
             }
         }
-        return {};
+        return arc_refusal(ship, weapon, target.id);
     }
 
     static bool has_working_height_radar(const Entity& ship) {
@@ -2611,7 +2730,7 @@ public:
         if (kind != Munition::Torpedo) ship.show_flash(3, sim_time);
         if (ship.is_submarine) // 5.4.6.5 launch transients: Noisy for a torpedo, Loud for a missile.
             ship.make_launch_noise(kind == Munition::Torpedo ? 3 : 6, sim_time);
-        --weapon.quantity;
+        weapon.spend(1, relative_bearing(ship, target.id).value_or(0.0));
         ship.record_magazine_expenditure(weapon.magazine_id, 1);
         if (weapon.catalogue_id == ship.weapon_catalogue_id) ship.ammo = weapon.quantity;
         if (weapon.catalogue_id == ship.alt_weapon_catalogue_id) ship.alt_ammo = weapon.quantity;
@@ -3072,7 +3191,7 @@ public:
             return;
         }
         if (weapon.quantity < weapon.rounds_per_salvo || weapon.rounds_per_salvo <= 0) return;
-        weapon.quantity = std::max(0, weapon.quantity - weapon.rounds_per_salvo);
+        weapon.spend(weapon.rounds_per_salvo, relative_bearing(ship, enemy.id).value_or(0.0));
         ship.record_magazine_expenditure(weapon.magazine_id, weapon.rounds_per_salvo);
         if (weapon.catalogue_id == ship.gun_catalogue_id) ship.gun_ammo = weapon.quantity; // Compatibility/display adapter.
         ship.gun_cooldown_sec = std::max(0.0, weapon.reload_sec);
@@ -3190,11 +3309,16 @@ public:
                       side_str(ship.side), weapon.name.c_str(), roles.c_str());
             return false;
         }
+        if (const auto refusal = arc_refusal(ship, weapon, enemy.id); !refusal.empty()) {
+            if (!auto_triggered)
+                log_event("LAUNCH REJECTED: [%s] %s %s", side_str(ship.side), weapon.name.c_str(), refusal.c_str());
+            return false;
+        }
         if (weapon.director_required) mark_director_guiding(ship, weapon.director_roles, d);
         ship.show_flash(3, sim_time);
         if (ship.is_submarine) ship.make_launch_noise(6, sim_time); // A missile motor is Loud.
 
-        --weapon.quantity;
+        weapon.spend(1, relative_bearing(ship, enemy.id).value_or(0.0));
         ship.record_magazine_expenditure(weapon.magazine_id, 1);
         // Keep the legacy primary/alternate quantities synchronized only as
         // compatibility fields; canonical inventory remains authoritative.
@@ -3440,7 +3564,8 @@ public:
                 auto gun = std::find_if(ship.weapon_inventory.begin(), ship.weapon_inventory.end(),
                     [&](const WeaponInventoryItem& item) {
                         return gun_can_engage(item, candidate.target->vertical.domain, candidate.range) &&
-                            suits(candidate, item) && gun_has_director(ship, item, candidate.range);
+                            suits(candidate, item) && gun_has_director(ship, item, candidate.range) &&
+                            bears(ship, item, candidate.target->id);
                     });
                 if (gun != ship.weapon_inventory.end()) {
                     fire_gun_salvo(ship, *candidate.target, *gun, candidate.range, true);
@@ -3542,7 +3667,8 @@ private:
             cmd.deploy_chaff > 1 || cmd.fire_gun > 1 || cmd.set_contact_affiliation > 1 ||
             static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
             static_cast<unsigned>(cmd.doctrine_scope) > 2 ||
-            cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || static_cast<unsigned>(cmd.mast_order) > 2 ||
+            cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 ||
+            static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
             (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
         if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
         Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
@@ -3643,7 +3769,7 @@ private:
         if (ship->damage.bridge_out &&
             (static_cast<float>(ship->ordered_heading_deg.value_or(ship->heading_deg)) != orders.target_heading_deg ||
              static_cast<float>(ship->ordered_speed_kts.value_or(ship->speed_kts)) != cmd.target_speed_kts ||
-             (cmd.helm != HelmMode::Preserve && cmd.helm != ship->helm) || cmd.set_elevation || cmd.emergency_blow)) {
+             (cmd.helm != HelmMode::Preserve && cmd.helm != ship->helm) || cmd.set_elevation || cmd.emergency_blow || cmd.crash_dive)) {
             log_event("HELM REJECTED: [%s] %s bridge is out of action", side_str(side), ship->name);
             return ship;
         }
@@ -3673,6 +3799,21 @@ private:
                 tell_damage(unit, "HELM", "emergency blow, coming up");
             }
         }
+        if (cmd.set_elevation) unit.crash_diving = false; // A new depth replaces it.
+        if (cmd.crash_dive && unit.is_submarine) {
+            const double floor_m = std::min(-unit.vertical_limits.min_elevation_m, unit.depth_limit_m());
+            if (!unit.can_crash_dive || vertical.domain != OperatingDomain::Surface)
+                log_event("HELM REJECTED: [%s] %s cannot crash dive%s", side_str(unit.side), unit.name,
+                    unit.can_crash_dive ? " unless surfaced" : "");
+            else if (floor_m < game_vertical_motion::CRASH_DIVE_DEPTH_M)
+                log_event("HELM REJECTED: [%s] %s cannot crash dive: the water is too shallow or the hull is damaged",
+                    side_str(unit.side), unit.name);
+            else {
+                unit.crash_diving = true;
+                vertical.ordered_elevation_m = -std::min(floor_m, game_vertical_motion::DEFAULT_SUBMERGED_DEPTH_M);
+                tell_damage(unit, "HELM", "crash dive");
+            }
+        }
         if (cmd.set_elevation && unit.blowing) {
             log_event("HELM REJECTED: [%s] %s is blowing its tanks and must surface first", side_str(unit.side), unit.name);
         } else if (cmd.set_elevation && unit.vertical_limits.controllable) {
@@ -3694,6 +3835,19 @@ private:
             vertical.em_mast_deployed = false;
             log_event("HELM: [%s] %s mast lowered above %.0f kt", side_str(unit.side), unit.name,
                 game_vertical_motion::MAX_MAST_SPEED_KTS);
+        }
+        if (cmd.snorkel_order != MastOrder::Preserve && unit.battery.fitted()) {
+            const bool up = cmd.snorkel_order == MastOrder::Raise;
+            if (up && vertical.domain != OperatingDomain::Periscope)
+                log_event("HELM: [%s] %s cannot snorkel away from periscope depth", side_str(unit.side), unit.name);
+            else if (up && unit.speed_kts > game_vertical_motion::MAX_MAST_SPEED_KTS)
+                log_event("HELM: [%s] %s must slow to %.0f kt to snorkel", side_str(unit.side), unit.name,
+                    game_vertical_motion::MAX_MAST_SPEED_KTS);
+            else if (vertical.snorkel_deployed != up) {
+                vertical.snorkel_deployed = up;
+                log_event("HELM: [%s] %s %s", side_str(unit.side), unit.name,
+                    up ? "is snorkeling, diesels running" : "stopped snorkeling");
+            }
         }
         if (cmd.mast_order == MastOrder::Preserve) return;
         const bool raise = cmd.mast_order == MastOrder::Raise;
@@ -3744,7 +3898,7 @@ private:
                         const double range = contact_range_nm(side, *ship, *aimed);
                         for (auto& item : ship->weapon_inventory)
                             if (gun_can_engage(item, aimed->vertical.domain, range) &&
-                                gun_has_director(*ship, item, range)) return &item;
+                                gun_has_director(*ship, item, range) && bears(*ship, item, aimed->id)) return &item;
                     }
                     auto it = std::find_if(ship->weapon_inventory.begin(), ship->weapon_inventory.end(),
                         [](const WeaponInventoryItem& item) {
@@ -3784,6 +3938,8 @@ private:
                     else if (!gun_has_director(*ship, *selected, d))
                         log_event("GUNFIRE REJECTED: [%s] %s requires a radiating fire-control director that covers the target",
                                   side_str(side), selected->name.c_str());
+                    else if (const auto refusal = arc_refusal(*ship, *selected, target->id); !refusal.empty())
+                        log_event("GUNFIRE REJECTED: [%s] %s %s", side_str(side), selected->name.c_str(), refusal.c_str());
                     else
                         fire_gun_salvo(*ship, *target, *selected, d, false);
                 }
@@ -4006,12 +4162,15 @@ public:
             e.x_nm = units::m_to_nm(next.x_m);
             e.y_nm = units::m_to_nm(next.y_m);
             game_vertical_motion::advance(e.vertical, e.vertical_limits,
-                units::knots_to_mps(e.blowing ? game_vertical_motion::blow_speed_kts(e.speed_kts) : e.speed_kts), dt_sec);
+                units::knots_to_mps(e.blowing ? game_vertical_motion::blow_speed_kts(e.speed_kts) : e.speed_kts), dt_sec,
+                e.blowing || e.crash_diving);
+            if (e.crash_diving && e.vertical.depth_m >= game_vertical_motion::CRASH_DIVE_DEPTH_M) e.crash_diving = false;
+            run_battery(e, dt_sec);
             if (e.blowing) {
                 e.make_launch_noise(6, sim_time); // Loud.
                 if (e.vertical.domain == OperatingDomain::Surface) e.blowing = false;
             }
-            e.vertical.mast_exposed_sec = e.vertical.em_mast_deployed
+            e.vertical.mast_exposed_sec = e.vertical.em_mast_deployed || e.vertical.snorkel_deployed
                 ? e.vertical.mast_exposed_sec + dt_sec : 0.0;
             e.acoustic_cavitating = e.vertical.domain != OperatingDomain::Air && (e.labouring ||
                 game_acoustic_layer::cavitates(game_sensor_detection::acoustic_noise_rank(e.passive_acoustic_noise_class),
@@ -4080,6 +4239,12 @@ public:
                         continue;
                     }
                 }
+
+                // GR-036: only a gun that can point at the missile.
+                if (dist <= 4.0 && sim_time + 1e-9 >= e.next_point_defense_sec &&
+                    std::any_of(tgt->weapon_inventory.begin(), tgt->weapon_inventory.end(), [](const WeaponInventoryItem& item) {
+                        return item.category == WeaponInventoryCategory::Gun && !item.arcs.empty(); }))
+                    choose_point_defense(*tgt, heading_to(*tgt, e.x_nm, e.y_nm) - tgt->heading_deg);
 
                 // Harpoon V 8.1.3/8.1.4: resolve AA gun/CIWS fire when the
                 // missile enters the 0-4 nmi Point Defense band. Autonomous
@@ -4414,6 +4579,19 @@ private:
                     t.elevation_known = 1;
                     t.elevation_controllable = e.vertical_limits.controllable ? 1 : 0;
                     t.em_mast_deployed = e.vertical.em_mast_deployed ? 1 : 0;
+                    t.can_crash_dive = e.can_crash_dive ? 1 : 0;
+                    if (e.battery.fitted()) {
+                        namespace power = game_submarine_battery;
+                        const bool diesels = e.diesels_running() && !e.damage.power_out;
+                        const double rate = power::rate_per_hour(e.battery, e.speed_kts, e.base_max_speed_kts, diesels);
+                        t.battery_pct = static_cast<int8_t>(std::lround(e.battery.level() * 100.0));
+                        t.battery_rate_pct_per_hour = static_cast<float>(100.0 * rate / e.battery.capacity);
+                        t.battery_hours = static_cast<float>(power::hours_left(e.battery, rate));
+                        if (e.battery.aip_capacity > 0.0)
+                            t.aip_pct = static_cast<int8_t>(std::lround(100.0 * e.battery.aip_left / e.battery.aip_capacity));
+                        t.snorkel_deployed = e.vertical.snorkel_deployed ? 1 : 0;
+                        t.diesels_running = diesels ? 1 : 0;
+                    }
                     t.elevation_m = static_cast<float>(elevation);
                     t.ordered_elevation_m = static_cast<float>(
                         e.vertical.ordered_elevation_m.value_or(elevation));
@@ -4549,6 +4727,7 @@ private:
                         const auto reach = weapon_reach(e, item);
                         w.reach_nm = static_cast<float>(reach.nm);
                         w.limit = reach.limit;
+                        w.arc = item.arc_now(item.category == WeaponInventoryCategory::Gun ? std::max(1, item.rounds_per_salvo) : 1);
                         w.speed_kts = static_cast<float>(item.speed_kts);
                         w.damage_dp = static_cast<int16_t>(std::clamp(
                             static_cast<int>(std::lround(item.damage_dp)), -32768, 32767));

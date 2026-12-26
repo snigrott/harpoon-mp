@@ -6468,6 +6468,78 @@ int main() {
             sub.ordered_speed_kts = 32.0; for (int i = 0; i < 2000; ++i) sim.tick(0.5);
             check(sub.vertical.domain == OperatingDomain::Surface && sub.speed_kts == sub.surfaced_max_speed_kts);
         }
+        { // GR-037: batteries, snorkel, air-independent power and tank times.
+            namespace power = game_submarine_battery;
+            const auto near = [](double a, double b, double share) { return std::abs(a - b) <= b * share; };
+            power::Battery cells; cells.capacity = cells.charge = 200.0;
+            check(power::drain_per_hour(cells, 0.0) == 4.0 && power::drain_per_hour(cells, 5.0) == 4.0);
+            check(near(power::drain_per_hour(cells, 10.0), 20.0, 0.1) && near(power::drain_per_hour(cells, 20.0), 168.0, 0.1));
+            power::Battery old = cells; old.old_technology = true;
+            check(power::drain_per_hour(old, 9.0) == power::drain_per_hour(cells, 9.0));
+            check(power::drain_per_hour(old, 12.0) == 2.0 * power::drain_per_hour(cells, 12.0));
+            // Two hours at half speed add 40 units, as in the rulebook's example.
+            cells.charge = 66.0; power::advance(cells, 8.0, 17.0, true, 7200.0); check(std::abs(cells.charge - 106.0) < 1e-9);
+            check(power::charge_per_hour(cells, 9.0, 17.0) == 10.0);
+            cells.charge = 170.0; check(power::charge_per_hour(cells, 5.0, 17.0) == 10.0);
+            cells.lithium = true; check(power::charge_per_hour(cells, 5.0, 17.0) == 20.0);
+            // Air-independent power covers 6 knots, helps above it, and runs out.
+            power::Battery aip; aip.capacity = 200.0; aip.charge = 100.0; aip.aip_capacity = aip.aip_left = 2400.0;
+            check(power::rate_per_hour(aip, 6.0, 20.0, false) > 0.0 && power::rate_per_hour(aip, 9.0, 20.0, false) < 0.0);
+            aip.charge = 200.0; power::advance(aip, 5.0, 20.0, false, 3600.0);
+            check(aip.charge == 200.0 && std::abs(aip.aip_left - 2396.0) < 1e-9); // Only what was needed.
+            aip.charge = 0.0; aip.exhausted = true; check(power::limit_kts(aip, 20.0) == 6.0);
+            aip.aip_left = 0.0; check(power::limit_kts(aip, 20.0) == 0.0);
+            power::lose_cells(cells, 0.25); check(cells.capacity == 150.0 && cells.charge == 127.5);
+
+            Simulation sim;
+            check(sim.load_scenario((std::string(HARPOON_SOURCE_DIR) + "/scenarios/kilo_patrol.json").c_str()));
+            Entity& kilo = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.is_submarine; });
+            const uint32_t id = kilo.id;
+            std::erase_if(sim.entities, [&](const Entity& e) { return e.id != id; });
+            Entity& sub = sim.entities.front();
+            check(sub.battery.capacity == 200.0 && sub.battery.charge == 120.0 && !sub.diesels_running());
+            const auto order = [&](auto change) {
+                CommandPacket command{}; command.controlled_id = sub.id;
+                command.target_heading_deg = static_cast<float>(sub.heading_deg); command.target_speed_kts = 5.0f;
+                change(command); sim.queue_command(sub.side, command); sim.tick(1.0);
+            };
+            const auto run = [&](int seconds) { for (int i = 0; i < seconds; ++i) sim.tick(1.0); };
+            const int quiet = *game_sensor_detection::sonar_noise(sub, sim.sim_time);
+            run(1800); check(std::abs(sub.battery.charge - 118.0) < 0.1);
+            order([](CommandPacket& c) { c.snorkel_order = MastOrder::Raise; });
+            check(sub.diesels_running() && sub.vertical.mast_or_hull_exposed() && !sub.vertical.electromagnetic_exposed());
+            check(*game_sensor_detection::sonar_noise(sub, sim.sim_time) == quiet + 3);
+            run(1800); check(std::abs(sub.battery.charge - 128.0) < 0.2);
+            const auto own = sim.build_snapshot(sub.side), theirs = sim.build_snapshot(Side::Blue);
+            check(own.tracks[0].battery_pct == 64 && own.tracks[0].snorkel_deployed && own.tracks[0].battery_rate_pct_per_hour > 0.0f);
+            for (size_t i = 0; i < theirs.track_count; ++i) check(theirs.tracks[i].battery_pct == -1 && !theirs.tracks[i].diesels_running);
+            order([](CommandPacket& c) { c.target_speed_kts = 17.0f; });
+            run(600); check(!sub.vertical.snorkel_deployed); // Too fast for a mast.
+            order([](CommandPacket& c) { c.set_elevation = 1; c.target_elevation_m = -100.0f; });
+            run(300); check(sub.vertical.depth_m == 100.0);
+            order([](CommandPacket& c) { c.snorkel_order = MastOrder::Raise; });
+            check(!sub.vertical.snorkel_deployed);
+            // Flat battery: no way on, yet ballast still brings the boat up to breathe.
+            sub.battery.charge = 0.01; run(1200);
+            check(sub.battery.exhausted && sub.speed_kts == 0.0);
+            order([](CommandPacket& c) { c.set_elevation = 1; c.target_elevation_m = -18.0f; });
+            run(600); order([](CommandPacket& c) { c.snorkel_order = MastOrder::Raise; });
+            run(600); check(!sub.battery.exhausted && sub.speed_kts == 5.0);
+            // Tanks take about three minutes each way. A crash dive does not wait.
+            const auto until = [&](OperatingDomain domain) { int t = 0; while (sub.vertical.domain != domain && t < 2000) { sim.tick(1.0); ++t; } return t; };
+            order([](CommandPacket& c) { c.set_elevation = 1; c.target_elevation_m = 0.0f; });
+            const int up = until(OperatingDomain::Surface); check(up > 120 && up < 210);
+            run(120);
+            order([](CommandPacket& c) { c.crash_dive = 1; }); check(!sub.crash_diving); // Not built for it.
+            order([](CommandPacket& c) { c.set_elevation = 1; c.target_elevation_m = -60.0f; });
+            const int down = until(OperatingDomain::Periscope); check(down > 150 && down < 210);
+            order([](CommandPacket& c) { c.set_elevation = 1; c.target_elevation_m = 0.0f; });
+            until(OperatingDomain::Surface); run(120);
+            sub.can_crash_dive = true;
+            order([](CommandPacket& c) { c.crash_dive = 1; }); check(sub.crash_diving);
+            int dive = 0; while (sub.vertical.depth_m < 51.0 && dive < 1000) { sim.tick(1.0); ++dive; }
+            check(dive < 180 && !sub.crash_diving);
+        }
         { // GR-029: automatic fire obeys labels, even against a neutral ship.
             Simulation sim;
             setup(sim, 1769, 593, 8.0);
@@ -7166,6 +7238,7 @@ int main() {
         {
             Simulation sim; load(sim, 1769, 130); track(sim, 3.0); // Perry against a submerged boat.
             Entity& own = sim.entities[0];
+            own.heading_deg = 0.0; // GR-036: its gun is amidships and cannot fire ahead.
             own.doctrine.set_weapon_control(WeaponControlStatus::Free); own.doctrine[DoctrineField::AutoGuns] = 1;
             auto& known = sim.blue_contacts[sim.entities[1].id];
             known.contact_type = "surface";
@@ -7186,6 +7259,113 @@ int main() {
             for (auto& radar : own.radars) { radar.operating_mode = EmconMode::Active; radar.active_emitting = true; }
             sim.evaluate_offense_doctrine(own);
             check(rounds(own) == before - 4);
+        }
+        { // GR-036: the arcs of the rulebook's diagram.
+            namespace arcs = game_firing_arcs;
+            const auto in = [](const char* name, double deg) { return arcs::covers(arcs::named(name), deg); };
+            check(in("F", 0) && in("F", 149) && in("F", -149) && !in("F", 151) && !in("F", 180) && in("A", 180) && !in("A", 29) && !in("A", 331));
+            check(in("S", 31) && !in("S", 29) && in("P", 270) && !in("P", 90) && in("SS", 0) && in("SS", 180) && in("PS", 0) && !in("PS", 90));
+            check(in("SW", 1) && !in("SW", 151) && in("PW", 211) && in("SQ", 135) && !in("SQ", 45) && in("PQ", 200) && in("SA", 179) && !in("SA", 20));
+            check(in("PA", 185) && in("SB", 45) && !in("SB", 100) && in("PB", -45) && in("ALL", 77) && !in("BOW", 90));
+            check(in("F", 150) && in("F", 210) && in("PB", 270)); // An edge is inside.
+            const auto split = arcs::parse("PB/SQ", 4), both = arcs::parse("P&S", 1);
+            check(split.size() == 4 && split[0] == split[2] && split[1] == arcs::named("SQ") && both[0] == (arcs::named("P") | arcs::named("S")));
+            for (const auto& [text, mounts] : {std::pair{"PB/SQ", 3}, {"X", 1}, {"", 1}, {"P&", 1}, {"F", 0}}) {
+                bool refused = false;
+                try { (void)arcs::parse(text, mounts); } catch (const std::runtime_error&) { refused = true; }
+                check(refused);
+            }
+            const auto torpedo = arcs::widened(arcs::BOW, 90.0), wire = arcs::widened(arcs::BOW, 120.0);
+            check(arcs::covers(torpedo, 89) && !arcs::covers(torpedo, 91) && arcs::covers(wire, -119) && !arcs::covers(wire, 121));
+            check(arcs::widened(arcs::named("PB"), 90.0) == arcs::between(180, 90) && arcs::widened(arcs::named("F"), 0.0) == arcs::named("F"));
+            check(arcs::widened(arcs::named("PB"), 270.0) == arcs::ALL);
+            check(arcs::turn_to_bear(arcs::named("F"), 90) == 0.0 && arcs::turn_to_bear(arcs::named("F"), 170) == 22.0 && arcs::turn_to_bear(arcs::named("F"), 190) == -22.0);
+            check(arcs::turn_to_bear(arcs::named("A"), 10) == -22.0 && arcs::turn_text(-22.0) == "turn 22 degrees to port");
+
+            // Every gun, missile and torpedo has an arc, and published ones are used as they are.
+            const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
+            for (const auto& file : std::filesystem::directory_iterator(root / "database/ships")) {
+                if (file.path().extension() != ".json") continue;
+                nlohmann::json ship; std::ifstream(file.path()) >> ship;
+                std::multiset<std::string> published, used;
+                if (ship.contains("harpoon_v"))
+                    for (const auto& mount : ship["harpoon_v"].value("mounts", nlohmann::json::array()))
+                        if (mount.contains("arc") && mount["arc"] != "aft") published.insert(mount["arc"].get<std::string>());
+                for (const auto& ref : ship["weapons"]) {
+                    if (ref.contains("firing_arc")) { used.insert(ref["firing_arc"].get<std::string>()); (void)arcs::parse(ref["firing_arc"].get<std::string>(), ref.value("mounts", 1)); }
+                    for (const auto& weapon : std::filesystem::directory_iterator(root / "database/weapons")) {
+                        if (weapon.path().extension() != ".json") continue;
+                        nlohmann::json record; std::ifstream(weapon.path()) >> record;
+                        if (record["weapon_id"] == ref["weapon_id"] && record["category"] != "countermeasure") check(ref.contains("firing_arc"));
+                    }
+                }
+                for (const auto& arc : published) check(used.contains(arc));
+            }
+        }
+        { // GR-036: in play. The target is to the east.
+            Simulation sim; load(sim, 999000055, 593); track(sim, 20.0); // Biddle.
+            Entity& own = sim.entities[0]; Entity& target = sim.entities[1];
+            const auto item = [&](int id) -> WeaponInventoryItem& {
+                return *std::find_if(own.weapon_inventory.begin(), own.weapon_inventory.end(), [&](const WeaponInventoryItem& w) { return w.catalogue_id == id; }); };
+            auto& phalanx = item(999000020); auto& gun = item(999000052); auto& harpoon = item(1912);
+            own.heading_deg = 90.0; // Head on: the after gun and both Phalanx are masked.
+            check(!sim.bears(own, gun, target.id) && !sim.bears(own, phalanx, target.id) && sim.bears(own, harpoon, target.id));
+            check(sim.arc_refusal(own, gun, target.id).find("turn 32 degrees to") != std::string::npos);
+            track(sim, 5.0);
+            for (auto& radar : own.radars) { radar.operating_mode = EmconMode::Active; radar.active_emitting = true; }
+            own.emcon_mode = EmconMode::Active; own.radar_active = true;
+            CommandPacket shot{}; shot.controlled_id = own.id; shot.target_contact_handle = 0x100000002ULL; shot.fire_gun = 1;
+            shot.target_heading_deg = 90.0f; shot.target_speed_kts = static_cast<float>(own.speed_kts);
+            const int shells = gun.quantity;
+            sim.queue_command(Side::Blue, shot); sim.tick(0.1);
+            check(gun.quantity == shells && std::any_of(sim.event_log.begin(), sim.event_log.end(), [](const std::string& line) {
+                return line.find("GUNFIRE REJECTED") != std::string::npos && line.find("cannot bear on the target: turn") != std::string::npos; }));
+            own.heading_deg = 0.0; // Broadside.
+            check(sim.bears(own, gun, target.id) && sim.bears(own, phalanx, target.id));
+            TrackState seen_own{}, seen_target{};
+            seen_own.id = 1; seen_target.id = 2; seen_target.x_nm = 5.0f; seen_target.solution = ContactSolution::RadarTrack;
+            WeaponState state{}; state.weapon_type = 2; state.ammo = 5; state.range_nm = state.reach_nm = 12.0f; state.weapon_id = 2; state.arc = gun.arc_now(2);
+            check(turn_to_fire(seen_own, state, seen_target) == 0.0);
+            seen_own.heading_deg = 90.0f; check(std::abs(std::abs(turn_to_fire(seen_own, state, seen_target)) - 32.0) < 0.01);
+            seen_own.weapons[0] = state; seen_own.weapon_count = 1; seen_own.solution = ContactSolution::Exact; seen_own.gun_range_nm = 12.0f;
+            for (const auto& ring : selected_range_rings(seen_own)) if (ring.kind == RangeRingKind::Gun) check(ring.arc == game_firing_arcs::named("A"));
+            // Five bursts a side. The other side's do not help.
+            check(phalanx.arcs.size() == 2 && phalanx.arcs[0].rounds == 5);
+            for (int n = 0; n < 5; ++n) phalanx.spend(1, 90.0);
+            check(phalanx.quantity == 5 && phalanx.arcs[1].rounds == 0 && !sim.bears(own, phalanx, target.id));
+            check(phalanx.arc_now(1) == game_firing_arcs::named("P") && phalanx.arc_now(0) == (game_firing_arcs::named("P") | game_firing_arcs::named("S")));
+            own.heading_deg = 180.0; check(sim.bears(own, phalanx, target.id));
+            // Point defense takes the strongest gun that can point there.
+            own.heading_deg = 0.0;
+            Simulation::choose_point_defense(own, 90.0); check(std::string(own.point_defense_name) == phalanx.name.substr(0, sizeof(own.point_defense_name) - 1));
+            Simulation::choose_point_defense(own, 180.0); check(std::string(own.point_defense_name) == gun.name.substr(0, sizeof(own.point_defense_name) - 1));
+            Simulation::choose_point_defense(own, 0.0); check(own.point_defense_aa_strength == 0.0);
+            // A hit on one mount takes only that side and its ammunition.
+            Simulation hit; load(hit, 999000055, 593);
+            bool seen = false;
+            for (int n = 0; n < 400 && !seen; ++n) {
+                hit.sim_time += 7.0; double points = 0.0; std::vector<std::string> report;
+                Entity& e = hit.entities[0]; e.alive = true;
+                hit.hit_weapon(e, points, report);
+                for (const auto& w : e.weapon_inventory) {
+                    int left = 0, wrecked = 0;
+                    for (const auto& mount : w.arcs) { left += mount.rounds; wrecked += mount.wrecked; }
+                    check(w.arcs.empty() || (left == w.quantity && wrecked == w.mounts - w.mounts_left));
+                    if (w.mounts == 2 && w.mounts_left == 1) { seen = true; check(w.arc_now(0) == (w.arcs[0].wrecked ? w.arcs[1].arc : w.arcs[0].arc)); }
+                }
+            }
+            check(seen);
+        }
+        { // GR-036: fixed forward launchers, and the refusal the player sees.
+            Simulation sim; load(sim, 593, 1769); track(sim, 60.0);
+            Entity& own = sim.entities[0];
+            auto& bazalt = *std::find_if(own.weapon_inventory.begin(), own.weapon_inventory.end(), [](const WeaponInventoryItem& w) { return w.catalogue_id == 140; });
+            own.heading_deg = 270.0;
+            check(!sim.launch_single_missile(own, sim.entities[1], bazalt, false) && bazalt.quantity == 16);
+            const std::string refusal = sim.arc_refusal(sim.entities[0], bazalt, sim.entities[1].id);
+            check(refusal.find("cannot bear on the target: turn 92 degrees to") != std::string::npos);
+            sim.entities[0].heading_deg = 0.0; // Just abeam.
+            check(sim.launch_single_missile(sim.entities[0], sim.entities[1], bazalt, false));
         }
         {
             Simulation sim; load(sim, 593, 1769); // Slava's anti-ship missile has a long name.

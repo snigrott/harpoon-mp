@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/685"
   },
-  "notes": "Representative late Improved Los Angeles / 688i profile using CMO DB3000 platform record 685 (2021 configuration). The 2005 record 549 fit is not carried forward where it differs. Historical commissioning date for USS Columbia remains 1995; CMO configuration year is recorded separately. Research-only public_class_context and source-speed commentary were removed; platform identity and source provenance remain in source and notes. No embarked aircraft; submarine aviation facilities are not fitted. The 2021 CMO 685 configuration includes a 533mm Mk67 torpedo-tube launcher identified for Mk48. The exact Mk48 variant and embarked quantity are not stated; the catalogue links a representative Mod 7 CBASS entry while keeping the platform load quantity explicitly unspecified. 2026-12-25 data review: added the missing hull sonars; before this the boat had towed arrays only and no active sonar. Contact type set to subsurface, and surfaced horizon to low (the default was 16 m). 2026-12-25 rules audit: periscope linked; without one the boat could not see at periscope depth (GR-016). 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v.",
+  "notes": "Representative late Improved Los Angeles / 688i profile using CMO DB3000 platform record 685 (2021 configuration). The 2005 record 549 fit is not carried forward where it differs. Historical commissioning date for USS Columbia remains 1995; CMO configuration year is recorded separately. Research-only public_class_context and source-speed commentary were removed; platform identity and source provenance remain in source and notes. No embarked aircraft; submarine aviation facilities are not fitted. The 2021 CMO 685 configuration includes a 533mm Mk67 torpedo-tube launcher identified for Mk48. The exact Mk48 variant and embarked quantity are not stated; the catalogue links a representative Mod 7 CBASS entry while keeping the platform load quantity explicitly unspecified. 2026-12-25 data review: added the missing hull sonars; before this the boat had towed arrays only and no active sonar. Contact type set to subsurface, and surfaced horizon to low (the default was 16 m). 2026-12-25 rules audit: periscope linked; without one the boat could not see at periscope depth (GR-016). 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v. 2026-12-26 firing arcs (GR-036): estimated from the layout of the ship.",
   "class_name": "Improved Los Angeles",
   "hull_number": "SSN 771",
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -119,6 +119,8 @@
     },
     {
       "weapon_id": 999000025,
+      "firing_arc": "BOW",
+      "firing_arc_status": "estimated",
       "label": "Mk48 Mod 7 ADCAP CBASS (representative variant)",
       "quantity": 24,
       "notes": "Representative Mod 7 variant; 24 is the CMO platform 685 torpedo-room capacity.",

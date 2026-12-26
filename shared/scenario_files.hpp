@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-// GR-037: finds scenario files and says what is in them, for the server's list and
+// GR-038: finds scenario files and says what is in them, for the server's list and
 // for the scenario editor. The scenarios that come with the game are in
 // scenarios/, a player's own in scenarios/user/.
 namespace scenario_files {

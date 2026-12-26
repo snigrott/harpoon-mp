@@ -112,7 +112,7 @@ private:
     QPushButton* reset_{nullptr};
 };
 
-// Doctrine (GR-037): what a side is to do and where.
+// Doctrine (GR-038): what a side is to do and where.
 class StrategyPanel final : public QWidget {
     Q_OBJECT
 public:

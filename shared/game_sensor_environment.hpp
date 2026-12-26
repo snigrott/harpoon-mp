@@ -62,7 +62,8 @@ struct GameVerticalState {
     // uncapped air-search envelope; do not invent altitude for them.
     std::optional<double> altitude_m;
     bool em_mast_deployed = false;
-    double mast_exposed_sec = 0.0; // How long the mast has been up.
+    bool snorkel_deployed = false; // GR-037: air for the diesels; seen like any mast.
+    double mast_exposed_sec = 0.0; // How long a mast has been up.
     double depth_m = 0.0; // Submarines only; positive down.
     // GR-018 vertical order and motion; elevation is negative below the sea.
     std::optional<double> ordered_elevation_m;
@@ -71,6 +72,10 @@ struct GameVerticalState {
     bool electromagnetic_exposed() const {
         return domain != OperatingDomain::Submerged &&
             (domain != OperatingDomain::Periscope || em_mast_deployed);
+    }
+    // Something above the water for a radar to find.
+    bool mast_or_hull_exposed() const {
+        return electromagnetic_exposed() || (domain == OperatingDomain::Periscope && snorkel_deployed);
     }
 };
 
@@ -141,7 +146,7 @@ struct GameSensorEnvironment {
             const GameVerticalState& target, GameHorizonCategory target_category,
             const GameHorizonCatalog& catalog, double scale_nm) {
         GameHorizonPath path;
-        if (!observer.electromagnetic_exposed() || !target.electromagnetic_exposed())
+        if (!observer.electromagnetic_exposed() || !target.mast_or_hull_exposed())
             return path;
         path.applicable = true;
         path.near_surface_pair = observer.domain != OperatingDomain::Air &&
