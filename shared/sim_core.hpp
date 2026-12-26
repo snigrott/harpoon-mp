@@ -124,6 +124,7 @@ struct Entity {
     MunitionProfile munition;        // GR-017
     double sam_cooldown_sec = 0.0;   // Platform launch interval, not missile state.
     char name[32]{};
+    char nationality[24]{}; // From the scenario; random for neutrals (GR-031).
 
     double x_nm = 0.0;
     double y_nm = 0.0;
@@ -1140,6 +1141,17 @@ public:
 
     // Load scenario-owned state from JSON. Ship definitions are resolved from
     // database/ships by ship_id; runtime data is JSON-only.
+    static std::vector<std::string> load_nationalities(const std::filesystem::path& path) {
+        std::ifstream input(path);
+        if (!input) return {}; // Optional: neutrals then have none.
+        nlohmann::json root;
+        input >> root;
+        auto list = root.at("nationalities").get<std::vector<std::string>>();
+        for (const auto& name : list)
+            if (name.empty() || name.size() >= sizeof(Entity::nationality)) throw std::runtime_error("invalid nationality '" + name + "' in " + path.string());
+        return list;
+    }
+
     bool load_scenario(const char* scenario_json_path, const std::filesystem::path& data_project_root = {}) {
         contact_trace_counts.clear(); next_contact_trace_sec = 15.0;
         load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); next_id = 1;
@@ -1240,6 +1252,9 @@ public:
             std::string designator_error;
             if (!contact_designators.load(project_root / "config" / "contact_designators.json", designator_error))
                 throw std::runtime_error("contact designator catalog: " + designator_error);
+            // GR-031: neutral shipping sails under a different flag in every game.
+            const auto nationalities = load_nationalities(project_root / "config" / "neutral_nationalities.json");
+            std::mt19937 flag_rng{std::random_device{}()};
             const auto data_root = project_root / "database";
             game_horizon_catalog.load(data_root / "game_horizon_classes.json");
             const auto ships_dir = data_root / "ships";
@@ -1315,6 +1330,11 @@ public:
                 else if (side == "NEUTRAL") ent.side = Side::Neutral; else throw std::runtime_error("invalid scenario side: " + side);
                 const std::string name = unit.value("name", ship.value("name", std::string("Unit")));
                 std::snprintf(ent.name, sizeof(ent.name), "%s", name.c_str());
+                std::string nationality = unit.value("nationality", std::string{});
+                if (nationality.size() >= sizeof(ent.nationality)) throw std::runtime_error("nationality is too long: " + nationality);
+                if (nationality.empty() && ent.side == Side::Neutral && !nationalities.empty())
+                    nationality = nationalities[std::uniform_int_distribution<size_t>(0, nationalities.size() - 1)(flag_rng)];
+                std::snprintf(ent.nationality, sizeof(ent.nationality), "%s", nationality.c_str());
                 const auto position = unit.value("position", nlohmann::json::object());
                 if (position.contains("x_nm") && position.contains("y_nm")) { ent.x_nm = position.at("x_nm").get<double>(); ent.y_nm = position.at("y_nm").get<double>(); }
                 else { const double lat = position.at("latitude").get<double>(), lon = position.at("longitude").get<double>(); ent.y_nm = (lat-center_lat)*60.0; ent.x_nm = (lon-center_lon)*lon_nm_per_deg; }
@@ -3905,6 +3925,7 @@ private:
                 t.radar_emcon = EmconMode::Passive; // No commanded mode for foreign contacts.
                 t.classified = classified ? 1 : 0;
                 t.platform_identified = friendly || (persisted_contact && persisted_contact->platform_identified) ? 1 : 0;
+                if (t.platform_identified) std::snprintf(t.nationality, sizeof(t.nationality), "%s", e.nationality);
                 t.motion_known = friendly ? 1 :
                     (persisted_contact && persisted_contact->motion_known ? 1 : 0);
                 t.solution = friendly ? ContactSolution::Exact :

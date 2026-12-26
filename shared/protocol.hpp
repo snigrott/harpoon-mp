@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 26;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 27;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -327,6 +327,7 @@ struct TrackState {
     Doctrine doctrine;          // In effect now. Own units only.
     uint32_t doctrine_own = 0;  // Settings made for this unit; the rest follow its side.
     char label[32];
+    char nationality[24]{}; // Own units, and contacts once identified. Empty when not given.
 };
 
 // Reliable message stream independent from the lossy, high-frequency world
@@ -432,6 +433,7 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         if (track.sensor_count > MAX_TRACK_SENSORS) track.sensor_count = MAX_TRACK_SENSORS;
         if (track.weapon_count > MAX_TRACK_WEAPONS) track.weapon_count = MAX_TRACK_WEAPONS;
         track.label[sizeof(track.label) - 1] = '\0';
+        track.nationality[sizeof(track.nationality) - 1] = '\0';
         track.weapon_name[sizeof(track.weapon_name) - 1] = '\0';
         track.alt_weapon_name[sizeof(track.alt_weapon_name) - 1] = '\0';
         for (auto& sensor : track.sensors) sensor.name[sizeof(sensor.name) - 1] = '\0';

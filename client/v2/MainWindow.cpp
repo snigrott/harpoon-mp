@@ -1205,7 +1205,8 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     }
     unitName_->setText(QString::fromUtf8(own->label));
     unitType_->setText(QString("%1, %2 side").arg(own->is_submarine ? "Submarine" : own->is_aircraft ? "Aircraft" : "Surface ship",
-        side_ == Side::Blue ? "Blue" : side_ == Side::Red ? "Red" : "Neutral"));
+        side_ == Side::Blue ? "Blue" : side_ == Side::Red ? "Red" : "Neutral") +
+        (own->nationality[0] ? ", " + QString::fromUtf8(own->nationality) : QString{}));
     const QString course = QString("%1°").arg(own->heading_deg, 3, 'f', 0, QChar('0'));
     const QString speed = QString("%1 kt").arg(own->speed_kts, 0, 'f', own->speed_kts < 100.0f ? 1 : 0);
     unitCourse_->setText(course);
@@ -1711,6 +1712,7 @@ void MainWindow::refreshInspector() {
         details += QString("Emitter observed: %1<br>Platform ID: %2")
                        .arg(historical ? "HISTORICAL ONLY" : track->radar_active ? "ACTIVE" : "NO CURRENT EMISSION")
                        .arg(track->platform_identified ? "POSITIVE" : "NOT ESTABLISHED");
+        if (track->nationality[0]) details += "<br>Nationality: " + QString::fromUtf8(track->nationality).toHtmlEscaped();
     }
 
     inspectorText_->setText(details);
