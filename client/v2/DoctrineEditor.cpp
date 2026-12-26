@@ -1,4 +1,5 @@
 #include "DoctrineEditor.hpp"
+#include "OrderPanels.hpp"
 #include "ScenarioEditor.hpp"
 #include "Theme.hpp"
 
@@ -121,19 +122,28 @@ DoctrineEditor::DoctrineEditor(const std::string& key, QWidget* parent) : QDialo
     rows_->addRow("", supply_ = check("Supply ships come along"));
     rows_->addRow("Radius or width to start with", radius_ = number(game_strategy::MIN_RADIUS_NM, game_strategy::MAX_RADIUS_NM, " nm"));
     rows_->addRow("Follow contacts beyond it", pursuit_ = number(0, game_strategy::MAX_PURSUIT_NM, " nm"));
+    heading("Whom it is about");
+    rows_->addRow("Looks for and goes after", targets_ = choices(game_strategy::TARGETS));
+    targets_->setToolTip("The rules of engagement say whom it may fire at. This is about where it goes.");
     heading("Unknown contacts");
-    rows_->addRow("Looks at", look_ = choices(game_strategy::LOOKS));
+    rows_->addRow("Looks at first", look_ = choices(game_strategy::LOOKS));
     rows_->addRow("How close", inspect_ = number(1, 50, " nm"));
     rows_->addRow("", onHold_ = check("Look even when the rules let it attack nobody"));
     heading("Known enemies");
     rows_->addRow("Ships", enemy_ = choices(game_strategy::ENEMIES));
     rows_->addRow("Distance kept", keep_ = number(0, 200, " nm", "As its weapons suggest"));
     heading("How");
-    rows_->addRow("Radars", radar_ = choices(game_strategy::RADARS));
     rows_->addRow("Patrol speed, ships", patrol_ = number(0, 60, " kt", "As in the scenario, 12 kt or more"));
     rows_->addRow("Patrol speed, submarines", submarine_ = number(0, 60, " kt", "As in the scenario, 5 to 10 kt"));
     submarine_->setToolTip("A submarine never goes so fast that its propeller is heard");
-    rows_->addRow("Withdraw below", withdraw_ = number(0, 100, " % of hull points", "Never"));
+    heading("Rules of engagement it starts with");
+    rulesText_ = new QLabel(form_);
+    rulesText_->setWordWrap(true);
+    rules_ = new QPushButton("Change…", form_);
+    rules_->setAutoDefault(false);
+    rows_->addRow(rulesText_);
+    rows_->addRow("", rules_);
+    connect(rules_, &QPushButton::clicked, this, [this] { editRules(); });
     auto* scroll = new QScrollArea(this);
     scroll->setWidgetResizable(true);
     scroll->setWidget(form_);
@@ -236,10 +246,10 @@ void DoctrineEditor::display(const game_strategy::Definition& definition) {
     name_->setText(QString::fromUtf8(d.name));
     summary_->setPlainText(QString::fromStdString(definition.summary));
     shape_->setCurrentIndex(static_cast<int>(d.shape)); look_->setCurrentIndex(static_cast<int>(d.look_first));
-    enemy_->setCurrentIndex(static_cast<int>(d.enemy)); radar_->setCurrentIndex(static_cast<int>(d.radar));
+    enemy_->setCurrentIndex(static_cast<int>(d.enemy)); targets_->setCurrentIndex(static_cast<int>(d.targets));
     travel_->setChecked(d.travel_first); onHold_->setChecked(d.look_on_hold); supply_->setChecked(d.supply_ships);
     arc_->setValue(d.arc_deg); inspect_->setValue(d.inspect_nm); keep_->setValue(d.keep_nm);
-    patrol_->setValue(d.patrol_kts); submarine_->setValue(d.submarine_kts); withdraw_->setValue(d.withdraw_pct);
+    patrol_->setValue(d.patrol_kts); submarine_->setValue(d.submarine_kts);
     radius_->setValue(definition.radius_nm); pursuit_->setValue(definition.pursuit_nm);
     filling_ = false;
     refresh();
@@ -251,17 +261,46 @@ void DoctrineEditor::read() {
     game_strategy::set_text(d.name, name_->text().trimmed().toStdString());
     shown_.summary = summary_->toPlainText().toStdString();
     d.shape = static_cast<DoctrineShape>(shape_->currentIndex()); d.look_first = static_cast<LookFirst>(look_->currentIndex());
-    d.enemy = static_cast<EnemyAction>(enemy_->currentIndex()); d.radar = static_cast<RadarUse>(radar_->currentIndex());
+    d.enemy = static_cast<EnemyAction>(enemy_->currentIndex()); d.targets = static_cast<TargetChoice>(targets_->currentIndex());
     const bool somewhere = d.shape != DoctrineShape::Anywhere;
     d.travel_first = somewhere && travel_->isChecked(); d.supply_ships = somewhere && supply_->isChecked();
     d.look_on_hold = onHold_->isChecked();
     d.arc_deg = static_cast<float>(arc_->value()); d.inspect_nm = static_cast<float>(inspect_->value()); d.keep_nm = static_cast<float>(keep_->value());
     d.patrol_kts = static_cast<float>(patrol_->value()); d.submarine_kts = static_cast<float>(submarine_->value());
-    d.withdraw_pct = static_cast<uint8_t>(withdraw_->value());
     shown_.radius_nm = static_cast<float>(radius_->value()); shown_.pursuit_nm = static_cast<float>(pursuit_->value());
     dirty_ = true;
     if (auto* item = list_->currentItem()) item->setText("   " + QString::fromUtf8(d.name) + " *");
     refresh();
+}
+
+void DoctrineEditor::editRules() {
+    QDialog dialog(this);
+    dialog.setWindowTitle("Rules of Engagement — " + QString::fromUtf8(shown_.style.name));
+    dialog.resize(480, 640);
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* about = new QLabel("A mission with this doctrine starts with the settings marked Own. The others follow the side.", &dialog);
+    about->setWordWrap(true);
+    layout->addWidget(about);
+    auto* panel = new RulesPanel;
+    auto* scroll = new QScrollArea(&dialog);
+    scroll->setWidgetResizable(true);
+    scroll->setWidget(panel);
+    layout->addWidget(scroll);
+    auto* close = new QPushButton("Close", &dialog);
+    connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
+    layout->addWidget(close, 0, Qt::AlignRight);
+    const auto show = [&] { panel->display(shown_.rules, shown_.rules_set, [](DoctrineField) { return QString("from side"); }, "Follow the Side in Everything"); };
+    connect(panel, &RulesPanel::edited, &dialog, [&](uint32_t set, uint32_t reset) {
+        const Doctrine values = panel->values();
+        for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) {
+            if (set >> i & 1u) { shown_.rules.value[i] = values.value[i]; shown_.rules_set |= 1u << i; }
+            if (reset >> i & 1u) { shown_.rules.value[i] = Doctrine{}.value[i]; shown_.rules_set &= ~(1u << i); }
+        }
+        read();
+        show();
+    });
+    show();
+    dialog.exec();
 }
 
 void DoctrineEditor::refresh() {
@@ -271,8 +310,12 @@ void DoctrineEditor::refresh() {
     travel_->setEnabled(somewhere); supply_->setEnabled(somewhere); pursuit_->setEnabled(somewhere);
     arc_->setEnabled(d.shape == DoctrineShape::Line);
     radius_->setEnabled(somewhere && d.shape != DoctrineShape::Line);
-    inspect_->setEnabled(d.look_first != LookFirst::Nobody); onHold_->setEnabled(d.look_first != LookFirst::Nobody);
-    keep_->setEnabled(d.enemy != EnemyAction::Ignore);
+    const bool goes = d.targets != TargetChoice::Aircraft;
+    look_->setEnabled(goes); enemy_->setEnabled(goes);
+    inspect_->setEnabled(goes && d.look_first != LookFirst::Nobody); onHold_->setEnabled(goes && d.look_first != LookFirst::Nobody);
+    keep_->setEnabled(goes && d.enemy != EnemyAction::Ignore);
+    const std::string rules = game_strategy::explain_rules(shown_.rules, shown_.rules_set);
+    rulesText_->setText(rules.empty() ? "None: units follow their side." : QString::fromStdString(rules));
     words_->setText("<b>In words:</b> " + QString::fromStdString(game_strategy::explain(d)).toHtmlEscaped());
     const std::string wrong = game_strategy::problem(d);
     save_->setEnabled(shown_.user && dirty_ && wrong.empty());

@@ -196,6 +196,13 @@ ScenarioEditor::ScenarioEditor(QWidget* parent)
                 orders.style = after;
                 if (game_strategy::problem(orders).empty()) edit("doctrine changed", [&] { document_->set_strategy(id, orders); });
             });
+            guarded([&] {
+                for (Mission m : document_->missions(id)) {
+                    if (!(m.orders.style == before)) continue;
+                    m.orders.style = after;
+                    if (game_strategy::problem(m.orders).empty()) edit("doctrine changed", [&] { document_->set_mission(id, m.name, m); });
+                }
+            });
         }
         refreshSide();
     });
@@ -319,6 +326,13 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     const std::initializer_list<std::pair<const char*, const char*>> emcon{{"Active", "active"}, {"Passive", "passive"}, {"Intermittent", "intermittent"}};
     radar_ = choices(unitForm_, emcon);
     sonar_ = choices(unitForm_, emcon);
+    for (auto* box : {radar_, sonar_}) {
+        box->insertItem(0, "Follow", QString());
+        box->setCurrentIndex(0);
+        box->setToolTip("Follow: as its mission or side says. Anything else is the unit's own.");
+    }
+    unitMission_ = new QComboBox(unitForm_);
+    unitMission_->setToolTip("Missions are made on the Sides page");
     place_ = new QLabel(unitForm_);
     routeText_ = new QLabel(unitForm_);
     auto* routeRow = new QHBoxLayout;
@@ -338,6 +352,7 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     form->addRow(enginesName_, engines_);
     form->addRow(loadoutName_, loadout_);
     form->addRow(elevationName_, elevation_);
+    form->addRow("Mission", unitMission_);
     form->addRow("Radar", radar_);
     form->addRow("Sonar", sonar_);
     form->addRow("Route", routeRow);
@@ -353,7 +368,7 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
         change("nation", [&](Json& u) { if (text.isEmpty()) u.erase("nationality"); else u["nationality"] = text.toStdString(); });
     });
     connect(unitSide_, qOverload<int>(&QComboBox::activated), this, [this, change](int) {
-        change("side", [&](Json& u) { u["side"] = unitSide_->currentData().toString().toStdString(); });
+        change("side", [&](Json& u) { u["side"] = unitSide_->currentData().toString().toStdString(); u.erase("mission"); });
         refreshUnit();
     });
     connect(platform_, qOverload<int>(&QComboBox::activated), this, [this, change](int) {
@@ -395,10 +410,18 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
             ScenarioDocument::set_elevation(u, domain, domain == PlatformDomain::Subsurface ? -v : v);
         });
     });
-    for (auto [box, key] : {std::pair{radar_, "radar"}, std::pair{sonar_, "sonar"}})
-        connect(box, qOverload<int>(&QComboBox::activated), this, [change, box = box, key = key](int) {
-            change(key, [&](Json& u) { u["emcon"][key] = box->currentData().toString().toStdString(); });
+    for (auto [box, field] : {std::pair{radar_, DoctrineField::Radar}, std::pair{sonar_, DoctrineField::Sonar}})
+        connect(box, qOverload<int>(&QComboBox::activated), this, [this, change, box = box, field = field](int) {
+            change("", [&](Json& u) {
+                if (box->currentIndex() == 0) document_->clear_rule(u, field);
+                else document_->set_rule(u, field, static_cast<uint8_t>(box->currentIndex() - 1)); // In the order of EmconMode.
+            });
+            refreshUnit();
         });
+    connect(unitMission_, qOverload<int>(&QComboBox::activated), this, [this, change](int index) {
+        change("", [&](Json& u) { if (index <= 0) u.erase("mission"); else u["mission"] = unitMission_->currentData().toString().toStdString(); });
+        refreshUnit();
+    });
     connect(addPoint, &QPushButton::clicked, this, [this] {
         const auto* unit = document_->unit(selected_);
         if (unit && unit->contains("route") && (*unit)["route"].size() >= MAX_ROUTE_POINTS) {
@@ -437,10 +460,32 @@ void ScenarioEditor::buildSidesPage(QTabWidget* tabs) {
     briefing_->setMinimumHeight(110);
     briefing_->setTabChangesFocus(true);
     layout->addWidget(briefing_);
-    layout->addWidget(new QLabel("<b>Doctrine</b>: what the computer does with this side", page));
+    layout->addWidget(new QLabel("<b>Missions</b>: what the computer does with this side", page));
+    auto* missionRow = new QHBoxLayout;
+    mission_ = new QComboBox(page);
+    mission_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    mission_->setMinimumContentsLength(16);
+    auto* addMission = new QPushButton("New", page);
+    deleteMission_ = new QPushButton("Delete", page);
+    missionRow->addWidget(mission_, 1);
+    missionRow->addWidget(addMission);
+    missionRow->addWidget(deleteMission_);
+    layout->addLayout(missionRow);
+    auto* missionForm = new QFormLayout;
+    missionName_ = new QLineEdit(page);
+    missionName_->setMaxLength(30);
+    missionNameLabel_ = new QLabel("Name", page);
+    missionUnits_ = new QLabel(page);
+    missionUnits_->setWordWrap(true);
+    missionForm->addRow(missionNameLabel_, missionName_);
+    missionForm->addRow(missionUnits_);
+    layout->addLayout(missionForm);
     strategy_ = new StrategyPanel(page);
     layout->addWidget(strategy_);
-    layout->addWidget(new QLabel("<b>Rules of engagement</b>: when it may fire", page));
+    layout->addWidget(new QLabel("<b>Rules of engagement</b>: when it may fire, and what it transmits", page));
+    ruleScope_ = new QComboBox(page);
+    ruleScope_->addItems({"Whole side", "This mission"});
+    layout->addWidget(ruleScope_);
     rules_ = new RulesPanel(page);
     layout->addWidget(rules_);
     layout->addStretch(1);
@@ -450,23 +495,64 @@ void ScenarioEditor::buildSidesPage(QTabWidget* tabs) {
     scroll->setWidget(page);
     tabs->addTab(scroll, "Sides");
 
-    connect(side_, qOverload<int>(&QComboBox::activated), this, [this](int) { refreshSide(); });
+    connect(side_, qOverload<int>(&QComboBox::activated), this, [this](int) { chosenMission_.clear(); refreshSide(); });
+    connect(ruleScope_, qOverload<int>(&QComboBox::activated), this, [this](int) { refreshSide(); });
+    connect(mission_, qOverload<int>(&QComboBox::activated), this, [this](int) { chosenMission_ = mission_->currentData().toString().toStdString(); refreshSide(); });
+    connect(addMission, &QPushButton::clicked, this, [this] {
+        const std::string id = side_->currentText().toStdString();
+        edit("", [&] {
+            Mission fresh;
+            game_strategy::set_text(fresh.name, "Mission " + std::to_string(document_->missions(id).size() + 1));
+            chosenMission_ = document_->set_mission(id, "", fresh);
+        });
+        refreshSide();
+        missionName_->setFocus();
+        missionName_->selectAll();
+    });
+    connect(deleteMission_, &QPushButton::clicked, this, [this] {
+        const std::string id = side_->currentText().toStdString();
+        edit("", [&] { document_->remove_mission(id, chosenMission_); });
+        chosenMission_.clear();
+        refreshSide();
+        refreshUnit();
+        statusBar()->showMessage("Mission deleted. Undo brings it back.", 4000);
+    });
+    // The name takes effect when it is finished: units refer to it.
+    connect(missionName_, &QLineEdit::editingFinished, this, [this] {
+        const std::string id = side_->currentText().toStdString(), name = missionName_->text().trimmed().toStdString();
+        if (filling_ || chosenMission_.empty() || name == chosenMission_) return;
+        if (name.empty()) { refreshSide(); return; }
+        edit("", [&] {
+            for (auto m : document_->missions(id)) if (chosenMission_ == m.name) { game_strategy::set_text(m.name, name); chosenMission_ = document_->set_mission(id, chosenMission_, m); break; }
+        });
+        refreshSide();
+        refreshUnit();
+    });
     connect(briefing_, &QPlainTextEdit::textChanged, this, [this] {
         const std::string id = side_->currentText().toStdString(), text = briefing_->toPlainText().toStdString();
         edit("briefing" + id, [&] { if (text.empty()) document_->side(id).erase("briefing"); else document_->side(id)["briefing"] = text; });
     });
     connect(strategy_, &StrategyPanel::edited, this, [this] {
         const std::string id = side_->currentText().toStdString();
-        edit("strategy" + id, [&] { document_->set_strategy(id, strategy_->strategy()); });
+        edit("strategy" + id + chosenMission_, [&] { setOrders(id, strategy_->strategy()); });
+        refreshSide();
     });
     connect(strategy_, &StrategyPanel::pickRequested, this, [this](int which) {
         areaPoint_ = which;
         pick(Pick::AreaPoint, "CLICK THE MAP: " + StrategyPanel::pointName(strategy_->strategy().style.shape, which).toLower() + ". Esc to cancel");
     });
-    connect(rules_, &RulesPanel::edited, this, [this](uint32_t set, uint32_t) {
+    connect(rules_, &RulesPanel::edited, this, [this](uint32_t set, uint32_t reset) {
         const std::string id = side_->currentText().toStdString();
         const Doctrine wanted = rules_->values();
         edit("", [&] {
+            if (ruleScope_->currentIndex() == 1) {
+                Strategy orders = strategy_->strategy();
+                for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) if ((set >> i) & 1u) orders.rules.value[i] = wanted.value[i];
+                orders.rules_set = (orders.rules_set | set) & ~reset;
+                game_doctrine::tidy_rules(orders);
+                setOrders(id, orders);
+                return;
+            }
             for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
                 if ((set >> i) & 1u) document_->set_rule(document_->side(id), static_cast<DoctrineField>(i), wanted.value[i]);
         });
@@ -596,6 +682,10 @@ void ScenarioEditor::refreshPicture() {
         try { orders = document_->strategy(id); } catch (const std::exception&) { continue; } // The checks report it.
         if (game_strategy::bounded(orders))
             areas.push_back({orders, side_color(id, false), QString("%1: %2").arg(id, QString::fromUtf8(orders.style.name).toLower())});
+        try {
+            for (const auto& m : document_->missions(id))
+                if (game_strategy::bounded(m.orders)) areas.push_back({m.orders, side_color(id, false), QString("%1: %2").arg(id, QString::fromUtf8(m.name))});
+        } catch (const std::exception&) {}
     }
     plot_->setAreas(std::move(areas));
     const QString title = text_of(document_->root()["scenario"], "title");
@@ -657,19 +747,36 @@ void ScenarioEditor::refreshUnit() {
         choose(loadout_, unit->value("loadout", std::string("default")).c_str());
         elevation_->setMaximum(domain == PlatformDomain::Air ? 20000.0 : 3500.0);
         elevation_->setValue(std::abs(ScenarioDocument::elevation(*unit, domain)));
-        const auto emcon = unit->value("emcon", Json::object());
-        choose(radar_, emcon.value("radar", std::string("passive")).c_str());
-        choose(sonar_, emcon.value("sonar", std::string("passive")).c_str());
+        const bool submarine = domain == PlatformDomain::Subsurface;
+        const QString mission = text_of(*unit, "mission");
+        unitMission_->clear();
+        unitMission_->addItem("None: its side's own doctrine", QString());
+        guarded([&] { for (const auto& m : document_->missions(text_of(*unit, "side").toStdString())) unitMission_->addItem(QString::fromUtf8(m.name), QString::fromUtf8(m.name)); });
+        choose(unitMission_, mission);
+        guarded([&] {
+            Doctrine rules;
+            const uint32_t own = document_->unit_rules(*unit, submarine, rules);
+            for (auto [box, field] : {std::pair{radar_, DoctrineField::Radar}, std::pair{sonar_, DoctrineField::Sonar}}) {
+                box->setItemText(0, QString("Follow: %1").arg(QString::fromStdString(game_doctrine::text(field, rules[field])).toLower()));
+                box->setCurrentIndex(own & doctrine_bit(field) ? rules[field] + 1 : 0);
+                if (own & doctrine_bit(field)) box->setItemText(0, "Follow its mission and side");
+            }
+            unitRules_->setText(own & ~game_doctrine::EMCON_FIELDS ? "Its own in part…" : mission.isEmpty() ? "Same as its side…" : "Same as its mission and side…");
+        });
         const auto at = document_->place(*unit);
         place_->setText(QString("%1 nm %2, %3 nm %4").arg(std::abs(at.x), 0, 'f', 1).arg(at.x < 0 ? "west" : "east")
             .arg(std::abs(at.y), 0, 'f', 1).arg(at.y < 0 ? "south" : "north"));
         const size_t points = unit->contains("route") && (*unit)["route"].is_array() ? (*unit)["route"].size() : 0;
         routeText_->setText(points == 0 ? "None: keeps its course" : QString("%1 point%2").arg(points).arg(points == 1 ? "" : "s"));
         clearRoute_->setEnabled(points > 0);
-        Doctrine unused;
-        unitRules_->setText(document_->read_rules(*unit, unused) ? "Its own in part…" : "Same as its side…");
     }
     filling_ = false;
+}
+
+// Of the mission shown, or of the units without one.
+void ScenarioEditor::setOrders(const std::string& id, const Strategy& orders) {
+    if (chosenMission_.empty()) { document_->set_strategy(id, orders); return; }
+    for (Mission m : document_->missions(id)) if (chosenMission_ == m.name) { m.orders = orders; document_->set_mission(id, chosenMission_, m); return; }
 }
 
 void ScenarioEditor::refreshSide() {
@@ -685,10 +792,35 @@ void ScenarioEditor::refreshSide() {
         choose(regard_[i++], text_of(entry.value("relations", Json::object()), other));
     }
     strategy_->suggest(plot_->viewCenter());
-    strategy_->display(document_->strategy(id));
+    std::vector<Mission> missions;
+    guarded([&] { missions = document_->missions(id); });
+    Strategy orders;
+    guarded([&] { orders = document_->strategy(id); });
+    mission_->clear();
+    mission_->addItem("Units without a mission", QString());
+    bool found = false;
+    for (const auto& m : missions) {
+        mission_->addItem(QString::fromUtf8(m.name), QString::fromUtf8(m.name));
+        if (chosenMission_ != m.name) continue;
+        found = true;
+        orders = m.orders;
+        mission_->setCurrentIndex(mission_->count() - 1);
+    }
+    if (!found) chosenMission_.clear();
+    missionName_->setVisible(found);
+    missionNameLabel_->setVisible(found);
+    missionName_->setText(QString::fromStdString(chosenMission_));
+    deleteMission_->setEnabled(found);
+    QStringList units;
+    for (const auto& u : document_->units())
+        if (text_of(u, "side").toStdString() == id && text_of(u, "mission").toStdString() == chosenMission_) units << text_of(u, "name");
+    missionUnits_->setText("Units: " + (units.isEmpty() ? QString(found ? "none yet. Choose the mission on the Units page." : "none") : units.join(", ")));
+    strategy_->display(orders);
     Doctrine rules;
-    document_->read_rules(entry, rules);
-    rules_->display(rules, 0, false);
+    guarded([&] { document_->read_rules(entry, rules); });
+    ruleScope_->setItemText(1, found ? "Mission: " + QString::fromStdString(chosenMission_) : QString("Units without a mission"));
+    if (ruleScope_->currentIndex() == 1) rules_->displayMission(orders, rules);
+    else rules_->displaySide(rules);
     filling_ = false;
 }
 
@@ -856,7 +988,7 @@ void ScenarioEditor::editUnitRules() {
     if (!unit) return;
     QDialog dialog(this);
     dialog.setWindowTitle("Rules of Engagement — " + text_of(*unit, "name"));
-    dialog.resize(420, 620);
+    dialog.resize(520, 620);
     auto* layout = new QVBoxLayout(&dialog);
     auto* panel = new RulesPanel;
     auto* scroll = new QScrollArea(&dialog);
@@ -870,9 +1002,10 @@ void ScenarioEditor::editUnitRules() {
         guarded([&] {
             auto* now = document_->unit(selected_);
             Doctrine values;
-            document_->read_rules(document_->side(text_of(*now, "side").toStdString()), values);
-            const uint32_t own = document_->read_rules(*now, values);
-            panel->display(values, own, true);
+            const bool submarine = ScenarioDocument::domain(*now, catalog_->platforms) == PlatformDomain::Subsurface;
+            const uint32_t own = document_->unit_rules(*now, submarine, values);
+            const auto above = document_->above(*now);
+            panel->displayUnit(values, own, above.orders, QString::fromStdString(above.mission), submarine);
         });
     };
     refresh();

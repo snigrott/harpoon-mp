@@ -23,7 +23,8 @@ struct FieldInfo {
 };
 
 inline const std::array<FieldInfo, DOCTRINE_FIELDS>& fields() {
-    static const std::vector<const char*> control{"Hold", "Tight", "Free"}, off_on{"Off", "On"};
+    static const std::vector<const char*> control{"Hold", "Tight", "Free"}, off_on{"Off", "On"},
+        emcon{"Active", "Passive", "Intermittent"};
     static const std::array<FieldInfo, DOCTRINE_FIELDS> table{{
         {"weapons_air", "Against aircraft", "Weapon control", 0, 2, 1, control},
         {"weapons_surface", "Against ships", "Weapon control", 0, 2, 1, control},
@@ -45,6 +46,9 @@ inline const std::array<FieldInfo, DOCTRINE_FIELDS>& fields() {
         {"range_air", "Range against aircraft", "Weapon use", 25, 100, 5, {}, "%"},
         {"range_surface", "Range against ships", "Weapon use", 25, 100, 5, {}, "%"},
         {"range_subsurface", "Range against submarines", "Weapon use", 25, 100, 5, {}, "%"},
+        {"radar", "Radar", "EMCON", 0, 2, 1, emcon}, // In the order of EmconMode.
+        {"sonar", "Active sonar", "EMCON", 0, 2, 1, emcon},
+        {"withdraw_below", "Withdraw below", "Withdrawal", 0, 100, 5, {}, "% of hull points"},
     }};
     return table;
 }
@@ -57,13 +61,8 @@ inline bool valid(DoctrineField field, int value) {
 inline std::string text(DoctrineField field, uint8_t value) {
     const auto& f = info(field);
     if (value < f.choices.size()) return f.choices[value];
+    if (field == DoctrineField::WithdrawBelow && value == 0) return "Never";
     return std::to_string(value) + f.suffix;
-}
-
-// Settings a unit has not changed follow its side.
-inline void inherit(Doctrine& unit, uint32_t own_fields, const Doctrine& side) {
-    for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
-        if (!(own_fields & (1u << i))) unit.value[i] = side.value[i];
 }
 
 // The value as a scenario file writes it.
@@ -77,31 +76,80 @@ Json written(DoctrineField field, uint8_t value) {
     return Json(word);
 }
 
+// GR-044. Where a value comes from: the nearest level that sets it. Each setting is
+// looked up on its own.
+enum class Level : uint8_t { Unit, Mission, Side, Submarine };
+inline constexpr uint32_t ALL_FIELDS = (1u << DOCTRINE_FIELDS) - 1;
+inline constexpr uint32_t EMCON_FIELDS = doctrine_bit(DoctrineField::Radar) | doctrine_bit(DoctrineField::Sonar);
+inline Level level_of(DoctrineField field, uint32_t own, const Strategy& mission, bool submarine) {
+    const uint32_t bit = doctrine_bit(field);
+    if (own & bit) return Level::Unit;
+    // A submarine gives itself away by transmitting, so nobody orders that in passing.
+    if (submarine && (bit & EMCON_FIELDS)) return Level::Submarine;
+    return mission.rules_set & bit ? Level::Mission : Level::Side;
+}
+inline uint8_t inherited(DoctrineField field, const Strategy& mission, const Doctrine& side, bool submarine) {
+    const Level level = level_of(field, 0, mission, submarine);
+    return level == Level::Submarine ? static_cast<uint8_t>(EmconMode::Passive) : level == Level::Mission ? mission.rules[field] : side[field];
+}
+inline void inherit(Doctrine& unit, uint32_t own_fields, const Strategy& mission, const Doctrine& side, bool submarine) {
+    for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
+        if (!(own_fields & (1u << i))) unit.value[i] = inherited(static_cast<DoctrineField>(i), mission, side, submarine);
+}
+// What a mission's units have unless they set something themselves.
+inline Doctrine of_mission(const Strategy& mission, const Doctrine& side) {
+    Doctrine d = side;
+    inherit(d, 0, mission, side, false);
+    return d;
+}
+// Settings that do not count are kept at their default, so that equal orders compare equal.
+inline void tidy_rules(Strategy& s) {
+    s.rules_set &= ALL_FIELDS;
+    for (size_t i = 0; i < DOCTRINE_FIELDS; ++i) if (!(s.rules_set & (1u << i))) s.rules.value[i] = Doctrine{}.value[i];
+}
+inline bool valid_rules(const Strategy& s) {
+    for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
+        if ((s.rules_set & (1u << i)) && !valid(static_cast<DoctrineField>(i), s.rules.value[i])) return false;
+    return (s.rules_set & ~ALL_FIELDS) == 0;
+}
+template<class Json>
+Json write(const Doctrine& d, uint32_t fields_set) {
+    Json object = Json::object();
+    for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
+        if (fields_set & (1u << i)) object[fields()[i].key] = written<Json>(static_cast<DoctrineField>(i), d.value[i]);
+    return object;
+}
+
 // Common rules of engagement, so that nobody has to go through every setting.
 // Each sets when weapons may be used; numbers and ranges stay as they are.
-struct Preset { const char* label; const char* summary; uint8_t control, return_fire, self_defense; };
-inline const std::array<Preset, 4>& presets() {
-    static const std::array<Preset, 4> list{{
+struct Preset { const char* label; const char* summary; uint8_t control, return_fire, self_defense; int withdraw_below = -1; /* -1 leaves it. */ };
+inline const std::array<Preset, 5>& presets() {
+    static const std::array<Preset, 5> list{{
         {"Do not fire", "No automatic fire at ships, aircraft or submarines, not even in return. Missiles are still shot down.", 0, 0, 1},
         {"Self-defense only", "Nobody is attacked. Once attacked, everybody fires back at known enemies.", 0, 1, 1},
         {"Known enemies", "Fire at contacts known to be hostile.", 1, 1, 1},
         {"Anyone not cleared", "Fire at everything not known to be friendly or neutral. Civilians nobody has identified are at risk.", 2, 1, 2},
+        {"CMO standard", "Command: Modern Operations' usual start: fire at contacts known to be hostile, and never withdraw because of damage.", 1, 1, 1, 0},
     }};
     return list;
 }
-inline constexpr std::array<DoctrineField, 5> PRESET_FIELDS{DoctrineField::WeaponsAir, DoctrineField::WeaponsSurface,
-    DoctrineField::WeaponsSubsurface, DoctrineField::ReturnFire, DoctrineField::SelfDefense};
+inline uint32_t fields_of(const Preset& preset) {
+    return doctrine_bit(DoctrineField::WeaponsAir) | doctrine_bit(DoctrineField::WeaponsSurface) | doctrine_bit(DoctrineField::WeaponsSubsurface) |
+        doctrine_bit(DoctrineField::ReturnFire) | doctrine_bit(DoctrineField::SelfDefense) |
+        (preset.withdraw_below >= 0 ? doctrine_bit(DoctrineField::WithdrawBelow) : 0u);
+}
 inline void apply(Doctrine& d, const Preset& preset) {
     d.set_weapon_control(static_cast<WeaponControlStatus>(preset.control));
     d[DoctrineField::ReturnFire] = preset.return_fire;
     d[DoctrineField::SelfDefense] = preset.self_defense;
+    if (preset.withdraw_below >= 0) d[DoctrineField::WithdrawBelow] = static_cast<uint8_t>(preset.withdraw_below);
 }
 // Which preset these settings match, or -1.
 inline int preset_of(const Doctrine& d) {
-    for (size_t i = 0; i < presets().size(); ++i) {
+    for (size_t i = presets().size(); i-- > 0;) { // The last is the most particular.
         Doctrine same = d;
         apply(same, presets()[i]);
-        if (std::equal(std::begin(same.value), std::end(same.value), std::begin(d.value))) return static_cast<int>(i);
+        if (same == d) return static_cast<int>(i);
     }
     return -1;
 }

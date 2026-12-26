@@ -90,8 +90,9 @@ Units start with the default loadout from their database record. A unit may stat
 ([GR-019](../rules/GR-019-starting-loadouts.md)).
 
 `sides` lists what belongs to a whole side: `briefing`, `doctrine`
-([GR-038](../rules/GR-038-doctrine-and-scenario-tools.md)), `rules_of_engagement` and
-`relations` ([GR-029](../rules/GR-029-doctrine.md)). A unit may have its own
+([GR-038](../rules/GR-038-doctrine-and-scenario-tools.md)), `missions`
+([GR-044](../rules/GR-044-missions-and-inheritance.md)), `rules_of_engagement` and
+`relations` ([GR-029](../rules/GR-029-doctrine.md)). A unit may have a `mission`, its own
 `rules_of_engagement`, and a `route` of up to 8 points with `x_nm` and `y_nm`.
 
 The scenario editor (**Game > Scenario Editor**) writes all of these. Scenarios may be in
@@ -106,7 +107,8 @@ Original catalog/source fields remain unchanged pending the full catalog migrati
 
 ### Individual sensor EMCON
 
-The platform-level mode is the default for all fitted sensors of that family. Physical sensors may override it by catalogue sensor ID:
+These are the modes a unit starts with; its mission and side may change them later
+([GR-044](../rules/GR-044-missions-and-inheritance.md)). The platform-level mode is the default for all fitted sensors of that family. Physical sensors may override it by catalogue sensor ID:
 
 ```json
 {

@@ -344,7 +344,9 @@ struct Entity {
 
     // Doctrines (Defensive + Offensive WRA)
     Doctrine doctrine{};       // In effect now (GR-029).
-    uint32_t doctrine_own = 0; // Settings made for this unit; the rest follow its side.
+    uint32_t doctrine_own = 0; // Settings made for this unit; the rest follow its mission, then its side.
+    uint8_t mission = 0;       // GR-044. 0: the side's own doctrine.
+    EmconMode radar_followed = EmconMode::Passive, sonar_followed = EmconMode::Passive; // Last taken from the above.
     double attacked_sec = -1.0; // Last sign of an attack on this unit.
     double return_fire_sec = -1.0; // The same, torpedoes included.
     double struck_sec = -1.0;
@@ -774,6 +776,7 @@ public:
     uint32_t damage_rolls = 0;
     std::map<Side, Doctrine> side_doctrine; // GR-029.
     std::map<Side, Strategy> side_strategy; // GR-038.
+    std::map<Side, std::vector<Mission>> missions; // GR-044.
     game_strategy::Catalog doctrines; // Those a scenario may name.
     std::string scenario_title, scenario_description;
     std::map<Side, std::string> briefings;
@@ -994,13 +997,111 @@ public:
         return true;
     }
 
-    // GR-038: what the side is to do from now on.
+    Mission* find_mission(Side side, uint8_t id) {
+        for (auto& mission : missions[side]) if (mission.id == id) return &mission;
+        return nullptr;
+    }
+    // GR-044: the orders a unit carries out.
+    Strategy& orders_for(Side side, uint8_t mission) {
+        Mission* own = find_mission(side, mission);
+        return own ? own->orders : side_strategy[side];
+    }
+
+    // GR-038, GR-044: what the side, or one of its missions, is to do from now on;
+    // or an end to a mission; or who carries it out.
     bool order_strategy(Side side, const StrategyPacket& order) {
-        if (order.protocol_version != NETWORK_PROTOCOL_VERSION || !game_strategy::problem(order.strategy).empty()) return false;
-        if (side_strategy[side] == order.strategy) return true;
-        side_strategy[side] = order.strategy;
-        log_event("DOCTRINE: [%s] %s", side_str(side), order.strategy.style.name);
+        if (order.protocol_version != NETWORK_PROTOCOL_VERSION) return false;
+        auto& list = missions[side];
+        if (order.order == MissionOrder::Assign) {
+            Entity* unit = find_by_id(order.unit);
+            Mission* mission = find_mission(side, order.mission);
+            if (!unit || !unit->alive || unit->is_missile || unit->side != side || (order.mission && !mission)) return false;
+            if (unit->mission == order.mission) return true;
+            unit->mission = order.mission;
+            side_weapon_event(side, std::string("MISSION: ") + unit->name + (mission ? std::string(" joins ") + mission->name : std::string(" has no mission")));
+            follow_orders(side);
+            return true;
+        }
+        if (order.order == MissionOrder::Delete) {
+            Mission* mission = find_mission(side, order.mission);
+            if (!mission) return false;
+            side_weapon_event(side, std::string("MISSION: ") + mission->name + " is ended");
+            for (auto& e : entities) if (e.side == side && e.mission == order.mission) e.mission = 0;
+            std::erase_if(list, [&](const Mission& m) { return m.id == order.mission; });
+            follow_orders(side);
+            return true;
+        }
+        if (order.order != MissionOrder::Set || !game_strategy::problem(order.strategy).empty()) return false;
+        Strategy orders = order.strategy;
+        game_doctrine::tidy_rules(orders);
+        if (order.mission == 0) {
+            if (side_strategy[side] == orders) return true;
+            side_strategy[side] = orders;
+            log_event("DOCTRINE: [%s] %s", side_str(side), orders.style.name);
+            follow_orders(side);
+            return true;
+        }
+        if (std::memchr(order.name, '\0', sizeof(order.name)) == nullptr || !order.name[0]) return false;
+        Mission* mission = find_mission(side, order.mission);
+        if (order.mission == NEW_MISSION) {
+            if (list.size() >= MAX_MISSIONS) return false;
+            Mission fresh;
+            for (fresh.id = 1; find_mission(side, fresh.id);) ++fresh.id;
+            list.push_back(fresh);
+            mission = &list.back();
+        }
+        if (!mission) return false;
+        // Scenario files and players tell missions apart by name.
+        game_strategy::set_text(mission->name, order.name);
+        for (int n = 2; std::any_of(list.begin(), list.end(), [&](const Mission& m) { return &m != mission && std::string(mission->name) == m.name; }); ++n)
+            game_strategy::number_name(mission->name, order.name, n);
+        mission->orders = orders;
+        side_weapon_event(side, std::string("MISSION: ") + mission->name + ": " + orders.style.name);
+        follow_orders(side);
         return true;
+    }
+
+    // GR-044: brings every unit of a side up to date with its mission and its side.
+    void follow_orders(Side side) {
+        for (auto& e : entities) if (e.side == side && !e.is_missile) follow_orders(e);
+    }
+    void follow_orders(Entity& e) {
+        game_doctrine::inherit(e.doctrine, e.doctrine_own, orders_for(e.side, e.mission), side_doctrine[e.side], e.is_submarine);
+        // Only a change is acted on, so that a radar switched on under attack stays on.
+        const auto radar = static_cast<EmconMode>(e.doctrine[DoctrineField::Radar]), sonar = static_cast<EmconMode>(e.doctrine[DoctrineField::Sonar]);
+        if (radar != e.radar_followed) set_radar_emcon(e, radar, false);
+        if (sonar != e.sonar_followed) set_sonar_emcon(e, sonar, false);
+        e.radar_followed = radar; e.sonar_followed = sonar;
+    }
+
+    // An order to the whole unit also covers sensors that were set one by one; a
+    // change further up leaves those alone.
+    void set_radar_emcon(Entity& ship, EmconMode mode, bool every_one) {
+        const bool changed = mode != ship.emcon_mode;
+        ship.emcon_mode = mode;
+        if (changed && mode == EmconMode::Intermittent) ship.emcon_elapsed_sec = 0.0;
+        for (auto& radar : ship.radars) {
+            if (radar.mode_overridden && !every_one) continue;
+            radar.mode_overridden = false;
+            radar.operating_mode = mode;
+            radar.active_emitting = !ship.radar_damaged &&
+                (mode == EmconMode::Active ||
+                 (mode == EmconMode::Intermittent && ship.emcon_duration_sec >= ship.emcon_period_sec));
+        }
+        if (mode != EmconMode::Intermittent) ship.radar_active = mode == EmconMode::Active && !ship.radar_damaged;
+        else if (changed) ship.radar_active = false;
+        if (ship.radar_damaged) ship.radar_active = false;
+    }
+    // Passive-only arrays remain passive receivers and are never rewritten.
+    void set_sonar_emcon(Entity& ship, EmconMode mode, bool every_one) {
+        for (auto& sonar : ship.sonars) {
+            if (!sonar.active_capable || (sonar.mode_overridden && !every_one)) continue;
+            sonar.mode_overridden = false;
+            if (sonar.operating_mode != mode) sonar.emcon_elapsed_sec = 0.0;
+            sonar.operating_mode = mode;
+            sonar.active_emitting = mode == EmconMode::Active ||
+                (mode == EmconMode::Intermittent && sonar.emcon_period_sec > 0.0 && sonar.emcon_duration_sec >= sonar.emcon_period_sec);
+        }
     }
 
     // Steers for the next point. A ship needs room to turn, so it counts as there
@@ -1642,7 +1743,7 @@ public:
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         event_log.clear(); last_event_line.clear();
         blue_client_event_line.clear(); red_client_event_line.clear(); neutral_client_event_line.clear();
-        damage_rolls = 0; side_doctrine.clear(); side_strategy.clear(); relations.clear(); briefings.clear(); scenario_title.clear(); scenario_description.clear(); attackers.clear(); client_event_history.clear(); next_client_event_sequence.clear(); issued_contact_handles.clear();
+        damage_rolls = 0; side_doctrine.clear(); side_strategy.clear(); missions.clear(); relations.clear(); briefings.clear(); scenario_title.clear(); scenario_description.clear(); attackers.clear(); client_event_history.clear(); next_client_event_sequence.clear(); issued_contact_handles.clear();
         game_radar_visibility_scale = 1.0;
         game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
         game_surface_horizon_scale_nm = 0.0;
@@ -1662,7 +1763,8 @@ public:
             if (root.contains("sides") && root.at("sides").is_array())
                 for (const auto& entry : root.at("sides")) {
                     if (!entry.is_object() || !(entry.contains("doctrine") || entry.contains("rules_of_engagement") ||
-                                                entry.contains("relations") || entry.contains("briefing") || entry.contains("satellite_links"))) continue;
+                                                entry.contains("relations") || entry.contains("briefing") || entry.contains("missions") ||
+                                                entry.contains("satellite_links"))) continue;
                     const auto side_named = [](const std::string& id) {
                         if (id != "BLUE" && id != "RED" && id != "NEUTRAL") throw std::runtime_error("unknown side '" + id + "'");
                         return id == "BLUE" ? Side::Blue : id == "RED" ? Side::Red : Side::Neutral;
@@ -1681,6 +1783,7 @@ public:
                         game_doctrine::read(doctrine, side_doctrine[side]);
                     }
                     if (entry.contains("rules_of_engagement")) game_doctrine::read(entry.at("rules_of_engagement"), side_doctrine[side]);
+                    if (entry.contains("missions")) missions[side] = game_strategy::read_missions(entry.at("missions"), doctrines);
                     if (!entry.contains("relations")) continue;
                     for (const auto& [other, view] : entry.at("relations").items()) {
                         const std::string word = view.is_string() ? view.get<std::string>() : std::string{};
@@ -2546,6 +2649,7 @@ public:
                         matched_sonar_overrides.insert(sensor_key);
                     const EmconMode sonar_operating_mode = parse_sonar_mode(selected_mode);
                     sonar.operating_mode = sonar_operating_mode;
+                    sonar.mode_overridden = sonar_overrides.contains(sensor_key);
                     sonar.emcon_period_sec = sonar_period;
                     sonar.emcon_duration_sec = sonar_on;
                     sonar.emcon_elapsed_sec = 0.0;
@@ -2607,7 +2711,24 @@ public:
                         ent.route.emplace_back(x, y);
                     }
                 }
-                game_doctrine::inherit(ent.doctrine, ent.doctrine_own, side_doctrine[ent.side]);
+                if (unit.contains("mission")) {
+                    const std::string wanted = unit.at("mission").is_string() ? unit.at("mission").get<std::string>() : std::string{};
+                    for (const auto& mission : missions[ent.side]) if (wanted == mission.name) ent.mission = mission.id;
+                    if (!ent.mission) throw std::runtime_error("unknown mission '" + wanted + "' for unit " + name);
+                }
+                // "emcon" says how the unit starts. Where that is what it is told anyway,
+                // it goes on following its mission and side; otherwise it is its own.
+                ent.radar_followed = ent.emcon_mode;
+                ent.sonar_followed = parse_sonar_mode(sonar_mode);
+                for (const auto& [field, given, mode] : {std::tuple{DoctrineField::Radar, emcon.contains("radar"), ent.radar_followed},
+                                                         std::tuple{DoctrineField::Sonar, emcon.contains("sonar"), ent.sonar_followed}}) {
+                    const auto value = static_cast<uint8_t>(mode);
+                    if (!given || (ent.doctrine_own & doctrine_bit(field)) ||
+                        value == game_doctrine::inherited(field, orders_for(ent.side, ent.mission), side_doctrine[ent.side], ent.is_submarine)) continue;
+                    ent.doctrine[field] = value;
+                    ent.doctrine_own |= doctrine_bit(field);
+                }
+                follow_orders(ent);
                 if (ship.contains("control_link")) {
                     const auto& link = ship.at("control_link");
                     ent.unmanned.fitted = true;
@@ -4169,14 +4290,19 @@ private:
 
     // GR-029: change only the named settings, for a unit or its whole side.
     void apply_doctrine_order(Side side, const CommandPacket& cmd) {
-        const bool whole_side = cmd.doctrine_scope == DoctrineScope::Side;
-        Entity* unit = whole_side ? nullptr : find_by_id(cmd.controlled_id);
-        if (!whole_side && (!unit || !unit->alive || unit->is_missile || unit->side != side)) return;
+        const bool one_unit = cmd.doctrine_scope == DoctrineScope::Unit, of_mission = cmd.doctrine_scope == DoctrineScope::Mission;
+        Entity* unit = one_unit ? find_by_id(cmd.controlled_id) : nullptr;
+        if (one_unit && (!unit || !unit->alive || unit->is_missile || unit->side != side)) return;
         for (size_t i = 0; i < DOCTRINE_FIELDS; ++i)
             if ((cmd.doctrine_set & (1u << i)) && !game_doctrine::valid(static_cast<DoctrineField>(i), cmd.doctrine.value[i])) return;
-        Doctrine& settings = whole_side ? side_doctrine[side] : unit->doctrine;
+        Mission* mission = of_mission ? find_mission(side, static_cast<uint8_t>(std::min(cmd.controlled_id, 255u))) : nullptr;
+        if (of_mission && cmd.controlled_id && !mission) return;
+        Strategy* orders = of_mission ? &orders_for(side, mission ? mission->id : 0) : nullptr;
+        Doctrine& settings = orders ? orders->rules : unit ? unit->doctrine : side_doctrine[side];
+        uint32_t* own = orders ? &orders->rules_set : unit ? &unit->doctrine_own : nullptr;
+        const std::string whom = mission ? std::string("mission ") + mission->name : orders ? "units without a mission" : unit ? unit->name : "all units";
         const auto tell = [&](DoctrineField field, const std::string& value) {
-            const std::string line = std::string("DOCTRINE: ") + (whole_side ? "all units" : unit->name) + ": " +
+            const std::string line = "DOCTRINE: " + whom + ": " +
                 game_doctrine::info(field).label + ": " + value;
             side_weapon_event(side, line);
             log_event("[%s] %s", side_str(side), line.c_str());
@@ -4186,15 +4312,19 @@ private:
             const uint32_t bit = doctrine_bit(field);
             if (cmd.doctrine_set & bit) {
                 settings.value[i] = cmd.doctrine.value[i];
-                if (unit) unit->doctrine_own |= bit;
+                if (own) *own |= bit;
                 tell(field, game_doctrine::text(field, settings.value[i]));
-            } else if (unit && (cmd.doctrine_reset & bit) && (unit->doctrine_own & bit)) {
-                unit->doctrine_own &= ~bit;
-                tell(field, "as side");
+            } else if (own && (cmd.doctrine_reset & bit) && (*own & bit)) {
+                *own &= ~bit;
+                const bool by_mission = unit && (orders_for(side, unit->mission).rules_set & bit);
+                tell(field, by_mission ? "as its mission" : "as its side");
             }
         }
-        for (auto& e : entities)
-            if (e.side == side && !e.is_missile) game_doctrine::inherit(e.doctrine, e.doctrine_own, side_doctrine[side]);
+        if (orders) game_doctrine::tidy_rules(*orders);
+        // A unit told so itself may have been switched by hand since.
+        if (unit && (cmd.doctrine_set & doctrine_bit(DoctrineField::Radar))) set_radar_emcon(*unit, static_cast<EmconMode>(unit->doctrine[DoctrineField::Radar]), true);
+        if (unit && (cmd.doctrine_set & doctrine_bit(DoctrineField::Sonar))) set_sonar_emcon(*unit, static_cast<EmconMode>(unit->doctrine[DoctrineField::Sonar]), true);
+        follow_orders(side);
     }
 
     Entity* apply_order_state(Side side, const CommandPacket& cmd) {
@@ -4210,7 +4340,7 @@ private:
             cmd.fire_missile > 1 || cmd.weapon_slot >= MAX_TRACK_WEAPONS ||
             cmd.deploy_chaff > 1 || cmd.fire_gun > 1 || cmd.set_contact_affiliation > 1 ||
             static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
-            static_cast<unsigned>(cmd.doctrine_scope) > 2 ||
+            static_cast<unsigned>(cmd.doctrine_scope) > 3 ||
             cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ram > 1 ||
             static_cast<unsigned>(cmd.torpedo_speed) > 2 || static_cast<unsigned>(cmd.link_jammer_order) > 2 ||
             static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
@@ -4250,7 +4380,9 @@ private:
                     // cycle; a new override continues the platform's cycle (GR-008).
                     const EmconMode previous = sensor.mode_overridden ? sensor.operating_mode : ship->emcon_mode;
                     if (!sensor.mode_overridden) sensor.emcon_elapsed_sec = ship->emcon_elapsed_sec;
-                    sensor.mode_overridden = true; sensor.operating_mode = cmd.sensor_emcon;
+                    // Back at what the whole unit does, it follows the unit again.
+                    sensor.mode_overridden = cmd.sensor_emcon != ship->emcon_mode || cmd.sensor_emcon == EmconMode::Intermittent;
+                    sensor.operating_mode = cmd.sensor_emcon;
                     if (previous == cmd.sensor_emcon) { found = true; break; }
                     sensor.emcon_elapsed_sec = 0.0;
                     sensor.active_emitting = cmd.sensor_emcon == EmconMode::Active || (cmd.sensor_emcon == EmconMode::Intermittent && sensor.emcon_duration_sec == sensor.emcon_period_sec);
@@ -4258,6 +4390,7 @@ private:
                 }
             } else if (cmd.sensor_family == SensorFamily::Sonar) {
                 for (auto& sensor : ship->sonars) if (sensor.sensor_id == cmd.sensor_id) {
+                    sensor.mode_overridden = cmd.sensor_emcon != ship->sonar_followed;
                     if (sensor.operating_mode == cmd.sensor_emcon) { found = true; break; }
                     sensor.operating_mode = cmd.sensor_emcon; sensor.emcon_elapsed_sec = 0.0;
                     sensor.active_emitting = sensor.active_capable && cmd.sensor_emcon == EmconMode::Active; found = true; break;
@@ -4269,45 +4402,16 @@ private:
 
         if (cmd.emcon_order != EmconModeOrder::Preserve) {
             const auto mode = static_cast<EmconMode>(static_cast<uint8_t>(cmd.emcon_order) - 1);
-            const bool modeChanged = mode != ship->emcon_mode;
-            ship->emcon_mode = mode;
-            if (modeChanged && mode == EmconMode::Intermittent)
-                ship->emcon_elapsed_sec = 0.0;
-
-            // A ship-level selection clears every radar's individual mode
-            // override. Scan intervals and EMCON timing parameters are kept.
-            for (auto& radar : ship->radars) {
-                radar.mode_overridden = false;
-                radar.operating_mode = mode;
-                radar.active_emitting = !ship->radar_damaged &&
-                    (mode == EmconMode::Active ||
-                     (mode == EmconMode::Intermittent &&
-                      ship->emcon_duration_sec >= ship->emcon_period_sec));
+            // The unit's own from now on, until it is told to follow its mission again.
+            for (const auto field : {DoctrineField::Radar, DoctrineField::Sonar}) {
+                ship->doctrine[field] = static_cast<uint8_t>(mode);
+                ship->doctrine_own |= doctrine_bit(field);
             }
-
-            // Active-capable sonars follow ship EMCON. Passive-only arrays
-            // remain passive receivers and are never rewritten.
-            for (auto& sonar : ship->sonars) {
-                if (!sonar.active_capable) continue;
-                if (sonar.operating_mode != mode) sonar.emcon_elapsed_sec = 0.0;
-                sonar.operating_mode = mode;
-                sonar.active_emitting = mode == EmconMode::Active ||
-                    (mode == EmconMode::Intermittent &&
-                     sonar.emcon_period_sec > 0.0 &&
-                     sonar.emcon_duration_sec >= sonar.emcon_period_sec);
-            }
-
-            if (mode != EmconMode::Intermittent)
-                ship->radar_active = mode == EmconMode::Active && !ship->radar_damaged;
-            else if (modeChanged)
-                ship->radar_active = false;
-
-            if (ship->radar_damaged) {
-                ship->radar_active = false;
-                if (mode != EmconMode::Passive)
-                    log_event("SYSTEMS: [%s] %s search radar inoperable due to battle damage!",
-                              side_str(side), ship->name);
-            }
+            set_radar_emcon(*ship, mode, true);
+            set_sonar_emcon(*ship, mode, true);
+            ship->radar_followed = ship->sonar_followed = mode;
+            if (ship->radar_damaged && mode != EmconMode::Passive)
+                log_event("SYSTEMS: [%s] %s search radar inoperable due to battle damage!", side_str(side), ship->name);
             log_event("EMCON: [%s] %s ship EMCON set to %s; sensor overrides cleared",
                       side_str(side), ship->name, emcon_mode_name(mode));
         }
@@ -4977,6 +5081,7 @@ private:
             snap.side_doctrine = rules->second;
         if (const auto orders = side_strategy.find(viewer_side); !debug_truth && orders != side_strategy.end())
             snap.side_strategy = orders->second;
+        if (const auto list = missions.find(viewer_side); !debug_truth && list != missions.end()) snap.missions = list->second;
 
         const std::string& client_event =
             viewer_side == Side::Blue ? blue_client_event_line :
@@ -5348,6 +5453,7 @@ private:
                 }
                 t.doctrine = friendly ? e.doctrine : Doctrine{};
                 t.doctrine_own = friendly ? e.doctrine_own : 0;
+                t.mission = friendly && !debug_truth ? e.mission : 0;
                 const std::string display_name = friendly || t.platform_identified
                     ? std::string(e.name)
                     : contact_designators.format(
