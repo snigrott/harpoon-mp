@@ -160,6 +160,10 @@ struct Entity {
     bool astern = false; // speed_kts is never negative.
     std::vector<std::pair<double, double>> route; // GR-034: points still ahead.
     uint8_t routes_finished = 0;
+    uint32_t ramming_id = 0; // GR-038: always steered by the side's own contact, never by the truth.
+    uint32_t joined_id = 0;  // Stuck fast to this vessel after a bow collision.
+    bool joined_as_striker = false;
+    double backing_sec = 0.0;
     HelmMode helm = HelmMode::Standard;
     int rudder = 0;
     bool merchant_hull = false, controllable_pitch = false;
@@ -777,6 +781,7 @@ public:
     }
 
     double speed_limit_kts(const Entity& e) const {
+        if (e.joined_id) return 0.0;
         if (!e.handles_as_ship()) return e.max_speed_kts;
         double limit = e.max_speed_kts;
         if (e.is_submarine && !e.submerged() && e.surfaced_max_speed_kts > 0.0) limit = std::min(limit, e.surfaced_max_speed_kts);
@@ -797,8 +802,9 @@ public:
         for (size_t i = 0; i < afloat.size(); ++i)
             for (size_t k = i + 1; k < afloat.size(); ++k) {
                 Entity& a = *afloat[i]; Entity& b = *afloat[k];
+                Entity* rammer = a.ramming_id == b.id ? &a : b.ramming_id == a.id ? &b : nullptr;
                 if (a.is_submarine && b.is_submarine && a.submerged() != b.submerged()) continue;
-                if (a.is_submarine && b.is_submarine && a.submerged()) continue; // Only by ramming on purpose.
+                if (a.is_submarine && b.is_submarine && a.submerged() && !rammer) continue; // Only by ramming on purpose.
                 const double range = distance(a, b), danger = crash::distance_nm(a.hull().size, b.hull().size);
                 const auto pair = std::minmax(a.id, b.id);
                 const bool already = passing_close.contains(pair);
@@ -811,7 +817,16 @@ public:
                 };
                 const auto one = vessel(a, b), two = vessel(b, a);
                 const double visibility = sighting.visibility(sighting.is_night(sim_time, map_center_lat, map_center_lon), game_sensor_environment.rain, sim_time);
-                if (damage_die(a, 10) + damage_die(b, 10) + crash::modifiers(one, two, visibility) < crash::COLLISION_TOTAL) {
+                const int modifiers = !rammer ? crash::modifiers(one, two, visibility)
+                    : rammer == &a ? crash::ram_modifiers(one, two, b.submerged()) : crash::ram_modifiers(two, one, a.submerged());
+                const int throw_total = damage_die(a, 10) + damage_die(b, 10) + modifiers;
+                if (rammer) {
+                    // Whoever sees it coming knows it was no accident.
+                    Entity& target = rammer == &a ? b : a;
+                    auto& seen = target.side == Side::Blue ? blue_contacts : target.side == Side::Red ? red_contacts : neutral_contacts;
+                    if (const auto it = seen.find(rammer->id); it != seen.end()) it->second.automatic.attacked_us = true;
+                }
+                if (throw_total < crash::COLLISION_TOTAL) {
                     tell_damage(a, "HELM", "near collision");
                     if (b.side != a.side) tell_damage(b, "HELM", "near collision");
                     continue;
@@ -827,12 +842,78 @@ public:
                     update_speed_limit(e);
                     apply_hull_damage(e, damage, "Collision", {game_critical_hits::Cause::Collision});
                 };
+                a.ramming_id = b.ramming_id = 0;
                 suffer(a, result.damage_a, result.speed_a, result.bow_a, result.locked);
                 suffer(b, result.damage_b, result.speed_b, result.bow_b, result.locked);
+                if (!result.locked) continue;
+                Entity& striker = result.bow_a ? a : b;
+                Entity& struck = result.bow_a ? b : a;
+                if (!striker.alive || !struck.alive) {
+                    // Cut in two: the striker carries on, a quarter slower.
+                    if (striker.alive && striker.helm == HelmMode::CrashStop) striker.helm = HelmMode::Standard;
+                    striker.speed_kts *= 0.75;
+                    continue;
+                }
+                striker.joined_id = struck.id; struck.joined_id = striker.id;
+                striker.joined_as_striker = true; struck.joined_as_striker = false;
+                striker.backing_sec = 0.0;
+                tell_damage(striker, "HELM", "stuck in the other vessel; order astern to pull clear");
+                if (struck.side != striker.side) tell_damage(struck, "HELM", "held fast by the other vessel");
             }
         passing_close = std::move(close);
     }
     std::set<std::pair<uint32_t, uint32_t>> passing_close;
+
+    // GR-038: steers to meet the target where the side's contact says it will be.
+    void follow_ram(Entity& e) {
+        if (!e.ramming_id) return;
+        const SideContact* contact = contact_for(e.side, e.ramming_id);
+        const char* why = e.damage.bridge_out ? "the bridge is out of action" :
+            !contact || !is_positional(contact->kind) ? "the contact is lost" : nullptr;
+        if (why) {
+            e.ramming_id = 0;
+            tell_damage(e, "HELM", std::string("ram broken off: ") + why);
+            return;
+        }
+        double x = contact->estimated_x_nm - e.x_nm, y = contact->estimated_y_nm - e.y_nm;
+        const double course = contact->estimated_heading_deg, speed = contact->motion_known ? contact->estimated_speed_kts : 0.0;
+        const double seconds = game_missile_guidance::intercept_seconds(x, y, course, speed, e.speed_kts);
+        if (seconds > 0.0) {
+            x += std::sin(course * game_esm::rad) * speed * seconds / 3600.0;
+            y += std::cos(course * game_esm::rad) * speed * seconds / 3600.0;
+        }
+        e.ordered_heading_deg = std::fmod(std::atan2(x, y) / game_esm::rad + 360.0, 360.0);
+    }
+
+    // Joined ships part when one sinks or the striker has backed down for a turn.
+    void hold_joined(Entity& e, double dt_sec) {
+        if (!e.joined_id) return;
+        Entity* other = find_by_id(e.joined_id);
+        if (other && other->alive) {
+            // Submarines have no astern order, so any speed will do for them.
+            const double ordered = e.ordered_speed_kts.value_or(0.0);
+            const bool backing = e.joined_as_striker && !e.damage.power_out && (e.is_submarine ? ordered > 0.0 : ordered < 0.0);
+            e.backing_sec = backing ? e.backing_sec + dt_sec : 0.0;
+            if (e.backing_sec < game_collision::BREAK_FREE_SEC) return;
+            other->joined_id = 0;
+            tell_damage(*other, "HELM", "clear of the other vessel");
+        }
+        e.joined_id = 0;
+        tell_damage(e, "HELM", "clear of the other vessel");
+    }
+
+    void order_ram(Entity& ship, uint64_t handle) {
+        const SideContact* contact = contact_for_handle(ship.side, handle);
+        const Entity* target = resolve_contact_target(ship.side, handle);
+        const char* why = !target ? "no such contact" : !ship.handles_as_ship() ? "this unit cannot ram" :
+            ship.damage.bridge_out ? "the bridge is out of action" : ship.joined_id ? "it is stuck in another vessel" :
+            !is_positional(contact->kind) ? "the contact has no position" :
+            target->vertical.domain == OperatingDomain::Air ? "the contact is an aircraft" : nullptr;
+        if (why) { tell_damage(ship, "HELM", std::string("cannot ram: ") + why); return; }
+        ship.ramming_id = target->id;
+        ship.route.clear();
+        tell_damage(ship, "HELM", "steering to ram");
+    }
 
     // GR-034: true when the route was accepted.
     bool order_route(Side side, const RoutePacket& order) {
@@ -851,6 +932,7 @@ public:
             return false;
         }
         if (!order.append) unit->route.clear();
+        unit->ramming_id = 0;
         for (size_t i = 0; i < order.count; ++i) unit->route.emplace_back(order.x_nm[i], order.y_nm[i]);
         return true;
     }
@@ -3616,7 +3698,7 @@ private:
             cmd.deploy_chaff > 1 || cmd.fire_gun > 1 || cmd.set_contact_affiliation > 1 ||
             static_cast<unsigned>(cmd.contact_affiliation) > 3 ||
             static_cast<unsigned>(cmd.doctrine_scope) > 2 ||
-            cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 ||
+            cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ram > 1 ||
             static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
             (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
         if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
@@ -3712,7 +3794,7 @@ private:
 
         // On a route the course changes by itself; an older one must not bring it back.
         CommandPacket steering = cmd;
-        if (!ship->route.empty() && !cmd.new_course)
+        if ((!ship->route.empty() || ship->ramming_id) && !cmd.new_course)
             steering.target_heading_deg = static_cast<float>(ship->ordered_heading_deg.value_or(ship->heading_deg));
         const CommandPacket& orders = steering;
         if (ship->damage.bridge_out &&
@@ -3722,7 +3804,8 @@ private:
             log_event("HELM REJECTED: [%s] %s bridge is out of action", side_str(side), ship->name);
             return ship;
         }
-        if (cmd.new_course) ship->route.clear();
+        if (cmd.new_course) { ship->route.clear(); ship->ramming_id = 0; }
+        if (cmd.helm == HelmMode::CrashStop) ship->ramming_id = 0;
         if (ship->handles_as_ship()) {
             apply_helm_order(*ship, orders);
         } else {
@@ -3732,6 +3815,7 @@ private:
             ship->speed_kts = std::fmin(std::fmax(0.0, cmd.target_speed_kts), ship->max_speed_kts);
         }
         apply_vertical_order(*ship, cmd);
+        if (cmd.ram) order_ram(*ship, cmd.target_contact_handle);
 
         return ship;
     }
@@ -4102,6 +4186,8 @@ public:
             // Transitional boundary: ordinary platform movement executes in SI
             // while the existing flat-map state and packet fields remain legacy.
             follow_route(e, dt_sec);
+            follow_ram(e);
+            hold_joined(e, dt_sec);
             if (e.handles_as_ship()) handle_ship(e, dt_sec);
             const double made_good = e.speed_kts * (e.steers_evasively() ? game_ship_handling::EVASIVE_ADVANCE : 1.0);
             const auto next = units::advance_planar(
@@ -4509,6 +4595,9 @@ private:
                     t.astern = e.astern ? 1 : 0;
                     t.helm = e.helm;
                     t.routes_finished = e.routes_finished;
+                    if (const SideContact* prey = e.ramming_id ? contact_for(e.side, e.ramming_id) : nullptr)
+                        t.ram_target = debug_truth ? e.ramming_id : prey->public_handle;
+                    t.joined = !e.joined_id ? 0 : e.joined_as_striker ? 2 : 1;
                     for (const auto& [x, y] : e.route) {
                         if (t.route_count == MAX_ROUTE_POINTS) break;
                         t.route_x_nm[t.route_count] = static_cast<float>(x);

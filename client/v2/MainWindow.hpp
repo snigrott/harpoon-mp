@@ -99,6 +99,7 @@ private:
     void clearRoute();
     void emergencyBlow();
     void crashDive();
+    void ramContact(uint64_t handle);
     void requestTimeRate(int rate);
     void stepTimeRate(int direction);
     bool sendPacket(const void* data, size_t size, const char* failure);
@@ -184,6 +185,7 @@ private:
     bool pendingCourse_{false};
     bool pendingBlow_{false};
     bool pendingCrashDive_{false};
+    bool pendingRam_{false};
     QActionGroup* timeRates_{nullptr};
     void configureElevation(const TrackState& own);
     void refreshElevation(const TrackState* own);

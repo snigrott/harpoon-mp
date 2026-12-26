@@ -82,6 +82,8 @@ Ships take minutes to change speed and sail an arc when they turn ([GR-033](../r
 
 **Orders > Emergency Blow** brings a submarine up quickly and loudly. Ships that pass within 250 yards of each other may collide ([GR-035](../rules/GR-035-submarine-limits-and-collisions.md)).
 
+To ram, right-click a contact and choose **Ram Contact** ([GR-038](../rules/GR-038-ramming.md)). Set the speed yourself; a new course breaks it off. If your ship gets stuck, order it astern for three minutes.
+
 Diesel submarines run on a battery under water ([GR-037](../rules/GR-037-diesel-submarines.md)). Unit Status shows the charge and how long it lasts at this speed. To charge it, go to periscope depth, slow to 15 knots or less and tick **Snorkel**, or surface; both are loud and visible.
 
 Weapons only fire where the ship's structure lets them ([GR-036](../rules/GR-036-firing-arcs.md)). Their range ring shows the open sectors, and the weapon table says how far to turn, such as `Turn 32° port`.
