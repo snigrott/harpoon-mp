@@ -92,6 +92,8 @@ Some torpedoes have two speeds ([GR-040](../rules/GR-040-two-speed-torpedoes.md)
 
 Ships run aground on the coastline ([GR-041](../rules/GR-041-grounding.md)). The helm warns of land ahead, but does not turn for you.
 
+**Press on in heavy seas** in the Orders panel makes a ship ignore the speed limit of the sea, at the risk of damage or loss ([GR-033](../rules/GR-033-ship-handling.md)).
+
 To keep a unit with others, right-click it, open **Follow** and tick one or more units or contacts. **Distance** is in the same menu. **Computer Commands This Unit** hands a single unit to the computer, which acts by your doctrine and rules of engagement; steer it to take it back. The Seahawk in the default scenario starts that way ([GR-045](../rules/GR-045-follow-and-computer-command.md)).
 
 To tell a merchant from an enemy, fly a helicopter to the contact. By day it identifies any ship within about 6 nm in the default scenario's haze (small craft 4 nm), and about 13 nm in clear weather. At night it must come within 1 nm. The contact then gets its name and class, such as Krivak I or Large Container Ship, and becomes neutral or hostile ([GR-021](../rules/GR-021-visual-detection.md)).

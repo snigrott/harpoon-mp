@@ -67,7 +67,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 51;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 52;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -355,6 +355,7 @@ struct CommandPacket {
     TorpedoSpeed torpedo_speed = TorpedoSpeed::Automatic; // For a launch, or for the torpedo below.
     uint32_t torpedo_id = 0; // GR-040: own torpedo on its wire. Such an order does nothing else.
     SwitchOrder link_jammer_order = SwitchOrder::Preserve; // GR-043.
+    SwitchOrder press_on_order = SwitchOrder::Preserve; // GR-033: faster than the sea allows, at the risk of damage.
     uint8_t call_up = 0; // GR-043: signal a submerged vehicle to come up and report. Such an order does nothing else.
     uint8_t ram = 0; // GR-039: steer to hit target_contact_handle. A new course or route ends it.
     // GR-045. Keep a distance from these own units (Entity.id) or contacts (handle);
@@ -421,6 +422,8 @@ struct TrackState {
     float speed_limit_kts = 0.0f;   // Damage and sea state included.
     uint8_t astern = 0;             // speed_kts is then the speed astern.
     uint8_t sea_limited = 0;
+    float sea_limit_kts = 0.0f;     // What the sea alone allows.
+    uint8_t press_on = 0;           // Ignores it.
     HelmMode helm = HelmMode::Standard;
     uint8_t route_count = 0;
     uint8_t follow_count = 0;    // GR-045. Own units only.
