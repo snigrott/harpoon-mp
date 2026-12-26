@@ -97,6 +97,7 @@ private:
     void beginPlotCourse();
     void addWaypoint(double xNm, double yNm);
     void clearRoute();
+    void emergencyBlow();
     void requestTimeRate(int rate);
     void stepTimeRate(int direction);
     bool sendPacket(const void* data, size_t size, const char* failure);
@@ -178,6 +179,7 @@ private:
     MastOrder pendingMast_{MastOrder::Preserve};
     HelmMode pendingHelm_{HelmMode::Preserve};
     bool pendingCourse_{false};
+    bool pendingBlow_{false};
     QActionGroup* timeRates_{nullptr};
     void configureElevation(const TrackState& own);
     void refreshElevation(const TrackState* own);

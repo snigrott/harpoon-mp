@@ -11,7 +11,7 @@ namespace game_critical_hits {
 enum class Hit { None, Weapon, Sensor, Cic, Engineering, Flooding, Fire, Bridge, Rudder, Cargo,
                  HullPenetration, Battery, Control };
 enum class Column { Pre1955Combatant, Combatant, GuidedVsCombatant, Underwater, Merchant, SubmarineMajor };
-enum class Cause { None, Gun, Missile, Torpedo, Rocket, Burning };
+enum class Cause { None, Gun, Missile, Torpedo, Rocket, Burning, Collision };
 
 // What did the damage. The default causes no critical hits.
 struct Source {
@@ -122,6 +122,7 @@ struct State {
     double bridge_out_until_sec = -1.0;
     bool bridge_out = false;
     bool rudder_jammed = false, rudder_disabled = false;
+    int bows_damaged = 0;        // GR-035: each costs a quarter of the speed.
     bool jammed_by_helm = false; // Easier to free than battle damage.
     int unjam_attempts = 0;
     double next_unjam_sec = -1.0;
