@@ -65,7 +65,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 33;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 34;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -216,6 +216,7 @@ struct WeaponState {
     float reach_nm = 0.0f;           // Current reach; zero when it cannot be fired.
     WeaponLimit limit = WeaponLimit::None;
     uint8_t bearing_only_launch = 0; // 1 when the weapon may be fired down a line of bearing
+    uint16_t arc = 0x0FFF;           // GR-036: 30-degree sectors it can fire into now, clockwise from the bow.
 };
 
 constexpr uint8_t MAX_TRACK_WEAPONS = 64;

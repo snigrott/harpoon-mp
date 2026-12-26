@@ -525,11 +525,27 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         std::vector<RingAnnotation> annotations;
         const QRectF labelViewport = QRectF(rect()).adjusted(6, 6, -6, -32);
         const QFontMetricsF metrics(p.font());
-        auto drawRing = [&](double rangeNm, const std::string& category, const QPen& pen) {
+        auto drawRing = [&](double rangeNm, const std::string& category, const QPen& pen, uint16_t arc = game_firing_arcs::ALL) {
             if (!std::isfinite(rangeNm) || rangeNm <= 0.0) return;
             const double r = rangeNm * pixelsPerNm_;
             p.setPen(pen);
-            p.drawEllipse(pos, r, r);
+            if ((arc & game_firing_arcs::ALL) == game_firing_arcs::ALL) p.drawEllipse(pos, r, r);
+            else { // GR-036: only where the weapon can point, closed by faint lines.
+                const auto open = [&](int sector) { return (arc >> ((sector + 12) % 12) & 1) != 0; };
+                QColor edge = pen.color();
+                edge.setAlpha(edge.alpha() / 2);
+                for (int from = 0; from < 12; ++from) {
+                    if (!open(from) || open(from - 1)) continue;
+                    int count = 1;
+                    while (open(from + count)) ++count;
+                    const double start = t.heading_deg + from * 30.0, end = start + count * 30.0; // Compass.
+                    p.setPen(pen);
+                    p.drawArc(QRectF(pos.x() - r, pos.y() - r, 2.0 * r, 2.0 * r), qRound((90.0 - end) * 16.0), count * 30 * 16);
+                    p.setPen(QPen(edge, 1.0, Qt::DotLine));
+                    for (const double side : {start, end})
+                        p.drawLine(pos, pos + QPointF(std::sin(side * Pi / 180.0) * r, -std::cos(side * Pi / 180.0) * r));
+                }
+            }
 
             const QString label = QString::fromStdString(map_range_ring_label(category.c_str(), rangeNm));
             const QSizeF size(metrics.horizontalAdvance(label) + 8, metrics.height() + 4);
@@ -538,6 +554,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             // avoid overlap with the unit's other ring annotations.
             for (double deg : {-90.0, -135.0, 135.0, 90.0, -45.0, 45.0, 180.0, 0.0,
                                -65.0, 65.0, -25.0, 25.0, 115.0, -115.0, 155.0, -155.0}) {
+                if (!game_firing_arcs::covers(arc, deg + 90.0 - t.heading_deg)) continue;
                 const double angle = deg * Pi / 180.0;
                 const QPointF anchor = pos + QPointF(std::cos(angle) * r, std::sin(angle) * r);
                 const QRectF bounds(anchor - QPointF(size.width() / 2, size.height() / 2), size);
@@ -570,9 +587,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                 case RangeRingKind::Sonar:
                     drawRing(ring.radius_nm, ring.label, QPen(ringInk(colors.ringSonar, inactive ? 75 : 170), 1.2, ring.listening ? Qt::DotLine : inactive ? Qt::DashLine : Qt::SolidLine)); break;
                 case RangeRingKind::Gun:
-                    drawRing(ring.radius_nm, ring.label, QPen(ringInk(colors.ringGun, inactive ? 95 : 200), 1.2, inactive ? Qt::DashLine : Qt::DashDotLine)); break;
+                    drawRing(ring.radius_nm, ring.label, QPen(ringInk(colors.ringGun, inactive ? 95 : 200), 1.2, inactive ? Qt::DashLine : Qt::DashDotLine), ring.arc); break;
                 case RangeRingKind::WeaponLimit:
-                    drawRing(ring.radius_nm, ring.label, QPen(ringInk(colors.ringWeapon, inactive ? 95 : 200), 1.3, inactive ? Qt::DashLine : Qt::SolidLine)); break;
+                    drawRing(ring.radius_nm, ring.label, QPen(ringInk(colors.ringWeapon, inactive ? 95 : 200), 1.3, inactive ? Qt::DashLine : Qt::SolidLine), ring.arc); break;
             }
         }
         // Paint labels without a background so map features remain visible.

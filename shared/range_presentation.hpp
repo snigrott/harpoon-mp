@@ -1,5 +1,6 @@
 #pragma once
 #include "protocol.hpp"
+#include "game_firing_arcs.hpp"
 #include <algorithm>
 #include <cmath>
 #include <string>
@@ -27,6 +28,7 @@ struct RangeRing {
     double nominal_nm = 0.0; // Catalogue range; truth view only.
     bool listening = false;
     RangeBasis basis = RangeBasis::None;
+    uint16_t arc = game_firing_arcs::ALL; // GR-036: sectors from the bow; the rest of the circle is masked.
 };
 
 inline bool range_ring_should_draw(const RangeRing& ring) {
@@ -58,11 +60,30 @@ inline const char* weapon_limit_text(WeaponLimit limit) {
     return "";
 }
 
+// GR-036: the turn that brings a weapon to bear on a contact; zero when it bears.
+inline double turn_to_fire(const TrackState& own, const WeaponState& weapon, const TrackState& target) {
+    if (weapon.weapon_type == 5 || target.id == own.id) return 0.0;
+    const double bearing = target.solution == ContactSolution::BearingOnly ? target.bearing_deg
+        : std::atan2(target.x_nm - own.x_nm, target.y_nm - own.y_nm) * 180.0 / 3.14159265358979323846;
+    return game_firing_arcs::turn_to_bear(weapon.arc, bearing - own.heading_deg);
+}
+
+// Everywhere that one of these weapons can reach that far.
+inline uint16_t joint_arc(const TrackState& t, bool guns, double reach_nm) {
+    uint16_t arc = 0;
+    for (size_t i = 0; i < t.weapon_count && i < MAX_TRACK_WEAPONS; ++i) {
+        const auto& w = t.weapons[i];
+        if ((guns ? w.weapon_type == 2 : w.weapon_type == 1 && w.weapon_id <= 1) && w.ammo > 0 && w.reach_nm >= reach_nm - 0.05) arc |= w.arc;
+    }
+    return arc ? arc : game_firing_arcs::ALL;
+}
+
 // A weapon that is only held back keeps its ring, dimmed at full range with
 // the reason. An empty or unusable one has none.
 inline RangeRing weapon_ring(const WeaponState& w, const RangeDisplayOptions& options) {
     const bool gun = w.weapon_type == 2;
     RangeRing ring{gun ? RangeRingKind::Gun : RangeRingKind::WeaponLimit, w.name, w.reach_nm, RangeRingState::Available, w.range_nm};
+    if (w.arc) ring.arc = w.arc;
     if (w.weapon_type == 5 || w.ammo == 0 || (w.reach_nm <= 0.0f && w.limit == WeaponLimit::None) ||
         !valid_ring_radius(w.range_nm)) ring.state = RangeRingState::Unavailable;
     else if (!(gun ? options.gun : options.weapon_limit)) ring.state = RangeRingState::Hidden;
@@ -117,7 +138,8 @@ inline std::vector<RangeRing> selected_range_rings(
             rings.push_back(ring);
             // Doctrine may hold automatic fire to a shorter range.
             if (w.weapon_type == 1 && t.doctrine[DoctrineField::RangeSurface] < 100 && ring.state == RangeRingState::Available)
-                rings.push_back({ring.kind, "Automatic fire", w.reach_nm * (t.doctrine[DoctrineField::RangeSurface] / 100.0), ring.state});
+                rings.push_back({ring.kind, "Automatic fire", w.reach_nm * (t.doctrine[DoctrineField::RangeSurface] / 100.0), ring.state,
+                    0.0, false, RangeBasis::None, ring.arc});
         }
         return rings;
     }
@@ -137,9 +159,11 @@ inline std::vector<RangeRing> selected_range_rings(
             }
         rings.push_back(ring);
     };
-    held_back(2, 2, gun, {RangeRingKind::Gun, "GUN", gun, state(gun, options.gun, false, true), t.nominal_gun_range_nm});
+    held_back(2, 2, gun, {RangeRingKind::Gun, "GUN", gun, state(gun, options.gun, false, true), t.nominal_gun_range_nm,
+        false, RangeBasis::None, joint_arc(t, true, gun)});
     held_back(0, 1, limit, {RangeRingKind::WeaponLimit, "WEAPON LIMIT", limit,
-        state(limit, options.weapon_limit, false, true), t.nominal_weapon_range_nm});
+        state(limit, options.weapon_limit, false, true), t.nominal_weapon_range_nm,
+        false, RangeBasis::None, joint_arc(t, false, t.weapon_range_nm)});
     return rings;
 }
 

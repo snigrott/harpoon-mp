@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game_doctrine.hpp"
+#include "game_firing_arcs.hpp"
 #include "protocol.hpp"
 #include <algorithm>
 #include <cmath>
@@ -526,6 +527,22 @@ private:
         return bearing(unit.x_nm, unit.y_nm, c.x_nm + std::sin(radians) * c.speed_kts * hours, c.y_nm + std::cos(radians) * c.speed_kts * hours);
     }
 
+    // GR-036: the nearest course on which something can fire at a target in range.
+    double unmask(const TrackState& unit, const Unit& memory, const TrackState& target, double course) const {
+        if (memory.waiting || memory.holding || allowed(memory) == WeaponControlStatus::Hold) return course;
+        const double relative = turn(course, bearing(unit, target)), range = distance(unit, target);
+        double best = 360.0;
+        for (size_t i = 0; i < unit.weapon_count; ++i) {
+            const auto& w = unit.weapons[i];
+            const double share = w.weapon_type == 4 ? TORPEDO_SHOT : w.weapon_type == 2 ? 1.0 : unit.doctrine[DoctrineField::RangeSurface] / 100.0;
+            if (!(w.weapon_type == 4 || w.weapon_type == 2 || (w.weapon_type == 1 && w.weapon_id <= 1)) ||
+                w.ammo == 0 || range > w.reach_nm * share || !(w.arc & game_firing_arcs::ALL)) continue;
+            const double needed = game_firing_arcs::turn_to_bear(w.arc, relative);
+            if (std::abs(needed) < std::abs(best)) best = needed;
+        }
+        return best == 360.0 ? course : wrap(course + best);
+    }
+
     void patrol(const TrackState& unit, const Unit& memory, double speed) {
         const double away = std::hypot(unit.x_nm - memory.home_x, unit.y_nm - memory.home_y);
         if (away > PATROL_LIMIT_NM) return go(unit, bearing(unit.x_nm, unit.y_nm, memory.home_x, memory.home_y), speed);
@@ -547,7 +564,7 @@ private:
                 : attack && stopped ? unit.gun_range_nm * 0.7 : SHIP_STANDOFF_NM;
             const double speed = 25.0;
             if (!attack && distance(unit, *enemy) > SHIP_STANDOFF_NM * 1.1) return patrol(unit, memory, std::max(memory.home_speed, 12.0));
-            return go(unit, course_to_range(unit, *enemy, wanted, speed), speed);
+            return go(unit, unmask(unit, memory, *enemy, course_to_range(unit, *enemy, wanted, speed)), speed);
         }
         // Going to look is for a side that may attack.
         if (const TrackState* contact = allowed(memory) == WeaponControlStatus::Hold ? nullptr
@@ -577,7 +594,7 @@ private:
                 if (unit.weapons[i].weapon_type != 2 && unit.weapons[i].ammo > 0) reach = std::max<double>(reach, unit.weapons[i].reach_nm);
             const double wanted = allowed(memory) == WeaponControlStatus::Hold ? SHADOW_NM : std::clamp(reach * 0.35, 3.0, SUBMARINE_STANDOFF_NM);
             const double speed = quiet(distance(unit, *target) > 2.0 * wanted ? 12.0 : 7.0);
-            return go(unit, course_to_range(unit, *target, wanted, speed), speed, depth);
+            return go(unit, unmask(unit, memory, *target, course_to_range(unit, *target, wanted, speed)), speed, depth);
         }
         // A bearing alone: cut across it, which also helps to work out the range.
         for (const TrackState* c : contacts_)

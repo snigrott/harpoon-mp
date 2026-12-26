@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/1769"
   },
-  "notes": "Representative FFG-7 Oliver Hazard Perry short-hull profile using CMO DB3000 platform record 1769 (2001-2003 reference configuration). Sensor and launcher variants follow that platform record; weapon catalogue entries are reused where verified, with unresolved payloads kept explicit. Duplicate magazine and datalink summaries were removed from characteristics; equipment_fit is the single source for those inventories. The short-hull FFG-7 now carries one SH-2F LAMPS I helicopter. Do not substitute the SH-60B LAMPS III complement used by long-hull Perry ships. 2026-12-25 data review: operator code 2101 replaced with United States; SM-2MR corrected to SM-1MR Blk VIB (CMO platform 1769). 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v.",
+  "notes": "Representative FFG-7 Oliver Hazard Perry short-hull profile using CMO DB3000 platform record 1769 (2001-2003 reference configuration). Sensor and launcher variants follow that platform record; weapon catalogue entries are reused where verified, with unresolved payloads kept explicit. Duplicate magazine and datalink summaries were removed from characteristics; equipment_fit is the single source for those inventories. The short-hull FFG-7 now carries one SH-2F LAMPS I helicopter. Do not substitute the SH-60B LAMPS III complement used by long-hull Perry ships. 2026-12-25 data review: operator code 2101 replaced with United States; SM-2MR corrected to SM-1MR Blk VIB (CMO platform 1769). 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v. 2026-12-26 firing arcs (GR-036): those published for USS Doyle, a later ship of the class.",
   "class_name": "Oliver Hazard Perry",
   "hull_number": "FFG 7",
   "ship_type": "Guided Missile Frigate",
@@ -195,22 +195,30 @@
   "weapons": [
     {
       "weapon_id": 999000031,
+      "firing_arc": "F",
+      "firing_arc_status": "same_class",
       "quantity": 32,
       "label": "RIM-66E6 SM-1MR Blk VIB"
     },
     {
       "weapon_id": 1912,
+      "firing_arc": "F",
+      "firing_arc_status": "same_class",
       "quantity": 8,
       "label": "RGM-84D Harpoon IC"
     },
     {
       "weapon_id": 1410,
+      "firing_arc": "P&S",
+      "firing_arc_status": "same_class",
       "quantity": 200,
       "label": "76mm/62 HE-PD Burst [4 rnds]",
       "notes": "80 ready on mount plus 120 magazine"
     },
     {
       "weapon_id": 2210,
+      "firing_arc": "PB/SB",
+      "firing_arc_status": "same_class",
       "quantity": 24,
       "label": "Mk46 NEARTIP Mod 5",
       "notes": "6 in torpedo tubes plus 18 magazine",
@@ -228,6 +236,8 @@
     },
     {
       "weapon_id": 999000020,
+      "firing_arc": "A",
+      "firing_arc_status": "same_class",
       "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
       "quantity": 5,
       "notes": "Bespoke Harpoon-MP Block 0 approximation; see weapon record notes."

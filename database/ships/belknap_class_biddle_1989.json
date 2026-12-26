@@ -5,7 +5,7 @@
     "system": "Harpoon-MP",
     "original_id": null
   },
-  "notes": "Belknap-class cruiser as USS Biddle was fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Loads marked as estimates are not on the sheet. 2026-12-25 damage conversion (GR-026): damage points from the published Harpoon V sheet.",
+  "notes": "Belknap-class cruiser as USS Biddle was fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Loads marked as estimates are not on the sheet. 2026-12-25 damage conversion (GR-026): damage points from the published Harpoon V sheet. 2026-12-26 firing arcs (GR-036): from this ship's published arcs in harpoon_v.",
   "class_name": "Belknap",
   "hull_number": "CG 34",
   "ship_type": "Guided Missile Cruiser",
@@ -65,28 +65,33 @@
   "weapons": [
     {
       "weapon_id": 999000050,
+      "firing_arc": "F",
       "label": "RIM-67 SM-2ER Blk II",
       "quantity": 52
     },
     {
       "weapon_id": 999000051,
+      "firing_arc": "F",
       "label": "RUR-5A ASROC [Mk46 Mod 5]",
       "quantity": 8
     },
     {
       "weapon_id": 1912,
+      "firing_arc": "PB/SQ",
       "label": "RGM-84D Harpoon IC",
       "quantity": 8,
       "mounts": 2
     },
     {
       "weapon_id": 999000052,
+      "firing_arc": "A",
       "label": "127mm/54 Mk42 HE Burst [2 rnds]",
       "quantity": 600,
       "notes": "Estimated magazine, in rounds."
     },
     {
       "weapon_id": 999000020,
+      "firing_arc": "P/S",
       "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
       "quantity": 10,
       "notes": "Two mounts, five bursts each, as on the short-hull Perry.",
@@ -94,6 +99,7 @@
     },
     {
       "weapon_id": 2210,
+      "firing_arc": "PB/SB",
       "label": "Mk46 NEARTIP Mod 5",
       "quantity": 18,
       "notes": "6 in tubes, 12 reloads.",
