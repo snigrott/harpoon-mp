@@ -3,7 +3,7 @@
   "scenario": {
     "id": "default",
     "title": "Norwegian Sea",
-    "description": "Two BLUE frigates and the submarine Columbia meet a RED cruiser and frigate coming up from the southwest, with two neutral merchants between them. The sides start outside each other's radar range: merchants appear first, the RED helicopter finds the frigates after about 7 minutes, both RED warships can be located by about 10, and Columbia hears the Victor III at about 14."
+    "description": "Two BLUE frigates and the submarine Columbia meet a RED cruiser and frigate coming up from the southwest, with two neutral merchants nearby. The sides start outside each other's radar range: merchants appear first, the RED helicopter finds the frigates after about 7 minutes, both RED warships can be located by about 10, and Columbia hears the Victor III at about 14."
   },
   "time": {
     "start_time_utc": null,
@@ -161,8 +161,8 @@
       "name": "SS Ezra",
       "side": "NEUTRAL",
       "position": {
-        "x_nm": -5,
-        "y_nm": 7
+        "x_nm": 6,
+        "y_nm": 0
       },
       "navigation": {
         "course_deg": 115,

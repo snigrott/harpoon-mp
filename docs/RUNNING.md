@@ -150,7 +150,7 @@ Times are for ships left on their starting course, as BLUE with radars off. The 
 | 0–4 min | Two neutral merchants appear and are identified; the RED helicopter shows as a bearing | Contact Report, marking contacts, plotting a course |
 | 1–3 min | First traces of Slava's radar and Petrov's noise | Bearing lines, passive fixes, turning radar on and what it gives away |
 | 7–8 min | The RED helicopter finds both frigates | SAMs, once it is inside 25 nm at about 16 min |
-| 9–12 min | Petrov and Slava are located and identified | Harpoon attacks, with merchants near the line of fire |
+| 9–12 min | Petrov and Slava are located and identified | Harpoon attacks. The seeker takes whatever ship it finds, so check where the merchants are first |
 | 14–17 min | Columbia hears and identifies the Victor III, 3 to 4 nm away | Torpedoes, depth and the thermal layer |
 
 With no scenario argument, the server loads `scenarios/default.json`. `scenarios/guardian.json` is a 1989 escort action with the Harpoon V data-sheet ships. Use `--data-root=/path/to/harpoon-mp` for external scenarios that need project `database/` and `config/` resources.
