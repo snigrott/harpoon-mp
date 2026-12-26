@@ -67,7 +67,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 54;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 57;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -311,6 +311,8 @@ struct WeaponState {
     uint8_t bearing_only_launch = 0; // 1 when the weapon may be fired down a line of bearing
     float fast_speed_kts = 0.0f, fast_range_nm = 0.0f; // GR-040: two-speed torpedoes; range_nm is the slow setting.
     uint16_t arc = 0x0FFF;           // GR-036: 30-degree sectors it can fire into now, clockwise from the bow.
+    uint8_t waypoints = 0;           // GR-051: course changes it can be given before launch.
+    uint8_t popup = 0;               // 1 can climb and dive at the end, 2 always does.
 };
 
 constexpr uint8_t MAX_TRACK_WEAPONS = 64;
@@ -323,6 +325,11 @@ enum class HelmMode : uint8_t { Preserve = 0, Standard = 1, Hard = 2, Evasive = 
 
 // GR-040. Automatic: fast when the target is well within that range.
 enum class TorpedoSpeed : uint8_t { Automatic = 0, Slow = 1, Fast = 2 };
+
+// GR-050: orders about an aircraft. Return may name another base; the rest are for aircraft aboard.
+enum class AirOrder : uint8_t { None = 0, Prepare = 1, Launch = 2, StandDown = 3, Return = 4 };
+// GR-051: course changes a missile can be given before it is fired.
+inline constexpr size_t MAX_MISSILE_POINTS = 4;
 
 struct CommandPacket {
     PacketType type = PacketType::CommandOrder;
@@ -369,11 +376,17 @@ struct CommandPacket {
     uint64_t follow[MAX_FOLLOWED]{};
     SwitchOrder computer_order = SwitchOrder::Preserve; // Hand this unit to the computer, or take it back.
     SwitchOrder fire_hold = SwitchOrder::Preserve; // The computer's own: no automatic fire at ships for now.
+    AirOrder air_order = AirOrder::None; // GR-050. Such an order does nothing else.
+    uint32_t base_id = 0;                // Return: where to; zero for the nearest.
+    uint8_t accept_risk = 0;             // Launch: in a sea that is too high for it.
+    uint8_t missile_points = 0;          // GR-051: for the launch ordered here.
+    uint8_t missile_popup = 0;
+    float missile_x_nm[MAX_MISSILE_POINTS]{}, missile_y_nm[MAX_MISSILE_POINTS]{};
     uint8_t by_computer = 0; // Steering it by hand takes a unit back; the computer's own orders do not.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
-enum class PlatformDomain : uint8_t { Unknown = 0, Surface = 1, Air = 2, Subsurface = 3 };
+enum class PlatformDomain : uint8_t { Unknown = 0, Surface = 1, Air = 2, Subsurface = 3, Land = 4 };
 
 // Reserved weapon-entity classification for the unified inventory model.
 // Not yet connected to Entity or simulation behavior.
@@ -453,6 +466,21 @@ struct TrackState {
     float route_x_nm[MAX_ROUTE_POINTS]{};
     float route_y_nm[MAX_ROUTE_POINTS]{};
     RouteOrders route_orders[MAX_ROUTE_POINTS]{};
+    // GR-049. Own aircraft with flight data only.
+    uint8_t has_flight = 0;
+    uint8_t throttle = 0;          // game_flight::Throttle.
+    uint8_t fuel_state = 0;        // game_flight::Fuel: enough, joker, bingo, too little to get back.
+    uint8_t drop_tanks = 0;
+    float fuel_pct = 0.0f;         // Of what it can carry now.
+    float fuel_nm = 0.0f;          // Miles at cruise speed.
+    float endurance_min = 0.0f;    // At the present speed and height.
+    float home_nm = -1.0f;         // To the base it would return to; negative without one.
+    uint32_t home_id = 0;
+    uint32_t returning_to = 0;
+    float minimum_kts = 0.0f, cruise_kts = 0.0f, military_kts = 0.0f, afterburner_kts = 0.0f; // At this height.
+    // GR-050. Own ships and bases that take aircraft.
+    uint8_t air_capacity = 0, air_aboard = 0, helicopter_spots = 0, is_base = 0;
+    float runway_m = 0.0f;
     // Estimated time until a weapon in flight arrives; negative when unknown.
     float missile_estimated_impact_sec = -1.0f;
     TorpedoSpeed torpedo_speed = TorpedoSpeed::Automatic; // Own two-speed torpedoes: the setting in use.
@@ -529,7 +557,21 @@ struct SideEventPacket {
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
-// Fixed header plus exactly track_count TrackState and mission_count Mission records.
+// GR-050. One of the viewer's own aircraft on deck or on the ground.
+inline constexpr size_t MAX_AIRCRAFT_ABOARD = 512;
+struct AircraftAboard {
+    uint32_t id = 0, host_id = 0;
+    char name[32]{}, class_name[32]{};
+    uint8_t status = 0;       // game_air_operations::Status.
+    uint8_t armed = 0, launch_ordered = 0;
+    uint8_t rotary = 0;
+    uint8_t risk_pct = 0;     // Of a crash on leaving in this sea.
+    uint8_t host_ready = 0;   // Whether the ship or base can launch it now.
+    float minutes = 0.0f;     // Until ready; while ready, until it stands down.
+};
+
+// Fixed header plus exactly track_count TrackState, mission_count Mission and
+// aircraft_count AircraftAboard records.
 struct SnapshotWireHeader {
     PacketType type = PacketType::WorldSnapshot;
     double sim_time_sec = 0;
@@ -542,6 +584,7 @@ struct SnapshotWireHeader {
     Doctrine side_doctrine; // The viewer's own side.
     Strategy side_strategy;
     uint8_t mission_count = 0; // Mission records after the tracks.
+    uint16_t aircraft_count = 0; // AircraftAboard records after those.
     uint16_t game = 0; // Counts scenarios started by this server; matches GameInfo.
     uint8_t time_rate = 1, time_rate_wanted = 1; // GR-034: now, and asked for by the viewer's side.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
@@ -555,6 +598,7 @@ struct SnapshotPacket : SnapshotWireHeader {
     // A small default allocation preserves indexed construction by existing callers.
     std::vector<TrackState> tracks = std::vector<TrackState>(16);
     std::vector<Mission> missions; // GR-044: the viewer's own side's.
+    std::vector<AircraftAboard> aircraft; // GR-050: the same.
     // The orders a mission number stands for: the side's own for 0, or one that is gone.
     const Strategy& orders_of(uint8_t mission) const {
         for (const auto& m : missions) if (m.id == mission) return m.orders;
@@ -616,7 +660,7 @@ inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot,
         PacketType expected = PacketType::WorldSnapshot) {
     if (snapshot.track_count > MAX_SNAPSHOT_TRACKS ||
         snapshot.track_count > snapshot.tracks.size() ||
-        snapshot.total_visible_tracks < snapshot.track_count || snapshot.missions.size() > MAX_MISSIONS ||
+        snapshot.total_visible_tracks < snapshot.track_count || snapshot.missions.size() > MAX_MISSIONS || snapshot.aircraft.size() > MAX_AIRCRAFT_ABOARD ||
         !std::isfinite(snapshot.sim_time_sec) || snapshot.sim_time_sec < 0 ||
         !std::isfinite(snapshot.map_center_lat) || snapshot.map_center_lat < -90.0 || snapshot.map_center_lat > 90.0 ||
         !std::isfinite(snapshot.map_center_lon) || snapshot.map_center_lon < -180.0 || snapshot.map_center_lon > 180.0 ||
@@ -626,12 +670,15 @@ inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot,
         snapshot.protocol_version != NETWORK_PROTOCOL_VERSION) return {};
     const size_t payload = snapshot.track_count * sizeof(TrackState);
     const size_t missions = snapshot.missions.size() * sizeof(Mission);
-    std::vector<uint8_t> bytes(sizeof(SnapshotWireHeader) + payload + missions);
+    const size_t aircraft = snapshot.aircraft.size() * sizeof(AircraftAboard);
+    std::vector<uint8_t> bytes(sizeof(SnapshotWireHeader) + payload + missions + aircraft);
     SnapshotWireHeader header = snapshot;
     header.mission_count = static_cast<uint8_t>(snapshot.missions.size());
+    header.aircraft_count = static_cast<uint16_t>(snapshot.aircraft.size());
     std::memcpy(bytes.data(), &header, sizeof(header));
     if (payload) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader), snapshot.tracks.data(), payload);
     if (missions) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader) + payload, snapshot.missions.data(), missions);
+    if (aircraft) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader) + payload + missions, snapshot.aircraft.data(), aircraft);
     return bytes;
 }
 inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& output,
@@ -645,8 +692,9 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         !std::isfinite(header.sim_time_sec) || header.sim_time_sec < 0 ||
         !std::isfinite(header.map_center_lat) || header.map_center_lat < -90.0 || header.map_center_lat > 90.0 ||
         !std::isfinite(header.map_center_lon) || header.map_center_lon < -180.0 || header.map_center_lon > 180.0 ||
-        header.mission_count > MAX_MISSIONS ||
-        length != sizeof(header) + header.track_count * sizeof(TrackState) + header.mission_count * sizeof(Mission)) return false;
+        header.mission_count > MAX_MISSIONS || header.aircraft_count > MAX_AIRCRAFT_ABOARD ||
+        length != sizeof(header) + header.track_count * sizeof(TrackState) + header.mission_count * sizeof(Mission) +
+            header.aircraft_count * sizeof(AircraftAboard)) return false;
     SnapshotPacket decoded;
     static_cast<SnapshotWireHeader&>(decoded) = header;
     decoded.tracks.resize(header.track_count);
@@ -655,6 +703,10 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
     decoded.missions.resize(header.mission_count);
     if (header.mission_count) std::memcpy(decoded.missions.data(), static_cast<const uint8_t*>(data) + sizeof(header) +
         header.track_count * sizeof(TrackState), header.mission_count * sizeof(Mission));
+    decoded.aircraft.resize(header.aircraft_count);
+    if (header.aircraft_count) std::memcpy(decoded.aircraft.data(), static_cast<const uint8_t*>(data) + sizeof(header) +
+        header.track_count * sizeof(TrackState) + header.mission_count * sizeof(Mission), header.aircraft_count * sizeof(AircraftAboard));
+    for (auto& plane : decoded.aircraft) plane.name[sizeof(plane.name) - 1] = plane.class_name[sizeof(plane.class_name) - 1] = '\0';
     const auto end_names = [](Strategy& s) { s.style.key[sizeof(s.style.key) - 1] = s.style.name[sizeof(s.style.name) - 1] = '\0'; };
     end_names(decoded.side_strategy);
     for (auto& mission : decoded.missions) { mission.name[sizeof(mission.name) - 1] = '\0'; end_names(mission.orders); }

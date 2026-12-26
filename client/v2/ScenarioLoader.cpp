@@ -117,11 +117,11 @@ void ScenarioLoader::showChoice() {
     const QString description = text_of(*scenario, "description");
     html += QString("<p>%1</p>").arg(description.isEmpty() ? "No description." : description.toHtmlEscaped().replace("\n", "<br>"));
     const auto forces = scenario->value("forces", nlohmann::json::object());
-    html += "<table cellpadding='3'><tr><th align='left'>Side</th><th>Ships</th><th>Submarines</th><th>Aircraft</th></tr>";
+    html += "<table cellpadding='3'><tr><th align='left'>Side</th><th>Ships</th><th>Submarines</th><th>Aircraft</th><th>Bases</th></tr>";
     for (const char* side : {"BLUE", "RED", "NEUTRAL"}) {
         if (!forces.contains(side)) continue;
         html += QString("<tr><td>%1</td>").arg(side);
-        for (const char* kind : {"ships", "submarines", "aircraft"}) html += QString("<td align='center'>%1</td>").arg(forces[side].value(kind, 0));
+        for (const char* kind : {"ships", "submarines", "aircraft", "bases"}) html += QString("<td align='center'>%1</td>").arg(forces[side].value(kind, 0));
         html += "</tr>";
     }
     html += QString("</table><p><small>%1%2</small></p>").arg(file.toHtmlEscaped(), file == current_ ? " — being played now" : "");

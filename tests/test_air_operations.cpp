@@ -1,0 +1,317 @@
+// GR-049 flight and fuel, GR-050 aircraft aboard, GR-051 missile flight, GR-052 bases.
+#include "sim_core.hpp"
+#include "computer_commander.hpp"
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+
+#define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "CHECK failed line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
+
+namespace {
+using Json = nlohmann::json;
+const std::filesystem::path root = HARPOON_SOURCE_DIR;
+constexpr int EAGLE = 4674, ORION = 149, SEA_KING = 7, SEAHAWK = 7542, PERRY = 1769, SLAVA = 593, KEFLAVIK = 999000105, KILDINSTROY = 999000115;
+
+Json unit(int id, int record, const char* side, double x, double y, double course = 0.0, double speed = 0.0) {
+    return {{"unit_id", id}, {"ship_id", record}, {"name", std::string(side) + std::to_string(id)}, {"side", side},
+        {"position", {{"x_nm", x}, {"y_nm", y}}}, {"navigation", {{"heading_deg", course}, {"speed_kts", speed}}}};
+}
+Json flying(int id, int record, const char* side, double x, double y, double course, double speed, double altitude) {
+    Json u = unit(id, record, side, x, y, course, speed);
+    u["operating_domain"] = "AIR"; u["altitude_m"] = altitude;
+    return u;
+}
+Json parked(int id, int record, const char* side, int host, const char* status = "parked") {
+    return {{"unit_id", id}, {"ship_id", record}, {"name", std::string(side) + std::to_string(id)}, {"side", side}, {"based_on", host}, {"aircraft_status", status}};
+}
+Json scenario(Json units, int sea_state = 1) {
+    return {{"schema_version", "1.1"}, {"scenario", {{"id", "test"}, {"title", "Test"}}}, {"environment", {{"sea_state", sea_state}}},
+        {"map", {{"center_lat", 45.0}, {"center_lon", -30.0}}},
+        {"sides", Json::array({ {{"id", "BLUE"}, {"relations", {{"RED", "hostile"}}}, {"rules_of_engagement", {{"weapons_air", "hold"}, {"weapons_surface", "hold"}, {"self_defense", "hold"}}}},
+                                {{"id", "RED"}, {"relations", {{"BLUE", "hostile"}}}, {"rules_of_engagement", {{"weapons_air", "hold"}, {"weapons_surface", "hold"}, {"self_defense", "hold"}}}} })},
+        {"units", std::move(units)}};
+}
+struct Game {
+    Simulation sim;
+    explicit Game(const Json& file) { if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); } }
+    Entity* find(uint32_t id) { for (auto& e : sim.entities) if (e.id == id) return &e; return nullptr; }
+    Entity& at(uint32_t id) { Entity* e = find(id); CHECK(e); return *e; }
+    Simulation::Stowed& aboard(uint32_t id) { auto* s = sim.find_aboard(id); CHECK(s); return *s; }
+    void run(double seconds, double step = 0.25) { const double end = sim.sim_time + seconds; while (sim.sim_time < end - 1e-6) sim.tick(step); }
+    void send(Side side, CommandPacket c) { CHECK(sim.queue_command(side, c)); sim.tick(0.25); }
+    void air(Side side, uint32_t id, AirOrder order, bool risk = false, uint32_t base = 0) {
+        CommandPacket c{};
+        c.controlled_id = id; c.air_order = order; c.accept_risk = risk; c.base_id = base;
+        send(side, c);
+    }
+    void steer(Side side, uint32_t id, float course, float speed, bool computer = false) {
+        CommandPacket c{};
+        c.controlled_id = id; c.new_course = 1; c.target_heading_deg = course; c.target_speed_kts = speed; c.by_computer = computer;
+        send(side, c);
+    }
+    bool said(const char* text) const { for (const auto& line : sim.event_log) if (line.find(text) != std::string::npos) return true; return false; }
+};
+bool refused(const Json& file, const char* why) {
+    Simulation sim;
+    if (sim.load_scenario_json(file, root)) return false;
+    if (sim.load_error.find(why) == std::string::npos) std::fprintf(stderr, "refused, but: %s\n", sim.load_error.c_str());
+    return sim.load_error.find(why) != std::string::npos;
+}
+
+void flight_rules() {
+    namespace f = game_flight;
+    f::Spec jet;
+    jet.engine = f::Engine::Jet; jet.maneuver = 4.0; jet.range_nm = 1000.0;
+    for (auto& b : jet.bands) b = {400.0, 500.0, 1000.0};
+    jet.minimum_kts = 100.0;
+    // The rulebook's factors, exactly at its throttle settings.
+    CHECK(f::burn_per_hour(jet, 400, 5000) == 400.0 && f::burn_per_hour(jet, 500, 5000) == 1500.0 && f::burn_per_hour(jet, 1000, 5000) == 10000.0);
+    CHECK(f::burn_per_hour(jet, 300, 5000) == 320.0 && f::burn_per_hour(jet, 400, 1000) == 800.0);
+    CHECK(f::throttle(jet, 400, 5000) == f::Throttle::Cruise && f::throttle(jet, 500, 5000) == f::Throttle::Military &&
+          f::throttle(jet, 900, 5000) == f::Throttle::Afterburner && f::throttle(jet, 300, 5000) == f::Throttle::Loiter);
+    double before = 0.0;
+    for (double v = 300.0; v <= 1000.0; v += 10.0) { const double now = f::burn_per_hour(jet, v, 5000); CHECK(now >= before); before = now; }
+    f::Spec helicopter = jet;
+    helicopter.engine = f::Engine::Turboshaft;
+    CHECK(f::burn_per_hour(helicopter, 0, 100) == 750.0 && f::throttle(helicopter, 0, 100) == f::Throttle::Hover); // Hovering takes full power.
+    CHECK(f::top_speed_kts(jet, 10.0, false) < 661.0 && f::top_speed_kts(jet, 1000.0, true) == 650.0);
+    CHECK(f::turn_rate_deg_per_sec(9.0, 150.0) == 6.0 && f::turn_rate_deg_per_sec(3.4, 800.0) < 6.0);
+    CHECK(f::turn_towards(350.0, 10.0, 5.0) == 355.0 && f::turn_towards(8.0, 10.0, 5.0) == 10.0 && f::turn_towards(3.0, 300.0, 5.0) == 358.0);
+}
+
+void aeroplane() {
+    Game g(scenario(Json::array({flying(1, EAGLE, "BLUE", 0, 0, 90, 450, 6000), unit(2, KEFLAVIK, "BLUE", -100, 0), unit(3, PERRY, "RED", 900, 900)})));
+    const auto spec = g.at(1).flight.spec;
+    CHECK(g.at(1).flight.fuel_nm == spec.range_nm);
+    // Turns and slows down over time, and never below its lowest speed.
+    g.steer(Side::Blue, 1, 270.0f, 0.0f);
+    CHECK(std::abs(std::remainder(g.at(1).heading_deg - 90.0, 360.0)) <= 1.5 && g.at(1).speed_kts > 440.0);
+    g.run(120.0);
+    CHECK(std::abs(g.at(1).heading_deg - 270.0) < 0.1 && std::abs(g.at(1).speed_kts - spec.minimum_kts) < 0.1 && g.said("flies no slower"));
+    // An hour's flight at cruise speed takes that many miles of fuel.
+    const double cruise = spec.bands[1].cruise;
+    g.steer(Side::Blue, 1, 90.0f, static_cast<float>(cruise));
+    g.run(120.0);
+    const double fuel = g.at(1).flight.fuel_nm;
+    g.run(600.0);
+    CHECK(std::abs(fuel - g.at(1).flight.fuel_nm - cruise / 6.0) < 1.0);
+    // Joker, then Bingo: it turns back by itself.
+    auto& f = g.at(1).flight;
+    f.fuel_nm = f.to_home_nm + f.reserve_nm() + 40.0;
+    g.run(6.0);
+    CHECK(g.said("joker") && !g.at(1).flight.returning_to);
+    f.fuel_nm = f.to_home_nm + f.reserve_nm() - 5.0;
+    g.run(6.0);
+    CHECK(g.at(1).flight.returning_to == 2 && g.said("BINGO"));
+    // The computer cannot call it off, its player can. It is not turned back again.
+    g.steer(Side::Blue, 1, 90.0f, 500.0f, true);
+    CHECK(g.at(1).flight.returning_to == 2);
+    auto view = g.sim.build_snapshot(Side::Blue);
+    const auto own = [&](uint32_t id) { for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == id && view.tracks[i].solution == ContactSolution::Exact) return view.tracks[i]; CHECK(false); return TrackState{}; };
+    CHECK(own(1).has_flight && own(1).returning_to == 2 && own(1).home_id == 2 && own(1).fuel_pct > 0.0f && own(1).fuel_pct < 100.0f && own(1).endurance_min > 0.0f);
+    CHECK(own(2).is_base && own(2).air_capacity == 40 && own(2).runway_m > 2000.0f);
+    g.steer(Side::Blue, 1, 90.0f, static_cast<float>(cruise));
+    CHECK(!g.at(1).flight.returning_to && g.at(1).flight.override_bingo);
+    g.run(30.0);
+    CHECK(!g.at(1).flight.returning_to);
+    // Out of fuel is the end.
+    g.at(1).flight.fuel_nm = 1.0;
+    g.run(60.0);
+    CHECK(!g.at(1).alive && g.said("out of fuel"));
+}
+
+void following() {
+    // Too fast to stay beside a ship, it circles.
+    Json plane = flying(1, ORION, "BLUE", -5, 0, 90, 200, 1000);
+    plane["fuel_pct"] = 50;
+    Game g(scenario(Json::array({plane, unit(2, PERRY, "BLUE", 0, 0, 90, 12), unit(3, PERRY, "RED", 900, 900)})));
+    CHECK(std::abs(g.at(1).flight.fuel_nm / g.at(1).flight.capacity_nm() - 0.5) < 1e-6);
+    CommandPacket c{};
+    c.controlled_id = 1; c.set_follow = 1; c.follow_count = 1; c.follow[0] = 2; c.follow_nm = 3.0f;
+    g.send(Side::Blue, c);
+    g.run(600.0);
+    for (int i = 0; i < 60; ++i) {
+        g.run(20.0);
+        CHECK(std::hypot(g.at(1).x_nm - g.at(2).x_nm, g.at(1).y_nm - g.at(2).y_nm) < 6.0 && g.at(1).speed_kts > 100.0);
+    }
+}
+
+void on_the_ground() {
+    CHECK(refused(scenario(Json::array({unit(1, PERRY, "BLUE", 0, 0), parked(2, EAGLE, "BLUE", 1)})), "cannot operate from"));
+    CHECK(refused(scenario(Json::array({unit(1, KEFLAVIK, "RED", 0, 0), parked(2, EAGLE, "BLUE", 1)})), "of its side"));
+    CHECK(refused(scenario(Json::array({unit(1, KEFLAVIK, "BLUE", 0, 0), parked(2, PERRY, "BLUE", 1)})), "only an aircraft"));
+    CHECK(refused(scenario(Json::array({unit(1, KILDINSTROY, "BLUE", 0, 0), parked(2, ORION, "BLUE", 1)})), "cannot operate from"));
+    CHECK(refused(scenario(Json::array({unit(1, PERRY, "BLUE", 0, 0), parked(2, SEAHAWK, "BLUE", 1), parked(3, SEAHAWK, "BLUE", 1), parked(4, SEAHAWK, "BLUE", 1), parked(5, SEAHAWK, "BLUE", 1), parked(6, SEAHAWK, "BLUE", 1)})), "no room"));
+
+    Game g(scenario(Json::array({unit(1, KEFLAVIK, "BLUE", 0, 0), parked(2, EAGLE, "BLUE", 1), parked(3, EAGLE, "BLUE", 1, "ready"), unit(4, PERRY, "BLUE", 40, 0, 0, 10), parked(5, SEAHAWK, "BLUE", 4, "armed"), unit(6, PERRY, "RED", 300, 300)})));
+    CHECK(g.sim.entities.size() == 3 && g.sim.aboard.size() == 3 && !g.find(2));
+    // Unknown to the other side, listed for its own.
+    CHECK(g.sim.build_snapshot(Side::Blue).aircraft.size() == 3 && g.sim.build_snapshot(Side::Red).aircraft.empty());
+    g.air(Side::Red, 3, AirOrder::Launch);
+    CHECK(!g.find(3));
+    g.air(Side::Blue, 3, AirOrder::Launch);
+    CHECK(g.find(3) && g.sim.aboard.size() == 2 && g.at(3).flight.fuel_nm > 100.0);
+    // Arming, alert and five minutes more.
+    g.air(Side::Blue, 2, AirOrder::Launch);
+    const auto& size = g.aboard(2).unit.flight.spec.size;
+    const double minutes = game_air_operations::arm_min(g.aboard(2).unit.load, size) + game_air_operations::alert_min(size, false) + 5.0;
+    CHECK(g.aboard(2).unit.load == game_air_operations::Load::AirToAir && std::abs(g.aboard(2).work.minutes_left(g.sim.sim_time, g.aboard(2).unit.load, g.aboard(2).unit.flight.spec) - minutes) < 0.1);
+    g.run(minutes * 60.0 - 30.0);
+    CHECK(!g.find(2));
+    g.run(60.0);
+    CHECK(g.find(2));
+    // Left alone it circles near its base, then lands, and is refuelled and armed anew.
+    CHECK(std::hypot(g.at(3).x_nm, g.at(3).y_nm) < 25.0);
+    g.at(3).weapon_inventory.front().quantity = 0;
+    g.air(Side::Blue, 3, AirOrder::Return);
+    CHECK(g.at(3).flight.returning_to == 1);
+    g.run(1200.0);
+    CHECK(!g.find(3) && g.aboard(3).work.status == game_air_operations::Status::Turnaround && !g.aboard(3).work.armed);
+    CHECK(g.aboard(3).unit.weapon_inventory.front().quantity > 0);
+    g.run(3600.0);
+    CHECK(g.aboard(3).work.status == game_air_operations::Status::Parked && g.aboard(3).unit.flight.fuel_nm >= g.aboard(3).unit.flight.spec.range_nm);
+    // Ready for an hour, then it stands down.
+    g.air(Side::Blue, 5, AirOrder::Prepare);
+    g.run(3600.0);
+    CHECK(g.aboard(5).work.status == game_air_operations::Status::Ready);
+    g.run(3600.0);
+    CHECK(g.aboard(5).work.status == game_air_operations::Status::Parked && g.said("stood down"));
+    // Its ship takes it down with her.
+    g.at(4).alive = false;
+    g.sim.tick(0.25);
+    CHECK(!g.sim.find_aboard(5) && g.said("lost aboard"));
+}
+
+void high_seas() {
+    const auto file = scenario(Json::array({unit(1, PERRY, "BLUE", 0, 0, 0, 10), parked(2, SEAHAWK, "BLUE", 1, "ready"), unit(3, PERRY, "RED", 300, 300)}), 7);
+    int crashes = 0;
+    for (int i = 0; i < 12; ++i) {
+        Game g(file);
+        g.sim.damage_rolls += static_cast<uint32_t>(i) * 7919u;
+        g.air(Side::Blue, 2, AirOrder::Launch);
+        CHECK(!g.find(2) && g.said("the sea is too high"));
+        g.air(Side::Blue, 2, AirOrder::Launch, true);
+        CHECK(!g.sim.find_aboard(2));
+        crashes += !g.find(2);
+    }
+    CHECK(crashes > 0 && crashes < 12);
+}
+
+void diversion() {
+    // Home is gone while it is on its way: the next one will do.
+    Game g(scenario(Json::array({unit(1, PERRY, "BLUE", 0, 0), unit(2, PERRY, "BLUE", 30, 0), flying(3, SEAHAWK, "BLUE", -10, 0, 270, 90, 300), unit(4, PERRY, "RED", 300, 300)})));
+    g.air(Side::Blue, 3, AirOrder::Return);
+    CHECK(g.at(3).flight.returning_to == 1);
+    g.at(1).alive = false;
+    g.run(1.0);
+    CHECK(g.at(3).flight.returning_to == 2 && g.said("diverts to"));
+    g.run(1800.0);
+    CHECK(g.sim.find_aboard(3) && g.aboard(3).host_id == 2);
+}
+
+const Entity* missile_of(const Simulation& sim) { for (const auto& e : sim.entities) if (e.is_missile && e.alive) return &e; return nullptr; }
+void missiles() {
+    const auto file = scenario(Json::array({unit(1, PERRY, "BLUE", 0, 0, 0, 0), unit(2, 999000001, "RED", 40, 0, 0, 0)}));
+    const auto slot = [](Game& g) {
+        const auto view = g.sim.build_snapshot(Side::Blue);
+        for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 1)
+            for (size_t w = 0; w < view.tracks[i].weapon_count; ++w)
+                if (view.tracks[i].weapons[w].waypoints && view.tracks[i].weapons[w].popup == 1) return view.tracks[i].weapons[w].weapon_id;
+        CHECK(false); return uint8_t{0};
+    };
+    const auto fire = [&](Game& g, std::vector<std::pair<float, float>> legs, bool popup) {
+        auto& contact = g.sim.blue_contacts[2];
+        contact.target_id = 2; contact.public_handle = 77; contact.contact_type = "surface"; contact.classified = true;
+        contact.affiliation = ContactAffiliation::Hostile;
+        contact.kind = ContactKind::ActiveRadar; contact.fcs_quality = FireControlQuality::Positional;
+        contact.estimated_x_nm = g.at(2).x_nm; contact.estimated_y_nm = g.at(2).y_nm; contact.uncertainty_major_nm = contact.uncertainty_minor_nm = 0.2;
+        contact.last_update_sec = contact.last_evidence_sec = g.sim.sim_time;
+        CommandPacket c{};
+        c.controlled_id = 1; c.fire_missile = 1; c.weapon_slot = slot(g); c.target_contact_handle = 77;
+        for (const auto& [x, y] : legs) { c.missile_x_nm[c.missile_points] = x; c.missile_y_nm[c.missile_points++] = y; }
+        c.missile_popup = popup;
+        g.send(Side::Blue, c);
+    };
+    // Around a corner, then up and down onto the target.
+    Game g(file);
+    fire(g, {{15.0f, 15.0f}, {30.0f, 12.0f}}, true);
+    const Entity* m = missile_of(g.sim);
+    CHECK(m && m->route.size() == 2 && m->popup);
+    double nearest_one = 99, nearest_two = 99, highest = 0, most_turn = 0, last = m->heading_deg;
+    bool hit = false;
+    const int before = g.at(2).dp;
+    for (int i = 0; i < 8000 && (m = missile_of(g.sim)); ++i) {
+        nearest_one = std::min(nearest_one, std::hypot(m->x_nm - 15, m->y_nm - 15));
+        nearest_two = std::min(nearest_two, std::hypot(m->x_nm - 30, m->y_nm - 12));
+        highest = std::max(highest, m->vertical.altitude_m.value_or(0.0));
+        if (!m->route.empty()) { CHECK(!m->radar_active); most_turn = std::max(most_turn, std::abs(std::remainder(m->heading_deg - last, 360.0))); }
+        last = m->heading_deg;
+        g.sim.tick(0.1);
+    }
+    hit = g.at(2).dp < before || !g.at(2).alive;
+    CHECK(hit && nearest_one < 1.0 && nearest_two < 1.0 && highest > 200.0 && most_turn > 0.1 && most_turn < 2.1);
+    // What it cannot fly is refused before it leaves.
+    const auto refused_with = [&](std::vector<std::pair<float, float>> legs, const char* why) { Game one(file); fire(one, std::move(legs), false); return !missile_of(one.sim) && one.said(why); };
+    CHECK(refused_with({{20, 0}, {10, 0}}, "more than 90 degrees"));
+    CHECK(refused_with({{10, 5}, {15, 5}, {20, 5}, {25, 5}}, "at most 3 waypoints"));
+    CHECK(refused_with({{0, 60}, {40, 60}}, "cannot fly that far"));
+    // Without a plan it flies as before.
+    Game plain(file);
+    fire(plain, {}, false);
+    CHECK(missile_of(plain.sim) && missile_of(plain.sim)->route.empty() && !missile_of(plain.sim)->popup);
+}
+
+void bases() {
+    Game g(scenario(Json::array({unit(1, KEFLAVIK, "BLUE", 0, 0), parked(2, EAGLE, "BLUE", 1, "ready"), unit(3, SLAVA, "RED", 30, 0, 270, 10), unit(4, PERRY, "BLUE", 500, 500)})));
+    g.run(60.0);
+    // On everybody's map from the start, exactly and with its name, and never a contact to hunt for.
+    const auto& contact = g.sim.red_contacts.at(1);
+    CHECK(contact.contact_type == "land" && contact.platform_identified && contact.affiliation == ContactAffiliation::Hostile && contact.estimated_x_nm == 0.0);
+    const auto view = g.sim.build_snapshot(Side::Red);
+    const TrackState* seen = nullptr;
+    for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].platform_domain == PlatformDomain::Land) seen = &view.tracks[i];
+    CHECK(seen && seen->solution != ContactSolution::Exact && !seen->air_capacity && !seen->has_flight);
+    // It does not move and the computer leaves it alone.
+    ComputerCommander red;
+    for (const auto& c : red.think(view)) CHECK(c.target_contact_handle != seen->id || !c.fire_missile);
+    g.steer(Side::Blue, 1, 90.0f, 20.0f);
+    g.run(60.0);
+    CHECK(g.at(1).x_nm == 0.0 && g.at(1).speed_kts == 0.0);
+    // Half destroyed it stops flying; the rest destroys it.
+    CHECK(!g.at(1).radars.empty());
+    for (int i = 0; i < 8; ++i) g.sim.apply_hull_damage(g.at(1), 20, "test", {game_critical_hits::Cause::Missile, 20.0});
+    CHECK(g.at(1).alive && g.at(1).runways_out() && g.said("no more flying"));
+    g.air(Side::Blue, 2, AirOrder::Launch);
+    CHECK(!g.find(2));
+    g.sim.apply_hull_damage(g.at(1), 200, "test", {game_critical_hits::Cause::Missile, 200.0});
+    CHECK(!g.at(1).alive);
+    g.run(1.0);
+    CHECK(!g.sim.find_aboard(2));
+    // The seeker of an anti-ship missile finds nothing ashore.
+    CHECK(g.said("BASE DESTROYED"));
+}
+
+void over_the_network() {
+    Game g(scenario(Json::array({unit(1, KEFLAVIK, "BLUE", 0, 0), parked(2, EAGLE, "BLUE", 1, "ready"), unit(3, PERRY, "RED", 300, 0)})));
+    g.run(1.0);
+    const auto sent = g.sim.build_snapshot(Side::Blue);
+    const auto bytes = encode_snapshot(sent);
+    SnapshotPacket got;
+    CHECK(decode_snapshot(bytes.data(), bytes.size(), got) && got.aircraft.size() == 1 && got.aircraft[0].id == 2 && got.aircraft[0].host_id == 1);
+    CHECK(std::string(got.aircraft[0].name) == "BLUE2" && got.aircraft[0].status == static_cast<uint8_t>(game_air_operations::Status::Ready) && got.aircraft[0].host_ready);
+    CHECK(!decode_snapshot(bytes.data(), bytes.size() - 1, got));
+}
+} // namespace
+
+int main() {
+    flight_rules();
+    aeroplane();
+    following();
+    on_the_ground();
+    high_seas();
+    diversion();
+    missiles();
+    bases();
+    over_the_network();
+    std::puts("air operations: ok");
+}

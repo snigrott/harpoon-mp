@@ -5874,9 +5874,9 @@ int main() {
                 ? attributes.at("max_range_nm").get<double>() : 0.0;
             if (!game_missile_guidance::supports_bearing_only_launch(attributes, range)) continue;
             ++offered;
-            check(weapon.at("weapon_id") == 1912 || weapon.at("weapon_id") == 109);
+            check(weapon.at("weapon_id") == 1912 || weapon.at("weapon_id") == 1840 || weapon.at("weapon_id") == 109);
         }
-        check(offered == 2); // Harpoon and Granit.
+        check(offered == 3); // Harpoon from ships and aircraft, and Granit.
     }
     // GR-017: SAMs, torpedoes and anti-submarine weapons, using catalogue fits.
     {
@@ -7319,23 +7319,23 @@ int main() {
             };
             check(at(2).unmanned.control() == Control::Direct && at(3).unmanned.control() == Control::Autonomous && at(1).unmanned.control() == Control::Manned);
             steer(2, 45.0f, 60.0f);
-            check(at(2).heading_deg == 45.0 && at(2).speed_kts == 60.0); // At once.
+            check(at(2).ordered_heading_deg == 45.0 && at(2).ordered_speed_kts == 60.0); // Taken at once, flown over time (GR-049).
             steer(3, 180.0f, 70.0f);
             check(at(3).unmanned.control() == Control::TakingOver && at(2).unmanned.control() == Control::Autonomous && at(3).speed_kts == 80.0 && !at(3).route.empty());
             steer(2, 90.0f, 60.0f); // The operator is busy.
-            check(at(2).heading_deg == 45.0 && !at(2).unmanned.waiting);
+            check(at(2).ordered_heading_deg == 45.0 && !at(2).unmanned.waiting);
             const auto view = sim.build_snapshot(Side::Blue);
             for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 3)
                 check(view.tracks[i].unmanned_control == 2 && view.tracks[i].take_over_min >= 1.0f && view.tracks[i].ordered_heading_deg == 180.0f);
             run(170.0);
             check(at(3).unmanned.control() == Control::TakingOver);
             run(15.0);
-            check(at(3).unmanned.control() == Control::Direct && at(3).heading_deg == 180.0 && at(3).speed_kts == 70.0 && at(3).route.empty());
+            check(at(3).unmanned.control() == Control::Direct && at(3).ordered_heading_deg == 180.0 && at(3).ordered_speed_kts == 70.0 && at(3).route.empty());
             RoutePacket route{}; // A new route needs no operator.
             route.controlled_id = 2; route.count = 1; route.x_nm[0] = 0.0f; route.y_nm[0] = 60.0f;
             check(sim.order_route(Side::Blue, route) && at(2).unmanned.control() == Control::Autonomous);
             // It reports what it sees until the link is lost.
-            at(4).x_nm = 50.0; at(4).y_nm = 40.0; at(3).x_nm = 48.0; at(3).y_nm = 40.0; at(3).speed_kts = 0.0;
+            at(4).x_nm = 50.0; at(4).y_nm = 40.0; at(3).x_nm = 48.0; at(3).y_nm = 40.0; at(3).speed_kts = 0.0; at(3).ordered_speed_kts = 0.0;
             run(60.0);
             const auto known = [&] { double newest = -1.0;
                 for (const auto& [platform, log] : sim.platform_contacts[Side::Blue]) if (platform == 3)
@@ -7350,7 +7350,7 @@ int main() {
             check(known() <= lost && !sim.order_route(Side::Blue, [&] { auto r = route; r.controlled_id = 3; return r; }()));
             const double heading = std::fmod(std::atan2(at(1).x_nm - at(3).x_nm, at(1).y_nm - at(3).y_nm) / game_esm::rad + 360.0, 360.0);
             check(std::abs(std::remainder(at(3).heading_deg - heading, 360.0)) < 1.0); // On its way back.
-            at(3).speed_kts = 80.0;
+            at(3).ordered_speed_kts = 80.0;
             run(3600.0 * 50.0 / 80.0);
             check(at(3).unmanned.control() == Control::Autonomous && std::hypot(at(1).x_nm - at(3).x_nm, at(1).y_nm - at(3).y_nm) < 41.0);
             // Below the horizon there is no line of sight; without the ship no link at all.
@@ -7394,7 +7394,7 @@ int main() {
             check(at(2).unmanned.control() == Control::NoLink && at(2).unmanned.jammed && !at(2).unmanned.lost && at(6).unmanned.link);
             check(own(Side::Blue, 2).link_jammed == 1 && own(Side::Blue, 2).control_link == 0 && own(Side::Blue, 6).control_link == 2);
             check(own(Side::Red, 7).link_jammer == 2 && own(Side::Blue, 1).link_jammer == 0);
-            check(at(2).heading_deg == 180.0); // On its way back.
+            check(at(2).ordered_heading_deg == 180.0); // On its way back.
             // Near the ship it drowns the reports instead.
             put(7, 19, 0); run(6.0);
             check(!at(2).unmanned.jammed); // Below the ship's horizon.
@@ -7440,7 +7440,7 @@ int main() {
             for (int i = 0; i < 12; ++i) { run(180.0); courses.insert(at(2).heading_deg); }
             check(at(2).unmanned.lost && courses.size() > 3 && at(2).route.size() == 1 && own(Side::Blue, 2).navigation_lost == 1);
             jam(Side::Red, 7, SwitchOrder::Off); run(6.0);
-            check(!at(2).unmanned.lost && at(2).unmanned.link && at(2).heading_deg == 0.0); // Back on its route.
+            check(!at(2).unmanned.lost && at(2).unmanned.link && at(2).ordered_heading_deg == 0.0); // Back on its route.
         }
 
         // GR-043: underwater vehicles and payloads.

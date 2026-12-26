@@ -103,6 +103,10 @@ inline void draw2525ContactSymbol(QPainter& p, const QPointF& center, double r,
                    QPointF(center.x(), center.y()+r*0.48));
         p.drawLine(QPointF(center.x()+r*0.28, center.y()+r*0.34),
                    QPointF(center.x(), center.y()+r*0.48));
+    } else if (domain == PlatformDomain::Land) {
+        // An airfield: two crossing runways.
+        p.drawLine(QPointF(center.x()-r*0.55, center.y()+r*0.20), QPointF(center.x()+r*0.55, center.y()-r*0.20));
+        p.drawLine(QPointF(center.x()-r*0.25, center.y()-r*0.42), QPointF(center.x()+r*0.25, center.y()+r*0.42));
     } else if (domain == PlatformDomain::Subsurface) {
         p.drawLine(QPointF(center.x()-r*0.58, center.y()),
                    QPointF(center.x()+r*0.58, center.y()));

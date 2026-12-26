@@ -3,7 +3,7 @@
   "scenario": {
     "id": "default",
     "title": "Norwegian Sea",
-    "description": "Two BLUE frigates, a Seahawk and the submarine Columbia meet a RED cruiser and frigate coming up from the southwest, with two neutral merchants nearby. The sides start outside each other's radar range: merchants appear first, the RED helicopter finds the frigates after about 7 minutes, the Seahawk goes to look by itself and both RED warships are located within 10, and Columbia hears the Victor III at about 14."
+    "description": "Two BLUE frigates, a Seahawk and the submarine Columbia meet a RED cruiser and frigate coming up from the southwest, with two neutral merchants nearby. The sides start outside each other's radar range: merchants appear first, the RED helicopter finds the frigates after about 7 minutes, the Seahawk goes to look by itself and both RED warships are located within 10, and Columbia hears the Victor III at about 14. Both sides also have air bases around the Norwegian Sea, with aircraft on the ground that can be launched."
   },
   "time": {
     "start_time_utc": null,
@@ -182,7 +182,8 @@
       "altitude_m": 150,
       "rules_of_engagement": {
         "radar": "active"
-      }
+      },
+      "based_on": 4
     },
     {
       "unit_id": 10,
@@ -203,7 +204,8 @@
       "computer": true,
       "rules_of_engagement": {
         "radar": "active"
-      }
+      },
+      "based_on": 1
     },
     {
       "unit_id": 8,
@@ -236,6 +238,522 @@
         "speed_kts": 10
       },
       "operating_domain": "SUBMERGED"
+    },
+    {
+      "unit_id": 101,
+      "ship_id": 999000105,
+      "name": "Keflavik",
+      "side": "BLUE",
+      "position": {
+        "latitude": 63.985,
+        "longitude": -22.6056
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 102,
+      "ship_id": 999000106,
+      "name": "Bergen",
+      "side": "BLUE",
+      "position": {
+        "latitude": 60.2936,
+        "longitude": 5.2181
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 103,
+      "ship_id": 999000107,
+      "name": "Kinloss",
+      "side": "BLUE",
+      "position": {
+        "latitude": 57.6494,
+        "longitude": -3.5606
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 104,
+      "ship_id": 999000108,
+      "name": "Lossiemouth",
+      "side": "BLUE",
+      "position": {
+        "latitude": 57.7053,
+        "longitude": -3.3392
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 105,
+      "ship_id": 999000109,
+      "name": "Stornoway",
+      "side": "BLUE",
+      "position": {
+        "latitude": 58.2156,
+        "longitude": -6.3311
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 106,
+      "ship_id": 999000110,
+      "name": "Vagar",
+      "side": "BLUE",
+      "position": {
+        "latitude": 62.0636,
+        "longitude": -7.2772
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 201,
+      "ship_id": 999000111,
+      "name": "Orland",
+      "side": "RED",
+      "position": {
+        "latitude": 63.6989,
+        "longitude": 9.604
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 202,
+      "ship_id": 999000112,
+      "name": "Bodo",
+      "side": "RED",
+      "position": {
+        "latitude": 67.2692,
+        "longitude": 14.3653
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 203,
+      "ship_id": 999000113,
+      "name": "Andoya",
+      "side": "RED",
+      "position": {
+        "latitude": 69.2925,
+        "longitude": 16.1442
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 204,
+      "ship_id": 999000114,
+      "name": "Severomorsk-1",
+      "side": "RED",
+      "position": {
+        "latitude": 69.0317,
+        "longitude": 33.4183
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 205,
+      "ship_id": 999000115,
+      "name": "Kildinstroy",
+      "side": "RED",
+      "position": {
+        "latitude": 68.7833,
+        "longitude": 33.1
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 206,
+      "ship_id": 999000116,
+      "name": "Shonguy",
+      "side": "RED",
+      "position": {
+        "latitude": 68.7489,
+        "longitude": 33.1561
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 301,
+      "ship_id": 4674,
+      "name": "Keflavik Eagle 1",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 302,
+      "ship_id": 4674,
+      "name": "Keflavik Eagle 2",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 303,
+      "ship_id": 4674,
+      "name": "Keflavik Eagle 3",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 304,
+      "ship_id": 149,
+      "name": "Keflavik Orion 1",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 305,
+      "ship_id": 149,
+      "name": "Keflavik Orion 2",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 306,
+      "ship_id": 7,
+      "name": "Bergen Sea King 1",
+      "side": "BLUE",
+      "based_on": 102,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 307,
+      "ship_id": 7,
+      "name": "Bergen Sea King 2",
+      "side": "BLUE",
+      "based_on": 102,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 308,
+      "ship_id": 7,
+      "name": "Bergen Sea King 3",
+      "side": "BLUE",
+      "based_on": 102,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 309,
+      "ship_id": 7542,
+      "name": "Bergen Seahawk 1",
+      "side": "BLUE",
+      "based_on": 102,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 310,
+      "ship_id": 149,
+      "name": "Kinloss Orion 1",
+      "side": "BLUE",
+      "based_on": 103,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 311,
+      "ship_id": 149,
+      "name": "Kinloss Orion 2",
+      "side": "BLUE",
+      "based_on": 103,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 312,
+      "ship_id": 149,
+      "name": "Kinloss Orion 3",
+      "side": "BLUE",
+      "based_on": 103,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 313,
+      "ship_id": 10,
+      "name": "Lossiemouth Tomcat 1",
+      "side": "BLUE",
+      "based_on": 104,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 314,
+      "ship_id": 10,
+      "name": "Lossiemouth Tomcat 2",
+      "side": "BLUE",
+      "based_on": 104,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 315,
+      "ship_id": 10,
+      "name": "Lossiemouth Tomcat 3",
+      "side": "BLUE",
+      "based_on": 104,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 316,
+      "ship_id": 10,
+      "name": "Lossiemouth Tomcat 4",
+      "side": "BLUE",
+      "based_on": 104,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 317,
+      "ship_id": 4674,
+      "name": "Stornoway Eagle 1",
+      "side": "BLUE",
+      "based_on": 105,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 318,
+      "ship_id": 4674,
+      "name": "Stornoway Eagle 2",
+      "side": "BLUE",
+      "based_on": 105,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 319,
+      "ship_id": 4674,
+      "name": "Stornoway Eagle 3",
+      "side": "BLUE",
+      "based_on": 105,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 320,
+      "ship_id": 7,
+      "name": "Vagar Sea King 1",
+      "side": "BLUE",
+      "based_on": 106,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 321,
+      "ship_id": 7,
+      "name": "Vagar Sea King 2",
+      "side": "BLUE",
+      "based_on": 106,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 322,
+      "ship_id": 7,
+      "name": "Vagar Sea King 3",
+      "side": "BLUE",
+      "based_on": 106,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 323,
+      "ship_id": 842,
+      "name": "Orland Fulcrum 1",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 324,
+      "ship_id": 842,
+      "name": "Orland Fulcrum 2",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 325,
+      "ship_id": 842,
+      "name": "Orland Fulcrum 3",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 326,
+      "ship_id": 842,
+      "name": "Orland Fulcrum 4",
+      "side": "RED",
+      "based_on": 201,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 327,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 1",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 328,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 2",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 329,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 3",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 330,
+      "ship_id": 2156,
+      "name": "Bodo Flanker 4",
+      "side": "RED",
+      "based_on": 202,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 331,
+      "ship_id": 5,
+      "name": "Andoya May 1",
+      "side": "RED",
+      "based_on": 203,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 332,
+      "ship_id": 5,
+      "name": "Andoya May 2",
+      "side": "RED",
+      "based_on": 203,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 333,
+      "ship_id": 999000021,
+      "name": "Andoya Helix 1",
+      "side": "RED",
+      "based_on": 203,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 334,
+      "ship_id": 999000021,
+      "name": "Andoya Helix 2",
+      "side": "RED",
+      "based_on": 203,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 335,
+      "ship_id": 15,
+      "name": "Severomorsk Foxhound 1",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 336,
+      "ship_id": 15,
+      "name": "Severomorsk Foxhound 2",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 337,
+      "ship_id": 15,
+      "name": "Severomorsk Foxhound 3",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 338,
+      "ship_id": 5,
+      "name": "Severomorsk May 1",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 339,
+      "ship_id": 999000021,
+      "name": "Kildinstroy Helix 1",
+      "side": "RED",
+      "based_on": 205,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 340,
+      "ship_id": 999000021,
+      "name": "Kildinstroy Helix 2",
+      "side": "RED",
+      "based_on": 205,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 341,
+      "ship_id": 999000021,
+      "name": "Kildinstroy Helix 3",
+      "side": "RED",
+      "based_on": 205,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 342,
+      "ship_id": 999000021,
+      "name": "Shonguy Helix 1",
+      "side": "RED",
+      "based_on": 206,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 343,
+      "ship_id": 999000021,
+      "name": "Shonguy Helix 2",
+      "side": "RED",
+      "based_on": 206,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 344,
+      "ship_id": 1808,
+      "name": "Shonguy Hormone 1",
+      "side": "RED",
+      "based_on": 206,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 345,
+      "ship_id": 999000022,
+      "name": "Ivanator Seasprite",
+      "side": "BLUE",
+      "based_on": 2,
+      "aircraft_status": "ready"
     }
   ]
 }

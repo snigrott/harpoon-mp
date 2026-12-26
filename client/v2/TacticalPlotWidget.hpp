@@ -66,6 +66,9 @@ public:
     // Draws a route for the commanded unit, from its position or on from the end
     // of the given one. Nothing is ordered until it is finished with a point added.
     void startRoute(const RoutePacket& base = RoutePacket());
+    // GR-051: the way of a missile not yet fired, from the unit under command to its
+    // target. Ends with missilePlanned, without points when none were set.
+    void startMissile(size_t most, const QPointF& targetNm);
     void undoRoutePoint();
     MapTool tool() const { return tool_; }
     // Start measuring from a point, or from a track that may move.
@@ -89,6 +92,7 @@ signals:
     void contactActivated(uint64_t id); // Double-clicked.
     void coursePlotted(double worldXNm, double worldYNm);
     void routePlotted(const RoutePacket& route); // Drawn, or changed on the map.
+    void missilePlanned(const RoutePacket& points);
     void waypointActivated(int index);           // Double-clicked; of the commanded unit.
     void waypointMenuRequested(int index, const QPoint& globalPosition);
     void pointPicked(double worldXNm, double worldYNm);
@@ -193,6 +197,8 @@ private:
     QPointF leftPressPosition_{};
     bool pointerInside_{false};
     std::optional<RoutePacket> draft_{};  // The route being drawn.
+    size_t missilePoints_{0};             // Not zero while a missile is planned: the most it takes.
+    QPointF missileTarget_{};
     size_t draftKept_{0};                 // Points it began with.
     RoutePacket bent_{};                  // The route while one of its points is dragged.
     size_t bentPoint_{0};

@@ -47,7 +47,7 @@ public:
         if (!d.root_.contains("units")) d.root_["units"] = Json::array();
         if (!d.root_["units"].is_array()) throw std::runtime_error("\"units\" must be a list");
         for (const auto& unit : d.root_["units"])
-            if (!unit.is_object() || !unit.contains("position") || !unit["position"].is_object() || !unit.contains("ship_id") || !unit["ship_id"].is_number_integer())
+            if (!unit.is_object() || !(on_deck(unit) || (unit.contains("position") && unit["position"].is_object())) || !unit.contains("ship_id") || !unit["ship_id"].is_number_integer())
                 throw std::runtime_error("every unit needs a ship_id and a position");
         for (const char* key : {"scenario", "environment", "map"})
             if (!d.root_.contains(key) || !d.root_[key].is_object()) d.root_[key] = Json::object();
@@ -222,14 +222,38 @@ public:
         return nullptr;
     }
     struct Place { double x = 0.0, y = 0.0; };
+    // GR-050: it starts aboard a ship or at a base, and is wherever that is.
+    static bool on_deck(const Json& unit) {
+        return unit.contains("based_on") && !unit.contains("altitude_m") && unit.value("operating_domain", std::string{}) != "AIR" && speed(unit) <= 0.0;
+    }
     Place place(const Json& unit) const {
+        if (on_deck(unit)) {
+            for (const auto& host : root_["units"]) if (host.value("unit_id", 0u) == unit["based_on"].get<uint32_t>() && host.contains("position")) return place(host);
+            return {};
+        }
         const auto& p = unit["position"];
         if (p.contains("x_m")) return {units::m_to_nm(p["x_m"].get<double>()), units::m_to_nm(p.value("y_m", 0.0))};
         if (p.contains("x_nm")) return {p["x_nm"].get<double>(), p.value("y_nm", 0.0)};
         return {(p.value("longitude", 0.0) - center_lon()) * nm_per_degree(), (p.value("latitude", 0.0) - center_lat()) * 60.0};
     }
+    void put_on_deck(Json& unit, uint32_t host, const std::string& status) {
+        for (const char* key : {"altitude_m", "operating_domain", "position", "route", "route_repeat", "follow"}) unit.erase(key);
+        set_speed(unit, 0.0);
+        unit["based_on"] = host;
+        if (status == "parked") unit.erase("aircraft_status"); else unit["aircraft_status"] = status;
+    }
+    // Over the ship or base it was on.
+    void put_in_air(Json& unit) {
+        if (!on_deck(unit)) return;
+        const Place at = place(unit);
+        unit.erase("aircraft_status");
+        unit["position"] = {{"x_nm", std::round(at.x * 100.0) / 100.0}, {"y_nm", std::round(at.y * 100.0) / 100.0}};
+        set_elevation(unit, PlatformDomain::Air, 300.0);
+        set_speed(unit, 90.0); // The game raises it to what the aircraft needs.
+    }
     // Keeps to the kind of position the file uses.
     void set_place(Json& unit, double x, double y) {
+        if (on_deck(unit)) return; // It goes where its ship goes.
         auto& p = unit["position"];
         const auto tidy = [](double value, double step) { return std::round(value / step) * step; };
         if (p.contains("x_m")) { p["x_m"] = std::round(units::nm_to_m(x)); p["y_m"] = std::round(units::nm_to_m(y)); }
@@ -281,6 +305,7 @@ public:
             {"position", {{"x_nm", 0.0}, {"y_nm", 0.0}}},
             {"navigation", {{"heading_deg", 0.0}, {"speed_kts", std::min(platform.domain == PlatformDomain::Air ? 90.0 : platform.domain == PlatformDomain::Subsurface ? 6.0 : 14.0, platform.max_speed_kts)}}}};
         if (civil) unit["emcon"] = Json::object({{"radar", "active"}}); // Merchants do; everybody else follows orders.
+        if (platform.domain == PlatformDomain::Land) { unit["name"] = platform.name.substr(0, 31); unit.erase("navigation"); }
         set_place(unit, x, y);
         set_elevation(unit, platform.domain, platform.domain == PlatformDomain::Air ? 300.0 : platform.domain == PlatformDomain::Subsurface ? -60.0 : 0.0);
         units().push_back(std::move(unit));
@@ -299,7 +324,10 @@ public:
     }
     void remove(uint32_t id) {
         auto& all = units();
-        for (size_t i = 0; i < all.size(); ++i) if (all[i].value("unit_id", 0u) == id) { all.erase(i); return; }
+        for (size_t i = all.size(); i-- > 0;) { // What is on its deck goes with it.
+            if (all[i].value("unit_id", 0u) == id || (on_deck(all[i]) && all[i]["based_on"] == id)) all.erase(i);
+            else if (all[i].value("based_on", 0u) == id) all[i].erase("based_on");
+        }
     }
 
     struct Check { bool error = false; std::string text; uint32_t unit = 0; };

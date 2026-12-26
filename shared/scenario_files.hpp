@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game_air_operations.hpp"
 #include "protocol.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -29,27 +30,34 @@ struct Platform {
     std::string name, type, country;
     PlatformDomain domain = PlatformDomain::Surface;
     double max_speed_kts = 30.0;
+    bool can_be_based = false, takes_aircraft = false; // GR-050.
+    int drop_tanks = 0;
     std::vector<std::pair<std::string, std::string>> loadouts; // Id and name of those to choose from, besides the default.
 };
 
 inline std::map<int, Platform> platforms(const fs::path& root) {
     std::map<int, Platform> found;
-    for (const bool aircraft : {false, true}) {
+    for (const std::string folder : {"ships", "aircraft", "facilities"}) {
+        const bool aircraft = folder == "aircraft", base = folder == "facilities";
         std::error_code error;
-        for (const auto& entry : fs::directory_iterator(root / "database" / (aircraft ? "aircraft" : "ships"), error)) {
+        for (const auto& entry : fs::directory_iterator(root / "database" / folder, error)) {
             if (entry.path().extension() != ".json") continue;
             try {
                 std::ifstream input(entry.path());
                 const Json record = Json::parse(input);
                 Platform p;
-                p.id = record.at(aircraft ? "aircraft_id" : "ship_id").get<int>();
+                p.id = record.at(aircraft ? "aircraft_id" : base ? "facility_id" : "ship_id").get<int>();
                 p.name = record.value("name", "Unit " + std::to_string(p.id));
-                p.type = record.value(aircraft ? "category" : "ship_type", std::string(aircraft ? "Aircraft" : "Ship"));
+                p.type = record.value(aircraft ? "category" : "ship_type", std::string(aircraft ? "Aircraft" : base ? "Air base" : "Ship"));
                 if (!p.type.empty()) p.type[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(p.type[0])));
                 p.country = record.value("operator_country", std::string{});
                 const std::string domain = record.value("contact_type", std::string{});
-                p.domain = aircraft ? PlatformDomain::Air : domain == "subsurface" || domain == "submarine" ? PlatformDomain::Subsurface : PlatformDomain::Surface;
+                p.domain = aircraft ? PlatformDomain::Air : base ? PlatformDomain::Land : domain == "subsurface" || domain == "submarine" ? PlatformDomain::Subsurface : PlatformDomain::Surface;
                 const auto attributes = record.value("game_attributes", Json::object());
+                if (base) p.max_speed_kts = 0.0;
+                p.can_be_based = aircraft && attributes.contains("flight");
+                if (p.can_be_based) p.drop_tanks = attributes.at("flight").value("drop_tanks", Json::object()).value("max", 0);
+                p.takes_aircraft = base || (!aircraft && game_air_operations::read_ship(nlohmann::json::parse(dump(record))).fitted());
                 if (attributes.contains("max_speed_kts") && attributes.at("max_speed_kts").is_number()) p.max_speed_kts = attributes.at("max_speed_kts").get<double>();
                 for (const auto& loadout : record.value("loadouts", Json::array()))
                     p.loadouts.emplace_back(loadout.at("id").get<std::string>(), loadout.at("name").get<std::string>());
@@ -69,13 +77,13 @@ inline Json summary(const fs::path& path, const std::string& file, bool user, co
         const auto about = root.value("scenario", Json::object());
         result["title"] = about.value("title", about.value("id", utf8(path.stem())));
         result["description"] = about.value("description", std::string{});
-        std::map<std::string, std::array<int, 3>> forces;
+        std::map<std::string, std::array<int, 4>> forces;
         for (const auto& unit : root.at("units")) {
             const auto platform = catalog.find(unit.at("ship_id").get<int>());
             const auto domain = platform == catalog.end() ? PlatformDomain::Surface : platform->second.domain;
-            ++forces[unit.value("side", std::string("NEUTRAL"))][domain == PlatformDomain::Air ? 2 : domain == PlatformDomain::Subsurface ? 1 : 0];
+            ++forces[unit.value("side", std::string("NEUTRAL"))][domain == PlatformDomain::Air ? 2 : domain == PlatformDomain::Land ? 3 : domain == PlatformDomain::Subsurface ? 1 : 0];
         }
-        for (const auto& [side, counts] : forces) result["forces"][side] = {{"ships", counts[0]}, {"submarines", counts[1]}, {"aircraft", counts[2]}};
+        for (const auto& [side, counts] : forces) result["forces"][side] = {{"ships", counts[0]}, {"submarines", counts[1]}, {"aircraft", counts[2]}, {"bases", counts[3]}};
     } catch (const std::exception& problem) { result["error"] = problem.what(); }
     return result;
 }

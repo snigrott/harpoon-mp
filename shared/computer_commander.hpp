@@ -210,8 +210,9 @@ private:
         own_.clear(); contacts_.clear();
         for (size_t i = 0; i < picture.track_count; ++i) {
             const auto& t = picture.tracks[i];
-            if (t.solution != ContactSolution::Exact) contacts_.push_back(&t);
-            else if (!t.is_missile && !t.abandoned) own_.push_back(&t);
+            if (t.solution != ContactSolution::Exact) {
+                if (t.platform_domain != PlatformDomain::Land) contacts_.push_back(&t); // GR-052: it has no orders about bases.
+            } else if (!t.is_missile && !t.abandoned && !t.is_base && !t.returning_to) own_.push_back(&t); // GR-049: some are going home for fuel.
         }
         return true;
     }

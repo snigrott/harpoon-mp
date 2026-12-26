@@ -115,7 +115,7 @@ inline void adapt_scenario(Json& root) {
             validate_number(pos, "longitude", -180, 180, false, true);
             adapt_scalar(pos, "x_m", "x_nm", units::m_to_nm);
             adapt_scalar(pos, "y_m", "y_nm", units::m_to_nm);
-        } else throw std::runtime_error("unit requires position");
+        } // The loader knows where a base is, and that an aircraft on deck is where its ship is.
         if (unit.contains("navigation")) {
             auto& nav = unit.at("navigation");
             adapt_scalar(nav, "speed_mps", "speed_kts", units::mps_to_knots, false, 0.0);

@@ -43,6 +43,7 @@ class OrdersWindow;
 class ScenarioLoader;
 class ScenarioEditor;
 
+class AirOperationsWindow;
 class MainWindow final : public QMainWindow {
     Q_OBJECT
 public:
@@ -130,6 +131,21 @@ private:
     void followUnit(uint64_t id);
     void stepSelection(int step, bool ownUnits);
     void allocateWeapons();
+    // GR-051: what was chosen in the engagement window before going to the map.
+    struct MissilePlan { uint32_t shooter = 0; uint64_t target = 0; uint8_t weapon = 0; int quantity = 1; bool popup = false; std::vector<QPointF> points; };
+    void engage(const std::optional<MissilePlan>& plan);
+    std::optional<MissilePlan> planning_, pendingPlan_;
+    // GR-049, GR-050.
+    void orderAircraft(uint32_t aircraft, AirOrder order, bool acceptRisk = false, uint32_t base = 0);
+    void showAirOperations(uint32_t host = 0);
+    void refreshFlight(const TrackState* own);
+    void orderThrottle(int which);
+    AirOperationsWindow* airOperations_{nullptr};
+    QWidget* flightRow_{nullptr};
+    QLabel* flightText_{nullptr};
+    std::vector<QPushButton*> throttles_{};
+    QPushButton* returnButton_{nullptr};
+    QPushButton* airButton_{nullptr};
     void postAlert(const staff::Alert& alert);
     void refreshUnitList();
     void showKeyboardShortcuts();
