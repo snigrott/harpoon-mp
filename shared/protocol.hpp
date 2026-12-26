@@ -293,6 +293,18 @@ inline JoinResultCode evaluate_join(const JoinPacket& request, bool joined) {
     return JoinResultCode::Accepted;
 }
 
+// GR-047. How a weapon gets to its target. Without points it goes straight there.
+inline constexpr size_t MAX_WEAPON_POINTS = 8;
+inline constexpr uint8_t SEEKER_AUTOMATIC = 0, SEEKER_AT_DISTANCE = 255; // In between: at that waypoint, from 1.
+struct WeaponPath {
+    uint8_t count = 0;
+    uint8_t seeker_at = SEEKER_AUTOMATIC; // When it starts to search.
+    uint8_t popup = 0;                    // GR-051: climbs and dives at the end. Goes with or without points.
+    float seeker_nm = 0.0f;               // Way left to the target then, for SEEKER_AT_DISTANCE.
+    float x_nm[MAX_WEAPON_POINTS]{};
+    float y_nm[MAX_WEAPON_POINTS]{};
+};
+
 // What keeps a loaded weapon from its full range at the moment (GR-023).
 enum class WeaponLimit : uint8_t { None = 0, FireControlRadar = 1, HeightRadar = 2, TooDeep = 3, Submerged = 4, TooHigh = 5, Damaged = 6 };
 struct WeaponState {
@@ -309,6 +321,7 @@ struct WeaponState {
     float reach_nm = 0.0f;           // Current reach; zero when it cannot be fired.
     WeaponLimit limit = WeaponLimit::None;
     uint8_t bearing_only_launch = 0; // 1 when the weapon may be fired down a line of bearing
+    uint8_t path_points = 0;         // GR-047: waypoints it can be given; 0 when it only goes straight.
     float fast_speed_kts = 0.0f, fast_range_nm = 0.0f; // GR-040: two-speed torpedoes; range_nm is the slow setting.
     uint16_t arc = 0x0FFF;           // GR-036: 30-degree sectors it can fire into now, clockwise from the bow.
     uint8_t popup = 0;               // 1 can climb and dive at the end, 2 always does.
@@ -327,7 +340,6 @@ enum class TorpedoSpeed : uint8_t { Automatic = 0, Slow = 1, Fast = 2 };
 
 // GR-050: orders about an aircraft. Return may name another base; the rest are for aircraft aboard.
 enum class AirOrder : uint8_t { None = 0, Prepare = 1, Launch = 2, StandDown = 3, Return = 4 };
-// GR-051: course changes a missile can be given before it is fired.
 
 struct CommandPacket {
     PacketType type = PacketType::CommandOrder;
@@ -362,6 +374,8 @@ struct CommandPacket {
     uint8_t crash_dive = 0;     // GR-037: surfaced submarines built for it.
     MastOrder snorkel_order = MastOrder::Preserve;
     TorpedoSpeed torpedo_speed = TorpedoSpeed::Automatic; // For a launch, or for the torpedo below.
+    WeaponPath path;         // GR-047: for a launch, or with set_path for the torpedo below.
+    uint8_t set_path = 0;
     uint32_t torpedo_id = 0; // GR-040: own torpedo on its wire. Such an order does nothing else.
     SwitchOrder link_jammer_order = SwitchOrder::Preserve; // GR-043.
     SwitchOrder press_on_order = SwitchOrder::Preserve; // GR-033: faster than the sea allows, at the risk of damage.

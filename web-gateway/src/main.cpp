@@ -260,7 +260,7 @@ json track_json(const TrackState& t) {
         const auto&w=t.weapons[i];j["weapons"].push_back({{"id",w.weapon_id},{"type",w.weapon_type},
         {"ammo",w.ammo},{"ready",bool(w.ready)},{"max_ammo",w.max_ammo},{"cooldown_sec",w.cooldown_sec},
         {"range_nm",w.range_nm},{"reach_nm",w.reach_nm},{"limit",int(w.limit)},{"speed_kts",w.speed_kts},{"damage_dp",w.damage_dp},
-        {"bearing_only_launch",bool(w.bearing_only_launch)},{"arc",w.arc},{"waypoints",w.waypoints},{"popup",w.popup},
+        {"bearing_only_launch",bool(w.bearing_only_launch)},{"arc",w.arc},{"waypoints",w.path_points},{"popup",w.popup},
         {"name",safe(w.name,sizeof(w.name))}});
     }
     for(size_t i=0;i<DOCTRINE_FIELDS;++i)j["doctrine"][game_doctrine::fields()[i].key]=t.doctrine.value[i];

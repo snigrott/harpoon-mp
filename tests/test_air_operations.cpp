@@ -216,7 +216,7 @@ void missiles() {
         const auto view = g.sim.build_snapshot(Side::Blue);
         for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 1)
             for (size_t w = 0; w < view.tracks[i].weapon_count; ++w)
-                if (view.tracks[i].weapons[w].waypoints && view.tracks[i].weapons[w].popup == 1) return view.tracks[i].weapons[w].weapon_id;
+                if (view.tracks[i].weapons[w].path_points && view.tracks[i].weapons[w].popup == 1) return view.tracks[i].weapons[w].weapon_id;
         CHECK(false); return uint8_t{0};
     };
     const auto fire = [&](Game& g, std::vector<std::pair<float, float>> legs, bool popup) {
@@ -228,15 +228,15 @@ void missiles() {
         contact.last_update_sec = contact.last_evidence_sec = g.sim.sim_time;
         CommandPacket c{};
         c.controlled_id = 1; c.fire_missile = 1; c.weapon_slot = slot(g); c.target_contact_handle = 77;
-        for (const auto& [x, y] : legs) { c.missile_x_nm[c.missile_points] = x; c.missile_y_nm[c.missile_points++] = y; }
-        c.missile_popup = popup;
+        for (const auto& [x, y] : legs) { c.path.x_nm[c.path.count] = x; c.path.y_nm[c.path.count++] = y; }
+        c.path.popup = popup;
         g.send(Side::Blue, c);
     };
     // Around a corner, then up and down onto the target.
     Game g(file);
     fire(g, {{15.0f, 15.0f}, {30.0f, 12.0f}}, true);
     const Entity* m = missile_of(g.sim);
-    CHECK(m && m->route.size() == 2 && m->popup);
+    CHECK(m && m->missile_launch.path.size() == 2 && m->popup);
     double nearest_one = 99, nearest_two = 99, highest = 0, most_turn = 0, last = m->heading_deg;
     bool hit = false;
     const int before = g.at(2).dp;
@@ -244,21 +244,23 @@ void missiles() {
         nearest_one = std::min(nearest_one, std::hypot(m->x_nm - 15, m->y_nm - 15));
         nearest_two = std::min(nearest_two, std::hypot(m->x_nm - 30, m->y_nm - 12));
         highest = std::max(highest, m->vertical.altitude_m.value_or(0.0));
-        if (!m->route.empty()) { CHECK(!m->radar_active); most_turn = std::max(most_turn, std::abs(std::remainder(m->heading_deg - last, 360.0))); }
+        if (!m->missile_launch.path.empty()) { CHECK(!m->radar_active); most_turn = std::max(most_turn, std::abs(std::remainder(m->heading_deg - last, 360.0))); }
         last = m->heading_deg;
         g.sim.tick(0.1);
     }
     hit = g.at(2).dp < before || !g.at(2).alive;
     CHECK(hit && nearest_one < 1.0 && nearest_two < 1.0 && highest > 200.0 && most_turn > 0.1 && most_turn < 2.1);
-    // What it cannot fly is refused before it leaves.
-    const auto refused_with = [&](std::vector<std::pair<float, float>> legs, const char* why) { Game one(file); fire(one, std::move(legs), false); return !missile_of(one.sim) && one.said(why); };
-    CHECK(refused_with({{20, 0}, {10, 0}}, "more than 90 degrees"));
-    CHECK(refused_with({{10, 5}, {15, 5}, {20, 5}, {25, 5}}, "at most 3 waypoints"));
-    CHECK(refused_with({{0, 60}, {40, 60}}, "cannot fly that far"));
+    // Points it cannot turn onto in time do not hold it: it goes on to its target.
+    Game tight(file);
+    fire(tight, {{20.0f, 0.0f}, {20.0f, 0.1f}, {20.1f, 0.1f}}, false);
+    CHECK(missile_of(tight.sim));
+    const int whole = tight.at(2).dp;
+    tight.run(1200.0);
+    CHECK(!missile_of(tight.sim) && (tight.at(2).dp < whole || !tight.at(2).alive));
     // Without a plan it flies as before.
     Game plain(file);
     fire(plain, {}, false);
-    CHECK(missile_of(plain.sim) && missile_of(plain.sim)->route.empty() && !missile_of(plain.sim)->popup);
+    CHECK(missile_of(plain.sim) && missile_of(plain.sim)->missile_launch.path.empty() && !missile_of(plain.sim)->popup);
 }
 
 void bases() {

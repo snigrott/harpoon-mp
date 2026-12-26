@@ -149,6 +149,27 @@ int main(int argc, char** argv) {
     map.setDebugView(false);
     map.panBy(-100.0 / 800.0, 0.0); // Where the next check expects the ship.
 
+    // GR-047: a path for a weapon. The target ends it; the last point it can take does too.
+    {
+        std::vector<WeaponPath> paths;
+        QObject::connect(&map, &TacticalPlotWidget::weaponPathPlotted, [&](const WeaponPath& path) { paths.push_back(path); });
+        picture.tracks[0].route_count = 0; map.setWorldState(picture, DisplayHistory{}); map.centerOn({0.0, 0.0});
+        const size_t picked = selected.size(), routed_before = routes.size();
+        const WeaponPlot plot{1, 77, 3, 80.0, 90.0};
+        map.plotWeaponPath(plot); CHECK(map.tool() == MapTool::PlotPath);
+        click(px(5, 10)); click(px(9, 30)); key(Qt::Key_Backspace); click(px(15, 10)); move(map, px(18, 5));
+        { QPixmap page(map.size()); map.render(&page); }
+        CHECK(paths.empty()); click(px(20, 0));
+        CHECK(paths.size() == 1 && paths[0].count == 2 && near(paths[0].x_nm[0], 5) && near(paths[0].x_nm[1], 15) && map.tool() == MapTool::Select);
+        map.plotWeaponPath(plot); for (int i = 1; i <= 3; ++i) click(px(i * 4, 12)); CHECK(paths.size() == 2 && paths[1].count == 3 && map.tool() == MapTool::Select);
+        map.plotWeaponPath(plot); click(px(20, 0)); CHECK(paths.size() == 3 && paths[2].count == 0); // Straight there after all.
+        map.plotWeaponPath(plot); click(px(5, 10)); map.setTool(MapTool::Select); CHECK(paths.size() == 4 && paths[3].count == 1); // Esc keeps what there is.
+        map.plotWeaponPath(plot); click(px(5, 10)); map.hideWeaponPath(); CHECK(paths.size() == 4 && map.tool() == MapTool::Select); // Dropped.
+        map.plotWeaponPath(plot); click(px(5, 10)); map.setDebugView(true); CHECK(paths.size() == 4); map.setDebugView(false);
+        CHECK(selected.size() == picked && routes.size() == routed_before && courses.size() == 2);
+        map.panBy(-100.0 / 800.0, 0.0);
+    }
+
     // God Mode is read-only.
     map.setDebugView(true);
     press(map, ship + QPointF(100, 0)); move(map, ship); release(map, ship);

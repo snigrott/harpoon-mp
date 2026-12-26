@@ -28,7 +28,10 @@ class QKeyEvent;
 class QPaintEvent;
 
 // What the next left click on the map means.
-enum class MapTool : uint8_t { Select = 0, PlotCourse = 1, Measure = 2, PickPoint = 3 };
+enum class MapTool : uint8_t { Select = 0, PlotCourse = 1, Measure = 2, PickPoint = 3, PlotPath = 4 };
+
+// GR-047. A weapon for which a path is plotted: from its ship, or a torpedo from where it is.
+struct WeaponPlot { uint64_t from{0}, target{0}; int points{0}; double range_nm{0.0}, sharpest_deg{0.0}; /* Zero: not known, no limit. */ };
 
 // Where a side has been sent (GR-038).
 struct MapArea { Strategy strategy; QColor color; QString label; };
@@ -67,6 +70,11 @@ public:
     // of the given one. Nothing is ordered until it is finished with a point added.
     void startRoute(const RoutePacket& base = RoutePacket());
     void undoRoutePoint();
+    // Clicks are the waypoints of a weapon; it ends at the target. Then weaponPathPlotted.
+    void plotWeaponPath(const WeaponPlot& plot);
+    // Shown until reset, for example while the Engage window is open.
+    void showWeaponPath(const WeaponPlot& plot, const WeaponPath& path);
+    void hideWeaponPath();
     MapTool tool() const { return tool_; }
     // Start measuring from a point, or from a track that may move.
     void startMeasurement(const QPointF& worldNm, uint64_t trackId = 0);
@@ -89,6 +97,7 @@ signals:
     void contactActivated(uint64_t id); // Double-clicked.
     void coursePlotted(double worldXNm, double worldYNm);
     void routePlotted(const RoutePacket& route); // Drawn, or changed on the map.
+    void weaponPathPlotted(const WeaponPath& path); // Without points: straight there.
     void waypointActivated(int index);           // Double-clicked; of the commanded unit.
     void waypointMenuRequested(int index, const QPoint& globalPosition);
     void pointPicked(double worldXNm, double worldYNm);
@@ -119,6 +128,7 @@ private:
     void drawTools(QPainter& painter);
     void drawRoutes(QPainter& painter);
     void drawRoute(QPainter& painter, const TrackState& unit, const RoutePacket& route);
+    void drawWeaponPath(QPainter& painter);
     const TrackState* commandedUnit() const;
     // A point of the commanded unit's route, or a leg that ends at that point.
     struct RouteHit { int point{-1}, leg{-1}; };
@@ -192,6 +202,8 @@ private:
     LeftDrag leftDrag_{LeftDrag::None};
     QPointF leftPressPosition_{};
     bool pointerInside_{false};
+    std::optional<WeaponPlot> weaponPlot_{};
+    WeaponPath weaponPath_{};
     std::optional<RoutePacket> draft_{};  // The route being drawn.
     size_t draftKept_{0};                 // Points it began with.
     RoutePacket bent_{};                  // The route while one of its points is dragged.

@@ -10,6 +10,7 @@
 #include "game_doctrine.hpp"
 #include "game_strategy.hpp"
 #include "game_route.hpp"
+#include "game_weapon_path.hpp"
 #include "game_vertical_motion.hpp"
 #include "game_visual.hpp"
 #include "game_submarine_battery.hpp"
@@ -109,6 +110,7 @@ struct WeaponInventoryItem {
     double hit_probability = 0.0;
     double acoustic_seeker_range_nm = 0.0;
     bool wire_guided = false;
+    uint8_t path_points = 0; // GR-047.
     bool wake_homing_only = false;
     bool sea_skimmer_capable = false, sea_skimmer_partial = false;
     RadarSignature radar_signature = RadarSignature::VerySmall; // How the weapon looks to radar in flight.
@@ -347,6 +349,12 @@ struct Entity {
             missile_seeker_emitting = false;
             return;
         }
+        if (missile_launch.seeker_ordered) { // GR-047: the player's word instead of the catalogue's.
+            missile_seeker_emitting = missile_seeker_emitting || target_range_nm <= missile_launch.seeker_nm;
+            return;
+        }
+        // On a path it waits for the last leg, or it would cut the corners it was given.
+        if (!missile_launch.path.empty() && missile_seeker.activation_phase != MissileSeekerActivationPhase::Launch) return;
         switch (missile_seeker.activation_phase) {
             case MissileSeekerActivationPhase::Launch:
                 missile_seeker_emitting = true;
@@ -2807,6 +2815,10 @@ public:
                                   fire_control.contains("bearing_only_launch") &&
                                   fire_control.at("bearing_only_launch").is_boolean() &&
                                   fire_control.at("bearing_only_launch").get<bool>());
+                        if (item.supported_by_current_employment_model && item.wire_guided) item.path_points = game_weapon_path::WIRE_POINTS;
+                        else if (item.supported_by_current_employment_model && item.category == WeaponInventoryCategory::Missile &&
+                                 game_missile_guidance::has_modelled_seeker(game_missile_guidance::seeker_from_catalogue(ga, item.max_range_nm)))
+                            item.path_points = static_cast<uint8_t>(std::min<double>(optional_number(ga, "waypoints", 0), MAX_WEAPON_POINTS));
                         if (ref.contains("firing_arc")) {
                             const double offset = item.category == WeaponInventoryCategory::Torpedo
                                 ? (item.wire_guided ? game_firing_arcs::WIRE_OFFSET_DEG : game_firing_arcs::HOMING_OFFSET_DEG)
@@ -2814,7 +2826,7 @@ public:
                             const auto arcs = game_firing_arcs::parse(ref.at("firing_arc").get<std::string>(), item.mounts);
                             for (int i = 0; i < item.mounts; ++i)
                                 item.arcs.push_back({game_firing_arcs::widened(arcs[static_cast<size_t>(i)], offset),
-                                    quantity / item.mounts + (i < quantity % item.mounts ? 1 : 0)});
+                                    quantity / item.mounts + (i < quantity % item.mounts ? 1 : 0), false, arcs[static_cast<size_t>(i)]});
                         }
                         ent.weapon_inventory.push_back(std::move(item));
                     }
@@ -3307,8 +3319,52 @@ public:
             : std::string("has no mount with enough ammunition left");
     }
 
+    // GR-047: works out the way to the target over the points of a path, from what the
+    // side knows. Returns why it cannot be done.
+    std::string plan_path(const Entity& ship, const WeaponInventoryItem& weapon, const SideContact* contact, const WeaponPath& path,
+                          double speed_kts, double range_nm, MissileLaunchSolution& solution) const {
+        if (weapon.path_points == 0) return "cannot follow a plotted path";
+        if (!contact || !is_positional(contact->kind) || solution.bearing_only) return "needs a positional track for a plotted path";
+        std::vector<std::pair<double, double>> points;
+        double x = ship.x_nm, y = ship.y_nm, before = 0.0;
+        for (size_t i = 0; i < path.count; ++i) {
+            before += std::hypot(path.x_nm[i] - x, path.y_nm[i] - y);
+            points.emplace_back(x = path.x_nm[i], y = path.y_nm[i]);
+        }
+        std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(x, y, contact->estimated_x_nm,
+            contact->estimated_y_nm, contact->motion_known, contact->estimated_heading_deg, contact->estimated_speed_kts, speed_kts, before);
+        const bool torpedo = weapon.category == WeaponInventoryCategory::Torpedo;
+        if (auto why = game_weapon_path::problem(path, game_weapon_path::measure(path, ship.x_nm, ship.y_nm, solution.aim_x_nm, solution.aim_y_nm),
+                weapon.path_points, range_nm, torpedo ? 0.0 : game_weapon_path::SHARPEST_TURN_DEG); !why.empty()) return why;
+        // It leaves along the first leg. A missile may use turns it has left over for that.
+        const double first_x = points.empty() ? solution.aim_x_nm : points.front().first, first_y = points.empty() ? solution.aim_y_nm : points.front().second;
+        solution.bearing_deg = std::fmod(std::atan2(first_x - ship.x_nm, first_y - ship.y_nm) / game_esm::rad + 360.0, 360.0);
+        if (!weapon.arcs.empty()) {
+            game_firing_arcs::Sectors arc = 0;
+            for (const auto& mount : weapon.arcs)
+                if (!mount.wrecked && mount.rounds > 0)
+                    arc |= torpedo ? mount.arc : game_firing_arcs::widened(mount.launcher, (weapon.path_points - path.count) * game_firing_arcs::WAYPOINT_TURN_DEG);
+            const double relative = std::fmod(solution.bearing_deg - ship.heading_deg + 720.0, 360.0);
+            if (!game_firing_arcs::covers(arc, relative))
+                return arc ? "cannot leave towards its first waypoint: " + game_firing_arcs::turn_text(game_firing_arcs::turn_to_bear(arc, relative))
+                    : std::string("has no mount with enough ammunition left");
+        }
+        take_path(solution, path, std::move(points));
+        return {};
+    }
+    static void take_path(MissileLaunchSolution& solution, const WeaponPath& path, std::vector<std::pair<double, double>> points) {
+        solution.path = std::move(points);
+        solution.aim_reached = false;
+        solution.seeker_ordered = path.seeker_at != SEEKER_AUTOMATIC;
+        solution.seeker_nm = path.seeker_at == SEEKER_AT_DISTANCE ? path.seeker_nm : 0.0;
+        solution.seeker_point = path.seeker_at == SEEKER_AT_DISTANCE ? 0 : path.seeker_at;
+    }
+    static std::string by_way_of(const MissileLaunchSolution& solution) {
+        return solution.path.empty() ? std::string() : ", by way of " + std::to_string(solution.path.size()) + (solution.path.size() == 1 ? " waypoint" : " waypoints");
+    }
+
     std::string gr017_refusal(const Entity& ship, const Entity& target,
-                              const WeaponInventoryItem& weapon, Munition kind, bool bearing_only) const {
+                              const WeaponInventoryItem& weapon, Munition kind, bool bearing_only, bool plotted = false) const {
         namespace rules = game_weapon_employment;
         if (ship.crash_diving) return "cannot fire during a crash dive";
         if (ship.weapons_out() || weapon.mounts_left <= 0) return "is out of action";
@@ -3353,6 +3409,7 @@ public:
                     return "has no free guidance channel";
             }
         }
+        if (plotted) return {}; // It leaves along its path, which is looked at separately.
         return arc_refusal(ship, weapon, target.id);
     }
 
@@ -3377,12 +3434,14 @@ public:
     }
 
     bool launch_gr017_weapon(Entity& ship, Entity& target, WeaponInventoryItem& weapon,
-                             Munition kind, bool auto_triggered, TorpedoSpeed speed_order = TorpedoSpeed::Automatic) {
+                             Munition kind, bool auto_triggered, TorpedoSpeed speed_order = TorpedoSpeed::Automatic,
+                             const WeaponPath& path = {}) {
         namespace rules = game_weapon_employment;
         const SideContact* contact = contact_for(ship.side, target.id);
         const bool bearing_only = kind == Munition::Torpedo && weapon.bearing_only_launch && contact &&
             contact->fcs_quality == FireControlQuality::BearingOnly;
-        std::string refusal = gr017_refusal(ship, target, weapon, kind, bearing_only);
+        const bool plotted = game_weapon_path::given(path);
+        std::string refusal = gr017_refusal(ship, target, weapon, kind, bearing_only, plotted);
         if (refusal.empty() && kind == Munition::Torpedo && ship.steers_evasively())
             refusal = "cannot be aimed while steering evasively";
         MissileLaunchSolution solution{};
@@ -3403,12 +3462,13 @@ public:
             else {
                 const auto [x, y] = game_missile_guidance::predicted_aim_point(ship.x_nm, ship.y_nm, contact->estimated_x_nm,
                     contact->estimated_y_nm, contact->motion_known, contact->estimated_heading_deg, contact->estimated_speed_kts, fast.kts);
-                const double run = std::hypot(x - ship.x_nm, y - ship.y_nm);
+                const double run = game_weapon_path::measure(path, ship.x_nm, ship.y_nm, x, y).length_nm;
                 if (speed_order == TorpedoSpeed::Fast && contact_range_nm(ship.side, ship, target) > fast.range_nm + 0.01)
                     refusal = "is out of range at its fast setting";
                 else if (speed_order == TorpedoSpeed::Fast || run <= fast.range_nm * rules::TORPEDO_FAST_MARGIN) setting = fast;
             }
         }
+        if (refusal.empty() && plotted) refusal = plan_path(ship, weapon, contact, path, setting.kts, setting.range_nm, solution);
         if (!refusal.empty()) {
             if (!auto_triggered)
                 log_event("LAUNCH REJECTED: [%s] %s %s", side_str(ship.side), weapon.name.c_str(), refusal.c_str());
@@ -3418,7 +3478,7 @@ public:
         if (kind != Munition::Torpedo) ship.show_flash(3, sim_time);
         if (ship.is_submarine) // 5.4.6.5 launch transients: Noisy for a torpedo, Loud for a missile.
             ship.make_launch_noise(kind == Munition::Torpedo ? 3 : 6, sim_time);
-        weapon.spend(1, relative_bearing(ship, target.id).value_or(0.0));
+        weapon.spend(1, plotted ? solution.bearing_deg - ship.heading_deg : relative_bearing(ship, target.id).value_or(0.0));
         ship.record_magazine_expenditure(weapon.magazine_id, 1);
         if (weapon.catalogue_id == ship.weapon_catalogue_id) ship.ammo = weapon.quantity;
         if (weapon.catalogue_id == ship.alt_weapon_catalogue_id) ship.alt_ammo = weapon.quantity;
@@ -3449,11 +3509,11 @@ public:
         shot.munition.sea_skimmer_partial = weapon.sea_skimmer_partial;
         shot.munition.max_target_altitude_m = weapon.max_target_altitude_m;
         shot.munition.max_target_depth_m = weapon.max_target_depth_m;
-        if (!bearing_only) {
+        if (!bearing_only) solution.sigma_nm = contact->uncertainty_major_nm;
+        if (!bearing_only && !plotted) {
             std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(
                 ship.x_nm, ship.y_nm, contact->estimated_x_nm, contact->estimated_y_nm, contact->motion_known,
                 contact->estimated_heading_deg, contact->estimated_speed_kts, setting.kts);
-            solution.sigma_nm = contact->uncertainty_major_nm;
             solution.bearing_deg = std::fmod(std::atan2(solution.aim_x_nm - ship.x_nm,
                 solution.aim_y_nm - ship.y_nm) / game_esm::rad + 360.0, 360.0);
         }
@@ -3489,7 +3549,7 @@ public:
                   auto_triggered ? " [AUTO]" : "", side_str(ship.side), ship.name, shot.id, shot.name,
                   target.id, target.name, where, weapon.quantity);
         side_weapon_event(ship.side, std::string(auto_triggered ? "LAUNCH [AUTO]: " : "LAUNCH: ") + ship.name +
-            " fired " + shot.name + " at " + designation + " (" + where + ", Ammo left: " +
+            " fired " + shot.name + " at " + designation + " (" + where + by_way_of(solution) + ", Ammo left: " +
             std::to_string(weapon.quantity) + ")");
         entities.push_back(std::move(shot));
         return true;
@@ -3752,20 +3812,24 @@ public:
             if (!launcher || !launcher->alive) profile.wire_guided = false;
             else if (contact && contact->fcs_quality >= FireControlQuality::Positional &&
                      contact->last_evidence_sec > launch.launched_sec) {
+                double from_x = torpedo.x_nm, from_y = torpedo.y_nm, before = 0.0;
+                for (const auto& [x, y] : launch.path) { before += std::hypot(x - from_x, y - from_y); from_x = x; from_y = y; }
                 std::tie(launch.aim_x_nm, launch.aim_y_nm) = game_missile_guidance::predicted_aim_point(
-                    torpedo.x_nm, torpedo.y_nm, contact->estimated_x_nm, contact->estimated_y_nm,
-                    contact->motion_known, contact->estimated_heading_deg, contact->estimated_speed_kts, torpedo.speed_kts);
+                    from_x, from_y, contact->estimated_x_nm, contact->estimated_y_nm,
+                    contact->motion_known, contact->estimated_heading_deg, contact->estimated_speed_kts, torpedo.speed_kts, before);
                 launch.aim_reached = false;
             }
         }
-        const double to_aim = std::hypot(launch.aim_x_nm - torpedo.x_nm, launch.aim_y_nm - torpedo.y_nm);
-        if (!launch.bearing_only && !launch.aim_reached) {
+        const auto leg = game_missile_guidance::follow_path(launch, torpedo.x_nm, torpedo.y_nm, torpedo.speed_kts * dt_sec / 3600.0);
+        if (leg) torpedo.heading_deg = *leg;
+        const double to_aim = game_missile_guidance::remaining_nm(launch, torpedo.x_nm, torpedo.y_nm);
+        if (!leg && !launch.bearing_only && !launch.aim_reached) {
             if (to_aim <= torpedo.speed_kts * dt_sec / 3600.0) launch.aim_reached = true;
             else torpedo.heading_deg = heading_to(torpedo, launch.aim_x_nm, launch.aim_y_nm);
         }
         if (torpedo.missile_guidance == MissileGuidance::Midcourse &&
             (launch.bearing_only ? torpedo.missile_distance_travelled_nm >= rules::TORPEDO_ENABLE_DISTANCE_NM
-                                 : launch.aim_reached || to_aim <= 2.0 * profile.seeker_range_nm)) {
+                                 : launch.aim_reached || to_aim <= (launch.seeker_ordered ? launch.seeker_nm : launch.path.empty() ? 2.0 * profile.seeker_range_nm : -1.0))) {
             torpedo.missile_guidance = MissileGuidance::Search;
             log_event("TORPEDO SEARCHING: #%u %s", torpedo.id, torpedo.name);
         }
@@ -3934,13 +3998,13 @@ public:
 
     bool launch_single_missile(Entity& ship, Entity& enemy,
                                 WeaponInventoryItem& weapon, bool auto_triggered,
-                                TorpedoSpeed speed_order = TorpedoSpeed::Automatic) {
+                                TorpedoSpeed speed_order = TorpedoSpeed::Automatic, const WeaponPath& path = {}) {
         if (ship.cannot_fire() || weapon.mounts_left <= 0) {
             if (!auto_triggered) reject_out_of_action(ship, weapon);
             return false;
         }
         if (const auto kind = gr017_munition(weapon, enemy))
-            return launch_gr017_weapon(ship, enemy, weapon, *kind, auto_triggered, speed_order);
+            return launch_gr017_weapon(ship, enemy, weapon, *kind, auto_triggered, speed_order, path);
         if (weapon.category != WeaponInventoryCategory::Missile || weapon.quantity <= 0 ||
             weapon.max_range_nm <= 0.0 || weapon.speed_kts <= 0.0) return false;
         if (auto_triggered && ship.unmanned.fitted) return false; // Harpoon V 2.5: no reaction fire.
@@ -4010,7 +4074,9 @@ public:
                       side_str(ship.side), weapon.name.c_str(), roles.c_str());
             return false;
         }
-        if (const auto refusal = arc_refusal(ship, weapon, enemy.id); !refusal.empty()) {
+        const bool plotted = game_weapon_path::given(path);
+        if (const auto refusal = plotted ? plan_path(ship, weapon, contact, path, weapon.speed_kts, weapon.max_range_nm, solution)
+                                         : arc_refusal(ship, weapon, enemy.id); !refusal.empty()) {
             if (!auto_triggered)
                 log_event("LAUNCH REJECTED: [%s] %s %s", side_str(ship.side), weapon.name.c_str(), refusal.c_str());
             return false;
@@ -4023,11 +4089,13 @@ public:
             return false;
         };
         if (enemy.land_base && game_missile_guidance::has_modelled_seeker(seeker)) return reject("has a seeker that only finds ships");
+        const auto pop_up = game_missile_flight::pop_up(weapon.catalogue_attributes); // GR-051.
+        if (path.popup && pop_up == game_missile_flight::PopUp::None) return reject("cannot make a pop-up attack");
         if (weapon.director_required) mark_director_guiding(ship, weapon.director_roles, d);
         ship.show_flash(3, sim_time);
         if (ship.is_submarine) ship.make_launch_noise(6, sim_time); // A missile motor is Loud.
 
-        weapon.spend(1, relative_bearing(ship, enemy.id).value_or(0.0));
+        weapon.spend(1, plotted ? solution.bearing_deg - ship.heading_deg : relative_bearing(ship, enemy.id).value_or(0.0));
         ship.record_magazine_expenditure(weapon.magazine_id, 1);
         // Keep the legacy primary/alternate quantities synchronized only as
         // compatibility fields; canonical inventory remains authoritative.
@@ -4058,6 +4126,7 @@ public:
         missile.missile_initial_fuel_nm = missile.fuel_remaining_nm;
         missile.missile_launcher_id = ship.id;
         missile.fired_at_id = enemy.id;
+        missile.popup = path.popup || pop_up == game_missile_flight::PopUp::Always;
         if (game_missile_guidance::has_modelled_seeker(missile.missile_seeker)) {
             // The missile takes the launch solution, never the target entity.
             missile.missile_guidance = MissileGuidance::Midcourse;
@@ -4066,12 +4135,12 @@ public:
             missile.missile_terminal_altitude_m = weapon.terminal_altitude_m
                 ? *weapon.terminal_altitude_m
                 : game_horizon_catalog.height_m(GameHorizonCategory::VeryLow);
-            if (!bearing_only) {
+            if (!bearing_only) solution.sigma_nm = contact->uncertainty_major_nm;
+            if (!bearing_only && !plotted) {
                 std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(
                     ship.x_nm, ship.y_nm, contact->estimated_x_nm, contact->estimated_y_nm,
                     contact->motion_known, contact->estimated_heading_deg,
                     contact->estimated_speed_kts, weapon.speed_kts);
-                solution.sigma_nm = contact->uncertainty_major_nm;
                 solution.bearing_deg = std::fmod(std::atan2(solution.aim_x_nm - ship.x_nm,
                     solution.aim_y_nm - ship.y_nm) / game_esm::rad + 360.0, 360.0);
             }
@@ -4106,9 +4175,9 @@ public:
             : "CONTACT-UNKNOWN";
         char safe_launch[384]{};
         std::snprintf(safe_launch, sizeof(safe_launch),
-                      "[T+%06.1fs] LAUNCH%s: [%s] %s fired %s at %s (Est Range: %.1f nm, Ammo left: %d)",
+                      "[T+%06.1fs] LAUNCH%s: [%s] %s fired %s at %s (Est Range: %.1f nm%s, Ammo left: %d)",
                       sim_time, auto_triggered ? " [AUTO]" : "", side_str(ship.side),
-                      ship.name, missile.name, designation.c_str(), d, weapon.quantity);
+                      ship.name, missile.name, designation.c_str(), d, by_way_of(solution).c_str(), weapon.quantity);
         queue_side_event(ship.side, safe_launch);
         return true;
     }
@@ -4785,9 +4854,22 @@ private:
 
     void order_torpedo_speed(Side side, const CommandPacket& cmd) {
         Entity* torpedo = find_by_id(cmd.torpedo_id);
-        if (!torpedo || !torpedo->alive || torpedo->side != side || torpedo->munition.kind != Munition::Torpedo ||
-            torpedo->munition.fast.kts <= 0.0 || cmd.torpedo_speed == TorpedoSpeed::Automatic) return;
+        if (!torpedo || !torpedo->alive || torpedo->side != side || torpedo->munition.kind != Munition::Torpedo) return;
         const Entity* launcher = find_by_id(torpedo->missile_launcher_id);
+        if (cmd.set_path) { // GR-047.
+            auto& launch = torpedo->missile_launch;
+            const auto shape = game_weapon_path::measure(cmd.path, torpedo->x_nm, torpedo->y_nm, launch.aim_x_nm, launch.aim_y_nm);
+            const std::string why = !torpedo->munition.wire_guided || !launcher || !launcher->alive ? "is no longer on its wire"
+                : game_weapon_path::problem(cmd.path, shape, game_weapon_path::WIRE_POINTS, torpedo->fuel_remaining_nm, 0.0);
+            if (why.empty()) {
+                std::vector<std::pair<double, double>> points;
+                for (size_t i = 0; i < cmd.path.count; ++i) points.emplace_back(cmd.path.x_nm[i], cmd.path.y_nm[i]);
+                take_path(launch, cmd.path, std::move(points));
+            }
+            side_weapon_event(side, std::string("TORPEDO: ") + torpedo->name + " " + (why.empty() ? "takes its new path" : why));
+            return;
+        }
+        if (torpedo->munition.fast.kts <= 0.0 || cmd.torpedo_speed == TorpedoSpeed::Automatic) return;
         if (!torpedo->munition.wire_guided || !launcher || !launcher->alive)
             side_weapon_event(side, std::string("TORPEDO: ") + torpedo->name + " is no longer on its wire");
         else if (set_torpedo_speed(*torpedo, cmd.torpedo_speed == TorpedoSpeed::Fast))
@@ -4850,8 +4932,8 @@ private:
             static_cast<unsigned>(cmd.doctrine_scope) > 3 ||
             cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ram > 1 ||
             cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && !std::isfinite(cmd.follow_nm)) || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
-            static_cast<unsigned>(cmd.torpedo_speed) > 2 || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
-            static_cast<unsigned>(cmd.air_order) > 4 || cmd.accept_risk > 1 || 
+            static_cast<unsigned>(cmd.torpedo_speed) > 2 || cmd.set_path > 1 || !game_weapon_path::valid(cmd.path) || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
+            static_cast<unsigned>(cmd.air_order) > 4 || cmd.accept_risk > 1 ||
             static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
             (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
         if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
@@ -5145,7 +5227,7 @@ private:
                 }
             } else if (selected->supported_by_current_employment_model &&
                        gr017_munition(*selected, *target)) {
-                launch_single_missile(*ship, *target, *selected, false, cmd.torpedo_speed);
+                launch_single_missile(*ship, *target, *selected, false, cmd.torpedo_speed, cmd.path);
             } else if (selected->category == WeaponInventoryCategory::Missile &&
                        selected->supported_by_current_employment_model) {
                 const FireControlQuality quality = side_fcs_quality(side, *target);
@@ -5160,7 +5242,7 @@ private:
                     log_event("LAUNCH REJECTED: [%s] %s out of range",
                               side_str(side), selected->name.c_str());
                 } else {
-                    launch_single_missile(*ship, *target, *selected, false);
+                    launch_single_missile(*ship, *target, *selected, false, TorpedoSpeed::Automatic, cmd.path);
                 }
             } else {
                 log_event("WEAPON RELEASE REJECTED: [%s] selected inventory item has no employment model",
@@ -5201,12 +5283,19 @@ private:
             if (!missile.alive) return;
         }
 
-        // Inertial flight to the aim point, or along the launch bearing.
-        if (missile.missile_guidance != MissileGuidance::Terminal &&
+        // Inertial flight over its path to the aim point, or along the launch bearing.
+        const double most_turn = game_missile_flight::turn_rate(missile.speed_kts) * dt_sec;
+        const auto leg = missile.missile_guidance == MissileGuidance::Terminal ? std::nullopt
+            : guidance::follow_path(launch, missile.x_nm, missile.y_nm, waypoint_reach_nm(missile, dt_sec));
+        if (leg) missile.heading_deg = game_flight::turn_towards(missile.heading_deg, *leg, most_turn);
+        else if (missile.missile_guidance != MissileGuidance::Terminal &&
             !launch.bearing_only && !launch.aim_reached) {
             const double dx = launch.aim_x_nm - missile.x_nm, dy = launch.aim_y_nm - missile.y_nm;
-            if (std::hypot(dx, dy) <= missile.speed_kts * dt_sec / 3600.0) launch.aim_reached = true;
-            else missile.heading_deg = std::fmod(std::atan2(dx, dy) / game_esm::rad + 360.0, 360.0);
+            const double course = std::fmod(std::atan2(dx, dy) / game_esm::rad + 360.0, 360.0);
+            // After its last waypoint it may still be turning when it passes the aim point.
+            if (std::hypot(dx, dy) <= missile.speed_kts * dt_sec / 3600.0 ||
+                (std::hypot(dx, dy) < 1.0 && std::abs(std::remainder(course - missile.heading_deg, 360.0)) > 90.0)) launch.aim_reached = true;
+            else missile.heading_deg = game_flight::turn_towards(missile.heading_deg, course, most_turn);
         }
 
         game_sensor_availability::schedule_scan(seeker, missile.missile_seeker_emitting, sim_time);
@@ -5876,8 +5965,16 @@ private:
                     const bool inertial = e.missile_guidance == MissileGuidance::Midcourse ||
                         e.missile_guidance == MissileGuidance::Search;
                     if (inertial && !launch.bearing_only && !launch.aim_reached) {
-                        t.missile_estimated_impact_sec = static_cast<float>(std::hypot(
-                            launch.aim_x_nm - e.x_nm, launch.aim_y_nm - e.y_nm) / e.speed_kts * 3600.0);
+                        t.missile_estimated_impact_sec = static_cast<float>(
+                            game_missile_guidance::remaining_nm(launch, e.x_nm, e.y_nm) / e.speed_kts * 3600.0);
+                        if (!launch.path.empty()) { // GR-047: shown like the route of a ship.
+                            for (const auto& [x, y] : launch.path) {
+                                t.route_x_nm[t.route_count] = static_cast<float>(x);
+                                t.route_y_nm[t.route_count++] = static_cast<float>(y);
+                            }
+                            t.route_x_nm[t.route_count] = static_cast<float>(launch.aim_x_nm);
+                            t.route_y_nm[t.route_count++] = static_cast<float>(launch.aim_y_nm);
+                        }
                     } else if (const Entity* target = inertial ? nullptr : find_by_id(e.target_id);
                                target && target->alive) {
                         // A seeker sees its target. A SAM goes where the side's track is.
@@ -5992,6 +6089,7 @@ private:
                         w.max_ammo = static_cast<uint16_t>(std::clamp(item.max_quantity, 0, 65535));
                         w.ready = supported ? 1 : 0;
                         w.bearing_only_launch = supported && item.bearing_only_launch ? 1 : 0;
+                        w.path_points = supported ? item.path_points : 0;
                         w.range_nm = static_cast<float>(item.max_range_nm);
                         const auto reach = weapon_reach(e, item);
                         w.reach_nm = static_cast<float>(reach.nm);

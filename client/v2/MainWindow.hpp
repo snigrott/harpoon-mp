@@ -131,6 +131,14 @@ private:
     void followUnit(uint64_t id);
     void stepSelection(int step, bool ownUnits);
     void allocateWeapons();
+    void plotTorpedoPath(uint64_t torpedo);
+    void weaponPathPlotted(const WeaponPath& path);
+    // What the Engage window goes on with after a path has been plotted on the map.
+    struct Engagement { uint32_t shooter = 0; uint64_t target = 0; uint8_t weapon = 0; int quantity = 1; TorpedoSpeed speed = TorpedoSpeed::Automatic; WeaponPath path; };
+    std::optional<Engagement> engagement_;
+    uint32_t pathTorpedo_{0}; // The torpedo the path is for, if it is for one under way.
+    WeaponPath pendingPath_{};
+    bool pendingSetPath_{false};
     // GR-049, GR-050.
     void orderAircraft(uint32_t aircraft, AirOrder order, bool acceptRisk = false, uint32_t base = 0);
     void showAirOperations(uint32_t host = 0);

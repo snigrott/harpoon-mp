@@ -353,7 +353,19 @@
         e.ammo = full.ammo; e.alt_ammo = full.alt_ammo; e.gun_ammo = full.gun_ammo;
     }
 
-    // ---- GR-051: missiles with waypoints and pop-up attacks ----
+    // ---- GR-051: how missiles turn, and pop-up attacks ----
+
+    // How close to a waypoint of its path (GR-047) a missile turns to the next. It flies over the
+    // point, but one it can no longer turn onto counts as passed: it would circle it.
+    static double waypoint_reach_nm(const Entity& e, double dt_sec) {
+        const double step = e.speed_kts * dt_sec / 3600.0;
+        if (e.missile_launch.path.empty()) return step;
+        const double radius = game_flight::turn_radius_nm(game_missile_flight::turn_rate(e.speed_kts), e.speed_kts);
+        const auto& [x, y] = e.missile_launch.path.front();
+        const double range = std::hypot(x - e.x_nm, y - e.y_nm);
+        if (range < 2.1 * radius && std::abs(std::remainder(heading_to(e, x, y) - e.heading_deg, 360.0)) > 90.0) return range + 0.01;
+        return step;
+    }
 
     // Climbs before the target and dives onto it. Meanwhile it is no sea-skimmer.
     void mind_popup(Entity& e, const Entity* target) {

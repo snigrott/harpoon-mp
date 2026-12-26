@@ -106,7 +106,7 @@ To keep a unit with others, right-click it, open **Follow** and tick one or more
 
 **Air bases** are on both sides' maps from the start. Ships' guns can fire at them, but missiles made for ships cannot ([GR-052](../rules/GR-052-land-bases.md)).
 
-**Missile waypoints** ([GR-051](../rules/GR-051-missile-waypoints.md)): in the Engage window choose **Plan on Map…**, click the points and finish with Enter. **Pop-up attack** is there too, for missiles that can.
+**Pop-up attack** in the Engage window makes a missile that can do it, such as the Harpoon, climb before its target and dive onto it ([GR-051](../rules/GR-051-missile-turns-and-pop-up.md)).
 
 To tell a merchant from an enemy, fly a helicopter to the contact. By day it identifies any ship within about 6 nm in the default scenario's haze (small craft 4 nm), and about 13 nm in clear weather. At night it must come within 1 nm. The contact then gets its name and class, such as Krivak I or Large Container Ship, and becomes neutral or hostile ([GR-021](../rules/GR-021-visual-detection.md)).
 
@@ -131,6 +131,13 @@ Weapons only fire where the ship's structure lets them ([GR-036](../rules/GR-036
 To change a route, drag a waypoint, or drag the line between two to add one. Point at a waypoint and press Delete to remove it. Right-click it to redraw the route from there or to repeat the route as a patrol. Right-click open water and choose **Add Waypoint Here** to add one at the end. A new course, or **Orders > Clear Route**, ends the route.
 
 To set only a heading, drag from the ship as before.
+
+**Weapon paths** ([GR-047](../rules/GR-047-weapon-paths.md)) are optional; choose a target and fire as always to send a weapon straight there. For a Harpoon IC, a YJ-83 or a wire-guided torpedo, the Engage window also has:
+
+- **Path > Plot on Map:** click where the weapon is to turn, then the target. The line turns red and says why when the weapon could not do it. The window comes back with the path; nothing is fired before **Fire**.
+- **Seeker on:** automatic, at a waypoint, or a distance before the target.
+
+While a torpedo is on its wire, right-click it and choose **Plot New Path**.
 
 Staff messages report new contacts, missiles, damage, weapon impacts and refused orders without pausing the game. Choose which ones appear, and turn on sound, under **Panels > Staff Messages**. The event log still records every message.
 
