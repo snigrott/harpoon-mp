@@ -48,6 +48,22 @@ template<class Look> void play(const Json& file, int minutes, Look look) {
 
 int main() {
     using namespace game_strategy;
+    // GR-043: who controls an unmanned vehicle.
+    {
+        const auto controller = [](int vehicles, int named) {
+            Json units = Json::array({unit(1, 1769, "BLUE", 0, 0, 0, 10), unit(2, 1769, "BLUE", 30, 0, 0, 10), unit(3, 1769, "RED", 21, 0, 0, 10)});
+            for (int i = 0; i < vehicles; ++i) {
+                units.push_back(unit(10 + i, 999000096, "BLUE", 20, i, 0, 80));
+                if (named) units.back()["controller_id"] = named;
+            }
+            Simulation sim;
+            if (!sim.load_scenario_json(scenario(Json::object(), units), root)) return 0u;
+            return entity(sim, 9 + static_cast<uint32_t>(vehicles)).unmanned.controller_id;
+        };
+        CHECK(controller(1, 0) == 2 && controller(3, 0) == 2 && controller(4, 0) == 1); // The nearest that has room.
+        CHECK(controller(1, 1) == 1 && controller(3, 1) == 1 && controller(4, 1) == 0);
+        CHECK(controller(1, 3) == 0 && controller(1, 99) == 0); // Not an enemy, not nobody.
+    }
     // GR-042: engines shut down in port.
     {
         const auto loads = [](int ship, const char* state, double speed) {

@@ -66,7 +66,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 42;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 43;
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -356,6 +356,8 @@ struct TrackState {
     float aground_min = 0.0f;    // GR-041: minutes until it floats free. Own units only.
     float underway_min = 0.0f;   // GR-042: minutes until the engines are ready, 0 before the order. Own units only.
     uint8_t engine_readiness = 0; // 0 ready, 1 cold iron, 2 in-port steaming.
+    uint8_t unmanned_control = 0; // GR-043: 0 manned, 1 autonomous, 2 being taken over, 3 direct, 4 no link. Own units only.
+    float take_over_min = 0.0f;
     uint8_t joined = 0;          // 1 held by a ship that struck it, 2 it struck and must back off.
     uint8_t routes_finished = 0; // Counts up when the last point is reached; wraps round.
     float route_x_nm[MAX_ROUTE_POINTS]{};

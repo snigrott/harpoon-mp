@@ -7113,6 +7113,66 @@ int main() {
             check(aground == 0);
         }
 
+        // GR-043: unmanned vehicles.
+        {
+            using game_unmanned::Control;
+            const std::filesystem::path root = HARPOON_SOURCE_DIR;
+            Simulation sim;
+            check(sim.load_scenario((root / "scenarios/fire_scout.json").string().c_str(), root));
+            const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
+            const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
+            const auto steer = [&](uint32_t id, float course, float speed) {
+                CommandPacket order{};
+                order.controlled_id = id; order.target_heading_deg = course; order.target_speed_kts = speed; order.new_course = 1;
+                sim.queue_command(Side::Blue, order); sim.tick(0.5);
+            };
+            check(at(2).unmanned.control() == Control::Direct && at(3).unmanned.control() == Control::Autonomous && at(1).unmanned.control() == Control::Manned);
+            steer(2, 45.0f, 60.0f);
+            check(at(2).heading_deg == 45.0 && at(2).speed_kts == 60.0); // At once.
+            steer(3, 180.0f, 70.0f);
+            check(at(3).unmanned.control() == Control::TakingOver && at(2).unmanned.control() == Control::Autonomous && at(3).speed_kts == 80.0 && !at(3).route.empty());
+            steer(2, 90.0f, 60.0f); // The operator is busy.
+            check(at(2).heading_deg == 45.0 && !at(2).unmanned.waiting);
+            const auto view = sim.build_snapshot(Side::Blue);
+            for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 3)
+                check(view.tracks[i].unmanned_control == 2 && view.tracks[i].take_over_min >= 1.0f && view.tracks[i].ordered_heading_deg == 180.0f);
+            run(170.0);
+            check(at(3).unmanned.control() == Control::TakingOver);
+            run(15.0);
+            check(at(3).unmanned.control() == Control::Direct && at(3).heading_deg == 180.0 && at(3).speed_kts == 70.0 && at(3).route.empty());
+            RoutePacket route{}; // A new route needs no operator.
+            route.controlled_id = 2; route.count = 1; route.x_nm[0] = 0.0f; route.y_nm[0] = 60.0f;
+            check(sim.order_route(Side::Blue, route) && at(2).unmanned.control() == Control::Autonomous);
+            // It reports what it sees until the link is lost.
+            at(4).x_nm = 50.0; at(4).y_nm = 40.0; at(3).x_nm = 48.0; at(3).y_nm = 40.0; at(3).speed_kts = 0.0;
+            run(60.0);
+            const auto known = [&] { double newest = -1.0;
+                for (const auto& [platform, log] : sim.platform_contacts[Side::Blue]) if (platform == 3)
+                    if (const auto it = log.find(4); it != log.end()) for (const auto& seen : it->second.visual_observations) newest = std::max(newest, seen.time_sec);
+                return newest; };
+            check(known() > sim.sim_time - 30.0);
+            at(3).unmanned.range_nm = 40.0;
+            run(10.0);
+            const double lost = sim.sim_time;
+            check(at(3).unmanned.control() == Control::NoLink);
+            run(60.0);
+            check(known() <= lost && !sim.order_route(Side::Blue, [&] { auto r = route; r.controlled_id = 3; return r; }()));
+            const double heading = std::fmod(std::atan2(at(1).x_nm - at(3).x_nm, at(1).y_nm - at(3).y_nm) / game_esm::rad + 360.0, 360.0);
+            check(std::abs(std::remainder(at(3).heading_deg - heading, 360.0)) < 1.0); // On its way back.
+            at(3).speed_kts = 80.0;
+            run(3600.0 * 50.0 / 80.0);
+            check(at(3).unmanned.control() == Control::Autonomous && std::hypot(at(1).x_nm - at(3).x_nm, at(1).y_nm - at(3).y_nm) < 41.0);
+            // Below the horizon there is no line of sight; without the ship no link at all.
+            at(2).x_nm = at(1).x_nm + 60.0; at(2).y_nm = at(1).y_nm; at(2).vertical.altitude_m = 30.0;
+            check(!sim.control_link(at(2)));
+            at(2).vertical.altitude_m = 3000.0;
+            check(sim.control_link(at(2)));
+            at(1).alive = false;
+            check(!sim.control_link(at(2)));
+            at(2).unmanned.satellite = true;
+            check(!sim.control_link(at(2)));
+        }
+
         // GR-042: getting underway from harbour.
         {
             namespace port = game_underway;

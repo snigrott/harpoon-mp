@@ -2,6 +2,7 @@
 #include "game_coastline.hpp"
 #include "game_grounding.hpp"
 #include "game_underway.hpp"
+#include "game_unmanned.hpp"
 #include "game_critical_hits.hpp"
 #include "game_damage.hpp"
 #include "game_doctrine.hpp"
@@ -171,6 +172,7 @@ struct Entity {
     double aground_until_sec = -1.0;  // GR-041.
     game_underway::Readiness readiness = game_underway::Readiness::Ready; // GR-042.
     double underway_at_sec = -1.0;    // Engines ready; negative before the order.
+    game_unmanned::State unmanned;    // GR-043.
     double next_lookout_sec = 0.0;
     double lookout_course_deg = -1.0; // Steered instead of the ordered course, to clear land.
     int lookout_side = 0;
@@ -950,6 +952,11 @@ public:
             log_event("HELM REJECTED: [%s] %s bridge is out of action", side_str(side), unit->name);
             return false;
         }
+        if (unit->unmanned.fitted && !unit->unmanned.link) {
+            tell_damage(*unit, "HELM", "no control link, route not received");
+            return false;
+        }
+        if (unit->unmanned.waiting) { unit->unmanned.waiting.reset(); unit->unmanned.direct_at_sec = -1.0; }
         if (unit->route.size() * order.append + order.count > MAX_ROUTE_POINTS) {
             log_event("HELM REJECTED: [%s] %s route is full", side_str(side), unit->name);
             return false;
@@ -2571,10 +2578,19 @@ public:
                     }
                 }
                 game_doctrine::inherit(ent.doctrine, ent.doctrine_own, side_doctrine[ent.side]);
+                if (ship.value("category", std::string{}) == "uav") {
+                    const auto& link = ship.at("control_link");
+                    ent.unmanned.fitted = true;
+                    ent.unmanned.range_nm = link.at("line_of_sight_nm").get<double>();
+                    ent.unmanned.satellite = link.value("satellite", false);
+                    ent.unmanned.controller_id = unit.value("controller_id", 0u);
+                } else if (unit.contains("controller_id"))
+                    throw std::runtime_error(std::string(ent.name) + ": only an unmanned vehicle has a controller_id");
                 entities.push_back(ent);
                 log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.x_nm,ent.y_nm,ent.heading_deg,ent.speed_kts);
             }
             if (!reserved_ids.empty()) next_id = std::max(next_id, *reserved_ids.rbegin() + 1);
+            assign_controllers();
             log_event("ENVIRONMENT: scenario-wide game rain=%s | sea state=%d %s visibility=%.0f%% radar duct=%s | terrain screens=%zu",
                       game_sensor_environment.rain.c_str(),
                       sea_state, sighting.is_night(0, map_center_lat, map_center_lon) ? "night" : "day",
@@ -3770,6 +3786,103 @@ public:
         }
     }
 
+    bool control_link(const Entity& e) const {
+        const auto& u = e.unmanned;
+        const auto controller = std::find_if(entities.begin(), entities.end(), [&](const Entity& o) { return o.id == u.controller_id; });
+        if (controller == entities.end() || !controller->alive || controller->damage.power_out ||
+            controller->damage.abandoned() || controller->submerged()) return false;
+        if (u.satellite) return true;
+        const double range = distance(*controller, e);
+        return range <= u.range_nm && range <= evaluate_detection_environment(*controller, e).horizon_nm;
+    }
+
+    // Whether the operator can steer it now. If not, the order waits for the operator.
+    bool steer_unmanned(Entity& e, const CommandPacket& cmd) {
+        auto& u = e.unmanned;
+        if (u.direct) return true;
+        const double course = u.waiting ? u.waiting->target_heading_deg : e.ordered_heading_deg.value_or(e.heading_deg);
+        const double speed = u.waiting ? u.waiting->target_speed_kts : e.speed_kts;
+        const double height = u.waiting && u.waiting->set_elevation ? u.waiting->target_elevation_m
+            : e.vertical.ordered_elevation_m.value_or(e.vertical.altitude_m.value_or(0.0));
+        const bool turning = (cmd.new_course || e.route.empty()) && std::abs(std::remainder(cmd.target_heading_deg - course, 360.0)) > 0.6;
+        const bool climbing = cmd.set_elevation && std::abs(cmd.target_elevation_m - height) > 1.0;
+        if (!turning && !climbing && std::abs(cmd.target_speed_kts - speed) <= 0.6) return false;
+        for (const auto& other : entities)
+            if (other.id != e.id && other.alive && other.unmanned.fitted && other.unmanned.controller_id == u.controller_id &&
+                other.unmanned.direct_at_sec >= 0.0) {
+                if (!unattended.contains(e.side)) tell_damage(e, "HELM", std::string("the operator is busy taking over ") + other.name);
+                return false;
+            }
+        for (auto& other : entities)
+            if (other.id != e.id && other.unmanned.fitted && other.unmanned.controller_id == u.controller_id && other.unmanned.direct) {
+                other.unmanned.direct = false;
+                tell_damage(other, "HELM", "now flies by itself");
+            }
+        CommandPacket order{};
+        order.controlled_id = e.id;
+        order.target_heading_deg = turning ? cmd.target_heading_deg : static_cast<float>(course);
+        order.target_speed_kts = cmd.target_speed_kts;
+        order.new_course = turning || (u.waiting && u.waiting->new_course);
+        if (climbing || (u.waiting && u.waiting->set_elevation)) {
+            order.set_elevation = 1;
+            order.target_elevation_m = climbing ? cmd.target_elevation_m : u.waiting->target_elevation_m;
+        }
+        u.waiting = order;
+        if (u.direct_at_sec < 0.0) {
+            u.direct_at_sec = sim_time + game_unmanned::TAKE_OVER_SEC;
+            tell_damage(e, "HELM", "operator takes over in 3 min");
+        }
+        return false;
+    }
+
+    void mind_unmanned(Entity& e) {
+        auto& u = e.unmanned;
+        if (!u.fitted) return;
+        if (sim_time >= u.next_check_sec) {
+            u.next_check_sec = sim_time + game_unmanned::CHECK_SEC;
+            const bool link = control_link(e);
+            if (link) if (const Entity* controller = find_by_id(u.controller_id)) { u.home_x = controller->x_nm; u.home_y = controller->y_nm; }
+            if (u.link && !link) {
+                if (u.direct) e.route.clear();
+                u.direct = false; u.direct_at_sec = -1.0; u.waiting.reset();
+                tell_damage(e, "HELM", e.route.empty() ? "control link lost, returning" : "control link lost, flies on along its route");
+            } else if (!u.link && link) tell_damage(e, "HELM", "control link restored");
+            u.link = link;
+        }
+        if (!u.link) {
+            if (e.route.empty()) e.heading_deg = std::fmod(std::atan2(u.home_x - e.x_nm, u.home_y - e.y_nm) / game_esm::rad + 360.0, 360.0);
+            return;
+        }
+        if (u.direct_at_sec < 0.0 || sim_time < u.direct_at_sec) return;
+        u.direct = true; u.direct_at_sec = -1.0;
+        tell_damage(e, "HELM", "under direct control");
+        if (const auto order = std::exchange(u.waiting, std::nullopt)) apply_order_state(e.side, *order);
+    }
+
+    // Who controls each vehicle: the unit the scenario names, else the nearest ship.
+    void assign_controllers() {
+        std::map<uint32_t, int> minded;
+        for (const bool named : {true, false})
+            for (auto& e : entities) {
+                auto& u = e.unmanned;
+                if (!u.fitted || (u.controller_id != 0) != named) continue;
+                const Entity* best = nullptr;
+                for (const auto& other : entities) {
+                    if (other.side != e.side || !other.handles_as_ship() || (named && other.id != u.controller_id)) continue;
+                    if (!named && minded[other.id] >= game_unmanned::MAX_VEHICLES) continue;
+                    if (!best || distance(e, other) < distance(e, *best)) best = &other;
+                }
+                if (!best) throw std::runtime_error(std::string(e.name) + ": an unmanned vehicle needs a ship of its side to control it");
+                if (++minded[best->id] > game_unmanned::MAX_VEHICLES)
+                    throw std::runtime_error(std::string(best->name) + ": can control at most three unmanned vehicles");
+                u.controller_id = best->id;
+                u.direct = minded[best->id] == 1; // The operator starts with the first.
+                u.home_x = best->x_nm; u.home_y = best->y_nm;
+            }
+        for (auto& e : entities) if (e.unmanned.fitted && !control_link(e))
+            log_event("WARNING: %s starts out of reach of its control link", e.name);
+    }
+
     // GR-041. Sides without a player keep their own ships off the shore.
     std::set<Side> unattended;
 
@@ -3936,6 +4049,10 @@ private:
         if (cmd.torpedo_id) { order_torpedo_speed(side, cmd); return nullptr; }
         Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
         if (!ship || !ship->alive || ship->is_missile || ship->side != side) return nullptr;
+        if (ship->unmanned.fitted && !ship->unmanned.link && !cmd.set_contact_affiliation) {
+            if (!unattended.contains(side)) tell_damage(*ship, "HELM", "no control link, order not received");
+            return nullptr;
+        }
 
         // Manual affiliation is an operator/side assessment only. It changes
         // neither Entity.side nor classification/PID/FCS quality.
@@ -4023,6 +4140,8 @@ private:
             log_event("EMCON: [%s] %s ship EMCON set to %s; sensor overrides cleared",
                       side_str(side), ship->name, emcon_mode_name(mode));
         }
+
+        if (ship->unmanned.fitted && !steer_unmanned(*ship, cmd)) return ship;
 
         // On a route the course changes by itself; an older one must not bring it back.
         CommandPacket steering = cmd;
@@ -4417,6 +4536,7 @@ public:
             if (!e.alive || e.is_missile) continue;
             // Transitional boundary: ordinary platform movement executes in SI
             // while the existing flat-map state and packet fields remain legacy.
+            mind_unmanned(e);
             follow_route(e, dt_sec);
             follow_ram(e);
             hold_joined(e, dt_sec);
@@ -4836,6 +4956,13 @@ private:
                     if (const SideContact* prey = e.ramming_id ? contact_for(e.side, e.ramming_id) : nullptr)
                         t.ram_target = debug_truth ? e.ramming_id : prey->public_handle;
                     t.aground_min = static_cast<float>(e.aground_until_sec >= 0.0 ? std::max(1.0, (e.aground_until_sec - sim_time) / 60.0) : 0.0);
+                    t.unmanned_control = static_cast<uint8_t>(e.unmanned.control());
+                    t.take_over_min = static_cast<float>(e.unmanned.direct_at_sec >= 0.0 ? std::max(1.0, (e.unmanned.direct_at_sec - sim_time) / 60.0) : 0.0);
+                    if (e.unmanned.waiting) { // Show the order that is waiting, not the one it replaces.
+                        t.ordered_heading_deg = e.unmanned.waiting->target_heading_deg;
+                        t.ordered_speed_kts = e.unmanned.waiting->target_speed_kts;
+                        if (e.unmanned.waiting->set_elevation) t.ordered_elevation_m = e.unmanned.waiting->target_elevation_m;
+                    }
                     t.engine_readiness = static_cast<uint8_t>(e.readiness);
                     t.underway_min = static_cast<float>(e.underway_at_sec >= 0.0 ? std::max(1.0, (e.underway_at_sec - sim_time) / 60.0) : 0.0);
                     t.joined = !e.joined_id ? 0 : e.joined_as_striker ? 2 : 1;
@@ -5403,6 +5530,7 @@ private:
                 std::vector<game_sensor_evidence::MissedEsmScan> missed_esm;
                 for (const auto& sensor : entities) {
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
+                    if (sensor.unmanned.fitted && !sensor.unmanned.link) continue; // Nobody receives it.
                     const double d = distance(sensor, target);
                     const auto environment = evaluate_detection_environment(sensor, target);
                     auto pair_availability = game_sensor_availability::evaluate_pair(

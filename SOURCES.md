@@ -82,6 +82,7 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
   [AFCEA Signal](https://www.afcea.org/signal-media/international/china-destroyer-consolidates-innovations-other-ship-advances).
 - **Maps ([maps/README.md](maps/README.md)):** coastline from [Natural Earth 1:10m](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/) (public domain); land heights from [NOAA ETOPO 2022](https://doi.org/10.25921/fd45-gt74). Chart colors: [GR-006](rules/GR-006-map-palette.md).
 - **Mk 48 torpedo speeds ([GR-040](rules/GR-040-two-speed-torpedoes.md)):** published estimates from Wikipedia and Covert Shores, linked there.
+- **MQ-8B Fire Scout ([GR-043](rules/GR-043-unmanned-vehicles.md)):** [U.S. Navy fact file](https://www.navy.mil/Resources/Fact-Files/Display-FactFiles/Article/2160446/mq-8b-fire-scout/) and [Wikipedia](https://en.wikipedia.org/wiki/Northrop_Grumman_MQ-8_Fire_Scout) (CC BY-SA 4.0).
 - **Diesel submarines ([GR-037](rules/GR-037-diesel-submarines.md)):** facts from the
   Wikipedia articles on the Kilo, Type 205 and Type 209 classes and the Type 53
   torpedo, under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

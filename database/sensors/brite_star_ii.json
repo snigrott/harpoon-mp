@@ -1,0 +1,25 @@
+{
+  "sensor_id": 999000097,
+  "name": "BRITE Star II",
+  "category": "electro_optical",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Day and night camera turret with a laser designator, carried by the MQ-8B.",
+  "game_attributes": {
+    "max_range_nm": 20,
+    "active": false,
+    "passive": false
+  },
+  "source_parameters": {
+    "scan_interval_sec": 10,
+    "min_detection_range_nm": 0,
+    "max_detection_range_nm": 20,
+    "capabilities": [
+      "visual_search",
+      "lltv"
+    ],
+    "notes": "Estimate: no public range was found, so 20 nm follows the other camera records. Light, weather and target size usually decide. The thermal camera is modelled as night vision. Identity: https://en.wikipedia.org/wiki/Northrop_Grumman_MQ-8_Fire_Scout"
+  }
+}
