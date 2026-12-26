@@ -77,7 +77,7 @@ public:
             if (is_new) remember(*unit, memory);
             if (memory.evading && !unit->bridge_out && unit->steering != 1 && (unit->route_count > 0 || unit->follow_count > 0 || std::abs(turn(unit->ordered_heading_deg, memory.ordered_course)) > 3.0)) {
                 memory.evading = false;
-                memory.hands_off_until = now_ + ALERT_SEC;
+                if (!unit->is_aircraft) memory.hands_off_until = now_ + ALERT_SEC; // A missile gives no time to argue.
             }
             if (now_ < memory.hands_off_until) continue;
             if (!memory.evading) {
@@ -165,6 +165,8 @@ private:
     static constexpr double STALE_SEC = 900.0;           // Older positions are not worth chasing.
     static constexpr double TORPEDO_ALARM_NM = 8.0;
     static constexpr double EVADE_SEC = 180.0;
+    static constexpr double AIRCRAFT_ALARM_NM = 15.0;    // A missile this close to an aircraft is meant for it.
+    static constexpr double QUIET_WITHDRAWAL_KTS = 10.0;
     static constexpr double ALERT_SEC = 300.0;
     static constexpr double UNKNOWN_STANDOFF_NM = 17.0;  // Ships wait here while an aircraft takes a look.
     static constexpr double LEG_SEC = 600.0;             // Time on each leg while keeping a distance.
@@ -480,12 +482,11 @@ private:
     bool survive(const TrackState& unit, Unit& memory) {
         const bool hit = memory.last_dp >= 0 && unit.dp < memory.last_dp;
         memory.last_dp = unit.dp;
-        if (unit.is_aircraft || !unit.doctrine[DoctrineField::Evade]) return false;
-        if (evade_torpedo(unit, memory)) return true;
-        if (unit.is_submarine) return false;
+        const bool evade = unit.doctrine[DoctrineField::Evade];
+        if (evade && (unit.is_aircraft ? evade_missile(unit, memory) : evade_torpedo(unit, memory))) return true;
 
-        const TrackState* missile = incoming_missile(unit);
-        if (hit || missile) memory.withdraw_until = now_ + ALERT_SEC;
+        const TrackState* missile = unit.is_submarine ? nullptr : unit.is_aircraft ? missile_at_aircraft(unit) : incoming_missile(unit);
+        if (evade && (hit || missile)) memory.withdraw_until = now_ + ALERT_SEC;
         const TrackState* enemy = nearest(unit, [&](const TrackState& c) {
             return hostile_vessel(c) && c.platform_domain != PlatformDomain::Subsurface; });
         const bool crippled = unit.max_dp > 0 && unit.dp < unit.max_dp * unit.doctrine[DoctrineField::WithdrawBelow] / 100.0 && enemy && distance(unit, *enemy) < SAFE_NM;
@@ -495,7 +496,32 @@ private:
         if (enemy) memory.withdraw_course = bearing(*enemy, unit);
         else if (missile) memory.withdraw_course = missile->solution == ContactSolution::BearingOnly ? missile->bearing_deg + 180.0 : bearing(*missile, unit);
         else if (memory.withdraw_course < 0.0) memory.withdraw_course = unit.heading_deg;
-        go(unit, clear_of_others(unit, memory.withdraw_course), maximum_speed());
+        // A submarine gets away by not being heard.
+        go(unit, clear_of_others(unit, memory.withdraw_course), unit.is_submarine ? std::min(memory.quiet_speed, QUIET_WITHDRAWAL_KTS) : maximum_speed());
+        return true;
+    }
+
+    const TrackState* missile_at_aircraft(const TrackState& unit) const {
+        const TrackState* missile = incoming_missile(unit);
+        return missile && missile->solution != ContactSolution::BearingOnly && distance(unit, *missile) > AIRCRAFT_ALARM_NM ? nullptr : missile;
+    }
+
+    // GR-046. Across the missile's path, which is hardest for it to follow.
+    bool evade_missile(const TrackState& unit, Unit& memory) {
+        if (const TrackState* missile = missile_at_aircraft(unit)) {
+            memory.withdraw_until = now_ + ALERT_SEC; // Afterwards it keeps away from whoever fired.
+            const double from = missile->solution == ContactSolution::BearingOnly ? missile->bearing_deg : bearing(unit, *missile);
+            const double right = wrap(from + 90.0), left = wrap(from - 90.0);
+            if (!memory.dodging) memory.evade_course = std::abs(turn(unit.heading_deg, right)) >= std::abs(turn(unit.heading_deg, left)) ? right : left; // The harder turn.
+            memory.evade_until = now_ + 2.0 * THINK_SEC;
+        }
+        if (now_ >= memory.evade_until) { memory.dodging = false; return false; }
+        if (!memory.dodging) notices_.push_back(std::string("HELM: ") + unit.label + " evades a missile");
+        memory.dodging = true;
+        const size_t before = orders_.size();
+        go(unit, memory.evade_course, maximum_speed());
+        if (orders_.size() == before) orders_.push_back(blank(&unit)); // Already on that course.
+        orders_.back().evading_missile = 1;
         return true;
     }
 

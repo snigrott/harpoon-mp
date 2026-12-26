@@ -67,7 +67,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 51;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 52;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -305,7 +305,8 @@ struct WeaponState {
     float reach_nm = 0.0f;           // Current reach; zero when it cannot be fired.
     WeaponLimit limit = WeaponLimit::None;
     uint8_t bearing_only_launch = 0; // 1 when the weapon may be fired down a line of bearing
-    float fast_speed_kts = 0.0f, fast_range_nm = 0.0f; // GR-040: two-speed torpedoes; range_nm is the slow setting.
+    float fast_speed_kts = 0.0f, fast_range_nm = 0.0f; // GR-040: torpedoes with several speeds; range_nm is the slow setting.
+    float medium_speed_kts = 0.0f, medium_range_nm = 0.0f; // Zero with two speeds.
     uint16_t arc = 0x0FFF;           // GR-036: 30-degree sectors it can fire into now, clockwise from the bow.
 };
 
@@ -318,7 +319,7 @@ enum class SwitchOrder : uint8_t { Preserve = 0, Off = 1, On = 2 };
 enum class HelmMode : uint8_t { Preserve = 0, Standard = 1, Hard = 2, Evasive = 3, CrashStop = 4 };
 
 // GR-040. Automatic: fast when the target is well within that range.
-enum class TorpedoSpeed : uint8_t { Automatic = 0, Slow = 1, Fast = 2 };
+enum class TorpedoSpeed : uint8_t { Automatic = 0, Slow = 1, Fast = 2, Medium = 3 };
 
 struct CommandPacket {
     PacketType type = PacketType::CommandOrder;
@@ -364,6 +365,7 @@ struct CommandPacket {
     uint64_t follow[MAX_FOLLOWED]{};
     SwitchOrder computer_order = SwitchOrder::Preserve; // Hand this unit to the computer, or take it back.
     SwitchOrder fire_hold = SwitchOrder::Preserve; // The computer's own: no automatic fire at ships for now.
+    uint8_t evading_missile = 0; // GR-046, the computer's own: this aircraft is throwing off a missile.
     uint8_t by_computer = 0; // Steering it by hand takes a unit back; the computer's own orders do not.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
@@ -448,7 +450,8 @@ struct TrackState {
     RouteOrders route_orders[MAX_ROUTE_POINTS]{};
     // Estimated time until a weapon in flight arrives; negative when unknown.
     float missile_estimated_impact_sec = -1.0f;
-    TorpedoSpeed torpedo_speed = TorpedoSpeed::Automatic; // Own two-speed torpedoes: the setting in use.
+    TorpedoSpeed torpedo_speed = TorpedoSpeed::Automatic; // Own torpedoes with several speeds: the setting in use.
+    uint8_t torpedo_has_medium = 0;
     uint8_t on_wire = 0;
     // What it was fired at (own weapons) or the own unit it threatens (contacts).
     uint64_t weapon_target_id = 0;

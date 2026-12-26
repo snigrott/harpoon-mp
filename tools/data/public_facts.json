@@ -129,12 +129,6 @@
       "targets": "submarines"
     },
     {
-      "record": "weapons/999000025_mk48_mod_7_adcap_cbass.json",
-      "charge_kg": 292.5,
-      "explosive": "pbxn103",
-      "fuze": "influence"
-    },
-    {
       "record": "weapons/999000024_uset_80k_torpedo.json",
       "charge_kg": 250,
       "explosive": "soviet",

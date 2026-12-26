@@ -206,6 +206,10 @@ struct Entity {
     game_ship_handling::Hull hull() const {
         return {game_visual::size_class(displacement_t), merchant_hull, controllable_pitch, base_max_speed_kts};
     }
+    double evading_missile_until_sec = -1.0; // GR-046, aircraft only.
+    bool throws_off_missile(double now_sec) const { return now_sec <= evading_missile_until_sec; }
+    // Nobody aboard feels a missile coming, so a drone turns away without gaining anything by it.
+    bool evades_missile(double now_sec) const { return throws_off_missile(now_sec) && !unmanned.fitted; }
     bool steers_evasively() const {
         return helm == HelmMode::Evasive && handles_as_ship() && !is_submarine && !astern &&
             speed_kts >= game_ship_handling::EVASIVE_MIN_KTS && game_ship_handling::can_evade(hull().size) &&
@@ -3068,15 +3072,23 @@ public:
         item.payload.submarine_damage_dp = number(ga, "submarine_damage_dp", 0.0);
         item.wire_guided = listed("post_launch_support", "wire_guidance");
         if (const auto profile = ga.find("range_speed_profile"); torpedo && profile != ga.end() && !profile->is_null()) {
-            // GR-040: two paired settings, and the record's own figures are the slow one.
-            if (!profile->is_array() || profile->size() != 2) throw std::runtime_error("range_speed_profile needs two settings");
-            TorpedoSetting one{number(profile->at(0), "speed_kts", 0.0), number(profile->at(0), "range_nm", 0.0)};
-            TorpedoSetting two{number(profile->at(1), "speed_kts", 0.0), number(profile->at(1), "range_nm", 0.0)};
-            if (one.kts > two.kts) std::swap(one, two);
-            if (one.kts <= 0.0 || one.kts >= two.kts || two.range_nm <= 0.0 || one.range_nm <= two.range_nm ||
-                one.kts != item.speed_kts || one.range_nm != item.max_range_nm)
+            // GR-040: two or three paired settings, and the record's own figures are the slowest.
+            if (!profile->is_array() || profile->size() < 2 || profile->size() > 3) throw std::runtime_error("range_speed_profile needs two or three settings");
+            std::vector<TorpedoSetting> settings;
+            for (const auto& entry : *profile) {
+                const std::string noise = entry.value("noise", std::string("noisy"));
+                if (noise != "noisy" && noise != "quiet" && noise != "very_quiet") throw std::runtime_error("range_speed_profile: unknown noise " + noise);
+                settings.push_back({number(entry, "speed_kts", 0.0), number(entry, "range_nm", 0.0), noise == "noisy" ? 3 : noise == "quiet" ? 0 : -3});
+            }
+            std::sort(settings.begin(), settings.end(), [](const auto& a, const auto& b) { return a.kts < b.kts; });
+            for (size_t i = 0; i < settings.size(); ++i)
+                if (settings[i].kts <= 0.0 || settings[i].range_nm <= 0.0 ||
+                    (i && (settings[i].kts <= settings[i - 1].kts || settings[i].range_nm >= settings[i - 1].range_nm)))
+                    throw std::runtime_error("range_speed_profile: a faster setting must run less far: " + item.name);
+            if (settings.front().kts != item.speed_kts || settings.front().range_nm != item.max_range_nm)
                 throw std::runtime_error("range_speed_profile does not match speed_kts and max_range_nm: " + item.name);
-            item.payload.slow = one; item.payload.fast = two;
+            item.payload.slow = settings.front(); item.payload.fast = settings.back();
+            if (settings.size() == 3) item.payload.medium = settings[1];
         }
         item.wake_homing_only = listed("terminal_seeker", "wake") &&
             !listed("terminal_seeker", "active_acoustic") && !listed("terminal_seeker", "passive_acoustic");
@@ -3105,6 +3117,10 @@ public:
         for (const auto& domain : attributes.value("target_domains", nlohmann::json::array()))
             if (domain.is_string()) item.payload.payload_target_domains.push_back(domain.get<std::string>());
         item.payload.payload_run_nm = number(*payload, "run_nm", 0.0);
+        // GR-040: a released torpedo is close to its target. It uses the fastest setting that covers its run.
+        for (const auto& setting : attributes.value("range_speed_profile", nlohmann::json::array()))
+            if (number(setting, "range_nm", 0.0) >= item.payload.payload_run_nm)
+                item.payload.payload_speed_kts = std::max(item.payload.payload_speed_kts, number(setting, "speed_kts", 0.0));
         item.carrier_altitude_m = number(*payload, "carrier_altitude_m", 0.0);
         item.has_payload = item.payload.payload_speed_kts > 0.0 && item.payload.payload_damage_dp > 0.0 &&
             item.payload.payload_run_nm > 0.0 && item.carrier_altitude_m > 0.0;
@@ -3190,6 +3206,7 @@ public:
         namespace rules = game_weapon_employment;
         if (ship.crash_diving) return "cannot fire during a crash dive";
         if (ship.weapons_out() || weapon.mounts_left <= 0) return "is out of action";
+        if (ship.throws_off_missile(sim_time)) return "cannot be aimed while evading a missile";
         if (weapon.quantity <= 0) return "is out of ammunition";
         if (!weapon.supported_by_current_employment_model) return "has no usable performance data";
         if (kind != Munition::Torpedo && (ship.vertical.domain == OperatingDomain::Periscope ||
@@ -3274,17 +3291,23 @@ public:
             } else refusal = "needs a current line of bearing from this platform";
         }
         // GR-040: slow reaches farther, and is safer when the range is not known.
-        TorpedoSetting setting{weapon.speed_kts, weapon.max_range_nm};
+        TorpedoSetting setting = weapon.payload.slow.kts > 0.0 ? weapon.payload.slow : TorpedoSetting{weapon.speed_kts, weapon.max_range_nm};
         if (refusal.empty() && kind == Munition::Torpedo && weapon.payload.fast.kts > 0.0 && speed_order != TorpedoSpeed::Slow) {
             const auto& fast = weapon.payload.fast;
-            if (bearing_only) { if (speed_order == TorpedoSpeed::Fast) setting = fast; }
-            else {
+            const auto& medium = weapon.payload.medium;
+            const TorpedoSetting ordered = speed_order == TorpedoSpeed::Fast ? fast : speed_order == TorpedoSpeed::Medium && medium.kts > 0.0 ? medium : TorpedoSetting{};
+            if (bearing_only) setting = ordered.kts > 0.0 ? ordered : medium.kts > 0.0 ? medium : weapon.payload.slow;
+            else if (ordered.kts > 0.0) {
+                if (contact_range_nm(ship.side, ship, target) > ordered.range_nm + 0.01)
+                    refusal = ordered == fast ? "is out of range at its fast setting" : "is out of range at its medium setting";
+                else setting = ordered;
+            } else for (const auto& option : {fast, medium}) { // The fastest that gets there with something to spare.
+                if (option.kts <= 0.0) continue;
                 const auto [x, y] = game_missile_guidance::predicted_aim_point(ship.x_nm, ship.y_nm, contact->estimated_x_nm,
-                    contact->estimated_y_nm, contact->motion_known, contact->estimated_heading_deg, contact->estimated_speed_kts, fast.kts);
-                const double run = std::hypot(x - ship.x_nm, y - ship.y_nm);
-                if (speed_order == TorpedoSpeed::Fast && contact_range_nm(ship.side, ship, target) > fast.range_nm + 0.01)
-                    refusal = "is out of range at its fast setting";
-                else if (speed_order == TorpedoSpeed::Fast || run <= fast.range_nm * rules::TORPEDO_FAST_MARGIN) setting = fast;
+                    contact->estimated_y_nm, contact->motion_known, contact->estimated_heading_deg, contact->estimated_speed_kts, option.kts);
+                if (std::hypot(x - ship.x_nm, y - ship.y_nm) > option.range_nm * rules::TORPEDO_FAST_MARGIN) continue;
+                setting = option;
+                break;
             }
         }
         if (!refusal.empty()) {
@@ -3340,6 +3363,8 @@ public:
         shot.missile_guidance = MissileGuidance::Midcourse;
         if (kind == Munition::Torpedo) {
             make_torpedo_body(shot);
+            shot.passive_acoustic_noise_class = static_cast<PassiveAcousticNoiseClass>(setting.noise);
+            watch_target(shot.munition, target);
             shot.vertical.depth_m = std::max(ship.vertical.depth_m, game_vertical_motion::TORPEDO_RUN_DEPTH_M);
             // Only what the side holds decides the depth; anything else would reveal it.
             shot.munition.search_depth_m = torpedo_search_depth_m(shot.munition,
@@ -3465,13 +3490,32 @@ public:
     }
 
     // GR-040: the share of the run still left stays the same at the new speed.
-    static bool set_torpedo_speed(Entity& torpedo, bool fast) {
-        const auto& to = fast ? torpedo.munition.fast : torpedo.munition.slow;
-        const auto& from = fast ? torpedo.munition.slow : torpedo.munition.fast;
+    static const TorpedoSetting& torpedo_setting(const MunitionProfile& torpedo, TorpedoSpeed speed) {
+        return speed == TorpedoSpeed::Fast ? torpedo.fast : speed == TorpedoSpeed::Medium ? torpedo.medium : torpedo.slow;
+    }
+    static TorpedoSpeed torpedo_speed_of(const Entity& torpedo) {
+        return torpedo.speed_kts == torpedo.munition.fast.kts ? TorpedoSpeed::Fast
+            : torpedo.speed_kts == torpedo.munition.medium.kts ? TorpedoSpeed::Medium : TorpedoSpeed::Slow;
+    }
+    static bool set_torpedo_speed(Entity& torpedo, TorpedoSpeed speed) {
+        const auto& to = torpedo_setting(torpedo.munition, speed);
+        const auto& from = torpedo_setting(torpedo.munition, torpedo_speed_of(torpedo));
         if (to.kts <= 0.0 || torpedo.speed_kts == to.kts) return false;
         torpedo.fuel_remaining_nm *= to.range_nm / from.range_nm;
         torpedo.speed_kts = to.kts;
+        torpedo.passive_acoustic_noise_class = static_cast<PassiveAcousticNoiseClass>(to.noise);
         return true;
+    }
+    // GR-046: remembers what a target was doing, to tell later whether it has evaded.
+    static void watch_target(MunitionProfile& torpedo, const Entity& target) {
+        torpedo.watched_id = target.id;
+        torpedo.watched_heading_deg = target.heading_deg;
+        torpedo.watched_depth_level = game_acoustic_layer::depth_band(target.vertical.depth_m);
+    }
+    static bool has_evaded(const MunitionProfile& torpedo, const Entity& target) {
+        return torpedo.watched_id == target.id && game_weapon_employment::evades_torpedo(target.speed_kts,
+            std::remainder(target.heading_deg - torpedo.watched_heading_deg, 360.0),
+            game_acoustic_layer::depth_band(target.vertical.depth_m) != torpedo.watched_depth_level);
     }
 
     void advance_munition(Entity& shot, double dt_sec) {
@@ -3531,10 +3575,12 @@ public:
         const bool airborne = target->vertical.domain == OperatingDomain::Air;
         const bool out_of_reach = airborne && sam.munition.max_target_altitude_m > 0.0 &&
             target->vertical.altitude_m.value_or(0.0) > sam.munition.max_target_altitude_m;
-        const double p = out_of_reach ? 0.0 : airborne ? rules::sam_hit_probability(sam.munition.hit_probability,
+        double p = out_of_reach ? 0.0 : airborne ? rules::sam_hit_probability(sam.munition.hit_probability,
             target->vertical.altitude_m.value_or(0.0), target->speed_kts, sam.munition.sea_skimmer_capable,
             sam.munition.sea_skimmer_partial)
             : sam.munition.hit_probability;
+        const bool evading = airborne && !target->is_missile && target->evades_missile(sim_time);
+        if (airborne && !target->is_missile && !evading && p > 0.0) p = std::max(p, std::min(0.95, p + rules::NOT_EVADING_SAM_BONUS));
         const bool hit = weapon_roll(sam, target->id, 1) < p;
         log_event("SAM %s: #%u %s vs #%u %s (Ph %.0f%%)", hit ? "HIT" : "MISS",
                   sam.id, sam.name, target->id, target->name, p * 100.0);
@@ -3601,9 +3647,10 @@ public:
                 if (range <= std::max(rules::TORPEDO_FUZE_NM,
                         (torpedo.speed_kts + target->speed_kts) * dt_sec / 3600.0)) {
                     torpedo.alive = false;
-                    const bool hit = weapon_roll(torpedo, target->id, 3) < profile.hit_probability;
-                    log_event("TORPEDO %s: #%u %s vs #%u %s", hit ? "HIT" : "MISS",
-                              torpedo.id, torpedo.name, target->id, target->name);
+                    const bool evaded = has_evaded(profile, *target);
+                    const bool hit = weapon_roll(torpedo, target->id, 3) < profile.hit_probability * (evaded ? rules::EVADING_TORPEDO_FACTOR : 1.0);
+                    log_event("TORPEDO %s: #%u %s vs #%u %s%s", hit ? "HIT" : "MISS",
+                              torpedo.id, torpedo.name, target->id, target->name, evaded ? " (evading)" : "");
                     side_weapon_event(torpedo.side, std::string(hit ? "TORPEDO HIT: " : "TORPEDO MISS: ") + torpedo.name +
                         (hit ? " detonated (damage unconfirmed)" : " passed its target"));
                     if (hit) {
@@ -3667,7 +3714,8 @@ public:
                     torpedo.missile_guidance = MissileGuidance::Terminal;
                     torpedo.target_id = chosen->id;
                     profile.wire_guided = false;
-                    set_torpedo_speed(torpedo, true);
+                    set_torpedo_speed(torpedo, TorpedoSpeed::Fast);
+                    if (profile.watched_id != chosen->id) watch_target(profile, *chosen);
                     log_event("TORPEDO HOMING: #%u %s acquired #%u %s at %.2f nm",
                               torpedo.id, torpedo.name, chosen->id, chosen->name, best);
                 }
@@ -3746,6 +3794,7 @@ public:
         torpedo.munition.max_target_depth_m = shot.munition.payload_max_target_depth_m;
         torpedo.munition.seeker_range_nm = shot.munition.payload_seeker_range_nm;
         make_torpedo_body(torpedo);
+        if (const Entity* aimed = find_by_id(torpedo.munition.intended_target_id)) watch_target(torpedo.munition, *aimed);
         torpedo.vertical.depth_m = game_vertical_motion::TORPEDO_RUN_DEPTH_M;
         torpedo.munition.search_depth_m = torpedo_search_depth_m(torpedo.munition, true);
         log_event("ASW PAYLOAD: #%u %s released #%u %s", shot.id, shot.name, torpedo.id, torpedo.name);
@@ -4183,7 +4232,10 @@ public:
                 if (weapon.category == WeaponInventoryCategory::Gun ||
                     !weapon.supported_by_current_employment_model ||
                     weapon.quantity <= reserve || weapon.max_range_nm <= 0.0 || !suits(candidate, weapon)) continue;
-                if (candidate.range > weapon.max_range_nm * range_fraction + 0.01) continue;
+                // A torpedo with several speeds is fired automatically only where its fast one gets there:
+                // a target that is awake outruns the others.
+                const double reach = weapon.payload.fast.range_nm > 0.0 ? weapon.payload.fast.range_nm : weapon.max_range_nm;
+                if (candidate.range > reach * range_fraction + 0.01) continue;
                 // Nobody ordered this shot, so it must not endanger others, unless on Free.
                 if (rules[game_doctrine::control_for(candidate.kind)] != static_cast<uint8_t>(WeaponControlStatus::Free) &&
                     candidate.kind != game_doctrine::TargetKind::Air &&
@@ -4517,17 +4569,19 @@ public:
     }
 
 private:
+    static constexpr double EVADING_SEC = 8.0; // The computer thinks every five seconds.
     struct PendingOrder { Side side; CommandPacket command; };
     std::deque<PendingOrder> pending_orders;
 
     void order_torpedo_speed(Side side, const CommandPacket& cmd) {
         Entity* torpedo = find_by_id(cmd.torpedo_id);
         if (!torpedo || !torpedo->alive || torpedo->side != side || torpedo->munition.kind != Munition::Torpedo ||
-            torpedo->munition.fast.kts <= 0.0 || cmd.torpedo_speed == TorpedoSpeed::Automatic) return;
+            torpedo->munition.fast.kts <= 0.0 || cmd.torpedo_speed == TorpedoSpeed::Automatic ||
+            torpedo_setting(torpedo->munition, cmd.torpedo_speed).kts <= 0.0) return;
         const Entity* launcher = find_by_id(torpedo->missile_launcher_id);
         if (!torpedo->munition.wire_guided || !launcher || !launcher->alive)
             side_weapon_event(side, std::string("TORPEDO: ") + torpedo->name + " is no longer on its wire");
-        else if (set_torpedo_speed(*torpedo, cmd.torpedo_speed == TorpedoSpeed::Fast))
+        else if (set_torpedo_speed(*torpedo, cmd.torpedo_speed))
             side_weapon_event(side, std::string("TORPEDO: ") + torpedo->name + " ordered to " +
                 std::to_string(static_cast<int>(torpedo->speed_kts)) + " kt");
     }
@@ -4587,7 +4641,7 @@ private:
             static_cast<unsigned>(cmd.doctrine_scope) > 3 ||
             cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ram > 1 ||
             cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && !std::isfinite(cmd.follow_nm)) || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
-            static_cast<unsigned>(cmd.torpedo_speed) > 2 || static_cast<unsigned>(cmd.link_jammer_order) > 2 ||
+            static_cast<unsigned>(cmd.torpedo_speed) > 3 || static_cast<unsigned>(cmd.link_jammer_order) > 2 ||
             static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
             (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
         if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
@@ -4667,6 +4721,8 @@ private:
             ship->link_jammer.on = on;
         }
 
+        if (cmd.evading_missile && cmd.by_computer && ship->vertical.domain == OperatingDomain::Air)
+            ship->evading_missile_until_sec = sim_time + EVADING_SEC;
         if (cmd.fire_hold != SwitchOrder::Preserve) { if (cmd.by_computer) ship->fire_held = cmd.fire_hold == SwitchOrder::On; return nullptr; }
         if (cmd.computer_order != SwitchOrder::Preserve) { set_computer_command(*ship, cmd.computer_order == SwitchOrder::On); return nullptr; }
         if (ship->computer_commanded && !cmd.by_computer && (cmd.set_follow || cmd.new_course || cmd.set_elevation || cmd.ram || cmd.emergency_blow || cmd.crash_dive ||
@@ -5591,7 +5647,8 @@ private:
                     }
                 }
                 if (friendly && e.munition.kind == Munition::Torpedo && e.munition.fast.kts > 0.0) {
-                    t.torpedo_speed = e.speed_kts == e.munition.fast.kts ? TorpedoSpeed::Fast : TorpedoSpeed::Slow;
+                    t.torpedo_speed = torpedo_speed_of(e);
+                    t.torpedo_has_medium = e.munition.medium.kts > 0.0 ? 1 : 0;
                     t.on_wire = e.munition.wire_guided ? 1 : 0;
                 }
                 if (friendly && e.is_missile && e.fired_at_id) {
@@ -5700,6 +5757,8 @@ private:
                         w.speed_kts = static_cast<float>(item.speed_kts);
                         w.fast_speed_kts = static_cast<float>(item.payload.fast.kts);
                         w.fast_range_nm = static_cast<float>(item.payload.fast.range_nm);
+                        w.medium_speed_kts = static_cast<float>(item.payload.medium.kts);
+                        w.medium_range_nm = static_cast<float>(item.payload.medium.range_nm);
                         w.damage_dp = static_cast<int16_t>(std::clamp(
                             static_cast<int>(std::lround(item.damage_dp)), -32768, 32767));
                         std::snprintf(w.name, sizeof(w.name), "%s", item.name.c_str());

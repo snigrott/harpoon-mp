@@ -285,7 +285,7 @@ bool send_command(ENetHost* host,ENetPeer* peer,const json& j,const std::vector<
       c.set_elevation=1;
     }
     if(j.contains("emergency_blow")&&j["emergency_blow"].is_boolean())c.emergency_blow=j["emergency_blow"].get<bool>()?1:0;
-    if(j.contains("torpedo_speed")&&j["torpedo_speed"].is_number_integer())c.torpedo_speed=static_cast<TorpedoSpeed>(std::clamp(j["torpedo_speed"].get<int>(),0,2));
+    if(j.contains("torpedo_speed")&&j["torpedo_speed"].is_number_integer())c.torpedo_speed=static_cast<TorpedoSpeed>(std::clamp(j["torpedo_speed"].get<int>(),0,3));
     if(j.contains("torpedo_id")&&j["torpedo_id"].is_number_unsigned())c.torpedo_id=j["torpedo_id"].get<uint32_t>();
     if(j.contains("ram")&&j["ram"].is_boolean())c.ram=j["ram"].get<bool>()?1:0;
     if(j.contains("crash_dive")&&j["crash_dive"].is_boolean())c.crash_dive=j["crash_dive"].get<bool>()?1:0;

@@ -19,9 +19,17 @@ enum class Munition : uint8_t {
 };
 
 // Everything a weapon in flight needs beyond the common missile state.
-struct TorpedoSetting { double kts = 0.0, range_nm = 0.0; };
+struct TorpedoSetting {
+    double kts = 0.0, range_nm = 0.0;
+    int noise = 3; // Harpoon V 4.4.5.1.3, as in PassiveAcousticNoiseClass: noisy unless the record says otherwise.
+    bool operator==(const TorpedoSetting&) const = default;
+};
 struct MunitionProfile {
-    TorpedoSetting slow, fast; // GR-040: both zero for a torpedo with one speed.
+    TorpedoSetting slow, medium, fast; // GR-040: all zero for a torpedo with one speed, medium for one with two.
+    // GR-046: what the target was doing when the torpedo was fired, or when it found another one.
+    uint32_t watched_id = 0;
+    double watched_heading_deg = 0.0;
+    int watched_depth_level = 0;
     Munition kind = Munition::AntiShip;
     uint32_t intended_target_id = 0; // The contact fired at; used for guidance links and salvo limits.
     std::vector<std::string> target_domains;
@@ -66,6 +74,13 @@ inline constexpr double TORPEDO_SEEKER_RANGE_NM = 1.0;  // When the record has n
 inline constexpr double TORPEDO_SEEKER_HALF_ANGLE_DEG = 60.0;
 inline constexpr double TORPEDO_ACQUISITION_PROBABILITY = 0.50; // Per one-second scan.
 inline constexpr double TORPEDO_FAST_MARGIN = 0.9; // GR-040: share of the fast range used without being told.
+// GR-046, after Harpoon V 6.5.2.3 and 6.3.3.2.1. The factors are the game's own.
+inline constexpr double EVADING_TORPEDO_FACTOR = 0.6;
+inline constexpr double EVADING_MIN_KTS = 20.0, EVADING_TURN_DEG = 45.0;
+inline constexpr double NOT_EVADING_SAM_BONUS = 0.10;     // A SAM's hit chance is for an aircraft that evades.
+inline bool evades_torpedo(double speed_kts, double turned_deg, bool changed_depth_level) {
+    return (speed_kts >= EVADING_MIN_KTS) + (std::abs(turned_deg) >= EVADING_TURN_DEG) + changed_depth_level >= 2;
+}
 inline constexpr double TORPEDO_ENABLE_DISTANCE_NM = 0.5;
 inline constexpr double TORPEDO_SEARCH_TURN_DEG_PER_SEC = 6.0;
 inline constexpr double TORPEDO_BELOW_LAYER_M = 10.0;     // Search depth under the layer.
