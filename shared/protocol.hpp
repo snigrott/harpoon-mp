@@ -66,7 +66,8 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 48;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 49;
+inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
     JoinSide = 1,
@@ -157,7 +158,7 @@ struct DoctrineStyle {
     LookFirst look_first = LookFirst::Warships;
     EnemyAction enemy = EnemyAction::Attack;
     TargetChoice targets = TargetChoice::Any; // Whom it looks for and goes after. Not whom it may fire at.
-    uint8_t look_on_hold = 0;   // Looks at contacts even when it may attack nobody.
+    uint8_t look_on_hold = 1;   // Looks at contacts even when it may attack nobody: looking is not firing.
     uint8_t travel_first = 0;   // Goes straight there before doing anything else.
     uint8_t supply_ships = 0;   // Unarmed ships take part instead of keeping their course.
     float patrol_kts = 0.0f, submarine_kts = 0.0f; // Zero: as the ship was going.
@@ -337,6 +338,13 @@ struct CommandPacket {
     SwitchOrder link_jammer_order = SwitchOrder::Preserve; // GR-043.
     uint8_t call_up = 0; // GR-043: signal a submerged vehicle to come up and report. Such an order does nothing else.
     uint8_t ram = 0; // GR-039: steer to hit target_contact_handle. A new course or route ends it.
+    // GR-045. Keep a distance from these own units (Entity.id) or contacts (handle);
+    // none stops following. Such an order does nothing else.
+    uint8_t set_follow = 0, follow_count = 0;
+    float follow_nm = 0.0f;
+    uint64_t follow[MAX_FOLLOWED]{};
+    SwitchOrder computer_order = SwitchOrder::Preserve; // Hand this unit to the computer, or take it back.
+    uint8_t by_computer = 0; // Steering it by hand takes a unit back; the computer's own orders do not.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
@@ -395,6 +403,10 @@ struct TrackState {
     uint8_t sea_limited = 0;
     HelmMode helm = HelmMode::Standard;
     uint8_t route_count = 0;
+    uint8_t follow_count = 0;    // GR-045. Own units only.
+    uint8_t computer_commanded = 0;
+    float follow_nm = 0.0f;
+    uint64_t follow[MAX_FOLLOWED]{};
     uint64_t ram_target = 0;     // GR-039: contact this unit is trying to ram. Own units only.
     float aground_min = 0.0f;    // GR-041: minutes until it floats free. Own units only.
     float underway_min = 0.0f;   // GR-042: minutes until the engines are ready, 0 before the order. Own units only.
@@ -618,6 +630,7 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
     decoded.recent_event[sizeof(decoded.recent_event) - 1] = '\0';
     for (auto& track : decoded.tracks) {
         if (track.sensor_count > MAX_TRACK_SENSORS) track.sensor_count = MAX_TRACK_SENSORS;
+        if (track.follow_count > MAX_FOLLOWED) track.follow_count = MAX_FOLLOWED;
         if (track.route_count > MAX_ROUTE_POINTS) track.route_count = MAX_ROUTE_POINTS;
         if (track.weapon_count > MAX_TRACK_WEAPONS) track.weapon_count = MAX_TRACK_WEAPONS;
         track.label[sizeof(track.label) - 1] = '\0';

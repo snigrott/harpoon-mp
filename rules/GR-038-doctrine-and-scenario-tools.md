@@ -38,7 +38,7 @@ on without it.
 | `targets` | `any`, `ships`, `submarines`, `aircraft` | Whom it looks for and goes after. With `aircraft` ships only wait on their stations |
 | `look_first` | `warships`, `merchants`, `nearest`, `nobody` | Which unknown contacts to look at first |
 | `inspect_nm` | 5 | How close to go for that |
-| `look_on_hold` | false | Look even when the rules let the side attack nobody |
+| `look_on_hold` | true | Look even when the rules let the side attack nobody. Applies to ships, submarines and aircraft ([GR-045](GR-045-follow-and-computer-command.md)) |
 | `enemy` | `attack`, `shadow`, `ignore` | What to do about known enemies |
 | `keep_nm` | 0 | Distance kept from them. 0: as the weapons suggest, or 15 nm when shadowing |
 | `patrol_kts`, `submarine_kts` | 0 | Speed on patrol. 0: as in the scenario. A submarine never goes so fast that it cavitates |
