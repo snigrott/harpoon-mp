@@ -37,7 +37,8 @@
       "anechoic_coating": null,
       "data_quality": "estimated",
       "notes": "Representative merchant estimate. Diesel is the standard plant for this ship type; not a measured signature."
-    }
+    },
+    "cargo": "general"
   },
   "aircraft": []
 }

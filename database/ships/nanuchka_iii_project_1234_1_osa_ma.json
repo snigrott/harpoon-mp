@@ -50,7 +50,8 @@
     {
       "weapon_id": 999000053,
       "label": "P-120 Malakhit [SS-N-9 Siren]",
-      "quantity": 6
+      "quantity": 6,
+      "mounts": 2
     },
     {
       "weapon_id": 999000054,

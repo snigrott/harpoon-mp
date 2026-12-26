@@ -30,6 +30,7 @@ struct RadarSensorRuntime {
     double guiding_until_sec = -1.0;  // A director transmits only while it controls a weapon.
     // Director roles are separate from broad-area search capability.
     bool fire_control_director = false;
+    bool navigation = false; // On the bridge: survives a CIC hit.
     std::vector<std::string> fire_control_roles;
     int engagement_channels = 1; // GR-017: targets this director entry can guide on at once.
     double scan_interval_sec = 1.0; // Generic game default when unspecified.
@@ -306,7 +307,8 @@ Phase prepare(Platforms& platforms, const std::vector<GamePlatformEnvironment>& 
     for (auto& platform : platforms) {
         const auto& conditions = environment[index++];
         const bool operational = platform.alive && !platform.is_missile;
-        const bool electromagnetic = operational && conditions.electromagnetic_exposed;
+        const bool powered = !platform.damage.power_out; // GR-027
+        const bool electromagnetic = operational && powered && conditions.electromagnetic_exposed;
         const bool radar_ready = radar_operational(platform, conditions.electromagnetic_exposed);
 
         // A missile seeker is a separate RF source, not a platform search
@@ -365,8 +367,8 @@ Phase prepare(Platforms& platforms, const std::vector<GamePlatformEnvironment>& 
                 !(visual.lookout && conditions.domain == OperatingDomain::Periscope), now_sec);
 
         for (auto& sonar : platform.sonars) {
-            const bool emitting = operational && sonar.array_ready && active_sonar_transmitting(sonar);
-            schedule_scan(sonar, operational && sonar.array_ready && (sonar.passive_capable || emitting), now_sec);
+            const bool emitting = operational && powered && sonar.array_ready && active_sonar_transmitting(sonar);
+            schedule_scan(sonar, operational && powered && sonar.array_ready && (sonar.passive_capable || emitting), now_sec);
             schedule_active_scan(sonar, emitting, now_sec);
             // Acoustics never require radar, electromagnetic exposure or a mast.
             if (emitting && sonar.active_range_nm > 0.0)

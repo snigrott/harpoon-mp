@@ -176,7 +176,8 @@
       "label": "USET-80K",
       "quantity": 16,
       "notes": "Sixteen USET-80K torpedoes in this representative loadout; shares the 18-item 533mm magazine with two MG-74 decoys. Other 533mm-compatible weapons can replace items within this same pool.",
-      "magazine_id": "victor_533mm"
+      "magazine_id": "victor_533mm",
+      "mounts": 2
     },
     {
       "weapon_id": 3624,
@@ -244,7 +245,8 @@
       "data_quality": "estimated",
       "notes": "Provisional quiet-class estimate for a late Victor III nuclear attack submarine; not a measured acoustic signature. CMO sonar detection-range signatures remain source data and are not target-noise modifiers. Anechoic coating: published descriptions of the class agree that it had one."
     },
-    "game_horizon_category": "low"
+    "game_horizon_category": "low",
+    "double_hull": true
   },
   "equipment_fit": {
     "source": {
