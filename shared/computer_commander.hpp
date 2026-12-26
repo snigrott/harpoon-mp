@@ -47,6 +47,7 @@ public:
             if (!armed(*unit) && !unit->is_aircraft) { // Supply ships otherwise keep to their course.
                 if (!surviving && orders_from_above_.type == StrategyType::Transit) hold_station(*unit, memory, std::max(memory.home_speed, 12.0));
                 else if (!surviving && back_on_route(*unit, memory)) go(*unit, unit->ordered_heading_deg, memory.home_speed);
+                else if (!surviving) start_route(*unit, std::max(memory.home_speed, 12.0));
                 continue;
             }
             if (!surviving) steer(*unit, memory);
@@ -606,9 +607,18 @@ private:
         return true;
     }
 
+    // A ship lying still with a route, in port for example, has to be told to sail.
+    void start_route(const TrackState& unit, double speed) {
+        if (unit.route_count == 0 || unit.ordered_speed_kts != 0.0f || unit.bridge_out || asked_for(unit, speed)) return;
+        CommandPacket order = blank(&unit);
+        order.target_speed_kts = static_cast<float>(speed);
+        ordered_speed_[unit.id] = speed;
+        orders_.push_back(order);
+    }
+
     void patrol(const TrackState& unit, Unit& memory, double speed) {
         if (orders_from_above_.type != StrategyType::None) return hold_station(unit, memory, speed);
-        if (unit.route_count > 0) return; // It has been told where to go.
+        if (unit.route_count > 0) return start_route(unit, speed); // It has been told where to go.
         if (back_on_route(unit, memory)) return go(unit, unit.ordered_heading_deg, speed);
         const double away = std::hypot(unit.x_nm - memory.home_x, unit.y_nm - memory.home_y);
         if (away > PATROL_LIMIT_NM) return go(unit, bearing(unit.x_nm, unit.y_nm, memory.home_x, memory.home_y), speed);

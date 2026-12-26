@@ -1506,6 +1506,9 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
         warnings << "RAMMING " + (prey ? QString::fromUtf8(prey->label) : QString("a contact")) + ": a new course breaks it off";
     }
     if (own->aground_min > 0.0f) warnings << QString("AGROUND: floats free in about %1 min").arg(std::ceil(own->aground_min), 0, 'f', 0);
+    if (own->engine_readiness)
+        warnings << (own->underway_min > 0.0f ? QString("GETTING UNDERWAY: engines ready in about %1 min").arg(std::ceil(own->underway_min), 0, 'f', 0)
+            : own->engine_readiness == 1 ? QString("ENGINES COLD: order a speed to get underway") : QString("IN-PORT STEAMING: order a speed to raise full steam"));
     if (own->joined) warnings << (own->joined == 2 ? "STUCK in another vessel: order astern for 3 minutes to pull clear" : "HELD FAST by another vessel");
     if (own->route_count) warnings << QString("On a route, %1 point%2 to go").arg(own->route_count).arg(own->route_count == 1 ? "" : "s");
     unitWarning_->setText(warnings.join(", "));

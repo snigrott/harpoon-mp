@@ -48,6 +48,31 @@ template<class Look> void play(const Json& file, int minutes, Look look) {
 
 int main() {
     using namespace game_strategy;
+    // GR-042: engines shut down in port.
+    {
+        const auto loads = [](int ship, const char* state, double speed) {
+            Json one = unit(1, ship, "BLUE", 0, 0, 0, speed);
+            one["engine_readiness"] = state;
+            Simulation sim;
+            const bool ok = sim.load_scenario_json(scenario(Json::object(), Json::array({one})), root);
+            if (!ok) std::printf("refused: %s\n", sim.load_error.c_str());
+            return ok &&
+                sim.entities[0].readiness == game_underway::readiness_from_string(state);
+        };
+        CHECK(loads(1769, "cold_iron", 0) && loads(1769, "ready", 10) && loads(999000055, "inport_steaming", 0));
+        CHECK(!loads(1769, "cold_iron", 10) && !loads(1769, "inport_steaming", 0) && !loads(1769, "asleep", 0));
+        CHECK(!loads(130, "cold_iron", 0)); // Submerged.
+        // The computer gets its ships out of port by itself.
+        Json file = scenario(Json::object(), Json::array({unit(1, 999000055, "BLUE", 0, 0, 90, 0)}));
+        file["units"][0]["engine_readiness"] = "cold_iron";
+        file["units"][0]["route"] = Json::array({Json::object({{"x_nm", 40}, {"y_nm", 0}})});
+        for (const int ship : {999000055, 999000001}) { // A warship and a merchant, each on its route.
+            file["units"][0]["ship_id"] = ship;
+            bool sailed = false;
+            play(file, 180, [&](const Simulation& sim, int) { sailed |= sim.entities[0].x_nm > 10.0 && std::abs(sim.entities[0].y_nm) < 1.0; });
+            CHECK(sailed);
+        }
+    }
     // Areas.
     Strategy defend; defend.type = StrategyType::Defend; defend.x_nm = 10; defend.radius_nm = 20; defend.pursuit_nm = 5;
     CHECK(outside_nm(defend, 10, 19) == 0.0 && std::abs(outside_nm(defend, 10, 23) - 3.0) < 1e-6);
