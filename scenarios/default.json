@@ -184,7 +184,7 @@
     {
       "unit_id": 7,
       "ship_id": 999000021,
-      "name": "Slava Helicopter (Ka-27PL)",
+      "name": "Slava Helix A",
       "side": "RED",
       "position": {
         "x_nm": -20,
@@ -229,7 +229,7 @@
     {
       "unit_id": 9,
       "ship_id": 130,
-      "name": "PLA-671RTMK Victor III",
+      "name": "Victor III",
       "side": "RED",
       "position": {
         "x_nm": -11,

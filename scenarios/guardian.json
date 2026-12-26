@@ -112,7 +112,7 @@
     {
       "unit_id": 4,
       "ship_id": 999000057,
-      "name": "MRK Aysberg",
+      "name": "Aysberg",
       "side": "RED",
       "position": {
         "x_nm": -10,
@@ -133,7 +133,7 @@
     {
       "unit_id": 5,
       "ship_id": 999000058,
-      "name": "MRK Rassvet",
+      "name": "Rassvet",
       "side": "RED",
       "position": {
         "x_nm": 0,

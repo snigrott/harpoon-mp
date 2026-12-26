@@ -16,6 +16,10 @@
       "type": "integer",
       "minimum": 1
     },
+    "national_designation": {
+      "type": "string",
+      "description": "Designation in the builder's own navy. Names use the NATO reporting name."
+    },
     "name": {
       "type": "string",
       "minLength": 1

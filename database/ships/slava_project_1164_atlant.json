@@ -1,6 +1,7 @@
 {
   "ship_id": 593,
-  "name": "RKR Slava [Pr.1164 Atlant]",
+  "name": "Slava",
+  "national_designation": "Project 1164 Atlant",
   "source": {
     "system": "CMO DB3000",
     "original_id": 593,
@@ -8,7 +9,7 @@
     "url": "https://cmo-db.com/en/cmo/ship/593"
   },
   "notes": "Representative Slava / Project 1164 Atlant profile using CMO DB3000 platform record 593 (1992-1994 Russian configuration). The equipment fit is kept separate from runtime weapon quantities where CMO gives launcher capacity rather than total carried payload. CMO 593 signatures and ship capabilities are now populated from the public platform record. Bass Tilt group parent is represented by its three physical components; the former Tilt Pot association was removed in favor of the 593 Tee Plinth fit. The 1992 Slava representative now carries one Ka-27PL Helix A, matching the Project 1164 aviation arrangement. 2026-12-25 data review: added the CMO 593 hull sonar and ESM, AK-630M and PK-2 decoys, which existed only as empty mounts; filled SA-N-4 (2 x 20) and SA-N-6 (8 x 8) loads (Wikipedia, Slava-class cruiser). 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v. 2026-12-26 firing arcs (GR-036): estimated from the layout of the ship.",
-  "class_name": "Project 1164 Atlant",
+  "class_name": "Slava",
   "hull_number": null,
   "ship_type": "Guided Missile Cruiser",
   "operator_country": "Russia",

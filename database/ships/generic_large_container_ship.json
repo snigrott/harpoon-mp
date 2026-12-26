@@ -7,7 +7,7 @@
   },
   "notes": "Synthetic civilian test fixture authored for Harpoon-MP. This is not a CMO DB3000 platform record; dimensions, characteristics, sensor fit, and game attributes are representative test data. No standard embarked helicopter complement; civilian aviation may be scenario-assigned separately. 2026-12-25 damage conversion (GR-026): damage points 0.85 x 72250^0.667 x 0.5: the published formula for a merchant ship, with standard displacement taken as 0.85 of full load.",
   "contact_type": "surface",
-  "class_name": "Generic Large Container Ship",
+  "class_name": "Large Container Ship",
   "hull_number": null,
   "ship_type": "Container Ship",
   "operator_country": "Civilian / Generic",

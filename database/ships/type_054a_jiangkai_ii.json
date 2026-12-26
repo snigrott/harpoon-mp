@@ -1,13 +1,14 @@
 {
   "ship_id": 999000091,
-  "name": "FFG Type 054A [Jiangkai II, 2008]",
+  "name": "Jiangkai II [2008]",
+  "national_designation": "Type 054A",
   "source": {
     "system": "Harpoon-MP",
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/Type_054A_frigate"
   },
   "notes": "ESTIMATED (GR-032): equipment and performance from public facts. Damage points are the Damage Point Summary entry in harpoon_v; the formula gives 192. ESTIMATED split of the 32 cells: 24 HHQ-16 and 8 Yu-8. The two Type 87 rocket launchers and the MR-36A radar are not carried because no public performance figures were found. 2026-12-26 firing arcs (GR-036): estimated from the layout of the ship.",
-  "class_name": "Type 054A",
+  "class_name": "Jiangkai II",
   "hull_number": null,
   "ship_type": "Guided Missile Frigate",
   "operator_country": "China",

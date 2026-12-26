@@ -1,13 +1,14 @@
 {
   "ship_id": 999000095,
-  "name": "PL Project 877 Paltus [Kilo]",
+  "name": "Kilo",
+  "national_designation": "Project 877 Paltus",
   "source": {
     "system": "Harpoon-MP",
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/Kilo-class_submarine"
   },
   "notes": "Diesel-electric attack submarine, first commissioned 1980. Wikipedia: 2,325 t surfaced, 3,075 t submerged, 240 m operational depth, 400 nm submerged at 3 knots, six 533mm tubes with 18 torpedoes, eight SA-N-8. It gives 10-12 knots surfaced and 17-25 submerged across all variants; the original boat is taken as 11 and 17. Damage points from the Damage Point Summary entry in harpoon_v. Battery: 200 charge units, half the submerged range in nautical miles (GR-037, estimated). The torpedo load is ours: Wikipedia lists 53-65 and TEST-71/76; the SET-65M stands in for the TEST-71, which has no record yet. Radar, warning receiver and periscopes are those of the Victor III, as a stand-in. Firing arcs are estimated.",
-  "class_name": "Project 877",
+  "class_name": "Kilo",
   "hull_number": null,
   "ship_type": "Diesel-Electric Attack Submarine",
   "operator_country": "Russia",
