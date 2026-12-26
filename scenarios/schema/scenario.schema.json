@@ -604,6 +604,15 @@
         ],
         "properties": {
           "rules_of_engagement": { "$ref": "#/$defs/rules_of_engagement" },
+          "follow": {
+            "type": "object", "additionalProperties": false, "required": ["units"],
+            "description": "Units of its own side to keep a distance from (GR-045). Not together with a route.",
+            "properties": {
+              "units": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "type": "integer", "minimum": 1 } },
+              "distance_nm": { "type": "number", "minimum": 0.5, "maximum": 50 }
+            }
+          },
+          "computer": { "type": "boolean", "description": "The computer commands this unit even when a player commands its side, until the player takes it back (GR-045)." },
           "mission": { "type": "string", "description": "Name of one of its side's missions (GR-044). Omitted: the side's own doctrine." },
           "route": {
             "type": "array",

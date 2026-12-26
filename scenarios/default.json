@@ -3,7 +3,7 @@
   "scenario": {
     "id": "default",
     "title": "Norwegian Sea",
-    "description": "Two BLUE frigates and the submarine Columbia meet a RED cruiser and frigate coming up from the southwest, with two neutral merchants nearby. The sides start outside each other's radar range: merchants appear first, the RED helicopter finds the frigates after about 7 minutes, both RED warships can be located by about 10, and Columbia hears the Victor III at about 14."
+    "description": "Two BLUE frigates, a Seahawk and the submarine Columbia meet a RED cruiser and frigate coming up from the southwest, with two neutral merchants nearby. The sides start outside each other's radar range: merchants appear first, the RED helicopter finds the frigates after about 7 minutes, the Seahawk goes to look by itself and both RED warships are located within 10, and Columbia hears the Victor III at about 14."
   },
   "time": {
     "start_time_utc": null,
@@ -197,6 +197,30 @@
       },
       "operating_domain": "AIR",
       "altitude_m": 150,
+      "emcon": {
+        "inherit": false,
+        "radar": "active",
+        "sonar": "passive",
+        "oecm": "passive"
+      }
+    },
+    {
+      "unit_id": 10,
+      "ship_id": 7542,
+      "name": "Smitty Seahawk",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 13,
+        "y_nm": 21
+      },
+      "navigation": {
+        "course_deg": 225,
+        "heading_deg": 225,
+        "speed_kts": 90
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 300,
+      "computer": true,
       "emcon": {
         "inherit": false,
         "radar": "active",
