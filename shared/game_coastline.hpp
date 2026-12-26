@@ -5,9 +5,12 @@
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <string>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -39,6 +42,7 @@ public:
             }
             if (loaded.empty()) throw std::runtime_error("the file has no land");
             polygons_ = std::move(loaded);
+            index_shores();
             return true;
         } catch (const std::exception& e) {
             error = e.what();
@@ -65,7 +69,51 @@ public:
         return false;
     }
 
+    // How much of a short straight way can be gone before the shore is met, from 0 to 1.
+    // Longitudes may run past the date line. Nothing when the way is clear.
+    std::optional<double> shore_between(double lat1, double lon1, double lat2, double lon2) const {
+        const double start = std::remainder(lon1, 360.0);
+        lon2 += start - lon1; lon1 = start;
+        std::optional<double> first;
+        const int south = cell(std::min(lat1, lat2)), north = cell(std::max(lat1, lat2));
+        const int west = cell(std::min(lon1, lon2)), east = cell(std::max(lon1, lon2));
+        for (int y = south; y <= north; ++y)
+            for (int x = west; x <= east; ++x) {
+                const int wrapped = x < -Half ? x + 2 * Half : x >= Half ? x - 2 * Half : x;
+                const auto found = shores_.find(key(wrapped, y));
+                if (found == shores_.end()) continue;
+                const double shift = (x - wrapped) * Cell;
+                for (const Shore& shore : found->second) {
+                    const double ax = shore.lon1 + shift - lon1, ay = shore.lat1 - lat1, bx = shore.lon2 - shore.lon1, by = shore.lat2 - shore.lat1;
+                    const double dx = lon2 - lon1, dy = lat2 - lat1, cross = dx * by - dy * bx;
+                    if (cross == 0.0) continue; // Alongside.
+                    const double along = (ax * by - ay * bx) / cross, on_shore = (ax * dy - ay * dx) / cross;
+                    if (along >= 0.0 && along <= 1.0 && on_shore >= 0.0 && on_shore <= 1.0 && (!first || along < *first)) first = along;
+                }
+            }
+        return first;
+    }
+
 private:
+    static constexpr double Cell = 0.25; // Degrees.
+    static constexpr int Half = 720;     // Cells in 180 degrees.
+    struct Shore { double lon1, lat1, lon2, lat2; };
+    std::unordered_map<int, std::vector<Shore>> shores_; // By the cells they pass through.
+    static int cell(double degrees) { return static_cast<int>(std::floor(degrees / Cell)); }
+    static int key(int x, int y) { return y * 4096 + x; }
+    void index_shores() {
+        shores_.clear();
+        for (const auto& polygon : polygons_)
+            for (const auto& ring : polygon.rings)
+                for (size_t i = 1; i < ring.size(); ++i) {
+                    const auto& [x1, y1] = ring[i - 1];
+                    const auto& [x2, y2] = ring[i];
+                    if (std::abs(x1) == 180.0 && x1 == x2) continue; // Where the map is cut, not a shore.
+                    for (int y = cell(std::min(y1, y2)); y <= cell(std::max(y1, y2)); ++y)
+                        for (int x = cell(std::min(x1, x2)); x <= cell(std::max(x1, x2)); ++x)
+                            shores_[key(std::min(x, Half - 1), y)].push_back({x1, y1, x2, y2});
+                }
+    }
     struct Polygon {
         std::vector<std::vector<std::pair<double, double>>> rings; // Longitude, latitude.
         double west = 180.0, east = -180.0, south = 90.0, north = -90.0;

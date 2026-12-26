@@ -6433,6 +6433,28 @@ int main() {
             check(hits > trials * 0.05 && hits < trials * 0.30); // 16 or more on 2D10, one step easier or harder.
             one = first; two = second; one.x_nm = one.y_nm = two.x_nm = 0; two.y_nm = 0.2;
             sim.tick(0.5); check(sim.passing_close.empty()); // 400 yards is clear.
+
+            // The ship ahead loses most of its speed. One in company has little time to react.
+            const auto rate = [&](bool company) {
+                int struck = 0;
+                for (int i = 0; i < trials; ++i) {
+                    one = first; two = second; two.side = company ? one.side : second.side;
+                    for (Entity* e : {&one, &two}) {
+                        e->weapon_inventory.clear(); e->heading_deg = 0; e->speed_kts = 15; e->ordered_speed_kts = 15.0; e->x_nm = 0;
+                    }
+                    one.y_nm = 0; two.y_nm = 0.2;
+                    sim.passing_close.clear(); sim.sim_time = i * 13.0;
+                    sim.tick(0.5);
+                    check(two.mobility_lost_sec < 0.0);
+                    two.max_speed_kts = 3.0;
+                    for (int t = 0; t < 340 && one.alive && two.alive && sim.passing_close.empty(); ++t) sim.tick(0.5);
+                    check(!sim.passing_close.empty() && two.mobility_lost_sec >= 0.0);
+                    if (one.dp < one.max_dp || two.dp < two.max_dp) ++struck;
+                }
+                return struck;
+            };
+            const int strangers = rate(false), company = rate(true);
+            check(company > strangers * 1.3 && company < trials * 0.45);
         }
         { // GR-039: ramming on purpose, and ships that stay joined.
             namespace crash = game_collision;
@@ -6609,9 +6631,15 @@ int main() {
             order([](CommandPacket& c) { c.set_elevation = 1; c.target_elevation_m = 0.0f; });
             until(OperatingDomain::Surface); run(120);
             sub.can_crash_dive = true;
-            order([](CommandPacket& c) { c.crash_dive = 1; }); check(sub.crash_diving);
+            order([](CommandPacket& c) { c.crash_dive = 1; }); check(sub.crash_diving && sub.cannot_fire());
+            { // Harpoon V 3.2.3: no weapon until it is down.
+                Entity& enemy = sim.entities[1];
+                const auto torpedo = std::find_if(sub.weapon_inventory.begin(), sub.weapon_inventory.end(), [](const auto& w) { return w.category == WeaponInventoryCategory::Torpedo; });
+                check(torpedo != sub.weapon_inventory.end() &&
+                    sim.gr017_refusal(sub, enemy, *torpedo, Munition::Torpedo, false) == "cannot fire during a crash dive");
+            }
             int dive = 0; while (sub.vertical.depth_m < 51.0 && dive < 1000) { sim.tick(1.0); ++dive; }
-            check(dive < 180 && !sub.crash_diving);
+            check(dive < 180 && !sub.crash_diving && !sub.cannot_fire());
         }
         { // GR-029: automatic fire obeys labels, even against a neutral ship.
             Simulation sim;
@@ -7029,6 +7057,180 @@ int main() {
                 auto& ship = sim.entities.front();
                 sim.map_center_lat = 60.5; sim.map_center_lon = 7.5; ship.x_nm = ship.y_nm = 0.0;
                 check(sim.ashore(ship));
+            }
+        }
+
+        // GR-041: running aground. A square island 10 to 20 nm east of the origin.
+        {
+            const auto file = std::filesystem::temp_directory_path() / "harpoon_island.geojson";
+            std::ofstream(file) << R"({"type":"FeatureCollection","features":[{"type":"Feature","properties":{},"geometry":{"type":"Polygon",
+                "coordinates":[[[0.16666667,-0.08333333],[0.33333333,-0.08333333],[0.33333333,0.08333333],[0.16666667,0.08333333],[0.16666667,-0.08333333]]]}}]})";
+            auto island = std::make_shared<Coastline>();
+            std::string problem;
+            check(island->load(file, problem));
+            check(!island->shore_between(0, 0, 0, 0.16) && std::abs(island->shore_between(0, 0, 0, 0.3333).value_or(0) - 0.5) < 0.001);
+            check(island->shore_between(0, 360.0, 0, 360.2) && !island->shore_between(1, 0, 1, 1));
+            const auto sail = [&](double x, bool unattended, double seconds, auto then) {
+                Simulation sim;
+                setup(sim, 1769, 685, 200.0);
+                sim.coastline = island; sim.map_center_lat = sim.map_center_lon = 0.0;
+                Entity& ship = sim.entities[0];
+                ship.x_nm = x; ship.y_nm = 0.0; ship.heading_deg = 90.0; ship.ordered_heading_deg = 90.0;
+                ship.speed_kts = 20.0; ship.ordered_speed_kts = 20.0;
+                if (unattended) sim.unattended.insert(ship.side);
+                for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5);
+                then(sim, sim.entities[0]);
+            };
+            const auto said = [](const Simulation& sim, const char* text) {
+                return std::any_of(sim.event_log.begin(), sim.event_log.end(), [&](const std::string& line) { return line.find(text) != std::string::npos; }); };
+            sail(8.5, false, 200.0, [&](Simulation& sim, Entity&) { check(said(sim, "land ahead")); });
+            sail(9.0, false, 240.0, [&](Simulation& sim, Entity& ship) {
+                check(said(sim, "ran aground") && ship.speed_kts == 0.0 && ship.dp < ship.max_dp && ship.aground_until_sec > sim.sim_time);
+                check(ship.dp >= ship.max_dp - 6 * 20 * 2 && !sim.ashore(ship) && std::abs(ship.x_nm - 10.0) < 0.05);
+                const auto mine = sim.build_snapshot(ship.side);
+                for (size_t i = 0; i < mine.track_count; ++i) if (mine.tracks[i].id == ship.id) check(mine.tracks[i].aground_min >= 1.0f);
+                if (!ship.alive) return;
+                ship.ordered_speed_kts = 10.0; ship.damage = {};
+                ship.dp = ship.max_dp; ship.max_speed_kts = ship.base_max_speed_kts; // Repaired, for the test.
+                sim.tick(0.5);
+                check(ship.speed_kts == 0.0); // Orders do not free it.
+                ship.aground_until_sec = sim.sim_time;
+                ship.ordered_heading_deg = 270.0; ship.heading_deg = 270.0;
+                for (int i = 0; i < 1200; ++i) sim.tick(0.5);
+                check(said(sim, "afloat again") && ship.x_nm < 9.9);
+            });
+            sail(0.0, true, 7200.0, [&](Simulation& sim, Entity& ship) { // Round the island and on.
+                check(!said(sim, "ran aground") && ship.x_nm > 20.0 && ship.ordered_heading_deg == 90.0);
+            });
+            sail(15.0, false, 1200.0, [&](Simulation& sim, Entity& ship) { check(!said(sim, "ran aground") && ship.x_nm > 20.0); }); // Started ashore.
+            for (const bool unattended : {true, false}) { // Moored with its bow to the shore, it stays.
+                Simulation sim;
+                setup(sim, 1769, 685, 200.0);
+                sim.coastline = island; sim.map_center_lat = sim.map_center_lon = 0.0;
+                Entity& ship = sim.entities[0];
+                ship.x_nm = 9.9; ship.y_nm = 0.0; ship.heading_deg = 90.0; ship.speed_kts = 0.0; ship.ordered_speed_kts = 0.0;
+                if (unattended) sim.unattended.insert(ship.side);
+                for (int t = 0; t < 600; ++t) sim.tick(0.5);
+                check(std::abs(ship.x_nm - 9.9) < 1e-6);
+            }
+            sail(5.0, false, 1.0, [&](Simulation& sim, Entity& ship) {
+                RoutePacket route{};
+                route.controlled_id = ship.id; route.count = 1; route.x_nm[0] = 5.0f; route.y_nm[0] = 9.0f;
+                check(sim.order_route(ship.side, route) && !said(sim, "crosses land"));
+                route.x_nm[0] = 25.0f; route.y_nm[0] = 0.0f;
+                check(sim.order_route(ship.side, route) && said(sim, "crosses land"));
+            });
+            std::filesystem::remove(file);
+
+            // Among the real fjords, from headings that lead ashore.
+            auto world = std::make_shared<Coastline>();
+            check(world->load(std::filesystem::path(HARPOON_SOURCE_DIR) / "maps/regional/ne_10m_land.geojson", problem));
+            int aground = 0;
+            for (int trial = 0; trial < 12; ++trial) {
+                Simulation sim;
+                setup(sim, 1769, 685, 200.0);
+                sim.coastline = world; sim.map_center_lat = 61.5; sim.map_center_lon = 3.5;
+                Entity& ship = sim.entities[0];
+                sim.unattended.insert(ship.side);
+                ship.x_nm = 0.0; ship.y_nm = -60.0 + trial * 10.0;
+                ship.heading_deg = 90.0; ship.ordered_heading_deg = 90.0; ship.speed_kts = ship.ordered_speed_kts.emplace(24.0);
+                for (int t = 0; t < 14400; ++t) sim.tick(1.0);
+                aground += sim.entities[0].aground_until_sec >= 0.0;
+                check(sim.entities[0].x_nm > 20.0);
+            }
+            check(aground == 0);
+        }
+
+        // GR-043: unmanned vehicles.
+        {
+            using game_unmanned::Control;
+            const std::filesystem::path root = HARPOON_SOURCE_DIR;
+            Simulation sim;
+            check(sim.load_scenario((root / "scenarios/fire_scout.json").string().c_str(), root));
+            const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
+            const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
+            const auto steer = [&](uint32_t id, float course, float speed) {
+                CommandPacket order{};
+                order.controlled_id = id; order.target_heading_deg = course; order.target_speed_kts = speed; order.new_course = 1;
+                sim.queue_command(Side::Blue, order); sim.tick(0.5);
+            };
+            check(at(2).unmanned.control() == Control::Direct && at(3).unmanned.control() == Control::Autonomous && at(1).unmanned.control() == Control::Manned);
+            steer(2, 45.0f, 60.0f);
+            check(at(2).heading_deg == 45.0 && at(2).speed_kts == 60.0); // At once.
+            steer(3, 180.0f, 70.0f);
+            check(at(3).unmanned.control() == Control::TakingOver && at(2).unmanned.control() == Control::Autonomous && at(3).speed_kts == 80.0 && !at(3).route.empty());
+            steer(2, 90.0f, 60.0f); // The operator is busy.
+            check(at(2).heading_deg == 45.0 && !at(2).unmanned.waiting);
+            const auto view = sim.build_snapshot(Side::Blue);
+            for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 3)
+                check(view.tracks[i].unmanned_control == 2 && view.tracks[i].take_over_min >= 1.0f && view.tracks[i].ordered_heading_deg == 180.0f);
+            run(170.0);
+            check(at(3).unmanned.control() == Control::TakingOver);
+            run(15.0);
+            check(at(3).unmanned.control() == Control::Direct && at(3).heading_deg == 180.0 && at(3).speed_kts == 70.0 && at(3).route.empty());
+            RoutePacket route{}; // A new route needs no operator.
+            route.controlled_id = 2; route.count = 1; route.x_nm[0] = 0.0f; route.y_nm[0] = 60.0f;
+            check(sim.order_route(Side::Blue, route) && at(2).unmanned.control() == Control::Autonomous);
+            // It reports what it sees until the link is lost.
+            at(4).x_nm = 50.0; at(4).y_nm = 40.0; at(3).x_nm = 48.0; at(3).y_nm = 40.0; at(3).speed_kts = 0.0;
+            run(60.0);
+            const auto known = [&] { double newest = -1.0;
+                for (const auto& [platform, log] : sim.platform_contacts[Side::Blue]) if (platform == 3)
+                    if (const auto it = log.find(4); it != log.end()) for (const auto& seen : it->second.visual_observations) newest = std::max(newest, seen.time_sec);
+                return newest; };
+            check(known() > sim.sim_time - 30.0);
+            at(3).unmanned.range_nm = 40.0;
+            run(10.0);
+            const double lost = sim.sim_time;
+            check(at(3).unmanned.control() == Control::NoLink);
+            run(60.0);
+            check(known() <= lost && !sim.order_route(Side::Blue, [&] { auto r = route; r.controlled_id = 3; return r; }()));
+            const double heading = std::fmod(std::atan2(at(1).x_nm - at(3).x_nm, at(1).y_nm - at(3).y_nm) / game_esm::rad + 360.0, 360.0);
+            check(std::abs(std::remainder(at(3).heading_deg - heading, 360.0)) < 1.0); // On its way back.
+            at(3).speed_kts = 80.0;
+            run(3600.0 * 50.0 / 80.0);
+            check(at(3).unmanned.control() == Control::Autonomous && std::hypot(at(1).x_nm - at(3).x_nm, at(1).y_nm - at(3).y_nm) < 41.0);
+            // Below the horizon there is no line of sight; without the ship no link at all.
+            at(2).x_nm = at(1).x_nm + 60.0; at(2).y_nm = at(1).y_nm; at(2).vertical.altitude_m = 30.0;
+            check(!sim.control_link(at(2)));
+            at(2).vertical.altitude_m = 3000.0;
+            check(sim.control_link(at(2)));
+            at(1).alive = false;
+            check(!sim.control_link(at(2)));
+            at(2).unmanned.satellite = true;
+            check(!sim.control_link(at(2)));
+        }
+
+        // GR-042: getting underway from harbour.
+        {
+            namespace port = game_underway;
+            using Plant = AcousticPropulsionType;
+            const auto die = [](int sides) { return sides == 10 ? 6 : 3; }; // 6 on a D10, 6 on 2D6.
+            const auto minutes = [&](Plant plant, port::Readiness from, int size) { return port::time_sec(plant, from, size, die) / 60.0; };
+            using port::Readiness;
+            check(minutes(Plant::GasTurbine, Readiness::ColdIron, 1) == 9.0 && minutes(Plant::Diesel, Readiness::ColdIron, 2) == 6.0 && minutes(Plant::Combined, Readiness::ColdIron, 5) == 4.5);
+            check(minutes(Plant::SteamTurbine, Readiness::ColdIron, 0) == 60.0 && minutes(Plant::SteamTurbine, Readiness::ColdIron, 3) == 30.0 && minutes(Plant::SteamTurbine, Readiness::ColdIron, 4) == 20.0);
+            check(minutes(Plant::Nuclear, Readiness::ColdIron, 0) == 120.0 && minutes(Plant::SteamTurbine, Readiness::InportSteaming, 0) == 30.0 && minutes(Plant::Diesel, Readiness::Ready, 0) == 0.0);
+            for (const auto from : {Readiness::ColdIron, Readiness::InportSteaming}) {
+                Simulation sim;
+                setup(sim, 1769, 685, 200.0);
+                Entity& ship = sim.entities[0];
+                ship.acoustic_propulsion_type = Plant::SteamTurbine;
+                ship.speed_kts = 0.0; ship.ordered_speed_kts.reset(); ship.readiness = from;
+                for (int t = 0; t < 1200; ++t) sim.tick(0.5);
+                check(ship.underway_at_sec < 0.0 && ship.speed_kts == 0.0); // Waits for the order.
+                ship.ordered_speed_kts = 20.0;
+                for (int t = 0; t < 600; ++t) sim.tick(0.5);
+                const double slow = from == Readiness::ColdIron ? 0.0 : ship.base_max_speed_kts / 4.0;
+                check(ship.readiness == from && std::abs(ship.speed_kts - slow) < 0.1);
+                const auto mine = sim.build_snapshot(ship.side);
+                for (size_t i = 0; i < mine.track_count; ++i) if (mine.tracks[i].id == ship.id)
+                    check(mine.tracks[i].underway_min >= 1.0f && mine.tracks[i].engine_readiness == static_cast<uint8_t>(from));
+                ship.ordered_speed_kts = 0.0; sim.tick(0.5); ship.ordered_speed_kts = 20.0; // Stopping does not start over.
+                const double ready = ship.underway_at_sec;
+                check(ready > sim.sim_time);
+                while (sim.sim_time < ready + 1200.0) sim.tick(0.5);
+                check(ship.readiness == Readiness::Ready && std::abs(ship.speed_kts - 20.0) < 0.1);
             }
         }
 

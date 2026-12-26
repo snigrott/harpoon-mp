@@ -1,5 +1,8 @@
 #pragma once
 #include "game_coastline.hpp"
+#include "game_grounding.hpp"
+#include "game_underway.hpp"
+#include "game_unmanned.hpp"
 #include "game_critical_hits.hpp"
 #include "game_damage.hpp"
 #include "game_doctrine.hpp"
@@ -166,6 +169,16 @@ struct Entity {
     uint32_t ramming_id = 0; // GR-039: always steered by the side's own contact, never by the truth.
     uint32_t joined_id = 0;  // Stuck fast to this vessel after a bow collision.
     bool joined_as_striker = false;
+    double aground_until_sec = -1.0;  // GR-041.
+    game_underway::Readiness readiness = game_underway::Readiness::Ready; // GR-042.
+    double underway_at_sec = -1.0;    // Engines ready; negative before the order.
+    game_unmanned::State unmanned;    // GR-043.
+    double next_lookout_sec = 0.0;
+    double lookout_course_deg = -1.0; // Steered instead of the ordered course, to clear land.
+    int lookout_side = 0;
+    bool lookout_backing = false;     // Making room to turn.
+    double lookout_limit_kts = 0.0;   // Zero when there is room enough.
+    bool land_reported = false;
     double backing_sec = 0.0;
     HelmMode helm = HelmMode::Standard;
     int rudder = 0;
@@ -265,10 +278,14 @@ struct Entity {
     bool massive_damage() const { return game_damage::massive_damage(max_dp, dp); }
     // GR-027 critical hits.
     game_critical_hits::State damage;
+    // GR-035: when it last lost speed or its rudder, and how it was sailing then.
+    double mobility_seen_kts = -1.0, mobility_lost_sec = -1.0e9, steady_course_deg = 0.0, steady_speed_kts = 0.0;
+    bool rudder_seen_ok = true;
     int in_service_year = 1960;
     bool single_shaft = false, double_hull = false;
     std::string cargo; // Merchants only.
     char size_letter() const { return static_cast<char>('A' + (displacement_t > 0.0 ? game_visual::size_class(displacement_t) : visual_size())); }
+    bool cannot_fire() const { return weapons_out() || crash_diving; } // Harpoon V 3.2.3.
     bool weapons_out() const {
         return massive_damage() || damage.power_out || damage.magazines_flooded || damage.abandoned();
     }
@@ -729,7 +746,8 @@ public:
     }
 
     void reject_out_of_action(const Entity& ship, const WeaponInventoryItem& weapon) {
-        log_event("LAUNCH REJECTED: [%s] %s %s is out of action", side_str(ship.side), ship.name, weapon.name.c_str());
+        log_event("LAUNCH REJECTED: [%s] %s %s %s", side_str(ship.side), ship.name, weapon.name.c_str(),
+            ship.crash_diving ? "cannot fire during a crash dive" : "is out of action");
     }
 
     // Harpoon V 14.1.2: one torpedo or missile worth 60% of a ship can break its keel.
@@ -789,11 +807,14 @@ public:
     }
 
     double speed_limit_kts(const Entity& e) const {
-        if (e.joined_id) return 0.0;
+        if (e.joined_id || e.aground_until_sec >= 0.0) return 0.0;
         if (!e.handles_as_ship()) return e.max_speed_kts;
         double limit = e.max_speed_kts;
+        if (e.readiness == game_underway::Readiness::ColdIron) return 0.0;
+        if (e.readiness == game_underway::Readiness::InportSteaming) limit = std::min(limit, e.base_max_speed_kts * game_underway::INPORT_SPEED);
         if (e.is_submarine && !e.submerged() && e.surfaced_max_speed_kts > 0.0) limit = std::min(limit, e.surfaced_max_speed_kts);
         if (!e.diesels_running()) limit = game_submarine_battery::limit_kts(e.battery, limit);
+        if (e.lookout_limit_kts > 0.0) limit = std::min(limit, e.lookout_limit_kts);
         return std::min(limit,
             game_ship_handling::sea_limit_kts(e.hull(), e.is_submarine, e.submerged(), sea_state));
     }
@@ -807,6 +828,13 @@ public:
             if (e.alive && e.handles_as_ship() &&
                 (e.vertical.domain == OperatingDomain::Surface || e.vertical.domain == OperatingDomain::Periscope)) afloat.push_back(&e);
         std::set<std::pair<uint32_t, uint32_t>> close;
+        for (Entity* e : afloat) {
+            const bool rudder_ok = !e->damage.rudder_jammed && !e->damage.rudder_disabled;
+            if (e->mobility_seen_kts > e->max_speed_kts + 1e-6 || (e->rudder_seen_ok && !rudder_ok)) e->mobility_lost_sec = sim_time;
+            e->mobility_seen_kts = e->max_speed_kts; e->rudder_seen_ok = rudder_ok;
+            if (sim_time - e->mobility_lost_sec <= crash::CASUALTY_SEC) continue; // Keep how it sailed before.
+            e->steady_course_deg = e->course_made_good_deg(); e->steady_speed_kts = e->speed_kts;
+        }
         for (size_t i = 0; i < afloat.size(); ++i)
             for (size_t k = i + 1; k < afloat.size(); ++k) {
                 Entity& a = *afloat[i]; Entity& b = *afloat[k];
@@ -825,7 +853,9 @@ public:
                 };
                 const auto one = vessel(a, b), two = vessel(b, a);
                 const double visibility = sighting.visibility(sighting.is_night(sim_time, map_center_lat, map_center_lon), game_sensor_environment.rain, sim_time);
-                const int modifiers = !rammer ? crash::modifiers(one, two, visibility)
+                const bool casualty = a.side == b.side && std::max(a.mobility_lost_sec, b.mobility_lost_sec) >= sim_time - crash::CASUALTY_SEC &&
+                    crash::in_company(a.steady_course_deg, a.steady_speed_kts, b.steady_course_deg, b.steady_speed_kts);
+                const int modifiers = !rammer ? crash::modifiers(one, two, visibility, casualty)
                     : rammer == &a ? crash::ram_modifiers(one, two, b.submerged()) : crash::ram_modifiers(two, one, a.submerged());
                 const int throw_total = damage_die(a, 10) + damage_die(b, 10) + modifiers;
                 if (rammer) {
@@ -915,6 +945,8 @@ public:
         const Entity* target = resolve_contact_target(ship.side, handle);
         const char* why = !target ? "no such contact" : !ship.handles_as_ship() ? "this unit cannot ram" :
             ship.damage.bridge_out ? "the bridge is out of action" : ship.joined_id ? "it is stuck in another vessel" :
+            ship.aground_until_sec >= 0.0 ? "it is aground" :
+            ship.readiness != game_underway::Readiness::Ready ? "its engines are not ready" :
             !is_positional(contact->kind) ? "the contact has no position" :
             target->vertical.domain == OperatingDomain::Air ? "the contact is an aircraft" : nullptr;
         if (why) { tell_damage(ship, "HELM", std::string("cannot ram: ") + why); return; }
@@ -935,6 +967,11 @@ public:
             log_event("HELM REJECTED: [%s] %s bridge is out of action", side_str(side), unit->name);
             return false;
         }
+        if (unit->unmanned.fitted && !unit->unmanned.link) {
+            tell_damage(*unit, "HELM", "no control link, route not received");
+            return false;
+        }
+        if (unit->unmanned.waiting) { unit->unmanned.waiting.reset(); unit->unmanned.direct_at_sec = -1.0; }
         if (unit->route.size() * order.append + order.count > MAX_ROUTE_POINTS) {
             log_event("HELM REJECTED: [%s] %s route is full", side_str(side), unit->name);
             return false;
@@ -942,6 +979,13 @@ public:
         if (!order.append) unit->route.clear();
         unit->ramming_id = 0;
         for (size_t i = 0; i < order.count; ++i) unit->route.emplace_back(order.x_nm[i], order.y_nm[i]);
+        if (unit->handles_as_ship() && !unattended.contains(side)) {
+            double x = unit->x_nm, y = unit->y_nm;
+            for (const auto& [next_x, next_y] : unit->route) {
+                if (shore_between(x, y, next_x, next_y)) { tell_damage(*unit, "HELM", "the route crosses land"); break; }
+                x = next_x; y = next_y;
+            }
+        }
         return true;
     }
 
@@ -986,8 +1030,9 @@ public:
         if (!e.ordered_speed_kts && e.speed_kts > limit) e.ordered_speed_kts = e.astern ? -e.speed_kts : e.speed_kts;
         const bool crash = e.helm == HelmMode::CrashStop;
         handling::Helm helm;
-        helm.course_deg = e.ordered_heading_deg.value_or(e.heading_deg);
+        helm.course_deg = e.lookout_course_deg >= 0.0 ? e.lookout_course_deg : e.ordered_heading_deg.value_or(e.heading_deg);
         helm.speed_kts = e.ordered_speed_kts.value_or(e.astern ? -e.speed_kts : e.speed_kts);
+        if (e.lookout_backing) helm.speed_kts = -game_grounding::BACKING_KTS;
         helm.limit_kts = limit;
         helm.hard = e.helm == HelmMode::Hard;
         helm.crash_stop = crash;
@@ -1914,6 +1959,14 @@ public:
                     ent.active_acoustic_target_strength_class = active_acoustic_target_strength_from_string(acoustic.at("active_target_strength_class").get<std::string>());
                 if (acoustic.contains("propulsion_type"))
                     ent.acoustic_propulsion_type = acoustic_propulsion_type_from_string(acoustic.at("propulsion_type").get<std::string>());
+                ent.readiness = game_underway::readiness_from_string(unit.value("engine_readiness", std::string("ready")));
+                if (ent.readiness != game_underway::Readiness::Ready) {
+                    if (!ent.handles_as_ship() || (ent.is_submarine && ent.vertical.domain != OperatingDomain::Surface))
+                        throw std::runtime_error(std::string(ent.name) + ": only a surfaced vessel can have its engines shut down");
+                    if (ent.speed_kts > 0.0) throw std::runtime_error(std::string(ent.name) + ": a vessel with its engines shut down must have speed 0");
+                    if (ent.readiness == game_underway::Readiness::InportSteaming && !game_underway::raises_steam(ent.acoustic_propulsion_type))
+                        throw std::runtime_error(std::string(ent.name) + ": in-port steaming needs a steam or nuclear plant");
+                }
                 if (acoustic.contains("data_quality"))
                     ent.acoustic_data_quality = acoustic_data_quality_from_string(acoustic.at("data_quality").get<std::string>());
                 if (acoustic.contains("anechoic_coating") && !acoustic.at("anechoic_coating").is_null()) {
@@ -2542,10 +2595,19 @@ public:
                     }
                 }
                 game_doctrine::inherit(ent.doctrine, ent.doctrine_own, side_doctrine[ent.side]);
+                if (ship.value("category", std::string{}) == "uav") {
+                    const auto& link = ship.at("control_link");
+                    ent.unmanned.fitted = true;
+                    ent.unmanned.range_nm = link.at("line_of_sight_nm").get<double>();
+                    ent.unmanned.satellite = link.value("satellite", false);
+                    ent.unmanned.controller_id = unit.value("controller_id", 0u);
+                } else if (unit.contains("controller_id"))
+                    throw std::runtime_error(std::string(ent.name) + ": only an unmanned vehicle has a controller_id");
                 entities.push_back(ent);
                 log_event("SCENARIO: [%s] %s at (%.2f, %.2f) HDG %.1f SPD %.1f kts",side_str(ent.side),ent.name,ent.x_nm,ent.y_nm,ent.heading_deg,ent.speed_kts);
             }
             if (!reserved_ids.empty()) next_id = std::max(next_id, *reserved_ids.rbegin() + 1);
+            assign_controllers();
             log_event("ENVIRONMENT: scenario-wide game rain=%s | sea state=%d %s visibility=%.0f%% radar duct=%s | terrain screens=%zu",
                       game_sensor_environment.rain.c_str(),
                       sea_state, sighting.is_night(0, map_center_lat, map_center_lon) ? "night" : "day",
@@ -2737,6 +2799,7 @@ public:
     std::string gr017_refusal(const Entity& ship, const Entity& target,
                               const WeaponInventoryItem& weapon, Munition kind, bool bearing_only) const {
         namespace rules = game_weapon_employment;
+        if (ship.crash_diving) return "cannot fire during a crash dive";
         if (ship.weapons_out() || weapon.mounts_left <= 0) return "is out of action";
         if (weapon.quantity <= 0) return "is out of ammunition";
         if (!weapon.supported_by_current_employment_model) return "has no usable performance data";
@@ -3024,6 +3087,11 @@ public:
 
     void advance_munition(Entity& shot, double dt_sec) {
         const double step = shot.speed_kts * dt_sec / 3600.0;
+        if (shot.munition.kind == Munition::Torpedo && sea_room_nm(shot.x_nm, shot.y_nm, shot.heading_deg, step) < step) {
+            log_event("WEAPON EXPENDED: #%u %s ran ashore", shot.id, shot.name);
+            shot.alive = false;
+            return;
+        }
         shot.x_nm += std::sin(shot.heading_deg * game_esm::rad) * step;
         shot.y_nm += std::cos(shot.heading_deg * game_esm::rad) * step;
         shot.missile_distance_travelled_nm += step;
@@ -3311,7 +3379,7 @@ public:
 
     void fire_gun_salvo(Entity& ship, Entity& enemy, WeaponInventoryItem& weapon,
                         double d, bool auto_triggered) {
-        if (ship.weapons_out() || weapon.mounts_left <= 0) {
+        if (ship.cannot_fire() || weapon.mounts_left <= 0) {
             if (!auto_triggered) reject_out_of_action(ship, weapon);
             return;
         }
@@ -3355,7 +3423,7 @@ public:
     bool launch_single_missile(Entity& ship, Entity& enemy,
                                 WeaponInventoryItem& weapon, bool auto_triggered,
                                 TorpedoSpeed speed_order = TorpedoSpeed::Automatic) {
-        if (ship.weapons_out() || weapon.mounts_left <= 0) {
+        if (ship.cannot_fire() || weapon.mounts_left <= 0) {
             if (!auto_triggered) reject_out_of_action(ship, weapon);
             return false;
         }
@@ -3736,6 +3804,185 @@ public:
         }
     }
 
+    bool control_link(const Entity& e) const {
+        const auto& u = e.unmanned;
+        const auto controller = std::find_if(entities.begin(), entities.end(), [&](const Entity& o) { return o.id == u.controller_id; });
+        if (controller == entities.end() || !controller->alive || controller->damage.power_out ||
+            controller->damage.abandoned() || controller->submerged()) return false;
+        if (u.satellite) return true;
+        const double range = distance(*controller, e);
+        return range <= u.range_nm && range <= evaluate_detection_environment(*controller, e).horizon_nm;
+    }
+
+    // Whether the operator can steer it now. If not, the order waits for the operator.
+    bool steer_unmanned(Entity& e, const CommandPacket& cmd) {
+        auto& u = e.unmanned;
+        if (u.direct) return true;
+        const double course = u.waiting ? u.waiting->target_heading_deg : e.ordered_heading_deg.value_or(e.heading_deg);
+        const double speed = u.waiting ? u.waiting->target_speed_kts : e.speed_kts;
+        const double height = u.waiting && u.waiting->set_elevation ? u.waiting->target_elevation_m
+            : e.vertical.ordered_elevation_m.value_or(e.vertical.altitude_m.value_or(0.0));
+        const bool turning = (cmd.new_course || e.route.empty()) && std::abs(std::remainder(cmd.target_heading_deg - course, 360.0)) > 0.6;
+        const bool climbing = cmd.set_elevation && std::abs(cmd.target_elevation_m - height) > 1.0;
+        if (!turning && !climbing && std::abs(cmd.target_speed_kts - speed) <= 0.6) return false;
+        for (const auto& other : entities)
+            if (other.id != e.id && other.alive && other.unmanned.fitted && other.unmanned.controller_id == u.controller_id &&
+                other.unmanned.direct_at_sec >= 0.0) {
+                if (!unattended.contains(e.side)) tell_damage(e, "HELM", std::string("the operator is busy taking over ") + other.name);
+                return false;
+            }
+        for (auto& other : entities)
+            if (other.id != e.id && other.unmanned.fitted && other.unmanned.controller_id == u.controller_id && other.unmanned.direct) {
+                other.unmanned.direct = false;
+                tell_damage(other, "HELM", "now flies by itself");
+            }
+        CommandPacket order{};
+        order.controlled_id = e.id;
+        order.target_heading_deg = turning ? cmd.target_heading_deg : static_cast<float>(course);
+        order.target_speed_kts = cmd.target_speed_kts;
+        order.new_course = turning || (u.waiting && u.waiting->new_course);
+        if (climbing || (u.waiting && u.waiting->set_elevation)) {
+            order.set_elevation = 1;
+            order.target_elevation_m = climbing ? cmd.target_elevation_m : u.waiting->target_elevation_m;
+        }
+        u.waiting = order;
+        if (u.direct_at_sec < 0.0) {
+            u.direct_at_sec = sim_time + game_unmanned::TAKE_OVER_SEC;
+            tell_damage(e, "HELM", "operator takes over in 3 min");
+        }
+        return false;
+    }
+
+    void mind_unmanned(Entity& e) {
+        auto& u = e.unmanned;
+        if (!u.fitted) return;
+        if (sim_time >= u.next_check_sec) {
+            u.next_check_sec = sim_time + game_unmanned::CHECK_SEC;
+            const bool link = control_link(e);
+            if (link) if (const Entity* controller = find_by_id(u.controller_id)) { u.home_x = controller->x_nm; u.home_y = controller->y_nm; }
+            if (u.link && !link) {
+                if (u.direct) e.route.clear();
+                u.direct = false; u.direct_at_sec = -1.0; u.waiting.reset();
+                tell_damage(e, "HELM", e.route.empty() ? "control link lost, returning" : "control link lost, flies on along its route");
+            } else if (!u.link && link) tell_damage(e, "HELM", "control link restored");
+            u.link = link;
+        }
+        if (!u.link) {
+            if (e.route.empty()) e.heading_deg = std::fmod(std::atan2(u.home_x - e.x_nm, u.home_y - e.y_nm) / game_esm::rad + 360.0, 360.0);
+            return;
+        }
+        if (u.direct_at_sec < 0.0 || sim_time < u.direct_at_sec) return;
+        u.direct = true; u.direct_at_sec = -1.0;
+        tell_damage(e, "HELM", "under direct control");
+        if (const auto order = std::exchange(u.waiting, std::nullopt)) apply_order_state(e.side, *order);
+    }
+
+    // Who controls each vehicle: the unit the scenario names, else the nearest ship.
+    void assign_controllers() {
+        std::map<uint32_t, int> minded;
+        for (const bool named : {true, false})
+            for (auto& e : entities) {
+                auto& u = e.unmanned;
+                if (!u.fitted || (u.controller_id != 0) != named) continue;
+                const Entity* best = nullptr;
+                for (const auto& other : entities) {
+                    if (other.side != e.side || !other.handles_as_ship() || (named && other.id != u.controller_id)) continue;
+                    if (!named && minded[other.id] >= game_unmanned::MAX_VEHICLES) continue;
+                    if (!best || distance(e, other) < distance(e, *best)) best = &other;
+                }
+                if (!best) throw std::runtime_error(std::string(e.name) + ": an unmanned vehicle needs a ship of its side to control it");
+                if (++minded[best->id] > game_unmanned::MAX_VEHICLES)
+                    throw std::runtime_error(std::string(best->name) + ": can control at most three unmanned vehicles");
+                u.controller_id = best->id;
+                u.direct = minded[best->id] == 1; // The operator starts with the first.
+                u.home_x = best->x_nm; u.home_y = best->y_nm;
+            }
+        for (auto& e : entities) if (e.unmanned.fitted && !control_link(e))
+            log_event("WARNING: %s starts out of reach of its control link", e.name);
+    }
+
+    // GR-041. Sides without a player keep their own ships off the shore.
+    std::set<Side> unattended;
+
+    std::optional<double> shore_between(double x1, double y1, double x2, double y2) const {
+        const double lon_nm = 60.0 * std::cos(map_center_lat * game_esm::rad);
+        if (!coastline || std::abs(lon_nm) <= 1e-6) return std::nullopt;
+        return coastline->shore_between(map_center_lat + y1 / 60.0, map_center_lon + x1 / lon_nm,
+            map_center_lat + y2 / 60.0, map_center_lon + x2 / lon_nm);
+    }
+
+    // Distance to land on a course, at most reach.
+    double sea_room_nm(double x, double y, double course_deg, double reach_nm) const {
+        const double angle = course_deg * game_esm::rad;
+        return reach_nm * shore_between(x, y, x + std::sin(angle) * reach_nm, y + std::cos(angle) * reach_nm).value_or(1.0);
+    }
+
+    // Any order to move, by whoever gives it, starts the engines.
+    void get_underway(Entity& e) {
+        if (e.readiness == game_underway::Readiness::Ready) return;
+        if (e.underway_at_sec < 0.0) {
+            if (e.ordered_speed_kts.value_or(0.0) == 0.0) return;
+            const double wait = game_underway::time_sec(e.acoustic_propulsion_type, e.readiness, e.hull().size,
+                [&](int sides) { return damage_die(e, sides); });
+            e.underway_at_sec = sim_time + wait;
+            tell_damage(e, "HELM", "getting underway, engines ready in about " + std::to_string(std::max(1, static_cast<int>(std::lround(wait / 60.0)))) + " min");
+        }
+        if (sim_time < e.underway_at_sec) return;
+        e.readiness = game_underway::Readiness::Ready;
+        e.underway_at_sec = -1.0;
+        tell_damage(e, "HELM", "engines ready");
+    }
+
+    void keep_lookout(Entity& e) {
+        namespace ground = game_grounding;
+        if (!coastline || !e.handles_as_ship()) return;
+        if (e.aground_until_sec >= 0.0) {
+            if (sim_time < e.aground_until_sec) return;
+            e.aground_until_sec = -1.0;
+            tell_damage(e, "HELM", "afloat again");
+        }
+        if (sim_time < e.next_lookout_sec) return;
+        e.next_lookout_sec = sim_time + ground::LOOKOUT_SEC;
+        const bool steers_clear = unattended.contains(e.side) && !e.ramming_id && !e.damage.bridge_out && e.ordered_speed_kts.value_or(e.speed_kts) > 0.0;
+        if (!steers_clear) {
+            e.lookout_course_deg = -1.0; e.lookout_side = 0; e.lookout_limit_kts = 0.0; e.lookout_backing = false;
+            if (unattended.contains(e.side) || e.speed_kts < 1.0) return;
+            const double reach = e.speed_kts * ground::WARNING_SEC / 3600.0;
+            const double room = sea_room_nm(e.x_nm, e.y_nm, e.course_made_good_deg(), reach);
+            const bool near = room < reach;
+            if (near && !e.land_reported)
+                tell_damage(e, "HELM", "land ahead, " + std::to_string(std::max(1, static_cast<int>(std::lround(room / e.speed_kts * 60.0)))) + " min");
+            e.land_reported = near;
+            return;
+        }
+        const double wanted = e.ordered_heading_deg.value_or(e.heading_deg);
+        double reach = ground::lookout_nm(e.speed_kts);
+        if (!e.route.empty()) // Land beyond the next point does not matter yet.
+            reach = std::min(reach, std::max(1.0, std::hypot(e.route.front().first - e.x_nm, e.route.front().second - e.y_nm)));
+        const double course = ground::clear_course(e.heading_deg, wanted, reach, e.lookout_side,
+            [&](double way, double nm) { return sea_room_nm(e.x_nm, e.y_nm, way, nm); });
+        e.lookout_course_deg = e.lookout_side || course != wanted ? course : -1.0;
+        const double ahead = sea_room_nm(e.x_nm, e.y_nm, e.heading_deg, 3.0);
+        const double astern = sea_room_nm(e.x_nm, e.y_nm, e.heading_deg + 180.0, 0.5);
+        const bool must_turn = std::abs(game_ship_handling::turn_between(e.heading_deg, course)) > 10.0;
+        e.lookout_backing = !e.is_submarine && must_turn && astern > 0.2 && ahead < (e.lookout_backing ? ground::BACKED_OFF_NM : ground::BACK_OFF_NM);
+        e.lookout_limit_kts = ahead < 3.0 ? ground::safe_speed_kts(ahead) : 0.0;
+    }
+
+    // The last step took it from the water onto the shore.
+    void meet_shore(Entity& e, double from_x, double from_y) {
+        if (!coastline || !e.handles_as_ship() || (e.x_nm == from_x && e.y_nm == from_y) || !shore_between(from_x, from_y, e.x_nm, e.y_nm)) return;
+        if (!ashore(e)) return; // One that started on land gets off it.
+        e.x_nm = from_x; e.y_nm = from_y;
+        const double speed = e.speed_kts;
+        e.speed_kts = 0.0;
+        e.aground_until_sec = sim_time + game_grounding::aground_sec(damage_die(e, 6), damage_die(e, 6));
+        e.route.clear(); e.ramming_id = 0; e.lookout_course_deg = -1.0; e.lookout_backing = e.land_reported = false;
+        if (!unattended.contains(e.side)) e.ordered_speed_kts = 0.0; // Not straight back onto the shore.
+        tell_damage(e, "DAMAGE", "ran aground, about " + std::to_string(static_cast<int>((e.aground_until_sec - sim_time) / 60.0)) + " min to float free");
+        apply_hull_damage(e, game_grounding::damage(damage_die(e, 6), speed), "Grounding", {game_critical_hits::Cause::Collision});
+    }
+
     // Whether a ship or submarine is on land, as far as the coastline can tell.
     bool ashore(const Entity& e) const {
         if (!coastline || e.is_missile || e.vertical.domain == OperatingDomain::Air) return false;
@@ -3820,6 +4067,10 @@ private:
         if (cmd.torpedo_id) { order_torpedo_speed(side, cmd); return nullptr; }
         Entity* ship = cmd.controlled_id ? find_by_id(cmd.controlled_id) : find_ship(side);
         if (!ship || !ship->alive || ship->is_missile || ship->side != side) return nullptr;
+        if (ship->unmanned.fitted && !ship->unmanned.link && !cmd.set_contact_affiliation) {
+            if (!unattended.contains(side)) tell_damage(*ship, "HELM", "no control link, order not received");
+            return nullptr;
+        }
 
         // Manual affiliation is an operator/side assessment only. It changes
         // neither Entity.side nor classification/PID/FCS quality.
@@ -3907,6 +4158,8 @@ private:
             log_event("EMCON: [%s] %s ship EMCON set to %s; sensor overrides cleared",
                       side_str(side), ship->name, emcon_mode_name(mode));
         }
+
+        if (ship->unmanned.fitted && !steer_unmanned(*ship, cmd)) return ship;
 
         // On a route the course changes by itself; an older one must not bring it back.
         CommandPacket steering = cmd;
@@ -4301,10 +4554,14 @@ public:
             if (!e.alive || e.is_missile) continue;
             // Transitional boundary: ordinary platform movement executes in SI
             // while the existing flat-map state and packet fields remain legacy.
+            mind_unmanned(e);
             follow_route(e, dt_sec);
             follow_ram(e);
             hold_joined(e, dt_sec);
+            get_underway(e);
+            keep_lookout(e);
             if (e.handles_as_ship()) handle_ship(e, dt_sec);
+            const double from_x = e.x_nm, from_y = e.y_nm;
             const double made_good = e.speed_kts * (e.steers_evasively() ? game_ship_handling::EVASIVE_ADVANCE : 1.0);
             const auto next = units::advance_planar(
                 {units::nm_to_m(e.x_nm), units::nm_to_m(e.y_nm)},
@@ -4312,6 +4569,7 @@ public:
                 units::knots_to_mps(made_good), dt_sec);
             e.x_nm = units::m_to_nm(next.x_m);
             e.y_nm = units::m_to_nm(next.y_m);
+            meet_shore(e, from_x, from_y);
             game_vertical_motion::advance(e.vertical, e.vertical_limits,
                 units::knots_to_mps(e.blowing ? game_vertical_motion::blow_speed_kts(e.speed_kts) : e.speed_kts), dt_sec,
                 e.blowing || e.crash_diving);
@@ -4403,7 +4661,7 @@ public:
                 if (dist <= 4.0 && sim_time + 1e-9 >= e.next_point_defense_sec &&
                     tgt->doctrine[DoctrineField::AutoPointDefense] &&
                     tgt->doctrine.self_defense() != DoctrinePosture::Hold &&
-                    tgt->point_defense_aa_strength > 0.0 && !tgt->weapons_out() &&
+                    tgt->point_defense_aa_strength > 0.0 && !tgt->cannot_fire() &&
                     (tgt->point_defense_director_roles.empty() ||
                      game_fire_control::has_compatible_director(*tgt, tgt->point_defense_director_roles, dist))) {
                     // Harpoon V missile movement is resolved in 30-second
@@ -4715,6 +4973,16 @@ private:
                     t.routes_finished = e.routes_finished;
                     if (const SideContact* prey = e.ramming_id ? contact_for(e.side, e.ramming_id) : nullptr)
                         t.ram_target = debug_truth ? e.ramming_id : prey->public_handle;
+                    t.aground_min = static_cast<float>(e.aground_until_sec >= 0.0 ? std::max(1.0, (e.aground_until_sec - sim_time) / 60.0) : 0.0);
+                    t.unmanned_control = static_cast<uint8_t>(e.unmanned.control());
+                    t.take_over_min = static_cast<float>(e.unmanned.direct_at_sec >= 0.0 ? std::max(1.0, (e.unmanned.direct_at_sec - sim_time) / 60.0) : 0.0);
+                    if (e.unmanned.waiting) { // Show the order that is waiting, not the one it replaces.
+                        t.ordered_heading_deg = e.unmanned.waiting->target_heading_deg;
+                        t.ordered_speed_kts = e.unmanned.waiting->target_speed_kts;
+                        if (e.unmanned.waiting->set_elevation) t.ordered_elevation_m = e.unmanned.waiting->target_elevation_m;
+                    }
+                    t.engine_readiness = static_cast<uint8_t>(e.readiness);
+                    t.underway_min = static_cast<float>(e.underway_at_sec >= 0.0 ? std::max(1.0, (e.underway_at_sec - sim_time) / 60.0) : 0.0);
                     t.joined = !e.joined_id ? 0 : e.joined_as_striker ? 2 : 1;
                     for (const auto& [x, y] : e.route) {
                         if (t.route_count == MAX_ROUTE_POINTS) break;
@@ -5280,6 +5548,7 @@ private:
                 std::vector<game_sensor_evidence::MissedEsmScan> missed_esm;
                 for (const auto& sensor : entities) {
                     if (!sensor.alive || sensor.is_missile || sensor.side != viewer_side) continue;
+                    if (sensor.unmanned.fitted && !sensor.unmanned.link) continue; // Nobody receives it.
                     const double d = distance(sensor, target);
                     const auto environment = evaluate_detection_environment(sensor, target);
                     auto pair_availability = game_sensor_availability::evaluate_pair(

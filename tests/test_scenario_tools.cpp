@@ -53,6 +53,47 @@ template<class Look> void play(const Json& file, int minutes, Look look) {
 
 int main() {
     using namespace game_strategy;
+    // GR-043: who controls an unmanned vehicle.
+    {
+        const auto controller = [](int vehicles, int named) {
+            Json units = Json::array({unit(1, 1769, "BLUE", 0, 0, 0, 10), unit(2, 1769, "BLUE", 30, 0, 0, 10), unit(3, 1769, "RED", 21, 0, 0, 10)});
+            for (int i = 0; i < vehicles; ++i) {
+                units.push_back(unit(10 + i, 999000096, "BLUE", 20, i, 0, 80));
+                if (named) units.back()["controller_id"] = named;
+            }
+            Simulation sim;
+            if (!sim.load_scenario_json(scenario(Json::object(), units), root)) return 0u;
+            return entity(sim, 9 + static_cast<uint32_t>(vehicles)).unmanned.controller_id;
+        };
+        CHECK(controller(1, 0) == 2 && controller(3, 0) == 2 && controller(4, 0) == 1); // The nearest that has room.
+        CHECK(controller(1, 1) == 1 && controller(3, 1) == 1 && controller(4, 1) == 0);
+        CHECK(controller(1, 3) == 0 && controller(1, 99) == 0); // Not an enemy, not nobody.
+    }
+    // GR-042: engines shut down in port.
+    {
+        const auto loads = [](int ship, const char* state, double speed) {
+            Json one = unit(1, ship, "BLUE", 0, 0, 0, speed);
+            one["engine_readiness"] = state;
+            Simulation sim;
+            const bool ok = sim.load_scenario_json(scenario(Json::object(), Json::array({one})), root);
+            if (!ok) std::printf("refused: %s\n", sim.load_error.c_str());
+            return ok &&
+                sim.entities[0].readiness == game_underway::readiness_from_string(state);
+        };
+        CHECK(loads(1769, "cold_iron", 0) && loads(1769, "ready", 10) && loads(999000055, "inport_steaming", 0));
+        CHECK(!loads(1769, "cold_iron", 10) && !loads(1769, "inport_steaming", 0) && !loads(1769, "asleep", 0));
+        CHECK(!loads(130, "cold_iron", 0)); // Submerged.
+        // The computer gets its ships out of port by itself.
+        Json file = scenario(Json::object(), Json::array({unit(1, 999000055, "BLUE", 0, 0, 90, 0)}));
+        file["units"][0]["engine_readiness"] = "cold_iron";
+        file["units"][0]["route"] = Json::array({Json::object({{"x_nm", 40}, {"y_nm", 0}})});
+        for (const int ship : {999000055, 999000001}) { // A warship and a merchant, each on its route.
+            file["units"][0]["ship_id"] = ship;
+            bool sailed = false;
+            play(file, 180, [&](const Simulation& sim, int) { sailed |= sim.entities[0].x_nm > 10.0 && std::abs(sim.entities[0].y_nm) < 1.0; });
+            CHECK(sailed);
+        }
+    }
     // Areas.
     Strategy defend = orders_for("defend", 10, 0, 0, 0, 20, 5);
     CHECK(outside_nm(defend, 10, 19) == 0.0 && std::abs(outside_nm(defend, 10, 23) - 3.0) < 1e-6);

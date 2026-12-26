@@ -312,6 +312,8 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     elevation_ = spin(unitForm_, 0.0, 6000.0, 0, " m");
     elevation_->setSingleStep(10);
     elevationName_ = new QLabel(unitForm_);
+    engines_ = choices(unitForm_, {{"Ready", "ready"}, {"Cold iron: shut down in port", "cold_iron"}, {"In-port steaming: one boiler lit", "inport_steaming"}});
+    enginesName_ = new QLabel("Engines", unitForm_);
     const std::initializer_list<std::pair<const char*, const char*>> emcon{{"Active", "active"}, {"Passive", "passive"}, {"Intermittent", "intermittent"}};
     radar_ = choices(unitForm_, emcon);
     sonar_ = choices(unitForm_, emcon);
@@ -331,6 +333,7 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     form->addRow("Position", place_);
     form->addRow("Course", course_);
     form->addRow("Speed", speed_);
+    form->addRow(enginesName_, engines_);
     form->addRow(elevationName_, elevation_);
     form->addRow("Radar", radar_);
     form->addRow("Sonar", sonar_);
@@ -355,7 +358,7 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
             const auto before = ScenarioDocument::domain(u, catalog_->platforms);
             const auto& p = catalog_->platforms.at(platform_->currentData().toInt());
             u["ship_id"] = p.id;
-            for (const char* key : {"game_horizon_category", "battery_pct", "snorkeling"}) u.erase(key); // They belong to the old class.
+            for (const char* key : {"game_horizon_category", "battery_pct", "snorkeling", "engine_readiness"}) u.erase(key); // They belong to the old class.
             // Settings for single sensors belong to the old class.
             if (u.contains("emcon") && u["emcon"].is_object()) { u["emcon"].erase("radars"); u["emcon"].erase("sonars"); }
             if (p.domain != before)
@@ -365,7 +368,18 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
         refreshUnit();
     });
     connect(course_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [change](double v) { change("course", [&](Json& u) { ScenarioDocument::set_course(u, v); }); });
-    connect(speed_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [change](double v) { change("speed", [&](Json& u) { ScenarioDocument::set_speed(u, v); }); });
+    connect(speed_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [change](double v) { change("speed", [&](Json& u) { ScenarioDocument::set_speed(u, v); if (v > 0.0) u.erase("engine_readiness"); }); });
+    connect(speed_, &QDoubleSpinBox::editingFinished, this, [this] { refreshUnit(); });
+    connect(engines_, qOverload<int>(&QComboBox::activated), this, [this, change](int) {
+        change("engines", [&](Json& u) {
+            const auto state = engines_->currentData().toString().toStdString();
+            if (state == "ready") { u.erase("engine_readiness"); return; }
+            u["engine_readiness"] = state;
+            ScenarioDocument::set_speed(u, 0.0);
+            ScenarioDocument::set_elevation(u, ScenarioDocument::domain(u, catalog_->platforms), 0.0);
+        });
+        refreshUnit();
+    });
     connect(elevation_, qOverload<double>(&QDoubleSpinBox::valueChanged), this, [this, change](double v) {
         change("height", [&](Json& u) {
             const auto domain = ScenarioDocument::domain(u, catalog_->platforms);
@@ -621,6 +635,9 @@ void ScenarioEditor::refreshUnit() {
         const bool layered = domain == PlatformDomain::Subsurface || domain == PlatformDomain::Air;
         elevationName_->setText(domain == PlatformDomain::Air ? "Altitude" : "Depth");
         elevationName_->setVisible(layered);
+        enginesName_->setVisible(domain != PlatformDomain::Air);
+        engines_->setVisible(domain != PlatformDomain::Air);
+        choose(engines_, unit->value("engine_readiness", std::string("ready")).c_str());
         elevation_->setVisible(layered);
         elevation_->setMaximum(domain == PlatformDomain::Air ? 6000.0 : 900.0);
         elevation_->setValue(std::abs(ScenarioDocument::elevation(*unit, domain)));

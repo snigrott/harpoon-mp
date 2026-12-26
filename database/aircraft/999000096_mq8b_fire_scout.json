@@ -1,0 +1,63 @@
+{
+  "aircraft_id": 999000096,
+  "name": "MQ-8B Fire Scout",
+  "category": "uav",
+  "operator_country": "United States",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Unmanned helicopter for reconnaissance and targeting. Flew from U.S. Navy frigates from 2009 and later from Littoral Combat Ships.",
+  "notes": "Bespoke identity: no CMO record ID was verified. Speed and ceiling are the U.S. Navy's; Wikipedia gives 115 kt and 20,000 ft. The link range is an estimate: the Navy gives coverage out to 110 nm from the launch site, but no link range. No satellite link is assumed. Damage points, climb rate and very small signature are estimates from its size against the SH-60B. The later radar (AN/ZPY-4) and the weapons are not fitted.",
+  "characteristics": {
+    "crew": 0,
+    "length_m": 7.3,
+    "rotor_diameter_m": 8.4,
+    "height_m": 2.9,
+    "empty_weight_kg": 940,
+    "max_takeoff_weight_kg": 1430,
+    "engine_model": "Rolls-Royce 250",
+    "engine_count": 1,
+    "engine_power_shp_each": 420
+  },
+  "control_link": {
+    "line_of_sight_nm": 110,
+    "satellite": false
+  },
+  "game_attributes": {
+    "max_speed_kts": 85,
+    "combat_radius_nm": 110,
+    "endurance_hours": 5,
+    "max_altitude_ft": 12500,
+    "damage_points": 1,
+    "agility": 1,
+    "radar_signature": "very_small",
+    "role": "reconnaissance",
+    "climb_rate_mps": 5
+  },
+  "sensor_fit": [
+    {
+      "model": "BRITE Star II",
+      "type": "day and night camera",
+      "range_nm": 20
+    }
+  ],
+  "references": [
+    {
+      "title": "U.S. Navy fact file, MQ-8B Fire Scout",
+      "url": "https://www.navy.mil/Resources/Fact-Files/Display-FactFiles/Article/2160446/mq-8b-fire-scout/"
+    },
+    {
+      "title": "Wikipedia, Northrop Grumman MQ-8 Fire Scout",
+      "url": "https://en.wikipedia.org/wiki/Northrop_Grumman_MQ-8_Fire_Scout"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 999000097,
+      "quantity": 1,
+      "label": "BRITE Star II"
+    }
+  ],
+  "weapons": []
+}

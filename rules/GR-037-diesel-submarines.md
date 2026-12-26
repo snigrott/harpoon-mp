@@ -32,7 +32,7 @@ It gives up to 6 units an hour, which covers 6 knots. Above that the battery sup
 
 ## Surfacing and submerging
 
-Each takes about three minutes. A boat going down stays a surface target, at surface speed, until its tanks are flooded. A crash dive skips that wait, but only for boats whose record has `crash_dive`; no catalogued boat does yet. An emergency blow is not slowed.
+Each takes about three minutes. A boat going down stays a surface target, at surface speed, until its tanks are flooded. A crash dive skips that wait, but only for boats whose record has `crash_dive`; no catalogued boat does yet. The boat cannot fire until it is down. An emergency blow is not slowed.
 
 ## Battery size of other boats
 
@@ -49,6 +49,4 @@ The first diesel boat is the [Project 877 Kilo](https://en.wikipedia.org/wiki/Ki
 
 - **Computer players do not manage the battery.** They never snorkel, so a Kilo under the computer runs flat in the end: after about 50 hours at 5 knots, 9 at 10, or 2 at 17.
 - The Kilo's torpedo load, radar and warning receiver are assumptions, named in its record.
-- A crash-diving boat may still fire; the rulebook forbids it.
 - Snorkeling does not reduce the boat's own sonar.
-- Submarines at periscope depth are not seen from aircraft through the water, and leave no visible wake.
