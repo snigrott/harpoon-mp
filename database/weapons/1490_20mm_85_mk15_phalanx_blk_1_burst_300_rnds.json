@@ -16,7 +16,12 @@
     "min_range_nm": 0.05,
     "max_range_nm": 1.1,
     "speed_kts": 2160,
-    "damage_dp": 1.8,
+    "damage_by_range": [
+      {
+        "to_nm": 1.1,
+        "damage_dp": 2
+      }
+    ],
     "guidance": "Closed-Loop Radar Tracking",
     "harpoon_aa_strength": 9.5,
     "autonomous_ciws": true,
@@ -41,5 +46,5 @@
     "reload_sec": 4,
     "role": "gun"
   },
-  "notes": "Harpoon V point-defense model: autonomous Mk15 Phalanx; AA strength 9.5. CMO remains the source for physical weapon data. 2026-12-25 data review: one inventory unit is one 300-round burst; 4 s is the CMO mount interval."
+  "notes": "Harpoon V point-defense model: autonomous Mk15 Phalanx; AA strength 9.5. CMO remains the source for physical weapon data. 2026-12-25 data review: one inventory unit is one 300-round burst; 4 s is the CMO mount interval. 2026-12-25 damage conversion (GR-026): damage is for three minutes of fire; estimate, below the published AK-630 (4 to 5) for a smaller shell and slower fire."
 }

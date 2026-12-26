@@ -18,17 +18,15 @@ Their radars, sonars, receivers and weapons are catalogued too. Try them with
 ## The `harpoon_v` block
 
 Ships, aircraft and weapons from a sheet carry a `harpoon_v` block with every
-published field, including ones the game does not use yet: damage steps, turning,
+published field, including ones the game does not use yet: turning,
 acceleration, armor, combat system, sonobuoys and gun range bands. The simulation
 does not read this block. When a rule is implemented, move the value it needs to
 `game_attributes` or `characteristics`.
 
 ## Not from the sheets
 
-- **Damage** stays on the catalogue's current scale, so new ships are comparable
-  with old ones. Published figures wait in `harpoon_v` until ships and weapons
-  are converted together. Biddle (870), Doyle (380), the P-120 (220) and the
-  5-inch gun (8) are estimates.
+- **Damage** for weapons without a published figure is estimated
+  ([GR-026](../rules/GR-026-damage.md)).
 - **Loads** the sheets do not give (gun, Phalanx, chaff and flare) are estimates,
   marked in each record.
 - The **SPG-55B** range is an estimate.

@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/593"
   },
-  "notes": "Representative Slava / Project 1164 Atlant profile using CMO DB3000 platform record 593 (1992-1994 Russian configuration). The equipment fit is kept separate from runtime weapon quantities where CMO gives launcher capacity rather than total carried payload. CMO 593 signatures and ship capabilities are now populated from the public platform record. Bass Tilt group parent is represented by its three physical components; the former Tilt Pot association was removed in favor of the 593 Tee Plinth fit. The 1992 Slava representative now carries one Ka-27PL Helix A, matching the Project 1164 aviation arrangement. 2026-12-25 data review: added the CMO 593 hull sonar and ESM, AK-630M and PK-2 decoys, which existed only as empty mounts; filled SA-N-4 (2 x 20) and SA-N-6 (8 x 8) loads (Wikipedia, Slava-class cruiser).",
+  "notes": "Representative Slava / Project 1164 Atlant profile using CMO DB3000 platform record 593 (1992-1994 Russian configuration). The equipment fit is kept separate from runtime weapon quantities where CMO gives launcher capacity rather than total carried payload. CMO 593 signatures and ship capabilities are now populated from the public platform record. Bass Tilt group parent is represented by its three physical components; the former Tilt Pot association was removed in favor of the 593 Tee Plinth fit. The 1992 Slava representative now carries one Ka-27PL Helix A, matching the Project 1164 aviation arrangement. 2026-12-25 data review: added the CMO 593 hull sonar and ESM, AK-630M and PK-2 decoys, which existed only as empty mounts; filled SA-N-4 (2 x 20) and SA-N-6 (8 x 8) loads (Wikipedia, Slava-class cruiser). 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v.",
   "class_name": "Project 1164 Atlant",
   "hull_number": null,
   "ship_type": "Guided Missile Cruiser",
@@ -346,7 +346,7 @@
   "game_attributes": {
     "game_horizon_category": "cruiser",
     "max_speed_kts": 32,
-    "damage_points": 1390,
+    "damage_points": 344,
     "acoustic_model": {
       "passive_noise_class": "noisy",
       "propulsion_type": "gas_turbine",

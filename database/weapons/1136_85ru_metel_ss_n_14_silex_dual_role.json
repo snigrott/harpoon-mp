@@ -13,7 +13,7 @@
     "url": "https://cmo-db.com/en/cmo/weapon/1136"
   },
   "description": "Dual-role rocket-torpedo carrier with a 185 kg unitary anti-ship warhead or an UMGT-1 torpedo payload.",
-  "notes": "CMO DB3000 weapon 1136 is explicitly carried by the 1992 Krivak I platform 664 and the 1984 Kirov platform 153. It supersedes the previous generic/older Silex association on those representative profiles. 2026-12-25 data review: guidance corrected to radio command plus IR, and 15 m anti-ship cruise altitude added (Wikipedia, Metel Anti-Ship Complex; ASW runs fly near 400 m). director_required stays null: enforcing it would cap the weapon at the 12 nm Eye Bowl range. GR-017: payload added so an anti-submarine shot releases the UMGT-1. 400 m carrier altitude from Wikipedia (Metel); 4.3 nm run is the NavWeaps AT-3 range of 8,000 m. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile. 2026-12-25 rules audit: bearing-only launch set to false: GR-015 allows it only for a modelled active-radar seeker.",
+  "notes": "CMO DB3000 weapon 1136 is explicitly carried by the 1992 Krivak I platform 664 and the 1984 Kirov platform 153. It supersedes the previous generic/older Silex association on those representative profiles. 2026-12-25 data review: guidance corrected to radio command plus IR, and 15 m anti-ship cruise altitude added (Wikipedia, Metel Anti-Ship Complex; ASW runs fly near 400 m). director_required stays null: enforcing it would cap the weapon at the 12 nm Eye Bowl range. GR-017: payload added so an anti-submarine shot releases the UMGT-1. 400 m carrier altitude from Wikipedia (Metel); 4.3 nm run is the NavWeaps AT-3 range of 8,000 m. 2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile. 2026-12-25 rules audit: bearing-only launch set to false: GR-015 allows it only for a modelled active-radar seeker. 2026-12-25 damage conversion (GR-026): damage estimate, 6.5 x 185^(1/3) for a 185 kg warhead (this record).",
   "game_attributes": {
     "target_domains": [
       "surface",
@@ -22,7 +22,7 @@
     "min_range_nm": 2,
     "max_range_nm": 30,
     "speed_kts": 560,
-    "damage_dp": 185,
+    "damage_dp": 37,
     "guidance": "Radio command midcourse with IR terminal seeker (anti-ship); deploys UMGT-1 torpedo payload (ASW)",
     "role": "dual_role",
     "fire_control": {

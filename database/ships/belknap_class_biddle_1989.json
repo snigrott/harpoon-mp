@@ -5,7 +5,7 @@
     "system": "Harpoon-MP",
     "original_id": null
   },
-  "notes": "Belknap-class cruiser as USS Biddle was fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Loads marked as estimates are not on the sheet. damage_points is an estimate on the catalogue's current scale; harpoon_v holds the published points for the planned conversion.",
+  "notes": "Belknap-class cruiser as USS Biddle was fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Loads marked as estimates are not on the sheet. 2026-12-25 damage conversion (GR-026): damage points from the published Harpoon V sheet.",
   "class_name": "Belknap",
   "hull_number": "CG 34",
   "ship_type": "Guided Missile Cruiser",
@@ -169,7 +169,7 @@
   "game_attributes": {
     "game_horizon_category": "cruiser",
     "max_speed_kts": 33,
-    "damage_points": 870,
+    "damage_points": 254,
     "acoustic_model": {
       "passive_noise_class": "noisy",
       "propulsion_type": "steam_turbine",

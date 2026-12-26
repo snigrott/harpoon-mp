@@ -5,7 +5,7 @@
     "system": "Harpoon-MP",
     "original_id": null
   },
-  "notes": "Long-hull Perry as USS Doyle was fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Loads marked as estimates are not on the sheet. damage_points is an estimate on the catalogue's current scale; harpoon_v holds the published points for the planned conversion.",
+  "notes": "Long-hull Perry as USS Doyle was fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Loads marked as estimates are not on the sheet. 2026-12-25 damage conversion (GR-026): damage points from the published Harpoon V sheet.",
   "class_name": "Oliver Hazard Perry",
   "hull_number": "FFG 39",
   "ship_type": "Guided Missile Frigate",
@@ -150,7 +150,7 @@
   "game_attributes": {
     "game_horizon_category": "frigate",
     "max_speed_kts": 29,
-    "damage_points": 380,
+    "damage_points": 166,
     "acoustic_model": {
       "passive_noise_class": "quiet",
       "propulsion_type": "gas_turbine",

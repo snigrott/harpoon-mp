@@ -15,7 +15,7 @@
     "min_range_nm": 0.5,
     "max_range_nm": 6.5,
     "speed_kts": 1650,
-    "damage_dp": 14,
+    "damage_dp": 18,
     "guidance": "CLOS (Command to Line-of-Sight)",
     "role": "surface_to_air",
     "fire_control": {
@@ -70,5 +70,5 @@
     "altitude_envelope": "partial sea-skimmer to medium",
     "air_to_air_rating_errata": 1.5
   },
-  "notes": "Range and speed: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Rassvet sheet. Damage is an estimate on the catalogue's current scale; harpoon_v holds the published figure for the planned conversion. The rest matches the catalogue's Osa-M. Partly able to engage sea-skimmers (GR-025), from the same data sheet. The air-to-air rating is 2.5 in the Jumpstart but 1.5 in Russia's Navy errata, 10 August 2026, Admiralty Trilogy Group; the game uses neither."
+  "notes": "Range and speed: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Rassvet sheet. The rest matches the catalogue's Osa-M. Partly able to engage sea-skimmers (GR-025), from the same data sheet. The air-to-air rating is 2.5 in the Jumpstart but 1.5 in Russia's Navy errata, 10 August 2026, Admiralty Trilogy Group; the game uses neither. 2026-12-25 damage conversion (GR-026): damage published Harpoon V figure."
 }

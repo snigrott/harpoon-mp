@@ -7,7 +7,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/submarine/130"
   },
-  "notes": "Representative late-service Project 671RTMK Victor III profile using CMO DB3000 platform record 130 (1992 Russian configuration). This is the standard 1992 profile, not the separate 2017 Kalibr modernization. The 1988 record 240's SS-N-21a loadout is not carried forward because it is absent from the selected 130 record. Research-only class-context and source-speed fields were removed; selected 1992 platform identity and gameplay-relevant characteristics remain. No embarked aircraft; submarine aviation facilities are not fitted. Game scenario loadout is explicitly configured from the user-specified tube and magazine allocation: two 650mm bow tubes with six 65-76 Kit WH total; four 533mm bow tubes with an 18-item shared mixed magazine; two MG-74 decoys consume two of those 18 spaces; 16 USET-80K fill the remaining 533mm magazine; six SA-N-8 missiles are carried for the surfaced mast launcher. 2026-12-25 data review: contact type set to subsurface (it defaulted to surface), and surfaced horizon to low (the default was 16 m).",
+  "notes": "Representative late-service Project 671RTMK Victor III profile using CMO DB3000 platform record 130 (1992 Russian configuration). This is the standard 1992 profile, not the separate 2017 Kalibr modernization. The 1988 record 240's SS-N-21a loadout is not carried forward because it is absent from the selected 130 record. Research-only class-context and source-speed fields were removed; selected 1992 platform identity and gameplay-relevant characteristics remain. No embarked aircraft; submarine aviation facilities are not fitted. Game scenario loadout is explicitly configured from the user-specified tube and magazine allocation: two 650mm bow tubes with six 65-76 Kit WH total; four 533mm bow tubes with an 18-item shared mixed magazine; two MG-74 decoys consume two of those 18 spaces; 16 USET-80K fill the remaining 533mm magazine; six SA-N-8 missiles are carried for the surfaced mast launcher. 2026-12-25 data review: contact type set to subsurface (it defaulted to surface), and surfaced horizon to low (the default was 16 m). 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v.",
   "class_name": "Project 671RTMK",
   "hull_number": null,
   "ship_type": "Nuclear Powered Attack Submarine",
@@ -234,7 +234,7 @@
     }
   ],
   "game_attributes": {
-    "damage_points": 390,
+    "damage_points": 145,
     "max_depth_m": 400,
     "max_speed_kts": 30,
     "acoustic_model": {

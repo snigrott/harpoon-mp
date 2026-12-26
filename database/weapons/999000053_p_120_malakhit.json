@@ -14,7 +14,7 @@
     "min_range_nm": 6,
     "max_range_nm": 65,
     "speed_kts": 594,
-    "damage_dp": 220,
+    "damage_dp": 46,
     "guidance": "Inertial + active radar homing",
     "role": "anti_ship",
     "fire_control": {
@@ -57,5 +57,5 @@
     "radar_size": "small",
     "cruise_altitude": "very_low"
   },
-  "notes": "Range, speed, radar size and seeker: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet. Damage is an estimate on the catalogue's current scale; harpoon_v holds the published figure for the planned conversion. It keeps the Harpoon's proportion between the two scales. PROVISIONAL: 60 m cruise height for the published Very Low band. Bearing-only launch is off: the sheet does not mention it."
+  "notes": "Range, speed, radar size and seeker: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet. It keeps the Harpoon's proportion between the two scales. PROVISIONAL: 60 m cruise height for the published Very Low band. Bearing-only launch is off: the sheet does not mention it. 2026-12-25 damage conversion (GR-026): damage published Harpoon V figure."
 }

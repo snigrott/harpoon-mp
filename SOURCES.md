@@ -35,7 +35,7 @@ The figures are in the `harpoon_v` blocks and `published` radar ranges;
 ## From the Damage Point Summary
 
 The Summary predates Harpoon V, but its formula gives exactly the damage points
-in the 2026 Jumpstart. The game does not use these values yet.
+in the 2026 Jumpstart. The game uses them ([GR-026](rules/GR-026-damage.md)).
 
 **Damage points = 0.85 × displacement^0.667 × (1 + sum of modifiers)**
 

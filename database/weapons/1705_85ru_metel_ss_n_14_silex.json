@@ -15,7 +15,7 @@
     "min_range_nm": 4,
     "max_range_nm": 27,
     "speed_kts": 560,
-    "damage_dp": 95,
+    "damage_dp": 37,
     "guidance": "Radio Command + terminal acoustic homing torpedo",
     "role": "anti_ship",
     "fire_control": {
@@ -50,5 +50,5 @@
     },
     "radar_signature": "very_small"
   },
-  "notes": "2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile."
+  "notes": "2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile. 2026-12-25 damage conversion (GR-026): damage estimate, 6.5 x 185^(1/3) for a 185 kg warhead (as catalogue weapon 1136)."
 }

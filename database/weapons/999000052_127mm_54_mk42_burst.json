@@ -15,7 +15,24 @@
     ],
     "min_range_nm": 0,
     "max_range_nm": 12.8,
-    "damage_dp": 8,
+    "damage_by_range": [
+      {
+        "to_nm": 3.85,
+        "damage_dp": 26
+      },
+      {
+        "to_nm": 7.65,
+        "damage_dp": 22
+      },
+      {
+        "to_nm": 10.22,
+        "damage_dp": 20
+      },
+      {
+        "to_nm": 12.8,
+        "damage_dp": 18
+      }
+    ],
     "rounds_per_salvo": 2,
     "reload_sec": 3,
     "harpoon_aa_strength": 1.4,
@@ -70,5 +87,5 @@
     "air_range_kyd": 10.4,
     "aa_strength": 1.4
   },
-  "notes": "Range and anti-air strength: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. The two-round burst every 3 s follows the gun's 40 rounds a minute. Damage is an estimate on the catalogue's current scale; harpoon_v holds the published figure for the planned conversion."
+  "notes": "Range and anti-air strength: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. The two-round burst every 3 s follows the gun's 40 rounds a minute. 2026-12-25 damage conversion (GR-026): damage is for three minutes of fire; published Harpoon V figures."
 }
