@@ -158,7 +158,7 @@
       "id": 999000021,
       "entity_type": "aircraft",
       "path": "database/aircraft/999000021_ka27pl_helix_a.json",
-      "name": "Ka-27PL Helix A",
+      "name": "Helix A",
       "purpose": "Bespoke ASW helicopter profile; exact current DB3000 aircraft ID not verified."
     },
     {
@@ -410,14 +410,14 @@
       "id": 999000057,
       "entity_type": "ship",
       "path": "database/ships/nanuchka_iii_project_1234_1_osa_m.json",
-      "name": "MRK Aysberg [Pr.1234.1 Nanuchka III, Dubrava / Osa-M]",
+      "name": "Nanuchka III [SA-N-4b, 1989]",
       "purpose": "Built from a Harpoon V Jumpstart data sheet; no CMO record ID asserted."
     },
     {
       "id": 999000058,
       "entity_type": "ship",
       "path": "database/ships/nanuchka_iii_project_1234_1_osa_ma.json",
-      "name": "MRK Rassvet [Pr.1234.1 Nanuchka III, Monolit-T / Osa-MA]",
+      "name": "Nanuchka III [SA-N-4, 1989]",
       "purpose": "Built from a Harpoon V Jumpstart data sheet; no CMO record ID asserted."
     },
     {
@@ -634,28 +634,28 @@
       "id": 999000089,
       "entity_type": "ship",
       "path": "database/ships/udaloy_project_1155.json",
-      "name": "BPK Udaloy [Pr.1155 Fregat, 1985]",
+      "name": "Udaloy [1985]",
       "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
     },
     {
       "id": 999000090,
       "entity_type": "ship",
       "path": "database/ships/sovremenny_project_956.json",
-      "name": "EM Sovremenny [Pr.956 Sarych, 1985]",
+      "name": "Sovremenny [1985]",
       "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
     },
     {
       "id": 999000091,
       "entity_type": "ship",
       "path": "database/ships/type_054a_jiangkai_ii.json",
-      "name": "FFG Type 054A [Jiangkai II, 2008]",
+      "name": "Jiangkai II [2008]",
       "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
     },
     {
       "id": 999000092,
       "entity_type": "ship",
       "path": "database/ships/type_052d_luyang_iii.json",
-      "name": "DDG Type 052D [Luyang III, 2014]",
+      "name": "Luyang III [2014]",
       "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
     },
     {
@@ -676,7 +676,7 @@
       "id": 999000095,
       "entity_type": "ship",
       "path": "database/ships/kilo_project_877.json",
-      "name": "PL Project 877 Paltus [Kilo]",
+      "name": "Kilo",
       "purpose": "Estimated from public facts with tools/harpoon_estimates.py; no CMO record ID asserted."
     },
     {

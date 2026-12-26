@@ -1,13 +1,14 @@
 {
   "ship_id": 999000089,
-  "name": "BPK Udaloy [Pr.1155 Fregat, 1985]",
+  "name": "Udaloy [1985]",
+  "national_designation": "Project 1155 Fregat",
   "source": {
     "system": "Harpoon-MP",
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/Udaloy-class_destroyer"
   },
   "notes": "ESTIMATED (GR-032): equipment and performance from public facts. Damage points are the Damage Point Summary entry in harpoon_v; the formula gives 232. Early Project 1155 ships had few or no Kinzhal missiles; this is the complete fit. Speed 29 kt: Wikipedia says more than 28. The Strut Pair low-level search radar has no record because no public range was found. ESTIMATED loads: gun, AK-630, RBU-6000 and decoy rounds. 2026-12-26 firing arcs (GR-036): estimated from the layout of the ship.",
-  "class_name": "Project 1155 Fregat",
+  "class_name": "Udaloy",
   "hull_number": null,
   "ship_type": "Guided Missile Destroyer",
   "operator_country": "Soviet Union",

@@ -78,3 +78,7 @@ The following IDs are the selected representative profiles for the current ship 
 | Victor III / Project 671RTMK | 130 | CMO DB3000 |
 | Generic large oil tanker (test fixture) | 999000000 | Harpoon-MP |
 | Generic large container ship (test fixture) | 999000001 | Harpoon-MP |
+
+## Names
+
+Foreign ships, submarines and aircraft carry their NATO reporting name in `name` and `class_name`, such as Krivak I or Helix A. The builder's own designation, such as Project 1135, goes in `national_designation`, which the game does not show. Individual ships keep their own names in scenarios.

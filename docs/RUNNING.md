@@ -92,7 +92,7 @@ Some torpedoes have two speeds ([GR-040](../rules/GR-040-two-speed-torpedoes.md)
 
 Ships run aground on the coastline ([GR-041](../rules/GR-041-grounding.md)). The helm warns of land ahead, but does not turn for you.
 
-To tell a merchant from an enemy, fly a helicopter to the contact. By day it identifies any ship within about 6 nm in the default scenario's haze (small craft 4 nm), and about 13 nm in clear weather. At night it must come within 1 nm. The contact then gets its name and becomes neutral or hostile ([GR-021](../rules/GR-021-visual-detection.md)).
+To tell a merchant from an enemy, fly a helicopter to the contact. By day it identifies any ship within about 6 nm in the default scenario's haze (small craft 4 nm), and about 13 nm in clear weather. At night it must come within 1 nm. The contact then gets its name and class, such as Krivak I or Large Container Ship, and becomes neutral or hostile ([GR-021](../rules/GR-021-visual-detection.md)).
 
 An unmanned helicopter takes a new route at once. For a direct course, speed or altitude order its operator first needs 3 minutes to take over ([GR-043](../rules/GR-043-unmanned-vehicles.md)). Try it in `scenarios/fire_scout.json`. In `scenarios/drone_jamming.json` the other side jams the control links. A unit with such a jammer has a **Jam control links** box under its orders. `scenarios/orca_patrol.json` has an underwater vehicle: it is out of touch while submerged, until it comes up or you call it with **Orders > Call Up to Report**.
 

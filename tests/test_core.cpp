@@ -8010,6 +8010,7 @@ int main() {
                 for (size_t t = 0; t < view.track_count; ++t) {
                     const auto& track = view.tracks[t];
                     if (track.solution == ContactSolution::Exact) continue;
+                    check((track.class_name[0] != 0) == (track.platform_identified != 0));
                     if (!track.platform_identified) { check(!track.nationality[0]); hidden = true; }
                     else if (track.affiliation == ContactAffiliation::Neutral) shown |= track.nationality[0] != 0;
                 }

@@ -1,6 +1,7 @@
 {
   "aircraft_id": 999000021,
-  "name": "Ka-27PL Helix A",
+  "name": "Helix A",
+  "national_designation": "Ka-27PL",
   "category": "helicopter",
   "operator_country": "Soviet Union / Russia",
   "source": {

@@ -1,6 +1,7 @@
 {
   "ship_id": 153,
-  "name": "RKR Kirov [Project 1144 Orlan]",
+  "name": "Kirov",
+  "national_designation": "Project 1144 Orlan",
   "source": {
     "system": "CMO DB3000",
     "original_id": 153,
@@ -8,7 +9,7 @@
     "url": "https://cmo-db.com/en/cmo/ship/153"
   },
   "notes": "Original Project 1144 Kirov reference fit from CMO DB3000 platform record 153. Kirov historically commissioned in 1980 and was renamed Admiral Ushakov in 1992. The CMO record's Year Commissioned field displays 1984; this is retained separately as the CMO configuration/reference year rather than replacing the historical commissioning date. This is the original Project 1144 fit, not a later Project 1144.2 refit. Sensor group parent records are not listed as additional physical sensors; only their physical radar/visual/laser components are associated with the platform to prevent duplicate runtime detections. CMO platform record 153 remains the selected representative configuration. Research-only public class-context block removed; concise provenance remains in source and notes. The 1984 Kirov representative now carries three Ka-25PL/Hormone A helicopters. Project 1144 sources describe the early fit as three Ka-25s; later Ka-27 variants could reduce the embarked complement to two. 2026-12-25 data review: added AK-100, AK-630M and PK-2 decoys, which existed only as empty mounts; SET-65M load filled from the 10-round CMO magazine. Full missile loads: 96 SA-N-6, 40 SA-N-4, 14 SS-N-14 (Wikipedia, Kirov-class battlecruiser). 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v. 2026-12-26 firing arcs (GR-036): estimated from the layout of the ship.",
-  "class_name": "Project 1144 Orlan",
+  "class_name": "Kirov",
   "hull_number": null,
   "ship_type": "Nuclear Powered Guided Missile Cruiser",
   "operator_country": "Soviet Union",

@@ -154,6 +154,7 @@ struct Entity {
     double sam_cooldown_sec = 0.0;   // Platform launch interval, not missile state.
     char name[32]{};
     char nationality[24]{}; // From the scenario; random for neutrals (GR-031).
+    char class_name[32]{};  // From the platform record: NATO names for foreign types.
 
     double x_nm = 0.0;
     double y_nm = 0.0;
@@ -1931,6 +1932,10 @@ public:
                 else if (side == "NEUTRAL") ent.side = Side::Neutral; else throw std::runtime_error("invalid scenario side: " + side);
                 const std::string name = unit.value("name", ship.value("name", std::string("Unit")));
                 std::snprintf(ent.name, sizeof(ent.name), "%s", name.c_str());
+                const auto class_name = ship.find("class_name");
+                const std::string type_name = class_name != ship.end() && class_name->is_string() ? class_name->get<std::string>()
+                    : ship.value("name", std::string{});
+                std::snprintf(ent.class_name, sizeof(ent.class_name), "%s", type_name.substr(0, type_name.find(" [")).c_str());
                 std::string nationality = unit.value("nationality", std::string{});
                 if (nationality.size() >= sizeof(ent.nationality)) throw std::runtime_error("nationality is too long: " + nationality);
                 if (nationality.empty() && ent.side == Side::Neutral && !nationalities.empty())
@@ -5176,7 +5181,10 @@ private:
                 t.radar_emcon = EmconMode::Passive; // No commanded mode for foreign contacts.
                 t.classified = classified ? 1 : 0;
                 t.platform_identified = friendly || (persisted_contact && persisted_contact->platform_identified) ? 1 : 0;
-                if (t.platform_identified) std::snprintf(t.nationality, sizeof(t.nationality), "%s", e.nationality);
+                if (t.platform_identified) {
+                    std::snprintf(t.nationality, sizeof(t.nationality), "%s", e.nationality);
+                    std::snprintf(t.class_name, sizeof(t.class_name), "%s", e.class_name);
+                }
                 t.motion_known = friendly ? 1 :
                     (persisted_contact && persisted_contact->motion_known ? 1 : 0);
                 t.solution = friendly ? ContactSolution::Exact :
@@ -6018,7 +6026,7 @@ private:
             if (!contact.platform_identified || identified.count(id) || !target) continue;
             const std::string message = std::string("IDENTIFIED [") + side_str(side) + "]: " +
                 contact_designators.format(contact.contact_type, contact.track_number) +
-                " is " + target->name;
+                " is " + target->name + (target->class_name[0] && std::strcmp(target->class_name, target->name) != 0 ? std::string(" (") + target->class_name + ")" : std::string{});
             log_side_sensor_event(side, message.c_str(),
                 (message + " [ENTITY #" + std::to_string(id) + "]").c_str());
         }
