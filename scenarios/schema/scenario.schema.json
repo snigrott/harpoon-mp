@@ -720,6 +720,10 @@
               }
             ]
           },
+          "engine_readiness": {
+            "enum": ["ready", "cold_iron", "inport_steaming"],
+            "description": "GR-042. A vessel with its engines shut down needs time to get underway and must start at speed 0."
+          },
           "navigation": {
             "type": "object",
             "properties": {

@@ -1,6 +1,7 @@
 #pragma once
 #include "game_coastline.hpp"
 #include "game_grounding.hpp"
+#include "game_underway.hpp"
 #include "game_critical_hits.hpp"
 #include "game_damage.hpp"
 #include "game_doctrine.hpp"
@@ -168,6 +169,8 @@ struct Entity {
     uint32_t joined_id = 0;  // Stuck fast to this vessel after a bow collision.
     bool joined_as_striker = false;
     double aground_until_sec = -1.0;  // GR-041.
+    game_underway::Readiness readiness = game_underway::Readiness::Ready; // GR-042.
+    double underway_at_sec = -1.0;    // Engines ready; negative before the order.
     double next_lookout_sec = 0.0;
     double lookout_course_deg = -1.0; // Steered instead of the ordered course, to clear land.
     int lookout_side = 0;
@@ -799,6 +802,8 @@ public:
         if (e.joined_id || e.aground_until_sec >= 0.0) return 0.0;
         if (!e.handles_as_ship()) return e.max_speed_kts;
         double limit = e.max_speed_kts;
+        if (e.readiness == game_underway::Readiness::ColdIron) return 0.0;
+        if (e.readiness == game_underway::Readiness::InportSteaming) limit = std::min(limit, e.base_max_speed_kts * game_underway::INPORT_SPEED);
         if (e.is_submarine && !e.submerged() && e.surfaced_max_speed_kts > 0.0) limit = std::min(limit, e.surfaced_max_speed_kts);
         if (!e.diesels_running()) limit = game_submarine_battery::limit_kts(e.battery, limit);
         if (e.lookout_limit_kts > 0.0) limit = std::min(limit, e.lookout_limit_kts);
@@ -924,6 +929,7 @@ public:
         const char* why = !target ? "no such contact" : !ship.handles_as_ship() ? "this unit cannot ram" :
             ship.damage.bridge_out ? "the bridge is out of action" : ship.joined_id ? "it is stuck in another vessel" :
             ship.aground_until_sec >= 0.0 ? "it is aground" :
+            ship.readiness != game_underway::Readiness::Ready ? "its engines are not ready" :
             !is_positional(contact->kind) ? "the contact has no position" :
             target->vertical.domain == OperatingDomain::Air ? "the contact is an aircraft" : nullptr;
         if (why) { tell_damage(ship, "HELM", std::string("cannot ram: ") + why); return; }
@@ -1929,6 +1935,14 @@ public:
                     ent.active_acoustic_target_strength_class = active_acoustic_target_strength_from_string(acoustic.at("active_target_strength_class").get<std::string>());
                 if (acoustic.contains("propulsion_type"))
                     ent.acoustic_propulsion_type = acoustic_propulsion_type_from_string(acoustic.at("propulsion_type").get<std::string>());
+                ent.readiness = game_underway::readiness_from_string(unit.value("engine_readiness", std::string("ready")));
+                if (ent.readiness != game_underway::Readiness::Ready) {
+                    if (!ent.handles_as_ship() || (ent.is_submarine && ent.vertical.domain != OperatingDomain::Surface))
+                        throw std::runtime_error(std::string(ent.name) + ": only a surfaced vessel can have its engines shut down");
+                    if (ent.speed_kts > 0.0) throw std::runtime_error(std::string(ent.name) + ": a vessel with its engines shut down must have speed 0");
+                    if (ent.readiness == game_underway::Readiness::InportSteaming && !game_underway::raises_steam(ent.acoustic_propulsion_type))
+                        throw std::runtime_error(std::string(ent.name) + ": in-port steaming needs a steam or nuclear plant");
+                }
                 if (acoustic.contains("data_quality"))
                     ent.acoustic_data_quality = acoustic_data_quality_from_string(acoustic.at("data_quality").get<std::string>());
                 if (acoustic.contains("anechoic_coating") && !acoustic.at("anechoic_coating").is_null()) {
@@ -3772,6 +3786,22 @@ public:
         return reach_nm * shore_between(x, y, x + std::sin(angle) * reach_nm, y + std::cos(angle) * reach_nm).value_or(1.0);
     }
 
+    // Any order to move, by whoever gives it, starts the engines.
+    void get_underway(Entity& e) {
+        if (e.readiness == game_underway::Readiness::Ready) return;
+        if (e.underway_at_sec < 0.0) {
+            if (e.ordered_speed_kts.value_or(0.0) == 0.0) return;
+            const double wait = game_underway::time_sec(e.acoustic_propulsion_type, e.readiness, e.hull().size,
+                [&](int sides) { return damage_die(e, sides); });
+            e.underway_at_sec = sim_time + wait;
+            tell_damage(e, "HELM", "getting underway, engines ready in about " + std::to_string(std::max(1, static_cast<int>(std::lround(wait / 60.0)))) + " min");
+        }
+        if (sim_time < e.underway_at_sec) return;
+        e.readiness = game_underway::Readiness::Ready;
+        e.underway_at_sec = -1.0;
+        tell_damage(e, "HELM", "engines ready");
+    }
+
     void keep_lookout(Entity& e) {
         namespace ground = game_grounding;
         if (!coastline || !e.handles_as_ship()) return;
@@ -3782,7 +3812,7 @@ public:
         }
         if (sim_time < e.next_lookout_sec) return;
         e.next_lookout_sec = sim_time + ground::LOOKOUT_SEC;
-        const bool steers_clear = unattended.contains(e.side) && !e.ramming_id && !e.damage.bridge_out && e.ordered_speed_kts.value_or(0.0) >= 0.0;
+        const bool steers_clear = unattended.contains(e.side) && !e.ramming_id && !e.damage.bridge_out && e.ordered_speed_kts.value_or(e.speed_kts) > 0.0;
         if (!steers_clear) {
             e.lookout_course_deg = -1.0; e.lookout_side = 0; e.lookout_limit_kts = 0.0; e.lookout_backing = false;
             if (unattended.contains(e.side) || e.speed_kts < 1.0) return;
@@ -4390,6 +4420,7 @@ public:
             follow_route(e, dt_sec);
             follow_ram(e);
             hold_joined(e, dt_sec);
+            get_underway(e);
             keep_lookout(e);
             if (e.handles_as_ship()) handle_ship(e, dt_sec);
             const double from_x = e.x_nm, from_y = e.y_nm;
@@ -4805,6 +4836,8 @@ private:
                     if (const SideContact* prey = e.ramming_id ? contact_for(e.side, e.ramming_id) : nullptr)
                         t.ram_target = debug_truth ? e.ramming_id : prey->public_handle;
                     t.aground_min = static_cast<float>(e.aground_until_sec >= 0.0 ? std::max(1.0, (e.aground_until_sec - sim_time) / 60.0) : 0.0);
+                    t.engine_readiness = static_cast<uint8_t>(e.readiness);
+                    t.underway_min = static_cast<float>(e.underway_at_sec >= 0.0 ? std::max(1.0, (e.underway_at_sec - sim_time) / 60.0) : 0.0);
                     t.joined = !e.joined_id ? 0 : e.joined_as_striker ? 2 : 1;
                     for (const auto& [x, y] : e.route) {
                         if (t.route_count == MAX_ROUTE_POINTS) break;

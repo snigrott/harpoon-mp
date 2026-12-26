@@ -7075,6 +7075,16 @@ int main() {
                 check(!said(sim, "ran aground") && ship.x_nm > 20.0 && ship.ordered_heading_deg == 90.0);
             });
             sail(15.0, false, 1200.0, [&](Simulation& sim, Entity& ship) { check(!said(sim, "ran aground") && ship.x_nm > 20.0); }); // Started ashore.
+            for (const bool unattended : {true, false}) { // Moored with its bow to the shore, it stays.
+                Simulation sim;
+                setup(sim, 1769, 685, 200.0);
+                sim.coastline = island; sim.map_center_lat = sim.map_center_lon = 0.0;
+                Entity& ship = sim.entities[0];
+                ship.x_nm = 9.9; ship.y_nm = 0.0; ship.heading_deg = 90.0; ship.speed_kts = 0.0; ship.ordered_speed_kts = 0.0;
+                if (unattended) sim.unattended.insert(ship.side);
+                for (int t = 0; t < 600; ++t) sim.tick(0.5);
+                check(std::abs(ship.x_nm - 9.9) < 1e-6);
+            }
             sail(5.0, false, 1.0, [&](Simulation& sim, Entity& ship) {
                 RoutePacket route{};
                 route.controlled_id = ship.id; route.count = 1; route.x_nm[0] = 5.0f; route.y_nm[0] = 9.0f;
@@ -7101,6 +7111,39 @@ int main() {
                 check(sim.entities[0].x_nm > 20.0);
             }
             check(aground == 0);
+        }
+
+        // GR-042: getting underway from harbour.
+        {
+            namespace port = game_underway;
+            using Plant = AcousticPropulsionType;
+            const auto die = [](int sides) { return sides == 10 ? 6 : 3; }; // 6 on a D10, 6 on 2D6.
+            const auto minutes = [&](Plant plant, port::Readiness from, int size) { return port::time_sec(plant, from, size, die) / 60.0; };
+            using port::Readiness;
+            check(minutes(Plant::GasTurbine, Readiness::ColdIron, 1) == 9.0 && minutes(Plant::Diesel, Readiness::ColdIron, 2) == 6.0 && minutes(Plant::Combined, Readiness::ColdIron, 5) == 4.5);
+            check(minutes(Plant::SteamTurbine, Readiness::ColdIron, 0) == 60.0 && minutes(Plant::SteamTurbine, Readiness::ColdIron, 3) == 30.0 && minutes(Plant::SteamTurbine, Readiness::ColdIron, 4) == 20.0);
+            check(minutes(Plant::Nuclear, Readiness::ColdIron, 0) == 120.0 && minutes(Plant::SteamTurbine, Readiness::InportSteaming, 0) == 30.0 && minutes(Plant::Diesel, Readiness::Ready, 0) == 0.0);
+            for (const auto from : {Readiness::ColdIron, Readiness::InportSteaming}) {
+                Simulation sim;
+                setup(sim, 1769, 685, 200.0);
+                Entity& ship = sim.entities[0];
+                ship.acoustic_propulsion_type = Plant::SteamTurbine;
+                ship.speed_kts = 0.0; ship.ordered_speed_kts.reset(); ship.readiness = from;
+                for (int t = 0; t < 1200; ++t) sim.tick(0.5);
+                check(ship.underway_at_sec < 0.0 && ship.speed_kts == 0.0); // Waits for the order.
+                ship.ordered_speed_kts = 20.0;
+                for (int t = 0; t < 600; ++t) sim.tick(0.5);
+                const double slow = from == Readiness::ColdIron ? 0.0 : ship.base_max_speed_kts / 4.0;
+                check(ship.readiness == from && std::abs(ship.speed_kts - slow) < 0.1);
+                const auto mine = sim.build_snapshot(ship.side);
+                for (size_t i = 0; i < mine.track_count; ++i) if (mine.tracks[i].id == ship.id)
+                    check(mine.tracks[i].underway_min >= 1.0f && mine.tracks[i].engine_readiness == static_cast<uint8_t>(from));
+                ship.ordered_speed_kts = 0.0; sim.tick(0.5); ship.ordered_speed_kts = 20.0; // Stopping does not start over.
+                const double ready = ship.underway_at_sec;
+                check(ready > sim.sim_time);
+                while (sim.sim_time < ready + 1200.0) sim.tick(0.5);
+                check(ship.readiness == Readiness::Ready && std::abs(ship.speed_kts - 20.0) < 0.1);
+            }
         }
 
         // GR-040: two-speed torpedoes.
