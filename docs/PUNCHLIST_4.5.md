@@ -235,15 +235,15 @@ The initial torpedo scope is deliberately limited to surface-target torpedoes an
 
 ### Gate 7 — integrated gameplay acceptance (P1 release gate)
 
-- [ ] Build instrumented scenarios that record phase timestamps and stable event ordering.
-- [ ] Test movement → planned fire → detection → evidence/contact update → reaction fire → weapon resolution.
-- [ ] Prove planned fire cannot use a contact first detected later in the same cycle; reaction fire can use the updated picture.
+- [x] Build instrumented scenarios that record phase timestamps and stable event ordering. (`tests/test_full_sequence.cpp`)
+- [x] Test movement → planned fire → detection → evidence/contact update → reaction fire → weapon resolution. (`tests/test_full_sequence.cpp`)
+- [x] Prove planned fire cannot use a contact first detected later in the same cycle; reaction fire can use the updated picture. (`tests/test_full_sequence.cpp`)
 - [ ] Test all sensor families, per-sensor EMCON, damage/availability, observation timing and contact fusion.
 - [ ] Test classification, affiliation, PID, position solution and FCS quality independently.
 - [ ] Test weapon launch eligibility, guidance, seeker emissions, countermeasures, point defence, saturation, torpedo hits and damage thresholds.
 - [ ] Test armor penetration, critical effects, equipment disablement and torpedo/mine sinking checks.
-- [ ] Test opaque handles, stale handles, malformed commands, reconnect, side privacy and no hidden-truth leakage.
-- [ ] Test deterministic replay, save/restart and live/asynchronous parity.
+- [x] Test opaque handles, stale handles, malformed commands, reconnect, side privacy and no hidden-truth leakage. (`tests/test_full_sequence.cpp`; reconnect by hand with two clients, #113)
+- [x] Test deterministic replay, save/restart and live/asynchronous parity. (`tests/test_full_sequence.cpp`)
 - [ ] Run full CTest and CI on Debian and macOS; perform native Qt and live multiplayer acceptance for affected behavior.
 - [ ] Require scenario-based acceptance evidence before closing each linked issue or marking a mechanic complete.
 

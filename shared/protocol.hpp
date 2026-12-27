@@ -67,7 +67,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 63;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 64;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -467,6 +467,7 @@ struct TrackState {
     float ordered_heading_deg = 0.0f;
     float ordered_speed_kts = 0.0f; // Negative is astern.
     float speed_limit_kts = 0.0f;   // Damage and sea state included.
+    float max_speed_kts = 0.0f;     // From the database: the most that can be ordered.
     uint8_t astern = 0;             // speed_kts is then the speed astern.
     uint8_t sea_limited = 0;
     float sea_limit_kts = 0.0f;     // What the sea alone allows.

@@ -21,7 +21,7 @@ Size comes from displacement ([GR-024](GR-024-ship-size-classes.md)). Ships with
 
 ## Orders
 
-An order gives a course, a speed (negative is astern) and optionally how to carry it out. It stays in effect: a ship slowed by a turn, by damage or by the sea returns to the ordered speed when it can. Before its first order a unit keeps its course and speed.
+An order gives a course, a speed (negative is astern) and optionally how to carry it out. It stays in effect: a ship slowed by a turn, by damage or by the sea returns to the ordered speed when it can. Before its first order a unit keeps its course and speed. The clients offer speeds only up to the top speed in the database; damage, sea and depth can hold a unit below its order.
 
 - **Standard rudder** is the default. A submerged submarine then changes speed at half the rate, which keeps it quiet.
 - **Hard rudder** turns tighter and loses more speed. Each turn has a 5% chance of jamming the rudder. The ship then circles; every three minutes there is a 25% chance of freeing it. A submerged submarine also uses full power and cavitates while it speeds up.

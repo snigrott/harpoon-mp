@@ -210,6 +210,14 @@ if(BUILD_TESTING)
     target_compile_definitions(test_order_log PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME order_log COMMAND test_order_log)
 
+    # Several battles from start to finish (#16), each a test of its own so that they run side by side.
+    add_executable(test_full_sequence tests/test_full_sequence.cpp)
+    target_link_libraries(test_full_sequence PRIVATE sim_core)
+    target_compile_definitions(test_full_sequence PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    foreach(battle russia_china convoy two_carriers)
+        add_test(NAME full_sequence_${battle} COMMAND test_full_sequence ${battle})
+    endforeach()
+
     add_executable(test_air_operations tests/test_air_operations.cpp)
     target_link_libraries(test_air_operations PRIVATE sim_core)
     target_compile_definitions(test_air_operations PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

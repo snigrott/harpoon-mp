@@ -79,7 +79,7 @@ inline bool askOrders(QWidget* parent, const TrackState& unit, int number, Route
     // The value below the lowest means that nothing is ordered.
     auto* speed = new QDoubleSpinBox(&dialog);
     speed->setDecimals(0); speed->setSingleStep(1.0); speed->setSuffix(" kt");
-    speed->setRange(-1.0, unit.is_aircraft ? 1000.0 : 60.0);
+    speed->setRange(-1.0, unit.max_speed_kts);
     speed->setSpecialValueText("Unchanged");
     speed->setValue(orders.set_speed ? orders.speed_kts : -1.0);
     form->addRow("Speed", speed);
