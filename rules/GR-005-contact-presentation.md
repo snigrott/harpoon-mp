@@ -12,7 +12,7 @@ Draw the selected side-owned contact solution, not every contributing sensor rep
 
 | Selected solution | Map symbol | ESM LOBs / labels | Uncertainty presentation |
 |---|---|---|---|
-| Bearing only | No position symbol; label along LOB | Solid live or retained bearing; optional error boundaries | No ellipse |
+| Bearing only | Hollow icon and label on the LOB (2026-12-27); never a position | Solid live or retained bearing; optional error boundaries | No ellipse |
 | Passive fix | Estimated position | Live/held ESM label; contributing LOBs hidden by default | High-contrast passive uncertainty area |
 | Radar track | Estimated position | Suppressed even if ESM evidence is retained | No passive ellipse |
 | Stale radar position | Estimated position + RADAR STALE | Suppressed while radar remains selected | Unoriented conservative area |
@@ -146,7 +146,7 @@ surface, air and subsurface contact domains:
   and unclassified contacts remain domain-unknown; no true target class is
   disclosed from authoritative world state.
 - Missiles and the existing Goblin-specific contact markers retain their
-  current rendering. Bearing-only contacts still have no positional symbol.
+  current rendering. Bearing-only contacts have an icon on their line; see 2.5 below.
 - The setting is client-local and session-only. It does not alter track
   classification, affiliation, detection, correlation, solution quality,
   uncertainty, or weapon behavior.
@@ -201,3 +201,19 @@ Presentation only. No detection, tracking, release, protocol or database change.
   for every sensor, and Stop, Creep, Cruise and Flank for speed. The defense
   posture is shown as **Self-defense**, because CMO uses posture for whether a
   contact is friendly or hostile. The rule text and the code keep their names.
+
+## 2.5 icons for contacts known only by direction (2026-12-27)
+
+A contact heard or intercepted from one direction used to be a line and a name, even once it was
+identified. Submarines are usually only heard, so they seldom had an icon. This replaces "no position symbol".
+
+- The icon sits on the bearing line and shows what the side has assessed: a question mark until the contact is
+  classified, then ship, aircraft or submarine, in the color and frame of its affiliation.
+- It is **hollow**: direction known, distance not. Contacts with a position keep their filled icon. There is
+  no uncertainty area and no course line, and nothing else treats the spot as a position.
+- It keeps 40 pixels from the observer, so it stays visible when zoomed out, and moves along the line if
+  the observer is off the map. Clicking it selects the contact.
+- Same for every side, and for every sensor that gives only a bearing. Map > Contact Display > Show Bearing-only Contacts
+  hides line and icon together.
+
+Presentation only: nothing changes in detection, targeting, the database or the network protocol.

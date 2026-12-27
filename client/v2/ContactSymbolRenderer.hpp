@@ -60,19 +60,22 @@ inline QPainterPath contact2525Frame(ContactAffiliation affiliation, PlatformDom
 
 inline void draw2525ContactSymbol(QPainter& p, const QPointF& center, double r,
                                   const QColor& color, ContactAffiliation affiliation,
-                                  PlatformDomain domain) {
+                                  PlatformDomain domain, bool hollow = false) {
     p.save();
     // First paint the filled frame, then the contrasting interior glyph.
     // Retain the supplied alpha for historical tracks.
-    QColor ink(Qt::black);
+    // Hollow: the frame alone, for a contact whose position is not known.
+    QColor ink = hollow ? color : QColor(Qt::black);
     ink.setAlpha(color.alpha());
+    QColor fill = hollow ? QColor(6, 14, 19) : color;
+    if (hollow) fill.setAlpha(color.alpha() * 7 / 10);
     const QPen pen(ink, 1.4, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin);
     QTransform transform;
     transform.translate(center.x(), center.y());
     transform.scale(r, r);
     const QPainterPath frame = transform.map(contact2525Frame(affiliation, domain));
     p.setPen(pen);
-    p.setBrush(color);
+    p.setBrush(fill);
     p.drawPath(frame);
     p.setBrush(Qt::NoBrush);
     // Ensure the glyph remains inside the frame at small display sizes.
