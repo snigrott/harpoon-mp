@@ -1,6 +1,7 @@
 #include "scenario_document.hpp"
 #include "start_game.hpp"
 #include "StartWindow.hpp"
+#include "player_name.hpp"
 #include "MainWindow.hpp"
 #include "ScenarioEditor.hpp"
 #include "DatabaseEditor.hpp"
@@ -174,6 +175,7 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
         const int found = box->findData(settings.value(key, usual).toInt());
         box->setCurrentIndex(found >= 0 ? found : box->findData(usual));
     }
+    name_->setText(settings.value("player/name").toString());
     host_->setText(settings.value("start/host").toString());
     joinSide_->setCurrentText(settings.value("start/joinSide", "RED").toString());
     restoreGeometry(settings.value("start/geometry").toByteArray());
@@ -220,9 +222,15 @@ QWidget* StartWindow::buildNewGame() {
     rightColumn->setContentsMargins(6, 0, 0, 0);
     about_ = new QTextBrowser(right);
     rightColumn->addWidget(about_, 3);
+    auto* sideRow = new QHBoxLayout;
     auto* heading = new QLabel("Choose your side", right);
     heading->setObjectName("StartHeading");
-    rightColumn->addWidget(heading);
+    sideRow->addWidget(heading);
+    sideRow->addStretch(1);
+    sideRow->addWidget(new QLabel("Your name", right));
+    name_ = new QLineEdit(right);
+    sideRow->addWidget(name_);
+    rightColumn->addLayout(sideRow);
     auto* row = new QHBoxLayout;
     auto* group = new QButtonGroup(this);
     for (int i = 0; i < 3; ++i) {
@@ -314,6 +322,15 @@ QWidget* StartWindow::buildJoin() {
     host_->setMinimumWidth(280);
     joinSide_ = new QComboBox(page);
     for (const Side side : SIDES) joinSide_->addItem(player_side_name(side));
+    joinName_ = new QLineEdit(page);
+    joinName_->setMinimumWidth(280);
+    for (auto [field, other] : {std::pair{name_, joinName_}, {joinName_, name_}}) {
+        field->setPlaceholderText("What other players see");
+        field->setMaxLength(static_cast<int>(player_name::MAX_BYTES));
+        field->setMinimumWidth(200);
+        connect(field, &QLineEdit::textChanged, other, [other = other](const QString& text) { if (other->text() != text) other->setText(text); });
+    }
+    form->addRow("Your name", joinName_);
     form->addRow("Address", host_);
     form->addRow("Side", joinSide_);
     column->addLayout(form);
@@ -488,6 +505,7 @@ void StartWindow::save() const {
     settings.setValue("start/turnLength", turnLength_->currentData());
     settings.setValue("start/turnDeadline", turnDeadline_->currentData());
     settings.setValue("start/turnMissed", turnMissed_->currentData());
+    settings.setValue("player/name", QString::fromStdString(player_name::tidy(name_->text().toStdString())));
     settings.setValue("start/host", host_->text().trimmed());
     settings.setValue("start/joinSide", joinSide_->currentText());
     settings.setValue("start/page", pages_->currentIndex());

@@ -24,6 +24,7 @@
 #include "game_flight.hpp"
 #include "game_low_flight.hpp"
 #include "game_air_operations.hpp"
+#include "order_log.hpp"
 #include "protocol.hpp"
 #include "scenario_units.hpp"
 #include "contact_designator.hpp"
@@ -54,6 +55,7 @@
 #include <cctype>
 #include <limits>
 #include <filesystem>
+#include <functional>
 #include <fstream>
 #include <stdexcept>
 #include <map>
@@ -490,6 +492,7 @@ class Simulation {
 public:
     // The most recent completed tick's phase order, for regression diagnostics.
     std::vector<TickPhase> last_tick_phases;
+    std::function<void(TickPhase)> on_phase; // For tests (#16): called as each phase begins. It must not change anything.
     std::vector<ContactProcessingPhase> last_contact_phases;
     std::vector<ActiveSonarEmitter> active_sonar_emissions;
 
@@ -530,10 +533,13 @@ public:
     struct SideEvent {
         uint64_t sequence = 0;
         std::string text;
+        bool routine = false; // A repeated sensor report.
     };
     std::map<Side, std::deque<SideEvent>> client_event_history;
     std::map<Side, uint64_t> next_client_event_sequence;
     static constexpr size_t CLIENT_EVENT_HISTORY_LIMIT = 1000; // A turn may last a while (GR-065).
+    static constexpr size_t ROUTINE_EVENT_LIMIT = 200;
+    std::map<Side, size_t> routine_events;
 
 
     // Server-only readout of the current side-owned contact knowledge lineage.
@@ -704,9 +710,21 @@ public:
     }
 
     void queue_side_event(Side side, const std::string& text) {
+        if (answer && answer->side == side) answer->hear(text);
         auto& backlog = client_event_history[side];
-        backlog.push_back({++next_client_event_sequence[side], text});
-        while (backlog.size() > CLIENT_EVENT_HISTORY_LIMIT) backlog.pop_front();
+        // Sensors report so often that they would push out what matters to somebody who
+        // comes back later (GR-065).
+        const auto start = text.rfind("[T+", 0) == 0 ? text.find("] ") + 2 : 0;
+        const bool routine = [&] {
+            for (const char* kind : {"RADAR OBSERVATION [", "PASSIVE SONAR [", "ESM ["}) if (text.compare(start, std::strlen(kind), kind) == 0) return true;
+            return false;
+        }();
+        backlog.push_back({++next_client_event_sequence[side], text, routine});
+        size_t& reports = routine_events[side];
+        reports += routine;
+        const auto drop = [&](auto entry) { reports -= entry->routine; backlog.erase(entry); };
+        if (reports > ROUTINE_EVENT_LIMIT) drop(std::find_if(backlog.begin(), backlog.end(), [](const SideEvent& e) { return e.routine; }));
+        if (backlog.size() - reports > CLIENT_EVENT_HISTORY_LIMIT) drop(std::find_if(backlog.begin(), backlog.end(), [](const SideEvent& e) { return !e.routine; }));
     }
 
     uint32_t next_id = 1;
@@ -746,6 +764,9 @@ public:
         std::snprintf(full, sizeof(full), "[T+%06.1fs] %s", sim_time, msg);
         event_log.emplace_back(full);
         last_event_line = full;
+        if (answer && std::string_view(msg).rfind("HELM", 0) == 0 &&
+            std::string_view(msg).find(std::string("[") + side_str(answer->side) + "]") != std::string_view::npos) answer->hear(msg); // About the unit itself.
+        else if (answer && std::string_view(msg).find("REJECTED: ") != std::string_view::npos) answer->refused = true;
 
         // Only side-owned, non-target-disclosing system messages may be
         // forwarded verbatim. Enemy launches, impacts, seeker identities and
@@ -2094,12 +2115,12 @@ public:
 
     bool load_scenario_json(nlohmann::json root, const std::filesystem::path& project_root) {
         contact_trace_counts.clear(); next_contact_trace_sec = 15.0;
-        load_error.clear(); pending_orders.clear(); planned_actions.clear(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); drone_records.clear(); aboard.clear(); as_loaded.clear(); next_id = 1;
+        load_error.clear(); pending_orders.clear(); planned_actions.clear(); player_orders = {}; answer.reset(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); drone_records.clear(); aboard.clear(); as_loaded.clear(); next_id = 1;
         next_blue_base_number = next_red_base_number = next_neutral_base_number = 1; landed.clear();
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         event_log.clear(); last_event_line.clear();
         blue_client_event_line.clear(); red_client_event_line.clear(); neutral_client_event_line.clear();
-        damage_rolls = defence_rolls = 0; side_doctrine.clear(); side_strategy.clear(); missions.clear(); relations.clear(); briefings.clear(); scenario_title.clear(); scenario_description.clear(); attackers.clear(); client_event_history.clear(); next_client_event_sequence.clear(); issued_contact_handles.clear();
+        damage_rolls = defence_rolls = 0; side_doctrine.clear(); side_strategy.clear(); missions.clear(); relations.clear(); briefings.clear(); scenario_title.clear(); scenario_description.clear(); attackers.clear(); client_event_history.clear(); routine_events.clear(); next_client_event_sequence.clear(); issued_contact_handles.clear();
         game_radar_visibility_scale = 1.0;
         game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
         game_surface_horizon_scale_nm = 0.0;
@@ -3657,7 +3678,8 @@ public:
                 contact->contact_type == "submarine" || contact->contact_type == "subsurface", solution.aim_x_nm, solution.aim_y_nm);
         } else {
             shot.vertical.domain = OperatingDomain::Air;
-            shot.vertical.altitude_m = kind == Munition::AswCarrier ? weapon.carrier_altitude_m
+            shot.vertical.altitude_m = launch_height_m(ship);
+            shot.vertical.ordered_elevation_m = kind == Munition::AswCarrier ? weapon.carrier_altitude_m
                 : weapon.flight_altitude_m ? *weapon.flight_altitude_m
                 : game_horizon_catalog.height_m(GameHorizonCategory::High);
         }
@@ -3967,13 +3989,12 @@ public:
         const double closing = (sam.speed_kts + target->speed_kts) * dt_sec / 3600.0;
         if (distance(sam, *target) > std::max(0.1, closing)) {
             sam.heading_deg = heading_to(sam, target->x_nm, target->y_nm);
-            if (target->vertical.altitude_m) {
+            if (target->vertical.altitude_m)
                 sam.vertical.ordered_elevation_m = sam.munition.max_target_altitude_m > 0.0
                     ? std::min(*target->vertical.altitude_m, sam.munition.max_target_altitude_m)
                     : *target->vertical.altitude_m;
-                game_vertical_motion::advance_missile(sam.vertical, units::knots_to_mps(sam.speed_kts), dt_sec,
-                    sam.speed_kts > 0.0 ? distance(sam, *target) / sam.speed_kts * 3600.0 : -1.0);
-            }
+            game_vertical_motion::advance_missile(sam.vertical, units::knots_to_mps(sam.speed_kts), dt_sec,
+                sam.speed_kts > 0.0 ? distance(sam, *target) / sam.speed_kts * 3600.0 : -1.0);
             advance_munition(sam, dt_sec);
             return;
         }
@@ -4154,12 +4175,19 @@ public:
 
     // Returns a torpedo to add after the weapon loop: adding one during it
     // would invalidate the loop.
+    // GR-018: a weapon starts at the height of whatever launches it.
+    double launch_height_m(const Entity& launcher) const {
+        const double deck = game_horizon_catalog.height_m(GameHorizonCategory::VeryLow);
+        return launcher.vertical.domain == OperatingDomain::Air ? launcher.vertical.altitude_m.value_or(deck) : deck;
+    }
+
     std::optional<Entity> update_asw_flight(Entity& shot, double dt_sec) {
         namespace rules = game_weapon_employment;
         auto& launch = shot.missile_launch;
         const double to_aim = std::hypot(launch.aim_x_nm - shot.x_nm, launch.aim_y_nm - shot.y_nm);
         if (to_aim > shot.speed_kts * dt_sec / 3600.0) {
             shot.heading_deg = heading_to(shot, launch.aim_x_nm, launch.aim_y_nm);
+            game_vertical_motion::advance_missile(shot.vertical, units::knots_to_mps(shot.speed_kts), dt_sec, -1.0);
             advance_munition(shot, dt_sec);
             return std::nullopt;
         }
@@ -4391,9 +4419,9 @@ public:
         // Launched missiles obey the radar/ESM horizon. Without authored data
         // use the existing Very Low game profile, matching the VLow assumption
         // in point defence; weapon records may set flight_altitude_m.
-        const double launch_height = game_horizon_catalog.height_m(GameHorizonCategory::VeryLow);
-        missile.vertical.ordered_elevation_m = weapon.flight_altitude_m.value_or(launch_height);
-        missile.vertical.altitude_m = std::min(launch_height, *missile.vertical.ordered_elevation_m);
+        missile.vertical.ordered_elevation_m = weapon.flight_altitude_m.value_or(game_horizon_catalog.height_m(GameHorizonCategory::VeryLow));
+        missile.vertical.altitude_m = ship.vertical.domain == OperatingDomain::Air ? launch_height_m(ship)
+            : std::min(launch_height_m(ship), *missile.vertical.ordered_elevation_m);
         missile.contact_type = "unknown_missile";
         missile.radar_active = false;
         missile.missile_seeker = seeker;
@@ -5145,9 +5173,9 @@ public:
     void use_seed(uint64_t seed) { chosen_seed = seed; }
     uint64_t seed() const { return game_seed; }
 
-    bool queue_command(Side side, const CommandPacket& cmd) {
+    bool queue_command(Side side, const CommandPacket& cmd, uint64_t order_id = 0) {
         if (pending_orders.size() >= MAX_PENDING_ORDERS) return false;
-        pending_orders.push_back({side, cmd});
+        pending_orders.push_back({side, cmd, order_id});
         return true;
     }
 
@@ -5158,22 +5186,89 @@ public:
         std::deque<PendingOrder> orders;
         orders.swap(pending_orders);
         for (auto& order : orders) {
+            listen(order);
             Entity* ship = apply_order_state(order.side, order.command);
-            if (ship && (order.command.fire_missile || order.command.fire_gun || order.command.deploy_chaff)) {
+            const bool waits = ship && (order.command.fire_missile || order.command.fire_gun || order.command.deploy_chaff);
+            if (waits) answer.reset();
+            else conclude(order);
+            if (waits) {
                 order.command.controlled_id = ship->id;
                 planned_actions.push_back(order);
             }
         }
     }
+    // GR-066: what players order goes through these three and is written down.
     bool give_order(Side side, const CommandPacket& cmd) {
-        if (pending_order_count() >= MAX_PENDING_ORDERS || !queue_command(side, cmd)) return false;
+        const Entity* unit = own_unit(side, cmd.torpedo_id ? cmd.torpedo_id : cmd.controlled_id);
+        const bool for_all = cmd.doctrine_scope == DoctrineScope::Side || cmd.doctrine_scope == DoctrineScope::Mission;
+        order_log::Before before;
+        std::string weapon;
+        if (unit) {
+            before = {unit->ordered_heading_deg.value_or(unit->heading_deg), unit->ordered_speed_kts.value_or(unit->astern ? -unit->speed_kts : unit->speed_kts), unit->contact_type == "air"};
+            uint8_t next = 3; // As WeaponState.weapon_id.
+            for (const auto& item : unit->weapon_inventory) {
+                const uint8_t slot = item.catalogue_id == unit->weapon_catalogue_id ? 0 : item.catalogue_id == unit->alt_weapon_catalogue_id ? 1
+                    : item.catalogue_id == unit->gun_catalogue_id ? 2 : next++;
+                if (slot == cmd.weapon_slot) { weapon = item.name; break; }
+            }
+        }
+        const uint64_t id = player_orders.add(side, sim_time, for_all ? "" : unit ? unit->name : "?",
+            order_log::describe(cmd, before, contact_name(side, cmd.target_contact_handle), weapon));
+        const bool room = pending_order_count() < MAX_PENDING_ORDERS;
+        if (!room || (!unit && !for_all && cmd.controlled_id) || !queue_command(side, cmd, id)) {
+            player_orders.finish(side, id, order_log::Status::Refused, room ? "There is no such unit any more" : "Too many orders at once");
+            return room;
+        }
         take_orders();
         return true;
     }
+    bool give_route(Side side, const RoutePacket& route) {
+        const Entity* unit = own_unit(side, route.controlled_id);
+        const std::string what = route.count == 0 ? "End the route" : (route.append ? "Add " : "Route of ") + std::to_string(route.count) + (route.count == 1 ? " point" : " points");
+        return written(side, unit ? unit->name : "?", what, [&] { return order_route(side, route); });
+    }
+    bool give_strategy(Side side, const StrategyPacket& order) {
+        const Entity* unit = order.order == MissionOrder::Assign ? own_unit(side, order.unit) : nullptr;
+        const Mission* mission = order.mission && order.mission != NEW_MISSION ? find_mission(side, order.mission) : nullptr;
+        const std::string named = mission ? std::string("mission ") + mission->name : order.mission == NEW_MISSION ? "a new mission" : "the side";
+        const std::string what = order.order == MissionOrder::Assign ? (order.mission ? "Join " + named : std::string("Leave the mission"))
+            : order.order == MissionOrder::Delete ? "End " + named : "Orders for " + named;
+        return written(side, unit ? unit->name : "", what, [&] { return order_strategy(side, order); });
+    }
+    order_log::Log player_orders;
 
 private:
     static constexpr double EVADING_SEC = 8.0; // The computer thinks every five seconds.
-    struct PendingOrder { Side side; CommandPacket command; };
+    struct PendingOrder { Side side; CommandPacket command; uint64_t id = 0; }; // Zero: not a player's.
+    std::optional<order_log::Answer> answer; // While a player's order is carried out.
+
+    const Entity* own_unit(Side side, uint32_t id) {
+        for (const auto& e : entities) if (e.id == id && e.alive && e.side == side) return &e;
+        const Stowed* plane = find_aboard(id); // On deck or in the hangar.
+        return plane && plane->unit.side == side ? &plane->unit : nullptr;
+    }
+    // As the side itself calls it.
+    std::string contact_name(Side side, uint64_t handle) {
+        const SideContact* contact = handle ? contact_for_handle(side, handle) : nullptr;
+        if (!contact) return {};
+        const Entity* target = contact->platform_identified ? find_by_id(contact->target_id) : nullptr;
+        return target ? target->name : contact_designators.format(contact->contact_type, contact->track_number);
+    }
+    void listen(const PendingOrder& order) { if (order.id) answer = order_log::Answer{order.side}; }
+    void conclude(const PendingOrder& order) {
+        if (!order.id || !answer) return;
+        player_orders.finish(order.side, order.id, answer->refused ? order_log::Status::Refused : order_log::Status::Done, answer->text);
+        answer.reset();
+    }
+    template <class Give> bool written(Side side, std::string unit, const std::string& what, Give&& give) {
+        const uint64_t id = player_orders.add(side, sim_time, std::move(unit), what);
+        answer = order_log::Answer{side};
+        const bool accepted = give();
+        player_orders.finish(side, id, accepted ? order_log::Status::Done : order_log::Status::Refused,
+            !answer->text.empty() ? answer->text : accepted ? "" : "It cannot be carried out");
+        answer.reset();
+        return accepted;
+    }
     std::deque<PendingOrder> pending_orders;
     std::vector<PendingOrder> planned_actions;
     std::optional<uint64_t> chosen_seed;
@@ -5716,19 +5811,24 @@ private:
         return steered;
     }
 
+    void enter(TickPhase phase) {
+        last_tick_phases.push_back(phase);
+        if (on_phase) on_phase(phase);
+    }
+
 public:
     void tick(double dt_sec) {
         if (!std::isfinite(dt_sec) || dt_sec <= 0.0) return;
         last_tick_phases.clear();
-        last_tick_phases.push_back(TickPhase::Clock);
+        enter(TickPhase::Clock);
         sim_time += dt_sec;
 
         // Orders in the order they came. What has to fire does so further down.
-        last_tick_phases.push_back(TickPhase::Orders);
+        enter(TickPhase::Orders);
         take_orders();
         const std::vector<PendingOrder> planned = std::exchange(planned_actions, {});
 
-        last_tick_phases.push_back(TickPhase::PlatformMovement);
+        enter(TickPhase::PlatformMovement);
         for (auto& e : entities) if (e.host.catapults || e.host.arresting_gear) mind_flight_deck(e);
         run_air_operations();
         // Intermittent EMCON transmissions occur during the final seconds
@@ -5856,16 +5956,19 @@ public:
         recover_aircraft();
         check_collisions();
 
-        last_tick_phases.push_back(TickPhase::PlannedActions);
-        for (const auto& order : planned)
+        enter(TickPhase::PlannedActions);
+        for (const auto& order : planned) {
+            listen(order);
             apply_planned_actions(order.side, order.command);
+            conclude(order);
+        }
 
         // GR-014: complete sensor observations, platform knowledge, and side
         // knowledge before any reaction or combat processing.
-        last_tick_phases.push_back(TickPhase::DetectionAndContacts);
+        enter(TickPhase::DetectionAndContacts);
         evaluate_sensors();
 
-        last_tick_phases.push_back(TickPhase::ReactionActions);
+        enter(TickPhase::ReactionActions);
         const auto initial_count = entities.size();
         for (size_t i = 0; i < initial_count; ++i) {
             auto& e = entities[i];
@@ -5876,7 +5979,7 @@ public:
             }
         }
 
-        last_tick_phases.push_back(TickPhase::WeaponResolution);
+        enter(TickPhase::WeaponResolution);
         for (size_t i = 0; i < initial_count; ++i) defend_close_in(entities[i]);
         std::vector<Entity> released;
         for (auto& e : entities) {
@@ -6178,6 +6281,7 @@ private:
                     t.ordered_heading_deg = static_cast<float>(e.ordered_heading_deg.value_or(e.heading_deg));
                     t.ordered_speed_kts = static_cast<float>(e.ordered_speed_kts.value_or(e.astern ? -e.speed_kts : e.speed_kts));
                     t.speed_limit_kts = static_cast<float>(speed_limit_kts(e));
+                    t.max_speed_kts = static_cast<float>(e.base_max_speed_kts);
                     t.sea_limited = e.handles_as_ship() && t.speed_limit_kts < static_cast<float>(e.max_speed_kts) &&
                         sea_limit_kts(e) <= t.speed_limit_kts ? 1 : 0;
                     if (const auto water = e.vertical.domain == OperatingDomain::Air ? std::nullopt : water_at(e.x_nm, e.y_nm)) {

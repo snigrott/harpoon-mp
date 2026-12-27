@@ -38,9 +38,9 @@ public:
     bool good() const { return out_.is_open() && out_.good(); }
 
     // Call these with what a player sent, before the simulation gets it.
-    void order(Side side, const CommandPacket& packet) { packet_line("order", side, packet); }
-    void order(Side side, const RoutePacket& packet) { packet_line("route", side, packet); }
-    void order(Side side, const StrategyPacket& packet) { packet_line("strategy", side, packet); }
+    void order(Side side, const CommandPacket& packet, const std::string& by = {}) { packet_line("order", side, packet, by); }
+    void order(Side side, const RoutePacket& packet, const std::string& by = {}) { packet_line("route", side, packet, by); }
+    void order(Side side, const StrategyPacket& packet, const std::string& by = {}) { packet_line("strategy", side, packet, by); }
     void notice(Side side, const std::string& text) { write({"notice", static_cast<int>(side), text}); }
     // Whatever the server needs to go on and the simulation does not know: the last one counts.
     void turn(const nlohmann::json& state) { write({"turn", state}); }
@@ -111,11 +111,12 @@ public:
                     if (number_of_side < 0 || number_of_side > 2) throw std::runtime_error("unknown side");
                     const Side side = static_cast<Side>(number_of_side);
                     if (kind != "notice" && kind != "read") orders_ = entry.at(2);
+                    if (kind == "order" || kind == "route" || kind == "strategy") sim.player_orders.speaker = entry.size() > 4 ? entry.at(4).get<std::string>() : std::string{};
                     if (kind == "read") last_read[static_cast<size_t>(number_of_side)] = entry.at(2);
                     else if (kind == "notice") sim.queue_side_event(side, entry.at(2));
                     else if (kind == "order") sim.give_order(side, packet<CommandPacket>(entry.at(3)));
-                    else if (kind == "route") sim.order_route(side, packet<RoutePacket>(entry.at(3)));
-                    else if (kind == "strategy") sim.order_strategy(side, packet<StrategyPacket>(entry.at(3)));
+                    else if (kind == "route") sim.give_route(side, packet<RoutePacket>(entry.at(3)));
+                    else if (kind == "strategy") sim.give_strategy(side, packet<StrategyPacket>(entry.at(3)));
                     else throw std::runtime_error("unknown entry");
                 }
             } catch (const std::exception& error) {
@@ -152,13 +153,15 @@ public:
 private:
     void write(const nlohmann::json& entry) { if (out_.is_open()) out_ << entry.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace) << '\n' << std::flush; }
 
-    template <class Packet> void packet_line(const char* kind, Side side, const Packet& sent) {
+    template <class Packet> void packet_line(const char* kind, Side side, const Packet& sent, const std::string& by) {
         static_assert(std::is_trivially_copyable_v<Packet>);
         static constexpr char DIGITS[] = "0123456789abcdef";
         const auto* bytes = reinterpret_cast<const unsigned char*>(&sent);
         std::string text;
         for (size_t i = 0; i < sizeof(Packet); ++i) { text += DIGITS[bytes[i] >> 4]; text += DIGITS[bytes[i] & 15]; }
-        write({kind, static_cast<int>(side), ++orders_, text});
+        nlohmann::json line{kind, static_cast<int>(side), ++orders_, text};
+        if (!by.empty()) line.push_back(by); // GR-067.
+        write(line);
     }
     template <class Packet> static Packet packet(const std::string& text) {
         if (text.size() != 2 * sizeof(Packet)) throw std::runtime_error("an order of the wrong size");
