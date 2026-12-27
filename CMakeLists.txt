@@ -11,8 +11,8 @@ FetchContent_Declare(nlohmann_json URL https://github.com/nlohmann/json/releases
     URL_HASH SHA256=d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d)
 FetchContent_MakeAvailable(nlohmann_json)
 
-# ENet v1.3.18, pinned by commit because tags can be moved.
-FetchContent_Declare(enet GIT_REPOSITORY https://github.com/lsalzman/enet.git GIT_TAG 2662c0de09e36f2a2030ccc2c528a3e4c9e8138a)
+# ENet after v1.3.18 (that one stops receiving after losses), pinned by commit because tags can be moved.
+FetchContent_Declare(enet GIT_REPOSITORY https://github.com/lsalzman/enet.git GIT_TAG 5a9c537fd464b3c6d3c55e1d3bd47588faf71b42)
 FetchContent_MakeAvailable(enet)
 target_include_directories(enet PUBLIC ${enet_SOURCE_DIR}/include)
 harpoon_configure_enet()
@@ -198,6 +198,11 @@ if(BUILD_TESTING)
     target_compile_definitions(test_game_journal PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME game_journal COMMAND test_game_journal)
 
+    add_executable(test_connection tests/test_connection.cpp)
+    target_include_directories(test_connection PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
+    target_link_libraries(test_connection PRIVATE enet)
+    add_test(NAME connection COMMAND test_connection)
+
     add_executable(test_torpedo_attacks tests/test_torpedo_attacks.cpp)
     target_link_libraries(test_torpedo_attacks PRIVATE sim_core)
     target_compile_definitions(test_torpedo_attacks PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -269,6 +274,6 @@ if(BUILD_TESTING)
     target_link_libraries(test_staff_picture PRIVATE sim_core)
     add_test(NAME staff_picture COMMAND test_staff_picture)
 
-    harpoon_windows_executable(test_staff_picture test_network_state test_units test_core test_display_history
+    harpoon_windows_executable(test_connection test_staff_picture test_network_state test_units test_core test_display_history
         test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_air_operations test_start_game test_local_server test_database_catalog test_database_editor)
 endif()

@@ -7,10 +7,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/WindowsSupport.cmake)
 include(FetchContent)
-# ENet v1.3.18, pinned by commit because tags can be moved.
+# ENet after v1.3.18 (that one stops receiving after losses), pinned by commit because tags can be moved.
 FetchContent_Declare(enet
     GIT_REPOSITORY https://github.com/lsalzman/enet.git
-    GIT_TAG 2662c0de09e36f2a2030ccc2c528a3e4c9e8138a)
+    GIT_TAG 5a9c537fd464b3c6d3c55e1d3bd47588faf71b42)
 FetchContent_MakeAvailable(enet)
 target_include_directories(enet PUBLIC ${enet_SOURCE_DIR}/include)
 harpoon_configure_enet()

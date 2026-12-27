@@ -4,6 +4,7 @@
 #include "AirOperationsWindow.hpp"
 #include "OrderListWindow.hpp"
 #include "player_name.hpp"
+#include "picture_socket.hpp"
 #include "game_weapon_path.hpp"
 #include "game_unmanned.hpp"
 #include "game_low_flight.hpp"
@@ -938,7 +939,7 @@ void MainWindow::connectToServer() {
         return;
     }
     enetInitialized_ = true;
-    if (!client_) client_ = enet_host_create(nullptr, 1, 2, 0, 0);
+    if (!client_ && (client_ = enet_host_create(nullptr, 1, 2, 0, 0))) picture_socket::widen(client_);
     if (!client_) {
         connectionLabel_->setText("Could not create ENet client");
         return;
