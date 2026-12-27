@@ -1,0 +1,330 @@
+{
+  "ship_id": 999000119,
+  "name": "Kiev [1986]",
+  "national_designation": "Project 1143 Krechet",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Kiev-class_aircraft_carrier"
+  },
+  "notes": "ESTIMATED (GR-032): equipment from public facts. Damage points are the Damage Point Summary entry in harpoon_v. Wikipedia (class and ship articles): weapons and numbers, 32 kt, 30 aircraft, angled deck without catapults or arresting gear, so only helicopters and Forgers can use it (GR-057). Not modelled: the second salvo of eight P-500, which needs reloading, and the nuclear SUW-N-1 rockets. The bow sonar has no figures in public and is left out; the Bull Nose stands for the Platina set. ESTIMATED: directors and electronic-warfare fit, division of the torpedoes, AK-630, RBU-6000 and decoy loads, seven helicopter spots, firing arcs and noise.",
+  "class_name": "Kiev",
+  "hull_number": null,
+  "ship_type": "Aircraft Carrying Cruiser",
+  "operator_country": "Soviet Union",
+  "characteristics": {
+    "displacement_standard_t": 36000,
+    "displacement_full_t": 42000,
+    "length_m": 273,
+    "beam_m": 31,
+    "draft_m": 10,
+    "crew": 1612,
+    "year_commissioned": 1975,
+    "year_decommissioned": 1993,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "aircraft_facilities": [
+      {
+        "facility_id": null,
+        "name": "Hangar and Flight Deck",
+        "capacity": 30
+      }
+    ],
+    "flight_deck": {
+      "type": "angled",
+      "helicopter_spots": 7
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000123,
+      "label": "Top Sail [MR-600 Voskhod]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1550,
+      "label": "Top Steer [Fregat]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1581,
+      "label": "Palm Frond [MR-212/201 Nayada]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 3301,
+      "label": "Front Door C [Argon]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000124,
+      "label": "Head Lights [4R60 Grom]",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 5009,
+      "label": "Pop Group [MPZ-301]",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 999000007,
+      "label": "Owl Screech [MR-114 Yakhond]",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 3410,
+      "label": "Bass Tilt [Radar]",
+      "quantity": 4
+    },
+    {
+      "sensor_id": 1111,
+      "label": "Rum Tub [MP-404]",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1362,
+      "label": "Bull Nose [MGK-335 Platina]",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 140,
+      "firing_arc": "PB&SB",
+      "firing_arc_status": "estimated",
+      "label": "SS-N-12 Sandbox Mod 1 [P-500 Bazalt]",
+      "quantity": 8,
+      "mounts": 4
+    },
+    {
+      "weapon_id": 999000121,
+      "firing_arc": "F/A",
+      "firing_arc_status": "estimated",
+      "label": "SA-N-3B Goblet [V611M Shtorm-M]",
+      "quantity": 72,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 3698,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "SA-N-4b Gecko [9M33M3 Osa-2M]",
+      "quantity": 40,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 1350,
+      "firing_arc": "F/A",
+      "firing_arc_status": "estimated",
+      "label": "76mm/60 Twin Frag Burst [2 rnds]",
+      "quantity": 1786,
+      "mounts": 2,
+      "notes": "In rounds."
+    },
+    {
+      "weapon_id": 999000026,
+      "firing_arc": "PB/SB/PQ/SQ",
+      "firing_arc_status": "estimated",
+      "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
+      "quantity": 40,
+      "mounts": 8,
+      "notes": "Eight mounts, five bursts each."
+    },
+    {
+      "weapon_id": 2310,
+      "firing_arc": "F",
+      "firing_arc_status": "estimated",
+      "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
+      "quantity": 12,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 611,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
+      "quantity": 16,
+      "mounts": 2,
+      "notes": "With the 53-65K, 24 torpedoes for two quintuple tubes."
+    },
+    {
+      "weapon_id": 999000094,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "53-65K",
+      "quantity": 8,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000029,
+      "label": "PK-2 Chaff [TSP-47]",
+      "quantity": 60,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000030,
+      "label": "PK-2 Flare [TST-47]",
+      "quantity": 20
+    }
+  ],
+  "mounts": [
+    {
+      "label": "SS-N-12 Sandbox Mod 1 [P-500 Bazalt] (4)",
+      "weapons": [
+        {
+          "weapon_id": 140,
+          "label": "SS-N-12 Sandbox Mod 1 [P-500 Bazalt]",
+          "quantity": 8
+        }
+      ]
+    },
+    {
+      "label": "SA-N-3B Goblet [V611M Shtorm-M] (2)",
+      "weapons": [
+        {
+          "weapon_id": 999000121,
+          "label": "SA-N-3B Goblet [V611M Shtorm-M]",
+          "quantity": 72
+        }
+      ]
+    },
+    {
+      "label": "SA-N-4b Gecko [9M33M3 Osa-2M] (2)",
+      "weapons": [
+        {
+          "weapon_id": 3698,
+          "label": "SA-N-4b Gecko [9M33M3 Osa-2M]",
+          "quantity": 40
+        }
+      ]
+    },
+    {
+      "label": "76mm/60 Twin Frag Burst [2 rnds] (2)",
+      "weapons": [
+        {
+          "weapon_id": 1350,
+          "label": "76mm/60 Twin Frag Burst [2 rnds]",
+          "quantity": 1786
+        }
+      ]
+    },
+    {
+      "label": "AK-630M 30mm/65 Gatling Burst [400 rnds] (8)",
+      "weapons": [
+        {
+          "weapon_id": 999000026,
+          "label": "AK-630M 30mm/65 Gatling Burst [400 rnds]",
+          "quantity": 40
+        }
+      ]
+    },
+    {
+      "label": "RGB-60 ASW Rocket Salvo [12 rnds] (2)",
+      "weapons": [
+        {
+          "weapon_id": 2310,
+          "label": "RGB-60 ASW Rocket Salvo [12 rnds]",
+          "quantity": 12
+        }
+      ]
+    },
+    {
+      "label": "SET-65M Enot-2 [NATO ET-80A[76]] (2)",
+      "weapons": [
+        {
+          "weapon_id": 611,
+          "label": "SET-65M Enot-2 [NATO ET-80A[76]]",
+          "quantity": 16
+        }
+      ]
+    },
+    {
+      "label": "53-65K (2)",
+      "weapons": [
+        {
+          "weapon_id": 999000094,
+          "label": "53-65K",
+          "quantity": 8
+        }
+      ]
+    },
+    {
+      "label": "PK-2 Chaff [TSP-47] (2)",
+      "weapons": [
+        {
+          "weapon_id": 999000029,
+          "label": "PK-2 Chaff [TSP-47]",
+          "quantity": 60
+        }
+      ]
+    },
+    {
+      "label": "PK-2 Flare [TST-47] (1)",
+      "weapons": [
+        {
+          "weapon_id": 999000030,
+          "label": "PK-2 Flare [TST-47]",
+          "quantity": 20
+        }
+      ]
+    }
+  ],
+  "game_attributes": {
+    "game_horizon_category": "aircraft_carrier",
+    "max_speed_kts": 32,
+    "damage_points": 837,
+    "acoustic_model": {
+      "passive_noise_class": "noisy",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "No measured value is asserted."
+    }
+  },
+  "aircraft": [
+    {
+      "aircraft_id": 999000126,
+      "quantity": 12,
+      "role": "attack"
+    },
+    {
+      "aircraft_id": 999000021,
+      "quantity": 16,
+      "role": "shipborne ASW"
+    }
+  ],
+  "contact_type": "surface",
+  "harpoon_v": {
+    "source": "Admiralty Trilogy 2012 Standard Damage Point Summary, 17 February 2015, Admiralty Trilogy Group (Harpoon section; predates Harpoon V)",
+    "source_url": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf",
+    "listed_as": "Pr. 1143 Kiev",
+    "size_class": "A",
+    "displacement_t": 36000,
+    "displacement_basis": "standard",
+    "damage_modifiers_pct": {
+      "national": -10
+    },
+    "damage_steps": [
+      {
+        "damage_points": 0
+      },
+      {
+        "damage_points": 209
+      },
+      {
+        "damage_points": 419
+      },
+      {
+        "damage_points": 628
+      },
+      {
+        "damage_points": 753
+      },
+      {
+        "damage_points": 837
+      }
+    ]
+  }
+}

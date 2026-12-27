@@ -53,10 +53,66 @@
     // Whether this ship or base can take the aircraft now.
     bool can_land(const Entity& e, const Entity& host) const {
         if (host.side != e.side || host.id == e.id || host.air_operations_out() || !host.host.takes(e.flight.spec)) return false;
+        if (game_air_operations::needs_wind(host.host.way_down(e.flight.spec)) && best_deck_wind(host) < game_air_operations::DECK_WIND_KTS) return false;
         int coming = aboard_count(host.id);
         for (const auto& other : entities) if (other.alive && other.id != e.id && other.flight.returning_to == host.id) ++coming;
         return coming < host.host.capacity;
     }
+    // ---- GR-057: wind over the deck ----
+
+    double deck_wind_at(double course_deg, double speed_kts) const {
+        return game_air_operations::deck_wind_kts(course_deg, speed_kts, wind_from_deg.value_or(0.0), wind_from_deg ? wind_kts : 0.0);
+    }
+    double deck_wind(const Entity& ship) const { return deck_wind_at(ship.heading_deg, ship.astern ? -ship.speed_kts : ship.speed_kts); }
+    // Heading into it as fast as she goes; one that cannot steer has only the course she is on.
+    double best_deck_wind(const Entity& ship) const {
+        return deck_wind_at(can_turn_for_flying(ship) ? into_wind(ship) : ship.heading_deg, speed_limit_kts(ship, false));
+    }
+    double into_wind(const Entity& ship) const { return wind_from_deg && wind_kts > 0.0 ? *wind_from_deg : ship.ordered_heading_deg.value_or(ship.heading_deg); }
+    static bool can_turn_for_flying(const Entity& ship) { return !ship.damage.rudder_jammed && !ship.damage.rudder_disabled && !ship.damage.bridge_out; }
+
+    // Somebody is about to leave by catapult or to land in the wires. The ship then leaves her
+    // course for as long as it takes; the course and speed that were ordered are kept.
+    void mind_flight_deck(Entity& ship) {
+        namespace air = game_air_operations;
+        auto& host = ship.host;
+        if (!host.catapults && !host.arresting_gear) return;
+        const bool was = ship.flying_course_deg >= 0.0;
+        const auto stop = [&] {
+            ship.flying_course_deg = -1.0;
+            if (was) tell_damage(ship, "FLIGHT", "flying done, back to the ordered course and speed");
+        };
+        if (sim_time < ship.next_deck_sec) return;
+        ship.next_deck_sec = sim_time + 2.0;
+        if (ship.air_operations_out() || !ship.handles_as_ship()) { stop(); return; }
+        bool wanted = std::any_of(aboard.begin(), aboard.end(), [&](const Stowed& s) {
+            return s.host_id == ship.id && s.work.status == air::Status::Launching && !s.held && host.way_up(s.unit.flight.spec) == air::Way::Catapult; });
+        wanted = wanted || std::any_of(entities.begin(), entities.end(), [&](const Entity& e) {
+            return e.alive && e.flight.returning_to == ship.id && host.way_down(e.flight.spec) == air::Way::Wire &&
+                distance(e, ship) <= std::max(air::TURN_FOR_LANDING_NM, e.speed_kts * air::TURN_FOR_LANDING_SEC / 3600.0); });
+        if (!wanted) { stop(); return; }
+        const double limit = speed_limit_kts(ship), own = std::min(limit, std::max(ship.ordered_speed_kts.value_or(ship.speed_kts), 0.0));
+        double course = ship.ordered_heading_deg.value_or(ship.heading_deg), speed = own;
+        // Her own course may do.
+        if (deck_wind_at(course, speed) < air::DECK_WIND_KTS + 1.0) {
+            if (deck_wind_at(course, limit) >= air::DECK_WIND_KTS + 1.0) speed = air::DECK_WIND_KTS + 1.0 - deck_wind_at(course, 0.0);
+            else {
+                course = into_wind(ship);
+                speed = std::min(limit, std::max(own, air::DECK_WIND_KTS + 1.0 - deck_wind_at(course, 0.0)));
+            }
+        }
+        // Not onto the shore, and nobody shot at or damaged turns for it.
+        if (!can_turn_for_flying(ship) || ship.steers_evasively() || ship.ramming_id || ship.helm == HelmMode::CrashStop ||
+            room_nm(ship, course, air::SEA_ROOM_NM) < air::SEA_ROOM_NM) { stop(); return; }
+        if (!was) { // What she goes back to.
+            if (!ship.ordered_heading_deg) ship.ordered_heading_deg = ship.heading_deg;
+            if (!ship.ordered_speed_kts) ship.ordered_speed_kts = ship.astern ? -ship.speed_kts : ship.speed_kts;
+        }
+        ship.flying_course_deg = course;
+        ship.flying_speed_kts = speed;
+        if (!was) tell_damage(ship, "FLIGHT", "steers for flying: course " + std::to_string(std::lround(course) % 360) + ", " + std::to_string(std::lround(speed)) + " kt");
+    }
+
     // Home while the fuel lasts for it, else the nearest.
     const Entity* choose_base(const Entity& e) const {
         const Entity* best = nullptr;
@@ -237,8 +293,12 @@
         }
         e.ordered_speed_kts = range <= braking * 1.3 + 1.0 ? landing_kts : band.cruise;
         if (range > std::max(0.3, turn_radius_nm(e)) || altitude > low + 100.0 || e.speed_kts > landing_kts * 1.3) return;
-        if (sim_time < host->host.next_free_sec) return; // It goes round until the deck is clear.
-        find_by_id(host->id)->host.next_free_sec = sim_time + host->host.interval_sec(f.spec);
+        auto& deck = find_by_id(host->id)->host;
+        const auto way = deck.way_down(f.spec);
+        deck.landing_until_sec = sim_time + 2.0;
+        // It goes round until the deck is clear and the wind is right.
+        if (!deck.may_land(way, sim_time) || (game_air_operations::needs_wind(way) && deck_wind(*host) < game_air_operations::DECK_WIND_KTS)) return;
+        deck.lands(way, sim_time);
         const double risk = game_air_operations::crash_chance(sea_state, safe_sea_state(*host, f.spec, true));
         if (risk > 0.0 && damage_die(e, 100) <= std::lround(risk * 100.0)) {
             e.alive = false; e.dp = 0;
@@ -250,7 +310,7 @@
 
     // ---- GR-050: aircraft aboard ----
 
-    struct Stowed { Entity unit; uint32_t host_id = 0; game_air_operations::Work work; };
+    struct Stowed { Entity unit; uint32_t host_id = 0; game_air_operations::Work work; bool held = false; }; // Held: something keeps it from leaving.
     std::vector<Stowed> aboard;               // Not in entities: nothing can see or hit them there.
     std::map<uint32_t, Entity> as_loaded;     // For new stores.
     std::vector<std::pair<uint32_t, uint32_t>> landed; // During this tick: aircraft, host.
@@ -368,7 +428,10 @@
     // Why it cannot leave at the moment, or nothing.
     std::string launch_refusal(const Stowed& s, const Entity& host) const {
         if (host.air_operations_out()) return "flying has stopped there";
-        if (!host.host.takes(s.unit.flight.spec)) return "it cannot leave from there";
+        const auto way = host.host.way_up(s.unit.flight.spec);
+        if (way == game_air_operations::Way::None) return "it cannot leave from there";
+        if (game_air_operations::needs_wind(way) && best_deck_wind(host) < game_air_operations::DECK_WIND_KTS)
+            return "the ship cannot make 30 kt of wind over the deck, at most " + std::to_string(std::max(0L, static_cast<long>(best_deck_wind(host)))) + " kt";
         const double risk = game_air_operations::crash_chance(sea_state, safe_sea_state(host, s.unit.flight.spec, false));
         if (risk > 0.0 && !s.work.accept_risk) return "the sea is too high, " + std::to_string(std::lround(risk * 100.0)) + "% risk of a crash; order the launch at risk to go";
         if (s.unit.unmanned.fitted && !s.unit.unmanned.shore) {
@@ -430,11 +493,13 @@
             if (s.work.status != game_air_operations::Status::Launching) continue;
             if (const auto why = launch_refusal(s, *host); !why.empty()) {
                 if (!s.work.refused) tell_damage(s.unit, "FLIGHT", "cannot launch: " + why);
-                s.work.refused = true;
+                s.work.refused = s.held = true;
                 continue;
             }
-            if (sim_time < host->host.next_free_sec) continue;
-            host->host.next_free_sec = sim_time + host->host.interval_sec(s.unit.flight.spec);
+            s.held = false;
+            const auto way = host->host.way_up(s.unit.flight.spec);
+            if (!host->host.may_leave(way, sim_time) || (game_air_operations::needs_wind(way) && deck_wind(*host) < game_air_operations::DECK_WIND_KTS)) continue;
+            host->host.leaves(way, sim_time);
             const double risk = game_air_operations::crash_chance(sea_state, safe_sea_state(*host, s.unit.flight.spec, false));
             gone.push_back(s.unit.id);
             if (risk > 0.0 && damage_die(s.unit, 100) <= std::lround(risk * 100.0)) {
@@ -599,6 +664,10 @@
             t.air_aboard = static_cast<uint8_t>(std::min(255, aboard_count(e.id)));
             t.helicopter_spots = static_cast<uint8_t>(std::min(255, e.host.spots));
             t.runway_m = static_cast<float>(e.host.runway_m);
+            t.catapults = static_cast<uint8_t>(std::min(255, e.host.catapults));
+            t.arresting_gear = e.host.arresting_gear ? 1 : 0;
+            t.steers_for_flying = e.flying_course_deg >= 0.0 ? 1 : 0;
+            t.deck_wind_kts = static_cast<float>(e.land_base ? 0.0 : deck_wind(e));
         }
         const auto& f = e.flight;
         if (!f.fitted()) return;
@@ -644,6 +713,8 @@
             a.rotary = s.unit.flight.spec.rotary() ? 1 : 0;
             a.minutes = static_cast<float>(s.work.minutes_left(sim_time, s.unit.load, s.unit.flight.spec));
             if (host) {
+                a.waits_for_wind = s.work.status == game_air_operations::Status::Launching && game_air_operations::needs_wind(host->host.way_up(s.unit.flight.spec)) &&
+                    deck_wind(*host) < game_air_operations::DECK_WIND_KTS ? 1 : 0;
                 a.host_ready = host->air_operations_out() ? 0 : 1;
                 a.risk_pct = static_cast<uint8_t>(std::lround(100.0 * game_air_operations::crash_chance(sea_state, safe_sea_state(*host, s.unit.flight.spec, false))));
             }

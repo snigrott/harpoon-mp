@@ -459,6 +459,10 @@
               "exclusiveMinimum": 0,
               "description": "Runway needed. Omit for aircraft that take off vertically."
             },
+            "carrier_gear": {
+              "type": "boolean",
+              "description": "GR-057: a tail hook and catapult fittings, for flying from carriers."
+            },
             "data_quality": {
               "enum": [
                 "estimated",

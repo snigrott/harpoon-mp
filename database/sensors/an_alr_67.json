@@ -1,0 +1,26 @@
+{
+  "sensor_id": 999000129,
+  "name": "AN/ALR-67",
+  "category": "esm",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Grumman_A-6_Intruder"
+  },
+  "description": "U.S. Navy radar warning receiver",
+  "notes": "ESTIMATED: figures of the older AN/ALR-45 in this catalogue; no range was found in public.",
+  "game_attributes": {
+    "max_range_nm": 120,
+    "active": false,
+    "passive": true,
+    "esm_generation": "standard",
+    "bearing_error_deg": 13
+  },
+  "source_parameters": {
+    "scan_interval_sec": 5,
+    "max_detection_range_nm": 120,
+    "capabilities": [
+      "radar_warning"
+    ]
+  }
+}

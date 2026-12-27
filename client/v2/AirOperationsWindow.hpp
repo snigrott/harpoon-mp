@@ -124,6 +124,12 @@ private:
             const TrackState& t = *host->second;
             about = QString("%1 of %2 places taken, %3 helicopter spot%4").arg(t.air_aboard).arg(t.air_capacity).arg(t.helicopter_spots).arg(t.helicopter_spots == 1 ? "" : "s");
             if (t.runway_m > 0.0f) about += QString(", runway %1 m").arg(t.runway_m, 0, 'f', 0);
+            if (t.catapults) about += QString(", %1 catapult%2").arg(t.catapults).arg(t.catapults == 1 ? "" : "s");
+            if (t.catapults || t.arresting_gear) { // GR-057.
+                about += QString("\nWind over the deck %1 kt, %2 needed").arg(t.deck_wind_kts, 0, 'f', 0).arg(air::DECK_WIND_KTS, 0, 'f', 0);
+                about += picture_.wind_from_deg < 0.0f ? QString(". Calm") : QString(". Wind from %1°, %2 kt").arg(picture_.wind_from_deg, 3, 'f', 0, QChar('0')).arg(picture_.wind_kts, 0, 'f', 0);
+                if (t.steers_for_flying) about += ". Steers for flying";
+            }
         }
         about_->setText(about);
         about_->setVisible(!about.isEmpty());
@@ -139,6 +145,7 @@ private:
             if (!a.host_ready) text = "no flying: ship or base damaged";
             else if (status == air::Status::Parked) text += a.armed ? ", armed" : "";
             if (a.launch_ordered && status == air::Status::Launching && a.risk_pct) text = QString("waits: %1% risk in this sea").arg(a.risk_pct);
+            else if (a.waits_for_wind && a.host_ready) text = "waits for wind over the deck";
             if (status == air::Status::Ready) time = "stands down in " + time_text(a.minutes);
             else if (status == air::Status::Parked) time = "can be ready in " + time_text(a.minutes);
             else if (status != air::Status::Launching) time = "ready in " + time_text(a.minutes);

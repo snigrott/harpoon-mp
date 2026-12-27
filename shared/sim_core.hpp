@@ -218,6 +218,7 @@ struct Entity {
     game_low_flight::State low;       // GR-053.
     game_air_operations::Load load = game_air_operations::Load::None;
     game_air_operations::Host host;   // GR-050. Ships and bases that take aircraft.
+    double flying_course_deg = -1.0, flying_speed_kts = 0.0, next_deck_sec = 0.0; // GR-057: steers this for its aircraft.
     bool land_base = false;           // GR-052.
     bool popup = false, popped = false; // GR-051. Missiles.
     bool air_operations_out() const { return !host.fitted() || !alive || damage.power_out || damage.abandoned() || massive_damage() || runways_out(); }
@@ -503,6 +504,8 @@ public:
     // Zero disables the optional surface-only gameplay horizon.
     double game_surface_horizon_scale_nm = 0.0;
     int sea_state = 0;
+    std::optional<double> wind_from_deg; // GR-057. Without a direction it is calm.
+    double wind_kts = 0.0;
     game_sonar::Conditions sonar_conditions; // GR-022.
     // When each platform's sonars held each target, for the alerted-operator
     // bonus and for classification. Observer first, then target.
@@ -869,7 +872,7 @@ public:
         if (!e.handles_as_ship()) e.speed_kts = std::min(e.speed_kts, e.max_speed_kts);
     }
 
-    double speed_limit_kts(const Entity& e) const {
+    double speed_limit_kts(const Entity& e, bool lookout = true) const {
         if (e.joined_id || e.aground_until_sec >= 0.0) return 0.0;
         if (e.flight.fitted())
             return std::min(e.max_speed_kts, game_flight::top_speed_kts(e.flight.spec, e.vertical.altitude_m.value_or(0.0), e.flight.tanks > 0, e.low.where == game_low_flight::Where::Hills));
@@ -879,7 +882,7 @@ public:
         if (e.readiness == game_underway::Readiness::InportSteaming) limit = std::min(limit, e.base_max_speed_kts * game_underway::INPORT_SPEED);
         if (e.is_submarine && !e.submerged() && e.surfaced_max_speed_kts > 0.0) limit = std::min(limit, e.surfaced_max_speed_kts);
         if (!e.diesels_running()) limit = game_submarine_battery::limit_kts(e.battery, limit);
-        if (e.lookout_limit_kts > 0.0) limit = std::min(limit, e.lookout_limit_kts);
+        if (lookout && e.lookout_limit_kts > 0.0) limit = std::min(limit, e.lookout_limit_kts);
         return e.press_on ? limit : std::min(limit, sea_limit_kts(e));
     }
     double sea_limit_kts(const Entity& e) const {
@@ -1458,6 +1461,7 @@ public:
         handling::Helm helm;
         helm.course_deg = e.lookout_course_deg >= 0.0 ? e.lookout_course_deg : e.ordered_heading_deg.value_or(e.heading_deg);
         helm.speed_kts = e.ordered_speed_kts.value_or(e.astern ? -e.speed_kts : e.speed_kts);
+        if (e.flying_course_deg >= 0.0 && e.lookout_course_deg < 0.0 && !crash) { helm.course_deg = e.flying_course_deg; helm.speed_kts = e.flying_speed_kts; } // GR-057.
         if (e.lookout_backing) helm.speed_kts = -game_grounding::BACKING_KTS;
         helm.limit_kts = limit;
         helm.hard = e.helm == HelmMode::Hard;
@@ -2070,6 +2074,7 @@ public:
         game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
         game_surface_horizon_scale_nm = 0.0;
         sea_state = 0;
+        wind_from_deg.reset(); wind_kts = 0.0;
         sonar_conditions = {};
         sonar_memory.clear();
         thermal_layer = ThermalLayer::None;
@@ -2136,6 +2141,14 @@ public:
                 if (sea_state < 0 || sea_state > 9)
                     throw std::runtime_error("sea_state must be a whole number from 0 to 9");
             }
+            if (environment.contains("wind_from_deg") && !environment["wind_from_deg"].is_null()) {
+                wind_from_deg = environment["wind_from_deg"].get<double>();
+                const bool named = environment.contains("wind_kts") && !environment["wind_kts"].is_null();
+                wind_kts = named ? environment["wind_kts"].get<double>() : game_air_operations::usual_wind_kts(sea_state);
+                if (!(*wind_from_deg >= 0.0 && *wind_from_deg <= 360.0) || !(wind_kts >= 0.0 && wind_kts <= 100.0))
+                    throw std::runtime_error("wind_from_deg must be from 0 to 360 and wind_kts from 0 to 100");
+            } else if (environment.contains("wind_kts") && !environment["wind_kts"].is_null())
+                throw std::runtime_error("wind_kts needs wind_from_deg");
             if (environment.contains("thermal_layer") && !environment["thermal_layer"].is_null()) {
                 thermal_layer = game_acoustic_layer::parse_layer(
                     environment["thermal_layer"].get<std::string>());
@@ -5493,6 +5506,7 @@ public:
         }
 
         last_tick_phases.push_back(TickPhase::PlatformMovement);
+        for (auto& e : entities) if (e.host.catapults || e.host.arresting_gear) mind_flight_deck(e);
         run_air_operations();
         // Intermittent EMCON transmissions occur during the final seconds
         // of each cycle, only while the commanded mode remains intermittent.
@@ -5840,6 +5854,7 @@ private:
         if (debug_truth) snap.type = PacketType::DebugTruthSnapshot;
         snap.sim_time_sec = sim_time;
         snap.map_center_lat = map_center_lat;
+        if (wind_from_deg && wind_kts > 0.0) { snap.wind_from_deg = static_cast<float>(*wind_from_deg); snap.wind_kts = static_cast<float>(wind_kts); }
         snap.scenario_depth_m = static_cast<float>(sonar_conditions.water_depth_m);
         snap.map_center_lon = map_center_lon;
         if (const auto rules = side_doctrine.find(viewer_side); !debug_truth && rules != side_doctrine.end())

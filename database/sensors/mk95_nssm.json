@@ -1,0 +1,28 @@
+{
+  "sensor_id": 999000122,
+  "name": "Mk 95 (NATO Sea Sparrow)",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/RIM-7_Sea_Sparrow"
+  },
+  "description": "Sea Sparrow illuminator",
+  "game_attributes": {
+    "max_range_nm": 20,
+    "active": true,
+    "passive": false,
+    "radar_generation": 3,
+    "engagement_channels": 1
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "capabilities": [
+      "fire_control",
+      "weapon_director",
+      "air_tracking",
+      "radar_illumination"
+    ]
+  },
+  "notes": "ESTIMATED (GR-032). Part of the Mk 91 fire-control system (Wikipedia, RIM-7 Sea Sparrow). PROVISIONAL: 20 nm, twice the reach of the missile it guides; generation 3, one target and the 1 s interval."
+}

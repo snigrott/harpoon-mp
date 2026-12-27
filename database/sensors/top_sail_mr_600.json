@@ -1,0 +1,39 @@
+{
+  "sensor_id": 999000123,
+  "name": "Top Sail [MR-600 Voskhod]",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Kiev-class_aircraft_carrier"
+  },
+  "description": "Long-range 3D air-search radar.",
+  "game_attributes": {
+    "max_range_nm": 200,
+    "active": true,
+    "passive": false,
+    "radar_generation": 2
+  },
+  "source_parameters": {
+    "scan_interval_sec": 5,
+    "capabilities": [
+      "air_search",
+      "3d",
+      "altitude_information"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Copied from the catalogue's Top Steer (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
+    "air_detection_range_nm": {
+      "large": 240.0,
+      "medium": 200.0,
+      "small": 142.6,
+      "very_small": 57.4,
+      "stealthy": 17.0
+    },
+    "notes": "Estimates, not published figures."
+  },
+  "notes": "ESTIMATED (GR-032). No range was found in public. Military Periscope calls the later Top Steer similar and more capable, so this has the ranges of the Top Steer in this catalogue. PROVISIONAL: 5 s scan interval, generation 2."
+}

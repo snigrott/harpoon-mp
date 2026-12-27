@@ -1,0 +1,78 @@
+{
+  "aircraft_id": 999000126,
+  "name": "Forger A",
+  "national_designation": "Yak-38M",
+  "category": "fixed_wing",
+  "operator_country": "Soviet Union",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Yakovlev_Yak-38"
+  },
+  "description": "Soviet Navy vertical take-off attack aircraft.",
+  "notes": "Wikipedia: weights, engines, 1,050 km/h, 1,300 km, 11,000 m, 75 m/s, two Kh-23 and R-60M missiles. It has no radar, and none of the sources names a warning receiver. Estimates: maneuver rating, damage points, cruise speed, speeds above low level and a practical climb rate. The gun pods, bombs and rockets are not modelled.",
+  "characteristics": {
+    "crew": 1,
+    "length_m": 16.37,
+    "wingspan_m": 7.32,
+    "height_m": 4.25,
+    "empty_weight_kg": 7385,
+    "max_takeoff_weight_kg": 11300,
+    "max_payload_kg": 2000,
+    "engine_model": "R-28V-300, with two RD-38 lift engines",
+    "engine_count": 3,
+    "best_climb_mps": 75
+  },
+  "game_attributes": {
+    "max_speed_kts": 570,
+    "max_range_nm": 700,
+    "climb_rate_mps": 40,
+    "max_altitude_ft": 36000,
+    "damage_points": 8,
+    "agility": 2,
+    "radar_signature": "small",
+    "role": "attack",
+    "flight": {
+      "engine": "jet",
+      "size": "small",
+      "maneuver_rating": 2.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 400,
+          "full_military": 570
+        },
+        "medium": {
+          "cruise": 400,
+          "full_military": 560
+        },
+        "high": {
+          "cruise": 400,
+          "full_military": 510
+        }
+      },
+      "cruise_range_nm": 700,
+      "data_quality": "estimated"
+    }
+  },
+  "references": [
+    {
+      "title": "Wikipedia, Yakovlev Yak-38",
+      "url": "https://en.wikipedia.org/wiki/Yakovlev_Yak-38"
+    }
+  ],
+  "sensors": [],
+  "weapons": [
+    {
+      "weapon_id": 999000127,
+      "label": "AS-7 Kerry [Kh-23M]",
+      "quantity": 2,
+      "notes": "Representative load."
+    },
+    {
+      "weapon_id": 1897,
+      "label": "AA-8 Aphid [R-60M]",
+      "quantity": 2,
+      "notes": "Representative load."
+    }
+  ]
+}

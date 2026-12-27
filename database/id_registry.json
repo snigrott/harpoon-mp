@@ -832,6 +832,90 @@
       "path": "database/aircraft/999000117_kc135r_stratotanker.json",
       "name": "KC-135R Stratotanker",
       "purpose": "Tanker from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000118,
+      "entity_type": "ship",
+      "path": "database/ships/nimitz_class_nimitz_1987.json",
+      "name": "CVN 68 Nimitz [1987]",
+      "purpose": "Record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000119,
+      "entity_type": "ship",
+      "path": "database/ships/kiev_project_1143.json",
+      "name": "Kiev [1986]",
+      "purpose": "Record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000120,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000120_rim_7m_sea_sparrow.json",
+      "name": "RIM-7M Sea Sparrow",
+      "purpose": "Record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000121,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000121_v611m_shtorm_m.json",
+      "name": "SA-N-3B Goblet [V611M Shtorm-M]",
+      "purpose": "Record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000122,
+      "entity_type": "sensor",
+      "path": "database/sensors/mk95_nssm.json",
+      "name": "Mk 95 (NATO Sea Sparrow)",
+      "purpose": "Record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000123,
+      "entity_type": "sensor",
+      "path": "database/sensors/top_sail_mr_600.json",
+      "name": "Top Sail [MR-600 Voskhod]",
+      "purpose": "Record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000124,
+      "entity_type": "sensor",
+      "path": "database/sensors/head_lights_4r60.json",
+      "name": "Head Lights [4R60 Grom]",
+      "purpose": "Record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000125,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000125_a_6e_intruder.json",
+      "name": "A-6E Intruder",
+      "purpose": "Record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000126,
+      "entity_type": "aircraft",
+      "path": "database/aircraft/999000126_yak_38m_forger_a.json",
+      "name": "Forger A",
+      "purpose": "Record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000127,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000127_kh_23m_grom.json",
+      "name": "AS-7 Kerry [Kh-23M]",
+      "purpose": "Record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000128,
+      "entity_type": "sensor",
+      "path": "database/sensors/an_apq_156.json",
+      "name": "AN/APQ-156",
+      "purpose": "Record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000129,
+      "entity_type": "sensor",
+      "path": "database/sensors/an_alr_67.json",
+      "name": "AN/ALR-67",
+      "purpose": "Record from public facts; no CMO record ID asserted."
     }
   ]
 }

@@ -39,6 +39,7 @@ the hour: at a base with a single aircraft, and at one with only large ones, whi
 
 - Aeroplanes need a runway as long as their record says, one a minute. Helicopters need a spot; each spot
   takes one every three minutes.
+- Carriers have catapults and arresting gear instead of a runway ([GR-057](GR-057-carriers.md)).
 - After take-off an aircraft climbs and circles near by until it gets orders.
 - **Sea state.** Ships up to B size are safe up to sea state 4, A size 5, smaller ships 3; medium and large
   aircraft one more. Stabilizers at 8 kt or more and gear that hauls helicopters down add to that where
@@ -54,7 +55,7 @@ the hour: at a base with a single aircraft, and at one with only large ones, whi
 - Every aircraft carries the weapons of its record; other loads cannot be chosen before a flight.
 - No ship record has figures for stabilizers or haul-down gear yet, so none gets the bonus.
 - PROVISIONAL: one aircraft a minute on a runway.
-- Not modelled: catapults, seaplanes, lifts, and helicopters larger than the deck.
+- Not modelled: seaplanes, lifts, and helicopters larger than the deck.
 
 Code: `shared/game_air_operations.hpp`, `shared/sim_air_operations.inc`,
 `client/v2/AirOperationsWindow.hpp`. Tests: `tests/test_air_operations.cpp`.

@@ -67,7 +67,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 61;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 62;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -503,6 +503,10 @@ struct TrackState {
     // GR-050. Own ships and bases that take aircraft.
     uint8_t air_capacity = 0, air_aboard = 0, helicopter_spots = 0, is_base = 0;
     float runway_m = 0.0f;
+    // GR-057.
+    uint8_t catapults = 0, arresting_gear = 0;
+    uint8_t steers_for_flying = 0; // Off its ordered course for aircraft that leave or land.
+    float deck_wind_kts = 0.0f;
     // Estimated time until a weapon in flight arrives; negative when unknown.
     float missile_estimated_impact_sec = -1.0f;
     TorpedoSpeed torpedo_speed = TorpedoSpeed::Automatic; // Own torpedoes with several speeds: the setting in use.
@@ -592,6 +596,7 @@ struct AircraftAboard {
     uint8_t armed = 0, launch_ordered = 0;
     uint8_t rotary = 0;
     uint8_t risk_pct = 0;     // Of a crash on leaving in this sea.
+    uint8_t waits_for_wind = 0; // GR-057: too little wind over the deck yet.
     uint8_t host_ready = 0;   // Whether the ship or base can launch it now.
     float minutes = 0.0f;     // Until ready; while ready, until it stands down.
 };
@@ -603,6 +608,7 @@ struct SnapshotWireHeader {
     double sim_time_sec = 0;
     double map_center_lat = 0.0;
     double map_center_lon = 0.0;
+    float wind_from_deg = -1.0f, wind_kts = 0.0f; // GR-057. Negative: calm.
     float scenario_depth_m = 0.0f; // GR-046: set by the scenario for the whole sea. Zero: see the depth map.
     uint16_t track_count = 0;
     uint32_t total_visible_tracks = 0;
