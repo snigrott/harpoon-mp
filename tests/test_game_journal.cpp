@@ -129,6 +129,7 @@ int main() {
     put(other, "hello\n");
     CHECK(!resumes(other, problem) && problem.find("not a saved game") != std::string::npos);
     CHECK(!resumes(folder / "missing", problem));
+    whole.journal = {}; // Windows does not delete open files.
     std::filesystem::remove_all(folder);
     std::puts("game journal: ok");
     return 0;
