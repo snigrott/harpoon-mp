@@ -781,9 +781,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     // position but no measured course/speed solution yet (encoded as 0 kt).
     if (show_course_vector(t, contactDisplayOptions_)) {
         const double radians = t.heading_deg * Pi / 180.0;
-        const double vectorLength = 12.0 + t.speed_kts * 0.4;
+        const double vectorLength = radius + 6.0 + t.speed_kts * 0.4; // From the edge, clear of the letters inside.
         const QPointF along(std::sin(radians), -std::cos(radians));
-        p.drawLine(pos, pos + along * vectorLength);
+        p.drawLine(pos + along * radius, pos + along * vectorLength);
         // Labels keep clear of the visible part of the line.
         for (double d = radius + 3.0; d < vectorLength; d += 6.0) {
             const QPointF at = pos + along * d;
