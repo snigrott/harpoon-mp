@@ -199,6 +199,11 @@ if(BUILD_TESTING)
     target_compile_definitions(test_decision_windows PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME decision_windows COMMAND test_decision_windows)
 
+    add_executable(test_order_log tests/test_order_log.cpp)
+    target_link_libraries(test_order_log PRIVATE sim_core)
+    target_compile_definitions(test_order_log PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME order_log COMMAND test_order_log)
+
     add_executable(test_air_operations tests/test_air_operations.cpp)
     target_link_libraries(test_air_operations PRIVATE sim_core)
     target_compile_definitions(test_air_operations PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
