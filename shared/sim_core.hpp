@@ -534,7 +534,7 @@ public:
     struct SideEvent {
         uint64_t sequence = 0;
         std::string text;
-        bool routine = false; // GR-069: not for the player.
+        bool routine = false; // GR-070: not for the player.
     };
     std::map<Side, std::deque<SideEvent>> client_event_history;
     std::map<Side, uint64_t> next_client_event_sequence;
@@ -715,7 +715,7 @@ public:
         auto& backlog = client_event_history[side];
         // Sensors report so often that they would push out what matters to somebody who
         // comes back later (GR-065).
-        const bool routine = player_log::routine(text); // GR-069.
+        const bool routine = player_log::routine(text); // GR-070.
         backlog.push_back({++next_client_event_sequence[side], text, routine});
         size_t& reports = routine_events[side];
         reports += routine;

@@ -95,7 +95,7 @@ void command_guidance() {
         g.fire(Side::Red, 1, 2, 1136);
         CHECK(!g.weapon() && g.said("beyond the horizon"));
         const auto told = [](const Game& game) { int n = 0; for (const auto& e : game.sim.events_for_side(Side::Red)) n += e.text.find("beyond the horizon") != std::string::npos; return n; };
-        CHECK(told(g) == 1); // GR-069: an order is answered once.
+        CHECK(told(g) == 1); // GR-070: an order is answered once.
         Game own(Json::array({unit(1, krivak, "RED", 0, 0, 90, 0), unit(2, boat, "BLUE", 28, 0, 0, 0), unit(3, krivak, "RED", 16, 0, 90, 0)}), "free");
         for (auto& weapon : own.at(3).weapon_inventory) weapon.quantity = 0;
         own.run(300.0);

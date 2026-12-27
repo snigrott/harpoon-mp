@@ -2,7 +2,7 @@
 
 #include <string_view>
 
-// GR-069: which messages a player gets. The log is for decisions: contacts won and lost,
+// GR-070: which messages a player gets. The log is for decisions: contacts won and lost,
 // weapons, damage, and what units do on their own. All the rest is in the server's log file,
 // and the picture itself shows what the sensors see.
 namespace player_log {

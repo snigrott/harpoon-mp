@@ -120,7 +120,7 @@ void messages() {
     sim.queue_side_event(Side::Blue, "[T+0001.0s] DAMAGE: [BLUE] hit");
     for (int i = 0; i < 5000; ++i) sim.queue_side_event(Side::Blue, "[T+0002.0s] RADAR OBSERVATION [BLUE]: SKUNK-001");
     CHECK(count() == Simulation::ROUTINE_EVENT_LIMIT + 1 && has(sim.events_for_side(Side::Blue).front().text, "DAMAGE"));
-    // GR-069: what a commander needs is told, the rest is not.
+    // GR-070: what a commander needs is told, the rest is not.
     for (const char* told : {"[T+0001.0s] TRACK [BLUE]: LOST SKUNK-001 (track stale 300s)", "USS Clark / AN/SPS-49: ACQUIRED CONTACT-001 via ACTIVE RADAR (Est Dist: 20.00 nm)",
             "Andoya / Lookout: SIGHTED CONTACT-001 (bearing 10 deg, about 5 nm)", "CLASSIFIED [BLUE]: VAMPIRE-001 (600 kt, very low)", "IDENTIFIED [BLUE]: SKUNK-001 is Slava",
             "AFFILIATION [BLUE]: EMITTER-001 assessed HOSTILE (missile came from it)", "AFFILIATION [BLUE]: SKUNK-001 assessed HOSTILE (attacked us before)", "AFFILIATION [BLUE]: SKUNK-001 assessed HOSTILE",

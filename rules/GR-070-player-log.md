@@ -1,4 +1,4 @@
-# GR-069 — What the player's log tells
+# GR-070 — What the player's log tells
 
 **Date:** 2026-12-27  
 **Status:** Implemented  

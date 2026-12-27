@@ -41,7 +41,7 @@ The simulation does not know about turns. The server only decides how far the cl
 
 ## Messages
 
-Each side has its own numbered messages, kept by the server. The client reports what its player has seen, only while its window is in front. Who comes back gets the last 1000 messages again in the log, but alerts only for new ones. Repeated sensor reports, thousands an hour in a large scenario, are not among them ([GR-069](GR-069-player-log.md)). Messages go only to the side they are for.
+Each side has its own numbered messages, kept by the server. The client reports what its player has seen, only while its window is in front. Who comes back gets the last 1000 messages again in the log, but alerts only for new ones. Repeated sensor reports, thousands an hour in a large scenario, are not among them ([GR-070](GR-070-player-log.md)). Messages go only to the side they are for.
 
 The game file ([GR-063](GR-063-saved-games.md)) keeps the turn, who is ready, and what each side has read. After `--resume` the time to plan starts afresh.
 
