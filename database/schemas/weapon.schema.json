@@ -178,6 +178,12 @@
             "null"
           ]
         },
+        "torpedo_decoy_generation": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4,
+          "description": "GR-064. Decoys against torpedoes only: their Harpoon V generation."
+        },
         "countermeasure_type": {
           "enum": [
             "chaff",

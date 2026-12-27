@@ -70,6 +70,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-061](GR-061-armor-and-flight-decks.md) | Armor, torpedo protection and damage to flight decks | Implemented; live acceptance pending |
 | [GR-062](GR-062-repeatable-games.md) | One seed for each game; the same orders give the same game | Implemented |
 | [GR-063](GR-063-saved-games.md) | Every game is written to a file and can be resumed | Implemented |
+| [GR-064](GR-064-torpedo-attacks.md) | Torpedo hit chances, decoys, wake homing, second attacks | Implemented |
 
 The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.4.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
 

@@ -8,7 +8,7 @@
     "url": "https://en.wikipedia.org/wiki/Type_53_torpedo"
   },
   "description": "533mm Soviet wake-homing torpedo against surface ships.",
-  "notes": "Wikipedia (Type 53 torpedo): 19,000 m at 45 knots, 307.6 kg warhead, wake homing, in service 1969. Damage is an estimate from tools/harpoon_estimates.py for the under-keel formula (GR-032). 80% hit chance (GR-017). Wake seeker range of 1 nm as for the 65-76. 2026-12-26 guidance generation 3 (GR-032): ESTIMATED, in service 1969. Hit chance 75% by generation; earlier defaults in this note no longer apply.",
+  "notes": "Wikipedia (Type 53 torpedo): 19,000 m at 45 knots, 307.6 kg warhead, wake homing, in service 1969. Damage is an estimate from tools/harpoon_estimates.py for the under-keel formula (GR-032). 80% hit chance (GR-017). Wake seeker range of 1 nm as for the 65-76. 2026-12-26 guidance generation 3 (GR-032): ESTIMATED, in service 1969. Hit chance 75% by generation; earlier defaults in this note no longer apply. 2026-12-27 (GR-064): Hit chance 70% by generation (10.2.5). Damage 150, published in the Jumpstart (USS Biddle); the estimate was 161.",
   "game_attributes": {
     "target_domains": [
       "surface"
@@ -34,8 +34,8 @@
       "notes": "Wake-homing torpedo; needs no guidance after launch. Bearing-only launch is not established."
     },
     "speed_kts": 45,
-    "damage_dp": 161,
-    "hit_probability": 0.75,
+    "damage_dp": 150,
+    "hit_probability": 0.7,
     "guidance_generation": 3,
     "acoustic_seeker_range_nm": 1.0
   }

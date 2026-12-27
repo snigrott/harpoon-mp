@@ -27,8 +27,8 @@ notes.
 | Torpedo under the keel, against a ship | 7.6 × √(TNT kg) | Within one or two points |
 | Torpedo under the keel, against a submarine | 7.6 × √(TNT kg ÷ 2) | Within one or two points |
 | Torpedo guidance generation | By the year this version entered service: 1 before 1957, 2 from 1957, 3 from 1967, 4 from 1989. A copy keeps the generation of its original | 24 of 28 American homing torpedoes, the other four one too high |
-| Torpedo hit chance | 40, 60, 75 or 85% for generation 1 to 4 | The rulebook's own figures (6.5.2) |
-| Torpedo homing range | 0.5, 1, 1.5 or 2 nm for generation 1 to 4, when no range is published | The rulebook's own figures, active |
+| Torpedo hit chance | 40, 60, 70 or 80% for generation 1 to 4 | The rulebook's own figures (10.2.5) |
+| Torpedo homing range | 0.25, 0.5, 1 or 2 nm for generation 1 to 4, when no range is published | The rulebook's own figures, active |
 | Torpedo range at another speed | Known range × (known speed ÷ other speed)^p. p is 1.8 for electric, steam and peroxide, 0.7 for modern thermal engines | Usually within 10%, at worst 20%; one slow electric torpedo of 1948 is off by half |
 | Sonar range | A straight line by generation for each type of array | Typically 1–14%; 20% or more for medium-frequency hull sets |
 | Radar, combat system, ESM and ECM generation | A straight line by year in service | Within one generation for 95% or more |
@@ -54,16 +54,16 @@ The rest follows:
 | Torpedo | In service | Generation | Hit chance |
 |---|---|---|---|
 | Yu-7 | 1994, a copy of the Mk 46 Mod 2 | 2 | 60% |
-| 53-65K | 1969 | 3 | 75% |
-| SET-65M | 1972 | 3 | 75% |
-| AT-2M, AT-2UM | 1975 | 3 | 75% |
-| 65-76, VTT-1 | 1976 | 3 | 75% |
-| UMGT-1 (AT-3) | 1981 | 3 | 75% |
-| USET-80K | 1989 | 4 | 85% |
-| Mk 46 Mod 5 | published | 3 | 75% |
-| Mk 48 Mod 7 | published | 4 | 85% |
+| 53-65K | 1969 | 3 | 70% |
+| SET-65M | 1972 | 3 | 70% |
+| AT-2M, AT-2UM | 1975 | 3 | 70% |
+| 65-76, VTT-1 | 1976 | 3 | 70% |
+| UMGT-1 (AT-3) | 1981 | 3 | 70% |
+| USET-80K | 1989 | 4 | 80% |
+| Mk 46 Mod 5 | published | 3 | 70% |
+| Mk 48 Mod 7 | published | 4 | 80% |
 
-The rulebook gives wake homers no hit chance of their own; they use the same table.
+Wake homers use the same table (10.2.6).
 
 **Not covered:** gun damage and anti-air strength did not fit any simple formula.
 Copy the nearest published gun of the same calibre and say so.

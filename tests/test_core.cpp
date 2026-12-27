@@ -6118,7 +6118,7 @@ int main() {
             check(!sim.entities.back().alive && perry.dp == perry.max_dp);
             if (!victor.alive || victor.damage.abandoned() || victor.dp <= before - 52) ++hits; else check(victor.dp == before);
         }
-        check(hits >= 10 && hits < 20); // 80% nominal once homing.
+        check(hits >= 10 && hits < 20); // 70% for each attack, and a miss is followed by another.
 
         // GR-026: published damage points, breakpoints and effects.
         for (const auto& file : std::filesystem::directory_iterator(root / "database" / "ships")) {
@@ -7727,8 +7727,8 @@ int main() {
         // GR-048: two of three moves since the launch make a torpedo less likely to hit.
         {
             namespace we = game_weapon_employment;
-            check(!we::evades_torpedo(25, 10, false) && !we::evades_torpedo(15, 90, false) && !we::evades_torpedo(0, 0, true));
-            check(we::evades_torpedo(20, -45, false) && we::evades_torpedo(25, 0, true) && we::evades_torpedo(5, 60, true));
+            check(!we::evades_torpedo(25, 5.0, 10, false) && !we::evades_torpedo(15, 5.0, 90, false) && !we::evades_torpedo(0, 5.0, 0, true));
+            check(we::evades_torpedo(20, 5.0, -45, false) && we::evades_torpedo(25, 5.0, 0, true) && we::evades_torpedo(5, 5.0, 60, true));
             const auto hits = [&](bool evade) {
                 int count = 0;
                 for (int trial = 0; trial < 300; ++trial) {
@@ -7744,16 +7744,16 @@ int main() {
                     torpedo.munition.seeker_range_nm = 1.0; torpedo.munition.decoy_attempted = true; torpedo.missile_damage_dp = 10;
                     torpedo.missile_guidance = MissileGuidance::Terminal; torpedo.target_id = target.id;
                     sim.watch_target(torpedo.munition, target);
-                    if (evade) target.heading_deg += 90.0;
+                    if (evade) { target.heading_deg += 90.0; target.speed_kts = 30.0; }
                     const int before = target.dp;
                     sim.update_torpedo(torpedo, 0.1);
-                    check(!torpedo.alive);
+                    check(torpedo.alive == (target.dp == before));
                     count += target.dp < before;
                 }
                 return count / 300.0;
             };
             const double straight = hits(false), evading = hits(true);
-            check(straight > 0.7 && straight < 0.9 && evading > 0.38 && evading < 0.58);
+            check(straight > 0.7 && straight < 0.9 && evading > 0.55 && evading < 0.73);
         }
         // An aircraft that evades is as hard to hit as the record says; one that does not, or a
         // drone, is easier. While it evades it drops nothing.
@@ -8250,7 +8250,7 @@ int main() {
             for (const auto& item : sim.entities[0].weapon_inventory)
                 if (item.catalogue_id == 1136)
                     check(item.payload.payload_max_target_depth_m == 500.0 &&
-                          item.payload.payload_hit_probability == 0.75 &&
+                          item.payload.payload_hit_probability == 0.70 &&
                           item.payload.payload_target_domains == std::vector<std::string>{"subsurface"});
         }
     }
