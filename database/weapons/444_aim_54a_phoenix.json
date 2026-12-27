@@ -31,10 +31,11 @@
         "continuous_radar_illumination"
       ],
       "terminal_seeker": [
-        "semi_active_radar"
+        "semi_active_radar",
+        "active_radar"
       ],
       "confidence": "medium",
-      "notes": "The launching aircraft's radar must light the target until impact."
+      "notes": "The launching aircraft's radar must light the target until the missile's own radar takes over."
     },
     "seeker_emission": {
       "seeker_types": [
@@ -43,12 +44,12 @@
       "rf_emission_mode": "non_radiating",
       "rf_emission_activation_phase": "never",
       "confidence": "high",
-      "notes": "The missile does not transmit."
+      "notes": "Its own radar works only in the last miles and is not yet a signal that others can hear."
     },
     "radar_signature": "very_small",
     "reload_sec": 5,
     "sea_skimmer_capable": false,
     "target_altitude_max_m": 31500
   },
-  "notes": "Range from the CMO record; Mach 4.3, a 133 lb warhead and a 103,500 ft ceiling from Wikipedia (AIM-54 Phoenix). Its own terminal radar is not modelled. Fired by the surface-to-air rules (GR-017) until aircraft combat has rules of its own (GR-049). Minimum range, altitude limit and launch interval are estimates."
+  "notes": "Range from the CMO record; Mach 4.3, a 133 lb warhead and a 103,500 ft ceiling from Wikipedia (AIM-54 Phoenix). Its own radar takes over 10 nm from the target (estimate, GR-017). Fired by the surface-to-air rules (GR-017) until aircraft combat has rules of its own (GR-049). Minimum range, altitude limit and launch interval are estimates."
 }

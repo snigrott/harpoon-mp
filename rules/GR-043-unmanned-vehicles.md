@@ -101,4 +101,4 @@ The rockets' range (0.6 to 2.7 nm) and speed are published. Their damage, 2 poin
 - Computer players leave jammers as the scenario sets them, and do not react to a jammed link. They do not call up underwater vehicles, and treat surface and underwater vehicles as ordinary ships and submarines.
 - Records older than three minutes are told as text and not drawn on the map.
 - A rocket flies to its target by itself; the laser that must stay on it is not modelled.
-- Endurance is not counted, as for other aircraft. Vehicles start in the air and cannot land.
+- Fuel, launching and landing follow [GR-049](GR-049-flight-and-fuel.md) and [GR-050](GR-050-air-operations.md) for flying vehicles.

@@ -9,11 +9,11 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | ID | Decision | Status |
 |---|---|---|
 | [GR-001](GR-001-surface-horizon.md) | Categorical surface visibility horizon | Implemented; live acceptance pending |
-| [GR-002](GR-002-aircraft-altitude.md) | Continuous aircraft altitude; discrete rule bands where needed | Design decision; not yet implemented |
+| [GR-002](GR-002-aircraft-altitude.md) | Continuous aircraft altitude; discrete rule bands where needed | Implemented through GR-018 and GR-049 |
 | [GR-003](GR-003-ship-class-heights.md) | Standard ship class game heights and sensor inheritance | Implemented; live acceptance pending |
 | [GR-004](GR-004-sensor-environment.md) | Scenario game weather and terrain screens | Implemented; live acceptance pending |
 | [GR-005](GR-005-contact-presentation.md) | Contact symbology, primary solution precedence and uncertainty | Implemented; live visual acceptance pending |
-| [GR-006](GR-006-map-palette.md) | Standards hierarchy, selectable geographic palettes and JOG-inspired elevation bands | Style selection, palette loader and water backgrounds implemented; geographic layers pending |
+| [GR-006](GR-006-map-palette.md) | Standards hierarchy, selectable geographic palettes and JOG-inspired elevation bands | Implemented; live acceptance pending |
 | [GR-007](GR-007-geographic-coordinate-model.md) | WGS 84 geographic coordinates and spherical game Earth | Adopted design; implementation pending |
 | [GR-008](GR-008-radar-emcon-control.md) | Commanded radar mode and live emission status | Implemented; live acceptance pending |
 | [GR-009](GR-009-measurement-units.md) | SI measurement standard and explicit unit conversion | Adopted; first increment implemented |

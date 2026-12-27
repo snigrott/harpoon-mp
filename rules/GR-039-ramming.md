@@ -34,4 +34,4 @@ After a bow strikes a side, both vessels stop and stay joined. They part when on
 
 - Computer players never ram, and do not back out when joined.
 - Joined ships stop separately and do not drift together.
-- Belt armor, reinforced bows and the modifier for ships in formation are ignored: the game has no data for them.
+- Belt armor and reinforced bows are ignored: the game has no data for them. The modifier for ships in formation belongs to accidents ([GR-035](GR-035-submarine-limits-and-collisions.md)), not to ramming.

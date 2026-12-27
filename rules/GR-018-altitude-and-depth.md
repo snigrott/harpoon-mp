@@ -60,4 +60,4 @@ An order carries a signed elevation (negative is depth) and an optional mast ord
 
 ## Not yet modelled
 
-Sonar relative-speed, sea-state, rain and shallow-water modifiers; array deployment time and speed limits; grounding; convergence zones; bottom bounce; airborne radar altitude-band limits.
+Array deployment time and airborne radar altitude-band limits. The sonar modifiers, convergence zones and bottom bounce are in [GR-022](GR-022-sonar-detection.md), the sea floor in [GR-035](GR-035-submarine-limits-and-collisions.md) and grounding in [GR-041](GR-041-grounding.md).

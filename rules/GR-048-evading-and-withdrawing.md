@@ -45,7 +45,8 @@ A target that runs may also leave the torpedo behind; keep it on its wire and at
 
 - An aircraft that evades is hit as often as the missile's record says.
 - One that does not is hit 10 points more often, up to 95% (provisional). So is a drone, always.
-- While it evades, and for up to eight seconds after, it cannot drop or fire anything.
+- While it evades, and for up to eight seconds after, it cannot drop or fire anything. It also loses the missiles it is
+  guiding, except those with a radar of their own ([GR-017](GR-017-sam-torpedo-asw-employment.md)).
 - Its crew notices the radar that guides a missile onto it. A missile that needs no radar comes as a
   surprise, unless the side has it on the plot, hostile and within 15 nm.
 
@@ -73,7 +74,6 @@ no updates over the wire and no decoys. *Before* is the version without this rul
 - The rulebook's evasion figures were not available. It also combines evading with decoys and gives large
   targets a bonus; here decoys are a separate chance ([GR-017](GR-017-sam-torpedo-asw-employment.md)).
 - Aircraft lose no height or speed by evading, and always turn 90°.
-- An evading aircraft does not lose guidance of missiles it has in the air; no aircraft here has any.
 
 Code: `shared/computer_commander.hpp` (`survive`), `shared/sim_core.hpp` (`has_evaded`, `update_sam`),
 `shared/game_weapon_employment.hpp`. Tests: `tests/test_core.cpp`, `tests/test_computer.cpp`.

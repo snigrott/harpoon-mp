@@ -43,7 +43,7 @@ Identification never sets affiliation. The authoritative side of a platform is n
 - Per-scan probability uses the common curve: 75% at the edge, rising to 100% at zero range.
 - A sighting gives a bearing (one-sigma 1°) and a range estimated by eye (one-sigma 15%). It is a positional measurement for the GR-014 track filter, published as a passive fix.
 
-All values are original provisional game values, not Harpoon V table data. The radar size class stands in for apparent size until the catalogue has a visual one. Night, haze, sun angle, misidentification and IFF are not modelled.
+All values are original provisional game values, not Harpoon V table data. The radar size class stands in for apparent size until the catalogue has a visual one. Night, visibility and size are in [GR-021](GR-021-visual-detection.md). Sun angle, misidentification and IFF are not modelled.
 
 ## Console
 

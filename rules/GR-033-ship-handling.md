@@ -52,7 +52,7 @@ Where the table says heave to, a ship above 5 knots is lost after three minutes,
 
 ## Limitations
 
-- Aircraft still turn and change speed at once. So does a hull whose size is unknown.
+- A hull whose size is unknown turns and changes speed at once. Aircraft are in [GR-049](GR-049-flight-and-fuel.md).
 - Controllable pitch is recorded only where published. Elsewhere the slower column may be wrong.
 - Not modelled: passenger liners as fast merchants, and wind.
 - Evasive steering changes the game's own gunfire chance by the rulebook's steps: 5% each to half of the gun's range, 3% beyond. The other gunnery modifiers are not used yet.
