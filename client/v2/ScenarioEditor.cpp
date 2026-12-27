@@ -726,6 +726,8 @@ void ScenarioEditor::refreshPicture() {
         t.x_nm = static_cast<float>(at.x); t.y_nm = static_cast<float>(at.y);
         t.heading_deg = static_cast<float>(ScenarioDocument::course(unit));
         t.speed_kts = static_cast<float>(ScenarioDocument::speed(unit));
+        const auto platform = catalog_->platforms.find(unit.value("ship_id", 0));
+        t.max_speed_kts = platform == catalog_->platforms.end() ? 200.0f : static_cast<float>(platform->second.max_speed_kts);
         t.motion_known = 1;
         if (unit.contains("route") && unit["route"].is_array())
             for (const auto& point : unit["route"]) {

@@ -6058,6 +6058,7 @@ private:
                     t.ordered_heading_deg = static_cast<float>(e.ordered_heading_deg.value_or(e.heading_deg));
                     t.ordered_speed_kts = static_cast<float>(e.ordered_speed_kts.value_or(e.astern ? -e.speed_kts : e.speed_kts));
                     t.speed_limit_kts = static_cast<float>(speed_limit_kts(e));
+                    t.max_speed_kts = static_cast<float>(e.base_max_speed_kts);
                     t.sea_limited = e.handles_as_ship() && t.speed_limit_kts < static_cast<float>(e.max_speed_kts) &&
                         sea_limit_kts(e) <= t.speed_limit_kts ? 1 : 0;
                     if (const auto water = e.vertical.domain == OperatingDomain::Air ? std::nullopt : water_at(e.x_nm, e.y_nm)) {

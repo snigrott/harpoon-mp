@@ -1528,7 +1528,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 const QSignalBlocker b2(speed_);
                 const QSignalBlocker b3(emcon_);
                 heading_->setValue(t.ordered_heading_deg);
-                speed_->setRange(t.is_aircraft || t.is_submarine ? 0.0 : -30.0, t.is_aircraft ? 1000.0 : 60.0);
+                speed_->setRange(staff::slowest_order_kts(t), t.max_speed_kts);
                 speed_->setValue(t.ordered_speed_kts);
                 helm_->setEnabled(!t.is_aircraft);
                 configureElevation(t);
