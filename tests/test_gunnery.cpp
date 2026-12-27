@@ -181,9 +181,28 @@ void battle() { // By eye alone, and with both batteries.
     CHECK(said(d.sim, "5-inch/38 Mk 12 scored") + said(d.sim, "5-inch/38 Mk 12 bracketed") > 0);
     CHECK(said(d.sim, "Phalanx") == 0 || said(d.sim, "Phalanx Blk 0 CIWS Burst [300 rnds] scored") == 0);
 }
+
+void history() { // GR-071: the battles of the Second World War begin as they should.
+    const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
+    const auto start = [&](Simulation& sim, const char* battle) { sim.use_seed(1); CHECK(sim.load_scenario((root / "scenarios" / battle).string().c_str(), root)); };
+    {
+        Simulation sim; start(sim, "denmark_strait_1941.json");
+        for (int i = 0; i < 3000; ++i) sim.tick(0.1); // Five minutes: all four ships fire, and by eye.
+        for (const char* gun : {"15-inch/42 Mk I ", "14-inch/45 Mk VII (quadruple) ", "38 cm/52 SK C/34 ", "20.3 cm/60 SK C/34 "}) CHECK(said(sim, gun) > 0);
+        CHECK(said(sim, "range, optical") > 0 && said(sim, "range, radar") == 0);
+    }
+    {
+        Simulation sim; start(sim, "guadalcanal_1942.json");
+        CHECK(sim.sighting.is_night(sim.sim_time, sim.map_center_lat, sim.map_center_lon));
+        for (int i = 0; i < 300; ++i) sim.tick(0.1); // The Americans fire first, by radar.
+        CHECK(said(sim, "GUNFIRE") > 0 && said(sim, "range, optical") == 0 && said(sim, "16-inch/45 Mk 6 ") > 0);
+        for (int i = 0; i < 3000; ++i) sim.tick(0.1);
+        CHECK(said(sim, "36 cm/45 41st Year Type ") > 0 && said(sim, "range, optical") > 0); // At the flashes.
+    }
+}
 } // namespace
 
 int main() {
-    tables(); aiming(); modifiers(); salvoes(); penetration(); others_nearby(); battle();
+    tables(); aiming(); modifiers(); salvoes(); penetration(); others_nearby(); battle(); history();
     std::puts("gunnery tests passed");
 }

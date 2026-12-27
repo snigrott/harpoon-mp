@@ -51,7 +51,24 @@
         "soviet"
       ],
       "published": 837
-    }
+    },
+    {"record": "ships/north_carolina_1942.json", "standard_t": 37187},
+    {"record": "ships/south_dakota_1942.json", "standard_t": 35980},
+    {"record": "ships/iowa_class_1943.json", "standard_t": 46177, "published": 1098},
+    {"record": "ships/king_george_v_1941.json", "standard_t": 37316},
+    {"record": "ships/hood_1941.json", "standard_t": 43355},
+    {"record": "ships/bismarck_1941.json", "standard_t": 41700},
+    {"record": "ships/tirpitz_1942.json", "standard_t": 42900},
+    {"record": "ships/scharnhorst_1943.json", "standard_t": 32615},
+    {"record": "ships/prinz_eugen_1941.json", "standard_t": 16257},
+    {"record": "ships/yamato_1942.json", "standard_t": 65027},
+    {"record": "ships/nagato_1941.json", "standard_t": 39130},
+    {"record": "ships/kongo_1942.json", "standard_t": 32156},
+    {"record": "ships/takao_1942.json", "standard_t": 11532},
+    {"record": "ships/richelieu_1940.json", "standard_t": 37848},
+    {"record": "ships/dunkerque_1939.json", "standard_t": 26500},
+    {"record": "ships/littorio_1940.json", "standard_t": 40724},
+    {"record": "ships/conte_di_cavour_1940.json", "standard_t": 26560}
   ],
   "radars": [
     {
@@ -97,7 +114,10 @@
       "kind": "surface",
       "medium_km": 46.3,
       "year": 1990
-    }
+    },
+    {"record": "sensors/sg_radar_wwii.json", "kind": "surface", "maximum_km": 29.1, "year": 1942},
+    {"record": "sensors/type_284_radar.json", "kind": "surface", "maximum_km": 18.5, "year": 1941},
+    {"record": "sensors/fumo_23_seetakt.json", "kind": "surface", "medium_km": 11, "maximum_km": 22, "year": 1941}
   ],
   "missiles": [
     {
@@ -301,6 +321,37 @@
   ],
   "guns": [
     {"record": "weapons/9001_iowa_main_battery_test.json", "caliber_mm": 406, "he_kg": 862, "ap_kg": 1225, "ap_mps": 762, "ap_type": "AP", "rounds_per_minute": 2, "max_yd": 41604, "source": "http://www.navweaps.com/Weapons/WNUS_16-50_mk7.php"},
-    {"record": "weapons/9002_iowa_secondary_battery_test.json", "caliber_mm": 127, "he_kg": 25, "ap_kg": 25, "ap_mps": 792, "ap_type": "SAP", "rounds_per_minute": 15, "max_yd": 18200, "source": "http://www.navweaps.com/Weapons/WNUS_5-38_mk12.php"}
+    {"record": "weapons/9002_iowa_secondary_battery_test.json", "caliber_mm": 127, "he_kg": 25, "ap_kg": 25, "ap_mps": 792, "ap_type": "SAP", "rounds_per_minute": 15, "max_yd": 18200, "source": "http://www.navweaps.com/Weapons/WNUS_5-38_mk12.php"},
+    {"record": "weapons/999000130_16in_45_mk6.json", "caliber_mm": 406, "he_kg": 862, "ap_kg": 1225, "ap_mps": 701, "ap_type": "AP", "rounds_per_minute": 2, "max_yd": 36900, "source": "http://www.navweaps.com/Weapons/WNUS_16-45_mk6.php"},
+    {"record": "weapons/999000131_14in_45_mk7_quad.json", "caliber_mm": 356, "he_kg": 721.3, "ap_kg": 721.2, "ap_mps": 757, "ap_type": "AP", "rounds_per_minute": 2, "max_yd": 38560, "source": "http://www.navweaps.com/Weapons/WNBR_14-45_mk7.php"},
+    {"record": "weapons/999000132_14in_45_mk7_twin.json", "caliber_mm": 356, "he_kg": 721.3, "ap_kg": 721.2, "ap_mps": 757, "ap_type": "AP", "rounds_per_minute": 2, "max_yd": 38560, "source": "http://www.navweaps.com/Weapons/WNBR_14-45_mk7.php"},
+    {"record": "weapons/999000133_15in_42_mk1.json", "caliber_mm": 381, "he_kg": 871, "ap_kg": 871, "ap_mps": 752, "ap_type": "AP", "rounds_per_minute": 2, "max_yd": 29000, "source": "http://www.navweaps.com/Weapons/WNBR_15-42_mk1.php"},
+    {"record": "weapons/999000134_5_25in_50_mk1.json", "caliber_mm": 133, "he_kg": 36.3, "ap_kg": 36.3, "ap_mps": 814, "ap_type": "SAP", "rounds_per_minute": 7.5, "max_yd": 23400, "source": "http://www.navweaps.com/Weapons/WNBR_525-50_mk1.php"},
+    {"record": "weapons/999000135_4in_45_mk16.json", "caliber_mm": 102, "he_kg": 15.88, "ap_kg": 17.35, "ap_mps": 811, "ap_type": "SAP", "rounds_per_minute": 17.5, "max_yd": 19850, "source": "http://www.navweaps.com/Weapons/WNBR_4-45_mk16.php"},
+    {"record": "weapons/999000136_330mm_50_m1931.json", "caliber_mm": 330, "he_kg": 522, "ap_kg": 560, "ap_mps": 870, "ap_type": "AP", "rounds_per_minute": 1.75, "max_yd": 45604, "source": "http://www.navweaps.com/Weapons/WNFR_13-50_m1931.php"},
+    {"record": "weapons/999000137_380mm_45_m1935.json", "caliber_mm": 380, "he_kg": 884, "ap_kg": 884, "ap_mps": 830, "ap_type": "AP", "rounds_per_minute": 1.65, "max_yd": 45600, "source": "http://www.navweaps.com/Weapons/WNFR_15-45_m1935.php"},
+    {"record": "weapons/999000138_130mm_45_m1932_quad.json", "caliber_mm": 130, "he_kg": 29.5, "ap_kg": 32.1, "ap_mps": 800, "ap_type": "SAP", "rounds_per_minute": 11, "max_yd": 22750, "source": "http://www.navweaps.com/Weapons/WNFR_51-45_m1932.php"},
+    {"record": "weapons/999000139_130mm_45_m1932_twin.json", "caliber_mm": 130, "he_kg": 29.5, "ap_kg": 32.1, "ap_mps": 800, "ap_type": "SAP", "rounds_per_minute": 11, "max_yd": 22750, "source": "http://www.navweaps.com/Weapons/WNFR_51-45_m1932.php"},
+    {"record": "weapons/999000140_152mm_55_m1930.json", "caliber_mm": 152, "he_kg": 54.5, "ap_kg": 56, "ap_mps": 870, "ap_type": "SAP", "rounds_per_minute": 5, "max_yd": 28950, "source": "http://www.navweaps.com/Weapons/WNFR_6-55_m1930.php"},
+    {"record": "weapons/999000141_100mm_45_m1930.json", "caliber_mm": 100, "he_kg": 13.5, "ap_kg": 14.95, "ap_mps": 765, "ap_type": "SAP", "rounds_per_minute": 10, "max_yd": 17280, "source": "http://www.navweaps.com/Weapons/WNFR_39-45_m1930.php"},
+    {"record": "weapons/999000142_28cm_54_5_skc34.json", "caliber_mm": 283, "he_kg": 315, "ap_kg": 330, "ap_mps": 890, "ap_type": "AP", "rounds_per_minute": 3.5, "max_yd": 44760, "source": "http://www.navweaps.com/Weapons/WNGER_11-545_skc34.php"},
+    {"record": "weapons/999000143_38cm_52_skc34.json", "caliber_mm": 380, "he_kg": 800, "ap_kg": 800, "ap_mps": 820, "ap_type": "AP", "rounds_per_minute": 2.5, "max_yd": 38880, "source": "http://www.navweaps.com/Weapons/WNGER_15-52_skc34.php"},
+    {"record": "weapons/999000144_15cm_55_skc28.json", "caliber_mm": 149, "he_kg": 45.3, "ap_kg": 45.3, "ap_mps": 875, "ap_type": "AP", "rounds_per_minute": 7, "max_yd": 25153, "source": "http://www.navweaps.com/Weapons/WNGER_59-55_skc28.php"},
+    {"record": "weapons/999000145_20_3cm_60_skc34.json", "caliber_mm": 203, "he_kg": 122, "ap_kg": 122, "ap_mps": 925, "ap_type": "AP", "rounds_per_minute": 4.5, "max_yd": 36636, "source": "http://www.navweaps.com/Weapons/WNGER_8-60_skc34.php"},
+    {"record": "weapons/999000146_10_5cm_65_skc33.json", "caliber_mm": 105, "he_kg": 15.1, "rounds_per_minute": 16.5, "max_yd": 19357, "source": "http://www.navweaps.com/Weapons/WNGER_41-65_skc33.php"},
+    {"record": "weapons/999000147_320mm_44_m1934_triple.json", "caliber_mm": 320, "he_kg": 458, "ap_kg": 525, "ap_mps": 830, "ap_type": "AP", "rounds_per_minute": 2, "max_yd": 31280, "source": "http://www.navweaps.com/Weapons/WNIT_126-44_m1934.php"},
+    {"record": "weapons/999000148_320mm_44_m1934_twin.json", "caliber_mm": 320, "he_kg": 458, "ap_kg": 525, "ap_mps": 830, "ap_type": "AP", "rounds_per_minute": 2, "max_yd": 31280, "source": "http://www.navweaps.com/Weapons/WNIT_126-44_m1934.php"},
+    {"record": "weapons/999000149_381mm_50_m1934.json", "caliber_mm": 381, "he_kg": 824.3, "ap_kg": 884.8, "ap_mps": 850, "ap_type": "AP", "rounds_per_minute": 1.3, "max_yd": 46216, "source": "http://www.navweaps.com/Weapons/WNIT_15-50_m1934.php"},
+    {"record": "weapons/999000150_152mm_55_m1936.json", "caliber_mm": 152, "he_kg": 44.57, "ap_kg": 49.6, "ap_mps": 910, "ap_type": "AP", "rounds_per_minute": 4.5, "max_yd": 28150, "source": "http://www.navweaps.com/Weapons/WNIT_6-55_m1936.php"},
+    {"record": "weapons/999000151_120mm_50_m1933.json", "caliber_mm": 120, "he_kg": 23.245, "ap_kg": 23.25, "ap_mps": 950, "ap_type": "SAP", "rounds_per_minute": 6.5, "max_yd": 24060, "source": "http://www.navweaps.com/Weapons/WNIT_47-50_m1926.php"},
+    {"record": "weapons/999000152_90mm_50_m1939.json", "caliber_mm": 90, "he_kg": 10.1, "rounds_per_minute": 12, "max_yd": 14220, "source": "http://www.navweaps.com/Weapons/WNIT_35-50_m1939.php"},
+    {"record": "weapons/999000153_46cm_45_type_94.json", "caliber_mm": 460, "he_kg": 1360, "ap_kg": 1460, "ap_mps": 780, "ap_type": "AP", "rounds_per_minute": 1.75, "max_yd": 45960, "source": "http://www.navweaps.com/Weapons/WNJAP_18-45_t94.php"},
+    {"record": "weapons/999000154_41cm_45_3rd_year.json", "caliber_mm": 410, "he_kg": 938.5, "ap_kg": 1020, "ap_mps": 780, "ap_type": "AP", "rounds_per_minute": 2, "max_yd": 42350, "source": "http://www.navweaps.com/Weapons/WNJAP_161-45_3ns.php"},
+    {"record": "weapons/999000155_36cm_45_41st_year.json", "caliber_mm": 356, "he_kg": 625, "ap_kg": 673.5, "ap_mps": 775, "ap_type": "AP", "rounds_per_minute": 2, "max_yd": 38770, "source": "http://www.navweaps.com/Weapons/WNJAP_14-45_t41.php"},
+    {"record": "weapons/999000156_20cm_50_3rd_year_no2.json", "caliber_mm": 203, "he_kg": 125.85, "ap_kg": 125.85, "ap_mps": 840, "ap_type": "AP", "rounds_per_minute": 3.5, "max_yd": 32150, "source": "http://www.navweaps.com/Weapons/WNJAP_8-50_3ns.php"},
+    {"record": "weapons/999000157_15_5cm_60_3rd_year.json", "caliber_mm": 155, "he_kg": 55.87, "ap_kg": 55.87, "ap_mps": 920, "ap_type": "AP", "rounds_per_minute": 5.5, "max_yd": 29965, "source": "http://www.navweaps.com/Weapons/WNJAP_61-60_3ns.php"},
+    {"record": "weapons/999000158_15cm_50_41st_year.json", "caliber_mm": 152, "he_kg": 45.36, "rounds_per_minute": 5.5, "max_yd": 22970, "source": "http://www.navweaps.com/Weapons/WNJAP_6-50_t41.php"},
+    {"record": "weapons/999000159_14cm_50_3rd_year.json", "caliber_mm": 140, "he_kg": 38, "ap_kg": 38, "ap_mps": 850, "ap_type": "Common", "rounds_per_minute": 8, "max_yd": 20890, "source": "http://www.navweaps.com/Weapons/WNJAP_55-50_3ns.php"},
+    {"record": "weapons/999000160_12_7cm_40_type_89.json", "caliber_mm": 127, "he_kg": 23.45, "rounds_per_minute": 11, "max_yd": 16185, "source": "http://www.navweaps.com/Weapons/WNJAP_5-40_t89.php"}
   ]
 }

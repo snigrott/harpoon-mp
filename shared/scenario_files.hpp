@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game_air_operations.hpp"
+#include "game_era.hpp"
 #include "player_folder.hpp"
 #include "game_map_symbol.hpp"
 #include "protocol.hpp"
@@ -29,7 +30,7 @@ inline std::string dump(const Json& value) { return value.dump(-1, ' ', false, J
 
 struct Platform {
     int id = 0;
-    std::string name, type, country, symbol; // symbol: GR-005.
+    std::string name, type, country, era, symbol; // era: GR-071, symbol: GR-005.
     PlatformDomain domain = PlatformDomain::Surface;
     double max_speed_kts = 30.0;
     bool can_be_based = false, takes_aircraft = false; // GR-050.
@@ -55,6 +56,7 @@ inline std::map<int, Platform> platforms(const fs::path& root) {
                 p.type = record.value(aircraft ? "category" : "ship_type", std::string(aircraft ? "Aircraft" : base ? "Air base" : "Ship"));
                 if (!p.type.empty()) p.type[0] = static_cast<char>(std::toupper(static_cast<unsigned char>(p.type[0])));
                 p.country = record.value("operator_country", std::string{});
+                p.era = game_era::of(record);
                 const std::string domain = record.value("contact_type", std::string{});
                 p.domain = aircraft ? PlatformDomain::Air : base ? PlatformDomain::Land : domain == "subsurface" || domain == "submarine" ? PlatformDomain::Subsurface : PlatformDomain::Surface;
                 const auto attributes = record.value("game_attributes", Json::object());

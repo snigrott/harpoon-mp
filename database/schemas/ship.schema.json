@@ -25,6 +25,17 @@
       "type": "string",
       "description": "Designation in the builder's own navy. Names use the NATO reporting name."
     },
+    "year": {
+      "type": "integer",
+      "minimum": 1900,
+      "maximum": 2100,
+      "description": "The year whose equipment this record shows (GR-071). When the class entered service is a field of its own."
+    },
+    "era": {
+      "type": "string",
+      "enum": ["WWI", "Interwar", "WWII", "Cold War", "Modern"],
+      "description": "To find it by: to 1918, 1938, 1945, 1991, and later. Omitted: as the year says; without either it is shown with every era."
+    },
     "name": {
       "type": "string",
       "minLength": 1

@@ -1,0 +1,82 @@
+{
+  "weapon_id": 999000133,
+  "name": "15-inch/42 Mk I",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WNBR_15-42_mk1.php"
+  },
+  "description": "Naval gun of the Second World War.",
+  "notes": "ESTIMATED (GR-069): ratings by the formulas of harpoon_estimates.py from the shell weights, muzzle velocity, rate of fire and range on NavWeaps. The mounting of HMS Hood: 30 degrees elevation and the older 4crh shell, 29,000 yards. One salvo is fired by each mount that bears.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 14.3,
+    "damage_by_range": [
+      {
+        "to_nm": 2.9,
+        "damage_dp": 47
+      },
+      {
+        "to_nm": 7.2,
+        "damage_dp": 39
+      },
+      {
+        "to_nm": 11.5,
+        "damage_dp": 35
+      },
+      {
+        "to_nm": 14.3,
+        "damage_dp": 30
+      }
+    ],
+    "caliber_mm": 381,
+    "role": "gun",
+    "barrels": 2,
+    "rounds_per_salvo": 2,
+    "reload_sec": 30,
+    "armor_piercing": {
+      "type": "AP",
+      "damage_dp": [
+        39,
+        31,
+        26,
+        23
+      ],
+      "belt_cm": [
+        62,
+        42,
+        30,
+        23
+      ],
+      "deck_cm": [
+        0,
+        0,
+        10,
+        19
+      ]
+    },
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "local_control": true,
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed by a gun radar that can point the guns, by optical directors, or with the sights of the mount."
+    }
+  }
+}

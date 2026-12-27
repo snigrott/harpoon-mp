@@ -1,6 +1,8 @@
 {
   "aircraft_id": 842,
   "name": "Fulcrum A",
+  "year": 1987,
+  "era": "Cold War",
   "national_designation": "MiG-29",
   "category": "fixed_wing",
   "map_symbol": "01110104",

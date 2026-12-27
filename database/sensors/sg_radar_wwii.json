@@ -1,0 +1,38 @@
+{
+  "sensor_id": 999000162,
+  "name": "SG",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WNUS_Radar_WWII.php"
+  },
+  "description": "Surface-search radar",
+  "notes": "ESTIMATED (GR-032): range 15.7 nm (NavWeaps), taken as the greatest.",
+  "game_attributes": {
+    "max_range_nm": 16,
+    "active": true,
+    "passive": false,
+    "radar_generation": 2
+  },
+  "source_parameters": {
+    "scan_interval_sec": 10,
+    "capabilities": [
+      "surface_search",
+      "navigation"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Public detection range spread over target sizes (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
+    "surface_detection_range_nm": {
+      "large": 16,
+      "medium": 16,
+      "small": 9.0,
+      "very_small": 5.0,
+      "stealthy": 2.8
+    },
+    "notes": "Estimates, not published figures."
+  }
+}

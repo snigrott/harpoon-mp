@@ -1,0 +1,122 @@
+{
+  "ship_id": 999000179,
+  "name": "Kongo [1942]",
+  "year": 1942,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Kong%C5%8D-class_battlecruiser"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 32,156 t standard. As rebuilt in the 1930s, without radar. Kirishima is of this class. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Kongo",
+  "hull_number": null,
+  "ship_type": "Battleship",
+  "map_symbol": "30120201",
+  "operator_country": "Japan",
+  "characteristics": {
+    "year_commissioned": 1913,
+    "displacement_standard_t": 32156,
+    "length_m": 219.61,
+    "beam_m": 33.1,
+    "crew": 1500,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 4
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000155,
+      "firing_arc": "F/F/A/A",
+      "firing_arc_status": "estimated",
+      "label": "36 cm/45 41st Year Type",
+      "quantity": 640,
+      "mounts": 4
+    },
+    {
+      "weapon_id": 999000158,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "15 cm/50 41st Year Type",
+      "quantity": 960,
+      "mounts": 8
+    },
+    {
+      "weapon_id": 999000160,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "12.7 cm/40 Type 89",
+      "quantity": 3000,
+      "mounts": 6
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: four twin turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000155,
+          "label": "36 cm/45 41st Year Type",
+          "quantity": 640
+        }
+      ]
+    },
+    {
+      "label": "Secondary battery: eight single guns",
+      "weapons": [
+        {
+          "weapon_id": 999000158,
+          "label": "15 cm/50 41st Year Type",
+          "quantity": 960
+        }
+      ]
+    },
+    {
+      "label": "Six twin 12.7 cm mounts",
+      "weapons": [
+        {
+          "weapon_id": 999000160,
+          "label": "12.7 cm/40 Type 89",
+          "quantity": 3000
+        }
+      ]
+    },
+    {
+      "label": "25 mm Type 96",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 20.3,
+      "deck_cm": 10,
+      "torpedo_protection_dp": 85,
+      "basis": "estimated",
+      "notes": "Belt 203 mm; deck 80 to 120 mm, the middle is used (https://en.wikipedia.org/wiki/Kong%C5%8D-class_battlecruiser). PROVISIONAL: torpedo protection, as a share of the damage points; no public damage figure was found."
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 30.5,
+    "damage_points": 863,
+    "in_service_year": 1913,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

@@ -1,6 +1,8 @@
 {
   "ship_id": 999000057,
   "name": "Nanuchka III [SA-N-4b, 1989]",
+  "year": 1989,
+  "era": "Cold War",
   "national_designation": "Project 1234.1, Aysberg",
   "source": {
     "system": "Harpoon-MP",

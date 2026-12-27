@@ -1,6 +1,8 @@
 {
   "ship_id": 999000092,
   "name": "Luyang III [2014]",
+  "year": 2014,
+  "era": "Modern",
   "national_designation": "Type 052D",
   "source": {
     "system": "Harpoon-MP",

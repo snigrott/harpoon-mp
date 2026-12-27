@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "denmark_strait_1941",
+    "title": "Battle of the Denmark Strait, 1941",
+    "description": "24 May 1941, just before 06:00 ship's time, west of Iceland. HMS Hood and HMS Prince of Wales have found Bismarck and Prinz Eugen breaking out into the Atlantic, 15 miles off, and close at full speed. An hour in clear weather, fought by eye at about 13 miles and less. The cruisers that shadowed the Germans, HMS Norfolk and HMS Suffolk, are left out. Torpedoes and fire at aircraft are not in play."
+  },
+  "time": {
+    "start_time_utc": "1941-05-24T03:46:00Z",
+    "elapsed_sec": 0,
+    "duration_min": null,
+    "tick_sec": null
+  },
+  "environment": {
+    "sea_state": 3,
+    "visibility_percent": 100,
+    "light": "day",
+    "thermal_layer": "none",
+    "game_sensor_environment": {
+      "rain": "none",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 63.33,
+    "center_lon": -31.8,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Royal Navy",
+      "briefing": "Stop the German ships from reaching the Atlantic convoys. Sink Bismarck. Hood has thin decks: long range, where shells fall steeply, is dangerous for her.",
+      "relations": {
+        "RED": "hostile"
+      },
+      "doctrine": {
+        "strategy": "surface_patrol",
+        "point": {
+          "x_nm": -5,
+          "y_nm": 8
+        },
+        "radius_nm": 30
+      },
+      "rules_of_engagement": {
+        "weapons_air": "free",
+        "weapons_surface": "free",
+        "weapons_subsurface": "free",
+        "auto_guns": true,
+        "radar": "passive",
+        "sonar": "passive"
+      }
+    },
+    {
+      "id": "RED",
+      "name": "Kriegsmarine",
+      "briefing": "Break through to the southwest. Two heavy ships are coming in from the southeast; fight them if you must.",
+      "relations": {
+        "BLUE": "hostile"
+      },
+      "doctrine": {
+        "strategy": "surface_patrol",
+        "point": {
+          "x_nm": -5,
+          "y_nm": 8
+        },
+        "radius_nm": 30
+      },
+      "rules_of_engagement": {
+        "weapons_air": "free",
+        "weapons_surface": "free",
+        "weapons_subsurface": "free",
+        "auto_guns": true,
+        "radar": "active",
+        "sonar": "passive"
+      }
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 999000172,
+      "name": "HMS Hood",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 0,
+        "y_nm": 0
+      },
+      "navigation": {
+        "course_deg": 300,
+        "heading_deg": 300,
+        "speed_kts": 28
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 999000171,
+      "name": "HMS Prince of Wales",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 0.35,
+        "y_nm": -0.2
+      },
+      "navigation": {
+        "course_deg": 300,
+        "heading_deg": 300,
+        "speed_kts": 28
+      }
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 999000176,
+      "name": "Prinz Eugen",
+      "side": "RED",
+      "position": {
+        "x_nm": -5.86,
+        "y_nm": 13.81
+      },
+      "navigation": {
+        "course_deg": 220,
+        "heading_deg": 220,
+        "speed_kts": 28
+      }
+    },
+    {
+      "unit_id": 4,
+      "ship_id": 999000173,
+      "name": "Bismarck",
+      "side": "RED",
+      "position": {
+        "x_nm": -5.03,
+        "y_nm": 14.8
+      },
+      "navigation": {
+        "course_deg": 220,
+        "heading_deg": 220,
+        "speed_kts": 28
+      }
+    }
+  ]
+}

@@ -1,6 +1,8 @@
 {
   "ship_id": 999000118,
   "name": "CVN 68 Nimitz [1987]",
+  "year": 1987,
+  "era": "Cold War",
   "source": {
     "system": "Harpoon-MP",
     "original_id": null,

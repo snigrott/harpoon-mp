@@ -1,0 +1,37 @@
+{
+  "sensor_id": 999000166,
+  "name": "Type 284",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WNBR_Radar.php"
+  },
+  "description": "Gunnery ranging radar",
+  "notes": "ESTIMATED (GR-032): range 10 miles (NavWeaps). Without lobe switching, which came with the 284M, it gave range but not a bearing good enough to point guns; so it is a search radar here. HMS Suffolk shadowed Bismarck with one (https://en.wikipedia.org/wiki/List_of_World_War_II_British_naval_radar).",
+  "game_attributes": {
+    "max_range_nm": 10.0,
+    "active": true,
+    "passive": false,
+    "radar_generation": 2
+  },
+  "source_parameters": {
+    "scan_interval_sec": 10,
+    "capabilities": [
+      "surface_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Public detection range spread over target sizes (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
+    "surface_detection_range_nm": {
+      "large": 10.0,
+      "medium": 10.0,
+      "small": 5.7,
+      "very_small": 3.2,
+      "stealthy": 1.8
+    },
+    "notes": "Estimates, not published figures."
+  }
+}

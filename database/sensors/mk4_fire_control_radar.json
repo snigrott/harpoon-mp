@@ -1,0 +1,28 @@
+{
+  "sensor_id": 999000165,
+  "name": "Mark 4 [FD]",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WNUS_Radar_WWII.php"
+  },
+  "description": "Fire-control radar of the Mk 37 director",
+  "notes": "Tracking range 30,000 yards on large ships, bearing to 4 mils (NavWeaps).",
+  "game_attributes": {
+    "max_range_nm": 14.8,
+    "active": true,
+    "passive": false,
+    "radar_generation": 2
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "capabilities": [
+      "fire_control",
+      "weapon_director",
+      "surface_tracking",
+      "gun",
+      "air_tracking"
+    ]
+  }
+}

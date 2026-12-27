@@ -1,6 +1,8 @@
 {
   "ship_id": 999000055,
   "name": "CG 34 Biddle [Belknap Class, 1989]",
+  "year": 1989,
+  "era": "Cold War",
   "source": {
     "system": "Harpoon-MP",
     "original_id": null

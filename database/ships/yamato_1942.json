@@ -1,0 +1,124 @@
+{
+  "ship_id": 999000177,
+  "name": "Yamato [1942]",
+  "year": 1942,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Yamato-class_battleship"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 65,027 t standard. As completed, without radar. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Yamato",
+  "hull_number": null,
+  "ship_type": "Battleship",
+  "map_symbol": "30120201",
+  "operator_country": "Japan",
+  "characteristics": {
+    "year_commissioned": 1941,
+    "displacement_standard_t": 65027,
+    "displacement_full_t": 73156,
+    "length_m": 263,
+    "beam_m": 38.9,
+    "draft_m": 10.4,
+    "crew": 2767,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 4
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000153,
+      "firing_arc": "F/F/A",
+      "firing_arc_status": "estimated",
+      "label": "46 cm/45 Type 94",
+      "quantity": 900,
+      "mounts": 3
+    },
+    {
+      "weapon_id": 999000157,
+      "firing_arc": "F/A/P/S",
+      "firing_arc_status": "estimated",
+      "label": "15.5 cm/60 3rd Year Type",
+      "quantity": 1800,
+      "mounts": 4
+    },
+    {
+      "weapon_id": 999000160,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "12.7 cm/40 Type 89",
+      "quantity": 3000,
+      "mounts": 6
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: three triple turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000153,
+          "label": "46 cm/45 Type 94",
+          "quantity": 900
+        }
+      ]
+    },
+    {
+      "label": "Secondary battery: four triple turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000157,
+          "label": "15.5 cm/60 3rd Year Type",
+          "quantity": 1800
+        }
+      ]
+    },
+    {
+      "label": "Six twin 12.7 cm mounts",
+      "weapons": [
+        {
+          "weapon_id": 999000160,
+          "label": "12.7 cm/40 Type 89",
+          "quantity": 3000
+        }
+      ]
+    },
+    {
+      "label": "25 mm Type 96 (8 triple)",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 41,
+      "deck_cm": 21,
+      "torpedo_protection_dp": 260,
+      "basis": "estimated",
+      "notes": "Belt 410 mm; deck 200 mm over three quarters and 230 mm over the rest (https://en.wikipedia.org/wiki/Yamato-class_battleship). PROVISIONAL: torpedo protection, as a share of the damage points; no public damage figure was found."
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 27,
+    "damage_points": 1380,
+    "in_service_year": 1941,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

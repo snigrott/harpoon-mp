@@ -1,6 +1,8 @@
 {
   "aircraft_id": 4674,
   "name": "F-15C Eagle",
+  "year": 1985,
+  "era": "Cold War",
   "category": "fixed_wing",
   "map_symbol": "01110104",
   "operator_country": "United States",

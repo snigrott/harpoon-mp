@@ -1,0 +1,129 @@
+{
+  "ship_id": 999000173,
+  "name": "Bismarck [1941]",
+  "year": 1941,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Bismarck-class_battleship"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 41,700 t standard. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Bismarck",
+  "hull_number": null,
+  "ship_type": "Battleship",
+  "map_symbol": "30120201",
+  "operator_country": "Germany",
+  "characteristics": {
+    "year_commissioned": 1940,
+    "displacement_standard_t": 41700,
+    "displacement_full_t": 50300,
+    "length_m": 251,
+    "beam_m": 36,
+    "draft_m": 9.3,
+    "crew": 2065,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 3
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 4
+    },
+    {
+      "sensor_id": 999000167,
+      "label": "FuMO 23 / 27 [Seetakt]",
+      "quantity": 2
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000143,
+      "firing_arc": "F/F/A/A",
+      "firing_arc_status": "estimated",
+      "label": "38 cm/52 SK C/34",
+      "quantity": 864,
+      "mounts": 4
+    },
+    {
+      "weapon_id": 999000144,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "15 cm/55 SK C/28",
+      "quantity": 1560,
+      "mounts": 6
+    },
+    {
+      "weapon_id": 999000146,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "10.5 cm/65 SK C/33",
+      "quantity": 6400,
+      "mounts": 8
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: four twin turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000143,
+          "label": "38 cm/52 SK C/34",
+          "quantity": 864
+        }
+      ]
+    },
+    {
+      "label": "Secondary battery: six twin turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000144,
+          "label": "15 cm/55 SK C/28",
+          "quantity": 1560
+        }
+      ]
+    },
+    {
+      "label": "Eight twin 10.5 cm mounts",
+      "weapons": [
+        {
+          "weapon_id": 999000146,
+          "label": "10.5 cm/65 SK C/33",
+          "quantity": 6400
+        }
+      ]
+    },
+    {
+      "label": "3.7 cm (16) and 2 cm guns",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 32,
+      "deck_cm": 16,
+      "torpedo_protection_dp": 195,
+      "basis": "estimated",
+      "notes": "Belt 320 mm; upper deck 50 mm and armored deck 100 to 120 mm, the middle is used (https://en.wikipedia.org/wiki/Bismarck-class_battleship). PROVISIONAL: torpedo protection, as a share of the damage points; no public damage figure was found."
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 30,
+    "damage_points": 1026,
+    "in_service_year": 1940,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

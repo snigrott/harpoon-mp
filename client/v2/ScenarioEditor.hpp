@@ -88,6 +88,7 @@ private:
     Pick pick_{Pick::None};
     int areaPoint_{0};
     int newPlatform_{0};
+    QString newEra_;
     QString newSide_{"BLUE"};
     QTimer checkTimer_;
 

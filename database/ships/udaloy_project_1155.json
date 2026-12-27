@@ -1,6 +1,8 @@
 {
   "ship_id": 999000089,
   "name": "Udaloy [1985]",
+  "year": 1985,
+  "era": "Cold War",
   "national_designation": "Project 1155 Fregat",
   "source": {
     "system": "Harpoon-MP",

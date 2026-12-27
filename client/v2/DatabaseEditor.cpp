@@ -1,5 +1,6 @@
 #include "DatabaseEditor.hpp"
 #include "ClientSettings.hpp"
+#include "game_era.hpp"
 
 #include "Theme.hpp"
 
@@ -340,8 +341,14 @@ QWidget* DatabaseEditor::buildList() {
     column->setContentsMargins(4, 4, 4, 0);
     auto* row = new QHBoxLayout;
     search_ = new QLineEdit(side);
-    search_->setPlaceholderText("Search name, class, hull number, country or ID");
+    search_->setObjectName("search");
+    search_->setPlaceholderText("Search name, class, hull number, country, year or ID");
     search_->setClearButtonEnabled(true);
+    era_ = new QComboBox(side);
+    era_->setObjectName("era");
+    era_->setToolTip("The period of a ship or aircraft. Records without one are always shown.");
+    era_->addItem("All eras");
+    for (const auto& era : game_era::ERAS) era_->addItem(era.name);
     country_ = new QComboBox(side);
     show_ = new QComboBox(side);
     show_->addItems({"All records", "Not saved", "With problems"});
@@ -349,6 +356,7 @@ QWidget* DatabaseEditor::buildList() {
     allFields_ = new QCheckBox("All fields", side);
     allFields_->setToolTip("Also show sources, notes, reference data and fields that are empty everywhere");
     row->addWidget(search_, 1);
+    row->addWidget(era_);
     row->addWidget(country_);
     row->addWidget(show_);
     row->addWidget(allFields_);
@@ -415,7 +423,7 @@ QWidget* DatabaseEditor::buildList() {
     column->addWidget(shown_);
 
     connect(search_, &QLineEdit::textChanged, this, [this] { fillTable(current_); });
-    connect(country_, &QComboBox::currentIndexChanged, this, [this] { if (!filling_) fillTable(current_); });
+    for (auto* box : {era_, country_}) connect(box, &QComboBox::currentIndexChanged, this, [this] { if (!filling_) fillTable(current_); });
     connect(show_, &QComboBox::currentIndexChanged, this, [this] { fillTable(current_); });
     connect(allFields_, &QCheckBox::toggled, this, [this] { fillTable(current_); });
     return side;
@@ -579,6 +587,9 @@ void DatabaseEditor::fillTable(Record* wanted) {
     filling_ = true;
     const auto place = groups_->currentItem()->data(0, PLACE).toString().split('|');
     const int kind = place[0].toInt();
+    const bool dated = kind <= 1; // Ships and aircraft.
+    era_->setVisible(dated);
+    const std::string era = dated && era_->currentIndex() > 0 ? era_->currentText().toStdString() : std::string();
     const QString country = country_->currentIndex() > 0 ? country_->currentText() : QString();
     const auto words = search_->text().simplified().split(' ', Qt::SkipEmptyParts);
     std::vector<Record*> rows;
@@ -589,13 +600,15 @@ void DatabaseEditor::fillTable(Record* wanted) {
         if (kind == 0 && record->submarine() != (place[1] == "sub")) continue;
         if (!place[2].isEmpty() && qt(record->group()) != place[2]) continue;
         ++total;
+        const std::string period = game_era::of(record->data);
+        if (!game_era::shows(era, period)) continue;
         const QString from = qt(database::text_at(record->data, "/operator_country"));
         if (!from.isEmpty()) countries.insert(from);
         if (!country.isEmpty() && from != country) continue;
         if (show_->currentIndex() == 1 && !record->changed()) continue;
         if (show_->currentIndex() == 3 && !record->mine() && !record->differs()) continue;
         if (show_->currentIndex() == 2 && record->problems.empty() && record->broken.empty()) continue;
-        QString text = qt(record->name()) + '\n' + QString::number(record->id()) + '\n' + from + '\n' + qt(record->group()) + '\n' + qt(database::utf8(record->file.filename()));
+        QString text = qt(record->name()) + '\n' + QString::number(record->id()) + '\n' + from + '\n' + qt(record->group()) + '\n' + qt(database::utf8(record->file.filename())) + '\n' + qt(period) + '\n' + qt(database::to_text(database::get(record->data, Pointer("/year"))));
         for (const char* key : {"/class_name", "/hull_number", "/national_designation"}) text += '\n' + qt(database::text_at(record->data, key));
         if (std::all_of(words.begin(), words.end(), [&](const QString& word) { return text.contains(word, Qt::CaseInsensitive); })) rows.push_back(record.get());
     }
@@ -903,7 +916,7 @@ void DatabaseEditor::goTo() {
 
 void DatabaseEditor::select(Record* record) {
     filling_ = true;
-    search_->clear(); show_->setCurrentIndex(0); country_->setCurrentIndex(0); fieldSearch_->clear();
+    search_->clear(); show_->setCurrentIndex(0); era_->setCurrentIndex(0); country_->setCurrentIndex(0); fieldSearch_->clear();
     const QString key = record->kind == 0 ? (record->submarine() ? "sub" : "ship") : "all";
     for (int i = 0; i < groups_->topLevelItemCount(); ++i)
         if (groups_->topLevelItem(i)->data(0, PLACE).toString() == QString("%1|%2|").arg(record->kind).arg(key)) groups_->setCurrentItem(groups_->topLevelItem(i));
@@ -934,7 +947,7 @@ void DatabaseEditor::duplicate() {
     Record& source = *current_;
     std::vector<Field> fields;
     const auto all = catalog_->fields(source.kind);
-    for (const char* where : {"/name", "/hull_number", "/class_name", "/operator_country", "/characteristics/year_commissioned", "/game_attributes/in_service_year"})
+    for (const char* where : {"/name", "/hull_number", "/class_name", "/operator_country", "/year", "/era", "/characteristics/year_commissioned", "/game_attributes/in_service_year"})
         for (const auto& f : all) if (f.where.to_string() == where && (source.kind == 0 || f.where.parent_pointer().empty())) fields.push_back(f);
 
     QDialog dialog(this);

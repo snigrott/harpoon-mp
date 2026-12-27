@@ -1,6 +1,8 @@
 {
   "aircraft_id": 999000125,
   "name": "A-6E Intruder",
+  "year": 1987,
+  "era": "Cold War",
   "category": "fixed_wing",
   "map_symbol": "01110102",
   "operator_country": "United States",

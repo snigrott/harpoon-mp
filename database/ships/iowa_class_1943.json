@@ -1,0 +1,121 @@
+{
+  "ship_id": 999000170,
+  "name": "Iowa [1943]",
+  "year": 1943,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Iowa-class_battleship"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 46,177 t standard. Damage points and standard displacement from the Damage Point Summary entry for the class. The ship as built, before the missiles of the 1980s. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Iowa",
+  "hull_number": null,
+  "ship_type": "Battleship",
+  "map_symbol": "30120201",
+  "operator_country": "United States",
+  "characteristics": {
+    "year_commissioned": 1943,
+    "displacement_standard_t": 46177,
+    "displacement_full_t": 58464,
+    "length_m": 270.4,
+    "beam_m": 33,
+    "draft_m": 11.3,
+    "crew": 2700,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 4
+    },
+    {
+      "sensor_id": 999000162,
+      "label": "SG",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000164,
+      "label": "Mark 8 [FH]",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 999000165,
+      "label": "Mark 4 [FD]",
+      "quantity": 4
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000003,
+      "firing_arc": "F/F/A",
+      "firing_arc_status": "estimated",
+      "label": "16-inch/50 Mk 7",
+      "quantity": 1220,
+      "mounts": 3
+    },
+    {
+      "weapon_id": 999000004,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "5-inch/38 Mk 12",
+      "quantity": 9000,
+      "mounts": 10
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: three triple turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000003,
+          "label": "16-inch/50 Mk 7",
+          "quantity": 1220
+        }
+      ]
+    },
+    {
+      "label": "Secondary battery: ten twin mounts",
+      "weapons": [
+        {
+          "weapon_id": 999000004,
+          "label": "5-inch/38 Mk 12",
+          "quantity": 9000
+        }
+      ]
+    },
+    {
+      "label": "40 mm Bofors and 20 mm Oerlikon",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 33,
+      "deck_cm": 19,
+      "torpedo_protection_dp": 210,
+      "basis": "estimated",
+      "notes": "As the 1984 record: belt 307 mm on 22 mm plating; decks 38 + 152 mm (https://en.wikipedia.org/wiki/Iowa-class_battleship). PROVISIONAL: torpedo protection, as a share of the damage points; no public damage figure was found."
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 33,
+    "damage_points": 1098,
+    "in_service_year": 1943,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

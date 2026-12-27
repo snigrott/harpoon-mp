@@ -1,0 +1,124 @@
+{
+  "ship_id": 999000183,
+  "name": "Littorio [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Littorio-class_battleship"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 40,724 t standard. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Littorio",
+  "hull_number": null,
+  "ship_type": "Battleship",
+  "map_symbol": "30120201",
+  "operator_country": "Italy",
+  "characteristics": {
+    "year_commissioned": 1940,
+    "displacement_standard_t": 40724,
+    "displacement_full_t": 45236,
+    "length_m": 237.76,
+    "beam_m": 32.82,
+    "draft_m": 9.6,
+    "crew": 1830,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 4
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000149,
+      "firing_arc": "F/F/A",
+      "firing_arc_status": "estimated",
+      "label": "381 mm/50 M1934",
+      "quantity": 666,
+      "mounts": 3
+    },
+    {
+      "weapon_id": 999000150,
+      "firing_arc": "PW/SW/PA/SA",
+      "firing_arc_status": "estimated",
+      "label": "152 mm/55 M1936",
+      "quantity": 2520,
+      "mounts": 4
+    },
+    {
+      "weapon_id": 999000152,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "90 mm/50 M1939",
+      "quantity": 5844,
+      "mounts": 12
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: three triple turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000149,
+          "label": "381 mm/50 M1934",
+          "quantity": 666
+        }
+      ]
+    },
+    {
+      "label": "Secondary battery: four triple turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000150,
+          "label": "152 mm/55 M1936",
+          "quantity": 2520
+        }
+      ]
+    },
+    {
+      "label": "Twelve single 90 mm mounts",
+      "weapons": [
+        {
+          "weapon_id": 999000152,
+          "label": "90 mm/50 M1939",
+          "quantity": 5844
+        }
+      ]
+    },
+    {
+      "label": "37 mm (20) and 20 mm (20) guns",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 35,
+      "deck_cm": 13.6,
+      "torpedo_protection_dp": 190,
+      "basis": "estimated",
+      "notes": "Belt 70 + 280 mm; weather deck 36 mm and main deck 100 mm over the machinery (https://en.wikipedia.org/wiki/Littorio-class_battleship). PROVISIONAL: torpedo protection, as a share of the damage points; no public damage figure was found."
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 30,
+    "damage_points": 1010,
+    "in_service_year": 1940,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

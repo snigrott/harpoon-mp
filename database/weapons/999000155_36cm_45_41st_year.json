@@ -1,0 +1,82 @@
+{
+  "weapon_id": 999000155,
+  "name": "36 cm/45 41st Year Type",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WNJAP_14-45_t41.php"
+  },
+  "description": "Naval gun of the Second World War.",
+  "notes": "ESTIMATED (GR-069): ratings by the formulas of harpoon_estimates.py from the shell weights, muzzle velocity, rate of fire and range on NavWeaps. One salvo is fired by each mount that bears.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 19.1,
+    "damage_by_range": [
+      {
+        "to_nm": 3.8,
+        "damage_dp": 41
+      },
+      {
+        "to_nm": 9.6,
+        "damage_dp": 34
+      },
+      {
+        "to_nm": 15.3,
+        "damage_dp": 30
+      },
+      {
+        "to_nm": 19.1,
+        "damage_dp": 27
+      }
+    ],
+    "caliber_mm": 356,
+    "role": "gun",
+    "barrels": 2,
+    "rounds_per_salvo": 2,
+    "reload_sec": 30,
+    "armor_piercing": {
+      "type": "AP",
+      "damage_dp": [
+        36,
+        28,
+        24,
+        21
+      ],
+      "belt_cm": [
+        57,
+        39,
+        28,
+        21
+      ],
+      "deck_cm": [
+        0,
+        0,
+        9,
+        18
+      ]
+    },
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "local_control": true,
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed by a gun radar that can point the guns, by optical directors, or with the sights of the mount."
+    }
+  }
+}

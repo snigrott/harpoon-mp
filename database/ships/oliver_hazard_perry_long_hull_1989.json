@@ -1,6 +1,8 @@
 {
   "ship_id": 999000056,
   "name": "FFG 39 Doyle [Oliver Hazard Perry Long Hull, 1989]",
+  "year": 1989,
+  "era": "Cold War",
   "source": {
     "system": "Harpoon-MP",
     "original_id": null
