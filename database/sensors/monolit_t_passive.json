@@ -12,13 +12,14 @@
     "active": false,
     "passive": true,
     "esm_generation": 3,
-    "bearing_error_deg": 11
+    "bearing_error_deg": 0.5
   },
   "source_parameters": {
     "scan_interval_sec": 20,
     "capabilities": [
-      "direction_finding"
+      "direction_finding",
+      "targeting_complex"
     ]
   },
-  "notes": "Generation: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Rassvet sheet. Bearing error follows GR-020 for the generation; the 20 s interval and 500 nm nominal range match the other receivers."
+  "notes": "Generation: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Rassvet sheet. 2026-12-27: bearing error 0.5 degrees, the rulebook's figure for Russian targeting complexes (5.3); the 20 s interval and 500 nm nominal range match the other receivers."
 }

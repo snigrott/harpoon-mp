@@ -17,7 +17,8 @@
   "source_parameters": {
     "scan_interval_sec": 3,
     "capabilities": [
-      "surface_search"
+      "surface_search",
+      "targeting_complex"
     ]
   },
   "derived_attributes": {

@@ -54,7 +54,14 @@
       "very_small": 14,
       "stealthy": 7.9
     },
-    "notes": "The sheet also gives a low-altitude air search of 40/40/38/15/4.5 nm, which the game does not model for this set."
+    "low_altitude_detection_range_nm": {
+      "large": 40,
+      "medium": 40,
+      "small": 38,
+      "very_small": 15,
+      "stealthy": 4.5
+    },
+    "notes": null
   },
   "notes": "2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third). 2026-12-25 published values: Harpoon V Jumpstart, 1 March 2026, USS Doyle sheet."
 }

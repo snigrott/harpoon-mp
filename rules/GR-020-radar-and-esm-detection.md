@@ -17,19 +17,28 @@ Radar and ESM follow the Harpoon V rules, evaluated continuously on each sensor'
 - **Sea clutter** affects ships and sea-skimmers (30 m or lower). It is doubled for shipboard air-search radars against sea-skimmers.
 - **Rain** affects every target on every bearing.
 - **Land clutter** comes from `land_clutter` on a scenario terrain screen. It applies when the land is within 5° of the target's bearing, nearer or farther, out to the radar horizon. It affects ships and air targets at 500 m or lower.
-- **Masts:** a periscope or mast has a 25% chance per three minutes of being found (50% for radars catalogued `isar`). Once it has been up for three minutes it is an ordinary contact of stealthy size. It is never seen above sea state 4.
+- **Masts:** a periscope or mast has a 25% chance per three minutes of being found (50% for radars catalogued `isar`). Once it has been up for three minutes it is an ordinary contact of stealthy size. It is never seen above sea state 4. A mast and a snorkel raised together look very small instead of stealthy.
 - **Formations:** three or more aircraft of one side within 1 nm look one size larger; nine or more, two sizes.
-- **Arc:** `arc_deg` limits a radar to an arc centred on the heading. No catalogue radar sets it yet.
+- **Arc:** `arc_deg` limits a radar to an arc centred on the heading.
 - **Long-range SAMs:** a launch beyond 15 nm needs a radiating 3D or height-finding radar on the firing ship (5.2.4). Radars count when catalogued `3d`, `altitude_information` or `height_finding`.
 
 ## Ducting
 
-`radar_duct` is `none`, `evaporative` or `surface`; the scenario author decides whether one exists. The ducted line-of-sight tables replace the horizon when longer. Heights between table rows are interpolated.
+`radar_duct` is `none`, `evaporative` or `surface`; the scenario author decides whether one exists. The ducted line-of-sight tables replace the horizon when longer. They go by size class: A, B, C and D, then smaller. Only ships of unknown displacement are placed by their antenna height.
 
 - Surface-search, navigation and `low_altitude_search` radars can use a duct against ships and sea-skimmers. Air-search and 3D radars cannot.
 - An evaporative duct serves only observers up to `radar_duct_size`. A surface duct serves all.
 - ESM horizons grow by the same tables.
 - A duct never extends a radar beyond its own range.
+- **Aircraft at 30 m or lower** are inside a duct that Small ships can use, and see as far as one. Contacts that low are seen as far as a Large ship.
+- **Missile targeting complexes** (`targeting_complex`: Dubrava, Monolit-T, Band Stand and their listening sides) on a size B ship use an evaporative duct as if it were Small. Its other radars do not.
+- **Weather:** no evaporative duct forms with wind over 30 kt, sea ice or broken cloud; no surface duct with wind over 5 kt or more than scattered cloud. The server then drops the duct and says so in its log. Rain with a duct is still refused.
+
+## Low-altitude search
+
+A radar with `low_altitude_detection_range_nm` finds aircraft and missiles up to the Medium band (7,500 m) at those ranges.
+Sea-skimmers cause it no extra clutter, and it can use a duct. Pop Group (MPZ-301) and the SPS-55 are such sets. Of an SPS-55
+contact the game knows which of its two modes found it.
 
 ## Electronic support
 
@@ -37,9 +46,9 @@ Radar and ESM follow the Harpoon V rules, evaluated continuously on each sensor'
 - An air-search radar of 150 nm or more counts as long-range unless its record says otherwise. The threshold is provisional.
 - **Chance:** a search radar is heard with a 90% chance per three minutes, rolled once for the whole period. Weapon radars and missile seekers are always heard.
 - **Directors** transmit only while controlling a weapon, and for 20 s after. Otherwise they cannot be heard.
-- **Bearing error** is ±15° for generation 1, improving by 2° per generation to ±5°. The rules give only the 5–15° span; the spread is provisional. `bearing_error_deg` overrides it. The error is a bias that drifts over 30 minutes, so repeated bearings do not average it away. The track filter counts a passive fix as one independent look per 10 minutes.
+- **Bearing error** is ±15° for generation 1, improving by 2° per generation to ±5°. The rules give only the 5–15° span; the spread is provisional. `bearing_error_deg` overrides it: Russian and Chinese missile targeting complexes have ±0.5°, the rulebook's figure. The error is a bias that drifts over 30 minutes, so repeated bearings do not average it away. The track filter counts a passive fix as one independent look per 10 minutes.
 - **Radar type:** the contact shows the name of the radar heard.
-- **Warning receivers** (`radar_warning` without `emitter_detection` or `direction_finding`) hear only weapon radars. Generation 1 cannot name them. All current catalogue warning sets also list `emitter_detection`, so they act as full receivers.
+- **Warning receivers** (`radar_warning` without `emitter_detection` or `direction_finding`) hear only weapon radars. Generation 1 cannot name them. Sets that also list `emitter_detection` act as full receivers.
 
 ## Not modelled
 
