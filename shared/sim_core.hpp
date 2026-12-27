@@ -55,6 +55,7 @@
 #include <cctype>
 #include <limits>
 #include <filesystem>
+#include <functional>
 #include <fstream>
 #include <stdexcept>
 #include <map>
@@ -491,6 +492,7 @@ class Simulation {
 public:
     // The most recent completed tick's phase order, for regression diagnostics.
     std::vector<TickPhase> last_tick_phases;
+    std::function<void(TickPhase)> on_phase; // For tests (#16): called as each phase begins. It must not change anything.
     std::vector<ContactProcessingPhase> last_contact_phases;
     std::vector<ActiveSonarEmitter> active_sonar_emissions;
 
@@ -5783,19 +5785,24 @@ private:
         return steered;
     }
 
+    void enter(TickPhase phase) {
+        last_tick_phases.push_back(phase);
+        if (on_phase) on_phase(phase);
+    }
+
 public:
     void tick(double dt_sec) {
         if (!std::isfinite(dt_sec) || dt_sec <= 0.0) return;
         last_tick_phases.clear();
-        last_tick_phases.push_back(TickPhase::Clock);
+        enter(TickPhase::Clock);
         sim_time += dt_sec;
 
         // Orders in the order they came. What has to fire does so further down.
-        last_tick_phases.push_back(TickPhase::Orders);
+        enter(TickPhase::Orders);
         take_orders();
         const std::vector<PendingOrder> planned = std::exchange(planned_actions, {});
 
-        last_tick_phases.push_back(TickPhase::PlatformMovement);
+        enter(TickPhase::PlatformMovement);
         for (auto& e : entities) if (e.host.catapults || e.host.arresting_gear) mind_flight_deck(e);
         run_air_operations();
         // Intermittent EMCON transmissions occur during the final seconds
@@ -5923,7 +5930,7 @@ public:
         recover_aircraft();
         check_collisions();
 
-        last_tick_phases.push_back(TickPhase::PlannedActions);
+        enter(TickPhase::PlannedActions);
         for (const auto& order : planned) {
             listen(order);
             apply_planned_actions(order.side, order.command);
@@ -5932,10 +5939,10 @@ public:
 
         // GR-014: complete sensor observations, platform knowledge, and side
         // knowledge before any reaction or combat processing.
-        last_tick_phases.push_back(TickPhase::DetectionAndContacts);
+        enter(TickPhase::DetectionAndContacts);
         evaluate_sensors();
 
-        last_tick_phases.push_back(TickPhase::ReactionActions);
+        enter(TickPhase::ReactionActions);
         const auto initial_count = entities.size();
         for (size_t i = 0; i < initial_count; ++i) {
             auto& e = entities[i];
@@ -5946,7 +5953,7 @@ public:
             }
         }
 
-        last_tick_phases.push_back(TickPhase::WeaponResolution);
+        enter(TickPhase::WeaponResolution);
         for (size_t i = 0; i < initial_count; ++i) defend_close_in(entities[i]);
         std::vector<Entity> released;
         for (auto& e : entities) {
