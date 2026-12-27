@@ -46,6 +46,7 @@
       "notes": "Inertial midcourse navigation with autonomous active/passive radar terminal seeker. No shipboard illuminator is required. BOL is consistent with Harpoon V's general rule for inertial weapons with terminal homing; exact P-700 BOL implementation should be validated against the chosen CMO scenario record."
     },
     "seeker_emission": {
+      "eccm_generation": 3,
       "seeker_types": [
         "active_radar",
         "passive_radar"

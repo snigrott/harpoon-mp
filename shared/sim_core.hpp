@@ -7,6 +7,8 @@
 #include "game_follow.hpp"
 #include "game_unmanned.hpp"
 #include "game_critical_hits.hpp"
+#include "game_countermeasures.hpp"
+#include "game_point_defense.hpp"
 #include "game_damage.hpp"
 #include "game_doctrine.hpp"
 #include "game_strategy.hpp"
@@ -91,6 +93,8 @@ struct WeaponInventoryItem {
                 (!chosen || mount.rounds > chosen->rounds)) chosen = &mount;
         if (chosen) chosen->rounds -= rounds;
     }
+    std::vector<game_point_defense::Shots> mount_shots; // GR-058: self-directed mounts.
+    std::vector<double> director_shots;                 // GR-058: when a director used one of the mounts.
     std::string magazine_id;
     double min_range_nm = 0.0;
     bool rail_launched = false; // GR-053: can leave an aircraft that flies very low.
@@ -408,17 +412,12 @@ struct Entity {
     // Terminal Defenses (Harpoon V point-defense + chaff)
     int chaff_count = 0;
     double chaff_timer_sec = 0.0; // > 0 means chaff bloom active
-    uint32_t chaff_clouds = 0;    // Clouds released so far; tells one cloud from the next.
     std::vector<CountermeasureInventoryItem> countermeasure_inventory;
     // Runtime expenditure only. Capacities and initial allocations remain in platform JSON.
     std::map<std::string, int> magazine_expenditures;
     void record_magazine_expenditure(const std::string& magazine_id, int rounds) { if (!magazine_id.empty() && rounds > 0) magazine_expenditures[magazine_id] += rounds; }
-    char point_defense_name[48]{};
-    double point_defense_aa_strength = 0.0;
-    bool point_defense_autonomous = false;
-    bool point_defense_ssc = false;
-    double point_defense_caliber_mm = 0.0;
-    std::vector<std::string> point_defense_director_roles; // Empty: needs no external director.
+    int ecm_generation = game_countermeasures::DEFAULT_GENERATION; // GR-059.
+    bool jammer_fitted = false;
 
     // Naval Gun Battery (short-range surface gunfire)
     char gun_name[32]{};
@@ -467,9 +466,9 @@ struct Entity {
     int missile_damage_dp = 0;
     double fuel_remaining_nm = 0.0;
     uint32_t target_id = 0;
-    double next_point_defense_sec = 0.0;
-    // The last chaff cloud this missile was tested against: ship, then cloud.
-    std::pair<uint32_t, uint32_t> chaff_tested{};
+    game_point_defense::Maneuver maneuver = game_point_defense::Maneuver::Unknown; // GR-058: in its last miles.
+    int gun_attacks = 0;
+    std::vector<uint32_t> passed_ids; // GR-059: ships it missed.
 
  
 };
@@ -832,6 +831,7 @@ public:
 
     // Deterministic, so a replay with the same orders gives the same result.
     uint32_t damage_rolls = 0;
+    uint32_t defence_rolls = 0;
     std::map<Side, Doctrine> side_doctrine; // GR-029.
     std::map<Side, Strategy> side_strategy; // GR-038.
     std::map<Side, std::vector<Mission>> missions; // GR-044.
@@ -1451,6 +1451,7 @@ public:
 
 #include "sim_air_operations.inc"
 #include "sim_low_flight.inc"
+#include "sim_close_defence.inc"
 
     // GR-033: the helm answers over time.
     void handle_ship(Entity& e, double dt_sec) {
@@ -1729,35 +1730,12 @@ public:
         if (e.damage.sensors_fitted >= 0) e.damage.sensors_lost = std::max(0, e.damage.sensors_fitted - sensor_count(e));
     }
 
-    // Losing a weapon also changes the gun used for point defence and the display slots.
+    // Losing a weapon also changes the display slots.
     static void weapons_changed(Entity& e) {
         for (const auto& item : e.weapon_inventory) {
             if (item.catalogue_id == e.weapon_catalogue_id) e.ammo = item.quantity;
             if (item.catalogue_id == e.alt_weapon_catalogue_id) e.alt_ammo = item.quantity;
             if (item.catalogue_id == e.gun_catalogue_id) e.gun_ammo = item.quantity;
-        }
-        const auto current = std::find_if(e.weapon_inventory.begin(), e.weapon_inventory.end(), [&](const WeaponInventoryItem& item) {
-            return item.name.compare(0, sizeof(e.point_defense_name) - 1, e.point_defense_name) == 0; });
-        if (current == e.weapon_inventory.end() || current->mounts_left > 0) return;
-        choose_point_defense(e);
-    }
-
-    // The strongest anti-air gun, or the strongest that can fire at a bearing.
-    static void choose_point_defense(Entity& e, std::optional<double> relative_deg = {}) {
-        e.point_defense_aa_strength = 0.0;
-        for (const auto& item : e.weapon_inventory) {
-            if (relative_deg && !game_firing_arcs::covers(item.arc_now(0), *relative_deg)) continue;
-            const auto& ga = item.catalogue_attributes;
-            const double aa = ga.contains("harpoon_aa_strength") && ga.at("harpoon_aa_strength").is_number()
-                ? ga.at("harpoon_aa_strength").get<double>() : 0.0;
-            if (item.category != WeaponInventoryCategory::Gun || item.mounts_left <= 0 || aa <= e.point_defense_aa_strength ||
-                !game_weapon_employment::lists(item.target_domains, "air")) continue;
-            std::snprintf(e.point_defense_name, sizeof(e.point_defense_name), "%s", item.name.c_str());
-            e.point_defense_aa_strength = aa;
-            e.point_defense_autonomous = ga.contains("autonomous_ciws") && ga.at("autonomous_ciws") == true;
-            e.point_defense_ssc = ga.contains("sea_skimmer_capable") && ga.at("sea_skimmer_capable") == true;
-            e.point_defense_caliber_mm = ga.contains("caliber_mm") && ga.at("caliber_mm").is_number() ? ga.at("caliber_mm").get<double>() : 0.0;
-            e.point_defense_director_roles = item.director_required ? item.director_roles : std::vector<std::string>{};
         }
     }
 
@@ -1831,6 +1809,7 @@ public:
                 item.mounts_left = item.quantity = 0;
             }
             weapons_changed(e);
+            e.jammer_fitted = false;
             e.sonars.clear(); e.esm_receivers.clear();
             lose_radars(e, false);
             report.push_back("CIC destroyed");
@@ -1885,7 +1864,7 @@ public:
         }
     }
 
-    void hit_weapon(Entity& e, double& secondary_dp, std::vector<std::string>& report) {
+    void hit_weapon(Entity& e, double& secondary_dp, std::vector<std::string>& report, bool may_explode = true) {
         int fitted = 0;
         for (const auto& item : e.weapon_inventory) fitted += item.mounts;
         if (fitted <= 0) return;
@@ -1914,7 +1893,7 @@ public:
             if (--item.mounts_left == 0) item.quantity = 0;
             report.push_back(item.name + (item.mounts_left > 0 ? " mount lost" : " lost"));
             weapons_changed(e);
-            if (stored <= 0 || damage_die(e, 10) < 10) return;
+            if (!may_explode || stored <= 0 || damage_die(e, 10) < 10) return;
             // Its ammunition goes up. Magazines are below decks; tubes and canisters are not.
             const auto caliber = item.catalogue_attributes.find("caliber_mm");
             const bool gun = item.category == WeaponInventoryCategory::Gun;
@@ -2069,7 +2048,7 @@ public:
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         event_log.clear(); last_event_line.clear();
         blue_client_event_line.clear(); red_client_event_line.clear(); neutral_client_event_line.clear();
-        damage_rolls = 0; side_doctrine.clear(); side_strategy.clear(); missions.clear(); relations.clear(); briefings.clear(); scenario_title.clear(); scenario_description.clear(); attackers.clear(); client_event_history.clear(); next_client_event_sequence.clear(); issued_contact_handles.clear();
+        damage_rolls = defence_rolls = 0; side_doctrine.clear(); side_strategy.clear(); missions.clear(); relations.clear(); briefings.clear(); scenario_title.clear(); scenario_description.clear(); attackers.clear(); client_event_history.clear(); next_client_event_sequence.clear(); issued_contact_handles.clear();
         game_radar_visibility_scale = 1.0;
         game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
         game_surface_horizon_scale_nm = 0.0;
@@ -2412,6 +2391,11 @@ public:
                 read_air_operations(ent, ship, attrs, unit, starts_aboard);
                 ent.maritime_patrol = attrs.contains("role") && attrs["role"].is_string() &&
                     attrs["role"].get<std::string>() == "maritime_patrol";
+                if (const auto ecm = attrs.find("electronic_countermeasures"); ecm != attrs.end() && ecm->is_object()) { // GR-059.
+                    ent.ecm_generation = ecm->at("generation").get<int>();
+                    ent.jammer_fitted = ecm->value("jammer", false);
+                    if (ent.ecm_generation < 1 || ent.ecm_generation > 4) throw std::runtime_error("invalid electronic_countermeasures generation");
+                }
                 // GR-024: size sets the radar and sonar echo unless the record gives an exception.
                 if (attrs.contains("radar_signature") || ent.displacement_t <= 0.0)
                     ent.radar_signature = radar_signature_from_string(
@@ -2870,19 +2854,6 @@ public:
                         for (const auto& role : fire_control.at("director_roles"))
                             if (role.is_string()) director_roles.push_back(role.get<std::string>());
                     }
-                    const bool air_capable = std::find(domains.begin(), domains.end(), "air") != domains.end();
-                    if (category == "gun" && air_capable) {
-                        const double aa = optional_number(ga, "harpoon_aa_strength", 0.0);
-                        if (aa > ent.point_defense_aa_strength) {
-                            std::snprintf(ent.point_defense_name, sizeof(ent.point_defense_name), "%s", wname.c_str());
-                            ent.point_defense_aa_strength = aa;
-                            ent.point_defense_autonomous = ga.value("autonomous_ciws", false);
-                            ent.point_defense_ssc = ga.value("sea_skimmer_capable", false);
-                            ent.point_defense_caliber_mm = optional_number(ga, "caliber_mm", 0.0);
-                            ent.point_defense_director_roles =
-                                director_required ? director_roles : std::vector<std::string>{};
-                        }
-                    }
                     if (category == "countermeasure" && ga.value("countermeasure_type", std::string{}) == "chaff") {
                         ent.chaff_count += quantity;
                     } else if (category == "gun" && surface_capable && optional_number(ga, "max_range_nm", 0.0) > ent.gun_range_nm) {
@@ -3171,7 +3142,6 @@ public:
             ship.chaff_count--;
             for (auto& store : ship.countermeasure_inventory) if (store.countermeasure_type == "chaff" && store.quantity > 0) { --store.quantity; ship.record_magazine_expenditure(store.magazine_id, 1); break; }
             ship.chaff_timer_sec = 25.0;
-            ++ship.chaff_clouds;
             log_event("COUNTERMEASURES%s: [%s] %s deployed CHAFF SALVO (%d remaining)",
                       auto_triggered ? " [AUTO]" : "",
                       side_str(ship.side), ship.name, ship.chaff_count);
@@ -3856,6 +3826,7 @@ public:
         if (target->is_missile) {
             target->alive = false;
             side_weapon_event(target->side, std::string("WEAPON LOST: ") + target->name + " shot down");
+            strike_with_debris(*target, 0.0);
         } else {
             apply_hull_damage(*target, sam.missile_damage_dp, sam.name, impact_source(sam, *target));
         }
@@ -4112,10 +4083,7 @@ public:
                 (ship.steers_evasively() ? game_ship_handling::EVASIVE_SHOOTER_STEPS : 0);
             hit_prob = std::max(0.0, hit_prob - steps * (d <= range * 0.5 ? 0.05 : 0.03));
         }
-        static thread_local std::mt19937 gun_rng{std::random_device{}()};
-        std::uniform_real_distribution<double> roll(0.0, 1.0);
-
-        if (roll(gun_rng) <= hit_prob) {
+        if (defence_roll(ship) <= hit_prob) {
             log_event("GUNFIRE HIT%s: [%s] %s scored direct hits on %s at %.1f nm (Ammo: %d)",
                       auto_triggered ? " [AUTO]" : "", side_str(ship.side),
                       weapon.name.c_str(), enemy.name, d, weapon.quantity);
@@ -4259,6 +4227,9 @@ public:
         missile.missile_initial_fuel_nm = missile.fuel_remaining_nm;
         missile.missile_launcher_id = ship.id;
         missile.fired_at_id = enemy.id;
+        const auto maneuver = weapon.catalogue_attributes.value("terminal_maneuver", std::string{});
+        missile.maneuver = maneuver == "weaving" ? game_point_defense::Maneuver::Weaving
+            : maneuver == "none" ? game_point_defense::Maneuver::None : game_point_defense::Maneuver::Unknown;
         missile.popup = path.popup || pop_up == game_missile_flight::PopUp::Always;
         if (game_missile_guidance::has_modelled_seeker(missile.missile_seeker)) {
             // The missile takes the launch solution, never the target entity.
@@ -5470,6 +5441,7 @@ private:
         double best = std::numeric_limits<double>::infinity(), heading = missile.heading_deg;
         for (const auto& ship : entities) {
             if (!ship.alive || ship.is_missile || ship.land_base || ship.id == missile.missile_launcher_id) continue;
+            if (std::find(missile.passed_ids.begin(), missile.passed_ids.end(), ship.id) != missile.passed_ids.end()) continue; // GR-059.
             const auto hit = look(ship);
             if (!hit) continue;
             const double angle = hit->measured_bearing_deg * game_esm::rad;
@@ -5659,8 +5631,7 @@ public:
         }
 
         last_tick_phases.push_back(TickPhase::WeaponResolution);
-        static thread_local std::mt19937 rng{std::random_device{}()};
-        std::uniform_real_distribution<double> roll(0.0, 1.0);
+        for (size_t i = 0; i < initial_count; ++i) defend_close_in(entities[i]);
         std::vector<Entity> released;
         for (auto& e : entities) {
             if (!e.alive || !e.is_missile) continue;
@@ -5688,74 +5659,12 @@ public:
                 double dy = tgt->y_nm - e.y_nm;
                 double dist = std::hypot(dx, dy);
 
-                // GR-015: one chance per missile and cloud. Rolling on every tick
-                // would make the odds depend on the tick rate and reach certainty.
-                if (const std::pair cloud{tgt->id, tgt->chaff_clouds};
-                    dist <= 2.5 && tgt->chaff_timer_sec > 0.0 && e.chaff_tested != cloud) {
-                    e.chaff_tested = cloud;
-                    if (roll(rng) < 0.25) {
-                        log_event("SOFT-KILL: [%s] %s chaff seduced #%u %s at %.2f nm!",
-                                  side_str(tgt->side), tgt->name, e.id, e.name, dist);
-                        e.alive = false;
-                        continue;
-                    }
-                }
-
-                // GR-036: only a gun that can point at the missile.
-                if (dist <= 4.0 && sim_time + 1e-9 >= e.next_point_defense_sec &&
-                    std::any_of(tgt->weapon_inventory.begin(), tgt->weapon_inventory.end(), [](const WeaponInventoryItem& item) {
-                        return item.category == WeaponInventoryCategory::Gun && !item.arcs.empty(); }))
-                    choose_point_defense(*tgt, heading_to(*tgt, e.x_nm, e.y_nm) - tgt->heading_deg);
-
-                // Harpoon V 8.1.3/8.1.4: resolve AA gun/CIWS fire when the
-                // missile enters the 0-4 nmi Point Defense band. Autonomous
-                // CIWS gets two attacks; conventional AA guns get one.
-                if (dist <= 4.0 && sim_time + 1e-9 >= e.next_point_defense_sec &&
-                    tgt->doctrine[DoctrineField::AutoPointDefense] &&
-                    tgt->doctrine.self_defense() != DoctrinePosture::Hold &&
-                    tgt->point_defense_aa_strength > 0.0 && !tgt->cannot_fire() &&
-                    (tgt->point_defense_director_roles.empty() ||
-                     game_fire_control::has_compatible_director(*tgt, tgt->point_defense_director_roles, dist))) {
-                    // Harpoon V missile movement is resolved in 30-second
-                    // increments. A missile still inside the band after another
-                    // increment may be engaged again.
-                    e.next_point_defense_sec = sim_time + 30.0;
-                    mark_director_guiding(*tgt, tgt->point_defense_director_roles, dist);
-                    double modified = tgt->point_defense_aa_strength;
-                    // Missiles count as VSmall and non-maneuvering; VLow follows their height.
-                    modified -= 1.0;
-                    if (e.speed_kts <= 250.0) modified += 2.0;
-                    else if (e.speed_kts <= 500.0) modified += 1.0;
-                    else if (e.speed_kts <= 750.0) modified += 0.0;
-                    else if (e.speed_kts <= 1525.0) modified -= 1.0;
-                    else if (e.speed_kts <= 2300.0) modified -= 2.0;
-                    else if (e.speed_kts <= 3075.0) modified -= 4.0;
-                    else modified -= 6.0;
-                    if (!tgt->point_defense_ssc &&
-                        e.vertical.altitude_m.value_or(0.0) <= game_vertical_motion::VERY_LOW_ALTITUDE_M) modified -= 3.0;
-                    if (tgt->point_defense_caliber_mm > 0.0 &&
-                        tgt->point_defense_caliber_mm < 65.0) modified += 1.0;
-
-                    const double ph = harpoon_aa_hit_probability(modified);
-                    const int attacks = tgt->point_defense_autonomous ? 2 : 1;
-                    bool killed = false;
-                    for (int attack = 1; attack <= attacks && !killed; ++attack) {
-                        const double die = roll(rng);
-                        log_event("POINT DEFENSE: [%s] %s vs #%u %s | AA %.1f | Ph %.0f%% | attack %d/%d",
-                                  side_str(tgt->side), tgt->point_defense_name, e.id, e.name,
-                                  modified, ph * 100.0, attack, attacks);
-                        if (die < ph) killed = true;
-                    }
-                    if (killed) {
-                        log_event("POINT DEFENSE KILL: [%s] %s destroyed #%u %s at %.2f nm",
-                                  side_str(tgt->side), tgt->point_defense_name, e.id, e.name, dist);
-                        e.alive = false;
-                        continue;
-                    }
-                }
-
                 // A fast missile must not step across the impact radius.
-                if (dist < std::max(0.25, e.speed_kts * dt_sec / 3600.0)) {
+                if (dist < std::max(0.25, e.speed_kts * dt_sec / 3600.0) && !missile_hits(e, *tgt)) {
+                    fly_past(e, *tgt);
+                    if (!e.alive) continue;
+                    tgt = nullptr;
+                } else if (dist < std::max(0.25, e.speed_kts * dt_sec / 3600.0)) {
                     // Own missile telemetry can confirm impact, but does not
                     // reveal the enemy's true name or internal damage state.
                     const SideContact* target_contact = contact_for(e.side, tgt->id);
@@ -6904,20 +6813,6 @@ private:
         if (value == "very_small") return RadarSignature::VerySmall;
         if (value == "stealthy") return RadarSignature::Stealthy;
         throw std::runtime_error("invalid Harpoon radar signature category: " + value);
-    }
-    static double harpoon_aa_hit_probability(double strength) {
-        // Harpoon V AA Gun Hit Chance table, strengths 0.1 through 10.6.
-        static constexpr double ph[] = {
-            .06,.09,.12,.14,.16,.17,.19,.21,.22,.23,.25,.26,.27,.28,.29,.31,.32,.33,.34,.35,
-            .36,.37,.38,.39,.39,.40,.41,.42,.43,.44,.45,.45,.46,.47,.48,.49,.49,.50,.51,.52,
-            .52,.53,.54,.54,.55,.56,.57,.57,.58,.59,.59,.60,.61,.61,.62,.62,.63,.64,.64,.65,
-            .66,.66,.67,.67,.68,.69,.69,.70,.70,.71,.72,.72,.73,.73,.74,.74,.75,.76,.76,.77,
-            .77,.78,.78,.79,.79,.80,.80,.81,.81,.82,.82,.83,.83,.84,.84,.85,.86,.86,.87,.87,
-            .88,.88,.88,.89,.89,.90
-        };
-        if (strength <= 0.0) return 0.02; // Golden BB
-        const int tenth = std::clamp(static_cast<int>(std::lround(strength * 10.0)), 1, 106);
-        return ph[tenth - 1];
     }
 
     // Which own unit a weapon contact threatens, and when it arrives. Uses only

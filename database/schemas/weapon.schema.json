@@ -228,6 +228,10 @@
           "type": "boolean",
           "description": "GR-025: a SAM partly able to engage sea-skimmers. Ignored when sea_skimmer_capable is true."
         },
+        "terminal_maneuver": {
+          "enum": ["none", "weaving"],
+          "description": "GR-058: how an anti-ship missile flies its last miles. Omit when not known."
+        },
         "sea_skimmer_capable": {
           "type": [
             "boolean",
@@ -418,6 +422,12 @@
               "minimum": 1,
               "maximum": 4,
               "description": "Harpoon V generation of an active-radar seeker. Sets its clutter resistance and, without seeker_range_nm, its reach by target size (GR-015, GR-025)."
+            },
+            "eccm_generation": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4,
+              "description": "Estimated resistance to jammers and decoys (GR-059) of a seeker whose seeker_generation is not known. Does not affect what the seeker detects."
             },
             "activation_range_nm": {
               "type": "number",

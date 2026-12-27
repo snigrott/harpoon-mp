@@ -9,6 +9,7 @@
   },
   "description": "Air-launched sea-skimming anti-ship cruise missile",
   "game_attributes": {
+    "terminal_maneuver": "weaving",
     "target_domains": [
       "surface"
     ],

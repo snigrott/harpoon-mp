@@ -53,9 +53,9 @@ Each one-second scan evaluates ships with the shared radar rules: signature enve
 - **The seeker has no identification.** It may lock a neutral or friendly ship inside the gate. A positional shot takes the return nearest the aim point; a bearing-only shot takes the nearest return along the line. The launching ship is excluded.
 - Three consecutive missed scans, or the target's destruction, end the lock. The missile searches again on its current heading until it runs out of fuel. It does not self-destruct because its target disappeared.
 
-## Chaff
+## Arrival
 
-A chaff cloud lasts 25 seconds. An anti-ship missile within 2.5 nm of a ship with an active cloud has a 25% chance of being drawn away and lost. It is rolled once per missile and cloud; only a new cloud gives another chance. The odds are the same for every seeker (#6).
+Whether a missile that reaches its target hits it depends on its seeker and on the ship's jammer and decoys ([GR-059](GR-059-countermeasures.md)). A missile that misses searches on.
 
 ## Knowledge boundaries
 

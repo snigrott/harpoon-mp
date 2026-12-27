@@ -8,6 +8,7 @@
   },
   "description": "Medium-range anti-ship missile of the Nanuchka class",
   "game_attributes": {
+    "terminal_maneuver": "none",
     "target_domains": [
       "surface"
     ],

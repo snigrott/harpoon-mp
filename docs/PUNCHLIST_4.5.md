@@ -208,7 +208,7 @@ The initial torpedo scope is deliberately limited to surface-target torpedoes an
 
 ### Gate 5 — generalized defence, countermeasures and saturation (P1)
 
-- [ ] Replace fixed chaff probability/range/timer behavior with seeker/ECCM/countermeasure resolution and explicit decoy outcomes (#6).
+- [x] Replace fixed chaff probability/range/timer behavior with seeker/ECCM/countermeasure resolution and explicit decoy outcomes (#6).
 - [ ] Model individual point-defence mounts rather than one abstract best defensive weapon (#9).
 - [ ] Represent mount arcs, engagement envelopes, service/engagement capacity, firing cadence and ammunition/burst consumption as data/state.
 - [ ] Resolve multiple simultaneous or closely spaced threats against actual mount capacity.

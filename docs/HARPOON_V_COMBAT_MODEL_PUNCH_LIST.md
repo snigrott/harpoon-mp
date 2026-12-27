@@ -480,16 +480,7 @@ Harpoons logged `MISSILE SELF-DESTRUCT ... lost target` immediately after the ta
 
 ## P0 — Countermeasures and soft kill — Issue #6
 
-Current problem:
-- Chaff is a 25-second platform timer.
-- Any targeted missile inside 2.5 nmi gets a flat 25% seduction/destruction check.
-
-Required:
-- Countermeasure resolution against seeker/guidance characteristics.
-- Chaff represented as a decoy/effect.
-- Seeker/ECCM generation modifiers.
-- Seduction, reacquisition, miss, or continued attack outcomes.
-- Remove fixed 2.5 nmi / 25% shortcut.
+Done: [GR-059](../rules/GR-059-countermeasures.md). Left: infrared seekers and flares.
 
 ## P1 — Radar detection — Issue #7
 
@@ -584,23 +575,7 @@ Status: **Game model implemented, live acceptance pending**. See [GR-011](../rul
 
 ## P1 — Point defense completion — Issue #9
 
-Already implemented:
-- Harpoon-style AA strength field.
-- Missile signature/speed/VLow modifiers.
-- Sea-skimmer capability modifier.
-- 0–4 nmi Point Defense band.
-- Autonomous CIWS two attacks per applicable movement increment.
-- Perry Mk15 Phalanx and Krivak AK-726 initial Harpoon values.
-
-Still required:
-- Individual mounts rather than one abstract best defense weapon.
-- Mount engagement capacity.
-- Burst/ammunition consumption.
-- Saturation handling.
-- Three-Second Rule/debris effects.
-
-Regression case:
-A single Perry Phalanx successfully serviced a sequence of P-500s with no mount-capacity or ammunition limitation.
+Done: [GR-058](../rules/GR-058-point-defense.md). Left: guns against aircraft, and reloading.
 
 ## Doctrine / formation-defense TODO
 

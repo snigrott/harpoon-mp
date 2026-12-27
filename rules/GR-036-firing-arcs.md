@@ -37,7 +37,7 @@ fire all round, as aircraft weapons do.
 - **Bearing** is measured to where the side believes the target to be, from the ship's present heading. A turning ship brings its weapons to bear as it turns.
 - **Ammunition** is shared equally between the mounts. The fullest mount that bears fires. An empty side stays empty while the other has rounds left.
 - **Damage** that wrecks a mount (GR-027) removes that mount's arc and ammunition.
-- **Automatic fire** passes over weapons that do not bear. Point defense uses the strongest gun that can point at the missile; if none can, there is no gun defense.
+- **Automatic fire** passes over weapons that do not bear. Point defense uses every gun that can point at the missile ([GR-058](GR-058-point-defense.md)); if none can, there is no gun defense.
 - **A refused order** says how far to turn.
 - **The computer** turns the least needed to bring a weapon to bear on an enemy in range, then goes on as before.
 - **Range rings** show only the part of the circle the weapon can fire into, turning with the ship. The weapon table shows `Turn 32° port` when the selected contact is masked. The other side never sees arcs.
