@@ -3,6 +3,7 @@
 #include "StartWindow.hpp"
 #include "MainWindow.hpp"
 #include "ScenarioEditor.hpp"
+#include "DatabaseEditor.hpp"
 #include "ScenarioList.hpp"
 #include "Theme.hpp"
 #include "harpoon_version.hpp"
@@ -106,6 +107,18 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
     auto* editor = new QPushButton("Scenario Editor", nav);
     editor->setEnabled(!root_.empty());
     navColumn->addWidget(editor);
+    auto* data = new QPushButton("Database Editor", nav);
+    data->setEnabled(!root_.empty());
+    navColumn->addWidget(data);
+    connect(data, &QPushButton::clicked, this, [this] {
+        try {
+            if (!database_) {
+                database_ = new DatabaseEditor(root_, this);
+                connect(database_, &DatabaseEditor::saved, this, [this] { if (editor_) editor_->readPlatforms(); });
+            }
+            database_->bringUp();
+        } catch (const std::exception& problem) { QMessageBox::warning(this, "Database Editor", QString::fromUtf8(problem.what())); }
+    });
     navColumn->addStretch(1);
     auto* quit = new QPushButton("Quit", nav);
     navColumn->addWidget(quit);
@@ -402,6 +415,7 @@ void StartWindow::openEditor(const QString& file) {
 void StartWindow::startGame() {
     if (busy_ || !scenario()) return;
     if (editor_ && editor_->isVisible() && !editor_->close()) return; // Unsaved work.
+    if (database_ && database_->isVisible() && !database_->close()) return;
     const start_game::Choice choice{list_->chosen().toStdString(), side_, computer_->isChecked(), others_->isChecked(), debug_->isChecked(),
         {turns_->isChecked() ? turnLength_->currentData().toDouble() : 0.0, turnDeadline_->currentData().toDouble(),
          static_cast<DecisionWindows::Missed>(turnMissed_->currentData().toInt())}};
@@ -482,6 +496,7 @@ void StartWindow::save() const {
 
 void StartWindow::closeEvent(QCloseEvent* event) {
     if (editor_ && editor_->isVisible() && !editor_->close()) { event->ignore(); return; }
+    if (database_ && database_->isVisible() && !database_->close()) { event->ignore(); return; }
     if (busy_) giveUp({});
     save();
     QWidget::closeEvent(event);

@@ -2230,16 +2230,34 @@ public:
             const auto sensors_dir = data_root / "sensors";
             const auto weapons_dir = data_root / "weapons";
             std::map<int, nlohmann::json> ships, aircraft, facilities, sensors, weapons;
-            auto load_catalog = [](const std::filesystem::path& dir, const char* id_key, std::map<int, nlohmann::json>& out) {
+            // One bad file must not stop the game: it matters only to a scenario that
+            // needs its record, and then says so. Of two files with the same ID neither is used.
+            std::map<std::pair<std::string, int>, std::string> unusable;
+            std::string unreadable;
+            const auto why_missing = [&](const char* id_key, int id) {
+                const auto known = unusable.find({id_key, id});
+                return known != unusable.end() ? ": " + known->second : unreadable.empty() ? std::string{} : ". Files that cannot be read: " + unreadable;
+            };
+            auto load_catalog = [&](const std::filesystem::path& dir, const char* id_key, std::map<int, nlohmann::json>& out) {
                 if (!std::filesystem::is_directory(dir)) throw std::runtime_error("JSON catalog directory not found: " + dir.string());
+                std::map<int, std::string> from;
                 for (const auto& entry : std::filesystem::directory_iterator(dir)) {
                     if (!entry.is_regular_file() || entry.path().extension() != ".json") continue;
-                    std::ifstream input(entry.path()); nlohmann::json record; input >> record;
-                    if (!record.is_object() || !record.contains(id_key) || !record[id_key].is_number_integer())
-                        throw std::runtime_error("catalog JSON missing integer " + std::string(id_key) + ": " + entry.path().string());
-                    const int id = record[id_key].get<int>();
-                    if (!out.emplace(id, std::move(record)).second)
-                        throw std::runtime_error("duplicate catalog ID " + std::to_string(id) + " in " + dir.string());
+                    const std::string file = entry.path().filename().string();
+                    try {
+                        std::ifstream input(entry.path()); nlohmann::json record; input >> record;
+                        if (!record.is_object() || !record.contains(id_key) || !record[id_key].is_number_integer())
+                            throw std::runtime_error("catalog JSON missing integer " + std::string(id_key));
+                        const int id = record[id_key].get<int>();
+                        if (const auto [other, first] = from.emplace(id, file); !first) {
+                            out.erase(id);
+                            unusable[{id_key, id}] = "the files " + other->second + " and " + file + " have the same ID";
+                            std::fprintf(stderr, "Database: %s and %s both have the ID %d. Neither is used.\n", other->second.c_str(), file.c_str(), id);
+                        } else out.emplace(id, std::move(record));
+                    } catch (const std::exception& problem) {
+                        unreadable += (unreadable.empty() ? "" : ", ") + file;
+                        std::fprintf(stderr, "Database: %s was left out: %s\n", file.c_str(), problem.what());
+                    }
                 }
             };
             load_catalog(ships_dir, "ship_id", ships);
@@ -2276,7 +2294,8 @@ public:
                     aircraft_as_platform["ship_type"] = "Air Base";
                     platform_record = &aircraft_as_platform;
                 } else {
-                    throw std::runtime_error("scenario references missing ship_id/aircraft_id " + std::to_string(ship_id));
+                    throw std::runtime_error("scenario references missing ship_id/aircraft_id " + std::to_string(ship_id) +
+                        (unusable.count({"ship_id", ship_id}) ? why_missing("ship_id", ship_id) : unusable.count({"facility_id", ship_id}) ? why_missing("facility_id", ship_id) : why_missing("aircraft_id", ship_id)));
                 }
                 const nlohmann::json chosen = with_loadout(*platform_record, unit);
                 const auto& ship = chosen;
@@ -2508,7 +2527,7 @@ public:
                 for (const auto& ref : ship.value("sensors", nlohmann::json::array())) {
                     const int sensor_id = ref.at("sensor_id").get<int>();
                     const auto it = sensors.find(sensor_id);
-                    if (it == sensors.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " references missing sensor_id " + std::to_string(sensor_id));
+                    if (it == sensors.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " references missing sensor_id " + std::to_string(sensor_id) + why_missing("sensor_id", sensor_id));
                     const auto& sensor = it->second;
                     const auto ga = sensor.value("game_attributes", nlohmann::json::object());
                     const double range = optional_number(ga, "max_range_nm", 0.0);
@@ -2727,7 +2746,7 @@ public:
                         if (!content.contains("weapon_id") || !content.at("weapon_id").is_number_integer() || !content.contains("quantity") || !content.at("quantity").is_number_integer() || content.at("quantity").get<int>() < 0) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " content requires weapon_id and non-negative quantity");
                         const int weapon_id = content.at("weapon_id").get<int>(); const int quantity = content.at("quantity").get<int>();
                         const auto weapon_it = weapons.find(weapon_id);
-                        if (weapon_it == weapons.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " references missing weapon_id " + std::to_string(weapon_id));
+                        if (weapon_it == weapons.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " references missing weapon_id " + std::to_string(weapon_id) + why_missing("weapon_id", weapon_id));
                         const std::string weapon_category = weapon_it->second.value("category", std::string{});
                         const auto weapon_attributes = weapon_it->second.value("game_attributes", nlohmann::json::object());
                         if (magazine.contains("caliber_mm")) {
@@ -2768,7 +2787,7 @@ public:
                 for (const auto& ref : ship.value("weapons", nlohmann::json::array())) {
                     const int weapon_id = ref.at("weapon_id").get<int>();
                     const auto it = weapons.find(weapon_id);
-                    if (it == weapons.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " references missing weapon_id " + std::to_string(weapon_id));
+                    if (it == weapons.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " references missing weapon_id " + std::to_string(weapon_id) + why_missing("weapon_id", weapon_id));
                     const auto& weapon = it->second;
                     const auto ga = weapon.value("game_attributes", nlohmann::json::object());
                     const std::string category = weapon.value("category", std::string{});

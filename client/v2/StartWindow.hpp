@@ -17,6 +17,7 @@ class QPushButton;
 class QStackedWidget;
 class QTextBrowser;
 class ScenarioEditor;
+class DatabaseEditor;
 class ScenarioList;
 
 // The first window: choose a scenario and a side and start the game on this
@@ -59,6 +60,7 @@ private:
     bool busy_{false};
     QString tried_; // The address being joined; empty for the server of this window.
     ScenarioEditor* editor_{nullptr};
+    DatabaseEditor* database_{nullptr};
 
     QStackedWidget* pages_{nullptr};
     QPushButton* pageButtons_[2]{};

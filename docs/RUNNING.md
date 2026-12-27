@@ -29,6 +29,7 @@ Both open the same window. `build_and_run` and **Play Harpoon MP** on Windows op
   - **Allow God Mode** is a test view that shows everything. Leave it off for a real game.
 - **Join a Game**: enter the address of the computer where the game runs, and your side.
 - **Scenario Editor**: make or change scenarios. Its **Play** starts them.
+- **Database Editor**: look up or change ships, aircraft, weapons and sensors; see [DATABASE_EDITOR.md](DATABASE_EDITOR.md).
 
 The window remembers your choices. It shows how many ships, submarines, aircraft and bases each side has, but not which, and only the briefing of the side you choose.
 
@@ -78,6 +79,7 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd whe
 | Ctrl+D, Ctrl+R | Missions, rules of engagement |
 | Ctrl+I | Briefing |
 | Ctrl+O, Ctrl+E | Load a scenario, scenario editor |
+| Ctrl+Shift+D | Database editor |
 | F9 or Ctrl+9 | Sensors and EMCON, in Unit Status |
 | Space / Backspace | Next / previous contact |
 | U | Command the next own unit |

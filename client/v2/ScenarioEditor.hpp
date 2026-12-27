@@ -38,6 +38,7 @@ public:
     static std::filesystem::path dataRoot();
     void openFile(const QString& file); // As listed, or "new".
     void setCanPlay(bool on);
+    void readPlatforms(); // After a change to the database.
     void setMapScheme(MapColorScheme scheme);
 
 signals:

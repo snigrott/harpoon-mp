@@ -22,11 +22,12 @@ set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE BOTH)
 T
 cmake -S "$root" -B "$out/build" -G Ninja -DCMAKE_TOOLCHAIN_FILE="$out/toolchain.cmake" -DCMAKE_BUILD_TYPE=Release \
     -DQT_HOST_PATH="$host" -DCMAKE_PREFIX_PATH="$qt" -DHARPOON_DATA_DIR=.
-cmake --build "$out/build" --target sim_server sim_client
+cmake --build "$out/build" --target sim_server sim_client harpoon_database
 stage=$out/stage
 mkdir "$stage" # Must be new, so that nothing old gets in.
 "$bin/llvm-objcopy" --strip-debug "$out/build/sim_server.exe" "$stage/sim_server.exe"
 "$bin/llvm-objcopy" --strip-debug --subsystem windows "$out/build/sim_client.exe" "$stage/sim_client.exe" # No console window.
+"$bin/llvm-objcopy" --strip-debug "$out/build/harpoon_database.exe" "$stage/harpoon_database.exe" # Keeps its console for its commands.
 (cd "$here" && "$pre-windres" play.rc "$out/play.o")
 "$pre-clang++" -std=c++20 -O2 -s -municode -mwindows -static "$here/play.cpp" "$out/play.o" -o "$stage/Play Harpoon MP.exe"
 cp "$qt"/bin/Qt6{Core,Gui,Widgets}.dll "$llvm"/x86_64-w64-mingw32/bin/{libc++,libunwind}.dll "$stage"
