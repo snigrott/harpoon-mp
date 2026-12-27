@@ -168,6 +168,11 @@
       "basis": "published",
       "notes": "Harpoon V Jumpstart, 1 March 2026, USS Doyle sheet."
     },
+    "towed_torpedo_decoy": {
+      "name": "AN/SLQ-25 Nixie",
+      "generation": 2,
+      "basis": "published"
+    },
     "electronic_countermeasures": {
       "generation": 3,
       "jammer": false,

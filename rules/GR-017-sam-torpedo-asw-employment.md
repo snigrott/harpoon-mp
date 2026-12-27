@@ -45,10 +45,9 @@ that would not reach the target on its present course. A shot ordered by hand is
 
 - They need a positional track, or a bearing when the record allows bearing-only launch and the ship holds its own bearing.
 - They start searching within twice their seeker range of the datum, or 0.5 nm after a bearing-only launch. At the datum they circle until they find something or run out.
-- Seeker range is `acoustic_seeker_range_nm` (default 1 nm), halved across the thermal layer (GR-025), 60 degrees either side of the heading, with a 50% chance to acquire on each one-second scan. Hit chance is 40 to 85% by guidance generation ([GR-032](GR-032-estimates.md)), 80% for a record without one.
+- Seeker range is `acoustic_seeker_range_nm` (default 1 nm), halved across the thermal layer (GR-025), 60 degrees either side of the heading, with a 50% chance to acquire on each one-second scan. What happens when they reach the target is in [GR-064](GR-064-torpedo-attacks.md).
 - The seeker has no identification. It may take a neutral or friendly ship. The launching ship is excluded.
 - Wire-guided torpedoes follow the side's updated track until they acquire. Wake homers find only surface ships moving at 5 kt or more.
-- A target that is not on Hold and has automatic countermeasures on releases one torpedo decoy per torpedo at 1.5 nm. Each has a 35% chance to defeat it.
 - An aircraft can drop a torpedo only at 150 m or lower (provisional). It needs a positional track, which any friendly unit may supply.
 - A torpedo in the water can be heard by enemy sonar.
 
@@ -63,7 +62,7 @@ that would not reach the target on its present course. A shot ordered by hand is
 - All values above are original provisional game values, not Harpoon V table data or equipment performance.
 - Submerged boats can launch only torpedoes.
 - Automatic missile defence is told that a track is an anti-ship missile. Classification from track behaviour is not modelled.
-- Launcher arcs are in [GR-036](GR-036-firing-arcs.md). Evading torpedoes and missiles is in [GR-048](GR-048-evading-and-withdrawing.md). Re-attack after a miss is not modelled.
+- Launcher arcs are in [GR-036](GR-036-firing-arcs.md). Evading torpedoes and missiles is in [GR-048](GR-048-evading-and-withdrawing.md).
 - SAM altitude limits, torpedo depth and the thermal layer follow [GR-018](GR-018-altitude-and-depth.md).
 - Aircraft attack submarines with torpedoes only; depth charges and sonobuoys are not modelled. Dipping sonar is in [GR-022](GR-022-sonar-detection.md).
 

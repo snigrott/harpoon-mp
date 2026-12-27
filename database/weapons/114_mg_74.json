@@ -20,6 +20,7 @@
     "min_range_nm": 0,
     "max_range_nm": 1,
     "countermeasure_type": "other",
+    "torpedo_decoy_generation": 2,
     "role": "countermeasure",
     "fire_control": {
       "status": "complete",

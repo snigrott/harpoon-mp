@@ -50,12 +50,22 @@ struct MunitionProfile {
     double submarine_damage_dp = 0.0, payload_submarine_damage_dp = 0.0; // GR-032: zero means the same as against ships.
     double caliber_mm = 0.0, payload_caliber_mm = 0.0; // Torpedo diameter, for hull penetration.
     double penetration_cm = 0.0; // GR-061. Missiles.
+    // Torpedoes, Harpoon V 10.2.4 to 10.2.7.
+    bool wake_homing = false;       // Follows wakes of ships; it may also listen for submarines.
+    double watched_speed_kts = 0.0;
+    int decoy_generation = 0;       // What the target has out against it.
+    bool decoy_towed = false;
+    int guidance_generation = 3;
+    int solution_lost = 0;          // Steps from Good to Fair, Poor and none, by evasion and decoys.
+    int reattacks = 0;
+    uint32_t lost_target_id = 0;    // Will not find this one again.
     bool infrared = false;       // Finds the target by itself at the end of a command-guided flight.
     bool contact_fuze = false, payload_contact_fuze = false; // Torpedoes.
     // Released by a carrier; ordinary torpedoes ignore these.
     std::string payload_name;
     double payload_speed_kts = 0.0, payload_run_nm = 0.0, payload_damage_dp = 0.0;
     double payload_seeker_range_nm = 0.0;
+    int payload_guidance_generation = 3;
     double payload_hit_probability = 0.0, payload_max_target_depth_m = 0.0;
     std::vector<std::string> payload_target_domains;
 };
@@ -78,13 +88,31 @@ inline constexpr double TORPEDO_SEEKER_RANGE_NM = 1.0;  // When the record has n
 inline constexpr double TORPEDO_SEEKER_HALF_ANGLE_DEG = 60.0;
 inline constexpr double TORPEDO_ACQUISITION_PROBABILITY = 0.50; // Per one-second scan.
 inline constexpr double TORPEDO_FAST_MARGIN = 0.9; // GR-040: share of the fast range used without being told.
-// GR-048, after Harpoon V 6.5.2.3 and 6.3.3.2.1. The factors are the game's own.
-inline constexpr double EVADING_TORPEDO_FACTOR = 0.6;
+// GR-048 and GR-064, after Harpoon V 10.2.5 to 10.2.7.
+inline constexpr double EVADING_TORPEDO_FACTOR = 0.8, EVADING_WAKE_BONUS = 0.05;
+inline constexpr double EVADING_WAKE_KTS = 25.0, EVADING_WAKE_TURN_DEG = 90.0, EVADING_FASTER_KTS = 5.0;
+inline constexpr double SHALLOW_WATER_M = 200.0;         // Echoes confuse acoustic seekers.
+inline constexpr double WAKE_SPEED_MADE_GOOD = 0.75;      // It zigzags up the wake.
+inline constexpr double REATTACK_NM = 0.5, WAKE_REATTACK_NM = 0.25; // How far past the target it runs first.
+// Share of the hit chance left with a torpedo decoy out: a curve fitted to the published table, within 0.05.
+inline double torpedo_decoy_factor(int decoy_generation, int torpedo_generation) {
+    if (decoy_generation <= 0) return 1.0;
+    const double d = std::min(decoy_generation, 4), t = std::clamp(torpedo_generation, 1, 4);
+    return 1.0 / (1.0 + std::exp(0.36 - 1.0 * t + 0.4918 * d + 0.0852 * d * t));
+}
+// Chance in ten that a torpedo which missed is again in the right place (6.3.8).
+inline int reattack_chance(int solution_lost, bool wake, bool coated_submarine, bool shallow, int generation) {
+    if (solution_lost > 2) return 0;
+    return 9 - 3 * std::max(0, solution_lost) + (wake ? 1 : (coated_submarine ? -2 : 0) - (shallow ? (generation >= 4 ? 1 : 2) : 0));
+}
 inline constexpr double EVADING_MIN_KTS = 20.0, EVADING_TURN_DEG = 45.0;
 inline constexpr double OWN_RADAR_NM = 10.0;              // PROVISIONAL: from here a missile's own radar finds an aircraft.
 inline constexpr double NOT_EVADING_SAM_BONUS = 0.10;     // A SAM's hit chance is for an aircraft that evades.
-inline bool evades_torpedo(double speed_kts, double turned_deg, bool changed_depth_level) {
-    return (speed_kts >= EVADING_MIN_KTS) + (std::abs(turned_deg) >= EVADING_TURN_DEG) + changed_depth_level >= 2;
+inline bool evades_torpedo(double speed_kts, double before_kts, double turned_deg, bool changed_depth_level) {
+    return (speed_kts >= EVADING_MIN_KTS && speed_kts >= before_kts + EVADING_FASTER_KTS) + (std::abs(turned_deg) >= EVADING_TURN_DEG) + changed_depth_level >= 2;
+}
+inline bool evades_wake_homer(double speed_kts, double before_kts, double turned_deg) {
+    return speed_kts >= EVADING_WAKE_KTS && speed_kts > before_kts && std::abs(turned_deg) >= EVADING_WAKE_TURN_DEG;
 }
 inline constexpr double TORPEDO_ENABLE_DISTANCE_NM = 0.5;
 inline constexpr double TORPEDO_SEARCH_TURN_DEG_PER_SEC = 6.0;
@@ -93,7 +121,6 @@ inline constexpr double TORPEDO_FUZE_NM = 0.05;
 inline constexpr double TORPEDO_DROP_ALTITUDE_M = 150.0; // Highest drop from an aircraft.
 inline constexpr double WAKE_MIN_TARGET_KTS = 5.0;
 inline constexpr double DECOY_RANGE_NM = 1.5;
-inline constexpr double DECOY_PROBABILITY = 0.35;
 inline constexpr double ROCKET_PATTERN_RADIUS_NM = 0.25;
 inline constexpr double ROCKET_CENTRE_HIT_PROBABILITY = 0.50;
 

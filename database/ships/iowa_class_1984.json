@@ -291,6 +291,11 @@
       "basis": "estimated",
       "notes": "Belt 307 mm on 22 mm plating; deck 38 + 152 mm (https://en.wikipedia.org/wiki/Iowa-class_battleship). The slope of the belt is left out. PROVISIONAL: torpedo protection, from four bulkheads; no public damage figure was found."
     },
+    "towed_torpedo_decoy": {
+      "name": "AN/SLQ-25 Nixie",
+      "generation": 2,
+      "basis": "published"
+    },
     "electronic_countermeasures": {
       "generation": 3,
       "jammer": true,

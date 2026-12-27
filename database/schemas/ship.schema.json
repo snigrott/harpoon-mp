@@ -149,6 +149,17 @@
             }
           }
         },
+        "towed_torpedo_decoy": {
+          "type": "object",
+          "description": "GR-064. Omit for ships without one, or when no public source names one.",
+          "required": ["name", "generation", "basis"],
+          "additionalProperties": false,
+          "properties": {
+            "name": {"type": "string"},
+            "generation": {"type": "integer", "minimum": 1, "maximum": 4, "description": "Harpoon V generation of the torpedo countermeasure."},
+            "basis": {"enum": ["published", "estimated"], "description": "published: the decoy and its generation are in the rulebook. estimated: this project's own (PROVISIONAL)."}
+          }
+        },
         "electronic_countermeasures": {
           "type": "object",
           "description": "GR-059. Omit for ships without a jammer or decoys. Decoys are the ship's chaff store.",

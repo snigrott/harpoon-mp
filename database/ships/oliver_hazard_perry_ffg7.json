@@ -346,6 +346,11 @@
       "basis": "estimated",
       "notes": "As USS Doyle of the same class; this record's own 19 mm for bridge, CIC and engineering agrees."
     },
+    "towed_torpedo_decoy": {
+      "name": "AN/SLQ-25 Nixie",
+      "generation": 2,
+      "basis": "published"
+    },
     "electronic_countermeasures": {
       "generation": 3,
       "jammer": false,

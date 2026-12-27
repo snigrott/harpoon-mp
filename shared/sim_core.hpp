@@ -140,6 +140,7 @@ struct CountermeasureInventoryItem {
     std::string magazine_id;
     nlohmann::json catalogue_attributes = nlohmann::json::object();
     bool torpedo_decoy = false; // GR-017: an underwater store that is neither chaff nor flare.
+    int decoy_generation = 2;
     bool is_torpedo_decoy() const { return torpedo_decoy; }
 };
 
@@ -269,6 +270,7 @@ struct Entity {
     ActiveAcousticTargetStrengthClass active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Unknown;
     AcousticPropulsionType acoustic_propulsion_type = AcousticPropulsionType::Unknown;
     AcousticDataQuality acoustic_data_quality = AcousticDataQuality::Unknown;
+    int towed_decoy_generation = 0; // Against torpedoes. Zero: none, or lost.
     bool anechoic_coating_known = false;
     bool anechoic_coating = false;
     bool acoustic_cavitating = false;
@@ -830,7 +832,7 @@ public:
         const bool torpedo = shot.munition.kind == Munition::Torpedo;
         const bool rocket = shot.munition.kind == Munition::AswRocket;
         game_critical_hits::Source source{torpedo ? Cause::Torpedo : rocket ? Cause::Rocket : Cause::Missile, static_cast<double>(shot.missile_damage_dp),
-                shot.munition.caliber_mm, shot.munition.wake_homing_only, !rocket && breaks_keel(shot, target, torpedo)};
+                shot.munition.caliber_mm, torpedo && follows_wake(shot, target), !rocket && breaks_keel(shot, target, torpedo)};
         if (source.cause == Cause::Missile) {
             source.penetration_cm = shot.munition.penetration_cm;
             source.on_deck = shot.popped || shot.vertical.altitude_m.value_or(0.0) > game_vertical_motion::VERY_LOW_ALTITUDE_M;
@@ -1697,7 +1699,9 @@ public:
                 : crit::rocket_penetration_pct(tgt.double_hull, size);
             if (damage_die(tgt, 100) <= chance) { rupture_pressure_hull(tgt); return; }
         }
-        int hits = crit::count(damage, tgt.dp, damage_die(tgt, 6));
+        // 14.1.2: for small craft the original points count, not those left.
+        const bool small_craft = !tgt.is_submarine && tgt.displacement_t > 0.0 && game_visual::size_class(tgt.displacement_t) >= 5;
+        int hits = crit::count(damage, small_craft ? tgt.max_dp : tgt.dp, damage_die(tgt, 6));
         // 14.1.2: this much damage at once leaves a wreck.
         if (damage >= 3.0 * tgt.dp) {
             tgt.dp = std::max(1, std::min(tgt.dp, tgt.max_dp / 10));
@@ -1707,7 +1711,7 @@ public:
             hits += crit::missile_extra(source.weapon_dp, damage_die(tgt, 6));
             if (source.weapon_dp >= 10.0) start_casualty(tgt, true, damage_die(tgt, 6), false, secondary_dp, report);
         }
-        if (source.cause == Cause::Torpedo && !submerged)
+        if (source.cause == Cause::Torpedo && source.contact_fuze && !submerged) // 14.1.2: not one that explodes below the keel.
             start_casualty(tgt, false, damage_die(tgt, 6) * source.flooding, true, secondary_dp, report);
         if (tgt.aviation_ship() && source.penetrates && source.deck_pct > 0 && damage_die(tgt, 100) <= source.deck_pct)
             hit_flight_deck(tgt, true, secondary_dp, report);
@@ -2443,6 +2447,8 @@ public:
                 ent.armor = game_armor::read(attrs);
                 ent.maritime_patrol = attrs.contains("role") && attrs["role"].is_string() &&
                     attrs["role"].get<std::string>() == "maritime_patrol";
+                if (const auto towed = attrs.find("towed_torpedo_decoy"); towed != attrs.end() && towed->is_object()) // GR-064.
+                    ent.towed_decoy_generation = towed->at("generation").get<int>();
                 if (const auto ecm = attrs.find("electronic_countermeasures"); ecm != attrs.end() && ecm->is_object()) { // GR-059.
                     ent.ecm_generation = ecm->at("generation").get<int>();
                     ent.jammer_fitted = ecm->value("jammer", false);
@@ -2810,6 +2816,7 @@ public:
                         store.max_quantity = quantity;
                         if (weapon_magazine_ids.count(weapon_id)) store.magazine_id = weapon_magazine_ids.at(weapon_id);
                         store.catalogue_attributes = ga;
+                        store.decoy_generation = ga.value("torpedo_decoy_generation", 2);
                         store.torpedo_decoy = store.countermeasure_type == "other" &&
                             std::find(domains.begin(), domains.end(), "subsurface") != domains.end();
                         ent.countermeasure_inventory.push_back(std::move(store));
@@ -3262,6 +3269,8 @@ public:
             : game_armor::missile_cm(number(ga, "damage_dp", 0.0), item.surface_to_air);
         item.payload.contact_fuze = ga.value("contact_fuze", false);
         item.payload.infrared = listed("terminal_seeker", "infrared");
+        item.payload.wake_homing = listed("terminal_seeker", "wake");
+        item.payload.guidance_generation = ga.value("guidance_generation", 3);
         item.payload.submarine_damage_dp = number(ga, "submarine_damage_dp", 0.0);
         item.wire_guided = listed("post_launch_support", "wire_guidance");
         if (const auto profile = ga.find("range_speed_profile"); torpedo && profile != ga.end() && !profile->is_null()) {
@@ -3307,6 +3316,7 @@ public:
         item.payload.payload_submarine_damage_dp = number(attributes, "submarine_damage_dp", 0.0);
         item.payload.payload_seeker_range_nm =
             number(attributes, "acoustic_seeker_range_nm", rules::TORPEDO_SEEKER_RANGE_NM);
+        item.payload.payload_guidance_generation = attributes.value("guidance_generation", 3);
         item.payload.payload_hit_probability =
             std::min(1.0, number(attributes, "hit_probability", rules::TORPEDO_HIT_PROBABILITY));
         item.payload.payload_max_target_depth_m = number(attributes, "target_depth_max_m", 0.0);
@@ -3794,16 +3804,94 @@ public:
     static void watch_target(MunitionProfile& torpedo, const Entity& target) {
         torpedo.watched_id = target.id;
         torpedo.watched_heading_deg = target.heading_deg;
+        torpedo.watched_speed_kts = target.speed_kts;
         torpedo.watched_depth_level = game_acoustic_layer::depth_band(target.vertical.depth_m);
     }
-    static bool has_evaded(const MunitionProfile& torpedo, const Entity& target) {
-        return torpedo.watched_id == target.id && game_weapon_employment::evades_torpedo(target.speed_kts,
-            std::remainder(target.heading_deg - torpedo.watched_heading_deg, 360.0),
-            game_acoustic_layer::depth_band(target.vertical.depth_m) != torpedo.watched_depth_level);
+    static bool has_evaded(const Entity& torpedo, const Entity& target) {
+        namespace rules = game_weapon_employment;
+        const auto& watched = torpedo.munition;
+        if (watched.watched_id != target.id) return false;
+        const double turned = std::remainder(target.heading_deg - watched.watched_heading_deg, 360.0);
+        if (follows_wake(torpedo, target)) return rules::evades_wake_homer(target.speed_kts, watched.watched_speed_kts, turned);
+        return rules::evades_torpedo(target.speed_kts, watched.watched_speed_kts, turned,
+            game_acoustic_layer::depth_band(target.vertical.depth_m) != watched.watched_depth_level);
+    }
+    static bool leaves_wake(const Entity& e) {
+        return !e.land_base && e.vertical.domain == OperatingDomain::Surface && e.speed_kts >= game_weapon_employment::WAKE_MIN_TARGET_KTS;
+    }
+    static bool follows_wake(const Entity& torpedo, const Entity& target) { return torpedo.munition.wake_homing && leaves_wake(target); }
+
+    // GR-064: another ship that crosses the wake between the torpedo and its target may take the torpedo along.
+    Entity* wake_crossed_by(const Entity& torpedo, const Entity& target, double dt_sec) {
+        const double ax = torpedo.x_nm, ay = torpedo.y_nm, bx = target.x_nm - ax, by = target.y_nm - ay;
+        for (auto& other : entities) {
+            if (other.id == target.id || other.id == torpedo.missile_launcher_id || !other.alive || other.is_missile || !leaves_wake(other)) continue;
+            const double run = other.speed_kts * dt_sec / 3600.0, course = other.course_made_good_deg() * game_esm::rad;
+            const double now_x = other.x_nm - ax, now_y = other.y_nm - ay, was_x = now_x - std::sin(course) * run, was_y = now_y - std::cos(course) * run;
+            const double now = bx * now_y - by * now_x, was = bx * was_y - by * was_x;
+            if ((now > 0.0) == (was > 0.0) || now == was) continue;
+            const double t = was / (was - now), x = was_x + t * (now_x - was_x), y = was_y + t * (now_y - was_y);
+            const double along = (x * bx + y * by) / std::max(1e-12, bx * bx + by * by);
+            if (along > 0.0 && along < 1.0) return &other;
+        }
+        return nullptr;
     }
 
-    void advance_munition(Entity& shot, double dt_sec) {
-        const double step = shot.speed_kts * dt_sec / 3600.0;
+    // GR-064. The attack at the end of the run: a hit, a decoy that takes the torpedo, or a
+    // miss, after which the torpedo runs on, turns and searches again.
+    void attack_with_torpedo(Entity& torpedo, Entity& target) {
+        namespace rules = game_weapon_employment;
+        auto& profile = torpedo.munition;
+        const bool evaded = has_evaded(torpedo, target), wake = follows_wake(torpedo, target);
+        const double decoyed = rules::torpedo_decoy_factor(profile.decoy_generation, profile.guidance_generation);
+        double chance = profile.hit_probability;
+        bool seduced = false;
+        if (wake) { // Only a newer towed decoy sets it off; otherwise it attacks as if there were none.
+            seduced = profile.decoy_generation >= 3 && weapon_roll(torpedo, target.id, 7) >= chance * decoyed;
+            if (evaded) chance = chance * rules::EVADING_TORPEDO_FACTOR + rules::EVADING_WAKE_BONUS;
+        } else if (evaded) chance *= rules::EVADING_TORPEDO_FACTOR;
+        const double roll = weapon_roll(torpedo, target.id, 3);
+        const bool hit = !seduced && roll < (wake ? chance : chance * decoyed);
+        if (!hit && !wake && roll < chance) seduced = true;
+        if (seduced) {
+            log_event("TORPEDO DECOYED: #%u %s by %s", torpedo.id, torpedo.name, target.name);
+            torpedo.alive = false;
+            if (profile.decoy_towed) {
+                target.towed_decoy_generation = 0;
+                side_weapon_event(target.side, std::string("COUNTERMEASURES: ") + target.name + " lost its towed decoy to a torpedo");
+            }
+            side_weapon_event(torpedo.side, std::string("TORPEDO MISS: ") + torpedo.name + " detonated without hitting");
+            return;
+        }
+        log_event("TORPEDO %s: #%u %s vs #%u %s%s", hit ? "HIT" : "MISS",
+                  torpedo.id, torpedo.name, target.id, target.name, evaded ? " (evading)" : "");
+        side_weapon_event(torpedo.side, std::string(hit ? "TORPEDO HIT: " : "TORPEDO MISS: ") + torpedo.name +
+            (hit ? " detonated (damage unconfirmed)" : " passed its target"));
+        if (hit) {
+            torpedo.alive = false;
+            // GR-032: a charge under the keel hurts a ship more than a submarine.
+            if (target.is_submarine && profile.submarine_damage_dp > 0.0)
+                torpedo.missile_damage_dp = std::max(1, static_cast<int>(std::lround(profile.submarine_damage_dp)));
+            apply_hull_damage(target, torpedo.missile_damage_dp, torpedo.name, impact_source(torpedo, target));
+            return;
+        }
+        if (evaded || profile.decoy_generation > 0) ++profile.solution_lost;
+        ++profile.reattacks;
+        const double water = water_depth_m(target.x_nm, target.y_nm);
+        const int in_ten = rules::reattack_chance(profile.solution_lost, wake, target.is_submarine && target.anechoic_coating,
+            water > 0.0 && water < game_weapon_employment::SHALLOW_WATER_M, profile.guidance_generation);
+        profile.lost_target_id = weapon_roll(torpedo, target.id, 8) * 10.0 < in_ten ? 0 : target.id;
+        profile.decoy_attempted = false; profile.decoy_generation = 0;
+        const double on = wake ? rules::WAKE_REATTACK_NM : rules::REATTACK_NM, course = torpedo.heading_deg * game_esm::rad;
+        auto& launch = torpedo.missile_launch;
+        launch.path.clear(); launch.bearing_only = false; launch.aim_reached = false;
+        launch.aim_x_nm = torpedo.x_nm + std::sin(course) * on; launch.aim_y_nm = torpedo.y_nm + std::cos(course) * on;
+        torpedo.missile_guidance = MissileGuidance::Search;
+        torpedo.target_id = 0;
+    }
+
+    void advance_munition(Entity& shot, double dt_sec, double made_good = 1.0) {
+        const double run = shot.speed_kts * dt_sec / 3600.0, step = run * made_good;
         if (shot.munition.kind == Munition::Torpedo && sea_room_nm(shot.x_nm, shot.y_nm, shot.heading_deg, step) < step) {
             log_event("WEAPON EXPENDED: #%u %s ran ashore", shot.id, shot.name);
             shot.alive = false;
@@ -3812,7 +3900,7 @@ public:
         shot.x_nm += std::sin(shot.heading_deg * game_esm::rad) * step;
         shot.y_nm += std::cos(shot.heading_deg * game_esm::rad) * step;
         shot.missile_distance_travelled_nm += step;
-        shot.fuel_remaining_nm -= step;
+        shot.fuel_remaining_nm -= run;
         if (shot.fuel_remaining_nm <= 0.0) {
             log_event("WEAPON EXPENDED: #%u %s reached the end of its run", shot.id, shot.name);
             shot.alive = false;
@@ -3937,35 +4025,29 @@ public:
                 torpedo.target_id = 0;
             } else {
                 const double range = distance(torpedo, *target);
-                if (!profile.decoy_attempted && range <= rules::DECOY_RANGE_NM) {
-                    profile.decoy_attempted = true;
-                    if (deploy_torpedo_decoy(*target) && weapon_roll(torpedo, target->id, 2) < rules::DECOY_PROBABILITY) {
-                        log_event("TORPEDO DECOYED: #%u %s by %s", torpedo.id, torpedo.name, target->name);
-                        torpedo.alive = false;
+                const bool wake = follows_wake(torpedo, *target);
+                if (wake) if (Entity* other = wake_crossed_by(torpedo, *target, dt_sec)) {
+                    const int size = game_visual::size_class(other->displacement_t), like = size <= 1 ? 3 : size == 2 ? 2 : 1;
+                    if (weapon_roll(torpedo, other->id, 2) >= profile.hit_probability * rules::torpedo_decoy_factor(like, profile.guidance_generation)) {
+                        log_event("TORPEDO FOLLOWS ANOTHER WAKE: #%u %s turned to #%u %s", torpedo.id, torpedo.name, other->id, other->name);
+                        torpedo.target_id = other->id;
+                        watch_target(profile, *other);
                         return;
                     }
                 }
+                if (!profile.decoy_attempted && range <= rules::DECOY_RANGE_NM) {
+                    profile.decoy_attempted = true;
+                    deploy_torpedo_decoy(*target, profile, wake);
+                }
                 if (range <= std::max(rules::TORPEDO_FUZE_NM,
                         (torpedo.speed_kts + target->speed_kts) * dt_sec / 3600.0)) {
-                    torpedo.alive = false;
-                    const bool evaded = has_evaded(profile, *target);
-                    const bool hit = weapon_roll(torpedo, target->id, 3) < profile.hit_probability * (evaded ? rules::EVADING_TORPEDO_FACTOR : 1.0);
-                    log_event("TORPEDO %s: #%u %s vs #%u %s%s", hit ? "HIT" : "MISS",
-                              torpedo.id, torpedo.name, target->id, target->name, evaded ? " (evading)" : "");
-                    side_weapon_event(torpedo.side, std::string(hit ? "TORPEDO HIT: " : "TORPEDO MISS: ") + torpedo.name +
-                        (hit ? " detonated (damage unconfirmed)" : " passed its target"));
-                    if (hit) {
-                        // GR-032: a charge under the keel hurts a ship more than a submarine.
-                        if (target->is_submarine && profile.submarine_damage_dp > 0.0)
-                            torpedo.missile_damage_dp = std::max(1, static_cast<int>(std::lround(profile.submarine_damage_dp)));
-                        apply_hull_damage(*target, torpedo.missile_damage_dp, torpedo.name, impact_source(torpedo, *target));
-                    }
+                    attack_with_torpedo(torpedo, *target);
                     return;
                 }
                 torpedo.heading_deg = heading_to(torpedo, target->x_nm, target->y_nm);
                 game_vertical_motion::advance_torpedo(torpedo.vertical, target->vertical.depth_m,
                     units::knots_to_mps(torpedo.speed_kts), dt_sec);
-                advance_munition(torpedo, dt_sec);
+                advance_munition(torpedo, dt_sec, wake ? rules::WAKE_SPEED_MADE_GOOD : 1.0);
                 return;
             }
         }
@@ -4003,12 +4085,12 @@ public:
             if (launch.aim_reached && !launch.bearing_only)
                 torpedo.heading_deg = std::fmod(torpedo.heading_deg +
                     rules::TORPEDO_SEARCH_TURN_DEG_PER_SEC * dt_sec, 360.0);
-            if (sim_time + 1e-9 >= profile.next_seeker_scan_sec) {
+            if ((!profile.reattacks || launch.aim_reached) && sim_time + 1e-9 >= profile.next_seeker_scan_sec) {
                 profile.next_seeker_scan_sec = sim_time + 1.0;
                 const Entity* chosen = nullptr;
                 double best = std::numeric_limits<double>::infinity();
                 for (const auto& target : entities) {
-                    if (!torpedo_can_home(torpedo, target)) continue;
+                    if (target.id == profile.lost_target_id || !torpedo_can_home(torpedo, target)) continue;
                     const double range = distance(torpedo, target);
                     if (range > best || range > torpedo_reach_nm(torpedo, target) || std::abs(std::remainder(heading_to(torpedo, target.x_nm, target.y_nm) -
                             torpedo.heading_deg, 360.0)) > rules::TORPEDO_SEEKER_HALF_ANGLE_DEG) continue;
@@ -4032,17 +4114,23 @@ public:
         advance_munition(torpedo, dt_sec);
     }
 
-    bool deploy_torpedo_decoy(Entity& target) {
-        if (target.doctrine.self_defense() == DoctrinePosture::Hold || !target.doctrine[DoctrineField::AutoChaff]) return false;
-        for (auto& store : target.countermeasure_inventory) {
+    // Towed decoys are used up only by a torpedo. Noise makers do nothing to a torpedo in a wake.
+    void deploy_torpedo_decoy(Entity& target, MunitionProfile& torpedo, bool wake) {
+        torpedo.decoy_generation = 0; torpedo.decoy_towed = false;
+        if (target.doctrine.self_defense() == DoctrinePosture::Hold || !target.doctrine[DoctrineField::AutoChaff]) return;
+        if (target.towed_decoy_generation > 0 && target.speed_kts > 0.0) {
+            torpedo.decoy_generation = target.towed_decoy_generation; torpedo.decoy_towed = true;
+            return;
+        }
+        if (!wake) for (auto& store : target.countermeasure_inventory) {
             if (store.quantity <= 0 || !store.is_torpedo_decoy()) continue;
             --store.quantity;
             target.record_magazine_expenditure(store.magazine_id, 1);
             log_event("COUNTERMEASURES: [%s] %s released %s (Remaining: %d)",
                       side_str(target.side), target.name, store.name.c_str(), store.quantity);
-            return true;
+            torpedo.decoy_generation = store.decoy_generation;
+            return;
         }
-        return false;
     }
 
     // Returns a torpedo to add after the weapon loop: adding one during it
@@ -4099,6 +4187,7 @@ public:
         torpedo.munition.hit_probability = shot.munition.payload_hit_probability;
         torpedo.munition.max_target_depth_m = shot.munition.payload_max_target_depth_m;
         torpedo.munition.seeker_range_nm = shot.munition.payload_seeker_range_nm;
+        torpedo.munition.guidance_generation = shot.munition.payload_guidance_generation;
         make_torpedo_body(torpedo);
         if (const Entity* aimed = find_by_id(torpedo.munition.intended_target_id)) watch_target(torpedo.munition, *aimed);
         torpedo.vertical.depth_m = game_vertical_motion::TORPEDO_RUN_DEPTH_M;
