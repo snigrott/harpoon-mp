@@ -55,6 +55,7 @@
         }
       },
       "cruise_range_nm": 1311,
+      "takes_fuel": "drogue",
       "minimum_speed_kts": 118,
       "drop_tanks": {
         "max": 2,

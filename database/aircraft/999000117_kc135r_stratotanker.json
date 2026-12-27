@@ -1,0 +1,74 @@
+{
+  "aircraft_id": 999000117,
+  "name": "KC-135R Stratotanker",
+  "category": "fixed_wing",
+  "operator_country": "United States",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "U.S. Air Force tanker with a flying boom, in service in this version since 1984.",
+  "notes": "Bespoke identity: no CMO record ID was verified. Size, weights, fuel, speeds, ferry range, ceiling and climb rate are from Wikipedia. Fuel for each mile is all of it over the ferry range. A drogue on the boom serves aircraft with probes; the boom itself cannot be used then. Estimates: maneuver rating, runway need, damage points, minimum speed, and speeds below high altitude. No radar or cargo is modelled.",
+  "characteristics": {
+    "crew": 3,
+    "length_m": 41.5,
+    "wingspan_m": 39.9,
+    "height_m": 12.7,
+    "empty_weight_kg": 44630,
+    "max_takeoff_weight_kg": 146284,
+    "max_payload_kg": 38000,
+    "engine_model": "F108-CF-100",
+    "engine_count": 4,
+    "fuel_kg": 90718
+  },
+  "game_attributes": {
+    "max_speed_kts": 504,
+    "max_range_nm": 9572,
+    "climb_rate_mps": 25,
+    "max_altitude_ft": 50000,
+    "damage_points": 25,
+    "agility": 1,
+    "radar_signature": "large",
+    "role": "tanker",
+    "flight": {
+      "engine": "jet",
+      "size": "large",
+      "maneuver_rating": 0.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 300,
+          "full_military": 350
+        },
+        "medium": {
+          "cruise": 400,
+          "full_military": 460
+        },
+        "high": {
+          "cruise": 460,
+          "full_military": 504
+        }
+      },
+      "cruise_range_nm": 9572,
+      "gives_fuel": [
+        "boom",
+        "drogue"
+      ],
+      "minimum_speed_kts": 150,
+      "runway_m": 2100,
+      "data_quality": "estimated"
+    }
+  },
+  "sensor_fit": [],
+  "references": [
+    {
+      "title": "Wikipedia, Boeing KC-135 Stratotanker",
+      "url": "https://en.wikipedia.org/wiki/Boeing_KC-135_Stratotanker"
+    },
+    {
+      "title": "Wikipedia, Aerial refueling",
+      "url": "https://en.wikipedia.org/wiki/Aerial_refueling"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}

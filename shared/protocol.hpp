@@ -67,7 +67,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 60;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 61;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -489,9 +489,11 @@ struct TrackState {
     float home_nm = -1.0f;         // To the base it would return to; negative without one.
     uint32_t home_id = 0;
     uint32_t returning_to = 0;
-    uint32_t refuel_from = 0;      // GR-055: the ship it takes fuel from, or is on its way to.
+    uint32_t refuel_from = 0;      // GR-055: the ship or tanker it takes fuel from, or is on its way to.
     float refuel_min = -1.0f;      // Minutes until it is full; negative while not connected.
-    uint8_t can_refuel = 0;        // It can take fuel from ships.
+    uint8_t can_refuel = 0;        // game_flight::Gear bits it can take fuel with.
+    uint8_t gives_fuel = 0;        // GR-056: the gear a tanker has fitted.
+    float fuel_to_give_kg = 0.0f;  // And still get home.
     float minimum_kts = 0.0f, cruise_kts = 0.0f, military_kts = 0.0f, afterburner_kts = 0.0f; // At this height.
     // GR-053.
     float ground_m = 0.0f;         // Highest ground under it; zero over the sea.

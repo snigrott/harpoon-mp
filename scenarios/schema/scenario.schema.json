@@ -623,6 +623,7 @@
           "aircraft_status": { "enum": ["parked", "armed", "ready"], "description": "Only for an aircraft on deck." },
           "fuel_pct": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
           "drop_tanks": { "type": "integer", "minimum": 0 },
+          "refuelling_gear": { "enum": ["boom", "drogue"], "description": "GR-056: what a tanker has fitted." },
           "rules_of_engagement": { "$ref": "#/$defs/rules_of_engagement" },
           "follow": {
             "type": "object", "additionalProperties": false, "required": ["units"],

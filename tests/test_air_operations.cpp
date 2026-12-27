@@ -484,12 +484,64 @@ void refuelling() {
     }
     Game g(file(1808, 10.0)); // A Hormone has no gear for it.
     g.air(Side::Blue, 1, AirOrder::Refuel, false, 2);
-    CHECK(g.said("cannot take fuel from a ship") && !g.at(1).flight.refuel_from);
+    CHECK(g.said("cannot take fuel in the air") && !g.at(1).flight.refuel_from);
     Game lost(file(SEAHAWK, 10.0));
     lost.air(Side::Blue, 1, AirOrder::Refuel, false, 2);
     lost.at(2).alive = false;
     lost.run(2.0);
-    CHECK(!lost.at(1).flight.refuel_from && lost.said("can no longer give it fuel"));
+    CHECK(!lost.at(1).flight.refuel_from && lost.said("can no longer get fuel there"));
+}
+
+// GR-056: fuel from a tanker, by weight.
+void tankers() {
+    constexpr int TANKER = 999000117, TOMCAT = 10;
+    namespace f = game_flight;
+    CHECK(f::tanker_times(f::Size::Medium, f::BOOM) == std::pair(180.0, 180.0) && f::tanker_times(f::Size::Large, f::DROGUE) == std::pair(360.0, 1440.0));
+    const auto file = [](int fighter, const char* gear, double tanker_pct = 60) {
+        Json one = flying(1, fighter, "BLUE", 0, 40, 90, 420, 6000), two = flying(2, TANKER, "BLUE", 0, 0, 90, 460, 8000);
+        one["fuel_pct"] = 50; two["fuel_pct"] = tanker_pct; two["refuelling_gear"] = gear;
+        return scenario(Json::array({one, two, unit(3, KEFLAVIK, "BLUE", 0, 100), unit(5, SLAVA, "RED", 900, 900)}));
+    };
+    const auto refuel = [&](int fighter, const char* gear, bool circling) {
+        Game g(file(fighter, gear));
+        if (circling) {
+            RoutePacket route{};
+            route.controlled_id = 2; route.count = 1; route.x_nm[0] = 20; route.y_nm[0] = 0; route.orders[0].hold_min = 600;
+            CHECK(g.sim.order_route(Side::Blue, route));
+        }
+        g.air(Side::Blue, 1, AirOrder::Refuel);
+        CHECK(g.at(1).flight.refuel_from == 2);
+        for (int i = 0; i < 8000 && g.at(1).flight.refuel_since_sec < 0.0; ++i) g.sim.tick(0.25);
+        CHECK(g.at(1).flight.refuel_since_sec > 0.0);
+        auto &a = g.at(1).flight, &b = g.at(2).flight;
+        const double kilos = a.fuel_nm * a.spec.kg_per_nm + b.fuel_nm * b.spec.kg_per_nm, began = a.fuel_nm, seconds = a.refuel_hookup_sec + a.refuel_fill_sec;
+        g.run(150.0);
+        CHECK(a.fuel_nm < began); // Still connecting.
+        g.run(seconds - 140.0);
+        CHECK(!a.refuel_from && a.fuel_nm > 0.98 * a.capacity_nm() && g.said("tanks full") && !g.said("hose let go"));
+        const double left = a.fuel_nm * a.spec.kg_per_nm + b.fuel_nm * b.spec.kg_per_nm;
+        CHECK(left < kilos && left > kilos - 3000.0); // Only what both burned is gone.
+        return seconds;
+    };
+    CHECK(refuel(EAGLE, "boom", false) == 360.0 && refuel(EAGLE, "boom", true) == 360.0);
+    CHECK(refuel(TOMCAT, "drogue", false) == 540.0 && refuel(TOMCAT, "drogue", true) == 540.0);
+    Game wrong(file(EAGLE, "drogue"));
+    wrong.air(Side::Blue, 1, AirOrder::Refuel, false, 2);
+    CHECK(wrong.said("no fuel to be had there"));
+    wrong.air(Side::Blue, 1, AirOrder::Refuel);
+    CHECK(wrong.said("no tanker in the air") && !wrong.at(1).flight.refuel_from);
+    // It keeps what it needs to get home.
+    Game low(file(EAGLE, "boom", 13.5));
+    low.run(1.0);
+    low.air(Side::Blue, 1, AirOrder::Refuel, false, 2);
+    low.run(1500.0);
+    CHECK(low.said("no more fuel to give") && low.at(2).alive && low.at(2).flight.fuel_nm > low.at(2).flight.to_home_nm);
+    CHECK(refused(file(EAGLE, "hose"), "refuelling gear"));
+    // A tanker does not stand watch.
+    Json base = unit(3, KEFLAVIK, "BLUE", 0, 0);
+    Game watch(scenario(Json::array({base, parked(2, TANKER, "BLUE", 3), unit(5, SLAVA, "RED", 900, 900)})));
+    watch.run(5.0);
+    CHECK(!watch.aboard(2).work.prepare);
 }
 
 // GR-017: who guides a missile to an aircraft, and how far any missile goes.
@@ -683,6 +735,7 @@ int main() {
     diversion();
     under_fire();
     refuelling();
+    tankers();
     guidance();
     ready_watch();
     low_flight();

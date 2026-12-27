@@ -770,6 +770,23 @@
       "side": "BLUE",
       "based_on": 2,
       "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 348,
+      "ship_id": 999000117,
+      "name": "Keflavik Stratotanker 1",
+      "side": "BLUE",
+      "based_on": 101,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 349,
+      "ship_id": 999000117,
+      "name": "Lossiemouth Stratotanker 1",
+      "side": "BLUE",
+      "based_on": 104,
+      "aircraft_status": "ready",
+      "refuelling_gear": "drogue"
     }
   ]
 }

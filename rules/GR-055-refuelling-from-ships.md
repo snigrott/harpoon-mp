@@ -25,6 +25,6 @@ for the other two it rests on the rulebook, which gives it to all Western helico
 - The sea state makes no difference; the rulebook gives none.
 - Computer players do not use it.
 - PROVISIONAL: the height, the distances, one at a time.
-- Refuelling from tanker aircraft (4.8) is not modelled. No aircraft in the catalogue is a tanker.
+- For tanker aircraft see [GR-056](GR-056-tankers.md).
 
 Code: `shared/game_flight.hpp`, `shared/sim_air_operations.inc`. Tests: `tests/test_air_operations.cpp`.
