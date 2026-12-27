@@ -188,9 +188,22 @@ int main() {
         CHECK(fresh.save().empty() && database::read_file(f14.file) == text);
         // Somebody else changed the file in the meantime.
         change(fresh, f14, "/game_attributes/max_speed_kts", 1002);
-        std::ofstream(f14.file, std::ios::app) << "\n";
+        std::ofstream(f14.file, std::ios::app | std::ios::binary) << "\n";
         CHECK(fresh.save().size() == 1 && database::read_file(f14.file) == text + "\n");
         database::write_file(f14.file, text);
+    }
+    // Windows line ends stay as they are.
+    {
+        Catalog fresh(root);
+        const auto file = fresh.find(AIRCRAFT, 10)->file;
+        std::string text;
+        for (const char c : database::write(fresh.find(AIRCRAFT, 10)->data)) { if (c == '\n') text += '\r'; text += c; }
+        database::write_file(file, text);
+        fresh.reload();
+        change(fresh, *fresh.find(AIRCRAFT, 10), "/game_attributes/max_speed_kts", 1003);
+        CHECK(fresh.save().empty());
+        const auto now = database::read_file(file);
+        CHECK(std::count(now.begin(), now.end(), '\r') == std::count(text.begin(), text.end(), '\r') && now != text);
     }
     // A record from nothing asks for what it needs. Deleting frees the file, never the number.
     {

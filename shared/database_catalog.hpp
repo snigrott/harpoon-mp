@@ -44,7 +44,14 @@ inline constexpr int64_t FIRST_OWN_ID = 999000000, LAST_OWN_ID = 999999999;
 inline constexpr const char* OWN_SOURCE = "Harpoon-MP";
 
 inline std::string utf8(const fs::path& path) { const auto text = path.generic_u8string(); return {text.begin(), text.end()}; }
-inline std::string write(const Json& value) { return value.dump(2, ' ', false, Json::error_handler_t::strict) + "\n"; }
+// With the line ends of the file it replaces: Git gives files Windows ones there.
+inline std::string write(const Json& value, const std::string& before = {}) {
+    const auto text = value.dump(2, ' ', false, Json::error_handler_t::strict) + "\n";
+    if (before.find("\r\n") == std::string::npos) return text;
+    std::string lines;
+    for (const char c : text) { if (c == '\n') lines += '\r'; lines += c; }
+    return lines;
+}
 
 inline std::string read_file(const fs::path& path) {
     std::ifstream input(path, std::ios::binary);
@@ -721,7 +728,7 @@ private:
             record.saved = nullptr;
             return;
         }
-        const auto text = write(record.data);
+        const auto text = write(record.data, record.on_disk);
         if (record.file.empty()) {
             const auto id = record.id();
             auto stem = file_name(record.name());
@@ -740,7 +747,7 @@ private:
                     {"path", "database/" + std::string(record.about().folder) + "/" + utf8(file.filename())}, {"name", record.name()},
                     {"purpose", notes.rfind("Copied from ", 0) == 0 ? notes.substr(0, notes.find(").") + 2) : "Made with the database editor."}});
                 registry["next_id"] = std::max<int64_t>(registry.value("next_id", FIRST_OWN_ID), next_id());
-                write_file(registry_file(), write(registry)); // First: a number may be wasted, but never given out twice.
+                write_file(registry_file(), write(registry, read_file(registry_file()))); // First: a number may be wasted, but never given out twice.
             }
             write_file(file, text);
             record.file = file;
