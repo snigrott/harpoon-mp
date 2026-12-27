@@ -250,9 +250,11 @@ Use executable-specific process names:
 
 ## Server command line
 
-`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--stop-with-input] [--scenario PATH | scenario.json]`
+`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json]`
 
 `./build/sim_server --start-window` opens the [start window](#start-window) instead.
+
+`--seed=NUMBER` repeats a game: the same scenario, seed and orders at the same game times give the same result. Without it every game gets its own seed, which the server log shows as `Random seed`. Do not tell it to players during a game. See [GR-062](../rules/GR-062-repeatable-games.md).
 
 `--stop-with-input` stops the server when its standard input closes. The start window uses it, so that no server is left behind.
 

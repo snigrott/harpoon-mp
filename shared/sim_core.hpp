@@ -2216,7 +2216,10 @@ public:
                 throw std::runtime_error("contact designator catalog: " + designator_error);
             // GR-031: neutral shipping sails under a different flag in every game.
             const auto nationalities = load_nationalities(project_root / "config" / "neutral_nationalities.json");
-            std::mt19937 flag_rng{std::random_device{}()};
+            // The same seed, scenario and orders give the same game.
+            if (chosen_seed) game_seed = *chosen_seed;
+            else { std::random_device entropy; game_seed = (static_cast<uint64_t>(entropy()) << 32) | entropy(); }
+            game_random.seed(game_seed);
             const auto data_root = project_root / "database";
             game_horizon_catalog.load(data_root / "game_horizon_classes.json");
             const auto ships_dir = data_root / "ships";
@@ -2307,7 +2310,7 @@ public:
                 std::string nationality = unit.value("nationality", std::string{});
                 if (nationality.size() >= sizeof(ent.nationality)) throw std::runtime_error("nationality is too long: " + nationality);
                 if (nationality.empty() && ent.side == Side::Neutral && !nationalities.empty())
-                    nationality = nationalities[std::uniform_int_distribution<size_t>(0, nationalities.size() - 1)(flag_rng)];
+                    nationality = nationalities[static_cast<size_t>(game_random() % nationalities.size())];
                 std::snprintf(ent.nationality, sizeof(ent.nationality), "%s", nationality.c_str());
                 ent.land_base = ent.contact_type == "land" && facilities.contains(ship_id);
                 const bool based = unit.contains("based_on");
@@ -5020,6 +5023,11 @@ public:
     // Network receipt only stages a copy. State is changed at the next valid tick.
     static constexpr size_t MAX_PENDING_ORDERS = 512;
     size_t pending_order_count() const { return pending_orders.size(); }
+    // Ask for a repeatable game before loading its scenario. The seed is known only to the
+    // server: whoever knows it could tell which handles belong together.
+    void use_seed(uint64_t seed) { chosen_seed = seed; }
+    uint64_t seed() const { return game_seed; }
+
     bool queue_command(Side side, const CommandPacket& cmd) {
         if (pending_orders.size() >= MAX_PENDING_ORDERS) return false;
         pending_orders.push_back({side, cmd});
@@ -5030,6 +5038,9 @@ private:
     static constexpr double EVADING_SEC = 8.0; // The computer thinks every five seconds.
     struct PendingOrder { Side side; CommandPacket command; };
     std::deque<PendingOrder> pending_orders;
+    std::optional<uint64_t> chosen_seed;
+    uint64_t game_seed = 0;
+    std::mt19937_64 game_random; // Flags and contact handles. Dice are drawn from identity and time.
 
     void order_torpedo_speed(Side side, const CommandPacket& cmd) {
         Entity* torpedo = find_by_id(cmd.torpedo_id);
@@ -6990,11 +7001,8 @@ private:
         // 64-bit random handles are independent of entity IDs and contact
         // sequence numbers. The high word must be nonzero, so no 32-bit
         // authoritative Entity.id can ever alias a public handle.
-        std::random_device entropy;
         for (;;) {
-            const uint64_t handle =
-                (static_cast<uint64_t>(entropy()) << 32) |
-                static_cast<uint64_t>(entropy());
+            const uint64_t handle = game_random();
             if ((handle >> 32) == 0 || issued_contact_handles.count(handle))
                 continue;
             issued_contact_handles.insert(handle);
