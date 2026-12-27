@@ -539,7 +539,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         const QPointF end = worldToScreen(x + length * std::sin(br),
                                          y + length * std::cos(br));
         return QRectF(origin, end).normalized().adjusted(-4, -4, 4, 4)
-            .united(QRectF(bearingAnchor(origin, end) - QPointF(14, 14), QSizeF(28, 28)))
+            .united(QRectF(bearingAnchor(origin, end) - QPointF(16, 16), QSizeF(32, 32)))
             .intersects(QRectF(rect()));
     };
     const auto firstBearing = historical ? DisplayBearingMotion::raw(t, 0)
@@ -573,19 +573,19 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     if (historical) color.setAlphaF(std::clamp(fadeAlpha, 0.0, 1.0) * 0.65);
 
     const double radius = contactSymbolStyle_ == ContactSymbolStyle::MilStd2525
-        ? (t.is_missile ? 10.0 : 12.0) : (t.is_missile ? 7.0 : 8.0);
+        ? (t.is_missile ? 12.0 : 16.0) : (t.is_missile ? 7.0 : 8.0);
     p.save();
     p.setPen(QPen(color, historical ? 1.3 : 2.0));
     p.setBrush(Qt::NoBrush);
 
-    const auto drawSymbol = [&](const QPointF& at, bool hollow) {
+    const auto drawSymbol = [&](const QPointF& at, bool unfilled) {
         if (contactSymbolStyle_ == ContactSymbolStyle::MilStd2525) {
             const ContactAffiliation symbolAffiliation = debugView_
                 ? (t.side == Side::Blue ? ContactAffiliation::Friendly :
                    t.side == Side::Red ? ContactAffiliation::Hostile : ContactAffiliation::Unknown)
                 : t.affiliation;
             const PlatformDomain domain = map_contact_domain(t);
-            draw2525ContactSymbol(p, at, radius, color, symbolAffiliation, domain, hollow);
+            draw2525ContactSymbol(p, at, radius, color, symbolAffiliation, domain, t.platform_kind, unfilled);
         } else if (t.is_base) {
             // Own air base: two crossing runways in a circle.
             p.drawEllipse(at, radius, radius);
@@ -631,7 +631,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         p.setPen(QPen(QColor(245, 245, 245), 1.3));
         for (double sx : {-1.0, 1.0}) {
             for (double sy : {-1.0, 1.0}) {
-                const QPointF corner = at + QPointF(sx * 14, sy * 14);
+                const QPointF corner = at + QPointF(sx * (radius + 3), sy * (radius + 3));
                 p.drawLine(corner, corner + QPointF(-sx * 5, 0));
                 p.drawLine(corner, corner + QPointF(0, -sy * 5));
             }
@@ -768,7 +768,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                 secondBearing.degrees, t.esm_bearing2_error_deg, !historical && t.esm_live_bearing_count >= 2);
         if (bearingOnly) {
             // GR-005: the icon says what and in which direction, not how far. It is
-            // hollow, and has no area or course line, so it does not pass for a position.
+            // unfilled, and has no area or course line, so it does not pass for a position.
             const QPointF from = worldToScreen(firstBearing.x, firstBearing.y);
             const QPointF along = labelPos - from;
             const double radians = firstBearing.degrees * Pi / 180.0;

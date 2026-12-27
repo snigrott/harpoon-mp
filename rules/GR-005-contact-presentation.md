@@ -12,7 +12,7 @@ Draw the selected side-owned contact solution, not every contributing sensor rep
 
 | Selected solution | Map symbol | ESM LOBs / labels | Uncertainty presentation |
 |---|---|---|---|
-| Bearing only | Hollow icon and label on the LOB (2026-12-27); never a position | Solid live or retained bearing; optional error boundaries | No ellipse |
+| Bearing only | Unfilled icon and label on the LOB (2026-12-27); never a position | Solid live or retained bearing; optional error boundaries | No ellipse |
 | Passive fix | Estimated position | Live/held ESM label; contributing LOBs hidden by default | High-contrast passive uncertainty area |
 | Radar track | Estimated position | Suppressed even if ESM evidence is retained | No passive ellipse |
 | Stale radar position | Estimated position + RADAR STALE | Suppressed while radar remains selected | Unoriented conservative area |
@@ -207,13 +207,40 @@ Presentation only. No detection, tracking, release, protocol or database change.
 A contact heard or intercepted from one direction used to be a line and a name, even once it was
 identified. Submarines are usually only heard, so they seldom had an icon. This replaces "no position symbol".
 
-- The icon sits on the bearing line and shows what the side has assessed: a question mark until the contact is
-  classified, then ship, aircraft or submarine, in the color and frame of its affiliation.
-- It is **hollow**: direction known, distance not. Contacts with a position keep their filled icon. There is
-  no uncertainty area and no course line, and nothing else treats the spot as a position.
+- The icon sits on the bearing line and shows what the side has assessed.
+- It is **unfilled**, the form MIL-STD-2525 has for symbols without fill: direction known, distance not. Contacts with
+  a position are filled. There is no uncertainty area and no course line, and nothing else treats the spot as a position.
 - It keeps 40 pixels from the observer, so it stays visible when zoomed out, and moves along the line if
   the observer is off the map. Clicking it selects the contact.
 - Same for every side, and for every sensor that gives only a bearing. Map > Contact Display > Show Bearing-only Contacts
   hides line and icon together.
 
-Presentation only: nothing changes in detection, targeting, the database or the network protocol.
+Nothing changes in detection, targeting or the database.
+
+## 2.5 standard MIL-STD-2525D symbols (2026-12-27)
+
+The 2525 style uses the standard's own outlines. It replaces the approximations described above under
+"Contact symbology styles", which had closed air and submarine frames and home-made glyphs.
+**Do not draw new symbols or alter these; take any that are missing from the standard.**
+
+Frames: closed for surface and land, open below for air, open above under water.
+
+| Shown as | Symbol set and entity | When |
+|---|---|---|
+| Question mark | Unknown dimension | Detected, not classified |
+| Frame alone | 30, 01 | Classified as a ship or aircraft, type not identified |
+| Combatant | 30 120000 | Warship, own or identified |
+| Merchant ship, general | 30 140100 | Merchant, own or identified |
+| Submarine | 35 110100 | Classified as a submarine |
+| Torpedo | 35 130100 | Own, or recognised as one |
+| Fixed-wing, rotary-wing, unmanned aircraft | 01 110100, 110200, 110300 | Own or identified |
+| Missile | 02 110000 | Own, or recognised as one |
+| Airport / air base | 20 121301, with the installation bar | Air base |
+
+- A contact identified by its radar alone gets the icon of its type too, not a question mark.
+- The server sends the type (`platform_kind`) only for own units and identified contacts. Network protocol 64.
+- Fill colors remain those of the theme: blue, red, green and yellow, as in the standard.
+- Outlines are from [milsymbol](https://github.com/spatialillusions/milsymbol) 3.0.7 (MIT license), which draws
+  [MIL-STD-2525D](https://www.jcs.mil/Portals/36/Documents/Doctrine/Other_Pubs/ms_2525d.pdf).
+- Types of warship (carrier, cruiser and so on) and unmanned ships and submarines have symbols of their own in the standard; these are not used yet.
+- **Existing Harpoon Symbols** is still there under Map > Symbols and is not 2525.

@@ -150,7 +150,7 @@ if(BUILD_TESTING)
     target_link_libraries(test_theme PRIVATE sim_core Qt6::Widgets)
     add_test(NAME theme COMMAND test_theme)
     if(NOT WIN32) # Windows deployments carry only the normal platform plugin.
-        set_tests_properties(map_mouse theme PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        set_tests_properties(contact_symbols map_mouse theme PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
 
     # GR-032: the estimated records must match the formulas and facts they came from.

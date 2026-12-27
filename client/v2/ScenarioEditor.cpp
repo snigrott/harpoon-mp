@@ -723,6 +723,15 @@ void ScenarioEditor::refreshPicture() {
         t.is_submarine = domain == PlatformDomain::Subsurface;
         t.is_aircraft = domain == PlatformDomain::Air;
         t.is_base = domain == PlatformDomain::Land;
+        {
+            const auto platform = catalog_->platforms.find(unit.value("ship_id", 0));
+            const QString type = platform == catalog_->platforms.end() ? QString() : QString::fromStdString(platform->second.type).toLower();
+            const auto is = [&](const char* word) { return type.contains(QLatin1String(word)); };
+            t.platform_kind = domain == PlatformDomain::Land ? PlatformKind::Airfield : domain == PlatformDomain::Subsurface ? PlatformKind::Submarine :
+                type.isEmpty() ? PlatformKind::Unknown :
+                domain == PlatformDomain::Surface ? (is("container") || is("tanker") || is("cargo") || is("merchant") ? PlatformKind::Merchant : PlatformKind::Warship) :
+                is("helicopter") ? PlatformKind::Helicopter : is("uav") || is("unmanned") ? PlatformKind::Drone : PlatformKind::FixedWing;
+        }
         t.x_nm = static_cast<float>(at.x); t.y_nm = static_cast<float>(at.y);
         t.heading_deg = static_cast<float>(ScenarioDocument::course(unit));
         t.speed_kts = static_cast<float>(ScenarioDocument::speed(unit));

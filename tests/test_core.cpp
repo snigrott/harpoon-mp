@@ -7724,6 +7724,23 @@ int main() {
             check(weapon(biddle.entities[0], "ASROC").payload.payload_speed_kts == 45.0);
         }
 
+        // GR-005: the kind of ship or aircraft goes out only once it is identified.
+        for (const bool identified : {false, true}) {
+            Simulation sim;
+            setup(sim, 685, 999000001, 5.0);
+            track(sim, sim.entities[0].side, sim.entities[1], FireControlQuality::Positional);
+            auto& contact = (sim.entities[0].side == Side::Blue ? sim.blue_contacts : sim.red_contacts).at(sim.entities[1].id);
+            contact.contact_type = "surface"; contact.classified = !identified; // Its radar may name it first.
+            contact.platform_identified = identified;
+            const auto view = sim.build_snapshot(sim.entities[0].side);
+            int seen = 0;
+            for (size_t k = 0; k < view.track_count; ++k) {
+                const auto& t = view.tracks[k];
+                if (t.solution == ContactSolution::Exact) check(t.platform_kind == PlatformKind::Submarine);
+                else { ++seen; check(t.platform_kind == (identified ? PlatformKind::Merchant : PlatformKind::Unknown)); }
+            }
+            check(seen == 1);
+        }
         // GR-048: two of three moves since the launch make a torpedo less likely to hit.
         {
             namespace we = game_weapon_employment;
