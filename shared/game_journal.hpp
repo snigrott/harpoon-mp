@@ -22,6 +22,8 @@ public:
         nlohmann::json scenario;
         uint64_t seed = 0;
         bool computer = true;
+        nlohmann::json turns; // GR-065: DecisionWindows::save(). Null: a live game.
+        int time_rate = 0;    // Zero: the players choose.
     };
 
     bool create(const std::filesystem::path& path, const Start& start) {
@@ -29,7 +31,8 @@ public:
         orders_ = 0;
         out_ = std::ofstream(path, std::ios::binary | std::ios::trunc);
         write({{"harpoon_game", FORMAT}, {"protocol", NETWORK_PROTOCOL_VERSION}, {"program", start.program},
-               {"scenario_file", start.scenario_file}, {"seed", start.seed}, {"computer", start.computer}, {"scenario", start.scenario}});
+               {"scenario_file", start.scenario_file}, {"seed", start.seed}, {"computer", start.computer},
+               {"turns", start.turns}, {"time_rate", start.time_rate}, {"scenario", start.scenario}});
         return good();
     }
     bool good() const { return out_.is_open() && out_.good(); }
@@ -39,7 +42,12 @@ public:
     void order(Side side, const RoutePacket& packet) { packet_line("route", side, packet); }
     void order(Side side, const StrategyPacket& packet) { packet_line("strategy", side, packet); }
     void notice(Side side, const std::string& text) { write({"notice", static_cast<int>(side), text}); }
-    // After each step.
+    // Whatever the server needs to go on and the simulation does not know: the last one counts.
+    void turn(const nlohmann::json& state) { write({"turn", state}); }
+    void read(Side side, uint64_t sequence) { write({"read", static_cast<int>(side), sequence}); }
+    nlohmann::json last_turn;
+    std::array<uint64_t, 3> last_read{};
+    // After each step. With no time passing, only the computer has looked and given its orders.
     void step(const Simulation& sim, double seconds, const std::array<int, 3>& players) {
         write({"step", seconds, players[0], players[1], players[2]});
         if (sim.sim_time < next_check_) return;
@@ -58,7 +66,8 @@ public:
                 problem = "it was saved by another version of the game (" + head.value("program", std::string("unknown")) + ")";
                 return false;
             }
-            start = {head.at("scenario_file"), head.at("program"), head.at("scenario"), head.at("seed"), head.at("computer")};
+            start = {head.at("scenario_file"), head.at("program"), head.at("scenario"), head.at("seed"), head.at("computer"),
+                     head.at("turns"), head.at("time_rate")};
         } catch (const std::exception& error) { problem = std::string("its first line is damaged: ") + error.what(); return false; }
         return true;
     }
@@ -83,7 +92,8 @@ public:
                 if (kind == "step") {
                     const double seconds = entry.at(1);
                     computer.update(sim, {entry.at(2), entry.at(3), entry.at(4)});
-                    sim.tick(seconds);
+                    if (seconds > 0.0) sim.tick(seconds);
+                    else sim.take_orders();
                     if (after_step) after_step(sim);
                     sim.event_log.clear();
                 } else if (kind == "check") {
@@ -94,13 +104,16 @@ public:
                         return false;
                     }
                     next_check_ = sim.sim_time + CHECK_SEC;
+                } else if (kind == "turn") {
+                    last_turn = entry.at(1);
                 } else {
                     const int number_of_side = entry.at(1);
                     if (number_of_side < 0 || number_of_side > 2) throw std::runtime_error("unknown side");
                     const Side side = static_cast<Side>(number_of_side);
-                    if (kind != "notice") orders_ = entry.at(2);
-                    if (kind == "notice") sim.queue_side_event(side, entry.at(2));
-                    else if (kind == "order") sim.queue_command(side, packet<CommandPacket>(entry.at(3)));
+                    if (kind != "notice" && kind != "read") orders_ = entry.at(2);
+                    if (kind == "read") last_read[static_cast<size_t>(number_of_side)] = entry.at(2);
+                    else if (kind == "notice") sim.queue_side_event(side, entry.at(2));
+                    else if (kind == "order") sim.give_order(side, packet<CommandPacket>(entry.at(3)));
                     else if (kind == "route") sim.order_route(side, packet<RoutePacket>(entry.at(3)));
                     else if (kind == "strategy") sim.order_strategy(side, packet<StrategyPacket>(entry.at(3)));
                     else throw std::runtime_error("unknown entry");

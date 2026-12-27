@@ -67,7 +67,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 63;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 64;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -83,6 +83,8 @@ enum class PacketType : uint8_t {
     ScenarioRequest = 12, // Only from the computer the server runs on.
     ScenarioList = 13,    // Text packet answering it.
     Strategy = 14,
+    TurnReady = 15,
+    MessagesRead = 16,
     ServerVersion = 8, // Sent before JoinResult. Older clients ignore it.
     SideEvent = 4 // Reliable, ordered side-scoped event stream on ENet channel 1
 };
@@ -243,6 +245,21 @@ struct DebugViewRequestPacket {
 struct TimeRatePacket {
     PacketType type = PacketType::TimeRate;
     uint8_t rate = 1;
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
+};
+
+// GR-065. In a game played in turns: this side has finished planning, or has not after all.
+enum class TurnPhase : uint8_t { Live = 0, Planning = 1, Running = 2 };
+struct TurnReadyPacket {
+    PacketType type = PacketType::TurnReady;
+    uint8_t ready = 1;
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
+};
+
+// GR-065. The player has seen the messages up to this number.
+struct MessagesReadPacket {
+    PacketType type = PacketType::MessagesRead;
+    uint64_t sequence = 0;
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
@@ -620,6 +637,11 @@ struct SnapshotWireHeader {
     uint16_t aircraft_count = 0; // AircraftAboard records after those.
     uint16_t game = 0; // Counts scenarios started by this server; matches GameInfo.
     uint8_t time_rate = 1, time_rate_wanted = 1; // GR-034: now, and asked for by the viewer's side.
+    TurnPhase turn = TurnPhase::Live; // GR-065, and the rest of these.
+    uint8_t turn_ready = 0;           // The viewer's side.
+    uint8_t turn_waiting_for = 0;     // Sides that are not ready: 1 << Side.
+    float turn_left_sec = -1.0f;      // Real time left to plan. Negative: no limit.
+    double turn_end_sec = 0.0;        // Game time of the next pause.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 #pragma pack(pop)
@@ -722,7 +744,7 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
     if ((expected != PacketType::WorldSnapshot && expected != PacketType::DebugTruthSnapshot) ||
         header.type != expected || header.protocol_version != NETWORK_PROTOCOL_VERSION ||
         header.track_count > MAX_SNAPSHOT_TRACKS || header.total_visible_tracks < header.track_count ||
-        !std::isfinite(header.sim_time_sec) || header.sim_time_sec < 0 ||
+        !std::isfinite(header.sim_time_sec) || header.sim_time_sec < 0 || !std::isfinite(header.turn_left_sec) || !std::isfinite(header.turn_end_sec) ||
         !std::isfinite(header.map_center_lat) || header.map_center_lat < -90.0 || header.map_center_lat > 90.0 ||
         !std::isfinite(header.map_center_lon) || header.map_center_lon < -180.0 || header.map_center_lon > 180.0 ||
         header.mission_count > MAX_MISSIONS || header.aircraft_count > MAX_AIRCRAFT_ABOARD ||

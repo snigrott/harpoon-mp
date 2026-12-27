@@ -250,9 +250,11 @@ Use executable-specific process names:
 
 ## Server command line
 
-`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json]` or `./build/sim_server --resume=GAME_FILE`
+`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=POLICY]] [--time-rate=RATE] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json]` or `./build/sim_server --resume=GAME_FILE`
 
 `./build/sim_server --start-window` opens the [start window](#start-window) instead.
+
+`--turns=GAME_MINUTES` plays in turns: time stops for everybody to plan, then runs for that long. `--deadline=MINUTES` limits the time to plan (5 by default, 0 for no limit). `--missed-deadline=standing-orders|wait|computer` says what happens to a side that is not ready in time; by default its units carry on with their standing orders. `--time-rate=1|2|5|10|30` fixes the speed of a live game. See [GR-065](../rules/GR-065-turns-and-deadlines.md).
 
 `--seed=NUMBER` repeats a game: the same scenario, seed and orders at the same game times give the same result. Without it every game gets its own seed, which the server log shows as `Random seed`. Do not tell it to players during a game. See [GR-062](../rules/GR-062-repeatable-games.md).
 

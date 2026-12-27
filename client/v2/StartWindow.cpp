@@ -156,6 +156,11 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
     computer_->setChecked(settings.value("start/computer", true).toBool());
     others_->setChecked(settings.value("start/others", false).toBool());
     debug_->setChecked(settings.value("start/debug", false).toBool());
+    turns_->setChecked(settings.value("start/turns", false).toBool());
+    for (const auto& [box, key, usual] : {std::tuple{turnLength_, "start/turnLength", 30}, {turnDeadline_, "start/turnDeadline", 5}, {turnMissed_, "start/turnMissed", 0}}) {
+        const int found = box->findData(settings.value(key, usual).toInt());
+        box->setCurrentIndex(found >= 0 ? found : box->findData(usual));
+    }
     host_->setText(settings.value("start/host").toString());
     joinSide_->setCurrentText(settings.value("start/joinSide", "RED").toString());
     restoreGeometry(settings.value("start/geometry").toByteArray());
@@ -233,6 +238,32 @@ QWidget* StartWindow::buildNewGame() {
     others_->setToolTip("Opens UDP port 7777 of this computer. Do this only on a network you trust: anyone who can reach it can join any side.");
     debug_ = new QCheckBox("Allow God Mode, a test view that shows everything (Ctrl+Shift+G)", right);
     for (auto* box : {computer_, others_, debug_}) rightColumn->addWidget(box);
+    // GR-065. The item data is minutes, or the policy.
+    turns_ = new QCheckBox("Play in turns of", right);
+    turns_->setToolTip("Time stands still while the players plan. Then it runs for a while with their orders, and stops sooner if something happens.");
+    const auto choices = [right](std::initializer_list<std::pair<const char*, int>> items, const char* tip) {
+        auto* box = new QComboBox(right);
+        for (const auto& [text, value] : items) box->addItem(text, value);
+        box->setToolTip(tip);
+        return box;
+    };
+    turnLength_ = choices({{"3 minutes", 3}, {"10 minutes", 10}, {"30 minutes", 30}, {"1 hour", 60}, {"3 hours", 180}}, "Game time");
+    turnDeadline_ = choices({{"no time limit to plan", 0}, {"2 minutes to plan", 2}, {"5 minutes to plan", 5}, {"15 minutes to plan", 15},
+        {"1 hour to plan", 60}, {"1 day to plan", 1440}, {"3 days to plan", 4320}}, "Real time");
+    turnMissed_ = choices({{"then units carry on with standing orders", 0}, {"then the game waits", 1}, {"then the computer takes over", 2}},
+        "What happens to a side that is not ready in time. The computer takes over only while its player is away.");
+    auto* turnRow = new QHBoxLayout;
+    for (QWidget* part : std::initializer_list<QWidget*>{turns_, turnLength_, turnDeadline_, turnMissed_}) turnRow->addWidget(part);
+    turnRow->addStretch(1);
+    rightColumn->addLayout(turnRow);
+    const auto allow = [this] {
+        turnLength_->setEnabled(turns_->isChecked());
+        turnDeadline_->setEnabled(turns_->isChecked());
+        turnMissed_->setEnabled(turns_->isChecked() && turnDeadline_->currentData().toInt() > 0);
+    };
+    connect(turns_, &QCheckBox::toggled, this, allow);
+    connect(turnDeadline_, &QComboBox::currentIndexChanged, this, allow);
+    allow();
 
     split->addWidget(left);
     split->addWidget(right);
@@ -371,7 +402,9 @@ void StartWindow::openEditor(const QString& file) {
 void StartWindow::startGame() {
     if (busy_ || !scenario()) return;
     if (editor_ && editor_->isVisible() && !editor_->close()) return; // Unsaved work.
-    const start_game::Choice choice{list_->chosen().toStdString(), side_, computer_->isChecked(), others_->isChecked(), debug_->isChecked()};
+    const start_game::Choice choice{list_->chosen().toStdString(), side_, computer_->isChecked(), others_->isChecked(), debug_->isChecked(),
+        {turns_->isChecked() ? turnLength_->currentData().toDouble() : 0.0, turnDeadline_->currentData().toDouble(),
+         static_cast<DecisionWindows::Missed>(turnMissed_->currentData().toInt())}};
     QStringList arguments;
     for (const auto& argument : start_game::server_arguments(choice, root_)) arguments << QString::fromStdString(argument);
     if (arguments.isEmpty()) {
@@ -437,6 +470,10 @@ void StartWindow::save() const {
     settings.setValue("start/computer", computer_->isChecked());
     settings.setValue("start/others", others_->isChecked());
     settings.setValue("start/debug", debug_->isChecked());
+    settings.setValue("start/turns", turns_->isChecked());
+    settings.setValue("start/turnLength", turnLength_->currentData());
+    settings.setValue("start/turnDeadline", turnDeadline_->currentData());
+    settings.setValue("start/turnMissed", turnMissed_->currentData());
     settings.setValue("start/host", host_->text().trimmed());
     settings.setValue("start/joinSide", joinSide_->currentText());
     settings.setValue("start/page", pages_->currentIndex());

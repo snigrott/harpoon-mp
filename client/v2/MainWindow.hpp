@@ -2,6 +2,7 @@
 
 #include "game_doctrine.hpp"
 #include <array>
+#include <QToolBar>
 #include <QElapsedTimer>
 
 #include "protocol.hpp"
@@ -127,6 +128,8 @@ private:
     void addFollowItems(QMenu* menu, const TrackState& own);
     void orderComputer(bool on);
     void requestTimeRate(int rate);
+    void setTurnReady(bool ready);
+    void refreshTurn();
     void stepTimeRate(int direction);
     bool sendPacket(const void* data, size_t size, const char* failure);
     void orderCourseTo(double xNm, double yNm);
@@ -197,6 +200,9 @@ private:
     uint64_t selectedId_{0};
     uint32_t controlledId_{0};
     uint64_t lastEventSequence_{0};
+    uint64_t readUpTo_{0}, reportedRead_{0}; // GR-065: messages this side has seen, on any computer.
+    bool newMessagesDue_{false};
+    QElapsedTimer readReported_{};
 
     QTimer networkTimer_;
     TacticalPlotWidget* plot_{nullptr};
@@ -263,6 +269,9 @@ private:
     TorpedoSpeed pendingTorpedoSpeed_{TorpedoSpeed::Automatic};
     uint32_t pendingTorpedoId_{0};
     QActionGroup* timeRates_{nullptr};
+    QToolBar* turnBar_{nullptr}; // GR-065. Hidden in a live game.
+    QLabel* turnLabel_{nullptr};
+    QPushButton* turnReady_{nullptr};
     void configureElevation(const TrackState& own);
     void refreshElevation(const TrackState* own);
     QComboBox* emcon_{nullptr};

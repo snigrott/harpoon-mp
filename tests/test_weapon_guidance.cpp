@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <functional>
 
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "CHECK failed line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
 
@@ -110,6 +111,33 @@ void ship_torpedo() {
 }
 
 // The same two ships hear each other alike, whichever side they are on.
+// #21: torpedoes that must not leave the tubes, and why.
+void refused_torpedoes() {
+    const int kiev = ship_named("kiev_project_1143.json"), krivak = ship_named("krivak_i_project_1135.json"), tanker = ship_named("generic_large_oil_tanker.json");
+    const auto refused = [&](int ship, double range, int torpedo, const char* why, const std::function<void(Game&)>& change = {}) {
+        Game g(Json::array({unit(1, ship, "RED", 0, 0, 0, 10), unit(2, tanker, "BLUE", 0, range, 0, 12)}));
+        g.run(120.0);
+        if (change) change(g);
+        g.sim.event_log.clear();
+        g.fire(Side::Red, 1, 2, torpedo);
+        if (g.weapon() || !g.said(why)) for (const auto& line : g.sim.event_log) std::fprintf(stderr, "%s\n", line.c_str());
+        CHECK(!g.weapon() && g.said(why));
+    };
+    refused(kiev, 14.0, KIEV_TORPEDO, "out of range");
+    refused(krivak, 4.0, 611, "is not rated for surface targets");
+    refused(kiev, 4.0, KIEV_TORPEDO, "out of ammunition", [](Game& g) {
+        for (auto& item : g.at(1).weapon_inventory) if (item.catalogue_id == KIEV_TORPEDO) item.quantity = 0; });
+    { // Only what the side itself holds can be shot at.
+        Game g(Json::array({unit(1, kiev, "RED", 0, 0, 0, 10), unit(2, tanker, "BLUE", 0, 4, 0, 12)}));
+        g.run(120.0);
+        g.sim.event_log.clear();
+        CommandPacket nobody{};
+        nobody.controlled_id = 1; nobody.fire_missile = 1; nobody.target_contact_handle = 12345; // Not a contact of RED's.
+        CHECK(g.sim.queue_command(Side::Red, nobody)); g.sim.tick(0.5);
+        CHECK(!g.weapon() && g.said("unavailable contact"));
+    }
+}
+
 void mirrored_esm() {
     const int krivak = ship_named("krivak_i_project_1135.json");
     std::vector<double> errors[2];
@@ -153,7 +181,7 @@ void same_moment() {
 } // namespace
 
 int main() {
-    command_guidance(); ship_torpedo(); mirrored_esm(); same_moment();
+    command_guidance(); ship_torpedo(); refused_torpedoes(); mirrored_esm(); same_moment();
     std::puts("weapon guidance: ok");
     return 0;
 }
