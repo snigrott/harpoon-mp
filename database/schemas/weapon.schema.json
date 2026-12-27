@@ -507,7 +507,7 @@
             "null"
           ],
           "minimum": 0,
-          "description": "Seconds between gun salvos. Read by the engine from game_attributes."
+          "description": "Seconds between gun salvos; for unguided torpedoes, to load one tube. Read by the engine from game_attributes."
         },
         "rounds_per_salvo": {
           "type": [
@@ -516,6 +516,12 @@
           ],
           "minimum": 1,
           "description": "Inventory units used per gun salvo. Required for guns: a gun without it cannot fire."
+        },
+        "gyro_angle_deg": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 180,
+          "description": "Unguided torpedoes (GR-072): how far one can turn from the direction of its tube after launch. Omit for 45."
         },
         "range_speed_profile": {
           "type": "array",

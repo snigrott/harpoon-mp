@@ -42,6 +42,15 @@
       "label": "12.7 cm/50 3rd Year Type (twin)",
       "quantity": 900,
       "mounts": 3
+    },
+    {
+      "weapon_id": 999000220,
+      "firing_arc": "P&S",
+      "firing_arc_status": "estimated",
+      "label": "Type 90",
+      "quantity": 18,
+      "mounts": 3,
+      "tubes": 3
     }
   ],
   "mounts": [
@@ -62,8 +71,13 @@
     },
     {
       "label": "61 cm torpedo tubes (9)",
-      "weapons": [],
-      "notes": "Not in play: unguided torpedoes are not modelled."
+      "weapons": [
+        {
+          "weapon_id": 999000220,
+          "label": "Type 90",
+          "quantity": 18
+        }
+      ]
     },
     {
       "label": "Depth charges",

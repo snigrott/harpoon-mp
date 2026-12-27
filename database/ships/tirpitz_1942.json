@@ -64,6 +64,15 @@
       "label": "10.5 cm/65 SK C/33",
       "quantity": 6400,
       "mounts": 8
+    },
+    {
+      "weapon_id": 999000225,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "G7a",
+      "quantity": 8,
+      "mounts": 2,
+      "tubes": 4
     }
   ],
   "mounts": [
@@ -104,8 +113,14 @@
     },
     {
       "label": "53.3 cm torpedo tubes (8)",
-      "weapons": [],
-      "notes": "Not in play: unguided torpedoes are not modelled."
+      "weapons": [
+        {
+          "weapon_id": 999000225,
+          "label": "G7a",
+          "quantity": 8
+        }
+      ],
+      "notes": "No figure for reloads was found."
     }
   ],
   "game_attributes": {

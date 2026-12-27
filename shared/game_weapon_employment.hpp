@@ -61,6 +61,11 @@ struct MunitionProfile {
     uint32_t lost_target_id = 0;    // Will not find this one again.
     bool infrared = false;       // Finds the target by itself at the end of a command-guided flight.
     bool contact_fuze = false, payload_contact_fuze = false; // Torpedoes.
+    // GR-072: no seeker. One object is a whole spread.
+    bool straight = false;
+    int spread = 0;
+    bool scattered = false;          // Some have hit; the others go on one by one.
+    std::vector<uint32_t> passed;    // Ships it has drawn level with.
     // Released by a carrier; ordinary torpedoes ignore these.
     std::string payload_name;
     double payload_speed_kts = 0.0, payload_run_nm = 0.0, payload_damage_dp = 0.0;

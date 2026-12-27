@@ -3,7 +3,7 @@
   "scenario": {
     "id": "denmark_strait_1941",
     "title": "Battle of the Denmark Strait, 1941",
-    "description": "24 May 1941, just before 06:00 ship's time, west of Iceland. HMS Hood and HMS Prince of Wales have found Bismarck and Prinz Eugen breaking out into the Atlantic, 15 miles off, and close at full speed. An hour in clear weather, fought by eye at about 13 miles and less. The cruisers that shadowed the Germans, HMS Norfolk and HMS Suffolk, are left out. Torpedoes and fire at aircraft are not in play."
+    "description": "24 May 1941, just before 06:00 ship's time, west of Iceland. HMS Hood and HMS Prince of Wales have found Bismarck and Prinz Eugen breaking out into the Atlantic, 15 miles off, and close at full speed. An hour in clear weather, fought by eye at about 13 miles and less. The cruisers that shadowed the Germans, HMS Norfolk and HMS Suffolk, are left out. Torpedoes run straight and hit whoever is in their way. Fire at aircraft is not in play."
   },
   "time": {
     "start_time_utc": "1941-05-24T03:46:00Z",

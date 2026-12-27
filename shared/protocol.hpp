@@ -67,7 +67,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 66;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 67;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -354,6 +354,8 @@ struct WeaponState {
     uint16_t arc = 0x0FFF;           // GR-036: 30-degree sectors it can fire into now, clockwise from the bow.
     uint8_t popup = 0;               // 1 can climb and dive at the end, 2 always does.
     float air_run_nm = 0.0f;         // GR-054: how far it flies at an aircraft if fired now; 0 when it cannot be.
+    uint8_t spread = 0;              // GR-072: torpedoes in one launch of an unguided torpedo; 0 for every other weapon.
+    uint8_t spreads_ready = 0;       // Mounts that are loaded now.
 };
 
 constexpr uint8_t MAX_TRACK_WEAPONS = 64;

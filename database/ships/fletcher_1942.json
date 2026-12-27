@@ -53,6 +53,15 @@
       "label": "5-inch/38 Mk 12 (single)",
       "quantity": 2125,
       "mounts": 5
+    },
+    {
+      "weapon_id": 999000218,
+      "firing_arc": "P&S",
+      "firing_arc_status": "estimated",
+      "label": "Mk 15 Mod 0",
+      "quantity": 10,
+      "mounts": 2,
+      "tubes": 5
     }
   ],
   "mounts": [
@@ -73,8 +82,13 @@
     },
     {
       "label": "21-inch torpedo tubes (10)",
-      "weapons": [],
-      "notes": "Not in play: unguided torpedoes are not modelled."
+      "weapons": [
+        {
+          "weapon_id": 999000218,
+          "label": "Mk 15 Mod 0",
+          "quantity": 10
+        }
+      ]
     },
     {
       "label": "Depth charges",

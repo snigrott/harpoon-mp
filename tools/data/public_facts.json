@@ -191,6 +191,162 @@
   ],
   "torpedoes": [
     {
+      "record": "weapons/999000218_mk15_torpedo.json",
+      "straight": true,
+      "charge_kg": 224,
+      "explosive": "tnt",
+      "fuze": "contact",
+      "settings": [
+        [
+          15000,
+          26.5
+        ],
+        [
+          10000,
+          33.5
+        ],
+        [
+          6000,
+          45
+        ]
+      ]
+    },
+    {
+      "record": "weapons/999000219_type_93_torpedo.json",
+      "straight": true,
+      "charge_kg": 490,
+      "explosive": "tnt",
+      "fuze": "contact",
+      "settings": [
+        [
+          43700,
+          37
+        ],
+        [
+          35000,
+          41
+        ],
+        [
+          21900,
+          49
+        ]
+      ]
+    },
+    {
+      "record": "weapons/999000220_type_90_torpedo.json",
+      "straight": true,
+      "charge_kg": 375,
+      "explosive": "tnt",
+      "fuze": "contact",
+      "settings": [
+        [
+          16400,
+          35
+        ],
+        [
+          10900,
+          42
+        ],
+        [
+          7650,
+          46
+        ]
+      ]
+    },
+    {
+      "record": "weapons/999000221_8th_year_type_torpedo.json",
+      "straight": true,
+      "charge_kg": 346,
+      "explosive": "tnt",
+      "fuze": "contact",
+      "settings": [
+        [
+          21900,
+          27
+        ],
+        [
+          16400,
+          32
+        ],
+        [
+          10900,
+          38
+        ]
+      ]
+    },
+    {
+      "record": "weapons/999000222_mark_ix_torpedo.json",
+      "straight": true,
+      "charge_kg": 340,
+      "explosive": "tnt",
+      "fuze": "contact",
+      "settings": [
+        [
+          13500,
+          30
+        ],
+        [
+          10500,
+          36
+        ]
+      ]
+    },
+    {
+      "record": "weapons/999000223_mark_ix2_torpedo.json",
+      "straight": true,
+      "charge_kg": 327,
+      "explosive": "tnt",
+      "fuze": "contact",
+      "settings": [
+        [
+          15000,
+          35
+        ],
+        [
+          11000,
+          41
+        ]
+      ]
+    },
+    {
+      "record": "weapons/999000224_mark_iv_torpedo.json",
+      "straight": true,
+      "charge_kg": 234,
+      "explosive": "tnt",
+      "fuze": "contact",
+      "settings": [
+        [
+          13500,
+          25
+        ],
+        [
+          10000,
+          29
+        ],
+        [
+          8000,
+          35
+        ]
+      ]
+    },
+    {
+      "record": "weapons/999000225_g7a_torpedo.json",
+      "straight": true,
+      "charge_kg": 280,
+      "explosive": "tnt",
+      "fuze": "contact",
+      "settings": [
+        [
+          15300,
+          30
+        ],
+        [
+          8750,
+          40
+        ]
+      ]
+    },
+    {
       "record": "weapons/999000083_yu_7.json",
       "charge_kg": 45,
       "explosive": "soviet",

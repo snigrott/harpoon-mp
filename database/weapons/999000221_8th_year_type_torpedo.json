@@ -1,0 +1,59 @@
+{
+  "weapon_id": 999000221,
+  "name": "8th Year Type No. 2",
+  "category": "torpedo",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WTJAP_PreWWII.php"
+  },
+  "description": "Unguided torpedo of the Second World War.",
+  "notes": "ESTIMATED (GR-032, GR-072): damage by the formula for contact torpedoes from the charge on NavWeaps; ranges and speeds from the same page. The time to reload a tube is the rulebook's for submarines (10.1), PROVISIONAL for ships. Shimose explosive is counted as TNT.",
+  "game_attributes": {
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 10.8,
+    "speed_kts": 27,
+    "damage_dp": 85,
+    "contact_fuze": true,
+    "caliber_mm": 610,
+    "role": "anti_ship",
+    "guidance": "None: runs straight, on a gyro angle set before launch.",
+    "gyro_angle_deg": 45,
+    "reload_sec": 180,
+    "range_speed_profile": [
+      {
+        "speed_kts": 27,
+        "range_nm": 10.8,
+        "mode": "slow"
+      },
+      {
+        "speed_kts": 32,
+        "range_nm": 8.1,
+        "mode": "medium"
+      },
+      {
+        "speed_kts": 38,
+        "range_nm": 5.4,
+        "mode": "attack"
+      }
+    ],
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": true,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed at the point where it meets the target if that keeps its course."
+    }
+  }
+}

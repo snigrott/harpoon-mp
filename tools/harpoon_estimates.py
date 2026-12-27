@@ -180,6 +180,11 @@ def expected(kind, fact):
                         "game_attributes.armor_piercing.belt_cm": belt, "game_attributes.armor_piercing.deck_cm": deck})
         return out
     if kind == "torpedoes":
+        if fact.get("straight"):  # No seeker (GR-072). Settings: yards and knots, slowest first.
+            modes = ("slow", "medium", "attack") if len(fact["settings"]) == 3 else ("slow", "attack")
+            return {"game_attributes.damage_dp": torpedo_damage(fact["charge_kg"], fact["explosive"], fact["fuze"])[0],
+                    "game_attributes.range_speed_profile": [{"speed_kts": kts, "range_nm": round(yards / 2025.4, 1), "mode": mode}
+                                                            for (yards, kts), mode in zip(fact["settings"], modes)]}
         gen = fact.get("generation") or torpedo_generation(fact.get("year"), fact.get("copy_of_generation"))
         out = {"game_attributes.guidance_generation": gen, "game_attributes.hit_probability": TORPEDO_HIT_CHANCE[gen]}
         if fact.get("seeker_by_generation"):  # Only without a published homing range.
