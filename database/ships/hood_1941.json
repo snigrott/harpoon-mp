@@ -12,6 +12,7 @@
   "class_name": "Admiral",
   "hull_number": null,
   "ship_type": "Battlecruiser",
+  "map_symbol": "30120201",
   "operator_country": "United Kingdom",
   "characteristics": {
     "year_commissioned": 1920,

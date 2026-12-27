@@ -11,6 +11,7 @@
   "class_name": "Belknap",
   "hull_number": "CG 34",
   "ship_type": "Guided Missile Cruiser",
+  "map_symbol": "30120202",
   "operator_country": "United States",
   "characteristics": {
     "displacement_standard_t": 6570,

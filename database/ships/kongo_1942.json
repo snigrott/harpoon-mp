@@ -12,6 +12,7 @@
   "class_name": "Kongo",
   "hull_number": null,
   "ship_type": "Battleship",
+  "map_symbol": "30120201",
   "operator_country": "Japan",
   "characteristics": {
     "year_commissioned": 1913,

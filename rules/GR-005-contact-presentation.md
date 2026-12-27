@@ -12,7 +12,7 @@ Draw the selected side-owned contact solution, not every contributing sensor rep
 
 | Selected solution | Map symbol | ESM LOBs / labels | Uncertainty presentation |
 |---|---|---|---|
-| Bearing only | Unfilled icon and label on the LOB (2026-12-27); never a position | Solid live or retained bearing; optional error boundaries | No ellipse |
+| Bearing only | Icon and label on the LOB (2026-12-27); never a position | Solid live or retained bearing; optional error boundaries | No ellipse |
 | Passive fix | Estimated position | Live/held ESM label; contributing LOBs hidden by default | High-contrast passive uncertainty area |
 | Radar track | Estimated position | Suppressed even if ESM evidence is retained | No passive ellipse |
 | Stale radar position | Estimated position + RADAR STALE | Suppressed while radar remains selected | Unoriented conservative area |
@@ -27,10 +27,10 @@ The symbol and text encode the player's affiliation assessment, independent of t
 
 | Element | Hex | Style |
 |---|---|---|
-| Friendly | #46B9FF | Existing symbol |
-| Hostile | #FF4B4B | Existing symbol |
-| Neutral | #50DC80 | Existing symbol |
-| Unknown | #FFE267 | Existing symbol |
+| Friendly | #46B9FF | Symbol fill or line |
+| Hostile | #FF4B4B | Symbol fill or line |
+| Neutral | #50DC80 | Symbol fill or line |
+| Unknown | #FFE267 | Symbol fill or line |
 | Live LOB | Contact affiliation | 1.8 px solid |
 | Retained LOB | Contact affiliation, 55% opacity | 1.3 px solid |
 | Bearing guide | Contact affiliation, reduced opacity | 1 px dotted, optional |
@@ -131,31 +131,7 @@ The user confirmed Slava's rings appeared after the 2.4 catalog update at baf873
 
 ## Contact symbology styles
 
-View > Contact Symbology selects the local map presentation. The default is
-**Existing Harpoon Symbols**, which preserves the pre-existing renderer.
-**MIL-STD-2525 Style** is an optional native vector rendering for the same
-surface, air and subsurface contact domains:
-
-- Affiliation frame: friendly circle, hostile diamond, neutral square,
-  unknown quatrefoil; existing affiliation colors are retained.
-- Domain frame: surface closed, air open at the bottom, subsurface open at
-  the top. The center icon is a compact vector ship, aircraft or submarine
-  glyph; heading/course remains the independent game vector.
-- Domain is transmitted only when known from the friendly platform record or
-  the receiving side's own sensor-assessed classification. ESM-only emitters
-  and unclassified contacts remain domain-unknown; no true target class is
-  disclosed from authoritative world state.
-- Missiles and the existing Goblin-specific contact markers retain their
-  current rendering. Bearing-only contacts have an icon on their line; see 2.5 below.
-- The setting is client-local and session-only. It does not alter track
-  classification, affiliation, detection, correlation, solution quality,
-  uncertainty, or weapon behavior.
-
-The optional renderer is 2525-inspired and intentionally limited to Harpoon's
-maritime contact domains; it is not a full SIDC parser or a certified
-MIL-STD-2525-compliant implementation. Adding the side-assessed domain field
-advances the network protocol to 17; server and clients must be rebuilt
-together.
+Superseded on 2026-12-27 by "2.5 MIL-STD-2525D symbols for everything" below. The older symbols are gone.
 
 ## 2.5 map decluttering (2026-12-25)
 
@@ -208,8 +184,8 @@ A contact heard or intercepted from one direction used to be a line and a name, 
 identified. Submarines are usually only heard, so they seldom had an icon. This replaces "no position symbol".
 
 - The icon sits on the bearing line and shows what the side has assessed.
-- It is **unfilled**, the form MIL-STD-2525 has for symbols without fill: direction known, distance not. Contacts with
-  a position are filled. There is no uncertainty area and no course line, and nothing else treats the spot as a position.
+- The line runs on through it: direction known, distance not. There is no uncertainty area and no course line, and
+  nothing else treats the spot as a position. It is filled or not like every other symbol.
 - It keeps 40 pixels from the observer, so it stays visible when zoomed out, and moves along the line if
   the observer is off the map. Clicking it selects the contact.
 - Same for every side, and for every sensor that gives only a bearing. Map > Contact Display > Show Bearing-only Contacts
@@ -217,30 +193,60 @@ identified. Submarines are usually only heard, so they seldom had an icon. This 
 
 Nothing changes in detection, targeting or the database.
 
-## 2.5 standard MIL-STD-2525D symbols (2026-12-27)
+## 2.5 MIL-STD-2525D symbols for everything (2026-12-27)
 
-The 2525 style uses the standard's own outlines. It replaces the approximations described above under
-"Contact symbology styles", which had closed air and submarine frames and home-made glyphs.
-**Do not draw new symbols or alter these; take any that are missing from the standard.**
+Every unit and every contact is drawn with the standard's own symbol. This replaces the NTDS-like Harpoon symbols and
+the approximations of 2525 used before. **Do not draw new symbols or alter these; take any that are missing from the
+standard.** Frames are closed for surface and land, open below for air, open above under water.
 
-Frames: closed for surface and land, open below for air, open above under water.
+**Map > Contact Symbols** offers two forms of the same symbols, kept between sessions on each client:
 
-| Shown as | Symbol set and entity | When |
-|---|---|---|
-| Question mark | Unknown dimension | Detected, not classified |
-| Frame alone | 30, 01 | Classified as a ship or aircraft, type not identified |
-| Combatant | 30 120000 | Warship, own or identified |
-| Merchant ship, general | 30 140100 | Merchant, own or identified |
-| Submarine | 35 110100 | Classified as a submarine |
-| Torpedo | 35 130100 | Own, or recognised as one |
-| Fixed-wing, rotary-wing, unmanned aircraft | 01 110100, 110200, 110300 | Own or identified |
-| Missile | 02 110000 | Own, or recognised as one |
-| Airport / air base | 20 121301, with the installation bar | Air base |
+| Choice | Look |
+|---|---|
+| MIL-STD-2525 Filled (default) | Black on the color of the affiliation |
+| MIL-STD-2525 Line | Lines in that color, nothing filled; closest to the original Harpoon |
 
-- A contact identified by its radar alone gets the icon of its type too, not a question mark.
-- The server sends the type (`platform_kind`) only for own units and identified contacts. Network protocol 65.
+### Symbols become more exact as a side learns more
+
+| Known to the side | Ship | Submarine | Aircraft | Missile, torpedo |
+|---|---|---|---|---|
+| Detected | Question mark | Question mark | Question mark | Question mark |
+| Classified | Frame alone | Possible contact, 35 140000 | Frame alone | Missile 02 110000; torpedo 35 130100 |
+| More evidence | Combatant 30 120000, once it has fired or attacked us | Submarine 35 110100 when heard as one; then N or D when its plant is known | Fixed-wing 01 110100, once tracked at over 200 kt and not on a collision course | S, anti-ship, when it is coming at us |
+| Identified | Symbol of its record | Symbol of its record | Symbol of its record | |
+
+- Evidence is what the side's own sensors reported (GR-022, GR-028). Nothing comes from the target itself before it is
+  identified. What a contact was once recognised as is kept.
+- 200 kt is a game value: above the speed of every helicopter in the database, with twice the speed error taken off.
+- Own units show the symbol of their record. Own missiles also show where they were launched (A air, S surface, SS under water) and what they are for.
+
+### Symbol of a record
+
+Each ship, aircraft and base has `map_symbol`: the standard's symbol set (2 digits), entity (6) and optionally the
+modifiers of sectors 1 and 2 (2 each). A record without one gets the general symbol of its type. All entities
+and modifiers for surface, subsurface, air and missiles are built in, and an unknown one falls back on the more general.
+
+| Code | Unit |
+|---|---|
+| 30120100 | Carriers: Nimitz, Kiev |
+| 30120201 | Battleship: Iowa |
+| 30120202 | Cruisers: Belknap, Kirov, Slava |
+| 30120203 | Destroyers: Sovremenny, Udaloy, Type 052D |
+| 30120204 | Frigates: Oliver Hazard Perry, Krivak, Type 054A |
+| 30120205 | Corvette: Nanuchka |
+| 30120700 | Unmanned surface vehicle: Sea Hunter |
+| 30140102, 30140109 | Container ship, tanker |
+| 351101000806, 351101000802 | Attack submarine, nuclear (Los Angeles, Victor III) or diesel (Kilo) |
+| 35110400 | Unmanned underwater vehicle: Orca |
+| 01110104, 01110102, 01110110, 01110109 | Fighter, attack, patrol, tanker aircraft |
+| 011101020800 | Vertical take-off attack aircraft: Forger |
+| 011102002200, 011102003800 | Anti-submarine helicopter, LAMPS helicopter |
+| 01110400, 011103001700 | Vertical take-off drone, patrol drone |
+| 20121301 | Air base |
+
+- The server sends the code (`TrackState.symbol`) as far as the receiving side knows it, in place of `platform_kind`. Network protocol 66.
 - Fill colors remain those of the theme: blue, red, green and yellow, as in the standard.
 - Outlines are from [milsymbol](https://github.com/spatialillusions/milsymbol) 3.0.7 (MIT license), which draws
-  [MIL-STD-2525D](https://www.jcs.mil/Portals/36/Documents/Doctrine/Other_Pubs/ms_2525d.pdf).
-- Types of warship (carrier, cruiser and so on) and unmanned ships and submarines have symbols of their own in the standard; these are not used yet.
-- **Existing Harpoon Symbols** is still there under Map > Symbols and is not 2525.
+  [MIL-STD-2525D](https://www.jcs.mil/Portals/36/Documents/Doctrine/Other_Pubs/ms_2525d.pdf). `tools/map_symbols/generate.js` writes
+  them to `client/v2/Symbols2525.inc`.
+- This is not a certified MIL-STD-2525 implementation: there are no text fields or echelon marks around the symbols.

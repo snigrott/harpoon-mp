@@ -12,6 +12,7 @@
   "class_name": "Nagato",
   "hull_number": null,
   "ship_type": "Battleship",
+  "map_symbol": "30120201",
   "operator_country": "Japan",
   "characteristics": {
     "year_commissioned": 1920,

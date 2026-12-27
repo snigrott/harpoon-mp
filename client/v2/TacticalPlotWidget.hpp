@@ -36,7 +36,7 @@ struct WeaponPlot { uint64_t from{0}, target{0}; int points{0}; double range_nm{
 // Where a side has been sent (GR-038).
 struct MapArea { Strategy strategy; QColor color; QString label; };
 
-enum class ContactSymbolStyle : uint8_t { Existing = 0, MilStd2525 = 1 };
+enum class SymbolFill : uint8_t { Filled = 0, Line = 1 }; // GR-005: two forms of the same MIL-STD-2525 symbols.
 
 class TacticalPlotWidget final : public QWidget {
     Q_OBJECT
@@ -52,8 +52,8 @@ public:
     void setMapStyle(MapStyle style);
     void setMapColorScheme(MapColorScheme scheme);
     void setCadrgLand(bool on); // Paper-chart land tints instead of the scheme's own.
-    void setContactSymbolStyle(ContactSymbolStyle style);
-    ContactSymbolStyle contactSymbolStyle() const { return contactSymbolStyle_; }
+    void setSymbolFill(SymbolFill fill);
+    SymbolFill symbolFill() const { return symbolFill_; }
     void setContactDisplayOptions(const ContactDisplayOptions& options);
     ContactDisplayOptions contactDisplayOptions() const { return contactDisplayOptions_; }
     void setRangeDisplayOptions(const RangeDisplayOptions& options);
@@ -176,7 +176,7 @@ private:
     BathymetryMapLayer bathymetry_{};
     MapStyle mapStyle_{MapStyle::Tactical};
     MapColorScheme mapColorScheme_{MapColorScheme::Cmo};
-    ContactSymbolStyle contactSymbolStyle_{ContactSymbolStyle::MilStd2525};
+    SymbolFill symbolFill_{SymbolFill::Filled};
     SnapshotPacket snapshot_{};
     SnapshotPacket debugTruth_{};
     bool debugView_{false};

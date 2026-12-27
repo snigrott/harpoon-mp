@@ -6,6 +6,7 @@
 #include <limits>
 #include <cstdlib>
 #include <cstdio>
+#include <functional>
 static void check_impl(bool ok, const char* expr, int line) {
     if (!ok) {
         std::fprintf(stderr, "CHECK FAILED at test_core.cpp:%d: %s\n", line, expr);
@@ -7726,22 +7727,62 @@ int main() {
             check(weapon(biddle.entities[0], "ASROC").payload.payload_speed_kts == 45.0);
         }
 
-        // GR-005: the kind of ship or aircraft goes out only once it is identified.
-        for (const bool identified : {false, true}) {
+        // GR-005: a contact's symbol gets more exact as its side learns more, and never before.
+        {
+            namespace symbol = game_map_symbol;
+            using Memory = game_auto_classification::Memory;
             Simulation sim;
-            setup(sim, 685, 999000001, 5.0);
-            track(sim, sim.entities[0].side, sim.entities[1], FireControlQuality::Positional);
-            auto& contact = (sim.entities[0].side == Side::Blue ? sim.blue_contacts : sim.red_contacts).at(sim.entities[1].id);
-            contact.contact_type = "surface"; contact.classified = !identified; // Its radar may name it first.
-            contact.platform_identified = identified;
-            const auto view = sim.build_snapshot(sim.entities[0].side);
-            int seen = 0;
-            for (size_t k = 0; k < view.track_count; ++k) {
-                const auto& t = view.tracks[k];
-                if (t.solution == ContactSolution::Exact) check(t.platform_kind == PlatformKind::Submarine);
-                else { ++seen; check(t.platform_kind == (identified ? PlatformKind::Merchant : PlatformKind::Unknown)); }
+            const auto shown = [&](int target, const char* domain, bool identified, const std::function<void(SideContact&)>& learn) {
+                setup(sim, 685, target, 5.0);
+                track(sim, sim.entities[0].side, sim.entities[1], FireControlQuality::Positional);
+                auto& contact = (sim.entities[0].side == Side::Blue ? sim.blue_contacts : sim.red_contacts).at(sim.entities[1].id);
+                contact.contact_type = domain; contact.classified = !identified; // Its radar may name it first.
+                contact.platform_identified = identified;
+                if (learn) learn(contact);
+                const auto view = sim.build_snapshot(sim.entities[0].side);
+                std::string found = "none";
+                for (size_t k = 0; k < view.track_count; ++k) {
+                    if (view.tracks[k].solution == ContactSolution::Exact) check(std::string(view.tracks[k].symbol) == "351101000806"); // Our own submarine.
+                    else found = view.tracks[k].symbol;
+                }
+                return found;
+            };
+            const auto heard = [](Memory::Sound sound) { return [sound](SideContact& c) { c.automatic.sound = sound; }; };
+            const int cruiser = 999000055, submarine = 999000095, fighter = 842;
+            check(shown(cruiser, "unknown", false, {}).empty() && shown(cruiser, "surface", false, {}).empty());
+            check(shown(cruiser, "surface", false, [](SideContact& c) { c.automatic.attacked_us = true; }) == symbol::COMBATANT);
+            check(shown(cruiser, "surface", true, {}) == "30120202");
+            check(shown(999000001, "surface", true, {}).substr(0, 6) == "301401");
+            check(shown(submarine, "subsurface", false, {}) == symbol::POSSIBLE_CONTACT);
+            check(shown(submarine, "subsurface", false, heard(Memory::Sound::Submarine)) == symbol::SUBMARINE);
+            check(shown(submarine, "subsurface", false, heard(Memory::Sound::Nuclear)) == symbol::NUCLEAR_SUBMARINE);
+            check(shown(submarine, "subsurface", false, heard(Memory::Sound::Diesel)) == symbol::DIESEL_SUBMARINE);
+            check(shown(submarine, "subsurface", true, {}) == "351101000802");
+            check(shown(fighter, "air", false, {}).empty());
+            check(shown(fighter, "air", false, [](SideContact& c) { c.automatic.fixed_wing = true; }) == symbol::FIXED_WING);
+            check(shown(fighter, "air", true, {}) == "01110104");
+            check(shown(fighter, "unknown_missile", false, {}) == symbol::MISSILE);
+            check(shown(fighter, "hostile_anti_ship_missile", false, {}) == symbol::missile(0, 2));
+            check(shown(submarine, "torpedo", false, {}) == symbol::TORPEDO);
+            // What was heard or tracked is remembered, never forgotten or guessed.
+            std::map<uint32_t, SideContact> contacts;
+            std::map<uint32_t, std::map<uint32_t, PlatformContactRecord>> logs;
+            auto& boat = contacts[7]; boat.contact_type = "subsurface";
+            auto& sound = logs[1][7].best_sonar_classification;
+            const auto assess = [&](double now) { game_auto_classification::assess(contacts, logs, {}, {}, now); };
+            assess(1.0); check(boat.automatic.sound == Memory::Sound::None);
+            sound.classification_level = 1; sound.nature = game_sonar::Nature::Submarine; sound.propulsion = AcousticPropulsionType::Nuclear;
+            assess(2.0); check(boat.automatic.sound == Memory::Sound::Submarine);
+            sound.classification_level = 2;
+            assess(3.0); check(boat.automatic.sound == Memory::Sound::Nuclear);
+            logs.clear(); assess(4.0); check(boat.automatic.sound == Memory::Sound::Nuclear);
+            auto& plane = contacts[8]; plane.contact_type = "air"; plane.motion_known = true;
+            for (const double kts : {90.0, 150.0, 350.0, 100.0}) {
+                plane.last_position_sec = kts; plane.estimated_speed_kts = kts;
+                assess(kts); if (kts == 350.0) check(plane.automatic.fixed_wing);
+                if (kts == 150.0) check(!plane.automatic.fixed_wing);
             }
-            check(seen == 1);
+            check(plane.automatic.fixed_wing && !plane.automatic.missile);
         }
         // GR-048: two of three moves since the launch make a torpedo less likely to hit.
         {

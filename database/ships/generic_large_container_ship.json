@@ -10,6 +10,7 @@
   "class_name": "Large Container Ship",
   "hull_number": null,
   "ship_type": "Container Ship",
+  "map_symbol": "30140102",
   "operator_country": "Civilian / Generic",
   "characteristics": {
     "length_m": 294,

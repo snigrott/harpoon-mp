@@ -13,6 +13,7 @@
   "class_name": "Iowa",
   "hull_number": "BB 61",
   "ship_type": "Battleship",
+  "map_symbol": "30120201",
   "operator_country": "United States",
   "characteristics": {
     "year_commissioned": 1984,

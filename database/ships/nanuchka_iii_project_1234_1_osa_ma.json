@@ -11,6 +11,7 @@
   "notes": "Project 1234.1 rocket cutter Rassvet as fitted in May 1989, from the Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group. Length is a CMO value for platform 68, seen in a search result for a mirror site that is offline. Loads marked as estimates are not on the sheet. harpoon_v holds the published points for the planned conversion. 2026-12-25 damage conversion (GR-026): damage points from the published Harpoon V sheet. 2026-12-26 firing arcs (GR-036): from this ship's published arcs in harpoon_v.",
   "class_name": "Nanuchka III",
   "ship_type": "Guided Missile Corvette",
+  "map_symbol": "30120205",
   "operator_country": "Soviet Union",
   "characteristics": {
     "displacement_standard_t": 639,

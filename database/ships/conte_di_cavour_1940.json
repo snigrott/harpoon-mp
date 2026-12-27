@@ -12,6 +12,7 @@
   "class_name": "Conte di Cavour",
   "hull_number": null,
   "ship_type": "Battleship",
+  "map_symbol": "30120201",
   "operator_country": "Italy",
   "characteristics": {
     "year_commissioned": 1915,

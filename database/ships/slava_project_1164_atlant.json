@@ -14,6 +14,7 @@
   "class_name": "Slava",
   "hull_number": null,
   "ship_type": "Guided Missile Cruiser",
+  "map_symbol": "30120202",
   "operator_country": "Russia",
   "characteristics": {
     "year_commissioned": 1992,

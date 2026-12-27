@@ -4,6 +4,7 @@
   "year": 1987,
   "era": "Cold War",
   "category": "fixed_wing",
+  "map_symbol": "01110102",
   "operator_country": "United States",
   "source": {
     "system": "Harpoon-MP",

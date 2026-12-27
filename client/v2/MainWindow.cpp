@@ -757,24 +757,24 @@ void MainWindow::buildInterface() {
             ClientSettings().setValue("map/style", static_cast<int>(style));
         });
     }
-    const auto shownSymbols = static_cast<ContactSymbolStyle>(storedChoice("map/symbols", 1, 2));
-    plot_->setContactSymbolStyle(shownSymbols);
-    auto* symbolMenu = mapMenu->addMenu("Contact Symbology");
+    const auto shownFill = static_cast<SymbolFill>(storedChoice("map/symbol_lines", 0, 2));
+    plot_->setSymbolFill(shownFill);
+    auto* symbolMenu = mapMenu->addMenu("Contact Symbols");
     auto* symbolGroup = new QActionGroup(symbolMenu);
     symbolGroup->setExclusive(true);
-    const std::pair<QString, ContactSymbolStyle> symbolChoices[] = {
-        {QStringLiteral("Existing Harpoon Symbols"), ContactSymbolStyle::Existing},
-        {QStringLiteral("MIL-STD-2525 Style"), ContactSymbolStyle::MilStd2525}
+    const std::pair<QString, SymbolFill> symbolChoices[] = {
+        {QStringLiteral("MIL-STD-2525 Filled"), SymbolFill::Filled},
+        {QStringLiteral("MIL-STD-2525 Line"), SymbolFill::Line}
     };
     for (const auto& choice : symbolChoices) {
         QAction* action = symbolMenu->addAction(choice.first);
         action->setCheckable(true);
         symbolGroup->addAction(action);
-        action->setChecked(choice.second == shownSymbols);
-        connect(action, &QAction::triggered, this, [this, style = choice.second]() {
-            plot_->setContactSymbolStyle(style);
+        action->setChecked(choice.second == shownFill);
+        connect(action, &QAction::triggered, this, [this, fill = choice.second]() {
+            plot_->setSymbolFill(fill);
             applyMapScheme();
-            ClientSettings().setValue("map/symbols", static_cast<int>(style));
+            ClientSettings().setValue("map/symbol_lines", static_cast<int>(fill));
         });
     }
 
@@ -2144,9 +2144,9 @@ void MainWindow::selectContact(uint64_t id, bool takeCommand) {
 void MainWindow::applyMapScheme() {
     const auto scheme = mapScheme_ < 0 ? theme::current().chart : static_cast<MapColorScheme>(mapScheme_);
     plot_->setMapColorScheme(scheme);
-    // Paper-chart land goes with MIL-STD-2525 symbols, except on the dark Night map.
+    // Paper-chart land goes with filled symbols, except on the dark Night map. Lines need a dark background.
     plot_->setCadrgLand(scheme == MapColorScheme::ONC || (mapScheme_ < 0 && scheme != MapColorScheme::Night &&
-        plot_->contactSymbolStyle() == ContactSymbolStyle::MilStd2525));
+        plot_->symbolFill() == SymbolFill::Filled));
 }
 
 void MainWindow::setTheme(const Theme& choice) {

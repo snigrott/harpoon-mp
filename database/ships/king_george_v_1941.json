@@ -12,6 +12,7 @@
   "class_name": "King George V",
   "hull_number": null,
   "ship_type": "Battleship",
+  "map_symbol": "30120201",
   "operator_country": "United Kingdom",
   "characteristics": {
     "year_commissioned": 1940,

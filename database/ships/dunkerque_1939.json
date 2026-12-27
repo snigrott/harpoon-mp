@@ -12,6 +12,7 @@
   "class_name": "Dunkerque",
   "hull_number": null,
   "ship_type": "Battleship",
+  "map_symbol": "30120201",
   "operator_country": "France",
   "characteristics": {
     "year_commissioned": 1937,

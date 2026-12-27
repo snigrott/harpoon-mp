@@ -4,6 +4,7 @@
   "year": 2018,
   "era": "Modern",
   "category": "uav",
+  "map_symbol": "011103001700",
   "operator_country": "United States",
   "source": {
     "system": "Harpoon-MP",

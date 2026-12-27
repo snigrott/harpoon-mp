@@ -4,6 +4,7 @@
   "year": 1986,
   "era": "Cold War",
   "category": "fixed_wing",
+  "map_symbol": "01110110",
   "operator_country": "United States",
   "source": {
     "system": "CMO DB3000",

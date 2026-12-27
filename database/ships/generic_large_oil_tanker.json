@@ -10,6 +10,7 @@
   "class_name": "Large Oil Tanker",
   "hull_number": null,
   "ship_type": "Crude Oil Tanker",
+  "map_symbol": "30140109",
   "operator_country": "Civilian / Generic",
   "characteristics": {
     "length_m": 250,

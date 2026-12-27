@@ -12,6 +12,7 @@
   "class_name": "Admiral Hipper",
   "hull_number": null,
   "ship_type": "Heavy Cruiser",
+  "map_symbol": "30120202",
   "operator_country": "Germany",
   "characteristics": {
     "year_commissioned": 1940,

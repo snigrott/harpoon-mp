@@ -12,6 +12,7 @@
   "class_name": "South Dakota",
   "hull_number": null,
   "ship_type": "Battleship",
+  "map_symbol": "30120201",
   "operator_country": "United States",
   "characteristics": {
     "year_commissioned": 1942,

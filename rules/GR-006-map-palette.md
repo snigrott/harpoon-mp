@@ -64,7 +64,7 @@ The colors were measured from the legends of that JOG sheet, [ONC G-10](https://
 
 The JNC (1:2,000,000) and GNC (1:5,000,000) have no series of their own: no specification for them was found, so the ONC tints are used there.
 
-**Match Theme** uses this land, over the theme's own sea, when the contact symbols are MIL-STD-2525. It does not with the older symbols or the Night theme. Choosing **CMO Style** or **Harpoon Style** gives their own land. The tints are in the optional `cadrg` section of the palette file.
+**Match Theme** uses this land, over the theme's own sea, when the contact symbols are MIL-STD-2525 Filled. It does not with MIL-STD-2525 Line, which needs a dark background, or the Night theme. Choosing **CMO Style** or **Harpoon Style** gives their own land. The tints are in the optional `cadrg` section of the palette file.
 
 ## User configuration
 

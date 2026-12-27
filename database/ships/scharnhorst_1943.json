@@ -12,6 +12,7 @@
   "class_name": "Scharnhorst",
   "hull_number": null,
   "ship_type": "Battleship",
+  "map_symbol": "30120201",
   "operator_country": "Germany",
   "characteristics": {
     "year_commissioned": 1939,

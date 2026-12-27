@@ -35,6 +35,11 @@
       "type": "string",
       "minLength": 1
     },
+    "map_symbol": {
+      "type": "string",
+      "pattern": "^(01|20|30|35)[0-9]{6}([0-9]{4})?$",
+      "description": "MIL-STD-2525D symbol on the map (GR-005): symbol set, entity and optionally two modifiers. For example 30120202 cruiser, 30120204 frigate, 30140109 tanker, 351101000806 nuclear attack submarine, 01110104 fighter. Omit for the general symbol of its type."
+    },
     "category": {
       "enum": [
         "helicopter",

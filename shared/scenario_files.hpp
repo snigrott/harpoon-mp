@@ -3,6 +3,7 @@
 #include "game_air_operations.hpp"
 #include "game_era.hpp"
 #include "player_folder.hpp"
+#include "game_map_symbol.hpp"
 #include "protocol.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -29,7 +30,7 @@ inline std::string dump(const Json& value) { return value.dump(-1, ' ', false, J
 
 struct Platform {
     int id = 0;
-    std::string name, type, country, era; // GR-071.
+    std::string name, type, country, era, symbol; // era: GR-071, symbol: GR-005.
     PlatformDomain domain = PlatformDomain::Surface;
     double max_speed_kts = 30.0;
     bool can_be_based = false, takes_aircraft = false; // GR-050.
@@ -59,6 +60,9 @@ inline std::map<int, Platform> platforms(const fs::path& root) {
                 const std::string domain = record.value("contact_type", std::string{});
                 p.domain = aircraft ? PlatformDomain::Air : base ? PlatformDomain::Land : domain == "subsurface" || domain == "submarine" ? PlatformDomain::Subsurface : PlatformDomain::Surface;
                 const auto attributes = record.value("game_attributes", Json::object());
+                p.symbol = record.value("map_symbol", std::string{});
+                if (!game_map_symbol::valid(p.symbol))
+                    p.symbol = game_map_symbol::from_type(record.value("category", std::string{}), aircraft ? "air" : base ? "land" : domain, attributes.contains("cargo"));
                 if (base) p.max_speed_kts = 0.0;
                 p.can_be_based = aircraft && attributes.contains("flight");
                 if (p.can_be_based) p.drop_tanks = attributes.at("flight").value("drop_tanks", Json::object()).value("max", 0);
