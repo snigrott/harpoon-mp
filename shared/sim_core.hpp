@@ -6077,6 +6077,11 @@ private:
                     t.elevation_known = 1;
                     t.elevation_m = static_cast<float>(persisted_contact->height_m);
                 }
+                if (friendly && e.is_missile && e.vertical.domain == OperatingDomain::Air && e.vertical.altitude_m) {
+                    t.elevation_known = 1; // For its map label.
+                    t.elevation_m = static_cast<float>(*e.vertical.altitude_m);
+                    t.vertical_rate_mps = static_cast<float>(e.vertical.vertical_rate_mps);
+                }
                 if (friendly && e.is_missile && e.speed_kts > 0.0) {
                     // Before lock, estimate to the launch aim point. A bearing-only
                     // launch has no range, so it has no estimate either.
