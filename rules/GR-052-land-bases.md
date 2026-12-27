@@ -22,7 +22,7 @@ The default scenario has six bases on each side, and Iowa within gun range of An
 ## Limitations
 
 - The map is flat, so distances to the bases on the Kola peninsula are up to about 25% too long.
-- A gun reaches as far on land as at sea. The Iowa's 16-inch guns therefore have 12 nm instead of over 20.
+- A gun reaches as far on land as at sea. Shelling a base uses the hit chances of [GR-069](GR-069-surface-gunnery.md).
 - PROVISIONAL: 300 damage points, 40 aircraft and 4 helicopter spots for every base, and the effects of damage.
 - Bases are not repaired and have no air defences.
 - One symbol stands for the whole base: runways and radar cannot be aimed at separately.

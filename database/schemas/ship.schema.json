@@ -149,6 +149,10 @@
             }
           }
         },
+        "gunnery_standard": {
+          "enum": [4, 5, 6],
+          "description": "GR-069. By combat system generation: 1 gives 4, 2 and 3 give 5, later ones 6. Default 5."
+        },
         "towed_torpedo_decoy": {
           "type": "object",
           "description": "GR-064. Omit for ships without one, or when no public source names one.",

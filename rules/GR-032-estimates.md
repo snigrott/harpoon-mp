@@ -65,7 +65,10 @@ The rest follows:
 
 Wake homers use the same table (10.2.6).
 
-**Not covered:** gun damage and anti-air strength did not fit any simple formula.
+**Guns:** damage and penetration from shell weight, muzzle velocity and rate of fire; see [GR-069](GR-069-surface-gunnery.md).
+A published gun still takes precedence.
+
+**Not covered:** anti-air strength did not fit any simple formula.
 Copy the nearest published gun of the same calibre and say so.
 
 ## Adding a ship

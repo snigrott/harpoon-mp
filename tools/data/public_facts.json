@@ -298,5 +298,9 @@
         "LF"
       ]
     }
+  ],
+  "guns": [
+    {"record": "weapons/9001_iowa_main_battery_test.json", "caliber_mm": 406, "he_kg": 862, "ap_kg": 1225, "ap_mps": 762, "ap_type": "AP", "rounds_per_minute": 2, "max_yd": 41604, "source": "http://www.navweaps.com/Weapons/WNUS_16-50_mk7.php"},
+    {"record": "weapons/9002_iowa_secondary_battery_test.json", "caliber_mm": 127, "he_kg": 25, "ap_kg": 25, "ap_mps": 792, "ap_type": "SAP", "rounds_per_minute": 15, "max_yd": 18200, "source": "http://www.navweaps.com/Weapons/WNUS_5-38_mk12.php"}
   ]
 }

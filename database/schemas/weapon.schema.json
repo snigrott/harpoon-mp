@@ -149,6 +149,23 @@
           "exclusiveMinimum": 0,
           "description": "Torpedoes that explode under the keel: damage to a submarine, when it differs from damage_dp (GR-032)."
         },
+        "barrels": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Guns (GR-069): barrels of one mount, default 1. A rotary gun counts as one."
+        },
+        "armor_piercing": {
+          "type": "object",
+          "description": "Guns (GR-069): the shell made to go through armor. Each list holds the short, medium, long and extreme range band; the bands are those of damage_by_range.",
+          "additionalProperties": false,
+          "required": ["type", "damage_dp", "belt_cm", "deck_cm"],
+          "properties": {
+            "type": {"enum": ["AP", "SAP", "Common"]},
+            "damage_dp": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0}},
+            "belt_cm": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0}},
+            "deck_cm": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "number", "minimum": 0}}
+          }
+        },
         "damage_by_range": {
           "type": "array",
           "minItems": 1,
@@ -322,6 +339,10 @@
                 "null"
               ],
               "description": "Whether an external platform weapon director is required. Autonomous seeker/control does not imply a shipboard director."
+            },
+            "local_control": {
+              "type": "boolean",
+              "description": "Guns (GR-069): can be aimed with their own sights when no director is available."
             },
             "director_roles": {
               "type": "array",

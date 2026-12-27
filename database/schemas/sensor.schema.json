@@ -92,6 +92,10 @@
         "passive"
       ],
       "properties": {
+        "optical_director": {
+          "enum": ["optical", "electro_optical"],
+          "description": "GR-069: this fire-control director can also aim guns at ships by eye, or with a television or infrared camera."
+        },
         "max_range_nm": {
           "type": "number",
           "minimum": 0
