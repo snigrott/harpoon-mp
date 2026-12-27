@@ -220,6 +220,10 @@
             }
           }
         },
+        "rail_launched": {
+          "type": "boolean",
+          "description": "Leaves an aircraft along a rail or out of a tube, so it can be fired in very low flight (GR-053). Absent means dropped, or not known."
+        },
         "sea_skimmer_partial": {
           "type": "boolean",
           "description": "GR-025: a SAM partly able to engage sea-skimmers. Ignored when sea_skimmer_capable is true."

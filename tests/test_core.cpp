@@ -7440,7 +7440,9 @@ int main() {
             for (int i = 0; i < 12; ++i) { run(180.0); courses.insert(at(2).heading_deg); }
             check(at(2).unmanned.lost && courses.size() > 3 && at(2).route.size() == 1 && own(Side::Blue, 2).navigation_lost == 1);
             jam(Side::Red, 7, SwitchOrder::Off); run(6.0);
-            check(!at(2).unmanned.lost && at(2).unmanned.link && at(2).ordered_heading_deg == 0.0); // Back on its route.
+            // Back on its route. Too high to hover (GR-053), it flew on while it was lost.
+            const double back = std::fmod(std::atan2(0.0 - at(2).x_nm, 80.0 - at(2).y_nm) * 180.0 / 3.14159265358979323846 + 360.0, 360.0);
+            check(!at(2).unmanned.lost && at(2).unmanned.link && std::abs(std::remainder(*at(2).ordered_heading_deg - back, 360.0)) < 1.0);
         }
 
         // GR-043: underwater vehicles and payloads.

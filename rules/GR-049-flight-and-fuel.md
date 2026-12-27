@@ -15,7 +15,7 @@ and **Afterburner** in Unit Status order the speeds that belong to them at the p
 | Rule | Value |
 |---|---|
 | Height bands | Low to 2,000 m, medium to 7,500 m, high to 15,500 m, very high above |
-| Slowest, aeroplanes | From the record, or 20% of full military power. Helicopters can hover |
+| Slowest, aeroplanes | From the record, or 20% of full military power. Helicopters can hover, up to 2,000 m |
 | Under 30 m | Below the speed of sound |
 | With drop tanks | At most 650 kt low, 640 kt medium, 570 kt above |
 | Turning | A level turn at 1 + 0.6 × maneuver rating g, never faster than 6° a second |
@@ -58,6 +58,6 @@ without fuel. Cruise ranges are calculated from published ranges; each record sa
 - The way home is taken over sea and land alike. The wind and the climb are not counted.
 - Weapons carried do not slow an aircraft or cost it range: the records have no weights for them.
 - PROVISIONAL: loiter speed, turn rates, acceleration, the reserve and the Joker margin.
-- Not modelled: dogfights, low flight between hills, crashes into the ground, refuelling in the air.
+- Not modelled: dogfights, refuelling in the air. For high ground and low flight see [GR-053](GR-053-low-flight.md).
 
 Code: `shared/game_flight.hpp`, `shared/sim_air_operations.inc`. Tests: `tests/test_air_operations.cpp`.

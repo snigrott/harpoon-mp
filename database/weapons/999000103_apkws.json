@@ -43,6 +43,7 @@
       "notes": "Homes on laser light."
     },
     "sea_skimmer_capable": false,
+    "rail_launched": true,
     "radar_signature": "stealthy"
   }
 }

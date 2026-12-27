@@ -67,7 +67,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 57;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 58;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -489,6 +489,11 @@ struct TrackState {
     uint32_t home_id = 0;
     uint32_t returning_to = 0;
     float minimum_kts = 0.0f, cruise_kts = 0.0f, military_kts = 0.0f, afterburner_kts = 0.0f; // At this height.
+    // GR-053.
+    float ground_m = 0.0f;         // Highest ground under it; zero over the sea.
+    float crash_risk_pct = 0.0f;   // For three minutes of flying as it does now.
+    uint8_t low_flight = 0;        // game_low_flight::Where.
+    uint8_t climbs_over_ground = 0; // Higher than ordered, for the ground here or ahead.
     // GR-050. Own ships and bases that take aircraft.
     uint8_t air_capacity = 0, air_aboard = 0, helicopter_spots = 0, is_base = 0;
     float runway_m = 0.0f;

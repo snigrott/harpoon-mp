@@ -25,6 +25,13 @@ nearest sea within 10 cells. The coastline above decides what is sea.
 Source: the same NOAA ETOPO 2022 file as for the land heights below. To rebuild it, run
 `tools/map_import/generate_sea_depths.py` on that file. **Not for navigation.**
 
+## World land heights for aircraft
+
+`height/world_land_heights.bin` tells the server how high the land is, so that aircraft stay clear of it
+([GR-053](../rules/GR-053-low-flight.md)). It has the layout of the sea depths. It is made from the same
+NOAA ETOPO 2022 file by `tools/map_import/generate_land_heights.py` and read by `shared/game_land_height.hpp`.
+**Not for navigation.**
+
 ## World land elevation
 
 `elevation/` holds land heights for the whole world as numbered bands (0, 100, 150, 200,

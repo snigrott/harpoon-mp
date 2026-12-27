@@ -29,6 +29,10 @@ public:
     static constexpr int WIDTH = 21600, HEIGHT = 10800, PER_DEGREE = 60; // From 180W eastward and 90N southward.
     static constexpr const char* MAP_FILE = "maps/depth/world_depth_bands.bin";
 
+    SeaDepths() = default;
+    // Land heights (GR-053) come in the same layout under another name.
+    SeaDepths(const char* magic, const char* called) : magic_(magic), called_(called) {}
+
     bool load(const std::filesystem::path& path, std::string& error) {
         std::ifstream input(path, std::ios::binary);
         if (!input) { error = "cannot open " + path.string(); return false; }
@@ -36,8 +40,8 @@ public:
     }
 
     bool read(std::vector<char> bytes, std::string& error) {
-        const auto wrong = [&](const char* what) { error = std::string("sea depths: ") + what; return false; };
-        if (bytes.size() < 12 || std::memcmp(bytes.data(), "HMPDEPTH", 8) != 0 || number(bytes, 8, 2) != 1) return wrong("not a depth file of version 1");
+        const auto wrong = [&](const char* what) { error = called_ + ": " + what; return false; };
+        if (bytes.size() < 12 || std::memcmp(bytes.data(), magic_.data(), 8) != 0 || number(bytes, 8, 2) != 1) return wrong("not a file of version 1");
         const size_t bands = number(bytes, 10, 2), table = 12 + bands * 2, start = table + (PIECES + 1) * 4;
         if (bands == 0 || bands > 254 || bytes.size() < start) return wrong("the file is cut short");
         std::vector<double> edges{0.0};
@@ -70,6 +74,11 @@ public:
     // The band at a place; nothing without a map. The coastline decides what is sea, so
     // a place the depth data calls inland gets the shallowest band.
     std::optional<DepthBand> at(double latitude, double longitude) const {
+        const auto number = number_at(latitude, longitude);
+        return number ? std::optional(band(std::max(1, *number))) : std::nullopt;
+    }
+    // The band's number as the file has it.
+    std::optional<int> number_at(double latitude, double longitude) const {
         if (!loaded() || !std::isfinite(latitude) || !std::isfinite(longitude) || std::abs(latitude) > 90.0) return std::nullopt;
         const int row = std::min(HEIGHT - 1, static_cast<int>((90.0 - latitude) * PER_DEGREE));
         const int column = std::min(WIDTH - 1, static_cast<int>((std::remainder(longitude, 360.0) + 180.0) * PER_DEGREE)) % WIDTH;
@@ -77,7 +86,7 @@ public:
         for (size_t at = begin_of(row, column / PIECE);; at += 2) {
             left -= static_cast<uint8_t>(bytes_[at + 1]);
             if (left >= 0) continue;
-            return band(std::max(1, static_cast<int>(static_cast<uint8_t>(bytes_[at]))));
+            return static_cast<int>(static_cast<uint8_t>(bytes_[at]));
         }
     }
 
@@ -101,6 +110,7 @@ private:
         for (int i = 0; i < size; ++i) value |= static_cast<uint32_t>(static_cast<uint8_t>(bytes[at + static_cast<size_t>(i)])) << (8 * i);
         return value;
     }
+    std::string magic_ = "HMPDEPTH", called_ = "sea depths";
     std::vector<double> edges_; // Band n lies between n - 1 and n.
     std::vector<uint32_t> offsets_;
     std::vector<char> bytes_;

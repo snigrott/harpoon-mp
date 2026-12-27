@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "CHECK failed line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
 
@@ -229,6 +230,192 @@ void under_fire() {
     CHECK(g.sim.find_aboard(2) && g.aboard(2).host_id == 1);
 }
 
+// GR-053: ground, low flight and hovering. East of the origin 40 nm of sea, then hills up to 600 m
+// for 20 nm, a mountain up to 2,500 m for 10 nm, and lowland up to 50 m.
+std::shared_ptr<LandHeights> hills() {
+    std::vector<char> bytes{'H', 'M', 'P', 'L', 'A', 'N', 'D', 'H'}, data;
+    const auto number = [](std::vector<char>& out, uint32_t value, int size) { for (int i = 0; i < size; ++i) out.push_back(static_cast<char>(value >> (8 * i))); };
+    number(bytes, 1, 2); number(bytes, 3, 2);
+    for (const uint32_t edge : {50u, 600u, 2500u}) number(bytes, edge, 2);
+    const auto put = [&](int band, int cells) { for (; cells > 0; cells -= 255) { data.push_back(static_cast<char>(band)); data.push_back(static_cast<char>(std::min(cells, 255))); } };
+    std::vector<uint32_t> offsets{0};
+    for (int piece = 0; piece < SeaDepths::HEIGHT * 12; ++piece) {
+        if (piece % 12 == 6) { put(0, 40); put(2, 20); put(3, 10); put(1, 1730); } else put(0, 1800);
+        offsets.push_back(static_cast<uint32_t>(data.size()));
+    }
+    for (const uint32_t offset : offsets) number(bytes, offset, 4);
+    bytes.insert(bytes.end(), data.begin(), data.end());
+    auto map = std::make_shared<LandHeights>();
+    std::string problem;
+    CHECK(map->read(bytes, problem) && map->at(0.0, 0.1).to_m == 0.0 && map->at(0.0, 0.8).to_m == 600.0 && map->at(0.0, 1.1).from_m == 600.0);
+    SeaDepths sea;
+    CHECK(!sea.read(bytes, problem)); // Another kind of file.
+    return map;
+}
+void low_flight() {
+    namespace low = game_low_flight;
+    CHECK(low::crash_pct(150, 0, true, true) == 0.0 && low::crash_pct(250, 0, false, false) == 1.0 && low::crash_pct(300, 0, false, false) == 2.0);
+    CHECK(low::crash_pct(650, 0, false, true) == 10.0); // The example in 4.5.2.
+    CHECK(low::crash_pct(500, 7, true, false) == 9.0 && low::crash_pct(500, 600, false, false) == 10.0);
+    CHECK(std::abs(1.0 - std::pow(1.0 - low::chance_each_throw(8.0), 6.0) - 0.08) < 1e-9);
+
+    const auto map = hills();
+    const auto start = [&](int type, double x, double course, double speed, double altitude, const char* rain = "none", const char* light = "day") {
+        auto file = scenario(Json::array({flying(1, type, "BLUE", x, 0, course, speed, altitude)}));
+        file["map"] = {{"center_lat", 0.0}, {"center_lon", 0.0}};
+        file["environment"]["light"] = light;
+        file["environment"]["game_sensor_environment"] = {{"rain", rain}};
+        auto g = std::make_unique<Game>(file);
+        g->sim.use_land_heights(map);
+        return g;
+    };
+    const auto lowest_clearance = [](Game& g, double seconds) {
+        double least = 1e9;
+        for (double t = 0; t < seconds && g.find(1) && g.at(1).alive; t += 0.25) {
+            g.sim.tick(0.25);
+            const auto ground = g.sim.ground_at(g.at(1).x_nm, g.at(1).y_nm);
+            if (ground.to_m > 0.0) least = std::min(least, g.at(1).vertical.altitude_m.value() - ground.to_m);
+        }
+        return least;
+    };
+    // Ordered to 300 m it climbs in time, keeps clear and comes down again.
+    for (const int type : {EAGLE, ORION, SEAHAWK}) {
+        const double speed = type == EAGLE ? 480 : type == ORION ? 250 : 120;
+        auto g = start(type, 0, 90, speed, 300);
+        g->at(1).vertical.ordered_elevation_m = 300.0;
+        const double least = lowest_clearance(*g, 85.0 / speed * 3600.0);
+        CHECK(g->at(1).alive && least >= 100.0);
+        CHECK(g->said("climbs over high ground") && g->at(1).low.where == low::Where::No && !g->said("% risk of a crash every"));
+        lowest_clearance(*g, 600.0);
+        CHECK(std::abs(g->at(1).vertical.altitude_m.value() - 300.0) < 5.0);
+        CHECK(*g->at(1).vertical.ordered_elevation_m == 300.0); // The order stands.
+    }
+    // Between the hills by day. The helicopter takes no risk by it.
+    {
+        auto g = start(SEAHAWK, 45, 90, 120, 60);
+        CHECK(g->said("the ground is higher there") && g->at(1).vertical.altitude_m == 660.0);
+        g->at(1).vertical.ordered_elevation_m = 60.0;
+        g->run(60.0);
+        CHECK(g->at(1).low.where == low::Where::Hills && std::abs(g->at(1).vertical.altitude_m.value() - 660.0) < 5.0);
+        const auto view = g->sim.build_snapshot(Side::Blue);
+        for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 1)
+            CHECK(view.tracks[i].low_flight == 2 && view.tracks[i].crash_risk_pct == 0.0f && view.tracks[i].ground_m == 600.0f && view.tracks[i].climbs_over_ground);
+        for (const auto& weapon : g->at(1).weapon_inventory) CHECK(!Simulation::low_launch_refusal(g->at(1), weapon)); // Torpedoes may go.
+    }
+    // At night, without anything to see the ground by, it stays above them.
+    {
+        auto g = start(SEAHAWK, 45, 90, 120, 60, "none", "night");
+        g->at(1).vertical.ordered_elevation_m = 60.0;
+        g->run(60.0);
+        CHECK(g->at(1).low.where == low::Where::No && g->at(1).vertical.altitude_m.value() >= 715.0 && g->said("cannot see the ground"));
+    }
+    // Very low over the sea: the risk, what it may fire, and the speed of sound.
+    {
+        auto g = start(EAGLE, -200, 0, 500, 25);
+        g->at(1).vertical.ordered_elevation_m = 25.0;
+        g->run(10.0);
+        CHECK(g->at(1).low.where == low::Where::Sea && g->said("very low over the sea: 5% risk"));
+        for (const auto& weapon : g->at(1).weapon_inventory)
+            CHECK((Simulation::low_launch_refusal(g->at(1), weapon) == nullptr) == (weapon.name.find("AIM-9") != std::string::npos));
+        g->at(1).vertical.ordered_elevation_m = 200.0;
+        g->run(30.0);
+        CHECK(g->at(1).low.where == low::Where::No && !Simulation::low_launch_refusal(g->at(1), g->at(1).weapon_inventory.front()));
+    }
+    // 5% in three minutes, and 1% more after each: 70 to 90 of 400 are lost in nine minutes.
+    {
+        Json many = Json::array();
+        for (int i = 1; i <= 200; ++i) many.push_back(flying(i, EAGLE, "BLUE", -300, i, 270, 500, 25));
+        Game g(scenario(many));
+        for (auto& e : g.sim.entities) e.vertical.ordered_elevation_m = 25.0;
+        g.run(540.0, 0.5);
+        const auto lost = std::count_if(g.sim.entities.begin(), g.sim.entities.end(), [](const Entity& e) { return !e.alive; });
+        CHECK(lost >= 20 && lost <= 53); // 17% expected, 34 of 200; three standard deviations each way are 18 and 50.
+        CHECK(g.said("flew into the sea"));
+    }
+    // It lands at a base among the hills, and takes off again.
+    {
+        auto file = scenario(Json::array({flying(1, EAGLE, "BLUE", 5, 0, 90, 480, 6000), parked(3, SEAHAWK, "BLUE", 2, "ready")}));
+        file["map"] = {{"center_lat", 0.0}, {"center_lon", 0.0}};
+        file["units"].push_back({{"unit_id", 2}, {"ship_id", KEFLAVIK}, {"name", "Base"}, {"side", "BLUE"}, {"position", {{"x_nm", 50}, {"y_nm", 0}}}});
+        Game g(file);
+        g.sim.use_land_heights(map);
+        g.air(Side::Blue, 1, AirOrder::Return); g.air(Side::Blue, 3, AirOrder::Launch);
+        g.run(1500.0);
+        CHECK(g.sim.find_aboard(1) && g.find(3) && g.at(3).alive);
+        g.steer(Side::Blue, 3, 0, 120);
+        g.run(600.0);
+        CHECK(g.at(3).vertical.altitude_m.value() >= 600.0);
+    }
+}
+void hovering() {
+    auto file = scenario(Json::array({unit(1, PERRY, "BLUE", 0, 0), flying(2, SEA_KING, "RED", 12, 0, 0, 0, 15), unit(3, PERRY, "BLUE", 30, 30)}));
+    Game g(file);
+    auto& helicopter = g.at(2);
+    helicopter.vertical.ordered_elevation_m = 15.0;
+    g.run(2.0);
+    CHECK(helicopter.hovers() && helicopter.low.where == game_low_flight::Where::Sea);
+    auto& contact = g.sim.blue_contacts[2];
+    contact.target_id = 2; contact.motion_known = true; contact.estimated_speed_kts = 0.0;
+    for (const auto& weapon : g.at(1).weapon_inventory) if (weapon.name.find("Harpoon") != std::string::npos) {
+        CHECK(g.sim.rated_against(g.at(1), weapon, helicopter));
+        contact.estimated_speed_kts = 60.0; CHECK(!g.sim.rated_against(g.at(1), weapon, helicopter));
+        contact.estimated_speed_kts = 0.0; contact.motion_known = false; CHECK(!g.sim.rated_against(g.at(1), weapon, helicopter));
+    }
+    // A Harpoon finds it only while it stands still.
+    const auto harpoon = [&](bool leaves) {
+        Game f(file);
+        auto& c = f.sim.blue_contacts[2];
+        c.target_id = 2; c.public_handle = 77; c.contact_type = "air"; c.classified = true; c.affiliation = ContactAffiliation::Hostile;
+        c.kind = ContactKind::ActiveRadar; c.fcs_quality = FireControlQuality::Positional; c.motion_known = true;
+        c.estimated_x_nm = 12; c.uncertainty_major_nm = c.uncertainty_minor_nm = 0.2; c.last_update_sec = c.last_evidence_sec = f.sim.sim_time;
+        f.at(2).vertical.ordered_elevation_m = 15.0; f.at(2).ordered_speed_kts = 0.0; f.at(2).doctrine[DoctrineField::AutoChaff] = 0;
+        auto& ship = f.at(1);
+        const auto weapon = std::find_if(ship.weapon_inventory.begin(), ship.weapon_inventory.end(), [](const auto& w) { return w.name.find("Harpoon") != std::string::npos; });
+        CHECK(f.sim.launch_single_missile(ship, f.at(2), *weapon, false));
+        if (leaves) { f.at(2).ordered_speed_kts = 100.0; f.at(2).vertical.ordered_elevation_m = 200.0; }
+        f.run(150.0);
+        return !f.find(2) || !f.at(2).alive;
+    };
+    CHECK(harpoon(false) && !harpoon(true));
+    // Too high to hover.
+    Game high(scenario(Json::array({flying(1, SEAHAWK, "BLUE", 0, 0, 0, 100, 2500)})));
+    high.steer(Side::Blue, 1, 0, 0);
+    high.run(120.0);
+    CHECK(high.at(1).speed_kts > 40.0 && high.said("flies no slower than"));
+    // Ships run into it when the dice say so: 18 or more of two ten-sided ones for these sizes, 6 times in 100.
+    int struck = 0;
+    for (uint32_t i = 0; i < 100; ++i) {
+        const uint32_t ship = 10 + i, helicopter = 210 + i;
+        Game c(scenario(Json::array({unit(static_cast<int>(ship), PERRY, "BLUE", 0, 0, 0, 0), flying(static_cast<int>(helicopter), SEA_KING, "BLUE", 0.02, 0, 0, 0, 15)})));
+        c.at(helicopter).vertical.ordered_elevation_m = 15.0;
+        c.run(1.0);
+        if (c.at(helicopter).alive) continue;
+        ++struck;
+        CHECK(c.said("was run into while it hovered") && c.at(ship).alive && !c.at(ship).joined_id);
+    }
+    CHECK(struck >= 1 && struck <= 14);
+}
+// The shipped map: known heights, and every scenario's aircraft clear the ground.
+void shipped_heights() {
+    auto world = std::make_shared<LandHeights>();
+    std::string problem;
+    CHECK(world->load(root / LandHeights::MAP_FILE, problem));
+    CHECK(world->at(66.0, 5.0).to_m == 0.0 && world->at(27.99, 86.93).to_m >= 6000.0 && world->at(61.64, 8.31).to_m >= 1500.0 && world->at(52.5, 13.4).to_m <= 100.0);
+    auto file = scenario(Json::array({flying(1, EAGLE, "BLUE", 0, 0, 90, 480, 15)}));
+    file["map"] = {{"center_lat", 61.5}, {"center_lon", 3.0}};
+    Game g(file);
+    g.sim.use_land_heights(world);
+    g.at(1).vertical.ordered_elevation_m = 200.0;
+    double highest = 0.0;
+    for (int i = 0; i < 6000; ++i) {
+        g.sim.tick(0.25);
+        const double altitude = g.at(1).vertical.altitude_m.value();
+        highest = std::max(highest, altitude);
+        CHECK(g.at(1).alive && altitude >= g.sim.ground_at(g.at(1).x_nm, 0).to_m);
+    }
+    CHECK(highest > 1500.0);
+}
+
 // GR-017: who guides a missile to an aircraft, and how far any missile goes.
 void guidance() {
     enum What { Straight, TurnAway, Evade };
@@ -386,6 +573,9 @@ int main() {
     diversion();
     under_fire();
     guidance();
+    low_flight();
+    hovering();
+    shipped_heights();
     missiles();
     bases();
     over_the_network();

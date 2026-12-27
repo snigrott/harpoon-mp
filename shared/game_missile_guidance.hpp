@@ -242,7 +242,7 @@ inline std::optional<double> gate_offset(const MissileLaunchSolution& launch,
 template<class Missile, class Target>
 std::optional<RadarObservation> seeker_look(const Missile& missile, const Target& target,
         const GameDetectionEnvironment& environment, double now_sec) {
-    if (target.vertical.domain != OperatingDomain::Surface) return std::nullopt;
+    if (target.vertical.domain != OperatingDomain::Surface && !target.hovers()) return std::nullopt;
     const double dx = target.x_nm - missile.x_nm, dy = target.y_nm - missile.y_nm;
     const double range = std::hypot(dx, dy);
     if (range > 1e-6 && std::abs(std::remainder(
@@ -256,8 +256,10 @@ std::optional<RadarObservation> seeker_look(const Missile& missile, const Target
     for (size_t i = 0; i < 5; ++i)
         seeker.surface_detection_nm[i] = seeker_reach_nm(missile.missile_seeker, i);
     seeker.generation = seeker_clutter_generation(missile.missile_seeker);
-    return game_sensor_detection::evaluate_radar(missile, target, seeker, range, now_sec, environment,
-        game_sensor_availability::evaluate_pair(environment, false));
+    auto seen = environment;
+    seen.target_domain = OperatingDomain::Surface; // A hovering helicopter looks like a small ship to it (GR-053).
+    return game_sensor_detection::evaluate_radar(missile, target, seeker, range, now_sec, seen,
+        game_sensor_availability::evaluate_pair(seen, false));
 }
 
 } // namespace game_missile_guidance

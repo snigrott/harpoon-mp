@@ -661,6 +661,11 @@ int main(int argc, char** argv) {
             log_line("Sea depths ready: NOAA ETOPO 2022, " + std::to_string(depths->band_count()) + " depth bands");
             sim.use_sea_depths(std::move(depths));
         } else log_line("[WARN] Sea depths unavailable: " + problem);
+        auto heights = std::make_shared<LandHeights>();
+        if (heights->load(root / LandHeights::MAP_FILE, problem)) {
+            log_line("Land heights ready: NOAA ETOPO 2022, " + std::to_string(heights->band_count()) + " height bands");
+            sim.use_land_heights(std::move(heights));
+        } else log_line("[WARN] Land heights unavailable: " + problem);
         report_ashore();
     }
     log_line(std::string("Scenario ready: ") + scenario_json_path.string());
@@ -692,6 +697,7 @@ int main(int argc, char** argv) {
         if (!next->load_scenario(path->string().c_str(), project_root)) return next->load_error;
         next->coastline = sim.coastline; // The maps outlive the scenario.
         next->use_sea_depths(sim.sea_depths);
+        next->use_land_heights(sim.land_heights);
         sim = std::move(*next);
         scenario_file = file;
         ++game;

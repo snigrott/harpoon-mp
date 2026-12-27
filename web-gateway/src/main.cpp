@@ -247,7 +247,8 @@ json track_json(const TrackState& t) {
       {"active_sonar_range_nm",t.active_sonar_range_nm},{"esm_range_nm",t.esm_range_nm}
     };
     if(t.has_flight) j["flight"]={{"throttle",t.throttle},{"fuel_state",t.fuel_state},{"fuel_pct",t.fuel_pct},{"fuel_nm",t.fuel_nm},{"endurance_min",t.endurance_min},{"drop_tanks",t.drop_tanks},
-        {"home_id",t.home_id},{"home_nm",t.home_nm},{"returning_to",t.returning_to},{"minimum_kts",t.minimum_kts},{"cruise_kts",t.cruise_kts},{"military_kts",t.military_kts},{"afterburner_kts",t.afterburner_kts}};
+        {"home_id",t.home_id},{"home_nm",t.home_nm},{"returning_to",t.returning_to},{"minimum_kts",t.minimum_kts},{"cruise_kts",t.cruise_kts},{"military_kts",t.military_kts},{"afterburner_kts",t.afterburner_kts},
+        {"ground_m",t.ground_m},{"low_flight",t.low_flight},{"crash_risk_pct",t.crash_risk_pct},{"climbs_over_ground",bool(t.climbs_over_ground)}};
     if(t.air_capacity) j["air_operations"]={{"capacity",t.air_capacity},{"aboard",t.air_aboard},{"helicopter_spots",t.helicopter_spots},{"runway_m",t.runway_m},{"base",bool(t.is_base)}};
     j["sensors"]=json::array();
     for(size_t i=0;i<std::min<size_t>(t.sensor_count,MAX_TRACK_SENSORS);++i){

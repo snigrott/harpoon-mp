@@ -91,11 +91,11 @@ inline Spec read(const nlohmann::json& flight) {
 }
 
 // What it can do at this height, tanks and the sound barrier near the sea included.
-inline double top_speed_kts(const Spec& s, double altitude_m, bool tanks) {
+inline double top_speed_kts(const Spec& s, double altitude_m, bool tanks, bool between_hills = false) {
     const int band = band_index(altitude_m);
     double top = s.bands[band].top();
     if (tanks) top = std::min(top, TANK_LIMIT_KTS[std::min(band, 2)]);
-    return altitude_m <= VERY_LOW_M ? std::min(top, SPEED_OF_SOUND_KTS * 0.95) : top;
+    return altitude_m <= VERY_LOW_M || between_hills ? std::min(top, SPEED_OF_SOUND_KTS * 0.95) : top;
 }
 
 inline Throttle throttle(const Spec& s, double speed_kts, double altitude_m) {
