@@ -256,6 +256,8 @@ Use executable-specific process names:
 
 `--turns=GAME_MINUTES` plays in turns: time stops for everybody to plan, then runs for that long. `--deadline=MINUTES` limits the time to plan (5 by default, 0 for no limit). `--missed-deadline=standing-orders|wait|computer` says what happens to a side that is not ready in time; by default its units carry on with their standing orders. `--time-rate=1|2|5|10|30` fixes the speed of a live game. See [GR-065](../rules/GR-065-turns-and-deadlines.md).
 
+For games in turns, `python3 tools/turn_mail.py` sends each side its summary of the turn by e-mail. Copy `config/mail.example.ini` to `config/mail.ini` and fill it in first; `--dry-run mails` writes the e-mails to a folder instead ([GR-068](../rules/GR-068-turn-summaries-by-email.md)).
+
 **Reports > Orders Given** (Ctrl+Shift+O) lists your side's orders and what became of them ([GR-066](../rules/GR-066-orders-given.md)).
 
 `--seed=NUMBER` repeats a game: the same scenario, seed and orders at the same game times give the same result. Without it every game gets its own seed, which the server log shows as `Random seed`. Do not tell it to players during a game. See [GR-062](../rules/GR-062-repeatable-games.md).
