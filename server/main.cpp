@@ -2,6 +2,7 @@
 #include "computer_players.hpp"
 #include "decision_windows.hpp"
 #include "player_name.hpp"
+#include "turn_report.hpp"
 #include "scenario_files.hpp"
 #include "game_clock.hpp"
 #include "game_journal.hpp"
@@ -839,6 +840,7 @@ int main(int argc, char** argv) {
     if (!resume_arg.empty()) scenario_file = start.scenario_file;
 
     GameJournal journal;
+    TurnReports turn_reports; // GR-068. Beside the game file.
     const auto save_game = [&](const std::filesystem::path& scenario_path) {
         GameJournal::Start now{scenario_file, std::string(HARPOON_MP_VERSION) + " " + HARPOON_GIT_COMMIT, {}, sim.seed(), computer,
             turns.on() ? DecisionWindows::save(turns) : nlohmann::json(), fixed_rate};
@@ -849,6 +851,8 @@ int main(int argc, char** argv) {
         for (int copy = 2; std::filesystem::exists(path, failed); ++copy) path = std::filesystem::path("games") / (name + "-" + std::to_string(copy) + ".hgame");
         std::ifstream input(scenario_path);
         now.scenario = nlohmann::json::parse(input, nullptr, false);
+        turn_reports = TurnReports{};
+        if (turns.on()) turn_reports.open(TurnReports::beside(path));
         if (journal.create(path, now)) log_line("Game file: " + path.string());
         else log_line("[WARN] This game cannot be saved: cannot write " + path.string());
     };
@@ -872,6 +876,7 @@ int main(int argc, char** argv) {
         catch (const std::exception& error) { log_line(std::string("[WARN] The turn could not be restored: ") + error.what()); }
         saved_turn = windows.state();
         read_up_to = journal.last_read;
+        if (turns.on()) turn_reports.open(TurnReports::beside(resume_arg));
         next_contact_lineage_report_sec = sim.sim_time + 15.0;
         last_tick_time = std::chrono::steady_clock::now();
         log_line("Game resumed at T+" + std::to_string(static_cast<int>(sim.sim_time)) + " s", sim.sim_time);
@@ -1132,7 +1137,10 @@ int main(int argc, char** argv) {
             for (const auto& [side, text] : messages) notify(side, text);
             if (!messages.empty()) log_line(messages.back().text, sim.sim_time);
         };
+        const bool was_planning = windows.planning();
         turn_messages(windows.update(real_sec, sim.sim_time)); // GR-065.
+        if (windows.planning() && !was_planning && !turn_reports.pause(sim, windows, players))
+            log_line("[WARN] The summary of this turn could not be written", sim.sim_time);
         // GR-034: faster time means more steps of the usual size, not larger ones.
         const int time_rate = game_clock.rate(players);
         if (time_rate != shown_rate) {

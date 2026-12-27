@@ -46,6 +46,7 @@ public:
 
     // A side that has had a player stays theirs while they are away.
     void join(Side side) { claimed_[at(side)] = true; }
+    bool claimed(Side side) const { return claimed_[at(side)]; }
     void ready(Side side, bool yes) { if (planning()) ready_[at(side)] = yes; }
 
     // Who commands what, for the computer players. players: joined clients per side.

@@ -156,6 +156,7 @@ if(BUILD_TESTING)
     # GR-032: the estimated records must match the formulas and facts they came from.
     find_package(Python3 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME turn_mail COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_turn_mail.py)
         add_test(NAME estimates COMMAND Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/tools/harpoon_estimates.py check)
     endif()
 
@@ -198,6 +199,11 @@ if(BUILD_TESTING)
     target_link_libraries(test_decision_windows PRIVATE sim_core)
     target_compile_definitions(test_decision_windows PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME decision_windows COMMAND test_decision_windows)
+
+    add_executable(test_turn_report tests/test_turn_report.cpp)
+    target_link_libraries(test_turn_report PRIVATE sim_core)
+    target_compile_definitions(test_turn_report PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME turn_report COMMAND test_turn_report)
 
     add_executable(test_order_log tests/test_order_log.cpp)
     target_link_libraries(test_order_log PRIVATE sim_core)

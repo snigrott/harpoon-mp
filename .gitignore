@@ -6,6 +6,12 @@ build-*/
 *.exe
 *.log
 *.hgame
+*.turns.jsonl
+*.turns.jsonl.sent
+*.eml
+
+# Addresses of players.
+config/mail.ini
 *.zip
 imgui.ini
 .vscode/
