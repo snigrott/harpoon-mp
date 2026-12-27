@@ -33,7 +33,7 @@ inline double alert_min(game_flight::Size size, bool helicopter) {
     return T[static_cast<size_t>(size)] * (helicopter ? 0.5 : 1.0);
 }
 inline const char* status_name(Status s) {
-    constexpr const char* NAMES[]{"parked", "refuelling", "arming", "alerted", "ready", "launching"};
+    constexpr const char* NAMES[]{"parked", "refuelling", "arming", "alerted", "Ready 5", "launching"};
     return static_cast<size_t>(s) < 6 ? NAMES[static_cast<size_t>(s)] : "";
 }
 
@@ -45,6 +45,7 @@ struct Host {
     int steadiness = 0;   // Stabilizers and size, in sea states (4.6.4).
     bool haul_down = false; // Helps landing helicopters.
     double next_free_sec = 0.0; // Deck or runway.
+    int keep_ready = 0;         // Aircraft it keeps at Ready 5 by itself.
     bool fitted() const { return capacity > 0; }
     bool takes(const game_flight::Spec& aircraft) const {
         return fitted() && (aircraft.vertical() ? spots > 0 : runway_m >= aircraft.runway_m);
@@ -91,6 +92,8 @@ struct Work {
     bool prepare = false, launch = false, accept_risk = false;
     double fuel_done_sec = -1.0, arm_done_sec = -1.0, alert_done_sec = -1.0, ready_until_sec = -1.0;
     bool refused = false; // Told once why it does not leave.
+    bool watch = false;   // Its base chose it for the Ready 5 watch, not the player.
+    double stood_down_sec = -1.0e9;
 
     void begin(double now, Load load, const game_flight::Spec& aircraft) {
         prepare = true;
@@ -98,7 +101,7 @@ struct Work {
         advance(now, aircraft);
     }
     void stand_down() {
-        prepare = launch = refused = false;
+        prepare = launch = refused = watch = false;
         alert_done_sec = ready_until_sec = -1.0;
         if (!armed) arm_done_sec = -1.0;
         status = fuel_done_sec >= 0.0 ? Status::Turnaround : Status::Parked;

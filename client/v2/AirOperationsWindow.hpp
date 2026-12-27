@@ -60,8 +60,8 @@ public:
             buttons->addWidget(b);
             return b;
         };
-        prepare_ = button("Get Ready", "Arms and alerts the aircraft, and then holds it ready for an hour.", AirOrder::Prepare);
-        launch_ = button("Launch", "Leaves as soon as it is ready and the deck or runway is free. It then circles near by.", AirOrder::Launch);
+        prepare_ = button("Get Ready", "Arms and alerts the aircraft, and then holds it at Ready 5 for an hour.", AirOrder::Prepare);
+        launch_ = button("Launch", "Leaves as soon as it is ready and the deck or runway is free. Select several with Shift or Ctrl (Cmd on a Mac) to launch them together. They then circle near by.", AirOrder::Launch);
         stand_ = button("Stand Down", "Ends the preparations. Weapons already loaded stay on.", AirOrder::StandDown);
         return_ = button("Return and Land", "For aircraft in the air: to their own ship or base, or to the nearest that can take them.", AirOrder::Return);
         buttons->addStretch(1);

@@ -113,7 +113,8 @@ speed and position it starts there on deck, with `aircraft_status` `parked` (the
 ```
 
 An air base is a unit whose `ship_id` is a record in `database/facilities/`. Without a `position` it stands where
-its record says ([GR-052](../rules/GR-052-land-bases.md)).
+its record says ([GR-052](../rules/GR-052-land-bases.md)). It keeps one aircraft at Ready 5 by itself; `ready_aircraft` on the
+base or on a ship sets another number, 0 for none.
 
 The scenario editor (**Game > Scenario Editor**) writes all of these. Scenarios may be in
 any folder up to three levels below the project; the player's own are in `scenarios/user/`.

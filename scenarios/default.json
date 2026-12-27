@@ -492,6 +492,22 @@
       "aircraft_status": "parked"
     },
     {
+      "unit_id": 346,
+      "ship_id": 7,
+      "name": "Kinloss Sea King 1",
+      "side": "BLUE",
+      "based_on": 103,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 347,
+      "ship_id": 7,
+      "name": "Kinloss Sea King 2",
+      "side": "BLUE",
+      "based_on": 103,
+      "aircraft_status": "armed"
+    },
+    {
       "unit_id": 313,
       "ship_id": 10,
       "name": "Lossiemouth Tomcat 1",
