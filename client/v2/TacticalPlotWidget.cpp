@@ -41,7 +41,6 @@ double bearing_line_nm(const TrackState& t) {
 }
 
 constexpr double DragThresholdPx = 8.0;
-constexpr double MinPixelsPerNm = 2.5;
 constexpr double MaxPixelsPerNm = 120.0;
 }
 
@@ -317,10 +316,16 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         return QString("%1°%2").arg(std::abs(wrapped), 0, 'f', 0)
             .arg(wrapped > 0.0 ? "E" : "W");
     };
-    const int firstLat = static_cast<int>(std::ceil(minLat / 10.0));
-    const int lastLat = static_cast<int>(std::floor(maxLat / 10.0));
+    // Every 10 degrees, or fewer lines when they would crowd each other.
+    const auto spacing = [this](double nmPerDegree) {
+        for (const double degrees : {10.0, 20.0, 30.0}) if (degrees * nmPerDegree * pixelsPerNm_ >= 48.0) return degrees;
+        return 60.0;
+    };
+    const double latStep = spacing(60.0), lonStep = spacing(std::abs(lonNmPerDegree));
+    const int firstLat = static_cast<int>(std::ceil(minLat / latStep));
+    const int lastLat = static_cast<int>(std::floor(maxLat / latStep));
     for (int degree = firstLat; degree <= lastLat; ++degree) {
-        const double latitude = degree * 10.0;
+        const double latitude = degree * latStep;
         if (latitude < -90.0 || latitude > 90.0) continue;
         const double yNm = (latitude - centerLat) * 60.0;
         const double y = centerY - (yNm - panNm_.y()) * pixelsPerNm_;
@@ -334,12 +339,12 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     if (std::abs(lonNmPerDegree) > 1.0e-6) {
         const double minLon = centerLon + leftNm / lonNmPerDegree;
         const double maxLon = centerLon + rightNm / lonNmPerDegree;
-        const double lowLon = std::min(minLon, maxLon);
-        const double highLon = std::max(minLon, maxLon);
-        const int firstLon = static_cast<int>(std::ceil(lowLon / 10.0));
-        const int lastLon = static_cast<int>(std::floor(highLon / 10.0));
+        const double lowLon = std::max(std::min(minLon, maxLon), centerLon - 180.0); // Once round the world.
+        const double highLon = std::min(std::max(minLon, maxLon), centerLon + 180.0);
+        const int firstLon = static_cast<int>(std::ceil(lowLon / lonStep));
+        const int lastLon = static_cast<int>(std::floor(highLon / lonStep));
         for (int degree = firstLon; degree <= lastLon; ++degree) {
-            const double longitude = degree * 10.0;
+            const double longitude = degree * lonStep;
             const double xNm = (longitude - centerLon) * lonNmPerDegree;
             const double x = centerX + (xNm - panNm_.x()) * pixelsPerNm_;
             p.setPen(QPen(gridColor, 0.8, Qt::SolidLine));
@@ -408,9 +413,9 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     // Adaptive nautical-mile scale: keep it compact at close zoom levels
     // instead of imposing a zoom ceiling to fit a fixed 60 nm bar.
     const double scaleLimitPx = std::max(120.0, width() * 0.32);
-    const double maxScaleNm = std::min(60.0, scaleLimitPx / pixelsPerNm_);
+    const double maxScaleNm = std::min(std::max(60.0, 150.0 / pixelsPerNm_), scaleLimitPx / pixelsPerNm_);
     double scaleNm = 1.0;
-    for (const double candidate : {60.0, 50.0, 40.0, 30.0, 20.0, 10.0, 5.0, 2.0, 1.0}) {
+    for (const double candidate : {2000.0, 1000.0, 500.0, 200.0, 100.0, 60.0, 50.0, 40.0, 30.0, 20.0, 10.0, 5.0, 2.0, 1.0}) {
         if (candidate <= maxScaleNm) { scaleNm = candidate; break; }
     }
     const double scaleWidth = scaleNm * pixelsPerNm_;
@@ -440,6 +445,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
 
             const QString label = QString::number(nm, 'f', std::floor(nm) == nm ? 0 : 1) +
                 (tick == 2 ? QStringLiteral(" nm") : QString());
+            if (tick == 1 && scaleWidth < 150.0 && scaleNm >= 100.0) continue; // No room for it.
             const double half = tick == 2 ? p.fontMetrics().horizontalAdvance(label) - 5.0
                 : p.fontMetrics().horizontalAdvance(label) / 2.0;
             p.setPen(scaleInk);
@@ -1069,9 +1075,23 @@ void TacticalPlotWidget::mouseMoveEvent(QMouseEvent* e) {
     QWidget::mouseMoveEvent(e);
 }
 
+// Zoomed out as far as it goes, the whole world fits in the window.
+double TacticalPlotWidget::minPixelsPerNm() const {
+    const double worldNm = 360.0 * 60.0 * std::max(0.01, std::cos(snapshot_.map_center_lat * Pi / 180.0));
+    return std::clamp(std::min(width() / worldNm, height() / (180.0 * 60.0)), 0.02, 2.5);
+}
+
+// The middle of the view stays between the poles and within half the world of the origin.
+void TacticalPlotWidget::stayOnWorld() {
+    const double lat = snapshot_.map_center_lat, halfWorldNm = 180.0 * 60.0 * std::max(0.01, std::cos(lat * Pi / 180.0));
+    panNm_.setX(std::clamp(panNm_.x(), -halfWorldNm, halfWorldNm));
+    panNm_.setY(std::clamp(panNm_.y(), (-90.0 - lat) * 60.0, (90.0 - lat) * 60.0));
+}
+
 void TacticalPlotWidget::panByPixels(const QPointF& delta) {
     panNm_.rx() -= delta.x() / pixelsPerNm_;
     panNm_.ry() += delta.y() / pixelsPerNm_;
+    stayOnWorld();
     update();
 }
 
@@ -1263,9 +1283,10 @@ void TacticalPlotWidget::wheelEvent(QWheelEvent* e) {
     const QPointF cursor = e->position();
     const double worldX = panNm_.x() + (cursor.x() - center.x()) / pixelsPerNm_;
     const double worldY = panNm_.y() - (cursor.y() - center.y()) / pixelsPerNm_;
-    pixelsPerNm_ = std::clamp(pixelsPerNm_ * factor, MinPixelsPerNm, MaxPixelsPerNm);
+    pixelsPerNm_ = std::clamp(pixelsPerNm_ * factor, minPixelsPerNm(), MaxPixelsPerNm);
     panNm_.setX(worldX - (cursor.x() - center.x()) / pixelsPerNm_);
     panNm_.setY(worldY + (cursor.y() - center.y()) / pixelsPerNm_);
+    stayOnWorld();
     update();
     e->accept();
 }
@@ -1404,6 +1425,7 @@ bool TacticalPlotWidget::clearMeasurement() {
 void TacticalPlotWidget::centerOn(const QPointF& worldNm) {
     setFollowedId(0);
     panNm_ = worldNm;
+    stayOnWorld();
     update();
 }
 
@@ -1446,11 +1468,11 @@ void TacticalPlotWidget::showAllUnits(double closest) {
     // Leave room for symbols and labels at the edges.
     pixelsPerNm_ = std::clamp(std::min(std::max(100.0, width() - 220.0) / std::max(10.0, bounds.width()),
                                        std::max(100.0, height() - 160.0) / std::max(10.0, bounds.height())),
-                              MinPixelsPerNm, std::min(closest, MaxPixelsPerNm));
+                              minPixelsPerNm(), std::min(closest, MaxPixelsPerNm));
 }
 
 void TacticalPlotWidget::zoomBy(double factor) {
-    pixelsPerNm_ = std::clamp(pixelsPerNm_ * factor, MinPixelsPerNm, MaxPixelsPerNm);
+    pixelsPerNm_ = std::clamp(pixelsPerNm_ * factor, minPixelsPerNm(), MaxPixelsPerNm);
     update();
 }
 

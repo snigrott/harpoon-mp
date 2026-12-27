@@ -902,6 +902,7 @@ void MainWindow::buildInterface() {
 }
 
 void MainWindow::connectToServer() {
+    sinceLost_.invalidate();
     const QString& host = host_;
     if (!enetInitialized_ && enet_initialize() != 0) {
         connectionLabel_->setText("ENet initialization failed");
@@ -917,16 +918,22 @@ void MainWindow::connectToServer() {
     const QByteArray hostBytes = host.toUtf8();
     if (enet_address_set_host(&address, hostBytes.constData()) != 0) {
         connectionLabel_->setText("Could not resolve server: " + host);
+        sinceLost_.start();
         return;
     }
     address.port = 7777;
     peer_ = enet_host_connect(client_, &address, 2, 0);
-    if (!peer_) connectionLabel_->setText("Could not start server connection");
+    if (!peer_) {
+        connectionLabel_->setText("Could not start server connection");
+        sinceLost_.start();
+    }
     else connectionLabel_->setText("Connecting to " + host + ":7777…");
 }
 
 void MainWindow::pollNetwork() {
     if (!client_) return;
+    // A connection is lost when the computer sleeps, or while the server restarts.
+    if (!peer_ && sinceLost_.isValid() && sinceLost_.elapsed() >= RetryMs) connectToServer();
     ENetEvent event{};
     while (enet_host_service(client_, &event, 0) > 0) {
         if (event.type == ENET_EVENT_TYPE_CONNECT) {
@@ -948,13 +955,16 @@ void MainWindow::pollNetwork() {
                 if (reply.protocol_version != NETWORK_PROTOCOL_VERSION ||
                     reply.result == JoinResultCode::ProtocolMismatch) {
                     connected_ = false;
+                    refused_ = true;
                     connectionLabel_->setText(QString::fromStdString(version_mismatch_text(ClientVersion, serverVersion_)));
                 } else if (reply.result == JoinResultCode::Accepted && reply.side == side_) {
                     connected_ = true;
+                    refused_ = false;
                     statusBar()->clearMessage();
                     debugViewAvailable_ = reply.debug_view_available == 1;
                     connectionLabel_->setText(joinedText());
                 } else if (!connected_) {
+                    refused_ = true;
                     connectionLabel_->setText("Server rejected side selection");
                 }
             } else if (event.packet->dataLength == sizeof(ServerVersionPacket) &&
@@ -1027,6 +1037,12 @@ void MainWindow::pollNetwork() {
             enet_packet_destroy(event.packet);
         } else if (event.type == ENET_EVENT_TYPE_DISCONNECT) {
             connected_ = false;
+            peer_ = nullptr;
+            if (game_) { // To go on with after joining again.
+                lostGame_ = game_;
+                lostControlledId_ = controlledId_;
+                lostFollowedId_ = plot_->followedId();
+            }
             serverVersion_ = {};
             refreshVersion();
             debugViewAvailable_ = false;
@@ -1035,10 +1051,19 @@ void MainWindow::pollNetwork() {
             game_ = 0;
             resetGame();
             radarEmission_->setText("Disconnected");
-            connectionLabel_->setText("Disconnected from server");
+            if (!refused_) sinceLost_.start();
+            connectionLabel_->setText(refused_ ? "Disconnected from server" : "Connection lost. Trying again…");
             refreshWeaponControls();
         }
     }
+}
+
+// An empty picture has no origin of its own, so the map stays where it was.
+void MainWindow::clearSnapshot() {
+    const auto latitude = snapshot_.map_center_lat, longitude = snapshot_.map_center_lon;
+    snapshot_ = SnapshotPacket{};
+    snapshot_.map_center_lat = latitude;
+    snapshot_.map_center_lon = longitude;
 }
 
 void MainWindow::resetGame() {
@@ -1048,7 +1073,7 @@ void MainWindow::resetGame() {
     emcon_->setEnabled(false);
     sensorTable_->setRowCount(0);
     refreshUnitCard(nullptr);
-    snapshot_ = SnapshotPacket{};
+    clearSnapshot();
     history_.clear();
     pictureDiagnostics_.clear();
     pictureWatch_.reset();
@@ -1076,7 +1101,8 @@ void MainWindow::switchSide(Side side) {
     peer_ = nullptr;
     connected_ = false;
     lastEventSequence_ = 0;
-    game_ = 0;
+    game_ = lostGame_ = 0;
+    refused_ = false;
     showAllDue_ = true;
     side_ = side;
     resetGame();
@@ -1097,14 +1123,22 @@ void MainWindow::readGameInfo(const std::string& text) {
         resetGame();
         showAllDue_ = true;
     }
+    // Back in the game that was lost: the view and the unit under command stay.
+    const uint16_t lost = std::exchange(lostGame_, uint16_t{0});
+    const bool resumed = lost && lost == game && word("file") == scenarioFile_;
+    if (lost) eventLog_->clear(); // The server sends its history again.
+    if (resumed) {
+        controlledId_ = lostControlledId_;
+        plot_->setFollowedId(lostFollowedId_);
+    } else if (lost) showAllDue_ = true;
     game_ = game;
     host_player_ = info.contains("host") && info["host"].is_boolean() && info["host"].get<bool>();
     scenarioFile_ = word("file");
     scenarioTitle_ = word("title");
     scenarioDescription_ = word("description");
     briefing_ = word("briefing");
-    briefingDue_ = !briefing_.isEmpty();
-    if (briefingWindow_) briefingWindow_->hide();
+    briefingDue_ = !resumed && !briefing_.isEmpty();
+    if (briefingWindow_ && !resumed) briefingWindow_->hide();
     appendEvent("Scenario: " + scenarioTitle_);
     refreshVersion();
 }
@@ -1260,7 +1294,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     if (!snapshot_matches_viewer(incoming, side_)) {
         std::fprintf(stderr, "Rejected snapshot with foreign exact tracks for %s player\n",
                      player_side_name(side_));
-        snapshot_ = SnapshotPacket{};
+        clearSnapshot();
         history_.clear();
         receivedSnapshot_ = false;
         syncedOrders_ = false;

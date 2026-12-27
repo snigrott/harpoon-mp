@@ -133,6 +133,8 @@ private:
     // A point of the commanded unit's route, or a leg that ends at that point.
     struct RouteHit { int point{-1}, leg{-1}; };
     RouteHit routeHit(const QPointF& at) const;
+    double minPixelsPerNm() const;
+    void stayOnWorld();
     void panByPixels(const QPointF& delta);
     void updatePointer();
     void drawOverview(QPainter& painter);

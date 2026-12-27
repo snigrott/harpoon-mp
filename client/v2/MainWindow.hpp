@@ -68,6 +68,7 @@ private:
     void buildInterface();
     void connectToServer();
     void switchSide(Side side);
+    void clearSnapshot();
     void resetGame(); // Forget the picture of a game that is over.
     void readGameInfo(const std::string& text);
     void readScenarioList(const std::string& text);
@@ -174,6 +175,12 @@ private:
     QDialog* briefingWindow_{nullptr};
     ENetHost* client_{nullptr};
     ENetPeer* peer_{nullptr};
+    static constexpr qint64 RetryMs = 5000;
+    QElapsedTimer sinceLost_{}; // Runs while waiting to connect again.
+    bool refused_{false};       // The server does not want this client; do not try again.
+    uint16_t lostGame_{0};
+    uint32_t lostControlledId_{0};
+    uint64_t lostFollowedId_{0};
     bool enetInitialized_{false};
     bool connected_{false};
     bool receivedSnapshot_{false};
