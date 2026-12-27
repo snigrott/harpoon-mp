@@ -66,7 +66,7 @@ Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd whe
 
 Single keys work while the map has focus: click it or press Esc. Typed courses and speeds are sent when you press Enter or leave the field.
 
-Each unit on the map shows its name. Select it or point at it for course, speed and fix details; **Map > Contact Display > Show Full Details on Every Label** shows them all. `(held)` and `(stale)` mark positions that are no longer being updated.
+Each unit on the map shows its name. Select it or point at it for course, speed and fix details; **Map > Contact Display > Show Full Details on Every Label** shows them all. Aircraft and missiles also show their height in feet and submarines their depth in metres, with an arrow while they climb or dive. For contacts that needs a radar that measures height. `(held)` and `(stale)` mark positions that are no longer being updated.
 
 Range rings belong to the unit under command: one radar, one active sonar, the gun and the weapon limit. **Map > Range Rings** adds every fitted radar and sonar, or the rings of all own units.
 

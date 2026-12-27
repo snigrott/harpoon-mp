@@ -815,7 +815,12 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             : (t.motion_known
                 ? QString("%1T  %2 kt").arg(t.heading_deg, 3, 'f', 0).arg(t.speed_kts, 0, 'f', 0)
                 : QString("CRS ---   SPD ---"));
-    addLabel(pos, radius, fullLabel ? QStringList{nameLine, detailLine} : QStringList{nameLine}, color);
+    // Height or depth is always there, so that it can be read at a glance.
+    const QString level = QString::fromStdString(map_level_text(t));
+    QStringList lines{nameLine};
+    if (fullLabel) lines << (level.isEmpty() ? detailLine : detailLine + "  " + level);
+    else if (!level.isEmpty()) lines << level;
+    addLabel(pos, radius, lines, color);
     p.restore();
 }
 
@@ -827,12 +832,16 @@ void TacticalPlotWidget::drawLabels(QPainter& p) {
         size_t same = labels.size();
         if (label.missile)
             for (size_t i = 0; i < labels.size(); ++i)
-                if (labels[i].missile && labels[i].lines == label.lines && labels[i].color == label.color &&
+                if (labels[i].missile && labels[i].lines.first() == label.lines.first() && labels[i].color == label.color &&
                     std::hypot(labels[i].request.x - label.request.x, labels[i].request.y - label.request.y) < 40.0) {
                     same = i;
                     break;
                 }
-        if (same < labels.size()) { ++counts[same]; continue; }
+        if (same < labels.size()) {
+            ++counts[same];
+            if (labels[same].lines != label.lines) labels[same].lines.resize(1); // Not all at the same height.
+            continue;
+        }
         labels.push_back(std::move(label));
         counts.push_back(1);
     }

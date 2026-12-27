@@ -168,6 +168,29 @@ inline std::string map_contact_short_name(const TrackState& track, bool historic
     return name;
 }
 
+// GR-018: height or depth beside the name, as the side knows it: its own units, and
+// contacts whose height was measured. Empty for ships and when it is not known.
+// Aircraft and missiles in feet, submarines in metres, as in the orders panel.
+inline std::string map_level_text(const TrackState& track) {
+    if (!track.elevation_known || track.solution == ContactSolution::BearingOnly || track.is_base) return {};
+    const bool under = map_contact_domain(track) == PlatformDomain::Subsurface || (track.is_missile && track.elevation_m < 0.0f);
+    std::string text;
+    if (under) {
+        const long depth = std::lround(-track.elevation_m);
+        text = depth <= 0 ? "surfaced" : std::to_string(depth) + " m deep";
+    } else {
+        const bool air = track.is_missile || map_contact_domain(track) == PlatformDomain::Air;
+        if (!air) return {};
+        const double feet = std::max(0.0, track.elevation_m / 0.3048), step = feet < 1000.0 ? 10.0 : 100.0;
+        text = std::to_string(std::lround(feet / step) * static_cast<long>(step));
+        if (text.size() > 3) text.insert(text.size() - 3, ",");
+        text += " ft";
+    }
+    if (track.vertical_rate_mps > 0.3f) text += " \xE2\x86\x91";      // Going up.
+    else if (track.vertical_rate_mps < -0.3f) text += " \xE2\x86\x93"; // Going down.
+    return text;
+}
+
 // Format only the already displayed game's circle radius, in nautical miles.
 inline std::string map_range_ring_label(const char* category, double range_nm) {
     if (!std::isfinite(range_nm) || range_nm <= 0.0) return {};

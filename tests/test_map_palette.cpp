@@ -191,6 +191,25 @@ int main() {
     contact.solution_age_sec = 90.0f;
     CHECK(map_contact_short_name(contact) == "SKUNK-001 (stale)");
 
+    // Height or depth beside the name, only when the side knows it.
+    TrackState high{};
+    high.solution = ContactSolution::RadarTrack; high.is_aircraft = 1; high.elevation_m = 3048.0f;
+    CHECK(map_level_text(high).empty());
+    high.elevation_known = 1;
+    CHECK(map_level_text(high) == "10,000 ft");
+    high.elevation_m = 30.0f; high.vertical_rate_mps = 5.0f;
+    CHECK(map_level_text(high) == "100 ft \xE2\x86\x91");
+    high.solution = ContactSolution::BearingOnly;
+    CHECK(map_level_text(high).empty());
+    TrackState deep{};
+    deep.solution = ContactSolution::Exact; deep.is_submarine = 1; deep.elevation_known = 1; deep.elevation_m = -120.0f; deep.vertical_rate_mps = -1.0f;
+    CHECK(map_level_text(deep) == "120 m deep \xE2\x86\x93");
+    deep.elevation_m = 0.0f; deep.vertical_rate_mps = 0.0f;
+    CHECK(map_level_text(deep) == "surfaced");
+    TrackState ship{};
+    ship.solution = ContactSolution::Exact; ship.elevation_known = 1; ship.platform_domain = PlatformDomain::Surface;
+    CHECK(map_level_text(ship).empty());
+
     // Labels in a crowd cover neither each other nor any symbol.
     LabelLayout layout;
     std::vector<LabelRequest> crowd;
