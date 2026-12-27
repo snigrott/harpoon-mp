@@ -48,6 +48,7 @@
         }
       },
       "cruise_range_nm": 300,
+      "refuel_from_ships": true,
       "data_quality": "rulebook",
       "drop_tanks": {
         "max": 2,

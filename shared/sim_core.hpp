@@ -1167,7 +1167,7 @@ public:
         Entity* unit = order.protocol_version == NETWORK_PROTOCOL_VERSION && order.count <= MAX_ROUTE_POINTS &&
             order.append <= 1 && order.loop <= 1 && order.edit <= 1 ? find_by_id(order.controlled_id) : nullptr;
         if (!unit || !unit->alive || unit->is_missile || unit->land_base || unit->side != side) return false;
-        if (by_computer && unit->flight.returning_to) return false; // GR-049: it is going home for fuel.
+        if (by_computer && (unit->flight.returning_to || unit->flight.refuel_from)) return false; // GR-049: it is going home for fuel.
         for (size_t i = 0; i < order.count; ++i)
             if (!std::isfinite(order.x_nm[i]) || !std::isfinite(order.y_nm[i]) ||
                 std::hypot(order.x_nm[i], order.y_nm[i]) > 10000.0 || !game_route::valid(order.orders[i])) return false;
@@ -5057,7 +5057,7 @@ private:
             cmd.set_elevation > 1 || cmd.new_course > 1 || cmd.emergency_blow > 1 || cmd.crash_dive > 1 || cmd.ram > 1 ||
             cmd.set_follow > 1 || cmd.follow_count > MAX_FOLLOWED || (cmd.set_follow && !std::isfinite(cmd.follow_nm)) || static_cast<unsigned>(cmd.computer_order) > 2 || static_cast<unsigned>(cmd.fire_hold) > 2 ||
             static_cast<unsigned>(cmd.torpedo_speed) > 3 || cmd.set_path > 1 || !game_weapon_path::valid(cmd.path) || static_cast<unsigned>(cmd.link_jammer_order) > 2 || static_cast<unsigned>(cmd.press_on_order) > 2 ||
-            static_cast<unsigned>(cmd.air_order) > 4 || cmd.accept_risk > 1 ||
+            static_cast<unsigned>(cmd.air_order) > 5 || cmd.accept_risk > 1 ||
             static_cast<unsigned>(cmd.mast_order) > 2 || static_cast<unsigned>(cmd.snorkel_order) > 2 ||
             (cmd.set_elevation && !std::isfinite(cmd.target_elevation_m))) return nullptr;
         if (cmd.doctrine_scope != DoctrineScope::None) { apply_doctrine_order(side, cmd); return nullptr; }
@@ -5149,7 +5149,7 @@ private:
         if (cmd.computer_order != SwitchOrder::Preserve) { set_computer_command(*ship, cmd.computer_order == SwitchOrder::On); return nullptr; }
         if (ship->computer_commanded && !cmd.by_computer && (cmd.set_follow || cmd.new_course || cmd.set_elevation || cmd.ram || cmd.emergency_blow || cmd.crash_dive ||
                 std::abs(cmd.target_speed_kts - ship->ordered_speed_kts.value_or(ship->speed_kts)) > 1.0)) set_computer_command(*ship, false);
-        const bool homeward = ship->flight.returning_to != 0;
+        const bool homeward = ship->flight.returning_to != 0 || ship->flight.refuel_from != 0;
         if (homeward && cmd.by_computer && cmd.evading_missile && steers_clear(*ship)) { // GR-048 comes first; the return goes on after it.
             ship->ordered_heading_deg = cmd.target_heading_deg;
             order_flight_speed(*ship, cmd.target_speed_kts, false);

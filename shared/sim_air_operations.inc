@@ -28,6 +28,7 @@
         auto& f = e.flight;
         mind_fuel(e);
         if (f.returning_to && !steers_clear(e)) fly_home(e);
+        if (f.refuel_from) refuel(e);
         const double most = speed_limit_kts(e), least = std::min(most, minimum_kts(e));
         const double wanted = std::clamp(e.ordered_speed_kts.value_or(e.speed_kts), least, most);
         const double step = game_flight::acceleration_kts(f.spec) * dt_sec;
@@ -35,6 +36,7 @@
         if (e.ordered_heading_deg)
             e.heading_deg = game_flight::turn_towards(e.heading_deg, *e.ordered_heading_deg, flight_turn_rate(e) * dt_sec);
         f.fuel_nm -= game_flight::burn_per_hour(f.spec, e.speed_kts, altitude_of(e)) * dt_sec / 3600.0;
+        if (f.refuel_since_sec >= 0.0) f.fuel_nm = game_flight::refuelled_nm(f, sim_time);
         if (f.tanks > 0 && f.fuel_nm <= f.spec.range_nm) {
             f.tanks = 0;
             tell_damage(e, "FUEL", "drop tanks empty and dropped");
@@ -77,7 +79,7 @@
         f.nearest_base = aim ? aim->id : 0;
         f.to_home_nm = aim ? distance(e, *aim) : -1.0;
         const auto now = aim ? flying::judge(f) : f.fuel_nm < 2.0 * f.reserve_nm() ? flying::Fuel::Unreachable : flying::Fuel::Enough;
-        if (now == flying::Fuel::Bingo && !f.returning_to && !f.override_bingo) return_to(e, *aim, "BINGO fuel, returning to ");
+        if (now == flying::Fuel::Bingo && !f.returning_to && !f.refuel_from && !f.override_bingo) return_to(e, *aim, "BINGO fuel, returning to ");
         if (now > f.told) {
             const long left = std::lround(f.hours_left(e.speed_kts, altitude_of(e)) * 60.0);
             if (now == flying::Fuel::Joker) tell_damage(e, "FUEL", "joker: must turn back soon");
@@ -85,7 +87,7 @@
             else if (now == flying::Fuel::Unreachable)
                 tell_damage(e, "FUEL", std::string(aim ? "too little fuel to reach a base" : "fuel is low and no base can take it") + "; " + std::to_string(left) + " min left");
             // Even so it heads for the nearest: a ship may come to meet it.
-            if (now == flying::Fuel::Unreachable && aim && !f.returning_to && !f.override_bingo) return_to(e, *aim, "heading for ");
+            if (now == flying::Fuel::Unreachable && aim && !f.returning_to && !f.refuel_from && !f.override_bingo) return_to(e, *aim, "heading for ");
         }
         f.told = now;
     }
@@ -94,6 +96,7 @@
         e.route.clear(); e.following.clear(); e.ramming_id = 0;
         e.route_hold_until_sec = -1.0; e.route_resume_kts.reset();
         e.flight.returning_to = host.id;
+        e.flight.refuel_from = 0; e.flight.refuel_since_sec = -1.0;
         tell_damage(e, "FLIGHT", std::string(why) + host.name);
         if (e.unmanned.waiting) { e.unmanned.waiting.reset(); e.unmanned.direct_at_sec = -1.0; }
         const double risk = game_air_operations::crash_chance(sea_state, safe_sea_state(host, e.flight.spec, true));
@@ -101,10 +104,82 @@
     }
     // A new course, route or unit to follow ends the return, and the pilot is not asked again.
     void stop_returning(Entity& e) {
+        if (e.flight.refuel_from) {
+            e.flight.refuel_from = 0; e.flight.refuel_since_sec = -1.0;
+            e.flight.override_bingo = e.flight.told >= game_flight::Fuel::Bingo;
+            tell_damage(e, "FLIGHT", "refuelling broken off by order");
+        }
         if (!e.flight.returning_to) return;
         e.flight.returning_to = 0;
         e.flight.override_bingo = e.flight.told >= game_flight::Fuel::Bingo;
         tell_damage(e, "FLIGHT", "return broken off by order");
+    }
+
+    // ---- GR-055: helicopters take fuel from ships ----
+
+    static bool can_give_fuel(const Entity& e, const Entity& ship) {
+        return ship.id != e.id && ship.side == e.side && ship.alive && ship.contact_type == "surface" && !ship.land_base && !ship.is_missile &&
+            !ship.unmanned.fitted && !ship.damage.power_out && !ship.damage.abandoned() && !ship.massive_damage();
+    }
+
+    void order_refuel(Entity& e, const CommandPacket& cmd) {
+        if (!e.flight.spec.refuel_from_ships) { tell_damage(e, "FLIGHT", "cannot take fuel from a ship"); return; }
+        const Entity* from = cmd.base_id ? find_by_id(cmd.base_id) : nullptr;
+        if (cmd.base_id && (!from || !can_give_fuel(e, *from))) { tell_damage(e, "FLIGHT", "no fuel to be had there"); return; }
+        if (!cmd.base_id) for (const auto& ship : entities)
+            if (can_give_fuel(e, ship) && (!from || distance(e, ship) < distance(e, *from))) from = &ship;
+        if (!from) { tell_damage(e, "FLIGHT", "no ship can give it fuel"); return; }
+        if (e.flight.refuel_from == from->id) return;
+        if (!cmd.by_computer) set_computer_command(e, false);
+        e.route.clear(); e.following.clear();
+        e.route_hold_until_sec = -1.0; e.route_resume_kts.reset();
+        e.flight.returning_to = 0;
+        e.flight.refuel_from = from->id; e.flight.refuel_since_sec = -1.0;
+        tell_damage(e, "FLIGHT", std::string("goes to refuel from ") + from->name);
+    }
+
+    // Comes alongside, keeps the ship's course and speed, and fills up through a hose.
+    void refuel(Entity& e) {
+        namespace flying = game_flight;
+        auto& f = e.flight;
+        const auto let_go = [&] { f.refuel_since_sec = -1.0; };
+        const Entity* ship = find_by_id(f.refuel_from);
+        if (!ship || !can_give_fuel(e, *ship)) {
+            f.refuel_from = 0; let_go();
+            tell_damage(e, "FLIGHT", "the ship can no longer give it fuel, holding course");
+            return;
+        }
+        if (steers_clear(e)) { let_go(); return; }
+        const bool taken = std::any_of(entities.begin(), entities.end(), [&](const Entity& other) {
+            return other.alive && other.id != e.id && other.flight.refuel_from == ship->id && other.flight.refuel_since_sec >= 0.0; });
+        const double course = ship->course_made_good_deg() * game_esm::rad;
+        const auto helm = game_follow::steer(e.x_nm, e.y_nm, e.heading_deg,
+            {ship->x_nm, ship->y_nm, std::sin(course) * ship->speed_kts, std::cos(course) * ship->speed_kts},
+            taken ? flying::REFUEL_WAIT_NM : flying::REFUEL_BESIDE_NM, game_follow::AIRCRAFT_CLOSING_SEC, f.spec.bands[flying::band_index(altitude_of(e))].cruise);
+        e.ordered_heading_deg = helm.course_deg;
+        e.ordered_speed_kts = helm.speed_kts;
+        const double range = distance(e, *ship);
+        if (range <= 3.0 && e.vertical_limits.controllable) e.vertical.ordered_elevation_m = flying::REFUEL_HEIGHT_M;
+        const bool beside = !taken && range <= flying::REFUEL_REACH_NM && altitude_of(e) <= flying::REFUEL_HEIGHT_M + 20.0 &&
+            std::abs(e.speed_kts - ship->speed_kts) <= flying::REFUEL_SPEED_KTS;
+        if (f.refuel_since_sec < 0.0) {
+            if (!beside) return;
+            f.refuel_since_sec = sim_time; f.refuel_began_nm = f.fuel_nm;
+            tell_damage(e, "FLIGHT", std::string("takes fuel from ") + ship->name + ", " + std::to_string(std::lround(flying::REFUEL_SEC / 60.0)) + " min");
+            return;
+        }
+        if (range > 2.0 * flying::REFUEL_REACH_NM) {
+            let_go();
+            tell_damage(e, "FLIGHT", "hose let go, comes alongside again");
+            return;
+        }
+        if (sim_time < f.refuel_since_sec + flying::REFUEL_SEC) return;
+        f.fuel_nm = f.capacity_nm();
+        f.refuel_from = 0; let_go();
+        f.override_bingo = false; f.told = flying::Fuel::Enough; f.next_check_sec = 0.0;
+        e.following.assign(1, ship->id); e.follow_nm = 1.0;
+        if (e.vertical_limits.controllable) e.vertical.ordered_elevation_m = std::min(300.0, e.vertical_limits.max_elevation_m);
+        tell_damage(e, "FLIGHT", std::string("tanks full, stays with ") + ship->name);
     }
 
     static int safe_sea_state(const Entity& host, const game_flight::Spec& aircraft, bool landing) {
@@ -226,6 +301,11 @@
             if (!host) { tell_damage(*e, "FLIGHT", "no ship or base can take it"); return; }
             if (!cmd.by_computer) set_computer_command(*e, false);
             return_to(*e, *host, "returning to ");
+            return;
+        }
+        if (cmd.air_order == AirOrder::Refuel) {
+            Entity* e = find_by_id(cmd.controlled_id);
+            if (e && e->alive && e->side == side && e->flight.fitted()) order_refuel(*e, cmd);
             return;
         }
         Stowed* plane = find_aboard(cmd.controlled_id);
@@ -500,6 +580,9 @@
         t.home_nm = static_cast<float>(f.to_home_nm);
         t.home_id = f.nearest_base;
         t.returning_to = f.returning_to;
+        t.can_refuel = f.spec.refuel_from_ships ? 1 : 0;
+        t.refuel_from = f.refuel_from;
+        t.refuel_min = f.refuel_since_sec < 0.0 ? -1.0f : static_cast<float>(std::max(0.0, f.refuel_since_sec + game_flight::REFUEL_SEC - sim_time) / 60.0);
         t.minimum_kts = static_cast<float>(minimum_kts(e));
         t.ground_m = static_cast<float>(e.low.ground_m);
         t.low_flight = static_cast<uint8_t>(e.low.where);

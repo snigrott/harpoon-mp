@@ -509,6 +509,7 @@ void MainWindow::buildInterface() {
     ordersMenu->addSeparator();
     command(ordersMenu, "Air Operations…", {QKeySequence("F6")}, [this] { showAirOperations(); });
     command(ordersMenu, "Return and Land (Aircraft)", {}, [this] { orderAircraft(controlledId_, AirOrder::Return); });
+    command(ordersMenu, "Refuel from Nearest Ship (Helicopter)", {}, [this] { orderAircraft(controlledId_, AirOrder::Refuel); });
 
     auto* sensorsMenu = menuBar()->addMenu("&Sensors");
     addChoiceMenu(sensorsMenu, "EMCON", emcon_, 3); // Mixed is a derived status, not an order.
@@ -1619,6 +1620,12 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
             const TrackState* home = findTrack(own->returning_to);
             warnings << "Returning to " + (home ? QString::fromUtf8(home->label) : QString("base")) + ": a new course calls it off";
         }
+        if (own->refuel_from) {
+            const TrackState* ship = findTrack(own->refuel_from);
+            const QString name = ship ? QString::fromUtf8(ship->label) : QString("a ship");
+            warnings << (own->refuel_min >= 0.0f ? QString("Taking fuel from %1, full in %2 min").arg(name).arg(std::ceil(own->refuel_min), 0, 'f', 0)
+                : "Going to refuel from " + name) + ": a new course breaks it off";
+        }
         if (own->climbs_over_ground) warnings << "Above its ordered altitude, over high ground";
         const QString where = own->low_flight == static_cast<uint8_t>(game_low_flight::Where::Sea) ? "VERY LOW" : "BETWEEN THE HILLS";
         if (own->crash_risk_pct > 0.0f) warnings << QString("%1: %2% risk of a crash every 3 min").arg(where).arg(own->crash_risk_pct, 0, 'f', 0);
@@ -2395,6 +2402,22 @@ void MainWindow::showTacticalContextMenu(uint64_t id, const QPoint& globalPositi
             QAction* back = menu.addAction("Return and Land");
             back->setEnabled(canCommand() && !track->returning_to);
             connect(back, &QAction::triggered, this, [this, aircraft = static_cast<uint32_t>(id)] { orderAircraft(aircraft, AirOrder::Return); });
+            if (track->can_refuel) {
+                QMenu* fuel = menu.addMenu("Refuel From");
+                fuel->setEnabled(canCommand());
+                std::vector<const TrackState*> ships;
+                for (size_t i = 0; i < snapshot_.track_count; ++i) {
+                    const TrackState& t = snapshot_.tracks[i];
+                    if (t.solution == ContactSolution::Exact && !t.is_missile && !t.is_aircraft && !t.is_submarine && !t.is_base && !t.abandoned && !t.unmanned_control) ships.push_back(&t);
+                }
+                const auto away = [&](const TrackState* t) { return std::hypot(t->x_nm - track->x_nm, t->y_nm - track->y_nm); };
+                std::sort(ships.begin(), ships.end(), [&](const TrackState* a, const TrackState* b) { return away(a) < away(b); });
+                if (ships.size() > 15) ships.resize(15);
+                if (ships.empty()) fuel->addAction("No ship")->setEnabled(false);
+                for (const TrackState* t : ships)
+                    connect(fuel->addAction(QString("%1 (%2 nm)").arg(QString::fromUtf8(t->label).replace('&', "&&")).arg(away(t), 0, 'f', 1)), &QAction::triggered, this,
+                        [this, aircraft = static_cast<uint32_t>(id), ship = static_cast<uint32_t>(t->id)] { orderAircraft(aircraft, AirOrder::Refuel, false, ship); });
+            }
         }
         if (track->air_capacity)
             connect(menu.addAction("Air Operations…"), &QAction::triggered, this, [this, host = static_cast<uint32_t>(id)] { showAirOperations(host); });

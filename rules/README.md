@@ -62,6 +62,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-052](GR-052-land-bases.md) | Land bases | Implemented; live acceptance pending |
 | [GR-053](GR-053-low-flight.md) | Low flight, high ground and hovering | Implemented; live acceptance pending |
 | [GR-054](GR-054-missile-reach.md) | How far missiles reach against aircraft | Implemented; live acceptance pending |
+| [GR-055](GR-055-refuelling-from-ships.md) | Helicopters refuelling from ships | Implemented; live acceptance pending |
 
 The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.4.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
 

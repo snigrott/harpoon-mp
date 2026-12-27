@@ -148,7 +148,7 @@ private:
             const auto& t = picture_.tracks[i];
             if (t.solution != ContactSolution::Exact || !t.has_flight || (only && t.home_id != only && t.returning_to != only)) continue;
             rows.push_back({t.id, true, false, {QString::fromUtf8(t.label), QString::fromUtf8(t.class_name), "in the air",
-                t.returning_to ? "returning to " + name_of(t.returning_to) : QString("airborne"),
+                t.returning_to ? "returning to " + name_of(t.returning_to) : t.refuel_from ? "refuelling from " + name_of(t.refuel_from) : QString("airborne"),
                 QString("fuel %1%, %2").arg(t.fuel_pct, 0, 'f', 0).arg(time_text(t.endurance_min))}});
         }
         // The same rows as before keep their selection.

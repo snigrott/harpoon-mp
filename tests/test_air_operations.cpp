@@ -446,6 +446,52 @@ void ready_watch() {
     CHECK(refused(file(quiet), "ready_aircraft"));
 }
 
+// GR-055: a helicopter takes fuel from a ship under way.
+void refuelling() {
+    const auto file = [](int helicopter, double knots) {
+        Json one = flying(1, helicopter, "BLUE", 0, 3, 90, 100, 300), two = flying(4, SEAHAWK, "BLUE", 0, -2, 90, 100, 300);
+        one["fuel_pct"] = 40; two["fuel_pct"] = 40;
+        return scenario(Json::array({one, unit(2, SLAVA, "BLUE", 0, 0, 90, knots), unit(3, PERRY, "BLUE", 30, 0), two, unit(5, SLAVA, "RED", 200, 200)}));
+    };
+    for (const double knots : {0.0, 20.0}) {
+        Game g(file(SEAHAWK, knots));
+        const double full = g.at(1).flight.capacity_nm();
+        g.air(Side::Blue, 1, AirOrder::Refuel, false, 5);
+        CHECK(g.said("no fuel to be had there") && !g.at(1).flight.refuel_from);
+        g.air(Side::Blue, 1, AirOrder::Refuel); // The nearest: a ship it could not land on.
+        CHECK(g.at(1).flight.refuel_from == 2);
+        for (int i = 0; i < 2400 && g.at(1).flight.refuel_since_sec < 0.0; ++i) g.sim.tick(0.25);
+        CHECK(g.at(1).flight.refuel_since_sec > 0.0 && std::hypot(g.at(1).x_nm - g.at(2).x_nm, g.at(1).y_nm - g.at(2).y_nm) < 0.12);
+        g.air(Side::Blue, 4, AirOrder::Refuel, false, 2); // One at a time.
+        const double before = g.at(1).flight.fuel_nm;
+        g.run(445.0);
+        CHECK(g.at(4).flight.refuel_since_sec < 0.0 && g.at(4).flight.refuel_from == 2);
+        CHECK(std::abs(g.at(1).flight.fuel_nm - (before + full) / 2.0) < 3.0);
+        const auto view = g.sim.build_snapshot(Side::Blue);
+        for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 1)
+            CHECK(view.tracks[i].can_refuel && view.tracks[i].refuel_from == 2 && std::abs(view.tracks[i].refuel_min - 7.5f) < 0.2f);
+        g.run(460.0);
+        CHECK(!g.at(1).flight.refuel_from && g.at(1).flight.fuel_nm > 0.99 * full && g.said("tanks full"));
+        g.run(120.0);
+        CHECK(g.at(4).flight.refuel_since_sec > 0.0);
+        g.run(200.0);
+        const double part = g.at(4).flight.fuel_nm;
+        const double began = g.at(4).flight.refuel_began_nm, share = (g.sim.sim_time - g.at(4).flight.refuel_since_sec) / 900.0;
+        CHECK(share > 0.2 && share < 0.4 && std::abs(part - began - (full - began) * share) < 1.0);
+        g.steer(Side::Blue, 4, 0, 100); // A new course breaks it off; what it has taken stays.
+        CHECK(!g.at(4).flight.refuel_from && std::abs(g.at(4).flight.fuel_nm - part) < 1.0 && g.said("broken off"));
+        CHECK(!g.said("AIRCRAFT LOST"));
+    }
+    Game g(file(1808, 10.0)); // A Hormone has no gear for it.
+    g.air(Side::Blue, 1, AirOrder::Refuel, false, 2);
+    CHECK(g.said("cannot take fuel from a ship") && !g.at(1).flight.refuel_from);
+    Game lost(file(SEAHAWK, 10.0));
+    lost.air(Side::Blue, 1, AirOrder::Refuel, false, 2);
+    lost.at(2).alive = false;
+    lost.run(2.0);
+    CHECK(!lost.at(1).flight.refuel_from && lost.said("can no longer give it fuel"));
+}
+
 // GR-017: who guides a missile to an aircraft, and how far any missile goes.
 void guidance() {
     enum What { Straight, TurnAway, Evade };
@@ -636,6 +682,7 @@ int main() {
     high_seas();
     diversion();
     under_fire();
+    refuelling();
     guidance();
     ready_watch();
     low_flight();

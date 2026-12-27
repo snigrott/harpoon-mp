@@ -67,7 +67,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 59;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 60;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -341,7 +341,7 @@ enum class HelmMode : uint8_t { Preserve = 0, Standard = 1, Hard = 2, Evasive = 
 enum class TorpedoSpeed : uint8_t { Automatic = 0, Slow = 1, Fast = 2, Medium = 3 };
 
 // GR-050: orders about an aircraft. Return may name another base; the rest are for aircraft aboard.
-enum class AirOrder : uint8_t { None = 0, Prepare = 1, Launch = 2, StandDown = 3, Return = 4 };
+enum class AirOrder : uint8_t { None = 0, Prepare = 1, Launch = 2, StandDown = 3, Return = 4, Refuel = 5 };
 
 struct CommandPacket {
     PacketType type = PacketType::CommandOrder;
@@ -392,7 +392,7 @@ struct CommandPacket {
     SwitchOrder fire_hold = SwitchOrder::Preserve; // The computer's own: no automatic fire at ships for now.
     uint8_t evading_missile = 0; // GR-048, the computer's own: this aircraft is throwing off a missile.
     AirOrder air_order = AirOrder::None; // GR-050. Such an order does nothing else.
-    uint32_t base_id = 0;                // Return: where to; zero for the nearest.
+    uint32_t base_id = 0;                // Return and Refuel: where to; zero for the nearest.
     uint8_t accept_risk = 0;             // Launch: in a sea that is too high for it.
     uint8_t by_computer = 0; // Steering it by hand takes a unit back; the computer's own orders do not.
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
@@ -489,6 +489,9 @@ struct TrackState {
     float home_nm = -1.0f;         // To the base it would return to; negative without one.
     uint32_t home_id = 0;
     uint32_t returning_to = 0;
+    uint32_t refuel_from = 0;      // GR-055: the ship it takes fuel from, or is on its way to.
+    float refuel_min = -1.0f;      // Minutes until it is full; negative while not connected.
+    uint8_t can_refuel = 0;        // It can take fuel from ships.
     float minimum_kts = 0.0f, cruise_kts = 0.0f, military_kts = 0.0f, afterburner_kts = 0.0f; // At this height.
     // GR-053.
     float ground_m = 0.0f;         // Highest ground under it; zero over the sea.
