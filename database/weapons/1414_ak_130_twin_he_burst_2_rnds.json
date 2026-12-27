@@ -19,6 +19,7 @@
     "min_range_nm": 0,
     "max_range_nm": 11,
     "reload_sec": 2,
+    "barrels": 2,
     "rounds_per_salvo": 2,
     "damage_by_range": [
       {
@@ -45,6 +46,7 @@
       "launch_solution": "fire_control",
       "bearing_only_launch": false,
       "director_required": true,
+      "local_control": true,
       "director_roles": [
         "gun"
       ],

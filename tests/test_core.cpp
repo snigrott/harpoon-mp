@@ -8126,7 +8126,11 @@ int main() {
             check(rounds(own) == before);
             sim.entities[1].vertical.domain = OperatingDomain::Surface;
             sim.entities[1].vertical.depth_m = 0.0;
-            // Its record needs a director: silent radars mean no gunfire.
+            // Silent radars and no sights of its own mean no gunfire (GR-069).
+            auto& own_gun = *std::find_if(own.weapon_inventory.begin(), own.weapon_inventory.end(),
+                [](const WeaponInventoryItem& item) { return item.name.find("76mm") != std::string::npos; });
+            check(own_gun.local_control);
+            own_gun.local_control = false;
             own.emcon_mode = EmconMode::Passive; own.radar_active = false;
             for (auto& radar : own.radars) { radar.operating_mode = EmconMode::Passive; radar.active_emitting = false; }
             sim.evaluate_offense_doctrine(own);

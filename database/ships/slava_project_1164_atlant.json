@@ -365,6 +365,7 @@
     }
   ],
   "game_attributes": {
+    "gunnery_standard": 6,
     "electronic_countermeasures": {
       "generation": 2,
       "jammer": true,

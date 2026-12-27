@@ -414,6 +414,7 @@
     }
   ],
   "game_attributes": {
+    "gunnery_standard": 5,
     "armor": {
       "component_cm": 7.6,
       "covers": [

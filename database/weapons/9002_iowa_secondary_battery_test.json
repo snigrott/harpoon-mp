@@ -1,28 +1,36 @@
 {
   "weapon_id": 999000004,
-  "name": "Iowa 5-inch secondary battery (test)",
+  "name": "5-inch/38 Mk 12",
   "category": "gun",
   "source": {
     "system": "Harpoon-MP",
     "original_id": null
   },
-  "description": "Original Harpoon-MP gunnery test fixture for the historical Iowa-class gun battery.",
-  "notes": "Range, damage and ammunition units are deliberately simplified gameplay test values, not CMO or real-world performance data. 2026-12-25 data review: one salvo is a six-gun broadside (three of the six twin mounts bear); 4 s is the CMO 1169 mount interval. 2026-12-25 damage conversion (GR-026): damage is for three minutes of fire; test value: the published 5-inch Mk42 times 3, the rulebook multiplier for six barrels. 2026-12-27: land added to the target domains, so that the guns can shell bases (GR-052).",
+  "description": "Gun of the Iowa class.",
+  "notes": "2026-12-27 (GR-069): no longer a test gun. Range bands, damage and penetration from NavWeaps by the formulas of harpoon_estimates.py; the special common shell counts as semi-armor-piercing. One salvo is fired by each twin mount that bears. Fire at aircraft is not yet rated.",
   "game_attributes": {
     "target_domains": [
       "surface",
       "land"
     ],
     "min_range_nm": 0,
-    "max_range_nm": 5,
+    "max_range_nm": 9.0,
     "damage_by_range": [
       {
-        "to_nm": 2.6,
-        "damage_dp": 78
+        "to_nm": 2.7,
+        "damage_dp": 19
       },
       {
-        "to_nm": 5,
-        "damage_dp": 66
+        "to_nm": 5.4,
+        "damage_dp": 16
+      },
+      {
+        "to_nm": 7.2,
+        "damage_dp": 14
+      },
+      {
+        "to_nm": 9.0,
+        "damage_dp": 12
       }
     ],
     "caliber_mm": 127,
@@ -42,9 +50,32 @@
         "none"
       ],
       "confidence": "medium",
-      "notes": "Directed by the Mk 37 GFCS (Mk 25 radar)."
+      "notes": "Directed by the Mk 37 GFCS (Mk 25 radar).",
+      "local_control": true
     },
-    "rounds_per_salvo": 6,
-    "reload_sec": 4
+    "rounds_per_salvo": 2,
+    "reload_sec": 4,
+    "armor_piercing": {
+      "type": "SAP",
+      "damage_dp": [
+        16,
+        12,
+        11,
+        9
+      ],
+      "belt_cm": [
+        7,
+        4,
+        3,
+        2
+      ],
+      "deck_cm": [
+        0,
+        0,
+        1,
+        2
+      ]
+    },
+    "barrels": 2
   }
 }

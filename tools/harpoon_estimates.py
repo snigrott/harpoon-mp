@@ -49,6 +49,9 @@ SONARS = {
     "obstacle_avoidance": {"active": (0.27, 0.150)},
 }
 
+# Penetration compared with an armor-piercing shell of the same weight and speed.
+SHELL_PENETRATION = {"AP": 1.0, "SAP": 0.55, "Common": 0.33}
+
 # Generation = value in 1950 + growth per year since.
 GENERATIONS = {"radar": (2.25, 0.0517), "combat_system": (1.72, 0.0576), "esm": (0.86, 0.0373), "ecm": (0.70, 0.0491)}
 
@@ -92,6 +95,28 @@ def radar_ranges(kind, fighter_nm=None, medium_nm=None, maximum_nm=None):
 
 def missile_damage(warhead_kg):
     return round(6.5 * warhead_kg ** (1 / 3))
+
+
+def gun_bands_nm(caliber_mm, max_yd):
+    """Ends of the short, medium, long and extreme range bands."""
+    shares = (0.2, 0.5, 0.8, 1.0) if caliber_mm >= 150 else (0.3, 0.6, 0.8, 1.0)
+    return [round(max_yd * share / 2025.4, 1) for share in shares]
+
+
+def gun_damage(shell_kg, rounds_per_minute, kind="HE"):
+    """Damage in each band by one or two barrels in three minutes (GR-069)."""
+    if kind == "HE":
+        short, shares = 2.6 * shell_kg ** 0.40 * rounds_per_minute ** 0.26, (1.0, 0.84, 0.74, 0.65)
+    else:
+        short, shares = 4.55 * shell_kg ** 0.31 * rounds_per_minute ** 0.09, (1.0, 0.78, 0.67, 0.58)
+    return [round(short * share) for share in shares]
+
+
+def gun_penetration(caliber_mm, shell_kg, velocity_mps, kind="AP"):
+    """Centimetres of (side, deck) armor in each band. De Marre's form, fitted (GR-069)."""
+    bore = caliber_mm / 1000
+    short = 3.78 * (math.sqrt(shell_kg) * velocity_mps / bore ** 0.75 / 10000) ** 1.84 * SHELL_PENETRATION[kind]
+    return [round(short * share) for share in (1.0, 0.68, 0.49, 0.375)], [round(short * share) for share in (0.0, 0.0, 0.165, 0.31)]
 
 
 def torpedo_damage(charge_kg, explosive="tnt", fuze="contact"):
@@ -144,6 +169,16 @@ def expected(kind, fact):
         return out
     if kind == "missiles":
         return {"game_attributes.damage_dp": missile_damage(fact["warhead_kg"])}
+    if kind == "guns":
+        bands = gun_bands_nm(fact["caliber_mm"], fact["max_yd"])
+        rate = fact["rounds_per_minute"]
+        out = {"game_attributes.max_range_nm": bands[-1], "game_attributes.damage_by_range": [
+            {"to_nm": to, "damage_dp": dp} for to, dp in zip(bands, gun_damage(fact["he_kg"], rate))]}
+        if "ap_kg" in fact:
+            belt, deck = gun_penetration(fact["caliber_mm"], fact["ap_kg"], fact["ap_mps"], fact["ap_type"])
+            out.update({"game_attributes.armor_piercing.damage_dp": gun_damage(fact["ap_kg"], rate, fact["ap_type"]),
+                        "game_attributes.armor_piercing.belt_cm": belt, "game_attributes.armor_piercing.deck_cm": deck})
+        return out
     if kind == "torpedoes":
         gen = fact.get("generation") or torpedo_generation(fact.get("year"), fact.get("copy_of_generation"))
         out = {"game_attributes.guidance_generation": gen, "game_attributes.hit_probability": TORPEDO_HIT_CHANCE[gen]}
@@ -213,6 +248,12 @@ def main():
     radar.add_argument("--year", type=int, help="year in service")
     missile = commands.add_parser("missile")
     missile.add_argument("--warhead-kg", type=float, required=True)
+    gun = commands.add_parser("gun")
+    for name, text in (("caliber-mm", "bore"), ("he-kg", "high-explosive shell"), ("max-yd", "greatest range"), ("rounds-per-minute", "of each barrel")):
+        gun.add_argument("--" + name, type=float, required=True, help=text)
+    gun.add_argument("--ap-kg", type=float, help="shell that goes through armor")
+    gun.add_argument("--ap-mps", type=float, help="its muzzle velocity")
+    gun.add_argument("--ap-type", choices=SHELL_PENETRATION, default="AP")
     torpedo = commands.add_parser("torpedo")
     torpedo.add_argument("--charge-kg", type=float)
     torpedo.add_argument("--year", type=int, help="year this version entered service")
@@ -249,6 +290,11 @@ def main():
             result["generation"] = generation("radar", args.year)
     elif args.command == "missile":
         result = {"damage_dp": missile_damage(args.warhead_kg)}
+    elif args.command == "gun":
+        fact = {key: value for key, value in vars(args).items() if key != "command" and value is not None}
+        if ("ap_kg" in fact) != ("ap_mps" in fact):
+            parser.error("an armor-piercing shell needs --ap-kg and --ap-mps")
+        result = expected("guns", fact)
     elif args.command == "torpedo":
         result = {}
         if args.charge_kg:
