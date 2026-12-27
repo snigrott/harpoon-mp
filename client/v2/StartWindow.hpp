@@ -68,7 +68,8 @@ private:
     QPushButton* sides_[3]{};       // In the order of SIDES.
     QLabel* briefingTitle_{nullptr};
     QTextBrowser* briefing_{nullptr};
-    QCheckBox *computer_{nullptr}, *others_{nullptr}, *debug_{nullptr};
+    QCheckBox *computer_{nullptr}, *others_{nullptr}, *debug_{nullptr}, *turns_{nullptr};
+    QComboBox *turnLength_{nullptr}, *turnDeadline_{nullptr}, *turnMissed_{nullptr};
     QPushButton *start_{nullptr}, *edit_{nullptr}, *join_{nullptr}, *cancel_{nullptr};
     QLineEdit* host_{nullptr};
     QComboBox* joinSide_{nullptr};

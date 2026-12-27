@@ -1,5 +1,6 @@
 #pragma once
 
+#include "decision_windows.hpp"
 #include "game_visual.hpp"
 #include "protocol.hpp"
 #include "scenario_files.hpp"
@@ -24,6 +25,7 @@ struct Choice {
     bool computer = true;   // Commands BLUE and RED while they have no player.
     bool others = false;    // Players on other computers may join.
     bool debug_view = false;
+    DecisionWindows::Options turns; // GR-065. Off: a live game.
 };
 
 inline constexpr const char* READY = "Scenario ready: "; // The server's line once it can be joined.
@@ -152,6 +154,12 @@ inline std::vector<std::string> server_arguments(const Choice& choice, const fs:
         choice.others ? "--bind=0.0.0.0" : "--bind=127.0.0.1", // Local play needs no firewall permission.
         choice.computer ? "--computer=on" : "--computer=off", "--data-root=" + scenario_files::utf8(root)};
     if (choice.debug_view) arguments.push_back("--debug-view");
+    if (choice.turns.on()) {
+        const auto number = [](double value) { char text[32]; std::snprintf(text, sizeof(text), "%.0f", value); return std::string(text); };
+        arguments.push_back("--turns=" + number(choice.turns.game_min));
+        arguments.push_back("--deadline=" + number(choice.turns.deadline_min));
+        arguments.push_back(std::string("--missed-deadline=") + DecisionWindows::name(choice.turns.missed));
+    }
     arguments.push_back("--scenario");
     arguments.push_back(scenario_files::utf8(*path));
     return arguments;

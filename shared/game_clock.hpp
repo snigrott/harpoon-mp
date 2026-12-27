@@ -17,22 +17,30 @@ public:
     static constexpr std::array<int, 5> RATES{1, 2, 5, 10, 30};
     static constexpr double STEP_SEC = 0.25; // The simulation never takes larger steps.
 
+    enum class Kind { Live, Fixed, Turns }; // Fixed: nobody can change it. Turns: GR-065.
+    explicit GameClock(Kind kind = Kind::Live, int usual = 1) : kind_(kind), usual_(usual) { for (auto& s : seats_) s.wanted = usual; }
+
     static bool valid(int rate) { return std::find(RATES.begin(), RATES.end(), rate) != RATES.end(); }
 
-    void request(Side side, int rate) { if (valid(rate)) seat(side).wanted = rate; }
+    void request(Side side, int rate) { if (valid(rate) && kind_ != Kind::Fixed) seat(side).wanted = rate; }
     int wanted(Side side) const { return seats_[static_cast<size_t>(side)].wanted; }
 
     // Every side with a player has to agree. Observers do not count unless
     // nobody else is there. players: joined clients per side, indexed by Side.
     int rate(const std::array<int, 3>& players) {
+        if (kind_ == Kind::Fixed) return usual_;
         const bool combatants = players[static_cast<size_t>(Side::Blue)] + players[static_cast<size_t>(Side::Red)] > 0;
         int result = 0;
         for (const Side side : {Side::Neutral, Side::Blue, Side::Red}) {
-            if (players[static_cast<size_t>(side)] == 0) { seat(side) = {}; continue; }
+            if (players[static_cast<size_t>(side)] == 0) {
+                if (kind_ == Kind::Live) seat(side) = {}; // Who comes back is not told that everything is new.
+                else seat(side).wanted = usual_;
+                continue;
+            }
             if (side == Side::Neutral && combatants) continue;
             result = result ? std::min(result, seat(side).wanted) : seat(side).wanted;
         }
-        return std::max(1, result);
+        return result ? result : usual_;
     }
 
     // Looks at what one side can see. If something new needs its attention, the
@@ -62,7 +70,9 @@ public:
         for (const auto& [id, before] : mine.own) if (!own.contains(id)) reason = "a unit is lost";
         mine.own = std::move(own);
         const bool first = !std::exchange(mine.started, true);
-        if (reason.empty() || first || mine.wanted == 1) return std::nullopt;
+        if (reason.empty() || first) return std::nullopt;
+        if (kind_ == Kind::Turns) return reason; // The game stops to plan instead.
+        if (kind_ == Kind::Fixed || mine.wanted == 1) return std::nullopt;
         mine.wanted = 1;
         return reason;
     }
@@ -75,6 +85,8 @@ private:
         std::map<uint64_t, Own> own;
         std::set<uint64_t> contacts, threats;
     };
+    Kind kind_ = Kind::Live;
+    int usual_ = 1;
     Seat& seat(Side side) { return seats_[static_cast<size_t>(side)]; }
     std::array<Seat, 3> seats_;
 };
