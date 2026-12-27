@@ -7,6 +7,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 // GR-049: how an aircraft turns, changes speed and burns fuel. Fuel is counted
 // in miles at cruise speed, as Harpoon V 4.7 does. Players order a speed; the
@@ -38,6 +39,17 @@ inline constexpr double GRAVITY = 9.80665;
 inline constexpr double REFUEL_SEC = 900.0;        // 4.9: about fifteen minutes to full.
 inline constexpr double REFUEL_BESIDE_NM = 0.05, REFUEL_REACH_NM = 0.12, REFUEL_WAIT_NM = 0.4; // PROVISIONAL, with the next two.
 inline constexpr double REFUEL_HEIGHT_M = 40.0, REFUEL_SPEED_KTS = 5.0;
+// GR-056, PROVISIONAL.
+inline constexpr double TANKER_REACH_NM = 0.5, TANKER_HEIGHT_M = 150.0, TANKER_SPEED_KTS = 20.0;
+
+// GR-055 and GR-056: what fuel can be handed over with.
+enum Gear : uint8_t { FROM_SHIP = 1, BOOM = 2, DROGUE = 4 };
+inline uint8_t gear_named(const std::string& name) {
+    if (name == "boom") return BOOM;
+    if (name == "drogue") return DROGUE;
+    throw std::runtime_error("unknown refuelling gear: " + name);
+}
+inline const char* gear_name(uint8_t gear) { return gear == BOOM ? "boom" : gear == DROGUE ? "drogue" : "hose"; }
 
 struct Band { double cruise = 0.0, military = 0.0, afterburner = 0.0; double top() const { return std::max(military, afterburner); } };
 
@@ -52,6 +64,8 @@ struct Spec {
     double tank_nm = 0.0;
     double runway_m = 0.0; // Zero takes off vertically.
     bool refuel_from_ships = false; // GR-055: takes fuel through a hose while it hovers beside one.
+    uint8_t takes_fuel = 0, gives_fuel = 0; // GR-056: Gear bits, in the air.
+    double kg_per_nm = 0.0;  // Fuel burned for each cruise mile.
     bool fitted() const { return engine != Engine::None; }
     bool vertical() const { return runway_m <= 0.0; }
     bool rotary() const { return engine == Engine::Turboshaft; }
@@ -93,6 +107,8 @@ inline Spec read(const nlohmann::json& flight) {
     }
     if (flight.contains("runway_m")) s.runway_m = number(flight, "runway_m");
     s.refuel_from_ships = flight.value("refuel_from_ships", false);
+    if (flight.contains("takes_fuel")) s.takes_fuel = gear_named(flight.at("takes_fuel").get<std::string>());
+    if (flight.contains("gives_fuel")) for (const auto& name : flight.at("gives_fuel")) s.gives_fuel |= gear_named(name.get<std::string>());
     if (s.refuel_from_ships && !s.rotary()) throw std::runtime_error("only helicopters can refuel_from_ships");
     return s;
 }
@@ -165,7 +181,9 @@ struct State {
     uint32_t nearest_base = 0;
     double next_check_sec = 0.0, next_approach_sec = 0.0;
     uint32_t refuel_from = 0;     // GR-055: a ship, or zero.
-    double refuel_since_sec = -1.0, refuel_began_nm = 0.0; // Since the hose is connected.
+    double refuel_since_sec = -1.0, refuel_began_nm = 0.0; // Since it is alongside.
+    double refuel_hookup_sec = 0.0, refuel_fill_sec = 0.0;  // The time to connect, then to fill up.
+    uint8_t gear = 0;             // GR-056: what a tanker has fitted for this flight.
     bool fitted() const { return spec.fitted(); }
     double capacity_nm() const { return spec.range_nm + tanks * spec.tank_nm; }
     double reserve_nm() const { return RESERVE * spec.range_nm; }
@@ -177,7 +195,13 @@ struct State {
 
 // Fuel aboard while the hose is connected: evenly up to full.
 inline double refuelled_nm(const State& f, double now_sec) {
-    return f.refuel_began_nm + (f.capacity_nm() - f.refuel_began_nm) * std::clamp((now_sec - f.refuel_since_sec) / REFUEL_SEC, 0.0, 1.0);
+    return f.refuel_began_nm + (f.capacity_nm() - f.refuel_began_nm) * std::clamp((now_sec - f.refuel_since_sec - f.refuel_hookup_sec) / f.refuel_fill_sec, 0.0, 1.0);
+}
+
+// GR-056, Harpoon V 4.8.2: seconds to connect and to fill up.
+inline std::pair<double, double> tanker_times(Size size, uint8_t gear) {
+    if (size == Size::Large) return {360.0, gear == BOOM ? 1080.0 : 1440.0};
+    return {180.0, gear == BOOM ? 180.0 : 360.0};
 }
 
 // The trip home at cruise speed. A jet down low climbs for it, so the low part is short.
@@ -187,6 +211,11 @@ inline Fuel judge(const State& f) {
     if (f.fuel_nm < f.to_home_nm) return Fuel::Unreachable;
     if (f.fuel_nm <= bingo_nm(f)) return Fuel::Bingo;
     return f.fuel_nm <= bingo_nm(f) + JOKER_MARGIN * f.spec.range_nm ? Fuel::Joker : Fuel::Enough;
+}
+
+// GR-056: what a tanker can hand over and still get home with its reserve, in its own cruise miles.
+inline double to_give_nm(const State& f) {
+    return f.gear ? std::max(0.0, f.fuel_nm - (f.to_home_nm < 0.0 ? 2.0 * f.reserve_nm() : bingo_nm(f))) : 0.0;
 }
 
 } // namespace game_flight

@@ -36,7 +36,7 @@
         if (e.ordered_heading_deg)
             e.heading_deg = game_flight::turn_towards(e.heading_deg, *e.ordered_heading_deg, flight_turn_rate(e) * dt_sec);
         f.fuel_nm -= game_flight::burn_per_hour(f.spec, e.speed_kts, altitude_of(e)) * dt_sec / 3600.0;
-        if (f.refuel_since_sec >= 0.0) f.fuel_nm = game_flight::refuelled_nm(f, sim_time);
+        if (f.refuel_since_sec >= 0.0) take_fuel(e);
         if (f.tanks > 0 && f.fuel_nm <= f.spec.range_nm) {
             f.tanks = 0;
             tell_damage(e, "FUEL", "drop tanks empty and dropped");
@@ -118,17 +118,21 @@
     // ---- GR-055: helicopters take fuel from ships ----
 
     static bool can_give_fuel(const Entity& e, const Entity& ship) {
-        return ship.id != e.id && ship.side == e.side && ship.alive && ship.contact_type == "surface" && !ship.land_base && !ship.is_missile &&
+        if (ship.flight.gear) // GR-056: a tanker aircraft.
+            return ship.id != e.id && ship.side == e.side && ship.alive && (ship.flight.gear & e.flight.spec.takes_fuel) && !ship.flight.refuel_from &&
+                game_flight::to_give_nm(ship.flight) > 0.0;
+        return e.flight.spec.refuel_from_ships && ship.id != e.id && ship.side == e.side && ship.alive && ship.contact_type == "surface" && !ship.land_base && !ship.is_missile &&
             !ship.unmanned.fitted && !ship.damage.power_out && !ship.damage.abandoned() && !ship.massive_damage();
     }
 
     void order_refuel(Entity& e, const CommandPacket& cmd) {
-        if (!e.flight.spec.refuel_from_ships) { tell_damage(e, "FLIGHT", "cannot take fuel from a ship"); return; }
+        if (!e.flight.spec.refuel_from_ships && !e.flight.spec.takes_fuel) { tell_damage(e, "FLIGHT", "cannot take fuel in the air"); return; }
+        if (e.unmanned.fitted && !e.unmanned.link) { tell_damage(e, "HELM", "no control link, order not received"); return; }
         const Entity* from = cmd.base_id ? find_by_id(cmd.base_id) : nullptr;
         if (cmd.base_id && (!from || !can_give_fuel(e, *from))) { tell_damage(e, "FLIGHT", "no fuel to be had there"); return; }
         if (!cmd.base_id) for (const auto& ship : entities)
             if (can_give_fuel(e, ship) && (!from || distance(e, ship) < distance(e, *from))) from = &ship;
-        if (!from) { tell_damage(e, "FLIGHT", "no ship can give it fuel"); return; }
+        if (!from) { tell_damage(e, "FLIGHT", e.flight.spec.takes_fuel ? "no tanker in the air can give it fuel" : "no ship can give it fuel"); return; }
         if (e.flight.refuel_from == from->id) return;
         if (!cmd.by_computer) set_computer_command(e, false);
         e.route.clear(); e.following.clear();
@@ -146,40 +150,61 @@
         const Entity* ship = find_by_id(f.refuel_from);
         if (!ship || !can_give_fuel(e, *ship)) {
             f.refuel_from = 0; let_go();
-            tell_damage(e, "FLIGHT", "the ship can no longer give it fuel, holding course");
+            tell_damage(e, "FLIGHT", ship && ship->flight.gear && ship->alive ? std::string(ship->name) + " has no more fuel to give, holding course" : "it can no longer get fuel there, holding course");
             return;
         }
         if (steers_clear(e)) { let_go(); return; }
         const bool taken = std::any_of(entities.begin(), entities.end(), [&](const Entity& other) {
             return other.alive && other.id != e.id && other.flight.refuel_from == ship->id && other.flight.refuel_since_sec >= 0.0; });
+        const bool tanker = ship->flight.gear != 0;
+        const auto& band = f.spec.bands[flying::band_index(altitude_of(e))];
         const double course = ship->course_made_good_deg() * game_esm::rad;
         const auto helm = game_follow::steer(e.x_nm, e.y_nm, e.heading_deg,
             {ship->x_nm, ship->y_nm, std::sin(course) * ship->speed_kts, std::cos(course) * ship->speed_kts},
-            taken ? flying::REFUEL_WAIT_NM : flying::REFUEL_BESIDE_NM, game_follow::AIRCRAFT_CLOSING_SEC, f.spec.bands[flying::band_index(altitude_of(e))].cruise);
+            taken ? (tanker ? 1.0 : flying::REFUEL_WAIT_NM) : flying::REFUEL_BESIDE_NM, game_follow::AIRCRAFT_CLOSING_SEC,
+            tanker ? std::min(band.military, std::max(band.cruise, ship->speed_kts + (distance(e, *ship) > 5.0 ? 120.0 : 40.0))) : band.cruise);
         e.ordered_heading_deg = helm.course_deg;
         e.ordered_speed_kts = helm.speed_kts;
         const double range = distance(e, *ship);
-        if (range <= 3.0 && e.vertical_limits.controllable) e.vertical.ordered_elevation_m = flying::REFUEL_HEIGHT_M;
-        const bool beside = !taken && range <= flying::REFUEL_REACH_NM && altitude_of(e) <= flying::REFUEL_HEIGHT_M + 20.0 &&
-            std::abs(e.speed_kts - ship->speed_kts) <= flying::REFUEL_SPEED_KTS;
+        const double reach = tanker ? flying::TANKER_REACH_NM : flying::REFUEL_REACH_NM;
+        if ((tanker || range <= 3.0) && e.vertical_limits.controllable)
+            e.vertical.ordered_elevation_m = tanker ? std::min(altitude_of(*ship), e.vertical_limits.max_elevation_m) : flying::REFUEL_HEIGHT_M;
+        const bool level = tanker ? std::abs(altitude_of(e) - altitude_of(*ship)) <= flying::TANKER_HEIGHT_M : altitude_of(e) <= flying::REFUEL_HEIGHT_M + 20.0;
+        const bool beside = !taken && range <= reach && level &&
+            std::abs(e.speed_kts - ship->speed_kts) <= (tanker ? flying::TANKER_SPEED_KTS : flying::REFUEL_SPEED_KTS);
         if (f.refuel_since_sec < 0.0) {
             if (!beside) return;
             f.refuel_since_sec = sim_time; f.refuel_began_nm = f.fuel_nm;
-            tell_damage(e, "FLIGHT", std::string("takes fuel from ") + ship->name + ", " + std::to_string(std::lround(flying::REFUEL_SEC / 60.0)) + " min");
+            std::tie(f.refuel_hookup_sec, f.refuel_fill_sec) = tanker ? flying::tanker_times(f.spec.size, ship->flight.gear) : std::pair(0.0, flying::REFUEL_SEC);
+            tell_damage(e, "FLIGHT", std::string("takes fuel from ") + ship->name + ", " + std::to_string(std::lround((f.refuel_hookup_sec + f.refuel_fill_sec) / 60.0)) + " min");
             return;
         }
-        if (range > 2.0 * flying::REFUEL_REACH_NM) {
+        if (range > 2.0 * reach) {
             let_go();
             tell_damage(e, "FLIGHT", "hose let go, comes alongside again");
             return;
         }
-        if (sim_time < f.refuel_since_sec + flying::REFUEL_SEC) return;
-        f.fuel_nm = f.capacity_nm();
+        if (sim_time < f.refuel_since_sec + f.refuel_hookup_sec + f.refuel_fill_sec) return;
+        take_fuel(e);
         f.refuel_from = 0; let_go();
         f.override_bingo = false; f.told = flying::Fuel::Enough; f.next_check_sec = 0.0;
         e.following.assign(1, ship->id); e.follow_nm = 1.0;
-        if (e.vertical_limits.controllable) e.vertical.ordered_elevation_m = std::min(300.0, e.vertical_limits.max_elevation_m);
+        if (!tanker && e.vertical_limits.controllable) e.vertical.ordered_elevation_m = std::min(300.0, e.vertical_limits.max_elevation_m);
         tell_damage(e, "FLIGHT", std::string("tanks full, stays with ") + ship->name);
+    }
+
+    // By weight: a mile's worth for a fighter is less than one for the tanker.
+    void take_fuel(Entity& e) {
+        auto& f = e.flight;
+        if (sim_time < f.refuel_since_sec + f.refuel_hookup_sec) return;
+        const double full = game_flight::refuelled_nm(f, sim_time);
+        Entity* from = find_by_id(f.refuel_from);
+        if (from && from->flight.gear) {
+            const double worth = f.spec.kg_per_nm / from->flight.spec.kg_per_nm;
+            const double taken = std::min(std::max(0.0, full - f.fuel_nm), game_flight::to_give_nm(from->flight) / worth);
+            from->flight.fuel_nm -= taken * worth;
+            f.fuel_nm += taken;
+        } else f.fuel_nm = std::max(f.fuel_nm, full);
     }
 
     static int safe_sea_state(const Entity& host, const game_flight::Spec& aircraft, bool landing) {
@@ -264,6 +289,15 @@
         }
         if (e.contact_type == "air" && attrs.contains("flight")) {
             e.flight.spec = game_flight::read(attrs.at("flight"));
+            const auto& body = record.value("characteristics", nlohmann::json::object());
+            if (const double fuel = body.value("fuel_kg", 0.0); fuel > 0.0) e.flight.spec.kg_per_nm = fuel / e.flight.spec.range_nm;
+            if ((e.flight.spec.takes_fuel || e.flight.spec.gives_fuel) && e.flight.spec.kg_per_nm <= 0.0)
+                throw std::runtime_error(std::string(e.name) + ": refuelling in the air needs characteristics.fuel_kg");
+            if (const uint8_t can = e.flight.spec.gives_fuel) e.flight.gear = can & game_flight::BOOM ? game_flight::BOOM : game_flight::DROGUE;
+            if (unit.contains("refuelling_gear")) {
+                e.flight.gear = game_flight::gear_named(unit.at("refuelling_gear").get<std::string>());
+                if (!(e.flight.gear & e.flight.spec.gives_fuel)) throw std::runtime_error(std::string(e.name) + ": cannot be fitted with that refuelling_gear");
+            }
             e.flight.home_id = unit.value("based_on", 0u);
             e.flight.tanks = unit.value("drop_tanks", 0);
             if (e.flight.tanks < 0 || e.flight.tanks > e.flight.spec.max_tanks) throw std::runtime_error(std::string(e.name) + ": carries at most " + std::to_string(e.flight.spec.max_tanks) + " drop tanks");
@@ -272,7 +306,7 @@
             e.flight.fuel_nm = e.flight.capacity_nm() * percent / 100.0;
             if (!starts_aboard) e.speed_kts = std::max(e.speed_kts, std::min(e.flight.spec.minimum_kts, e.max_speed_kts));
         } else if (starts_aboard) throw std::runtime_error(std::string(e.name) + ": its record has no flight data, so it cannot start on deck");
-        else for (const char* key : {"fuel_pct", "drop_tanks"})
+        else for (const char* key : {"fuel_pct", "drop_tanks", "refuelling_gear"})
             if (unit.contains(key)) throw std::runtime_error(std::string(e.name) + ": " + key + " needs an aircraft with flight data");
     }
 
@@ -360,7 +394,7 @@
             double soonest_again = 1.0e9;
             std::vector<double> watch_ends; // In minutes from now.
             for (auto& s : aboard) {
-                if (s.host_id != host.id) continue;
+                if (s.host_id != host.id || s.unit.flight.gear) continue; // A tanker does not stand watch.
                 if (!s.work.prepare) { if (!next || order(s) < order(*next)) next = &s; }
                 else if (!s.work.launch) soonest_again = std::min(soonest_again, again(s)), watch_ends.push_back(left(s) + (s.work.status == air::Status::Ready ? 0.0 : air::READY_FOR_MIN));
             }
@@ -580,9 +614,11 @@
         t.home_nm = static_cast<float>(f.to_home_nm);
         t.home_id = f.nearest_base;
         t.returning_to = f.returning_to;
-        t.can_refuel = f.spec.refuel_from_ships ? 1 : 0;
+        t.can_refuel = static_cast<uint8_t>((f.spec.refuel_from_ships ? game_flight::FROM_SHIP : 0) | f.spec.takes_fuel);
+        t.gives_fuel = f.gear;
+        t.fuel_to_give_kg = static_cast<float>(game_flight::to_give_nm(f) * f.spec.kg_per_nm);
         t.refuel_from = f.refuel_from;
-        t.refuel_min = f.refuel_since_sec < 0.0 ? -1.0f : static_cast<float>(std::max(0.0, f.refuel_since_sec + game_flight::REFUEL_SEC - sim_time) / 60.0);
+        t.refuel_min = f.refuel_since_sec < 0.0 ? -1.0f : static_cast<float>(std::max(0.0, f.refuel_since_sec + f.refuel_hookup_sec + f.refuel_fill_sec - sim_time) / 60.0);
         t.minimum_kts = static_cast<float>(minimum_kts(e));
         t.ground_m = static_cast<float>(e.low.ground_m);
         t.low_flight = static_cast<uint8_t>(e.low.where);

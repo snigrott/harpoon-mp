@@ -108,6 +108,8 @@ Aircraft climb over high ground by themselves and then return to the height you 
 
 **Refuelling from a ship:** right-click a Seahawk, Seasprite or Sea King and choose **Refuel From**. It flies beside the ship for 15 minutes and is full, even at a ship it cannot land on ([GR-055](../rules/GR-055-refuelling-from-ships.md)).
 
+**Tankers:** launch the Stratotanker at Keflavik for the Eagles or the one at Lossiemouth for the Tomcats. Then right-click a fighter in the air and choose **Refuel From** ([GR-056](../rules/GR-056-tankers.md)).
+
 **Air bases** are on both sides' maps from the start. Ships' guns can fire at them, but missiles made for ships cannot ([GR-052](../rules/GR-052-land-bases.md)).
 
 **Missiles against aircraft** reach farther when the target comes closer, and only half as far when it flies away or when an aircraft fires below 6,600 ft or slower than 330 kt. The Engage window shows the distance for the selected target ([GR-054](../rules/GR-054-missile-reach.md)).

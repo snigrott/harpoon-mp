@@ -414,6 +414,17 @@
               "type": "boolean",
               "description": "GR-055: a helicopter that takes fuel through a hose while it hovers beside a ship."
             },
+            "takes_fuel": {
+              "enum": ["boom", "drogue"],
+              "description": "GR-056: what it can refuel from in the air. Needs characteristics.fuel_kg."
+            },
+            "gives_fuel": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "enum": ["boom", "drogue"] },
+              "description": "GR-056: a tanker. One of these is fitted for a flight, the boom unless the scenario says otherwise."
+            },
             "minimum_speed_kts": {
               "type": "number",
               "exclusiveMinimum": 0,
