@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game_torpedo_wake.hpp"
 #include "game_doctrine.hpp"
 #include "game_strategy.hpp"
 #include "game_firing_arcs.hpp"
@@ -585,8 +586,14 @@ private:
             if (range < closest_range) { closest = c; closest_range = range; from = direction; }
         }
         if (closest) { memory.evade_until = now_ + EVADE_SEC; memory.evade_course = wrap(from + 180.0); }
+        // GR-074: tracks in sight are close, and combed.
+        const bool combs = !closest && unit.wake_warning;
+        if (combs) {
+            memory.evade_until = std::max(memory.evade_until, now_ + game_torpedo_wake::EVADE_SEC);
+            memory.evade_course = game_torpedo_wake::comb(unit.heading_deg, unit.wake_track_deg);
+        }
         if (now_ >= memory.evade_until) { memory.dodging = false; return false; }
-        if (!memory.dodging) notices_.push_back(std::string("HELM: ") + unit.label + " turns away from a torpedo");
+        if (!memory.dodging) notices_.push_back(std::string("HELM: ") + unit.label + (combs ? " combs torpedo tracks" : " turns away from a torpedo"));
         memory.dodging = true;
         // Submarines also leave the depth the torpedo was sent to.
         std::optional<double> depth;

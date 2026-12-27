@@ -22,6 +22,7 @@
     "role": "anti_ship",
     "guidance": "None: runs straight, on a gyro angle set before launch.",
     "gyro_angle_deg": 45,
+    "wake": "visible",
     "reload_sec": 180,
     "range_speed_profile": [
       {

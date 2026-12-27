@@ -1,5 +1,6 @@
 #pragma once
 
+#include "game_torpedo_wake.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -63,6 +64,7 @@ struct MunitionProfile {
     bool contact_fuze = false, payload_contact_fuze = false; // Torpedoes.
     // GR-072: no seeker. One object is a whole spread.
     bool straight = false;
+    game_torpedo_wake::Wake wake = game_torpedo_wake::Wake::None; // GR-074.
     int spread = 0;
     bool scattered = false;          // Some have hit; the others go on one by one.
     std::vector<uint32_t> passed;    // Ships it has drawn level with.

@@ -452,6 +452,22 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         if (show_historical_contact(record.current, contactDisplayOptions_) && !record.track.is_missile)
             drawTrack(p, record.track, true, history_.fadeAlpha(record));
     }
+    // GR-074: torpedo tracks as the lookouts report them, a bearing without a range.
+    for (size_t i = 0; i < snapshot_.track_count; ++i) {
+        const auto& t = snapshot_.tracks[i];
+        if (!t.wake_warning) continue;
+        const auto at = displayMotion_.position(t, paintFrameMs_);
+        const QPointF ship = worldToScreen(at.x, at.y);
+        const double a = t.wake_bearing_deg * Pi / 180.0;
+        const QPointF out(std::sin(a), -std::cos(a)), across(-out.y(), out.x());
+        const double length = std::max(70.0, pixelsPerNm_);
+        p.setPen(QPen(QColor(255, 95, 80, 235), 2.0, Qt::DashLine));
+        p.drawLine(ship + out * 16.0, ship + out * length);
+        p.setPen(QPen(QColor(255, 95, 80, 235), 2.0)); // An arrow towards the ship.
+        p.drawLine(ship + out * 16.0, ship + out * 25.0 + across * 6.0);
+        p.drawLine(ship + out * 16.0, ship + out * 25.0 - across * 6.0);
+        p.drawText(ship + out * (length + 12.0) + QPointF(-22.0, 4.0), "Torpedo");
+    }
     drawEffects(p); // Beneath the symbols, which stay readable.
     // Paint ordinary tracks first and missiles last. Missile symbols are small,
     // fast-moving and can otherwise be obscured by platform labels/range rings.
