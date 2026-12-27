@@ -616,6 +616,15 @@ void ScenarioEditor::buildScenarioPage(QTabWidget* tabs) {
     light_ = choices(page, {{"Automatic", ""}, {"Day", "day"}, {"Night", "night"}});
     seaState_ = new QSpinBox(page);
     seaState_->setRange(0, 9);
+    windFrom_ = new QSpinBox(page);
+    windFrom_->setRange(-1, 360);
+    windFrom_->setSuffix(" °");
+    windFrom_->setSpecialValueText("Calm");
+    windFrom_->setToolTip("Where the wind blows from. Carriers turn into it to launch and land aeroplanes.");
+    windKts_ = new QSpinBox(page);
+    windKts_->setRange(-1, 100);
+    windKts_->setSuffix(" kt");
+    windKts_->setSpecialValueText("From the sea state");
     visibility_ = new QSpinBox(page);
     visibility_->setRange(1, 100);
     visibility_->setSuffix(" %");
@@ -636,6 +645,8 @@ void ScenarioEditor::buildScenarioPage(QTabWidget* tabs) {
     form->addRow("Start", start_);
     form->addRow("Light", light_);
     form->addRow("Sea state", seaState_);
+    form->addRow("Wind from", windFrom_);
+    form->addRow("Wind speed", windKts_);
     form->addRow("Visibility", visibility_);
     form->addRow("Rain", rain_);
     form->addRow("Thermal layer", layer_);
@@ -657,6 +668,12 @@ void ScenarioEditor::buildScenarioPage(QTabWidget* tabs) {
     connect(start_, &QLineEdit::textEdited, this, [set](const QString& text) { set("time", "start_time_utc", text.isEmpty() ? Json(nullptr) : Json(text.toStdString())); });
     connect(light_, qOverload<int>(&QComboBox::activated), this, [this, set, choice](int) { set("environment", "light", choice(light_)); });
     connect(seaState_, qOverload<int>(&QSpinBox::valueChanged), this, [set](int v) { set("environment", "sea_state", v); });
+    connect(windFrom_, qOverload<int>(&QSpinBox::valueChanged), this, [this, set](int v) {
+        set("environment", "wind_from_deg", v < 0 ? Json(nullptr) : Json(v));
+        windKts_->setEnabled(v >= 0);
+        if (v < 0) windKts_->setValue(-1); // A speed needs a direction.
+    });
+    connect(windKts_, qOverload<int>(&QSpinBox::valueChanged), this, [set](int v) { set("environment", "wind_kts", v < 0 ? Json(nullptr) : Json(v)); });
     connect(visibility_, qOverload<int>(&QSpinBox::valueChanged), this, [set](int v) { set("environment", "visibility_percent", v < 2 ? Json(nullptr) : Json(v)); });
     connect(rain_, qOverload<int>(&QComboBox::activated), this, [this](int) {
         edit("rain", [&] {
@@ -907,6 +924,9 @@ void ScenarioEditor::refreshScenario() {
     fill(start_, text_of(time, "start_time_utc"));
     choose(light_, text_of(environment, "light"));
     seaState_->setValue(static_cast<int>(number_of(environment, "sea_state", 0)));
+    windFrom_->setValue(static_cast<int>(std::lround(number_of(environment, "wind_from_deg", -1))));
+    windKts_->setValue(static_cast<int>(std::lround(number_of(environment, "wind_kts", -1))));
+    windKts_->setEnabled(windFrom_->value() >= 0);
     visibility_->setValue(static_cast<int>(std::lround(number_of(environment, "visibility_percent", 1))));
     const QString rain = environment.contains("game_sensor_environment") ? text_of(environment["game_sensor_environment"], "rain") : QString();
     choose(rain_, rain.isEmpty() ? "none" : rain);

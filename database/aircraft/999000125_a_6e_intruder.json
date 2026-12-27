@@ -1,0 +1,90 @@
+{
+  "aircraft_id": 999000125,
+  "name": "A-6E Intruder",
+  "category": "fixed_wing",
+  "operator_country": "United States",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Grumman_A-6_Intruder"
+  },
+  "description": "U.S. Navy two-seat all-weather attack aircraft.",
+  "notes": "Wikipedia: weights, engines, 560 kt at sea level, cruise 412 kt, stall 98 kt, 2,385 US gallons of fuel (16,218 lb), 42,400 ft, up to five 300-gallon tanks and four Harpoons. The ferry range of 2,818 nm is taken to include five tanks and is split between internal fuel and tanks by volume. At most two tanks here, as the Harpoons take the other places. Estimates: maneuver rating, runway need, damage points, and speeds above low level. Its bombs and Mavericks are not modelled.",
+  "characteristics": {
+    "crew": 2,
+    "length_m": 16.69,
+    "wingspan_m": 16.15,
+    "height_m": 4.93,
+    "empty_weight_kg": 12093,
+    "max_takeoff_weight_kg": 27397,
+    "max_payload_kg": 8165,
+    "engine_model": "J52-P-8B",
+    "engine_count": 2,
+    "fuel_kg": 7356
+  },
+  "game_attributes": {
+    "max_speed_kts": 560,
+    "max_range_nm": 1730,
+    "climb_rate_mps": 38,
+    "max_altitude_ft": 42400,
+    "damage_points": 10,
+    "agility": 2,
+    "radar_signature": "medium",
+    "role": "attack",
+    "flight": {
+      "engine": "jet",
+      "size": "medium",
+      "maneuver_rating": 2.0,
+      "speeds_kts": {
+        "low": {
+          "cruise": 412,
+          "full_military": 560
+        },
+        "medium": {
+          "cruise": 412,
+          "full_military": 540
+        },
+        "high": {
+          "cruise": 412,
+          "full_military": 490
+        }
+      },
+      "cruise_range_nm": 1730,
+      "takes_fuel": "drogue",
+      "minimum_speed_kts": 98,
+      "drop_tanks": {
+        "max": 2,
+        "added_range_nm": 218
+      },
+      "runway_m": 1200,
+      "carrier_gear": true,
+      "data_quality": "estimated"
+    }
+  },
+  "references": [
+    {
+      "title": "Wikipedia, Grumman A-6 Intruder",
+      "url": "https://en.wikipedia.org/wiki/Grumman_A-6_Intruder"
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_id": 999000128,
+      "quantity": 1,
+      "label": "AN/APQ-156"
+    },
+    {
+      "sensor_id": 999000129,
+      "quantity": 1,
+      "label": "AN/ALR-67"
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 1840,
+      "label": "AGM-84D Harpoon IC",
+      "quantity": 2,
+      "notes": "Representative load; up to four."
+    }
+  ]
+}

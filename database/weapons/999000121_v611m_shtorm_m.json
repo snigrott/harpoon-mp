@@ -1,0 +1,57 @@
+{
+  "weapon_id": 999000121,
+  "name": "SA-N-3B Goblet [V611M Shtorm-M]",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/M-11_Shtorm"
+  },
+  "description": "Medium-range naval surface-to-air missile.",
+  "notes": "ESTIMATED (GR-032). Wikipedia (M-11 Shtorm): from 3 to 55 km, Mach 2 to 3 (1,650 kt is Mach 2.5 at sea level), up to 25,000 m, radio command guidance. The English article gives an 80 kg warhead, the Russian one 125 kg for the earlier missile; the damage is for 80 kg. The Russian article: 4 s between launches, two missiles at one target, and no target below 20 to 25 m, so it cannot engage sea-skimmers. PROVISIONAL: hit chance.",
+  "game_attributes": {
+    "target_domains": [
+      "air"
+    ],
+    "min_range_nm": 1.6,
+    "max_range_nm": 30,
+    "speed_kts": 1650,
+    "damage_dp": 28,
+    "guidance": "Radio command guidance",
+    "role": "surface_to_air",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "air_tracking",
+        "command_guidance"
+      ],
+      "post_launch_support": [
+        "command_link",
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "A Head Lights director tracks the target and steers the missile until intercept."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "command_guided"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "high",
+      "notes": "The missile does not transmit."
+    },
+    "hit_probability": 0.7,
+    "radar_signature": "very_small",
+    "reload_sec": 4,
+    "sea_skimmer_capable": false,
+    "target_altitude_max_m": 25000,
+    "sea_skimmer_partial": false
+  }
+}

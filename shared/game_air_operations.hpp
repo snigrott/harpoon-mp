@@ -2,9 +2,11 @@
 
 #include "game_flight.hpp"
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <map>
 #include <nlohmann/json.hpp>
+#include <stdexcept>
 #include <string>
 
 // GR-050: aircraft aboard ships and at bases. Times are those of Harpoon V 4.6.7,
@@ -22,6 +24,19 @@ inline constexpr double RUNWAY_SEC = 60.0;     // PROVISIONAL: aircraft follow e
 inline constexpr int SAFE_SEA_STATE = 3;
 inline constexpr double STEP_RISK = 0.20;      // Chance of a crash for each sea state above the safe one.
 inline constexpr double ROLLING_KTS = 0.25;    // Helicopters leave and land at a quarter of full speed.
+
+// GR-057, Harpoon V 4.6.4.
+inline constexpr double DECK_WIND_KTS = 30.0;     // Over the deck, for catapults and arresting gear.
+inline constexpr double CATAPULT_SEC = 120.0;     // Each catapult.
+inline constexpr double FLY_OFF_SEC = 30.0;       // Aeroplanes that need no catapult.
+inline constexpr double WIRE_SEC = 60.0;          // One landing a minute.
+inline constexpr double CLEAR_DECK_SEC = 30.0;    // PROVISIONAL: a catapult launch on a deck that also takes landings.
+inline constexpr double TURN_FOR_LANDING_NM = 10.0, TURN_FOR_LANDING_SEC = 240.0; // PROVISIONAL: when the ship turns into the wind.
+inline constexpr double SEA_ROOM_NM = 5.0;        // PROVISIONAL: she does not turn towards land nearer than this.
+
+enum class Deck : uint8_t { None, Straight, Angled, Dual }; // Dual: launches from the bow while others land.
+enum class Way : uint8_t { None, Runway, Pad, FlyOff, Catapult, Wire };
+inline bool needs_wind(Way way) { return way == Way::Catapult || way == Way::Wire; }
 
 inline double fuel_min(game_flight::Size size) { constexpr double T[]{10, 20, 30, 90}; return T[static_cast<size_t>(size)]; }
 inline double arm_min(Load load, game_flight::Size size) {
@@ -44,16 +59,71 @@ struct Host {
     double runway_m = 0.0;
     int steadiness = 0;   // Stabilizers and size, in sea states (4.6.4).
     bool haul_down = false; // Helps landing helicopters.
-    double next_free_sec = 0.0; // Deck or runway.
+    double next_free_sec = 0.0; // Spots or runway.
+    Deck deck = Deck::None;     // GR-057, with the rest down to wire_free_sec.
+    int catapults = 0, bow_catapults = 0;
+    bool arresting_gear = false;
+    double catapult_free_sec = 0.0, fly_off_free_sec = 0.0, wire_free_sec = 0.0;
+    double landing_until_sec = -1.0; // Someone lands or waits to: that goes first.
     int keep_ready = 0;         // Aircraft it keeps at Ready 5 by itself.
     bool fitted() const { return capacity > 0; }
-    bool takes(const game_flight::Spec& aircraft) const {
-        return fitted() && (aircraft.vertical() ? spots > 0 : runway_m >= aircraft.runway_m);
+    Way way_up(const game_flight::Spec& aircraft) const {
+        if (!fitted()) return Way::None;
+        if (aircraft.vertical()) return spots <= 0 ? Way::None : deck != Deck::None && !aircraft.rotary() ? Way::FlyOff : Way::Pad;
+        if (runway_m >= aircraft.runway_m) return Way::Runway;
+        return catapults > 0 && aircraft.carrier_gear ? Way::Catapult : Way::None;
     }
-    double interval_sec(const game_flight::Spec& aircraft) const {
-        return aircraft.vertical() ? SPOT_SEC / std::max(1, spots) : RUNWAY_SEC;
+    Way way_down(const game_flight::Spec& aircraft) const {
+        if (!fitted()) return Way::None;
+        if (aircraft.vertical()) return spots > 0 ? Way::Pad : Way::None;
+        if (runway_m >= aircraft.runway_m) return Way::Runway;
+        return arresting_gear && aircraft.carrier_gear ? Way::Wire : Way::None;
+    }
+    // It must be able to leave again as well.
+    bool takes(const game_flight::Spec& aircraft) const { return way_up(aircraft) != Way::None && way_down(aircraft) != Way::None; }
+    double spots_sec() const { return SPOT_SEC / std::max(1, spots); }
+    bool landing(double now) const { return now < landing_until_sec; }
+    bool one_strip() const { return deck == Deck::Straight || deck == Deck::Angled; }
+
+    bool may_leave(Way way, double now) const {
+        switch (way) {
+        case Way::Runway: case Way::Pad: return now >= next_free_sec;
+        case Way::FlyOff: return now >= next_free_sec && now >= fly_off_free_sec && now >= wire_free_sec && !landing(now);
+        case Way::Catapult: return now >= catapult_free_sec && now >= fly_off_free_sec && !(one_strip() && (now < wire_free_sec || landing(now)));
+        default: return false;
+        }
+    }
+    void leaves(Way way, double now) {
+        if (way == Way::Runway) next_free_sec = now + RUNWAY_SEC;
+        else if (way == Way::Pad) next_free_sec = now + spots_sec();
+        else if (way == Way::FlyOff) fly_off_free_sec = now + FLY_OFF_SEC;
+        else if (way == Way::Catapult) {
+            // While others land only those in the bow are clear.
+            const int clear = deck == Deck::Dual && (landing(now) || now < wire_free_sec) && bow_catapults > 0 ? bow_catapults : catapults;
+            catapult_free_sec = now + CATAPULT_SEC / std::max(1, clear);
+            if (one_strip()) wire_free_sec = std::max(wire_free_sec, now + CLEAR_DECK_SEC);
+        }
+    }
+    bool may_land(Way way, double now) const {
+        if (way == Way::Wire) return now >= wire_free_sec && now >= fly_off_free_sec;
+        return way != Way::None && now >= next_free_sec && now >= fly_off_free_sec;
+    }
+    void lands(Way way, double now) {
+        if (way == Way::Runway) next_free_sec = now + RUNWAY_SEC;
+        else if (way == Way::Pad) next_free_sec = now + spots_sec();
+        else if (way == Way::Wire) wire_free_sec = now + WIRE_SEC;
     }
 };
+
+// Along the deck. The wind blows from from_deg; a head wind adds to the ship's own speed.
+inline double deck_wind_kts(double course_deg, double speed_kts, double from_deg, double wind_kts) {
+    return speed_kts + wind_kts * std::cos((from_deg - course_deg) * 3.14159265358979323846 / 180.0);
+}
+// PROVISIONAL: the middle of each sea state's usual wind, for a scenario that names only a direction.
+inline double usual_wind_kts(int sea_state) {
+    constexpr double T[]{0, 3, 6, 10, 16, 21, 27, 40, 55, 65};
+    return T[std::clamp(sea_state, 0, 9)];
+}
 
 // Ship records list facilities by name; those without a list have room for the aircraft they carry.
 inline Host read_ship(const nlohmann::json& ship) {
@@ -71,6 +141,15 @@ inline Host read_ship(const nlohmann::json& ship) {
     if (host.capacity && !host.spots) host.spots = 1;
     if (const auto deck = body.find("flight_deck"); deck != body.end()) {
         host.steadiness = deck->value("stabilizers", 0);
+        const std::string type = deck->value("type", std::string{});
+        host.deck = type == "straight" ? Deck::Straight : type == "angled" ? Deck::Angled : type == "dual" ? Deck::Dual
+            : type.empty() ? Deck::None : throw std::runtime_error("unknown flight deck: " + type);
+        host.catapults = deck->value("catapults", 0);
+        host.bow_catapults = deck->value("bow_catapults", 0);
+        host.arresting_gear = deck->value("arresting_gear", false);
+        host.spots = deck->value("helicopter_spots", host.spots);
+        if (host.catapults < 0 || host.bow_catapults < 0 || host.bow_catapults > host.catapults || host.spots < 0 || (host.catapults > 0 && host.deck == Deck::None))
+            throw std::runtime_error("flight_deck does not add up");
         host.haul_down = deck->value("haul_down", false);
     }
     return host;

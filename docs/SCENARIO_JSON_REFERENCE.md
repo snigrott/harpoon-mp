@@ -61,6 +61,9 @@ detection. `environment.thermal_layer` is `none`, `shallow`, `moderate` or `deep
 `water_depth_m` out to use the real depth of every place
 ([GR-046](../rules/GR-046-sea-depths.md)); a value holds for the whole sea instead.
 
+`environment.wind_from_deg` (0–360) and `environment.wind_kts` (0–100) set the wind, which matters to carriers
+([GR-057](../rules/GR-057-carriers.md)). Without a direction it is calm; without a speed it is the usual wind of the sea state.
+
 `visibility_nm` / `visibility_m`, time metadata other than `start_time_utc`,
 sonar, OECM and EMCON inheritance are reserved or descriptive in the present
 runtime; accepting them does not mean they affect simulation. Other future fields

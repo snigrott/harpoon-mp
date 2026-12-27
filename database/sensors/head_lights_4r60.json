@@ -1,0 +1,28 @@
+{
+  "sensor_id": 999000124,
+  "name": "Head Lights [4R60 Grom]",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/M-11_Shtorm"
+  },
+  "description": "SA-N-3 missile director",
+  "game_attributes": {
+    "max_range_nm": 60,
+    "active": true,
+    "passive": false,
+    "radar_generation": 2,
+    "engagement_channels": 1
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "capabilities": [
+      "fire_control",
+      "weapon_director",
+      "air_tracking",
+      "command_guidance"
+    ]
+  },
+  "notes": "ESTIMATED (GR-032). Guides up to two missiles at one target (Russian Wikipedia, Shtorm). PROVISIONAL: 60 nm, twice the reach of the missile it guides; generation 2 and the 1 s interval."
+}

@@ -1,0 +1,381 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "carriers",
+    "title": "Two Carriers",
+    "description": "USS Nimitz and the Soviet carrier Kiev meet in the Norwegian Sea, each with two escorts and aircraft on deck. The groups start about 190 miles apart. Kiev has missiles that reach that far; Nimitz has aircraft that do. A computer player does not launch aircraft, so Kiev is best played by a person."
+  },
+  "time": {
+    "start_time_utc": "1987-06-14T06:00:00Z"
+  },
+  "environment": {
+    "sea_state": 3,
+    "wind_from_deg": 240,
+    "wind_kts": 14,
+    "thermal_layer": "moderate",
+    "visibility_percent": 80,
+    "game_sensor_environment": {
+      "rain": "none",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 67.0,
+    "center_lon": 3.0,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "Blue",
+      "briefing": "A Soviet group around the carrier Kiev is somewhere to the northeast. Find it before it finds you, and stop it from going south.\n\nTwo Intruders with Harpoon missiles and two Tomcats stand ready on deck. Press F6 to launch them. Nimitz turns into the wind by herself when an aeroplane leaves or lands, and then goes back to the course you ordered.\n\nKiev's Sandbox missiles reach 300 miles. They need to know where you are.",
+      "rules_of_engagement": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "radar": "passive",
+        "sonar": "passive"
+      },
+      "relations": {
+        "RED": "hostile",
+        "NEUTRAL": "neutral"
+      }
+    },
+    {
+      "id": "RED",
+      "name": "Red",
+      "briefing": "An American carrier group is coming up from the southwest. Find it and sink the carrier.\n\nYour eight Sandbox missiles outrange everything but her aircraft, but you must know where she is: a Helix is on its way to look. The Forgers take off straight up and need no wind. They have no radar and must come within five miles to fire.",
+      "rules_of_engagement": {
+        "weapons_air": "tight",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "radar": "passive",
+        "sonar": "passive",
+        "rounds_surface": 4
+      },
+      "relations": {
+        "BLUE": "hostile",
+        "NEUTRAL": "neutral"
+      }
+    },
+    {
+      "id": "NEUTRAL",
+      "name": "Neutral",
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 999000118,
+      "name": "USS Nimitz",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -70,
+        "y_nm": -50
+      },
+      "navigation": {
+        "heading_deg": 45,
+        "speed_kts": 18
+      },
+      "ready_aircraft": 2
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 999000055,
+      "name": "USS Biddle",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -63,
+        "y_nm": -44
+      },
+      "navigation": {
+        "heading_deg": 45,
+        "speed_kts": 18
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 999000056,
+      "name": "USS Doyle",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -76,
+        "y_nm": -46
+      },
+      "navigation": {
+        "heading_deg": 45,
+        "speed_kts": 18
+      }
+    },
+    {
+      "unit_id": 4,
+      "ship_id": 999000119,
+      "name": "Kiev",
+      "side": "RED",
+      "position": {
+        "x_nm": 85,
+        "y_nm": 65
+      },
+      "navigation": {
+        "heading_deg": 225,
+        "speed_kts": 18
+      },
+      "ready_aircraft": 2
+    },
+    {
+      "unit_id": 5,
+      "ship_id": 999000089,
+      "name": "Udaloy",
+      "side": "RED",
+      "position": {
+        "x_nm": 79,
+        "y_nm": 59
+      },
+      "navigation": {
+        "heading_deg": 225,
+        "speed_kts": 18
+      },
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 6,
+      "ship_id": 664,
+      "name": "Bodry",
+      "side": "RED",
+      "position": {
+        "x_nm": 92,
+        "y_nm": 60
+      },
+      "navigation": {
+        "heading_deg": 225,
+        "speed_kts": 18
+      }
+    },
+    {
+      "unit_id": 7,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 1",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -35,
+        "y_nm": -25
+      },
+      "navigation": {
+        "heading_deg": 45,
+        "speed_kts": 420
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 7000,
+      "based_on": 1,
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 8,
+      "ship_id": 999000021,
+      "name": "Kiev Helix 1",
+      "side": "RED",
+      "position": {
+        "x_nm": 65,
+        "y_nm": 45
+      },
+      "navigation": {
+        "heading_deg": 225,
+        "speed_kts": 110
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 600,
+      "based_on": 4,
+      "rules_of_engagement": {
+        "radar": "active"
+      }
+    },
+    {
+      "unit_id": 20,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 2",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 21,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 3",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 22,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 4",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 23,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 5",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 24,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 6",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 25,
+      "ship_id": 10,
+      "name": "Nimitz Tomcat 7",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 26,
+      "ship_id": 999000125,
+      "name": "Nimitz Intruder 1",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 27,
+      "ship_id": 999000125,
+      "name": "Nimitz Intruder 2",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 28,
+      "ship_id": 999000125,
+      "name": "Nimitz Intruder 3",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 29,
+      "ship_id": 999000125,
+      "name": "Nimitz Intruder 4",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 30,
+      "ship_id": 7,
+      "name": "Nimitz Sea King 1",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 31,
+      "ship_id": 7,
+      "name": "Nimitz Sea King 2",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 32,
+      "ship_id": 7,
+      "name": "Nimitz Sea King 3",
+      "side": "BLUE",
+      "based_on": 1,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 40,
+      "ship_id": 999000126,
+      "name": "Kiev Forger 1",
+      "side": "RED",
+      "based_on": 4,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 41,
+      "ship_id": 999000126,
+      "name": "Kiev Forger 2",
+      "side": "RED",
+      "based_on": 4,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 42,
+      "ship_id": 999000126,
+      "name": "Kiev Forger 3",
+      "side": "RED",
+      "based_on": 4,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 43,
+      "ship_id": 999000126,
+      "name": "Kiev Forger 4",
+      "side": "RED",
+      "based_on": 4,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 44,
+      "ship_id": 999000126,
+      "name": "Kiev Forger 5",
+      "side": "RED",
+      "based_on": 4,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 45,
+      "ship_id": 999000126,
+      "name": "Kiev Forger 6",
+      "side": "RED",
+      "based_on": 4,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 46,
+      "ship_id": 999000021,
+      "name": "Kiev Helix 2",
+      "side": "RED",
+      "based_on": 4,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 47,
+      "ship_id": 999000021,
+      "name": "Kiev Helix 3",
+      "side": "RED",
+      "based_on": 4,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 48,
+      "ship_id": 999000021,
+      "name": "Kiev Helix 4",
+      "side": "RED",
+      "based_on": 4,
+      "aircraft_status": "parked"
+    }
+  ]
+}

@@ -564,6 +564,18 @@
             }
           ]
         },
+        "wind_from_deg": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 360,
+          "description": "Where the wind blows from (GR-057). Without it the air is calm."
+        },
+        "wind_kts": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Needs wind_from_deg. Without it, the usual wind of the sea state."
+        },
         "water_depth_m": {
           "type": ["number", "null"],
           "exclusiveMinimum": 0,

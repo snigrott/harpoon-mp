@@ -63,6 +63,7 @@ struct Spec {
     int max_tanks = 0;
     double tank_nm = 0.0;
     double runway_m = 0.0; // Zero takes off vertically.
+    bool carrier_gear = false; // GR-057: for catapults and arresting gear.
     bool refuel_from_ships = false; // GR-055: takes fuel through a hose while it hovers beside one.
     uint8_t takes_fuel = 0, gives_fuel = 0; // GR-056: Gear bits, in the air.
     double kg_per_nm = 0.0;  // Fuel burned for each cruise mile.
@@ -106,6 +107,7 @@ inline Spec read(const nlohmann::json& flight) {
         s.tank_nm = number(*tanks, "added_range_nm");
     }
     if (flight.contains("runway_m")) s.runway_m = number(flight, "runway_m");
+    s.carrier_gear = flight.value("carrier_gear", false);
     s.refuel_from_ships = flight.value("refuel_from_ships", false);
     if (flight.contains("takes_fuel")) s.takes_fuel = gear_named(flight.at("takes_fuel").get<std::string>());
     if (flight.contains("gives_fuel")) for (const auto& name : flight.at("gives_fuel")) s.gives_fuel |= gear_named(name.get<std::string>());

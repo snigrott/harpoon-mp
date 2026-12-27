@@ -110,6 +110,8 @@ Aircraft climb over high ground by themselves and then return to the height you 
 
 **Tankers:** launch the Stratotanker at Keflavik for the Eagles or the one at Lossiemouth for the Tomcats. Then right-click a fighter in the air and choose **Refuel From** ([GR-056](../rules/GR-056-tankers.md)).
 
+**Carriers:** `scenarios/two_carriers.json` sets USS Nimitz against the Soviet Kiev. Launch aircraft with F6 as from a base. Nimitz turns into the wind for them by herself and then goes back to the course you ordered ([GR-057](../rules/GR-057-carriers.md)).
+
 **Air bases** are on both sides' maps from the start. Ships' guns can fire at them, but missiles made for ships cannot ([GR-052](../rules/GR-052-land-bases.md)).
 
 **Missiles against aircraft** reach farther when the target comes closer, and only half as far when it flies away or when an aircraft fires below 6,600 ft or slower than 330 kt. The Engage window shows the distance for the selected target ([GR-054](../rules/GR-054-missile-reach.md)).

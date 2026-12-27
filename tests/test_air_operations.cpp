@@ -544,6 +544,106 @@ void tankers() {
     CHECK(!watch.aboard(2).work.prepare);
 }
 
+// GR-057: catapults, arresting gear and wind over the deck.
+void carriers() {
+    namespace air = game_air_operations;
+    constexpr int NIMITZ = 999000118, KIEV = 999000119, TOMCAT = 10, INTRUDER = 999000125, FORGER = 999000126;
+    CHECK(std::abs(air::deck_wind_kts(270, 20, 270, 15) - 35.0) < 1e-9 && std::abs(air::deck_wind_kts(90, 20, 270, 15) - 5.0) < 1e-9 && std::abs(air::deck_wind_kts(0, 20, 270, 15) - 20.0) < 1e-9);
+    // Timing. A dual deck launches from its bow while others land; other decks do one thing at a time.
+    air::Host dual;
+    dual.capacity = 50; dual.spots = 4; dual.deck = air::Deck::Dual; dual.catapults = 4; dual.bow_catapults = 2; dual.arresting_gear = true;
+    dual.leaves(air::Way::Catapult, 0.0);
+    CHECK(!dual.may_leave(air::Way::Catapult, 29.0) && dual.may_leave(air::Way::Catapult, 30.0) && dual.may_land(air::Way::Wire, 0.0));
+    dual.lands(air::Way::Wire, 30.0);
+    CHECK(!dual.may_land(air::Way::Wire, 89.0) && dual.may_land(air::Way::Wire, 90.0) && dual.may_leave(air::Way::Catapult, 30.0));
+    dual.leaves(air::Way::Catapult, 30.0);
+    CHECK(!dual.may_leave(air::Way::Catapult, 89.0) && dual.may_leave(air::Way::Catapult, 90.0));
+    air::Host angled = dual;
+    angled = {}; angled.capacity = 30; angled.spots = 6; angled.deck = air::Deck::Angled; angled.catapults = 1; angled.arresting_gear = true;
+    angled.lands(air::Way::Wire, 0.0);
+    CHECK(!angled.may_leave(air::Way::Catapult, 59.0) && angled.may_leave(air::Way::Catapult, 60.0));
+    angled.leaves(air::Way::FlyOff, 100.0);
+    CHECK(!angled.may_leave(air::Way::Catapult, 129.0) && !angled.may_land(air::Way::Wire, 129.0) && !angled.may_land(air::Way::Pad, 129.0) && angled.may_leave(air::Way::FlyOff, 130.0));
+    angled.landing_until_sec = 140.0;
+    CHECK(!angled.may_leave(air::Way::FlyOff, 135.0)); // Whoever lands goes first.
+
+    const auto file = [](Json extra, double course, double speed, Json wind = {}, int sea = 1) {
+        Json units = Json::array({unit(1, NIMITZ, "BLUE", 0, 0, course, speed), unit(9, SLAVA, "RED", 900, 900)});
+        for (auto& u : extra) units.push_back(u);
+        Json s = scenario(units, sea);
+        if (!wind.is_null()) s["environment"].update(wind);
+        return s;
+    };
+    const Json west{{"wind_from_deg", 270}, {"wind_kts", 14}};
+    // She turns into the wind for the launch and goes back to her course after it.
+    Game g(file(Json::array({parked(2, TOMCAT, "BLUE", 1, "ready"), parked(3, INTRUDER, "BLUE", 1, "ready")}), 90, 12, west));
+    g.air(Side::Blue, 2, AirOrder::Launch);
+    CHECK(!g.find(2) && g.said("steers for flying: course 270"));
+    g.run(20.0);
+    auto view = g.sim.build_snapshot(Side::Blue);
+    CHECK(view.wind_from_deg == 270.0f && view.wind_kts == 14.0f && view.aircraft.at(0).waits_for_wind);
+    for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 1)
+        CHECK(view.tracks[i].steers_for_flying && view.tracks[i].catapults == 4 && view.tracks[i].arresting_gear && view.tracks[i].ordered_heading_deg == 90.0f && view.tracks[i].deck_wind_kts < 30.0f);
+    const auto red = g.sim.build_snapshot(Side::Red);
+    for (size_t i = 0; i < red.track_count; ++i) if (red.tracks[i].solution != ContactSolution::Exact) CHECK(!red.tracks[i].catapults && red.tracks[i].deck_wind_kts == 0.0f && !red.tracks[i].steers_for_flying);
+    for (int i = 0; i < 4000 && !g.find(2); ++i) g.sim.tick(0.25);
+    CHECK(g.find(2) && std::abs(std::remainder(g.at(1).heading_deg - 270.0, 360.0)) < 60.0 && g.sim.deck_wind(g.at(1)) >= 30.0);
+    CHECK(std::abs(std::remainder(g.at(2).heading_deg - g.at(1).heading_deg, 360.0)) < 1.0);
+    g.run(900.0);
+    CHECK(g.said("back to the ordered course") && std::abs(g.at(1).heading_deg - 90.0) < 1.0 && std::abs(g.at(1).speed_kts - 12.0) < 0.5);
+    // And again when it comes home.
+    g.air(Side::Blue, 2, AirOrder::Return);
+    CHECK(g.at(2).flight.returning_to == 1);
+    for (int i = 0; i < 12000 && g.find(2); ++i) g.sim.tick(0.25);
+    CHECK(!g.find(2) && g.sim.find_aboard(2) && g.said("landed on BLUE1") && g.sim.deck_wind(g.at(1)) >= 29.0);
+
+    // A course and speed that will do are kept.
+    Game steady(file(Json::array({parked(2, TOMCAT, "BLUE", 1, "ready"), parked(3, INTRUDER, "BLUE", 1, "ready")}), 280, 20, west));
+    steady.air(Side::Blue, 2, AirOrder::Launch);
+    steady.air(Side::Blue, 3, AirOrder::Launch);
+    CHECK(steady.find(2) && !steady.find(3));
+    steady.run(32.0);
+    CHECK(steady.find(3) && std::abs(steady.at(1).heading_deg - 280.0) < 0.1);
+    // In a calm she makes the wind herself.
+    Game calm(file(Json::array({parked(2, TOMCAT, "BLUE", 1, "ready")}), 0, 10));
+    calm.air(Side::Blue, 2, AirOrder::Launch);
+    for (int i = 0; i < 4000 && !calm.find(2); ++i) calm.sim.tick(0.25);
+    CHECK(calm.find(2) && calm.at(1).speed_kts >= 30.0 && std::abs(std::remainder(calm.at(1).heading_deg, 360.0)) < 0.1);
+    // Too slow for it: nobody leaves, and nobody waits for her in the air.
+    Game slow(file(Json::array({parked(2, TOMCAT, "BLUE", 1, "ready"), flying(3, TOMCAT, "BLUE", 0, 30, 0, 420, 6000), unit(4, KEFLAVIK, "BLUE", 0, 200)}), 0, 10));
+    slow.at(1).max_speed_kts = 20.0;
+    slow.air(Side::Blue, 2, AirOrder::Launch);
+    slow.run(300.0);
+    CHECK(!slow.find(2) && slow.said("cannot make 30 kt") && slow.at(1).speed_kts < 11.0);
+    slow.air(Side::Blue, 3, AirOrder::Return);
+    CHECK(slow.at(3).flight.returning_to == 4);
+
+    // Forgers and helicopters need no wind. One Forger every half minute.
+    const auto kiev = [](Json extra) {
+        Json units = Json::array({unit(1, KIEV, "RED", 0, 0, 90, 12), unit(9, PERRY, "BLUE", 900, 900)});
+        for (auto& u : extra) units.push_back(u);
+        return scenario(units);
+    };
+    Game k(kiev(Json::array({parked(2, FORGER, "RED", 1, "ready"), parked(3, FORGER, "RED", 1, "ready"), parked(4, 999000021, "RED", 1, "ready")})));
+    k.air(Side::Red, 2, AirOrder::Launch); k.air(Side::Red, 3, AirOrder::Launch); k.air(Side::Red, 4, AirOrder::Launch);
+    CHECK(k.find(2) && !k.find(3) && k.find(4) && k.at(1).flying_course_deg < 0.0);
+    k.run(31.0);
+    CHECK(k.find(3));
+    k.air(Side::Red, 2, AirOrder::Return);
+    for (int i = 0; i < 8000 && k.find(2); ++i) k.sim.tick(0.25);
+    CHECK(k.sim.find_aboard(2) && k.said("landed on RED1"));
+    // Who can use which deck.
+    CHECK(refused(kiev(Json::array({parked(2, 842, "RED", 1)})), "cannot operate from"));
+    CHECK(refused(file(Json::array({parked(2, EAGLE, "BLUE", 1)}), 0, 10), "cannot operate from"));
+    CHECK(refused(file(Json::array({}), 0, 10, {{"wind_kts", 12}}), "needs wind_from_deg"));
+    CHECK(refused(file(Json::array({}), 0, 10, {{"wind_from_deg", 400}}), "wind_from_deg"));
+    Game usual(file(Json::array({}), 0, 10, {{"wind_from_deg", 90}}, 4));
+    CHECK(usual.sim.wind_kts == air::usual_wind_kts(4));
+    // The example scenario loads and flies.
+    Simulation two;
+    CHECK(two.load_scenario((root / "scenarios/two_carriers.json").string().c_str(), root));
+}
+
 // GR-017: who guides a missile to an aircraft, and how far any missile goes.
 void guidance() {
     enum What { Straight, TurnAway, Evade };
@@ -736,6 +836,7 @@ int main() {
     under_fire();
     refuelling();
     tankers();
+    carriers();
     guidance();
     ready_watch();
     low_flight();

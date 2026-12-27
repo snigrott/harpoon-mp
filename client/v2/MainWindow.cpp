@@ -1575,7 +1575,7 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
     // The order follows an arrow while the ship is still answering it.
     QString course = QString("%1°").arg(own->heading_deg, 3, 'f', 0, QChar('0'));
     if (std::abs(std::remainder(own->ordered_heading_deg - own->heading_deg, 360.0f)) >= 0.5f)
-        course += QString(" → %1°").arg(own->ordered_heading_deg, 3, 'f', 0, QChar('0'));
+        course += QString(own->steers_for_flying ? " (flying, ordered %1°)" : " → %1°").arg(own->ordered_heading_deg, 3, 'f', 0, QChar('0'));
     const float moving = own->astern ? -own->speed_kts : own->speed_kts;
     const float wanted = own->helm == HelmMode::CrashStop ? 0.0f
         : std::clamp(own->ordered_speed_kts, -own->speed_limit_kts, own->speed_limit_kts);

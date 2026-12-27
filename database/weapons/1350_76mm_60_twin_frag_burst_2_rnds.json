@@ -57,7 +57,8 @@
       "notes": "Existing CMO-derived game attribute describes Command / Fire Control Radar control. Treat as director-controlled gunfire, not a guided projectile. Exact compatible director models and local-control fallback are not identified by this weapon record."
     },
     "rounds_per_salvo": 2,
+    "reload_sec": 1,
     "role": "gun"
   },
-  "notes": "Harpoon V Krivak I example gives the AK-726 system AA strength 3.9; not sea-skimmer capable. 2026-12-25 data review: salvo size added from the CMO burst name. 2026-12-25 damage conversion (GR-026): damage is for three minutes of fire; estimate, copied from the published AK-176. Band limits are 30, 60, 80 and 100% of maximum range."
+  "notes": "Harpoon V Krivak I example gives the AK-726 system AA strength 3.9; not sea-skimmer capable. 2026-12-25 data review: salvo size added from the CMO burst name. 2026-12-25 damage conversion (GR-026): damage is for three minutes of fire; estimate, copied from the published AK-176. Band limits are 30, 60, 80 and 100% of maximum range. 2026-12-26: 1 s between bursts, as for the AK-176; an estimate."
 }

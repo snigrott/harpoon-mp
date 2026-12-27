@@ -129,5 +129,5 @@ private:
     QDoubleSpinBox *latitude_{nullptr}, *longitude_{nullptr};
     QLineEdit* start_{nullptr};
     QComboBox *light_{nullptr}, *rain_{nullptr}, *layer_{nullptr}, *shipping_{nullptr};
-    QSpinBox *seaState_{nullptr}, *visibility_{nullptr}, *depth_{nullptr};
+    QSpinBox *seaState_{nullptr}, *windFrom_{nullptr}, *windKts_{nullptr}, *visibility_{nullptr}, *depth_{nullptr};
 };

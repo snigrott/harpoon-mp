@@ -1,0 +1,201 @@
+{
+  "ship_id": 999000118,
+  "name": "CVN 68 Nimitz [1987]",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Nimitz-class_aircraft_carrier"
+  },
+  "notes": "ESTIMATED (GR-032): equipment from public facts. Damage points and standard displacement are the Damage Point Summary entry in harpoon_v. Wikipedia gives two or three Mk 29 launchers with eight Sea Sparrows each and three or four Phalanx without saying which ship had how many; three of each are used. Speed: 31.5 kt (Wikipedia, USS Nimitz). ESTIMATED: Phalanx and decoy loads, helicopter spots, firing arcs and noise. Four catapults, two of them in the bow, and arresting gear (GR-057).",
+  "class_name": "Nimitz",
+  "hull_number": "CVN 68",
+  "ship_type": "Nuclear Powered Aircraft Carrier",
+  "operator_country": "United States",
+  "characteristics": {
+    "displacement_standard_t": 81600,
+    "displacement_full_t": 101600,
+    "length_m": 332.8,
+    "beam_m": 40.8,
+    "draft_m": 11.3,
+    "crew": 3532,
+    "year_commissioned": 1975,
+    "propulsion": {
+      "name": "2x A4W reactors, steam turbines",
+      "shaft_count": 4
+    },
+    "aircraft_facilities": [
+      {
+        "facility_id": null,
+        "name": "Hangar and Flight Deck",
+        "capacity": 90
+      }
+    ],
+    "flight_deck": {
+      "type": "dual",
+      "catapults": 4,
+      "bow_catapults": 2,
+      "arresting_gear": true,
+      "helicopter_spots": 4
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000041,
+      "label": "AN/SPS-48E",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000011,
+      "label": "AN/SPS-49(V)5",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1606,
+      "label": "AN/SPS-67(V)1",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000122,
+      "label": "Mk 95",
+      "quantity": 3
+    },
+    {
+      "sensor_id": 999000018,
+      "label": "AN/SLQ-32(V)3 ESM",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000120,
+      "firing_arc": "PB/SQ/PQ",
+      "firing_arc_status": "estimated",
+      "label": "RIM-7M Sea Sparrow",
+      "quantity": 24,
+      "mounts": 3,
+      "notes": "Three launchers, eight each. No reloads."
+    },
+    {
+      "weapon_id": 999000020,
+      "firing_arc": "PB/SQ/PQ",
+      "firing_arc_status": "estimated",
+      "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
+      "quantity": 15,
+      "mounts": 3,
+      "notes": "Five bursts each, as on the short-hull Perry."
+    },
+    {
+      "weapon_id": 2501,
+      "label": "Mk214 Sea Gnat Chaff [Seduction]",
+      "quantity": 24,
+      "notes": "Estimated load."
+    },
+    {
+      "weapon_id": 2504,
+      "label": "Mk245 GIANT Flare",
+      "quantity": 24,
+      "notes": "Estimated load."
+    }
+  ],
+  "mounts": [
+    {
+      "label": "RIM-7M Sea Sparrow (3)",
+      "weapons": [
+        {
+          "weapon_id": 999000120,
+          "label": "RIM-7M Sea Sparrow",
+          "quantity": 24
+        }
+      ]
+    },
+    {
+      "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds] (3)",
+      "weapons": [
+        {
+          "weapon_id": 999000020,
+          "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
+          "quantity": 15
+        }
+      ]
+    },
+    {
+      "label": "Mk214 Sea Gnat Chaff [Seduction] (1)",
+      "weapons": [
+        {
+          "weapon_id": 2501,
+          "label": "Mk214 Sea Gnat Chaff [Seduction]",
+          "quantity": 24
+        }
+      ]
+    },
+    {
+      "label": "Mk245 GIANT Flare (1)",
+      "weapons": [
+        {
+          "weapon_id": 2504,
+          "label": "Mk245 GIANT Flare",
+          "quantity": 24
+        }
+      ]
+    }
+  ],
+  "game_attributes": {
+    "game_horizon_category": "aircraft_carrier",
+    "max_speed_kts": 31.5,
+    "damage_points": 1605,
+    "acoustic_model": {
+      "passive_noise_class": "noisy",
+      "propulsion_type": "nuclear",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "No measured value is asserted."
+    }
+  },
+  "aircraft": [
+    {
+      "aircraft_id": 10,
+      "quantity": 24,
+      "role": "fleet defence"
+    },
+    {
+      "aircraft_id": 999000125,
+      "quantity": 10,
+      "role": "attack"
+    },
+    {
+      "aircraft_id": 7,
+      "quantity": 6,
+      "role": "shipborne ASW"
+    }
+  ],
+  "contact_type": "surface",
+  "harpoon_v": {
+    "source": "Admiralty Trilogy 2012 Standard Damage Point Summary, 17 February 2015, Admiralty Trilogy Group (Harpoon section; predates Harpoon V)",
+    "source_url": "https://www.admiraltytrilogy.com/cic/GameSupport/DP_Summary_25_Jun_14.pdf",
+    "listed_as": "Nimitz",
+    "size_class": "A",
+    "displacement_t": 81600,
+    "displacement_basis": "standard",
+    "damage_modifiers_pct": {},
+    "damage_steps": [
+      {
+        "damage_points": 0
+      },
+      {
+        "damage_points": 401
+      },
+      {
+        "damage_points": 803
+      },
+      {
+        "damage_points": 1204
+      },
+      {
+        "damage_points": 1445
+      },
+      {
+        "damage_points": 1605
+      }
+    ]
+  }
+}

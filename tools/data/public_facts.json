@@ -38,6 +38,19 @@
       ],
       "published": 90,
       "submerged_range_nm": 400
+    },
+    {
+      "record": "ships/nimitz_class_nimitz_1987.json",
+      "standard_t": 81600,
+      "published": 1605
+    },
+    {
+      "record": "ships/kiev_project_1143.json",
+      "standard_t": 36000,
+      "modifiers": [
+        "soviet"
+      ],
+      "published": 837
     }
   ],
   "radars": [
@@ -118,6 +131,18 @@
     {
       "record": "weapons/999000082_yj_18a.json",
       "warhead_kg": 300
+    },
+    {
+      "record": "weapons/999000120_rim_7m_sea_sparrow.json",
+      "warhead_kg": 41
+    },
+    {
+      "record": "weapons/999000121_v611m_shtorm_m.json",
+      "warhead_kg": 80
+    },
+    {
+      "record": "weapons/999000127_kh_23m_grom.json",
+      "warhead_kg": 111
     }
   ],
   "torpedoes": [

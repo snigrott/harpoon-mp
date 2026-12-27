@@ -1,0 +1,38 @@
+{
+  "sensor_id": 999000128,
+  "name": "AN/APQ-156",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Grumman_A-6_Intruder"
+  },
+  "description": "A-6E navigation and attack radar",
+  "game_attributes": {
+    "max_range_nm": 100,
+    "active": true,
+    "passive": false,
+    "radar_generation": 3,
+    "arc_deg": 120
+  },
+  "source_parameters": {
+    "scan_interval_sec": 4,
+    "capabilities": [
+      "surface_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Half of the catalogue's AN/APS-115 (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
+    "surface_detection_range_nm": {
+      "large": 100.0,
+      "medium": 78.2,
+      "small": 44.5,
+      "very_small": 25.0,
+      "stealthy": 14.1
+    },
+    "notes": "Estimates, not published figures."
+  },
+  "notes": "ESTIMATED (GR-032). No range was found in public. PROVISIONAL: 100 nm against the largest ships, half that of the P-3C's AN/APS-115; 120 degrees ahead; generation 3 and a 4 s scan interval."
+}
