@@ -221,6 +221,7 @@
     }
   ],
   "game_attributes": {
+    "gunnery_standard": 5,
     "armor": {
       "component_cm": 2,
       "covered_weapons": [

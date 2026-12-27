@@ -176,6 +176,7 @@
     }
   ],
   "game_attributes": {
+    "gunnery_standard": 6,
     "towed_torpedo_decoy": {
       "name": "AN/SLQ-25 Nixie",
       "generation": 2,

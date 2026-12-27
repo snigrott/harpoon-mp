@@ -33,6 +33,7 @@
 #include "game_sensor_environment.hpp"
 #include "game_sensor_availability.hpp"
 #include "game_fire_control.hpp"
+#include "game_gunnery.hpp"
 #include "game_missile_guidance.hpp"
 #include "game_missile_reach.hpp"
 #include "game_missile_flight.hpp"
@@ -96,6 +97,25 @@ struct WeaponInventoryItem {
                 (!chosen || mount.rounds > chosen->rounds)) chosen = &mount;
         if (chosen) chosen->rounds -= rounds;
     }
+    // GR-069: every mount that bears fires one salvo. Returns how many did.
+    int spend_salvo(double relative_deg) {
+        if (rounds_per_salvo <= 0) return 0;
+        int fired = 0;
+        if (arcs.empty()) fired = std::min(mounts_left, quantity / rounds_per_salvo);
+        else for (auto& mount : arcs)
+            if (!mount.wrecked && mount.rounds >= rounds_per_salvo && game_firing_arcs::covers(mount.arc, relative_deg)) {
+                mount.rounds -= rounds_per_salvo;
+                ++fired;
+            }
+        quantity = std::max(0, quantity - fired * rounds_per_salvo);
+        return fired;
+    }
+    int barrels = 1;            // Of each mount.
+    bool local_control = false; // Can be aimed with its own sights (6.2.3).
+    double cooldown_sec = 0.0;  // Guns.
+    uint32_t sighted_id = 0;    // Last target aimed at by eye.
+    double sighted_sec = -1.0e9;
+    game_gunnery::Penetrating penetrating;
     std::vector<game_point_defense::Shots> mount_shots; // GR-058: self-directed mounts.
     std::vector<double> director_shots;                 // GR-058: when a director used one of the mounts.
     std::string magazine_id;
@@ -227,6 +247,9 @@ struct Entity {
     game_air_operations::Load load = game_air_operations::Load::None;
     game_air_operations::Host host;   // GR-050. Ships and bases that take aircraft.
     game_armor::Protection armor;     // GR-061.
+    int gunnery_standard = game_gunnery::DEFAULT_STANDARD; // GR-069.
+    int optical_director = 0;         // 0 none, 1 optical, 2 electro-optical.
+    std::vector<game_gunnery::Splash> splashes;            // Who has been shelling it.
     bool aviation_ship() const { return host.deck != game_air_operations::Deck::None && !land_base; }
     double flying_course_deg = -1.0, flying_speed_kts = 0.0, next_deck_sec = 0.0; // GR-057: steers this for its aircraft.
     bool land_base = false;           // GR-052.
@@ -1485,6 +1508,7 @@ public:
 
 #include "sim_air_operations.inc"
 #include "sim_low_flight.inc"
+#include "sim_gunnery.inc"
 #include "sim_close_defence.inc"
 
     // GR-033: the helm answers over time.
@@ -2466,6 +2490,8 @@ public:
                 }
                 read_air_operations(ent, ship, attrs, unit, starts_aboard);
                 ent.armor = game_armor::read(attrs);
+                ent.gunnery_standard = attrs.value("gunnery_standard", ent.gunnery_standard);
+                if (ent.gunnery_standard < 4 || ent.gunnery_standard > 6) throw std::runtime_error("invalid gunnery_standard");
                 ent.maritime_patrol = attrs.contains("role") && attrs["role"].is_string() &&
                     attrs["role"].get<std::string>() == "maritime_patrol";
                 if (const auto towed = attrs.find("towed_torpedo_decoy"); towed != attrs.end() && towed->is_object()) // GR-064.
@@ -2668,6 +2694,10 @@ public:
                             ent.esm_range_nm = range;
                             std::snprintf(ent.esm_sensor_name, sizeof(ent.esm_sensor_name), "%s", esm_name.c_str());
                         }
+                    }
+                    if (const std::string optics = ga.value("optical_director", std::string{}); !optics.empty()) {
+                        if (optics != "optical" && optics != "electro_optical") throw std::runtime_error("invalid optical_director: " + optics);
+                        ent.optical_director = std::max(ent.optical_director, optics == "optical" ? 1 : 2);
                     }
                     if (category == "electro_optical") {
                         // Only general visual search; director cameras need a cue.
@@ -2874,6 +2904,9 @@ public:
                         if (!item.gun_damage.empty()) item.damage_dp = item.gun_damage.front().damage_dp;
                         item.reload_sec = optional_number(ga, "reload_sec", 0.0);
                         item.rounds_per_salvo = optional_number(ga, "rounds_per_salvo", 0);
+                        item.barrels = std::max(1, optional_number(ga, "barrels", 1));
+                        item.penetrating = game_gunnery::read_penetrating(ga);
+                        item.local_control = fire_control.value("local_control", false);
                         item.director_required = director_required;
                         item.launch_solution = launch_solution;
                         item.guidance = ga.contains("guidance") && ga.at("guidance").is_string()
@@ -4246,42 +4279,30 @@ public:
             return;
         }
         if (weapon.quantity < weapon.rounds_per_salvo || weapon.rounds_per_salvo <= 0) return;
+        weapon.cooldown_sec = std::max(0.0, weapon.reload_sec);
+        const double caliber = gun_number(weapon, "caliber_mm");
+        ship.show_flash(caliber >= 75.0 ? 3 : 2, sim_time);
+        if (enemy.vertical.domain != OperatingDomain::Air) {
+            fire_surface_salvo(ship, enemy, weapon, d, auto_triggered);
+            enemy.shelled_sec = sim_time;
+            return;
+        }
+        // Aircraft: one mount, with the game's own hit chance.
         weapon.spend(weapon.rounds_per_salvo, relative_bearing(ship, enemy.id).value_or(0.0));
         ship.record_magazine_expenditure(weapon.magazine_id, weapon.rounds_per_salvo);
         if (weapon.catalogue_id == ship.gun_catalogue_id) ship.gun_ammo = weapon.quantity; // Compatibility/display adapter.
-        ship.gun_cooldown_sec = std::max(0.0, weapon.reload_sec);
-        const auto caliber = weapon.catalogue_attributes.find("caliber_mm");
-        ship.show_flash(caliber != weapon.catalogue_attributes.end() && caliber->is_number() &&
-            caliber->get<double>() >= 75.0 ? 3 : 2, sim_time);
         if (weapon.director_required) mark_director_guiding(ship, weapon.director_roles, d);
         enemy.shelled_sec = sim_time;
-
         const double range = weapon.max_range_nm;
-        const double range_factor = range > 0.0 ? 1.0 - (d / (range * 1.25)) : -1.0;
-        double hit_prob = std::clamp(0.35 + range_factor * 0.50, 0.25, 0.85);
-        if (caliber != weapon.catalogue_attributes.end() && caliber->is_number() &&
-            caliber->get<double>() > game_ship_handling::LIGHT_GUN_MM) { // GR-033: evasive steering spoils the aim of both.
-            const int steps = (enemy.steers_evasively() ? game_ship_handling::evasive_target_steps(enemy.hull().size) : 0) +
-                (ship.steers_evasively() ? game_ship_handling::EVASIVE_SHOOTER_STEPS : 0);
-            hit_prob = std::max(0.0, hit_prob - steps * (d <= range * 0.5 ? 0.05 : 0.03));
-        }
-        if (defence_roll(ship) <= hit_prob) {
-            log_event("GUNFIRE HIT%s: [%s] %s scored direct hits on %s at %.1f nm (Ammo: %d)",
-                      auto_triggered ? " [AUTO]" : "", side_str(ship.side),
-                      weapon.name.c_str(), enemy.name, d, weapon.quantity);
-            game_critical_hits::Source source{game_critical_hits::Cause::Gun, weapon.damage_dp,
-                caliber != weapon.catalogue_attributes.end() && caliber->is_number() ? caliber->get<double>() : 0.0};
-            const double share = range > 0.0 ? d / range : 0.0;
-            const auto shell = game_armor::shell(source.caliber_mm, share);
-            source.on_deck = game_armor::deck_pct(share) > 0 && enemy.armor.any() && damage_die(enemy, 100) <= game_armor::deck_pct(share);
-            source.penetration_cm = source.on_deck ? shell.deck_cm : shell.belt_cm;
-            if (source.caliber_mm >= game_armor::DECK_SHELL_MM) source.deck_pct = game_armor::deck_pct(share);
-            apply_hull_damage(enemy, game_damage::gun_burst_damage(weapon.gun_damage, d, weapon.reload_sec), weapon.name.c_str(), source);
-        } else {
-            log_event("GUNFIRE MISS%s: [%s] %s bracketed %s at %.1f nm (Ammo: %d)",
-                      auto_triggered ? " [AUTO]" : "", side_str(ship.side),
-                      weapon.name.c_str(), enemy.name, d, weapon.quantity);
-        }
+        const double hit_prob = std::clamp(0.35 + (range > 0.0 ? 1.0 - d / (range * 1.25) : -1.0) * 0.50, 0.25, 0.85);
+        const bool hit = defence_roll(ship) <= hit_prob;
+        log_event("GUNFIRE %s%s: [%s] %s %s %s at %.1f nm (Ammo: %d)", hit ? "HIT" : "MISS",
+                  auto_triggered ? " [AUTO]" : "", side_str(ship.side), weapon.name.c_str(),
+                  hit ? "scored direct hits on" : "bracketed", enemy.name, d, weapon.quantity);
+        if (!hit) return;
+        game_critical_hits::Source source{game_critical_hits::Cause::Gun, weapon.damage_dp, caliber};
+        source.penetration_cm = game_armor::shell(caliber, range > 0.0 ? d / range : 0.0).belt_cm;
+        apply_hull_damage(enemy, game_damage::gun_burst_damage(weapon.gun_damage, d, weapon.reload_sec), weapon.name.c_str(), source);
     }
 
     bool launch_single_missile(Entity& ship, Entity& enemy,
@@ -4647,21 +4668,15 @@ public:
                 game_doctrine::position_good_enough(ship.doctrine, *candidate.contact, weapon_tolerance_nm(weapon));
         };
 
-        if (ship.doctrine[DoctrineField::AutoGuns] && ship.gun_cooldown_sec <= 0.0) {
-            for (const auto& candidate : candidates) {
-                if (candidate.target->is_missile) continue;
-                auto gun = std::find_if(ship.weapon_inventory.begin(), ship.weapon_inventory.end(),
-                    [&](const WeaponInventoryItem& item) {
-                        return gun_can_engage(ship, item, *candidate.target, candidate.range) &&
-                            suits(candidate, item) && gun_has_director(ship, item, candidate.range) &&
-                            bears(ship, item, candidate.target->id);
-                    });
-                if (gun != ship.weapon_inventory.end()) {
-                    fire_gun_salvo(ship, *candidate.target, *gun, candidate.range, true);
-                    break;
-                }
+        if (ship.doctrine[DoctrineField::AutoGuns])
+            for (auto& gun : ship.weapon_inventory) { // GR-069: each kind of gun picks its own target.
+                if (gun.category != WeaponInventoryCategory::Gun || gun.cooldown_sec > 0.0) continue;
+                const auto candidate = std::find_if(candidates.begin(), candidates.end(), [&](const Candidate& c) {
+                    return c.target->alive && !c.target->is_missile && suits(c, gun) && gun_can_fire_at(ship, gun, *c.target, c.range) &&
+                        !gun_held_back(ship, gun, *c.target, c.range);
+                });
+                if (candidate != candidates.end()) fire_gun_salvo(ship, *candidate->target, gun, candidate->range, true);
             }
-        }
 
         if (ship.salvo_cooldown_sec > 0.0) return;
         const int reserve = ship.doctrine[DoctrineField::MissileReserve];
@@ -5590,9 +5605,10 @@ private:
                     // target; otherwise the first gun, so the refusal is explained.
                     if (const Entity* aimed = resolve_contact_target(side, cmd.target_contact_handle, false)) {
                         const double range = contact_range_nm(side, *ship, *aimed);
-                        for (auto& item : ship->weapon_inventory)
-                            if (gun_can_engage(*ship, item, *aimed, range) &&
-                                gun_has_director(*ship, item, range) && bears(*ship, item, aimed->id)) return &item;
+                        for (const bool loaded : {true, false})
+                            for (auto& item : ship->weapon_inventory)
+                                if ((!loaded || item.cooldown_sec <= 0.0) && gun_can_fire_at(*ship, item, *aimed, range) &&
+                                    !gun_held_back(*ship, item, *aimed, range)) return &item;
                     }
                     auto it = std::find_if(ship->weapon_inventory.begin(), ship->weapon_inventory.end(),
                         [](const WeaponInventoryItem& item) {
@@ -5608,9 +5624,9 @@ private:
             } else if (!selected) {
                 log_event("WEAPON RELEASE REJECTED: [%s] no inventory item selected", side_str(side));
             } else if (selected->category == WeaponInventoryCategory::Gun) {
-                if (ship->gun_cooldown_sec > 0.0) {
+                if (selected->cooldown_sec > 0.0) {
                     log_event("GUNFIRE REJECTED: [%s] %s reloading (%.0fs left)",
-                              side_str(side), selected->name.c_str(), std::ceil(ship->gun_cooldown_sec));
+                              side_str(side), selected->name.c_str(), std::ceil(selected->cooldown_sec));
                 } else if (selected->quantity < selected->rounds_per_salvo ||
                            selected->rounds_per_salvo <= 0) {
                     log_event("GUNFIRE REJECTED: [%s] %s out of ammunition",
@@ -5629,13 +5645,21 @@ private:
                                                             target_domain(*target)))
                         log_event("GUNFIRE REJECTED: [%s] %s is not rated for %s targets",
                                   side_str(side), selected->name.c_str(), target_domain(*target));
-                    else if (!gun_has_director(*ship, *selected, d))
-                        log_event("GUNFIRE REJECTED: [%s] %s requires a radiating fire-control director that covers the target",
-                                  side_str(side), selected->name.c_str());
+                    else if (const auto aim = aim_gun(*ship, *selected, *target, d); !aim.possible())
+                        log_event("GUNFIRE REJECTED: [%s] %s %s", side_str(side), selected->name.c_str(), aim.refusal.c_str());
                     else if (const auto refusal = arc_refusal(*ship, *selected, target->id); !refusal.empty())
                         log_event("GUNFIRE REJECTED: [%s] %s %s", side_str(side), selected->name.c_str(), refusal.c_str());
-                    else
+                    else if (const Entity* friendly = target->vertical.domain == OperatingDomain::Air ? nullptr : in_line_of_fire(*ship, *selected, *target))
+                        log_event("GUNFIRE REJECTED: [%s] %s cannot fire past %s", side_str(side), selected->name.c_str(), friendly->name);
+                    else {
                         fire_gun_salvo(*ship, *target, *selected, d, false);
+                        // The gun button fires everything that is loaded and can reach.
+                        if (!cmd.fire_missile)
+                            for (auto& gun : ship->weapon_inventory)
+                                if (target->alive && gun.category == WeaponInventoryCategory::Gun && gun.cooldown_sec <= 0.0 &&
+                                    gun_can_fire_at(*ship, gun, *target, d) && !gun_held_back(*ship, gun, *target, d))
+                                    fire_gun_salvo(*ship, *target, gun, d, false);
+                    }
                 }
             } else if (selected->supported_by_current_employment_model &&
                        gr017_munition(*selected, *target)) {
@@ -5883,8 +5907,9 @@ public:
                               side_str(e.side), e.name);
                 }
             }
-            if (e.gun_cooldown_sec > 0.0) {
-                e.gun_cooldown_sec = std::max(0.0, e.gun_cooldown_sec - dt_sec);
+            for (auto& item : e.weapon_inventory) {
+                item.cooldown_sec = std::max(0.0, item.cooldown_sec - dt_sec);
+                if (item.catalogue_id == e.gun_catalogue_id) e.gun_cooldown_sec = item.cooldown_sec; // Display: the longest-ranged gun.
             }
             e.sam_cooldown_sec = std::max(0.0, e.sam_cooldown_sec - dt_sec);
             if (e.salvo_cooldown_sec > 0.0) {
@@ -6607,7 +6632,7 @@ private:
     // How far a weapon can be used now, by the same rules as a launch, and what
     // holds it back. Zero reach when it cannot be fired at all.
     struct WeaponReach { double nm = 0.0; WeaponLimit limit = WeaponLimit::None; };
-    static WeaponReach weapon_reach(const Entity& ship, const WeaponInventoryItem& weapon) {
+    WeaponReach weapon_reach(const Entity& ship, const WeaponInventoryItem& weapon) const {
         if (ship.weapons_out() || weapon.mounts_left <= 0) return {0.0, WeaponLimit::Damaged};
         const bool gun = weapon.category == WeaponInventoryCategory::Gun;
         const bool torpedo = weapon.category == WeaponInventoryCategory::Torpedo;
@@ -6629,11 +6654,12 @@ private:
         if (weapon.surface_to_air && !has_working_height_radar(ship))
             cap(game_radar_altitude::SAM_WITHOUT_HEIGHT_RADAR_NM, WeaponLimit::HeightRadar);
         if (weapon.director_required)
-            cap(game_fire_control::director_reach_nm(ship, weapon.director_roles), WeaponLimit::FireControlRadar);
+            cap(std::max(game_fire_control::director_reach_nm(ship, weapon.director_roles),
+                gun && (ship.optical_director || weapon.local_control) ? gun_sight_nm(ship) : 0.0), WeaponLimit::FireControlRadar);
         return reach;
     }
 
-    static double gun_reach_nm(const Entity& ship) {
+    double gun_reach_nm(const Entity& ship) const {
         if (ship.weapon_inventory.empty()) return ship.gun_range_nm; // Units built without a catalogue.
         double reach = 0.0;
         for (const auto& weapon : ship.weapon_inventory)
@@ -6643,7 +6669,7 @@ private:
         return reach;
     }
 
-    static double anti_ship_reach_nm(const Entity& ship) {
+    double anti_ship_reach_nm(const Entity& ship) const {
         if (ship.weapon_inventory.empty()) return ship.weapon_range_nm;
         double reach = 0.0;
         for (const auto& weapon : ship.weapon_inventory)

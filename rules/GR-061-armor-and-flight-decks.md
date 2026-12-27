@@ -9,7 +9,7 @@
 A weapon gets through when its penetration is greater than the armor it strikes. Without armor, everything gets through. A weapon that is stopped does half its damage, starts half the fire, and cannot hit engineering, flood the ship, or reach the flight deck, hangar or aviation stores.
 
 - **Missiles** strike the side when they arrive at 30 m or lower, otherwise the deck. A missile that popped up strikes the deck.
-- **Shells** strike the side up to 60% of the gun's range. Beyond that 60% strike the deck, and beyond 80% of the range 70%.
+- **Shells** strike the side at short and medium range. At long range 60% strike the deck, at extreme range 70% (range bands: [GR-069](GR-069-surface-gunnery.md)).
 - **Critical hit protection** is armor over some parts of an unarmored ship. A critical hit on such a part counts only if the weapon gets through it.
 - **Fragments** of a missile shot down close by are stopped by any armor, except from sensors that have none of their own.
 
@@ -55,7 +55,7 @@ No armor thickness was found for Kiev, so it has none.
 
 ## Provisional values and limits
 
-- PROVISIONAL penetration. Missiles: 0.22 cm for each damage point, or 0.15 for those built against aircraft. Shells: high explosive, by calibre and range. Armor-piercing shells are not in the catalogue.
+- PROVISIONAL penetration. Missiles: 0.22 cm for each damage point, or 0.15 for those built against aircraft. Shells: high explosive, by calibre and range. Armor-piercing shells: [GR-069](GR-069-surface-gunnery.md).
 - PROVISIONAL: aircraft being alerted, ready or launching are on deck, all others in the hangar. The heaviest weapon aboard is the one that explodes.
 - Contact torpedoes are taken to run deep against large ships, so belt armor does not reduce them.
 - A helicopter pad on another ship is hit as a weapon, not as a flight deck.

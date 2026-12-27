@@ -175,6 +175,11 @@ if(BUILD_TESTING)
     target_compile_definitions(test_armor PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME armor COMMAND test_armor)
 
+    add_executable(test_gunnery tests/test_gunnery.cpp)
+    target_link_libraries(test_gunnery PRIVATE sim_core)
+    target_compile_definitions(test_gunnery PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME gunnery COMMAND test_gunnery)
+
     add_executable(test_repeatable tests/test_repeatable.cpp)
     target_link_libraries(test_repeatable PRIVATE sim_core)
     target_compile_definitions(test_repeatable PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

@@ -45,6 +45,7 @@
       "launch_solution": "fire_control",
       "bearing_only_launch": false,
       "director_required": true,
+      "local_control": true,
       "director_roles": [
         "gun"
       ],
