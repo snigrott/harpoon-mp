@@ -50,6 +50,15 @@
       "label": "12.7 cm/50 3rd Year Type (single)",
       "quantity": 150,
       "mounts": 1
+    },
+    {
+      "weapon_id": 999000219,
+      "firing_arc": "P&S",
+      "firing_arc_status": "estimated",
+      "label": "Type 93",
+      "quantity": 16,
+      "mounts": 2,
+      "tubes": 4
     }
   ],
   "mounts": [
@@ -80,8 +89,13 @@
     },
     {
       "label": "61 cm torpedo tubes (8)",
-      "weapons": [],
-      "notes": "Not in play: unguided torpedoes are not modelled."
+      "weapons": [
+        {
+          "weapon_id": 999000219,
+          "label": "Type 93",
+          "quantity": 16
+        }
+      ]
     },
     {
       "label": "Depth charges",

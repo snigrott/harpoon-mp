@@ -22,6 +22,7 @@
 #include "game_submarine_battery.hpp"
 #include "game_ship_handling.hpp"
 #include "game_collision.hpp"
+#include "game_straight_torpedo.hpp"
 #include "game_firing_arcs.hpp"
 #include "game_flight.hpp"
 #include "game_low_flight.hpp"
@@ -99,6 +100,14 @@ struct WeaponInventoryItem {
             if (!mount.wrecked && mount.rounds >= rounds && game_firing_arcs::covers(mount.arc, relative_deg) &&
                 (!chosen || mount.rounds > chosen->rounds)) chosen = &mount;
         if (chosen) chosen->rounds -= rounds;
+    }
+    // GR-072: the fullest set of loaded tubes that bears, or none.
+    game_firing_arcs::Mount* loaded_tubes(double relative_deg, double now_sec) {
+        game_firing_arcs::Mount* chosen = nullptr;
+        for (auto& mount : arcs)
+            if (!mount.wrecked && mount.rounds > 0 && mount.ready_sec <= now_sec && game_firing_arcs::covers(mount.arc, relative_deg) &&
+                (!chosen || mount.rounds > chosen->rounds)) chosen = &mount;
+        return chosen;
     }
     // GR-069: every mount that bears fires one salvo. Returns how many did.
     int spend_salvo(double relative_deg) {
@@ -2994,12 +3003,19 @@ public:
                             item.path_points = static_cast<uint8_t>(std::min<double>(optional_number(ga, "waypoints", 0), MAX_WEAPON_POINTS));
                         if (ref.contains("firing_arc")) {
                             const double offset = item.category == WeaponInventoryCategory::Torpedo
-                                ? (item.wire_guided ? game_firing_arcs::WIRE_OFFSET_DEG : game_firing_arcs::HOMING_OFFSET_DEG)
+                                ? (item.wire_guided ? game_firing_arcs::WIRE_OFFSET_DEG : item.payload.straight
+                                    ? optional_number(ga, "gyro_angle_deg", game_straight_torpedo::GYRO_OFFSET_DEG) : game_firing_arcs::HOMING_OFFSET_DEG)
                                 : optional_number(ga, "waypoints", 0) * game_firing_arcs::WAYPOINT_TURN_DEG;
                             const auto arcs = game_firing_arcs::parse(ref.at("firing_arc").get<std::string>(), item.mounts);
                             for (int i = 0; i < item.mounts; ++i)
                                 item.arcs.push_back({game_firing_arcs::widened(arcs[static_cast<size_t>(i)], offset),
                                     quantity / item.mounts + (i < quantity % item.mounts ? 1 : 0), false, arcs[static_cast<size_t>(i)]});
+                        }
+                        if (item.payload.straight) { // GR-072.
+                            const int tubes = ref.value("tubes", 0);
+                            if (tubes < 1 || tubes > game_straight_torpedo::MAX_SPREAD || item.arcs.empty())
+                                throw std::runtime_error(item.name + " needs a firing_arc and 1 to 6 tubes for each mount");
+                            for (auto& mount : item.arcs) mount.tubes = tubes;
                         }
                         ent.weapon_inventory.push_back(std::move(item));
                     }
@@ -3363,6 +3379,7 @@ public:
         item.payload.guidance_generation = ga.value("guidance_generation", 3);
         item.payload.submarine_damage_dp = number(ga, "submarine_damage_dp", 0.0);
         item.wire_guided = listed("post_launch_support", "wire_guidance");
+        item.payload.straight = torpedo && listed("terminal_seeker", "none");
         if (const auto profile = ga.find("range_speed_profile"); torpedo && profile != ga.end() && !profile->is_null()) {
             // GR-040: two or three paired settings, and the record's own figures are the slowest.
             if (!profile->is_array() || profile->size() < 2 || profile->size() > 3) throw std::runtime_error("range_speed_profile needs two or three settings");
@@ -3599,7 +3616,7 @@ public:
                     return "has no free guidance channel";
             }
         }
-        if (plotted) return {}; // It leaves along its path, which is looked at separately.
+        if (plotted || weapon.payload.straight) return {}; // It leaves along its path or to the meeting point, which is looked at separately.
         return arc_refusal(ship, weapon, target.id);
     }
 
@@ -3665,6 +3682,9 @@ public:
             }
         }
         if (refusal.empty() && plotted) refusal = plan_path(ship, weapon, contact, path, setting.kts, setting.range_nm, solution);
+        const bool straight = weapon.payload.straight;
+        game_firing_arcs::Mount* tubes = nullptr;
+        if (refusal.empty() && straight) refusal = aim_spread(ship, target.id, weapon, *contact, setting, solution, auto_triggered, tubes);
         if (!refusal.empty()) {
             if (!auto_triggered)
                 log_event("LAUNCH REJECTED: [%s] %s %s", side_str(ship.side), weapon.name.c_str(), refusal.c_str());
@@ -3674,8 +3694,13 @@ public:
         if (kind != Munition::Torpedo) ship.show_flash(3, sim_time);
         if (ship.is_submarine) // 5.4.6.5 launch transients: Noisy for a torpedo, Loud for a missile.
             ship.make_launch_noise(kind == Munition::Torpedo ? 3 : 6, sim_time);
-        weapon.spend(1, plotted ? solution.bearing_deg - ship.heading_deg : relative_bearing(ship, target.id).value_or(0.0));
-        ship.record_magazine_expenditure(weapon.magazine_id, 1);
+        const int fired = tubes ? std::min(tubes->tubes, tubes->rounds) : 1;
+        if (tubes) {
+            weapon.quantity = std::max(0, weapon.quantity - fired);
+            tubes->rounds -= fired;
+            tubes->ready_sec = sim_time + std::min(tubes->tubes, tubes->rounds) * (weapon.reload_sec > 0.0 ? weapon.reload_sec : game_straight_torpedo::TUBE_RELOAD_SEC);
+        } else weapon.spend(1, plotted ? solution.bearing_deg - ship.heading_deg : relative_bearing(ship, target.id).value_or(0.0));
+        ship.record_magazine_expenditure(weapon.magazine_id, fired);
         if (weapon.catalogue_id == ship.weapon_catalogue_id) ship.ammo = weapon.quantity;
         if (weapon.catalogue_id == ship.alt_weapon_catalogue_id) ship.alt_ammo = weapon.quantity;
 
@@ -3696,6 +3721,7 @@ public:
         shot.fired_at_id = target.id;
         shot.munition = weapon.payload;
         shot.munition.kind = kind;
+        shot.munition.spread = straight ? fired : 0;
         shot.munition.intended_target_id = target.id;
         shot.munition.target_domains = weapon.target_domains;
         shot.munition.hit_probability = weapon.hit_probability;
@@ -3708,7 +3734,7 @@ public:
         shot.munition.max_target_altitude_m = weapon.max_target_altitude_m;
         shot.munition.max_target_depth_m = weapon.max_target_depth_m;
         if (!bearing_only) solution.sigma_nm = contact->uncertainty_major_nm;
-        if (!bearing_only && !plotted) {
+        if (!bearing_only && !plotted && !straight) {
             std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(
                 ship.x_nm, ship.y_nm, contact->estimated_x_nm, contact->estimated_y_nm, contact->motion_known,
                 contact->estimated_heading_deg, contact->estimated_speed_kts, setting.kts);
@@ -3746,11 +3772,12 @@ public:
         char where[96]{};
         if (bearing_only) std::snprintf(where, sizeof(where), "down bearing %03.0f", solution.bearing_deg);
         else std::snprintf(where, sizeof(where), "est range %.1f nm", contact_range_nm(ship.side, ship, target));
-        log_event("LAUNCH%s: [%s] %s fired #%u %s at #%u %s (%s, Ammo left: %d)",
-                  auto_triggered ? " [AUTO]" : "", side_str(ship.side), ship.name, shot.id, shot.name,
+        const std::string number = straight ? std::to_string(fired) + " x " : std::string();
+        log_event("LAUNCH%s: [%s] %s fired #%u %s%s at #%u %s (%s, Ammo left: %d)",
+                  auto_triggered ? " [AUTO]" : "", side_str(ship.side), ship.name, shot.id, number.c_str(), shot.name,
                   target.id, target.name, where, weapon.quantity);
         side_weapon_event(ship.side, std::string(auto_triggered ? "LAUNCH [AUTO]: " : "LAUNCH: ") + ship.name +
-            " fired " + shot.name + " at " + designation + " (" + where + by_way_of(solution) + ", Ammo left: " +
+            " fired " + number + shot.name + " at " + designation + " (" + where + by_way_of(solution) + ", Ammo left: " +
             std::to_string(weapon.quantity) + ")");
         entities.push_back(std::move(shot));
         return true;
@@ -4102,7 +4129,105 @@ public:
             torpedo.vertical.depth_m, target.vertical.depth_m) ? 0.5 : 1.0);
     }
 
+    // GR-072. Points a spread at the place where it meets the target, from what the side knows,
+    // and finds the tubes for it. Returns why it cannot be done.
+    std::string aim_spread(const Entity& ship, uint32_t target_id, WeaponInventoryItem& weapon, const SideContact& contact, const TorpedoSetting& setting,
+                           MissileLaunchSolution& solution, bool automatic, game_firing_arcs::Mount*& tubes) const {
+        namespace straight = game_straight_torpedo;
+        if (!solution.bearing_only) {
+            std::tie(solution.aim_x_nm, solution.aim_y_nm) = game_missile_guidance::predicted_aim_point(ship.x_nm, ship.y_nm,
+                contact.estimated_x_nm, contact.estimated_y_nm, contact.motion_known, contact.estimated_heading_deg, contact.estimated_speed_kts, setting.kts);
+            solution.bearing_deg = heading_to(ship, solution.aim_x_nm, solution.aim_y_nm);
+            const double run = std::hypot(solution.aim_x_nm - ship.x_nm, solution.aim_y_nm - ship.y_nm);
+            if (run > setting.range_nm + 0.01) return "would stop before it meets the target";
+            if (automatic && run > straight::AUTOMATIC_RUN_NM) return "is kept for a shorter run";
+        }
+        const double relative = std::fmod(solution.bearing_deg - ship.heading_deg + 720.0, 360.0);
+        tubes = weapon.loaded_tubes(relative, sim_time);
+        if (!tubes) {
+            const auto arc = weapon.arc_now(1);
+            if (!arc) return "has no tubes with torpedoes left";
+            if (!game_firing_arcs::covers(arc, relative))
+                return "cannot leave towards the meeting point: " + game_firing_arcs::turn_text(game_firing_arcs::turn_to_bear(arc, relative));
+            return "is being reloaded";
+        }
+        if (automatic && lane_blocked(ship, target_id, solution.bearing_deg, setting, std::min(tubes->tubes, tubes->rounds)))
+            return "would endanger somebody else";
+        return {};
+    }
+    // Whether a spread would pass close to a friendly ship or, unless on Free, to somebody not known to be hostile.
+    bool lane_blocked(const Entity& ship, uint32_t target_id, double course_deg, const TorpedoSetting& setting, int spread) const {
+        const double sx = std::sin(course_deg * game_esm::rad), sy = std::cos(course_deg * game_esm::rad);
+        const auto in_lane = [&](double at_x, double at_y, double course, double kts) {
+            const double vx = kts * std::sin(course * game_esm::rad), vy = kts * std::cos(course * game_esm::rad);
+            const double x = at_x - ship.x_nm, y = at_y - ship.y_nm, closing = setting.kts - (vx * sx + vy * sy);
+            const double hours = closing > 0.0 ? (x * sx + y * sy) / closing : -1.0, run = hours * setting.kts;
+            if (hours <= 0.0 || run > setting.range_nm) return false;
+            return std::abs((x + vx * hours) * sy - (y + vy * hours) * sx) <= 1.5 * game_straight_torpedo::danger_nm(spread, run);
+        };
+        if (std::any_of(entities.begin(), entities.end(), [&](const Entity& e) {
+                return e.id != ship.id && e.side == ship.side && struck_by_spread(e) && in_lane(e.x_nm, e.y_nm, e.course_made_good_deg(), e.speed_kts); })) return true;
+        if (ship.doctrine[DoctrineField::WeaponsSurface] == static_cast<uint8_t>(WeaponControlStatus::Free)) return false;
+        const auto& contacts = ship.side == Side::Blue ? blue_contacts : ship.side == Side::Red ? red_contacts : neutral_contacts;
+        return std::any_of(contacts.begin(), contacts.end(), [&](const auto& entry) {
+            const SideContact& c = entry.second;
+            if (entry.first == target_id || c.affiliation == ContactAffiliation::Hostile || !is_positional(c.kind) ||
+                game_auto_classification::is_missile(c.contact_type) || c.contact_type == "torpedo" || c.contact_type == "air" || c.contact_type == "land" ||
+                c.contact_type == "subsurface") return false;
+            return in_lane(c.estimated_x_nm, c.estimated_y_nm, c.estimated_heading_deg, c.motion_known ? c.estimated_speed_kts : 0.0);
+        });
+    }
+    static bool struck_by_spread(const Entity& e) {
+        return e.alive && !e.is_missile && !e.land_base && !e.hovers() &&
+            (e.vertical.domain == OperatingDomain::Surface || e.vertical.domain == OperatingDomain::Periscope);
+    }
+    // GR-072: the spread runs on, and attacks each ship at the moment it draws level with it.
+    void run_spread(Entity& spread, double dt_sec) {
+        namespace straight = game_straight_torpedo;
+        auto& profile = spread.munition;
+        advance_munition(spread, dt_sec);
+        const double run = spread.missile_distance_travelled_nm;
+        const double sx = std::sin(spread.heading_deg * game_esm::rad), sy = std::cos(spread.heading_deg * game_esm::rad);
+        std::vector<std::pair<double, Entity*>> level;
+        for (auto& ship : entities) {
+            if (ship.id == spread.missile_launcher_id || !struck_by_spread(ship) ||
+                std::find(profile.passed.begin(), profile.passed.end(), ship.id) != profile.passed.end()) continue;
+            const double x = ship.x_nm - spread.x_nm, y = ship.y_nm - spread.y_nm, ahead = x * sx + y * sy;
+            if (ahead > 0.0 || ahead < -2.0 * (spread.speed_kts + ship.speed_kts) * dt_sec / 3600.0) continue;
+            profile.passed.push_back(ship.id);
+            if (run >= straight::ARMING_NM && std::abs(x * sy - y * sx) <= straight::danger_nm(profile.spread, run)) level.push_back({ahead, &ship});
+        }
+        std::sort(level.begin(), level.end(), [](const auto& a, const auto& b) { return a.first != b.first ? a.first < b.first : a.second->id < b.second->id; });
+        for (const auto& [ahead, ship] : level) {
+            if (profile.spread <= 0) break;
+            attack_with_spread(spread, *ship, run);
+        }
+        if (profile.spread <= 0) spread.alive = false;
+    }
+    void attack_with_spread(Entity& spread, Entity& target, double run_nm) {
+        namespace straight = game_straight_torpedo;
+        auto& profile = spread.munition;
+        game_collision::Vessel seen{};
+        seen.course_deg = target.heading_deg;
+        seen.bearing_deg = spread.heading_deg + 180.0; // Where they come from.
+        const double length = straight::effective_length(target.hull().size, game_collision::aspect(seen));
+        const double run = straight::run_against(run_nm, target.speed_kts);
+        int hits = 0;
+        if (!profile.scattered) hits = straight::hits(weapon_roll(spread, target.id, 9), profile.spread, run, length);
+        else for (int n = 0; n < profile.spread; ++n) hits += straight::hits(weapon_roll(spread, target.id, 10 + n), 1, run, length);
+        log_event("TORPEDO SPREAD: #%u %s passed #%u %s after %.1f nm: %d of %d hit", spread.id, spread.name, target.id, target.name, run_nm, hits, profile.spread);
+        if (hits == 0) return;
+        profile.spread -= hits;
+        profile.scattered = true;
+        const SideContact* contact = contact_for(spread.side, target.id);
+        side_weapon_event(spread.side, "TORPEDO HIT: " + std::to_string(hits) + " x " + spread.name + " vs " +
+            (contact ? contact_designators.format(contact->contact_type, contact->track_number) : target.side == spread.side ? target.name : std::string("a ship")));
+        for (int n = 0; n < hits && target.alive; ++n)
+            apply_hull_damage(target, spread.missile_damage_dp, spread.name, impact_source(spread, target));
+    }
+
     void update_torpedo(Entity& torpedo, double dt_sec) {
+        if (torpedo.munition.straight) return run_spread(torpedo, dt_sec);
         namespace rules = game_weapon_employment;
         auto& launch = torpedo.missile_launch;
         auto& profile = torpedo.munition;
@@ -4724,23 +4849,29 @@ public:
                 if (weapon.category == WeaponInventoryCategory::Gun ||
                     !weapon.supported_by_current_employment_model ||
                     weapon.quantity <= reserve || weapon.max_range_nm <= 0.0 || !suits(candidate, weapon)) continue;
+                const bool straight = weapon.payload.straight; // GR-072: aimed at where the target will be, so that must be known.
+                if (straight && (!candidate.contact->motion_known ||
+                    !game_doctrine::position_good_enough(ship.doctrine, *candidate.contact, game_straight_torpedo::AUTOMATIC_TOLERANCE_NM))) continue;
                 // A torpedo with several speeds is fired automatically only where its fast one gets there:
                 // a target that is awake outruns the others.
                 const bool at_air = weapon.surface_to_air && candidate.kind == game_doctrine::TargetKind::Air;
                 const double reach = at_air ? air_launch_limit_nm(ship, weapon, *candidate.contact)
-                    : weapon.payload.fast.range_nm > 0.0 ? weapon.payload.fast.range_nm : weapon.max_range_nm;
+                    : weapon.payload.fast.range_nm > 0.0 && !straight ? weapon.payload.fast.range_nm : weapon.max_range_nm; // GR-072 has its own limit.
                 if (candidate.range > reach * range_fraction + 0.01 ||
                     !(at_air ? gets_there(ship, *candidate.contact, weapon.speed_kts, air_run_nm(ship, weapon) + 0.01)
                              : gets_there(ship, *candidate.contact, weapon))) continue;
                 // Nobody ordered this shot, so it must not endanger others, unless on Free.
                 if (rules[game_doctrine::control_for(candidate.kind)] != static_cast<uint8_t>(WeaponControlStatus::Free) &&
-                    candidate.kind != game_doctrine::TargetKind::Air &&
+                    candidate.kind != game_doctrine::TargetKind::Air && !straight && // It looks along its lane instead.
                     bystander_near(ship, target.id, *candidate.contact, candidate.range, weapon.speed_kts)) continue;
                 if (const auto kind = gr017_munition(weapon, target)) {
                     // One weapon type per target, topped up to the salvo size.
                     // SAMs are kept for air targets unless ordered manually.
                     if (*kind == Munition::Sam && candidate.kind != game_doctrine::TargetKind::Air) continue;
-                    if (weapons_in_flight(ship.side, target.id) >= salvo_size) break;
+                    // Each ship fires its own spreads; most of one will miss.
+                    if (straight ? std::count_if(entities.begin(), entities.end(), [&](const Entity& e) {
+                            return e.alive && e.is_missile && e.missile_launcher_id == ship.id && e.munition.straight && e.munition.intended_target_id == target.id; }) >= salvo_size
+                        : weapons_in_flight(ship.side, target.id) >= salvo_size) { if (straight) continue; break; }
                     if (launch_gr017_weapon(ship, target, weapon, *kind, true)) { ++fired; break; }
                     continue;
                 }

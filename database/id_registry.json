@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000218,
+  "next_id": 999000226,
   "allocated": [
     {
       "id": 999000000,
@@ -1532,6 +1532,62 @@
       "path": "database/ships/n_class_1941.json",
       "name": "N class [1941]",
       "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000218,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000218_mk15_torpedo.json",
+      "name": "Mk 15 Mod 0",
+      "purpose": "Unguided torpedo from public facts (GR-072); no CMO record ID asserted."
+    },
+    {
+      "id": 999000219,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000219_type_93_torpedo.json",
+      "name": "Type 93",
+      "purpose": "Unguided torpedo from public facts (GR-072); no CMO record ID asserted."
+    },
+    {
+      "id": 999000220,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000220_type_90_torpedo.json",
+      "name": "Type 90",
+      "purpose": "Unguided torpedo from public facts (GR-072); no CMO record ID asserted."
+    },
+    {
+      "id": 999000221,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000221_8th_year_type_torpedo.json",
+      "name": "8th Year Type No. 2",
+      "purpose": "Unguided torpedo from public facts (GR-072); no CMO record ID asserted."
+    },
+    {
+      "id": 999000222,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000222_mark_ix_torpedo.json",
+      "name": "Mark IX",
+      "purpose": "Unguided torpedo from public facts (GR-072); no CMO record ID asserted."
+    },
+    {
+      "id": 999000223,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000223_mark_ix2_torpedo.json",
+      "name": "Mark IX**",
+      "purpose": "Unguided torpedo from public facts (GR-072); no CMO record ID asserted."
+    },
+    {
+      "id": 999000224,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000224_mark_iv_torpedo.json",
+      "name": "Mark IV",
+      "purpose": "Unguided torpedo from public facts (GR-072); no CMO record ID asserted."
+    },
+    {
+      "id": 999000225,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000225_g7a_torpedo.json",
+      "name": "G7a",
+      "purpose": "Unguided torpedo from public facts (GR-072); no CMO record ID asserted."
     }
   ]
 }

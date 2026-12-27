@@ -1,0 +1,54 @@
+{
+  "weapon_id": 999000225,
+  "name": "G7a",
+  "category": "torpedo",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WTGER_WWII.php"
+  },
+  "description": "Unguided torpedo of the Second World War.",
+  "notes": "ESTIMATED (GR-032, GR-072): damage by the formula for contact torpedoes from the charge on NavWeaps; ranges and speeds from the same page. The time to reload a tube is the rulebook's for submarines (10.1), PROVISIONAL for ships. The 44 kt setting was not used in the early years of the war. Hexanite is counted as TNT.",
+  "game_attributes": {
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 7.6,
+    "speed_kts": 30,
+    "damage_dp": 79,
+    "contact_fuze": true,
+    "caliber_mm": 533,
+    "role": "anti_ship",
+    "guidance": "None: runs straight, on a gyro angle set before launch.",
+    "gyro_angle_deg": 45,
+    "reload_sec": 180,
+    "range_speed_profile": [
+      {
+        "speed_kts": 30,
+        "range_nm": 7.6,
+        "mode": "slow"
+      },
+      {
+        "speed_kts": 40,
+        "range_nm": 4.3,
+        "mode": "attack"
+      }
+    ],
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": true,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed at the point where it meets the target if that keeps its course."
+    }
+  }
+}

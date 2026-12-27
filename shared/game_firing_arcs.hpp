@@ -108,6 +108,8 @@ struct Mount {
     int rounds = 0;    // Its share of the ammunition.
     bool wrecked = false;
     Sectors launcher = ALL; // Where it points, without any turn.
+    int tubes = 0;            // GR-072: unguided torpedoes; one spread empties them.
+    double ready_sec = 0.0;   // When the tubes are loaded again.
 };
 
 } // namespace game_firing_arcs

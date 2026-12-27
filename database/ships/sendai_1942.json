@@ -43,6 +43,15 @@
       "label": "14 cm/50 3rd Year Type",
       "quantity": 840,
       "mounts": 7
+    },
+    {
+      "weapon_id": 999000221,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "8th Year Type No. 2",
+      "quantity": 16,
+      "mounts": 4,
+      "tubes": 2
     }
   ],
   "mounts": [
@@ -63,8 +72,14 @@
     },
     {
       "label": "61 cm torpedo tubes (8)",
-      "weapons": [],
-      "notes": "Not in play: unguided torpedoes are not modelled."
+      "weapons": [
+        {
+          "weapon_id": 999000221,
+          "label": "8th Year Type No. 2",
+          "quantity": 16
+        }
+      ],
+      "notes": "The article gives 16 torpedoes; the type is that of light cruisers on NavWeaps."
     }
   ],
   "game_attributes": {

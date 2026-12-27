@@ -43,6 +43,15 @@
       "label": "4.7-inch/45 Mk XII",
       "quantity": 1500,
       "mounts": 3
+    },
+    {
+      "weapon_id": 999000223,
+      "firing_arc": "P&S",
+      "firing_arc_status": "estimated",
+      "label": "Mark IX**",
+      "quantity": 5,
+      "mounts": 1,
+      "tubes": 5
     }
   ],
   "mounts": [
@@ -63,8 +72,13 @@
     },
     {
       "label": "21-inch torpedo tubes (5)",
-      "weapons": [],
-      "notes": "Not in play: unguided torpedoes are not modelled."
+      "weapons": [
+        {
+          "weapon_id": 999000223,
+          "label": "Mark IX**",
+          "quantity": 5
+        }
+      ]
     },
     {
       "label": "Depth charges",

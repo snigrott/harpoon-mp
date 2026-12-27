@@ -1,0 +1,59 @@
+{
+  "weapon_id": 999000224,
+  "name": "Mark IV",
+  "category": "torpedo",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WTBR_PreWWII.php"
+  },
+  "description": "Unguided torpedo of the Second World War.",
+  "notes": "ESTIMATED (GR-032, GR-072): damage by the formula for contact torpedoes from the charge on NavWeaps; ranges and speeds from the same page. The time to reload a tube is the rulebook's for submarines (10.1), PROVISIONAL for ships. Settings of the surface ship version.",
+  "game_attributes": {
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 6.7,
+    "speed_kts": 25,
+    "damage_dp": 75,
+    "contact_fuze": true,
+    "caliber_mm": 533,
+    "role": "anti_ship",
+    "guidance": "None: runs straight, on a gyro angle set before launch.",
+    "gyro_angle_deg": 45,
+    "reload_sec": 180,
+    "range_speed_profile": [
+      {
+        "speed_kts": 25,
+        "range_nm": 6.7,
+        "mode": "slow"
+      },
+      {
+        "speed_kts": 29,
+        "range_nm": 4.9,
+        "mode": "medium"
+      },
+      {
+        "speed_kts": 35,
+        "range_nm": 3.9,
+        "mode": "attack"
+      }
+    ],
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": true,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed at the point where it meets the target if that keeps its course."
+    }
+  }
+}

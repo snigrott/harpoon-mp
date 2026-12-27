@@ -85,8 +85,8 @@ In both night battles the place and hour are historical and the positions approx
 ## Provisional values and limits
 
 - PROVISIONAL: gunnery standard 4 for all; torpedo protection at 19% of the damage points for ships designed in the 1930s and 10% for older ones, after the Iowa and the Nimitz; firing arcs, from the layout of each ship; noise.
-- Unguided torpedoes are not modelled. This matters most for destroyers, whose main weapon they were: their part in the night battles is too small.
-- Also not modelled: fire at aircraft by guns of this period, searchlights, starshells, aircraft on catapults. The ship records name the weapons that are left out.
+- Unguided torpedoes are in [GR-072](GR-072-unguided-torpedoes.md).
+- Not modelled: fire at aircraft by guns of this period, searchlights, starshells, aircraft on catapults. The ship records name the weapons that are left out.
 - Air-search radars are left out until there are aircraft of the period.
 - The Scharnhorst's four single 15 cm guns count as two twin turrets.
 - **For the doctrine work:** no captain steers clear of a damaged ship ahead in the column, so ships of one side often collide ([GR-035](GR-035-submarine-limits-and-collisions.md)). Computer captains keep their distance and turn often, so that a battle between two of them may end undecided.

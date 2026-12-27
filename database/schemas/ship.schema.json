@@ -638,6 +638,12 @@
             "minimum": 1,
             "description": "Separate launchers or guns sharing this quantity; a weapon hit wrecks one (GR-027). Omit for 1."
           },
+          "tubes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6,
+            "description": "Unguided torpedoes (GR-072): tubes in each mount, fired as one spread. Quantity counts the reloads too."
+          },
           "firing_arc": {
             "type": "string",
             "pattern": "^(S|P|SS|PS|SW|PW|SQ|PQ|SA|PA|SB|PB|F|A|ALL|BOW)([/&](S|P|SS|PS|SW|PW|SQ|PQ|SA|PA|SB|PB|F|A|ALL|BOW))*$",

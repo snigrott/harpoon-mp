@@ -3,7 +3,7 @@
   "scenario": {
     "id": "guadalcanal_1942",
     "title": "Second Naval Battle of Guadalcanal, 1942",
-    "description": "Night of 14 to 15 November 1942, off Savo Island. USS Washington, USS South Dakota and four destroyers wait for Kirishima, two heavy cruisers and their escorts, which come to shell Henderson Field. The Americans have radar that can aim their guns; the Japanese must see what they fire at. All ships of the battle are here except Kagero and Oyashio, which came late; positions are approximate. South Dakota has not yet lost her electric power as she did that night. Torpedoes, the main weapon of the Japanese destroyers, are not in play, nor are searchlights and star shells."
+    "description": "Night of 14 to 15 November 1942, off Savo Island. USS Washington, USS South Dakota and four destroyers wait for Kirishima, two heavy cruisers and their escorts, which come to shell Henderson Field. The Americans have radar that can aim their guns; the Japanese must see what they fire at. All ships of the battle are here except Kagero and Oyashio, which came late; positions are approximate. South Dakota has not yet lost her electric power as she did that night. Beware of the Japanese torpedoes: they run far and leave no track. Searchlights and star shells are not in play."
   },
   "time": {
     "start_time_utc": "1942-11-14T12:50:00Z",

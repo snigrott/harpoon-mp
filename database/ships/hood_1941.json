@@ -56,6 +56,15 @@
       "label": "4-inch/45 Mk XVI",
       "quantity": 3500,
       "mounts": 7
+    },
+    {
+      "weapon_id": 999000224,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "Mark IV",
+      "quantity": 4,
+      "mounts": 2,
+      "tubes": 2
     }
   ],
   "mounts": [
@@ -86,8 +95,13 @@
     },
     {
       "label": "21-inch torpedo tubes (4)",
-      "weapons": [],
-      "notes": "Not in play: unguided torpedoes are not modelled."
+      "weapons": [
+        {
+          "weapon_id": 999000224,
+          "label": "Mark IV",
+          "quantity": 4
+        }
+      ]
     }
   ],
   "game_attributes": {

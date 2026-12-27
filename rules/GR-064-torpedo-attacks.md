@@ -41,7 +41,7 @@ Contact torpedoes always flood the ship. Those that explode below the keel do no
 - The placement roll for the first attack is not made. The torpedo really runs to where the track put the target.
 - The wire is cut when the torpedo has found a target, so it cannot be steered back after a miss.
 - A shot at a coated submarine or in shallow water is harder only for the second attack.
-- Unguided torpedoes, spreads and hardkill defenses are not modelled; no such weapon is in the catalogue.
+- Hardkill defenses are not modelled; no such weapon is in the catalogue. Unguided torpedoes are in [GR-072](GR-072-unguided-torpedoes.md).
 - The computer turns away from a wake homer as from any other torpedo.
 
 Code: `attack_with_torpedo` in `shared/sim_core.hpp`, `shared/game_weapon_employment.hpp`. Tests: `tests/test_torpedo_attacks.cpp`.

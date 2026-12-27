@@ -3,7 +3,7 @@
   "scenario": {
     "id": "guadalcanal_first_night_1942",
     "title": "First Naval Battle of Guadalcanal, 1942",
-    "description": "Friday 13 November 1942, about 01:40, in the sound between Savo Island and Guadalcanal. Hiei and Kirishima come with a light cruiser and eleven destroyers to shell Henderson Field. Five American cruisers and eight destroyers in one long column stand in the way. It is very dark and the range is short. San Francisco and several destroyers have no surface-search radar. All ships of the battle are here; positions are approximate. Torpedoes, searchlights and star shells are not in play."
+    "description": "Friday 13 November 1942, about 01:40, in the sound between Savo Island and Guadalcanal. Hiei and Kirishima come with a light cruiser and eleven destroyers to shell Henderson Field. Five American cruisers and eight destroyers in one long column stand in the way. It is very dark and the range is short. San Francisco and several destroyers have no surface-search radar. All ships of the battle are here; positions are approximate. Torpedoes run straight and hit whoever is in their way. Searchlights and star shells are not in play."
   },
   "time": {
     "start_time_utc": "1942-11-12T14:40:00Z",

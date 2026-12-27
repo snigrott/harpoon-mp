@@ -51,6 +51,15 @@
       "label": "4-inch/45 Mk XVI",
       "quantity": 400,
       "mounts": 1
+    },
+    {
+      "weapon_id": 999000222,
+      "firing_arc": "P&S",
+      "firing_arc_status": "estimated",
+      "label": "Mark IX",
+      "quantity": 4,
+      "mounts": 1,
+      "tubes": 4
     }
   ],
   "mounts": [
@@ -81,8 +90,13 @@
     },
     {
       "label": "21-inch torpedo tubes (4)",
-      "weapons": [],
-      "notes": "Not in play: unguided torpedoes are not modelled."
+      "weapons": [
+        {
+          "weapon_id": 999000222,
+          "label": "Mark IX",
+          "quantity": 4
+        }
+      ]
     },
     {
       "label": "Depth charges",

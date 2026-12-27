@@ -8014,7 +8014,10 @@ int main() {
                 need(weapon, ga, category == "gun" ? "damage_by_range" : "damage_dp"); // GR-026
                 if (category != "gun") need(weapon, ga, "speed_kts");
                 if (category == "gun") { need(weapon, ga, "rounds_per_salvo"); need(weapon, ga, "reload_sec"); }
-                if (category == "torpedo") { need(weapon, ga, "hit_probability"); need(weapon, ga, "acoustic_seeker_range_nm"); }
+                if (category == "torpedo" && weapon.at(ga).at("fire_control").at("terminal_seeker") == nlohmann::json::array({"none"})) { // GR-072.
+                    need(weapon, ga, "range_speed_profile");
+                    check(fit.contains("tubes") && fit.contains("firing_arc"));
+                } else if (category == "torpedo") { need(weapon, ga, "hit_probability"); need(weapon, ga, "acoustic_seeker_range_nm"); }
                 if (weapon.at(ga).value("role", std::string{}) == "surface_to_air")
                     for (const char* key : {"hit_probability", "reload_sec", "target_altitude_max_m"}) need(weapon, ga, key);
             }
