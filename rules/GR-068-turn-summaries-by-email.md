@@ -14,7 +14,7 @@ It is in two parts, so that mail can never slow down or change the game:
 2. **`tools/turn_mail.py`** reads that file and sends the mail. It is a program of its own and needs only Python 3.
 
 - **A side gets only its own messages and units.** The server's log is not used, because it knows about both sides.
-- Routine sensor reports are left out. At most 200 messages are given; the e-mail says how many are missing.
+- Only what is in the player's log is told ([GR-069](GR-069-player-log.md)). At most 200 messages are given; the e-mail says how many are missing.
 - **By default only sides with nobody connected** when the turn ends get mail (`when = always` changes that).
 - Nothing is sent twice, also after the server or the mail program starts again. If the mail server cannot be reached, it is tried again every minute. If the program is stopped at the very moment of sending, a mail can come twice.
 - `--dry-run FOLDER` writes the e-mails to files and sends nothing. `--test SIDE` sends one test e-mail.

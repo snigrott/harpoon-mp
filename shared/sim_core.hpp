@@ -25,6 +25,7 @@
 #include "game_low_flight.hpp"
 #include "game_air_operations.hpp"
 #include "order_log.hpp"
+#include "player_log.hpp"
 #include "protocol.hpp"
 #include "scenario_units.hpp"
 #include "contact_designator.hpp"
@@ -533,7 +534,7 @@ public:
     struct SideEvent {
         uint64_t sequence = 0;
         std::string text;
-        bool routine = false; // A repeated sensor report.
+        bool routine = false; // GR-069: not for the player.
     };
     std::map<Side, std::deque<SideEvent>> client_event_history;
     std::map<Side, uint64_t> next_client_event_sequence;
@@ -714,11 +715,7 @@ public:
         auto& backlog = client_event_history[side];
         // Sensors report so often that they would push out what matters to somebody who
         // comes back later (GR-065).
-        const auto start = text.rfind("[T+", 0) == 0 ? text.find("] ") + 2 : 0;
-        const bool routine = [&] {
-            for (const char* kind : {"RADAR OBSERVATION [", "PASSIVE SONAR [", "ESM ["}) if (text.compare(start, std::strlen(kind), kind) == 0) return true;
-            return false;
-        }();
+        const bool routine = player_log::routine(text); // GR-069.
         backlog.push_back({++next_client_event_sequence[side], text, routine});
         size_t& reports = routine_events[side];
         reports += routine;
@@ -1755,7 +1752,9 @@ public:
         if (!tgt.alive) return;
         update_speed_limit(tgt);
         std::string text;
-        for (const auto& item : report) text += (text.empty() ? "" : ", ") + item;
+        for (auto item = report.begin(); item != report.end(); ++item)
+            if (item->ends_with('%') || std::find(report.begin(), item, *item) == item) // What is destroyed is told once.
+                text += (text.empty() ? "" : ", ") + *item;
         if (!text.empty()) tell_damage(tgt, "DAMAGE", text);
         if (secondary_dp > 0.0) apply_hull_damage(tgt, secondary_dp, "Flooding and explosions");
     }
@@ -4297,7 +4296,7 @@ public:
             weapon.max_range_nm <= 0.0 || weapon.speed_kts <= 0.0) return false;
         if (auto_triggered && ship.unmanned.fitted) return false; // Harpoon V 2.5: no reaction fire.
         if (ship.vertical.depth_m > game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M) {
-            log_event("LAUNCH REJECTED: [%s] %s is too deep to fire missiles (%.0f m, limit %.0f m)",
+            if (!auto_triggered) log_event("LAUNCH REJECTED: [%s] %s is too deep to fire missiles (%.0f m, limit %.0f m)",
                       side_str(ship.side), ship.name, ship.vertical.depth_m,
                       game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M);
             return false;
@@ -4315,7 +4314,7 @@ public:
             // target's true domain or range would reveal it.
             if (contact->classified && contact->contact_type != "surface" &&
                 contact->contact_type != "emitter") {
-                log_event("LAUNCH REJECTED: [%s] %s is not rated for a contact classified %s",
+                if (!auto_triggered) log_event("LAUNCH REJECTED: [%s] %s is not rated for a contact classified %s",
                           side_str(ship.side), weapon.name.c_str(), contact->contact_type.c_str());
                 return false;
             }
@@ -4325,7 +4324,7 @@ public:
                     if (const auto custody = observer->second.find(enemy.id); custody != observer->second.end())
                         bearing = game_missile_guidance::own_bearing(custody->second, sim_time);
             if (!bearing) {
-                log_event("LAUNCH REJECTED: [%s] %s holds no current line of bearing of its own to this contact",
+                if (!auto_triggered) log_event("LAUNCH REJECTED: [%s] %s holds no current line of bearing of its own to this contact",
                           side_str(ship.side), ship.name);
                 return false;
             }
@@ -4336,7 +4335,7 @@ public:
 
         const char* rated_for = target_domain(enemy);
         if (!bearing_only && !rated_against(ship, weapon, enemy)) {
-            log_event("LAUNCH REJECTED: [%s] %s is not rated for %s targets",
+            if (!auto_triggered) log_event("LAUNCH REJECTED: [%s] %s is not rated for %s targets",
                       side_str(ship.side), weapon.name.c_str(), rated_for);
             return false;
         }
@@ -4357,7 +4356,7 @@ public:
                 roles += role;
             }
             if (roles.empty()) roles = "director role not catalogued";
-            log_event("LAUNCH REJECTED: [%s] %s requires an active compatible fire-control director (%s)",
+            if (!auto_triggered) log_event("LAUNCH REJECTED: [%s] %s requires an active compatible fire-control director (%s)",
                       side_str(ship.side), weapon.name.c_str(), roles.c_str());
             return false;
         }
@@ -4370,9 +4369,8 @@ public:
         }
         const MissileSeekerRuntime seeker = game_missile_guidance::seeker_from_catalogue(
             weapon.catalogue_attributes, weapon.max_range_nm);
-        const auto reject = [&](const std::string& why) {
-            log_event("LAUNCH REJECTED: [%s] %s %s", side_str(ship.side), weapon.name.c_str(), why.c_str());
-            side_weapon_event(ship.side, "LAUNCH REJECTED: " + weapon.name + " " + why);
+        const auto reject = [&](const std::string& why) { // Only a player's order needs an answer; it reaches the side from here.
+            if (!auto_triggered) log_event("LAUNCH REJECTED: [%s] %s %s", side_str(ship.side), weapon.name.c_str(), why.c_str());
             return false;
         };
         if (const char* low = low_launch_refusal(ship, weapon)) return reject(low);
