@@ -67,7 +67,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 64;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 65;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -426,6 +426,8 @@ struct CommandPacket {
 };
 
 enum class PlatformDomain : uint8_t { Unknown = 0, Surface = 1, Air = 2, Subsurface = 3, Land = 4 };
+// GR-005: which MIL-STD-2525 icon a unit has. Contacts only as far as their side has assessed them.
+enum class PlatformKind : uint8_t { Unknown, Warship, Merchant, Submarine, Torpedo, FixedWing, Helicopter, Drone, Missile, Airfield };
 
 // Reserved weapon-entity classification for the unified inventory model.
 // Not yet connected to Entity or simulation behavior.
@@ -444,6 +446,7 @@ struct TrackState {
     uint8_t is_missile;
     uint8_t is_submarine = 0; // Friendly platform type for ownship symbology only.
     uint8_t is_aircraft = 0;  // Friendly platform type for ownship symbology only.
+    PlatformKind platform_kind = PlatformKind::Unknown;
     PlatformDomain platform_domain = PlatformDomain::Unknown; // Side-assessed domain classification; Unknown until classified.
     uint8_t radar_active;
     uint8_t classified;

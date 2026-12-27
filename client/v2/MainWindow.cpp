@@ -22,6 +22,7 @@
 #include "OrdersWindow.hpp"
 #include "ScenarioLoader.hpp"
 #include "ScenarioEditor.hpp"
+#include "DatabaseEditor.hpp"
 #include "scenario_files.hpp"
 #include <QTextBrowser>
 
@@ -105,6 +106,7 @@ MainWindow::MainWindow(Side side, const QString& host, QWidget* parent)
 
 void MainWindow::closeEvent(QCloseEvent* event) {
     if (editor_ && editor_->isVisible() && !editor_->close()) { event->ignore(); return; } // Unsaved work.
+    if (database_ && database_->isVisible() && !database_->close()) { event->ignore(); return; }
     QSettings settings("Harpoon MP", "Client");
     settings.setValue("layout/geometry", saveGeometry());
     // Leave "map only" first, so that the next start is not a bare map.
@@ -842,6 +844,7 @@ void MainWindow::buildInterface() {
     });
 
     auto* maintenanceMenu = menuBar()->addMenu("&Maintenance");
+    command(maintenanceMenu, "Database Editor…", {QKeySequence("Ctrl+Shift+D")}, [this] { openDatabase(); });
     QAction* databaseMaintenanceAction = maintenanceMenu->addAction("Database Maintenance…");
     connect(databaseMaintenanceAction, &QAction::triggered, this, &MainWindow::showDatabaseMaintenance);
 
@@ -1284,6 +1287,17 @@ void MainWindow::openEditor(const QString& file) {
     editor_->show();
     editor_->raise();
     editor_->activateWindow();
+}
+
+// The records on this computer. A running game keeps the data it started with.
+void MainWindow::openDatabase() {
+    try {
+        if (!database_) {
+            database_ = new DatabaseEditor(ScenarioEditor::dataRoot(), this);
+            connect(database_, &DatabaseEditor::saved, this, [this] { if (editor_) editor_->readPlatforms(); });
+        }
+        database_->bringUp();
+    } catch (const std::exception& problem) { QMessageBox::warning(this, "Database Editor", QString::fromUtf8(problem.what())); }
 }
 
 // Own orders on the map; a draft is shown until it is ordered or dropped.
@@ -3378,6 +3392,7 @@ void MainWindow::showKeyboardShortcuts() {
     add(ctrl + "I", "Briefing");
     add(ctrl + "O", "Load a scenario");
     add(ctrl + "E", "Scenario editor");
+    add(ctrl + "Shift+D", "Database editor");
     heading("Tools");
     add(ctrl + "F", "Measure range and bearing");
     add(ctrl + "B", "Order of battle");

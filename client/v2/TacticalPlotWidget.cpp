@@ -40,6 +40,7 @@ double bearing_line_nm(const TrackState& t) {
     return has_non_esm_bearing(t) ? 10.0 : std::max(5.0, static_cast<double>(t.esm_lob_max_range_nm));
 }
 
+constexpr double BearingIconClearPx = 40.0; // Keeps the icon off its own observer.
 constexpr double DragThresholdPx = 8.0;
 constexpr double MaxPixelsPerNm = 120.0;
 }
@@ -468,6 +469,19 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     }
 }
 
+QPointF TacticalPlotWidget::bearingAnchor(const QPointF& origin, const QPointF& end) const {
+    const QPointF line = end - origin;
+    const double length = std::hypot(line.x(), line.y());
+    if (length <= 0.0) return origin;
+    const QPointF step = line / length;
+    const double nearest = std::max(length * 0.18, BearingIconClearPx);
+    const QRectF view = QRectF(rect()).adjusted(16, 16, -16, -16);
+    // The observer may be off the map while its line crosses it.
+    for (double d = nearest; d <= std::max(length, nearest); d += 8.0)
+        if (const QPointF at = origin + step * d; view.contains(at) && !overviewRect().contains(at)) return at;
+    return origin + step * nearest;
+}
+
 void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical, double fadeAlpha) {
     const auto displayWorld = historical || debugView_
         ? DisplayMotion::Point{t.x_nm, t.y_nm}
@@ -525,6 +539,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         const QPointF end = worldToScreen(x + length * std::sin(br),
                                          y + length * std::cos(br));
         return QRectF(origin, end).normalized().adjusted(-4, -4, 4, 4)
+            .united(QRectF(bearingAnchor(origin, end) - QPointF(16, 16), QSizeF(32, 32)))
             .intersects(QRectF(rect()));
     };
     const auto firstBearing = historical ? DisplayBearingMotion::raw(t, 0)
@@ -558,23 +573,73 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     if (historical) color.setAlphaF(std::clamp(fadeAlpha, 0.0, 1.0) * 0.65);
 
     const double radius = contactSymbolStyle_ == ContactSymbolStyle::MilStd2525
-        ? (t.is_missile ? 10.0 : 12.0) : (t.is_missile ? 7.0 : 8.0);
+        ? (t.is_missile ? 12.0 : 16.0) : (t.is_missile ? 7.0 : 8.0);
     p.save();
     p.setPen(QPen(color, historical ? 1.3 : 2.0));
     p.setBrush(Qt::NoBrush);
 
-    if (!debugView_ && selectedId_ == t.id && !historical && positional) {
+    const auto drawSymbol = [&](const QPointF& at, bool unfilled) {
+        if (contactSymbolStyle_ == ContactSymbolStyle::MilStd2525) {
+            const ContactAffiliation symbolAffiliation = debugView_
+                ? (t.side == Side::Blue ? ContactAffiliation::Friendly :
+                   t.side == Side::Red ? ContactAffiliation::Hostile : ContactAffiliation::Unknown)
+                : t.affiliation;
+            const PlatformDomain domain = map_contact_domain(t);
+            draw2525ContactSymbol(p, at, radius, color, symbolAffiliation, domain, t.platform_kind, unfilled);
+        } else if (t.is_base) {
+            // Own air base: two crossing runways in a circle.
+            p.drawEllipse(at, radius, radius);
+            p.drawLine(QPointF(at.x() - radius * 0.7, at.y() + radius * 0.3), QPointF(at.x() + radius * 0.7, at.y() - radius * 0.3));
+            p.drawLine(QPointF(at.x() - radius * 0.3, at.y() - radius * 0.6), QPointF(at.x() + radius * 0.3, at.y() + radius * 0.6));
+        } else if (t.is_missile) {
+            QPolygonF tri{QPointF(at.x(), at.y() - radius),
+                          QPointF(at.x() - radius, at.y() + radius),
+                          QPointF(at.x() + radius, at.y() + radius)};
+            p.drawPolygon(tri);
+        } else if (t.is_submarine && t.solution == ContactSolution::Exact) {
+            // Friendly submarine: flat upper edge with a lower semicircular hull.
+            QPainterPath submarine;
+            submarine.moveTo(at.x() - radius, at.y());
+            submarine.arcTo(QRectF(at.x() - radius, at.y() - radius,
+                                   radius * 2.0, radius * 2.0), 180.0, 180.0);
+            submarine.closeSubpath();
+            p.drawPath(submarine);
+        } else if (t.is_aircraft && t.solution == ContactSolution::Exact) {
+            // Ownship helicopter: rotor disk, mast, fuselage and tail rotor;
+            // distinct from the square unknown/neutral contact marker.
+            p.drawEllipse(at, radius * 0.34, radius * 0.34);
+            p.drawLine(QPointF(at.x() - radius * 0.95, at.y() - radius * 0.72),
+                       QPointF(at.x() + radius * 0.95, at.y() - radius * 0.72));
+            p.drawLine(QPointF(at.x(), at.y() - radius * 0.72),
+                       QPointF(at.x(), at.y() - radius * 0.34));
+            p.drawLine(QPointF(at.x() + radius * 0.25, at.y()),
+                       QPointF(at.x() + radius * 0.95, at.y() + radius * 0.38));
+            p.drawLine(QPointF(at.x() + radius * 0.95, at.y() + radius * 0.18),
+                       QPointF(at.x() + radius * 0.95, at.y() + radius * 0.58));
+        } else if (t.solution == ContactSolution::Exact || t.affiliation == ContactAffiliation::Friendly) {
+            QPolygonF diamond{QPointF(at.x(), at.y() - radius), QPointF(at.x() + radius, at.y()),
+                              QPointF(at.x(), at.y() + radius), QPointF(at.x() - radius, at.y())};
+            p.drawPolygon(diamond);
+        } else {
+            // UNKNOWN and NEUTRAL remain distinct assessments even though both use
+            // non-hostile symbology until a fuller APP-6 symbol set is introduced.
+            p.drawRect(QRectF(at.x() - radius, at.y() - radius, radius * 2, radius * 2));
+        }
+    };
+    const auto drawBrackets = [&](const QPointF& at) {
         // Corner brackets are distinct from a contact uncertainty ellipse.
         p.setPen(QPen(QColor(245, 245, 245), 1.3));
         for (double sx : {-1.0, 1.0}) {
             for (double sy : {-1.0, 1.0}) {
-                const QPointF corner = pos + QPointF(sx * 14, sy * 14);
+                const QPointF corner = at + QPointF(sx * (radius + 3), sy * (radius + 3));
                 p.drawLine(corner, corner + QPointF(-sx * 5, 0));
                 p.drawLine(corner, corner + QPointF(0, -sy * 5));
             }
         }
         p.setPen(QPen(color, 2.0));
-    }
+    };
+    const bool selected = !debugView_ && selectedId_ == t.id && !historical;
+    if (selected && positional) drawBrackets(pos);
 
     // Ring colors avoid the affiliation colors: yellow would read as an unknown
     // contact and red as a hostile one.
@@ -693,7 +758,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
                 p.setPen(QPen(geometryColor(live ? 0.55 : 0.30), 1.0, Qt::DotLine));
                 p.drawLine(origin, edge);
             }
-            return origin + (end - origin) * 0.18;
+            return bearingAnchor(origin, end);
         };
         // A remaining live first LOB may coexist with a retained passive fix.
         const QPointF labelPos = drawBearing(firstBearing.x, firstBearing.y,
@@ -702,11 +767,23 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             drawBearing(secondBearing.x, secondBearing.y,
                 secondBearing.degrees, t.esm_bearing2_error_deg, !historical && t.esm_live_bearing_count >= 2);
         if (bearingOnly) {
-            // Affiliation remains independent of sensor geometry.
+            // GR-005: the icon says what and in which direction, not how far. It is
+            // unfilled, and has no area or course line, so it does not pass for a position.
+            const QPointF from = worldToScreen(firstBearing.x, firstBearing.y);
+            const QPointF along = labelPos - from;
+            const double radians = firstBearing.degrees * Pi / 180.0;
+            if (std::hypot(along.x(), along.y()) > lobNm * pixelsPerNm_) { // Zoomed out: a short line still reaches it.
+                p.setPen(QPen(geometryColor(firstLive ? 1.0 : 0.55), firstLive ? 1.8 : 1.3));
+                p.drawLine(from + QPointF(std::sin(radians), -std::cos(radians)) * lobNm * pixelsPerNm_, labelPos);
+            }
+            p.setPen(QPen(color, 2.0));
+            p.setBrush(Qt::NoBrush);
+            drawSymbol(labelPos, true);
+            if (selected) drawBrackets(labelPos);
             QStringList lines{QString::fromStdString(fullLabel ? map_contact_name(t, historical)
                                                                : map_contact_short_name(t, historical))};
             if (fullLabel) lines << QString("BRG %1°   RNG ---").arg(t.bearing_deg, 0, 'f', 0);
-            addLabel(labelPos, 4.0, lines, color);
+            addLabel(labelPos, radius + 2.0, lines, color);
             p.restore();
             return;
         }
@@ -740,52 +817,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     p.setPen(QPen(color, 2.0));
     p.setBrush(Qt::NoBrush);
 
-    if (contactSymbolStyle_ == ContactSymbolStyle::MilStd2525) {
-        const ContactAffiliation symbolAffiliation = debugView_
-            ? (t.side == Side::Blue ? ContactAffiliation::Friendly :
-               t.side == Side::Red ? ContactAffiliation::Hostile : ContactAffiliation::Unknown)
-            : t.affiliation;
-        const PlatformDomain domain = map_contact_domain(t);
-        draw2525ContactSymbol(p, pos, radius, color, symbolAffiliation, domain);
-    } else if (t.is_base) {
-        // Own air base: two crossing runways in a circle.
-        p.drawEllipse(pos, radius, radius);
-        p.drawLine(QPointF(pos.x() - radius * 0.7, pos.y() + radius * 0.3), QPointF(pos.x() + radius * 0.7, pos.y() - radius * 0.3));
-        p.drawLine(QPointF(pos.x() - radius * 0.3, pos.y() - radius * 0.6), QPointF(pos.x() + radius * 0.3, pos.y() + radius * 0.6));
-    } else if (t.is_missile) {
-        QPolygonF tri{QPointF(pos.x(), pos.y() - radius),
-                      QPointF(pos.x() - radius, pos.y() + radius),
-                      QPointF(pos.x() + radius, pos.y() + radius)};
-        p.drawPolygon(tri);
-    } else if (t.is_submarine && t.solution == ContactSolution::Exact) {
-        // Friendly submarine: flat upper edge with a lower semicircular hull.
-        QPainterPath submarine;
-        submarine.moveTo(pos.x() - radius, pos.y());
-        submarine.arcTo(QRectF(pos.x() - radius, pos.y() - radius,
-                               radius * 2.0, radius * 2.0), 180.0, 180.0);
-        submarine.closeSubpath();
-        p.drawPath(submarine);
-    } else if (t.is_aircraft && t.solution == ContactSolution::Exact) {
-        // Ownship helicopter: rotor disk, mast, fuselage and tail rotor;
-        // distinct from the square unknown/neutral contact marker.
-        p.drawEllipse(pos, radius * 0.34, radius * 0.34);
-        p.drawLine(QPointF(pos.x() - radius * 0.95, pos.y() - radius * 0.72),
-                   QPointF(pos.x() + radius * 0.95, pos.y() - radius * 0.72));
-        p.drawLine(QPointF(pos.x(), pos.y() - radius * 0.72),
-                   QPointF(pos.x(), pos.y() - radius * 0.34));
-        p.drawLine(QPointF(pos.x() + radius * 0.25, pos.y()),
-                   QPointF(pos.x() + radius * 0.95, pos.y() + radius * 0.38));
-        p.drawLine(QPointF(pos.x() + radius * 0.95, pos.y() + radius * 0.18),
-                   QPointF(pos.x() + radius * 0.95, pos.y() + radius * 0.58));
-    } else if (t.solution == ContactSolution::Exact || t.affiliation == ContactAffiliation::Friendly) {
-        QPolygonF diamond{QPointF(pos.x(), pos.y() - radius), QPointF(pos.x() + radius, pos.y()),
-                          QPointF(pos.x(), pos.y() + radius), QPointF(pos.x() - radius, pos.y())};
-        p.drawPolygon(diamond);
-    } else {
-        // UNKNOWN and NEUTRAL remain distinct assessments even though both use
-        // non-hostile symbology until a fuller APP-6 symbol set is introduced.
-        p.drawRect(QRectF(pos.x() - radius, pos.y() - radius, radius * 2, radius * 2));
-    }
+    drawSymbol(pos, false);
 
     // Do not draw a false north-pointing vector when a hostile contact has
     // position but no measured course/speed solution yet (encoded as 0 kt).
@@ -915,7 +947,7 @@ uint64_t TacticalPlotWidget::hitTest(const QPointF& point) const {
             const QPointF origin = worldToScreen(bearing.x, bearing.y);
             const QPointF end = worldToScreen(bearing.x + length * std::sin(br),
                                              bearing.y + length * std::cos(br));
-            anchor = origin + (end - origin) * 0.18 + QPointF(8, 0);
+            anchor = bearingAnchor(origin, end);
         } else {
             const auto displayed = historical ? DisplayMotion::Point{t.x_nm, t.y_nm}
                 : displayMotion_.position(t, renderClock_.elapsed());
