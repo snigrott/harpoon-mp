@@ -1,5 +1,6 @@
 #pragma once
 
+#include "player_folder.hpp"
 #include "game_doctrine.hpp"
 #include "protocol.hpp"
 #include <nlohmann/json.hpp>
@@ -258,7 +259,7 @@ public:
     std::string user_problem; // The player's own file could not be read; the game goes on without it.
 
     static std::filesystem::path supplied_file(const std::filesystem::path& root) { return root / "config" / "doctrines.json"; }
-    static std::filesystem::path user_file(const std::filesystem::path& root) { return root / "config" / "doctrines_user.json"; }
+    static std::filesystem::path user_file(const std::filesystem::path& root) { return player_folder::doctrines(root); }
 
     static Catalog load(const std::filesystem::path& root) {
         Catalog c;
@@ -302,6 +303,7 @@ public:
             all.push_back(std::move(object));
         }
         const auto file = user_file(root);
+        std::filesystem::create_directories(file.parent_path());
         auto temporary = file;
         temporary += ".tmp";
         {

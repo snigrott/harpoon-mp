@@ -118,6 +118,22 @@
         "fuel_capacity_l": {
           "type": "number",
           "exclusiveMinimum": 0
+        },
+        "wingspan_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "max_payload_kg": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fuel_kg": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "best_climb_mps": {
+          "type": "number",
+          "exclusiveMinimum": 0
         }
       }
     },

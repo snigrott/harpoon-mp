@@ -719,6 +719,18 @@ int main(int argc, char** argv) {
         }
     }
 
+    // Before anything is read: files of earlier versions move to the player's folder.
+    {
+        const auto root = !data_root_arg.empty() ? data_root_arg : !resume_arg.empty() ? default_data_root(argv[0]) : Simulation::project_root_of(scenario_json_path);
+        if (const int moved = player_folder::gather(root)) log_line("Moved " + std::to_string(moved) + " files to " + player_folder::of(root).string());
+        // An old path to one of them still works.
+        std::error_code error;
+        for (auto* file : {&scenario_json_path, &resume_arg}) {
+            const auto folder = file == &resume_arg ? player_folder::games(root) : player_folder::scenarios(root);
+            if (!file->empty() && !std::filesystem::exists(*file, error) && std::filesystem::exists(folder / file->filename(), error)) *file = folder / file->filename();
+        }
+    }
+
     if (enet_initialize() != 0) {
         std::fprintf(stderr, "ENet initialization failed.\n");
         return 1;
@@ -799,6 +811,10 @@ int main(int argc, char** argv) {
         } else log_line("[WARN] Land heights unavailable: " + problem);
         report_ashore();
     }
+    const auto report_own_records = [&sim] {
+        if (sim.own_records) log_line("Database: " + std::to_string(sim.own_records) + " records are this computer's own (player/database)");
+    };
+    report_own_records();
     log_line("Random seed: " + std::to_string(sim.seed()));
     log_line(std::string("Scenario ready: ") + scenario_json_path.string());
     if (allow_debug_view) log_line("[DEBUG] Server-truth view enabled for joined clients" +
@@ -836,7 +852,8 @@ int main(int argc, char** argv) {
     const auto project_root = saved_root.empty() ? Simulation::project_root_of(scenario_json_path) : saved_root;
     uint16_t game = 1;
     std::string scenario_file = scenario_files::utf8(scenario_json_path.filename());
-    if (std::filesystem::path(scenario_json_path).parent_path().filename() == "user") scenario_file = "user/" + scenario_file;
+    std::error_code no_folder;
+    if (std::filesystem::equivalent(scenario_json_path.parent_path(), player_folder::scenarios(project_root), no_folder)) scenario_file = "user/" + scenario_file;
     if (!resume_arg.empty()) scenario_file = start.scenario_file;
 
     GameJournal journal;
@@ -845,10 +862,11 @@ int main(int argc, char** argv) {
         GameJournal::Start now{scenario_file, std::string(HARPOON_MP_VERSION) + " " + HARPOON_GIT_COMMIT, {}, sim.seed(), computer,
             turns.on() ? DecisionWindows::save(turns) : nlohmann::json(), fixed_rate};
         std::error_code failed;
-        std::filesystem::create_directories("games", failed);
+        const auto games = player_folder::games(project_root);
+        std::filesystem::create_directories(games, failed);
         const std::string name = "harpoon-game-" + time_stamp();
-        auto path = std::filesystem::path("games") / (name + ".hgame");
-        for (int copy = 2; std::filesystem::exists(path, failed); ++copy) path = std::filesystem::path("games") / (name + "-" + std::to_string(copy) + ".hgame");
+        auto path = games / (name + ".hgame");
+        for (int copy = 2; std::filesystem::exists(path, failed); ++copy) path = games / (name + "-" + std::to_string(copy) + ".hgame");
         std::ifstream input(scenario_path);
         now.scenario = nlohmann::json::parse(input, nullptr, false);
         turn_reports = TurnReports{};

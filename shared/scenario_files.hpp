@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game_air_operations.hpp"
+#include "player_folder.hpp"
 #include "protocol.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -15,7 +16,7 @@
 
 // GR-038: finds scenario files and says what is in them, for the server's list and
 // for the scenario editor. The scenarios that come with the game are in
-// scenarios/, a player's own in scenarios/user/.
+// scenarios/, a player's own in player/scenarios/. Those are named "user/FILE".
 namespace scenario_files {
 using Json = nlohmann::json;
 namespace fs = std::filesystem;
@@ -37,10 +38,12 @@ struct Platform {
 
 inline std::map<int, Platform> platforms(const fs::path& root) {
     std::map<int, Platform> found;
+    // A player's own version of a record takes the place of the game's.
+    for (const auto& database : {root / "database", player_folder::database(root)})
     for (const std::string folder : {"ships", "aircraft", "facilities"}) {
         const bool aircraft = folder == "aircraft", base = folder == "facilities";
         std::error_code error;
-        for (const auto& entry : fs::directory_iterator(root / "database" / folder, error)) {
+        for (const auto& entry : fs::directory_iterator(database / folder, error)) {
             if (entry.path().extension() != ".json") continue;
             try {
                 std::ifstream input(entry.path());
@@ -88,7 +91,7 @@ inline Json summary(const fs::path& path, const std::string& file, bool user, co
     return result;
 }
 
-inline fs::path folder(const fs::path& root, bool user) { return user ? root / "scenarios" / "user" : root / "scenarios"; }
+inline fs::path folder(const fs::path& root, bool user) { return user ? player_folder::scenarios(root) : root / "scenarios"; }
 
 // Built-in scenarios first, then the player's own, each by title.
 inline Json list(const fs::path& root) {

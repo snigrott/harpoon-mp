@@ -21,7 +21,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 - Run one test: `ctest --test-dir build -R core --output-on-failure`, or run the binary directly: `./build/test_core`.
-- Registered CTest names: `network_state`, `units`, `core`, `display_history`, `map_palette`, `geographic_map_layer`, `contact_symbols`, `platform_import`, `staff_picture`, `theme`, `map_mouse`, `computer`, `scenario_tools`, `air_operations`, `start_game`, `local_server`.
+- Registered CTest names: `network_state`, `units`, `core`, `display_history`, `map_palette`, `geographic_map_layer`, `contact_symbols`, `platform_import`, `staff_picture`, `theme`, `map_mouse`, `computer`, `scenario_tools`, `air_operations`, `start_game`, `local_server`, `database_catalog`, `database_editor`.
 - Tests are plain executables with their own `main` and `CHECK` macros; a failure aborts (non-zero exit). There is no unit-test framework.
 - CMake fetches ENet and nlohmann/json from GitHub at configure time (network needed). Delete `build/` after toolchain/Qt/dependency changes.
 - CMake embeds the short git commit into the server/client build — reconfigure after pulling to refresh it.
@@ -61,9 +61,11 @@ ctest --test-dir build --output-on-failure
 - `web-gateway/src/main.cpp` + `web-ui/` — gateway and browser UI.
 - `database/` — ships/aircraft/sensors/weapons JSON catalogs + `schemas/` + `id_registry.json`.
 - `client/v2/ScenarioEditor`, `ScenarioLoader`, `OrdersWindow`, `OrderPanels.hpp` — GR-038 tools. The editor works on `shared/scenario_document.hpp`, which has no Qt; include it before any Qt header (`signals`).
+- `client/v2/DatabaseEditor` — the database editor (`docs/DATABASE_EDITOR.md`), used by `harpoon_database` and the client. Its core is `shared/database_catalog.hpp` (records, undo, CSV, saving) and `shared/json_schema.hpp`, without Qt or game code. Fields, limits and choices come only from `database/schemas/`: a new field or keyword goes there, never into the editor.
 - `client/v2/StartWindow` — the first window. Its logic is in `shared/start_game.hpp` (no Qt); `LocalServer` runs `sim_server --stop-with-input` and reads its output. The texts `READY`, `PORT_IN_USE` and `BAD_SCENARIO` there must match what `server/main.cpp` prints. It must never show the other side's briefing or unit names (GR-038).
-- "Doctrine" on screen is the side's strategy (`game_strategy.hpp`). Doctrines are data (`config/doctrines.json`, `doctrines_user.json`): never name one in code, add a setting instead. `game_doctrine.hpp` and `Doctrine` are the rules of engagement (GR-029). Every setting is looked up unit > mission > side (GR-044): change `side_doctrine`, a mission or `doctrine_own`, then call `follow_orders`; never write `Entity::doctrine` alone.
-- `scenarios/` — scenario JSON and authoring schema, `scenarios/user/` is the player's own and ignored by git; `config/` — runtime catalogs (contact designators, map palette); `maps/` — committed GeoJSON; `tools/map_import/` — Python map generation.
+- "Doctrine" on screen is the side's strategy (`game_strategy.hpp`). Doctrines are data (`config/doctrines.json`, the player's in `player/doctrines.json`): never name one in code, add a setting instead. `game_doctrine.hpp` and `Doctrine` are the rules of engagement (GR-029). Every setting is looked up unit > mission > side (GR-044): change `side_doctrine`, a mission or `doctrine_own`, then call `follow_orders`; never write `Entity::doctrine` alone.
+- `scenarios/` — scenario JSON and authoring schema, `config/` — runtime catalogs (contact designators, map palette); `maps/` — committed GeoJSON; `tools/map_import/` — Python map generation.
+- `player/` — everything a player makes or chooses: scenarios, database records, doctrines, settings, saved games (`shared/player_folder.hpp`). Git ignores it. The game never writes into its own folders except `logs/`; client settings go through `client/v2/ClientSettings.hpp`, never plain `QSettings`. Tests run without it.
 - `rules/` — authoritative gameplay decision records (GR-001..GR-017); `docs/` — build/run/roadmap/status.
 
 ## Gotchas that docs get wrong
@@ -76,7 +78,7 @@ ctest --test-dir build --output-on-failure
 - Scenario `schema_version` is `"1.0"` or `"1.1"`. Each unit needs `ship_id` resolving to `database/ships` or `database/aircraft`; missing references fail load.
 - The loader takes the nearest folder above the scenario (up to three levels) that has `database/` and `config/`. Use `--data-root=PATH` for external scenarios.
 - Tests receive data paths via compile definitions (`HARPOON_TEST_DATABASE`, `HARPOON_TEST_PALETTE`); scenario-based tests resolve the repo root the same way.
-- Catalog IDs: use a verified CMO DB3000 ID, else a bespoke ID in `999000000–999999999` registered in `database/id_registry.json`. Never guess a CMO ID; never reuse/recycle IDs.
+- Catalog IDs: use a verified CMO DB3000 ID, else a bespoke ID in `999000000–999999999` registered in `database/id_registry.json` (`harpoon_database --game-files` and its CSV import do this; without that option the editor writes a player's records, with IDs from 999500000, to `player/database/`). Never guess a CMO ID; never reuse/recycle IDs.
 - Do not hand-edit generated map data: `maps/regional/ne_10m_land.geojson` comes from `tools/map_import/generate_land.py`, and `maps/elevation/` from `tools/map_import/generate_elevation_tiles.py`.
 
 ## Gameplay rules

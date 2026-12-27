@@ -1,9 +1,11 @@
 #include "../../shared/game_missile_reach.hpp" // Before Qt, whose macros clash with it.
+#include "ClientSettings.hpp"
 #include "MainWindow.hpp"
 #include "RouteEditor.hpp"
 #include "AirOperationsWindow.hpp"
 #include "OrderListWindow.hpp"
 #include "player_name.hpp"
+#include "picture_socket.hpp"
 #include "game_weapon_path.hpp"
 #include "game_unmanned.hpp"
 #include "game_low_flight.hpp"
@@ -21,6 +23,7 @@
 #include "OrdersWindow.hpp"
 #include "ScenarioLoader.hpp"
 #include "ScenarioEditor.hpp"
+#include "DatabaseEditor.hpp"
 #include "scenario_files.hpp"
 #include <QTextBrowser>
 
@@ -49,7 +52,6 @@
 #include <QFont>
 #include <QInputDialog>
 #include <QScrollArea>
-#include <QSettings>
 #include <QSpinBox>
 #include <QColor>
 #include <QPushButton>
@@ -104,7 +106,8 @@ MainWindow::MainWindow(Side side, const QString& host, QWidget* parent)
 
 void MainWindow::closeEvent(QCloseEvent* event) {
     if (editor_ && editor_->isVisible() && !editor_->close()) { event->ignore(); return; } // Unsaved work.
-    QSettings settings("Harpoon MP", "Client");
+    if (database_ && database_->isVisible() && !database_->close()) { event->ignore(); return; }
+    ClientSettings settings;
     settings.setValue("layout/geometry", saveGeometry());
     // Leave "map only" first, so that the next start is not a bare map.
     for (PanelSection* section : sections_) section->saveWindow();
@@ -616,12 +619,12 @@ void MainWindow::buildInterface() {
     });
     auto* overviewAction = mapMenu->addAction("Overview Map");
     overviewAction->setCheckable(true);
-    plot_->setOverviewVisible(QSettings("Harpoon MP", "Client").value("map/overview", true).toBool());
+    plot_->setOverviewVisible(ClientSettings().value("map/overview", true).toBool());
     overviewAction->setChecked(plot_->overviewVisible());
     overviewAction->setShortcut(QKeySequence("Ctrl+M"));
     connect(overviewAction, &QAction::toggled, this, [this](bool on) {
         plot_->setOverviewVisible(on);
-        QSettings("Harpoon MP", "Client").setValue("map/overview", on);
+        ClientSettings().setValue("map/overview", on);
     });
 
     // Esc backs out one step at a time and returns the keys to the map.
@@ -672,7 +675,7 @@ void MainWindow::buildInterface() {
     });
     panelsMenu->addSeparator();
     auto* staffMenu = panelsMenu->addMenu("Staff Messages");
-    const QSettings settings("Harpoon MP", "Client");
+    const ClientSettings settings;
     auto staffOption = [&](const QString& text, const QString& key, bool initially, bool StaffOptions::*field) {
         auto* action = staffMenu->addAction(text);
         action->setCheckable(true);
@@ -680,7 +683,7 @@ void MainWindow::buildInterface() {
         action->setChecked(staffOptions_.*field);
         connect(action, &QAction::toggled, this, [this, key, field](bool enabled) {
             staffOptions_.*field = enabled;
-            QSettings("Harpoon MP", "Client").setValue(key, enabled);
+            ClientSettings().setValue(key, enabled);
         });
     };
     staffOption("New Contacts", "staff/contacts", true, &StaffOptions::contacts);
@@ -695,14 +698,14 @@ void MainWindow::buildInterface() {
         auto* action = rangeMenu->addAction(text);
         action->setCheckable(true);
         auto initial = plot_->rangeDisplayOptions();
-        initial.*field = QSettings("Harpoon MP", "Client").value("map/" + key, initial.*field).toBool();
+        initial.*field = ClientSettings().value("map/" + key, initial.*field).toBool();
         plot_->setRangeDisplayOptions(initial);
         action->setChecked(initial.*field);
         connect(action, &QAction::toggled, this, [this, key, field](bool enabled) {
             auto options = plot_->rangeDisplayOptions();
             options.*field = enabled;
             plot_->setRangeDisplayOptions(options);
-            QSettings("Harpoon MP", "Client").setValue("map/" + key, enabled);
+            ClientSettings().setValue("map/" + key, enabled);
         });
     };
     rangeToggle("Show Radar Ring", "ring_radar", &RangeDisplayOptions::radar);
@@ -717,14 +720,14 @@ void MainWindow::buildInterface() {
         auto* action = contactDisplayMenu->addAction(text);
         action->setCheckable(true);
         auto initial = plot_->contactDisplayOptions();
-        initial.*field = QSettings("Harpoon MP", "Client").value("map/" + key, initial.*field).toBool();
+        initial.*field = ClientSettings().value("map/" + key, initial.*field).toBool();
         plot_->setContactDisplayOptions(initial);
         action->setChecked(initial.*field);
         connect(action, &QAction::toggled, this, [this, key, field](bool enabled) {
             auto options = plot_->contactDisplayOptions();
             options.*field = enabled;
             plot_->setContactDisplayOptions(options);
-            QSettings("Harpoon MP", "Client").setValue("map/" + key, enabled);
+            ClientSettings().setValue("map/" + key, enabled);
         });
     };
     displayToggle("Show Uncertainty Areas", "uncertainty_areas", &ContactDisplayOptions::uncertainty_areas);
@@ -751,7 +754,7 @@ void MainWindow::buildInterface() {
         action->setChecked(style == shownStyle);
         connect(action, &QAction::triggered, this, [this, style]() {
             plot_->setMapStyle(style);
-            QSettings("Harpoon MP", "Client").setValue("map/style", static_cast<int>(style));
+            ClientSettings().setValue("map/style", static_cast<int>(style));
         });
     }
     const auto shownSymbols = static_cast<ContactSymbolStyle>(storedChoice("map/symbols", 1, 2));
@@ -771,7 +774,7 @@ void MainWindow::buildInterface() {
         connect(action, &QAction::triggered, this, [this, style = choice.second]() {
             plot_->setContactSymbolStyle(style);
             applyMapScheme();
-            QSettings("Harpoon MP", "Client").setValue("map/symbols", static_cast<int>(style));
+            ClientSettings().setValue("map/symbols", static_cast<int>(style));
         });
     }
 
@@ -807,7 +810,7 @@ void MainWindow::buildInterface() {
         connect(action, &QAction::triggered, this, [this, scheme = scheme] {
             mapScheme_ = scheme;
             applyMapScheme();
-            QSettings("Harpoon MP", "Client").setValue("map/colors", scheme);
+            ClientSettings().setValue("map/colors", scheme);
         });
     }
     QAction* reloadPalette = mapMenu->addAction("Reload Map Palette");
@@ -841,6 +844,7 @@ void MainWindow::buildInterface() {
     });
 
     auto* maintenanceMenu = menuBar()->addMenu("&Maintenance");
+    command(maintenanceMenu, "Database Editor…", {QKeySequence("Ctrl+Shift+D")}, [this] { openDatabase(); });
     QAction* databaseMaintenanceAction = maintenanceMenu->addAction("Database Maintenance…");
     connect(databaseMaintenanceAction, &QAction::triggered, this, &MainWindow::showDatabaseMaintenance);
 
@@ -874,7 +878,7 @@ void MainWindow::buildInterface() {
     restoreGeometry(settings.value("layout/geometry").toByteArray());
     // Panels wait for this window: shown any earlier, popped-out ones end up behind it.
     QTimer::singleShot(0, this, [this] {
-        restoreLayout(QSettings("Harpoon MP", "Client").value("layout/panels").toByteArray());
+        restoreLayout(ClientSettings().value("layout/panels").toByteArray());
         for (PanelSection* section : sections_) section->restoreWindow();
         plot_->setFocus();
     });
@@ -935,7 +939,7 @@ void MainWindow::connectToServer() {
         return;
     }
     enetInitialized_ = true;
-    if (!client_) client_ = enet_host_create(nullptr, 1, 2, 0, 0);
+    if (!client_ && (client_ = enet_host_create(nullptr, 1, 2, 0, 0))) picture_socket::widen(client_);
     if (!client_) {
         connectionLabel_->setText("Could not create ENet client");
         return;
@@ -1283,6 +1287,17 @@ void MainWindow::openEditor(const QString& file) {
     editor_->show();
     editor_->raise();
     editor_->activateWindow();
+}
+
+// The records on this computer. A running game keeps the data it started with.
+void MainWindow::openDatabase() {
+    try {
+        if (!database_) {
+            database_ = new DatabaseEditor(ScenarioEditor::dataRoot(), this);
+            connect(database_, &DatabaseEditor::saved, this, [this] { if (editor_) editor_->readPlatforms(); });
+        }
+        database_->bringUp();
+    } catch (const std::exception& problem) { QMessageBox::warning(this, "Database Editor", QString::fromUtf8(problem.what())); }
 }
 
 // Own orders on the map; a draft is shown until it is ordered or dropped.
@@ -1643,7 +1658,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
 // Not sendPacket(): that waits until the server has let us in.
 void MainWindow::sendName() {
     PlayerNamePacket packet{};
-    const std::string name = player_name::tidy(QSettings("Harpoon MP", "Client").value("player/name").toString().toStdString());
+    const std::string name = player_name::tidy(ClientSettings().value("player/name").toString().toStdString());
     std::memcpy(packet.name, name.data(), std::min(name.size(), sizeof(packet.name) - 1));
     ENetPacket* sent = peer_ ? enet_packet_create(&packet, sizeof(packet), ENET_PACKET_FLAG_RELIABLE) : nullptr;
     if (sent && enet_peer_send(peer_, 0, sent) != 0) enet_packet_destroy(sent);
@@ -1652,9 +1667,9 @@ void MainWindow::sendName() {
 void MainWindow::askName() {
     bool accepted = false;
     const QString name = QInputDialog::getText(this, "Your Name", "What the other players see. It is remembered on this computer.",
-        QLineEdit::Normal, QSettings("Harpoon MP", "Client").value("player/name").toString(), &accepted);
+        QLineEdit::Normal, ClientSettings().value("player/name").toString(), &accepted);
     if (!accepted) return;
-    QSettings("Harpoon MP", "Client").setValue("player/name", QString::fromStdString(player_name::tidy(name.toStdString())));
+    ClientSettings().setValue("player/name", QString::fromStdString(player_name::tidy(name.toStdString())));
     if (connected_) sendName();
 }
 
@@ -2136,7 +2151,7 @@ void MainWindow::applyMapScheme() {
 
 void MainWindow::setTheme(const Theme& choice) {
     theme::apply(*qApp, choice);
-    QSettings("Harpoon MP", "Client").setValue("theme", choice.key);
+    ClientSettings().setValue("theme", choice.key);
     applyMapScheme();
     staffPanel_->refreshTheme();
     // Lists carry their own colors: fill them again.
@@ -2438,7 +2453,7 @@ void MainWindow::showDatabaseMaintenance() {
     dialog.setWindowTitle("Database Maintenance");
     auto* layout = new QVBoxLayout(&dialog);
     auto* operation = new QComboBox(&dialog);
-    operation->addItem("Recalculate derived radar data", 1);
+    operation->addItem("Recalculate derived data of your own radars", 1);
     layout->addWidget(new QLabel("Maintenance operation:", &dialog));
     layout->addWidget(operation);
 
@@ -2448,9 +2463,10 @@ void MainWindow::showDatabaseMaintenance() {
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     connect(runButton, &QPushButton::clicked, &dialog, [&]() {
         try {
-            const auto databaseRoot = database_maintenance::find_database_root(
-                QCoreApplication::applicationFilePath().toStdString());
-            const auto result = database_maintenance::recalculate_derived_radar_data(databaseRoot / "sensors");
+            // The game's own radars are right already.
+            const auto sensors = player_folder::database(client_root()) / "sensors";
+            if (!std::filesystem::is_directory(sensors)) throw std::runtime_error("You have no sensors of your own. The ones that come with the game need no recalculation.");
+            const auto result = database_maintenance::recalculate_derived_radar_data(sensors);
             QMessageBox::information(&dialog, "Database Maintenance",
                 QString("Recalculated %1 radar record(s).\nScanned: %2  Skipped: %3")
                     .arg(result.updated).arg(result.scanned).arg(result.skipped));
@@ -3377,6 +3393,7 @@ void MainWindow::showKeyboardShortcuts() {
     add(ctrl + "I", "Briefing");
     add(ctrl + "O", "Load a scenario");
     add(ctrl + "E", "Scenario editor");
+    add(ctrl + "Shift+D", "Database editor");
     heading("Tools");
     add(ctrl + "F", "Measure range and bearing");
     add(ctrl + "B", "Order of battle");

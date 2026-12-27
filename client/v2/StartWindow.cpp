@@ -1,9 +1,11 @@
 #include "scenario_document.hpp"
+#include "ClientSettings.hpp"
 #include "start_game.hpp"
 #include "StartWindow.hpp"
 #include "player_name.hpp"
 #include "MainWindow.hpp"
 #include "ScenarioEditor.hpp"
+#include "DatabaseEditor.hpp"
 #include "ScenarioList.hpp"
 #include "Theme.hpp"
 #include "harpoon_version.hpp"
@@ -20,7 +22,6 @@
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QSettings>
 #include <QShortcut>
 #include <QSplitter>
 #include <QStackedWidget>
@@ -107,6 +108,18 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
     auto* editor = new QPushButton("Scenario Editor", nav);
     editor->setEnabled(!root_.empty());
     navColumn->addWidget(editor);
+    auto* data = new QPushButton("Database Editor", nav);
+    data->setEnabled(!root_.empty());
+    navColumn->addWidget(data);
+    connect(data, &QPushButton::clicked, this, [this] {
+        try {
+            if (!database_) {
+                database_ = new DatabaseEditor(root_, this);
+                connect(database_, &DatabaseEditor::saved, this, [this] { if (editor_) editor_->readPlatforms(); });
+            }
+            database_->bringUp();
+        } catch (const std::exception& problem) { QMessageBox::warning(this, "Database Editor", QString::fromUtf8(problem.what())); }
+    });
     navColumn->addStretch(1);
     auto* quit = new QPushButton("Quit", nav);
     navColumn->addWidget(quit);
@@ -152,7 +165,7 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
             "If it crashed, details are in " + QDir::toNativeSeparators(QDir::current().filePath("logs/harpoon-crash.log")));
     });
 
-    const QSettings settings("Harpoon MP", "Client");
+    const ClientSettings settings;
     wantedSide_ = readSide(settings.value("start/side", "BLUE").toString());
     computer_->setChecked(settings.value("start/computer", true).toBool());
     others_->setChecked(settings.value("start/others", false).toBool());
@@ -398,7 +411,7 @@ void StartWindow::chooseSide(Side side) {
 void StartWindow::openEditor(const QString& file) {
     if (!editor_) {
         editor_ = new ScenarioEditor(this);
-        const int scheme = QSettings("Harpoon MP", "Client").value("map/colors", -1).toInt();
+        const int scheme = ClientSettings().value("map/colors", -1).toInt();
         editor_->setMapScheme(scheme >= 0 && scheme <= static_cast<int>(MapColorScheme::Harpoon)
             ? static_cast<MapColorScheme>(scheme) : theme::current().chart);
         connect(editor_, &ScenarioEditor::playRequested, this, [this](const QString& saved) {
@@ -419,6 +432,7 @@ void StartWindow::openEditor(const QString& file) {
 void StartWindow::startGame() {
     if (busy_ || !scenario()) return;
     if (editor_ && editor_->isVisible() && !editor_->close()) return; // Unsaved work.
+    if (database_ && database_->isVisible() && !database_->close()) return;
     const start_game::Choice choice{list_->chosen().toStdString(), side_, computer_->isChecked(), others_->isChecked(), debug_->isChecked(),
         {turns_->isChecked() ? turnLength_->currentData().toDouble() : 0.0, turnDeadline_->currentData().toDouble(),
          static_cast<DecisionWindows::Missed>(turnMissed_->currentData().toInt())}};
@@ -481,7 +495,7 @@ void StartWindow::giveUp(const QString& why) {
 }
 
 void StartWindow::save() const {
-    QSettings settings("Harpoon MP", "Client");
+    ClientSettings settings;
     if (!list_->chosen().isEmpty()) settings.setValue("start/scenario", list_->chosen());
     settings.setValue("start/side", player_side_name(wantedSide_));
     settings.setValue("start/computer", computer_->isChecked());
@@ -500,6 +514,7 @@ void StartWindow::save() const {
 
 void StartWindow::closeEvent(QCloseEvent* event) {
     if (editor_ && editor_->isVisible() && !editor_->close()) { event->ignore(); return; }
+    if (database_ && database_->isVisible() && !database_->close()) { event->ignore(); return; }
     if (busy_) giveUp({});
     save();
     QWidget::closeEvent(event);

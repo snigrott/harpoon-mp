@@ -11,8 +11,8 @@ FetchContent_Declare(nlohmann_json URL https://github.com/nlohmann/json/releases
     URL_HASH SHA256=d6c65aca6b1ed68e7a182f4757257b107ae403032760ed6ef121c9d55e81757d)
 FetchContent_MakeAvailable(nlohmann_json)
 
-# ENet v1.3.18, pinned by commit because tags can be moved.
-FetchContent_Declare(enet GIT_REPOSITORY https://github.com/lsalzman/enet.git GIT_TAG 2662c0de09e36f2a2030ccc2c528a3e4c9e8138a)
+# ENet after v1.3.18 (that one stops receiving after losses), pinned by commit because tags can be moved.
+FetchContent_Declare(enet GIT_REPOSITORY https://github.com/lsalzman/enet.git GIT_TAG 5a9c537fd464b3c6d3c55e1d3bd47588faf71b42)
 FetchContent_MakeAvailable(enet)
 target_include_directories(enet PUBLIC ${enet_SOURCE_DIR}/include)
 harpoon_configure_enet()
@@ -82,7 +82,14 @@ add_executable(sim_client
     client/v2/ScenarioLoader.cpp
     client/v2/ScenarioEditor.hpp
     client/v2/ScenarioEditor.cpp
+    client/v2/DatabaseEditor.hpp
+    client/v2/DatabaseEditor.cpp
 )
+# The database editor as a program of its own; the client opens the same window.
+add_executable(harpoon_database client/v2/database_editor_main.cpp client/v2/DatabaseEditor.hpp client/v2/DatabaseEditor.cpp)
+set_target_properties(harpoon_database PROPERTIES AUTOMOC ON)
+target_include_directories(harpoon_database PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
+target_link_libraries(harpoon_database PRIVATE sim_core Qt6::Widgets)
 set_target_properties(sim_client PROPERTIES AUTOMOC ON)
 target_include_directories(sim_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
 target_link_libraries(sim_client PRIVATE sim_core enet Qt6::Widgets)
@@ -90,8 +97,9 @@ foreach(program sim_server sim_client)
     add_dependencies(${program} harpoon_version)
     target_include_directories(${program} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 endforeach()
-harpoon_windows_executable(sim_server sim_client)
+harpoon_windows_executable(sim_server sim_client harpoon_database)
 harpoon_deploy_qt(sim_client)
+harpoon_deploy_qt(harpoon_database)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -150,7 +158,7 @@ if(BUILD_TESTING)
     target_link_libraries(test_theme PRIVATE sim_core Qt6::Widgets)
     add_test(NAME theme COMMAND test_theme)
     if(NOT WIN32) # Windows deployments carry only the normal platform plugin.
-        set_tests_properties(map_mouse theme PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        set_tests_properties(contact_symbols map_mouse theme PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
 
     # GR-032: the estimated records must match the formulas and facts they came from.
@@ -190,6 +198,11 @@ if(BUILD_TESTING)
     target_compile_definitions(test_game_journal PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME game_journal COMMAND test_game_journal)
 
+    add_executable(test_connection tests/test_connection.cpp)
+    target_include_directories(test_connection PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
+    target_link_libraries(test_connection PRIVATE enet)
+    add_test(NAME connection COMMAND test_connection)
+
     add_executable(test_torpedo_attacks tests/test_torpedo_attacks.cpp)
     target_link_libraries(test_torpedo_attacks PRIVATE sim_core)
     target_compile_definitions(test_torpedo_attacks PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
@@ -227,6 +240,20 @@ if(BUILD_TESTING)
     target_link_libraries(test_scenario_tools PRIVATE sim_core)
     add_test(NAME scenario_tools COMMAND test_scenario_tools)
 
+    add_executable(test_database_catalog tests/test_database_catalog.cpp)
+    target_link_libraries(test_database_catalog PRIVATE sim_core)
+    target_compile_definitions(test_database_catalog PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME database_catalog COMMAND test_database_catalog)
+    add_executable(test_database_editor tests/test_database_editor.cpp client/v2/DatabaseEditor.hpp client/v2/DatabaseEditor.cpp)
+    set_target_properties(test_database_editor PROPERTIES AUTOMOC ON)
+    target_include_directories(test_database_editor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
+    target_link_libraries(test_database_editor PRIVATE sim_core Qt6::Widgets)
+    target_compile_definitions(test_database_editor PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME database_editor COMMAND test_database_editor)
+    if(NOT WIN32)
+        set_tests_properties(database_editor PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    endif()
+
     add_executable(test_start_game tests/test_start_game.cpp)
     target_link_libraries(test_start_game PRIVATE sim_core)
     add_test(NAME start_game COMMAND test_start_game)
@@ -247,6 +274,10 @@ if(BUILD_TESTING)
     target_link_libraries(test_staff_picture PRIVATE sim_core)
     add_test(NAME staff_picture COMMAND test_staff_picture)
 
-    harpoon_windows_executable(test_staff_picture test_network_state test_units test_core test_display_history
-        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_air_operations test_start_game test_local_server)
+    harpoon_windows_executable(test_connection test_staff_picture test_network_state test_units test_core test_display_history
+        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_air_operations test_start_game test_local_server test_database_catalog test_database_editor)
+
+    # What a player made must not decide whether the game's tests pass.
+    get_property(all_tests DIRECTORY PROPERTY TESTS)
+    set_property(TEST ${all_tests} APPEND PROPERTY ENVIRONMENT "HARPOON_PLAYER_FOLDER=${CMAKE_CURRENT_BINARY_DIR}/no-player")
 endif()

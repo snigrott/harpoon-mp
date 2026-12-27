@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <utility>
 
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "CHECK failed line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
 
@@ -662,6 +663,7 @@ int main() {
     {
         const fs::path place = fs::temp_directory_path() / "harpoon_doctrine_test";
         fs::remove_all(place); fs::create_directories(place / "config");
+        const auto usual = std::exchange(player_folder::elsewhere(), place / "player");
         fs::copy_file(root / "config" / "doctrines.json", place / "config" / "doctrines.json");
         auto mine = Catalog::load(place);
         const size_t before = mine.list.size();
@@ -673,12 +675,13 @@ int main() {
         CHECK(again.list.size() == before + 1 && again.find("strait")->style == d.style && again.find("strait")->summary == "Mine." && again.find("strait")->radius_nm == 8.0f && again.find("strait")->user);
         CHECK(again.find("strait")->rules_set == d.rules_set && again.find("strait")->rules == d.rules);
         CHECK(!again.supplied(d.style) && again.supplied(supplied("raid")));
-        std::ofstream(place / "config" / "doctrines_user.json") << "{ broken";
+        std::ofstream(player_folder::doctrines(place)) << "{ broken";
         const auto broken = Catalog::load(place);
         CHECK(broken.list.size() == before && !broken.user_problem.empty());
-        std::ofstream(place / "config" / "doctrines_user.json") << R"({"doctrines":[{"key":"raid","name":"Mine"}]})"; // Would change what a scenario means.
+        std::ofstream(player_folder::doctrines(place)) << R"({"doctrines":[{"key":"raid","name":"Mine"}]})"; // Would change what a scenario means.
         CHECK(!Catalog::load(place).user_problem.empty());
         fs::remove_all(place);
+        player_folder::elsewhere() = usual;
         char field[8]; set_text(field, "\u00e9\u00e9\u00e9\u00e9"); CHECK(std::string(field).size() == 6); // Cut between letters.
     }
 

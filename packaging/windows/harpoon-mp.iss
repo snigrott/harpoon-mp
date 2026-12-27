@@ -3,7 +3,7 @@
 AppId={{6E0B5C3E-6B1B-4C0B-9C55-2B7C4F0E25A1}
 AppName=Harpoon MP
 AppVersion=2.5
-; For one user, without administrator rights: the game writes logs and scenarios beside itself.
+; For one user, without administrator rights: the game writes its logs and the folder player beside itself. Uninstalling leaves that folder.
 PrivilegesRequired=lowest
 DefaultDirName={localappdata}\Programs\Harpoon MP
 DefaultGroupName=Harpoon MP
@@ -25,6 +25,7 @@ Name: desktopicon; Description: "Create a desktop shortcut"
 [Icons]
 Name: "{group}\Play Harpoon MP"; Filename: "{app}\Play Harpoon MP.exe"; WorkingDir: "{app}"
 Name: "{userdesktop}\Play Harpoon MP"; Filename: "{app}\Play Harpoon MP.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\Database Editor"; Filename: "{app}\sim_client.exe"; Parameters: "--database"; WorkingDir: "{app}"
 
 [Run]
 Filename: "{app}\Play Harpoon MP.exe"; Description: "Play now"; Flags: postinstall skipifsilent nowait

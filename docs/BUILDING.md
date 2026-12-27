@@ -24,7 +24,7 @@ On macOS and Debian/Ubuntu, `./build_and_run.sh` installs everything the game ne
 | Qt | Qt 6 Widgets 6.2+ | Desktop client |
 | Git | Current supported version | Checkout and CMake FetchContent |
 | Python | Python 3 | Scenario/map tooling |
-| ENet | 1.3.18 | Networking; fetched by CMake |
+| ENet | commit `5a9c537` (after 1.3.18) | Networking; fetched by CMake |
 | nlohmann/json | 3.11.3 | JSON; fetched by CMake |
 | OpenSSL | 3.x development files (not on Windows) | Gateway WebSocket handshake |
 

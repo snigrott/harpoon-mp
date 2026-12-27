@@ -1,5 +1,6 @@
 // Before Qt, whose keyword "signals" is a variable in the simulation.
 #include "scenario_document.hpp"
+#include "ClientSettings.hpp"
 
 #include "ScenarioEditor.hpp"
 #include "DoctrineEditor.hpp"
@@ -22,7 +23,6 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QScrollArea>
-#include <QSettings>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QStatusBar>
@@ -74,24 +74,27 @@ QDoubleSpinBox* spin(QWidget* parent, double low, double high, int decimals, con
 }
 
 std::filesystem::path ScenarioEditor::dataRoot() {
-    std::error_code error;
-    const auto here = std::filesystem::current_path(error);
-    if (!error && std::filesystem::is_directory(here / "database", error) && std::filesystem::is_directory(here / "scenarios", error)) return here;
-#ifdef HARPOON_SOURCE_DIR
-    return scenario_files::from_utf8(HARPOON_SOURCE_DIR);
-#else
-    return here;
-#endif
+    return client_root();
+}
+
+void ScenarioEditor::readPlatforms() {
+    catalog_->platforms = scenario_files::platforms(dataRoot());
+    const QSignalBlocker quiet(platform_);
+    const QVariant now = platform_->currentData();
+    platform_->clear();
+    for (const auto domain : {PlatformDomain::Surface, PlatformDomain::Subsurface, PlatformDomain::Air, PlatformDomain::Land})
+        for (const auto& [id, p] : catalog_->platforms)
+            if (p.domain == domain) platform_->addItem(QString::fromStdString(p.name), id);
+    platform_->setCurrentIndex(now.isValid() ? platform_->findData(now) : 0);
 }
 
 ScenarioEditor::ScenarioEditor(QWidget* parent)
     : QMainWindow(parent), document_(std::make_unique<ScenarioDocument>(ScenarioDocument::blank(DoctrineStore::instance().catalog()))), catalog_(std::make_unique<EditorCatalog>()) {
-    catalog_->platforms = scenario_files::platforms(dataRoot());
     resize(1280, 820);
     plot_ = new TacticalPlotWidget(this);
     plot_->setEditing(true);
     plot_->setOverviewVisible(false);
-    const QSettings settings("Harpoon MP", "Client");
+    const ClientSettings settings;
     plot_->setContactSymbolStyle(static_cast<ContactSymbolStyle>(std::clamp(settings.value("map/symbols", 1).toInt(), 0, 1)));
     plot_->setMapStyle(static_cast<MapStyle>(std::clamp(settings.value("map/style", 0).toInt(), 0, 2)));
 
@@ -318,9 +321,7 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     platform_ = new QComboBox(unitForm_);
     platform_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     platform_->setMinimumContentsLength(24);
-    for (const auto domain : {PlatformDomain::Surface, PlatformDomain::Subsurface, PlatformDomain::Air, PlatformDomain::Land})
-        for (const auto& [id, p] : catalog_->platforms)
-            if (p.domain == domain) platform_->addItem(QString::fromStdString(p.name), id);
+    readPlatforms();
     nationality_ = new QLineEdit(unitForm_);
     nationality_->setMaxLength(23);
     nationality_->setPlaceholderText("Neutral ships get a random one");
@@ -723,6 +724,15 @@ void ScenarioEditor::refreshPicture() {
         t.is_submarine = domain == PlatformDomain::Subsurface;
         t.is_aircraft = domain == PlatformDomain::Air;
         t.is_base = domain == PlatformDomain::Land;
+        {
+            const auto platform = catalog_->platforms.find(unit.value("ship_id", 0));
+            const QString type = platform == catalog_->platforms.end() ? QString() : QString::fromStdString(platform->second.type).toLower();
+            const auto is = [&](const char* word) { return type.contains(QLatin1String(word)); };
+            t.platform_kind = domain == PlatformDomain::Land ? PlatformKind::Airfield : domain == PlatformDomain::Subsurface ? PlatformKind::Submarine :
+                type.isEmpty() ? PlatformKind::Unknown :
+                domain == PlatformDomain::Surface ? (is("container") || is("tanker") || is("cargo") || is("merchant") ? PlatformKind::Merchant : PlatformKind::Warship) :
+                is("helicopter") ? PlatformKind::Helicopter : is("uav") || is("unmanned") ? PlatformKind::Drone : PlatformKind::FixedWing;
+        }
         t.x_nm = static_cast<float>(at.x); t.y_nm = static_cast<float>(at.y);
         t.heading_deg = static_cast<float>(ScenarioDocument::course(unit));
         t.speed_kts = static_cast<float>(ScenarioDocument::speed(unit));
@@ -1171,12 +1181,12 @@ bool ScenarioEditor::save(bool askName) {
         if (!ok || name.isEmpty()) return false;
         file = "user/" + QString::fromStdString(ScenarioDocument::file_name(name.toStdString())) + ".json";
         if (file != file_ && scenario_files::find(dataRoot(), file.toStdString()) &&
-            QMessageBox::question(this, "Save Scenario", "You already have a scenario in " + file + ". Replace it?") != QMessageBox::Yes) return false;
+            QMessageBox::question(this, "Save Scenario", "You already have a scenario named " + file.mid(5) + ". Replace it?") != QMessageBox::Yes) return false;
         if (name != title) edit("", [&] { document_->section("scenario")["title"] = name.toStdString(); });
     }
     try {
         document_->section("scenario")["id"] = scenario_files::utf8(scenario_files::from_utf8(file.toStdString()).stem());
-        document_->save(dataRoot() / "scenarios" / scenario_files::from_utf8(file.toStdString()));
+        document_->save(scenario_files::folder(dataRoot(), true) / scenario_files::from_utf8(file.mid(5).toStdString()));
     } catch (const std::exception& problem) {
         QMessageBox::warning(this, "Save Scenario", QString("The scenario was not saved.\n\n%1").arg(QString::fromUtf8(problem.what())));
         return false;
@@ -1186,7 +1196,7 @@ bool ScenarioEditor::save(bool askName) {
     refreshScenario();
     refreshPicture();
     setWindowModified(false);
-    statusBar()->showMessage("Saved as scenarios/" + file, 5000);
+    statusBar()->showMessage("Saved as player/scenarios/" + file.mid(5), 5000);
     emit saved(file);
     return true;
 }

@@ -184,5 +184,35 @@ int main(int argc, char** argv) {
     map.panBy(50.0, 50.0);
     CHECK(std::abs(map.viewCenter().x() - 180.0 * 30.0) < 1.0 && std::abs(map.viewCenter().y() - 30.0 * 60.0) < 1.0);
     { QPixmap page(map.size()); map.render(&page); }
+    // GR-005: a contact known only by direction has an icon on its line, on every side
+    // and at any zoom, and it can be clicked.
+    for (const auto domain : {PlatformDomain::Unknown, PlatformDomain::Subsurface}) for (const Side side : {Side::Blue, Side::Red}) {
+        TacticalPlotWidget plot;
+        plot.resize(800, 600);
+        plot.setOverviewVisible(false);
+        SnapshotPacket heard{};
+        heard.track_count = 1;
+        auto& observer = heard.tracks[0];
+        observer.id = 1; observer.side = side; observer.solution = ContactSolution::Exact; observer.affiliation = ContactAffiliation::Friendly;
+        plot.setWorldState(heard, DisplayHistory{});
+        plot.centerOn({0.0, 0.0});
+        const QImage without = plot.grab().toImage();
+        heard.track_count = 2;
+        auto& sub = heard.tracks[1];
+        sub.id = 78; sub.solution = ContactSolution::BearingOnly; sub.bearing_deg = 90.0f; sub.platform_domain = domain;
+        sub.affiliation = domain == PlatformDomain::Unknown ? ContactAffiliation::Unknown : ContactAffiliation::Hostile;
+        std::snprintf(sub.label, sizeof(sub.label), "%s", "Victor III");
+        plot.setWorldState(heard, DisplayHistory{});
+        const QImage with = plot.grab().toImage();
+        const QPointF icon = QPointF(plot.rect().center()) + QPointF(40.0, 0.0);
+        int drawn = 0; // Off the line itself, where the frame is.
+        for (int y = -12; y <= 12; ++y) for (int x = -12; x <= 12; ++x)
+            if (std::abs(y) > 3) drawn += with.pixel(icon.toPoint() + QPoint(x, y)) != without.pixel(icon.toPoint() + QPoint(x, y));
+        CHECK(drawn > 60);
+        uint64_t picked = 0;
+        QObject::connect(&plot, &TacticalPlotWidget::contactSelected, [&](uint64_t id) { picked = id; });
+        press(plot, icon); release(plot, icon);
+        CHECK(picked == 78);
+    }
     return 0;
 }

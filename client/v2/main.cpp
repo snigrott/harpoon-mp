@@ -1,5 +1,7 @@
 #include "start_game.hpp"
+#include "ClientSettings.hpp"
 #include "ClientLog.hpp"
+#include "DatabaseEditor.hpp"
 #include "MainWindow.hpp"
 #include "StartWindow.hpp"
 #include "Theme.hpp"
@@ -7,7 +9,6 @@
 
 #include <QApplication>
 #include <QDir>
-#include <QSettings>
 #include <QMessageBox>
 #include <cstdio>
 #include <cstring>
@@ -16,11 +17,12 @@ namespace {
 void prepare(QApplication& app) {
     QApplication::setApplicationName("Harpoon MP");
     QApplication::setApplicationVersion(QStringLiteral(HARPOON_MP_VERSION));
-    theme::apply(app, theme::find(QSettings("Harpoon MP", "Client").value("theme").toString()));
+    theme::apply(app, theme::find(ClientSettings().value("theme").toString()));
 }
 
-// Without a side: choose everything in the start window.
-int start(int argc, char** argv) {
+// Without a side: choose everything in the start window. Or only the database editor,
+// which harpoon_database opens too, but on Windows with a console.
+int start(int argc, char** argv, bool database) {
     QApplication app(argc, argv);
     const auto path = [](const QString& text) { return scenario_files::from_utf8(text.toStdString()); };
     const QDir program(QApplication::applicationDirPath());
@@ -29,8 +31,20 @@ int start(int argc, char** argv) {
     // Started by a double click, the current folder may be anything. Maps, scenarios
     // and logs are looked for here from now on, by the server as well.
     if (root) QDir::setCurrent(QString::fromStdString(scenario_files::utf8(*root)));
+    if (root) player_folder::gather(*root);
     client_log::open("start");
     prepare(app);
+    if (database) {
+        try {
+            if (!root) throw std::runtime_error("The game's files were not found.");
+            DatabaseEditor editor(*root);
+            editor.show();
+            return app.exec();
+        } catch (const std::exception& problem) {
+            QMessageBox::critical(nullptr, "Database Editor", QString::fromUtf8(problem.what()));
+            return 1;
+        }
+    }
     StartWindow window(root.value_or(std::filesystem::path{}));
     window.show();
     return app.exec();
@@ -38,7 +52,8 @@ int start(int argc, char** argv) {
 }
 
 int main(int argc, char** argv) {
-    if (argc == 1 || (argc == 2 && std::strcmp(argv[1], "--start") == 0)) return start(argc, argv);
+    if (argc == 1 || (argc == 2 && std::strcmp(argv[1], "--start") == 0)) return start(argc, argv, false);
+    if (argc == 2 && std::strcmp(argv[1], "--database") == 0) return start(argc, argv, true);
     // Read application-specific arguments before Qt processes argv.
     Side side = Side::Blue;
     if (!parse_player_side(argv[1], side)) {
@@ -46,6 +61,7 @@ int main(int argc, char** argv) {
         return 1;
     }
     const QString host = argc > 2 ? QString::fromLocal8Bit(argv[2]) : QStringLiteral("127.0.0.1");
+    player_folder::gather(client_root());
     client_log::open(player_side_name(side));
     std::fprintf(stderr, "Harpoon MP requested player side: %s\n", player_side_name(side));
     QApplication app(argc, argv);

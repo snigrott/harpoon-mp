@@ -11,6 +11,7 @@ build-*/
 *.eml
 
 # Addresses of players.
+player/
 config/mail.ini
 *.zip
 imgui.ini
