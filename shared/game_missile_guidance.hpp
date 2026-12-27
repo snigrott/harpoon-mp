@@ -161,6 +161,11 @@ inline std::optional<OwnBearing> own_bearing(const PlatformContactRecord& custod
 }
 
 // Lead the target using only the side's own track motion.
+// GR-015: missiles that their launcher steers.
+inline constexpr double COMMAND_TRACK_SEC = 30.0;  // PROVISIONAL: how old the track may be.
+inline constexpr double INFRARED_RANGE_NM = 2.0;   // PROVISIONAL: reach of an infrared seeker,
+inline constexpr double INFRARED_HALF_ANGLE_DEG = 45.0; // and what it sees ahead.
+
 inline std::pair<double, double> predicted_aim_point(double ship_x, double ship_y,
         double track_x, double track_y, bool motion_known, double heading_deg,
         double speed_kts, double missile_kts, double flown_before_nm = 0.0) {

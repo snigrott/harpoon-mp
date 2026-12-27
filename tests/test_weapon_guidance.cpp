@@ -1,0 +1,159 @@
+// GR-015: weapons fly on what their side knows. Also ship torpedoes (#21), mirrored ESM (#8)
+// and the order of planned and reaction fire (#16).
+#include "sim_core.hpp"
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+
+#define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "CHECK failed line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
+
+namespace {
+using Json = nlohmann::json;
+const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
+constexpr int KIEV_TORPEDO = 999000094;
+
+int ship_named(const char* file) {
+    Json record;
+    std::ifstream(root / "database" / "ships" / file) >> record;
+    return record.at("ship_id").get<int>();
+}
+Json unit(int id, int record, const char* side, double x, double y, double course, double speed) {
+    return {{"unit_id", id}, {"ship_id", record}, {"name", std::string(side) + std::to_string(id)}, {"side", side},
+            {"position", {{"x_nm", x}, {"y_nm", y}}}, {"navigation", {{"heading_deg", course}, {"speed_kts", speed}}}, {"emcon", {{"radar", "active"}}}};
+}
+struct Game {
+    Simulation sim;
+    explicit Game(Json units, const char* red_fire = "hold") {
+        const auto side = [](const char* id, const char* other, const char* fire) {
+            return Json{{"id", id}, {"relations", {{other, "hostile"}}}, {"rules_of_engagement", {{"weapons_air", "hold"}, {"weapons_surface", fire}, {"self_defense", "hold"}}}}; };
+        const Json file{{"schema_version", "1.1"}, {"scenario", {{"id", "test"}, {"title", "Test"}}}, {"environment", {{"sea_state", 1}, {"game_surface_horizon_scale_nm", 8.8}}},
+            {"map", {{"center_lat", 45.0}, {"center_lon", -30.0}}}, {"sides", Json::array({side("BLUE", "RED", "hold"), side("RED", "BLUE", red_fire)})}, {"units", std::move(units)}};
+        sim.use_seed(1);
+        if (!sim.load_scenario_json(file, root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
+    }
+    Entity* find(uint32_t id) { for (auto& e : sim.entities) if (e.id == id) return &e; return nullptr; }
+    Entity& at(uint32_t id) { Entity* e = find(id); CHECK(e); return *e; }
+    Entity* weapon() { for (auto& e : sim.entities) if (e.is_missile && e.alive) return &e; return nullptr; }
+    void run(double seconds) { const double end = sim.sim_time + seconds; while (sim.sim_time < end - 1e-6) sim.tick(0.5); }
+    bool said(const char* text) const { for (const auto& line : sim.event_log) if (line.find(text) != std::string::npos) return true; return false; }
+    // An order as a client sends it.
+    void fire(Side side, uint32_t from, uint32_t at_id, int catalogue_id) {
+        const auto& contacts = side == Side::Blue ? sim.blue_contacts : sim.red_contacts;
+        const auto contact = contacts.find(at_id);
+        CHECK(contact != contacts.end());
+        CommandPacket order{};
+        order.controlled_id = from; order.fire_missile = 1; order.target_contact_handle = contact->second.public_handle;
+        order.target_heading_deg = static_cast<float>(at(from).heading_deg); order.target_speed_kts = static_cast<float>(at(from).speed_kts);
+        const Entity& ship = at(from);
+        uint8_t next = 3; // Slots 0 to 2 are the main weapons, as in the client.
+        for (const auto& item : ship.weapon_inventory) {
+            const uint8_t slot = item.catalogue_id == ship.weapon_catalogue_id ? 0 : item.catalogue_id == ship.alt_weapon_catalogue_id ? 1
+                : item.catalogue_id == ship.gun_catalogue_id ? 2 : next++;
+            if (item.catalogue_id == catalogue_id) order.weapon_slot = slot;
+        }
+        CHECK(sim.queue_command(side, order));
+        sim.tick(0.5);
+    }
+};
+
+void command_guidance() {
+    const int krivak = ship_named("krivak_i_project_1135.json"), tanker = ship_named("generic_large_oil_tanker.json");
+    const auto shot = [&](Game& g) {
+        g.run(120.0);
+        g.fire(Side::Red, 1, 2, 1136);
+        CHECK(g.weapon() && g.weapon()->missile_guidance == MissileGuidance::Direct);
+    };
+    const auto units = [&] { return Json::array({unit(1, krivak, "RED", 0, 0, 90, 10), unit(2, tanker, "BLUE", 15, 0, 0, 12)}); };
+    { // Steered all the way, it hits.
+        Game g(units()); shot(g);
+        const int whole = g.at(2).dp;
+        g.run(150.0);
+        CHECK(!g.weapon() && g.at(2).dp < whole);
+    }
+    { // The launcher is gone and the target is elsewhere: it must not find it.
+        Game g(units()); shot(g);
+        g.run(20.0);
+        g.at(1).alive = false;
+        g.at(2).y_nm += 6.0;
+        const int whole = g.at(2).dp;
+        g.run(30.0);
+        CHECK(g.weapon() && g.said("GUIDANCE LOST"));
+        CHECK(std::abs(g.weapon()->y_nm) < 1.0); // Not turned towards the true position.
+        g.run(400.0);
+        CHECK(!g.weapon() && g.at(2).dp == whole && g.said("ran out of fuel"));
+    }
+    { // The target sinks: the missile does not know, and does not destroy itself.
+        Game g(units()); shot(g);
+        g.run(20.0); g.at(2).alive = false; g.run(5.0);
+        CHECK(g.weapon());
+    }
+    { // Beyond the horizon nobody can steer it, even when a ship farther forward holds the target.
+        const int boat = ship_named("nanuchka_iii_project_1234_1_osa_m.json");
+        Game g(Json::array({unit(1, krivak, "RED", 0, 0, 90, 0), unit(2, boat, "BLUE", 28, 0, 0, 0), unit(3, krivak, "RED", 16, 0, 90, 0)}));
+        g.run(120.0);
+        g.fire(Side::Red, 1, 2, 1136);
+        CHECK(!g.weapon() && g.said("beyond the horizon"));
+    }
+}
+
+void ship_torpedo() {
+    const int kiev = ship_named("kiev_project_1143.json"), tanker = ship_named("generic_large_oil_tanker.json");
+    Game g(Json::array({unit(1, kiev, "RED", 0, 0, 0, 10), unit(2, tanker, "BLUE", 5, 0, 0, 14)}));
+    g.run(120.0);
+    const int whole = g.at(2).dp;
+    g.fire(Side::Red, 1, 2, KIEV_TORPEDO);
+    CHECK(g.weapon() && g.weapon()->munition.kind == Munition::Torpedo);
+    CHECK(g.at(2).dp == whole); // It has to get there first.
+    bool ended = false;
+    for (int i = 0; i < 1500 && !ended; ++i) { g.sim.tick(0.5); ended = !g.weapon(); }
+    CHECK(ended && (g.said("TORPEDO HIT") ? g.at(2).dp < whole : g.said("TORPEDO MISS") || g.said("ran out")));
+}
+
+// The same two ships hear each other alike, whichever side they are on.
+void mirrored_esm() {
+    const int krivak = ship_named("krivak_i_project_1135.json");
+    std::vector<double> errors[2];
+    for (const bool swapped : {false, true}) {
+        auto listener = unit(1, krivak, swapped ? "RED" : "BLUE", 0, 0, 0, 0), sender = unit(2, krivak, swapped ? "BLUE" : "RED", 20, 0, 0, 0);
+        listener["emcon"]["radar"] = "passive";
+        Game g(Json::array({listener, sender}));
+        for (int i = 0; i < 600; ++i) {
+            g.sim.tick(1.0);
+            const auto view = g.sim.build_snapshot(swapped ? Side::Red : Side::Blue);
+            double bearing = -1.0;
+            for (size_t k = 0; k < view.track_count; ++k) if (view.tracks[k].solution == ContactSolution::BearingOnly) bearing = view.tracks[k].bearing_deg;
+            errors[swapped].push_back(bearing);
+        }
+    }
+    CHECK(errors[0] == errors[1] && errors[0].back() >= 0.0);
+}
+
+// Orders given before a contact is found cannot use it; doctrine can in the same moment.
+void same_moment() {
+    const int krivak = ship_named("krivak_i_project_1135.json"), perry = ship_named("oliver_hazard_perry_ffg7.json");
+    Game g(Json::array({unit(1, krivak, "RED", 0, 0, 90, 0), unit(2, perry, "BLUE", 12, 0, 0, 0)}), "free");
+    double seen = -1.0, fired = -1.0;
+    for (int i = 0; i < 600 && fired < 0.0; ++i) {
+        const bool before = g.sim.red_contacts.count(2) > 0;
+        if (!before) {
+            CommandPacket order{};
+            order.controlled_id = 1; order.fire_missile = 1; order.target_contact_handle = 0x100000000ull + 5; // Nobody can know its handle yet.
+            CHECK(g.sim.queue_command(Side::Red, order));
+        }
+        g.sim.tick(0.5);
+        const auto& phases = g.sim.last_tick_phases;
+        const auto at = [&](TickPhase phase) { return std::find(phases.begin(), phases.end(), phase) - phases.begin(); };
+        CHECK(at(TickPhase::PlannedActions) < at(TickPhase::DetectionAndContacts) && at(TickPhase::DetectionAndContacts) < at(TickPhase::ReactionActions));
+        if (!before && g.sim.red_contacts.count(2)) { seen = g.sim.sim_time; }
+        if (g.weapon()) fired = g.sim.sim_time;
+        if (seen < 0.0) CHECK(!g.weapon());
+    }
+    CHECK(seen > 0.0 && fired >= seen);
+}
+} // namespace
+
+int main() {
+    command_guidance(); ship_torpedo(); mirrored_esm(); same_moment();
+    std::puts("weapon guidance: ok");
+    return 0;
+}
