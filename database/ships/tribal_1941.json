@@ -1,0 +1,109 @@
+{
+  "ship_id": 999000216,
+  "name": "Tribal [1941]",
+  "year": 1941,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Tribal-class_destroyer_(1936)"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 1,884 t standard. HMS Cossack, Maori, Mashona, Sikh, Tartar and Zulu, with the wartime change of one 4.7-inch mount for 4-inch. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Tribal",
+  "hull_number": null,
+  "ship_type": "Destroyer",
+  "map_symbol": "30120203",
+  "operator_country": "United Kingdom",
+  "characteristics": {
+    "year_commissioned": 1938,
+    "displacement_standard_t": 1884,
+    "displacement_full_t": 2560,
+    "length_m": 114.9,
+    "beam_m": 11.1,
+    "draft_m": 3.4,
+    "crew": 190,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 2
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000190,
+      "firing_arc": "F/F/A",
+      "firing_arc_status": "estimated",
+      "label": "4.7-inch/45 Mk XII",
+      "quantity": 1500,
+      "mounts": 3
+    },
+    {
+      "weapon_id": 999000135,
+      "firing_arc": "A",
+      "firing_arc_status": "estimated",
+      "label": "4-inch/45 Mk XVI",
+      "quantity": 400,
+      "mounts": 1
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Three twin 4.7-inch mounts",
+      "weapons": [
+        {
+          "weapon_id": 999000190,
+          "label": "4.7-inch/45 Mk XII",
+          "quantity": 1500
+        }
+      ]
+    },
+    {
+      "label": "One twin 4-inch mount",
+      "weapons": [
+        {
+          "weapon_id": 999000135,
+          "label": "4-inch/45 Mk XVI",
+          "quantity": 400
+        }
+      ]
+    },
+    {
+      "label": "2-pounder pom-pom and machine guns",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    },
+    {
+      "label": "21-inch torpedo tubes (4)",
+      "weapons": [],
+      "notes": "Not in play: unguided torpedoes are not modelled."
+    },
+    {
+      "label": "Depth charges",
+      "weapons": [],
+      "notes": "Not in play: depth charges are not included."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "game_horizon_category": "destroyer",
+    "max_speed_kts": 36,
+    "damage_points": 130,
+    "in_service_year": 1938,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

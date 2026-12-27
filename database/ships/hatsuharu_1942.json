@@ -1,0 +1,108 @@
+{
+  "ship_id": 999000210,
+  "name": "Hatsuharu [1942]",
+  "year": 1942,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Hatsuharu-class_destroyer"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 1,530 t standard. Yugure is of this class, not the Shiratsuyu class. Without radar. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Hatsuharu",
+  "hull_number": null,
+  "ship_type": "Destroyer",
+  "map_symbol": "30120203",
+  "operator_country": "Japan",
+  "characteristics": {
+    "year_commissioned": 1933,
+    "displacement_standard_t": 1530,
+    "length_m": 109.5,
+    "beam_m": 10,
+    "draft_m": 3.38,
+    "crew": 212,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 2
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000191,
+      "firing_arc": "F/A",
+      "firing_arc_status": "estimated",
+      "label": "12.7 cm/50 3rd Year Type (twin)",
+      "quantity": 600,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000192,
+      "firing_arc": "A",
+      "firing_arc_status": "estimated",
+      "label": "12.7 cm/50 3rd Year Type (single)",
+      "quantity": 150,
+      "mounts": 1
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Two twin 12.7 cm turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000191,
+          "label": "12.7 cm/50 3rd Year Type (twin)",
+          "quantity": 600
+        }
+      ]
+    },
+    {
+      "label": "One single 12.7 cm gun",
+      "weapons": [
+        {
+          "weapon_id": 999000192,
+          "label": "12.7 cm/50 3rd Year Type (single)",
+          "quantity": 150
+        }
+      ]
+    },
+    {
+      "label": "Light guns against aircraft",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    },
+    {
+      "label": "61 cm torpedo tubes (6)",
+      "weapons": [],
+      "notes": "Not in play: unguided torpedoes are not modelled."
+    },
+    {
+      "label": "Depth charges",
+      "weapons": [],
+      "notes": "Not in play: depth charges are not included."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "game_horizon_category": "destroyer",
+    "max_speed_kts": 36,
+    "damage_points": 113,
+    "in_service_year": 1933,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

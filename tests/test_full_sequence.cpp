@@ -52,7 +52,11 @@ struct Watcher {
         const auto was = static_cast<TickPhase>(phase);
         for (; logged < sim.event_log.size(); ++logged)
             if (const auto& line = sim.event_log[logged]; line.find("] IMPACT: ") != std::string::npos && line.find(" hit #") != std::string::npos) {
-                ++hits; // Never while units move or look.
+                // Ships run into each other or aground as they move (GR-035), and flood from it.
+                bool accident = false;
+                for (const char* cause : {"Collision ", "Grounding ", "Flooding "}) accident |= line.find(std::string("] IMPACT: ") + cause) != std::string::npos;
+                if (accident && was < TickPhase::DetectionAndContacts) continue;
+                ++hits; // Weapons: never while units move or look.
                 if (was < TickPhase::PlannedActions || was == TickPhase::DetectionAndContacts) FAIL("hit in the wrong phase: %s", line.c_str());
             }
         for (const auto& e : sim.entities) {

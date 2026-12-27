@@ -1,0 +1,90 @@
+{
+  "ship_id": 999000214,
+  "name": "Akizuki [1942]",
+  "year": 1942,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Akizuki-class_destroyer_(1942)"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 2,743 t standard. Teruzuki is of this class; the article says that she and Akizuki did not get the radar of their sisters. Without radar. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Akizuki",
+  "hull_number": null,
+  "ship_type": "Destroyer",
+  "map_symbol": "30120203",
+  "operator_country": "Japan",
+  "characteristics": {
+    "year_commissioned": 1942,
+    "displacement_standard_t": 2743,
+    "length_m": 134.2,
+    "beam_m": 11.6,
+    "draft_m": 4.15,
+    "crew": 263,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 2
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000193,
+      "firing_arc": "F/F/A/A",
+      "firing_arc_status": "estimated",
+      "label": "10 cm/65 Type 98",
+      "quantity": 2400,
+      "mounts": 4
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Four twin 10 cm turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000193,
+          "label": "10 cm/65 Type 98",
+          "quantity": 2400
+        }
+      ]
+    },
+    {
+      "label": "Light guns against aircraft",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    },
+    {
+      "label": "61 cm torpedo tubes (4)",
+      "weapons": [],
+      "notes": "Not in play: unguided torpedoes are not modelled."
+    },
+    {
+      "label": "Depth charges",
+      "weapons": [],
+      "notes": "Not in play: depth charges are not included."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "game_horizon_category": "destroyer",
+    "max_speed_kts": 33,
+    "damage_points": 167,
+    "in_service_year": 1942,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

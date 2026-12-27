@@ -1,0 +1,91 @@
+{
+  "ship_id": 999000213,
+  "name": "Kagero [1942]",
+  "year": 1942,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Kager%C5%8D-class_destroyer"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 2,032 t standard. Kagero, Amatsukaze, Oyashio and Yukikaze. Without radar. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Kagero",
+  "hull_number": null,
+  "ship_type": "Destroyer",
+  "map_symbol": "30120203",
+  "operator_country": "Japan",
+  "characteristics": {
+    "year_commissioned": 1939,
+    "displacement_standard_t": 2032,
+    "displacement_full_t": 2540,
+    "length_m": 118.5,
+    "beam_m": 10.8,
+    "draft_m": 3.76,
+    "crew": 240,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 2
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000191,
+      "firing_arc": "F/A/A",
+      "firing_arc_status": "estimated",
+      "label": "12.7 cm/50 3rd Year Type (twin)",
+      "quantity": 900,
+      "mounts": 3
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Three twin 12.7 cm turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000191,
+          "label": "12.7 cm/50 3rd Year Type (twin)",
+          "quantity": 900
+        }
+      ]
+    },
+    {
+      "label": "Light guns against aircraft",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    },
+    {
+      "label": "61 cm torpedo tubes (8)",
+      "weapons": [],
+      "notes": "Not in play: unguided torpedoes are not modelled."
+    },
+    {
+      "label": "Depth charges",
+      "weapons": [],
+      "notes": "Not in play: depth charges are not included."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "game_horizon_category": "destroyer",
+    "max_speed_kts": 35.5,
+    "damage_points": 137,
+    "in_service_year": 1939,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

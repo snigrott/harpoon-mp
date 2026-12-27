@@ -1,0 +1,91 @@
+{
+  "ship_id": 999000204,
+  "name": "Mahan [1942]",
+  "year": 1942,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Mahan-class_destroyer"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 1,524 t standard. USS Cushing and Preston. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Mahan",
+  "hull_number": null,
+  "ship_type": "Destroyer",
+  "map_symbol": "30120203",
+  "operator_country": "United States",
+  "characteristics": {
+    "year_commissioned": 1936,
+    "displacement_standard_t": 1524,
+    "displacement_full_t": 2137,
+    "length_m": 104,
+    "beam_m": 10.8,
+    "draft_m": 3.2,
+    "crew": 250,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 2
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000185,
+      "firing_arc": "F/F/A/A/A",
+      "firing_arc_status": "estimated",
+      "label": "5-inch/38 Mk 12 (single)",
+      "quantity": 1500,
+      "mounts": 5
+    }
+  ],
+  "mounts": [
+    {
+      "label": "5 single 5-inch guns",
+      "weapons": [
+        {
+          "weapon_id": 999000185,
+          "label": "5-inch/38 Mk 12 (single)",
+          "quantity": 1500
+        }
+      ]
+    },
+    {
+      "label": "Light guns against aircraft",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    },
+    {
+      "label": "21-inch torpedo tubes (12)",
+      "weapons": [],
+      "notes": "Not in play: unguided torpedoes are not modelled."
+    },
+    {
+      "label": "Depth charges",
+      "weapons": [],
+      "notes": "Not in play: depth charges are not included."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "game_horizon_category": "destroyer",
+    "max_speed_kts": 37,
+    "damage_points": 113,
+    "in_service_year": 1936,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

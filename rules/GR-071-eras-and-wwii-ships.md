@@ -26,12 +26,41 @@ The Slava, Krivak I and Victor III come from CMO records of 1992, but have the e
 | France | Richelieu 1940, Dunkerque 1939 |
 | Italy | Littorio 1940, Conte di Cavour 1940 |
 
+Cruisers and destroyers, with the damage points at which a ship has lost 25%, 50% and 75%:
+
+| Record | Standard displacement (t) | Damage points | 25% / 50% / 75% | Ships in the battles below, or known names |
+|---|---|---|---|---|
+| Atlanta [1942] | 6,826 | 307 | 77 / 154 / 231 | Atlanta, Juneau, San Diego |
+| Helena [1942] | 10,160 | 400 | 100 / 200 / 300 | Helena |
+| New Orleans [1942] | 10,110 | 399 | 100 / 200 / 300 | San Francisco |
+| Portland [1942] | 9,957 | 395 | 99 / 198 / 297 | Portland |
+| Fletcher [1942] | 2,083 | 138 | 35 / 69 / 104 | Fletcher, O'Bannon |
+| Gleaves [1942] | 1,656 | 118 | 30 / 59 / 89 | Gwin, Monssen, Grayson |
+| Benson [1942] | 1,646 | 119 | 30 / 60 / 90 | Laffey, Barton; Aaron Ward (a Gleaves with the same guns) |
+| Sims [1942] | 1,595 | 116 | 29 / 58 / 87 | Walke, Anderson, Hughes, Morris, Mustin, Russell |
+| Benham [1942] | 1,683 | 121 | 31 / 61 / 91 | Benham, Sterett |
+| Gridley [1942] | 1,616 | 117 | 30 / 59 / 88 | Maury |
+| Mahan [1942] | 1,524 | 113 | 29 / 57 / 85 | Cushing, Preston |
+| Porter [1942] | 1,880 | 130 | 33 / 65 / 98 | Clark |
+| Nagara [1942] | 5,659 | 271 | 68 / 136 / 204 | Nagara |
+| Sendai [1942] | 5,278 | 258 | 65 / 129 / 194 | Sendai |
+| Fubuki [1942] | 2,083 | 139 | 35 / 70 / 105 | Hatsuyuki, Shirayuki, Ayanami, Shikinami, Uranami |
+| Akatsuki [1942] | 2,083 | 139 | 35 / 70 / 105 | Akatsuki, Ikazuchi, Inazuma |
+| Hatsuharu [1942] | 1,530 | 113 | 29 / 57 / 85 | Yugure |
+| Shiratsuyu [1942] | 1,712 | 122 | 31 / 61 / 92 | Shiratsuyu, Shigure, Harusame, Murasame, Samidare, Yudachi |
+| Asashio [1942] | 2,408 | 153 | 39 / 77 / 115 | Asagumo |
+| Kagero [1942] | 2,032 | 137 | 35 / 69 / 103 | Kagero, Oyashio, Amatsukaze, Yukikaze |
+| Akizuki [1942] | 2,743 | 167 | 42 / 84 / 126 | Teruzuki |
+| Sheffield [1941] | 9,246 | 376 | 94 / 188 / 282 | Sheffield |
+| Tribal [1941] | 1,884 | 130 | 33 / 65 / 98 | Cossack, Maori, Mashona, Sikh, Tartar, Zulu |
+| N class [1941] | 1,801 | 126 | 32 / 63 / 95 | Piorun |
+
 They follow the same rules and formulas as later ships:
 
 - **Facts** (displacement, armor, speed, guns, ammunition) are from Wikipedia and NavWeaps, linked in each record.
-- **Damage points** come from standard displacement ([GR-032](GR-032-estimates.md)), except the Iowa's, which are published.
+- **Damage points** come from standard displacement ([GR-032](GR-032-estimates.md)), except those of the Iowa, Fletcher and Gleaves, which are published.
 - **Guns** are rated from shell weight, muzzle velocity, rate of fire and range ([GR-069](GR-069-surface-gunnery.md)). A turret with a different number of barrels is a weapon of its own.
-- **Armor:** the main belt, and the armored decks added together. Where the source gives a span, its middle is used.
+- **Armor:** the main belt, and the armored decks added together. Where the source gives a span, its middle is used. Destroyers have none.
 
 ## Radar
 
@@ -40,6 +69,7 @@ A gun radar aims the guns only if its bearing was good enough for that.
 | Radar | In the game | Why |
 |---|---|---|
 | Mark 3, 4 and 8 (US) | Aim the guns, also in the dark | Bearing to 2–4 mils |
+| Search radar only, or none (Mahan, Benham, Gridley, Porter, New Orleans, Portland) | Guns are aimed by eye | No gun radar in the sources used |
 | Type 284 (UK, 1941) | Finds ships; guns are aimed by eye | No lobe switching before the 284M |
 | FuMO 23 / 27 Seetakt (Germany) | Finds ships; guns are aimed by eye | "Not enough to directly lay the guns" |
 | None (Japan, France, Italy at these dates) | Guns are aimed by eye | |
@@ -47,14 +77,18 @@ A gun radar aims the guns only if its bearing was good enough for that.
 ## Scenarios
 
 - `denmark_strait_1941`: Hood and Prince of Wales against Bismarck and Prinz Eugen, by day. The range and bearing at the start are historical.
-- `guadalcanal_1942`: Washington and South Dakota against Kirishima, Atago and Takao, by night. The place, hour and moon are historical; the positions are approximate. Destroyers and light cruisers are left out.
+- `guadalcanal_1942`: the night of 14 to 15 November 1942. Washington, South Dakota and four destroyers against Kirishima, Atago, Takao, two light cruisers and nine destroyers. Kagero and Oyashio, which came late, are left out.
+- `guadalcanal_first_night_1942`: the night of 13 November 1942. Five American cruisers and eight destroyers against Hiei, Kirishima, Nagara and eleven destroyers, at short range.
+
+In both night battles the place and hour are historical and the positions approximate.
 
 ## Provisional values and limits
 
 - PROVISIONAL: gunnery standard 4 for all; torpedo protection at 19% of the damage points for ships designed in the 1930s and 10% for older ones, after the Iowa and the Nimitz; firing arcs, from the layout of each ship; noise.
-- Not modelled: unguided torpedoes, fire at aircraft by guns of this period, searchlights, starshells, aircraft on catapults. The ship records name the weapons that are left out.
+- Unguided torpedoes are not modelled. This matters most for destroyers, whose main weapon they were: their part in the night battles is too small.
+- Also not modelled: fire at aircraft by guns of this period, searchlights, starshells, aircraft on catapults. The ship records name the weapons that are left out.
 - Air-search radars are left out until there are aircraft of the period.
 - The Scharnhorst's four single 15 cm guns count as two twin turrets.
-- **For the doctrine work:** computer captains keep their distance and turn often, so that a battle between two of them may end undecided.
+- **For the doctrine work:** no captain steers clear of a damaged ship ahead in the column, so ships of one side often collide ([GR-035](GR-035-submarine-limits-and-collisions.md)). Computer captains keep their distance and turn often, so that a battle between two of them may end undecided.
 
 Code: `shared/game_era.hpp`. Tests: `tests/test_database_catalog.cpp`, `tests/test_database_editor.cpp`, `tests/test_gunnery.cpp`.

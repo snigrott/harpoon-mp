@@ -1,0 +1,110 @@
+{
+  "ship_id": 999000215,
+  "name": "Sheffield [1941]",
+  "year": 1941,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/HMS_Sheffield_(C24)"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 9,246 t standard. In 1941 she had the air-warning radar Type 279, which is left out; her surface radars came in 1942. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Town",
+  "hull_number": null,
+  "ship_type": "Light Cruiser",
+  "map_symbol": "30120202",
+  "operator_country": "United Kingdom",
+  "characteristics": {
+    "year_commissioned": 1937,
+    "displacement_standard_t": 9246,
+    "displacement_full_t": 11532,
+    "length_m": 180.3,
+    "beam_m": 19,
+    "draft_m": 5.2,
+    "crew": 748,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000189,
+      "firing_arc": "F/F/A/A",
+      "firing_arc_status": "estimated",
+      "label": "6-inch/50 Mk XXIII",
+      "quantity": 2400,
+      "mounts": 4
+    },
+    {
+      "weapon_id": 999000135,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "4-inch/45 Mk XVI",
+      "quantity": 1600,
+      "mounts": 4
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: four triple turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000189,
+          "label": "6-inch/50 Mk XXIII",
+          "quantity": 2400
+        }
+      ]
+    },
+    {
+      "label": "Four twin 4-inch mounts",
+      "weapons": [
+        {
+          "weapon_id": 999000135,
+          "label": "4-inch/45 Mk XVI",
+          "quantity": 1600
+        }
+      ]
+    },
+    {
+      "label": "2-pounder pom-pom (2 quadruple) and machine guns",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    },
+    {
+      "label": "21-inch torpedo tubes (6)",
+      "weapons": [],
+      "notes": "Not in play: unguided torpedoes are not modelled."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 11.4,
+      "deck_cm": 4.1,
+      "basis": "estimated",
+      "notes": "Belt 4.5 in; deck 1.25 to 2 in, the middle is used (https://en.wikipedia.org/wiki/HMS_Sheffield_(C24)). No torpedo protection is counted."
+    },
+    "game_horizon_category": "cruiser",
+    "max_speed_kts": 32,
+    "damage_points": 376,
+    "in_service_year": 1937,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

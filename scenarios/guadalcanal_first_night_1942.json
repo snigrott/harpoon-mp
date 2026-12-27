@@ -1,0 +1,486 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "guadalcanal_first_night_1942",
+    "title": "First Naval Battle of Guadalcanal, 1942",
+    "description": "Friday 13 November 1942, about 01:40, in the sound between Savo Island and Guadalcanal. Hiei and Kirishima come with a light cruiser and eleven destroyers to shell Henderson Field. Five American cruisers and eight destroyers in one long column stand in the way. It is very dark and the range is short. San Francisco and several destroyers have no surface-search radar. All ships of the battle are here; positions are approximate. Torpedoes, searchlights and star shells are not in play."
+  },
+  "time": {
+    "start_time_utc": "1942-11-12T14:40:00Z",
+    "elapsed_sec": 0,
+    "duration_min": null,
+    "tick_sec": null
+  },
+  "environment": {
+    "sea_state": 1,
+    "thermal_layer": "none",
+    "game_sensor_environment": {
+      "rain": "none",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": -9.22,
+    "center_lon": 159.92,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "U.S. Navy",
+      "briefing": "Keep the Japanese battleships away from Henderson Field. Your guns cannot get through their belts except close by; aim to swamp them.",
+      "relations": {
+        "RED": "hostile"
+      },
+      "doctrine": {
+        "strategy": "surface_patrol",
+        "point": {
+          "x_nm": 0,
+          "y_nm": 0
+        },
+        "radius_nm": 25
+      },
+      "rules_of_engagement": {
+        "weapons_air": "free",
+        "weapons_surface": "free",
+        "weapons_subsurface": "free",
+        "auto_guns": true,
+        "radar": "active",
+        "sonar": "passive"
+      }
+    },
+    {
+      "id": "RED",
+      "name": "Imperial Japanese Navy",
+      "briefing": "Shell Henderson Field, southeast of here. American ships are about. You have no radar: use your eyes, and the flashes of their guns.",
+      "relations": {
+        "BLUE": "hostile"
+      },
+      "doctrine": {
+        "strategy": "surface_patrol",
+        "point": {
+          "x_nm": 0,
+          "y_nm": 0
+        },
+        "radius_nm": 25
+      },
+      "rules_of_engagement": {
+        "weapons_air": "free",
+        "weapons_surface": "free",
+        "weapons_subsurface": "free",
+        "auto_guns": true,
+        "radar": "passive",
+        "sonar": "passive"
+      }
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 999000204,
+      "name": "USS Cushing",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 1.5,
+        "y_nm": -1.2
+      },
+      "navigation": {
+        "course_deg": 310,
+        "heading_deg": 310,
+        "speed_kts": 18
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 999000200,
+      "name": "USS Laffey",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 1.81,
+        "y_nm": -1.46
+      },
+      "navigation": {
+        "course_deg": 310,
+        "heading_deg": 310,
+        "speed_kts": 18
+      }
+    },
+    {
+      "unit_id": 3,
+      "ship_id": 999000202,
+      "name": "USS Sterett",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 2.11,
+        "y_nm": -1.71
+      },
+      "navigation": {
+        "course_deg": 310,
+        "heading_deg": 310,
+        "speed_kts": 18
+      }
+    },
+    {
+      "unit_id": 4,
+      "ship_id": 999000198,
+      "name": "USS O'Bannon",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 2.42,
+        "y_nm": -1.97
+      },
+      "navigation": {
+        "course_deg": 310,
+        "heading_deg": 310,
+        "speed_kts": 18
+      }
+    },
+    {
+      "unit_id": 5,
+      "ship_id": 999000194,
+      "name": "USS Atlanta",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 2.73,
+        "y_nm": -2.23
+      },
+      "navigation": {
+        "course_deg": 310,
+        "heading_deg": 310,
+        "speed_kts": 18
+      }
+    },
+    {
+      "unit_id": 6,
+      "ship_id": 999000196,
+      "name": "USS San Francisco",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 3.03,
+        "y_nm": -2.49
+      },
+      "navigation": {
+        "course_deg": 310,
+        "heading_deg": 310,
+        "speed_kts": 18
+      }
+    },
+    {
+      "unit_id": 7,
+      "ship_id": 999000197,
+      "name": "USS Portland",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 3.34,
+        "y_nm": -2.74
+      },
+      "navigation": {
+        "course_deg": 310,
+        "heading_deg": 310,
+        "speed_kts": 18
+      }
+    },
+    {
+      "unit_id": 8,
+      "ship_id": 999000195,
+      "name": "USS Helena",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 3.64,
+        "y_nm": -3.0
+      },
+      "navigation": {
+        "course_deg": 310,
+        "heading_deg": 310,
+        "speed_kts": 18
+      }
+    },
+    {
+      "unit_id": 9,
+      "ship_id": 999000194,
+      "name": "USS Juneau",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 3.95,
+        "y_nm": -3.26
+      },
+      "navigation": {
+        "course_deg": 310,
+        "heading_deg": 310,
+        "speed_kts": 18
+      }
+    },
+    {
+      "unit_id": 10,
+      "ship_id": 999000200,
+      "name": "USS Aaron Ward",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 4.26,
+        "y_nm": -3.51
+      },
+      "navigation": {
+        "course_deg": 310,
+        "heading_deg": 310,
+        "speed_kts": 18
+      }
+    },
+    {
+      "unit_id": 11,
+      "ship_id": 999000200,
+      "name": "USS Barton",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 4.56,
+        "y_nm": -3.77
+      },
+      "navigation": {
+        "course_deg": 310,
+        "heading_deg": 310,
+        "speed_kts": 18
+      }
+    },
+    {
+      "unit_id": 12,
+      "ship_id": 999000199,
+      "name": "USS Monssen",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 4.87,
+        "y_nm": -4.03
+      },
+      "navigation": {
+        "course_deg": 310,
+        "heading_deg": 310,
+        "speed_kts": 18
+      }
+    },
+    {
+      "unit_id": 13,
+      "ship_id": 999000198,
+      "name": "USS Fletcher",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 5.18,
+        "y_nm": -4.29
+      },
+      "navigation": {
+        "course_deg": 310,
+        "heading_deg": 310,
+        "speed_kts": 18
+      }
+    },
+    {
+      "unit_id": 14,
+      "ship_id": 999000206,
+      "name": "Nagara",
+      "side": "RED",
+      "position": {
+        "x_nm": -3.2,
+        "y_nm": 0.9
+      },
+      "navigation": {
+        "course_deg": 110,
+        "heading_deg": 110,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 15,
+      "ship_id": 999000179,
+      "name": "Hiei",
+      "side": "RED",
+      "position": {
+        "x_nm": -3.95,
+        "y_nm": 1.17
+      },
+      "navigation": {
+        "course_deg": 110,
+        "heading_deg": 110,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 16,
+      "ship_id": 999000179,
+      "name": "Kirishima",
+      "side": "RED",
+      "position": {
+        "x_nm": -4.7,
+        "y_nm": 1.45
+      },
+      "navigation": {
+        "course_deg": 110,
+        "heading_deg": 110,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 17,
+      "ship_id": 999000211,
+      "name": "Yudachi",
+      "side": "RED",
+      "position": {
+        "x_nm": -1.6,
+        "y_nm": 2.2
+      },
+      "navigation": {
+        "course_deg": 110,
+        "heading_deg": 110,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 18,
+      "ship_id": 999000211,
+      "name": "Harusame",
+      "side": "RED",
+      "position": {
+        "x_nm": -2.07,
+        "y_nm": 2.37
+      },
+      "navigation": {
+        "course_deg": 110,
+        "heading_deg": 110,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 19,
+      "ship_id": 999000209,
+      "name": "Akatsuki",
+      "side": "RED",
+      "position": {
+        "x_nm": -3.6,
+        "y_nm": -0.5
+      },
+      "navigation": {
+        "course_deg": 110,
+        "heading_deg": 110,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 20,
+      "ship_id": 999000209,
+      "name": "Inazuma",
+      "side": "RED",
+      "position": {
+        "x_nm": -4.07,
+        "y_nm": -0.33
+      },
+      "navigation": {
+        "course_deg": 110,
+        "heading_deg": 110,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 21,
+      "ship_id": 999000209,
+      "name": "Ikazuchi",
+      "side": "RED",
+      "position": {
+        "x_nm": -4.54,
+        "y_nm": -0.16
+      },
+      "navigation": {
+        "course_deg": 110,
+        "heading_deg": 110,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 22,
+      "ship_id": 999000213,
+      "name": "Yukikaze",
+      "side": "RED",
+      "position": {
+        "x_nm": -2.9,
+        "y_nm": 2.4
+      },
+      "navigation": {
+        "course_deg": 110,
+        "heading_deg": 110,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 23,
+      "ship_id": 999000213,
+      "name": "Amatsukaze",
+      "side": "RED",
+      "position": {
+        "x_nm": -3.37,
+        "y_nm": 2.57
+      },
+      "navigation": {
+        "course_deg": 110,
+        "heading_deg": 110,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 24,
+      "ship_id": 999000214,
+      "name": "Teruzuki",
+      "side": "RED",
+      "position": {
+        "x_nm": -3.84,
+        "y_nm": 2.74
+      },
+      "navigation": {
+        "course_deg": 110,
+        "heading_deg": 110,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 25,
+      "ship_id": 999000212,
+      "name": "Asagumo",
+      "side": "RED",
+      "position": {
+        "x_nm": -3.2,
+        "y_nm": 3.5
+      },
+      "navigation": {
+        "course_deg": 110,
+        "heading_deg": 110,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 26,
+      "ship_id": 999000211,
+      "name": "Murasame",
+      "side": "RED",
+      "position": {
+        "x_nm": -3.67,
+        "y_nm": 3.67
+      },
+      "navigation": {
+        "course_deg": 110,
+        "heading_deg": 110,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 27,
+      "ship_id": 999000211,
+      "name": "Samidare",
+      "side": "RED",
+      "position": {
+        "x_nm": -4.14,
+        "y_nm": 3.84
+      },
+      "navigation": {
+        "course_deg": 110,
+        "heading_deg": 110,
+        "speed_kts": 23
+      }
+    }
+  ]
+}

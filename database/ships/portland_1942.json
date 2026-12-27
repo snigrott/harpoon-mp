@@ -1,0 +1,109 @@
+{
+  "ship_id": 999000197,
+  "name": "Portland [1942]",
+  "year": 1942,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Portland-class_cruiser"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 9,957 t standard. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Portland",
+  "hull_number": null,
+  "ship_type": "Heavy Cruiser",
+  "map_symbol": "30120202",
+  "operator_country": "United States",
+  "characteristics": {
+    "year_commissioned": 1933,
+    "displacement_standard_t": 9957,
+    "length_m": 186,
+    "beam_m": 20.1,
+    "draft_m": 6.4,
+    "crew": 848,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 4
+    },
+    {
+      "sensor_id": 999000162,
+      "label": "SG",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000188,
+      "firing_arc": "F/F/A",
+      "firing_arc_status": "estimated",
+      "label": "8-inch/55 Mk 9",
+      "quantity": 1350,
+      "mounts": 3
+    },
+    {
+      "weapon_id": 999000186,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "5-inch/25 Mk 10",
+      "quantity": 1600,
+      "mounts": 8
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: three triple turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000188,
+          "label": "8-inch/55 Mk 9",
+          "quantity": 1350
+        }
+      ]
+    },
+    {
+      "label": "Eight single 5-inch guns",
+      "weapons": [
+        {
+          "weapon_id": 999000186,
+          "label": "5-inch/25 Mk 10",
+          "quantity": 1600
+        }
+      ]
+    },
+    {
+      "label": "Light guns against aircraft",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 10.5,
+      "deck_cm": 6.4,
+      "basis": "estimated",
+      "notes": "Belt 3.25 to 5 in, the middle is used; deck 2.5 in (https://en.wikipedia.org/wiki/Portland-class_cruiser). No torpedo protection is counted."
+    },
+    "game_horizon_category": "cruiser",
+    "max_speed_kts": 32.7,
+    "damage_points": 395,
+    "in_service_year": 1933,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

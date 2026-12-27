@@ -196,8 +196,14 @@ void history() { // GR-071: the battles of the Second World War begin as they sh
         CHECK(sim.sighting.is_night(sim.sim_time, sim.map_center_lat, sim.map_center_lon));
         for (int i = 0; i < 300; ++i) sim.tick(0.1); // The Americans fire first, by radar.
         CHECK(said(sim, "GUNFIRE") > 0 && said(sim, "range, optical") == 0 && said(sim, "16-inch/45 Mk 6 ") > 0);
-        for (int i = 0; i < 3000; ++i) sim.tick(0.1);
+        for (int i = 0; i < 4500; ++i) sim.tick(0.1); // Kirishima comes behind her escorts.
         CHECK(said(sim, "36 cm/45 41st Year Type ") > 0 && said(sim, "range, optical") > 0); // At the flashes.
+    }
+    {
+        Simulation sim; start(sim, "guadalcanal_first_night_1942.json");
+        CHECK(sim.sighting.is_night(sim.sim_time, sim.map_center_lat, sim.map_center_lon));
+        for (int i = 0; i < 3000; ++i) sim.tick(0.1); // Five minutes: battleships, cruisers and destroyers of both sides.
+        for (const char* gun : {"8-inch/55 Mk 9 ", "6-inch/47 Mk 16 ", "5-inch/38 Mk 12 ", "36 cm/45 41st Year Type ", "14 cm/50 3rd Year Type ", "12.7 cm/50 3rd Year Type (twin) ", "10 cm/65 Type 98 "}) CHECK(said(sim, gun) > 0);
     }
 }
 } // namespace

@@ -1,0 +1,91 @@
+{
+  "ship_id": 999000203,
+  "name": "Gridley [1942]",
+  "year": 1942,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Gridley-class_destroyer"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 1,616 t standard. USS Maury. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Gridley",
+  "hull_number": null,
+  "ship_type": "Destroyer",
+  "map_symbol": "30120203",
+  "operator_country": "United States",
+  "characteristics": {
+    "year_commissioned": 1937,
+    "displacement_standard_t": 1616,
+    "displacement_full_t": 2255,
+    "length_m": 103.9,
+    "beam_m": 10.9,
+    "draft_m": 3.9,
+    "crew": 250,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 2
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000185,
+      "firing_arc": "F/F/A/A",
+      "firing_arc_status": "estimated",
+      "label": "5-inch/38 Mk 12 (single)",
+      "quantity": 1200,
+      "mounts": 4
+    }
+  ],
+  "mounts": [
+    {
+      "label": "4 single 5-inch guns",
+      "weapons": [
+        {
+          "weapon_id": 999000185,
+          "label": "5-inch/38 Mk 12 (single)",
+          "quantity": 1200
+        }
+      ]
+    },
+    {
+      "label": "Light guns against aircraft",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    },
+    {
+      "label": "21-inch torpedo tubes (16)",
+      "weapons": [],
+      "notes": "Not in play: unguided torpedoes are not modelled."
+    },
+    {
+      "label": "Depth charges",
+      "weapons": [],
+      "notes": "Not in play: depth charges are not included."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "game_horizon_category": "destroyer",
+    "max_speed_kts": 38.5,
+    "damage_points": 117,
+    "in_service_year": 1937,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

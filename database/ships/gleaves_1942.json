@@ -1,0 +1,96 @@
+{
+  "ship_id": 999000199,
+  "name": "Gleaves [1942]",
+  "year": 1942,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Gleaves-class_destroyer"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 1,656 t standard. USS Gwin, Monssen and Grayson, as designed. Aaron Ward (DD-483) had four guns and five tubes; the Benson record shows that fit. Damage points: the Damage Point Summary entry for the class. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Gleaves",
+  "hull_number": null,
+  "ship_type": "Destroyer",
+  "map_symbol": "30120203",
+  "operator_country": "United States",
+  "characteristics": {
+    "year_commissioned": 1940,
+    "displacement_standard_t": 1656,
+    "displacement_full_t": 2433,
+    "length_m": 106.1,
+    "beam_m": 11,
+    "draft_m": 4,
+    "crew": 276,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 2
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000165,
+      "label": "Mark 4 [FD]",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000185,
+      "firing_arc": "F/F/A/A/A",
+      "firing_arc_status": "estimated",
+      "label": "5-inch/38 Mk 12 (single)",
+      "quantity": 1800,
+      "mounts": 5
+    }
+  ],
+  "mounts": [
+    {
+      "label": "5 single 5-inch guns",
+      "weapons": [
+        {
+          "weapon_id": 999000185,
+          "label": "5-inch/38 Mk 12 (single)",
+          "quantity": 1800
+        }
+      ]
+    },
+    {
+      "label": "Light guns against aircraft",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    },
+    {
+      "label": "21-inch torpedo tubes (10)",
+      "weapons": [],
+      "notes": "Not in play: unguided torpedoes are not modelled."
+    },
+    {
+      "label": "Depth charges",
+      "weapons": [],
+      "notes": "Not in play: depth charges are not included."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "game_horizon_category": "destroyer",
+    "max_speed_kts": 37.4,
+    "damage_points": 118,
+    "in_service_year": 1940,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}
