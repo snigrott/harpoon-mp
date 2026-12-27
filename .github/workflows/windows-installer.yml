@@ -68,8 +68,10 @@ jobs:
           Copy-Item stage\scenarios\default.json "$app\scenarios\user\mine.json"
           $setup = Start-Process -Wait -PassThru .\HarpoonMP-2.5-Setup.exe "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
           if ($setup.ExitCode) { throw "Setup ended with $($setup.ExitCode)" }
+          Push-Location $app # Programs take the game from the current folder first.
           & "$app\harpoon_database.exe" check
           if ($LASTEXITCODE) { throw "The database has problems" }
+          Pop-Location
           if (-not (Test-Path "$app\player\scenarios\mine.json")) { throw "The player's scenario was not moved" }
           foreach ($page in "--start", "--database") {
             $window = Start-Process -PassThru "$app\sim_client.exe" $page -WorkingDirectory $app
