@@ -69,6 +69,7 @@ private:
     QLabel* briefingTitle_{nullptr};
     QTextBrowser* briefing_{nullptr};
     QCheckBox *computer_{nullptr}, *others_{nullptr}, *debug_{nullptr}, *turns_{nullptr};
+    QLineEdit *name_{nullptr}, *joinName_{nullptr}; // GR-067: the same name on both pages.
     QComboBox *turnLength_{nullptr}, *turnDeadline_{nullptr}, *turnMissed_{nullptr};
     QPushButton *start_{nullptr}, *edit_{nullptr}, *join_{nullptr}, *cancel_{nullptr};
     QLineEdit* host_{nullptr};

@@ -6,7 +6,7 @@
 
 ## Decision
 
-The server writes down every order a player gives: number, game time, unit, what was ordered, status, and the unit's answer. **Reports > Orders Given** shows the list. It matters most in turns ([GR-065](GR-065-turns-and-deadlines.md)), where results come long after the order.
+The server writes down every order a player gives: number, game time, the player's name ([GR-067](GR-067-player-names.md)), unit, what was ordered, status, and the unit's answer. **Reports > Orders Given** shows the list. It matters most in turns ([GR-065](GR-065-turns-and-deadlines.md)), where results come long after the order.
 
 | Status | Meaning |
 |---|---|
@@ -21,7 +21,6 @@ The server writes down every order a player gives: number, game time, unit, what
 
 ## Limits
 
-- The list does not say which player of a side gave an order: players have no names.
 - A weapon that was fired counts as carried out. Whether it hit is in the messages.
 - The browser client does not show the list.
 

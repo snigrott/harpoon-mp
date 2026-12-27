@@ -24,15 +24,18 @@ struct Record {
     double given_sec = 0.0;
     std::string unit, order, result;
     Status status = Status::Waiting;
+    std::string by; // GR-067: the player who gave it, if known.
 };
 
 class Log {
 public:
     static constexpr size_t LIMIT = 200; // For each side. The game file keeps them all.
 
+    std::string speaker; // Whose order comes next.
+
     uint64_t add(Side side, double time, std::string unit, std::string order) {
         Book& book = books_[static_cast<size_t>(side)];
-        book.records.push_back({++book.last_id, ++book.last_revision, time, std::move(unit), std::move(order), {}, Status::Waiting});
+        book.records.push_back({++book.last_id, ++book.last_revision, time, std::move(unit), std::move(order), {}, Status::Waiting, speaker});
         if (book.records.size() > LIMIT) book.records.pop_front();
         return book.last_id;
     }
