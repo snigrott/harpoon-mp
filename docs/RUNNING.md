@@ -258,6 +258,8 @@ Use executable-specific process names:
 
 Enter your name in the start window, or later with **Game > Your Name…**. Point at the connection text at the bottom right to see who is playing ([GR-067](../rules/GR-067-player-names.md)).
 
+For games in turns, `python3 tools/turn_mail.py` sends each side its summary of the turn by e-mail. Copy `config/mail.example.ini` to `config/mail.ini` and fill it in first; `--dry-run mails` writes the e-mails to a folder instead ([GR-068](../rules/GR-068-turn-summaries-by-email.md)).
+
 **Reports > Orders Given** (Ctrl+Shift+O) lists your side's orders and what became of them ([GR-066](../rules/GR-066-orders-given.md)).
 
 `--seed=NUMBER` repeats a game: the same scenario, seed and orders at the same game times give the same result. Without it every game gets its own seed, which the server log shows as `Random seed`. Do not tell it to players during a game. See [GR-062](../rules/GR-062-repeatable-games.md).
