@@ -957,15 +957,18 @@ void MainWindow::pollNetwork() {
                     connected_ = false;
                     refused_ = true;
                     connectionLabel_->setText(QString::fromStdString(version_mismatch_text(ClientVersion, serverVersion_)));
+                    emit refused(connectionLabel_->text());
                 } else if (reply.result == JoinResultCode::Accepted && reply.side == side_) {
                     connected_ = true;
                     refused_ = false;
                     statusBar()->clearMessage();
                     debugViewAvailable_ = reply.debug_view_available == 1;
                     connectionLabel_->setText(joinedText());
+                    emit joined();
                 } else if (!connected_) {
                     refused_ = true;
                     connectionLabel_->setText("Server rejected side selection");
+                    emit refused(connectionLabel_->text());
                 }
             } else if (event.packet->dataLength == sizeof(ServerVersionPacket) &&
                        event.packet->data[0] == static_cast<uint8_t>(PacketType::ServerVersion)) {

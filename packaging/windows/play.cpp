@@ -1,7 +1,7 @@
-// Play Harpoon MP.exe: asks for a side, starts the server without a window and the client,
-// and ends the server when the client closes. "blue", "red" or "neutral" skips the question.
+// Play Harpoon MP.exe: opens the client's start window, which starts the server itself.
+// With "blue", "red" or "neutral" it starts the default scenario at once: the server
+// without a window and the client, and ends the server when the client closes.
 #include <windows.h>
-#include <commctrl.h>
 #include <string>
 
 static HANDLE start(HANDLE job, const std::wstring& program, const std::wstring& arguments, HANDLE output) {
@@ -32,22 +32,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR arguments, int) {
     here.resize(here.find_last_of(L'\\'));
     SetCurrentDirectoryW(here.c_str()); // The game data is here.
 
-    std::wstring side(arguments);
-    if (side != L"blue" && side != L"red" && side != L"neutral") {
-        const TASKDIALOG_BUTTON sides[]{{101, L"Blue\nThe computer commands Red"}, {102, L"Red\nThe computer commands Blue"},
-                                        {103, L"Neutral\nWatch the computer command both"}};
-        TASKDIALOGCONFIG ask{};
-        ask.cbSize = sizeof(ask);
-        ask.dwFlags = TDF_USE_COMMAND_LINKS | TDF_ALLOW_DIALOG_CANCELLATION;
-        ask.pszWindowTitle = L"Harpoon MP";
-        ask.pszMainInstruction = L"Which side do you want to play?";
-        ask.cButtons = 3;
-        ask.pButtons = sides;
-        int chosen = 0;
-        if (FAILED(TaskDialogIndirect(&ask, &chosen, nullptr, nullptr))) return fail(L"The question for your side could not be shown.");
-        if (chosen < 101 || chosen > 103) return 0;
-        side = chosen == 101 ? L"blue" : chosen == 102 ? L"red" : L"neutral";
-    }
+    const std::wstring side(arguments);
+    const bool choose = side != L"blue" && side != L"red" && side != L"neutral";
 
     const HANDLE job = CreateJobObjectW(nullptr, nullptr);
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
@@ -56,6 +42,12 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR arguments, int) {
 
     CreateDirectoryW(L"logs", nullptr);
     SetEnvironmentVariableW(L"HARPOON_CLIENT_LOG", (here + L"\\logs\\client.log").c_str());
+    if (choose) {
+        const HANDLE window = start(job, here + L"\\sim_client.exe", L"--start", nullptr);
+        if (!window) return fail(L"The game window could not be opened.");
+        WaitForSingleObject(window, INFINITE);
+        return 0;
+    }
     SECURITY_ATTRIBUTES inherit{sizeof(inherit), nullptr, TRUE};
     const HANDLE log = CreateFileW(L"logs\\server-console.log", GENERIC_WRITE, FILE_SHARE_READ, &inherit, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
     if (log == INVALID_HANDLE_VALUE) return fail(L"Cannot write to the folder logs in\n" + here);

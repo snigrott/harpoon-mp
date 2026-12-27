@@ -11,8 +11,9 @@
     Qt MSVC kit, for example C:\Qt\6.8.3\msvc2022_64. Found automatically below
     C:\Qt when omitted.
 .PARAMETER Side
-    Side to play: blue, red, neutral (watch) or all (one window for each side and
-    no computer opponent). Asked when omitted.
+    Plays the default scenario at once as blue, red, neutral (watch) or all (one
+    window for each side and no computer opponent). When omitted, the start window
+    asks for scenario and side.
 #>
 # Keep this file ASCII: Windows PowerShell 5.1 misreads UTF-8 without a BOM.
 param([string]$QtPath = "", [ValidateSet("", "blue", "red", "neutral", "all")][string]$Side = "")
@@ -60,29 +61,6 @@ $ServerBind = Setting "SIM_SERVER_BIND" "0.0.0.0"
 Set-Location $Root
 Write-Host "== Harpoon MP 2.5 update/clean-build/run (Windows) =="
 Write-Host "Repository: $Root"
-
-# Ask before the build, so that it can run unattended. The computer commands
-# every side without a player.
-if (-not $Side) {
-    Write-Host "`nWhich side do you want to play?"
-    Write-Host "  1) BLUE     the computer commands RED"
-    Write-Host "  2) RED      the computer commands BLUE"
-    Write-Host "  3) NEUTRAL  watch the computer command both"
-    Write-Host "  4) All      one window for each side, no computer opponent"
-    if ([Console]::IsInputRedirected) {
-        $Side = "blue"
-        Write-Host "No terminal to ask: using BLUE. Choose with -Side."
-    }
-    while (-not $Side) {
-        switch -Regex ((Read-Host "Choose 1-4 [1]").Trim()) {
-            '^(|1|b|blue)$' { $Side = "blue" }
-            '^(2|r|red)$' { $Side = "red" }
-            '^(3|n|neutral)$' { $Side = "neutral" }
-            '^(4|a|all)$' { $Side = "all" }
-            default { Write-Host "Please type 1, 2, 3 or 4." }
-        }
-    }
-}
 
 # --- Tools -------------------------------------------------------------------
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
@@ -197,6 +175,15 @@ try {
     }
     if (-not $ready) { Fail "Browser gateway did not become healthy. See logs\web-gateway-$stamp.err.log" }
     Write-Host "Browser gateway: http://${healthHost}:$GatewayPort/"
+
+    # The start window asks for scenario and side and starts the server itself.
+    if (-not $Side) {
+        Section "Opening the start window"
+        Write-Host "Choose a scenario and a side there. Closing the game ends this session."
+        & $ClientExe --start | Out-Host
+        $serverExit = $LASTEXITCODE
+        exit $serverExit # The finally block stops the gateway.
+    }
 
     # PowerShell ignores case in names, so the loop needs another one than $Side.
     $clientSides = if ($Side -eq "all") { @("blue", "red", "neutral") } else { @($Side) }

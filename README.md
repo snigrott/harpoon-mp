@@ -52,7 +52,7 @@ cd harpoon-mp
 ./build_and_run.sh
 ```
 
-The script installs missing software (it may ask for your password), gets the latest version, builds, tests and starts the game. Run it again whenever you want to update and play.
+The script installs missing software (it may ask for your password), gets the latest version, builds, tests and opens the [start window](docs/RUNNING.md#start-window), where you choose a scenario and a side. Run it again whenever you want to update and play.
 
 See [Building Harpoon MP](docs/BUILDING.md) for Debian/Linux and macOS dependencies, clean clone/build/test instructions and the separate gateway build. On Windows 11, follow [Compile and run on Windows 11](docs/WINDOWS.md).
 
@@ -60,7 +60,7 @@ See [Running Harpoon MP](docs/RUNNING.md) for server/client commands, integrated
 
 The quick desktop build commands on Debian/Linux are: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON`, `cmake --build build --parallel`, and `ctest --test-dir build --output-on-failure`. macOS and Windows also need the Qt location; see the guides above.
 
-The integrated `./build_and_run.sh` launcher (`.\build_and_run.cmd` on Windows) also builds the gateway, runs CTest, starts the gateway and desktop clients, and runs the simulation server in the foreground. It updates the `version-2.5` branch fast-forward-only and refuses to run with local modifications.
+The integrated `./build_and_run.sh` launcher (`.\build_and_run.cmd` on Windows) also builds the gateway, runs CTest, starts the gateway and opens the start window. With `--side=blue` it starts the client and runs the simulation server in the foreground instead. It updates the `version-2.5` branch fast-forward-only and refuses to run with local modifications.
 
 ## Game logic and rules reference
 

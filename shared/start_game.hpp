@@ -1,0 +1,188 @@
+#pragma once
+
+#include "game_visual.hpp"
+#include "protocol.hpp"
+#include "scenario_files.hpp"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <optional>
+#include <sstream>
+#include <string>
+#include <vector>
+
+// What the client's start window does, apart from drawing it: finding the game's
+// files, describing a scenario, and starting a server on this computer.
+namespace start_game {
+using Json = nlohmann::json;
+namespace fs = std::filesystem;
+
+struct Choice {
+    std::string file;       // As scenario_files::list() names it.
+    Side side = Side::Blue;
+    bool computer = true;   // Commands BLUE and RED while they have no player.
+    bool others = false;    // Players on other computers may join.
+    bool debug_view = false;
+};
+
+inline constexpr const char* READY = "Scenario ready: "; // The server's line once it can be joined.
+inline constexpr const char* PORT_IN_USE = "Failed to create ENet server on UDP port 7777";
+inline constexpr const char* BAD_SCENARIO = "Failed to load scenario JSON: ";
+
+// The first folder that holds the game's files.
+inline std::optional<fs::path> find_root(const std::vector<fs::path>& candidates) {
+    std::error_code error;
+    for (const auto& folder : candidates)
+        if (!folder.empty() && fs::is_directory(folder / "database", error) && fs::is_directory(folder / "config", error) &&
+            fs::is_directory(folder / "scenarios", error)) return fs::absolute(folder, error);
+    return std::nullopt;
+}
+
+// Every word must occur in the title, the description or the file name.
+inline bool matches(const Json& scenario, const std::string& search) {
+    const auto lower = [](std::string text) {
+        for (char& c : text) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+        return text;
+    };
+    std::string text;
+    for (const char* key : {"title", "description", "file"})
+        if (scenario.contains(key) && scenario[key].is_string()) text += scenario[key].get<std::string>() + '\n';
+    text = lower(std::move(text));
+    std::istringstream words(lower(search));
+    for (std::string word; words >> word;) if (text.find(word) == std::string::npos) return false;
+    return true;
+}
+
+// "2 ships, 1 submarine". Numbers only: which ships they are stays unknown (GR-038).
+inline std::string forces(const Json& scenario, Side side) {
+    const auto all = scenario.value("forces", Json::object());
+    const auto own = all.value(player_side_name(side), Json::object());
+    std::string text;
+    const char* const kinds[4][3] = {{"ships", "ship", "ships"}, {"submarines", "submarine", "submarines"},
+                                     {"aircraft", "aircraft", "aircraft"}, {"bases", "base", "bases"}};
+    for (const auto& [key, one, many] : kinds)
+        if (const int count = own.value(key, 0); count > 0)
+            text += (text.empty() ? "" : ", ") + std::to_string(count) + ' ' + (count == 1 ? one : many);
+    return text.empty() ? "no units" : text;
+}
+
+// Without units there is nothing to command, but anybody may watch as NEUTRAL.
+inline bool can_play(const Json& scenario, Side side) {
+    return !scenario.contains("error") && (side == Side::Neutral || forces(scenario, side) != "no units");
+}
+
+inline Side playable_side(const Json& scenario, Side wanted) {
+    for (const Side side : {wanted, Side::Blue, Side::Red}) if (can_play(scenario, side)) return side;
+    return Side::Neutral;
+}
+
+inline std::string computer_text(Side side) {
+    return side == Side::Neutral ? "The computer commands BLUE and RED while they have no player"
+        : std::string("The computer commands ") + (side == Side::Blue ? "RED" : "BLUE") + " while it has no player";
+}
+
+struct Details { std::string place, date, weather, briefing; };
+
+inline std::string degrees(double value, char positive, char negative) {
+    const long minutes = std::lround(std::abs(value) * 60.0);
+    char text[48];
+    std::snprintf(text, sizeof(text), "%ld°%02ld′ %c", minutes / 60, minutes % 60, value < 0.0 ? negative : positive);
+    return text;
+}
+
+// Only the briefing of the side asked for, as the server does. Whatever cannot be
+// read stays empty: the server says what is wrong with the file.
+inline Details details(const fs::path& root, const std::string& file, Side side) {
+    Details result;
+    const auto path = scenario_files::find(root, file);
+    if (!path) return result;
+    std::ifstream input(*path);
+    const Json scenario = Json::parse(input, nullptr, false);
+    if (!scenario.is_object()) return result;
+    const auto section = [&](const char* key) {
+        return scenario.contains(key) && scenario[key].is_object() ? scenario[key] : Json::object(); };
+    const auto number = [](const Json& object, const char* key) {
+        return object.contains(key) && object[key].is_number() ? std::optional<double>(object[key].get<double>()) : std::nullopt; };
+    const auto word = [](const Json& object, const char* key) {
+        return object.contains(key) && object[key].is_string() ? object[key].get<std::string>() : std::string{}; };
+
+    const Json map = section("map"), environment = section("environment"), time = section("time");
+    const auto latitude = number(map, "center_lat"), longitude = number(map, "center_lon");
+    if (latitude && longitude) result.place = degrees(*latitude, 'N', 'S') + ", " + degrees(*longitude, 'E', 'W');
+
+    const std::string start = word(time, "start_time_utc");
+    int year = 0, month = 0, day = 0, hour = 0, minute = 0;
+    if (std::sscanf(start.c_str(), "%4d-%2d-%2dT%2d:%2d", &year, &month, &day, &hour, &minute) == 5 && month >= 1 && month <= 12) {
+        static const char* const months[] = {"January", "February", "March", "April", "May", "June", "July", "August",
+                                             "September", "October", "November", "December"};
+        char text[64];
+        std::snprintf(text, sizeof(text), "%d %s %d, %02d:%02d UTC", day, months[month - 1], year, hour, minute);
+        result.date = text;
+    }
+
+    const Json sensors = environment.contains("game_sensor_environment") && environment["game_sensor_environment"].is_object()
+        ? environment["game_sensor_environment"] : Json::object();
+    const std::string rain = word(sensors, "rain").empty() ? "none" : word(sensors, "rain");
+    std::vector<std::string> weather;
+    try {
+        const auto light = game_visual::Conditions::parse(environment, time);
+        const bool night = light.is_night(0.0, latitude.value_or(0.0), longitude.value_or(0.0));
+        weather.push_back(night ? "night" : "day");
+        weather.push_back("visibility " + std::to_string(std::lround(light.visibility(night, rain, 0.0))) + " %");
+    } catch (const std::exception&) {}
+    if (rain != "none") weather.push_back(rain + " rain");
+    if (const auto sea = number(environment, "sea_state")) weather.push_back("sea state " + std::to_string(std::lround(*sea)));
+    if (const auto wind = number(environment, "wind_kts")) weather.push_back("wind " + std::to_string(std::lround(*wind)) + " kt");
+    for (const auto& item : weather) result.weather += (result.weather.empty() ? "" : ", ") + item;
+    if (!result.weather.empty() && result.weather[0] >= 'a' && result.weather[0] <= 'z')
+        result.weather[0] = static_cast<char>(result.weather[0] - 'a' + 'A');
+
+    if (scenario.contains("sides") && scenario["sides"].is_array())
+        for (const auto& entry : scenario["sides"])
+            if (entry.is_object() && word(entry, "id") == player_side_name(side)) result.briefing = word(entry, "briefing");
+    return result;
+}
+
+// Empty when the scenario is not there any more.
+inline std::vector<std::string> server_arguments(const Choice& choice, const fs::path& root) {
+    const auto path = scenario_files::find(root, choice.file);
+    if (!path) return {};
+    std::vector<std::string> arguments{"--color=never", "--stop-with-input",
+        choice.others ? "--bind=0.0.0.0" : "--bind=127.0.0.1", // Local play needs no firewall permission.
+        choice.computer ? "--computer=on" : "--computer=off", "--data-root=" + scenario_files::utf8(root)};
+    if (choice.debug_view) arguments.push_back("--debug-view");
+    arguments.push_back("--scenario");
+    arguments.push_back(scenario_files::utf8(*path));
+    return arguments;
+}
+
+inline bool is_ready(const std::string& output) {
+    return output.rfind(READY, 0) == 0 || output.find(std::string("\n") + READY) != std::string::npos;
+}
+
+// Why the server stopped before the game began, from what it printed.
+inline std::string failure(const std::string& output) {
+    if (output.find(PORT_IN_USE) != std::string::npos)
+        return "Another game is already running on this computer: UDP port 7777 is in use. Close that game first, or use "
+               "\"Join a Game\" with the address 127.0.0.1 to play in it.";
+    if (const auto at = output.find(BAD_SCENARIO); at != std::string::npos) {
+        const auto from = at + std::string(BAD_SCENARIO).size();
+        return "This scenario cannot be played: " + output.substr(from, output.find_first_of("\r\n", from) - from) +
+               "\nOpen it in the scenario editor to correct it, or choose another.";
+    }
+    std::string last;
+    std::istringstream lines(output);
+    for (std::string line; std::getline(lines, line);) {
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (!line.empty()) last = line;
+    }
+    return "The server stopped before the game could begin." + (last.empty() ? std::string{} : "\nIts last message was: " + last);
+}
+
+inline std::string no_answer(const std::string& host) {
+    return "There is no answer from " + host + ". Check the address, that the game is running there and open to other computers, "
+           "and that the firewall of that computer lets UDP port 7777 through.";
+}
+
+} // namespace start_game

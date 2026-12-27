@@ -1,28 +1,55 @@
+#include "start_game.hpp"
 #include "ClientLog.hpp"
 #include "MainWindow.hpp"
+#include "StartWindow.hpp"
 #include "Theme.hpp"
 #include "harpoon_version.hpp"
 
 #include <QApplication>
+#include <QDir>
 #include <QSettings>
 #include <QMessageBox>
 #include <cstdio>
+#include <cstring>
+
+namespace {
+void prepare(QApplication& app) {
+    QApplication::setApplicationName("Harpoon MP");
+    QApplication::setApplicationVersion(QStringLiteral(HARPOON_MP_VERSION));
+    theme::apply(app, theme::find(QSettings("Harpoon MP", "Client").value("theme").toString()));
+}
+
+// Without a side: choose everything in the start window.
+int start(int argc, char** argv) {
+    QApplication app(argc, argv);
+    const auto path = [](const QString& text) { return scenario_files::from_utf8(text.toStdString()); };
+    const QDir program(QApplication::applicationDirPath());
+    const auto root = start_game::find_root({path(QDir::currentPath()), path(program.path()), path(program.absoluteFilePath("..")),
+        path(QStringLiteral(HARPOON_SOURCE_DIR))});
+    // Started by a double click, the current folder may be anything. Maps, scenarios
+    // and logs are looked for here from now on, by the server as well.
+    if (root) QDir::setCurrent(QString::fromStdString(scenario_files::utf8(*root)));
+    client_log::open("start");
+    prepare(app);
+    StartWindow window(root.value_or(std::filesystem::path{}));
+    window.show();
+    return app.exec();
+}
+}
 
 int main(int argc, char** argv) {
+    if (argc == 1 || (argc == 2 && std::strcmp(argv[1], "--start") == 0)) return start(argc, argv);
     // Read application-specific arguments before Qt processes argv.
     Side side = Side::Blue;
-    if (argc > 1 && !parse_player_side(argv[1], side)) {
-        std::fprintf(stderr, "Invalid player side: %s. Use blue, red or neutral.\n", argv[1]);
+    if (!parse_player_side(argv[1], side)) {
+        std::fprintf(stderr, "Invalid player side: %s. Use blue, red or neutral, or no side to choose in a window.\n", argv[1]);
         return 1;
     }
     const QString host = argc > 2 ? QString::fromLocal8Bit(argv[2]) : QStringLiteral("127.0.0.1");
-    client_log::open(side);
+    client_log::open(player_side_name(side));
     std::fprintf(stderr, "Harpoon MP requested player side: %s\n", player_side_name(side));
     QApplication app(argc, argv);
-    QApplication::setApplicationName("Harpoon MP");
-    QApplication::setApplicationVersion(QStringLiteral(HARPOON_MP_VERSION));
-
-    theme::apply(app, theme::find(QSettings("Harpoon MP", "Client").value("theme").toString()));
+    prepare(app);
 
     MainWindow window(side, host);
     window.show();

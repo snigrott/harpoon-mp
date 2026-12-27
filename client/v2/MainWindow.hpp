@@ -50,6 +50,10 @@ public:
     explicit MainWindow(Side side, const QString& host, QWidget* parent = nullptr);
     ~MainWindow() override;
 
+signals: // For the start window. Handle them queued: the window may be deleted then.
+    void joined();
+    void refused(const QString& why);
+
 protected:
     void closeEvent(QCloseEvent* event) override;
 

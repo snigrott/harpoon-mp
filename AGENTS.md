@@ -21,7 +21,7 @@ ctest --test-dir build --output-on-failure
 ```
 
 - Run one test: `ctest --test-dir build -R core --output-on-failure`, or run the binary directly: `./build/test_core`.
-- Registered CTest names: `network_state`, `units`, `core`, `display_history`, `map_palette`, `geographic_map_layer`, `contact_symbols`, `platform_import`, `staff_picture`, `theme`, `map_mouse`, `computer`, `scenario_tools`.
+- Registered CTest names: `network_state`, `units`, `core`, `display_history`, `map_palette`, `geographic_map_layer`, `contact_symbols`, `platform_import`, `staff_picture`, `theme`, `map_mouse`, `computer`, `scenario_tools`, `air_operations`, `start_game`, `local_server`.
 - Tests are plain executables with their own `main` and `CHECK` macros; a failure aborts (non-zero exit). There is no unit-test framework.
 - CMake fetches ENet and nlohmann/json from GitHub at configure time (network needed). Delete `build/` after toolchain/Qt/dependency changes.
 - CMake embeds the short git commit into the server/client build — reconfigure after pulling to refresh it.
@@ -31,6 +31,7 @@ ctest --test-dir build --output-on-failure
 ```sh
 ./build/sim_server --scenario scenarios/default.json
 ./build/sim_client blue 127.0.0.1     # sides: blue|red|neutral
+./build/sim_client                    # start window: scenario, side, starts its own server
 ```
 
 - Simulation: ENet/UDP 7777. Gateway: HTTP/WS/TCP 8088 (`/ws`, `/health`).
@@ -60,6 +61,7 @@ ctest --test-dir build --output-on-failure
 - `web-gateway/src/main.cpp` + `web-ui/` — gateway and browser UI.
 - `database/` — ships/aircraft/sensors/weapons JSON catalogs + `schemas/` + `id_registry.json`.
 - `client/v2/ScenarioEditor`, `ScenarioLoader`, `OrdersWindow`, `OrderPanels.hpp` — GR-038 tools. The editor works on `shared/scenario_document.hpp`, which has no Qt; include it before any Qt header (`signals`).
+- `client/v2/StartWindow` — the first window. Its logic is in `shared/start_game.hpp` (no Qt); `LocalServer` runs `sim_server --stop-with-input` and reads its output. The texts `READY`, `PORT_IN_USE` and `BAD_SCENARIO` there must match what `server/main.cpp` prints. It must never show the other side's briefing or unit names (GR-038).
 - "Doctrine" on screen is the side's strategy (`game_strategy.hpp`). Doctrines are data (`config/doctrines.json`, `doctrines_user.json`): never name one in code, add a setting instead. `game_doctrine.hpp` and `Doctrine` are the rules of engagement (GR-029). Every setting is looked up unit > mission > side (GR-044): change `side_doctrine`, a mission or `doctrine_own`, then call `follow_orders`; never write `Entity::doctrine` alone.
 - `scenarios/` — scenario JSON and authoring schema, `scenarios/user/` is the player's own and ignored by git; `config/` — runtime catalogs (contact designators, map palette); `maps/` — committed GeoJSON; `tools/map_import/` — Python map generation.
 - `rules/` — authoritative gameplay decision records (GR-001..GR-017); `docs/` — build/run/roadmap/status.

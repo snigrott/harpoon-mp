@@ -18,6 +18,7 @@
 #include <filesystem>
 #include <string>
 #include <algorithm>
+#include <atomic>
 #include <cstddef>
 #include <deque>
 #include <initializer_list>
@@ -42,6 +43,7 @@
 #endif
 
 static bool terminal_dashboard = false;
+static std::atomic<bool> input_closed{false}; // whoever started the server is gone.
 
 enum class CrashCheckpoint : sig_atomic_t {
     Startup = 0,
@@ -507,7 +509,34 @@ static void log_line(const std::string& line, double sim_time = 0.0) {
     }
 }
 
+// The start window belongs to the desktop client; the server itself needs no display.
+static int open_start_window(const char* own_path) {
+#ifdef _WIN32
+    const auto client = std::filesystem::absolute(own_path).parent_path() / "sim_client.exe";
+#else
+    const auto client = std::filesystem::absolute(own_path).parent_path() / "sim_client";
+#endif
+    const std::string path = client.string();
+    if (!std::filesystem::exists(client)) {
+        std::fprintf(stderr, "The start window needs the desktop client, which is not here: %s\n", path.c_str());
+        return 1;
+    }
+#ifdef _WIN32
+    const int result = windows_support::run_and_wait(path.c_str(), "sim_client", "--start");
+    if (result != -1) return result;
+#else
+    execl(path.c_str(), path.c_str(), "--start", static_cast<char*>(nullptr));
+#endif
+    std::fprintf(stderr, "The desktop client could not be started: %s\n", path.c_str());
+    return 1;
+}
+
+static constexpr const char* USAGE = "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--stop-with-input] [--scenario PATH | scenario.json]\n"
+    "   or: %s --start-window (choose the scenario and side in a window)\n";
+
 int main(int argc, char** argv) {
+    if (argc == 2 && std::string(argv[1]) == "--start-window") return open_start_window(argv[0]);
+    bool stop_with_input = false;
     std::filesystem::path scenario_arg, data_root_arg;
     bool allow_debug_view = false, allow_remote_debug_view = false, computer = true;
     std::string bind_address = "0.0.0.0";
@@ -520,6 +549,11 @@ int main(int argc, char** argv) {
         else if (arg == "--debug-view-remote") allow_debug_view = allow_remote_debug_view = true;
         else if (arg == "--computer=on") computer = true;
         else if (arg == "--computer=off") computer = false;
+        else if (arg == "--stop-with-input") stop_with_input = true;
+        else if (arg == "--start-window") {
+            std::fprintf(stderr, "--start-window takes no other options: choose them in the window.\n");
+            return 2;
+        }
         else if (arg.rfind("--bind=", 0) == 0 && arg.size() > 7) bind_address = arg.substr(7);
         else if (arg == "--scenario" || arg.rfind("--scenario=", 0) == 0) {
             if (!scenario_arg.empty()) {
@@ -542,12 +576,12 @@ int main(int argc, char** argv) {
         }
         else if (arg.rfind("--data-root=", 0) == 0 && arg.size() > 12) data_root_arg = arg.substr(12);
         else if (!arg.empty() && arg[0] == '-') {
-            std::fprintf(stderr, "Unknown option: %s\nUsage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--scenario PATH | scenario.json]\n",
-                         arg.c_str(), argv[0]);
+            std::fprintf(stderr, "Unknown option: %s\n", arg.c_str());
+            std::fprintf(stderr, USAGE, argv[0], argv[0]);
             return 2;
         } else if (scenario_arg.empty()) scenario_arg = arg;
         else {
-            std::fprintf(stderr, "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--scenario PATH | scenario.json]\n", argv[0]);
+            std::fprintf(stderr, USAGE, argv[0], argv[0]);
             return 2;
         }
     }
@@ -718,7 +752,14 @@ int main(int argc, char** argv) {
         return {};
     };
 
-    while (true) {
+    // The client keeps this pipe open. It closes even when the client crashes.
+    if (stop_with_input)
+        std::thread([] {
+            while (std::fgetc(stdin) != EOF) {}
+            input_closed = true;
+        }).detach();
+
+    while (!input_closed) {
         set_crash_checkpoint(CrashCheckpoint::NetworkEvents);
         ENetEvent event;
         for (size_t processed = 0; processed < MAX_NETWORK_EVENTS_PER_TICK &&
@@ -943,6 +984,8 @@ int main(int argc, char** argv) {
         std::this_thread::sleep_for(std::chrono::milliseconds(90));
     }
 
+    log_line("Server stopped: the program that started it has ended", sim.sim_time);
+    for (const auto& [peer, client] : clients) enet_peer_disconnect_now(peer, 0);
     enet_host_destroy(server);
     enet_deinitialize();
     return 0;

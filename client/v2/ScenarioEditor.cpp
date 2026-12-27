@@ -1185,6 +1185,7 @@ bool ScenarioEditor::save(bool askName) {
     refreshPicture();
     setWindowModified(false);
     statusBar()->showMessage("Saved as scenarios/" + file, 5000);
+    emit saved(file);
     return true;
 }
 

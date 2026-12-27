@@ -14,6 +14,28 @@ This guide covers the simulation server, Qt desktop clients and integrated brows
 
 The gateway connects as a normal ENet client. Each browser session consumes a normal simulation connection slot and selects BLUE, RED or NEUTRAL at join time.
 
+## Start window
+
+Start the client without a side, or the server with `--start-window`:
+
+- `./build/sim_client`
+- `./build/sim_server --start-window`
+
+Both open the same window. `build_and_run` and **Play Harpoon MP** on Windows open it too. Choose what to do on the left:
+
+- **New Game**: pick a scenario, read its place, date and weather, choose a side and read that side's briefing. **Start Game** runs the server on this computer in the background and takes you to the map. Double-clicking a scenario does the same.
+  - **The computer commands RED while it has no player** is the computer opponent (for BLUE, or both sides if you watch as NEUTRAL). It takes over after 20 seconds and hands over when somebody joins.
+  - **Players on other computers can join** opens UDP port 7777. Without it, only this computer can connect.
+  - **Allow God Mode** is a test view that shows everything. Leave it off for a real game.
+- **Join a Game**: enter the address of the computer where the game runs, and your side.
+- **Scenario Editor**: make or change scenarios. Its **Play** starts them.
+
+The window remembers your choices. It shows how many ships, submarines, aircraft and bases each side has, but not which, and only the briefing of the side you choose.
+
+The server that this window starts ends when you close the game, also after a crash. A server you started yourself is never stopped: if one is already running, the window says so and you can join it. To play another scenario later, use **Game > Load Scenario**.
+
+The server itself needs no display. `--start-window` only opens the client beside it and takes no other options; every other command line starts the server as before, without a window. So does the client when you name a side.
+
 ## Server and desktop clients
 
 Start the server with `./build/sim_server --scenario scenarios/default.json`.
@@ -23,7 +45,7 @@ Start desktop clients in separate terminals:
 - `./build/sim_client red 127.0.0.1`
 - `./build/sim_client neutral 127.0.0.1`
 
-The client defaults to BLUE and localhost. For remote clients, replace the host with the server's reachable hostname/IP and permit UDP 7777 through the server firewall. Server and desktop clients must be built from the same version. The protocol version is `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`.
+With a side but no address, the client connects to this computer. For remote clients, replace the host with the server's reachable hostname/IP and permit UDP 7777 through the server firewall. Server and desktop clients must be built from the same version. The protocol version is `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`.
 
 ### Desktop client controls
 
@@ -181,17 +203,17 @@ On Debian/Linux and macOS, the recommended workflow is `./build_and_run.sh`; on 
 2. Fetches and fast-forward-pulls `version-2.5`; it refuses to run on another branch or a detached HEAD.
 3. Clean-builds desktop/server and standalone gateway.
 4. Runs registered CTest regression tests.
-5. Starts the browser gateway, desktop clients and simulation server; server remains in foreground for its dashboard.
-6. Stops gateway and clients when the foreground server session ends.
+5. Starts the browser gateway and opens the start window. With `--side`, it starts the desktop clients and the server instead; the server remains in foreground for its dashboard.
+6. Stops everything it started when the game, or the foreground server, ends.
 
-The launcher first asks which side you want to play and opens only that client. The computer commands the others after 20 seconds, unless somebody joins them from another computer or the browser:
+The launcher opens the [start window](#start-window), where you choose scenario and side; the server then runs in the background and the session ends when you close the game. To skip the window and play the default scenario with the server's dashboard in the terminal, name a side. The computer commands the others after 20 seconds, unless somebody joins them from another computer or the browser:
 
-| Choice | Option | What opens |
-|---|---|---|
-| 1 (Enter) | `--side=blue` | BLUE; the computer commands RED |
-| 2 | `--side=red` | RED; the computer commands BLUE |
-| 3 | `--side=neutral` | NEUTRAL; watch the computer command both |
-| 4 | `--side=all` | One client for each side, no computer opponent |
+| Option | What opens |
+|---|---|
+| `--side=blue` | BLUE; the computer commands RED |
+| `--side=red` | RED; the computer commands BLUE |
+| `--side=neutral` | NEUTRAL; watch the computer command both |
+| `--side=all` | One client for each side, no computer opponent |
 
 `./build_and_run.sh --build-only` builds and tests the folder as it is, without updating or launching. `HARPOON_NO_INSTALL=1` reports missing software instead of installing it. Without a graphical desktop, Linux starts only the server and browser gateway. On Windows, install Visual Studio and a Qt MSVC kit yourself. The launcher refuses to overwrite local work or silently reconcile divergent branches.
 
@@ -204,7 +226,7 @@ Gateway environment overrides:
 | `WEB_GATEWAY_BIND` | `127.0.0.1` | Gateway listen address |
 | `WEB_GATEWAY_PORT` | `8088` | Browser HTTP/WebSocket port |
 | `WEB_GATEWAY_ALLOWED_HOSTS` | empty | Comma-separated extra browser hostnames |
-| `SIM_SERVER_BIND` | `0.0.0.0` | Simulation listen address; `127.0.0.1` for this computer only |
+| `SIM_SERVER_BIND` | `0.0.0.0` | Simulation listen address with `--side`; `127.0.0.1` for this computer only. The start window has its own choice |
 
 For trusted LAN-only access, `WEB_GATEWAY_BIND=0.0.0.0 ./build_and_run.sh` listens on all interfaces. Restrict access with firewall/VPN policy. In PowerShell, set `$env:WEB_GATEWAY_BIND = "0.0.0.0"` before running `.\build_and_run.cmd`.
 
@@ -228,7 +250,11 @@ Use executable-specific process names:
 
 ## Server command line
 
-`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--scenario PATH | scenario.json]`
+`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--stop-with-input] [--scenario PATH | scenario.json]`
+
+`./build/sim_server --start-window` opens the [start window](#start-window) instead.
+
+`--stop-with-input` stops the server when its standard input closes. The start window uses it, so that no server is left behind.
 
 ### Playing against the computer
 
@@ -287,4 +313,4 @@ On a Windows host, allow the server through Windows Defender Firewall when promp
 
 Server logs are written under `logs/`; fatal-signal diagnostics use `logs/harpoon-crash.log`. The foreground server renders its ANSI dashboard in a sufficiently large interactive terminal. Press Ctrl-C to stop the server. Its contact list shows one line per contact ([GR-016](../rules/GR-016-visual-detection-and-identification.md)); periodic traces, per-scan observations and full lineage go to the log file only.
 
-The desktop client prints nothing to the console. Its diagnostics and side events go to `logs/client-<side>-<time>.log`, or to the file named by `HARPOON_CLIENT_LOG`.
+The desktop client prints nothing to the console. Its diagnostics and side events go to `logs/client-<side>-<time>.log` (`client-start-<time>.log` from the start window), or to the file named by `HARPOON_CLIENT_LOG`.

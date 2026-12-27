@@ -4,8 +4,9 @@
 # Install what is missing, update, clean-build, test, and launch Harpoon MP
 # with desktop clients and browser gateway. macOS and Debian/Ubuntu Linux.
 #
-#   ./build_and_run.sh               Get the latest version-2.5 and play.
-#   ./build_and_run.sh --side=blue   Play that side without being asked: blue,
+#   ./build_and_run.sh               Get the latest version-2.5 and open the
+#                                    start window to choose scenario and side.
+#   ./build_and_run.sh --side=blue   Play the default scenario at once as blue,
 #                                    red, neutral (watch) or all (one window for
 #                                    each side and no computer opponent).
 #   ./build_and_run.sh --build-only  Build and test this folder exactly as it
@@ -52,36 +53,10 @@ done
 
 OS=$(uname -s)
 
-# Ask before the build, so that it can run unattended. The computer commands
-# every side without a player.
+# Without a side, the client's start window asks for scenario and side, and starts
+# the server itself. The computer commands every side without a player.
 DESKTOP=1
 if [ "$OS" = Linux ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then DESKTOP=0; fi
-if [ "$BUILD_ONLY" -eq 0 ] && [ -z "$SIDE" ] && [ "$DESKTOP" -eq 1 ]; then
-    if [ -t 0 ]; then
-        echo
-        echo "Which side do you want to play?"
-        echo "  1) BLUE     the computer commands RED"
-        echo "  2) RED      the computer commands BLUE"
-        echo "  3) NEUTRAL  watch the computer command both"
-        echo "  4) All      one window for each side, no computer opponent"
-        while [ -z "$SIDE" ]; do
-            printf 'Choose 1-4 [1]: '
-            read -r ANSWER || ANSWER=1
-            case "$ANSWER" in
-                ""|1|[Bb]|[Bb][Ll][Uu][Ee]) SIDE=blue ;;
-                2|[Rr]|[Rr][Ee][Dd]) SIDE=red ;;
-                3|[Nn]|[Nn][Ee][Uu][Tt][Rr][Aa][Ll]) SIDE=neutral ;;
-                4|[Aa]|[Aa][Ll][Ll]) SIDE=all ;;
-                *) echo "Please type 1, 2, 3 or 4." ;;
-            esac
-        done
-    else
-        SIDE=blue
-        echo "No terminal to ask which side to play: using BLUE. Choose with --side=."
-    fi
-    # A restart after an update must not ask again.
-    set -- "$@" "--side=$SIDE"
-fi
 
 QT_PREFIX="${QT_PREFIX:-}"
 OPENSSL_PREFIX=""
@@ -375,6 +350,19 @@ echo "  PID:       $WEB_GATEWAY_PID"
 echo "  Log:       logs/web-gateway-$WEB_LOG_STAMP.log"
 echo "  Sim host:  $WEB_GATEWAY_SERVER:$WEB_GATEWAY_UDP_PORT/udp"
 echo "  Bind:      $WEB_GATEWAY_BIND"
+
+if [ "$DESKTOP" -eq 1 ] && [ -z "$SIDE" ]; then
+    trap 'kill "$WEB_GATEWAY_PID" 2>/dev/null || true' EXIT
+    trap 'exit 130' INT
+    trap 'exit 143' HUP TERM
+    echo
+    echo "== Opening the start window =="
+    echo "Choose a scenario and a side there. Closing the game ends this session."
+    STATUS=0
+    "./$BUILD_DIR/sim_client" --start || STATUS=$?
+    [ "$STATUS" -eq 0 ] || echo "ERROR: The game ended with an error ($STATUS). See the newest logs/client-start-*.log" >&2
+    exit "$STATUS"
+fi
 
 CLIENT_LOG_STAMP=$(date +%Y%m%d-%H%M%S)
 CLIENT_PIDS=""
