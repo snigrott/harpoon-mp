@@ -3,6 +3,7 @@
 #include "RouteEditor.hpp"
 #include "AirOperationsWindow.hpp"
 #include "OrderListWindow.hpp"
+#include "player_name.hpp"
 #include "game_weapon_path.hpp"
 #include "game_unmanned.hpp"
 #include "game_low_flight.hpp"
@@ -123,14 +124,16 @@ void MainWindow::refreshVersion() {
     setWindowTitle(QString("Harpoon MP — Version %1 — %2")
         .arg(QString::fromStdString(version_title(ClientVersion, serverVersion_)), player_side_name(side_)));
     if (!connectionLabel_) return;
-    connectionLabel_->setToolTip(!serverVersion_.known() ? QString()
-        : QString("Client %1, build %2\nServer %3, build %4").arg(
-            QString::fromStdString(ClientVersion.number), QString::fromStdString(ClientVersion.build),
-            QString::fromStdString(serverVersion_.number), QString::fromStdString(serverVersion_.build)));
+    QStringList lines;
+    if (serverVersion_.known()) lines << QString("Client %1, build %2").arg(QString::fromStdString(ClientVersion.number), QString::fromStdString(ClientVersion.build))
+        << QString("Server %1, build %2").arg(QString::fromStdString(serverVersion_.number), QString::fromStdString(serverVersion_.build));
+    for (const auto& [side, names] : players_) lines << side + ": " + names.join(", "); // GR-067.
+    connectionLabel_->setToolTip(lines.join('\n'));
 }
 
 QString MainWindow::joinedText() const {
     QString text = "Joined — " + QString::fromLatin1(player_side_name(side_));
+    if (!playerName_.isEmpty()) text += " as " + playerName_;
     if (serverVersion_.known() && !same_build(ClientVersion, serverVersion_)) text += " (server build differs)";
     return text;
 }
@@ -497,6 +500,7 @@ void MainWindow::buildInterface() {
     timeMenu->addSeparator();
     command(timeMenu, "Faster", {QKeySequence("]")}, [this] { stepTimeRate(1); });
     command(timeMenu, "Slower", {QKeySequence("[")}, [this] { stepTimeRate(-1); });
+    command(gameMenu, "Your Name…", {}, [this] { askName(); });
     command(gameMenu, "Ready for the Next Turn", {QKeySequence("Ctrl+Return")}, [this] {
         if (snapshot_.turn == TurnPhase::Planning) setTurnReady(!snapshot_.turn_ready);
         else statusBar()->showMessage(snapshot_.turn == TurnPhase::Live ? "This game is not played in turns" : "Time is running", 3000);
@@ -972,6 +976,7 @@ void MainWindow::pollNetwork() {
                 if (!connected_ && connectionLabel_->text() == "Transport connected — awaiting side acceptance")
                     connectionLabel_->setText("No join reply — check server version and connection");
             });
+            sendName();
             JoinPacket join{PacketType::JoinSide, side_};
             ENetPacket* packet = enet_packet_create(&join, sizeof(join), ENET_PACKET_FLAG_RELIABLE);
             if (packet && enet_peer_send(peer_, 0, packet) != 0) enet_packet_destroy(packet);
@@ -1015,6 +1020,8 @@ void MainWindow::pollNetwork() {
                 }
             } else if (std::string text; connected_ && decode_text(event.packet->data, event.packet->dataLength, PacketType::ScenarioList, text)) {
                 readScenarioList(text);
+            } else if (std::string text; connected_ && decode_text(event.packet->data, event.packet->dataLength, PacketType::PlayerList, text)) {
+                readPlayers(text);
             } else if (std::string text; connected_ && decode_text(event.packet->data, event.packet->dataLength, PacketType::OrderList, text)) {
                 const auto list = nlohmann::json::parse(text, nullptr, false);
                 if (list.is_object() && list.contains("game") && list["game"] == game_ && list.contains("orders")) orderList_->take(list["orders"]);
@@ -1082,6 +1089,8 @@ void MainWindow::pollNetwork() {
             serverVersion_ = {};
             refreshVersion();
             debugViewAvailable_ = false;
+            players_.clear();
+            playerName_.clear();
             lastEventSequence_ = readUpTo_ = reportedRead_ = 0;
             host_player_ = false;
             game_ = 0;
@@ -1631,6 +1640,36 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     refreshInspector();
 }
 
+// Not sendPacket(): that waits until the server has let us in.
+void MainWindow::sendName() {
+    PlayerNamePacket packet{};
+    const std::string name = player_name::tidy(QSettings("Harpoon MP", "Client").value("player/name").toString().toStdString());
+    std::memcpy(packet.name, name.data(), std::min(name.size(), sizeof(packet.name) - 1));
+    ENetPacket* sent = peer_ ? enet_packet_create(&packet, sizeof(packet), ENET_PACKET_FLAG_RELIABLE) : nullptr;
+    if (sent && enet_peer_send(peer_, 0, sent) != 0) enet_packet_destroy(sent);
+}
+
+void MainWindow::askName() {
+    bool accepted = false;
+    const QString name = QInputDialog::getText(this, "Your Name", "What the other players see. It is remembered on this computer.",
+        QLineEdit::Normal, QSettings("Harpoon MP", "Client").value("player/name").toString(), &accepted);
+    if (!accepted) return;
+    QSettings("Harpoon MP", "Client").setValue("player/name", QString::fromStdString(player_name::tidy(name.toStdString())));
+    if (connected_) sendName();
+}
+
+void MainWindow::readPlayers(const std::string& text) {
+    const auto list = nlohmann::json::parse(text, nullptr, false);
+    if (!list.is_object() || !list.contains("players") || !list["players"].is_array()) return;
+    const auto word = [](const nlohmann::json& object, const char* key) {
+        return object.is_object() && object.contains(key) && object[key].is_string() ? QString::fromStdString(player_name::tidy(object[key].get<std::string>())) : QString(); };
+    playerName_ = word(list, "you");
+    players_.clear();
+    for (const auto& player : list["players"]) players_[word(player, "side")] << word(player, "name");
+    connectionLabel_->setText(joinedText());
+    refreshVersion();
+}
+
 void MainWindow::setTurnReady(bool ready) {
     TurnReadyPacket request{};
     request.ready = ready ? 1 : 0;
@@ -1651,7 +1690,10 @@ void MainWindow::refreshTurn() {
     if (planning) {
         QStringList others;
         for (const Side side : {Side::Neutral, Side::Blue, Side::Red})
-            if (side != side_ && snapshot_.turn_waiting_for & (1u << static_cast<unsigned>(side))) others << player_side_name(side);
+            if (side != side_ && snapshot_.turn_waiting_for & (1u << static_cast<unsigned>(side))) {
+                const auto who = players_.find(player_side_name(side));
+                others << player_side_name(side) + (who == players_.end() ? QString(" (not here)") : " (" + who->second.join(", ") + ")");
+            }
         text = QString("<b>Time to plan.</b> The next turn is up to %1 of game time.").arg(clock(left));
         if (snapshot_.turn_left_sec > 0.0f) text += QString(" Time left: <b>%1</b>.").arg(clock(std::ceil(snapshot_.turn_left_sec)));
         else if (snapshot_.turn_left_sec == 0.0f) text += " The time to plan is over.";

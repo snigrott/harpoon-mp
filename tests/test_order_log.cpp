@@ -97,7 +97,7 @@ void saved() {
         for (int i = 0; i < 200; ++i) {
             if (i % 50 == 0) {
                 CommandPacket c = keep(ship_of(sim, Side::Blue)); c.new_course = 1; c.target_heading_deg = static_cast<float>(i); c.deploy_chaff = i == 150;
-                journal.order(Side::Blue, c); sim.give_order(Side::Blue, c);
+                const std::string by = i ? "Anna" : ""; journal.order(Side::Blue, c, by); sim.player_orders.speaker = by; sim.give_order(Side::Blue, c);
             }
             computer.update(sim, players); sim.tick(0.25); journal.step(sim, 0.25, players);
         }
@@ -109,7 +109,8 @@ void saved() {
     const auto again = sim.player_orders.since(Side::Blue, 0);
     CHECK(again.size() == first.size());
     for (size_t i = 0; i < again.size(); ++i)
-        CHECK(again[i].id == first[i].id && again[i].order == first[i].order && again[i].status == first[i].status && again[i].given_sec == first[i].given_sec && again[i].result == first[i].result);
+        CHECK(again[i].id == first[i].id && again[i].order == first[i].order && again[i].status == first[i].status && again[i].given_sec == first[i].given_sec && again[i].result == first[i].result && again[i].by == first[i].by);
+    CHECK(again[0].by.empty() && again[1].by == "Anna");
     std::filesystem::remove_all(folder);
 }
 // Somebody who was away still gets what matters, however often the sensors have reported.

@@ -19,9 +19,9 @@ public:
         auto* note = new QLabel("The latest orders are at the top. Weapons and decoys wait until time runs.", this);
         note->setWordWrap(true);
         layout->addWidget(note);
-        table_ = new QTableWidget(0, 6, this);
+        table_ = new QTableWidget(0, 7, this);
         table_->setObjectName("OrderTable");
-        table_->setHorizontalHeaderLabels({"No.", "Time", "Unit", "Order", "Status", "Answer"});
+        table_->setHorizontalHeaderLabels({"No.", "Time", "By", "Unit", "Order", "Status", "Answer"});
         table_->verticalHeader()->setVisible(false);
         table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
         table_->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -39,7 +39,7 @@ public:
             const auto word = [&](const char* key) { return o.contains(key) && o[key].is_string() ? QString::fromStdString(o[key].get<std::string>()) : QString(); };
             const double time = o.contains("time") && o["time"].is_number() ? o["time"].get<double>() : 0.0;
             const int status = o.contains("status") && o["status"].is_number_integer() ? std::clamp(o["status"].get<int>(), 0, 2) : 0;
-            orders_[o["id"].get<uint64_t>()] = {QString("T+%1").arg(time, 0, 'f', 0), word("unit"), word("order"),
+            orders_[o["id"].get<uint64_t>()] = {QString("T+%1").arg(time, 0, 'f', 0), word("by"), word("unit"), word("order"),
                 order_log::name(static_cast<order_log::Status>(status)), word("result")};
         }
         while (orders_.size() > order_log::Log::LIMIT) orders_.erase(orders_.begin());
@@ -47,7 +47,7 @@ public:
         int row = 0;
         for (auto order = orders_.rbegin(); order != orders_.rend(); ++order, ++row) {
             set(row, 0, QString::number(order->first));
-            for (int i = 0; i < 5; ++i) set(row, i + 1, order->second[static_cast<size_t>(i)]);
+            for (int i = 0; i < 6; ++i) set(row, i + 1, order->second[static_cast<size_t>(i)]);
         }
     }
 
@@ -56,6 +56,6 @@ private:
         if (auto* item = table_->item(row, column)) { if (item->text() != text) item->setText(text); }
         else table_->setItem(row, column, new QTableWidgetItem(text));
     }
-    std::map<uint64_t, std::array<QString, 5>> orders_;
+    std::map<uint64_t, std::array<QString, 6>> orders_;
     QTableWidget* table_{nullptr};
 };
