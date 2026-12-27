@@ -4436,6 +4436,7 @@ int main() {
         int hf_only = 0, intercept_receivers = 0, optics = 0;
         for (const auto& entity : loaded.entities) {
             check(!entity.visual_sensors.empty() && entity.visual_sensors[0].lookout);
+            if (entity.id > 10 && !entity.land_base) continue; // Counts are for the first group; the others came later.
             for (const auto& receiver : entity.esm_receivers) hf_only += !receiver.radar_band;
             for (const auto& sonar : entity.sonars) intercept_receivers += sonar.acoustic_intercept;
             for (const auto& visual : entity.visual_sensors) optics += !visual.lookout;
@@ -6812,6 +6813,11 @@ int main() {
             check(sim.may_return_fire(sim.entities[0]) && sim.may_return_fire(sim.entities.back()));
             sim.entities.back().doctrine[DoctrineField::ReturnFire] = 0; // Unless it is told otherwise.
             check(sim.may_return_fire(sim.entities[0]) && !sim.may_return_fire(sim.entities.back()));
+            // Whoever is far away is in another fight.
+            Entity& far = sim.entities.back();
+            far.doctrine[DoctrineField::ReturnFire] = 1; far.y_nm = sim.entities[0].y_nm;
+            far.x_nm = sim.entities[0].x_nm + game_doctrine::SAME_FIGHT_NM - 1.0; check(sim.may_return_fire(far));
+            far.x_nm += 2.0; check(!sim.may_return_fire(far) && sim.may_return_fire(sim.entities[0]));
         }
         { // GR-028: decisions from synthetic tracks.
             namespace autoclass = game_auto_classification;

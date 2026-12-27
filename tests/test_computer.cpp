@@ -71,6 +71,61 @@ int main() {
         CHECK(forward >= 0.0 && std::abs(std::remainder(forward - 90.0, 360.0)) <= 90.0);
     }
 
+    // Without an area, a fight far away is left to others, but not one its own missiles reach.
+    {
+        const auto goes_after = [](float nm, float reach) {
+            ComputerCommander c;
+            auto ship = own_ship(1, 0, 0); ship.heading_deg = ship.ordered_heading_deg = 0; ship.weapon_range_nm = reach;
+            const auto enemy = contact(0x100000009ULL, nm, 0, ContactAffiliation::Hostile);
+            bool went = false;
+            for (double now = 0.0; now <= 12.0; now += 4.0)
+                if (const double ordered = course_of(c.think(picture(now, {ship, enemy})), 1); ordered >= 0.0) went = went || std::abs(std::remainder(ordered - 90.0, 360.0)) < 45.0;
+            return went;
+        };
+        CHECK(goes_after(190, 60) && !goes_after(210, 60) && goes_after(210, 300));
+    }
+    // The three regions of the default scenario: BLUE has a player who gives no orders but one, to shell the base.
+    {
+        Simulation sim;
+        CHECK(sim.load_scenario(scenario.c_str()));
+        const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
+        const auto rounds = [&](uint32_t id, const char* name) { for (const auto& w : at(id).weapon_inventory) if (w.name.find(name) != std::string::npos) return w.quantity; return -1; };
+        const auto known = [](const auto& contacts, uint32_t id) { const auto c = contacts.find(id); return c != contacts.end() && c->second.affiliation == ContactAffiliation::Hostile && is_positional(c->second.kind); };
+        const std::vector<uint32_t> first{1, 2, 3, 4}, carriers{20, 21, 22, 23, 30, 31, 32, 33}, battleships{40, 41};
+        // Out of reach of each other's missiles.
+        const auto apart = [&](const auto& some, const auto& others) { double nm = 1e9; for (auto a : some) for (auto b : others) nm = std::min(nm, std::hypot(at(a).x_nm - at(b).x_nm, at(a).y_nm - at(b).y_nm)); return nm; };
+        CHECK(apart(first, carriers) > 300.0 && apart(first, battleships) > 300.0 && apart(carriers, battleships) > 300.0);
+        CHECK(rounds(40, "Harpoon") == -1 && rounds(41, "Harpoon") == -1 && rounds(40, "16-inch") == 1220);
+        CHECK(at(20).computer_commanded && !at(40).computer_commanded && !at(1).computer_commanded);
+        ComputerPlayers computer(true);
+        const int harpoons = rounds(1, "Harpoon"), sandbox = rounds(30, "SS-N-12");
+        bool iowa_hit = false, jersey_hit = false, petrov = false, slava = false, ivanator = false, nimitz = false;
+        for (double t = 0.0; t < 4800.0; t += 0.5) {
+            computer.update(sim, blue_player); sim.tick(0.5);
+            if (std::fmod(t, 30.0) == 0.0 && at(203).alive) {
+                CommandPacket shell{};
+                shell.controlled_id = 40; shell.fire_gun = 1; shell.weapon_slot = 0;
+                shell.target_heading_deg = static_cast<float>(at(40).heading_deg); shell.target_speed_kts = static_cast<float>(at(40).speed_kts);
+                const auto view = sim.build_snapshot(Side::Blue);
+                for (size_t i = 0; i < view.track_count; ++i) {
+                    const auto& track = view.tracks[i];
+                    if (track.platform_domain == PlatformDomain::Land && std::hypot(track.x_nm - at(203).x_nm, track.y_nm - at(203).y_nm) < 0.1) shell.target_contact_handle = track.id;
+                    if (track.id == 40) for (size_t w = 0; w < track.weapon_count; ++w) if (std::string(track.weapons[w].name).find("16-inch") != std::string::npos) shell.weapon_slot = track.weapons[w].weapon_id;
+                }
+                CHECK(sim.queue_command(Side::Blue, shell));
+            }
+            iowa_hit = iowa_hit || at(40).dp < at(40).max_dp; jersey_hit = jersey_hit || at(41).dp < at(41).max_dp;
+            petrov = petrov || known(sim.blue_contacts, 3); slava = slava || known(sim.blue_contacts, 4); ivanator = ivanator || known(sim.red_contacts, 2);
+            nimitz = nimitz || known(sim.red_contacts, 20) || known(sim.red_contacts, 21);
+            if (t == 1200.0) CHECK(!at(203).alive); // The base is destroyed before New Jersey arrives.
+            // BLUE's frigates keep their fire on Hold while others of their side fight, until they are attacked.
+            if (t == 1500.0) CHECK(rounds(1, "Harpoon") == harpoons && known(sim.blue_contacts, 30));
+        }
+        CHECK(petrov && slava && ivanator); // The first fight goes on as before.
+        CHECK(nimitz && rounds(30, "SS-N-12") < sandbox); // Kiev has fired at the Nimitz group.
+        CHECK(iowa_hit && jersey_hit);
+    }
+
     // Who commands: only an empty side, only when somebody is there, and after a pause.
     // GR-045: following others, and handing single units to the computer.
     {

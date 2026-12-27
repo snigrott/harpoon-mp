@@ -106,7 +106,8 @@ gets for ships that are not listed.
 - **Sonars:** BQQ-10, TB-16D, TB-29A, TB-34, BQS-15 and Arfa-M use the lines above.
 - **BPS-15A radar:** its listed maximum was an instrument range. It now copies the
   published Pechora 1, a comparable small set.
-- **Iowa:** 16 Harpoon instead of 4.
+- **Iowa:** 16 Harpoon instead of 4. 1,220 rounds of 16-inch instead of 90, and 5,400 of 5-inch instead of 120
+  (450 for each of 12 guns), from NavWeaps.
 
 ## Limitations
 

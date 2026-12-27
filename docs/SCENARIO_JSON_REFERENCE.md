@@ -90,7 +90,8 @@ Example of alternative navigation inputs (use one):
 ```
 
 Units start with the default loadout from their database record. A unit may state
-`"loadout": "default"`; any other loadout or a list of its own stores is refused
+`"loadout": "default"` or name another loadout that its record lists, such as `guns` for the
+Iowa class; anything else, or a list of its own stores, is refused
 ([GR-019](../rules/GR-019-starting-loadouts.md)).
 
 `sides` lists what belongs to a whole side: `briefing`, `doctrine`

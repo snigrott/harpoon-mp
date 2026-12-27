@@ -188,6 +188,7 @@ private:
     bool has_scout_ = false; // Somebody on the same mission who can take a look first.
     uint8_t mission_ = 0;
     Strategy task_; // Of the unit being commanded at the moment.
+    const TrackState* commanded_ = nullptr; // That unit.
     std::map<uint64_t, Unit> units_;
     std::map<uint64_t, Evidence> evidence_;
     std::vector<const TrackState*> own_, contacts_;
@@ -208,7 +209,7 @@ private:
         now_ = picture.sim_time_sec;
         if (now_ < next_think_sec_) return false;
         next_think_sec_ = now_ + THINK_SEC;
-        own_.clear(); contacts_.clear(); homeward_.clear();
+        own_.clear(); contacts_.clear(); homeward_.clear(); commanded_ = nullptr;
         for (size_t i = 0; i < picture.track_count; ++i) {
             const auto& t = picture.tracks[i];
             if (t.solution != ContactSolution::Exact) {
@@ -230,6 +231,7 @@ private:
 
     void take_up(const SnapshotPacket& picture, const TrackState& unit, Unit& memory) {
         task_ = picture.orders_of(unit.mission);
+        commanded_ = &unit;
         mission_ = unit.mission;
         Strategy plain = task_;
         plain.rules = {}; plain.rules_set = 0;
@@ -256,6 +258,8 @@ private:
     // looks for nobody, but its aircraft look ahead.
     bool concerns(const TrackState& c) const {
         if (travelling_) return scouting_;
+        // Without an area of its own it leaves another fight, out of its reach, to others.
+        if (!game_strategy::bounded(task_)) return !commanded_ || distance(*commanded_, c) <= std::max<double>(game_doctrine::SAME_FIGHT_NM, commanded_->weapon_range_nm);
         return game_strategy::concerns(task_, c.x_nm, c.y_nm);
     }
     bool chased_too_far(const TrackState& unit) const {

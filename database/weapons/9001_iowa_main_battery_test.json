@@ -7,10 +7,11 @@
     "original_id": null
   },
   "description": "Original Harpoon-MP gunnery test fixture for the historical Iowa-class gun battery.",
-  "notes": "Range, damage and ammunition units are deliberately simplified gameplay test values, not CMO or real-world performance data. 2026-12-25 data review: one salvo is a nine-gun broadside; 30 s is the CMO 1169 turret interval. Without a salvo size the engine reports the gun as out of ammunition. 2026-12-25 owner decision: 10 nm test range replaced with the CMO surface range of 12 nm (cmano-db.com ship 1169). 2026-12-25 damage conversion (GR-026): damage is for three minutes of fire; test value: one shell of about 70 kg burster hits per successful salvo (6.5 x 70^(1/3) = 27 points), six salvos in three minutes.",
+  "notes": "Range, damage and ammunition units are deliberately simplified gameplay test values, not CMO or real-world performance data. 2026-12-25 data review: one salvo is a nine-gun broadside; 30 s is the CMO 1169 turret interval. Without a salvo size the engine reports the gun as out of ammunition. 2026-12-25 owner decision: 10 nm test range replaced with the CMO surface range of 12 nm (cmano-db.com ship 1169). 2026-12-25 damage conversion (GR-026): damage is for three minutes of fire; test value: one shell of about 70 kg burster hits per successful salvo (6.5 x 70^(1/3) = 27 points), six salvos in three minutes. 2026-12-27: land added to the target domains, so that the guns can shell bases (GR-052); the range against ships is kept, NavWeaps gives 41,604 yards for the high-capacity shell.",
   "game_attributes": {
     "target_domains": [
-      "surface"
+      "surface",
+      "land"
     ],
     "min_range_nm": 0,
     "max_range_nm": 12,
