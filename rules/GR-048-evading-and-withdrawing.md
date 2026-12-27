@@ -31,13 +31,7 @@ A hit always destroys an aircraft here, so *Withdraw below* never applies to one
 
 ## Torpedoes
 
-The torpedo compares its target with what it was doing at the launch. At least two of these make an evasion:
-
-- 20 knots or more
-- a course changed by 45° or more
-- another depth level
-
-Its hit chance is then multiplied by 0.6 (provisional). Whoever makes the moves gets this, also a player with *Evade* off.
+The torpedo compares its target with what it was doing at the launch. Which moves count, and what they are worth, is in [GR-064](GR-064-torpedo-attacks.md). Whoever makes the moves gets this, also a player with *Evade* off.
 A unit has to recognise the torpedo first, which takes its sonar three minutes from the first contact.
 A target that runs may also leave the torpedo behind; keep it on its wire and at a fitting speed ([GR-040](GR-040-two-speed-torpedoes.md)).
 
@@ -58,7 +52,7 @@ only its label was looked at. The better a ship heard a torpedo, the less it eva
 ## Effect
 
 Hit rates in 135 to 200 trial shots each, one shot at a target moving at 15 knots (helicopter: 100), with
-no updates over the wire and no decoys. *Before* is the version without this rule and with the old Mk 48 figures. *Now* includes hit chance and homing range by guidance generation ([GR-032](GR-032-estimates.md)).
+no updates over the wire and no decoys. *Before* is the version without this rule and with the old Mk 48 figures. *Now* is before [GR-064](GR-064-torpedo-attacks.md) and includes hit chance and homing range by guidance generation ([GR-032](GR-032-estimates.md)).
 
 | Shot | Before | Now, evading | Now, not evading |
 |---|---|---|---|
@@ -71,8 +65,6 @@ no updates over the wire and no decoys. *Before* is the version without this rul
 
 ## Limitations
 
-- The rulebook's evasion figures were not available. It also combines evading with decoys and gives large
-  targets a bonus; here decoys are a separate chance ([GR-017](GR-017-sam-torpedo-asw-employment.md)).
 - Aircraft lose no height or speed by evading, and always turn 90°.
 
 Code: `shared/computer_commander.hpp` (`survive`), `shared/sim_core.hpp` (`has_evaded`, `update_sam`),

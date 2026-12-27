@@ -33,9 +33,9 @@ EXPLOSIVES = {"tnt": 1.0, "hbx3": 1.35, "soviet": 1.45, "torpex": 1.5, "pbxn103"
 
 # Homing torpedoes: the first year of guidance generations 2, 3 and 4, fitted to 28 American ones.
 TORPEDO_GENERATION_YEARS = (1957, 1967, 1989)
-# By guidance generation, from the rulebook (6.5.2): hit chance, and the active seeker's range.
-TORPEDO_HIT_CHANCE = {1: 0.40, 2: 0.60, 3: 0.75, 4: 0.85}
-TORPEDO_SEEKER_NM = {1: 0.5, 2: 1.0, 3: 1.5, 4: 2.0}
+# By guidance generation, from the rulebook (7.5.4 to 7.5.6): hit chance, and the active seeker's range.
+TORPEDO_HIT_CHANCE = {1: 0.40, 2: 0.60, 3: 0.70, 4: 0.80}
+TORPEDO_SEEKER_NM = {1: 0.25, 2: 0.5, 3: 1.0, 4: 2.0}
 # Range falls with speed to this power. "otto" is a modern thermal engine.
 TORPEDO_RANGE_POWER = {"electric": 1.8, "steam": 1.8, "peroxide": 1.8, "otto": 0.7}
 

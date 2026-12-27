@@ -147,6 +147,11 @@
       "basis": "published",
       "notes": "Belt and deck: Harpoon V 14.1.6. PROVISIONAL: torpedo protection as for Enterprise in 14.1.7."
     },
+    "towed_torpedo_decoy": {
+      "name": "AN/SLQ-25 Nixie",
+      "generation": 2,
+      "basis": "estimated"
+    },
     "electronic_countermeasures": {
       "generation": 3,
       "jammer": true,

@@ -176,6 +176,11 @@
     }
   ],
   "game_attributes": {
+    "towed_torpedo_decoy": {
+      "name": "AN/SLQ-25 Nixie",
+      "generation": 2,
+      "basis": "estimated"
+    },
     "electronic_countermeasures": {
       "generation": 3,
       "jammer": true,
