@@ -15,7 +15,15 @@ A missile with a modelled active-radar seeker flies on the launch solution and t
 | Search | Same course | Radiating, no lock |
 | Terminal | On the seeker's measured bearing | Radiating, locked |
 
-This applies to weapons whose `seeker_emission` declares `active_radar` with a known activation phase. Other missiles (infrared, acoustic, command, or unknown activation) keep the legacy direct homing until their seekers are modelled.
+This applies to weapons whose `seeker_emission` declares `active_radar` with a known activation phase. Other missiles are steered by their launcher.
+
+## Command and laser guidance
+
+SS-N-14, AS-7 and APKWS have no radar seeker. The launcher steers them to where its side's track says the target is, led by the track's own motion (Harpoon V 7.4.1, 9.6.8). They never use the true position.
+
+- Guidance needs the launcher, with power, the target within its radar horizon (7.4.1; otherwise the launch is refused), and a track whose position is at most 30 s old (PROVISIONAL).
+- Without either, the missile flies on to the last place it was sent to, then straight ahead until its fuel ends. It takes commands again if the track returns.
+- An infrared seeker (SS-N-14 against ships) finds the target by itself within 2 nm and 45° of its nose (PROVISIONAL).
 
 ## Launch
 

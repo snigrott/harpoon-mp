@@ -3261,6 +3261,7 @@ public:
         item.payload.penetration_cm = ga.contains("armor_penetration_cm") ? number(ga, "armor_penetration_cm", 0.0)
             : game_armor::missile_cm(number(ga, "damage_dp", 0.0), item.surface_to_air);
         item.payload.contact_fuze = ga.value("contact_fuze", false);
+        item.payload.infrared = listed("terminal_seeker", "infrared");
         item.payload.submarine_damage_dp = number(ga, "submarine_damage_dp", 0.0);
         item.wire_guided = listed("post_launch_support", "wire_guidance");
         if (const auto profile = ga.find("range_speed_profile"); torpedo && profile != ga.end() && !profile->is_null()) {
@@ -4259,6 +4260,8 @@ public:
         };
         if (const char* low = low_launch_refusal(ship, weapon)) return reject(low);
         if (enemy.land_base && game_missile_guidance::has_modelled_seeker(seeker)) return reject("has a seeker that only finds ships");
+        if (!bearing_only && !game_missile_guidance::has_modelled_seeker(seeker) && !within_radio_horizon(ship, enemy))
+            return reject("must be steered, and the target is beyond the horizon");
         const auto pop_up = game_missile_flight::pop_up(weapon.catalogue_attributes); // GR-051.
         if (path.popup && pop_up == game_missile_flight::PopUp::None) return reject("cannot make a pop-up attack");
         if (weapon.director_required) mark_director_guiding(ship, weapon.director_roles, d);
@@ -4324,6 +4327,12 @@ public:
                 solution, missile.x_nm, missile.y_nm, 0.0, missile.missile_enable_distance_nm));
         } else {
             missile.target_id = enemy.id;
+            missile.munition.infrared = weapon.payload.infrared;
+            if (!steer_by_command(missile, 0.0)) {
+                missile.missile_launch.aim_x_nm = contact->estimated_x_nm;
+                missile.missile_launch.aim_y_nm = contact->estimated_y_nm;
+                missile.heading_deg = heading_to(missile, contact->estimated_x_nm, contact->estimated_y_nm);
+            }
             missile.update_missile_seeker_emission(d);
         }
         entities.push_back(missile);
@@ -5539,6 +5548,45 @@ private:
                   chosen->id, chosen->name, distance(missile, *chosen));
     }
 
+    // Harpoon V 7.4.1: a launcher can only steer against what is within its radar horizon.
+    bool within_radio_horizon(const Entity& launcher, const Entity& target) const {
+        const auto path = evaluate_detection_environment(launcher, target);
+        return target.land_base || (path.electromagnetic_path && distance(launcher, target) <= path.horizon_nm);
+    }
+
+    // GR-015: the launcher steers it by its side's track of the target, never by the true
+    // position. Without launcher or track it flies on to the last place it was sent to.
+    bool steer_by_command(Entity& missile, double dt_sec) {
+        namespace guidance = game_missile_guidance;
+        auto& launch = missile.missile_launch;
+        const Entity* target = find_by_id(missile.target_id);
+        if (target && target->alive && missile.munition.infrared && dt_sec > 0.0 && distance(missile, *target) <= guidance::INFRARED_RANGE_NM) {
+            const double bearing = heading_to(missile, target->x_nm, target->y_nm);
+            if (std::abs(std::remainder(bearing - missile.heading_deg, 360.0)) <= guidance::INFRARED_HALF_ANGLE_DEG) {
+                missile.heading_deg = bearing;
+                return true;
+            }
+        }
+        const Entity* launcher = find_by_id(missile.missile_launcher_id);
+        const SideContact* track = contact_for(missile.side, missile.target_id);
+        const bool steered = launcher && launcher->alive && track && !launcher->damage.power_out && target && within_radio_horizon(*launcher, *target) &&
+            (track->contact_type == "land" || sim_time - track->last_position_sec <= guidance::COMMAND_TRACK_SEC);
+        if (steered) {
+            std::tie(launch.aim_x_nm, launch.aim_y_nm) = guidance::predicted_aim_point(missile.x_nm, missile.y_nm,
+                track->estimated_x_nm, track->estimated_y_nm, track->motion_known, track->estimated_heading_deg,
+                track->estimated_speed_kts, missile.speed_kts);
+            launch.aim_reached = false;
+        } else if (!missile.missile_missed_scans++ && dt_sec > 0.0) {
+            log_event("GUIDANCE LOST: #%u %s flies on without its launcher", missile.id, missile.name);
+            side_weapon_event(missile.side, std::string("GUIDANCE LOST: ") + missile.name);
+        }
+        if (launch.aim_reached) return false;
+        const double left = std::hypot(launch.aim_x_nm - missile.x_nm, launch.aim_y_nm - missile.y_nm);
+        if (dt_sec > 0.0 && left <= missile.speed_kts * dt_sec / 3600.0) launch.aim_reached = true;
+        if (left > 1e-6) missile.heading_deg = heading_to(missile, launch.aim_x_nm, launch.aim_y_nm);
+        return steered;
+    }
+
 public:
     void tick(double dt_sec) {
         if (!std::isfinite(dt_sec) || dt_sec <= 0.0) return;
@@ -5722,17 +5770,12 @@ public:
             }
 
             if (e.missile_guidance != MissileGuidance::Direct) steer_seeker_missile(e, dt_sec);
+            else steer_by_command(e, dt_sec);
             if (!e.alive) continue;
             Entity* tgt = e.missile_guidance == MissileGuidance::Direct ||
                 e.missile_guidance == MissileGuidance::Terminal ? find_by_id(e.target_id) : nullptr;
             mind_popup(e, tgt);
-            if (tgt || e.missile_guidance == MissileGuidance::Direct) {
-                if (!tgt || !tgt->alive) {
-                    log_event("MISSILE SELF-DESTRUCT: %s lost target", e.name);
-                    e.alive = false;
-                    continue;
-                }
-
+            if (tgt && tgt->alive) {
                 double dx = tgt->x_nm - e.x_nm;
                 double dy = tgt->y_nm - e.y_nm;
                 double dist = std::hypot(dx, dy);
@@ -5759,9 +5802,6 @@ public:
                     apply_hull_damage(*tgt, e.missile_damage_dp, e.name, impact_source(e, *tgt));
                     continue;
                 }
-
-                if (e.missile_guidance == MissileGuidance::Direct)
-                    e.heading_deg = std::fmod(std::atan2(dx, dy) * RAD2DEG + 360.0, 360.0);
             }
 
             double dist_nm = e.speed_kts * (dt_sec / 3600.0);
