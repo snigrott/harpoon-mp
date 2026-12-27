@@ -1,3 +1,4 @@
+#include "../../shared/game_missile_reach.hpp" // Before Qt, whose macros clash with it.
 #include "MainWindow.hpp"
 #include "RouteEditor.hpp"
 #include "AirOperationsWindow.hpp"
@@ -2881,6 +2882,11 @@ void MainWindow::allocateWeapons() {
         return speed == TorpedoSpeed::Fast && weapon.fast_range_nm > 0.0f ? weapon.fast_range_nm
             : speed == TorpedoSpeed::Medium && weapon.medium_range_nm > 0.0f ? weapon.medium_range_nm : weapon.range_nm;
     };
+    // GR-054: against aircraft it depends on how both move.
+    const auto airReach = [](const WeaponState& weapon, const TrackState& ship, const TrackState& at) -> double {
+        return game_missile_reach::launch_limit_nm({ship.x_nm, ship.y_nm, ship.speed_kts, 0.0, ship.is_aircraft != 0},
+            {at.x_nm, at.y_nm, at.heading_deg, at.speed_kts, at.motion_known != 0}, weapon.air_run_nm, weapon.speed_kts);
+    };
     auto employable = [](const WeaponState& weapon) { return weapon.weapon_type == 1 || weapon.weapon_type == 2 || weapon.weapon_type == 4; };
 
     QDialog dialog(this);
@@ -2946,7 +2952,7 @@ void MainWindow::allocateWeapons() {
         const auto& weapon = own->weapons[i];
         if (!employable(weapon) || weapon.ammo == 0) continue;
         weaponChoice->addItem(QString::fromUtf8(weapon.name), static_cast<uint>(weapon.weapon_id));
-        const bool usable = weapon.ready && weapon_allows_engagement(target, &weapon) && targetRange <= weapon.range_nm;
+        const bool usable = weapon.ready && weapon_allows_engagement(target, &weapon) && targetRange <= (weapon.air_run_nm > 0.0f ? airReach(weapon, *own, *target) : weapon.range_nm);
         if (chosen.isValid() && chosen.toUInt() == weapon.weapon_id) {
             weaponChoice->setCurrentIndex(weaponChoice->count() - 1);
             chosenUsable = usable;
@@ -2996,7 +3002,7 @@ void MainWindow::allocateWeapons() {
             if (medium && (wantedSpeed == TorpedoSpeed::Medium || (wantedSpeed == TorpedoSpeed::Automatic && within(weapon->medium_range_nm)))) return weapon->medium_speed_kts;
             return weapon->speed_kts;
         };
-        const double reach = weapon ? reachAt(*weapon, wantedSpeed) : 0.0;
+        const double reach = !weapon ? 0.0 : weapon->air_run_nm > 0.0f && ship && contact ? airReach(*weapon, *ship, *contact) : reachAt(*weapon, wantedSpeed);
         const bool plots = weapon && weapon->path_points > 0 && contact && is_positional_display_solution(contact->solution);
         for (QWidget* part : {pathRow, searchRow}) { part->setVisible(plots); form->labelForField(part)->setVisible(plots); }
         popUp->setVisible(weapon && weapon->popup == 1);
@@ -3024,12 +3030,12 @@ void MainWindow::allocateWeapons() {
                 if (is_bearing_only_launch(contact, weapon))
                     outlook = "Bearing-only launch: the seeker may lock any ship along the line.";
                 else if (ranged && line.range_nm > reach)
-                    problem = QString("Out of range: this weapon reaches %1 nm.").arg(reach, 0, 'f', 1);
+                    problem = QString(weapon->air_run_nm > 0.0f ? "Out of range: fire within %1 nm." : "Out of range: this weapon reaches %1 nm.").arg(reach, 0, 'f', 1);
                 else if (const std::string why = plots && path.count ? game_weapon_path::problem(path, way, weapon->path_points, reach,
                              weapon->weapon_type == 4 ? 0.0 : game_weapon_path::SHARPEST_TURN_DEG) : std::string(); !why.empty())
                     problem = QString::fromStdString("It " + why + ".");
                 else {
-                    outlook = QString("Maximum range %1 nm.").arg(reach, 0, 'f', 1);
+                    outlook = QString(weapon->air_run_nm > 0.0f ? "Fire within %1 nm." : "Maximum range %1 nm.").arg(reach, 0, 'f', 1);
                     if (path.count && !plots) outlook += " This weapon goes straight there; the path is not used.";
                     const double run = plots && path.count ? way.length_nm : line.range_nm;
                     const double minutes = staff::travel_minutes(run, runSpeed(run));

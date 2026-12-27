@@ -34,7 +34,9 @@ A dual-role weapon such as SS-N-14 stays an anti-ship missile when fired at a sh
 
 ## Range
 
-A missile or torpedo runs as far as its record says and no farther (Harpoon V 3.5.2, 4.10). Until now it had 15% to
+How far missiles fly at aircraft and other missiles, and from where they may be fired, is in [GR-054](GR-054-missile-reach.md).
+
+Any other missile or torpedo runs as far as its record says and no farther (Harpoon V 3.5.2, 4.10). Until now it had 15% to
 spare. A target that runs away can therefore escape a shot fired near the limit. Automatic fire leaves out a weapon
 that would not reach the target on its present course. A shot ordered by hand is still fired.
 

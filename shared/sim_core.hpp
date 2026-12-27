@@ -30,6 +30,7 @@
 #include "game_sensor_availability.hpp"
 #include "game_fire_control.hpp"
 #include "game_missile_guidance.hpp"
+#include "game_missile_reach.hpp"
 #include "game_missile_flight.hpp"
 #include "game_weapon_employment.hpp"
 #include "game_sensor_detection.hpp"
@@ -3425,7 +3426,7 @@ public:
             return std::string("is not rated for ") + target_domain(target) + " targets";
         if (contact->fcs_quality < FireControlQuality::Positional) return "needs a positional track";
         const double range = contact_range_nm(ship.side, ship, target);
-        if (range > weapon.max_range_nm + 0.01) return "is out of range";
+        if (range > (kind == Munition::Sam ? air_launch_limit_nm(ship, weapon, *contact) : weapon.max_range_nm) + 0.01) return "is out of range";
         if (kind != Munition::Torpedo && range + 0.01 < weapon.min_range_nm) return "is inside minimum range";
         if (kind == Munition::Sam) {
             if (ship.sam_cooldown_sec > 0.0) return "launcher is reloading";
@@ -3537,7 +3538,8 @@ public:
         shot.speed_kts = setting.kts;
         // A fractional warhead value still counts as a hit.
         shot.missile_damage_dp = std::max(1, static_cast<int>(std::lround(weapon.damage_dp)));
-        shot.fuel_remaining_nm = shot.missile_initial_fuel_nm = setting.range_nm; // 3.5.2 and 4.10: not a mile more.
+        shot.fuel_remaining_nm = shot.missile_initial_fuel_nm =
+            kind == Munition::Sam ? air_run_nm(ship, weapon) : setting.range_nm; // 3.5.2 and 4.10: not a mile more.
         shot.missile_launcher_id = ship.id;
         shot.fired_at_id = target.id;
         shot.munition = weapon.payload;
@@ -3658,6 +3660,18 @@ public:
     // Deterministic, so a replay with the same orders gives the same result.
     double weapon_roll(const Entity& shot, uint32_t target_id, int salt) const {
         return game_radar_detection_roll(target_id, shot.id, 0x470000 + salt, sim_time);
+    }
+
+    // GR-054: missiles against aircraft and missiles.
+    static game_missile_reach::Shooter reach_shooter(const Entity& ship) {
+        return {ship.x_nm, ship.y_nm, ship.speed_kts, ship.vertical.altitude_m.value_or(0.0), ship.vertical.domain == OperatingDomain::Air};
+    }
+    static double air_run_nm(const Entity& ship, const WeaponInventoryItem& weapon) {
+        return weapon.max_range_nm * game_missile_reach::run_factor(reach_shooter(ship));
+    }
+    static double air_launch_limit_nm(const Entity& ship, const WeaponInventoryItem& weapon, const SideContact& contact) {
+        return game_missile_reach::launch_limit_nm(reach_shooter(ship), {contact.estimated_x_nm, contact.estimated_y_nm,
+            contact.estimated_heading_deg, contact.estimated_speed_kts, contact.motion_known}, air_run_nm(ship, weapon), weapon.speed_kts);
     }
 
     // Whether the weapon still gets there when the target keeps its course, from what the side knows.
@@ -4477,8 +4491,12 @@ public:
                     weapon.quantity <= reserve || weapon.max_range_nm <= 0.0 || !suits(candidate, weapon)) continue;
                 // A torpedo with several speeds is fired automatically only where its fast one gets there:
                 // a target that is awake outruns the others.
-                const double reach = weapon.payload.fast.range_nm > 0.0 ? weapon.payload.fast.range_nm : weapon.max_range_nm;
-                if (candidate.range > reach * range_fraction + 0.01 || !gets_there(ship, *candidate.contact, weapon)) continue;
+                const bool at_air = weapon.surface_to_air && candidate.kind == game_doctrine::TargetKind::Air;
+                const double reach = at_air ? air_launch_limit_nm(ship, weapon, *candidate.contact)
+                    : weapon.payload.fast.range_nm > 0.0 ? weapon.payload.fast.range_nm : weapon.max_range_nm;
+                if (candidate.range > reach * range_fraction + 0.01 ||
+                    !(at_air ? gets_there(ship, *candidate.contact, weapon.speed_kts, air_run_nm(ship, weapon) + 0.01)
+                             : gets_there(ship, *candidate.contact, weapon))) continue;
                 // Nobody ordered this shot, so it must not endanger others, unless on Free.
                 if (rules[game_doctrine::control_for(candidate.kind)] != static_cast<uint8_t>(WeaponControlStatus::Free) &&
                     candidate.kind != game_doctrine::TargetKind::Air &&
@@ -6218,6 +6236,7 @@ private:
                         w.range_nm = static_cast<float>(item.max_range_nm);
                         const auto reach = weapon_reach(e, item);
                         w.reach_nm = static_cast<float>(reach.nm);
+                        w.air_run_nm = item.surface_to_air ? static_cast<float>(air_run_nm(e, item)) : 0.0f;
                         w.limit = reach.limit;
                         w.popup = static_cast<uint8_t>(game_missile_flight::pop_up(item.catalogue_attributes));
                         w.arc = item.arc_now(item.category == WeaponInventoryCategory::Gun ? std::max(1, item.rounds_per_salvo) : 1);
@@ -6353,7 +6372,7 @@ private:
         } else if (ship.vertical.depth_m > game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M) {
             return {0.0, WeaponLimit::TooDeep};
         }
-        WeaponReach reach{weapon.max_range_nm};
+        WeaponReach reach{weapon.surface_to_air ? air_run_nm(ship, weapon) : weapon.max_range_nm};
         const auto cap = [&](double nm, WeaponLimit limit) { if (nm < reach.nm) reach = {nm, limit}; };
         if (weapon.surface_to_air && !has_working_height_radar(ship))
             cap(game_radar_altitude::SAM_WITHOUT_HEIGHT_RADAR_NM, WeaponLimit::HeightRadar);
@@ -6908,7 +6927,7 @@ private:
             const double x = contact.estimated_x_nm - unit.x_nm, y = contact.estimated_y_nm - unit.y_nm;
             const double range = std::hypot(x, y);
             if (missile && range < nearest_nm && std::any_of(unit.weapon_inventory.begin(), unit.weapon_inventory.end(),
-                    [&](const WeaponInventoryItem& w) { return w.surface_to_air && w.quantity > 0 && range <= w.max_range_nm; })) {
+                    [&](const WeaponInventoryItem& w) { return w.surface_to_air && w.quantity > 0 && range <= air_launch_limit_nm(unit, w, contact); })) {
                 nearest_nm = range;
                 in_range_of = unit.id;
             }

@@ -481,6 +481,40 @@ void guidance() {
     CHECK(!shoot(TOMCAT, "AIM-54", 60, TurnAway)); // That one does not reach so far.
     CHECK(shoot(TOMCAT, "AIM-54", 20, TurnAway));
 
+    // GR-054: how the launch and the target's course change the range.
+    namespace reach = game_missile_reach;
+    const auto near = [](double a, double b) { return std::abs(a - b) < 0.05; };
+    CHECK(reach::run_factor({0, 0, 500, 6000, true}) == 1.0 && reach::run_factor({0, 0, 500, 2000, true}) == 0.5);
+    CHECK(reach::run_factor({0, 0, 300, 1000, true}) == 0.25 && reach::run_factor({0, 0, 900, 9000, true}) == 1.5);
+    CHECK(reach::run_factor({0, 0, 900, 6000, true}) == 1.0 && reach::run_factor({}) == 1.0);
+    const reach::Shooter fighter{0, 0, 500, 6000, true}, frigate{};
+    const auto limit = [&](const reach::Shooter& from, double course, double kts, bool known = true) {
+        return reach::launch_limit_nm(from, {0, 30, course, kts, known}, 40.0, 2000.0);
+    };
+    CHECK(near(limit(fighter, 180, 500), 50.0));  // Meets it after 40 nm: 40 x (1 + 500 / 2000).
+    CHECK(near(limit(fighter, 180, 1500), 60.0) && near(limit(fighter, 180, 1600), 72.0) && near(limit(fighter, 180, 2500), 80.0)); // No more than twice.
+    CHECK(near(limit(frigate, 180, 500), 40.0) && near(limit(frigate, 180, 600), 52.0) && near(limit(frigate, 180, 1900), 60.0));
+    CHECK(near(limit(fighter, 0, 500), 20.0) && near(limit(frigate, 0, 500), 40.0)); // Tail chase.
+    CHECK(near(limit(fighter, 90, 500), 40.0) && near(limit(fighter, 180, 500, false), 40.0) && near(limit(fighter, 0, 0), 40.0));
+    CHECK(limit(fighter, 220, 500) > 40.0 && near(limit(frigate, 205, 600), 40.0)); // 45 degrees for aircraft, 20 for ships.
+    const auto fired = [](double altitude, double course, double range) {
+        Game g(scenario(Json::array({flying(1, EAGLE, "BLUE", 0, 0, 0, 500, altitude), flying(2, ORION, "RED", 0, range, course, 300, 6000)})));
+        CommandPacket radar{};
+        radar.controlled_id = 1; radar.emcon_order = EmconModeOrder::Active; radar.target_speed_kts = 500;
+        g.send(Side::Blue, radar);
+        g.run(30.0);
+        auto& eagle = g.at(1);
+        for (auto& weapon : eagle.weapon_inventory) if (weapon.name.find("AIM-7") != std::string::npos) {
+            eagle.sam_cooldown_sec = 0.0;
+            if (!g.sim.launch_single_missile(eagle, g.at(2), weapon, false)) return 0.0;
+            return g.sim.entities.back().fuel_remaining_nm;
+        }
+        return -1.0;
+    };
+    CHECK(near(fired(6000, 180, 46), 38.0) && fired(6000, 180, 60) == 0.0);  // Listed: 38 nm.
+    CHECK(near(fired(6000, 0, 18), 38.0) && fired(6000, 0, 30) == 0.0);
+    CHECK(near(fired(1500, 180, 20), 19.0) && fired(1500, 180, 35) == 0.0);
+
     // Nothing is fired at what the radar cannot see.
     Game g(scenario(Json::array({flying(1, EAGLE, "BLUE", 0, 0, 180, 500, 6000), flying(2, ORION, "RED", 0, 18, 180, 480, 6000), unit(3, PERRY, "BLUE", 5, 0)})));
     CommandPacket radar{};
