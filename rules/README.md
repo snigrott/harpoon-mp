@@ -67,6 +67,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-057](GR-057-carriers.md) | Carriers: catapults, arresting gear and wind over the deck | Implemented; live acceptance pending |
 | [GR-058](GR-058-point-defense.md) | Guns against missiles: shots, ammunition and fragments | Implemented; live acceptance pending |
 | [GR-059](GR-059-countermeasures.md) | Jammers and decoys against missiles | Implemented; live acceptance pending |
+| [GR-061](GR-061-armor-and-flight-decks.md) | Armor, torpedo protection and damage to flight decks | Implemented; live acceptance pending |
 
 The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.4.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
 

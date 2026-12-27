@@ -414,6 +414,14 @@
     }
   ],
   "game_attributes": {
+    "armor": {
+      "component_cm": 7.6,
+      "covers": [
+        "engineering"
+      ],
+      "basis": "estimated",
+      "notes": "76 mm around the reactors (https://en.wikipedia.org/wiki/Kirov-class_battlecruiser)."
+    },
     "electronic_countermeasures": {
       "generation": 2,
       "jammer": true,

@@ -122,6 +122,15 @@
           ],
           "minimum": 0
         },
+        "armor_penetration_cm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Missiles (GR-061). Omit to work it out from damage_dp."
+        },
+        "contact_fuze": {
+          "type": "boolean",
+          "description": "Torpedoes (GR-061): explodes against the hull, not below it."
+        },
         "damage_dp": {
           "type": [
             "number",

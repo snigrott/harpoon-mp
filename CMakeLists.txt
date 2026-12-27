@@ -169,6 +169,11 @@ if(BUILD_TESTING)
     target_compile_definitions(test_close_defence PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME close_defence COMMAND test_close_defence)
 
+    add_executable(test_armor tests/test_armor.cpp)
+    target_link_libraries(test_armor PRIVATE sim_core)
+    target_compile_definitions(test_armor PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME armor COMMAND test_armor)
+
     add_executable(test_air_operations tests/test_air_operations.cpp)
     target_link_libraries(test_air_operations PRIVATE sim_core)
     target_compile_definitions(test_air_operations PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

@@ -6,6 +6,7 @@
 #include "game_underway.hpp"
 #include "game_follow.hpp"
 #include "game_unmanned.hpp"
+#include "game_armor.hpp"
 #include "game_critical_hits.hpp"
 #include "game_countermeasures.hpp"
 #include "game_point_defense.hpp"
@@ -222,10 +223,12 @@ struct Entity {
     game_low_flight::State low;       // GR-053.
     game_air_operations::Load load = game_air_operations::Load::None;
     game_air_operations::Host host;   // GR-050. Ships and bases that take aircraft.
+    game_armor::Protection armor;     // GR-061.
+    bool aviation_ship() const { return host.deck != game_air_operations::Deck::None && !land_base; }
     double flying_course_deg = -1.0, flying_speed_kts = 0.0, next_deck_sec = 0.0; // GR-057: steers this for its aircraft.
     bool land_base = false;           // GR-052.
     bool popup = false, popped = false; // GR-051. Missiles.
-    bool air_operations_out() const { return !host.fitted() || !alive || damage.power_out || damage.abandoned() || massive_damage() || runways_out(); }
+    bool air_operations_out() const { return !host.fitted() || !alive || damage.power_out || damage.abandoned() || damage.air_plot_out_until_sec >= 0.0 || massive_damage() || runways_out(); }
     bool runways_out() const { return land_base && dp * 2 <= max_dp; } // PROVISIONAL.
     double course_made_good_deg() const { return astern ? std::fmod(heading_deg + 180.0, 360.0) : heading_deg; }
     // Aircraft without flight data, and hulls of unknown size, turn and change speed at once.
@@ -820,12 +823,21 @@ public:
             weapon_roll(shot, target.id, 6) < (torpedo ? game_damage::TORPEDO_KEEL_BREAK : game_damage::MISSILE_KEEL_BREAK);
     }
 
+    #include "sim_armor.inc"
+
     game_critical_hits::Source impact_source(const Entity& shot, const Entity& target) const {
         using game_critical_hits::Cause;
         const bool torpedo = shot.munition.kind == Munition::Torpedo;
         const bool rocket = shot.munition.kind == Munition::AswRocket;
-        return {torpedo ? Cause::Torpedo : rocket ? Cause::Rocket : Cause::Missile, static_cast<double>(shot.missile_damage_dp),
+        game_critical_hits::Source source{torpedo ? Cause::Torpedo : rocket ? Cause::Rocket : Cause::Missile, static_cast<double>(shot.missile_damage_dp),
                 shot.munition.caliber_mm, shot.munition.wake_homing_only, !rocket && breaks_keel(shot, target, torpedo)};
+        if (source.cause == Cause::Missile) {
+            source.penetration_cm = shot.munition.penetration_cm;
+            source.on_deck = shot.popped || shot.vertical.altitude_m.value_or(0.0) > game_vertical_motion::VERY_LOW_ALTITUDE_M;
+        }
+        source.contact_fuze = shot.munition.contact_fuze;
+        source.from_bow_deg = heading_to(target, shot.x_nm, shot.y_nm) - target.heading_deg;
+        return source;
     }
 
     // Deterministic, so a replay with the same orders gives the same result.
@@ -910,10 +922,10 @@ public:
             e.sonars.erase(dome);
             sensors_changed(e);
         } else if (part == handling::Pounding::Steering) {
-            apply_critical_hit(e, game_critical_hits::Hit::Rudder, false, false, secondary_dp, report);
+            apply_critical_hit(e, game_critical_hits::Hit::Rudder, 1.0, false, secondary_dp, report);
         } else {
             report.push_back("hull plates buckled");
-            apply_critical_hit(e, game_critical_hits::Hit::Flooding, false, false, secondary_dp, report);
+            apply_critical_hit(e, game_critical_hits::Hit::Flooding, 1.0, false, secondary_dp, report);
         }
         if (!e.alive) return;
         update_speed_limit(e);
@@ -1600,16 +1612,20 @@ public:
     // GR-026. A burst of gunfire can be worth a fraction of a point, so
     // fractions add up until a whole point is lost.
     void apply_hull_damage(Entity& tgt, double damage, const char* source_name,
-                           const game_critical_hits::Source& source = {}) {
+                           game_critical_hits::Source source = {}) {
         using game_critical_hits::Cause;
         const bool aircraft = tgt.vertical.domain == OperatingDomain::Air && !tgt.is_missile;
         int dmg_dp = 0;
+        if (!aircraft && !tgt.land_base && !source.keel_broken) damage = damage_past_armor(tgt, damage, source);
         if (source.cause == Cause::Gun && !aircraft && !tgt.land_base) {
             // Published gunfire critical hits are rolled for three minutes of fire.
             auto& state = tgt.damage;
             if (state.gun_until_sec < 0.0) state.gun_until_sec = sim_time + game_damage::GUN_TURN_SEC;
             state.gun_dp += damage;
             state.gun_caliber_mm = std::max(state.gun_caliber_mm, source.caliber_mm);
+            state.gun_penetration_cm = std::max(state.gun_penetration_cm, source.penetration_cm);
+            state.gun_penetrated = state.gun_penetrated || source.penetrates;
+            state.gun_deck_pct = std::max(state.gun_deck_pct, source.deck_pct);
         }
         if (aircraft) { // Harpoon V 14.1: an aircraft that is hit is out of play.
             dmg_dp = tgt.dp;
@@ -1637,8 +1653,8 @@ public:
         // identity is not: use a generic weapons-impact description.
         char own_hit[384]{};
         std::snprintf(own_hit, sizeof(own_hit),
-                      "[T+%06.1fs] IMPACT: [%s] %s took %d DP (Remaining DP: %d/%d%s)%s",
-                      sim_time, side_str(tgt.side), tgt.name, dmg_dp, tgt.dp, tgt.max_dp, limits,
+                      "[T+%06.1fs] IMPACT: [%s] %s took %d DP%s (Remaining DP: %d/%d%s)%s",
+                      sim_time, side_str(tgt.side), tgt.name, dmg_dp, source.penetrates ? "" : ", armor held", tgt.dp, tgt.max_dp, limits,
                       lost ? destroyed : "");
         queue_side_event(tgt.side, own_hit);
         if (lost) {
@@ -1647,8 +1663,8 @@ public:
                       source_name, tgt.id, tgt.name, dmg_dp, destroyed);
             return;
         }
-        log_event("IMPACT: %s hit #%u %s for %d DP (Remaining DP: %d/%d%s)",
-                  source_name, tgt.id, tgt.name, dmg_dp, tgt.dp, tgt.max_dp, limits);
+        log_event("IMPACT: %s hit #%u %s for %d DP%s (Remaining DP: %d/%d%s)",
+                  source_name, tgt.id, tgt.name, dmg_dp, source.penetrates ? "" : ", stopped by armor", tgt.dp, tgt.max_dp, limits);
         if (source.cause != Cause::None) tgt.struck_sec = sim_time;
         if (tgt.land_base) { damage_base(tgt, dmg_dp); return; }
         if (source.cause != Cause::None && source.cause != Cause::Gun) roll_critical_hits(tgt, dmg_dp, source);
@@ -1692,18 +1708,24 @@ public:
             if (source.weapon_dp >= 10.0) start_casualty(tgt, true, damage_die(tgt, 6), false, secondary_dp, report);
         }
         if (source.cause == Cause::Torpedo && !submerged)
-            start_casualty(tgt, false, damage_die(tgt, 6), true, secondary_dp, report);
+            start_casualty(tgt, false, damage_die(tgt, 6) * source.flooding, true, secondary_dp, report);
+        if (tgt.aviation_ship() && source.penetrates && source.deck_pct > 0 && damage_die(tgt, 100) <= source.deck_pct)
+            hit_flight_deck(tgt, true, secondary_dp, report);
         const Column column = submerged ? Column::SubmarineMajor : underwater ? Column::Underwater
-            : !tgt.cargo.empty() ? Column::Merchant : source.cause == Cause::Missile ? Column::GuidedVsCombatant
+            : tgt.aviation_ship() ? Column::Aviation : !tgt.cargo.empty() ? Column::Merchant : source.cause == Cause::Missile ? Column::GuidedVsCombatant
             : tgt.in_service_year < 1955 ? Column::Pre1955Combatant : Column::Combatant;
         const double caliber = source.cause == Cause::Gun ? source.caliber_mm : 0.0;
         for (int n = 0; n < hits && tgt.alive; ++n) {
             const Hit hit = source.cause == Cause::Torpedo && source.wake_homing && n < 2
                 ? (n == 0 ? Hit::Rudder : Hit::Engineering)
+                : source.stern_hit && n < 2 ? (n == 0 ? Hit::Engineering : Hit::Rudder)
                 : source.cause == Cause::Collision && n == 0 ? Hit::Flooding : crit::roll(column, damage_die(tgt, 100));
             if (source.cause == Cause::Burning && hit == Hit::HullPenetration) continue;
-            if (crit::gun_can_cause(caliber, hit))
-                apply_critical_hit(tgt, hit, crit::light_gun(caliber), underwater, secondary_dp, report);
+            if (!crit::gun_can_cause(caliber, hit) || (!source.penetrates && crit::needs_penetration(hit)) ||
+                shielded(tgt, hit, source.penetration_cm)) continue;
+            const double share = (crit::light_gun(caliber) ? 0.5 : 1.0) * (source.penetrates ? 1.0 : 0.5);
+            if (hit == Hit::Weapon) hit_weapon(tgt, secondary_dp, report, source.penetration_cm);
+            else apply_critical_hit(tgt, hit, share, underwater, secondary_dp, report);
         }
         if (!tgt.alive) return;
         update_speed_limit(tgt);
@@ -1769,16 +1791,16 @@ public:
         tell_damage(e, "DAMAGE", "pressure hull ruptured; surfacing to abandon ship");
     }
 
-    void apply_critical_hit(Entity& e, game_critical_hits::Hit hit, bool light, bool underwater,
+    void apply_critical_hit(Entity& e, game_critical_hits::Hit hit, double share, bool underwater,
                             double& secondary_dp, std::vector<std::string>& report) {
         using game_critical_hits::Hit;
         const auto small_fire = [&](int modifier) {
-            start_casualty(e, true, (damage_die(e, 6) + modifier) * (light ? 0.5 : 1.0), false, secondary_dp, report);
+            start_casualty(e, true, (damage_die(e, 6) + modifier) * share, false, secondary_dp, report);
         };
         switch (hit) {
         case Hit::Fire: small_fire(0); return;
         case Hit::Flooding:
-            start_casualty(e, false, damage_die(e, 6) * (light ? 0.5 : 1.0), underwater, secondary_dp, report);
+            start_casualty(e, false, damage_die(e, 6) * share, underwater, secondary_dp, report);
             return;
         case Hit::Weapon: hit_weapon(e, secondary_dp, report); return;
         case Hit::Sensor: {
@@ -1800,7 +1822,7 @@ public:
             return;
         }
         case Hit::Cic:
-            if (!e.cargo.empty()) { apply_critical_hit(e, Hit::Cargo, light, underwater, secondary_dp, report); return; }
+            if (!e.cargo.empty()) { apply_critical_hit(e, Hit::Cargo, share, underwater, secondary_dp, report); return; }
             // Only guns that aim themselves and the bridge radar still work.
             for (auto& item : e.weapon_inventory) {
                 const auto local = item.catalogue_attributes.find("autonomous_ciws");
@@ -1819,6 +1841,7 @@ public:
             return;
         }
         case Hit::Bridge:
+            if (e.aviation_ship() && damage_die(e, 6) >= 4) { apply_critical_hit(e, Hit::AirPlot, share, underwater, secondary_dp, report); return; }
             e.damage.bridge_out = true;
             e.damage.bridge_out_until_sec = sim_time + (damage_die(e, 6) + 1) / 2 * game_damage::GUN_TURN_SEC;
             small_fire(-2);
@@ -1828,8 +1851,8 @@ public:
             report.push_back(e.is_submarine ? "control room hit" : "bridge hit");
             return;
         case Hit::Control:
-            apply_critical_hit(e, Hit::Bridge, light, underwater, secondary_dp, report);
-            apply_critical_hit(e, Hit::Cic, light, underwater, secondary_dp, report);
+            apply_critical_hit(e, Hit::Bridge, share, underwater, secondary_dp, report);
+            apply_critical_hit(e, Hit::Cic, share, underwater, secondary_dp, report);
             return;
         case Hit::Rudder:
             if (damage_die(e, 6) <= 3) {
@@ -1851,6 +1874,17 @@ public:
             report.push_back("cargo hit");
             if (e.cargo == "crude_oil") small_fire(1);
             return;
+        case Hit::AirPlot:
+            e.damage.air_plot_out_until_sec = sim_time + (damage_die(e, 6) + 1) / 2 * game_damage::GUN_TURN_SEC;
+            small_fire(-2);
+            report.push_back("air plot hit, no flying");
+            return;
+        case Hit::FlightDeck: hit_flight_deck(e, true, secondary_dp, report); return;
+        case Hit::Hangar:
+            report.push_back("hangar hit");
+            hit_aircraft(e, damage_die(e, 6), false, secondary_dp, report);
+            return;
+        case Hit::AviationStores: hit_aviation_stores(e, secondary_dp, report); return;
         case Hit::HullPenetration: rupture_pressure_hull(e); return;
         case Hit::Battery:
             if (e.battery.fitted()) {
@@ -1863,7 +1897,7 @@ public:
         }
     }
 
-    void hit_weapon(Entity& e, double& secondary_dp, std::vector<std::string>& report, bool may_explode = true) {
+    void hit_weapon(Entity& e, double& secondary_dp, std::vector<std::string>& report, double penetration_cm = 1000.0, bool may_explode = true) {
         int fitted = 0;
         for (const auto& item : e.weapon_inventory) fitted += item.mounts;
         if (fitted <= 0) return;
@@ -1871,6 +1905,7 @@ public:
         for (auto& item : e.weapon_inventory) {
             if (pick >= item.mounts) { pick -= item.mounts; continue; }
             if (item.mounts_left <= 0) return; // All lost with the CIC.
+            if (e.armor.covers_weapon(item.catalogue_id) && !game_armor::goes_through(penetration_cm, e.armor.component_cm)) return;
             if (item.arcs.empty() ? pick >= item.mounts_left : item.arcs[static_cast<size_t>(pick)].wrecked) return;
             if (item.director_required && damage_die(e, 10) <= 2) {
                 const auto director = std::find_if(e.radars.begin(), e.radars.end(), [&](const RadarSensorRuntime& radar) {
@@ -1911,7 +1946,10 @@ public:
         auto& state = e.damage;
         if (state.gun_until_sec >= 0.0 && sim_time >= state.gun_until_sec) {
             const double damage = std::exchange(state.gun_dp, 0.0);
-            const crit::Source source{crit::Cause::Gun, damage, std::exchange(state.gun_caliber_mm, 0.0)};
+            crit::Source source{crit::Cause::Gun, damage, std::exchange(state.gun_caliber_mm, 0.0)};
+            source.penetration_cm = std::exchange(state.gun_penetration_cm, 0.0);
+            source.penetrates = std::exchange(state.gun_penetrated, false);
+            source.deck_pct = std::exchange(state.gun_deck_pct, 0);
             state.gun_until_sec = -1.0;
             roll_critical_hits(e, damage, source);
             if (e.alive) obey_depth_limit(e);
@@ -1921,6 +1959,10 @@ public:
         if (state.bridge_out && sim_time >= state.bridge_out_until_sec) {
             state.bridge_out = false;
             tell_damage(e, "DAMAGE CONTROL", "bridge manned again");
+        }
+        if (state.air_plot_out_until_sec >= 0.0 && sim_time >= state.air_plot_out_until_sec) {
+            state.air_plot_out_until_sec = -1.0;
+            tell_damage(e, "DAMAGE CONTROL", "air plot manned again");
         }
         if (state.power_out && sim_time >= state.power_out_until_sec) {
             state.power_out = false;
@@ -1980,7 +2022,13 @@ public:
         const int no_power = state.power_out ? 2 : 0;
         // A serious fire is fanned by speed unless the ship slows down.
         const int fanned = !e.is_submarine && e.speed_kts > 15.0 && e.severity(state.fire_pct) >= crit::Severity::Major ? 2 : 0;
-        state.fire_pct = fight(state.fire_pct, no_power + fanned);
+        state.fire_pct = fight(state.fire_pct, no_power + fanned + (state.fuel_fire ? 2 : 0));
+        if (state.fuel_fire && e.severity(state.fire_pct) == crit::Severity::Overwhelmed) {
+            state.fuel_purged = true; // The last resort against burning aviation fuel.
+            state.fire_pct = 0.0;
+            tell_damage(e, "DAMAGE", "aviation fuel and magazines flooded: fire out, no more fuelling or arming of aircraft");
+        }
+        if (state.fire_pct <= 0.0) state.fuel_fire = false;
         state.flood_pct = fight(state.flood_pct, no_power);
         const double total = state.fire_pct + state.flood_pct;
         if (total <= 0.0) {
@@ -2389,6 +2437,7 @@ public:
                         tonnes("displacement_full_t"), tonnes("displacement_empty_t"), ent.is_submarine);
                 }
                 read_air_operations(ent, ship, attrs, unit, starts_aboard);
+                ent.armor = game_armor::read(attrs);
                 ent.maritime_patrol = attrs.contains("role") && attrs["role"].is_string() &&
                     attrs["role"].get<std::string>() == "maritime_patrol";
                 if (const auto ecm = attrs.find("electronic_countermeasures"); ecm != attrs.end() && ecm->is_object()) { // GR-059.
@@ -3206,6 +3255,9 @@ public:
         if (item.hit_probability > 1.0) throw std::runtime_error("invalid weapon field: hit_probability");
         item.acoustic_seeker_range_nm = number(ga, "acoustic_seeker_range_nm", rules::TORPEDO_SEEKER_RANGE_NM);
         item.payload.caliber_mm = number(ga, "caliber_mm", 0.0);
+        item.payload.penetration_cm = ga.contains("armor_penetration_cm") ? number(ga, "armor_penetration_cm", 0.0)
+            : game_armor::missile_cm(number(ga, "damage_dp", 0.0), item.surface_to_air);
+        item.payload.contact_fuze = ga.value("contact_fuze", false);
         item.payload.submarine_damage_dp = number(ga, "submarine_damage_dp", 0.0);
         item.wire_guided = listed("post_launch_support", "wire_guidance");
         if (const auto profile = ga.find("range_speed_profile"); torpedo && profile != ga.end() && !profile->is_null()) {
@@ -3247,6 +3299,7 @@ public:
         item.payload.payload_speed_kts = number(attributes, "speed_kts", 0.0);
         item.payload.payload_damage_dp = number(attributes, "damage_dp", 0.0);
         item.payload.payload_caliber_mm = number(attributes, "caliber_mm", 0.0);
+        item.payload.payload_contact_fuze = attributes.value("contact_fuze", false);
         item.payload.payload_submarine_damage_dp = number(attributes, "submarine_damage_dp", 0.0);
         item.payload.payload_seeker_range_nm =
             number(attributes, "acoustic_seeker_range_nm", rules::TORPEDO_SEEKER_RANGE_NM);
@@ -4035,6 +4088,7 @@ public:
         torpedo.missile_guidance = MissileGuidance::Search;
         torpedo.munition.kind = Munition::Torpedo;
         torpedo.munition.caliber_mm = shot.munition.payload_caliber_mm;
+        torpedo.munition.contact_fuze = shot.munition.payload_contact_fuze;
         torpedo.munition.submarine_damage_dp = shot.munition.payload_submarine_damage_dp;
         torpedo.munition.intended_target_id = shot.munition.intended_target_id;
         torpedo.munition.target_domains = shot.munition.payload_target_domains;
@@ -4094,9 +4148,14 @@ public:
             log_event("GUNFIRE HIT%s: [%s] %s scored direct hits on %s at %.1f nm (Ammo: %d)",
                       auto_triggered ? " [AUTO]" : "", side_str(ship.side),
                       weapon.name.c_str(), enemy.name, d, weapon.quantity);
-            apply_hull_damage(enemy, game_damage::gun_burst_damage(weapon.gun_damage, d, weapon.reload_sec),
-                              weapon.name.c_str(), {game_critical_hits::Cause::Gun, weapon.damage_dp,
-                              caliber != weapon.catalogue_attributes.end() && caliber->is_number() ? caliber->get<double>() : 0.0});
+            game_critical_hits::Source source{game_critical_hits::Cause::Gun, weapon.damage_dp,
+                caliber != weapon.catalogue_attributes.end() && caliber->is_number() ? caliber->get<double>() : 0.0};
+            const double share = range > 0.0 ? d / range : 0.0;
+            const auto shell = game_armor::shell(source.caliber_mm, share);
+            source.on_deck = game_armor::deck_pct(share) > 0 && enemy.armor.any() && damage_die(enemy, 100) <= game_armor::deck_pct(share);
+            source.penetration_cm = source.on_deck ? shell.deck_cm : shell.belt_cm;
+            if (source.caliber_mm >= game_armor::DECK_SHELL_MM) source.deck_pct = game_armor::deck_pct(share);
+            apply_hull_damage(enemy, game_damage::gun_burst_damage(weapon.gun_damage, d, weapon.reload_sec), weapon.name.c_str(), source);
         } else {
             log_event("GUNFIRE MISS%s: [%s] %s bracketed %s at %.1f nm (Ammo: %d)",
                       auto_triggered ? " [AUTO]" : "", side_str(ship.side),
@@ -4230,6 +4289,7 @@ public:
         missile.y_nm = ship.y_nm;
         missile.speed_kts = weapon.speed_kts;
         missile.missile_damage_dp = static_cast<int>(std::lround(weapon.damage_dp));
+        missile.munition.penetration_cm = weapon.payload.penetration_cm;
         missile.fuel_remaining_nm = weapon.max_range_nm;
         missile.missile_initial_fuel_nm = missile.fuel_remaining_nm;
         missile.missile_launcher_id = ship.id;

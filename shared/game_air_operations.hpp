@@ -2,6 +2,8 @@
 
 #include "game_flight.hpp"
 #include <algorithm>
+#include <iterator>
+#include <utility>
 #include <cmath>
 #include <cstdint>
 #include <map>
@@ -35,6 +37,7 @@ inline constexpr double TURN_FOR_LANDING_NM = 10.0, TURN_FOR_LANDING_SEC = 240.0
 inline constexpr double SEA_ROOM_NM = 5.0;        // PROVISIONAL: she does not turn towards land nearer than this.
 
 enum class Deck : uint8_t { None, Straight, Angled, Dual }; // Dual: launches from the bow while others land.
+enum class Part : uint8_t { Forward, Amidships, Aft };
 enum class Way : uint8_t { None, Runway, Pad, FlyOff, Catapult, Wire };
 inline bool needs_wind(Way way) { return way == Way::Catapult || way == Way::Wire; }
 
@@ -65,13 +68,24 @@ struct Host {
     bool arresting_gear = false;
     double catapult_free_sec = 0.0, fly_off_free_sec = 0.0, wire_free_sec = 0.0;
     double landing_until_sec = -1.0; // Someone lands or waits to: that goes first.
+    bool wrecked[3]{};          // GR-061: hits on the flight deck, by Part.
     int keep_ready = 0;         // Aircraft it keeps at Ready 5 by itself.
     bool fitted() const { return capacity > 0; }
+    // GR-061: catapults and arresting gear go with their part of the deck.
+    void wreck(Part part) {
+        if (std::exchange(wrecked[static_cast<size_t>(part)], true)) return;
+        if (deck == Deck::None) { spots = 0; return; } // One small pad.
+        if (part == Part::Forward) catapults -= std::exchange(bow_catapults, 0);
+        else if (part == Part::Amidships) catapults = bow_catapults;
+        else arresting_gear = false;
+        const int whole = 3 - static_cast<int>(std::count(std::begin(wrecked), std::end(wrecked), true));
+        spots = whole ? std::max(1, spots * whole / (whole + 1)) : 0;
+    }
     Way way_up(const game_flight::Spec& aircraft) const {
         if (!fitted()) return Way::None;
         if (aircraft.vertical()) return spots <= 0 ? Way::None : deck != Deck::None && !aircraft.rotary() ? Way::FlyOff : Way::Pad;
         if (runway_m >= aircraft.runway_m) return Way::Runway;
-        return catapults > 0 && aircraft.carrier_gear ? Way::Catapult : Way::None;
+        return catapults > 0 && !wrecked[0] && aircraft.carrier_gear ? Way::Catapult : Way::None;
     }
     Way way_down(const game_flight::Spec& aircraft) const {
         if (!fitted()) return Way::None;
@@ -80,7 +94,9 @@ struct Host {
         return arresting_gear && aircraft.carrier_gear ? Way::Wire : Way::None;
     }
     // It must be able to leave again as well.
-    bool takes(const game_flight::Spec& aircraft) const { return way_up(aircraft) != Way::None && way_down(aircraft) != Way::None; }
+    bool takes(const game_flight::Spec& aircraft) const {
+        return way_down(aircraft) != Way::None && (way_up(aircraft) != Way::None || wrecked[0] || wrecked[1]); // Better there than in the sea.
+    }
     double spots_sec() const { return SPOT_SEC / std::max(1, spots); }
     bool landing(double now) const { return now < landing_until_sec; }
     bool one_strip() const { return deck == Deck::Straight || deck == Deck::Angled; }

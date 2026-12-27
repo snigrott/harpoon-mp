@@ -9,8 +9,9 @@
 namespace game_critical_hits {
 
 enum class Hit { None, Weapon, Sensor, Cic, Engineering, Flooding, Fire, Bridge, Rudder, Cargo,
-                 HullPenetration, Battery, Control };
-enum class Column { Pre1955Combatant, Combatant, GuidedVsCombatant, Underwater, Merchant, SubmarineMajor, Airburst };
+                 HullPenetration, Battery, Control,
+                 FlightDeck, Hangar, AviationStores, AirPlot };
+enum class Column { Pre1955Combatant, Combatant, GuidedVsCombatant, Underwater, Merchant, SubmarineMajor, Airburst, Aviation };
 enum class Cause { None, Gun, Missile, Torpedo, Rocket, Burning, Collision };
 
 // What did the damage. The default causes no critical hits.
@@ -20,7 +21,21 @@ struct Source {
     double caliber_mm = 0.0;
     bool wake_homing = false;
     bool keel_broken = false;
+    // GR-061.
+    double penetration_cm = 1000.0; // Fire and collisions meet no armor.
+    bool on_deck = false;           // Struck the deck, not the side.
+    bool penetrates = true;
+    int deck_pct = 0;               // Chance that shells wreck a flight deck as well.
+    bool contact_fuze = false;      // Torpedoes. Others explode below the keel.
+    double from_bow_deg = 90.0;
+    bool stern_hit = false;
+    double flooding = 1.0;          // Share of the flooding that a torpedo always causes.
 };
+
+// Marked with an asterisk in the tables: only a hit that gets through armor does this.
+inline bool needs_penetration(Hit hit) {
+    return hit == Hit::Engineering || hit == Hit::Flooding || hit == Hit::FlightDeck || hit == Hit::Hangar || hit == Hit::AviationStores;
+}
 
 // Number of critical hits. The published table is this straight line up to a
 // ratio of 1.0; each further 0.2 adds one.
@@ -52,8 +67,10 @@ inline Hit roll(Column column, int d100) {
         // Every catalogued submarine is nuclear, so 41-45 is engineering.
         {{15, Hit::Weapon}, {20, Hit::Sensor}, {35, Hit::HullPenetration}, {40, Hit::Battery}, {55, Hit::Engineering},
          {70, Hit::Flooding}, {85, Hit::Fire}, {90, Hit::Sensor}, {95, Hit::Control}, {100, Hit::Rudder}},
-        // Fragments. Flight decks are not modelled, so those results count as weapons.
-        {{20, Hit::Weapon}, {55, Hit::Sensor}, {60, Hit::Engineering}, {95, Hit::Weapon}, {100, Hit::Bridge}},
+        // Fragments. On ships without a flight deck those results count as weapons.
+        {{20, Hit::Weapon}, {55, Hit::Sensor}, {60, Hit::Engineering}, {95, Hit::FlightDeck}, {100, Hit::Bridge}},
+        {{5, Hit::Weapon}, {25, Hit::FlightDeck}, {40, Hit::Hangar}, {45, Hit::AviationStores}, {50, Hit::Sensor}, {55, Hit::Cic},
+         {65, Hit::Engineering}, {75, Hit::Flooding}, {90, Hit::Fire}, {95, Hit::Bridge}, {100, Hit::Rudder}},
     };
     for (const auto& row : tables[static_cast<int>(column)]) if (d100 <= row.to) return row.hit;
     return Hit::None;
@@ -133,6 +150,12 @@ struct State {
     double sinking_at_sec = -1.0;                 // Abandoned with a ruptured pressure hull.
     int sensors_fitted = -1, sensors_lost = 0;
     double gun_dp = 0.0, gun_caliber_mm = 0.0, gun_until_sec = -1.0;
+    double gun_penetration_cm = 0.0;
+    bool gun_penetrated = false;
+    int gun_deck_pct = 0;
+    double air_plot_out_until_sec = -1.0; // GR-061: no flying until then.
+    bool fuel_fire = false;               // Harder to put out.
+    bool fuel_purged = false;             // Put out, but no aircraft can be fuelled or armed.
     bool abandoned() const { return sinking_at_sec >= 0.0; }
 };
 

@@ -49,6 +49,8 @@ struct MunitionProfile {
     bool decoy_attempted = false;
     double submarine_damage_dp = 0.0, payload_submarine_damage_dp = 0.0; // GR-032: zero means the same as against ships.
     double caliber_mm = 0.0, payload_caliber_mm = 0.0; // Torpedo diameter, for hull penetration.
+    double penetration_cm = 0.0; // GR-061. Missiles.
+    bool contact_fuze = false, payload_contact_fuze = false; // Torpedoes.
     // Released by a carrier; ordinary torpedoes ignore these.
     std::string payload_name;
     double payload_speed_kts = 0.0, payload_run_nm = 0.0, payload_damage_dp = 0.0;
