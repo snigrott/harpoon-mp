@@ -3456,6 +3456,11 @@ public:
                 if (!game_fire_control::has_compatible_director(ship, weapon.director_roles, range, relative_bearing(ship, target.id)))
                     return game_fire_control::has_compatible_director(ship, weapon.director_roles, range)
                         ? "needs the target inside the arc of its fire-control radar" : "requires a radiating fire-control director that covers the target";
+                // The radar looks where the contact should be. A rough passive position can be far off, and
+                // then it finds nothing to guide on: the missile would be lost as it leaves.
+                if (!game_fire_control::has_compatible_director(ship, weapon.director_roles, distance(ship, target),
+                        heading_to(ship, target.x_nm, target.y_nm) - ship.heading_deg))
+                    return "cannot find the target with its fire-control radar";
                 if (!has_free_engagement_channel(ship, weapon.director_roles, target.id, range))
                     return "has no free guidance channel";
             }

@@ -24,6 +24,7 @@ A dual-role weapon such as SS-N-14 stays an anti-ship missile when fired at a sh
 
 - The launching ship needs a positional track, the target in range, and a free launcher (5 seconds between launches unless the record has `reload_sec`).
 - If `director_required` is true, a fitted director with the required roles must be radiating and cover the target. If it goes silent, is damaged or loses range before intercept, the missile is lost.
+- The director must find the target itself. A rough passive position can be a hundred miles off; then there is nothing to guide on, and the launch is refused (2026-12-26). Before this the missile left and was lost at once.
 - A fighter's radar guides only within its arc (`arc_deg`, 60 to 70 degrees to each side). A target outside it cannot be fired at, and a missile already in the air is lost.
 - An aircraft that evades ([GR-048](GR-048-evading-and-withdrawing.md)) loses the missiles it guides (Harpoon V 9.5.1). A missile whose `terminal_seeker` includes `active_radar`, such as the AIM-54, then goes on by itself. It does so anyway from 10 nm before its target (provisional).
 - One director entry guides on `engagement_channels` targets (default 1) times its fitted quantity.

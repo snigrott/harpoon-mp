@@ -419,6 +419,27 @@ void shipped_heights() {
 }
 
 // GR-050: a base always has an aircraft at Ready 5, though none waits longer than an hour.
+// GR-017: a passive position can be far off. The guidance radar then has nothing to guide on.
+void nothing_to_guide_on() {
+    const auto launches = [](double claimed_nm) {
+        Game g(scenario(Json::array({unit(1, PERRY, "BLUE", 0, 0), flying(2, ORION, "RED", 0, 150, 90, 300, 6000)})));
+        CommandPacket on{};
+        on.controlled_id = 1; on.emcon_order = EmconModeOrder::Active;
+        g.send(Side::Blue, on);
+        auto& ship = g.at(1);
+        auto& plane = g.at(2);
+        plane.y_nm = claimed_nm < 0.0 ? 15.0 : 150.0;
+        auto& c = g.sim.blue_contacts[2];
+        c.target_id = 2; c.contact_type = "air"; c.classified = true; c.kind = ContactKind::PassiveFix; c.fcs_quality = FireControlQuality::Positional;
+        c.estimated_x_nm = 0.0; c.estimated_y_nm = 15.0; c.last_update_sec = c.last_evidence_sec = g.sim.sim_time; c.affiliation = ContactAffiliation::Hostile;
+        for (const auto& w : ship.weapon_inventory)
+            if (w.role == "surface_to_air") return g.sim.gr017_refusal(ship, plane, w, Munition::Sam, false);
+        return std::string("no missile");
+    };
+    CHECK(launches(15.0).find("cannot find the target") != std::string::npos);
+    CHECK(launches(-1.0).empty());
+}
+
 void ready_watch() {
     namespace air = game_air_operations;
     const auto file = [](Json base) {
@@ -838,6 +859,7 @@ int main() {
     tankers();
     carriers();
     guidance();
+    nothing_to_guide_on();
     ready_watch();
     low_flight();
     hovering();
