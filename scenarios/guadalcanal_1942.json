@@ -3,7 +3,7 @@
   "scenario": {
     "id": "guadalcanal_1942",
     "title": "Second Naval Battle of Guadalcanal, 1942",
-    "description": "Night of 14 to 15 November 1942, off Savo Island. USS Washington and USS South Dakota wait for Kirishima and the heavy cruisers Atago and Takao, which come to shell Henderson Field. The Americans have radar that can aim their guns; the Japanese must see what they fire at. The destroyers and light cruisers of both sides are left out, and South Dakota has not yet lost her electric power as she did that night. Torpedoes, searchlights and star shells are not in play."
+    "description": "Night of 14 to 15 November 1942, off Savo Island. USS Washington, USS South Dakota and four destroyers wait for Kirishima, two heavy cruisers and their escorts, which come to shell Henderson Field. The Americans have radar that can aim their guns; the Japanese must see what they fire at. All ships of the battle are here except Kagero and Oyashio, which came late; positions are approximate. South Dakota has not yet lost her electric power as she did that night. Torpedoes, the main weapon of the Japanese destroyers, are not in play, nor are searchlights and star shells."
   },
   "time": {
     "start_time_utc": "1942-11-14T12:50:00Z",
@@ -79,12 +79,12 @@
   "units": [
     {
       "unit_id": 1,
-      "ship_id": 999000168,
-      "name": "USS Washington",
+      "ship_id": 999000201,
+      "name": "USS Walke",
       "side": "BLUE",
       "position": {
-        "x_nm": 3,
-        "y_nm": -2
+        "x_nm": 5.2,
+        "y_nm": -2.9
       },
       "navigation": {
         "course_deg": 290,
@@ -94,12 +94,12 @@
     },
     {
       "unit_id": 2,
-      "ship_id": 999000169,
-      "name": "USS South Dakota",
+      "ship_id": 999000202,
+      "name": "USS Benham",
       "side": "BLUE",
       "position": {
-        "x_nm": 4,
-        "y_nm": -2.5
+        "x_nm": 5.48,
+        "y_nm": -3.0
       },
       "navigation": {
         "course_deg": 290,
@@ -109,27 +109,72 @@
     },
     {
       "unit_id": 3,
-      "ship_id": 999000180,
-      "name": "Atago",
-      "side": "RED",
+      "ship_id": 999000204,
+      "name": "USS Preston",
+      "side": "BLUE",
       "position": {
-        "x_nm": -3.2,
-        "y_nm": 4.4
+        "x_nm": 5.76,
+        "y_nm": -3.11
       },
       "navigation": {
-        "course_deg": 130,
-        "heading_deg": 130,
-        "speed_kts": 24
+        "course_deg": 290,
+        "heading_deg": 290,
+        "speed_kts": 23
       }
     },
     {
       "unit_id": 4,
-      "ship_id": 999000180,
-      "name": "Takao",
+      "ship_id": 999000199,
+      "name": "USS Gwin",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 6.05,
+        "y_nm": -3.21
+      },
+      "navigation": {
+        "course_deg": 290,
+        "heading_deg": 290,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 5,
+      "ship_id": 999000168,
+      "name": "USS Washington",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 7.2,
+        "y_nm": -3.6
+      },
+      "navigation": {
+        "course_deg": 290,
+        "heading_deg": 290,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 6,
+      "ship_id": 999000169,
+      "name": "USS South Dakota",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 8.14,
+        "y_nm": -3.94
+      },
+      "navigation": {
+        "course_deg": 290,
+        "heading_deg": 290,
+        "speed_kts": 23
+      }
+    },
+    {
+      "unit_id": 7,
+      "ship_id": 999000206,
+      "name": "Nagara",
       "side": "RED",
       "position": {
-        "x_nm": -3.8,
-        "y_nm": 4.9
+        "x_nm": -2.2,
+        "y_nm": 3.2
       },
       "navigation": {
         "course_deg": 130,
@@ -138,17 +183,197 @@
       }
     },
     {
-      "unit_id": 5,
-      "ship_id": 999000179,
-      "name": "Kirishima",
+      "unit_id": 8,
+      "ship_id": 999000212,
+      "name": "Asagumo",
       "side": "RED",
       "position": {
-        "x_nm": -4.4,
-        "y_nm": 5.5
+        "x_nm": -2.51,
+        "y_nm": 3.46
       },
       "navigation": {
         "course_deg": 130,
         "heading_deg": 130,
+        "speed_kts": 24
+      }
+    },
+    {
+      "unit_id": 9,
+      "ship_id": 999000214,
+      "name": "Teruzuki",
+      "side": "RED",
+      "position": {
+        "x_nm": -2.81,
+        "y_nm": 3.71
+      },
+      "navigation": {
+        "course_deg": 130,
+        "heading_deg": 130,
+        "speed_kts": 24
+      }
+    },
+    {
+      "unit_id": 10,
+      "ship_id": 999000180,
+      "name": "Atago",
+      "side": "RED",
+      "position": {
+        "x_nm": -4.2,
+        "y_nm": 5.0
+      },
+      "navigation": {
+        "course_deg": 130,
+        "heading_deg": 130,
+        "speed_kts": 24
+      }
+    },
+    {
+      "unit_id": 11,
+      "ship_id": 999000180,
+      "name": "Takao",
+      "side": "RED",
+      "position": {
+        "x_nm": -4.89,
+        "y_nm": 5.58
+      },
+      "navigation": {
+        "course_deg": 130,
+        "heading_deg": 130,
+        "speed_kts": 24
+      }
+    },
+    {
+      "unit_id": 12,
+      "ship_id": 999000179,
+      "name": "Kirishima",
+      "side": "RED",
+      "position": {
+        "x_nm": -5.58,
+        "y_nm": 6.16
+      },
+      "navigation": {
+        "course_deg": 130,
+        "heading_deg": 130,
+        "speed_kts": 24
+      }
+    },
+    {
+      "unit_id": 13,
+      "ship_id": 999000208,
+      "name": "Hatsuyuki",
+      "side": "RED",
+      "position": {
+        "x_nm": -5.6,
+        "y_nm": 3.6
+      },
+      "navigation": {
+        "course_deg": 130,
+        "heading_deg": 130,
+        "speed_kts": 24
+      }
+    },
+    {
+      "unit_id": 14,
+      "ship_id": 999000208,
+      "name": "Shirayuki",
+      "side": "RED",
+      "position": {
+        "x_nm": -5.98,
+        "y_nm": 3.92
+      },
+      "navigation": {
+        "course_deg": 130,
+        "heading_deg": 130,
+        "speed_kts": 24
+      }
+    },
+    {
+      "unit_id": 15,
+      "ship_id": 999000209,
+      "name": "Inazuma",
+      "side": "RED",
+      "position": {
+        "x_nm": -3.6,
+        "y_nm": 7.0
+      },
+      "navigation": {
+        "course_deg": 130,
+        "heading_deg": 130,
+        "speed_kts": 24
+      }
+    },
+    {
+      "unit_id": 16,
+      "ship_id": 999000211,
+      "name": "Samidare",
+      "side": "RED",
+      "position": {
+        "x_nm": -3.98,
+        "y_nm": 7.32
+      },
+      "navigation": {
+        "course_deg": 130,
+        "heading_deg": 130,
+        "speed_kts": 24
+      }
+    },
+    {
+      "unit_id": 17,
+      "ship_id": 999000208,
+      "name": "Ayanami",
+      "side": "RED",
+      "position": {
+        "x_nm": 9.0,
+        "y_nm": 3.8
+      },
+      "navigation": {
+        "course_deg": 215,
+        "heading_deg": 215,
+        "speed_kts": 24
+      }
+    },
+    {
+      "unit_id": 18,
+      "ship_id": 999000207,
+      "name": "Sendai",
+      "side": "RED",
+      "position": {
+        "x_nm": 13.0,
+        "y_nm": 7.5
+      },
+      "navigation": {
+        "course_deg": 235,
+        "heading_deg": 235,
+        "speed_kts": 24
+      }
+    },
+    {
+      "unit_id": 19,
+      "ship_id": 999000208,
+      "name": "Shikinami",
+      "side": "RED",
+      "position": {
+        "x_nm": 13.41,
+        "y_nm": 7.79
+      },
+      "navigation": {
+        "course_deg": 235,
+        "heading_deg": 235,
+        "speed_kts": 24
+      }
+    },
+    {
+      "unit_id": 20,
+      "ship_id": 999000208,
+      "name": "Uranami",
+      "side": "RED",
+      "position": {
+        "x_nm": 13.82,
+        "y_nm": 8.07
+      },
+      "navigation": {
+        "course_deg": 235,
+        "heading_deg": 235,
         "speed_kts": 24
       }
     }

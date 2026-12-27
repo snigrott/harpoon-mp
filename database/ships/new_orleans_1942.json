@@ -1,0 +1,105 @@
+{
+  "ship_id": 999000196,
+  "name": "New Orleans [1942]",
+  "year": 1942,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/New_Orleans-class_cruiser"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 10,110 t standard. USS San Francisco is of this class; she had no SG radar at Guadalcanal. Her 8-inch guns were a later mark, taken as equal to the Mk 9. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "New Orleans",
+  "hull_number": null,
+  "ship_type": "Heavy Cruiser",
+  "map_symbol": "30120202",
+  "operator_country": "United States",
+  "characteristics": {
+    "year_commissioned": 1934,
+    "displacement_standard_t": 10110,
+    "displacement_full_t": 12663,
+    "length_m": 179.3,
+    "beam_m": 18.8,
+    "draft_m": 5.9,
+    "crew": 904,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 4
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000188,
+      "firing_arc": "F/F/A",
+      "firing_arc_status": "estimated",
+      "label": "8-inch/55 Mk 9",
+      "quantity": 1350,
+      "mounts": 3
+    },
+    {
+      "weapon_id": 999000186,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "5-inch/25 Mk 10",
+      "quantity": 1600,
+      "mounts": 8
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: three triple turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000188,
+          "label": "8-inch/55 Mk 9",
+          "quantity": 1350
+        }
+      ]
+    },
+    {
+      "label": "Eight single 5-inch guns",
+      "weapons": [
+        {
+          "weapon_id": 999000186,
+          "label": "5-inch/25 Mk 10",
+          "quantity": 1600
+        }
+      ]
+    },
+    {
+      "label": "Light guns against aircraft",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 10.2,
+      "deck_cm": 4.4,
+      "basis": "estimated",
+      "notes": "Belt 3 to 5 in and deck 1.25 to 2.25 in, the middle is used (https://en.wikipedia.org/wiki/New_Orleans-class_cruiser). No torpedo protection is counted."
+    },
+    "game_horizon_category": "cruiser",
+    "max_speed_kts": 32.7,
+    "damage_points": 399,
+    "in_service_year": 1934,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

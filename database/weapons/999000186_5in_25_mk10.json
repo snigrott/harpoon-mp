@@ -1,0 +1,61 @@
+{
+  "weapon_id": 999000186,
+  "name": "5-inch/25 Mk 10",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WNUS_5-25_mk10.php"
+  },
+  "description": "Naval gun of the Second World War.",
+  "notes": "ESTIMATED (GR-069): ratings by the formulas of harpoon_estimates.py from the shell weights, muzzle velocity, rate of fire and range on NavWeaps. One salvo is fired by each mount that bears. Fire at aircraft is not yet rated.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 7.2,
+    "damage_by_range": [
+      {
+        "to_nm": 2.1,
+        "damage_dp": 20
+      },
+      {
+        "to_nm": 4.3,
+        "damage_dp": 17
+      },
+      {
+        "to_nm": 5.7,
+        "damage_dp": 15
+      },
+      {
+        "to_nm": 7.2,
+        "damage_dp": 13
+      }
+    ],
+    "caliber_mm": 127,
+    "role": "gun",
+    "barrels": 1,
+    "rounds_per_salvo": 1,
+    "reload_sec": 3.4,
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "local_control": true,
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed by a gun radar that can point the guns, by optical directors, or with the sights of the mount."
+    }
+  }
+}

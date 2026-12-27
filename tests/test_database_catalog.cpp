@@ -80,14 +80,14 @@ int main() {
             else CHECK(record->data.at("operator_country") == "Civilian / Generic");
             CHECK(platforms.at(record->id()).era == game_era::of(record->data));
             if (game_era::of(record->data) != "WWII") continue;
-            ++wartime; // Each has guns, a way to aim them, and armor.
+            ++wartime; // Each has guns and a way to aim them; all but destroyers have armor.
             const auto& ship = record->data;
-            CHECK(ship.at("weapons").size() >= 1 && ship.at("game_attributes").at("gunnery_standard") == 4 && ship.at("game_attributes").contains("armor"));
+            CHECK(ship.at("weapons").size() >= 1 && ship.at("game_attributes").at("gunnery_standard") == 4 && ship.at("game_attributes").contains("armor") == (ship.at("ship_type") != "Destroyer"));
             bool aimed = false;
             for (const auto& s : ship.at("sensors")) aimed |= catalog.find(SENSORS, s.at("sensor_id").get<int>())->data.at("game_attributes").contains("optical_director");
             CHECK(aimed && load(root, record->id()).empty());
         }
-        CHECK(wartime == 17);
+        CHECK(wartime == 41);
     }
 
     // The rules of a field.

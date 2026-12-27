@@ -1,0 +1,92 @@
+{
+  "ship_id": 999000207,
+  "name": "Sendai [1942]",
+  "year": 1942,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Sendai-class_cruiser"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 5,278 t standard. Without radar. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Sendai",
+  "hull_number": null,
+  "ship_type": "Light Cruiser",
+  "map_symbol": "30120202",
+  "operator_country": "Japan",
+  "characteristics": {
+    "year_commissioned": 1924,
+    "displacement_standard_t": 5278,
+    "displacement_full_t": 5685,
+    "length_m": 162.15,
+    "beam_m": 14.17,
+    "draft_m": 4.8,
+    "crew": 440,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 2
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000159,
+      "firing_arc": "F/F/P/S/A/A/A",
+      "firing_arc_status": "estimated",
+      "label": "14 cm/50 3rd Year Type",
+      "quantity": 840,
+      "mounts": 7
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Seven single 14 cm guns",
+      "weapons": [
+        {
+          "weapon_id": 999000159,
+          "label": "14 cm/50 3rd Year Type",
+          "quantity": 840
+        }
+      ]
+    },
+    {
+      "label": "8 cm and 25 mm",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    },
+    {
+      "label": "61 cm torpedo tubes (8)",
+      "weapons": [],
+      "notes": "Not in play: unguided torpedoes are not modelled."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 6.4,
+      "deck_cm": 2.9,
+      "basis": "estimated",
+      "notes": "Belt 64 mm; deck 29 mm (https://en.wikipedia.org/wiki/Sendai-class_cruiser). No torpedo protection is counted."
+    },
+    "game_horizon_category": "cruiser",
+    "max_speed_kts": 35.25,
+    "damage_points": 258,
+    "in_service_year": 1924,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

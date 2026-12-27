@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000185,
+  "next_id": 999000218,
   "allocated": [
     {
       "id": 999000000,
@@ -1300,6 +1300,237 @@
       "entity_type": "ship",
       "path": "database/ships/conte_di_cavour_1940.json",
       "name": "Conte di Cavour [1940]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000185,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000185_5in_38_mk12_single.json",
+      "name": "5-inch/38 Mk 12 (single)",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000186,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000186_5in_25_mk10.json",
+      "name": "5-inch/25 Mk 10",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000187,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000187_6in_47_mk16.json",
+      "name": "6-inch/47 Mk 16",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000188,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000188_8in_55_mk9.json",
+      "name": "8-inch/55 Mk 9",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000189,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000189_6in_50_mk23.json",
+      "name": "6-inch/50 Mk XXIII",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000190,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000190_4_7in_45_mk12.json",
+      "name": "4.7-inch/45 Mk XII",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000191,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000191_12_7cm_50_3rd_year_twin.json",
+      "name": "12.7 cm/50 3rd Year Type (twin)",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000192,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000192_12_7cm_50_3rd_year_single.json",
+      "name": "12.7 cm/50 3rd Year Type (single)",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000193,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000193_10cm_65_type_98.json",
+      "name": "10 cm/65 Type 98",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000194,
+      "entity_type": "ship",
+      "path": "database/ships/atlanta_1942.json",
+      "name": "Atlanta [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000195,
+      "entity_type": "ship",
+      "path": "database/ships/helena_1942.json",
+      "name": "Helena [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000196,
+      "entity_type": "ship",
+      "path": "database/ships/new_orleans_1942.json",
+      "name": "New Orleans [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000197,
+      "entity_type": "ship",
+      "path": "database/ships/portland_1942.json",
+      "name": "Portland [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000198,
+      "entity_type": "ship",
+      "path": "database/ships/fletcher_1942.json",
+      "name": "Fletcher [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000199,
+      "entity_type": "ship",
+      "path": "database/ships/gleaves_1942.json",
+      "name": "Gleaves [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000200,
+      "entity_type": "ship",
+      "path": "database/ships/benson_1942.json",
+      "name": "Benson [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000201,
+      "entity_type": "ship",
+      "path": "database/ships/sims_1942.json",
+      "name": "Sims [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000202,
+      "entity_type": "ship",
+      "path": "database/ships/benham_1942.json",
+      "name": "Benham [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000203,
+      "entity_type": "ship",
+      "path": "database/ships/gridley_1942.json",
+      "name": "Gridley [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000204,
+      "entity_type": "ship",
+      "path": "database/ships/mahan_1942.json",
+      "name": "Mahan [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000205,
+      "entity_type": "ship",
+      "path": "database/ships/porter_1942.json",
+      "name": "Porter [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000206,
+      "entity_type": "ship",
+      "path": "database/ships/nagara_1942.json",
+      "name": "Nagara [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000207,
+      "entity_type": "ship",
+      "path": "database/ships/sendai_1942.json",
+      "name": "Sendai [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000208,
+      "entity_type": "ship",
+      "path": "database/ships/fubuki_1942.json",
+      "name": "Fubuki [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000209,
+      "entity_type": "ship",
+      "path": "database/ships/akatsuki_1942.json",
+      "name": "Akatsuki [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000210,
+      "entity_type": "ship",
+      "path": "database/ships/hatsuharu_1942.json",
+      "name": "Hatsuharu [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000211,
+      "entity_type": "ship",
+      "path": "database/ships/shiratsuyu_1942.json",
+      "name": "Shiratsuyu [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000212,
+      "entity_type": "ship",
+      "path": "database/ships/asashio_1942.json",
+      "name": "Asashio [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000213,
+      "entity_type": "ship",
+      "path": "database/ships/kagero_1942.json",
+      "name": "Kagero [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000214,
+      "entity_type": "ship",
+      "path": "database/ships/akizuki_1942.json",
+      "name": "Akizuki [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000215,
+      "entity_type": "ship",
+      "path": "database/ships/sheffield_1941.json",
+      "name": "Sheffield [1941]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000216,
+      "entity_type": "ship",
+      "path": "database/ships/tribal_1941.json",
+      "name": "Tribal [1941]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000217,
+      "entity_type": "ship",
+      "path": "database/ships/n_class_1941.json",
+      "name": "N class [1941]",
       "purpose": "WWII record from public facts; no CMO record ID asserted."
     }
   ]
