@@ -106,6 +106,7 @@ struct RadarObservation {
     double detection_probability = 0.0;
     double detection_roll = 0.0;
     std::optional<double> measured_height_m; // 3D radars only.
+    bool low_altitude_mode = false; // Found by the air mode of a surface-search set (GR-020).
     double height_error_m = 0.0;
 };
 
@@ -257,7 +258,7 @@ inline RadarReach radar_reach(const RadarSensorRuntime& radar, size_t signature,
         ? rules::surface_search_sea_clutter(environment.sea_state)
         : rules::sea_clutter(environment.sea_state), surface_column, true);
     double envelope = airborne_target
-        ? (radar.air_search ? radar.air_detection_nm[signature] : 0.0)
+        ? (radar.air_search && environment.target_altitude_m <= radar.air_ceiling_m ? radar.air_detection_nm[signature] : 0.0)
         : radar.surface_detection_nm[signature];
     if (airborne_target) {
         const int sea = !environment.target_very_low ? 0 : rules::sea_clutter(environment.sea_state) *
@@ -272,7 +273,7 @@ inline RadarReach radar_reach(const RadarSensorRuntime& radar, size_t signature,
     reach.envelope_nm = environment.radar_range(envelope * environment.radar_terrain);
     reach.horizon_nm = environment.radar_horizon(
         (radar.surface_search || radar.low_altitude_search) &&
-        (!airborne_target || environment.target_very_low));
+        (!airborne_target || environment.target_very_low), radar.targeting);
     return reach;
 }
 
@@ -291,7 +292,7 @@ std::optional<RadarObservation> evaluate_radar(
     if (environment.target_domain == OperatingDomain::Periscope) {
         if (environment.sea_state > game_radar_altitude::MAX_MAST_DETECTION_SEA_STATE) return std::nullopt;
         // Raised for a whole Tactical Turn, it is an ordinary contact of that size.
-        signature = 4;
+        signature = target.vertical.em_mast_deployed && target.vertical.snorkel_deployed ? 3 : 4; // Two masts look larger.
     }
     const bool fleeting_mast = environment.target_domain == OperatingDomain::Periscope &&
         target.vertical.mast_exposed_sec < rules::TACTICAL_TURN_SEC;
@@ -334,6 +335,7 @@ std::optional<RadarObservation> evaluate_radar(
     RadarObservation observation{};
     observation.observer_id = sensor.id;
     observation.sensor_id = radar.sensor_id;
+    observation.low_altitude_mode = pair_availability.airborne && radar.air_search && std::isfinite(radar.air_ceiling_m);
     observation.time_sec = sim_time;
     observation.observer_x_nm = sensor.x_nm;
     observation.observer_y_nm = sensor.y_nm;
@@ -373,20 +375,24 @@ int sonar_layer_modifier(const Observer& sensor, double contact_depth_m, Acousti
         contact_depth_m);
 }
 
+inline constexpr double SILENT_KTS = 3.0;
+
 // Noise of the contact itself, before speed. Empty when nothing is known.
 template<class Target>
 std::optional<int> sonar_noise(const Target& target, double now_sec) {
     std::optional<int> noise;
     if (target.passive_acoustic_noise_class != PassiveAcousticNoiseClass::Unknown)
         noise = static_cast<int>(target.passive_acoustic_noise_class);
+    const bool conventional = target.acoustic_propulsion_type == AcousticPropulsionType::Diesel ||
+        target.acoustic_propulsion_type == AcousticPropulsionType::DieselElectric;
+    // 5.4.6.2: a submarine at 3 knots or less runs silent by itself, unless its diesels are on.
+    if (noise && target.is_submarine && target.speed_kts <= SILENT_KTS && target.vertical.domain != OperatingDomain::Surface &&
+        !target.vertical.snorkel_deployed) *noise -= conventional ? 2 : 1;
     if (target.launch_noise_until_sec >= now_sec)
         noise = std::max(noise.value_or(target.launch_noise), target.launch_noise);
     if (!noise) return noise;
     if (target.acoustic_cavitating) *noise += 4;
     if (target.is_submarine) {
-        const bool conventional = target.acoustic_propulsion_type == AcousticPropulsionType::Diesel ||
-            target.acoustic_propulsion_type == AcousticPropulsionType::DieselElectric;
-        if (target.acoustic_ultra_quiet && target.speed_kts <= 3.0) *noise -= conventional ? 2 : 1;
         if (conventional && (target.vertical.domain == OperatingDomain::Surface || target.vertical.snorkel_deployed))
             *noise += 3; // Its diesels are running.
     }
@@ -762,7 +768,7 @@ std::optional<game_esm::Bearing> evaluate_esm(
     for (const auto& signal : signals) {
         if (receiver.warning_only && !signal.weapon_radar) continue;
         const double reach = environment.esm_terrain * std::min(nominal_esm,
-            environment.radar_horizon(true) * std::max(0.0, game_esm::horizon_factor(receiver.generation) +
+            environment.radar_horizon(true, receiver.targeting) * std::max(0.0, game_esm::horizon_factor(receiver.generation) +
                 game_esm::emission_modifier(signal.profile)));
         if (d > reach) continue;
         const bool better = !heard || (signal.weapon_radar && !heard->weapon_radar) ||

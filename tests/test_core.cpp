@@ -4821,6 +4821,57 @@ int main() {
         check(seen({{"radar_duct", "evaporative"}, {"radar_duct_size", "small"}}, 35.0, 3, plain));
         check(!seen({{"radar_duct", "evaporative"}, {"radar_duct_size", "periscope"}}, 35.0, 3, plain));
 
+        // The Jumpstart's own figures, from the ships of its example.
+        {
+            Simulation sim;
+            check(sim.load_scenario((std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios" / "guardian.json").string().c_str()));
+            const auto named = [&](const char* name) -> Entity& {
+                for (auto& e : sim.entities) if (std::string(e.name).find(name) != std::string::npos) return e;
+                check(false); return sim.entities[0];
+            };
+            Entity doyle = named("Doyle"), rassvet = named("Rassvet"), biddle = named("Biddle");
+            const auto set = [](const Entity& e, const char* name) -> const RadarSensorRuntime& {
+                for (const auto& radar : e.radars) if (std::string(radar.name).find(name) != std::string::npos) return radar;
+                check(false); return e.radars[0];
+            };
+            const auto near_to = [](double a, double b) { return std::abs(a - b) < 0.6; };
+            const auto pair = [&](const Entity& a, const Entity& b) { return sim.evaluate_detection_environment(a, b); };
+            check(near_to(pair(rassvet, doyle).ducted_horizon_nm, 50.0) && near_to(pair(rassvet, biddle).ducted_horizon_nm, 55.0));
+            check(pair(biddle, doyle).ducted_horizon_nm == 0.0);
+            Entity flyer{};
+            flyer.id = 4000; flyer.is_missile = true; flyer.vertical.domain = OperatingDomain::Air; flyer.vertical.altitude_m = 4.0;
+            flyer.x_nm = rassvet.x_nm + 10.0; flyer.y_nm = rassvet.y_nm;
+            check(near_to(pair(rassvet, flyer).ducted_horizon_nm, 60.0) && near_to(pair(doyle, flyer).ducted_horizon_nm, 60.0));
+            const auto reach = [&](const Entity& ship, const char* radar, size_t signature) {
+                return game_sensor_detection::radar_reach(set(ship, radar), signature, true, pair(ship, flyer)); };
+            check(near_to(reach(rassvet, "MPZ-301", 3).envelope_nm, 15.0)); // Harpoon.
+            check(near_to(reach(doyle, "SPS-55", 2).envelope_nm, 38.0));    // P-120.
+            flyer.vertical.altitude_m = 3000.0;
+            check(near_to(reach(rassvet, "MPZ-301", 2).envelope_nm, 22.0));
+            flyer.vertical.altitude_m = 9000.0; // Above what a low-altitude set can see.
+            check(reach(rassvet, "MPZ-301", 0).envelope_nm == 0.0 && reach(doyle, "SPS-55", 0).envelope_nm == 0.0);
+            // A helicopter that skims the sea is in the duct; higher up it is not.
+            Entity helicopter = flyer; helicopter.is_missile = false; helicopter.id = 4001; helicopter.vertical.altitude_m = 30.0;
+            check(near_to(pair(helicopter, rassvet).ducted_horizon_nm, 50.0));
+            helicopter.vertical.altitude_m = 100.0; check(pair(helicopter, rassvet).ducted_horizon_nm == 0.0);
+            // A Medium ship's targeting complex counts as a Small ship's. Its other radars do not.
+            Entity destroyer = biddle; destroyer.id = 4002;
+            const auto medium = pair(destroyer, biddle);
+            check(near_to(medium.radar_horizon(true, true), 55.0) && medium.radar_horizon(true) < 30.0);
+            check(set(rassvet, "Monolit").targeting && !set(doyle, "SPS-55").targeting);
+            for (const auto& receiver : rassvet.esm_receivers)
+                if (receiver.targeting) check(receiver.bearing_error_deg == 0.5);
+            check(std::any_of(rassvet.esm_receivers.begin(), rassvet.esm_receivers.end(), [](const auto& r) { return r.targeting; }));
+            // Weather that no duct survives.
+            using Duct = game_radar_altitude::RadarDuct;
+            const auto left = [&](double wind, Duct duct) {
+                sim.game_sensor_environment.duct = duct; sim.wind_from_deg = 240.0; sim.wind_kts = wind;
+                sim.mind_duct_weather(); return sim.game_sensor_environment.duct == duct;
+            };
+            check(left(30.0, Duct::Evaporative) && !left(31.0, Duct::Evaporative) && left(5.0, Duct::Surface) && !left(6.0, Duct::Surface));
+            sim.sonar_conditions.ice = game_sonar::Ice::Marginal; check(!left(10.0, Duct::Evaporative));
+        }
+
         // A newly raised mast: 25% over a Tactical Turn of scans.
         check(std::abs(1.0 - std::pow(1.0 - alt::per_scan_chance(0.25, 5.0), 36) - 0.25) < 1e-9);
 
@@ -5105,7 +5156,7 @@ int main() {
         check(so::passive_environment_modifier(4, water, B::MF) == -4 && so::passive_environment_modifier(4, water, B::VLF) == -3);
         check(so::active_environment_modifier(4, water) == -4);
         water.ice = so::Ice::Pack;
-        check(so::passive_environment_modifier(9, water, B::MF) == -3 && so::active_environment_modifier(9, water) == 3);
+        check(so::passive_environment_modifier(9, water, B::MF) == -3 && so::active_environment_modifier(9, water) == -3);
         water = {}; water.water_depth_m = 200.0;
         check(so::shallow_modifier(water, B::LMF) == -3 && so::shallow_modifier(water, B::MF) == -2 && so::shallow_modifier(water, B::HF) == -1);
         water.water_depth_m = 201.0; check(so::shallow_modifier(water, B::LMF) == 0);
@@ -5209,10 +5260,12 @@ int main() {
             check(heard(B::MF, true) && heard(B::LMF, true) && !heard(B::LF, true) && !heard(B::HF, true) && !heard(B::MF, false));
             // Launch transients, silent running and own speed.
             auto sub = boat(5.0, 0.0, 3.0, PassiveAcousticNoiseClass::VeryQuiet);
-            check(*det::sonar_noise(sub, 10.0) == -3);
+            check(*det::sonar_noise(sub, 10.0) == -4); // Silent by itself at 3 knots.
+            sub.vertical.snorkel_deployed = true; check(*det::sonar_noise(sub, 10.0) == -3); sub.vertical.snorkel_deployed = false;
+            sub.speed_kts = 3.5; check(*det::sonar_noise(sub, 10.0) == -3);
             sub.make_launch_noise(3, 10.0);
             check(*det::sonar_noise(sub, 189.0) == 3 && *det::sonar_noise(sub, 191.0) == -3);
-            sub.acoustic_ultra_quiet = true; sub.acoustic_propulsion_type = AcousticPropulsionType::Nuclear;
+            sub.speed_kts = 3.0; sub.acoustic_propulsion_type = AcousticPropulsionType::Nuclear;
             check(*det::sonar_noise(sub, 200.0) == -4);
             sub.acoustic_propulsion_type = AcousticPropulsionType::DieselElectric;
             check(*det::sonar_noise(sub, 200.0) == -5);

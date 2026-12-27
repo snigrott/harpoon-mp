@@ -80,6 +80,11 @@ inline double very_low_air_search_factor(int sea_state, int generation, bool air
 // 5.2.9.5: ducted line of sight in nm, by antenna height. Table nodes are the
 // periscope, very small, small, medium and large size classes.
 enum class RadarDuct { None, Evaporative, Surface };
+inline constexpr double VERY_LOW_DUCT_M = 40.0, SMALL_DUCT_M = 20.0;
+// The tables go by size class: A, B, C and D, then smaller.
+inline double duct_antenna_m(char size_letter) {
+    return size_letter <= 'A' ? 40.0 : size_letter == 'B' ? 30.0 : size_letter <= 'D' ? SMALL_DUCT_M : 10.0;
+}
 inline double ducted_line_of_sight_nm(RadarDuct duct, double observer_m, double target_m) {
     constexpr double nodes[]{1, 10, 20, 30, 40};
     constexpr double evaporative[5][5]{{8, 20, 25, 30, 35}, {22, 30, 40, 45, 50}, {30, 40, 50, 55, 60},
@@ -87,6 +92,7 @@ inline double ducted_line_of_sight_nm(RadarDuct duct, double observer_m, double 
     constexpr double surface[5][5]{{17, 40, 55, 65, 75}, {45, 70, 85, 95, 105}, {65, 90, 100, 115, 120},
         {75, 100, 115, 125, 135}, {85, 110, 125, 135, 145}};
     if (duct == RadarDuct::None) return 0.0;
+    // Very low flight has the same figures as a Large ship: use VERY_LOW_DUCT_M for it.
     const auto& table = duct == RadarDuct::Surface ? surface : evaporative;
     const auto place = [&](double height, int& cell) {
         height = std::clamp(height, 1.0, 40.0);

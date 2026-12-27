@@ -45,7 +45,7 @@
     },
     "sea_skimmer_capable": false,
     "radar_signature": "small",
-    "flight_altitude_m": 60
+    "flight_altitude_m": 30
   },
   "harpoon_v": {
     "source": "Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group",
@@ -58,5 +58,5 @@
     "radar_size": "small",
     "cruise_altitude": "very_low"
   },
-  "notes": "Range, speed, radar size and seeker: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet. It keeps the Harpoon's proportion between the two scales. PROVISIONAL: 60 m cruise height for the published Very Low band. Bearing-only launch is off: the sheet does not mention it. 2026-12-25 damage conversion (GR-026): damage published Harpoon V figure."
+  "notes": "Range, speed, radar size and seeker: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, Aysberg sheet. It keeps the Harpoon's proportion between the two scales. Cruise height 30 m, the top of the published Very Low band (2026-12-27; it was 60 m). Bearing-only launch is off: the sheet does not mention it. 2026-12-25 damage conversion (GR-026): damage published Harpoon V figure."
 }

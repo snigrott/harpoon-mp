@@ -268,7 +268,6 @@ struct Entity {
     AcousticDataQuality acoustic_data_quality = AcousticDataQuality::Unknown;
     bool anechoic_coating_known = false;
     bool anechoic_coating = false;
-    bool acoustic_ultra_quiet = false;
     bool acoustic_cavitating = false;
     double surfaced_max_speed_kts = 0.0; // Submarines; zero when not catalogued.
     bool blowing = false;    // Emergency blow, until the surface.
@@ -2141,6 +2140,7 @@ public:
                 throw std::runtime_error("no deep thermal_layer can form in water of 200 m or less");
             if (thermal_layer != ThermalLayer::None && sonar_conditions.ice != game_sonar::Ice::None)
                 throw std::runtime_error("no thermal_layer can form under ice");
+            mind_duct_weather();
             if (!std::isfinite(game_radar_visibility_scale) || game_radar_visibility_scale < 0.0 ||
                 game_radar_visibility_scale > 1.0 || std::isnan(game_radar_visibility_limit_nm) ||
                 game_radar_visibility_limit_nm < 0.0)
@@ -2476,6 +2476,7 @@ public:
                         runtime.fire_control_director = has("fire_control") && has("weapon_director");
                         runtime.navigation = has("navigation");
                         runtime.low_altitude_search = has("low_altitude_search");
+                        runtime.targeting = has("targeting_complex");
                         runtime.isar = has("isar");
                         runtime.arc_deg = optional_number(ga, "arc_deg", 360.0);
                         if (!std::isfinite(runtime.arc_deg) || runtime.arc_deg <= 0.0 || runtime.arc_deg > 360.0)
@@ -2531,7 +2532,12 @@ public:
                             derived.contains("air_detection_range_nm") &&
                             derived["air_detection_range_nm"].is_object())
                             read_envelope(derived["air_detection_range_nm"], runtime.air_detection_nm);
-                        else if (runtime.air_search)
+                        else if (rated && derived.contains("low_altitude_detection_range_nm") && !runtime.air_search) {
+                            // 5.2.4: finds low and medium flyers, and sea-skimmers without extra clutter.
+                            read_envelope(derived["low_altitude_detection_range_nm"], runtime.air_detection_nm);
+                            runtime.air_search = runtime.low_altitude_search = true;
+                            runtime.air_ceiling_m = game_flight::MEDIUM_M;
+                        } else if (runtime.air_search)
                             std::fprintf(stderr, "SENSOR DATA WARNING: ship %d (%s) carries %s without an air detection envelope; it cannot find aircraft\n",
                                 ship_id, ent.name, runtime.name);
                         if (runtime.surface_search)
@@ -2569,6 +2575,7 @@ public:
                         };
                         receiver.radar_band = !listed("hf_df") ||
                             listed("radar_warning") || listed("emitter_detection");
+                        receiver.targeting = listed("targeting_complex");
                         // Sets that also list emitter detection are full receivers.
                         receiver.warning_only = listed("radar_warning") &&
                             !listed("emitter_detection") && !listed("direction_finding");
@@ -6341,6 +6348,7 @@ public:
 
 private:
     // GR-014 2.1: phase-local environmental inputs, independent of sensor rolls.
+public:
     GameDetectionEnvironment evaluate_detection_environment(
             const Entity& observer, const Entity& target) const {
         const auto horizon = GameSensorEnvironment::evaluate_horizon(
@@ -6378,6 +6386,7 @@ private:
                 sim_time - held.passive_last_sec <= game_radar_altitude::TACTICAL_TURN_SEC;
         }
         if (target.vertical.domain == OperatingDomain::Air && target.vertical.altitude_m) {
+            result.target_altitude_m = *target.vertical.altitude_m;
             result.target_very_low =
                 *target.vertical.altitude_m <= game_vertical_motion::VERY_LOW_ALTITUDE_M;
             result.height_difference_m = *target.vertical.altitude_m -
@@ -6395,18 +6404,31 @@ private:
         result.relative_bearing_deg = std::remainder(
             std::atan2(target.x_nm - observer.x_nm, target.y_nm - observer.y_nm) / game_esm::rad -
                 observer.heading_deg, 360.0);
-        const auto antenna_m = [&](const Entity& unit) {
-            if (unit.vertical.domain == OperatingDomain::Surface)
-                return game_horizon_catalog.height_m(unit.game_horizon_category);
-            return unit.vertical.domain == OperatingDomain::Periscope ? 1.0 : 30.0; // Sea-skimmer row.
+        namespace duct = game_radar_altitude;
+        const auto very_low = [](const Entity& unit) {
+            return unit.vertical.domain == OperatingDomain::Air && unit.vertical.altitude_m &&
+                *unit.vertical.altitude_m <= game_vertical_motion::VERY_LOW_ALTITUDE_M;
         };
-        if (game_sensor_environment.duct != game_radar_altitude::RadarDuct::None && horizon.applicable &&
-            observer.vertical.domain != OperatingDomain::Air &&
-            (target.vertical.domain != OperatingDomain::Air || result.target_very_low) &&
-            (game_sensor_environment.duct == game_radar_altitude::RadarDuct::Surface ||
-             antenna_m(observer) <= game_sensor_environment.duct_max_antenna_m))
-            result.ducted_horizon_nm = game_radar_altitude::ducted_line_of_sight_nm(
-                game_sensor_environment.duct, antenna_m(observer), antenna_m(target));
+        const auto antenna_m = [&](const Entity& unit) {
+            if (unit.vertical.domain == OperatingDomain::Air) return duct::VERY_LOW_DUCT_M;
+            if (unit.vertical.domain != OperatingDomain::Surface) return 1.0;
+            return unit.displacement_t > 0.0 && !unit.is_submarine ? duct::duct_antenna_m(unit.size_letter())
+                                                                  : game_horizon_catalog.height_m(unit.game_horizon_category);
+        };
+        if (game_sensor_environment.duct != duct::RadarDuct::None && horizon.applicable &&
+            (observer.vertical.domain != OperatingDomain::Air || very_low(observer)) &&
+            (target.vertical.domain != OperatingDomain::Air || result.target_very_low)) {
+            const auto reach = [&](double observer_m) {
+                return duct::ducted_line_of_sight_nm(game_sensor_environment.duct, observer_m, antenna_m(target)); };
+            const bool deep = game_sensor_environment.duct == duct::RadarDuct::Surface;
+            // Sea-skimming aircraft are inside any duct that Small ships can use. The Jumpstart's example gives them the range of a Small ship.
+            const double height = very_low(observer) ? duct::SMALL_DUCT_M : antenna_m(observer);
+            if (deep || height <= game_sensor_environment.duct_max_antenna_m) result.ducted_horizon_nm = reach(height);
+            // The rules let a Medium ship's targeting complex use an evaporative duct as a Small ship.
+            if (!deep && observer.vertical.domain == OperatingDomain::Surface && observer.size_letter() == 'B' &&
+                duct::SMALL_DUCT_M <= game_sensor_environment.duct_max_antenna_m)
+                result.targeting_horizon_nm = reach(duct::SMALL_DUCT_M);
+        }
         if (target.vertical.domain == OperatingDomain::Air && !target.is_missile) {
             const auto company = std::count_if(entities.begin(), entities.end(), [&](const Entity& other) {
                 return other.alive && !other.is_missile && other.side == target.side &&
@@ -6419,6 +6441,24 @@ private:
             evaluate_sighting(observer, target, result);
         return result;
     }
+
+    // 5.2.9.5: wind, ice and cloud keep a duct from forming. Unlisted wind follows the sea.
+    void mind_duct_weather() {
+        using Duct = game_radar_altitude::RadarDuct;
+        auto& duct = game_sensor_environment.duct;
+        if (duct == Duct::None) return;
+        const double wind = wind_from_deg ? wind_kts : duct == Duct::Evaporative ? game_air_operations::usual_wind_kts(sea_state) : 0.0;
+        double cloud = 0.0;
+        for (const auto& layer : sighting.clouds) cloud = std::max(cloud, layer.cover);
+        const char* why = duct == Duct::Evaporative
+            ? (wind > 30.0 ? "wind over 30 kt" : sonar_conditions.ice != game_sonar::Ice::None ? "sea ice" : cloud > 0.5 ? "heavy cloud" : nullptr)
+            : (wind > 5.0 ? "wind over 5 kt" : cloud > 0.25 ? "cloud" : nullptr);
+        if (!why) return;
+        log_event("ENVIRONMENT: no radar duct can form: %s", why);
+        duct = Duct::None;
+    }
+
+private:
 
     // GR-021: light, weather, motion, background, clouds and cueing.
     void evaluate_sighting(const Entity& observer, const Entity& target, GameDetectionEnvironment& result) const {

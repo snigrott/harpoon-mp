@@ -106,12 +106,14 @@ struct GameDetectionEnvironment {
     int sea_state = 0;
     bool target_very_low = false;
     double height_difference_m = 0.0;
+    double target_altitude_m = 0.0; // Aircraft and missiles only.
     ThermalLayer thermal_layer = ThermalLayer::None; // GR-018 stage 3.
     game_sonar::Conditions sonar;                    // GR-022.
     // GR-020 radar and ESM.
     int rain_clutter = 0;
     int land_clutter = 0;
     double ducted_horizon_nm = 0.0; // Zero when this observer cannot use a duct.
+    double targeting_horizon_nm = 0.0; // The same for a missile targeting complex.
     int radar_size_step = 0;        // Aircraft in company look one or two sizes larger.
     bool target_low = false;
     double relative_bearing_deg = 0.0;
@@ -127,8 +129,9 @@ struct GameDetectionEnvironment {
         return std::min(envelope * radar_visibility_scale, radar_visibility_limit_nm);
     }
     // Surface and low-altitude search radars can use a duct; upward beams cannot.
-    double radar_horizon(bool can_use_duct) const {
-        return can_use_duct ? std::max(horizon_nm, ducted_horizon_nm) : horizon_nm;
+    double radar_horizon(bool can_use_duct, bool targeting = false) const {
+        return can_use_duct ? std::max(horizon_nm, targeting ? std::max(ducted_horizon_nm, targeting_horizon_nm) : ducted_horizon_nm)
+                            : horizon_nm;
     }
     bool target_firing = false; // A launch or gun flash is visible (GR-028).
 };

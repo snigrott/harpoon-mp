@@ -61,4 +61,4 @@ In normal play the rulebook identifies every ship as soon as it is seen (5.8.8).
 
 ## Not modelled
 
-Squalls, stack smoke, fires, starshells, contrails, carrier deck lights, land targets and visual signals. Infrared sensors and wake detectors have no detecting equipment in the catalogue.
+Squalls, stack smoke, fires, starshells, contrails, carrier deck lights, land targets and visual signals. Infrared sensors are in the catalogue but detect nothing yet. No wake detector is catalogued.

@@ -53,10 +53,13 @@ std::vector<EvidenceVote> domain_votes(const PlatformContactRecord& contact,
         const auto sensor = std::find_if(observer->radars.begin(), observer->radars.end(),
             [&](const RadarSensorRuntime& radar) { return radar.sensor_id == sample.sensor_id; });
         if (sensor == observer->radars.end()) continue;
-        if (sensor->surface_search != sensor->air_search) {
-            const std::string type = sensor->air_search ? "air" : "surface";
+        // A surface-search set with a low-altitude mode is one or the other at a time.
+        const bool two_modes = sensor->surface_search && std::isfinite(sensor->air_ceiling_m);
+        if (sensor->surface_search != sensor->air_search || two_modes) {
+            const bool air = two_modes ? sample.low_altitude_mode : sensor->air_search;
+            const std::string type = air ? "air" : "surface";
             votes.push_back({type, "RADAR#" + std::to_string(sample.sensor_id) +
-                (sensor->air_search ? " air-search" : " surface-search")});
+                (air ? " air-search" : " surface-search")});
         }
     }
 

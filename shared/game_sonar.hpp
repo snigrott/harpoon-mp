@@ -106,7 +106,7 @@ inline int passive_environment_modifier(int sea_state, const Conditions& water, 
 inline int active_environment_modifier(int sea_state, const Conditions& water) {
     constexpr int sea[]{0, 0, -1, -1, -2, -3, -5, -7, -9, -9};
     const int waves = sea[std::clamp(sea_state, 0, 9)];
-    return water.ice == Ice::Pack ? 3 : water.ice == Ice::Marginal ? waves - 2 : waves;
+    return water.ice == Ice::Pack ? -3 : water.ice == Ice::Marginal ? waves - 2 : waves;
 }
 inline int shallow_modifier(const Conditions& water, AcousticBand band) {
     if (!water.shallow()) return 0;

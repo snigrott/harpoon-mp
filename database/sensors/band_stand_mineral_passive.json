@@ -13,13 +13,14 @@
     "active": false,
     "passive": true,
     "esm_generation": 3,
-    "bearing_error_deg": 11
+    "bearing_error_deg": 0.5
   },
   "source_parameters": {
     "scan_interval_sec": 20,
     "capabilities": [
-      "direction_finding"
+      "direction_finding",
+      "targeting_complex"
     ]
   },
-  "notes": "ESTIMATED (GR-032). Copied from the Monolit-T passive channel; range is limited by the horizon in play."
+  "notes": "ESTIMATED (GR-032). Copied from the Monolit-T passive channel; bearing error 0.5 degrees, the rulebook's figure for targeting complexes; range is limited by the horizon in play."
 }

@@ -7,6 +7,7 @@
 #include <optional>
 #include "game_point_defense.hpp"
 #include <algorithm>
+#include <limits>
 #include <cmath>
 #include <cstdio>
 #include <map>
@@ -28,6 +29,8 @@ struct RadarSensorRuntime {
     bool height_finding = false; // 3D radar: measures the height of air contacts.
     int generation = 3; // Harpoon V clutter-resistance generation.
     bool low_altitude_search = false; // Sees sea-skimmers without extra clutter.
+    double air_ceiling_m = std::numeric_limits<double>::infinity(); // 5.2.4: a low-altitude search set sees no higher.
+    bool targeting = false;           // Soviet missile targeting complex: uses ducts like a Small ship.
     bool isar = false;                // Twice as likely to pick out a periscope.
     double arc_deg = 360.0;           // Centred on the platform's heading.
     double guiding_until_sec = -1.0;  // A director transmits only while it controls a weapon.
@@ -66,6 +69,7 @@ struct ESMReceiverRuntime {
     bool scan_due = false;
     bool schedule_unavailable = false;
     game_esm::Generation generation = game_esm::Generation::Standard;
+    bool targeting = false;    // Listening side of a missile targeting complex.
     bool warning_only = false; // Radar warning receiver: hears weapon radars, not search radars.
     // False for HF/DF-only sets: they cover communication bands, which are not
     // modelled, and must never hear a radar.

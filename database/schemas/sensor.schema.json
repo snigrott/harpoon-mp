@@ -335,6 +335,10 @@
         "air_detection_range_nm": {
           "$ref": "#/$defs/detectionEnvelope"
         },
+        "low_altitude_detection_range_nm": {
+          "$ref": "#/$defs/detectionEnvelope",
+          "description": "A low-altitude search radar (GR-020): air contacts up to the Medium band, sea-skimmers without extra clutter. Leave air_search out of the capabilities."
+        },
         "notes": {
           "type": [
             "string",

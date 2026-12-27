@@ -29,7 +29,7 @@ stay in [GR-018](GR-018-altitude-and-depth.md).
 | Modifier | Listening | Pinging |
 |---|---|---|
 | Target | Noise class, −6 to +6 | Size, −1 to +3 |
-| Behaviour | Cavitating +4; silent at 3 knots −1 or −2; surfaced diesel boat +3 | Coated hull −1; end-on −1; broadside +1 |
+| Behaviour | Cavitating +4; silent at 3 knots or less −1, diesel boats −2 (by itself, when submerged and not snorkeling); surfaced diesel boat +3 | Coated hull −1; end-on −1; broadside +1 |
 | Both speeds | −8 to +5 | −4 to +2 |
 | Sea, traffic, rain, ice | Noisiest source only | Sea or ice |
 | Water of 200 m or less | −1 to −3 by band | −1 to −3 by band |
