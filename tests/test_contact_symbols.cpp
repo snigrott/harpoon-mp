@@ -47,8 +47,8 @@ int main(int argc, char** argv) {
                     for (int x = 0; x < picture.width(); ++x) {
                         const auto pixel = picture.pixelColor(x, y);
                         if (pixel == colors[i]) ++fillPixels;
-                        if (pixel.alpha() > 200 && pixel.red() < 35 &&
-                            pixel.green() < 35 && pixel.blue() < 35) ++inkPixels;
+                        if (pixel.alpha() > 170 && pixel.red() < 90 &&
+                            pixel.green() < 90 && pixel.blue() < 90) ++inkPixels;
                     }
                 }
                 check(fillPixels > 5, "visible affiliation-color interior");

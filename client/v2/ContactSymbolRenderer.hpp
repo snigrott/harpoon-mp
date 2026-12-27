@@ -151,7 +151,7 @@ inline void draw2525ContactSymbol(QPainter& p, const QPointF& center, double r,
     QTransform place;
     place.translate(center.x(), center.y());
     place.scale(scale, scale);
-    const auto pen = [&](double width) { return QPen(ink, std::max(1.0, width * scale), Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin); };
+    const auto pen = [&](double width) { return QPen(ink, std::max(1.4, width * scale), Qt::SolidLine, Qt::FlatCap, Qt::MiterJoin); };
     const QPainterPath frame = place.map(contact2525Frame(affiliation, domain));
     QColor inside = color;
     if (unfilled) { // Only dims the map and the bearing line behind it.
