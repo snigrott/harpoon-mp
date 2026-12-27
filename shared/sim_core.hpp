@@ -55,6 +55,7 @@
 #include <cctype>
 #include <limits>
 #include <filesystem>
+#include <functional>
 #include <fstream>
 #include <stdexcept>
 #include <map>
@@ -491,6 +492,7 @@ class Simulation {
 public:
     // The most recent completed tick's phase order, for regression diagnostics.
     std::vector<TickPhase> last_tick_phases;
+    std::function<void(TickPhase)> on_phase; // For tests (#16): called as each phase begins. It must not change anything.
     std::vector<ContactProcessingPhase> last_contact_phases;
     std::vector<ActiveSonarEmitter> active_sonar_emissions;
 
@@ -3657,7 +3659,8 @@ public:
                 contact->contact_type == "submarine" || contact->contact_type == "subsurface", solution.aim_x_nm, solution.aim_y_nm);
         } else {
             shot.vertical.domain = OperatingDomain::Air;
-            shot.vertical.altitude_m = kind == Munition::AswCarrier ? weapon.carrier_altitude_m
+            shot.vertical.altitude_m = launch_height_m(ship);
+            shot.vertical.ordered_elevation_m = kind == Munition::AswCarrier ? weapon.carrier_altitude_m
                 : weapon.flight_altitude_m ? *weapon.flight_altitude_m
                 : game_horizon_catalog.height_m(GameHorizonCategory::High);
         }
@@ -3967,13 +3970,12 @@ public:
         const double closing = (sam.speed_kts + target->speed_kts) * dt_sec / 3600.0;
         if (distance(sam, *target) > std::max(0.1, closing)) {
             sam.heading_deg = heading_to(sam, target->x_nm, target->y_nm);
-            if (target->vertical.altitude_m) {
+            if (target->vertical.altitude_m)
                 sam.vertical.ordered_elevation_m = sam.munition.max_target_altitude_m > 0.0
                     ? std::min(*target->vertical.altitude_m, sam.munition.max_target_altitude_m)
                     : *target->vertical.altitude_m;
-                game_vertical_motion::advance_missile(sam.vertical, units::knots_to_mps(sam.speed_kts), dt_sec,
-                    sam.speed_kts > 0.0 ? distance(sam, *target) / sam.speed_kts * 3600.0 : -1.0);
-            }
+            game_vertical_motion::advance_missile(sam.vertical, units::knots_to_mps(sam.speed_kts), dt_sec,
+                sam.speed_kts > 0.0 ? distance(sam, *target) / sam.speed_kts * 3600.0 : -1.0);
             advance_munition(sam, dt_sec);
             return;
         }
@@ -4154,12 +4156,19 @@ public:
 
     // Returns a torpedo to add after the weapon loop: adding one during it
     // would invalidate the loop.
+    // GR-018: a weapon starts at the height of whatever launches it.
+    double launch_height_m(const Entity& launcher) const {
+        const double deck = game_horizon_catalog.height_m(GameHorizonCategory::VeryLow);
+        return launcher.vertical.domain == OperatingDomain::Air ? launcher.vertical.altitude_m.value_or(deck) : deck;
+    }
+
     std::optional<Entity> update_asw_flight(Entity& shot, double dt_sec) {
         namespace rules = game_weapon_employment;
         auto& launch = shot.missile_launch;
         const double to_aim = std::hypot(launch.aim_x_nm - shot.x_nm, launch.aim_y_nm - shot.y_nm);
         if (to_aim > shot.speed_kts * dt_sec / 3600.0) {
             shot.heading_deg = heading_to(shot, launch.aim_x_nm, launch.aim_y_nm);
+            game_vertical_motion::advance_missile(shot.vertical, units::knots_to_mps(shot.speed_kts), dt_sec, -1.0);
             advance_munition(shot, dt_sec);
             return std::nullopt;
         }
@@ -4391,9 +4400,9 @@ public:
         // Launched missiles obey the radar/ESM horizon. Without authored data
         // use the existing Very Low game profile, matching the VLow assumption
         // in point defence; weapon records may set flight_altitude_m.
-        const double launch_height = game_horizon_catalog.height_m(GameHorizonCategory::VeryLow);
-        missile.vertical.ordered_elevation_m = weapon.flight_altitude_m.value_or(launch_height);
-        missile.vertical.altitude_m = std::min(launch_height, *missile.vertical.ordered_elevation_m);
+        missile.vertical.ordered_elevation_m = weapon.flight_altitude_m.value_or(game_horizon_catalog.height_m(GameHorizonCategory::VeryLow));
+        missile.vertical.altitude_m = ship.vertical.domain == OperatingDomain::Air ? launch_height_m(ship)
+            : std::min(launch_height_m(ship), *missile.vertical.ordered_elevation_m);
         missile.contact_type = "unknown_missile";
         missile.radar_active = false;
         missile.missile_seeker = seeker;
@@ -5783,19 +5792,24 @@ private:
         return steered;
     }
 
+    void enter(TickPhase phase) {
+        last_tick_phases.push_back(phase);
+        if (on_phase) on_phase(phase);
+    }
+
 public:
     void tick(double dt_sec) {
         if (!std::isfinite(dt_sec) || dt_sec <= 0.0) return;
         last_tick_phases.clear();
-        last_tick_phases.push_back(TickPhase::Clock);
+        enter(TickPhase::Clock);
         sim_time += dt_sec;
 
         // Orders in the order they came. What has to fire does so further down.
-        last_tick_phases.push_back(TickPhase::Orders);
+        enter(TickPhase::Orders);
         take_orders();
         const std::vector<PendingOrder> planned = std::exchange(planned_actions, {});
 
-        last_tick_phases.push_back(TickPhase::PlatformMovement);
+        enter(TickPhase::PlatformMovement);
         for (auto& e : entities) if (e.host.catapults || e.host.arresting_gear) mind_flight_deck(e);
         run_air_operations();
         // Intermittent EMCON transmissions occur during the final seconds
@@ -5923,7 +5937,7 @@ public:
         recover_aircraft();
         check_collisions();
 
-        last_tick_phases.push_back(TickPhase::PlannedActions);
+        enter(TickPhase::PlannedActions);
         for (const auto& order : planned) {
             listen(order);
             apply_planned_actions(order.side, order.command);
@@ -5932,10 +5946,10 @@ public:
 
         // GR-014: complete sensor observations, platform knowledge, and side
         // knowledge before any reaction or combat processing.
-        last_tick_phases.push_back(TickPhase::DetectionAndContacts);
+        enter(TickPhase::DetectionAndContacts);
         evaluate_sensors();
 
-        last_tick_phases.push_back(TickPhase::ReactionActions);
+        enter(TickPhase::ReactionActions);
         const auto initial_count = entities.size();
         for (size_t i = 0; i < initial_count; ++i) {
             auto& e = entities[i];
@@ -5946,7 +5960,7 @@ public:
             }
         }
 
-        last_tick_phases.push_back(TickPhase::WeaponResolution);
+        enter(TickPhase::WeaponResolution);
         for (size_t i = 0; i < initial_count; ++i) defend_close_in(entities[i]);
         std::vector<Entity> released;
         for (auto& e : entities) {
@@ -6259,6 +6273,7 @@ private:
                     t.ordered_heading_deg = static_cast<float>(e.ordered_heading_deg.value_or(e.heading_deg));
                     t.ordered_speed_kts = static_cast<float>(e.ordered_speed_kts.value_or(e.astern ? -e.speed_kts : e.speed_kts));
                     t.speed_limit_kts = static_cast<float>(speed_limit_kts(e));
+                    t.max_speed_kts = static_cast<float>(e.base_max_speed_kts);
                     t.sea_limited = e.handles_as_ship() && t.speed_limit_kts < static_cast<float>(e.max_speed_kts) &&
                         sea_limit_kts(e) <= t.speed_limit_kts ? 1 : 0;
                     if (const auto water = e.vertical.domain == OperatingDomain::Air ? std::nullopt : water_at(e.x_nm, e.y_nm)) {

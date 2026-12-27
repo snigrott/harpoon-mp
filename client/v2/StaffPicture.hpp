@@ -4,6 +4,7 @@
 // only the side-owned snapshot and event text the player already receives.
 #include "protocol.hpp"
 #include "game_route.hpp"
+#include "game_ship_handling.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -205,7 +206,7 @@ inline std::optional<Alert> alert_from_event(const std::string& event) {
         category.compare(category.size() - suffix.size(), suffix.size(), suffix) == 0)
         return Alert{AlertKind::OrderRejected, 0, "Order refused: " + detail};
     if (category == "DAMAGE" || category == "DAMAGE CONTROL") return Alert{AlertKind::OwnDamage, 0, detail};
-    if (category == "HELM" || category == "TIME" || category == "TURN" || category == "FUEL" || category == "FLIGHT") return Alert{AlertKind::Notice, 0, detail};
+    if (category == "HELM" || category == "TIME" || category == "TURN" || category == "PLAYERS" || category == "FUEL" || category == "FLIGHT") return Alert{AlertKind::Notice, 0, detail};
     if (category == "WEAPON IMPACT") return Alert{AlertKind::WeaponResult, 0, detail};
     return std::nullopt;
 }
@@ -225,6 +226,11 @@ inline double orderable_course(double degrees) {
     if (course < 0.0) course += 360.0;
     course = std::round(course * 10.0) / 10.0;
     return course >= 360.0 ? 0.0 : course;
+}
+
+// The least speed that can be ordered: astern for a surface ship.
+inline double slowest_order_kts(const TrackState& unit) {
+    return unit.is_aircraft || unit.is_submarine || unit.max_speed_kts <= 0.0f ? 0.0 : -game_ship_handling::ASTERN_SPEED * unit.max_speed_kts;
 }
 
 // Negative when the time is unknown.

@@ -1,3 +1,4 @@
+#include "player_name.hpp"
 #include "version_info.hpp"
 #include "sim_core.hpp"
 #include "display_history.hpp"
@@ -165,6 +166,17 @@ int main() {
         }
         CHECK(privacy.build_snapshot(Side::Blue).track_count == 1);
         CHECK(privacy.build_snapshot(Side::Red).track_count == 1);
+    }
+    {   // GR-067: names.
+        using player_name::assign; using player_name::tidy;
+        CHECK(tidy("  Anna   Lind ") == "Anna Lind" && tidy("Åsa") == "Åsa" && tidy("山田") == "山田" && tidy("").empty());
+        CHECK(tidy("[RED] <b>X\n: \"\x7f") == "RED bX"); // Nothing that looks like the game's own messages.
+        CHECK(tidy("a\xE2\x80\xAE" "b\xC2\x85" "c\xEF\xBB\xBF") == "abc"); // Nothing that turns or hides text.
+        CHECK(tidy("a\xFF\xC3") == "a" && tidy("\xC0\xAF\xED\xA0\x80").empty()); // Not UTF-8.
+        const std::string cut = tidy(std::string(23, 'x') + "Å");
+        CHECK(cut.size() == 23 && tidy(std::string(99, 'x')).size() == player_name::MAX_BYTES); // Never half a letter.
+        const auto taken = [](const std::string& name) { const auto low = player_name::lower(name); return low == "anna" || low == "player 1" || low == "anna (2)"; };
+        CHECK(assign("Boris", taken) == "Boris" && assign("ANNA", taken) == "ANNA (3)" && assign("", taken) == "Player 2" && assign("\n", taken) == "Player 2");
     }
     JoinPacket join{PacketType::JoinSide, Side::Blue};
     {   // Versions: one number while they agree, both when they do not.

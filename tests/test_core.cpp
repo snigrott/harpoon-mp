@@ -6448,11 +6448,12 @@ int main() {
             order(90.0f, 60.0f);
             check(perry.heading_deg > 0.0 && perry.heading_deg < 1.0 && perry.speed_kts < 20.1);
             check(shown(side).ordered_heading_deg == 90.0f && shown(side).ordered_speed_kts == static_cast<float>(perry.base_max_speed_kts));
+            check(shown(side).max_speed_kts == static_cast<float>(perry.base_max_speed_kts)); // The client offers no more.
             run(420); check(perry.heading_deg == 90.0 && perry.speed_kts == perry.base_max_speed_kts);
             // Other sides are told nothing about orders.
             const auto other = sim.build_snapshot(target.side);
             for (size_t i = 0; i < other.track_count; ++i)
-                if (other.tracks[i].solution != ContactSolution::Exact) check(other.tracks[i].ordered_heading_deg == 0.0f && other.tracks[i].ordered_speed_kts == 0.0f && other.tracks[i].speed_limit_kts == 0.0f);
+                if (other.tracks[i].solution != ContactSolution::Exact) check(other.tracks[i].ordered_heading_deg == 0.0f && other.tracks[i].ordered_speed_kts == 0.0f && other.tracks[i].speed_limit_kts == 0.0f && other.tracks[i].max_speed_kts == 0.0f);
 
             // Damage takes the way off gradually, and repair brings it back.
             perry.damage.power_out = true; perry.damage.power_out_until_sec = sim.sim_time + 60.0; Simulation::update_speed_limit(perry);

@@ -167,6 +167,14 @@ static void test_route_times() {
     CHECK(game_route::describe(route.orders[0], false) == "stop, hold 20 min");
 }
 
+static void test_speed_orders() {
+    TrackState ship{}, boat{}, plane{};
+    ship.max_speed_kts = 33.0f; boat.max_speed_kts = 30.0f; plane.max_speed_kts = 150.0f;
+    boat.is_submarine = 1; plane.is_aircraft = 1;
+    CHECK(staff::slowest_order_kts(ship) == -16.5);
+    CHECK(staff::slowest_order_kts(boat) == 0.0 && staff::slowest_order_kts(plane) == 0.0);
+}
+
 static void test_unit_order() {
     SnapshotPacket snapshot;
     add(snapshot, 70, "SKUNK-002", ContactSolution::RadarTrack);
@@ -191,6 +199,7 @@ int main() {
     test_event_alerts();
     test_navigation();
     test_route_times();
+    test_speed_orders();
     test_unit_order();
     std::puts("staff picture tests passed");
 }

@@ -665,6 +665,44 @@ void carriers() {
     CHECK(two.load_scenario((root / "scenarios/two_carriers.json").string().c_str(), root));
 }
 
+// GR-018: a missile starts at the height of whatever launches it.
+void launch_height() {
+    const auto fire = [](Json shooter, Json target, const char* missile) {
+        auto g = std::make_unique<Game>(scenario(Json::array({std::move(shooter), std::move(target)})));
+        CommandPacket c{};
+        c.controlled_id = 1; c.emcon_order = EmconModeOrder::Active; c.target_speed_kts = static_cast<float>(g->at(1).speed_kts);
+        g->send(Side::Blue, c);
+        g->run(60.0);
+        c.emcon_order = EmconModeOrder::Preserve; c.fire_missile = 1;
+        c.target_contact_handle = g->sim.blue_contacts.at(2).public_handle;
+        const auto view = g->sim.build_snapshot(Side::Blue);
+        for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 1)
+            for (size_t w = 0; w < view.tracks[i].weapon_count; ++w)
+                if (std::string(view.tracks[i].weapons[w].name).find(missile) != std::string::npos) c.weapon_slot = view.tracks[i].weapons[w].weapon_id;
+        CHECK(g->sim.queue_command(Side::Blue, c));
+        g->sim.tick(0.01);
+        return g;
+    };
+    const auto shot = [](Game& g) -> Entity* { for (auto& e : g.sim.entities) if (e.is_missile && e.side == Side::Blue) return &e; return nullptr; };
+
+    auto phoenix = fire(flying(1, 10, "BLUE", 0, 0, 0, 500, 7000), flying(2, ORION, "RED", 0, 40, 180, 250, 3000), "AIM-54");
+    CHECK(shot(*phoenix) && std::abs(*shot(*phoenix)->vertical.altitude_m - 7000.0) < 50.0);
+    phoenix->run(20.0);
+    CHECK(shot(*phoenix) && *shot(*phoenix)->vertical.altitude_m == 3000.0); // Then goes to its target's.
+
+    auto harpoon = fire(flying(1, ORION, "BLUE", 0, 0, 0, 300, 5000), unit(2, SLAVA, "RED", 0, 40), "Harpoon");
+    CHECK(shot(*harpoon) && std::abs(*shot(*harpoon)->vertical.altitude_m - 5000.0) < 50.0);
+    harpoon->run(5.0);
+    CHECK(shot(*harpoon) && *shot(*harpoon)->vertical.altitude_m > 3000.0 && *shot(*harpoon)->vertical.altitude_m < 4500.0);
+    harpoon->run(45.0);
+    CHECK(shot(*harpoon) && *shot(*harpoon)->vertical.altitude_m < 10.0);
+
+    auto standard = fire(unit(1, PERRY, "BLUE", 0, 0), flying(2, ORION, "RED", 0, 15, 180, 250, 5000), "SM-1");
+    CHECK(shot(*standard) && *shot(*standard)->vertical.altitude_m < 50.0);
+    standard->run(12.0);
+    CHECK(shot(*standard) && *shot(*standard)->vertical.altitude_m > 1000.0);
+}
+
 // GR-017: who guides a missile to an aircraft, and how far any missile goes.
 void guidance() {
     enum What { Straight, TurnAway, Evade };
@@ -858,6 +896,7 @@ int main() {
     refuelling();
     tankers();
     carriers();
+    launch_height();
     guidance();
     nothing_to_guide_on();
     ready_watch();

@@ -85,6 +85,8 @@ enum class PacketType : uint8_t {
     Strategy = 14,
     TurnReady = 15,
     MessagesRead = 16,
+    PlayerName = 18,  // Before joining, or to change it.
+    PlayerList = 19,  // Text packet: who is in the game. For everybody.
     OrderList = 17, // Text packet: the side's orders that are new or have changed.
     ServerVersion = 8, // Sent before JoinResult. Older clients ignore it.
     SideEvent = 4 // Reliable, ordered side-scoped event stream on ENet channel 1
@@ -216,6 +218,13 @@ enum class DoctrineScope : uint8_t { None = 0, Unit = 1, Side = 2, Mission = 3 }
 struct JoinPacket {
     PacketType type = PacketType::JoinSide;
     Side side;
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
+};
+
+// GR-067. UTF-8; the server tidies it up and may add a number.
+struct PlayerNamePacket {
+    PacketType type = PacketType::PlayerName;
+    char name[64]{};
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
@@ -470,6 +479,7 @@ struct TrackState {
     float ordered_heading_deg = 0.0f;
     float ordered_speed_kts = 0.0f; // Negative is astern.
     float speed_limit_kts = 0.0f;   // Damage and sea state included.
+    float max_speed_kts = 0.0f;     // From the database: the most that can be ordered.
     uint8_t astern = 0;             // speed_kts is then the speed astern.
     uint8_t sea_limited = 0;
     float sea_limit_kts = 0.0f;     // What the sea alone allows.

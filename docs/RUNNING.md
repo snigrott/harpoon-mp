@@ -109,7 +109,7 @@ A staff message appears over the map when a weapon is inbound to one of your uni
 
 **Orders > Speed** has Harpoon's named speeds: Stop, Creep (5 kt), Cruise (15 kt) and Flank, the most the ship can make.
 
-Ships take minutes to change speed and sail an arc when they turn ([GR-033](../rules/GR-033-ship-handling.md)). Unit Status shows an order still being carried out with an arrow, such as `12.4 → 25 kt`. A speed below zero is astern. **Helm**, below the speed, offers hard rudder, evasive steering and a crash stop; point at it for what each costs. In rough weather Unit Status shows how fast the ship may go.
+Ships take minutes to change speed and sail an arc when they turn ([GR-033](../rules/GR-033-ship-handling.md)). Unit Status shows an order still being carried out with an arrow, such as `12.4 → 25 kt`. A speed below zero is astern. No speed can be entered above the top speed in the database. **Helm**, below the speed, offers hard rudder, evasive steering and a crash stop; point at it for what each costs. In rough weather Unit Status shows how fast the ship may go.
 
 **Orders > Emergency Blow** brings a submarine up quickly and loudly. Ships that pass within 250 yards of each other may collide ([GR-035](../rules/GR-035-submarine-limits-and-collisions.md)).
 
@@ -255,6 +255,8 @@ Use executable-specific process names:
 `./build/sim_server --start-window` opens the [start window](#start-window) instead.
 
 `--turns=GAME_MINUTES` plays in turns: time stops for everybody to plan, then runs for that long. `--deadline=MINUTES` limits the time to plan (5 by default, 0 for no limit). `--missed-deadline=standing-orders|wait|computer` says what happens to a side that is not ready in time; by default its units carry on with their standing orders. `--time-rate=1|2|5|10|30` fixes the speed of a live game. See [GR-065](../rules/GR-065-turns-and-deadlines.md).
+
+Enter your name in the start window, or later with **Game > Your Name…**. Point at the connection text at the bottom right to see who is playing ([GR-067](../rules/GR-067-player-names.md)).
 
 **Reports > Orders Given** (Ctrl+Shift+O) lists your side's orders and what became of them ([GR-066](../rules/GR-066-orders-given.md)).
 

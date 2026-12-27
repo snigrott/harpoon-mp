@@ -1,6 +1,7 @@
 #include "sim_core.hpp"
 #include "computer_players.hpp"
 #include "decision_windows.hpp"
+#include "player_name.hpp"
 #include "scenario_files.hpp"
 #include "game_clock.hpp"
 #include "game_journal.hpp"
@@ -142,6 +143,8 @@ static void install_crash_handlers() {
 struct ClientConnection {
     Side side = Side::Neutral;
     bool joined = false;
+    std::string name, wanted_name; // GR-067.
+    std::chrono::steady_clock::time_point last_named{}; // Everybody hears of a new name, so not too often.
     std::string endpoint;
     uint64_t last_side_event_sequence = 0;
     uint64_t orders_sent = 0; // GR-066: order_log revision.
@@ -190,7 +193,7 @@ static void send_game_info(ENetPeer* peer, const ClientConnection& client, const
 
 static std::string client_label(const ClientConnection& client) {
     return std::string(client.joined ? player_side_name(client.side) : "UNASSIGNED") +
-           " " + client.endpoint;
+           (client.name.empty() ? "" : " " + client.name) + " " + client.endpoint;
 }
 
 static constexpr double LIVE_LOG_WINDOW_SEC = 600.0; // 10 minutes
@@ -912,6 +915,34 @@ int main(int argc, char** argv) {
         return {};
     };
 
+    // GR-067. Everybody may know who plays, also those who read it later.
+    const auto tell_all = [&](const std::string& text) {
+        for (const Side side : {Side::Neutral, Side::Blue, Side::Red}) { journal.notice(side, text); sim.queue_side_event(side, text); }
+    };
+    const auto send_players = [&] {
+        nlohmann::json list = nlohmann::json::array();
+        for (const auto& [peer, client] : clients) if (client.joined) list.push_back({{"name", client.name}, {"side", player_side_name(client.side)}});
+        for (const auto& [peer, client] : clients) if (client.joined)
+            send_text(peer, PacketType::PlayerList, {{"you", client.name}, {"players", list}});
+    };
+    const auto name_player = [&](ENetPeer* peer) {
+        auto& client = clients.at(peer);
+        const auto address = [](const std::string& endpoint) { return endpoint.substr(0, endpoint.rfind(':')); };
+        const std::string before = client.name;
+        client.name = player_name::assign(client.wanted_name, [&](const std::string& name) {
+            for (const auto& [other_peer, other] : clients) {
+                if (other_peer == peer || !other.joined || player_name::lower(other.name) != player_name::lower(name)) continue;
+                // Back after a lost connection that has not timed out yet.
+                if (!client.wanted_name.empty() && other.side == client.side && address(other.endpoint) == address(client.endpoint) && other_peer->lastReceiveTime + 3000 < server->serviceTime) continue;
+                return true;
+            }
+            return false;
+        });
+        if (before.empty()) tell_all("PLAYERS: " + client.name + " has joined " + player_side_name(client.side));
+        else if (before != client.name) tell_all("PLAYERS: " + before + " is now called " + client.name);
+        send_players();
+    };
+
     // The client keeps this pipe open. It closes even when the client crashes.
     if (stop_with_input)
         std::thread([] {
@@ -944,7 +975,19 @@ int main(int argc, char** argv) {
                 }
                 if (within_limit && event.packet->dataLength >= 1) {
                     auto type = static_cast<PacketType>(event.packet->data[0]);
-                    if (type == PacketType::JoinSide && event.packet->dataLength == sizeof(JoinPacket)) {
+                    if (type == PacketType::PlayerName && event.packet->dataLength == sizeof(PlayerNamePacket)) {
+                        PlayerNamePacket request{};
+                        std::memcpy(&request, event.packet->data, sizeof(request));
+                        request.name[sizeof(request.name) - 1] = '\0';
+                        const auto it = clients.find(event.peer);
+                        if (it != clients.end() && request.protocol_version == NETWORK_PROTOCOL_VERSION) {
+                            it->second.wanted_name = request.name;
+                            if (const auto at = std::chrono::steady_clock::now(); it->second.joined && at - it->second.last_named > std::chrono::seconds(5)) {
+                                it->second.last_named = at;
+                                name_player(event.peer);
+                            }
+                        }
+                    } else if (type == PacketType::JoinSide && event.packet->dataLength == sizeof(JoinPacket)) {
                         JoinPacket request{};
                         std::memcpy(&request, event.packet->data, sizeof(request));
                         const auto it = clients.find(event.peer);
@@ -962,6 +1005,7 @@ int main(int argc, char** argv) {
                                 else if (result.result == JoinResultCode::Accepted) {
                                     it->second.side = request.side;
                                     it->second.joined = true;
+                                    name_player(event.peer);
                                     log_line("[NET] " + client_label(it->second) + " JOINED");
                                     windows.join(request.side);
                                     send_game_info(event.peer, it->second, sim, game, scenario_file, read_up_to[static_cast<size_t>(request.side)]);
@@ -1006,7 +1050,8 @@ int main(int argc, char** argv) {
                         std::memcpy(&route, event.packet->data, sizeof(route));
                         const auto it = clients.find(event.peer);
                         if (it != clients.end() && it->second.joined && !it->second.debug_truth) {
-                            journal.order(it->second.side, route);
+                            journal.order(it->second.side, route, it->second.name);
+                            sim.player_orders.speaker = it->second.name;
                             sim.give_route(it->second.side, route);
                         }
                     } else if (type == PacketType::Strategy && event.packet->dataLength == sizeof(StrategyPacket)) {
@@ -1014,7 +1059,8 @@ int main(int argc, char** argv) {
                         std::memcpy(&order, event.packet->data, sizeof(order));
                         const auto it = clients.find(event.peer);
                         if (it != clients.end() && it->second.joined && !it->second.debug_truth) {
-                            journal.order(it->second.side, order);
+                            journal.order(it->second.side, order, it->second.name);
+                            sim.player_orders.speaker = it->second.name;
                             sim.give_strategy(it->second.side, order);
                         }
                     } else if (type == PacketType::ScenarioRequest && event.packet->dataLength == sizeof(ScenarioRequestPacket)) {
@@ -1046,8 +1092,9 @@ int main(int argc, char** argv) {
                             if (sim.pending_order_count() >= Simulation::MAX_PENDING_ORDERS)
                                 log_line("[NET] Command queue full; order rejected for " + client_label(it->second));
                             else {
-                                journal.order(it->second.side, command);
-                                sim.give_order(it->second.side, command);
+                                journal.order(it->second.side, command, it->second.name);
+                                sim.player_orders.speaker = it->second.name;
+                            sim.give_order(it->second.side, command);
                             }
                         }
                     }
@@ -1056,7 +1103,9 @@ int main(int argc, char** argv) {
             } else if (event.type == ENET_EVENT_TYPE_DISCONNECT) {
                 const auto it = clients.find(event.peer);
                 if (it != clients.end()) log_line("[NET] " + client_label(it->second) + " DISCONNECTED");
+                const std::string left = it != clients.end() && it->second.joined ? it->second.name + " has left " + player_side_name(it->second.side) : std::string{};
                 clients.erase(event.peer);
+                if (!left.empty()) { tell_all("PLAYERS: " + left); send_players(); }
             }
         }
 
@@ -1164,7 +1213,7 @@ int main(int argc, char** argv) {
             if (const auto changed = sim.player_orders.since(client.side, client.orders_sent); !changed.empty()) {
                 nlohmann::json list = nlohmann::json::array();
                 for (const auto& o : changed)
-                    list.push_back({{"id", o.id}, {"time", o.given_sec}, {"unit", o.unit}, {"order", o.order}, {"status", static_cast<int>(o.status)}, {"result", o.result}});
+                    list.push_back({{"id", o.id}, {"time", o.given_sec}, {"unit", o.unit}, {"order", o.order}, {"status", static_cast<int>(o.status)}, {"result", o.result}, {"by", o.by}});
                 send_text(peer, PacketType::OrderList, {{"game", game}, {"orders", std::move(list)}});
                 client.orders_sent = sim.player_orders.revision(client.side);
             }
