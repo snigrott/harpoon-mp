@@ -19,6 +19,7 @@ int main(int argc, char** argv) {
     const fs::path source = HARPOON_SOURCE_DIR, root = fs::temp_directory_path() / "harpoon_database_editor_test";
     fs::remove_all(root);
     fs::create_directories(root);
+    player_folder::elsewhere() = root / "player";
     fs::copy(source / "database", root / "database", fs::copy_options::recursive);
     std::ofstream(root / "database/ships/bad.json") << "{";
     QApplication app(argc, argv);

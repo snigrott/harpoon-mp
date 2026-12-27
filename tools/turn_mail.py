@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sends each side its turn summary by e-mail (GR-068).
 
-The server writes games/<game>.turns.jsonl while a game is played in turns. This program
+The server writes player/games/<game>.turns.jsonl while a game is played in turns. This program
 reads that file and nothing else: it can be started, stopped or left out without any effect
 on the game. Python's own library is all it needs.
 
@@ -146,8 +146,8 @@ def newest(folder):
 
 def main(arguments=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("report", nargs="?", type=pathlib.Path, help="a .turns.jsonl file; the newest in games/ if left out")
-    parser.add_argument("--config", type=pathlib.Path, default=ROOT / "config" / "mail.ini")
+    parser.add_argument("report", nargs="?", type=pathlib.Path, help="a .turns.jsonl file; the newest in player/games/ if left out")
+    parser.add_argument("--config", type=pathlib.Path, default=ROOT / "player" / "mail.ini")
     parser.add_argument("--dry-run", type=pathlib.Path, metavar="FOLDER", help="write .eml files for every side and send nothing")
     parser.add_argument("--once", action="store_true", help="stop at the end of the file instead of waiting for more")
     parser.add_argument("--test", choices=SIDES, metavar="SIDE", help="send one test e-mail to this side's addresses")
@@ -160,7 +160,7 @@ def main(arguments=None):
             settings.send(options.test, settings.message(options.test, "Harpoon MP: test", "Turn summaries for your side will arrive like this one.\n"))
             print("sent")
             return 0
-        follower = Follower(options.report or newest(pathlib.Path("games")), settings, options.dry_run)
+        follower = Follower(options.report or newest(ROOT / "player" / "games"), settings, options.dry_run)
         print(f"reading {follower.report}", flush=True)
         while True:
             try:

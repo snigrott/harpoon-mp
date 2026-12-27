@@ -24,7 +24,7 @@ the rules of engagement. The new part is `shared/game_strategy.hpp`.
 may be named in code. A new kind of behaviour is a new setting, open to every doctrine.
 
 Those that come with the game are in `config/doctrines.json`. Players make their own with
-**Doctrine/ROE > Define Doctrines**; these go to `config/doctrines_user.json`, which git
+**Doctrine/ROE > Define Doctrines**; these go to `player/doctrines.json`, which git
 ignores. A player's doctrine cannot take the key of a supplied one, because that would
 change what existing scenarios mean. If the player's file cannot be read, the game says so and goes
 on without it.
@@ -90,13 +90,13 @@ keeps to a unit's `route`, and takes it up again after a fight, unless its side 
 ## Choosing and making scenarios
 
 - Only a client on the server's own computer can change the scenario. The server loads
-  nothing outside `scenarios/` and `scenarios/user/`. If a file cannot be loaded, the
+  nothing outside `scenarios/` and `player/scenarios/`. If a file cannot be loaded, the
   game in progress goes on.
 - The list shows how many ships each side has, not which.
 - The editor checks a scenario by loading it as the game does. It keeps everything in the
   file that it does not know.
 - Scenarios that come with the game are never overwritten. A player's own are in
-  `scenarios/user/`, which git ignores.
+  `player/scenarios/`, which git ignores.
 
 ## Limitations
 

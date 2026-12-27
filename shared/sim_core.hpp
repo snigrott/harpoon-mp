@@ -1,4 +1,5 @@
 #pragma once
+#include "player_folder.hpp"
 #include "game_coastline.hpp"
 #include "game_sea_depth.hpp"
 #include "game_land_height.hpp"
@@ -741,6 +742,7 @@ public:
     PlatformEvidenceLogs drone_records; // GR-043: what vehicles noted while nobody could hear them. No side knows it yet.
 
     std::string load_error;
+    int own_records = 0; // Of the database: how many are the player's own (player_folder.hpp).
 
     Simulation() {
         std::string ignored_error;
@@ -2259,7 +2261,7 @@ public:
                 const auto known = unusable.find({id_key, id});
                 return known != unusable.end() ? ": " + known->second : unreadable.empty() ? std::string{} : ". Files that cannot be read: " + unreadable;
             };
-            auto load_catalog = [&](const std::filesystem::path& dir, const char* id_key, std::map<int, nlohmann::json>& out) {
+            auto load_folder = [&](const std::filesystem::path& dir, const char* id_key, std::map<int, nlohmann::json>& out) {
                 if (!std::filesystem::is_directory(dir)) throw std::runtime_error("JSON catalog directory not found: " + dir.string());
                 std::map<int, std::string> from;
                 for (const auto& entry : std::filesystem::directory_iterator(dir)) {
@@ -2280,6 +2282,17 @@ public:
                         std::fprintf(stderr, "Database: %s was left out: %s\n", file.c_str(), problem.what());
                     }
                 }
+            };
+            // A player's own records come on top: new ones, and own versions of the game's.
+            own_records = 0;
+            auto load_catalog = [&](const std::filesystem::path& dir, const char* id_key, std::map<int, nlohmann::json>& out) {
+                load_folder(dir, id_key, out);
+                const auto own = player_folder::database(project_root) / dir.filename();
+                if (!std::filesystem::is_directory(own)) return;
+                std::map<int, nlohmann::json> added;
+                load_folder(own, id_key, added);
+                own_records += static_cast<int>(added.size());
+                for (auto& [id, record] : added) out[id] = std::move(record);
             };
             load_catalog(ships_dir, "ship_id", ships);
             load_catalog(data_root / "aircraft", "aircraft_id", aircraft);

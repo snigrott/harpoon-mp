@@ -1,6 +1,7 @@
 // The database editor's core: schema checks, copies, CSV, saving, and a game that
 // goes on without a record that cannot be read.
 #include "database_catalog.hpp"
+#include "scenario_files.hpp"
 #include "sim_core.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -55,10 +56,11 @@ std::string load(const fs::path& root, int ship, std::string* name = nullptr) {
 int main() {
     const fs::path source = HARPOON_SOURCE_DIR, root = fs::temp_directory_path() / "harpoon_database_test";
     fs::remove_all(root);
+    player_folder::elsewhere() = root / "player";
     fs::create_directories(root / "scenarios");
     for (const char* folder : {"database", "config"}) fs::copy(source / folder, root / folder, fs::copy_options::recursive);
 
-    Catalog catalog(root);
+    Catalog catalog(root, database::Scope::Game);
     for (int kind = 0; kind < 5; ++kind) known_keywords(catalog.schema(kind).root());
     // Every record that comes with the game follows its schema and names only what there is.
     for (const auto& record : catalog.records()) {
@@ -177,7 +179,7 @@ int main() {
 
     // Saving one record writes one file, and only what was changed in it.
     {
-        Catalog fresh(root);
+        Catalog fresh(root, database::Scope::Game);
         Record& f14 = *fresh.find(AIRCRAFT, 10);
         const auto text = database::read_file(f14.file);
         change(fresh, f14, "/game_attributes/max_speed_kts", 1001);
@@ -194,7 +196,7 @@ int main() {
     }
     // Windows line ends stay as they are.
     {
-        Catalog fresh(root);
+        Catalog fresh(root, database::Scope::Game);
         const auto file = fresh.find(AIRCRAFT, 10)->file;
         std::string text;
         for (const char c : database::write(fresh.find(AIRCRAFT, 10)->data)) { if (c == '\n') text += '\r'; text += c; }
@@ -207,7 +209,7 @@ int main() {
     }
     // A record from nothing asks for what it needs. Deleting frees the file, never the number.
     {
-        Catalog fresh(root);
+        Catalog fresh(root, database::Scope::Game);
         Record* gun = fresh.create(WEAPONS, "Test gun");
         CHECK(!gun->problems.empty() && fresh.save().size() == 1);
         change(fresh, *gun, "/category", "gun");
@@ -232,10 +234,62 @@ int main() {
         CHECK(load(root, 1169).empty() && load(root, static_cast<int>(first + 1)).empty());
         CHECK(load(root, static_cast<int>(first + 2)).find("have the same ID") != std::string::npos);
         CHECK(load(root, 55555).find("bad.json") != std::string::npos);
-        Catalog fresh(root);
+        Catalog fresh(root, database::Scope::Game);
         int broken = 0, doubled = 0;
         for (const auto& record : fresh.records()) { broken += !record->broken.empty(); doubled += !record->problems.empty(); }
         CHECK(broken == 2 && doubled == 2 && fresh.unsaved() == 0);
+    }
+    // A player changes nothing that comes with the game.
+    {
+        std::map<std::string, std::string> game;
+        for (const auto& entry : fs::recursive_directory_iterator(root / "database")) if (entry.is_regular_file()) game[database::utf8(entry.path())] = database::read_file(entry.path());
+        const auto untouched = [&] {
+            size_t files = 0;
+            for (const auto& entry : fs::recursive_directory_iterator(root / "database")) if (entry.is_regular_file()) { ++files; if (game[database::utf8(entry.path())] != database::read_file(entry.path())) return false; }
+            return files == game.size();
+        };
+        Catalog own(root);
+        Record& ship = *own.find(SHIPS, 1169);
+        change(own, ship, "/name", "My Iowa");
+        const auto copies = own.copy(ship, {{{Pointer("/name"), "Mine"}}, {{Pointer("/name"), "Mine"}}});
+        CHECK(copies[0]->id() == database::FIRST_PLAYER_ID && ship.differs() && own.save().empty() && untouched());
+        CHECK(fs::exists(root / "player/database/ships/iowa_class_1984.json") && fs::exists(root / "player/database/ships/mine.json"));
+        std::string name;
+        CHECK(load(root, 1169, &name).empty() && name == "My Iowa");
+        CHECK(load(root, static_cast<int>(database::FIRST_PLAYER_ID), &name).empty() && name == "Mine");
+        CHECK(scenario_files::platforms(root).at(1169).name == "My Iowa" && scenario_files::platforms(root).count(static_cast<int>(database::FIRST_PLAYER_ID)));
+        // Those who maintain the game do not see it, and get other numbers.
+        Catalog game_files(root, database::Scope::Game);
+        CHECK(game_files.find(SHIPS, 1169)->name() != "My Iowa" && game_files.next_id() < database::FIRST_PLAYER_ID);
+
+        Catalog again(root);
+        Record& mine = *again.find(SHIPS, 1169);
+        CHECK(mine.own && mine.differs() && mine.problems.empty() && !mine.changed() && again.unsaved() == 0);
+        bool refused = false;
+        try { again.edit({{&mine, nullptr}}); } catch (const std::exception&) { refused = true; }
+        CHECK(refused);
+        again.edit({{&mine, mine.original}});
+        CHECK(mine.changed() && again.save().empty() && !mine.own && !fs::exists(root / "player/database/ships/iowa_class_1984.json"));
+        change(again, mine, "/name", "Again"); // And once more, after going back.
+        CHECK(again.save().empty() && mine.own && untouched());
+        again.edit({{again.find(SHIPS, database::FIRST_PLAYER_ID + 1), nullptr}});
+        CHECK(again.save().empty() && again.next_id() == database::FIRST_PLAYER_ID + 2);
+        // A broken version of one's own leaves the game's.
+        std::ofstream(root / "player/database/ships/iowa_class_1984.json") << "{";
+        CHECK(load(root, 1169, &name).empty() && name != "Again");
+        Catalog broken(root);
+        CHECK(!broken.find(SHIPS, 1169)->own && broken.find(SHIPS, 1169)->problems.empty());
+        change(broken, *broken.find(SHIPS, 1169), "/name", "Beside it");
+        CHECK(broken.save().empty() && fs::exists(root / "player/database/ships/iowa_class_1984_1169.json"));
+    }
+    // What earlier versions kept elsewhere moves in, and never over anything.
+    {
+        for (const char* folder : {"scenarios/user", "games", "player/scenarios"}) fs::create_directories(root / folder);
+        for (const char* file : {"scenarios/user/a.json", "scenarios/user/b.json", "player/scenarios/a.json", "games/g.hgame", "config/doctrines_user.json"}) std::ofstream(root / file) << file;
+        CHECK(player_folder::gather(root) == 4 && player_folder::gather(root) == 0);
+        CHECK(!fs::exists(root / "scenarios/user") && !fs::exists(root / "games"));
+        CHECK(database::read_file(root / "player/scenarios/a.json") == "player/scenarios/a.json" && database::read_file(root / "player/scenarios/a_2.json") == "scenarios/user/a.json");
+        CHECK(fs::exists(root / "player/scenarios/b.json") && fs::exists(root / "player/games/g.hgame") && fs::exists(root / "player/doctrines.json"));
     }
     fs::remove_all(root);
     std::printf("database catalog: ok\n");

@@ -122,7 +122,7 @@ its record says ([GR-052](../rules/GR-052-land-bases.md)). It keeps one aircraft
 base or on a ship sets another number, 0 for none.
 
 The scenario editor (**Game > Scenario Editor**) writes all of these. Scenarios may be in
-any folder up to three levels below the project; the player's own are in `scenarios/user/`.
+any folder up to three levels below the project; the player's own are in `player/scenarios/`.
 
 The authoring schema is [scenario.schema.json](../scenarios/schema/scenario.schema.json).
 It rejects structural and unit-alias errors; the executable additionally

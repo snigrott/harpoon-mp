@@ -26,7 +26,7 @@ DoctrineStore::DoctrineStore() {
 
 void DoctrineStore::store(game_strategy::Catalog next) {
     // Saving would replace a file that somebody may still want to repair.
-    if (!catalog_.user_problem.empty()) throw std::runtime_error("config/doctrines_user.json cannot be read (" + catalog_.user_problem + "). Repair or remove it, then start again.");
+    if (!catalog_.user_problem.empty()) throw std::runtime_error("player/doctrines.json cannot be read (" + catalog_.user_problem + "). Repair or remove it, then start again.");
     next.save_user(ScenarioEditor::dataRoot());
     catalog_ = std::move(next);
 }

@@ -1,11 +1,11 @@
 #pragma once
+#include "ClientSettings.hpp"
 #include <QCloseEvent>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPointer>
 #include <QScreen>
-#include <QSettings>
 #include <QStyle>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -49,7 +49,7 @@ public:
         layout_->addWidget(content);
         connect(toggle_, &QToolButton::toggled, this, [this](bool on) { setOpen(on); });
         connect(popOut_, &QToolButton::clicked, this, [this] { window_ ? putBack() : popOut(); });
-        const QSettings settings("Harpoon MP", "Client");
+        const ClientSettings settings;
         setOpen(settings.value(setting("open"), open).toBool());
         refreshIcons();
     }
@@ -66,13 +66,13 @@ public:
 
     // Popped-out sections of the last session. Call once the main window shows.
     void restoreWindow() {
-        const QByteArray geometry = QSettings("Harpoon MP", "Client").value(setting("window")).toByteArray();
+        const QByteArray geometry = ClientSettings().value(setting("window")).toByteArray();
         if (geometry.isEmpty() || window_) return;
         popOut();
         window_->restoreGeometry(geometry);
     }
     void saveWindow() const {
-        QSettings("Harpoon MP", "Client").setValue(setting("window"), window_ ? window_->saveGeometry() : QByteArray{});
+        ClientSettings().setValue(setting("window"), window_ ? window_->saveGeometry() : QByteArray{});
     }
     void setWindowShown(bool shown) { if (window_) window_->setVisible(shown); }
 
@@ -116,7 +116,7 @@ private:
         if (toggle_->isChecked() != open) { toggle_->setChecked(open); return; } // Comes back here.
         if (!window_) content_->setVisible(open);
         refreshIcons();
-        QSettings("Harpoon MP", "Client").setValue(setting("open"), open);
+        ClientSettings().setValue(setting("open"), open);
     }
 
     void popOut() {

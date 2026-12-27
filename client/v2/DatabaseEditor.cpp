@@ -1,4 +1,5 @@
 #include "DatabaseEditor.hpp"
+#include "ClientSettings.hpp"
 
 #include "Theme.hpp"
 
@@ -24,7 +25,6 @@
 #include <QPlainTextEdit>
 #include <QPushButton>
 #include <QScrollBar>
-#include <QSettings>
 #include <QSplitter>
 #include <QStatusBar>
 #include <QTableView>
@@ -214,6 +214,9 @@ public:
         const bool fresh = r.changed() && (at.column() == 0 || !(r.saved.is_object() && (value ? database::get(r.saved, f.where) && *database::get(r.saved, f.where) == *value : !database::get(r.saved, f.where))));
         if (role == Qt::FontRole && fresh) { QFont font; font.setBold(true); return font; }
         if (role == Qt::ForegroundRole && fresh) return theme::current().listFriendly;
+        const bool mine = at.column() == 0 && editor_->catalog_->scope() == database::Scope::Player && (r.mine() || r.differs());
+        if (role == Qt::FontRole && mine) { QFont font; font.setItalic(true); return font; }
+        if (role == Qt::ToolTipRole && mine) return QString(r.original.is_null() ? "Your own record" : "Your version of a record of the game");
         return {};
     }
 
@@ -238,9 +241,9 @@ private:
     bool down_ = false;
 };
 
-DatabaseEditor::DatabaseEditor(const std::filesystem::path& root, QWidget* parent)
-    : QMainWindow(parent), catalog_(std::make_unique<database::Catalog>(root)) {
-    setWindowTitle("Database Editor[*]");
+DatabaseEditor::DatabaseEditor(const std::filesystem::path& root, QWidget* parent, database::Scope scope)
+    : QMainWindow(parent), catalog_(std::make_unique<database::Catalog>(root, scope)) {
+    setWindowTitle(scope == database::Scope::Game ? "Database Editor: the files that come with the game[*]" : "Database Editor[*]");
     resize(1400, 820);
     open_.insert("/game_attributes");
     model_ = new RecordTable(this);
@@ -262,7 +265,7 @@ DatabaseEditor::DatabaseEditor(const std::filesystem::path& root, QWidget* paren
     setCentralWidget(split_);
     state_ = new QLabel(this);
     statusBar()->addPermanentWidget(state_);
-    QSettings settings("Harpoon MP", "Client");
+    ClientSettings settings;
     restoreGeometry(settings.value("database/geometry").toByteArray());
     split_->restoreState(settings.value("database/split").toByteArray());
     connect(groups_, &QTreeWidget::currentItemChanged, this, [this] { if (!filling_) { country_->setCurrentIndex(0); fillTable(); } });
@@ -317,6 +320,14 @@ void DatabaseEditor::buildActions() {
     duplicate_ = act(record, "Duplicate…", QKeySequence("Ctrl+D"), [this] { duplicate(); });
     duplicate_->setToolTip("Make one or more copies with other names or years, for example the ships of a class");
     delete_ = act(record, "Delete", {}, [this] { removeRecord(); });
+    restore_ = act(record, "Restore Original", {}, [this] {
+        if (!current_ || !current_->differs()) return;
+        catalog_->edit({{current_, current_->original}});
+        statusBar()->showMessage("Back to the version that comes with the game. Save to keep it.", 8000);
+        refresh(false);
+    });
+    restore_->setToolTip("Give up your version of this record and use the one that comes with the game");
+    restore_->setVisible(catalog_->scope() == database::Scope::Player);
     for (auto* action : {save_, undo_, redo_, fresh, duplicate_, delete_, in, out}) {
         if (action == undo_ || action == fresh || action == in) bar->addSeparator();
         bar->addAction(action);
@@ -333,7 +344,8 @@ QWidget* DatabaseEditor::buildList() {
     search_->setClearButtonEnabled(true);
     country_ = new QComboBox(side);
     show_ = new QComboBox(side);
-    show_->addItems({"All records", "Changed", "With problems"});
+    show_->addItems({"All records", "Not saved", "With problems"});
+    if (catalog_->scope() == database::Scope::Player) show_->addItem("My records");
     allFields_ = new QCheckBox("All fields", side);
     allFields_->setToolTip("Also show sources, notes, reference data and fields that are empty everywhere");
     row->addWidget(search_, 1);
@@ -369,7 +381,7 @@ QWidget* DatabaseEditor::buildList() {
         connect(view->horizontalHeader(), &QHeaderView::sectionClicked, this, [this](int section) { auto* keep = current_; model_->sortBy(section); fillTable(keep); });
         connect(view, &QWidget::customContextMenuRequested, this, [this, view](const QPoint& at) {
             QMenu menu(this);
-            menu.addActions({duplicate_, delete_});
+            menu.addActions({duplicate_, restore_, delete_});
             menu.addSeparator();
             for (auto* action : findChildren<QAction*>("cells")) menu.addAction(action);
             menu.exec(view->viewport()->mapToGlobal(at));
@@ -426,6 +438,7 @@ QWidget* DatabaseEditor::buildForm() {
     column->addLayout(top);
     file_ = new QLabel(side);
     file_->setTextFormat(Qt::PlainText);
+    file_->setWordWrap(true);
     file_->setTextInteractionFlags(Qt::TextSelectableByMouse);
     column->addWidget(file_);
     problems_ = new QListWidget(side);
@@ -580,6 +593,7 @@ void DatabaseEditor::fillTable(Record* wanted) {
         if (!from.isEmpty()) countries.insert(from);
         if (!country.isEmpty() && from != country) continue;
         if (show_->currentIndex() == 1 && !record->changed()) continue;
+        if (show_->currentIndex() == 3 && !record->mine() && !record->differs()) continue;
         if (show_->currentIndex() == 2 && record->problems.empty() && record->broken.empty()) continue;
         QString text = qt(record->name()) + '\n' + QString::number(record->id()) + '\n' + from + '\n' + qt(record->group()) + '\n' + qt(database::utf8(record->file.filename()));
         for (const char* key : {"/class_name", "/hull_number", "/national_designation"}) text += '\n' + qt(database::text_at(record->data, key));
@@ -644,7 +658,11 @@ void DatabaseEditor::fillForm() {
     const Theme& t = theme::current();
     const bool any = current_ && current_->exists();
     heading_->setText(any ? qt(current_->name()) : "No record");
-    file_->setText(!any ? QString() : current_->file.empty() ? "Not saved yet" : "database/" + QString(current_->about().folder) + "/" + qt(database::utf8(current_->file.filename())));
+    const QString place = any ? (current_->own ? "player/database/" : "database/") + QString(current_->about().folder) + "/" + qt(database::utf8(current_->file.filename())) : QString();
+    const bool game = any && !current_->original.is_null();
+    file_->setText(!any ? QString() : current_->file.empty() ? "Not saved yet" : !game ? place
+        : current_->own ? "Your version of a record of the game: " + place : "Comes with the game. Your changes are saved as your own version.");
+    file_->setToolTip(place);
     if (any && !current_->broken.empty()) problems_->addItem("This file cannot be read, so the game leaves it out. Repair it in a text editor or delete it, then use File > Read Again.\n" + qt(current_->broken));
     if (any) for (const auto& problem : current_->problems) {
         auto* item = new QListWidgetItem(title(problem.where.empty() ? Pointer("/record") : problem.where, true) + ": " + qt(problem.what), problems_);
@@ -732,7 +750,8 @@ void DatabaseEditor::fillForm() {
     for (auto* button : {add_, remove_, goTo_}) button->setEnabled(false);
     back_->setVisible(!visited_.empty());
     duplicate_->setEnabled(any && current_->data.is_object());
-    delete_->setEnabled(any);
+    delete_->setEnabled(any && (current_->own || catalog_->scope() == database::Scope::Game || current_->file.empty()) && !game);
+    restore_->setEnabled(any && current_->differs());
     if (same) form_->verticalScrollBar()->setValue(downwards);
     filling_ = false;
     if (chosen) { form_->setCurrentItem(chosen); form_->scrollToItem(chosen); }
@@ -806,6 +825,11 @@ void DatabaseEditor::showHelp(const Field* f, const QString& problem) {
     for (const auto& [key, word] : limits) if (s.contains(key)) rules << QString("%1 %2.").arg(word, qt(database::to_text(&s[key])));
     if (f->required) rules << "Required.";
     if (!f->described) rules << "Extra data that no schema describes.";
+    if (current_ && current_->differs()) {
+        const auto* now = database::get(current_->data, f->where);
+        const auto* was = database::get(current_->original, f->where);
+        if (f->list ? false : database::to_text(now) != database::to_text(was)) rules << "The game's own value: " + (was ? qt(database::to_text(was)).left(80) : QString("none")) + ".";
+    }
     help_->setText(title(f->where, true) + "  [" + qt(database::label(f->where)) + "]\n" + rules.join(" ") +
         (s.contains("description") ? "\n" + qt(s["description"].get<std::string>()) : QString()));
 }
@@ -1056,7 +1080,7 @@ void DatabaseEditor::clearCells() {
 // ---- Files ----
 
 void DatabaseEditor::exportCsv() {
-    QSettings settings("Harpoon MP", "Client");
+    ClientSettings settings;
     QString suggested = groups_->currentItem()->text(0).toLower().replace(' ', '_') + ".csv";
     const QString path = QFileDialog::getSaveFileName(this, "Export the records of the table, with all their fields", settings.value("database/csv").toString() + "/" + suggested, "CSV (*.csv)");
     if (path.isEmpty()) return;
@@ -1068,7 +1092,7 @@ void DatabaseEditor::exportCsv() {
 }
 
 void DatabaseEditor::importCsv() {
-    QSettings settings("Harpoon MP", "Client");
+    ClientSettings settings;
     const QString path = QFileDialog::getOpenFileName(this, "Import CSV", settings.value("database/csv").toString(), "CSV (*.csv);;All files (*)");
     if (path.isEmpty()) return;
     settings.setValue("database/csv", QFileInfo(path).absolutePath());
@@ -1144,7 +1168,7 @@ void DatabaseEditor::readAgain() {
 
 void DatabaseEditor::closeEvent(QCloseEvent* event) {
     if (!mayDiscard()) { event->ignore(); return; }
-    QSettings settings("Harpoon MP", "Client");
+    ClientSettings settings;
     settings.setValue("database/geometry", saveGeometry());
     settings.setValue("database/split", split_->saveState());
     if (catalog_->unsaved()) { // Dropped. In the game this window is opened again.

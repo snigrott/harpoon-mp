@@ -37,6 +37,21 @@ The server that this window starts ends when you close the game, also after a cr
 
 The server itself needs no display. `--start-window` only opens the client beside it and takes no other options; every other command line starts the server as before, without a window. So does the client when you name a side.
 
+## Your own files
+
+Everything you make or choose is in the folder `player` in the game's folder:
+
+| | |
+|---|---|
+| `scenarios/` | scenarios you made or changed |
+| `database/` | ships, weapons and other records you made, and your versions of the game's ([more](DATABASE_EDITOR.md)) |
+| `doctrines.json` | your doctrines |
+| `settings.ini` | colors, window layout, your name and other choices |
+| `games/` | saved games |
+| `mail.ini` | addresses for turn summaries, if you use them |
+
+The game itself is never changed, so updates work and leave your files alone. Copy the folder to keep a backup or to move to another computer. Delete it to start afresh. Files that earlier versions kept elsewhere are moved in at the first start.
+
 ## Server and desktop clients
 
 Start the server with `./build/sim_server --scenario scenarios/default.json`.
@@ -260,13 +275,13 @@ Use executable-specific process names:
 
 Enter your name in the start window, or later with **Game > Your Name…**. Point at the connection text at the bottom right to see who is playing ([GR-067](../rules/GR-067-player-names.md)).
 
-For games in turns, `python3 tools/turn_mail.py` sends each side its summary of the turn by e-mail. Copy `config/mail.example.ini` to `config/mail.ini` and fill it in first; `--dry-run mails` writes the e-mails to a folder instead ([GR-068](../rules/GR-068-turn-summaries-by-email.md)).
+For games in turns, `python3 tools/turn_mail.py` sends each side its summary of the turn by e-mail. Copy `config/mail.example.ini` to `player/mail.ini` and fill it in first; `--dry-run mails` writes the e-mails to a folder instead ([GR-068](../rules/GR-068-turn-summaries-by-email.md)).
 
 **Reports > Orders Given** (Ctrl+Shift+O) lists your side's orders and what became of them ([GR-066](../rules/GR-066-orders-given.md)).
 
 `--seed=NUMBER` repeats a game: the same scenario, seed and orders at the same game times give the same result. Without it every game gets its own seed, which the server log shows as `Random seed`. Do not tell it to players during a game. See [GR-062](../rules/GR-062-repeatable-games.md).
 
-`--resume=GAME_FILE` goes on with a game after the server stopped or crashed. The server saves every game under `games/` in the folder it was started from, and its log names the file (`Game file: …`). It keeps the scenario and seed of the game, so do not give those as well. Players join again as usual. The file shows both sides' orders, so keep it from the players. See [GR-063](../rules/GR-063-saved-games.md).
+`--resume=GAME_FILE` goes on with a game after the server stopped or crashed. The server saves every game in `player/games/`, and its log names the file (`Game file: …`). It keeps the scenario and seed of the game, so do not give those as well. Players join again as usual. The file shows both sides' orders, so keep it from the players. See [GR-063](../rules/GR-063-saved-games.md).
 
 `--stop-with-input` stops the server when its standard input closes. The start window uses it, so that no server is left behind.
 
@@ -300,7 +315,7 @@ To begin with, try **Convoy to Bergen**: BLUE brings two supply ships to Bergen 
 4. The list below the map says what is wrong or probably not meant.
 5. **Save**, then **Play** (F5).
 
-Your scenarios are saved in `scenarios/user/`. The ones that come with the game are never changed, and updates leave yours alone. To share one, send the file.
+Your scenarios are saved in `player/scenarios/`. The ones that come with the game are never changed, and updates leave yours alone. To share one, send the file.
 
 There are no victory conditions yet.
 

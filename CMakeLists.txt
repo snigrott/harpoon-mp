@@ -271,4 +271,8 @@ if(BUILD_TESTING)
 
     harpoon_windows_executable(test_staff_picture test_network_state test_units test_core test_display_history
         test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_air_operations test_start_game test_local_server test_database_catalog test_database_editor)
+
+    # What a player made must not decide whether the game's tests pass.
+    get_property(all_tests DIRECTORY PROPERTY TESTS)
+    set_property(TEST ${all_tests} APPEND PROPERTY ENVIRONMENT "HARPOON_PLAYER_FOLDER=${CMAKE_CURRENT_BINARY_DIR}/no-player")
 endif()

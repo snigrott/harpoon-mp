@@ -1,5 +1,6 @@
 // Before Qt, whose keyword "signals" is a variable in the simulation.
 #include "scenario_document.hpp"
+#include "ClientSettings.hpp"
 
 #include "ScenarioEditor.hpp"
 #include "DoctrineEditor.hpp"
@@ -22,7 +23,6 @@
 #include <QMessageBox>
 #include <QPlainTextEdit>
 #include <QScrollArea>
-#include <QSettings>
 #include <QSpinBox>
 #include <QSplitter>
 #include <QStatusBar>
@@ -74,14 +74,7 @@ QDoubleSpinBox* spin(QWidget* parent, double low, double high, int decimals, con
 }
 
 std::filesystem::path ScenarioEditor::dataRoot() {
-    std::error_code error;
-    const auto here = std::filesystem::current_path(error);
-    if (!error && std::filesystem::is_directory(here / "database", error) && std::filesystem::is_directory(here / "scenarios", error)) return here;
-#ifdef HARPOON_SOURCE_DIR
-    return scenario_files::from_utf8(HARPOON_SOURCE_DIR);
-#else
-    return here;
-#endif
+    return client_root();
 }
 
 void ScenarioEditor::readPlatforms() {
@@ -101,7 +94,7 @@ ScenarioEditor::ScenarioEditor(QWidget* parent)
     plot_ = new TacticalPlotWidget(this);
     plot_->setEditing(true);
     plot_->setOverviewVisible(false);
-    const QSettings settings("Harpoon MP", "Client");
+    const ClientSettings settings;
     plot_->setContactSymbolStyle(static_cast<ContactSymbolStyle>(std::clamp(settings.value("map/symbols", 1).toInt(), 0, 1)));
     plot_->setMapStyle(static_cast<MapStyle>(std::clamp(settings.value("map/style", 0).toInt(), 0, 2)));
 
@@ -1179,12 +1172,12 @@ bool ScenarioEditor::save(bool askName) {
         if (!ok || name.isEmpty()) return false;
         file = "user/" + QString::fromStdString(ScenarioDocument::file_name(name.toStdString())) + ".json";
         if (file != file_ && scenario_files::find(dataRoot(), file.toStdString()) &&
-            QMessageBox::question(this, "Save Scenario", "You already have a scenario in " + file + ". Replace it?") != QMessageBox::Yes) return false;
+            QMessageBox::question(this, "Save Scenario", "You already have a scenario named " + file.mid(5) + ". Replace it?") != QMessageBox::Yes) return false;
         if (name != title) edit("", [&] { document_->section("scenario")["title"] = name.toStdString(); });
     }
     try {
         document_->section("scenario")["id"] = scenario_files::utf8(scenario_files::from_utf8(file.toStdString()).stem());
-        document_->save(dataRoot() / "scenarios" / scenario_files::from_utf8(file.toStdString()));
+        document_->save(scenario_files::folder(dataRoot(), true) / scenario_files::from_utf8(file.mid(5).toStdString()));
     } catch (const std::exception& problem) {
         QMessageBox::warning(this, "Save Scenario", QString("The scenario was not saved.\n\n%1").arg(QString::fromUtf8(problem.what())));
         return false;
@@ -1194,7 +1187,7 @@ bool ScenarioEditor::save(bool askName) {
     refreshScenario();
     refreshPicture();
     setWindowModified(false);
-    statusBar()->showMessage("Saved as scenarios/" + file, 5000);
+    statusBar()->showMessage("Saved as player/scenarios/" + file.mid(5), 5000);
     emit saved(file);
     return true;
 }

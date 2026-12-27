@@ -4,7 +4,7 @@
 
 Download **HarpoonMP-2.5-Setup.exe** from the [R2.5 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.5) and run it. It needs 64-bit Windows 10 version 1903 or newer, no administrator rights and no other software.
 
-Windows may warn about an unknown publisher, because the file is not signed: choose **More info**, then **Run anyway**. **Play Harpoon MP** in the Start menu opens the [start window](RUNNING.md#start-window): choose a scenario and a side, then **Start Game**. Logs are in `logs` in the game's folder, `%LOCALAPPDATA%\Programs\Harpoon MP`. A newer installer replaces the game and keeps your own scenarios.
+Windows may warn about an unknown publisher, because the file is not signed: choose **More info**, then **Run anyway**. **Play Harpoon MP** in the Start menu opens the [start window](RUNNING.md#start-window): choose a scenario and a side, then **Start Game**. Logs are in `logs` in the game's folder, `%LOCALAPPDATA%\Programs\Harpoon MP`. A newer installer replaces the game and keeps [your own files](RUNNING.md#your-own-files) in the folder `player`; so does uninstalling.
 
 To play with others, one player ticks **Players on other computers can join** before starting the game. The others choose **Join a Game** and enter that PC's address. [Step 6](#6-play-with-other-computers) explains the firewall. Everybody needs the same version.
 
