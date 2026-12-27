@@ -19,6 +19,8 @@
 #include <string>
 #include <algorithm>
 #include <atomic>
+#include <charconv>
+#include <optional>
 #include <cstddef>
 #include <deque>
 #include <initializer_list>
@@ -531,12 +533,13 @@ static int open_start_window(const char* own_path) {
     return 1;
 }
 
-static constexpr const char* USAGE = "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--stop-with-input] [--scenario PATH | scenario.json]\n"
+static constexpr const char* USAGE = "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json]\n"
     "   or: %s --start-window (choose the scenario and side in a window)\n";
 
 int main(int argc, char** argv) {
     if (argc == 2 && std::string(argv[1]) == "--start-window") return open_start_window(argv[0]);
     bool stop_with_input = false;
+    std::optional<uint64_t> seed;
     std::filesystem::path scenario_arg, data_root_arg;
     bool allow_debug_view = false, allow_remote_debug_view = false, computer = true;
     std::string bind_address = "0.0.0.0";
@@ -549,6 +552,16 @@ int main(int argc, char** argv) {
         else if (arg == "--debug-view-remote") allow_debug_view = allow_remote_debug_view = true;
         else if (arg == "--computer=on") computer = true;
         else if (arg == "--computer=off") computer = false;
+        else if (arg.rfind("--seed=", 0) == 0) {
+            uint64_t number = 0;
+            const char* const end = arg.data() + arg.size();
+            const auto parsed = std::from_chars(arg.data() + 7, end, number);
+            if (parsed.ec != std::errc{} || parsed.ptr != end) {
+                std::fprintf(stderr, "--seed needs a whole number from 0 to 18446744073709551615.\n");
+                return 2;
+            }
+            seed = number;
+        }
         else if (arg == "--stop-with-input") stop_with_input = true;
         else if (arg == "--start-window") {
             std::fprintf(stderr, "--start-window takes no other options: choose them in the window.\n");
@@ -652,6 +665,7 @@ int main(int argc, char** argv) {
 
     Simulation sim;
     sim.trace_contact_pipeline = true;
+    if (seed) sim.use_seed(*seed);
     if (!sim.load_scenario(scenario_json_path.string().c_str(), data_root_arg)) {
         std::fprintf(stderr, "Failed to load scenario JSON: %s\n", sim.load_error.c_str());
         enet_host_destroy(server);
@@ -702,6 +716,7 @@ int main(int argc, char** argv) {
         } else log_line("[WARN] Land heights unavailable: " + problem);
         report_ashore();
     }
+    log_line("Random seed: " + std::to_string(sim.seed()));
     log_line(std::string("Scenario ready: ") + scenario_json_path.string());
     if (allow_debug_view) log_line("[DEBUG] Server-truth view enabled for joined clients" +
         std::string(allow_remote_debug_view ? " on ANY address" : " on this computer only") + "; not for competitive play");
@@ -728,6 +743,7 @@ int main(int argc, char** argv) {
         if (!path) return "There is no scenario '" + file + "' on the server.";
         auto next = std::make_unique<Simulation>();
         next->trace_contact_pipeline = true;
+        if (seed) next->use_seed(*seed);
         if (!next->load_scenario(path->string().c_str(), project_root)) return next->load_error;
         next->coastline = sim.coastline; // The maps outlive the scenario.
         next->use_sea_depths(sim.sea_depths);
@@ -743,6 +759,7 @@ int main(int argc, char** argv) {
         last_tick_time = std::chrono::steady_clock::now();
         report_missing_ranges();
         report_ashore();
+        log_line("Random seed: " + std::to_string(sim.seed()));
         log_line("Scenario ready: " + path->string());
         for (auto& [peer, client] : clients) {
             client.event_base += client.last_side_event_sequence;
