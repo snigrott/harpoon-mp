@@ -99,4 +99,4 @@ opponent can use the same settings and knowledge as a player.
 
 - Tolerances and distances are provisional game values.
 - Not modelled: separate settings for each weapon type.
-- Point defense still reacts to any missile within 4 nm that is aimed at the ship.
+- Point defense still reacts to any missile within 4 nm that is aimed at the ship ([GR-058](GR-058-point-defense.md)).

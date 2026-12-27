@@ -5,6 +5,7 @@
 #include "game_sensor_environment.hpp"
 #include "game_unmanned.hpp"
 #include <optional>
+#include "game_point_defense.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -35,6 +36,7 @@ struct RadarSensorRuntime {
     bool navigation = false; // On the bridge: survives a CIC hit.
     std::vector<std::string> fire_control_roles;
     int engagement_channels = 1; // GR-017: targets this director entry can guide on at once.
+    std::vector<game_point_defense::Shots> gun_shots; // GR-058: one for each channel.
     double scan_interval_sec = 1.0; // Generic game default when unspecified.
     double next_scan_sec = -1.0;
     double scheduled_scan_sec = -1.0; // Due boundary for the current scan; stable under tick jitter.
@@ -98,6 +100,7 @@ struct MissileSeekerRuntime {
     // GR-015: reach against a Large target, and the seeker's own scan cadence.
     double detection_range_nm = 0.0;
     int generation = 0;         // Harpoon V seeker generation; zero is unknown.
+    int eccm_generation = 0;    // GR-059: resistance to countermeasures, when only that is estimated.
     bool published_reach = false; // Reach by target size comes from the generation.
     double scan_interval_sec = 1.0;
     double next_scan_sec = -1.0;

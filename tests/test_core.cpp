@@ -5541,7 +5541,7 @@ int main() {
             const Entity& loaded = sim.entities[0];
             if (loaded.is_submarine) check(loaded.contact_type == "subsurface");
             else if (!loaded.weapon_inventory.empty())
-                check(loaded.point_defense_aa_strength > 0.0 && loaded.chaff_count > 0);
+                check(std::any_of(loaded.weapon_inventory.begin(), loaded.weapon_inventory.end(), Simulation::is_anti_air_gun) && loaded.chaff_count > 0);
             for (const auto& weapon : sim.entities[0].weapon_inventory)
                 if (weapon.catalogue_id == 109) {
                     check(weapon.supported_by_current_employment_model && weapon.quantity == 20);
@@ -5552,7 +5552,7 @@ int main() {
                     Entity& kirov = sim.entities[0];
                     Entity& target = sim.entities[1];
                     target.x_nm = kirov.x_nm + 150.0; target.y_nm = kirov.y_nm;
-                    target.point_defense_aa_strength = 0.0; target.chaff_count = 0;
+                    target.chaff_count = 0; target.jammer_fitted = false;
                     target.doctrine.set_weapon_control(WeaponControlStatus::Hold);
                     target.doctrine.set_self_defense(DoctrinePosture::Hold); // No SAMs (GR-017): this follows the missile.
                     auto& contact = sim.blue_contacts[target.id];
@@ -6958,7 +6958,7 @@ int main() {
             check(!perry.radars.empty() && std::all_of(perry.radars.begin(), perry.radars.end(),
                 [](const RadarSensorRuntime& radar) { return radar.navigation; }));
             check(perry.sonars.empty() && perry.esm_receivers.empty() && perry.damage.sensors_lost > 2);
-            check(weapon(perry, "Phalanx").mounts_left == 1 && weapon(perry, "Harpoon").mounts_left == 0 && perry.point_defense_aa_strength > 0.0);
+            check(weapon(perry, "Phalanx").mounts_left == 1 && weapon(perry, "Harpoon").mounts_left == 0 && Simulation::is_anti_air_gun(weapon(perry, "Phalanx")) && !perry.jammer_fitted);
             strike(Hit::Bridge);
             check(perry.radars.empty() && perry.radar_damaged && !perry.has_current_radar_emission());
 
@@ -6971,7 +6971,7 @@ int main() {
                 perry = fresh; strike(Hit::Weapon);
                 const auto& tubes = weapon(perry, "Mk46");
                 if (perry.alive && tubes.mounts_left == 1) { check(tubes.quantity == 12); ++seen_half; }
-                if (weapon(perry, "Phalanx").mounts_left == 0) check(perry.point_defense_aa_strength < fresh.point_defense_aa_strength);
+                if (weapon(perry, "Phalanx").mounts_left == 0) check(!Simulation::is_anti_air_gun(weapon(perry, "Phalanx")));
             }
             check(seen_half > 15);
 
@@ -8134,11 +8134,6 @@ int main() {
             check(phalanx.quantity == 5 && phalanx.arcs[1].rounds == 0 && !sim.bears(own, phalanx, target.id));
             check(phalanx.arc_now(1) == game_firing_arcs::named("P") && phalanx.arc_now(0) == (game_firing_arcs::named("P") | game_firing_arcs::named("S")));
             own.heading_deg = 180.0; check(sim.bears(own, phalanx, target.id));
-            // Point defense takes the strongest gun that can point there.
-            own.heading_deg = 0.0;
-            Simulation::choose_point_defense(own, 90.0); check(std::string(own.point_defense_name) == phalanx.name.substr(0, sizeof(own.point_defense_name) - 1));
-            Simulation::choose_point_defense(own, 180.0); check(std::string(own.point_defense_name) == gun.name.substr(0, sizeof(own.point_defense_name) - 1));
-            Simulation::choose_point_defense(own, 0.0); check(own.point_defense_aa_strength == 0.0);
             // A hit on one mount takes only that side and its ammunition.
             Simulation hit; load(hit, 999000055, 593);
             bool seen = false;
@@ -8199,39 +8194,6 @@ int main() {
                           item.payload.payload_hit_probability == 0.75 &&
                           item.payload.payload_target_domains == std::vector<std::string>{"subsurface"});
         }
-    }
-
-    // GR-015: a chaff cloud gets one 25% chance against each missile, however
-    // long the missile stays near it and however fast the server ticks.
-    for (const double dt : {0.1, 0.02}) {
-        Simulation sim;
-        Entity ship{};
-        ship.id = 1; ship.side = Side::Blue;
-        ship.dp = ship.max_dp = 100000;
-        ship.chaff_count = 5;
-        sim.entities = {ship};
-        constexpr int missiles = 2000;
-        for (int i = 0; i < missiles; ++i) {
-            Entity missile{};
-            missile.id = 100 + i; missile.side = Side::Red; missile.is_missile = true;
-            missile.target_id = 1; missile.x_nm = 2.4; missile.speed_kts = 1.0; missile.fuel_remaining_nm = 100.0; // Stays near the cloud.
-            sim.entities.push_back(missile);
-        }
-        const auto left = [&] {
-            return std::count_if(sim.entities.begin() + 1, sim.entities.end(),
-                [](const Entity& missile) { return missile.alive; });
-        };
-        check(sim.try_deploy_chaff(sim.entities[0], false, false));
-        sim.tick(dt);
-        const auto after_first = left();
-        check(after_first > missiles * 0.70 && after_first < missiles * 0.80);
-        for (int i = 0; i < 50; ++i) sim.tick(dt);
-        check(left() == after_first);
-        // Another cloud is another chance.
-        sim.entities[0].chaff_timer_sec = 0.0;
-        check(sim.try_deploy_chaff(sim.entities[0], false, false));
-        for (int i = 0; i < 50; ++i) sim.tick(dt);
-        check(left() > after_first * 0.68 && left() < after_first * 0.82);
     }
 
     // GR-031: neutrals get a random nationality, seen by others only once identified.

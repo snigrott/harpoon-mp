@@ -140,6 +140,11 @@
     }
   ],
   "game_attributes": {
+    "electronic_countermeasures": {
+      "generation": 3,
+      "jammer": true,
+      "basis": "estimated"
+    },
     "game_horizon_category": "aircraft_carrier",
     "max_speed_kts": 31.5,
     "damage_points": 1605,

@@ -8,6 +8,7 @@
   },
   "description": "Sea-Skimming Anti-Ship Cruise Missile",
   "game_attributes": {
+    "terminal_maneuver": "weaving",
     "target_domains": [
       "surface"
     ],

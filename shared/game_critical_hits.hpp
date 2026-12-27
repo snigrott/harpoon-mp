@@ -10,7 +10,7 @@ namespace game_critical_hits {
 
 enum class Hit { None, Weapon, Sensor, Cic, Engineering, Flooding, Fire, Bridge, Rudder, Cargo,
                  HullPenetration, Battery, Control };
-enum class Column { Pre1955Combatant, Combatant, GuidedVsCombatant, Underwater, Merchant, SubmarineMajor };
+enum class Column { Pre1955Combatant, Combatant, GuidedVsCombatant, Underwater, Merchant, SubmarineMajor, Airburst };
 enum class Cause { None, Gun, Missile, Torpedo, Rocket, Burning, Collision };
 
 // What did the damage. The default causes no critical hits.
@@ -52,6 +52,8 @@ inline Hit roll(Column column, int d100) {
         // Every catalogued submarine is nuclear, so 41-45 is engineering.
         {{15, Hit::Weapon}, {20, Hit::Sensor}, {35, Hit::HullPenetration}, {40, Hit::Battery}, {55, Hit::Engineering},
          {70, Hit::Flooding}, {85, Hit::Fire}, {90, Hit::Sensor}, {95, Hit::Control}, {100, Hit::Rudder}},
+        // Fragments. Flight decks are not modelled, so those results count as weapons.
+        {{20, Hit::Weapon}, {55, Hit::Sensor}, {60, Hit::Engineering}, {95, Hit::Weapon}, {100, Hit::Bridge}},
     };
     for (const auto& row : tables[static_cast<int>(column)]) if (d100 <= row.to) return row.hit;
     return Hit::None;

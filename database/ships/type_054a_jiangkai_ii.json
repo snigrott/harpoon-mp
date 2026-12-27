@@ -197,6 +197,11 @@
     }
   ],
   "game_attributes": {
+    "electronic_countermeasures": {
+      "generation": 3,
+      "jammer": true,
+      "basis": "estimated"
+    },
     "game_horizon_category": "frigate",
     "max_speed_kts": 27,
     "acoustic_model": {

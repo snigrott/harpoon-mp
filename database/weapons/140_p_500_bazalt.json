@@ -36,6 +36,7 @@
       "notes": "Existing record says command/inertial with terminal radar homing. Command guidance implies post-launch support, but the exact P-500 variant's command-link architecture, required shipboard director, and BOL compatibility are not established by this record. Do not treat it as autonomous Harpoon-like guidance without resolving the variant."
     },
     "seeker_emission": {
+      "eccm_generation": 2,
       "seeker_types": [
         "active_radar",
         "command_guided"

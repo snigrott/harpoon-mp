@@ -297,6 +297,11 @@
     }
   ],
   "game_attributes": {
+    "electronic_countermeasures": {
+      "generation": 2,
+      "jammer": true,
+      "basis": "estimated"
+    },
     "game_horizon_category": "frigate",
     "max_speed_kts": 32,
     "damage_points": 162,

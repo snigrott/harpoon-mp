@@ -9,6 +9,7 @@
   },
   "description": "Chinese vertically launched anti-ship missile with a supersonic attack stage.",
   "game_attributes": {
+    "terminal_maneuver": "weaving",
     "target_domains": [
       "surface"
     ],

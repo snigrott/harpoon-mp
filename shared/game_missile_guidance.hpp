@@ -108,6 +108,9 @@ inline MissileSeekerRuntime seeker_from_catalogue(const nlohmann::json& attribut
             profile.detection_range_nm = seeker_reach_nm(profile, 0);
         }
     }
+    profile.eccm_generation = seeker.value("eccm_generation", 0);
+    if (profile.eccm_generation < 0 || profile.eccm_generation > 4)
+        throw std::runtime_error("invalid seeker_emission.eccm_generation");
     profile.scan_interval_sec = SEEKER_SCAN_INTERVAL_SEC;
     return profile;
 }

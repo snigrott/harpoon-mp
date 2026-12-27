@@ -176,6 +176,11 @@
     }
   ],
   "game_attributes": {
+    "electronic_countermeasures": {
+      "generation": 3,
+      "jammer": true,
+      "basis": "published"
+    },
     "game_horizon_category": "cruiser",
     "max_speed_kts": 33,
     "damage_points": 254,

@@ -284,6 +284,11 @@
     }
   ],
   "game_attributes": {
+    "electronic_countermeasures": {
+      "generation": 3,
+      "jammer": true,
+      "basis": "estimated"
+    },
     "game_horizon_category": "battleship",
     "max_speed_kts": 33,
     "damage_points": 1098,

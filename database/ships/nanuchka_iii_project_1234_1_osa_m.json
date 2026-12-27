@@ -131,6 +131,11 @@
     }
   ],
   "game_attributes": {
+    "electronic_countermeasures": {
+      "generation": 2,
+      "jammer": true,
+      "basis": "published"
+    },
     "game_horizon_category": "corvette",
     "max_speed_kts": 32,
     "damage_points": 47,

@@ -9,6 +9,7 @@
   },
   "description": "Supersonic sea-skimming anti-ship missile.",
   "game_attributes": {
+    "terminal_maneuver": "weaving",
     "target_domains": [
       "surface"
     ],

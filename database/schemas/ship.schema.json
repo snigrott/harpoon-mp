@@ -95,6 +95,17 @@
           "exclusiveMinimum": 20,
           "description": "Submarines only. Deepest depth that can be ordered, in metres. Omit or null to use the provisional game default."
         },
+        "electronic_countermeasures": {
+          "type": "object",
+          "description": "GR-059. Omit for ships without a jammer or decoys. Decoys are the ship's chaff store.",
+          "required": ["generation", "jammer", "basis"],
+          "additionalProperties": false,
+          "properties": {
+            "generation": {"type": "integer", "minimum": 1, "maximum": 4, "description": "Harpoon V generation of the jammer and decoys."},
+            "jammer": {"type": "boolean"},
+            "basis": {"enum": ["published", "estimated"], "description": "published: the ship's Harpoon V data sheet. estimated: this project's own (PROVISIONAL)."}
+          }
+        },
         "surfaced_max_speed_kts": {
           "type": "number",
           "exclusiveMinimum": 0,

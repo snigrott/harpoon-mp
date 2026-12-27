@@ -216,6 +216,11 @@
     }
   ],
   "game_attributes": {
+    "electronic_countermeasures": {
+      "generation": 2,
+      "jammer": true,
+      "basis": "estimated"
+    },
     "game_horizon_category": "destroyer",
     "max_speed_kts": 29,
     "acoustic_model": {
