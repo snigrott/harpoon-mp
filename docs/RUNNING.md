@@ -38,9 +38,11 @@ The map is the main window, and most of the game can be played on it:
 | Right-click | All orders for that unit or place, including depth, sensors and rules of engagement |
 | Point at a unit | Show its details |
 | Point at the sea | Show how deep it is there, at the bottom left |
-| Wheel | Zoom |
+| Wheel | Zoom, from close up to the whole world |
 
 The panels stack as tabs beside the map: Units and Log above; Contact Report and Unit Status below. Drag a panel by its title, or use the pop-out button there, to make it a window of its own, on another monitor if you like. The **Panels** menu shows or hides each one; **Map Only** (F11) hides them all and brings them back, and **Stack All Panels** returns to the default. The client remembers the layout and the choices in the **Map** menu between sessions.
+
+When the connection is lost, for example because the computer slept, the client tries again every few seconds. The map stays where it was, and in the same game you keep your unit.
 
 Open **Help > Keyboard Shortcuts** (Ctrl+/) for this list. On macOS, use Cmd where Ctrl is shown; F-keys may also need Fn, so the Cmd+number alternatives are often easier.
 

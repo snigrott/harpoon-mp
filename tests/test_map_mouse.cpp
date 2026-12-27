@@ -174,5 +174,15 @@ int main(int argc, char** argv) {
     map.setDebugView(true);
     press(map, ship + QPointF(100, 0)); move(map, ship); release(map, ship);
     CHECK(courses.size() == 2 && activated.size() == 1);
+    map.setDebugView(false);
+
+    // Zoomed out the whole world fits, and the map cannot be pushed off it.
+    picture.map_center_lat = 60.0; picture.map_center_lon = -20.0; map.setWorldState(picture, DisplayHistory{}); map.centerOn({0.0, 0.0});
+    for (int i = 0; i < 60; ++i) map.zoomBy(0.8);
+    CHECK(map.worldFromGlobal(map.mapToGlobal(QPoint(400, 0))).y() >= 30.0 * 60.0);       // Beyond the North Pole,
+    CHECK(map.worldFromGlobal(map.mapToGlobal(QPoint(799, 300))).x() > 180.0 * 30.0);    // and all the way round.
+    map.panBy(50.0, 50.0);
+    CHECK(std::abs(map.viewCenter().x() - 180.0 * 30.0) < 1.0 && std::abs(map.viewCenter().y() - 30.0 * 60.0) < 1.0);
+    { QPixmap page(map.size()); map.render(&page); }
     return 0;
 }
