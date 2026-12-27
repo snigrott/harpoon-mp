@@ -2,6 +2,7 @@
   "aircraft_id": 149,
   "name": "P-3C Orion Update III",
   "category": "fixed_wing",
+  "map_symbol": "01110110",
   "operator_country": "United States",
   "source": {
     "system": "CMO DB3000",

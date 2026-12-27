@@ -11,6 +11,7 @@
   "class_name": "Kiev",
   "hull_number": null,
   "ship_type": "Aircraft Carrying Cruiser",
+  "map_symbol": "30120100",
   "operator_country": "Soviet Union",
   "characteristics": {
     "displacement_standard_t": 36000,

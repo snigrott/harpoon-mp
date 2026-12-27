@@ -3,6 +3,7 @@
   "name": "Foxhound",
   "national_designation": "MiG-31",
   "category": "fixed_wing",
+  "map_symbol": "01110104",
   "operator_country": "Soviet Union",
   "source": {
     "system": "CMO DB3000",

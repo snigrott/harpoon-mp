@@ -11,6 +11,7 @@
   "class_name": "Udaloy",
   "hull_number": null,
   "ship_type": "Guided Missile Destroyer",
+  "map_symbol": "30120203",
   "operator_country": "Soviet Union",
   "characteristics": {
     "displacement_standard_t": 6930,

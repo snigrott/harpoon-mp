@@ -9,6 +9,7 @@
   "class_name": "Oliver Hazard Perry",
   "hull_number": "FFG 39",
   "ship_type": "Guided Missile Frigate",
+  "map_symbol": "30120204",
   "operator_country": "United States",
   "characteristics": {
     "displacement_standard_t": 3470,

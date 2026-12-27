@@ -11,6 +11,7 @@
   "class_name": "Luyang III",
   "hull_number": null,
   "ship_type": "Guided Missile Destroyer",
+  "map_symbol": "30120203",
   "operator_country": "China",
   "characteristics": {
     "displacement_full_t": 7500,

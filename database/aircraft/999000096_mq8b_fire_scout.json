@@ -2,6 +2,7 @@
   "aircraft_id": 999000096,
   "name": "MQ-8B Fire Scout",
   "category": "uav",
+  "map_symbol": "01110400",
   "operator_country": "United States",
   "source": {
     "system": "Harpoon-MP",

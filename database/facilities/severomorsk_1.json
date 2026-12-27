@@ -3,6 +3,7 @@
   "name": "Severomorsk-1",
   "class_name": "Air Base",
   "category": "air_base",
+  "map_symbol": "20121301",
   "operator_country": "Soviet Union",
   "source": {
     "system": "Harpoon-MP",

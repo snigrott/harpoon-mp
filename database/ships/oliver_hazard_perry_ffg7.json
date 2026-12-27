@@ -11,6 +11,7 @@
   "class_name": "Oliver Hazard Perry",
   "hull_number": "FFG 7",
   "ship_type": "Guided Missile Frigate",
+  "map_symbol": "30120204",
   "operator_country": "United States",
   "characteristics": {
     "category": 3002,

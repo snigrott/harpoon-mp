@@ -139,6 +139,7 @@ if(BUILD_TESTING)
     add_executable(test_contact_symbols tests/test_contact_symbols.cpp)
     target_include_directories(test_contact_symbols PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
     target_link_libraries(test_contact_symbols PRIVATE sim_core Qt6::Widgets)
+    target_compile_definitions(test_contact_symbols PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME contact_symbols COMMAND test_contact_symbols)
 
     add_executable(test_map_mouse

@@ -2,6 +2,7 @@
   "aircraft_id": 7542,
   "name": "SH-60B Seahawk [LAMPS III]",
   "category": "helicopter",
+  "map_symbol": "011102003800",
   "operator_country": "United States",
   "source": {
     "system": "CMO DB3000",

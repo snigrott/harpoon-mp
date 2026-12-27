@@ -2,6 +2,7 @@
   "aircraft_id": 10,
   "name": "F-14A Tomcat",
   "category": "fixed_wing",
+  "map_symbol": "01110104",
   "operator_country": "United States",
   "source": {
     "system": "CMO DB3000",

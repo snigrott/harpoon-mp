@@ -3,6 +3,7 @@
   "name": "May",
   "national_designation": "Il-38",
   "category": "fixed_wing",
+  "map_symbol": "01110110",
   "operator_country": "Soviet Union",
   "source": {
     "system": "CMO DB3000",

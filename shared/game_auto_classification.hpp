@@ -2,6 +2,7 @@
 
 #include <limits>
 #include "game_esm.hpp"
+#include "game_sonar.hpp"
 #include "protocol.hpp"
 #include <algorithm>
 #include <cmath>
@@ -15,6 +16,7 @@ namespace game_auto_classification {
 
 inline constexpr double FLYING_KTS = 100.0;       // No ship is this fast.
 inline constexpr double NOT_A_MISSILE_KTS = 200.0;
+inline constexpr double FASTER_THAN_ROTORS_KTS = 200.0; // No helicopter here is this fast.
 inline constexpr double LOW_HEIGHT_M = 100.0, HIGH_HEIGHT_M = 3000.0;
 inline constexpr double EVIDENCE_AGE_SEC = 30.0;
 inline constexpr double CLOSING_HOLD_SEC = 5.0;   // A collision course has to last.
@@ -44,6 +46,10 @@ struct Memory {
     bool hostile_assessed = false; // Once only, so a player's later choice stands.
     bool attacked_us = false;      // Marked hostile for what it did, not for whose it is.
     bool known_unarmed = false;    // Identified as a class that carries no weapons.
+    // GR-005: what kind of unit it must be, before anybody has identified it. Kept once known.
+    enum class Sound : uint8_t { None, Submarine, Diesel, Nuclear };
+    Sound sound = Sound::None;
+    bool fixed_wing = false;
     double closing_since_sec = -1.0;
     double origin_x_nm = 0.0, origin_y_nm = 0.0, origin_sigma_nm = 0.0, origin_sec = -1.0;
     double firing_seen_sec = -1.0;
@@ -146,6 +152,15 @@ std::vector<HostileAct> assess(Contacts& contacts, const Logs& logs, const std::
                 seeker = true;
                 if (!line || (bearing.observer == memory.seeker_observer && line->observer != memory.seeker_observer)) line = &bearing;
             }
+            if (const auto& heard = held->second.best_sonar_classification;
+                heard.classification_level > 0 && heard.nature == game_sonar::Nature::Submarine) {
+                using Plant = decltype(heard.propulsion);
+                const auto plant = heard.classification_level < 2 ? Memory::Sound::Submarine
+                    : heard.propulsion == Plant::Nuclear ? Memory::Sound::Nuclear
+                    : heard.propulsion == Plant::Diesel || heard.propulsion == Plant::DieselElectric ? Memory::Sound::Diesel
+                    : Memory::Sound::Submarine;
+                memory.sound = std::max(memory.sound, plant);
+            }
             for (const auto& sight : held->second.visual_observations)
                 if (sight.firing) memory.firing_seen_sec = std::max(memory.firing_seen_sec, sight.time_sec);
         }
@@ -211,6 +226,8 @@ std::vector<HostileAct> assess(Contacts& contacts, const Logs& logs, const std::
             c.classified = true;
             c.contact_type = "air"; // A surface-search radar cannot tell; the speed can.
         }
+        // One on a collision course may still turn out to be a missile.
+        if (flying && !closing && !memory.missile && c.estimated_speed_kts - 2.0 * speed_sigma_kts(c) > FASTER_THAN_ROTORS_KTS) memory.fixed_wing = true;
     }
 
     // Who fired? Only a single match counts: a wrong guess could be a merchant.

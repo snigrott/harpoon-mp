@@ -3,6 +3,7 @@
   "name": "Stornoway",
   "class_name": "Air Base",
   "category": "air_base",
+  "map_symbol": "20121301",
   "operator_country": "United Kingdom",
   "source": {
     "system": "Harpoon-MP",

@@ -124,8 +124,8 @@ void TacticalPlotWidget::setCadrgLand(bool on) {
     update();
 }
 
-void TacticalPlotWidget::setContactSymbolStyle(ContactSymbolStyle style) {
-    contactSymbolStyle_ = style;
+void TacticalPlotWidget::setSymbolFill(SymbolFill fill) {
+    symbolFill_ = fill;
     update();
 }
 
@@ -572,59 +572,17 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     QColor color = trackColor(t);
     if (historical) color.setAlphaF(std::clamp(fadeAlpha, 0.0, 1.0) * 0.65);
 
-    const double radius = contactSymbolStyle_ == ContactSymbolStyle::MilStd2525
-        ? (t.is_missile ? 12.0 : 16.0) : (t.is_missile ? 7.0 : 8.0);
+    const double radius = t.is_missile ? 13.0 : 17.0;
     p.save();
     p.setPen(QPen(color, historical ? 1.3 : 2.0));
     p.setBrush(Qt::NoBrush);
 
-    const auto drawSymbol = [&](const QPointF& at, bool unfilled) {
-        if (contactSymbolStyle_ == ContactSymbolStyle::MilStd2525) {
-            const ContactAffiliation symbolAffiliation = debugView_
-                ? (t.side == Side::Blue ? ContactAffiliation::Friendly :
-                   t.side == Side::Red ? ContactAffiliation::Hostile : ContactAffiliation::Unknown)
-                : t.affiliation;
-            const PlatformDomain domain = map_contact_domain(t);
-            draw2525ContactSymbol(p, at, radius, color, symbolAffiliation, domain, t.platform_kind, unfilled);
-        } else if (t.is_base) {
-            // Own air base: two crossing runways in a circle.
-            p.drawEllipse(at, radius, radius);
-            p.drawLine(QPointF(at.x() - radius * 0.7, at.y() + radius * 0.3), QPointF(at.x() + radius * 0.7, at.y() - radius * 0.3));
-            p.drawLine(QPointF(at.x() - radius * 0.3, at.y() - radius * 0.6), QPointF(at.x() + radius * 0.3, at.y() + radius * 0.6));
-        } else if (t.is_missile) {
-            QPolygonF tri{QPointF(at.x(), at.y() - radius),
-                          QPointF(at.x() - radius, at.y() + radius),
-                          QPointF(at.x() + radius, at.y() + radius)};
-            p.drawPolygon(tri);
-        } else if (t.is_submarine && t.solution == ContactSolution::Exact) {
-            // Friendly submarine: flat upper edge with a lower semicircular hull.
-            QPainterPath submarine;
-            submarine.moveTo(at.x() - radius, at.y());
-            submarine.arcTo(QRectF(at.x() - radius, at.y() - radius,
-                                   radius * 2.0, radius * 2.0), 180.0, 180.0);
-            submarine.closeSubpath();
-            p.drawPath(submarine);
-        } else if (t.is_aircraft && t.solution == ContactSolution::Exact) {
-            // Ownship helicopter: rotor disk, mast, fuselage and tail rotor;
-            // distinct from the square unknown/neutral contact marker.
-            p.drawEllipse(at, radius * 0.34, radius * 0.34);
-            p.drawLine(QPointF(at.x() - radius * 0.95, at.y() - radius * 0.72),
-                       QPointF(at.x() + radius * 0.95, at.y() - radius * 0.72));
-            p.drawLine(QPointF(at.x(), at.y() - radius * 0.72),
-                       QPointF(at.x(), at.y() - radius * 0.34));
-            p.drawLine(QPointF(at.x() + radius * 0.25, at.y()),
-                       QPointF(at.x() + radius * 0.95, at.y() + radius * 0.38));
-            p.drawLine(QPointF(at.x() + radius * 0.95, at.y() + radius * 0.18),
-                       QPointF(at.x() + radius * 0.95, at.y() + radius * 0.58));
-        } else if (t.solution == ContactSolution::Exact || t.affiliation == ContactAffiliation::Friendly) {
-            QPolygonF diamond{QPointF(at.x(), at.y() - radius), QPointF(at.x() + radius, at.y()),
-                              QPointF(at.x(), at.y() + radius), QPointF(at.x() - radius, at.y())};
-            p.drawPolygon(diamond);
-        } else {
-            // UNKNOWN and NEUTRAL remain distinct assessments even though both use
-            // non-hostile symbology until a fuller APP-6 symbol set is introduced.
-            p.drawRect(QRectF(at.x() - radius, at.y() - radius, radius * 2, radius * 2));
-        }
+    const auto drawSymbol = [&](const QPointF& at) {
+        const ContactAffiliation affiliation = debugView_
+            ? (t.side == Side::Blue ? ContactAffiliation::Friendly :
+               t.side == Side::Red ? ContactAffiliation::Hostile : ContactAffiliation::Unknown)
+            : t.affiliation;
+        draw2525ContactSymbol(p, at, radius, color, affiliation, map_contact_domain(t), t.symbol, symbolFill_ == SymbolFill::Line);
     };
     const auto drawBrackets = [&](const QPointF& at) {
         // Corner brackets are distinct from a contact uncertainty ellipse.
@@ -767,8 +725,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             drawBearing(secondBearing.x, secondBearing.y,
                 secondBearing.degrees, t.esm_bearing2_error_deg, !historical && t.esm_live_bearing_count >= 2);
         if (bearingOnly) {
-            // GR-005: the icon says what and in which direction, not how far. It is
-            // unfilled, and has no area or course line, so it does not pass for a position.
+            // GR-005: the icon says what and in which direction, not how far. Its line
+            // runs on through it, and it has no area or course line, so it does not pass for a position.
             const QPointF from = worldToScreen(firstBearing.x, firstBearing.y);
             const QPointF along = labelPos - from;
             const double radians = firstBearing.degrees * Pi / 180.0;
@@ -778,7 +736,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             }
             p.setPen(QPen(color, 2.0));
             p.setBrush(Qt::NoBrush);
-            drawSymbol(labelPos, true);
+            drawSymbol(labelPos);
             if (selected) drawBrackets(labelPos);
             QStringList lines{QString::fromStdString(fullLabel ? map_contact_name(t, historical)
                                                                : map_contact_short_name(t, historical))};
@@ -817,15 +775,15 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     p.setPen(QPen(color, 2.0));
     p.setBrush(Qt::NoBrush);
 
-    drawSymbol(pos, false);
+    drawSymbol(pos);
 
     // Do not draw a false north-pointing vector when a hostile contact has
     // position but no measured course/speed solution yet (encoded as 0 kt).
     if (show_course_vector(t, contactDisplayOptions_)) {
         const double radians = t.heading_deg * Pi / 180.0;
-        const double vectorLength = 12.0 + t.speed_kts * 0.4;
+        const double vectorLength = radius + 6.0 + t.speed_kts * 0.4; // From the edge, clear of the letters inside.
         const QPointF along(std::sin(radians), -std::cos(radians));
-        p.drawLine(pos, pos + along * vectorLength);
+        p.drawLine(pos + along * radius, pos + along * vectorLength);
         // Labels keep clear of the visible part of the line.
         for (double d = radius + 3.0; d < vectorLength; d += 6.0) {
             const QPointF at = pos + along * d;
