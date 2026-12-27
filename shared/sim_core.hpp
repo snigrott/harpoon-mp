@@ -1,6 +1,7 @@
 #pragma once
 #include "game_coastline.hpp"
 #include "game_sea_depth.hpp"
+#include "game_land_height.hpp"
 #include "game_grounding.hpp"
 #include "game_underway.hpp"
 #include "game_follow.hpp"
@@ -18,6 +19,7 @@
 #include "game_collision.hpp"
 #include "game_firing_arcs.hpp"
 #include "game_flight.hpp"
+#include "game_low_flight.hpp"
 #include "game_air_operations.hpp"
 #include "protocol.hpp"
 #include "scenario_units.hpp"
@@ -90,6 +92,7 @@ struct WeaponInventoryItem {
     }
     std::string magazine_id;
     double min_range_nm = 0.0;
+    bool rail_launched = false; // GR-053: can leave an aircraft that flies very low.
     double max_range_nm = 0.0;
     double speed_kts = 0.0;
     std::optional<double> flight_altitude_m; // Game altitude (MSL); unset uses the Very Low profile.
@@ -211,6 +214,7 @@ struct Entity {
     bool small_boat = false, shoal_reported = false;
     double pounding_sec = 0.0;        // So long too fast for the sea.
     game_flight::State flight;        // GR-049. Aircraft with flight data.
+    game_low_flight::State low;       // GR-053.
     game_air_operations::Load load = game_air_operations::Load::None;
     game_air_operations::Host host;   // GR-050. Ships and bases that take aircraft.
     bool land_base = false;           // GR-052.
@@ -220,6 +224,11 @@ struct Entity {
     double course_made_good_deg() const { return astern ? std::fmod(heading_deg + 180.0, 360.0) : heading_deg; }
     // Aircraft without flight data, and hulls of unknown size, turn and change speed at once.
     bool steers_gradually() const { return handles_as_ship() || flight.fitted(); }
+    // 4.3: a helicopter standing still over the water. It can be hit and run into like a ship.
+    bool hovers() const {
+        return flight.spec.rotary() && !is_missile && vertical.domain == OperatingDomain::Air && speed_kts <= game_low_flight::HOVER_KTS &&
+            vertical.altitude_m && *vertical.altitude_m <= game_low_flight::OVER_SEA_M;
+    }
     bool handles_as_ship() const { return !is_missile && displacement_t > 0.0 && vertical.domain != OperatingDomain::Air; }
     bool submerged() const { return is_submarine && vertical.domain != OperatingDomain::Surface; }
     game_ship_handling::Hull hull() const {
@@ -862,7 +871,7 @@ public:
     double speed_limit_kts(const Entity& e) const {
         if (e.joined_id || e.aground_until_sec >= 0.0) return 0.0;
         if (e.flight.fitted())
-            return std::min(e.max_speed_kts, game_flight::top_speed_kts(e.flight.spec, e.vertical.altitude_m.value_or(0.0), e.flight.tanks > 0));
+            return std::min(e.max_speed_kts, game_flight::top_speed_kts(e.flight.spec, e.vertical.altitude_m.value_or(0.0), e.flight.tanks > 0, e.low.where == game_low_flight::Where::Hills));
         if (!e.handles_as_ship()) return e.max_speed_kts;
         double limit = e.max_speed_kts;
         if (e.readiness == game_underway::Readiness::ColdIron) return 0.0;
@@ -917,8 +926,8 @@ public:
         namespace crash = game_collision;
         std::vector<Entity*> afloat;
         for (auto& e : entities)
-            if (e.alive && e.handles_as_ship() &&
-                (e.vertical.domain == OperatingDomain::Surface || e.vertical.domain == OperatingDomain::Periscope)) afloat.push_back(&e);
+            if (e.alive && (e.hovers() || (e.handles_as_ship() &&
+                (e.vertical.domain == OperatingDomain::Surface || e.vertical.domain == OperatingDomain::Periscope)))) afloat.push_back(&e);
         std::set<std::pair<uint32_t, uint32_t>> close;
         for (Entity* e : afloat) {
             const bool rudder_ok = !e->damage.rudder_jammed && !e->damage.rudder_disabled;
@@ -933,7 +942,8 @@ public:
                 Entity* rammer = a.ramming_id == b.id ? &a : b.ramming_id == a.id ? &b : nullptr;
                 if (a.is_submarine && b.is_submarine && a.submerged() != b.submerged()) continue;
                 if (a.is_submarine && b.is_submarine && a.submerged() && !rammer) continue; // Only by ramming on purpose.
-                const double range = distance(a, b), danger = crash::distance_nm(a.hull().size, b.hull().size);
+                const bool helicopter = a.hovers() || b.hovers(); // GR-053. As near as small craft.
+                const double range = distance(a, b), danger = helicopter ? crash::distance_nm(5, 5) : crash::distance_nm(a.hull().size, b.hull().size);
                 const auto pair = std::minmax(a.id, b.id);
                 const bool already = passing_close.contains(pair);
                 if (range > danger * (already ? 1.5 : 1.0)) continue;
@@ -965,6 +975,8 @@ public:
                 const int percent_a = dice(a), percent_b = dice(b);
                 const auto result = crash::resolve(one, two, percent_a, percent_b);
                 const auto suffer = [&](Entity& e, double damage, double kept, bool bow, bool locked) {
+                    if (e.hovers()) return this->crash(e, "was run into while it hovered");
+                    if (helicopter) return apply_hull_damage(e, damage, "Collision", {game_critical_hits::Cause::Collision});
                     tell_damage(e, "DAMAGE", bow ? "rammed another vessel" : "collided with another vessel");
                     if (bow) ++e.damage.bows_damaged;
                     e.speed_kts *= kept;
@@ -975,7 +987,7 @@ public:
                 a.ramming_id = b.ramming_id = 0;
                 suffer(a, result.damage_a, result.speed_a, result.bow_a, result.locked);
                 suffer(b, result.damage_b, result.speed_b, result.bow_b, result.locked);
-                if (!result.locked) continue;
+                if (!result.locked || helicopter) continue;
                 Entity& striker = result.bow_a ? a : b;
                 Entity& struck = result.bow_a ? b : a;
                 if (!striker.alive || !struck.alive) {
@@ -1058,7 +1070,7 @@ public:
             e.is_submarine ? game_follow::SUBMARINE_CLOSING_KTS : 1.0e9);
         e.ordered_speed_kts = helm.speed_kts;
         // GR-049: too slow to stay beside it, an aeroplane flies circles around it.
-        if (e.flight.fitted() && helm.speed_kts < e.flight.spec.minimum_kts) {
+        if (e.flight.fitted() && helm.speed_kts < minimum_kts(e)) {
             e.ordered_speed_kts = game_flight::LOITER_SPEED * e.flight.spec.bands[game_flight::band_index(altitude_of(e))].cruise;
             return circle(e, middle.x_nm, middle.y_nm, std::max(1.0, e.follow_nm));
         }
@@ -1434,6 +1446,7 @@ public:
     }
 
 #include "sim_air_operations.inc"
+#include "sim_low_flight.inc"
 
     // GR-033: the helm answers over time.
     void handle_ship(Entity& e, double dt_sec) {
@@ -3225,6 +3238,7 @@ public:
         }
         item.wake_homing_only = listed("terminal_seeker", "wake") &&
             !listed("terminal_seeker", "active_acoustic") && !listed("terminal_seeker", "passive_acoustic");
+        item.rail_launched = ga.value("rail_launched", false);
         item.own_radar = listed("terminal_seeker", "active_radar");
         item.max_target_altitude_m = number(ga, "target_altitude_max_m", 0.0);
         item.max_target_depth_m = number(ga, "target_depth_max_m", 0.0);
@@ -3394,6 +3408,7 @@ public:
         if (kind != Munition::Torpedo && (ship.vertical.domain == OperatingDomain::Periscope ||
                                           ship.vertical.domain == OperatingDomain::Submerged))
             return "cannot be launched while submerged";
+        if (const char* low = low_launch_refusal(ship, weapon)) return low;
         if (kind == Munition::Torpedo && ship.vertical.domain == OperatingDomain::Air &&
             ship.vertical.altitude_m.value_or(0.0) > rules::TORPEDO_DROP_ALTITUDE_M)
             return "can only be dropped at 150 m or lower";
@@ -3750,6 +3765,7 @@ public:
             sam.alive = false;
             return;
         }
+        target->low.under_fire_sec = sim_time;
         if (!sam.munition.director_roles.empty()) {
             Entity* launcher = find_by_id(sam.missile_launcher_id);
             // 9.5.1: an aircraft that evades loses what it guides, except missiles with a radar of their own.
@@ -4024,11 +4040,11 @@ public:
         return torpedo;
     }
 
-    static bool gun_can_engage(const WeaponInventoryItem& gun, const Entity& target, double range_nm) {
+    bool gun_can_engage(const Entity& ship, const WeaponInventoryItem& gun, const Entity& target, double range_nm) {
         return gun.category == WeaponInventoryCategory::Gun && gun.rounds_per_salvo > 0 &&
             gun.quantity >= gun.rounds_per_salvo && range_nm + 0.01 >= gun.min_range_nm &&
             range_nm <= gun.max_range_nm &&
-            game_weapon_employment::lists(gun.target_domains, target_domain(target));
+            rated_against(ship, gun, target);
     }
 
     // A gun whose record requires a director needs one that is radiating and covers the target.
@@ -4039,6 +4055,7 @@ public:
 
     void fire_gun_salvo(Entity& ship, Entity& enemy, WeaponInventoryItem& weapon,
                         double d, bool auto_triggered) {
+        enemy.low.under_fire_sec = sim_time;
         if (ship.cannot_fire() || weapon.mounts_left <= 0) {
             if (!auto_triggered) reject_out_of_action(ship, weapon);
             return;
@@ -4131,8 +4148,7 @@ public:
         }
 
         const char* rated_for = target_domain(enemy);
-        if (!bearing_only && std::find(weapon.target_domains.begin(), weapon.target_domains.end(),
-                      rated_for) == weapon.target_domains.end()) {
+        if (!bearing_only && !rated_against(ship, weapon, enemy)) {
             log_event("LAUNCH REJECTED: [%s] %s is not rated for %s targets",
                       side_str(ship.side), weapon.name.c_str(), rated_for);
             return false;
@@ -4172,6 +4188,7 @@ public:
             side_weapon_event(ship.side, "LAUNCH REJECTED: " + weapon.name + " " + why);
             return false;
         };
+        if (const char* low = low_launch_refusal(ship, weapon)) return reject(low);
         if (enemy.land_base && game_missile_guidance::has_modelled_seeker(seeker)) return reject("has a seeker that only finds ships");
         const auto pop_up = game_missile_flight::pop_up(weapon.catalogue_attributes); // GR-051.
         if (path.popup && pop_up == game_missile_flight::PopUp::None) return reject("cannot make a pop-up attack");
@@ -4436,7 +4453,7 @@ public:
                 if (candidate.target->is_missile) continue;
                 auto gun = std::find_if(ship.weapon_inventory.begin(), ship.weapon_inventory.end(),
                     [&](const WeaponInventoryItem& item) {
-                        return gun_can_engage(item, *candidate.target, candidate.range) &&
+                        return gun_can_engage(ship, item, *candidate.target, candidate.range) &&
                             suits(candidate, item) && gun_has_director(ship, item, candidate.range) &&
                             bears(ship, item, candidate.target->id);
                     });
@@ -5275,7 +5292,7 @@ private:
                     if (const Entity* aimed = resolve_contact_target(side, cmd.target_contact_handle, false)) {
                         const double range = contact_range_nm(side, *ship, *aimed);
                         for (auto& item : ship->weapon_inventory)
-                            if (gun_can_engage(item, *aimed, range) &&
+                            if (gun_can_engage(*ship, item, *aimed, range) &&
                                 gun_has_director(*ship, item, range) && bears(*ship, item, aimed->id)) return &item;
                     }
                     auto it = std::find_if(ship->weapon_inventory.begin(), ship->weapon_inventory.end(),
@@ -5564,7 +5581,8 @@ public:
             e.y_nm = units::m_to_nm(next.y_m);
             meet_shore(e, from_x, from_y);
             mind_sea_floor(e);
-            game_vertical_motion::advance(e.vertical, e.vertical_limits,
+            if (e.flight.fitted() && e.vertical_limits.controllable && e.vertical.domain == OperatingDomain::Air) fly_over_ground(e, dt_sec);
+            else game_vertical_motion::advance(e.vertical, e.vertical_limits,
                 units::knots_to_mps(e.blowing ? game_vertical_motion::blow_speed_kts(e.speed_kts) : e.speed_kts), dt_sec,
                 e.blowing || e.crash_diving);
             if (e.crash_diving && e.vertical.depth_m >= game_vertical_motion::CRASH_DIVE_DEPTH_M) e.crash_diving = false;

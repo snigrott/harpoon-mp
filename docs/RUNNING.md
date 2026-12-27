@@ -104,6 +104,8 @@ To keep a unit with others, right-click it, open **Follow** and tick one or more
 3. Select it on the map and give it a course or a route. Unit Status shows its fuel and has buttons for **Loiter**, **Cruise**, **Full Military** and **Afterburner**.
 4. It comes home by itself at Bingo fuel. A new course overrides that; without fuel it is lost. **Return and Land** sends it back sooner.
 
+Aircraft climb over high ground by themselves and then return to the height you ordered. An aeroplane at 100 ft or lower over the sea, or at 330 ft or lower over land, may crash; Unit Status shows the risk. Down there it can fire only some of its weapons ([GR-053](../rules/GR-053-low-flight.md)).
+
 **Air bases** are on both sides' maps from the start. Ships' guns can fire at them, but missiles made for ships cannot ([GR-052](../rules/GR-052-land-bases.md)).
 
 **Pop-up attack** in the Engage window makes a missile that can do it, such as the Harpoon, climb before its target and dive onto it ([GR-051](../rules/GR-051-missile-turns-and-pop-up.md)).

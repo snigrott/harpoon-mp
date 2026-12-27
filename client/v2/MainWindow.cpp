@@ -3,6 +3,7 @@
 #include "AirOperationsWindow.hpp"
 #include "game_weapon_path.hpp"
 #include "game_unmanned.hpp"
+#include "game_low_flight.hpp"
 #include "Theme.hpp"
 #include "PanelSection.hpp"
 #include <QProgressBar>
@@ -1617,6 +1618,10 @@ void MainWindow::refreshUnitCard(const TrackState* own) {
             const TrackState* home = findTrack(own->returning_to);
             warnings << "Returning to " + (home ? QString::fromUtf8(home->label) : QString("base")) + ": a new course calls it off";
         }
+        if (own->climbs_over_ground) warnings << "Above its ordered altitude, over high ground";
+        const QString where = own->low_flight == static_cast<uint8_t>(game_low_flight::Where::Sea) ? "VERY LOW" : "BETWEEN THE HILLS";
+        if (own->crash_risk_pct > 0.0f) warnings << QString("%1: %2% risk of a crash every 3 min").arg(where).arg(own->crash_risk_pct, 0, 'f', 0);
+        else if (own->low_flight) warnings << (own->low_flight == static_cast<uint8_t>(game_low_flight::Where::Sea) ? "Very low" : "Between the hills");
         if (fuel == game_flight::Fuel::Joker && !own->returning_to) warnings << "Joker fuel";
         if (fuel == game_flight::Fuel::Bingo) warnings << "BINGO FUEL";
         if (fuel == game_flight::Fuel::Unreachable) warnings << (own->home_id ? "TOO LITTLE FUEL TO REACH A BASE" : "LOW FUEL, no base can take it");
@@ -1685,6 +1690,7 @@ void MainWindow::refreshFlight(const TrackState* own) {
         const TrackState* home = findTrack(own->home_id);
         text += QString(", %1 nm to %2").arg(own->home_nm, 0, 'f', 0).arg(home ? QString::fromUtf8(home->label) : QString("base"));
     }
+    if (own->ground_m > 0.0f) text += QString("\nGround below up to %1 ft").arg(own->ground_m / 0.3048, 0, 'f', 0);
     if (own->drop_tanks) text += QString("\n%1 drop tank%2").arg(own->drop_tanks).arg(own->drop_tanks == 1 ? "" : "s");
     flightText_->setText(text);
     for (QPushButton* button : throttles_) button->setEnabled(canCommand());
@@ -1817,7 +1823,7 @@ void MainWindow::configureElevation(const TrackState& own) {
     } else {
         elevation_->setRange(std::ceil(own.min_elevation_m * elevationUnitsPerMetre_),
                              std::floor(own.max_elevation_m * elevationUnitsPerMetre_));
-        add("Very low", 90); add("Low", 500); add("Medium", 3000); add("High", 10000);
+        add("Very low", 90); add("Between hills", 300); add("Low", 500); add("Medium", 3000); add("High", 10000);
         add("Ceiling", elevation_->maximum());
     }
     elevation_->setValue(std::abs(own.ordered_elevation_m) * elevationUnitsPerMetre_);

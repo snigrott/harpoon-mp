@@ -4,12 +4,14 @@
 
     static double altitude_of(const Entity& e) { return e.vertical.altitude_m.value_or(0.0); }
     static double flight_turn_rate(const Entity& e) {
-        return game_flight::turn_rate_deg_per_sec(game_flight::load_factor(e.flight.spec), e.speed_kts);
+        auto spec = e.flight.spec;
+        if (e.low.where == game_low_flight::Where::Hills && !spec.rotary()) spec.maneuver = std::min(spec.maneuver, game_low_flight::HILLS_MANEUVER);
+        return game_flight::turn_rate_deg_per_sec(game_flight::load_factor(spec), e.speed_kts);
     }
     static double turn_radius_nm(const Entity& e) { return game_flight::turn_radius_nm(flight_turn_rate(e), e.speed_kts); }
 
     void order_flight_speed(Entity& e, double knots, bool tell = true) {
-        const double most = speed_limit_kts(e), least = std::min(most, e.flight.spec.minimum_kts);
+        const double most = speed_limit_kts(e), least = std::min(most, minimum_kts(e));
         const double ordered = std::clamp(knots, least, most);
         if (e.ordered_speed_kts == ordered) return;
         e.ordered_speed_kts = ordered;
@@ -26,7 +28,7 @@
         auto& f = e.flight;
         mind_fuel(e);
         if (f.returning_to && !steers_clear(e)) fly_home(e);
-        const double most = speed_limit_kts(e), least = std::min(most, f.spec.minimum_kts);
+        const double most = speed_limit_kts(e), least = std::min(most, minimum_kts(e));
         const double wanted = std::clamp(e.ordered_speed_kts.value_or(e.speed_kts), least, most);
         const double step = game_flight::acceleration_kts(f.spec) * dt_sec;
         e.speed_kts += std::clamp(wanted - e.speed_kts, -step, step);
@@ -307,6 +309,7 @@
         hold.orders.hold_min = 600;
         e.route.assign(1, hold);
         e.route_loop = false; e.route_hold_until_sec = -1.0;
+        e.low = {}; e.low.departing = true;
         e.flight.returning_to = 0; e.flight.override_bingo = false; e.flight.told = flying::Fuel::Enough; e.flight.next_check_sec = 0.0;
         if (e.unmanned.fitted) {
             if (!e.unmanned.shore) e.unmanned.controller_id = host.id;
@@ -456,7 +459,11 @@
         t.home_nm = static_cast<float>(f.to_home_nm);
         t.home_id = f.nearest_base;
         t.returning_to = f.returning_to;
-        t.minimum_kts = static_cast<float>(f.spec.minimum_kts);
+        t.minimum_kts = static_cast<float>(minimum_kts(e));
+        t.ground_m = static_cast<float>(e.low.ground_m);
+        t.low_flight = static_cast<uint8_t>(e.low.where);
+        t.crash_risk_pct = e.flight.spec.rotary() ? 0.0f : static_cast<float>(e.low.pct(e.speed_kts, sim_time));
+        t.climbs_over_ground = e.low.floor_m > e.vertical.ordered_elevation_m.value_or(altitude) + 1.0 ? 1 : 0;
         const double top = speed_limit_kts(e);
         t.cruise_kts = static_cast<float>(std::min(top, band.cruise));
         t.military_kts = static_cast<float>(std::min(top, band.military));
