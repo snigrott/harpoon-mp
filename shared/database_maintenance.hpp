@@ -46,7 +46,12 @@ inline MaintenanceResult recalculate_derived_radar_data(const std::filesystem::p
 
         std::ifstream input(entry.path());
         if (!input) throw std::runtime_error("Cannot read " + entry.path().string());
-        nlohmann::json data = nlohmann::json::parse(input);
+        nlohmann::json data = nlohmann::json::parse(input, nullptr, false);
+        if (!data.is_object()) { // One bad file does not stop the others.
+            ++result.skipped;
+            result.messages.push_back("SKIP " + entry.path().filename().string() + ": cannot be read");
+            continue;
+        }
         input.close(); // Windows cannot replace a file that is still open.
 
         if (data.value("category", "") != "radar") {

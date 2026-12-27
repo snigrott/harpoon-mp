@@ -84,9 +84,19 @@ std::filesystem::path ScenarioEditor::dataRoot() {
 #endif
 }
 
+void ScenarioEditor::readPlatforms() {
+    catalog_->platforms = scenario_files::platforms(dataRoot());
+    const QSignalBlocker quiet(platform_);
+    const QVariant now = platform_->currentData();
+    platform_->clear();
+    for (const auto domain : {PlatformDomain::Surface, PlatformDomain::Subsurface, PlatformDomain::Air, PlatformDomain::Land})
+        for (const auto& [id, p] : catalog_->platforms)
+            if (p.domain == domain) platform_->addItem(QString::fromStdString(p.name), id);
+    platform_->setCurrentIndex(now.isValid() ? platform_->findData(now) : 0);
+}
+
 ScenarioEditor::ScenarioEditor(QWidget* parent)
     : QMainWindow(parent), document_(std::make_unique<ScenarioDocument>(ScenarioDocument::blank(DoctrineStore::instance().catalog()))), catalog_(std::make_unique<EditorCatalog>()) {
-    catalog_->platforms = scenario_files::platforms(dataRoot());
     resize(1280, 820);
     plot_ = new TacticalPlotWidget(this);
     plot_->setEditing(true);
@@ -318,9 +328,7 @@ void ScenarioEditor::buildUnitsPage(QTabWidget* tabs) {
     platform_ = new QComboBox(unitForm_);
     platform_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     platform_->setMinimumContentsLength(24);
-    for (const auto domain : {PlatformDomain::Surface, PlatformDomain::Subsurface, PlatformDomain::Air, PlatformDomain::Land})
-        for (const auto& [id, p] : catalog_->platforms)
-            if (p.domain == domain) platform_->addItem(QString::fromStdString(p.name), id);
+    readPlatforms();
     nationality_ = new QLineEdit(unitForm_);
     nationality_->setMaxLength(23);
     nationality_->setPlaceholderText("Neutral ships get a random one");

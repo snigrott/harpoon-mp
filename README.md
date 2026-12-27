@@ -37,6 +37,7 @@ For full project-wide status, completed work, outstanding acceptance gates, plat
 - [Development workflow](docs/DEVELOPMENT_WORKFLOW.md)
 - [Gameplay rules index](rules/README.md)
 - [Scenario JSON reference](docs/SCENARIO_JSON_REFERENCE.md)
+- [Database editor](docs/DATABASE_EDITOR.md)
 
 Documents labeled 2.2 or 2.3 are historical context unless explicitly referenced by a current rule or roadmap.
 
