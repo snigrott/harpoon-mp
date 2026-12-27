@@ -106,6 +106,8 @@ To keep a unit with others, right-click it, open **Follow** and tick one or more
 
 Aircraft climb over high ground by themselves and then return to the height you ordered. An aeroplane at 100 ft or lower over the sea, or at 330 ft or lower over land, may crash; Unit Status shows the risk. Down there it can fire only some of its weapons ([GR-053](../rules/GR-053-low-flight.md)).
 
+**Refuelling from a ship:** right-click a Seahawk, Seasprite or Sea King and choose **Refuel From**. It flies beside the ship for 15 minutes and is full, even at a ship it cannot land on ([GR-055](../rules/GR-055-refuelling-from-ships.md)).
+
 **Air bases** are on both sides' maps from the start. Ships' guns can fire at them, but missiles made for ships cannot ([GR-052](../rules/GR-052-land-bases.md)).
 
 **Missiles against aircraft** reach farther when the target comes closer, and only half as far when it flies away or when an aircraft fires below 6,600 ft or slower than 330 kt. The Engage window shows the distance for the selected target ([GR-054](../rules/GR-054-missile-reach.md)).

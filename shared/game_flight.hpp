@@ -34,6 +34,10 @@ inline constexpr double LOITER_SPEED = 0.75;       // Of cruise speed: near the 
 inline constexpr double RESERVE = 0.10;            // Of internal fuel, kept for the landing.
 inline constexpr double JOKER_MARGIN = 0.10;
 inline constexpr double GRAVITY = 9.80665;
+// GR-055.
+inline constexpr double REFUEL_SEC = 900.0;        // 4.9: about fifteen minutes to full.
+inline constexpr double REFUEL_BESIDE_NM = 0.05, REFUEL_REACH_NM = 0.12, REFUEL_WAIT_NM = 0.4; // PROVISIONAL, with the next two.
+inline constexpr double REFUEL_HEIGHT_M = 40.0, REFUEL_SPEED_KTS = 5.0;
 
 struct Band { double cruise = 0.0, military = 0.0, afterburner = 0.0; double top() const { return std::max(military, afterburner); } };
 
@@ -47,6 +51,7 @@ struct Spec {
     int max_tanks = 0;
     double tank_nm = 0.0;
     double runway_m = 0.0; // Zero takes off vertically.
+    bool refuel_from_ships = false; // GR-055: takes fuel through a hose while it hovers beside one.
     bool fitted() const { return engine != Engine::None; }
     bool vertical() const { return runway_m <= 0.0; }
     bool rotary() const { return engine == Engine::Turboshaft; }
@@ -87,6 +92,8 @@ inline Spec read(const nlohmann::json& flight) {
         s.tank_nm = number(*tanks, "added_range_nm");
     }
     if (flight.contains("runway_m")) s.runway_m = number(flight, "runway_m");
+    s.refuel_from_ships = flight.value("refuel_from_ships", false);
+    if (s.refuel_from_ships && !s.rotary()) throw std::runtime_error("only helicopters can refuel_from_ships");
     return s;
 }
 
@@ -157,6 +164,8 @@ struct State {
     double to_home_nm = -1.0;  // To the base it would return to; negative without one.
     uint32_t nearest_base = 0;
     double next_check_sec = 0.0, next_approach_sec = 0.0;
+    uint32_t refuel_from = 0;     // GR-055: a ship, or zero.
+    double refuel_since_sec = -1.0, refuel_began_nm = 0.0; // Since the hose is connected.
     bool fitted() const { return spec.fitted(); }
     double capacity_nm() const { return spec.range_nm + tanks * spec.tank_nm; }
     double reserve_nm() const { return RESERVE * spec.range_nm; }
@@ -165,6 +174,11 @@ struct State {
         return burn > 0.0 ? fuel_nm / burn : 0.0;
     }
 };
+
+// Fuel aboard while the hose is connected: evenly up to full.
+inline double refuelled_nm(const State& f, double now_sec) {
+    return f.refuel_began_nm + (f.capacity_nm() - f.refuel_began_nm) * std::clamp((now_sec - f.refuel_since_sec) / REFUEL_SEC, 0.0, 1.0);
+}
 
 // The trip home at cruise speed. A jet down low climbs for it, so the low part is short.
 inline double bingo_nm(const State& f) { return f.to_home_nm + f.reserve_nm(); }

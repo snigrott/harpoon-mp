@@ -410,6 +410,10 @@
                 }
               }
             },
+            "refuel_from_ships": {
+              "type": "boolean",
+              "description": "GR-055: a helicopter that takes fuel through a hose while it hovers beside a ship."
+            },
             "minimum_speed_kts": {
               "type": "number",
               "exclusiveMinimum": 0,

@@ -47,6 +47,7 @@
         }
       },
       "cruise_range_nm": 367,
+      "refuel_from_ships": true,
       "data_quality": "estimated"
     }
   },
