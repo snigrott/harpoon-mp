@@ -173,6 +173,7 @@
                   hit ? "HIT" : "MISS", automatic ? " [AUTO]" : "", side_str(ship.side), gun.name.c_str(),
                   hit ? "scored direct hits on" : "bracketed", target.name, range_nm, barrels, g::BAND_NAMES[g::index(band)],
                   g::AIM_NAMES[static_cast<int>(aim.aim)], piercing ? gun.penetrating.type.c_str() : "HE", chance * 100.0, gun.quantity);
+        report_gunfire(ship, target, gun_number(gun, "caliber_mm"), range_nm, hit);
         if (hit) land_shells(target, gun, band, range_nm, barrels, piercing, point_blank);
         else if (!target.land_base) endanger_neighbours(ship, target, gun, aim, band, range_nm, barrels, piercing);
     }

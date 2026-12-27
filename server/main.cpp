@@ -148,6 +148,7 @@ struct ClientConnection {
     std::chrono::steady_clock::time_point last_named{}; // Everybody hears of a new name, so not too often.
     std::string endpoint;
     uint64_t last_side_event_sequence = 0;
+    uint64_t last_effect = 0; // GR-073.
     uint64_t orders_sent = 0; // GR-066: order_log revision.
     uint64_t event_base = 0; // Numbers sent to a client go on counting when another scenario starts.
     bool host = false;       // Connected from this computer: may choose the scenario.
@@ -932,7 +933,7 @@ int main(int argc, char** argv) {
         journal_lost = !journal.good();
         for (auto& [peer, client] : clients) {
             client.event_base += client.last_side_event_sequence;
-            client.last_side_event_sequence = client.orders_sent = 0;
+            client.last_side_event_sequence = client.orders_sent = client.last_effect = 0;
             if (client.joined) send_game_info(peer, client, sim, game, scenario_file, 0);
         }
         return {};
@@ -1028,6 +1029,7 @@ int main(int argc, char** argv) {
                                 else if (result.result == JoinResultCode::Accepted) {
                                     it->second.side = request.side;
                                     it->second.joined = true;
+                                    if (const auto seen = sim.map_effects.find(it->second.side); seen != sim.map_effects.end()) it->second.last_effect = seen->second.last(); // Not what happened before.
                                     name_player(event.peer);
                                     log_line("[NET] " + client_label(it->second) + " JOINED");
                                     windows.join(request.side);
@@ -1235,6 +1237,16 @@ int main(int argc, char** argv) {
                     break;
                 }
                 client.last_side_event_sequence = entry.sequence;
+            }
+
+            if (const auto seen = sim.map_effects.find(client.side); seen != sim.map_effects.end()) { // GR-073.
+                const auto fresh = seen->second.since(client.last_effect);
+                for (size_t i = 0; i < fresh.size(); i += map_effect::PER_PACKET) {
+                    const auto effects = encode_effects(fresh.data() + i, fresh.size() - i, game);
+                    ENetPacket* packet = enet_packet_create(effects.data(), effects.size(), ENET_PACKET_FLAG_UNRELIABLE_FRAGMENT);
+                    if (packet && enet_peer_send(peer, 0, packet) != 0) enet_packet_destroy(packet);
+                }
+                client.last_effect = seen->second.last();
             }
 
             if (const auto changed = sim.player_orders.since(client.side, client.orders_sent); !changed.empty()) {

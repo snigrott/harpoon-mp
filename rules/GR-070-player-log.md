@@ -13,6 +13,7 @@ The log in the client and in the turn e-mails ([GR-068](GR-068-turn-summaries-by
 | A new contact; what kind it is; who it is; a contact lost | Every further look at it by radar, sonar or ESM; bearing fixes won and lost |
 | It is hostile because it attacked, or because a player said so | It is hostile because it has been identified, or is an attacking missile |
 | Launches, hits, misses, weapons lost | |
+| Who opens fire with guns, and once a minute the result ([GR-073](GR-073-showing-gunfire.md)) | Every salvo |
 | Damage, damage control, aircraft lost | |
 | Decoys used; a radar order carried out | A decoy cloud gone; radars switched by the doctrine during an attack |
 | What units do on their own when attacked | |
