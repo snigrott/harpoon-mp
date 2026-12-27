@@ -365,6 +365,9 @@ void web_session(Socket fd,const std::string& request,const Config& config) {
           } else if(j.value("type","")=="time_rate"&&joined){
             TimeRatePacket p;p.rate=static_cast<uint8_t>(std::clamp(j.value("rate",1),1,255));
             ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);
+          } else if(j.value("type","")=="turn_ready"&&joined){ // GR-065.
+            TurnReadyPacket p;p.ready=j.value("ready",true)?1:0;
+            ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);
           } else if(j.value("type","")=="command"&&joined){
             if(!send_command(host,peer,j,own_ids))emit({{"type","command_result"},{"accepted",false},{"reason","Invalid order or unit is not owned by this side"}});
             else emit({{"type","command_result"},{"accepted",true}});
@@ -392,7 +395,9 @@ void web_session(Socket fd,const std::string& request,const Config& config) {
               json aircraft=json::array();
               for(const auto& a:snap.aircraft)aircraft.push_back({{"id",std::to_string(a.id)},{"host_id",std::to_string(a.host_id)},{"name",a.name},{"class_name",a.class_name},{"status",a.status},
                 {"armed",bool(a.armed)},{"launch_ordered",bool(a.launch_ordered)},{"minutes",a.minutes},{"risk_pct",a.risk_pct},{"waits_for_wind",bool(a.waits_for_wind)},{"host_ready",bool(a.host_ready)}});
-              emit({{"type","snapshot"},{"aircraft",std::move(aircraft)},{"sim_time_sec",snap.sim_time_sec},{"time_rate",snap.time_rate},{"time_rate_wanted",snap.time_rate_wanted},{"map_center_lat",snap.map_center_lat},
+              json waiting=json::array();
+              for(Side s:{Side::Neutral,Side::Blue,Side::Red})if(snap.turn_waiting_for&(1u<<static_cast<unsigned>(s)))waiting.push_back(player_side_name(s));
+              emit({{"type","snapshot"},{"turn",static_cast<int>(snap.turn)},{"turn_ready",bool(snap.turn_ready)},{"turn_waiting_for",std::move(waiting)},{"turn_left_sec",snap.turn_left_sec},{"turn_end_sec",snap.turn_end_sec},{"aircraft",std::move(aircraft)},{"sim_time_sec",snap.sim_time_sec},{"time_rate",snap.time_rate},{"time_rate_wanted",snap.time_rate_wanted},{"map_center_lat",snap.map_center_lat},
                 {"map_center_lon",snap.map_center_lon},{"scenario_depth_m",snap.scenario_depth_m},{"wind_from_deg",snap.wind_from_deg},{"wind_kts",snap.wind_kts},{"track_count",snap.track_count},
                 {"total_visible_tracks",snap.total_visible_tracks},{"truncated",snap.truncated()},{"tracks",std::move(tracks)}});
             }

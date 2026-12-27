@@ -140,6 +140,21 @@ void MainWindow::buildInterface() {
 
     plot_ = new TacticalPlotWidget(this);
     setCentralWidget(plot_);
+    turnBar_ = new QToolBar("Turn", this);
+    turnBar_->setObjectName("TurnBar");
+    turnBar_->setMovable(false);
+    turnBar_->toggleViewAction()->setVisible(false);
+    turnLabel_ = new QLabel(turnBar_);
+    turnLabel_->setContentsMargins(8, 4, 12, 4);
+    turnReady_ = new QPushButton("Ready", turnBar_);
+    turnReady_->setCheckable(true);
+    turnReady_->setFocusPolicy(Qt::NoFocus);
+    turnReady_->setToolTip("Your orders are complete. Time runs as soon as every side is ready. Click again to go on planning.");
+    connect(turnReady_, &QPushButton::clicked, this, [this](bool ready) { setTurnReady(ready); });
+    turnBar_->addWidget(turnLabel_);
+    turnBar_->addWidget(turnReady_);
+    addToolBar(Qt::TopToolBarArea, turnBar_);
+    turnBar_->hide();
     connect(plot_, &TacticalPlotWidget::contactSelected, this, &MainWindow::pickOnMap);
     // Queued, because these open a dialog and the mouse event must finish first.
     connect(plot_, &TacticalPlotWidget::contactActivated, this, &MainWindow::activateOnMap, Qt::QueuedConnection);
@@ -481,6 +496,10 @@ void MainWindow::buildInterface() {
     timeMenu->addSeparator();
     command(timeMenu, "Faster", {QKeySequence("]")}, [this] { stepTimeRate(1); });
     command(timeMenu, "Slower", {QKeySequence("[")}, [this] { stepTimeRate(-1); });
+    command(gameMenu, "Ready for the Next Turn", {QKeySequence("Ctrl+Return")}, [this] {
+        if (snapshot_.turn == TurnPhase::Planning) setTurnReady(!snapshot_.turn_ready);
+        else statusBar()->showMessage(snapshot_.turn == TurnPhase::Live ? "This game is not played in turns" : "Time is running", 3000);
+    });
     gameMenu->addSeparator();
     command(gameMenu, "Load Scenario…", {QKeySequence("Ctrl+O")}, [this] { openLoader(); });
     command(gameMenu, "Scenario Editor…", {QKeySequence("Ctrl+E")}, [this] {
@@ -934,6 +953,13 @@ void MainWindow::pollNetwork() {
     if (!client_) return;
     // A connection is lost when the computer sleeps, or while the server restarts.
     if (!peer_ && sinceLost_.isValid() && sinceLost_.elapsed() >= RetryMs) connectToServer();
+    // Nobody has read what arrives behind other windows.
+    if (connected_ && lastEventSequence_ > reportedRead_ && isActiveWindow() && !(readReported_.isValid() && readReported_.elapsed() < 1000)) {
+        MessagesReadPacket seen{};
+        seen.sequence = reportedRead_ = lastEventSequence_;
+        sendPacket(&seen, sizeof(seen), "");
+        readReported_.start();
+    }
     ENetEvent event{};
     while (enet_host_service(client_, &event, 0) > 0) {
         if (event.type == ENET_EVENT_TYPE_CONNECT) {
@@ -1023,9 +1049,13 @@ void MainWindow::pollNetwork() {
                     if (incoming.sequence - lastEventSequence_ > 1)
                         appendEvent(QString("Event history gap: %1 event(s) unavailable").arg(
                             static_cast<qulonglong>(incoming.sequence - lastEventSequence_ - 1)));
+                    const bool unread = incoming.sequence > readUpTo_;
+                    if (unread && readUpTo_ && lastEventSequence_ <= readUpTo_ && reportedRead_ == readUpTo_ && newMessagesDue_)
+                        appendEvent("New since you were last here:");
+                    if (unread) newMessagesDue_ = false;
                     lastEventSequence_ = incoming.sequence;
                     appendEvent(QString::fromUtf8(incoming.text));
-                    if (auto alert = staff::alert_from_event(incoming.text)) {
+                    if (auto alert = unread ? staff::alert_from_event(incoming.text) : std::nullopt) {
                         // Offer "Show" when the message names a held contact.
                         for (size_t i = 0; i < snapshot_.track_count && !alert->track_id; ++i) {
                             const auto& track = snapshot_.tracks[i];
@@ -1049,7 +1079,7 @@ void MainWindow::pollNetwork() {
             serverVersion_ = {};
             refreshVersion();
             debugViewAvailable_ = false;
-            lastEventSequence_ = 0;
+            lastEventSequence_ = readUpTo_ = reportedRead_ = 0;
             host_player_ = false;
             game_ = 0;
             resetGame();
@@ -1135,6 +1165,8 @@ void MainWindow::readGameInfo(const std::string& text) {
         plot_->setFollowedId(lostFollowedId_);
     } else if (lost) showAllDue_ = true;
     game_ = game;
+    readUpTo_ = reportedRead_ = info.contains("read") && info["read"].is_number_unsigned() ? info["read"].get<uint64_t>() : 0;
+    newMessagesDue_ = true;
     host_player_ = info.contains("host") && info["host"].is_boolean() && info["host"].get<bool>();
     scenarioFile_ = word("file");
     scenarioTitle_ = word("title");
@@ -1590,8 +1622,42 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
         + (snapshot_.truncated() ? QString(" / %1 visible — snapshot limit reached").arg(snapshot_.total_visible_tracks) : QString()));
     shipLabel_->setText(controlled ? QString("%1   %2°   %3 kt   |  ").arg(QString::fromUtf8(controlled->label))
         .arg(controlled->heading_deg, 3, 'f', 0, QChar('0')).arg(controlled->speed_kts, 0, 'f', 0) : QString());
+    refreshTurn();
     refreshUnitList();
     refreshInspector();
+}
+
+void MainWindow::setTurnReady(bool ready) {
+    TurnReadyPacket request{};
+    request.ready = ready ? 1 : 0;
+    sendPacket(&request, sizeof(request), "No server connection — turn unchanged");
+}
+
+void MainWindow::refreshTurn() {
+    const bool planning = snapshot_.turn == TurnPhase::Planning;
+    turnBar_->setVisible(snapshot_.turn != TurnPhase::Live);
+    if (snapshot_.turn == TurnPhase::Live) return;
+    const auto clock = [](double seconds) {
+        const auto s = static_cast<long long>(std::max(0.0, seconds));
+        return s >= 3600 ? QString("%1:%2:%3").arg(s / 3600).arg(s / 60 % 60, 2, 10, QChar('0')).arg(s % 60, 2, 10, QChar('0'))
+                         : QString("%1:%2").arg(s / 60).arg(s % 60, 2, 10, QChar('0'));
+    };
+    const double left = std::max(0.0, snapshot_.turn_end_sec - snapshot_.sim_time_sec);
+    QString text;
+    if (planning) {
+        QStringList others;
+        for (const Side side : {Side::Neutral, Side::Blue, Side::Red})
+            if (side != side_ && snapshot_.turn_waiting_for & (1u << static_cast<unsigned>(side))) others << player_side_name(side);
+        text = QString("<b>Time to plan.</b> The next turn is up to %1 of game time.").arg(clock(left));
+        if (snapshot_.turn_left_sec > 0.0f) text += QString(" Time left: <b>%1</b>.").arg(clock(std::ceil(snapshot_.turn_left_sec)));
+        else if (snapshot_.turn_left_sec == 0.0f) text += " The time to plan is over.";
+        if (!others.isEmpty()) text += " Not ready yet: " + others.join(" and ") + ".";
+    } else text = QString("<b>Time is running.</b> Next pause in %1 of game time, or sooner if something happens.").arg(clock(left));
+    if (turnLabel_->text() != text) turnLabel_->setText(text);
+    turnReady_->setVisible(planning);
+    turnReady_->setEnabled(planning && connected_ && !debugView_);
+    turnReady_->setChecked(snapshot_.turn_ready);
+    turnReady_->setText(snapshot_.turn_ready ? "Ready ✓" : "Ready");
 }
 
 void MainWindow::refreshUnitCard(const TrackState* own) {
