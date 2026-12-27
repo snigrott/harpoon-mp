@@ -1,4 +1,5 @@
 #include "protocol.hpp"
+#include "player_name.hpp"
 #include "game_doctrine.hpp"
 #include "rate_limiter.hpp"
 #include <enet/enet.h>
@@ -339,7 +340,7 @@ void web_session(Socket fd,const std::string& request,const Config& config) {
     RateLimiter messages(MESSAGES_PER_SECOND,MESSAGE_BURST);
     const auto join_deadline=Clock::now()+JOIN_DEADLINE;
     bool socket_open=true;
-    std::vector<uint32_t> own_ids; uint64_t last_event=0; bool join_requested=false; bool transport_connected=false;
+    std::vector<uint32_t> own_ids; uint64_t last_event=0; bool join_requested=false;std::string player; bool transport_connected=false;
     // A failed or timed-out send means the browser is gone or not reading.
     auto emit=[&](json j){j["api_version"]=1;if(!ws_send(fd,j))socket_open=false;return socket_open;};
     auto pong=[&](const std::string& p){std::string f{static_cast<char>(0x8A),static_cast<char>(p.size())};f+=p;if(!send_all(fd,f.data(),f.size()))socket_open=false;};
@@ -361,10 +362,14 @@ void web_session(Socket fd,const std::string& request,const Config& config) {
           try{auto j=json::parse(msg);if(j.contains("api_version")&&j["api_version"]!=1){emit({{"type","error"},{"message","Unsupported browser API version"}});continue;}if(j.value("type","")=="join"&&!joined&&j.contains("side")){
             Side requested;if(!parse_player_side(lower(j["side"].get<std::string>()),requested)){
               emit({{"type","join_result"},{"accepted",false},{"reason","Invalid side"}});continue;}
-            side=requested;join_requested=true;if(transport_connected){JoinPacket p{PacketType::JoinSide,side};ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);join_requested=false;}
+            if(j.contains("name")&&j["name"].is_string())player=player_name::tidy(j["name"].get<std::string>()); // GR-067.
+            side=requested;join_requested=true;if(transport_connected){{PlayerNamePacket who;std::memcpy(who.name,player.data(),std::min(player.size(),sizeof(who.name)-1));ENetPacket* np=enet_packet_create(&who,sizeof(who),ENET_PACKET_FLAG_RELIABLE);if(np&&enet_peer_send(peer,0,np)!=0)enet_packet_destroy(np);}JoinPacket p{PacketType::JoinSide,side};ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);join_requested=false;}
           } else if(j.value("type","")=="time_rate"&&joined){
             TimeRatePacket p;p.rate=static_cast<uint8_t>(std::clamp(j.value("rate",1),1,255));
             ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);
+          } else if(j.value("type","")=="name"&&joined&&j.contains("name")&&j["name"].is_string()){
+            const auto name=player_name::tidy(j["name"].get<std::string>());PlayerNamePacket who;std::memcpy(who.name,name.data(),std::min(name.size(),sizeof(who.name)-1));
+            ENetPacket* np=enet_packet_create(&who,sizeof(who),ENET_PACKET_FLAG_RELIABLE);if(np&&enet_peer_send(peer,0,np)!=0)enet_packet_destroy(np);enet_host_flush(host);
           } else if(j.value("type","")=="turn_ready"&&joined){ // GR-065.
             TurnReadyPacket p;p.ready=j.value("ready",true)?1:0;
             ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);
@@ -380,13 +385,15 @@ void web_session(Socket fd,const std::string& request,const Config& config) {
         if(ev.type==ENET_EVENT_TYPE_CONNECT){
           transport_connected=true;
           emit({{"type","status"},{"state","transport_connected"},{"message","Waiting for side acceptance"}});
-          if(join_requested){JoinPacket p{PacketType::JoinSide,side};ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);join_requested=false;}
+          if(join_requested){{PlayerNamePacket who;std::memcpy(who.name,player.data(),std::min(player.size(),sizeof(who.name)-1));ENetPacket* np=enet_packet_create(&who,sizeof(who),ENET_PACKET_FLAG_RELIABLE);if(np&&enet_peer_send(peer,0,np)!=0)enet_packet_destroy(np);}JoinPacket p{PacketType::JoinSide,side};ENetPacket* ep=enet_packet_create(&p,sizeof(p),ENET_PACKET_FLAG_RELIABLE);if(ep&&enet_peer_send(peer,0,ep)!=0)enet_packet_destroy(ep);enet_host_flush(host);join_requested=false;}
         }else if(ev.type==ENET_EVENT_TYPE_RECEIVE){
           const auto* data=ev.packet->data;const size_t n=ev.packet->dataLength;
           if(n==sizeof(JoinResultPacket)&&data[0]==static_cast<uint8_t>(PacketType::JoinResult)){
             JoinResultPacket r{};std::memcpy(&r,data,sizeof(r));joined=r.result==JoinResultCode::Accepted&&r.protocol_version==NETWORK_PROTOCOL_VERSION&&r.side==side;
             emit({{"type","join_result"},{"accepted",joined},{"side",side_text(r.side)},{"protocol",r.protocol_version},
               {"reason",joined?"Joined":r.result==JoinResultCode::ProtocolMismatch?"Protocol version mismatch":"Server rejected side"}});
+          }else if(std::string text;joined&&decode_text(data,n,PacketType::PlayerList,text)){
+            auto list=json::parse(text,nullptr,false);if(list.is_object()){list["type"]="players";emit(list);}
           }else if(joined&&n>=sizeof(SnapshotWireHeader)&&data[0]==static_cast<uint8_t>(PacketType::WorldSnapshot)){
             SnapshotPacket snap;
             if(decode_snapshot(data,n,snap)&&snapshot_matches_viewer(snap,side)){

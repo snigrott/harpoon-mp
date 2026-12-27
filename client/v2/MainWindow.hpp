@@ -130,6 +130,9 @@ private:
     void orderComputer(bool on);
     void requestTimeRate(int rate);
     void setTurnReady(bool ready);
+    void sendName();
+    void askName();
+    void readPlayers(const std::string& text);
     void refreshTurn();
     void stepTimeRate(int direction);
     bool sendPacket(const void* data, size_t size, const char* failure);
@@ -168,6 +171,8 @@ private:
 
     Side side_;
     QString host_;
+    QString playerName_; // GR-067: as the server has it.
+    std::map<QString, QStringList> players_; // By side.
     uint16_t game_{0};         // As told by the server; pictures of another game are ignored.
     bool host_player_{false};  // On the server's computer, so allowed to choose the scenario.
     bool briefingDue_{false}, showAllDue_{false};

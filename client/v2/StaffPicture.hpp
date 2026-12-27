@@ -205,7 +205,7 @@ inline std::optional<Alert> alert_from_event(const std::string& event) {
         category.compare(category.size() - suffix.size(), suffix.size(), suffix) == 0)
         return Alert{AlertKind::OrderRejected, 0, "Order refused: " + detail};
     if (category == "DAMAGE" || category == "DAMAGE CONTROL") return Alert{AlertKind::OwnDamage, 0, detail};
-    if (category == "HELM" || category == "TIME" || category == "TURN" || category == "FUEL" || category == "FLIGHT") return Alert{AlertKind::Notice, 0, detail};
+    if (category == "HELM" || category == "TIME" || category == "TURN" || category == "PLAYERS" || category == "FUEL" || category == "FLIGHT") return Alert{AlertKind::Notice, 0, detail};
     if (category == "WEAPON IMPACT") return Alert{AlertKind::WeaponResult, 0, detail};
     return std::nullopt;
 }
