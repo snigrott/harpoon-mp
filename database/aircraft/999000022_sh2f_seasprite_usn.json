@@ -2,6 +2,7 @@
   "aircraft_id": 999000022,
   "name": "SH-2F Seasprite [USN LAMPS I]",
   "category": "helicopter",
+  "map_symbol": "011102003800",
   "operator_country": "United States",
   "source": {
     "system": "Harpoon-MP",

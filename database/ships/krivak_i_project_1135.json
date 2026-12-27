@@ -12,6 +12,7 @@
   "class_name": "Krivak I",
   "hull_number": null,
   "ship_type": "ASW Frigate",
+  "map_symbol": "30120204",
   "operator_country": "Russia",
   "characteristics": {
     "year_commissioned": 1992,

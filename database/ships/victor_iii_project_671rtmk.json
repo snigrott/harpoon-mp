@@ -12,6 +12,7 @@
   "class_name": "Victor III",
   "hull_number": null,
   "ship_type": "Nuclear Powered Attack Submarine",
+  "map_symbol": "351101000806",
   "operator_country": "Russia",
   "characteristics": {
     "year_commissioned": 1992,

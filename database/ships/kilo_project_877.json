@@ -11,6 +11,7 @@
   "class_name": "Kilo",
   "hull_number": null,
   "ship_type": "Diesel-Electric Attack Submarine",
+  "map_symbol": "351101000802",
   "operator_country": "Russia",
   "characteristics": {
     "year_commissioned": 1980,

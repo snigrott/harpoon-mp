@@ -8,6 +8,7 @@
 #include "game_follow.hpp"
 #include "game_unmanned.hpp"
 #include "game_armor.hpp"
+#include "game_map_symbol.hpp"
 #include "game_critical_hits.hpp"
 #include "game_countermeasures.hpp"
 #include "game_point_defense.hpp"
@@ -197,6 +198,7 @@ struct Entity {
     char name[32]{};
     char nationality[24]{}; // From the scenario; random for neutrals (GR-031).
     char class_name[32]{};  // From the platform record: NATO names for foreign types.
+    std::string map_symbol; // GR-005, from the platform record.
 
     double x_nm = 0.0;
     double y_nm = 0.0;
@@ -2506,6 +2508,9 @@ public:
                 ent.in_service_year = attrs.value("in_service_year", 1960);
                 ent.single_shaft = attrs.value("single_shaft", false);
                 ent.merchant_hull = attrs.contains("cargo");
+                ent.map_symbol = ship.value("map_symbol", std::string{});
+                if (!game_map_symbol::valid(ent.map_symbol))
+                    ent.map_symbol = game_map_symbol::from_type(ship.value("category", std::string{}), ent.contact_type, ent.merchant_hull);
                 ent.double_hull = attrs.value("double_hull", false);
                 ent.cargo = attrs.value("cargo", std::string{});
                 if (const auto body = ship.find("characteristics"); body != ship.end() && body->is_object()) {
@@ -6242,17 +6247,7 @@ private:
                 else if (known_domain == "surface") t.platform_domain = PlatformDomain::Surface;
                 else if (known_domain == "land") t.platform_domain = PlatformDomain::Land;
                 else t.platform_domain = PlatformDomain::Unknown;
-                // GR-005. The type of ship or aircraft only once it is identified.
-                const bool type_known = friendly || (persisted_contact && persisted_contact->platform_identified);
-                if (known_domain == "torpedo" || (friendly && e.is_missile && e.munition.kind == Munition::Torpedo)) t.platform_kind = PlatformKind::Torpedo;
-                else if (game_auto_classification::is_missile(known_domain) || (friendly && e.is_missile)) t.platform_kind = PlatformKind::Missile;
-                else if (t.platform_domain == PlatformDomain::Subsurface) t.platform_kind = PlatformKind::Submarine;
-                else if (t.platform_domain == PlatformDomain::Land) t.platform_kind = type_known ? PlatformKind::Airfield : PlatformKind::Unknown;
-                else if (t.platform_domain == PlatformDomain::Air && type_known)
-                    t.platform_kind = e.unmanned.fitted ? PlatformKind::Drone : e.flight.spec.rotary() ? PlatformKind::Helicopter
-                        : e.flight.spec.fitted() ? PlatformKind::FixedWing : PlatformKind::Unknown;
-                else if (t.platform_domain == PlatformDomain::Surface && type_known)
-                    t.platform_kind = e.merchant_hull ? PlatformKind::Merchant : PlatformKind::Warship;
+                std::snprintf(t.symbol, sizeof(t.symbol), "%s", known_symbol(e, friendly, persisted_contact, known_domain).c_str());
                 t.radar_active = friendly ? (e.has_current_radar_emission() ? 1 : 0)
                                           : (persisted_contact && persisted_contact->observed_radar_active ? 1 : 0);
                 t.radar_damaged = friendly && e.radar_damaged ? 1 : 0;
@@ -7120,6 +7115,29 @@ private:
             }
         }
         contact_trace_counts.clear();
+    }
+
+    // GR-005: the MIL-STD-2525 symbol of a unit, no more exact than its viewer has a right to know.
+    std::string known_symbol(const Entity& e, bool friendly, const SideContact* contact, const std::string& domain) const {
+        namespace symbol = game_map_symbol;
+        using Sound = game_auto_classification::Memory::Sound;
+        if (friendly && e.is_missile) {
+            if (e.munition.kind == Munition::Torpedo) return symbol::TORPEDO;
+            const Entity* launcher = find_by_id(e.missile_launcher_id);
+            return symbol::missile(!launcher ? 0 : launcher->vertical.domain == OperatingDomain::Air ? 1 : launcher->is_submarine ? 3 : 2,
+                e.munition.kind == Munition::Sam ? 1 : e.munition.kind == Munition::AswCarrier ? 3 : 2);
+        }
+        if (domain == "torpedo") return symbol::TORPEDO;
+        if (game_auto_classification::is_missile(domain)) return game_auto_classification::is_vampire(domain) ? symbol::missile(0, 2) : symbol::MISSILE;
+        if (friendly || (contact && contact->platform_identified)) return e.map_symbol;
+        if (!contact) return {};
+        const auto& known = contact->automatic;
+        if (domain == "subsurface" || domain == "submarine")
+            return known.sound == Sound::Nuclear ? symbol::NUCLEAR_SUBMARINE : known.sound == Sound::Diesel ? symbol::DIESEL_SUBMARINE
+                : known.sound == Sound::Submarine ? symbol::SUBMARINE : symbol::POSSIBLE_CONTACT;
+        if (domain == "air" && known.fixed_wing) return symbol::FIXED_WING;
+        if (domain == "surface" && (known.attacked_us || known.firing_seen_sec >= 0.0)) return symbol::COMBATANT;
+        return {};
     }
 
     // Attach Block 3B knowledge and announce each new classification once to

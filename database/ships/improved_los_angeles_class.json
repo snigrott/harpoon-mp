@@ -11,6 +11,7 @@
   "class_name": "Improved Los Angeles",
   "hull_number": "SSN 771",
   "ship_type": "Nuclear Powered Attack Submarine",
+  "map_symbol": "351101000806",
   "operator_country": "United States",
   "characteristics": {
     "year_commissioned": 1995,

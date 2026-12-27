@@ -10,6 +10,7 @@
   "class_name": "Nimitz",
   "hull_number": "CVN 68",
   "ship_type": "Nuclear Powered Aircraft Carrier",
+  "map_symbol": "30120100",
   "operator_country": "United States",
   "characteristics": {
     "displacement_standard_t": 81600,

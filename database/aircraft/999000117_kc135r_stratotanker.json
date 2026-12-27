@@ -2,6 +2,7 @@
   "aircraft_id": 999000117,
   "name": "KC-135R Stratotanker",
   "category": "fixed_wing",
+  "map_symbol": "01110109",
   "operator_country": "United States",
   "source": {
     "system": "Harpoon-MP",

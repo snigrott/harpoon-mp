@@ -3,6 +3,7 @@
   "name": "Flanker B",
   "national_designation": "Su-27P",
   "category": "fixed_wing",
+  "map_symbol": "01110104",
   "operator_country": "Soviet Union",
   "source": {
     "system": "CMO DB3000",

@@ -9,6 +9,7 @@
   "class_name": "Sea Hunter",
   "hull_number": null,
   "ship_type": "Unmanned Surface Vessel",
+  "map_symbol": "30120700",
   "operator_country": "United States",
   "characteristics": {
     "year_commissioned": 2016,

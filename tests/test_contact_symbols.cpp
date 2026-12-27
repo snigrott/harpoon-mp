@@ -1,4 +1,5 @@
 #include "ContactSymbolRenderer.hpp"
+#include "scenario_files.hpp"
 #include <QGuiApplication>
 #include <QImage>
 #include <cstdio>
@@ -77,22 +78,50 @@ int main(int argc, char** argv) {
         check(!closed(above) && !closed(below) && closed(contact2525Frame(affiliation, PlatformDomain::Surface)), "open and closed frames");
         check(above.elementAt(0).y > 0.0 && below.elementAt(0).y < 0.0, "side on which a frame is open");
     }
-    // Every kind has its icon, and all of them differ.
-    std::vector<QImage> icons;
-    for (int kind = 0; kind <= static_cast<int>(PlatformKind::Airfield); ++kind) {
+    // GR-005: every ship, submarine, aircraft and base in the database has a symbol of the standard,
+    // in the frame of where it moves, and more exact than its general type.
+    const auto draw = [&](const std::string& code, bool lines) {
         QImage image(64, 64, QImage::Format_ARGB32_Premultiplied);
         image.fill(Qt::transparent);
         QPainter painter(&image);
-        draw2525ContactSymbol(painter, QPointF(32, 32), 16.0, colors[1], ContactAffiliation::Hostile, PlatformDomain::Surface, static_cast<PlatformKind>(kind));
+        painter.setRenderHint(QPainter::Antialiasing);
+        draw2525ContactSymbol(painter, QPointF(32, 32), 17.0, colors[1], ContactAffiliation::Hostile, PlatformDomain::Surface, code, lines);
         painter.end();
-        for (const auto& other : icons) check(image != other, "icons differ");
-        icons.push_back(image);
+        return image;
+    };
+    const auto catalog = scenario_files::platforms(HARPOON_SOURCE_DIR);
+    check(catalog.size() >= 51, "database found");
+    for (const auto& [id, platform] : catalog) {
+        (void)id;
+        const std::string set = platform.domain == PlatformDomain::Air ? "01" : platform.domain == PlatformDomain::Land ? "20" :
+            platform.domain == PlatformDomain::Subsurface ? "35" : "30";
+        check(symbol2525::ICONS.count(platform.symbol.substr(0, 8)) == 1, (platform.name + ": symbol is in the standard").c_str());
+        check(platform.symbol.substr(0, 2) == set, (platform.name + ": symbol set").c_str());
+        for (size_t sector = 1; platform.symbol.size() == 12 && sector <= 2; ++sector)
+            if (const auto modifier = platform.symbol.substr(6 + 2 * sector, 2); modifier != "00")
+                check(symbol2525::ICONS.count(set + "/" + std::to_string(sector) + "/" + modifier) == 1, (platform.name + ": modifier").c_str());
+        check(platform.symbol != game_map_symbol::COMBATANT && platform.symbol != game_map_symbol::SUBMARINE && platform.symbol != game_map_symbol::FIXED_WING,
+              (platform.name + ": has a symbol of its own").c_str());
     }
-    // Unfilled: the lines carry the color.
-    QImage outline(64, 64, QImage::Format_ARGB32_Premultiplied);
-    outline.fill(Qt::transparent);
-    QPainter painter(&outline);
-    draw2525ContactSymbol(painter, QPointF(32, 32), 16.0, colors[1], ContactAffiliation::Hostile, PlatformDomain::Subsurface, PlatformKind::Submarine, true);
-    painter.end();
-    check(outline.pixelColor(32, 32) == colors[1] && outline.pixelColor(32, 40) != colors[1], "unfilled symbol");
+    // What contacts are shown as on the way there. Each step looks different, filled and as lines.
+    namespace code = game_map_symbol;
+    const std::string steps[] = {"", code::COMBATANT, code::MERCHANT, "30120202", "30120204", code::POSSIBLE_CONTACT, code::SUBMARINE,
+        code::DIESEL_SUBMARINE, code::NUCLEAR_SUBMARINE, "351101000806", code::TORPEDO, code::FIXED_WING, "01110104", code::ROTARY_WING,
+        code::UNMANNED_AIRCRAFT, code::MISSILE, code::missile(0, 2), code::missile(2, 1), code::AIR_BASE};
+    for (const bool lines : {false, true}) {
+        std::vector<QImage> icons;
+        for (const auto& step : steps) {
+            icons.push_back(draw(step, lines));
+            for (size_t i = 0; i + 1 < icons.size(); ++i) check(icons.back() != icons[i], "icons differ");
+        }
+    }
+    // One the client does not know falls back on the more general one.
+    check(draw("30120299", false) == draw("30120200", false) && draw("30129999", false) == draw(code::COMBATANT, false), "more general icon");
+    check(draw("99", false) == draw("", false), "no icon for nonsense");
+    check(code::valid("30120202") && code::valid("351101000806") && !code::valid("3012020") && !code::valid("3012020x"), "codes");
+    check(code::from_type("Helicopter", "air", false) == code::ROTARY_WING && code::from_type("", "surface", true) == code::MERCHANT, "general code");
+
+    // Filled: black on the color. Lines: the color itself, with nothing filled.
+    check(draw(code::SUBMARINE, false).pixelColor(32, 32) == QColor(Qt::black) && draw(code::SUBMARINE, true).pixelColor(32, 32) == colors[1], "ink");
+    check(draw("", false).pixelColor(32, 32) == colors[1] && draw("", true).pixelColor(32, 32) != colors[1], "fill");
 }
