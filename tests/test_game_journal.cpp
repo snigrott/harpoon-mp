@@ -29,7 +29,7 @@ struct Table {
     }
     template <class Packet> void send(Side side, const Packet& packet) {
         journal.order(side, packet);
-        if constexpr (std::is_same_v<Packet, CommandPacket>) CHECK(sim.queue_command(side, packet));
+        if constexpr (std::is_same_v<Packet, CommandPacket>) CHECK(sim.give_order(side, packet));
         else if constexpr (std::is_same_v<Packet, RoutePacket>) CHECK(sim.order_route(side, packet));
         else sim.order_strategy(side, packet);
     }
@@ -110,6 +110,7 @@ int main() {
     { // Orders that have come in but not been carried out are kept.
         CommandPacket order{};
         order.controlled_id = whole.first(Side::Blue);
+        order.deploy_chaff = 1; // The rest is done at once.
         whole.send(Side::Blue, order);
         Table again;
         again.load(start);

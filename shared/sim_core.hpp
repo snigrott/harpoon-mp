@@ -533,7 +533,7 @@ public:
     };
     std::map<Side, std::deque<SideEvent>> client_event_history;
     std::map<Side, uint64_t> next_client_event_sequence;
-    static constexpr size_t CLIENT_EVENT_HISTORY_LIMIT = 256;
+    static constexpr size_t CLIENT_EVENT_HISTORY_LIMIT = 1000; // A turn may last a while (GR-065).
 
 
     // Server-only readout of the current side-owned contact knowledge lineage.
@@ -2094,7 +2094,7 @@ public:
 
     bool load_scenario_json(nlohmann::json root, const std::filesystem::path& project_root) {
         contact_trace_counts.clear(); next_contact_trace_sec = 15.0;
-        load_error.clear(); pending_orders.clear(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); drone_records.clear(); aboard.clear(); as_loaded.clear(); next_id = 1;
+        load_error.clear(); pending_orders.clear(); planned_actions.clear(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); drone_records.clear(); aboard.clear(); as_loaded.clear(); next_id = 1;
         next_blue_base_number = next_red_base_number = next_neutral_base_number = 1; landed.clear();
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         event_log.clear(); last_event_line.clear();
@@ -5120,7 +5120,7 @@ public:
 
     // Network receipt only stages a copy. State is changed at the next valid tick.
     static constexpr size_t MAX_PENDING_ORDERS = 512;
-    size_t pending_order_count() const { return pending_orders.size(); }
+    size_t pending_order_count() const { return pending_orders.size() + planned_actions.size(); }
     // Ask for a repeatable game before loading its scenario. The seed is known only to the
     // server: whoever knows it could tell which handles belong together.
     void use_seed(uint64_t seed) { chosen_seed = seed; }
@@ -5132,10 +5132,31 @@ public:
         return true;
     }
 
+    // Carries out what has been ordered, except for weapons and chaff: those wait for the next
+    // step. A player's order is taken as soon as it arrives, so it makes no difference whether
+    // time is standing still (GR-065).
+    void take_orders() {
+        std::deque<PendingOrder> orders;
+        orders.swap(pending_orders);
+        for (auto& order : orders) {
+            Entity* ship = apply_order_state(order.side, order.command);
+            if (ship && (order.command.fire_missile || order.command.fire_gun || order.command.deploy_chaff)) {
+                order.command.controlled_id = ship->id;
+                planned_actions.push_back(order);
+            }
+        }
+    }
+    bool give_order(Side side, const CommandPacket& cmd) {
+        if (pending_order_count() >= MAX_PENDING_ORDERS || !queue_command(side, cmd)) return false;
+        take_orders();
+        return true;
+    }
+
 private:
     static constexpr double EVADING_SEC = 8.0; // The computer thinks every five seconds.
     struct PendingOrder { Side side; CommandPacket command; };
     std::deque<PendingOrder> pending_orders;
+    std::vector<PendingOrder> planned_actions;
     std::optional<uint64_t> chosen_seed;
     uint64_t game_seed = 0;
     std::mt19937_64 game_random; // Flags and contact handles. Dice are drawn from identity and time.
@@ -5683,19 +5704,10 @@ public:
         last_tick_phases.push_back(TickPhase::Clock);
         sim_time += dt_sec;
 
-        // Drain a stable FIFO batch; later arrivals belong to a later tick.
+        // Orders in the order they came. What has to fire does so further down.
         last_tick_phases.push_back(TickPhase::Orders);
-        std::deque<PendingOrder> orders;
-        orders.swap(pending_orders);
-        std::vector<PendingOrder> planned;
-        for (auto& order : orders) {
-            Entity* ship = apply_order_state(order.side, order.command);
-            if (ship && (order.command.fire_missile || order.command.fire_gun ||
-                         order.command.deploy_chaff)) {
-                order.command.controlled_id = ship->id;
-                planned.push_back(order);
-            }
-        }
+        take_orders();
+        const std::vector<PendingOrder> planned = std::exchange(planned_actions, {});
 
         last_tick_phases.push_back(TickPhase::PlatformMovement);
         for (auto& e : entities) if (e.host.catapults || e.host.arresting_gear) mind_flight_deck(e);

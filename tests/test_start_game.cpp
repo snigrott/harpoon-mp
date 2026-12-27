@@ -49,6 +49,9 @@ int main() {
     CHECK(contains("--bind=127.0.0.1") && contains("--computer=on") && contains("--stop-with-input") && !contains("--debug-view"));
     const auto arguments = server_arguments(choice, root);
     CHECK(arguments[arguments.size() - 2] == "--scenario" && fs::equivalent(scenario_files::from_utf8(arguments.back()), root / "scenarios" / "convoy.json"));
+    CHECK(!contains("--turns=0") && !contains("--deadline=5"));
+    choice.turns = {10.0, 1440.0, DecisionWindows::Missed::Computer};
+    CHECK(contains("--turns=10") && contains("--deadline=1440") && contains("--missed-deadline=computer"));
     choice.others = choice.debug_view = true;
     choice.computer = false;
     CHECK(contains("--bind=0.0.0.0") && contains("--computer=off") && contains("--debug-view"));
