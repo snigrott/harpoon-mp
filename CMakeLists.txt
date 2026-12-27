@@ -82,7 +82,14 @@ add_executable(sim_client
     client/v2/ScenarioLoader.cpp
     client/v2/ScenarioEditor.hpp
     client/v2/ScenarioEditor.cpp
+    client/v2/DatabaseEditor.hpp
+    client/v2/DatabaseEditor.cpp
 )
+# The database editor as a program of its own; the client opens the same window.
+add_executable(harpoon_database client/v2/database_editor_main.cpp client/v2/DatabaseEditor.hpp client/v2/DatabaseEditor.cpp)
+set_target_properties(harpoon_database PROPERTIES AUTOMOC ON)
+target_include_directories(harpoon_database PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
+target_link_libraries(harpoon_database PRIVATE sim_core Qt6::Widgets)
 set_target_properties(sim_client PROPERTIES AUTOMOC ON)
 target_include_directories(sim_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
 target_link_libraries(sim_client PRIVATE sim_core enet Qt6::Widgets)
@@ -90,8 +97,9 @@ foreach(program sim_server sim_client)
     add_dependencies(${program} harpoon_version)
     target_include_directories(${program} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 endforeach()
-harpoon_windows_executable(sim_server sim_client)
+harpoon_windows_executable(sim_server sim_client harpoon_database)
 harpoon_deploy_qt(sim_client)
+harpoon_deploy_qt(harpoon_database)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -150,7 +158,7 @@ if(BUILD_TESTING)
     target_link_libraries(test_theme PRIVATE sim_core Qt6::Widgets)
     add_test(NAME theme COMMAND test_theme)
     if(NOT WIN32) # Windows deployments carry only the normal platform plugin.
-        set_tests_properties(map_mouse theme PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        set_tests_properties(contact_symbols map_mouse theme PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
 
     # GR-032: the estimated records must match the formulas and facts they came from.
@@ -232,6 +240,20 @@ if(BUILD_TESTING)
     target_link_libraries(test_scenario_tools PRIVATE sim_core)
     add_test(NAME scenario_tools COMMAND test_scenario_tools)
 
+    add_executable(test_database_catalog tests/test_database_catalog.cpp)
+    target_link_libraries(test_database_catalog PRIVATE sim_core)
+    target_compile_definitions(test_database_catalog PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME database_catalog COMMAND test_database_catalog)
+    add_executable(test_database_editor tests/test_database_editor.cpp client/v2/DatabaseEditor.hpp client/v2/DatabaseEditor.cpp)
+    set_target_properties(test_database_editor PROPERTIES AUTOMOC ON)
+    target_include_directories(test_database_editor PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
+    target_link_libraries(test_database_editor PRIVATE sim_core Qt6::Widgets)
+    target_compile_definitions(test_database_editor PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME database_editor COMMAND test_database_editor)
+    if(NOT WIN32)
+        set_tests_properties(database_editor PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    endif()
+
     add_executable(test_start_game tests/test_start_game.cpp)
     target_link_libraries(test_start_game PRIVATE sim_core)
     add_test(NAME start_game COMMAND test_start_game)
@@ -253,5 +275,5 @@ if(BUILD_TESTING)
     add_test(NAME staff_picture COMMAND test_staff_picture)
 
     harpoon_windows_executable(test_staff_picture test_network_state test_units test_core test_display_history
-        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_air_operations test_start_game test_local_server)
+        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_air_operations test_start_game test_local_server test_database_catalog test_database_editor)
 endif()

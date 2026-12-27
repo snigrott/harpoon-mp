@@ -470,7 +470,82 @@
       }
     },
     "characteristics": {
-      "type": "object"
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "year_commissioned": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1850,
+          "maximum": 2100
+        },
+        "year_decommissioned": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1850,
+          "maximum": 2100
+        },
+        "displacement_standard_t": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "displacement_full_t": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "displacement_empty_t": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "length_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "beam_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "draft_m": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "crew": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "propulsion": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "engine_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "shaft_count": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "controllable_pitch": {
+              "type": "boolean",
+              "description": "Controllable-pitch propellers."
+            },
+            "waterjet": {
+              "type": "boolean"
+            }
+          }
+        },
+        "hypothetical": {
+          "type": "boolean",
+          "description": "Not a real ship, or not in this form."
+        }
+      }
     },
     "sensors": {
       "type": "array",

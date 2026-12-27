@@ -43,6 +43,7 @@ class RulesPanel;
 class OrdersWindow;
 class ScenarioLoader;
 class ScenarioEditor;
+class DatabaseEditor;
 
 class OrderListWindow;
 class AirOperationsWindow;
@@ -68,6 +69,7 @@ private slots:
     void pickOnMap(uint64_t id);
     void activateOnMap(uint64_t id);
     void showDatabaseMaintenance();
+    void openDatabase();
     void showTacticalContextMenu(uint64_t id, const QPoint& globalPosition);
 
 private:
@@ -185,6 +187,7 @@ private:
     OrdersWindow* orders_{nullptr};
     ScenarioLoader* loader_{nullptr};
     ScenarioEditor* editor_{nullptr};
+    DatabaseEditor* database_{nullptr};
     QDialog* briefingWindow_{nullptr};
     ENetHost* client_{nullptr};
     ENetPeer* peer_{nullptr};

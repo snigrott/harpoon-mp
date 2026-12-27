@@ -2275,16 +2275,34 @@ public:
             const auto sensors_dir = data_root / "sensors";
             const auto weapons_dir = data_root / "weapons";
             std::map<int, nlohmann::json> ships, aircraft, facilities, sensors, weapons;
-            auto load_catalog = [](const std::filesystem::path& dir, const char* id_key, std::map<int, nlohmann::json>& out) {
+            // One bad file must not stop the game: it matters only to a scenario that
+            // needs its record, and then says so. Of two files with the same ID neither is used.
+            std::map<std::pair<std::string, int>, std::string> unusable;
+            std::string unreadable;
+            const auto why_missing = [&](const char* id_key, int id) {
+                const auto known = unusable.find({id_key, id});
+                return known != unusable.end() ? ": " + known->second : unreadable.empty() ? std::string{} : ". Files that cannot be read: " + unreadable;
+            };
+            auto load_catalog = [&](const std::filesystem::path& dir, const char* id_key, std::map<int, nlohmann::json>& out) {
                 if (!std::filesystem::is_directory(dir)) throw std::runtime_error("JSON catalog directory not found: " + dir.string());
+                std::map<int, std::string> from;
                 for (const auto& entry : std::filesystem::directory_iterator(dir)) {
                     if (!entry.is_regular_file() || entry.path().extension() != ".json") continue;
-                    std::ifstream input(entry.path()); nlohmann::json record; input >> record;
-                    if (!record.is_object() || !record.contains(id_key) || !record[id_key].is_number_integer())
-                        throw std::runtime_error("catalog JSON missing integer " + std::string(id_key) + ": " + entry.path().string());
-                    const int id = record[id_key].get<int>();
-                    if (!out.emplace(id, std::move(record)).second)
-                        throw std::runtime_error("duplicate catalog ID " + std::to_string(id) + " in " + dir.string());
+                    const std::string file = entry.path().filename().string();
+                    try {
+                        std::ifstream input(entry.path()); nlohmann::json record; input >> record;
+                        if (!record.is_object() || !record.contains(id_key) || !record[id_key].is_number_integer())
+                            throw std::runtime_error("catalog JSON missing integer " + std::string(id_key));
+                        const int id = record[id_key].get<int>();
+                        if (const auto [other, first] = from.emplace(id, file); !first) {
+                            out.erase(id);
+                            unusable[{id_key, id}] = "the files " + other->second + " and " + file + " have the same ID";
+                            std::fprintf(stderr, "Database: %s and %s both have the ID %d. Neither is used.\n", other->second.c_str(), file.c_str(), id);
+                        } else out.emplace(id, std::move(record));
+                    } catch (const std::exception& problem) {
+                        unreadable += (unreadable.empty() ? "" : ", ") + file;
+                        std::fprintf(stderr, "Database: %s was left out: %s\n", file.c_str(), problem.what());
+                    }
                 }
             };
             load_catalog(ships_dir, "ship_id", ships);
@@ -2321,7 +2339,8 @@ public:
                     aircraft_as_platform["ship_type"] = "Air Base";
                     platform_record = &aircraft_as_platform;
                 } else {
-                    throw std::runtime_error("scenario references missing ship_id/aircraft_id " + std::to_string(ship_id));
+                    throw std::runtime_error("scenario references missing ship_id/aircraft_id " + std::to_string(ship_id) +
+                        (unusable.count({"ship_id", ship_id}) ? why_missing("ship_id", ship_id) : unusable.count({"facility_id", ship_id}) ? why_missing("facility_id", ship_id) : why_missing("aircraft_id", ship_id)));
                 }
                 const nlohmann::json chosen = with_loadout(*platform_record, unit);
                 const auto& ship = chosen;
@@ -2555,7 +2574,7 @@ public:
                 for (const auto& ref : ship.value("sensors", nlohmann::json::array())) {
                     const int sensor_id = ref.at("sensor_id").get<int>();
                     const auto it = sensors.find(sensor_id);
-                    if (it == sensors.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " references missing sensor_id " + std::to_string(sensor_id));
+                    if (it == sensors.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " references missing sensor_id " + std::to_string(sensor_id) + why_missing("sensor_id", sensor_id));
                     const auto& sensor = it->second;
                     const auto ga = sensor.value("game_attributes", nlohmann::json::object());
                     const double range = optional_number(ga, "max_range_nm", 0.0);
@@ -2778,7 +2797,7 @@ public:
                         if (!content.contains("weapon_id") || !content.at("weapon_id").is_number_integer() || !content.contains("quantity") || !content.at("quantity").is_number_integer() || content.at("quantity").get<int>() < 0) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " content requires weapon_id and non-negative quantity");
                         const int weapon_id = content.at("weapon_id").get<int>(); const int quantity = content.at("quantity").get<int>();
                         const auto weapon_it = weapons.find(weapon_id);
-                        if (weapon_it == weapons.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " references missing weapon_id " + std::to_string(weapon_id));
+                        if (weapon_it == weapons.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " magazine " + magazine_id + " references missing weapon_id " + std::to_string(weapon_id) + why_missing("weapon_id", weapon_id));
                         const std::string weapon_category = weapon_it->second.value("category", std::string{});
                         const auto weapon_attributes = weapon_it->second.value("game_attributes", nlohmann::json::object());
                         if (magazine.contains("caliber_mm")) {
@@ -2819,7 +2838,7 @@ public:
                 for (const auto& ref : ship.value("weapons", nlohmann::json::array())) {
                     const int weapon_id = ref.at("weapon_id").get<int>();
                     const auto it = weapons.find(weapon_id);
-                    if (it == weapons.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " references missing weapon_id " + std::to_string(weapon_id));
+                    if (it == weapons.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " references missing weapon_id " + std::to_string(weapon_id) + why_missing("weapon_id", weapon_id));
                     const auto& weapon = it->second;
                     const auto ga = weapon.value("game_attributes", nlohmann::json::object());
                     const std::string category = weapon.value("category", std::string{});
@@ -6193,9 +6212,9 @@ private:
                 // never reveal an unidentified foreign contact's true class.
                 t.is_submarine = friendly && e.is_submarine ? 1 : 0;
                 t.is_aircraft = friendly && e.contact_type == "air" ? 1 : 0;
-                // Foreign domains come only from this side's sensor-assessed classification,
-                // never from the authoritative entity record or platform-identification state.
-                const std::string known_domain = friendly ? e.contact_type :
+                // Foreign domains come from this side's sensor-assessed classification. A unit identified
+                // by name and class, also by its radar alone, is known to be what that class is (GR-005).
+                const std::string known_domain = friendly || (persisted_contact && persisted_contact->platform_identified) ? e.contact_type :
                     (persisted_contact && persisted_contact->classified
                         ? persisted_contact->contact_type : std::string{});
                 if (friendly && sim_time <= e.guided_on_until_sec) {
@@ -6210,6 +6229,17 @@ private:
                 else if (known_domain == "surface") t.platform_domain = PlatformDomain::Surface;
                 else if (known_domain == "land") t.platform_domain = PlatformDomain::Land;
                 else t.platform_domain = PlatformDomain::Unknown;
+                // GR-005. The type of ship or aircraft only once it is identified.
+                const bool type_known = friendly || (persisted_contact && persisted_contact->platform_identified);
+                if (known_domain == "torpedo" || (friendly && e.is_missile && e.munition.kind == Munition::Torpedo)) t.platform_kind = PlatformKind::Torpedo;
+                else if (game_auto_classification::is_missile(known_domain) || (friendly && e.is_missile)) t.platform_kind = PlatformKind::Missile;
+                else if (t.platform_domain == PlatformDomain::Subsurface) t.platform_kind = PlatformKind::Submarine;
+                else if (t.platform_domain == PlatformDomain::Land) t.platform_kind = type_known ? PlatformKind::Airfield : PlatformKind::Unknown;
+                else if (t.platform_domain == PlatformDomain::Air && type_known)
+                    t.platform_kind = e.unmanned.fitted ? PlatformKind::Drone : e.flight.spec.rotary() ? PlatformKind::Helicopter
+                        : e.flight.spec.fitted() ? PlatformKind::FixedWing : PlatformKind::Unknown;
+                else if (t.platform_domain == PlatformDomain::Surface && type_known)
+                    t.platform_kind = e.merchant_hull ? PlatformKind::Merchant : PlatformKind::Warship;
                 t.radar_active = friendly ? (e.has_current_radar_emission() ? 1 : 0)
                                           : (persisted_contact && persisted_contact->observed_radar_active ? 1 : 0);
                 t.radar_damaged = friendly && e.radar_damaged ? 1 : 0;

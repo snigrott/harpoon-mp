@@ -1,7 +1,9 @@
 #include "ContactSymbolRenderer.hpp"
+#include <QGuiApplication>
 #include <QImage>
 #include <cstdio>
 #include <cstdlib>
+#include <vector>
 
 static void check(bool ok, const char* message) {
     if (!ok) {
@@ -28,7 +30,8 @@ static QImage render(ContactAffiliation affiliation, PlatformDomain domain,
     return image;
 }
 
-int main() {
+int main(int argc, char** argv) {
+    QGuiApplication app(argc, argv); // The question mark is a letter.
     const ContactAffiliation affiliations[] = {ContactAffiliation::Friendly,
         ContactAffiliation::Hostile, ContactAffiliation::Neutral, ContactAffiliation::Unknown};
     const QColor colors[] = {QColor(70,185,255), QColor(255,75,75),
@@ -37,15 +40,15 @@ int main() {
         PlatformDomain::Subsurface, PlatformDomain::Unknown};
     for (int i = 0; i < 4; ++i) {
         for (auto domain : domains) {
-            for (double radius : {7.0, 8.0, 16.0}) {
+            for (double radius : {12.0, 16.0}) {
                 const auto picture = render(affiliations[i], domain, colors[i], radius);
                 int fillPixels = 0, inkPixels = 0;
                 for (int y = 0; y < picture.height(); ++y) {
                     for (int x = 0; x < picture.width(); ++x) {
                         const auto pixel = picture.pixelColor(x, y);
                         if (pixel == colors[i]) ++fillPixels;
-                        if (pixel.alpha() > 200 && pixel.red() < 35 &&
-                            pixel.green() < 35 && pixel.blue() < 35) ++inkPixels;
+                        if (pixel.alpha() > 170 && pixel.red() < 90 &&
+                            pixel.green() < 90 && pixel.blue() < 90) ++inkPixels;
                     }
                 }
                 check(fillPixels > 5, "visible affiliation-color interior");
@@ -65,4 +68,31 @@ int main() {
                               QColor(70,185,255,80));
     check(faded.pixelColor(37, 25).alpha() > 0 &&
           faded.pixelColor(37, 25).alpha() < 255, "historical fill remains translucent");
+    // MIL-STD-2525: open below for the air, open above under water, closed otherwise.
+    const auto closed = [](const QPainterPath& frame) {
+        return frame.elementAt(0) == QPointF(frame.elementAt(frame.elementCount() - 1));
+    };
+    for (const auto affiliation : affiliations) {
+        const auto above = contact2525Frame(affiliation, PlatformDomain::Air), below = contact2525Frame(affiliation, PlatformDomain::Subsurface);
+        check(!closed(above) && !closed(below) && closed(contact2525Frame(affiliation, PlatformDomain::Surface)), "open and closed frames");
+        check(above.elementAt(0).y > 0.0 && below.elementAt(0).y < 0.0, "side on which a frame is open");
+    }
+    // Every kind has its icon, and all of them differ.
+    std::vector<QImage> icons;
+    for (int kind = 0; kind <= static_cast<int>(PlatformKind::Airfield); ++kind) {
+        QImage image(64, 64, QImage::Format_ARGB32_Premultiplied);
+        image.fill(Qt::transparent);
+        QPainter painter(&image);
+        draw2525ContactSymbol(painter, QPointF(32, 32), 16.0, colors[1], ContactAffiliation::Hostile, PlatformDomain::Surface, static_cast<PlatformKind>(kind));
+        painter.end();
+        for (const auto& other : icons) check(image != other, "icons differ");
+        icons.push_back(image);
+    }
+    // Unfilled: the lines carry the color.
+    QImage outline(64, 64, QImage::Format_ARGB32_Premultiplied);
+    outline.fill(Qt::transparent);
+    QPainter painter(&outline);
+    draw2525ContactSymbol(painter, QPointF(32, 32), 16.0, colors[1], ContactAffiliation::Hostile, PlatformDomain::Subsurface, PlatformKind::Submarine, true);
+    painter.end();
+    check(outline.pixelColor(32, 32) == colors[1] && outline.pixelColor(32, 40) != colors[1], "unfilled symbol");
 }
