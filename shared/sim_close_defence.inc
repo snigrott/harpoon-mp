@@ -205,9 +205,12 @@
         double secondary_dp = 0.0;
         if (ship->damage.sensors_fitted < 0) ship->damage.sensors_fitted = sensor_count(*ship);
         for (int n = 0; n < hits && ship->alive; ++n) {
-            const auto hit = crit::roll(crit::Column::Airburst, damage_die(*ship, 100));
-            if (hit == crit::Hit::Weapon) hit_weapon(*ship, secondary_dp, report, false);
-            else apply_critical_hit(*ship, hit, false, false, secondary_dp, report);
+            auto hit = crit::roll(crit::Column::Airburst, damage_die(*ship, 100));
+            if (hit == crit::Hit::FlightDeck && !ship->aviation_ship()) hit = crit::Hit::Weapon;
+            // Any armor stops fragments. Sensors stand above it, unless they have their own.
+            if ((ship->armor.any() && hit != crit::Hit::Sensor) || shielded(*ship, hit, 0.0)) continue;
+            if (hit == crit::Hit::Weapon) hit_weapon(*ship, secondary_dp, report, 0.0, false);
+            else apply_critical_hit(*ship, hit, 1.0, false, secondary_dp, report);
         }
         if (!ship->alive) return;
         update_speed_limit(*ship);

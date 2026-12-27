@@ -95,6 +95,60 @@
           "exclusiveMinimum": 20,
           "description": "Submarines only. Deepest depth that can be ordered, in metres. Omit or null to use the provisional game default."
         },
+        "armor": {
+          "type": "object",
+          "description": "GR-061. Omit for ships without armor.",
+          "required": [
+            "basis"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "belt_cm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "deck_cm": {
+              "type": "number",
+              "minimum": 0
+            },
+            "component_cm": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Critical hit protection: armor over some parts only."
+            },
+            "covers": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "engineering",
+                  "sensors",
+                  "cic"
+                ]
+              }
+            },
+            "covered_weapons": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "description": "weapon_id of each protected weapon."
+            },
+            "torpedo_protection_dp": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Damage points that each side absorbs."
+            },
+            "basis": {
+              "enum": [
+                "published",
+                "estimated"
+              ]
+            },
+            "notes": {
+              "type": "string"
+            }
+          }
+        },
         "electronic_countermeasures": {
           "type": "object",
           "description": "GR-059. Omit for ships without a jammer or decoys. Decoys are the ship's chaff store.",

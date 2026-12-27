@@ -59,7 +59,7 @@ Fragments cost no damage points. They cause half the critical hits of the missil
 - `terminal_maneuver` in the weapon record is `weaving` for Harpoon and `none` for P-120, both from the Jumpstart. For P-270 and YJ-18A it is estimated from public descriptions.
 - Guns are not reloaded from below, so an empty Phalanx stays empty.
 - Only missiles are fired at, not aircraft. Guns do not help another ship.
-- Armor does not stop fragments yet (#20). Results on the flight deck count as weapon hits.
+- Armor stops fragments ([GR-061](GR-061-armor-and-flight-decks.md)).
 - As before, guns react to a missile whether or not the ship has seen it.
 
 Code: `shared/game_point_defense.hpp`, `shared/sim_close_defence.inc`. Tests: `tests/test_close_defence.cpp`.

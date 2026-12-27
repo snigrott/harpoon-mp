@@ -284,6 +284,13 @@
     }
   ],
   "game_attributes": {
+    "armor": {
+      "belt_cm": 33,
+      "deck_cm": 19,
+      "torpedo_protection_dp": 210,
+      "basis": "estimated",
+      "notes": "Belt 307 mm on 22 mm plating; deck 38 + 152 mm (https://en.wikipedia.org/wiki/Iowa-class_battleship). The slope of the belt is left out. PROVISIONAL: torpedo protection, from four bulkheads; no public damage figure was found."
+    },
     "electronic_countermeasures": {
       "generation": 3,
       "jammer": true,

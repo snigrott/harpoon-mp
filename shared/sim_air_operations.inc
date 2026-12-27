@@ -310,7 +310,10 @@
 
     // ---- GR-050: aircraft aboard ----
 
-    struct Stowed { Entity unit; uint32_t host_id = 0; game_air_operations::Work work; bool held = false; }; // Held: something keeps it from leaving.
+    struct Stowed {
+        Entity unit; uint32_t host_id = 0; game_air_operations::Work work; bool held = false; // Held: something keeps it from leaving.
+        bool on_deck() const { return work.status >= game_air_operations::Status::Alerting; } // PROVISIONAL: the others are in the hangar.
+    };
     std::vector<Stowed> aboard;               // Not in entities: nothing can see or hit them there.
     std::map<uint32_t, Entity> as_loaded;     // For new stores.
     std::vector<std::pair<uint32_t, uint32_t>> landed; // During this tick: aircraft, host.
@@ -429,7 +432,8 @@
     std::string launch_refusal(const Stowed& s, const Entity& host) const {
         if (host.air_operations_out()) return "flying has stopped there";
         const auto way = host.host.way_up(s.unit.flight.spec);
-        if (way == game_air_operations::Way::None) return "it cannot leave from there";
+        if (host.damage.fuel_purged && (!s.work.armed || s.work.fuel_done_sec >= 0.0)) return "the ship has no fuel or weapons left for it";
+        if (way == game_air_operations::Way::None) return host.host.wrecked[0] || host.host.wrecked[1] || host.host.wrecked[2] ? "the flight deck is wrecked" : "it cannot leave from there";
         if (game_air_operations::needs_wind(way) && best_deck_wind(host) < game_air_operations::DECK_WIND_KTS)
             return "the ship cannot make 30 kt of wind over the deck, at most " + std::to_string(std::max(0L, static_cast<long>(best_deck_wind(host)))) + " kt";
         const double risk = game_air_operations::crash_chance(sea_state, safe_sea_state(host, s.unit.flight.spec, false));
@@ -485,6 +489,7 @@
             s.unit.x_nm = host->x_nm; s.unit.y_nm = host->y_nm;
             const auto before = s.work.status;
             if (host->air_operations_out()) continue; // Nobody works on it.
+            if (host->damage.fuel_purged && (!s.work.armed || s.work.fuel_done_sec >= 0.0)) continue; // GR-061: nothing left to fuel or arm it with.
             const bool watch = s.work.watch;
             if (s.work.advance(sim_time, s.unit.flight.spec)) {
                 if (!watch) tell_damage(s.unit, "FLIGHT", "waited an hour at Ready 5 and stood down");

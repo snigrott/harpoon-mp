@@ -154,6 +154,20 @@
     }
   ],
   "game_attributes": {
+    "armor": {
+      "component_cm": 2,
+      "covers": [
+        "engineering",
+        "sensors",
+        "cic"
+      ],
+      "covered_weapons": [
+        999000031,
+        1410
+      ],
+      "basis": "published",
+      "notes": "Harpoon V Jumpstart, 1 March 2026, USS Doyle sheet."
+    },
     "electronic_countermeasures": {
       "generation": 3,
       "jammer": false,

@@ -221,6 +221,15 @@
     }
   ],
   "game_attributes": {
+    "armor": {
+      "component_cm": 2,
+      "covered_weapons": [
+        1414,
+        999000076
+      ],
+      "basis": "published",
+      "notes": "Harpoon V 14.1.6: protection of the AK-130 and Moskit."
+    },
     "electronic_countermeasures": {
       "generation": 2,
       "jammer": true,

@@ -140,6 +140,13 @@
     }
   ],
   "game_attributes": {
+    "armor": {
+      "belt_cm": 0,
+      "deck_cm": 5,
+      "torpedo_protection_dp": 315,
+      "basis": "published",
+      "notes": "Belt and deck: Harpoon V 14.1.6. PROVISIONAL: torpedo protection as for Enterprise in 14.1.7."
+    },
     "electronic_countermeasures": {
       "generation": 3,
       "jammer": true,
