@@ -6187,9 +6187,9 @@ private:
                 // never reveal an unidentified foreign contact's true class.
                 t.is_submarine = friendly && e.is_submarine ? 1 : 0;
                 t.is_aircraft = friendly && e.contact_type == "air" ? 1 : 0;
-                // Foreign domains come only from this side's sensor-assessed classification,
-                // never from the authoritative entity record or platform-identification state.
-                const std::string known_domain = friendly ? e.contact_type :
+                // Foreign domains come from this side's sensor-assessed classification. A unit identified
+                // by name and class, also by its radar alone, is known to be what that class is (GR-005).
+                const std::string known_domain = friendly || (persisted_contact && persisted_contact->platform_identified) ? e.contact_type :
                     (persisted_contact && persisted_contact->classified
                         ? persisted_contact->contact_type : std::string{});
                 if (friendly && sim_time <= e.guided_on_until_sec) {
@@ -6204,6 +6204,17 @@ private:
                 else if (known_domain == "surface") t.platform_domain = PlatformDomain::Surface;
                 else if (known_domain == "land") t.platform_domain = PlatformDomain::Land;
                 else t.platform_domain = PlatformDomain::Unknown;
+                // GR-005. The type of ship or aircraft only once it is identified.
+                const bool type_known = friendly || (persisted_contact && persisted_contact->platform_identified);
+                if (known_domain == "torpedo" || (friendly && e.is_missile && e.munition.kind == Munition::Torpedo)) t.platform_kind = PlatformKind::Torpedo;
+                else if (game_auto_classification::is_missile(known_domain) || (friendly && e.is_missile)) t.platform_kind = PlatformKind::Missile;
+                else if (t.platform_domain == PlatformDomain::Subsurface) t.platform_kind = PlatformKind::Submarine;
+                else if (t.platform_domain == PlatformDomain::Land) t.platform_kind = type_known ? PlatformKind::Airfield : PlatformKind::Unknown;
+                else if (t.platform_domain == PlatformDomain::Air && type_known)
+                    t.platform_kind = e.unmanned.fitted ? PlatformKind::Drone : e.flight.spec.rotary() ? PlatformKind::Helicopter
+                        : e.flight.spec.fitted() ? PlatformKind::FixedWing : PlatformKind::Unknown;
+                else if (t.platform_domain == PlatformDomain::Surface && type_known)
+                    t.platform_kind = e.merchant_hull ? PlatformKind::Merchant : PlatformKind::Warship;
                 t.radar_active = friendly ? (e.has_current_radar_emission() ? 1 : 0)
                                           : (persisted_contact && persisted_contact->observed_radar_active ? 1 : 0);
                 t.radar_damaged = friendly && e.radar_damaged ? 1 : 0;
