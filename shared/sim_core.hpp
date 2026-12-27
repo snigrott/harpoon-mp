@@ -3657,7 +3657,8 @@ public:
                 contact->contact_type == "submarine" || contact->contact_type == "subsurface", solution.aim_x_nm, solution.aim_y_nm);
         } else {
             shot.vertical.domain = OperatingDomain::Air;
-            shot.vertical.altitude_m = kind == Munition::AswCarrier ? weapon.carrier_altitude_m
+            shot.vertical.altitude_m = launch_height_m(ship);
+            shot.vertical.ordered_elevation_m = kind == Munition::AswCarrier ? weapon.carrier_altitude_m
                 : weapon.flight_altitude_m ? *weapon.flight_altitude_m
                 : game_horizon_catalog.height_m(GameHorizonCategory::High);
         }
@@ -3967,13 +3968,12 @@ public:
         const double closing = (sam.speed_kts + target->speed_kts) * dt_sec / 3600.0;
         if (distance(sam, *target) > std::max(0.1, closing)) {
             sam.heading_deg = heading_to(sam, target->x_nm, target->y_nm);
-            if (target->vertical.altitude_m) {
+            if (target->vertical.altitude_m)
                 sam.vertical.ordered_elevation_m = sam.munition.max_target_altitude_m > 0.0
                     ? std::min(*target->vertical.altitude_m, sam.munition.max_target_altitude_m)
                     : *target->vertical.altitude_m;
-                game_vertical_motion::advance_missile(sam.vertical, units::knots_to_mps(sam.speed_kts), dt_sec,
-                    sam.speed_kts > 0.0 ? distance(sam, *target) / sam.speed_kts * 3600.0 : -1.0);
-            }
+            game_vertical_motion::advance_missile(sam.vertical, units::knots_to_mps(sam.speed_kts), dt_sec,
+                sam.speed_kts > 0.0 ? distance(sam, *target) / sam.speed_kts * 3600.0 : -1.0);
             advance_munition(sam, dt_sec);
             return;
         }
@@ -4154,12 +4154,19 @@ public:
 
     // Returns a torpedo to add after the weapon loop: adding one during it
     // would invalidate the loop.
+    // GR-018: a weapon starts at the height of whatever launches it.
+    double launch_height_m(const Entity& launcher) const {
+        const double deck = game_horizon_catalog.height_m(GameHorizonCategory::VeryLow);
+        return launcher.vertical.domain == OperatingDomain::Air ? launcher.vertical.altitude_m.value_or(deck) : deck;
+    }
+
     std::optional<Entity> update_asw_flight(Entity& shot, double dt_sec) {
         namespace rules = game_weapon_employment;
         auto& launch = shot.missile_launch;
         const double to_aim = std::hypot(launch.aim_x_nm - shot.x_nm, launch.aim_y_nm - shot.y_nm);
         if (to_aim > shot.speed_kts * dt_sec / 3600.0) {
             shot.heading_deg = heading_to(shot, launch.aim_x_nm, launch.aim_y_nm);
+            game_vertical_motion::advance_missile(shot.vertical, units::knots_to_mps(shot.speed_kts), dt_sec, -1.0);
             advance_munition(shot, dt_sec);
             return std::nullopt;
         }
@@ -4391,9 +4398,9 @@ public:
         // Launched missiles obey the radar/ESM horizon. Without authored data
         // use the existing Very Low game profile, matching the VLow assumption
         // in point defence; weapon records may set flight_altitude_m.
-        const double launch_height = game_horizon_catalog.height_m(GameHorizonCategory::VeryLow);
-        missile.vertical.ordered_elevation_m = weapon.flight_altitude_m.value_or(launch_height);
-        missile.vertical.altitude_m = std::min(launch_height, *missile.vertical.ordered_elevation_m);
+        missile.vertical.ordered_elevation_m = weapon.flight_altitude_m.value_or(game_horizon_catalog.height_m(GameHorizonCategory::VeryLow));
+        missile.vertical.altitude_m = ship.vertical.domain == OperatingDomain::Air ? launch_height_m(ship)
+            : std::min(launch_height_m(ship), *missile.vertical.ordered_elevation_m);
         missile.contact_type = "unknown_missile";
         missile.radar_active = false;
         missile.missile_seeker = seeker;
