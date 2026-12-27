@@ -21,7 +21,7 @@ struct Problem {
 };
 
 inline constexpr std::array KEYWORDS{"$schema", "$defs", "$ref", "title", "description", "type", "enum", "const", "properties", "required",
-    "additionalProperties", "propertyNames", "items", "minItems", "uniqueItems", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
+    "additionalProperties", "propertyNames", "items", "minItems", "maxItems", "uniqueItems", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
     "minLength", "pattern", "format", "allOf", "anyOf", "not", "if", "then"};
 
 inline std::string words(const Json& value) { return value.is_string() ? value.get<std::string>() : value.dump(-1, ' ', false, Json::error_handler_t::replace); }
@@ -124,6 +124,7 @@ private:
             if (s.value("format", std::string{}) == "uri" && !std::regex_match(text, std::regex("[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+"))) report("must be a web address");
         } else if (value.is_array()) {
             if (s.contains("minItems") && value.size() < s["minItems"].get<size_t>()) report("needs at least " + words(s["minItems"]) + " in the list");
+            if (s.contains("maxItems") && value.size() > s["maxItems"].get<size_t>()) report("takes at most " + words(s["maxItems"]) + " in the list");
             if (s.value("uniqueItems", false))
                 for (size_t i = 1; i < value.size(); ++i)
                     if (std::find(value.begin(), value.begin() + static_cast<std::ptrdiff_t>(i), value[i]) != value.begin() + static_cast<std::ptrdiff_t>(i)) { report("lists " + words(value[i]) + " twice"); break; }
