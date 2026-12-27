@@ -1,0 +1,120 @@
+{
+  "ship_id": 999000169,
+  "name": "South Dakota [1942]",
+  "year": 1942,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/South_Dakota-class_battleship_(1939)"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 35,980 t standard. Eight twin 5-inch mounts as in USS South Dakota; her sisters had ten. The gun and surface-search radars are assumed to be those of USS Washington. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "South Dakota",
+  "hull_number": null,
+  "ship_type": "Battleship",
+  "operator_country": "United States",
+  "characteristics": {
+    "year_commissioned": 1942,
+    "displacement_standard_t": 35980,
+    "displacement_full_t": 45234,
+    "length_m": 207.3,
+    "beam_m": 33,
+    "draft_m": 11,
+    "crew": 1793,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 4
+    },
+    {
+      "sensor_id": 999000162,
+      "label": "SG",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000163,
+      "label": "Mark 3 [FC]",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 999000165,
+      "label": "Mark 4 [FD]",
+      "quantity": 4
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000130,
+      "firing_arc": "F/F/A",
+      "firing_arc_status": "estimated",
+      "label": "16-inch/45 Mk 6",
+      "quantity": 1332,
+      "mounts": 3
+    },
+    {
+      "weapon_id": 999000004,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "5-inch/38 Mk 12",
+      "quantity": 7200,
+      "mounts": 8
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: three triple turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000130,
+          "label": "16-inch/45 Mk 6",
+          "quantity": 1332
+        }
+      ]
+    },
+    {
+      "label": "Secondary battery: eight twin mounts",
+      "weapons": [
+        {
+          "weapon_id": 999000004,
+          "label": "5-inch/38 Mk 12",
+          "quantity": 7200
+        }
+      ]
+    },
+    {
+      "label": "40 mm Bofors and 20 mm Oerlikon",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 31,
+      "deck_cm": 18.4,
+      "torpedo_protection_dp": 175,
+      "basis": "estimated",
+      "notes": "Belt 12.2 in; decks 1.5 + 5.75 in, without the splinter deck (https://en.wikipedia.org/wiki/South_Dakota-class_battleship_(1939)). PROVISIONAL: torpedo protection, as a share of the damage points; no public damage figure was found."
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 27.5,
+    "damage_points": 930,
+    "in_service_year": 1942,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

@@ -1,0 +1,82 @@
+{
+  "weapon_id": 999000148,
+  "name": "320 mm/44 M1934 (twin)",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WNIT_126-44_m1934.php"
+  },
+  "description": "Naval gun of the Second World War.",
+  "notes": "ESTIMATED (GR-069): ratings by the formulas of harpoon_estimates.py from the shell weights, muzzle velocity, rate of fire and range on NavWeaps. High-explosive damage from the 458 kg semi-armor-piercing shell. One salvo is fired by each mount that bears.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 15.4,
+    "damage_by_range": [
+      {
+        "to_nm": 3.1,
+        "damage_dp": 36
+      },
+      {
+        "to_nm": 7.7,
+        "damage_dp": 30
+      },
+      {
+        "to_nm": 12.4,
+        "damage_dp": 27
+      },
+      {
+        "to_nm": 15.4,
+        "damage_dp": 23
+      }
+    ],
+    "caliber_mm": 320,
+    "role": "gun",
+    "barrels": 2,
+    "rounds_per_salvo": 2,
+    "reload_sec": 30,
+    "armor_piercing": {
+      "type": "AP",
+      "damage_dp": [
+        34,
+        26,
+        23,
+        20
+      ],
+      "belt_cm": [
+        59,
+        40,
+        29,
+        22
+      ],
+      "deck_cm": [
+        0,
+        0,
+        10,
+        18
+      ]
+    },
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "local_control": true,
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed by a gun radar that can point the guns, by optical directors, or with the sights of the mount."
+    }
+  }
+}

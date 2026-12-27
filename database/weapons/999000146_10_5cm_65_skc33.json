@@ -1,0 +1,61 @@
+{
+  "weapon_id": 999000146,
+  "name": "10.5 cm/65 SK C/33",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WNGER_41-65_skc33.php"
+  },
+  "description": "Naval gun of the Second World War.",
+  "notes": "ESTIMATED (GR-069): ratings by the formulas of harpoon_estimates.py from the shell weights, muzzle velocity, rate of fire and range on NavWeaps. One salvo is fired by each mount that bears. Fire at aircraft is not yet rated.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 9.6,
+    "damage_by_range": [
+      {
+        "to_nm": 2.9,
+        "damage_dp": 16
+      },
+      {
+        "to_nm": 5.7,
+        "damage_dp": 13
+      },
+      {
+        "to_nm": 7.6,
+        "damage_dp": 12
+      },
+      {
+        "to_nm": 9.6,
+        "damage_dp": 10
+      }
+    ],
+    "caliber_mm": 105,
+    "role": "gun",
+    "barrels": 2,
+    "rounds_per_salvo": 2,
+    "reload_sec": 3.6,
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "local_control": true,
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed by a gun radar that can point the guns, by optical directors, or with the sights of the mount."
+    }
+  }
+}

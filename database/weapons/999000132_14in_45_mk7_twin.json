@@ -1,0 +1,82 @@
+{
+  "weapon_id": 999000132,
+  "name": "14-inch/45 Mk VII (twin)",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WNBR_14-45_mk7.php"
+  },
+  "description": "Naval gun of the Second World War.",
+  "notes": "ESTIMATED (GR-069): ratings by the formulas of harpoon_estimates.py from the shell weights, muzzle velocity, rate of fire and range on NavWeaps. One salvo is fired by each mount that bears.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 19.0,
+    "damage_by_range": [
+      {
+        "to_nm": 3.8,
+        "damage_dp": 43
+      },
+      {
+        "to_nm": 9.5,
+        "damage_dp": 36
+      },
+      {
+        "to_nm": 15.2,
+        "damage_dp": 32
+      },
+      {
+        "to_nm": 19.0,
+        "damage_dp": 28
+      }
+    ],
+    "caliber_mm": 356,
+    "role": "gun",
+    "barrels": 2,
+    "rounds_per_salvo": 2,
+    "reload_sec": 30,
+    "armor_piercing": {
+      "type": "AP",
+      "damage_dp": [
+        37,
+        29,
+        25,
+        22
+      ],
+      "belt_cm": [
+        58,
+        39,
+        28,
+        22
+      ],
+      "deck_cm": [
+        0,
+        0,
+        10,
+        18
+      ]
+    },
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "local_control": true,
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed by a gun radar that can point the guns, by optical directors, or with the sights of the mount."
+    }
+  }
+}

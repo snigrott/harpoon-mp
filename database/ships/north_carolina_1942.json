@@ -1,0 +1,120 @@
+{
+  "ship_id": 999000168,
+  "name": "North Carolina [1942]",
+  "year": 1942,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/North_Carolina-class_battleship"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 37,187 t standard. The radars are those of USS Washington. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "North Carolina",
+  "hull_number": null,
+  "ship_type": "Battleship",
+  "operator_country": "United States",
+  "characteristics": {
+    "year_commissioned": 1941,
+    "displacement_standard_t": 37187,
+    "displacement_full_t": 45519,
+    "length_m": 222.11,
+    "beam_m": 33.02,
+    "draft_m": 10.8,
+    "crew": 1880,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 4
+    },
+    {
+      "sensor_id": 999000162,
+      "label": "SG",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000163,
+      "label": "Mark 3 [FC]",
+      "quantity": 2
+    },
+    {
+      "sensor_id": 999000165,
+      "label": "Mark 4 [FD]",
+      "quantity": 4
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000130,
+      "firing_arc": "F/F/A",
+      "firing_arc_status": "estimated",
+      "label": "16-inch/45 Mk 6",
+      "quantity": 1332,
+      "mounts": 3
+    },
+    {
+      "weapon_id": 999000004,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "5-inch/38 Mk 12",
+      "quantity": 9000,
+      "mounts": 10
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: three triple turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000130,
+          "label": "16-inch/45 Mk 6",
+          "quantity": 1332
+        }
+      ]
+    },
+    {
+      "label": "Secondary battery: ten twin mounts",
+      "weapons": [
+        {
+          "weapon_id": 999000004,
+          "label": "5-inch/38 Mk 12",
+          "quantity": 9000
+        }
+      ]
+    },
+    {
+      "label": "40 mm Bofors and 20 mm Oerlikon",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 30.5,
+      "deck_cm": 16.4,
+      "torpedo_protection_dp": 180,
+      "basis": "estimated",
+      "notes": "Belt 12 in; decks 1.45 + 5 in, without the 0.62 in splinter deck (https://en.wikipedia.org/wiki/North_Carolina-class_battleship). PROVISIONAL: torpedo protection, as a share of the damage points; no public damage figure was found."
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 28,
+    "damage_points": 950,
+    "in_service_year": 1941,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

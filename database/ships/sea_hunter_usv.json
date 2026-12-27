@@ -1,6 +1,8 @@
 {
   "ship_id": 999000104,
   "name": "Sea Hunter USV",
+  "year": 2016,
+  "era": "Modern",
   "source": {
     "system": "Harpoon-MP",
     "original_id": null

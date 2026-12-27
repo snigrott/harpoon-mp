@@ -5,7 +5,7 @@
     "last": 999999999
   },
   "allocation_policy": "Sequential, globally unique across ships, sensors, weapons, and other catalogue entities. Never recycle an allocated ID.",
-  "next_id": 999000130,
+  "next_id": 999000185,
   "allocated": [
     {
       "id": 999000000,
@@ -916,6 +916,391 @@
       "path": "database/sensors/an_alr_67.json",
       "name": "AN/ALR-67",
       "purpose": "Record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000130,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000130_16in_45_mk6.json",
+      "name": "16-inch/45 Mk 6",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000131,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000131_14in_45_mk7_quad.json",
+      "name": "14-inch/45 Mk VII (quadruple)",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000132,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000132_14in_45_mk7_twin.json",
+      "name": "14-inch/45 Mk VII (twin)",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000133,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000133_15in_42_mk1.json",
+      "name": "15-inch/42 Mk I",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000134,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000134_5_25in_50_mk1.json",
+      "name": "5.25-inch/50 Mk I",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000135,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000135_4in_45_mk16.json",
+      "name": "4-inch/45 Mk XVI",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000136,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000136_330mm_50_m1931.json",
+      "name": "330 mm/50 M1931",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000137,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000137_380mm_45_m1935.json",
+      "name": "380 mm/45 M1935",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000138,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000138_130mm_45_m1932_quad.json",
+      "name": "130 mm/45 M1932 (quadruple)",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000139,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000139_130mm_45_m1932_twin.json",
+      "name": "130 mm/45 M1932 (twin)",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000140,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000140_152mm_55_m1930.json",
+      "name": "152 mm/55 M1930",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000141,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000141_100mm_45_m1930.json",
+      "name": "100 mm/45 M1930",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000142,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000142_28cm_54_5_skc34.json",
+      "name": "28 cm/54.5 SK C/34",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000143,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000143_38cm_52_skc34.json",
+      "name": "38 cm/52 SK C/34",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000144,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000144_15cm_55_skc28.json",
+      "name": "15 cm/55 SK C/28",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000145,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000145_20_3cm_60_skc34.json",
+      "name": "20.3 cm/60 SK C/34",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000146,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000146_10_5cm_65_skc33.json",
+      "name": "10.5 cm/65 SK C/33",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000147,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000147_320mm_44_m1934_triple.json",
+      "name": "320 mm/44 M1934 (triple)",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000148,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000148_320mm_44_m1934_twin.json",
+      "name": "320 mm/44 M1934 (twin)",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000149,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000149_381mm_50_m1934.json",
+      "name": "381 mm/50 M1934",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000150,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000150_152mm_55_m1936.json",
+      "name": "152 mm/55 M1936",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000151,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000151_120mm_50_m1933.json",
+      "name": "120 mm/50 M1933",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000152,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000152_90mm_50_m1939.json",
+      "name": "90 mm/50 M1939",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000153,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000153_46cm_45_type_94.json",
+      "name": "46 cm/45 Type 94",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000154,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000154_41cm_45_3rd_year.json",
+      "name": "41 cm/45 3rd Year Type",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000155,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000155_36cm_45_41st_year.json",
+      "name": "36 cm/45 41st Year Type",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000156,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000156_20cm_50_3rd_year_no2.json",
+      "name": "20 cm/50 3rd Year Type No. 2",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000157,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000157_15_5cm_60_3rd_year.json",
+      "name": "15.5 cm/60 3rd Year Type",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000158,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000158_15cm_50_41st_year.json",
+      "name": "15 cm/50 41st Year Type",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000159,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000159_14cm_50_3rd_year.json",
+      "name": "14 cm/50 3rd Year Type",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000160,
+      "entity_type": "weapon",
+      "path": "database/weapons/999000160_12_7cm_40_type_89.json",
+      "name": "12.7 cm/40 Type 89",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000161,
+      "entity_type": "sensor",
+      "path": "database/sensors/wwii_optical_gun_directors.json",
+      "name": "Optical gun directors (WWII)",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000162,
+      "entity_type": "sensor",
+      "path": "database/sensors/sg_radar_wwii.json",
+      "name": "SG",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000163,
+      "entity_type": "sensor",
+      "path": "database/sensors/mk3_fire_control_radar.json",
+      "name": "Mark 3 [FC]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000164,
+      "entity_type": "sensor",
+      "path": "database/sensors/mk8_fire_control_radar.json",
+      "name": "Mark 8 [FH]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000165,
+      "entity_type": "sensor",
+      "path": "database/sensors/mk4_fire_control_radar.json",
+      "name": "Mark 4 [FD]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000166,
+      "entity_type": "sensor",
+      "path": "database/sensors/type_284_radar.json",
+      "name": "Type 284",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000167,
+      "entity_type": "sensor",
+      "path": "database/sensors/fumo_23_seetakt.json",
+      "name": "FuMO 23 / 27 [Seetakt]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000168,
+      "entity_type": "ship",
+      "path": "database/ships/north_carolina_1942.json",
+      "name": "North Carolina [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000169,
+      "entity_type": "ship",
+      "path": "database/ships/south_dakota_1942.json",
+      "name": "South Dakota [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000170,
+      "entity_type": "ship",
+      "path": "database/ships/iowa_class_1943.json",
+      "name": "Iowa [1943]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000171,
+      "entity_type": "ship",
+      "path": "database/ships/king_george_v_1941.json",
+      "name": "King George V [1941]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000172,
+      "entity_type": "ship",
+      "path": "database/ships/hood_1941.json",
+      "name": "Hood [1941]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000173,
+      "entity_type": "ship",
+      "path": "database/ships/bismarck_1941.json",
+      "name": "Bismarck [1941]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000174,
+      "entity_type": "ship",
+      "path": "database/ships/tirpitz_1942.json",
+      "name": "Tirpitz [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000175,
+      "entity_type": "ship",
+      "path": "database/ships/scharnhorst_1943.json",
+      "name": "Scharnhorst [1943]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000176,
+      "entity_type": "ship",
+      "path": "database/ships/prinz_eugen_1941.json",
+      "name": "Prinz Eugen [1941]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000177,
+      "entity_type": "ship",
+      "path": "database/ships/yamato_1942.json",
+      "name": "Yamato [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000178,
+      "entity_type": "ship",
+      "path": "database/ships/nagato_1941.json",
+      "name": "Nagato [1941]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000179,
+      "entity_type": "ship",
+      "path": "database/ships/kongo_1942.json",
+      "name": "Kongo [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000180,
+      "entity_type": "ship",
+      "path": "database/ships/takao_1942.json",
+      "name": "Takao [1942]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000181,
+      "entity_type": "ship",
+      "path": "database/ships/richelieu_1940.json",
+      "name": "Richelieu [1940]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000182,
+      "entity_type": "ship",
+      "path": "database/ships/dunkerque_1939.json",
+      "name": "Dunkerque [1939]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000183,
+      "entity_type": "ship",
+      "path": "database/ships/littorio_1940.json",
+      "name": "Littorio [1940]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
+    },
+    {
+      "id": 999000184,
+      "entity_type": "ship",
+      "path": "database/ships/conte_di_cavour_1940.json",
+      "name": "Conte di Cavour [1940]",
+      "purpose": "WWII record from public facts; no CMO record ID asserted."
     }
   ]
 }

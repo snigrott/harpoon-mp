@@ -1,6 +1,8 @@
 {
   "aircraft_id": 999000021,
   "name": "Helix A",
+  "year": 1982,
+  "era": "Cold War",
   "national_designation": "Ka-27PL",
   "category": "helicopter",
   "operator_country": "Soviet Union / Russia",

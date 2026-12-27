@@ -1,6 +1,8 @@
 {
   "ship_id": 153,
   "name": "Kirov",
+  "year": 1984,
+  "era": "Cold War",
   "national_designation": "Project 1144 Orlan",
   "source": {
     "system": "CMO DB3000",

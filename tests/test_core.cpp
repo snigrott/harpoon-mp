@@ -5591,10 +5591,11 @@ int main() {
                 if (weapon.category == WeaponInventoryCategory::Gun)
                     check(weapon.rounds_per_salvo > 0 && weapon.reload_sec > 0.0 &&
                           weapon.quantity >= weapon.rounds_per_salvo);
-            // Surface combatants can defend themselves; submarines are not SKUNKs.
+            // Surface combatants can defend themselves; submarines are not SKUNKs. Guns of the Second
+            // World War are not rated against aircraft yet, and there was no chaff on these ships (GR-071).
             const Entity& loaded = sim.entities[0];
             if (loaded.is_submarine) check(loaded.contact_type == "subsurface");
-            else if (!loaded.weapon_inventory.empty())
+            else if (!loaded.weapon_inventory.empty() && ship.value("era", std::string{}) != "WWII")
                 check(std::any_of(loaded.weapon_inventory.begin(), loaded.weapon_inventory.end(), Simulation::is_anti_air_gun) && loaded.chaff_count > 0);
             for (const auto& weapon : sim.entities[0].weapon_inventory)
                 if (weapon.catalogue_id == 109) {

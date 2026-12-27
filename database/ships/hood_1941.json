@@ -1,0 +1,115 @@
+{
+  "ship_id": 999000172,
+  "name": "Hood [1941]",
+  "year": 1941,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/HMS_Hood"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 43,355 t standard. 42,670 long tons is her displacement at load, the nearest figure to standard in the article. Speed as in 1941. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Admiral",
+  "hull_number": null,
+  "ship_type": "Battlecruiser",
+  "operator_country": "United Kingdom",
+  "characteristics": {
+    "year_commissioned": 1920,
+    "displacement_standard_t": 43355,
+    "displacement_full_t": 47429,
+    "length_m": 262.3,
+    "beam_m": 31.8,
+    "draft_m": 9.8,
+    "crew": 1433,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    },
+    {
+      "sensor_id": 999000166,
+      "label": "Type 284",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000133,
+      "firing_arc": "F/F/A/A",
+      "firing_arc_status": "estimated",
+      "label": "15-inch/42 Mk I",
+      "quantity": 960,
+      "mounts": 4
+    },
+    {
+      "weapon_id": 999000135,
+      "firing_arc": "P/S/P/S/P/S/A",
+      "firing_arc_status": "estimated",
+      "label": "4-inch/45 Mk XVI",
+      "quantity": 3500,
+      "mounts": 7
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: four twin turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000133,
+          "label": "15-inch/42 Mk I",
+          "quantity": 960
+        }
+      ]
+    },
+    {
+      "label": "Seven twin 4-inch mounts",
+      "weapons": [
+        {
+          "weapon_id": 999000135,
+          "label": "4-inch/45 Mk XVI",
+          "quantity": 3500
+        }
+      ]
+    },
+    {
+      "label": "40 mm 2-pounder pom-pom (3 octuple)",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    },
+    {
+      "label": "21-inch torpedo tubes (4)",
+      "weapons": [],
+      "notes": "Not in play: unguided torpedoes are not modelled."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 30.5,
+      "deck_cm": 10.1,
+      "torpedo_protection_dp": 105,
+      "basis": "estimated",
+      "notes": "Belt 12 in; three thin decks added together: 1.75 in, 0.75 in and 1.5 in, thicker over the magazines (https://en.wikipedia.org/wiki/HMS_Hood). PROVISIONAL: torpedo protection, as a share of the damage points; no public damage figure was found."
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 30,
+    "damage_points": 1053,
+    "in_service_year": 1920,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

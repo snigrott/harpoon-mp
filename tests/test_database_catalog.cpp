@@ -68,6 +68,28 @@ int main() {
         CHECK(record->broken.empty() && record->problems.empty() && !record->changed());
     }
 
+    // GR-071: the era follows from the year, and pickers can show one era.
+    {
+        CHECK(game_era::of_year(1918) == "WWI" && game_era::of_year(1939) == "WWII" && game_era::of_year(1946) == "Cold War" && game_era::of_year(1992) == "Modern" && game_era::of_year(1800).empty());
+        CHECK(game_era::of(Json{{"year", 1942}}) == "WWII" && game_era::of(Json{{"year", 1942}, {"era", "Modern"}}) == "Modern" && game_era::of(Json::object()).empty());
+        CHECK(game_era::shows("", "WWII") && game_era::shows("WWII", "") && game_era::shows("WWII", "WWII") && !game_era::shows("WWII", "Modern"));
+        const auto platforms = scenario_files::platforms(root);
+        int wartime = 0;
+        for (const int kind : {SHIPS, AIRCRAFT}) for (const auto* record : all_of(catalog, kind)) {
+            if (record->data.contains("year") || record->data.contains("era")) CHECK(record->data.at("era") == game_era::of_year(record->data.at("year")));
+            else CHECK(record->data.at("operator_country") == "Civilian / Generic");
+            CHECK(platforms.at(record->id()).era == game_era::of(record->data));
+            if (game_era::of(record->data) != "WWII") continue;
+            ++wartime; // Each has guns, a way to aim them, and armor.
+            const auto& ship = record->data;
+            CHECK(ship.at("weapons").size() >= 1 && ship.at("game_attributes").at("gunnery_standard") == 4 && ship.at("game_attributes").contains("armor"));
+            bool aimed = false;
+            for (const auto& s : ship.at("sensors")) aimed |= catalog.find(SENSORS, s.at("sensor_id").get<int>())->data.at("game_attributes").contains("optical_director");
+            CHECK(aimed && load(root, record->id()).empty());
+        }
+        CHECK(wartime == 17);
+    }
+
     // The rules of a field.
     const auto refused = [&](int kind, const char* where, const char* text) {
         const auto* rules = catalog.rules_at(kind, Pointer(where));

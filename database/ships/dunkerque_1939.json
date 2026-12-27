@@ -1,0 +1,122 @@
+{
+  "ship_id": 999000182,
+  "name": "Dunkerque [1939]",
+  "year": 1939,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Dunkerque-class_battleship"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 26,500 t standard. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Dunkerque",
+  "hull_number": null,
+  "ship_type": "Battleship",
+  "operator_country": "France",
+  "characteristics": {
+    "year_commissioned": 1937,
+    "displacement_standard_t": 26500,
+    "displacement_full_t": 35500,
+    "length_m": 214.5,
+    "beam_m": 31.1,
+    "draft_m": 8.7,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 4
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000136,
+      "firing_arc": "F/F",
+      "firing_arc_status": "estimated",
+      "label": "330 mm/50 M1931",
+      "quantity": 896,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000138,
+      "firing_arc": "A/PA/SA",
+      "firing_arc_status": "estimated",
+      "label": "130 mm/45 M1932 (quadruple)",
+      "quantity": 4800,
+      "mounts": 3
+    },
+    {
+      "weapon_id": 999000139,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "130 mm/45 M1932 (twin)",
+      "quantity": 1600,
+      "mounts": 2
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: two quadruple turrets, both forward",
+      "weapons": [
+        {
+          "weapon_id": 999000136,
+          "label": "330 mm/50 M1931",
+          "quantity": 896
+        }
+      ]
+    },
+    {
+      "label": "Secondary battery: three quadruple turrets aft",
+      "weapons": [
+        {
+          "weapon_id": 999000138,
+          "label": "130 mm/45 M1932 (quadruple)",
+          "quantity": 4800
+        }
+      ]
+    },
+    {
+      "label": "Secondary battery: two twin turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000139,
+          "label": "130 mm/45 M1932 (twin)",
+          "quantity": 1600
+        }
+      ]
+    },
+    {
+      "label": "37 mm and 13.2 mm guns",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 22.5,
+      "deck_cm": 12,
+      "torpedo_protection_dp": 145,
+      "basis": "estimated",
+      "notes": "Belt 225 mm; main deck 115 to 125 mm, the middle is used (https://en.wikipedia.org/wiki/Dunkerque-class_battleship). PROVISIONAL: torpedo protection, as a share of the damage points; no public damage figure was found."
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 29.5,
+    "damage_points": 758,
+    "in_service_year": 1937,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

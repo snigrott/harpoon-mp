@@ -1,0 +1,82 @@
+{
+  "weapon_id": 999000141,
+  "name": "100 mm/45 M1930",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WNFR_39-45_m1930.php"
+  },
+  "description": "Naval gun of the Second World War.",
+  "notes": "ESTIMATED (GR-069): ratings by the formulas of harpoon_estimates.py from the shell weights, muzzle velocity, rate of fire and range on NavWeaps. One salvo is fired by each mount that bears. Fire at aircraft is not yet rated.",
+  "game_attributes": {
+    "target_domains": [
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 8.5,
+    "damage_by_range": [
+      {
+        "to_nm": 2.6,
+        "damage_dp": 13
+      },
+      {
+        "to_nm": 5.1,
+        "damage_dp": 11
+      },
+      {
+        "to_nm": 6.8,
+        "damage_dp": 10
+      },
+      {
+        "to_nm": 8.5,
+        "damage_dp": 9
+      }
+    ],
+    "caliber_mm": 100,
+    "role": "gun",
+    "barrels": 2,
+    "rounds_per_salvo": 2,
+    "reload_sec": 6,
+    "armor_piercing": {
+      "type": "SAP",
+      "damage_dp": [
+        13,
+        10,
+        9,
+        8
+      ],
+      "belt_cm": [
+        5,
+        4,
+        3,
+        2
+      ],
+      "deck_cm": [
+        0,
+        0,
+        1,
+        2
+      ]
+    },
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "local_control": true,
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed by a gun radar that can point the guns, by optical directors, or with the sights of the mount."
+    }
+  }
+}

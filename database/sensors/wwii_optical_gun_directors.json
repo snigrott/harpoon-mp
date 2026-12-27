@@ -1,0 +1,24 @@
+{
+  "sensor_id": 999000161,
+  "name": "Optical gun directors (WWII)",
+  "category": "electro_optical",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null
+  },
+  "description": "Rangefinders and director towers for the guns",
+  "notes": "ESTIMATED: stands for the optical directors of any warship of the Second World War. How far they are of use follows from light and weather (GR-021), not from the range given here.",
+  "game_attributes": {
+    "optical_director": "optical",
+    "max_range_nm": 40,
+    "active": false,
+    "passive": true
+  },
+  "source_parameters": {
+    "scan_interval_sec": 10,
+    "capabilities": [
+      "weapon_director",
+      "gun"
+    ]
+  }
+}

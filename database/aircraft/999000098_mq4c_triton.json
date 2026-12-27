@@ -1,6 +1,8 @@
 {
   "aircraft_id": 999000098,
   "name": "MQ-4C Triton",
+  "year": 2018,
+  "era": "Modern",
   "category": "uav",
   "operator_country": "United States",
   "source": {

@@ -1,0 +1,114 @@
+{
+  "ship_id": 999000176,
+  "name": "Prinz Eugen [1941]",
+  "year": 1941,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/German_cruiser_Prinz_Eugen"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 16,257 t standard. The article gives over 16,000 long tons; that is used as standard. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Admiral Hipper",
+  "hull_number": null,
+  "ship_type": "Heavy Cruiser",
+  "operator_country": "Germany",
+  "characteristics": {
+    "year_commissioned": 1940,
+    "displacement_standard_t": 16257,
+    "displacement_full_t": 19051,
+    "length_m": 212.5,
+    "beam_m": 21.7,
+    "draft_m": 7.2,
+    "crew": 1382,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 3
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    },
+    {
+      "sensor_id": 999000167,
+      "label": "FuMO 23 / 27 [Seetakt]",
+      "quantity": 2
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000145,
+      "firing_arc": "F/F/A/A",
+      "firing_arc_status": "estimated",
+      "label": "20.3 cm/60 SK C/34",
+      "quantity": 960,
+      "mounts": 4
+    },
+    {
+      "weapon_id": 999000146,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "10.5 cm/65 SK C/33",
+      "quantity": 4800,
+      "mounts": 6
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: four twin turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000145,
+          "label": "20.3 cm/60 SK C/34",
+          "quantity": 960
+        }
+      ]
+    },
+    {
+      "label": "Six twin 10.5 cm mounts",
+      "weapons": [
+        {
+          "weapon_id": 999000146,
+          "label": "10.5 cm/65 SK C/33",
+          "quantity": 4800
+        }
+      ]
+    },
+    {
+      "label": "3.7 cm (12) and 2 cm (8) guns",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    },
+    {
+      "label": "53.3 cm torpedo tubes (12)",
+      "weapons": [],
+      "notes": "Not in play: unguided torpedoes are not modelled."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 8,
+      "deck_cm": 6.5,
+      "basis": "estimated",
+      "notes": "Belt 80 mm; upper deck 30 mm and main deck 20 to 50 mm, the middle is used (https://en.wikipedia.org/wiki/German_cruiser_Prinz_Eugen). No torpedo protection is counted."
+    },
+    "game_horizon_category": "cruiser",
+    "max_speed_kts": 32,
+    "damage_points": 547,
+    "in_service_year": 1940,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

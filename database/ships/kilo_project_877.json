@@ -1,6 +1,8 @@
 {
   "ship_id": 999000095,
   "name": "Kilo",
+  "year": 1980,
+  "era": "Cold War",
   "national_designation": "Project 877 Paltus",
   "source": {
     "system": "Harpoon-MP",

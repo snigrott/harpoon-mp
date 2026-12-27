@@ -1,6 +1,8 @@
 {
   "aircraft_id": 999000126,
   "name": "Forger A",
+  "year": 1986,
+  "era": "Cold War",
   "national_designation": "Yak-38M",
   "category": "fixed_wing",
   "operator_country": "Soviet Union",

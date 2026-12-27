@@ -1,0 +1,127 @@
+{
+  "ship_id": 999000171,
+  "name": "King George V [1941]",
+  "year": 1941,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/King_George_V-class_battleship_(1939)"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 37,316 t standard. HMS Prince of Wales is of this class. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "King George V",
+  "hull_number": null,
+  "ship_type": "Battleship",
+  "operator_country": "United Kingdom",
+  "characteristics": {
+    "year_commissioned": 1940,
+    "displacement_standard_t": 37316,
+    "length_m": 227.1,
+    "beam_m": 31.5,
+    "draft_m": 10.2,
+    "crew": 1422,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 4
+    },
+    {
+      "sensor_id": 999000166,
+      "label": "Type 284",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000131,
+      "firing_arc": "F/A",
+      "firing_arc_status": "estimated",
+      "label": "14-inch/45 Mk VII (quadruple)",
+      "quantity": 800,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000132,
+      "firing_arc": "F",
+      "firing_arc_status": "estimated",
+      "label": "14-inch/45 Mk VII (twin)",
+      "quantity": 200,
+      "mounts": 1
+    },
+    {
+      "weapon_id": 999000134,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "5.25-inch/50 Mk I",
+      "quantity": 6400,
+      "mounts": 8
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: two quadruple turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000131,
+          "label": "14-inch/45 Mk VII (quadruple)",
+          "quantity": 800
+        }
+      ]
+    },
+    {
+      "label": "Main battery: twin turret",
+      "weapons": [
+        {
+          "weapon_id": 999000132,
+          "label": "14-inch/45 Mk VII (twin)",
+          "quantity": 200
+        }
+      ]
+    },
+    {
+      "label": "Secondary battery: eight twin turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000134,
+          "label": "5.25-inch/50 Mk I",
+          "quantity": 6400
+        }
+      ]
+    },
+    {
+      "label": "40 mm 2-pounder pom-pom (4 to 6 octuple)",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 37.3,
+      "deck_cm": 13.7,
+      "torpedo_protection_dp": 180,
+      "basis": "estimated",
+      "notes": "Belt 14.7 in; deck 4.88 to 5.88 in, the middle is used (https://en.wikipedia.org/wiki/King_George_V-class_battleship_(1939)). PROVISIONAL: torpedo protection, as a share of the damage points; no public damage figure was found."
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 28,
+    "damage_points": 953,
+    "in_service_year": 1940,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

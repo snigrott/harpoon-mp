@@ -1040,12 +1040,17 @@ void ScenarioEditor::chooseNewUnit(bool atPoint, double x, double y) {
     auto* side = choices(&dialog, {{"BLUE", "BLUE"}, {"RED", "RED"}, {"NEUTRAL", "NEUTRAL"}});
     choose(side, newSide_);
     auto* filter = new QLineEdit(&dialog);
-    filter->setPlaceholderText("Part of a name, type or country");
+    filter->setPlaceholderText("Part of a name, type, country or era");
+    auto* era = choices(&dialog, {{"All eras", ""}}); // GR-071.
+    for (const auto& period : game_era::ERAS) era->addItem(period.name, QString(period.name));
+    era->setToolTip("Classes without an era are always shown");
+    choose(era, newEra_);
     form->addRow("Side", side);
+    form->addRow("Era", era);
     form->addRow("Find", filter);
     layout->addLayout(form);
-    auto* list = new QTableWidget(0, 3, &dialog);
-    list->setHorizontalHeaderLabels({"Class", "Type", "Country"});
+    auto* list = new QTableWidget(0, 4, &dialog);
+    list->setHorizontalHeaderLabels({"Class", "Era", "Type", "Country"});
     list->verticalHeader()->setVisible(false);
     list->setSelectionBehavior(QAbstractItemView::SelectRows);
     list->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -1059,11 +1064,12 @@ void ScenarioEditor::chooseNewUnit(bool atPoint, double x, double y) {
         list->setRowCount(0);
         for (const auto domain : {PlatformDomain::Surface, PlatformDomain::Subsurface, PlatformDomain::Air, PlatformDomain::Land})
             for (const auto& [id, p] : catalog_->platforms) {
-                const QString cells[] = {QString::fromStdString(p.name), QString::fromStdString(p.type).replace('_', ' '), QString::fromStdString(p.country)};
-                if (p.domain != domain || !(cells[0] + " " + cells[1] + " " + cells[2] + " " + domain_word(domain)).contains(words, Qt::CaseInsensitive)) continue;
+                const QString cells[] = {QString::fromStdString(p.name), QString::fromStdString(p.era), QString::fromStdString(p.type).replace('_', ' '), QString::fromStdString(p.country)};
+                if (p.domain != domain || !game_era::shows(era->currentData().toString().toStdString(), p.era) ||
+                    !(cells[0] + " " + cells[1] + " " + cells[2] + " " + cells[3] + " " + domain_word(domain)).contains(words, Qt::CaseInsensitive)) continue;
                 const int row = list->rowCount();
                 list->insertRow(row);
-                for (int column = 0; column < 3; ++column) list->setItem(row, column, new QTableWidgetItem(cells[column]));
+                for (int column = 0; column < 4; ++column) list->setItem(row, column, new QTableWidgetItem(cells[column]));
                 list->item(row, 0)->setData(Qt::UserRole, id);
                 if (id == newPlatform_) list->selectRow(row);
             }
@@ -1071,8 +1077,9 @@ void ScenarioEditor::chooseNewUnit(bool atPoint, double x, double y) {
         place->setEnabled(list->rowCount() > 0);
     };
     show({});
-    list->resizeColumnToContents(1);
+    list->resizeColumnToContents(2);
     connect(filter, &QLineEdit::textChanged, &dialog, show);
+    connect(era, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [&](int) { show(filter->text()); });
     connect(list, &QTableWidget::itemDoubleClicked, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -1080,6 +1087,7 @@ void ScenarioEditor::chooseNewUnit(bool atPoint, double x, double y) {
     if (dialog.exec() != QDialog::Accepted || list->selectedItems().isEmpty()) return;
     newPlatform_ = list->item(list->currentRow(), 0)->data(Qt::UserRole).toInt();
     newSide_ = side->currentData().toString();
+    newEra_ = era->currentData().toString();
     if (atPoint) { document_->pause(); addUnit(x, y); }
     else pick(Pick::AddUnit, "CLICK THE MAP: where the unit starts. Esc to cancel");
 }

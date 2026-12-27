@@ -1,0 +1,123 @@
+{
+  "ship_id": 999000184,
+  "name": "Conte di Cavour [1940]",
+  "year": 1940,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Conte_di_Cavour-class_battleship"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 26,560 t standard. As rebuilt in the 1930s. Ammunition from NavWeaps; that of the 120 mm guns is the load of a destroyer class. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Conte di Cavour",
+  "hull_number": null,
+  "ship_type": "Battleship",
+  "operator_country": "Italy",
+  "characteristics": {
+    "year_commissioned": 1915,
+    "displacement_standard_t": 26560,
+    "displacement_full_t": 29567,
+    "length_m": 186.4,
+    "beam_m": 33.1,
+    "draft_m": 10.02,
+    "crew": 1260,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 2
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 4
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000147,
+      "firing_arc": "F/A",
+      "firing_arc_status": "estimated",
+      "label": "320 mm/44 M1934 (triple)",
+      "quantity": 600,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000148,
+      "firing_arc": "F/A",
+      "firing_arc_status": "estimated",
+      "label": "320 mm/44 M1934 (twin)",
+      "quantity": 400,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000151,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "120 mm/50 M1933",
+      "quantity": 2184,
+      "mounts": 6
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: two triple turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000147,
+          "label": "320 mm/44 M1934 (triple)",
+          "quantity": 600
+        }
+      ]
+    },
+    {
+      "label": "Main battery: two twin turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000148,
+          "label": "320 mm/44 M1934 (twin)",
+          "quantity": 400
+        }
+      ]
+    },
+    {
+      "label": "Secondary battery: six twin turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000151,
+          "label": "120 mm/50 M1933",
+          "quantity": 2184
+        }
+      ]
+    },
+    {
+      "label": "100 mm guns (4 twin) and light guns",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 25,
+      "deck_cm": 15,
+      "torpedo_protection_dp": 75,
+      "basis": "estimated",
+      "notes": "Belt 250 mm; deck 135 to 166 mm, the middle is used (https://en.wikipedia.org/wiki/Conte_di_Cavour-class_battleship). PROVISIONAL: torpedo protection, as a share of the damage points; no public damage figure was found."
+    },
+    "game_horizon_category": "battleship",
+    "max_speed_kts": 27,
+    "damage_points": 759,
+    "in_service_year": 1915,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

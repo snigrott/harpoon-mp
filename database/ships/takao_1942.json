@@ -1,0 +1,91 @@
+{
+  "ship_id": 999000180,
+  "name": "Takao [1942]",
+  "year": 1942,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Takao-class_cruiser"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 11,532 t standard. Standard displacement as built; the rebuilt ships were heavier. Atago is of this class. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Takao",
+  "hull_number": null,
+  "ship_type": "Heavy Cruiser",
+  "operator_country": "Japan",
+  "characteristics": {
+    "year_commissioned": 1932,
+    "displacement_standard_t": 11532,
+    "displacement_full_t": 15490,
+    "length_m": 203.76,
+    "beam_m": 19,
+    "draft_m": 6.11,
+    "crew": 773,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000156,
+      "firing_arc": "F/F/F/A/A",
+      "firing_arc_status": "estimated",
+      "label": "20 cm/50 3rd Year Type No. 2",
+      "quantity": 1230,
+      "mounts": 5
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: five twin turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000156,
+          "label": "20 cm/50 3rd Year Type No. 2",
+          "quantity": 1230
+        }
+      ]
+    },
+    {
+      "label": "12 cm guns (4), 25 mm Type 96",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    },
+    {
+      "label": "61 cm torpedo tubes (16)",
+      "weapons": [],
+      "notes": "Not in play: unguided torpedoes are not modelled."
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 10.2,
+      "deck_cm": 4.9,
+      "basis": "estimated",
+      "notes": "Machinery belt 102 mm; main deck 37 mm and upper deck 12 mm (https://en.wikipedia.org/wiki/Takao-class_cruiser). No torpedo protection is counted."
+    },
+    "game_horizon_category": "cruiser",
+    "max_speed_kts": 34.2,
+    "damage_points": 435,
+    "in_service_year": 1932,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": []
+}

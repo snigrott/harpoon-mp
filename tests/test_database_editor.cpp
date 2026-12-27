@@ -3,6 +3,7 @@
 #include <QAbstractItemModel>
 #include <QApplication>
 #include <QCheckBox>
+#include <QComboBox>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QSettings>
@@ -48,6 +49,21 @@ int main(int argc, char** argv) {
         }
     }
     CHECK(records == static_cast<int>(database::Catalog(root).records().size()));
+
+    // GR-071: the ships of one era.
+    groups->setCurrentItem(groups->topLevelItem(0));
+    auto* era = window.findChild<QComboBox*>("era");
+    const int every = table->model()->rowCount();
+    CHECK(era && !era->isHidden());
+    era->setCurrentText("WWII");
+    const int wartime = table->model()->rowCount();
+    CHECK(wartime >= 17 && wartime < every);
+    window.findChild<QLineEdit*>("search")->setText("1941");
+    QApplication::processEvents();
+    CHECK(table->model()->rowCount() >= 4 && table->model()->rowCount() < wartime);
+    window.findChild<QLineEdit*>("search")->clear();
+    era->setCurrentIndex(0);
+    CHECK(table->model()->rowCount() == every);
 
     // Type a new speed into the form, wrong and right.
     groups->setCurrentItem(groups->topLevelItem(0));

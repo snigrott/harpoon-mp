@@ -1,0 +1,27 @@
+{
+  "sensor_id": 999000163,
+  "name": "Mark 3 [FC]",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WNUS_Radar_WWII.php"
+  },
+  "description": "Main-battery fire-control radar",
+  "notes": "Tracking range 40,000 yards, bearing to 2 mils (NavWeaps): it can point the guns without sight of the target.",
+  "game_attributes": {
+    "max_range_nm": 19.7,
+    "active": true,
+    "passive": false,
+    "radar_generation": 2
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "capabilities": [
+      "fire_control",
+      "weapon_director",
+      "surface_tracking",
+      "gun"
+    ]
+  }
+}

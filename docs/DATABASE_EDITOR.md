@@ -14,7 +14,7 @@ It is the same window. It changes the database on this computer; a game in progr
 | Part | What it does |
 | --- | --- |
 | Left | The groups, as in the annexes of Harpoon. Red means that something in it has a problem. |
-| Middle | A table of the group. Search, choose a country, or show only what is changed or has problems. **All fields** adds sources, notes and reference data. Click a heading to sort. |
+| Middle | A table of the group. Search, choose an era ([GR-071](../rules/GR-071-eras-and-wwii-ships.md)) or a country, or show only what is changed or has problems. **All fields** adds sources, notes and reference data. Click a heading to sort. |
 | Right | All fields of one record. **Go To** opens the weapon, sensor or aircraft an entry names, **Back** returns, and **Used By** lists the records and scenarios that need it. |
 
 Double-click a value to change it, in the table or on the right. Fields with fixed choices offer a list, and weapons and sensors are chosen by name. A value that breaks a rule is refused with the reason. A record that is still incomplete is shown in red and is not saved until it is right.
@@ -25,7 +25,7 @@ In the table, Ctrl+C and Ctrl+V copy and paste blocks of cells, also from and to
 
 ## Ships of a class
 
-Select a ship and choose **Duplicate** (Ctrl+D). Each line becomes a ship of its own with its own file: give each a name, hull number and year. Afterwards each can be changed by itself. *In service year* is the one the damage rules use (GR-027).
+Select a ship and choose **Duplicate** (Ctrl+D). Each line becomes a ship of its own with its own file: give each a name, hull number and year. *Year* and *Era* are for finding it. Afterwards each can be changed by itself. *In service year* is the one the damage rules use (GR-027).
 
 Copies made here get their own ID. A file copied by hand has the ID of the original: the editor marks both, and the game uses neither until one has another ID.
 

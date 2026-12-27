@@ -1,6 +1,8 @@
 {
   "aircraft_id": 999000022,
   "name": "SH-2F Seasprite [USN LAMPS I]",
+  "year": 1985,
+  "era": "Cold War",
   "category": "helicopter",
   "operator_country": "United States",
   "source": {

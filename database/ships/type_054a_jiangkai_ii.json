@@ -1,6 +1,8 @@
 {
   "ship_id": 999000091,
   "name": "Jiangkai II [2008]",
+  "year": 2008,
+  "era": "Modern",
   "national_designation": "Type 054A",
   "source": {
     "system": "Harpoon-MP",

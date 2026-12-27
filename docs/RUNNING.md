@@ -153,6 +153,8 @@ Aircraft climb over high ground by themselves and then return to the height you 
 
 **Carriers:** `scenarios/two_carriers.json` sets USS Nimitz against the Soviet Kiev. Launch aircraft with F6 as from a base. Nimitz turns into the wind for them by herself and then goes back to the course you ordered ([GR-057](../rules/GR-057-carriers.md)).
 
+**Second World War:** `scenarios/denmark_strait_1941.json` sets Hood and Prince of Wales against Bismarck and Prinz Eugen, `scenarios/guadalcanal_1942.json` Washington and South Dakota against Kirishima and two cruisers at night. The guns fire by themselves; turn to bring all turrets to bear, and choose the range ([GR-071](../rules/GR-071-eras-and-wwii-ships.md)). In both editors you can show the ships of one era.
+
 **Air bases** are on both sides' maps from the start. Ships' guns can fire at them, but missiles made for ships cannot ([GR-052](../rules/GR-052-land-bases.md)).
 
 **Missiles against aircraft** reach farther when the target comes closer, and only half as far when it flies away or when an aircraft fires below 6,600 ft or slower than 330 kt. The Engage window shows the distance for the selected target ([GR-054](../rules/GR-054-missile-reach.md)).

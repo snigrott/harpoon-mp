@@ -1,6 +1,8 @@
 {
   "ship_id": 685,
   "name": "SSN 771 Columbia [Improved Los Angeles Class]",
+  "year": 2021,
+  "era": "Modern",
   "source": {
     "system": "CMO DB3000",
     "original_id": 685,

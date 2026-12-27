@@ -1,6 +1,8 @@
 {
   "ship_id": 1169,
   "name": "BB 61 Iowa [1990 configuration]",
+  "year": 1990,
+  "era": "Cold War",
   "source": {
     "system": "CMO DB3000",
     "original_id": 1169,

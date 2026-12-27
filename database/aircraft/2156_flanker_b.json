@@ -1,6 +1,8 @@
 {
   "aircraft_id": 2156,
   "name": "Flanker B",
+  "year": 1987,
+  "era": "Cold War",
   "national_designation": "Su-27P",
   "category": "fixed_wing",
   "operator_country": "Soviet Union",

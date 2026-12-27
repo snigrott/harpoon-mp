@@ -1,6 +1,8 @@
 {
   "ship_id": 999000090,
   "name": "Sovremenny [1985]",
+  "year": 1985,
+  "era": "Cold War",
   "national_designation": "Project 956 Sarych",
   "source": {
     "system": "Harpoon-MP",

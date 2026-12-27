@@ -86,7 +86,7 @@ private:
     QTreeWidget *groups_{nullptr}, *form_{nullptr};
     QTableView *names_{nullptr}, *table_{nullptr};
     QLineEdit *search_{nullptr}, *fieldSearch_{nullptr};
-    QComboBox *country_{nullptr}, *show_{nullptr};
+    QComboBox *era_{nullptr}, *country_{nullptr}, *show_{nullptr};
     QCheckBox* allFields_{nullptr};
     QLabel *heading_{nullptr}, *file_{nullptr}, *help_{nullptr}, *state_{nullptr}, *shown_{nullptr};
     QListWidget *problems_{nullptr}, *users_{nullptr};

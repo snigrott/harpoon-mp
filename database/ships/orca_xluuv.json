@@ -1,6 +1,8 @@
 {
   "ship_id": 999000100,
   "name": "Orca XLUUV",
+  "year": 2023,
+  "era": "Modern",
   "source": {
     "system": "Harpoon-MP",
     "original_id": null

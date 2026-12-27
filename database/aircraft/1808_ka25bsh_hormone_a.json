@@ -1,6 +1,8 @@
 {
   "aircraft_id": 1808,
   "name": "Hormone A",
+  "year": 1984,
+  "era": "Cold War",
   "national_designation": "Ka-25BSh / Ka-25PL",
   "category": "helicopter",
   "operator_country": "India",

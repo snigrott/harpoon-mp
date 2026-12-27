@@ -1,6 +1,8 @@
 {
   "ship_id": 999000119,
   "name": "Kiev [1986]",
+  "year": 1986,
+  "era": "Cold War",
   "national_designation": "Project 1143 Krechet",
   "source": {
     "system": "Harpoon-MP",
