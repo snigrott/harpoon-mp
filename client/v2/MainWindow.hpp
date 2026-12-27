@@ -44,6 +44,7 @@ class OrdersWindow;
 class ScenarioLoader;
 class ScenarioEditor;
 
+class OrderListWindow;
 class AirOperationsWindow;
 class MainWindow final : public QMainWindow {
     Q_OBJECT
@@ -269,6 +270,7 @@ private:
     TorpedoSpeed pendingTorpedoSpeed_{TorpedoSpeed::Automatic};
     uint32_t pendingTorpedoId_{0};
     QActionGroup* timeRates_{nullptr};
+    OrderListWindow* orderList_{nullptr}; // GR-066.
     QToolBar* turnBar_{nullptr}; // GR-065. Hidden in a live game.
     QLabel* turnLabel_{nullptr};
     QPushButton* turnReady_{nullptr};

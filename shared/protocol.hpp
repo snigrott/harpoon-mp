@@ -85,6 +85,7 @@ enum class PacketType : uint8_t {
     Strategy = 14,
     TurnReady = 15,
     MessagesRead = 16,
+    OrderList = 17, // Text packet: the side's orders that are new or have changed.
     ServerVersion = 8, // Sent before JoinResult. Older clients ignore it.
     SideEvent = 4 // Reliable, ordered side-scoped event stream on ENet channel 1
 };

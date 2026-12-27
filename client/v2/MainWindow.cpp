@@ -2,6 +2,7 @@
 #include "MainWindow.hpp"
 #include "RouteEditor.hpp"
 #include "AirOperationsWindow.hpp"
+#include "OrderListWindow.hpp"
 #include "game_weapon_path.hpp"
 #include "game_unmanned.hpp"
 #include "game_low_flight.hpp"
@@ -823,6 +824,8 @@ void MainWindow::buildInterface() {
 
     auto* reportsMenu = menuBar()->addMenu("&Reports");
     command(reportsMenu, "Briefing", {QKeySequence("Ctrl+I")}, [this] { showBriefing(); });
+    orderList_ = new OrderListWindow(this);
+    command(reportsMenu, "Orders Given", {QKeySequence("Ctrl+Shift+O")}, [this] { orderList_->show(); orderList_->raise(); });
     command(reportsMenu, "Order of Battle", {QKeySequence("Ctrl+B")}, [this] {
         showPanel(unitDock_);
         unitTable_->setFocus();
@@ -1012,6 +1015,9 @@ void MainWindow::pollNetwork() {
                 }
             } else if (std::string text; connected_ && decode_text(event.packet->data, event.packet->dataLength, PacketType::ScenarioList, text)) {
                 readScenarioList(text);
+            } else if (std::string text; connected_ && decode_text(event.packet->data, event.packet->dataLength, PacketType::OrderList, text)) {
+                const auto list = nlohmann::json::parse(text, nullptr, false);
+                if (list.is_object() && list.contains("game") && list["game"] == game_ && list.contains("orders")) orderList_->take(list["orders"]);
             } else if (connected_ && event.packet->dataLength > 0 &&
                        event.packet->data[0] == static_cast<uint8_t>(PacketType::WorldSnapshot)) {
                 SnapshotPacket incoming{};
@@ -1046,9 +1052,6 @@ void MainWindow::pollNetwork() {
                 incoming.text[sizeof(incoming.text) - 1] = '\0';
                 if (incoming.protocol_version == NETWORK_PROTOCOL_VERSION &&
                     incoming.sequence > lastEventSequence_) {
-                    if (incoming.sequence - lastEventSequence_ > 1)
-                        appendEvent(QString("Event history gap: %1 event(s) unavailable").arg(
-                            static_cast<qulonglong>(incoming.sequence - lastEventSequence_ - 1)));
                     const bool unread = incoming.sequence > readUpTo_;
                     if (unread && readUpTo_ && lastEventSequence_ <= readUpTo_ && reportedRead_ == readUpTo_ && newMessagesDue_)
                         appendEvent("New since you were last here:");
@@ -1111,6 +1114,7 @@ void MainWindow::resetGame() {
     pictureDiagnostics_.clear();
     pictureWatch_.reset();
     staffPanel_->clear();
+    orderList_->clear();
     selectedId_ = controlledId_ = 0;
     plot_->clearMeasurement();
     plot_->setTool(MapTool::Select);

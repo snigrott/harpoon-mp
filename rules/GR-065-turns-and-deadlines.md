@@ -33,7 +33,7 @@ The start window offers the turns too.
 - A side that has had a player stays theirs while they are away: the computer does not take it, apart from the policy above. With `--computer=off`, the first turn also waits for sides that nobody has joined.
 - Time runs at 30x, or slower if a player who is present asks for it.
 - **The pause comes sooner** when a side sees one of the things that end faster time in a live game ([GR-034](GR-034-time-and-routes.md)), but not before three minutes have run. That side is told why; the others only see that it came sooner.
-- Orders may be given at any time. They take effect as they arrive, so their effect on course, speed or sensors shows during the pause. Weapons and decoys go when time runs.
+- Orders may be given at any time. They take effect as they arrive, so their effect on course, speed or sensors shows during the pause. Weapons and decoys go when time runs. All of them are in the list of orders ([GR-066](GR-066-orders-given.md)).
 
 ## One engine
 
@@ -41,7 +41,7 @@ The simulation does not know about turns. The server only decides how far the cl
 
 ## Messages
 
-Each side has its own numbered messages, kept by the server. The client reports what its player has seen, only while its window is in front. Who comes back gets the last 1000 messages again in the log, but alerts only for new ones. Messages go only to the side they are for.
+Each side has its own numbered messages, kept by the server. The client reports what its player has seen, only while its window is in front. Who comes back gets the last 1000 messages again in the log, but alerts only for new ones. Repeated sensor reports, thousands an hour in a large scenario, are kept apart: only the last 200 of them. Messages go only to the side they are for.
 
 The game file ([GR-063](GR-063-saved-games.md)) keeps the turn, who is ready, and what each side has read. After `--resume` the time to plan starts afresh.
 

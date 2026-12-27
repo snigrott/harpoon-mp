@@ -144,6 +144,7 @@ struct ClientConnection {
     bool joined = false;
     std::string endpoint;
     uint64_t last_side_event_sequence = 0;
+    uint64_t orders_sent = 0; // GR-066: order_log revision.
     uint64_t event_base = 0; // Numbers sent to a client go on counting when another scenario starts.
     bool host = false;       // Connected from this computer: may choose the scenario.
     SnapshotDiagnosticSampler picture_diagnostics;
@@ -905,7 +906,7 @@ int main(int argc, char** argv) {
         journal_lost = !journal.good();
         for (auto& [peer, client] : clients) {
             client.event_base += client.last_side_event_sequence;
-            client.last_side_event_sequence = 0;
+            client.last_side_event_sequence = client.orders_sent = 0;
             if (client.joined) send_game_info(peer, client, sim, game, scenario_file, 0);
         }
         return {};
@@ -1006,7 +1007,7 @@ int main(int argc, char** argv) {
                         const auto it = clients.find(event.peer);
                         if (it != clients.end() && it->second.joined && !it->second.debug_truth) {
                             journal.order(it->second.side, route);
-                            sim.order_route(it->second.side, route);
+                            sim.give_route(it->second.side, route);
                         }
                     } else if (type == PacketType::Strategy && event.packet->dataLength == sizeof(StrategyPacket)) {
                         StrategyPacket order{};
@@ -1014,7 +1015,7 @@ int main(int argc, char** argv) {
                         const auto it = clients.find(event.peer);
                         if (it != clients.end() && it->second.joined && !it->second.debug_truth) {
                             journal.order(it->second.side, order);
-                            sim.order_strategy(it->second.side, order);
+                            sim.give_strategy(it->second.side, order);
                         }
                     } else if (type == PacketType::ScenarioRequest && event.packet->dataLength == sizeof(ScenarioRequestPacket)) {
                         ScenarioRequestPacket request{};
@@ -1158,6 +1159,14 @@ int main(int argc, char** argv) {
                     break;
                 }
                 client.last_side_event_sequence = entry.sequence;
+            }
+
+            if (const auto changed = sim.player_orders.since(client.side, client.orders_sent); !changed.empty()) {
+                nlohmann::json list = nlohmann::json::array();
+                for (const auto& o : changed)
+                    list.push_back({{"id", o.id}, {"time", o.given_sec}, {"unit", o.unit}, {"order", o.order}, {"status", static_cast<int>(o.status)}, {"result", o.result}});
+                send_text(peer, PacketType::OrderList, {{"game", game}, {"orders", std::move(list)}});
+                client.orders_sent = sim.player_orders.revision(client.side);
             }
 
             set_crash_checkpoint(CrashCheckpoint::SnapshotBuild);
