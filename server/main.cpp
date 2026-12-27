@@ -1223,6 +1223,7 @@ int main(int argc, char** argv) {
             // event stream without skipping messages during busy combat.
             for (const auto& entry : sim.events_for_side(client.side)) {
                 if (entry.sequence <= client.last_side_event_sequence) continue;
+                if (entry.routine) { client.last_side_event_sequence = entry.sequence; continue; } // GR-070.
                 SideEventPacket event_packet{};
                 event_packet.sequence = client.event_base + entry.sequence;
                 std::snprintf(event_packet.text, sizeof(event_packet.text), "%s", entry.text.c_str());
