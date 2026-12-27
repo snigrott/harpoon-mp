@@ -34,6 +34,7 @@ struct MunitionProfile {
     uint32_t intended_target_id = 0; // The contact fired at; used for guidance links and salvo limits.
     std::vector<std::string> target_domains;
     std::vector<std::string> director_roles; // Non-empty: director support needed until intercept.
+    bool own_radar = false;    // Ends its flight on a radar of its own.
     double hit_probability = 0.0;
     // GR-018: catalogue reach in height and depth; zero means not listed.
     double max_target_altitude_m = 0.0;
@@ -77,6 +78,7 @@ inline constexpr double TORPEDO_FAST_MARGIN = 0.9; // GR-040: share of the fast 
 // GR-048, after Harpoon V 6.5.2.3 and 6.3.3.2.1. The factors are the game's own.
 inline constexpr double EVADING_TORPEDO_FACTOR = 0.6;
 inline constexpr double EVADING_MIN_KTS = 20.0, EVADING_TURN_DEG = 45.0;
+inline constexpr double OWN_RADAR_NM = 10.0;              // PROVISIONAL: from here a missile's own radar finds an aircraft.
 inline constexpr double NOT_EVADING_SAM_BONUS = 0.10;     // A SAM's hit chance is for an aircraft that evades.
 inline bool evades_torpedo(double speed_kts, double turned_deg, bool changed_depth_level) {
     return (speed_kts >= EVADING_MIN_KTS) + (std::abs(turned_deg) >= EVADING_TURN_DEG) + changed_depth_level >= 2;

@@ -24,11 +24,19 @@ A dual-role weapon such as SS-N-14 stays an anti-ship missile when fired at a sh
 
 - The launching ship needs a positional track, the target in range, and a free launcher (5 seconds between launches unless the record has `reload_sec`).
 - If `director_required` is true, a fitted director with the required roles must be radiating and cover the target. If it goes silent, is damaged or loses range before intercept, the missile is lost.
+- A fighter's radar guides only within its arc (`arc_deg`, 60 to 70 degrees to each side). A target outside it cannot be fired at, and a missile already in the air is lost.
+- An aircraft that evades ([GR-048](GR-048-evading-and-withdrawing.md)) loses the missiles it guides (Harpoon V 9.5.1). A missile whose `terminal_seeker` includes `active_radar`, such as the AIM-54, then goes on by itself. It does so anyway from 10 nm before its target (provisional).
 - One director entry guides on `engagement_channels` targets (default 1) times its fitted quantity.
 - Hit chance is `hit_probability` (default 70%). Against targets below 30 m it loses 20 points if the SAM is `sea_skimmer_partial`, or 40 if it has no rating (GR-025). It is multiplied by 0.8 above 1,000 kt.
 - **Automatic defence:** with a Defensive or Free posture, a ship launches at tracked incoming anti-ship missiles, nearest first, with at most two missiles per threat across the side. Hold disables it.
 - Radar EMCON stays the player's decision. A ship with its director silent does not defend itself with director-guided SAMs.
 - Automatic fire at aircraft follows weapon control status. SAMs are fired at ships only by manual order.
+
+## Range
+
+A missile or torpedo runs as far as its record says and no farther (Harpoon V 3.5.2, 4.10). Until now it had 15% to
+spare. A target that runs away can therefore escape a shot fired near the limit. Automatic fire leaves out a weapon
+that would not reach the target on its present course. A shot ordered by hand is still fired.
 
 ## Torpedoes
 
@@ -54,7 +62,7 @@ A dual-role weapon such as SS-N-14 stays an anti-ship missile when fired at a sh
 - Automatic missile defence is told that a track is an anti-ship missile. Classification from track behaviour is not modelled.
 - Launcher arcs are in [GR-036](GR-036-firing-arcs.md). Evading torpedoes and missiles is in [GR-048](GR-048-evading-and-withdrawing.md). Re-attack after a miss is not modelled.
 - SAM altitude limits, torpedo depth and the thermal layer follow [GR-018](GR-018-altitude-and-depth.md).
-- Helicopters attack with torpedoes only; depth charges, sonobuoys, dipping sonar and air-launched missiles are not modelled.
+- Aircraft attack submarines with torpedoes only; depth charges and sonobuoys are not modelled. Dipping sonar is in [GR-022](GR-022-sonar-detection.md).
 
 ## Verification
 

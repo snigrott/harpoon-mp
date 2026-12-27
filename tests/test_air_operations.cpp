@@ -229,6 +229,58 @@ void under_fire() {
     CHECK(g.sim.find_aboard(2) && g.aboard(2).host_id == 1);
 }
 
+// GR-017: who guides a missile to an aircraft, and how far any missile goes.
+void guidance() {
+    enum What { Straight, TurnAway, Evade };
+    constexpr int TOMCAT = 10;
+    const auto shoot = [](int fighter, const char* missile, double range, What what) {
+        Game g(scenario(Json::array({flying(1, fighter, "BLUE", 0, 0, 0, 500, 6000), flying(2, ORION, "RED", 0, range, 180, 250, 6000)})));
+        CommandPacket radar{};
+        radar.controlled_id = 1; radar.emcon_order = EmconModeOrder::Active; radar.target_speed_kts = 500;
+        g.send(Side::Blue, radar);
+        g.run(30.0);
+        CommandPacket c{};
+        c.controlled_id = 1; c.fire_missile = 1; c.target_speed_kts = 500;
+        c.target_contact_handle = g.sim.blue_contacts.at(2).public_handle;
+        const auto view = g.sim.build_snapshot(Side::Blue);
+        for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 1)
+            for (size_t w = 0; w < view.tracks[i].weapon_count; ++w)
+                if (std::string(view.tracks[i].weapons[w].name).find(missile) != std::string::npos) c.weapon_slot = view.tracks[i].weapons[w].weapon_id;
+        g.send(Side::Blue, c);
+        CHECK(g.said("LAUNCH: "));
+        if (what == TurnAway) g.steer(Side::Blue, 1, 180, 500);
+        for (int i = 0; i < 480; ++i) {
+            if (what == Evade && i > 8 && i < 24) g.at(1).evading_missile_until_sec = g.sim.sim_time + 1.0;
+            g.sim.tick(0.25);
+        }
+        CHECK(g.said("SAM HIT") || g.said("SAM MISS") || g.said("GUIDANCE LOST"));
+        return !g.said("GUIDANCE LOST");
+    };
+    CHECK(shoot(EAGLE, "AIM-7", 18, Straight));
+    CHECK(!shoot(EAGLE, "AIM-7", 18, TurnAway));  // Its radar looks 60 degrees to each side.
+    CHECK(!shoot(EAGLE, "AIM-7", 18, Evade));     // 9.5.1.
+    CHECK(shoot(EAGLE, "AIM-9", 12, Evade));      // Nobody guides it.
+    CHECK(shoot(TOMCAT, "AIM-54", 40, Evade));    // It has a radar of its own.
+    CHECK(!shoot(TOMCAT, "AIM-54", 60, TurnAway)); // That one does not reach so far.
+    CHECK(shoot(TOMCAT, "AIM-54", 20, TurnAway));
+
+    // Nothing is fired at what the radar cannot see.
+    Game g(scenario(Json::array({flying(1, EAGLE, "BLUE", 0, 0, 180, 500, 6000), flying(2, ORION, "RED", 0, 18, 180, 480, 6000), unit(3, PERRY, "BLUE", 5, 0)})));
+    CommandPacket radar{};
+    for (uint32_t id : {1u, 3u}) { radar.controlled_id = id; radar.emcon_order = EmconModeOrder::Active; radar.target_speed_kts = id == 1 ? 500 : 0; radar.target_heading_deg = 180; g.send(Side::Blue, radar); }
+    g.run(30.0);
+    auto& eagle = g.at(1);
+    for (const auto& weapon : eagle.weapon_inventory) if (weapon.director_required)
+        CHECK(g.sim.gr017_refusal(eagle, g.at(2), weapon, Munition::Sam, false) == "needs the target inside the arc of its fire-control radar");
+
+    // No missile flies farther than its range, and none is fired by itself at a target that will be gone.
+    SideContact contact;
+    contact.estimated_x_nm = 0; contact.estimated_y_nm = 58; contact.motion_known = true; contact.estimated_speed_kts = 30;
+    Entity ship{};
+    contact.estimated_heading_deg = 180; CHECK(Simulation::gets_there(ship, contact, 500, 60));
+    contact.estimated_heading_deg = 0; CHECK(!Simulation::gets_there(ship, contact, 500, 60));
+}
+
 const Entity* missile_of(const Simulation& sim) { for (const auto& e : sim.entities) if (e.is_missile && e.alive) return &e; return nullptr; }
 void missiles() {
     const auto file = scenario(Json::array({unit(1, PERRY, "BLUE", 0, 0, 0, 0), unit(2, 999000001, "RED", 40, 0, 0, 0)}));
@@ -333,6 +385,7 @@ int main() {
     high_seas();
     diversion();
     under_fire();
+    guidance();
     missiles();
     bases();
     over_the_network();

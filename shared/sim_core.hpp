@@ -112,6 +112,7 @@ struct WeaponInventoryItem {
     bool wire_guided = false;
     uint8_t path_points = 0; // GR-047.
     bool wake_homing_only = false;
+    bool own_radar = false; // GR-017: its own radar takes over at the end.
     bool sea_skimmer_capable = false, sea_skimmer_partial = false;
     RadarSignature radar_signature = RadarSignature::VerySmall; // How the weapon looks to radar in flight.
     bool has_payload = false;
@@ -3224,6 +3225,7 @@ public:
         }
         item.wake_homing_only = listed("terminal_seeker", "wake") &&
             !listed("terminal_seeker", "active_acoustic") && !listed("terminal_seeker", "passive_acoustic");
+        item.own_radar = listed("terminal_seeker", "active_radar");
         item.max_target_altitude_m = number(ga, "target_altitude_max_m", 0.0);
         item.max_target_depth_m = number(ga, "target_depth_max_m", 0.0);
         item.sea_skimmer_capable = ga.contains("sea_skimmer_capable") &&
@@ -3302,8 +3304,9 @@ public:
     bool has_free_engagement_channel(const Entity& ship, const std::vector<std::string>& roles,
                                      uint32_t target_id, double range_nm) const {
         int channels = 0;
+        const auto relative = relative_bearing(ship, target_id);
         for (const auto& radar : ship.radars)
-            if (game_fire_control::director_roles_match(radar, roles, range_nm) &&
+            if (game_fire_control::director_roles_match(radar, roles, range_nm, relative) &&
                 game_sensor_availability::radar_transmitting(ship, radar))
                 channels += radar.engagement_channels;
         std::set<uint32_t> engaged;
@@ -3421,8 +3424,9 @@ public:
                 !has_working_height_radar(ship))
                 return "needs a radiating height-finding radar beyond 15 nm";
             if (weapon.director_required) {
-                if (!game_fire_control::has_compatible_director(ship, weapon.director_roles, range))
-                    return "requires a radiating fire-control director that covers the target";
+                if (!game_fire_control::has_compatible_director(ship, weapon.director_roles, range, relative_bearing(ship, target.id)))
+                    return game_fire_control::has_compatible_director(ship, weapon.director_roles, range)
+                        ? "needs the target inside the arc of its fire-control radar" : "requires a radiating fire-control director that covers the target";
                 if (!has_free_engagement_channel(ship, weapon.director_roles, target.id, range))
                     return "has no free guidance channel";
             }
@@ -3518,7 +3522,7 @@ public:
         shot.speed_kts = setting.kts;
         // A fractional warhead value still counts as a hit.
         shot.missile_damage_dp = std::max(1, static_cast<int>(std::lround(weapon.damage_dp)));
-        shot.fuel_remaining_nm = shot.missile_initial_fuel_nm = setting.range_nm * 1.15;
+        shot.fuel_remaining_nm = shot.missile_initial_fuel_nm = setting.range_nm; // 3.5.2 and 4.10: not a mile more.
         shot.missile_launcher_id = ship.id;
         shot.fired_at_id = target.id;
         shot.munition = weapon.payload;
@@ -3529,6 +3533,7 @@ public:
         shot.munition.seeker_range_nm = weapon.acoustic_seeker_range_nm;
         shot.munition.wire_guided = weapon.wire_guided && !bearing_only;
         shot.munition.wake_homing_only = weapon.wake_homing_only;
+        shot.munition.own_radar = weapon.own_radar;
         shot.munition.sea_skimmer_capable = weapon.sea_skimmer_capable;
         shot.munition.sea_skimmer_partial = weapon.sea_skimmer_partial;
         shot.munition.max_target_altitude_m = weapon.max_target_altitude_m;
@@ -3640,6 +3645,21 @@ public:
         return game_radar_detection_roll(target_id, shot.id, 0x470000 + salt, sim_time);
     }
 
+    // Whether the weapon still gets there when the target keeps its course, from what the side knows.
+    static bool gets_there(const Entity& ship, const SideContact& contact, const WeaponInventoryItem& weapon) {
+        const auto& torpedo = weapon.payload;
+        if (torpedo.slow.kts <= 0.0) return gets_there(ship, contact, weapon.speed_kts, weapon.max_range_nm);
+        for (const auto& setting : {torpedo.fast, torpedo.medium, torpedo.slow})
+            if (setting.kts > 0.0 && gets_there(ship, contact, setting.kts, setting.range_nm)) return true;
+        return false;
+    }
+    static bool gets_there(const Entity& ship, const SideContact& contact, double speed_kts, double range_nm) {
+        if (speed_kts <= 0.0 || (contact.motion_known && contact.estimated_speed_kts >= speed_kts)) return true; // No telling.
+        const auto [x, y] = game_missile_guidance::predicted_aim_point(ship.x_nm, ship.y_nm, contact.estimated_x_nm, contact.estimated_y_nm,
+            contact.motion_known, contact.estimated_heading_deg, contact.estimated_speed_kts, speed_kts);
+        return std::hypot(x - ship.x_nm, y - ship.y_nm) <= range_nm;
+    }
+
     // Launch SAMs at tracked incoming anti-ship missiles. Radar EMCON stays the
     // player's decision: with the director silent, nothing is launched.
     void evaluate_missile_defense(Entity& ship) {
@@ -3732,13 +3752,22 @@ public:
         }
         if (!sam.munition.director_roles.empty()) {
             Entity* launcher = find_by_id(sam.missile_launcher_id);
-            if (!launcher || !game_fire_control::has_compatible_director(*launcher,
-                    sam.munition.director_roles, distance(*launcher, *target))) {
-                log_event("SAM GUIDANCE LOST: #%u %s has no director support", sam.id, sam.name);
+            // 9.5.1: an aircraft that evades loses what it guides, except missiles with a radar of their own.
+            const bool evades = launcher && launcher->throws_off_missile(sim_time);
+            if (sam.munition.own_radar && (evades || distance(sam, *target) <= rules::OWN_RADAR_NM)) {
+                sam.munition.director_roles.clear(); // From here on it needs nobody.
+                log_event("SAM ON ITS OWN RADAR: #%u %s", sam.id, sam.name);
+            }
+            else if (evades || !launcher || !game_fire_control::has_compatible_director(*launcher,
+                    sam.munition.director_roles, distance(*launcher, *target),
+                    heading_to(*launcher, target->x_nm, target->y_nm) - launcher->heading_deg)) {
+                log_event("SAM GUIDANCE LOST: #%u %s has no director support%s", sam.id, sam.name, evades ? ", its launcher evades" : "");
                 side_weapon_event(sam.side, std::string("GUIDANCE LOST: ") + sam.name + " lost director support");
                 sam.alive = false;
                 return;
             }
+        }
+        if (Entity* launcher = sam.munition.director_roles.empty() ? nullptr : find_by_id(sam.missile_launcher_id)) {
             mark_director_guiding(*launcher, sam.munition.director_roles, distance(*launcher, *target));
             // The crew notices the radar on them. A missile without one comes as a surprise.
             if (!target->is_missile && target->vertical.domain == OperatingDomain::Air && !target->unmanned.fitted) {
@@ -4118,7 +4147,7 @@ public:
             return false;
         }
         if (weapon.director_required &&
-            !game_fire_control::has_compatible_director(ship, weapon.director_roles, d)) {
+            !game_fire_control::has_compatible_director(ship, weapon.director_roles, d, relative_bearing(ship, enemy.id))) {
             std::string roles;
             for (const auto& role : weapon.director_roles) {
                 if (!roles.empty()) roles += ", ";
@@ -4177,7 +4206,7 @@ public:
         missile.y_nm = ship.y_nm;
         missile.speed_kts = weapon.speed_kts;
         missile.missile_damage_dp = static_cast<int>(std::lround(weapon.damage_dp));
-        missile.fuel_remaining_nm = weapon.max_range_nm * 1.15;
+        missile.fuel_remaining_nm = weapon.max_range_nm;
         missile.missile_initial_fuel_nm = missile.fuel_remaining_nm;
         missile.missile_launcher_id = ship.id;
         missile.fired_at_id = enemy.id;
@@ -4432,7 +4461,7 @@ public:
                 // A torpedo with several speeds is fired automatically only where its fast one gets there:
                 // a target that is awake outruns the others.
                 const double reach = weapon.payload.fast.range_nm > 0.0 ? weapon.payload.fast.range_nm : weapon.max_range_nm;
-                if (candidate.range > reach * range_fraction + 0.01) continue;
+                if (candidate.range > reach * range_fraction + 0.01 || !gets_there(ship, *candidate.contact, weapon)) continue;
                 // Nobody ordered this shot, so it must not endanger others, unless on Free.
                 if (rules[game_doctrine::control_for(candidate.kind)] != static_cast<uint8_t>(WeaponControlStatus::Free) &&
                     candidate.kind != game_doctrine::TargetKind::Air &&

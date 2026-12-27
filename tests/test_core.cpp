@@ -7607,7 +7607,7 @@ int main() {
             };
             const auto speed = [&](double range, TorpedoSpeed order, double kts, double run_nm) {
                 fire(range, order, [&](Simulation& sim, bool fired) {
-                    check(fired && sim.entities.back().speed_kts == kts && std::abs(sim.entities.back().fuel_remaining_nm - run_nm * 1.15) < 1e-9); });
+                    check(fired && sim.entities.back().speed_kts == kts && std::abs(sim.entities.back().fuel_remaining_nm - run_nm) < 1e-9); });
             };
             speed(5.0, TorpedoSpeed::Automatic, 65.0, 15.0); speed(18.0, TorpedoSpeed::Automatic, 40.0, 22.6); speed(24.0, TorpedoSpeed::Automatic, 28.0, 25.0);
             speed(5.0, TorpedoSpeed::Slow, 28.0, 25.0); speed(5.0, TorpedoSpeed::Medium, 40.0, 22.6); speed(14.8, TorpedoSpeed::Fast, 65.0, 15.0);
