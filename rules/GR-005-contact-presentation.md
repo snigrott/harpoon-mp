@@ -238,7 +238,7 @@ Frames: closed for surface and land, open below for air, open above under water.
 | Airport / air base | 20 121301, with the installation bar | Air base |
 
 - A contact identified by its radar alone gets the icon of its type too, not a question mark.
-- The server sends the type (`platform_kind`) only for own units and identified contacts. Network protocol 64.
+- The server sends the type (`platform_kind`) only for own units and identified contacts. Network protocol 65.
 - Fill colors remain those of the theme: blue, red, green and yellow, as in the standard.
 - Outlines are from [milsymbol](https://github.com/spatialillusions/milsymbol) 3.0.7 (MIT license), which draws
   [MIL-STD-2525D](https://www.jcs.mil/Portals/36/Documents/Doctrine/Other_Pubs/ms_2525d.pdf).
