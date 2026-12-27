@@ -82,6 +82,7 @@
       "properties": {
         "radar": { "enum": ["active", "passive", "intermittent"], "description": "EMCON, for every kind of unit." },
         "sonar": { "enum": ["active", "passive", "intermittent"], "description": "EMCON of active sonar, for every kind of unit." },
+        "aggressiveness": { "enum": ["cautious", "normal", "press_the_attack"], "description": "Surface ships without anti-ship missiles (GR-075). Cautious: keep away and run when hit. Normal: close to gun or torpedo range and fight until withdraw_below. Press the attack: the same, closer." },
         "withdraw_below": { "type": "integer", "minimum": 0, "maximum": 100, "multipleOf": 5, "description": "Percent of hull points left at which a ship withdraws; 0 is never." },
         "weapons_air": {
           "enum": [

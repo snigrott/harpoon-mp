@@ -1,6 +1,7 @@
 #pragma once
 
 #include "game_torpedo_wake.hpp"
+#include "game_surface_tactics.hpp"
 #include "game_doctrine.hpp"
 #include "game_strategy.hpp"
 #include "game_firing_arcs.hpp"
@@ -501,7 +502,9 @@ private:
         if (evade && (unit.is_aircraft ? evade_missile(unit, memory) : evade_torpedo(unit, memory))) return true;
 
         const TrackState* missile = unit.is_submarine ? nullptr : unit.is_aircraft ? missile_at_aircraft(unit) : incoming_missile(unit);
-        if (evade && (hit || missile)) memory.withdraw_until = now_ + ALERT_SEC;
+        // GR-075: surface ships may be told to stand and fight.
+        const auto how = unit.is_aircraft || unit.is_submarine ? game_surface_tactics::Aggressiveness::Cautious : aggressiveness(unit);
+        if (evade && ((hit && game_surface_tactics::runs_when_hit(how)) || (missile && game_surface_tactics::runs_from_missiles(how)))) memory.withdraw_until = now_ + ALERT_SEC;
         const TrackState* enemy = nearest(unit, [&](const TrackState& c) {
             return hostile_vessel(c) && c.platform_domain != PlatformDomain::Subsurface; });
         const bool crippled = unit.max_dp > 0 && unit.dp < unit.max_dp * unit.doctrine[DoctrineField::WithdrawBelow] / 100.0 && enemy && distance(unit, *enemy) < SAFE_NM;
@@ -732,6 +735,27 @@ private:
         go(unit, away > PATROL_LIMIT_NM / 3.0 || !memory.home_speed ? unit.ordered_heading_deg : memory.home_course, speed);
     }
 
+    static game_surface_tactics::Aggressiveness aggressiveness(const TrackState& unit) {
+        return static_cast<game_surface_tactics::Aggressiveness>(unit.doctrine[DoctrineField::Aggressiveness]);
+    }
+    // GR-075: with guns and unguided torpedoes. False when the ship had better keep away.
+    bool fight(const TrackState& unit, const TrackState& enemy) {
+        namespace tactics = game_surface_tactics;
+        tactics::Ship ship{unit.heading_deg, unit.gun_range_nm, false, share(unit, 1.0)};
+        for (size_t i = 0; i < unit.weapon_count; ++i) ship.torpedoes_ready |= unit.weapons[i].spreads_ready > 0;
+        const auto plan = tactics::plan(ship, aggressiveness(unit));
+        if (plan.distance_nm <= 0.0) return false;
+        const double range = distance(unit, enemy);
+        // Where they meet if she keeps her course.
+        double ahead = bearing(unit, enemy);
+        if (enemy.motion_known && enemy.speed_kts >= 1.0f) {
+            const double hours = std::min(range / tactics::FIGHTING_KTS, 0.5), radians = enemy.heading_deg * 3.14159265358979323846 / 180.0;
+            ahead = bearing(unit.x_nm, unit.y_nm, enemy.x_nm + std::sin(radians) * enemy.speed_kts * hours, enemy.y_nm + std::cos(radians) * enemy.speed_kts * hours);
+        }
+        go(unit, tactics::course(ship, plan, bearing(unit, enemy), ahead, range), plan.torpedo_run && aggressiveness(unit) == tactics::Aggressiveness::Press && range > plan.distance_nm * 1.1 ? maximum_speed() : tactics::FIGHTING_KTS);
+        return true;
+    }
+
     void sail(const TrackState& unit, Unit& memory) {
         const double cruise = cruise_speed(memory);
         if (chased_too_far(unit)) return hold_station(unit, memory, 20.0);
@@ -746,6 +770,7 @@ private:
             const bool stopped = enemy->motion_known && enemy->speed_kts < 3.0f;
             const double wanted = style().keep_nm > 0.0f ? style().keep_nm : shadow ? SHADOW_NM : attack && unit.weapon_range_nm > 0.0f ? std::min<double>(unit.weapon_range_nm * share(unit, 0.7), SHIP_STANDOFF_NM)
                 : attack && stopped ? unit.gun_range_nm * 0.7 : SHIP_STANDOFF_NM;
+            if (attack && style().keep_nm <= 0.0f && unit.weapon_range_nm <= 0.0f && fight(unit, *enemy)) return;
             const double speed = 25.0;
             if (!attack && !shadow && distance(unit, *enemy) > SHIP_STANDOFF_NM * 1.1) return patrol(unit, memory, cruise);
             return go(unit, unmask(unit, memory, *enemy, course_to_range(unit, *enemy, wanted, speed)), speed);

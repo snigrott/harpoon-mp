@@ -46,7 +46,7 @@ commands the side, who can change them at any time.
 
 | Unit | Behaviour |
 |---|---|
-| Ship | Keeps 17 nm from an unknown contact while an aircraft takes a look, then goes to 5 nm. Fights from 70% of its missile range, at most 40 nm; without missiles it keeps 40 nm away, except to finish off a ship that has stopped |
+| Ship | Keeps 17 nm from an unknown contact while an aircraft takes a look, then goes to 5 nm. Fights from 70% of its missile range, at most 40 nm; without missiles it keeps 40 nm away, except to finish off a ship that has stopped, or when it is told to fight ([GR-075](GR-075-captains-in-surface-battles.md)) |
 | Submarine | Stays below the speed at which it cavitates. Cuts across a bearing, then closes to attack |
 | Aircraft | Flies past unknown contacts at 600 m, above the haze, for up to ten minutes. Then shadows the enemy from 30 nm, or searches around its ships |
 | Any unit | Saves itself first, exactly as a player's does ([GR-048](GR-048-evading-and-withdrawing.md)) |

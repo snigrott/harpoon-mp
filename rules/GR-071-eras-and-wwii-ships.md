@@ -89,6 +89,6 @@ In both night battles the place and hour are historical and the positions approx
 - Not modelled: fire at aircraft by guns of this period, searchlights, starshells, aircraft on catapults. The ship records name the weapons that are left out.
 - Air-search radars are left out until there are aircraft of the period.
 - The Scharnhorst's four single 15 cm guns count as two twin turrets.
-- **For the doctrine work:** no captain steers clear of a damaged ship ahead in the column, so ships of one side often collide ([GR-035](GR-035-submarine-limits-and-collisions.md)). Computer captains keep their distance and turn often, so that a battle between two of them may end undecided.
+- **For the doctrine work:** no captain steers clear of a damaged ship ahead in the column, so ships of one side often collide ([GR-035](GR-035-submarine-limits-and-collisions.md)). How captains fight is in [GR-075](GR-075-captains-in-surface-battles.md).
 
 Code: `shared/game_era.hpp`. Tests: `tests/test_database_catalog.cpp`, `tests/test_database_editor.cpp`, `tests/test_gunnery.cpp`.

@@ -49,6 +49,7 @@ inline const std::array<FieldInfo, DOCTRINE_FIELDS>& fields() {
         {"radar", "Radar", "EMCON", 0, 2, 1, emcon}, // In the order of EmconMode.
         {"sonar", "Active sonar", "EMCON", 0, 2, 1, emcon},
         {"withdraw_below", "Withdraw below", "Withdrawal", 0, 100, 5, {}, "% of hull points"},
+        {"aggressiveness", "Aggressiveness", "Surface battle", 0, 2, 1, {"Cautious", "Normal", "Press the attack"}}, // GR-075.
     }};
     return table;
 }
