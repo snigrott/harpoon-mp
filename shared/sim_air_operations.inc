@@ -180,7 +180,13 @@
             e.host.capacity = attrs.at("aircraft_capacity").get<int>();
             e.host.spots = attrs.at("helicopter_spots").get<int>();
             for (const auto& runway : record.at("runways_m")) e.host.runway_m = std::max(e.host.runway_m, runway.get<double>());
+            e.host.keep_ready = 1;
         } else if (e.contact_type == "surface") e.host = game_air_operations::read_ship(record);
+        if (unit.contains("ready_aircraft")) {
+            e.host.keep_ready = unit.at("ready_aircraft").get<int>();
+            if (!e.host.fitted() || e.host.keep_ready < 0 || e.host.keep_ready > e.host.capacity)
+                throw std::runtime_error(std::string(e.name) + ": ready_aircraft must be from 0 to the number of aircraft it has room for");
+        }
         if (e.contact_type == "air" && attrs.contains("flight")) {
             e.flight.spec = game_flight::read(attrs.at("flight"));
             e.flight.home_id = unit.value("based_on", 0u);
@@ -228,12 +234,14 @@
         if (cmd.air_order == AirOrder::StandDown) {
             if (!work.prepare) return;
             work.stand_down();
+            work.stood_down_sec = sim_time;
             tell_damage(plane->unit, "FLIGHT", "stood down");
             return;
         }
         const bool launch = cmd.air_order == AirOrder::Launch;
         if (work.prepare && work.launch == launch && work.accept_risk == (cmd.accept_risk != 0)) return;
         work.launch = launch;
+        work.watch = false;
         work.accept_risk = launch && cmd.accept_risk;
         work.refused = false;
         work.begin(sim_time, plane->unit.load, plane->unit.flight.spec);
@@ -257,7 +265,37 @@
         return {};
     }
 
+    // Keeps as many aircraft at Ready 5 as the base is told to. Nobody waits longer than an
+    // hour, so the next is begun as long before the end of the watch as it takes to make ready.
+    void keep_watch(const Entity& host) {
+        namespace air = game_air_operations;
+        const auto left = [&](const Stowed& s) { return s.work.minutes_left(sim_time, s.unit.load, s.unit.flight.spec); };
+        // One that the player just stood down is the last to be asked again.
+        const auto order = [&](const Stowed& s) { return std::pair(sim_time - s.work.stood_down_sec < air::READY_FOR_MIN * air::MINUTE, left(s)); };
+        // Those on watch can come again after it, often sooner than one that is still to be armed.
+        const auto again = [&](const Stowed& s) { return left(s) + (s.work.status == air::Status::Ready ? 0.0 : air::READY_FOR_MIN) +
+            air::alert_min(s.unit.flight.spec.size, s.unit.flight.spec.rotary()) + air::READY_AFTER_ALERT_MIN; };
+        for (;;) {
+            Stowed* next = nullptr;
+            double soonest_again = 1.0e9;
+            std::vector<double> watch_ends; // In minutes from now.
+            for (auto& s : aboard) {
+                if (s.host_id != host.id) continue;
+                if (!s.work.prepare) { if (!next || order(s) < order(*next)) next = &s; }
+                else if (!s.work.launch) soonest_again = std::min(soonest_again, again(s)), watch_ends.push_back(left(s) + (s.work.status == air::Status::Ready ? 0.0 : air::READY_FOR_MIN));
+            }
+            if (!next) return;
+            std::sort(watch_ends.rbegin(), watch_ends.rend());
+            const auto needed = static_cast<size_t>(host.host.keep_ready);
+            if (watch_ends.size() >= needed && watch_ends[needed - 1] > left(*next) + 1.0) return;
+            if (watch_ends.size() >= needed && soonest_again < left(*next)) return;
+            next->work.begin(sim_time, next->unit.load, next->unit.flight.spec);
+            next->work.watch = true;
+        }
+    }
+
     void run_air_operations() {
+        if (!aboard.empty()) for (const auto& e : entities) if (e.host.keep_ready > 0 && e.alive && !e.air_operations_out()) keep_watch(e);
         std::vector<uint32_t> gone;
         for (size_t i = 0; i < aboard.size(); ++i) {
             Stowed& s = aboard[i];
@@ -270,8 +308,11 @@
             s.unit.x_nm = host->x_nm; s.unit.y_nm = host->y_nm;
             const auto before = s.work.status;
             if (host->air_operations_out()) continue; // Nobody works on it.
-            if (s.work.advance(sim_time, s.unit.flight.spec)) tell_damage(s.unit, "FLIGHT", "waited an hour at ready and stood down");
-            if (s.work.status == game_air_operations::Status::Ready && before != s.work.status) tell_damage(s.unit, "FLIGHT", std::string("ready on ") + host->name);
+            const bool watch = s.work.watch;
+            if (s.work.advance(sim_time, s.unit.flight.spec)) {
+                if (!watch) tell_damage(s.unit, "FLIGHT", "waited an hour at Ready 5 and stood down");
+            }
+            if (s.work.status == game_air_operations::Status::Ready && before != s.work.status) tell_damage(s.unit, "FLIGHT", std::string(watch ? "takes over Ready 5 on " : "at Ready 5 on ") + host->name);
             if (s.work.status != game_air_operations::Status::Launching) continue;
             if (const auto why = launch_refusal(s, *host); !why.empty()) {
                 if (!s.work.refused) tell_damage(s.unit, "FLIGHT", "cannot launch: " + why);

@@ -100,7 +100,7 @@ To keep a unit with others, right-click it, open **Follow** and tick one or more
 **Aircraft** ([GR-049](../rules/GR-049-flight-and-fuel.md), [GR-050](../rules/GR-050-air-operations.md)). To try them in the default scenario:
 
 1. Press F6 for **Air Operations**. It lists your aircraft aboard ships and at bases, and how long each needs.
-2. Pick one that is ready and choose **Launch**. Others need **Get Ready** first. After take-off it circles near by.
+2. Pick one at **Ready 5** and choose **Launch**. Each base always keeps one there. Select several with Shift or Ctrl (Cmd on a Mac) to launch them together. Others need **Get Ready** first, or leave when they are ready. After take-off it circles near by.
 3. Select it on the map and give it a course or a route. Unit Status shows its fuel and has buttons for **Loiter**, **Cruise**, **Full Military** and **Afterburner**.
 4. It comes home by itself at Bingo fuel. A new course overrides that; without fuel it is lost. **Return and Land** sends it back sooner.
 

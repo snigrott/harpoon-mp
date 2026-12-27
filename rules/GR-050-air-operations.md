@@ -27,8 +27,13 @@ Aircraft aboard are not on the map. Nobody can detect or hit them, but they are 
 | Alert, then 5 more | 20 | 40 | 40 | 120 |
 
 Fuelling and arming go on side by side, the alert comes after. Helicopters need half the alert time.
-A ready aircraft is held for an hour and then stands down; its weapons stay on. An aircraft that comes
+A ready aircraft can leave at once: Ready 5. It is held for an hour and then stands down; its weapons stay on. An aircraft that comes
 back with all its weapons needs no arming.
+
+**Ready 5 watch.** Every land base keeps one aircraft at Ready 5 by itself. The next is made ready in time to take
+over, or as soon as the one on watch leaves. `ready_aircraft` of a base or ship in the scenario sets another
+number; 0 is none, and ships have none unless it is given. There are gaps where the relief takes longer than
+the hour: at a base with a single aircraft, and at one with only large ones, which need 125 minutes.
 
 ## Leaving and landing
 

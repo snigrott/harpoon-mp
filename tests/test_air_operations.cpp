@@ -144,7 +144,9 @@ void on_the_ground() {
     CHECK(refused(scenario(Json::array({unit(1, KILDINSTROY, "BLUE", 0, 0), parked(2, ORION, "BLUE", 1)})), "cannot operate from"));
     CHECK(refused(scenario(Json::array({unit(1, PERRY, "BLUE", 0, 0), parked(2, SEAHAWK, "BLUE", 1), parked(3, SEAHAWK, "BLUE", 1), parked(4, SEAHAWK, "BLUE", 1), parked(5, SEAHAWK, "BLUE", 1), parked(6, SEAHAWK, "BLUE", 1)})), "no room"));
 
-    Game g(scenario(Json::array({unit(1, KEFLAVIK, "BLUE", 0, 0), parked(2, EAGLE, "BLUE", 1), parked(3, EAGLE, "BLUE", 1, "ready"), unit(4, PERRY, "BLUE", 40, 0, 0, 10), parked(5, SEAHAWK, "BLUE", 4, "armed"), unit(6, PERRY, "RED", 300, 300)})));
+    Json base = unit(1, KEFLAVIK, "BLUE", 0, 0);
+    base["ready_aircraft"] = 0; // Only what is ordered here.
+    Game g(scenario(Json::array({base, parked(2, EAGLE, "BLUE", 1), parked(3, EAGLE, "BLUE", 1, "ready"), unit(4, PERRY, "BLUE", 40, 0, 0, 10), parked(5, SEAHAWK, "BLUE", 4, "armed"), unit(6, PERRY, "RED", 300, 300)})));
     CHECK(g.sim.entities.size() == 3 && g.sim.aboard.size() == 3 && !g.find(2));
     // Unknown to the other side, listed for its own.
     CHECK(g.sim.build_snapshot(Side::Blue).aircraft.size() == 3 && g.sim.build_snapshot(Side::Red).aircraft.empty());
@@ -416,6 +418,34 @@ void shipped_heights() {
     CHECK(highest > 1500.0);
 }
 
+// GR-050: a base always has an aircraft at Ready 5, though none waits longer than an hour.
+void ready_watch() {
+    namespace air = game_air_operations;
+    const auto file = [](Json base) {
+        return scenario(Json::array({base, parked(2, EAGLE, "BLUE", 1, "ready"), parked(3, EAGLE, "BLUE", 1), parked(4, EAGLE, "BLUE", 1, "armed"), unit(5, PERRY, "RED", 300, 0)}));
+    };
+    const auto ready = [](Game& g) { int n = 0; for (const auto& s : g.sim.aboard) n += s.work.status == air::Status::Ready; return n; };
+    Game g(file(unit(1, KEFLAVIK, "BLUE", 0, 0)));
+    for (int minute = 0; minute < 300; ++minute) { g.run(60.0, 1.0); CHECK(ready(g) >= 1 && ready(g) <= 2); }
+    CHECK(g.said("takes over Ready 5 on"));
+    // An armed Eagle that has just been on watch is sooner back than an Orion that is still to be armed.
+    Game m(scenario(Json::array({unit(1, KEFLAVIK, "BLUE", 0, 0), parked(2, EAGLE, "BLUE", 1, "ready"), parked(3, EAGLE, "BLUE", 1, "armed"), parked(4, ORION, "BLUE", 1), unit(5, PERRY, "RED", 300, 0)})));
+    for (int minute = 0; minute < 300; ++minute) { m.run(60.0, 1.0); CHECK(ready(m) >= 1); }
+    // Several leave on one order each, given together. The next is then made ready by itself.
+    Game l(file(unit(1, KEFLAVIK, "BLUE", 0, 0)));
+    for (const uint32_t id : {2u, 4u}) l.air(Side::Blue, id, AirOrder::Launch);
+    l.run(60.0 * 50.0, 0.5);
+    CHECK(l.find(2) && l.find(4) && l.aboard(3).work.prepare && !l.aboard(3).work.launch);
+    // None, when the scenario says so, and the aircraft stands down as before.
+    Json quiet = unit(1, KEFLAVIK, "BLUE", 0, 0);
+    quiet["ready_aircraft"] = 0;
+    Game q(file(quiet));
+    q.run(3700.0, 1.0);
+    CHECK(ready(q) == 0 && q.said("waited an hour at Ready 5"));
+    quiet["ready_aircraft"] = 1000;
+    CHECK(refused(file(quiet), "ready_aircraft"));
+}
+
 // GR-017: who guides a missile to an aircraft, and how far any missile goes.
 void guidance() {
     enum What { Straight, TurnAway, Evade };
@@ -573,6 +603,7 @@ int main() {
     diversion();
     under_fire();
     guidance();
+    ready_watch();
     low_flight();
     hovering();
     shipped_heights();
