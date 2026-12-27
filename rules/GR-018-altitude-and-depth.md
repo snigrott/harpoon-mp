@@ -54,6 +54,7 @@ An order carries a signed elevation (negative is depth) and an optional mast ord
 
 ## Weapons (with GR-017)
 
+- A missile starts at the height of whatever launches it: an aircraft at its altitude, a ship just above the water. From there it climbs at up to 30° or dives at up to 45° to the height it flies at.
 - A SAM climbs to its target. When the record lists `target_altitude_max_m`, a higher target cannot be hit. A launch is refused on height only when the side has measured it, so the refusal never reveals hidden information.
 - A torpedo runs at 20 m, or its launch depth if deeper (provisional), then moves to its target's depth. With a thermal layer it first goes to its search depth (GR-025). When the record lists `target_depth_max_m`, a deeper target cannot be acquired.
 - A submerged boat still fires only torpedoes (GR-017). The 50 m missile depth limit applies when submerged-launch missiles are added.
