@@ -250,11 +250,13 @@ Use executable-specific process names:
 
 ## Server command line
 
-`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json]`
+`./build/sim_server [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json]` or `./build/sim_server --resume=GAME_FILE`
 
 `./build/sim_server --start-window` opens the [start window](#start-window) instead.
 
 `--seed=NUMBER` repeats a game: the same scenario, seed and orders at the same game times give the same result. Without it every game gets its own seed, which the server log shows as `Random seed`. Do not tell it to players during a game. See [GR-062](../rules/GR-062-repeatable-games.md).
+
+`--resume=GAME_FILE` goes on with a game after the server stopped or crashed. The server saves every game under `games/` in the folder it was started from, and its log names the file (`Game file: …`). It keeps the scenario and seed of the game, so do not give those as well. Players join again as usual. The file shows both sides' orders, so keep it from the players. See [GR-063](../rules/GR-063-saved-games.md).
 
 `--stop-with-input` stops the server when its standard input closes. The start window uses it, so that no server is left behind.
 

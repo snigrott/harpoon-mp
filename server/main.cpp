@@ -2,6 +2,7 @@
 #include "computer_players.hpp"
 #include "scenario_files.hpp"
 #include "game_clock.hpp"
+#include "game_journal.hpp"
 #include "snapshot_diagnostics.hpp"
 #include "database_maintenance.hpp"
 #include "range_presentation.hpp"
@@ -464,8 +465,7 @@ static void update_status(const Simulation& sim, const std::unordered_map<ENetPe
     }
     std::fflush(stdout);
 }
-static void init_diagnostic_log() {
-    std::filesystem::create_directories("logs");
+static std::string time_stamp() {
     const auto now = std::chrono::system_clock::now();
     const std::time_t stamp = std::chrono::system_clock::to_time_t(now);
     std::tm tm{};
@@ -474,9 +474,14 @@ static void init_diagnostic_log() {
 #else
     localtime_r(&stamp, &tm);
 #endif
-    std::ostringstream name;
-    name << "harpoon-server-" << std::put_time(&tm, "%Y%m%d-%H%M%S") << ".log";
-    diagnostic_log_path = std::filesystem::path("logs") / name.str();
+    std::ostringstream text;
+    text << std::put_time(&tm, "%Y%m%d-%H%M%S");
+    return text.str();
+}
+
+static void init_diagnostic_log() {
+    std::filesystem::create_directories("logs");
+    diagnostic_log_path = std::filesystem::path("logs") / ("harpoon-server-" + time_stamp() + ".log");
     diagnostic_log.open(diagnostic_log_path, std::ios::out | std::ios::app);
 }
 
@@ -533,14 +538,21 @@ static int open_start_window(const char* own_path) {
     return 1;
 }
 
+// The repository or the installed folder that this program belongs to.
+static std::filesystem::path default_data_root(const char* own_path) {
+    const auto folder = std::filesystem::absolute(own_path).parent_path();
+    return std::filesystem::exists(folder / "scenarios" / "default.json") ? folder : folder.parent_path();
+}
+
 static constexpr const char* USAGE = "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json]\n"
+    "   or: %s --resume=GAME_FILE [other options, but no scenario or seed]\n"
     "   or: %s --start-window (choose the scenario and side in a window)\n";
 
 int main(int argc, char** argv) {
     if (argc == 2 && std::string(argv[1]) == "--start-window") return open_start_window(argv[0]);
     bool stop_with_input = false;
     std::optional<uint64_t> seed;
-    std::filesystem::path scenario_arg, data_root_arg;
+    std::filesystem::path scenario_arg, data_root_arg, resume_arg;
     bool allow_debug_view = false, allow_remote_debug_view = false, computer = true;
     std::string bind_address = "0.0.0.0";
     for (int i = 1; i < argc; ++i) {
@@ -562,6 +574,7 @@ int main(int argc, char** argv) {
             }
             seed = number;
         }
+        else if (arg.rfind("--resume=", 0) == 0 && arg.size() > 9) resume_arg = arg.substr(9);
         else if (arg == "--stop-with-input") stop_with_input = true;
         else if (arg == "--start-window") {
             std::fprintf(stderr, "--start-window takes no other options: choose them in the window.\n");
@@ -590,13 +603,26 @@ int main(int argc, char** argv) {
         else if (arg.rfind("--data-root=", 0) == 0 && arg.size() > 12) data_root_arg = arg.substr(12);
         else if (!arg.empty() && arg[0] == '-') {
             std::fprintf(stderr, "Unknown option: %s\n", arg.c_str());
-            std::fprintf(stderr, USAGE, argv[0], argv[0]);
+            std::fprintf(stderr, USAGE, argv[0], argv[0], argv[0]);
             return 2;
         } else if (scenario_arg.empty()) scenario_arg = arg;
         else {
-            std::fprintf(stderr, USAGE, argv[0], argv[0]);
+            std::fprintf(stderr, USAGE, argv[0], argv[0], argv[0]);
             return 2;
         }
+    }
+
+    GameJournal::Start start; // GR-063.
+    if (!resume_arg.empty()) {
+        std::string problem;
+        if (!scenario_arg.empty() || seed) problem = "a saved game has its own scenario and seed";
+        else GameJournal::read_start(resume_arg, start, problem);
+        if (!problem.empty()) {
+            std::fprintf(stderr, "Cannot resume %s: %s.\n", resume_arg.string().c_str(), problem.c_str());
+            return 2;
+        }
+        computer = start.computer;
+        scenario_arg = std::filesystem::path("scenarios") / start.scenario_file; // For its name; the file has the scenario.
     }
 
 #ifdef _WIN32
@@ -666,7 +692,9 @@ int main(int argc, char** argv) {
     Simulation sim;
     sim.trace_contact_pipeline = true;
     if (seed) sim.use_seed(*seed);
-    if (!sim.load_scenario(scenario_json_path.string().c_str(), data_root_arg)) {
+    const auto saved_root = !data_root_arg.empty() ? data_root_arg : resume_arg.empty() ? std::filesystem::path{} : default_data_root(argv[0]);
+    if (!resume_arg.empty()) sim.use_seed(start.seed);
+    if (!(resume_arg.empty() ? sim.load_scenario(scenario_json_path.string().c_str(), data_root_arg) : sim.load_scenario_json(start.scenario, saved_root))) {
         std::fprintf(stderr, "Failed to load scenario JSON: %s\n", sim.load_error.c_str());
         enet_host_destroy(server);
         enet_deinitialize();
@@ -697,7 +725,7 @@ int main(int argc, char** argv) {
             if (sim.ashore(entity)) log_line(std::string("[WARN] ") + entity.name + " starts on land");
     };
     {
-        const auto root = data_root_arg.empty() ? Simulation::project_root_of(scenario_json_path) : data_root_arg;
+        const auto root = saved_root.empty() ? Simulation::project_root_of(scenario_json_path) : saved_root;
         auto coastline = std::make_shared<Coastline>();
         std::string problem;
         if (coastline->load(root / "maps" / "regional" / "ne_10m_land.geojson", problem)) {
@@ -734,10 +762,46 @@ int main(int argc, char** argv) {
 
     // Scenarios can be changed while the server runs. The game in progress goes on
     // if the new one cannot be loaded.
-    const auto project_root = data_root_arg.empty() ? Simulation::project_root_of(scenario_json_path) : data_root_arg;
+    const auto project_root = saved_root.empty() ? Simulation::project_root_of(scenario_json_path) : saved_root;
     uint16_t game = 1;
     std::string scenario_file = scenario_files::utf8(scenario_json_path.filename());
     if (std::filesystem::path(scenario_json_path).parent_path().filename() == "user") scenario_file = "user/" + scenario_file;
+    if (!resume_arg.empty()) scenario_file = start.scenario_file;
+
+    GameJournal journal;
+    const auto save_game = [&](const std::filesystem::path& scenario_path) {
+        GameJournal::Start now{scenario_file, std::string(HARPOON_MP_VERSION) + " " + HARPOON_GIT_COMMIT, {}, sim.seed(), computer};
+        std::error_code failed;
+        std::filesystem::create_directories("games", failed);
+        const std::string name = "harpoon-game-" + time_stamp();
+        auto path = std::filesystem::path("games") / (name + ".hgame");
+        for (int copy = 2; std::filesystem::exists(path, failed); ++copy) path = std::filesystem::path("games") / (name + "-" + std::to_string(copy) + ".hgame");
+        std::ifstream input(scenario_path);
+        now.scenario = nlohmann::json::parse(input, nullptr, false);
+        if (journal.create(path, now)) log_line("Game file: " + path.string());
+        else log_line("[WARN] This game cannot be saved: cannot write " + path.string());
+    };
+    if (resume_arg.empty()) save_game(scenario_json_path);
+    else {
+        if (start.program != std::string(HARPOON_MP_VERSION) + " " + HARPOON_GIT_COMMIT)
+            log_line("[WARN] The game was saved by another build: " + start.program);
+        log_line("Resuming " + resume_arg.string() + " ...");
+        std::string problem;
+        double told = 0.0;
+        if (!journal.resume(resume_arg, sim, computer_players, problem, [&](const Simulation& at) {
+                if (at.sim_time - told >= 1800.0) { told = at.sim_time; log_line("Resuming: game time " + std::to_string(static_cast<int>(told / 60.0)) + " min", told); }
+            })) {
+            log_line("[WARN] Cannot resume: " + problem);
+            std::fprintf(stderr, "Cannot resume %s: %s.\n", resume_arg.string().c_str(), problem.c_str());
+            enet_host_destroy(server);
+            enet_deinitialize();
+            return 1;
+        }
+        next_contact_lineage_report_sec = sim.sim_time + 15.0;
+        last_tick_time = std::chrono::steady_clock::now();
+        log_line("Game resumed at T+" + std::to_string(static_cast<int>(sim.sim_time)) + " s", sim.sim_time);
+    }
+    bool journal_lost = !journal.good();
     const auto change_scenario = [&](const std::string& file) -> std::string {
         const auto path = scenario_files::find(project_root, file);
         if (!path) return "There is no scenario '" + file + "' on the server.";
@@ -761,6 +825,8 @@ int main(int argc, char** argv) {
         report_ashore();
         log_line("Random seed: " + std::to_string(sim.seed()));
         log_line("Scenario ready: " + path->string());
+        save_game(*path);
+        journal_lost = !journal.good();
         for (auto& [peer, client] : clients) {
             client.event_base += client.last_side_event_sequence;
             client.last_side_event_sequence = 0;
@@ -845,14 +911,18 @@ int main(int argc, char** argv) {
                         RoutePacket route{};
                         std::memcpy(&route, event.packet->data, sizeof(route));
                         const auto it = clients.find(event.peer);
-                        if (it != clients.end() && it->second.joined && !it->second.debug_truth)
+                        if (it != clients.end() && it->second.joined && !it->second.debug_truth) {
+                            journal.order(it->second.side, route);
                             sim.order_route(it->second.side, route);
+                        }
                     } else if (type == PacketType::Strategy && event.packet->dataLength == sizeof(StrategyPacket)) {
                         StrategyPacket order{};
                         std::memcpy(&order, event.packet->data, sizeof(order));
                         const auto it = clients.find(event.peer);
-                        if (it != clients.end() && it->second.joined && !it->second.debug_truth)
+                        if (it != clients.end() && it->second.joined && !it->second.debug_truth) {
+                            journal.order(it->second.side, order);
                             sim.order_strategy(it->second.side, order);
+                        }
                     } else if (type == PacketType::ScenarioRequest && event.packet->dataLength == sizeof(ScenarioRequestPacket)) {
                         ScenarioRequestPacket request{};
                         std::memcpy(&request, event.packet->data, sizeof(request));
@@ -878,9 +948,14 @@ int main(int argc, char** argv) {
                         CommandPacket command{};
                         std::memcpy(&command, event.packet->data, sizeof(command));
                         const auto it = clients.find(event.peer);
-                        if (it != clients.end() && it->second.joined && !it->second.debug_truth &&
-                            !sim.queue_command(it->second.side, command))
-                            log_line("[NET] Command queue full; order rejected for " + client_label(it->second));
+                        if (it != clients.end() && it->second.joined && !it->second.debug_truth) {
+                            if (sim.pending_order_count() >= Simulation::MAX_PENDING_ORDERS)
+                                log_line("[NET] Command queue full; order rejected for " + client_label(it->second));
+                            else {
+                                journal.order(it->second.side, command);
+                                sim.queue_command(it->second.side, command);
+                            }
+                        }
                     }
                 }
                 enet_packet_destroy(event.packet);
@@ -916,11 +991,19 @@ int main(int argc, char** argv) {
         for (int step = 0; step < steps; ++step) {
             computer_players.update(sim, players);
             sim.tick(game_sec / steps);
+            journal.step(sim, game_sec / steps, players);
+        }
+        if (!journal_lost && !journal.good()) {
+            journal_lost = true;
+            log_line("[WARN] The game file can no longer be written; this game cannot be resumed", sim.sim_time);
         }
         for (const Side side : {Side::Neutral, Side::Blue, Side::Red}) {
             if (players[static_cast<size_t>(side)] == 0) continue;
-            if (const auto reason = game_clock.watch(side, sim.build_snapshot(side)))
-                sim.queue_side_event(side, "TIME: back to real time: " + *reason);
+            if (const auto reason = game_clock.watch(side, sim.build_snapshot(side))) {
+                const std::string text = "TIME: back to real time: " + *reason;
+                journal.notice(side, text);
+                sim.queue_side_event(side, text);
+            }
         }
 
         if (sim.sim_time + 1e-9 >= next_contact_lineage_report_sec) {
