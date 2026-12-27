@@ -6677,6 +6677,13 @@ private:
                         w.ready = supported ? 1 : 0;
                         w.bearing_only_launch = supported && item.bearing_only_launch ? 1 : 0;
                         w.path_points = supported ? item.path_points : 0;
+                        if (item.payload.straight) { // GR-072: one launch empties one mount.
+                            for (const auto& mount : item.arcs) {
+                                w.spread = static_cast<uint8_t>(std::max<int>(w.spread, mount.tubes));
+                                w.spreads_ready += !mount.wrecked && mount.rounds > 0 && mount.ready_sec <= sim_time ? 1 : 0;
+                            }
+                            w.ready = supported && w.spreads_ready > 0 ? 1 : 0;
+                        }
                         w.range_nm = static_cast<float>(item.max_range_nm);
                         const auto reach = weapon_reach(e, item);
                         w.reach_nm = static_cast<float>(reach.nm);

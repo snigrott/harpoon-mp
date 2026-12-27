@@ -8,7 +8,7 @@
 
 A torpedo without a seeker runs straight. It is fired in a spread, by ships and submarines alike.
 
-- **Launch.** One order fires one mount: all its tubes, up to six torpedoes. The spread goes to the point where it meets the target if that keeps its course and speed. It can turn up to 45° from the direction of the tubes. The speed setting works as in [GR-040](GR-040-two-speed-torpedoes.md): automatic takes the fastest that gets there.
+- **Launch.** One order fires one mount: all its tubes, up to six torpedoes. The spread goes to the point where it meets the target if that keeps its course and speed. In the launch window the quantity counts mounts, and only loaded ones. The spread can turn up to 45° from the direction of the tubes. The speed setting works as in [GR-040](GR-040-two-speed-torpedoes.md): automatic takes the fastest that gets there.
 - **On its way** it cannot be steered. A target that changes course or speed in time is missed.
 - **Attack.** The spread attacks a ship at the moment it draws level with it, if the ship is inside the danger zone. **That can be any ship, also a friendly or neutral one.** The first ship is attacked by the whole spread. If some hit, the others go on one by one; if all miss, the next ship meets the whole spread.
 - **Danger zone.** The optional rule is used: 250 yards to each side at first, wider with the run and the number of torpedoes (about 1,250 yards for four after 4.5 nm).
@@ -52,5 +52,7 @@ Automatic fire follows the side's rules of engagement, and also needs:
 - Faulty torpedoes (American in 1942, early Type 93) are not modelled beyond the rulebook's cap of 85%.
 - A player cannot choose a smaller spread or a course other than the meeting point, except down a bearing.
 - **For the doctrine work:** computer captains mostly stay more than 4 nm away, so they seldom fire torpedoes, and they do not turn away from them.
+
+Network protocol 67: the client learns the tubes in a mount and how many mounts are loaded.
 
 Code: `shared/game_straight_torpedo.hpp`, `run_spread` in `shared/sim_core.hpp`. Tests: `tests/test_straight_torpedoes.cpp`.

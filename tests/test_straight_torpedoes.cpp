@@ -37,6 +37,14 @@ Entity& ship(Simulation& sim, uint32_t id) {
     for (auto& e : sim.entities) if (e.id == id) return e;
     CHECK(false); std::abort();
 }
+// What the client is told about the torpedoes of entity 1.
+WeaponState shown(const Simulation& sim) {
+    const auto view = sim.build_snapshot(Side::Blue);
+    for (int i = 0; i < view.track_count; ++i)
+        for (int k = 0; view.tracks[i].id == 1 && k < view.tracks[i].weapon_count; ++k)
+            if (view.tracks[i].weapons[k].weapon_type == 4) return view.tracks[i].weapons[k];
+    CHECK(false); std::abort();
+}
 // BLUE follows entity 2 until it knows how she moves.
 void track(Simulation& sim) {
     const auto known = [&] { const auto c = sim.blue_contacts.find(2); return c != sim.blue_contacts.end() && c->second.motion_known; };
@@ -91,6 +99,7 @@ void launches() {
     load(sim, Json::array({unit(1, "fletcher_1942", "BLUE", 0, 0, 0, 20), unit(2, "takao_1942", "RED", 2.0, -0.6, 0, 20), unit(3, "gleaves_1942", "BLUE", 0, -30, 0, 0)}));
     track(sim);
     auto& tubes = tubes_of(ship(sim, 1));
+    CHECK(shown(sim).spread == 5 && shown(sim).spreads_ready == 2 && shown(sim).ready);
     CHECK(tubes.quantity == 10 && tubes.arcs.size() == 2 && tubes.arcs[0].tubes == 5);
     CHECK(sim.launch_single_missile(ship(sim, 1), ship(sim, 2), tubes, false));
     {
@@ -101,6 +110,7 @@ void launches() {
     }
     CHECK(sim.launch_single_missile(ship(sim, 1), ship(sim, 2), tubes_of(ship(sim, 1)), false)); // The other mount.
     CHECK(!sim.launch_single_missile(ship(sim, 1), ship(sim, 2), tubes_of(ship(sim, 1)), false) && said(sim, "is out of ammunition") == 1);
+    CHECK(shown(sim).spread == 5 && shown(sim).spreads_ready == 0 && !shown(sim).ready);
     for (int i = 0; i < 3000 && said(sim, "TORPEDO SPREAD") < 2; ++i) sim.tick(0.1);
     CHECK(said(sim, "TORPEDO SPREAD") == 2 && said(sim, "passed #2") == 2); // She kept her course, so both met her.
 }

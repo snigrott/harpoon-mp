@@ -2112,7 +2112,8 @@ void MainWindow::launchMissile() {
         return;
     }
     if (is_bearing_only_launch(target, selectedWeapon))
-        statusBar()->showMessage("Bearing-only launch: range unknown; the seeker may lock any ship along the line", 6000);
+        statusBar()->showMessage(selectedWeapon->spread ? "Range unknown: fired down the bearing, it may hit any ship along the line"
+                                                          : "Bearing-only launch: range unknown; the seeker may lock any ship along the line", 6000);
     sendCommand(1, weaponId, selectedId_);
 }
 void MainWindow::deployChaff() { sendCommand(2); }
@@ -3218,7 +3219,7 @@ void MainWindow::allocateWeapons() {
                 : QString("   bearing %1°, range unknown").arg(contact->bearing_deg, 0, 'f', 0)));
             if (weapon && problem.isEmpty()) {
                 if (is_bearing_only_launch(contact, weapon))
-                    outlook = "Bearing-only launch: the seeker may lock any ship along the line.";
+                    outlook = weapon->spread ? "Fired down the bearing: it may hit any ship along the line." : "Bearing-only launch: the seeker may lock any ship along the line.";
                 else if (ranged && line.range_nm > reach)
                     problem = QString(weapon->air_run_nm > 0.0f ? "Out of range: fire within %1 nm." : "Out of range: this weapon reaches %1 nm.").arg(reach, 0, 'f', 1);
                 else if (const std::string why = plots && path.count ? game_weapon_path::problem(path, way, weapon->path_points, reach,
@@ -3237,8 +3238,9 @@ void MainWindow::allocateWeapons() {
         }
         if (weapon) {
             const bool gun = weapon->weapon_type == 2; // One order fires one gun salvo, then it reloads.
-            quantity->setRange(1, gun ? 1 : std::clamp<int>(weapon->ammo, 1, 8));
-            quantity->setSuffix(gun ? QString(" salvo") : QString(" of %1").arg(weapon->ammo));
+            quantity->setRange(1, gun ? 1 : weapon->spread ? std::max<int>(weapon->spreads_ready, 1) : std::clamp<int>(weapon->ammo, 1, 8));
+            quantity->setSuffix(gun ? QString(" salvo") : weapon->spread ? QString(" of %1 loaded mounts, %2 tubes each").arg(weapon->spreads_ready).arg(weapon->spread)
+                                                       : QString(" of %1").arg(weapon->ammo));
         }
         assessment->setText(problem.isEmpty() ? outlook : problem);
         assessment->setStyleSheet(problem.isEmpty() ? QString() : QString("color: %1; font-weight: bold;").arg(theme::current().warning.name()));
