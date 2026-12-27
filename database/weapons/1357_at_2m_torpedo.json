@@ -8,7 +8,7 @@
     "url": "https://cmano-db.com/weapon/1357/"
   },
   "description": "Air-dropped 533 mm anti-submarine homing torpedo.",
-  "notes": "Range from the CMO record. Speed, charge, seeker range and damage are those of the related AT-2UM (record 410) and are estimates for this version.",
+  "notes": "Range from the CMO record. Speed, charge, seeker range and damage are those of the related AT-2UM (record 410) and are estimates for this version. 2026-12-26 guidance generation 3 (GR-032): ESTIMATED, in service 1975. Hit chance 75% by generation; earlier defaults in this note no longer apply.",
   "game_attributes": {
     "target_domains": [
       "subsurface"
@@ -37,6 +37,7 @@
       "notes": "Acoustic homing torpedo dropped by parachute; it needs no support after the drop."
     },
     "acoustic_seeker_range_nm": 0.54,
-    "hit_probability": 0.8
+    "hit_probability": 0.75,
+    "guidance_generation": 3
   }
 }

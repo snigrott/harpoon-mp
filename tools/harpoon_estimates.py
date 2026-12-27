@@ -5,6 +5,7 @@
     python3 tools/harpoon_estimates.py radar --kind air --fighter-km 230 --max-km 300 --year 2008
     python3 tools/harpoon_estimates.py missile --warhead-kg 300
     python3 tools/harpoon_estimates.py torpedo --charge-kg 300 --explosive soviet --fuze influence
+    python3 tools/harpoon_estimates.py torpedo --year 1989 --propulsion electric --speed-kts 43 --range-nm 9.7 --other-speed-kts 48
     python3 tools/harpoon_estimates.py sonar --type hull_mf --generation 4
     python3 tools/harpoon_estimates.py battery --submerged-nm 400
     python3 tools/harpoon_estimates.py check      compare the catalogue with tools/data/public_facts.json
@@ -29,6 +30,14 @@ SHIP_MODIFIERS = {"merchant": -0.50, "supertanker": -0.75, "submarine": -0.50,
 
 # Strength of the explosive compared with TNT, chosen to fit published torpedo damage.
 EXPLOSIVES = {"tnt": 1.0, "hbx3": 1.35, "soviet": 1.45, "torpex": 1.5, "pbxn103": 1.8}
+
+# Homing torpedoes: the first year of guidance generations 2, 3 and 4, fitted to 28 American ones.
+TORPEDO_GENERATION_YEARS = (1957, 1967, 1989)
+# By guidance generation, from the rulebook (6.5.2): hit chance, and the active seeker's range.
+TORPEDO_HIT_CHANCE = {1: 0.40, 2: 0.60, 3: 0.75, 4: 0.85}
+TORPEDO_SEEKER_NM = {1: 0.5, 2: 1.0, 3: 1.5, 4: 2.0}
+# Range falls with speed to this power. "otto" is a modern thermal engine.
+TORPEDO_RANGE_POWER = {"electric": 1.8, "steam": 1.8, "peroxide": 1.8, "otto": 0.7}
 
 # Straight lines: rating = base + slope x generation. {type: {rating: (base, slope)}}
 SONARS = {
@@ -93,6 +102,16 @@ def torpedo_damage(charge_kg, explosive="tnt", fuze="contact"):
     return round(7.6 * math.sqrt(tnt)), round(7.6 * math.sqrt(tnt / 2))
 
 
+def torpedo_generation(year, copy_of=None):
+    """Guidance generation from the year this version entered service. A copy keeps that of its original."""
+    return copy_of or 1 + sum(year >= first for first in TORPEDO_GENERATION_YEARS)
+
+
+def torpedo_range(range_nm, speed_kts, other_speed_kts, propulsion):
+    """Range at another speed, from a known pair."""
+    return round(range_nm * (speed_kts / other_speed_kts) ** TORPEDO_RANGE_POWER[propulsion], 1)
+
+
 def sonar_ratings(kind, gen):
     return {name: round(base + slope * gen, 1) for name, (base, slope) in SONARS[kind].items()}
 
@@ -126,10 +145,22 @@ def expected(kind, fact):
     if kind == "missiles":
         return {"game_attributes.damage_dp": missile_damage(fact["warhead_kg"])}
     if kind == "torpedoes":
-        ship, submarine = torpedo_damage(fact["charge_kg"], fact["explosive"], fact["fuze"])
-        if fact.get("targets"):
-            return {"game_attributes.damage_dp": ship if fact["targets"] == "ships" else submarine}
-        return {"game_attributes.damage_dp": ship, "game_attributes.submarine_damage_dp": submarine}
+        gen = fact.get("generation") or torpedo_generation(fact.get("year"), fact.get("copy_of_generation"))
+        out = {"game_attributes.guidance_generation": gen, "game_attributes.hit_probability": TORPEDO_HIT_CHANCE[gen]}
+        if fact.get("seeker_by_generation"):  # Only without a published homing range.
+            out["game_attributes.acoustic_seeker_range_nm"] = TORPEDO_SEEKER_NM[gen]
+        if "fast_kts" in fact:
+            slow, reach = fact["slow_kts"], fact["slow_nm"]
+            out["game_attributes.range_speed_profile"] = [
+                {"speed_kts": slow, "range_nm": reach, "mode": "slow"},
+                {"speed_kts": fact["fast_kts"], "range_nm": torpedo_range(reach, slow, fact["fast_kts"], fact["propulsion"]), "mode": "attack"}]
+        if "charge_kg" in fact:
+            ship, submarine = torpedo_damage(fact["charge_kg"], fact["explosive"], fact["fuze"])
+            if fact.get("targets"):
+                out["game_attributes.damage_dp"] = ship if fact["targets"] == "ships" else submarine
+            else:
+                out.update({"game_attributes.damage_dp": ship, "game_attributes.submarine_damage_dp": submarine})
+        return out
     if kind == "sonars":
         rated = sonar_ratings(fact["type"], fact["generation"])
         out = {"game_attributes.sonar.generation": fact["generation"]}
@@ -183,7 +214,13 @@ def main():
     missile = commands.add_parser("missile")
     missile.add_argument("--warhead-kg", type=float, required=True)
     torpedo = commands.add_parser("torpedo")
-    torpedo.add_argument("--charge-kg", type=float, required=True)
+    torpedo.add_argument("--charge-kg", type=float)
+    torpedo.add_argument("--year", type=int, help="year this version entered service")
+    torpedo.add_argument("--copy-of-generation", type=int, choices=TORPEDO_HIT_CHANCE, help="generation of the torpedo it copies")
+    torpedo.add_argument("--propulsion", choices=TORPEDO_RANGE_POWER)
+    torpedo.add_argument("--speed-kts", type=float, help="a known speed, with --range-nm")
+    torpedo.add_argument("--range-nm", type=float)
+    torpedo.add_argument("--other-speed-kts", type=float, help="the speed whose range is wanted")
     torpedo.add_argument("--explosive", choices=EXPLOSIVES, default="tnt")
     torpedo.add_argument("--fuze", choices=("contact", "influence"), default="contact")
     sonar = commands.add_parser("sonar")
@@ -213,8 +250,19 @@ def main():
     elif args.command == "missile":
         result = {"damage_dp": missile_damage(args.warhead_kg)}
     elif args.command == "torpedo":
-        against_ship, submarine = torpedo_damage(args.charge_kg, args.explosive, args.fuze)
-        result = {"damage_dp": against_ship, "submarine_damage_dp": submarine}
+        result = {}
+        if args.charge_kg:
+            result["damage_dp"], result["submarine_damage_dp"] = torpedo_damage(args.charge_kg, args.explosive, args.fuze)
+        if args.year or args.copy_of_generation:
+            gen = torpedo_generation(args.year, args.copy_of_generation)
+            result.update({"guidance_generation": gen, "hit_probability": TORPEDO_HIT_CHANCE[gen], "acoustic_seeker_range_nm": TORPEDO_SEEKER_NM[gen]})
+        curve = (args.range_nm, args.speed_kts, args.other_speed_kts, args.propulsion)
+        if any(curve):
+            if not all(curve):
+                parser.error("a range at another speed needs --range-nm, --speed-kts, --other-speed-kts and --propulsion")
+            result["range_nm"] = torpedo_range(*curve)
+        if not result:
+            parser.error("give a charge, a year or a known speed and range")
     elif args.command == "battery":
         result = {"charge_units": battery_units(args.submerged_nm)}
     elif args.command == "sonar":

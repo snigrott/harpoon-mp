@@ -19,7 +19,8 @@
     "guidance": "Active/passive acoustic homing",
     "role": "asw",
     "caliber_mm": 324,
-    "hit_probability": 0.8,
+    "hit_probability": 0.6,
+    "guidance_generation": 2,
     "acoustic_seeker_range_nm": 1.0,
     "target_depth_max_m": 400,
     "fire_control": {
@@ -39,5 +40,5 @@
       "notes": "Homes by itself after launch."
     }
   },
-  "notes": "ESTIMATED (GR-032). Speed 45 kt, range 14.1 km, 400 m and a 45 kg shaped charge (Wikipedia). Its explosive is taken as equal to Soviet mixtures. Hit chance and seeker range are the game defaults (GR-017)."
+  "notes": "ESTIMATED (GR-032). Speed 45 kt, range 14.1 km, 400 m and a 45 kg shaped charge (Wikipedia). Its explosive is taken as equal to Soviet mixtures. Hit chance and seeker range are the game defaults (GR-017). 2026-12-26 guidance generation 2 (GR-032): ESTIMATED, a copy of the Mk 46 Mod 2, which is generation 2. Hit chance 60% and seeker range 1 nm by generation; earlier defaults in this note no longer apply."
 }

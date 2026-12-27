@@ -126,34 +126,70 @@
       "charge_kg": 45,
       "explosive": "soviet",
       "fuze": "contact",
-      "targets": "submarines"
+      "targets": "submarines",
+      "copy_of_generation": 2,
+      "seeker_by_generation": true
     },
     {
       "record": "weapons/999000024_uset_80k_torpedo.json",
       "charge_kg": 250,
       "explosive": "soviet",
-      "fuze": "influence"
+      "fuze": "influence",
+      "year": 1989,
+      "propulsion": "electric",
+      "slow_kts": 43,
+      "slow_nm": 9.7,
+      "fast_kts": 48
     },
     {
       "record": "weapons/1680_65_76_kit_wh.json",
       "charge_kg": 450,
       "explosive": "soviet",
       "fuze": "influence",
-      "targets": "ships"
+      "targets": "ships",
+      "year": 1976
     },
     {
       "record": "weapons/611_set_65m_enot_2_nato_et_80a_76.json",
       "charge_kg": 205,
       "explosive": "soviet",
       "fuze": "influence",
-      "targets": "submarines"
+      "targets": "submarines",
+      "year": 1972
     },
     {
       "record": "weapons/999000094_53_65k.json",
       "charge_kg": 307.6,
       "explosive": "soviet",
       "fuze": "influence",
-      "targets": "ships"
+      "targets": "ships",
+      "year": 1969
+    },
+    {
+      "record": "weapons/1357_at_2m_torpedo.json",
+      "year": 1975
+    },
+    {
+      "record": "weapons/410_at_2um_torpedo_payload.json",
+      "year": 1975
+    },
+    {
+      "record": "weapons/1468_at_3_umgt_1_orlan.json",
+      "year": 1981
+    },
+    {
+      "record": "weapons/999000038_vtt_1_strizh.json",
+      "year": 1976
+    },
+    {
+      "record": "weapons/2210_mk46_neartip_mod_5.json",
+      "generation": 3,
+      "seeker_by_generation": true
+    },
+    {
+      "record": "weapons/999000025_mk48_mod_7_adcap_cbass.json",
+      "generation": 4,
+      "seeker_by_generation": true
     }
   ],
   "sonars": [

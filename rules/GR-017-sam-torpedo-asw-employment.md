@@ -34,7 +34,7 @@ A dual-role weapon such as SS-N-14 stays an anti-ship missile when fired at a sh
 
 - They need a positional track, or a bearing when the record allows bearing-only launch and the ship holds its own bearing.
 - They start searching within twice their seeker range of the datum, or 0.5 nm after a bearing-only launch. At the datum they circle until they find something or run out.
-- Seeker range is `acoustic_seeker_range_nm` (default 1 nm), halved across the thermal layer (GR-025), 60 degrees either side of the heading, with a 50% chance to acquire on each one-second scan. Hit chance is 80%.
+- Seeker range is `acoustic_seeker_range_nm` (default 1 nm), halved across the thermal layer (GR-025), 60 degrees either side of the heading, with a 50% chance to acquire on each one-second scan. Hit chance is 40 to 85% by guidance generation ([GR-032](GR-032-estimates.md)), 80% for a record without one.
 - The seeker has no identification. It may take a neutral or friendly ship. The launching ship is excluded.
 - Wire-guided torpedoes follow the side's updated track until they acquire. Wake homers find only surface ships moving at 5 kt or more.
 - A target that is not on Hold and has automatic countermeasures on releases one torpedo decoy per torpedo at 1.5 nm. Each has a 35% chance to defeat it.

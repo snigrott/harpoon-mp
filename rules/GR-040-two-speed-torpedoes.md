@@ -17,14 +17,14 @@ Some torpedoes have two or three settings: the slower, the farther and the quiet
 | Torpedo | Slow | Medium | Fast | Source |
 |---|---|---|---|---|
 | Mk 48 Mod 7 | 25 nm at 28 kt, very quiet | 22.6 nm at 40 kt, quiet | 15 nm at 65 kt | Harpoon V Annex F |
-| Mk 46 Mod 5 | 8 nm at 30 kt | | 6 nm at 45 kt | Harpoon V Annex F, in place of the CMO figure of 5.9 nm by decision of the project owner |
+| Mk 46 Mod 5 | 8 nm at 30 kt | | 6 nm at 45 kt | Harpoon V Annex F |
 | 65-76 | 54 nm at 30 kt | | 27 nm at 50 kt | Its weapon record |
+| USET-80K | 9.7 nm at 43 kt | | 8 nm at 48 kt | Slow and both speeds published; fast range ESTIMATED ([GR-032](GR-032-estimates.md)) |
 
 In a weapon record, `range_speed_profile` holds the settings; `speed_kts` and `max_range_nm` repeat the slow one.
 
 ## Limitations
 
-- The USET-80K is also said to have two speeds, but no paired figures were found, so it keeps one.
 - The Annex F figures replace public estimates for the Mk 48 (27 nm at 40 kt, 21 nm at 55 kt).
 - The range ring shows the slow setting's range.
 - Computer players and automatic fire always use automatic, and do not change speed afterwards.
