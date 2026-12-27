@@ -14,7 +14,7 @@ The browser talks only to the gateway's versioned JSON message boundary. Changes
 
 ## Build
 
-CMake fetches ENet 1.3.18 and nlohmann/json 3.11.3. OpenSSL 3 is used only for the WebSocket upgrade handshake; Windows uses its built-in SHA-1 instead. Run these commands from the repository root. Full setup for each platform is in [BUILDING.md](../docs/BUILDING.md) and, for Windows, [WINDOWS.md](../docs/WINDOWS.md).
+CMake fetches ENet (a version after 1.3.18) and nlohmann/json 3.11.3. OpenSSL 3 is used only for the WebSocket upgrade handshake; Windows uses its built-in SHA-1 instead. Run these commands from the repository root. Full setup for each platform is in [BUILDING.md](../docs/BUILDING.md) and, for Windows, [WINDOWS.md](../docs/WINDOWS.md).
 
 Debian/Linux:
 

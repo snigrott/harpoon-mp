@@ -1,5 +1,6 @@
 #include "protocol.hpp"
 #include "player_name.hpp"
+#include "picture_socket.hpp"
 #include "game_doctrine.hpp"
 #include "rate_limiter.hpp"
 #include <enet/enet.h>
@@ -347,6 +348,7 @@ void web_session(Socket fd,const std::string& request,const Config& config) {
     emit({{"type","status"},{"state","connecting"},{"message","Connecting to simulation"}});
     host=enet_host_create(nullptr,1,2,0,0);
     if(!host){emit({{"type","error"},{"message","Could not create ENet client"}});return;}
+    picture_socket::widen(host);
     ENetAddress address{};address.port=config.sim_port;
     if(enet_address_set_host(&address,config.sim_host.c_str())!=0 || !(peer=enet_host_connect(host,&address,2,0))){
       emit({{"type","error"},{"message","Could not connect to simulation endpoint"}});return;
