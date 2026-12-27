@@ -1,0 +1,11 @@
+Harpoon MP uses these libraries:
+
+Qt 6.8.3, (C) The Qt Company Ltd. and contributors, under the GNU LGPL version 3.
+  It is used unchanged as separate Qt6*.dll files, which you may replace.
+  Licence: https://www.gnu.org/licenses/lgpl-3.0.html
+  Source:  https://download.qt.io/archive/qt/6.8/6.8.3/
+ENet, (C) Lee Salzman, MIT licence, see ENet-LICENSE.txt
+LLVM libc++ and libunwind, Apache licence 2.0 with LLVM exception, https://llvm.org/LICENSE.txt
+JSON for Modern C++, (C) Niels Lohmann, MIT licence, see nlohmann-json-LICENSE.txt
+
+Sources of the game data: SOURCES.md and maps\README.md

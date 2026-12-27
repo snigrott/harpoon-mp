@@ -1,4 +1,16 @@
-# Compile and run Harpoon MP on Windows 11
+# Harpoon MP on Windows
+
+## Just play
+
+Download **HarpoonMP-2.5-Setup.exe** from the [R2.5 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.5) and run it. It needs 64-bit Windows 10 version 1903 or newer, no administrator rights and no other software.
+
+Windows may warn about an unknown publisher, because the file is not signed: choose **More info**, then **Run anyway**. **Play Harpoon MP** in the Start menu asks for your side and starts the game against the computer. Logs are in `logs` in the game's folder, `%LOCALAPPDATA%\Programs\Harpoon MP`. A newer installer replaces the game and keeps your own scenarios.
+
+To play with others, start `sim_server.exe` in that folder on one PC and `sim_client.exe red 192.168.1.20` (or `blue`, with that PC's address) on the others. [Step 6](#6-play-with-other-computers) explains the firewall. Everybody needs the same version.
+
+The rest of this guide is for building the game yourself. [Step 8](#8-make-the-installer) makes the installer.
+
+# Compile and run on Windows 11
 
 This guide takes a Windows 11 x64 PC from nothing installed to a running game. Windows 10 version 1903 or newer uses the same steps. Everything runs natively; WSL is not needed.
 
@@ -148,4 +160,36 @@ $env:SIM_SERVER_BIND = "127.0.0.1"
 
 Server logs are in `logs\`. If the server crashes, details are in `logs\harpoon-crash.log`.
 
-There is no installer or standalone package yet: the programs read scenarios, maps and data from the `harpoon-mp` folder, so run them from there.
+A build you made yourself reads scenarios, maps and data from the `harpoon-mp` folder, so run it from there.
+
+## 8. Make the installer
+
+The installer is built on macOS or Linux; a Windows PC is not needed. Commit your changes first: the game data comes from the last commit.
+
+1. Get the tools. Any folder will do; `~/hw` is used here. You also need CMake, Ninja and Python 3.
+
+   ```sh
+   mkdir -p ~/hw && cd ~/hw
+   python3 -m venv py && py/bin/pip install aqtinstall
+   py/bin/aqt install-qt windows desktop 6.8.3 win64_llvm_mingw --outputdir qt
+   py/bin/aqt install-qt mac desktop 6.8.3 clang_64 --outputdir qt      # Linux: linux desktop 6.8.3 linux_gcc_64
+   ```
+
+   Download [llvm-mingw](https://github.com/mstorsjo/llvm-mingw/releases) for your computer (the `ucrt` file; 20261215 was used for R2.5) and unpack it in the same folder.
+
+2. Build the game and collect its files in `out/stage`. The output folder must be new.
+
+   ```sh
+   cd harpoon-mp
+   packaging/windows/build.sh ~/hw/llvm-mingw-*-ucrt-* ~/hw/qt/6.8.3/llvm-mingw_64 ~/hw/qt/6.8.3/macos ~/hw/out
+   ```
+
+   `out/stage` already is the complete game: copied to a Windows PC, it runs from `Play Harpoon MP.exe`.
+
+3. Make the installer with [Inno Setup 6](https://jrsoftware.org/isinfo.php), on Windows or in [Wine](https://www.winehq.org/):
+
+   ```sh
+   wine "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DStage=$(winepath -w ~/hw/out/stage)" "/O$(winepath -w ~/hw/out)" "$(winepath -w packaging/windows/harpoon-mp.iss)"
+   ```
+
+4. Install `HarpoonMP-2.5-Setup.exe`, on Windows if you can, and start a game before you give it to others.

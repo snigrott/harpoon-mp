@@ -71,6 +71,8 @@ Gateway build:
 - `cmake -S web-gateway -B build-web-gateway -A x64`
 - `cmake --build build-web-gateway --config Release --parallel`
 
+To make the Windows installer on macOS or Linux, see [Make the installer](WINDOWS.md#8-make-the-installer).
+
 Visual Studio selects the configuration at build time, so use `--config Release` and `-C Release` instead of `CMAKE_BUILD_TYPE`. Debian/Linux and macOS remain the maintainer's primary platforms; CI also builds and tests Windows.
 
 ## 6. Targets and tests

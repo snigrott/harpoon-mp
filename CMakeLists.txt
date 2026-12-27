@@ -21,8 +21,11 @@ find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 
 add_library(sim_core INTERFACE)
 target_include_directories(sim_core INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
+# Where maps, database and scenarios are when they are not in the current folder. An
+# installed copy uses "." because the source folder exists only on the build machine.
+set(HARPOON_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE STRING "Folder of the game data")
 target_compile_definitions(sim_core INTERFACE
-    HARPOON_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\"
+    HARPOON_SOURCE_DIR=\"${HARPOON_DATA_DIR}\"
 )
 target_link_libraries(sim_core INTERFACE nlohmann_json::nlohmann_json)
 

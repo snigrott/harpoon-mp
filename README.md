@@ -42,6 +42,8 @@ Documents labeled 2.2 or 2.3 are historical context unless explicitly referenced
 
 ## Building and running
 
+**Windows:** download the installer from the [R2.5 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.5). [More about it](docs/WINDOWS.md#just-play).
+
 **Quick start (macOS, Debian 12+, Ubuntu 22.04+):**
 
 ```sh
