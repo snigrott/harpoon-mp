@@ -194,6 +194,11 @@ if(BUILD_TESTING)
     target_compile_definitions(test_torpedo_attacks PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME torpedo_attacks COMMAND test_torpedo_attacks)
 
+    add_executable(test_decision_windows tests/test_decision_windows.cpp)
+    target_link_libraries(test_decision_windows PRIVATE sim_core)
+    target_compile_definitions(test_decision_windows PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME decision_windows COMMAND test_decision_windows)
+
     add_executable(test_air_operations tests/test_air_operations.cpp)
     target_link_libraries(test_air_operations PRIVATE sim_core)
     target_compile_definitions(test_air_operations PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

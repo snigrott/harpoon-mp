@@ -1,5 +1,6 @@
 #include "sim_core.hpp"
 #include "computer_players.hpp"
+#include "decision_windows.hpp"
 #include "scenario_files.hpp"
 #include "game_clock.hpp"
 #include "game_journal.hpp"
@@ -179,11 +180,11 @@ static void send_text(ENetPeer* peer, PacketType type, const nlohmann::json& con
 
 // What a player is told about the game: never the other side's orders.
 static void send_game_info(ENetPeer* peer, const ClientConnection& client, const Simulation& sim,
-                           uint16_t game, const std::string& file) {
+                           uint16_t game, const std::string& file, uint64_t read_up_to) {
     const auto briefing = sim.briefings.find(client.side);
     send_text(peer, PacketType::GameInfo, {{"game", game}, {"file", file}, {"title", sim.scenario_title},
         {"description", sim.scenario_description}, {"briefing", briefing == sim.briefings.end() ? std::string{} : briefing->second},
-        {"host", client.host}});
+        {"host", client.host}, {"read", client.event_base + read_up_to}}); // GR-065.
 }
 
 static std::string client_label(const ClientConnection& client) {
@@ -544,7 +545,7 @@ static std::filesystem::path default_data_root(const char* own_path) {
     return std::filesystem::exists(folder / "scenarios" / "default.json") ? folder : folder.parent_path();
 }
 
-static constexpr const char* USAGE = "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json]\n"
+static constexpr const char* USAGE = "Usage: %s [--color=auto|always|never] [--data-root=PATH] [--bind=IPv4] [--debug-view | --debug-view-remote] [--computer=on|off] [--turns=GAME_MINUTES [--deadline=MINUTES] [--missed-deadline=standing-orders|wait|computer]] [--time-rate=1|2|5|10|30] [--seed=NUMBER] [--stop-with-input] [--scenario PATH | scenario.json]\n"
     "   or: %s --resume=GAME_FILE [other options, but no scenario or seed]\n"
     "   or: %s --start-window (choose the scenario and side in a window)\n";
 
@@ -555,6 +556,16 @@ int main(int argc, char** argv) {
     std::filesystem::path scenario_arg, data_root_arg, resume_arg;
     bool allow_debug_view = false, allow_remote_debug_view = false, computer = true;
     std::string bind_address = "0.0.0.0";
+    DecisionWindows::Options turns; // GR-065.
+    bool turn_options = false;
+    int fixed_rate = 0;
+    const auto minutes = [](const std::string& text, double least, double most, double& value) {
+        char* end = nullptr;
+        const double number = std::strtod(text.c_str(), &end);
+        if (text.empty() || *end || !std::isfinite(number) || number < least || number > most) return false;
+        value = number;
+        return true;
+    };
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--color=auto") color_mode = ColorMode::Auto;
@@ -573,6 +584,34 @@ int main(int argc, char** argv) {
                 return 2;
             }
             seed = number;
+        }
+        else if (arg.rfind("--turns=", 0) == 0) {
+            if (!minutes(arg.substr(8), DecisionWindows::SHORTEST_SEC / 60.0, DecisionWindows::LONGEST_MIN, turns.game_min)) {
+                std::fprintf(stderr, "--turns needs the length of a turn in minutes of game time, from 3 to 1440.\n");
+                return 2;
+            }
+            turn_options = true;
+        }
+        else if (arg.rfind("--deadline=", 0) == 0) {
+            if (!minutes(arg.substr(11), 0.0, DecisionWindows::LONGEST_DEADLINE_MIN, turns.deadline_min)) {
+                std::fprintf(stderr, "--deadline needs the time to plan in minutes, up to 43200, or 0 for no limit.\n");
+                return 2;
+            }
+            turn_options = true;
+        }
+        else if (arg.rfind("--missed-deadline=", 0) == 0) {
+            if (!DecisionWindows::parse(arg.substr(18), turns.missed)) {
+                std::fprintf(stderr, "--missed-deadline is standing-orders, wait or computer.\n");
+                return 2;
+            }
+            turn_options = true;
+        }
+        else if (arg.rfind("--time-rate=", 0) == 0) {
+            fixed_rate = std::atoi(arg.c_str() + 12);
+            if (!GameClock::valid(fixed_rate) || arg.substr(12) != std::to_string(fixed_rate)) {
+                std::fprintf(stderr, "--time-rate is 1, 2, 5, 10 or 30.\n");
+                return 2;
+            }
         }
         else if (arg.rfind("--resume=", 0) == 0 && arg.size() > 9) resume_arg = arg.substr(9);
         else if (arg == "--stop-with-input") stop_with_input = true;
@@ -612,11 +651,22 @@ int main(int argc, char** argv) {
         }
     }
 
+    if (turn_options && !turns.on()) {
+        std::fprintf(stderr, "--deadline and --missed-deadline need --turns.\n");
+        return 2;
+    }
+
     GameJournal::Start start; // GR-063.
     if (!resume_arg.empty()) {
         std::string problem;
         if (!scenario_arg.empty() || seed) problem = "a saved game has its own scenario and seed";
-        else GameJournal::read_start(resume_arg, start, problem);
+        else if (turn_options || fixed_rate) problem = "a saved game has its own turns and speed of time";
+        else if (GameJournal::read_start(resume_arg, start, problem)) {
+            try { if (!start.turns.is_null()) turns = DecisionWindows::load(start.turns); }
+            catch (const std::exception& error) { problem = std::string("its first line is damaged: ") + error.what(); }
+            if (start.time_rate != 0 && !GameClock::valid(start.time_rate)) problem = "its speed of time is not valid";
+            fixed_rate = start.time_rate;
+        }
         if (!problem.empty()) {
             std::fprintf(stderr, "Cannot resume %s: %s.\n", resume_arg.string().c_str(), problem.c_str());
             return 2;
@@ -756,7 +806,23 @@ int main(int argc, char** argv) {
     auto last_tick_time = std::chrono::steady_clock::now();
     double next_contact_lineage_report_sec = 15.0;
     ComputerPlayers computer_players(computer);
-    GameClock game_clock;
+    // Turns run at full speed unless somebody present wants to look more closely.
+    const auto new_clock = [&] {
+        return fixed_rate ? GameClock(GameClock::Kind::Fixed, fixed_rate)
+            : turns.on() ? GameClock(GameClock::Kind::Turns, GameClock::RATES.back()) : GameClock();
+    };
+    const auto new_windows = [&] {
+        DecisionWindows::Sides needed{};
+        if (!computer) for (const auto& e : sim.entities) if (e.alive && !e.is_missile) needed[static_cast<size_t>(e.side)] = true;
+        return DecisionWindows(turns, needed);
+    };
+    GameClock game_clock = new_clock();
+    DecisionWindows windows = new_windows();
+    std::array<uint64_t, 3> read_up_to{}; // GR-065: per side, in the simulation's own numbers.
+    std::array<int, 3> last_seats{};
+    nlohmann::json saved_turn = windows.state();
+    if (turns.on()) log_line("Turns of " + std::to_string(static_cast<int>(turns.game_min)) + " min; to plan: " +
+        (turns.deadline_min > 0.0 ? std::to_string(static_cast<int>(std::ceil(turns.deadline_min))) + " min, then " + DecisionWindows::name(turns.missed) : std::string("no limit")));
     int shown_rate = 1;
     std::map<std::pair<Side, uint32_t>, std::string> reported_progress;
 
@@ -770,7 +836,8 @@ int main(int argc, char** argv) {
 
     GameJournal journal;
     const auto save_game = [&](const std::filesystem::path& scenario_path) {
-        GameJournal::Start now{scenario_file, std::string(HARPOON_MP_VERSION) + " " + HARPOON_GIT_COMMIT, {}, sim.seed(), computer};
+        GameJournal::Start now{scenario_file, std::string(HARPOON_MP_VERSION) + " " + HARPOON_GIT_COMMIT, {}, sim.seed(), computer,
+            turns.on() ? DecisionWindows::save(turns) : nlohmann::json(), fixed_rate};
         std::error_code failed;
         std::filesystem::create_directories("games", failed);
         const std::string name = "harpoon-game-" + time_stamp();
@@ -797,6 +864,10 @@ int main(int argc, char** argv) {
             enet_deinitialize();
             return 1;
         }
+        try { windows.restore(journal.last_turn); }
+        catch (const std::exception& error) { log_line(std::string("[WARN] The turn could not be restored: ") + error.what()); }
+        saved_turn = windows.state();
+        read_up_to = journal.last_read;
         next_contact_lineage_report_sec = sim.sim_time + 15.0;
         last_tick_time = std::chrono::steady_clock::now();
         log_line("Game resumed at T+" + std::to_string(static_cast<int>(sim.sim_time)) + " s", sim.sim_time);
@@ -816,7 +887,12 @@ int main(int argc, char** argv) {
         scenario_file = file;
         ++game;
         computer_players = ComputerPlayers(computer);
-        game_clock = GameClock{};
+        game_clock = new_clock();
+        windows = new_windows();
+        for (const auto& [peer, client] : clients) if (client.joined) windows.join(client.side);
+        saved_turn = nlohmann::json();
+        read_up_to = {};
+        last_seats = {};
         shown_rate = 1;
         reported_progress.clear();
         next_contact_lineage_report_sec = 15.0;
@@ -830,7 +906,7 @@ int main(int argc, char** argv) {
         for (auto& [peer, client] : clients) {
             client.event_base += client.last_side_event_sequence;
             client.last_side_event_sequence = 0;
-            if (client.joined) send_game_info(peer, client, sim, game, scenario_file);
+            if (client.joined) send_game_info(peer, client, sim, game, scenario_file, 0);
         }
         return {};
     };
@@ -886,7 +962,8 @@ int main(int argc, char** argv) {
                                     it->second.side = request.side;
                                     it->second.joined = true;
                                     log_line("[NET] " + client_label(it->second) + " JOINED");
-                                    send_game_info(event.peer, it->second, sim, game, scenario_file);
+                                    windows.join(request.side);
+                                    send_game_info(event.peer, it->second, sim, game, scenario_file, read_up_to[static_cast<size_t>(request.side)]);
                                 }
                             }
                         }
@@ -907,6 +984,22 @@ int main(int argc, char** argv) {
                         const auto it = clients.find(event.peer);
                         if (it != clients.end() && it->second.joined && request.protocol_version == NETWORK_PROTOCOL_VERSION)
                             game_clock.request(it->second.side, request.rate);
+                    } else if (type == PacketType::TurnReady && event.packet->dataLength == sizeof(TurnReadyPacket)) {
+                        TurnReadyPacket request{};
+                        std::memcpy(&request, event.packet->data, sizeof(request));
+                        const auto it = clients.find(event.peer);
+                        if (it != clients.end() && it->second.joined && !it->second.debug_truth && request.protocol_version == NETWORK_PROTOCOL_VERSION)
+                            windows.ready(it->second.side, request.ready != 0);
+                    } else if (type == PacketType::MessagesRead && event.packet->dataLength == sizeof(MessagesReadPacket)) {
+                        MessagesReadPacket request{};
+                        std::memcpy(&request, event.packet->data, sizeof(request));
+                        const auto it = clients.find(event.peer);
+                        if (it != clients.end() && it->second.joined && request.protocol_version == NETWORK_PROTOCOL_VERSION &&
+                            request.sequence > it->second.event_base) {
+                            const uint64_t number = std::min(request.sequence - it->second.event_base, it->second.last_side_event_sequence);
+                            uint64_t& cursor = read_up_to[static_cast<size_t>(it->second.side)];
+                            if (number > cursor) { cursor = number; journal.read(it->second.side, number); }
+                        }
                     } else if (type == PacketType::Route && event.packet->dataLength == sizeof(RoutePacket)) {
                         RoutePacket route{};
                         std::memcpy(&route, event.packet->data, sizeof(route));
@@ -953,7 +1046,7 @@ int main(int argc, char** argv) {
                                 log_line("[NET] Command queue full; order rejected for " + client_label(it->second));
                             else {
                                 journal.order(it->second.side, command);
-                                sim.queue_command(it->second.side, command);
+                                sim.give_order(it->second.side, command);
                             }
                         }
                     }
@@ -980,31 +1073,51 @@ int main(int argc, char** argv) {
         std::array<int, 3> players{};
         for (const auto& [peer, client] : clients)
             if (client.joined) ++players[static_cast<size_t>(client.side)];
+        const double real_sec = std::chrono::duration<double>(now.time_since_epoch()).count();
+        const auto notify = [&](Side side, const std::string& text) {
+            journal.notice(side, text);
+            sim.queue_side_event(side, text);
+        };
+        const auto turn_messages = [&](const DecisionWindows::Messages& messages) {
+            for (const auto& [side, text] : messages) notify(side, text);
+            if (!messages.empty()) log_line(messages.back().text, sim.sim_time);
+        };
+        turn_messages(windows.update(real_sec, sim.sim_time)); // GR-065.
         // GR-034: faster time means more steps of the usual size, not larger ones.
         const int time_rate = game_clock.rate(players);
         if (time_rate != shown_rate) {
             shown_rate = time_rate;
             log_line("TIME: now " + std::to_string(time_rate) + "x", sim.sim_time);
         }
-        const double game_sec = dt_sec * time_rate;
-        const int steps = std::max(1, static_cast<int>(std::ceil(game_sec / GameClock::STEP_SEC - 1e-9)));
-        for (int step = 0; step < steps; ++step) {
-            computer_players.update(sim, players);
-            sim.tick(game_sec / steps);
-            journal.step(sim, game_sec / steps, players);
+        const double game_sec = windows.allowed(dt_sec * time_rate, sim.sim_time);
+        const auto seats = windows.seats(players);
+        if (game_sec > 0.0) {
+            const int steps = std::max(1, static_cast<int>(std::ceil(game_sec / GameClock::STEP_SEC - 1e-9)));
+            for (int step = 0; step < steps; ++step) {
+                computer_players.update(sim, seats);
+                sim.tick(game_sec / steps);
+                journal.step(sim, game_sec / steps, seats);
+            }
+        } else if (windows.planning() && seats != last_seats) {
+            // The computer hands a side over before its player gives any orders.
+            computer_players.update(sim, seats);
+            sim.take_orders();
+            journal.step(sim, 0.0, seats);
         }
+        last_seats = seats;
         if (!journal_lost && !journal.good()) {
             journal_lost = true;
             log_line("[WARN] The game file can no longer be written; this game cannot be resumed", sim.sim_time);
         }
         for (const Side side : {Side::Neutral, Side::Blue, Side::Red}) {
-            if (players[static_cast<size_t>(side)] == 0) continue;
+            if (seats[static_cast<size_t>(side)] == 0 || windows.planning()) continue;
             if (const auto reason = game_clock.watch(side, sim.build_snapshot(side))) {
-                const std::string text = "TIME: back to real time: " + *reason;
-                journal.notice(side, text);
-                sim.queue_side_event(side, text);
+                if (windows.on()) turn_messages(windows.attention(side, *reason, sim.sim_time));
+                else notify(side, "TIME: back to real time: " + *reason);
             }
         }
+        if (windows.on())
+            if (auto state = windows.state(); state != saved_turn) { journal.turn(state); saved_turn = std::move(state); }
 
         if (sim.sim_time + 1e-9 >= next_contact_lineage_report_sec) {
             for (const auto& lineage : sim.contact_lineage_diagnostics())
@@ -1052,6 +1165,7 @@ int main(int argc, char** argv) {
             snap.game = game;
             snap.time_rate = static_cast<uint8_t>(shown_rate);
             snap.time_rate_wanted = static_cast<uint8_t>(game_clock.wanted(client.side));
+            windows.show(snap, client.side, real_sec);
             if (!snapshot_matches_viewer(snap, client.side)) {
                 log_line("[NET] Suppressed wrongly scoped snapshot for " + client_label(client));
                 continue;
