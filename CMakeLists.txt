@@ -51,6 +51,10 @@ endif()
 
 add_executable(sim_client
     client/v2/main.cpp
+    client/v2/StartWindow.hpp
+    client/v2/StartWindow.cpp
+    client/v2/LocalServer.hpp
+    client/v2/LocalServer.cpp
     client/v2/Theme.hpp
     client/v2/PanelSection.hpp
     client/v2/MainWindow.hpp
@@ -73,6 +77,7 @@ add_executable(sim_client
     client/v2/DoctrineEditor.cpp
     client/v2/OrdersWindow.hpp
     client/v2/OrdersWindow.cpp
+    client/v2/ScenarioList.hpp
     client/v2/ScenarioLoader.hpp
     client/v2/ScenarioLoader.cpp
     client/v2/ScenarioEditor.hpp
@@ -173,6 +178,17 @@ if(BUILD_TESTING)
     target_link_libraries(test_scenario_tools PRIVATE sim_core)
     add_test(NAME scenario_tools COMMAND test_scenario_tools)
 
+    add_executable(test_start_game tests/test_start_game.cpp)
+    target_link_libraries(test_start_game PRIVATE sim_core)
+    add_test(NAME start_game COMMAND test_start_game)
+
+    # Runs itself as the server, so that no network port is needed.
+    add_executable(test_local_server tests/test_local_server.cpp client/v2/LocalServer.hpp client/v2/LocalServer.cpp)
+    set_target_properties(test_local_server PROPERTIES AUTOMOC ON)
+    target_include_directories(test_local_server PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
+    target_link_libraries(test_local_server PRIVATE sim_core Qt6::Core)
+    add_test(NAME local_server COMMAND test_local_server)
+
     add_executable(test_platform_import tests/test_platform_import.cpp)
     target_link_libraries(test_platform_import PRIVATE sim_core)
     add_test(NAME platform_import COMMAND test_platform_import)
@@ -183,5 +199,5 @@ if(BUILD_TESTING)
     add_test(NAME staff_picture COMMAND test_staff_picture)
 
     harpoon_windows_executable(test_staff_picture test_network_state test_units test_core test_display_history
-        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_air_operations)
+        test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_air_operations test_start_game test_local_server)
 endif()

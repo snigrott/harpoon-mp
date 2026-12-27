@@ -1,0 +1,451 @@
+#include "scenario_document.hpp"
+#include "start_game.hpp"
+#include "StartWindow.hpp"
+#include "MainWindow.hpp"
+#include "ScenarioEditor.hpp"
+#include "ScenarioList.hpp"
+#include "Theme.hpp"
+#include "harpoon_version.hpp"
+
+#include <QApplication>
+#include <QButtonGroup>
+#include <QCheckBox>
+#include <QCloseEvent>
+#include <QComboBox>
+#include <QDir>
+#include <QFormLayout>
+#include <QHBoxLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QSettings>
+#include <QShortcut>
+#include <QSplitter>
+#include <QStackedWidget>
+#include <QTextBrowser>
+#include <QVBoxLayout>
+
+namespace {
+constexpr Side SIDES[] = {Side::Blue, Side::Red, Side::Neutral};
+constexpr int AnswerMs = 10000;
+
+QString html(const std::string& text) { return QString::fromStdString(text).toHtmlEscaped().replace("\n", "<br>"); }
+QString serverProgram() {
+#ifdef Q_OS_WIN
+    return QCoreApplication::applicationDirPath() + "/sim_server.exe";
+#else
+    return QCoreApplication::applicationDirPath() + "/sim_server";
+#endif
+}
+QColor colorOf(Side side) {
+    const Theme& t = theme::current();
+    return side == Side::Blue ? t.listFriendly : side == Side::Red ? t.listHostile : t.listNeutral;
+}
+Side readSide(const QString& text) {
+    Side side = Side::Blue;
+    parse_player_side(text.toStdString(), side);
+    return side;
+}
+}
+
+StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(parent), root_(std::move(root)) {
+    setWindowTitle("Harpoon MP");
+    setObjectName("StartWindow");
+    resize(1080, 760);
+    setStyleSheet(theme::styled(
+        "#StartBanner { background: @title; border-bottom: 1px solid @border; }"
+        "#StartName { font-size: 24px; font-weight: bold; letter-spacing: 3px; }"
+        "#StartVersion, #StartNote { color: @quiet; }"
+        "#StartHeading { font-size: 15px; font-weight: bold; }"
+        "#StartNav { background: @field; border-right: 1px solid @border; }"
+        "#StartNav QPushButton { background: transparent; color: @text; border: 0; border-left: 4px solid transparent; padding: 12px 14px; text-align: left; font-size: 14px; }"
+        "#StartNav QPushButton:hover:enabled { background: @raised; }"
+        "#StartNav QPushButton:checked { border-left-color: @accent; background: @window; font-weight: bold; }"
+        "#StartNav QPushButton:disabled { color: @disabled; }"
+        "#StartGo { background: @accent; color: @accentText; border: 1px solid @border; border-radius: 3px; padding: 8px 26px; font-weight: bold; }"
+        "#StartGo:disabled { background: @window; color: @disabled; }"
+        "#StartStatus { color: @warning; }"
+        "#StartStatus[busy=\"true\"] { color: @text; }"));
+
+    auto* outer = new QVBoxLayout(this);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(0);
+    auto* banner = new QWidget(this);
+    banner->setObjectName("StartBanner");
+    banner->setAttribute(Qt::WA_StyledBackground);
+    auto* bannerRow = new QHBoxLayout(banner);
+    bannerRow->setContentsMargins(18, 12, 18, 12);
+    auto* name = new QLabel("HARPOON MP", banner);
+    name->setObjectName("StartName");
+    auto* version = new QLabel(QStringLiteral("Version ") + QStringLiteral(HARPOON_MP_VERSION), banner);
+    version->setObjectName("StartVersion");
+    bannerRow->addWidget(name);
+    bannerRow->addStretch(1);
+    bannerRow->addWidget(version);
+    outer->addWidget(banner);
+
+    auto* body = new QHBoxLayout;
+    body->setSpacing(0);
+    outer->addLayout(body, 1);
+    auto* nav = new QWidget(this);
+    nav->setObjectName("StartNav");
+    nav->setAttribute(Qt::WA_StyledBackground);
+    nav->setFixedWidth(180);
+    auto* navColumn = new QVBoxLayout(nav);
+    navColumn->setContentsMargins(0, 10, 0, 10);
+    navColumn->setSpacing(2);
+    auto* group = new QButtonGroup(this);
+    for (const int page : {NewGame, Join}) {
+        auto* button = pageButtons_[page] = new QPushButton(page == NewGame ? "New Game" : "Join a Game", nav);
+        button->setCheckable(true);
+        group->addButton(button);
+        navColumn->addWidget(button);
+        connect(button, &QPushButton::clicked, this, [this, page] { showPage(page); });
+    }
+    auto* editor = new QPushButton("Scenario Editor", nav);
+    editor->setEnabled(!root_.empty());
+    navColumn->addWidget(editor);
+    navColumn->addStretch(1);
+    auto* quit = new QPushButton("Quit", nav);
+    navColumn->addWidget(quit);
+    connect(editor, &QPushButton::clicked, this, [this] { openEditor(QString()); });
+    connect(quit, &QPushButton::clicked, this, &QWidget::close);
+    connect(new QShortcut(QKeySequence::Quit, this), &QShortcut::activated, this, &QWidget::close);
+    body->addWidget(nav);
+
+    auto* right = new QVBoxLayout;
+    right->setContentsMargins(14, 12, 14, 12);
+    body->addLayout(right, 1);
+    pages_ = new QStackedWidget(this);
+    pages_->addWidget(buildNewGame());
+    pages_->addWidget(buildJoin());
+    right->addWidget(pages_, 1);
+    auto* last = new QHBoxLayout;
+    status_ = new QLabel(this);
+    status_->setObjectName("StartStatus");
+    status_->setWordWrap(true);
+    status_->setTextFormat(Qt::PlainText);
+    last->addWidget(status_, 1);
+    cancel_ = new QPushButton("Cancel", this);
+    cancel_->hide();
+    start_ = new QPushButton("Start Game", this);
+    join_ = new QPushButton("Join Game", this);
+    for (auto* button : {start_, join_}) button->setObjectName("StartGo");
+    for (auto* button : {cancel_, start_, join_}) last->addWidget(button);
+    right->addLayout(last);
+    connect(start_, &QPushButton::clicked, this, &StartWindow::startGame);
+    connect(join_, &QPushButton::clicked, this, &StartWindow::joinGame);
+    connect(cancel_, &QPushButton::clicked, this, [this] { giveUp({}); });
+
+    answer_.setSingleShot(true);
+    connect(&answer_, &QTimer::timeout, this, [this] {
+        giveUp(tried_.isEmpty() ? "The server on this computer was started but does not answer. A firewall or security program may be blocking it."
+            : QString::fromStdString(start_game::no_answer(tried_.toStdString())));
+    });
+    connect(&server_, &LocalServer::ready, this, [this] { connectGame(side_, "127.0.0.1"); });
+    connect(&server_, &LocalServer::failed, this, &StartWindow::giveUp);
+    connect(&server_, &LocalServer::ended, this, [this] {
+        if (busy_) return giveUp("The server stopped before the game could begin.");
+        QMessageBox::warning(game_.get(), "Harpoon MP", "The server of this game has stopped, so the game is over.\n\n"
+            "If it crashed, details are in " + QDir::toNativeSeparators(QDir::current().filePath("logs/harpoon-crash.log")));
+    });
+
+    const QSettings settings("Harpoon MP", "Client");
+    wantedSide_ = readSide(settings.value("start/side", "BLUE").toString());
+    computer_->setChecked(settings.value("start/computer", true).toBool());
+    others_->setChecked(settings.value("start/others", false).toBool());
+    debug_->setChecked(settings.value("start/debug", false).toBool());
+    host_->setText(settings.value("start/host").toString());
+    joinSide_->setCurrentText(settings.value("start/joinSide", "RED").toString());
+    restoreGeometry(settings.value("start/geometry").toByteArray());
+    readScenarios(settings.value("start/scenario", "default.json").toString());
+    showPage(settings.value("start/page", 0).toInt() == Join ? Join : NewGame);
+    if (root_.empty())
+        giveUp("The game's files (scenarios, database and maps) were not found. Start the game from its own folder. You can still join a game on another computer.");
+}
+
+StartWindow::~StartWindow() {
+    game_.reset(); // Leaves the game before the server stops.
+    server_.stop();
+}
+
+QWidget* StartWindow::buildNewGame() {
+    auto* page = new QWidget(this);
+    auto* column = new QVBoxLayout(page);
+    column->setContentsMargins(0, 0, 0, 8);
+    auto* split = new QSplitter(page);
+    column->addWidget(split, 1);
+
+    auto* left = new QWidget(split);
+    auto* leftColumn = new QVBoxLayout(left);
+    leftColumn->setContentsMargins(0, 0, 6, 0);
+    search_ = new QLineEdit(left);
+    search_->setPlaceholderText("Search scenarios");
+    search_->setClearButtonEnabled(true);
+    leftColumn->addWidget(search_);
+    list_ = new ScenarioList(left);
+    list_->setTextElideMode(Qt::ElideRight);
+    list_->setStyleSheet("QTreeView::item { padding: 3px 0; }");
+    leftColumn->addWidget(list_, 1);
+    auto* editRow = new QHBoxLayout;
+    auto* fresh = new QPushButton("New…", left);
+    fresh->setEnabled(!root_.empty());
+    edit_ = new QPushButton("Edit…", left);
+    editRow->addWidget(fresh);
+    editRow->addWidget(edit_);
+    editRow->addStretch(1);
+    leftColumn->addLayout(editRow);
+
+    auto* right = new QWidget(split);
+    auto* rightColumn = new QVBoxLayout(right);
+    rightColumn->setContentsMargins(6, 0, 0, 0);
+    about_ = new QTextBrowser(right);
+    rightColumn->addWidget(about_, 3);
+    auto* heading = new QLabel("Choose your side", right);
+    heading->setObjectName("StartHeading");
+    rightColumn->addWidget(heading);
+    auto* row = new QHBoxLayout;
+    auto* group = new QButtonGroup(this);
+    for (int i = 0; i < 3; ++i) {
+        auto* button = sides_[i] = new QPushButton(right);
+        button->setCheckable(true);
+        button->setMinimumHeight(76); // Room for three lines.
+        button->setSizePolicy(QSizePolicy::Minimum, QSizePolicy::Fixed);
+        button->setStyleSheet(theme::styled(QString(
+            "QPushButton { background: @field; color: @text; border: 1px solid @border; border-left: 6px solid %1; border-radius: 2px; padding: 6px 10px; text-align: left; }"
+            "QPushButton:hover:enabled { border-color: @accent; border-left-color: %1; }"
+            "QPushButton:checked { background: @selection; color: white; }"
+            "QPushButton:disabled { color: @disabled; border-left-color: @disabled; }").arg(colorOf(SIDES[i]).name())));
+        group->addButton(button);
+        row->addWidget(button, 1);
+        connect(button, &QPushButton::clicked, this, [this, i] { wantedSide_ = SIDES[i]; chooseSide(SIDES[i]); });
+    }
+    rightColumn->addLayout(row);
+    briefingTitle_ = new QLabel(right);
+    briefingTitle_->setObjectName("StartHeading");
+    rightColumn->addWidget(briefingTitle_);
+    briefing_ = new QTextBrowser(right);
+    rightColumn->addWidget(briefing_, 2);
+    computer_ = new QCheckBox(right);
+    computer_->setToolTip("It takes over 20 seconds after the start, and hands over as soon as a player joins.");
+    others_ = new QCheckBox("Players on other computers can join", right);
+    others_->setToolTip("Opens UDP port 7777 of this computer. Do this only on a network you trust: anyone who can reach it can join any side.");
+    debug_ = new QCheckBox("Allow God Mode, a test view that shows everything (Ctrl+Shift+G)", right);
+    for (auto* box : {computer_, others_, debug_}) rightColumn->addWidget(box);
+
+    split->addWidget(left);
+    split->addWidget(right);
+    split->setStretchFactor(1, 1);
+    split->setSizes({280, 600});
+    split->setChildrenCollapsible(false);
+
+    connect(search_, &QLineEdit::textChanged, this, [this](const QString& text) { list_->fill(scenarios_, list_->chosen(), text); });
+    connect(list_, &QTreeWidget::currentItemChanged, this, [this] { showScenario(); });
+    connect(list_, &QTreeWidget::itemDoubleClicked, this, [this] { if (start_->isEnabled()) startGame(); });
+    connect(fresh, &QPushButton::clicked, this, [this] { openEditor("new"); });
+    connect(edit_, &QPushButton::clicked, this, [this] { openEditor(list_->chosen()); });
+    return page;
+}
+
+QWidget* StartWindow::buildJoin() {
+    auto* page = new QWidget(this);
+    auto* column = new QVBoxLayout(page);
+    column->setContentsMargins(4, 0, 4, 8);
+    auto* heading = new QLabel("Join a game on another computer", page);
+    heading->setObjectName("StartHeading");
+    column->addWidget(heading);
+    auto* note = new QLabel("The other player starts the game with \"Players on other computers can join\" and tells you the address of that computer. "
+        "Both computers need the same version of the game.", page);
+    note->setObjectName("StartNote");
+    note->setWordWrap(true);
+    column->addWidget(note);
+    column->addSpacing(8);
+    auto* form = new QFormLayout;
+    form->setFieldGrowthPolicy(QFormLayout::FieldsStayAtSizeHint);
+    form->setFormAlignment(Qt::AlignLeft | Qt::AlignTop);
+    form->setLabelAlignment(Qt::AlignLeft);
+    host_ = new QLineEdit(page);
+    host_->setPlaceholderText("For example 192.168.1.20");
+    host_->setMinimumWidth(280);
+    joinSide_ = new QComboBox(page);
+    for (const Side side : SIDES) joinSide_->addItem(player_side_name(side));
+    form->addRow("Address", host_);
+    form->addRow("Side", joinSide_);
+    column->addLayout(form);
+    column->addStretch(1);
+    connect(host_, &QLineEdit::textChanged, this, [this](const QString& text) { join_->setEnabled(!busy_ && !text.trimmed().isEmpty()); });
+    connect(host_, &QLineEdit::returnPressed, this, [this] { if (join_->isEnabled()) joinGame(); });
+    return page;
+}
+
+void StartWindow::showPage(int page) {
+    pages_->setCurrentIndex(page);
+    pageButtons_[page]->setChecked(true);
+    status_->clear();
+    start_->setVisible(page == NewGame);
+    join_->setVisible(page == Join);
+    join_->setEnabled(!host_->text().trimmed().isEmpty());
+    if (page == Join) host_->setFocus();
+    else list_->setFocus();
+}
+
+void StartWindow::readScenarios(const QString& wanted) {
+    if (!root_.empty()) scenarios_ = scenario_files::list(root_);
+    list_->fill(scenarios_, wanted, search_->text());
+    showScenario();
+}
+
+const nlohmann::json* StartWindow::scenario() const {
+    const std::string file = list_->chosen().toStdString();
+    for (const auto& s : scenarios_) if (!file.empty() && s.value("file", std::string{}) == file) return &s;
+    return nullptr;
+}
+
+void StartWindow::showScenario() {
+    const auto* chosen = scenario();
+    if (!busy_) status_->clear();
+    edit_->setEnabled(chosen != nullptr);
+    for (int i = 0; i < 3; ++i) {
+        sides_[i]->setEnabled(chosen && start_game::can_play(*chosen, SIDES[i]));
+        QStringList lines{player_side_name(SIDES[i])};
+        if (chosen) {
+            const QStringList kinds = QString::fromStdString(start_game::forces(*chosen, SIDES[i])).split(", ");
+            for (int kind = 0; kind < kinds.size(); kind += 2) lines << kinds.mid(kind, 2).join(", ");
+            if (SIDES[i] == Side::Neutral) lines.last() += ", or watch";
+        }
+        while (lines.size() < 3) lines << QString();
+        sides_[i]->setText(lines.join('\n'));
+    }
+    if (!chosen) {
+        about_->clear();
+        briefingTitle_->clear();
+        briefing_->clear();
+        start_->setEnabled(false);
+        return;
+    }
+    const auto facts = start_game::details(root_, chosen->value("file", std::string{}), side_);
+    QString text = "<h2>" + html(chosen->value("title", std::string{})) + "</h2>";
+    if (chosen->contains("error"))
+        text += "<p><b>This file cannot be read:</b> " + html((*chosen)["error"].get<std::string>()) + "</p>";
+    text += "<table cellpadding='2'>";
+    for (const auto& [label, value] : {std::pair{"Place", facts.place}, {"Start", facts.date}, {"Conditions", facts.weather}, {"File", chosen->value("file", std::string{})}})
+        if (!value.empty()) text += QString("<tr><td><b>%1</b>&nbsp;&nbsp;</td><td>%2</td></tr>").arg(label, html(value));
+    const std::string description = chosen->value("description", std::string{});
+    about_->setHtml(text + "</table><p>" + (description.empty() ? "No description." : html(description)) + "</p>");
+    chooseSide(start_game::playable_side(*chosen, wantedSide_));
+}
+
+void StartWindow::chooseSide(Side side) {
+    side_ = side;
+    for (int i = 0; i < 3; ++i) if (SIDES[i] == side) sides_[i]->setChecked(true);
+    const auto* chosen = scenario();
+    const auto facts = chosen ? start_game::details(root_, chosen->value("file", std::string{}), side) : start_game::Details{};
+    briefingTitle_->setText(QString("Briefing for %1").arg(player_side_name(side)));
+    briefing_->setHtml("<p>" + (facts.briefing.empty() ? "There is no briefing for this side." : html(facts.briefing)) + "</p>");
+    computer_->setText(QString::fromStdString(start_game::computer_text(side)));
+    start_->setEnabled(!busy_ && chosen && start_game::can_play(*chosen, side));
+}
+
+void StartWindow::openEditor(const QString& file) {
+    if (!editor_) {
+        editor_ = new ScenarioEditor(this);
+        const int scheme = QSettings("Harpoon MP", "Client").value("map/colors", -1).toInt();
+        editor_->setMapScheme(scheme >= 0 && scheme <= static_cast<int>(MapColorScheme::Harpoon)
+            ? static_cast<MapColorScheme>(scheme) : theme::current().chart);
+        connect(editor_, &ScenarioEditor::playRequested, this, [this](const QString& saved) {
+            search_->clear();
+            readScenarios(saved);
+            showPage(NewGame);
+            startGame();
+        });
+        connect(editor_, &ScenarioEditor::saved, this, [this](const QString& saved) { readScenarios(saved); });
+    }
+    if (!file.isEmpty()) editor_->openFile(file);
+    editor_->setCanPlay(true);
+    editor_->show();
+    editor_->raise();
+    editor_->activateWindow();
+}
+
+void StartWindow::startGame() {
+    if (busy_ || !scenario()) return;
+    if (editor_ && editor_->isVisible() && !editor_->close()) return; // Unsaved work.
+    const start_game::Choice choice{list_->chosen().toStdString(), side_, computer_->isChecked(), others_->isChecked(), debug_->isChecked()};
+    QStringList arguments;
+    for (const auto& argument : start_game::server_arguments(choice, root_)) arguments << QString::fromStdString(argument);
+    if (arguments.isEmpty()) {
+        readScenarios({});
+        return giveUp("This scenario is not there any more. Choose another.");
+    }
+    save();
+    tried_.clear();
+    setBusy("Starting the game…");
+    server_.start(serverProgram(), arguments);
+}
+
+void StartWindow::joinGame() {
+    const QString host = host_->text().trimmed();
+    if (busy_ || host.isEmpty()) return;
+    if (editor_ && editor_->isVisible() && !editor_->close()) return;
+    save();
+    tried_ = host;
+    setBusy("Joining the game on " + host + "…");
+    connectGame(readSide(joinSide_->currentText()), host);
+}
+
+// The game's window stays hidden until the server has let the player in.
+void StartWindow::connectGame(Side side, const QString& host) {
+    answer_.start(AnswerMs);
+    game_ = std::make_unique<MainWindow>(side, host);
+    connect(game_.get(), &MainWindow::joined, this, [this] {
+        if (!busy_) return; // It joins again by itself after a lost connection.
+        answer_.stop();
+        game_->show();
+        hide();
+        setBusy({});
+    }, Qt::QueuedConnection);
+    connect(game_.get(), &MainWindow::refused, this, [this](const QString& why) { if (busy_) giveUp(why); }, Qt::QueuedConnection);
+}
+
+void StartWindow::setBusy(const QString& text) {
+    busy_ = !text.isEmpty();
+    status_->setProperty("busy", busy_);
+    status_->style()->unpolish(status_);
+    status_->style()->polish(status_);
+    status_->setText(text);
+    pages_->setEnabled(!busy_);
+    findChild<QWidget*>("StartNav")->setEnabled(!busy_);
+    cancel_->setVisible(busy_);
+    const auto* chosen = scenario();
+    start_->setEnabled(!busy_ && chosen && start_game::can_play(*chosen, side_));
+    join_->setEnabled(!busy_ && !host_->text().trimmed().isEmpty());
+}
+
+void StartWindow::giveUp(const QString& why) {
+    answer_.stop();
+    game_.reset();
+    server_.stop();
+    setBusy({});
+    status_->setText(why);
+}
+
+void StartWindow::save() const {
+    QSettings settings("Harpoon MP", "Client");
+    if (!list_->chosen().isEmpty()) settings.setValue("start/scenario", list_->chosen());
+    settings.setValue("start/side", player_side_name(wantedSide_));
+    settings.setValue("start/computer", computer_->isChecked());
+    settings.setValue("start/others", others_->isChecked());
+    settings.setValue("start/debug", debug_->isChecked());
+    settings.setValue("start/host", host_->text().trimmed());
+    settings.setValue("start/joinSide", joinSide_->currentText());
+    settings.setValue("start/page", pages_->currentIndex());
+    settings.setValue("start/geometry", saveGeometry());
+}
+
+void StartWindow::closeEvent(QCloseEvent* event) {
+    if (editor_ && editor_->isVisible() && !editor_->close()) { event->ignore(); return; }
+    if (busy_) giveUp({});
+    save();
+    QWidget::closeEvent(event);
+}

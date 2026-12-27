@@ -6,6 +6,7 @@
 
 #include <fcntl.h>
 #include <io.h>
+#include <process.h>
 #include <share.h>
 #include <sys/stat.h>
 
@@ -15,6 +16,11 @@
 #include <cstdlib>
 
 namespace windows_support {
+
+// The program's exit code, or -1 when it could not be started.
+inline int run_and_wait(const char* path, const char* name, const char* argument) {
+    return static_cast<int>(_spawnl(_P_WAIT, path, name, argument, nullptr));
+}
 
 inline bool stdout_is_terminal() { return _isatty(_fileno(stdout)) != 0; }
 

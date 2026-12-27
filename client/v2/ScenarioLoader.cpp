@@ -1,13 +1,12 @@
 #include "ScenarioLoader.hpp"
+#include "ScenarioList.hpp"
 
 #include <QComboBox>
 #include <QHBoxLayout>
-#include <QHeaderView>
 #include <QLabel>
 #include <QPushButton>
 #include <QSplitter>
 #include <QTextBrowser>
-#include <QTreeWidget>
 #include <QVBoxLayout>
 
 namespace {
@@ -21,10 +20,7 @@ ScenarioLoader::ScenarioLoader(Side side, QWidget* parent) : QDialog(parent) {
     resize(820, 500);
     auto* layout = new QVBoxLayout(this);
     auto* split = new QSplitter(this);
-    list_ = new QTreeWidget(split);
-    list_->setHeaderHidden(true);
-    list_->setRootIsDecorated(false);
-    list_->setMinimumWidth(240);
+    list_ = new ScenarioList(split);
     text_ = new QTextBrowser(split);
     split->addWidget(list_);
     split->addWidget(text_);
@@ -66,10 +62,7 @@ ScenarioLoader::ScenarioLoader(Side side, QWidget* parent) : QDialog(parent) {
 void ScenarioLoader::setSide(Side side) { side_->setCurrentIndex(side_->findData(static_cast<int>(side))); }
 void ScenarioLoader::setStatus(const QString& text) { status_->setText(text); showChoice(); }
 
-QString ScenarioLoader::chosen() const {
-    const auto* item = list_->currentItem();
-    return item ? item->data(0, Qt::UserRole).toString() : QString();
-}
+QString ScenarioLoader::chosen() const { return list_->chosen(); }
 
 void ScenarioLoader::setScenarios(const nlohmann::json& scenarios, const QString& current, bool canPlay, const QString& reason) {
     const QString before = chosen().isEmpty() ? current : chosen();
@@ -77,29 +70,7 @@ void ScenarioLoader::setScenarios(const nlohmann::json& scenarios, const QString
     current_ = current;
     canPlay_ = canPlay;
     status_->setText(reason);
-    list_->clear();
-    QTreeWidgetItem* choice = nullptr;
-    QTreeWidgetItem* first = nullptr;
-    for (const bool user : {false, true}) {
-        auto* group = new QTreeWidgetItem(list_, {user ? "My scenarios" : "Scenarios"});
-        group->setFlags(Qt::ItemIsEnabled);
-        QFont bold = list_->font();
-        bold.setBold(true);
-        group->setFont(0, bold);
-        for (const auto& scenario : scenarios_) {
-            if (scenario.value("user", false) != user) continue;
-            auto* item = new QTreeWidgetItem(group, {text_of(scenario, "title")});
-            item->setData(0, Qt::UserRole, text_of(scenario, "file"));
-            if (!first) first = item;
-            if (text_of(scenario, "file") == before) choice = item;
-        }
-        if (user && group->childCount() == 0) {
-            auto* none = new QTreeWidgetItem(group, {"None yet: use New or Edit"});
-            none->setFlags(Qt::NoItemFlags);
-        }
-        group->setExpanded(true);
-    }
-    list_->setCurrentItem(choice ? choice : first);
+    list_->fill(scenarios_, before);
     showChoice();
 }
 

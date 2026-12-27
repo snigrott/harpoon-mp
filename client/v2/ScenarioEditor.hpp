@@ -42,6 +42,7 @@ public:
 
 signals:
     void playRequested(const QString& file);
+    void saved(const QString& file);
 
 protected:
     void closeEvent(QCloseEvent* event) override;

@@ -4,9 +4,9 @@
 
 Download **HarpoonMP-2.5-Setup.exe** from the [R2.5 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.5) and run it. It needs 64-bit Windows 10 version 1903 or newer, no administrator rights and no other software.
 
-Windows may warn about an unknown publisher, because the file is not signed: choose **More info**, then **Run anyway**. **Play Harpoon MP** in the Start menu asks for your side and starts the game against the computer. Logs are in `logs` in the game's folder, `%LOCALAPPDATA%\Programs\Harpoon MP`. A newer installer replaces the game and keeps your own scenarios.
+Windows may warn about an unknown publisher, because the file is not signed: choose **More info**, then **Run anyway**. **Play Harpoon MP** in the Start menu opens the [start window](RUNNING.md#start-window): choose a scenario and a side, then **Start Game**. Logs are in `logs` in the game's folder, `%LOCALAPPDATA%\Programs\Harpoon MP`. A newer installer replaces the game and keeps your own scenarios.
 
-To play with others, start `sim_server.exe` in that folder on one PC and `sim_client.exe red 192.168.1.20` (or `blue`, with that PC's address) on the others. [Step 6](#6-play-with-other-computers) explains the firewall. Everybody needs the same version.
+To play with others, one player ticks **Players on other computers can join** before starting the game. The others choose **Join a Game** and enter that PC's address. [Step 6](#6-play-with-other-computers) explains the firewall. Everybody needs the same version.
 
 The rest of this guide is for building the game yourself. [Step 8](#8-make-the-installer) makes the installer.
 
@@ -51,14 +51,16 @@ cd harpoon-mp
 .\build_and_run.cmd
 ```
 
-Double-clicking `build_and_run.cmd` does the same. The launcher first asks which side you want to play; the computer commands the others. To skip the question, add `-Side blue`, `red`, `neutral` (watch) or `all` (no computer opponent). It then:
+Double-clicking `build_and_run.cmd` does the same. The launcher:
 
 1. updates `version-2.5` from GitHub;
 2. closes any running copy of the game and deletes `build\` and `build-web-gateway\`;
 3. builds the server, desktop client and browser gateway, and runs the tests;
-4. opens the client for your side, starts the browser gateway, and shows the server console in the same window.
+4. starts the browser gateway and opens the [start window](RUNNING.md#start-window), where you choose scenario and side.
 
-The first build takes several minutes. Press **Ctrl-C** in the server window to end the session; the clients and gateway close with it.
+The first build takes several minutes. Close the game to end the session; the server and gateway close with it.
+
+To play the default scenario at once and see the server console, add `-Side blue`, `red`, `neutral` (watch) or `all` (no computer opponent). Press **Ctrl-C** in the server window to end that session.
 
 The launcher stops if you have uncommitted changes or are on another branch. In that case use the manual steps below. If Qt is not below `C:\Qt`, pass its location:
 
@@ -88,6 +90,8 @@ The programs are written directly to `build\` and `build-web-gateway\`, not to a
 After `git pull`, run the build commands again. The server and every desktop client must be built from the same version.
 
 ## 5. Run by hand
+
+`.\build\sim_client.exe` opens the start window, which starts the server for you. To run them separately:
 
 Start the server in one window:
 
@@ -133,11 +137,11 @@ New-NetFirewallRule -DisplayName "Harpoon MP server" -Direction Inbound -Protoco
 
 Anyone who can reach that port can join either side, and traffic is not encrypted. Play only on a network or VPN you trust. Read [Security limitations](RUNNING.md#security-limitations) before opening the browser gateway to other computers.
 
-To change launcher settings, set the variable first. This limits the server to your own PC:
+To change launcher settings, set the variable first. This limits the server to your own PC when you start with `-Side`:
 
 ```powershell
 $env:SIM_SERVER_BIND = "127.0.0.1"
-.\build_and_run.cmd
+.\build_and_run.cmd -Side blue
 ```
 
 ## 7. Troubleshooting

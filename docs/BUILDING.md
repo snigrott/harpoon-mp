@@ -80,14 +80,14 @@ Visual Studio selects the configuration at build time, so use `--config Release`
 Primary targets:
 - `sim_server` — authoritative simulation server.
 - `sim_client` — Qt 6 desktop tactical client.
-- `test_network_state`, `test_units`, `test_core`, `test_display_history`, `test_map_palette`, `test_geographic_map_layer`, `test_contact_symbols`, `test_platform_import` — regression tests.
+- `test_network_state`, `test_units`, `test_core`, `test_display_history`, `test_map_palette`, `test_geographic_map_layer`, `test_contact_symbols`, `test_platform_import`, `test_start_game`, `test_local_server` — regression tests.
 - `harpoon_web_gateway` — separate browser gateway, configured from `web-gateway/CMakeLists.txt`.
 
 The root CMake project builds server/client/tests. The gateway has its own CMake project to preserve independent process boundaries.
 
 ## 7. Integrated build/test/run
 
-On Debian/Linux and macOS, run `./build_and_run.sh` from the repository root; on Windows, run `.\build_and_run.cmd`. It requires Git, CMake, curl (not on Windows) and a clean working tree. It fetches and fast-forward-pulls the `version-2.5` branch, refuses detached HEAD/divergent/local changes, clean-builds desktop and gateway, runs CTest, starts gateway and desktop clients, then runs the server in the foreground. It refuses to run on any branch other than `version-2.5`.
+On Debian/Linux and macOS, run `./build_and_run.sh` from the repository root; on Windows, run `.\build_and_run.cmd`. It requires Git, CMake, curl (not on Windows) and a clean working tree. It fetches and fast-forward-pulls the `version-2.5` branch, refuses detached HEAD/divergent/local changes, clean-builds desktop and gateway, runs CTest, starts the gateway and opens the [start window](RUNNING.md#start-window). With `--side` it starts the desktop clients and runs the server in the foreground instead. It refuses to run on any branch other than `version-2.5`.
 
 The gateway defaults to `127.0.0.1:8088` and simulation UDP `127.0.0.1:7777`. See [RUNNING.md](RUNNING.md) for environment overrides.
 

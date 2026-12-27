@@ -28,7 +28,7 @@ mkdir "$stage" # Must be new, so that nothing old gets in.
 "$bin/llvm-objcopy" --strip-debug "$out/build/sim_server.exe" "$stage/sim_server.exe"
 "$bin/llvm-objcopy" --strip-debug --subsystem windows "$out/build/sim_client.exe" "$stage/sim_client.exe" # No console window.
 (cd "$here" && "$pre-windres" play.rc "$out/play.o")
-"$pre-clang++" -std=c++20 -O2 -s -municode -mwindows -static "$here/play.cpp" "$out/play.o" -lcomctl32 -o "$stage/Play Harpoon MP.exe"
+"$pre-clang++" -std=c++20 -O2 -s -municode -mwindows -static "$here/play.cpp" "$out/play.o" -o "$stage/Play Harpoon MP.exe"
 cp "$qt"/bin/Qt6{Core,Gui,Widgets}.dll "$llvm"/x86_64-w64-mingw32/bin/{libc++,libunwind}.dll "$stage"
 mkdir "$stage/platforms" "$stage/styles"
 cp "$qt/plugins/platforms/qwindows.dll" "$stage/platforms"

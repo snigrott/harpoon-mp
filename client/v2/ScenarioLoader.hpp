@@ -8,7 +8,7 @@ class QComboBox;
 class QLabel;
 class QPushButton;
 class QTextBrowser;
-class QTreeWidget;
+class ScenarioList;
 
 // Chooses the scenario to play or to edit.
 class ScenarioLoader final : public QDialog {
@@ -31,7 +31,7 @@ private:
     nlohmann::json scenarios_ = nlohmann::json::array();
     QString current_;
     bool canPlay_{false};
-    QTreeWidget* list_{nullptr};
+    ScenarioList* list_{nullptr};
     QTextBrowser* text_{nullptr};
     QComboBox* side_{nullptr};
     QPushButton* play_{nullptr};

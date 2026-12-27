@@ -1,0 +1,76 @@
+#pragma once
+
+#include "LocalServer.hpp"
+#include "protocol.hpp"
+#include <QTimer>
+#include <QWidget>
+#include <filesystem>
+#include <memory>
+#include <nlohmann/json.hpp>
+
+class MainWindow;
+class QCheckBox;
+class QComboBox;
+class QLabel;
+class QLineEdit;
+class QPushButton;
+class QStackedWidget;
+class QTextBrowser;
+class ScenarioEditor;
+class ScenarioList;
+
+// The first window: choose a scenario and a side and start the game on this
+// computer, join one elsewhere, or edit scenarios. It stays in charge of the server
+// it started until the program ends.
+class StartWindow final : public QWidget {
+    Q_OBJECT
+public:
+    // root: the game's files, empty when they were not found.
+    explicit StartWindow(std::filesystem::path root, QWidget* parent = nullptr);
+    ~StartWindow() override;
+
+protected:
+    void closeEvent(QCloseEvent* event) override;
+
+private:
+    QWidget* buildNewGame();
+    QWidget* buildJoin();
+    void showPage(int page);
+    void readScenarios(const QString& wanted);
+    const nlohmann::json* scenario() const;
+    void showScenario();
+    void chooseSide(Side side);
+    void openEditor(const QString& file);
+    void startGame();
+    void joinGame();
+    void connectGame(Side side, const QString& host);
+    void setBusy(const QString& text); // Empty: not busy.
+    void giveUp(const QString& why);
+    void save() const;
+
+    enum Page { NewGame, Join };
+    std::filesystem::path root_;
+    nlohmann::json scenarios_ = nlohmann::json::array();
+    Side side_{Side::Blue};       // Shown.
+    Side wantedSide_{Side::Blue}; // Asked for; not every scenario has units for it.
+    LocalServer server_;
+    std::unique_ptr<MainWindow> game_; // Goes before the server.
+    QTimer answer_;
+    bool busy_{false};
+    QString tried_; // The address being joined; empty for the server of this window.
+    ScenarioEditor* editor_{nullptr};
+
+    QStackedWidget* pages_{nullptr};
+    QPushButton* pageButtons_[2]{};
+    QLineEdit* search_{nullptr};
+    ScenarioList* list_{nullptr};
+    QTextBrowser* about_{nullptr};
+    QPushButton* sides_[3]{};       // In the order of SIDES.
+    QLabel* briefingTitle_{nullptr};
+    QTextBrowser* briefing_{nullptr};
+    QCheckBox *computer_{nullptr}, *others_{nullptr}, *debug_{nullptr};
+    QPushButton *start_{nullptr}, *edit_{nullptr}, *join_{nullptr}, *cancel_{nullptr};
+    QLineEdit* host_{nullptr};
+    QComboBox* joinSide_{nullptr};
+    QLabel* status_{nullptr};
+};

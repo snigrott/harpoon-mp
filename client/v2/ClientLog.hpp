@@ -1,7 +1,5 @@
 #pragma once
 
-#include "protocol.hpp"
-
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
@@ -13,9 +11,9 @@
 // stderr, including Qt messages, goes to one log file for the whole session.
 namespace client_log {
 
-inline std::filesystem::path default_path(Side side) {
+inline std::filesystem::path default_path(const char* who) {
     std::string name = "client-";
-    for (const char* c = player_side_name(side); *c; ++c)
+    for (const char* c = who; *c; ++c)
         name += static_cast<char>(*c >= 'A' && *c <= 'Z' ? *c - 'A' + 'a' : *c);
     char stamp[32]{};
     const std::time_t now = std::time(nullptr);
@@ -26,11 +24,12 @@ inline std::filesystem::path default_path(Side side) {
 }
 
 // Returns the log path, or an empty path if no log could be opened. In that
-// case stderr is left as it was, so diagnostics are not lost.
-inline std::filesystem::path open(Side side) {
+// case stderr is left as it was, so diagnostics are not lost. `who` is the side,
+// or "start" when it is still to be chosen.
+inline std::filesystem::path open(const char* who) {
     const char* requested = std::getenv("HARPOON_CLIENT_LOG");
     const std::filesystem::path path = requested && *requested
-        ? std::filesystem::path(requested) : default_path(side);
+        ? std::filesystem::path(requested) : default_path(who);
     std::error_code error;
     if (path.has_parent_path()) std::filesystem::create_directories(path.parent_path(), error);
     // Check first: a failed freopen would close stderr.
