@@ -55,6 +55,8 @@ defense patrol, Choke point control, Submarine ambush.
 - `radius_nm` (2 to 200) is the size of the area, or the width to each side of a route.
 - `pursuit_nm` (0 to 200) is how far beyond it contacts are still followed.
   A ship that has chased further turns back.
+- Without an area, contacts more than 200 nm away are left to others, unless the unit's own
+  missiles reach further. A scenario can therefore have several fights at once.
 - Saving the ship ([GR-029](GR-029-doctrine.md), Evade) comes before doctrine.
 - Weapons in range of a permitted target fire wherever it is, also when the doctrine is
   to shadow or ignore enemies. Use weapons on Hold to prevent it.

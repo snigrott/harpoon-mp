@@ -57,8 +57,8 @@ first, then the closest.
   VAMPIRE is within 30 nm or on its own ESM. This happens once for each attack, so
   the player can order silence again. An attack is over after five quiet minutes; the radars then go back to the EMCON the unit follows.
 - **Return fire:** once a unit is under attack, as above or because it hears a torpedo
-  within 8 nm or on its own sonar, every unit of its side with this setting, submarines and drones included, treats Hold as
-  Tight. They fire only at contacts known to be HOSTILE, until five quiet minutes have
+  within 8 nm or on its own sonar, every unit of its side within 200 nm with this setting, submarines and drones included, treats Hold as
+  Tight. Units further away are in another fight (PROVISIONAL distance). They fire only at contacts known to be HOSTILE, until five quiet minutes have
   passed. To keep a submarine out of it, switch this off for the submarine or its mission.
 - **Clear shot:** automatic missiles and torpedoes are not fired while a friendly, neutral
   or unknown ship could be within 5 nm of the target when they arrive, except on Free.

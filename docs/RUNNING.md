@@ -303,6 +303,15 @@ Times are for ships left on their starting course, as BLUE with radars off. The 
 | 3–18 min | Petrov and Slava are located, and identified by their sound; Slava last, as she starts over shallower water | Harpoon attacks. The seeker takes whatever ship it finds, so check where the merchants are first |
 | 14–17 min | Columbia hears and identifies the Victor III, 3 to 4 nm away | Torpedoes, depth and the thermal layer |
 
+**Two more regions** are in play at the same time. They are too far away to disturb the first fight in its opening hours. To jump to one, press A or Home to see every unit, select a ship there, press C to center on it and zoom in with the wheel or Z. The briefing and Ctrl+D name the missions.
+
+| Region | Where | What happens | Worth testing |
+|---|---|---|---|
+| Carrier groups | Nimitz with Biddle, Doyle, Clark and the submarine Miami, about 350 nm north of the frigates; Kiev with Otlichny, Udaloy, Bodry and the submarine K-524, about 165 nm northeast of Nimitz | Both have a mission to find and sink the other, with weapons tight, and the computer sails both. The Tomcat finds the Kiev group after about 15 to 25 minutes, the Helix finds the Nimitz group after about 35, and Kiev then fires her Sandbox missiles. The American ships need about 3 hours to come within Harpoon range | Launching the Intruders with F6, which is the quick way to hit back; taking over a ship by giving it a course, and handing it back; air defense |
+| Battleships | Iowa, 10.5 nm off the RED air base Andoya; New Jersey, sailing for RED, 26 nm north of her | New Jersey comes within gun range (12 nm) after 25 to 40 minutes, sooner when Iowa has shelled the base. Then both fire by themselves. The duel lasts half an hour to an hour and either may win | Coastal bombardment: select Iowa, double-click Andoya and fire the main battery. It takes about 18 salvos, one every 30 seconds, to destroy the base. Then the gun duel |
+
+No Soviet battleship was in service in the 1980s, so a second ship of the Iowa class plays the RED one. Both battleships sail with empty Harpoon launchers, so that the guns decide ([GR-019](../rules/GR-019-starting-loadouts.md)).
+
 With no scenario argument, the server loads `scenarios/default.json`. `scenarios/guardian.json` is a 1989 escort action with the Harpoon V data-sheet ships. `scenarios/russia_china.json` tries out the Udaloy, Sovremenny, Type 054A and Type 052D. `scenarios/kilo_patrol.json` sets a diesel submarine against two frigates. Use `--data-root=/path/to/harpoon-mp` for external scenarios that need project `database/` and `config/` resources.
 
 ## Remote multiplayer

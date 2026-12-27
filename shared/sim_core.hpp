@@ -4446,7 +4446,7 @@ public:
         side_weapon_event(ship.side, std::string("EMCON: ") + ship.name + " is under attack; radars on");
     }
 
-    // GR-029: an attack on one is answered by every unit of the side whose own rules say so.
+    // GR-029: an attack on one is answered by every unit of the side in the same fight whose own rules say so.
     bool may_return_fire(const Entity& ship) const {
         if (!ship.doctrine[DoctrineField::ReturnFire]) return false;
         const auto attacked = [&](const Entity& e) {
@@ -4454,7 +4454,7 @@ public:
         };
         if (attacked(ship)) return true;
         return std::any_of(entities.begin(), entities.end(), [&](const Entity& e) {
-            return e.side == ship.side && !e.is_missile && attacked(e);
+            return e.side == ship.side && !e.is_missile && attacked(e) && distance(e, ship) <= game_doctrine::SAME_FIGHT_NM;
         });
     }
 

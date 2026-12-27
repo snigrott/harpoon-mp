@@ -7,10 +7,11 @@
     "original_id": null
   },
   "description": "Original Harpoon-MP gunnery test fixture for the historical Iowa-class gun battery.",
-  "notes": "Range, damage and ammunition units are deliberately simplified gameplay test values, not CMO or real-world performance data. 2026-12-25 data review: one salvo is a six-gun broadside (three of the six twin mounts bear); 4 s is the CMO 1169 mount interval. 2026-12-25 damage conversion (GR-026): damage is for three minutes of fire; test value: the published 5-inch Mk42 times 3, the rulebook multiplier for six barrels.",
+  "notes": "Range, damage and ammunition units are deliberately simplified gameplay test values, not CMO or real-world performance data. 2026-12-25 data review: one salvo is a six-gun broadside (three of the six twin mounts bear); 4 s is the CMO 1169 mount interval. 2026-12-25 damage conversion (GR-026): damage is for three minutes of fire; test value: the published 5-inch Mk42 times 3, the rulebook multiplier for six barrels. 2026-12-27: land added to the target domains, so that the guns can shell bases (GR-052).",
   "game_attributes": {
     "target_domains": [
-      "surface"
+      "surface",
+      "land"
     ],
     "min_range_nm": 0,
     "max_range_nm": 5,

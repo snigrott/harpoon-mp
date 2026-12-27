@@ -240,6 +240,7 @@ inline constexpr double GUN_TOLERANCE_NM = 0.25, SAM_TOLERANCE_NM = 1.0, TORPEDO
 inline constexpr double ATTACK_WARNING_NM = 30.0; // A VAMPIRE this close counts as an attack.
 inline constexpr double ATTACK_OVER_SEC = 300.0;
 inline constexpr double TORPEDO_WARNING_NM = 8.0;
+inline constexpr double SAME_FIGHT_NM = 200.0;    // Units further apart than this have nothing to do with each other's fight. PROVISIONAL.
 inline constexpr double BYSTANDER_NM = 5.0;       // Homing weapons may take another ship this near the target.
 inline constexpr double RUNNING_KTS = 30.0;       // A target may run while the weapon is on its way.
 
