@@ -184,6 +184,11 @@ if(BUILD_TESTING)
     target_compile_definitions(test_weapon_guidance PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME weapon_guidance COMMAND test_weapon_guidance)
 
+    add_executable(test_game_journal tests/test_game_journal.cpp)
+    target_link_libraries(test_game_journal PRIVATE sim_core)
+    target_compile_definitions(test_game_journal PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME game_journal COMMAND test_game_journal)
+
     add_executable(test_air_operations tests/test_air_operations.cpp)
     target_link_libraries(test_air_operations PRIVATE sim_core)
     target_compile_definitions(test_air_operations PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

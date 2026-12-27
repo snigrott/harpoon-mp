@@ -5,6 +5,7 @@ build-*/
 *.obj
 *.exe
 *.log
+*.hgame
 *.zip
 imgui.ini
 .vscode/
