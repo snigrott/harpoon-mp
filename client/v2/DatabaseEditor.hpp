@@ -28,7 +28,7 @@ class DatabaseEditor : public QMainWindow {
     Q_OBJECT
 public:
     // Throws when the schemas cannot be read.
-    explicit DatabaseEditor(const std::filesystem::path& root, QWidget* parent = nullptr);
+    explicit DatabaseEditor(const std::filesystem::path& root, QWidget* parent = nullptr, database::Scope scope = database::Scope::Player);
     ~DatabaseEditor() override;
     void bringUp(); // Shows it, with the files as they are now unless there are changes.
 
@@ -92,5 +92,5 @@ private:
     QListWidget *problems_{nullptr}, *users_{nullptr};
     QTabWidget* tabs_{nullptr};
     QPushButton *add_{nullptr}, *remove_{nullptr}, *goTo_{nullptr}, *back_{nullptr};
-    QAction *save_{nullptr}, *undo_{nullptr}, *redo_{nullptr}, *duplicate_{nullptr}, *delete_{nullptr};
+    QAction *save_{nullptr}, *undo_{nullptr}, *redo_{nullptr}, *duplicate_{nullptr}, *delete_{nullptr}, *restore_{nullptr};
 };

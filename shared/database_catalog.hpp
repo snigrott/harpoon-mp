@@ -1,6 +1,7 @@
 #pragma once
 
 #include "json_schema.hpp"
+#include "player_folder.hpp"
 #include <array>
 #include <cctype>
 #include <cstdint>
@@ -19,7 +20,8 @@
 
 // The game's database as the database editor works on it: one JSON file for each
 // record, checked against database/schemas. It uses nothing else of the game and
-// has no Qt. docs/DATABASE_EDITOR.md describes it for the user.
+// has no Qt. Players change nothing that comes with the game: their records, and their
+// versions of the game's, are in player/database. docs/DATABASE_EDITOR.md describes it for the user.
 namespace database {
 using json_schema::Json;
 using json_schema::Pointer;
@@ -41,6 +43,7 @@ inline constexpr std::array<Kind, 5> KINDS{{
     {"facilities", "facility", "facility_id", "Land Bases", nullptr},
 }};
 inline constexpr int64_t FIRST_OWN_ID = 999000000, LAST_OWN_ID = 999999999;
+inline constexpr int64_t FIRST_PLAYER_ID = 999500000; // The register of the game's own records ends before it.
 inline constexpr const char* OWN_SOURCE = "Harpoon-MP";
 
 inline std::string utf8(const fs::path& path) { const auto text = path.generic_u8string(); return {text.begin(), text.end()}; }
@@ -241,6 +244,10 @@ inline std::vector<CsvRow> read_csv(std::string text) {
 struct Record {
     int kind = 0;
     fs::path file;        // Empty until the first save.
+    bool own = false;     // The file is in the player's folder.
+    Json original;        // What the game itself says, for a record that comes with it.
+    fs::path original_file;
+    std::string original_text;
     std::string on_disk;  // What the file held when it was read.
     Json data, saved;     // Null: there is no such record (now, or in the files).
     std::string broken;   // Why the file cannot be read.
@@ -249,6 +256,8 @@ struct Record {
     const Kind& about() const { return KINDS[static_cast<size_t>(kind)]; }
     bool exists() const { return !data.is_null() || !broken.empty(); }
     bool changed() const { return data != saved; }
+    bool differs() const { return !original.is_null() && data != original; } // The player's version of a record of the game.
+    bool mine() const { return own || file.empty(); }
     int64_t id() const { const auto* value = data.is_object() && data.contains(about().id_key) ? &data[about().id_key] : nullptr; return value && value->is_number_integer() ? value->get<int64_t>() : 0; }
     std::string name() const { const auto name = text_at(data, "/name"); return !name.empty() ? name : !file.empty() ? utf8(file.filename()) : "(no name)"; }
     std::string group() const { return about().group ? text_at(data, (std::string("/") + about().group).c_str()) : std::string{}; }
@@ -261,31 +270,47 @@ struct ImportResult {
     std::vector<std::string> changes, problems; // A row with a problem is left out.
 };
 
+enum class Scope {
+    Player, // Changes go to the player's folder.
+    Game    // The records that come with the game, for those who maintain it.
+};
+
 class Catalog {
 public:
-    explicit Catalog(fs::path root) : root_(std::move(root)) { reload(); }
+    explicit Catalog(fs::path root, Scope scope = Scope::Player) : root_(std::move(root)), scope_(scope) { reload(); }
+    Scope scope() const { return scope_; }
 
     // Reads everything again. Changes that were not saved are lost.
     void reload() {
         records_.clear(); undo_.clear(); redo_.clear();
         for (size_t kind = 0; kind < KINDS.size(); ++kind) {
             schemas_[kind] = json_schema::Schema(Json::parse(read_file(folder() / "schemas" / (std::string(KINDS[kind].entity) + ".schema.json"))));
+            for (const bool own : {false, true}) {
+            if (own && scope_ == Scope::Game) break;
             std::vector<fs::path> files;
             std::error_code error;
-            for (const auto& entry : fs::directory_iterator(folder() / KINDS[kind].folder, error))
+            for (const auto& entry : fs::directory_iterator((own ? player_folder::database(root_) : folder()) / KINDS[kind].folder, error))
                 if (entry.is_regular_file() && entry.path().extension() == ".json") files.push_back(entry.path());
             std::sort(files.begin(), files.end());
             for (const auto& file : files) {
                 auto record = std::make_unique<Record>();
                 record->kind = static_cast<int>(kind);
                 record->file = file;
+                record->own = own;
                 try {
                     record->on_disk = read_file(file);
                     record->data = Json::parse(record->on_disk);
                     if (!record->data.is_object()) throw std::runtime_error("It holds no record.");
                 } catch (const std::exception& problem) { record->data = nullptr; record->broken = problem.what(); }
                 record->saved = record->data;
-                records_.push_back(std::move(record));
+                if (!own && scope_ == Scope::Player) { record->original = record->data; record->original_file = file; record->original_text = record->on_disk; }
+                // The player's version of a record takes the place of the game's.
+                auto* game = own && record->data.is_object() ? find(static_cast<int>(kind), record->id()) : nullptr;
+                if (game && !game->own) {
+                    game->data = game->saved = std::move(record->data);
+                    game->file = file; game->on_disk = std::move(record->on_disk); game->own = true;
+                } else records_.push_back(std::move(record));
+            }
             }
         }
         check_all();
@@ -307,6 +332,7 @@ public:
     void edit(std::vector<Edit> edits) {
         std::vector<Change> step;
         for (auto& [record, next] : edits) if (record->data != next) step.push_back({record, record->data, std::move(next)});
+        for (const auto& change : step) if (change.after.is_null() && !change.record->original.is_null()) throw std::runtime_error(change.record->name() + " comes with the game and cannot be deleted");
         if (step.empty()) return;
         redo_.clear();
         for (const auto& change : step) change.record->data = change.after;
@@ -411,9 +437,9 @@ public:
     std::vector<std::string> scenarios_with(const Record& wanted) const {
         std::vector<std::string> found;
         if (std::string(wanted.about().group ? wanted.about().group : "") == "category" && wanted.kind != 1) return found; // Weapons and sensors.
-        for (const char* place : {"scenarios", "scenarios/user"}) {
+        for (const auto& place : {root_ / "scenarios", player_folder::scenarios(root_)}) {
             std::error_code error;
-            for (const auto& entry : fs::directory_iterator(root_ / place, error)) {
+            for (const auto& entry : fs::directory_iterator(place, error)) {
                 if (entry.path().extension() != ".json") continue;
                 try {
                     const auto scenario = Json::parse(read_file(entry.path()));
@@ -428,15 +454,17 @@ public:
 
     // Numbers are never used twice, not even those of records that were deleted.
     int64_t next_id() const {
-        int64_t next = FIRST_OWN_ID;
+        const bool player = scope_ == Scope::Player;
+        int64_t next = player ? FIRST_PLAYER_ID : FIRST_OWN_ID;
+        const int64_t first = next, last = player ? LAST_OWN_ID : FIRST_PLAYER_ID - 1;
         const auto registry = read_registry();
         next = std::max(next, registry.value("next_id", next));
         for (const auto& entry : registry.value("allocated", Json::array())) next = std::max(next, entry.value("id", int64_t{0}) + 1);
         for (const auto& record : records_)
             for (const auto* data : {&record->data, &record->saved})
                 if (data->is_object() && data->contains(record->about().id_key) && (*data)[record->about().id_key].is_number_integer())
-                    if (const auto id = (*data)[record->about().id_key].get<int64_t>(); id >= FIRST_OWN_ID && id <= LAST_OWN_ID) next = std::max(next, id + 1);
-        if (next > LAST_OWN_ID) throw std::runtime_error("There are no free IDs left.");
+                    if (const auto id = (*data)[record->about().id_key].get<int64_t>(); id >= first && id <= last) next = std::max(next, id + 1);
+        if (next > last) throw std::runtime_error("There are no free IDs left.");
         return next;
     }
 
@@ -713,8 +741,11 @@ private:
         else for (const auto& change : step) check(*change.record);
     }
 
-    fs::path registry_file() const { return folder() / "id_registry.json"; }
-    Json read_registry() const { return Json::parse(read_file(registry_file())); }
+    fs::path registry_file() const { return scope_ == Scope::Game ? folder() / "id_registry.json" : player_folder::database(root_) / "next_id.json"; }
+    Json read_registry() const {
+        if (scope_ == Scope::Game || fs::exists(registry_file())) return Json::parse(read_file(registry_file()));
+        return Json{{"next_id", FIRST_PLAYER_ID}}; // The player's own numbers: only how far they have come.
+    }
 
     void save(Record& record) {
         if (!record.file.empty()) { // Not over somebody else's work.
@@ -722,21 +753,33 @@ private:
             if (!fs::exists(record.file, error) || read_file(record.file) != record.on_disk)
                 throw std::runtime_error("the file was changed outside the editor. Use File > Read Again, which drops the changes made here");
         }
+        const bool player = scope_ == Scope::Player;
         if (record.data.is_null()) {
+            if (!record.original.is_null()) throw std::runtime_error("it comes with the game and cannot be deleted");
             if (!record.file.empty()) fs::remove(record.file);
             record.file.clear(); record.on_disk.clear();
             record.saved = nullptr;
             return;
         }
+        if (player && !record.original.is_null() && record.data == record.original) { // Back to the game's version.
+            if (record.own) fs::remove(record.file);
+            record.own = false; record.file = record.original_file; record.on_disk = record.original_text;
+            record.saved = record.data;
+            return;
+        }
         const auto text = write(record.data, record.on_disk);
-        if (record.file.empty()) {
+        if (record.file.empty() || (player && !record.own)) {
             const auto id = record.id();
-            auto stem = file_name(record.name());
+            auto stem = record.file.empty() ? file_name(record.name()) : utf8(record.file.stem());
+            const auto place = (player ? player_folder::database(root_) : folder()) / record.about().folder;
+            std::error_code error;
+            fs::create_directories(place, error);
             if (stem.empty()) stem = record.about().entity;
-            auto file = folder() / record.about().folder / (stem + ".json");
-            if (fs::exists(file)) file = folder() / record.about().folder / (stem + "_" + std::to_string(id) + ".json");
+            auto file = place / (stem + ".json");
+            if (fs::exists(file)) file = place / (stem + "_" + std::to_string(id) + ".json");
             if (fs::exists(file)) throw std::runtime_error("there already is a file " + utf8(file.filename()));
-            if (id >= FIRST_OWN_ID) {
+            if (player && id >= FIRST_PLAYER_ID) write_file(registry_file(), write(Json{{"next_id", std::max(next_id(), id + 1)}}));
+            if (!player && id >= FIRST_OWN_ID) {
                 auto registry = read_registry();
                 for (const auto& entry : registry.at("allocated"))
                     if (entry.at("id").get<int64_t>() == id && entry.at("path").get<std::string>() != "database/" + std::string(record.about().folder) + "/" + utf8(file.filename()))
@@ -751,6 +794,7 @@ private:
             }
             write_file(file, text);
             record.file = file;
+            record.own = player;
         } else write_file(record.file, text);
         record.on_disk = text;
         record.saved = record.data;
@@ -794,6 +838,7 @@ private:
     }
 
     fs::path root_;
+    Scope scope_;
     std::array<json_schema::Schema, KINDS.size()> schemas_;
     std::vector<std::unique_ptr<Record>> records_;
     std::vector<std::vector<Change>> undo_, redo_;

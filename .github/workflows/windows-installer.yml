@@ -1,0 +1,122 @@
+# Builds the Windows installer, installs it on a clean Windows computer and starts it.
+# Run by hand with "publish", it also replaces the installer of the R2.5 release.
+name: Windows installer
+
+on:
+  pull_request:
+    branches: [version-2.5]
+    paths:
+      - "packaging/windows/**"
+      - ".github/workflows/windows-installer.yml"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Replace the installer of the R2.5 release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  LLVM_MINGW: llvm-mingw-20261215-ucrt-ubuntu-22.04-x86_64
+
+jobs:
+  build:
+    name: Build for Windows
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Get the tools
+        run: |
+          sudo apt-get update && sudo apt-get install -y ninja-build libgl1 libegl1 libxkbcommon0
+          python3 -m venv ~/py && ~/py/bin/pip install aqtinstall==3.3.0
+          ~/py/bin/aqt install-qt windows desktop 6.8.3 win64_llvm_mingw --outputdir ~/qt
+          ~/py/bin/aqt install-qt linux desktop 6.8.3 linux_gcc_64 --outputdir ~/qt
+          curl -fsSL "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/$LLVM_MINGW.tar.xz" | tar -xJ -C ~
+      - name: Build
+        run: packaging/windows/build.sh ~/$LLVM_MINGW ~/qt/6.8.3/llvm-mingw_64 ~/qt/6.8.3/gcc_64 ~/out
+      - run: tar -czf stage.tar.gz -C ~/out stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stage
+          path: stage.tar.gz
+          retention-days: 3
+
+  installer:
+    name: Make, install and start
+    needs: build
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: stage
+      - name: Make the installer
+        shell: pwsh
+        run: |
+          tar -xzf stage.tar.gz
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup --version 6.4.3 -y --no-progress }
+          & $iscc "/DStage=$PWD\stage" "/O$PWD" packaging\windows\harpoon-mp.iss
+          if ($LASTEXITCODE) { throw "The installer was not made" }
+      - name: Install it, over an earlier version with a player's files, and start a game
+        shell: pwsh
+        run: |
+          $app = "$env:LOCALAPPDATA\Programs\Harpoon MP"
+          New-Item -ItemType Directory -Force "$app\scenarios\user" | Out-Null
+          Copy-Item stage\scenarios\default.json "$app\scenarios\user\mine.json"
+          $setup = Start-Process -Wait -PassThru .\HarpoonMP-2.5-Setup.exe "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"
+          if ($setup.ExitCode) { throw "Setup ended with $($setup.ExitCode)" }
+          Push-Location $app # Programs take the game from the current folder first.
+          & "$app\harpoon_database.exe" check
+          if ($LASTEXITCODE) { throw "The database has problems" }
+          Pop-Location
+          if (-not (Test-Path "$app\player\scenarios\mine.json")) { throw "The player's scenario was not moved" }
+          foreach ($page in "--start", "--database") {
+            $window = Start-Process -PassThru "$app\sim_client.exe" $page -WorkingDirectory $app
+            Start-Sleep -Seconds 8
+            $window.Refresh()
+            if ($window.HasExited) { throw "sim_client $page ended with $($window.ExitCode)" }
+            "Window: $($window.MainWindowTitle)"
+            if (-not $window.MainWindowTitle) { throw "sim_client $page shows no window" }
+            Stop-Process -Force $window
+          }
+          $game = Start-Process -PassThru "$app\Play Harpoon MP.exe" blue
+          Start-Sleep -Seconds 25
+          Get-Content "$app\logs\server-console.log" -TotalCount 60 -ErrorAction Continue
+          if ($game.HasExited) { throw "The game ended by itself" }
+          Stop-Process -Force $game
+          Start-Sleep -Seconds 3
+          $log = Get-ChildItem "$app\logs\harpoon-server-*.log" | Sort-Object LastWriteTime | Select-Object -Last 1
+          if (-not (Select-String -Quiet "BLUE .* JOINED" $log)) { throw "The client did not join" }
+          Get-ChildItem -Recurse "$app\player" | ForEach-Object FullName
+          if (-not (Test-Path "$app\player\settings.ini") -or -not (Test-Path "$app\player\games\*.hgame")) { throw "Settings or game are not in the player's folder" }
+          $remove = Start-Process -Wait -PassThru "$app\unins000.exe" "/VERYSILENT /SUPPRESSMSGBOXES"
+          Start-Sleep -Seconds 5
+          if (-not (Test-Path "$app\player\scenarios\mine.json")) { throw "Uninstalling removed the player's files" }
+          if (Test-Path "$app\sim_client.exe") { throw "The game was not uninstalled" }
+          (Get-FileHash HarpoonMP-2.5-Setup.exe).Hash.ToLower() | Tee-Object sha256.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HarpoonMP-2.5-Setup
+          path: |
+            HarpoonMP-2.5-Setup.exe
+            sha256.txt
+
+  publish:
+    name: Publish
+    needs: installer
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/version-2.5'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: HarpoonMP-2.5-Setup
+      - run: |
+          sha256sum HarpoonMP-2.5-Setup.exe
+          gh release upload R2.5 HarpoonMP-2.5-Setup.exe --clobber --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

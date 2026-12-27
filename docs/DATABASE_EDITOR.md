@@ -53,8 +53,23 @@ harpoon_database import guns.csv           # writes nothing if any line has a pr
 
 ## Files
 
-- Each record is one JSON file in `database/`. Saving writes only the records that were changed, and never over a file that something else changed in the meantime.
+- Each record is one JSON file. Saving writes only the records that were changed, and never over a file that something else changed in the meantime.
 - A file that cannot be read is left out, by the game as well. Only a scenario that needs its record does not start, and says which file is at fault.
 - The rules for each field are in `database/schemas/`. A field added there appears in the editor by itself.
-- New records get the next number of `database/id_registry.json`. The number of a deleted record is not used again. A record that something still uses cannot be deleted.
-- The records belong to the game's source, so `build_and_run` asks for changes to them to be committed or set aside before it updates.
+- A record that something still uses cannot be deleted, and neither can one that comes with the game.
+
+## Your records and the game's
+
+The game's own files are never changed. What you save goes to `player/database/`:
+
+- A new record or a copy is yours. Its number starts at 999500000, so it never meets a number of the game.
+- When you change a record that comes with the game, your version is saved there and takes its place, in every scenario. **Restore Original** gives it up again. The help text of a changed field shows the game's own value.
+- Your names are in italics, and **My records** shows only those.
+
+Your version replaces the whole record. If a later version of the game corrects that record, you see the correction only after **Restore Original**.
+
+Give a scenario that uses your records to somebody together with the files from `player/database/`. In a game with others, the records of the computer that runs the server count, and its log says how many are its own. A saved game made before you changed a record it uses may no longer resume.
+
+## Maintaining the game's own records
+
+`harpoon_database --game-files` opens the records in `database/` themselves, and the commands above take the same option. New records then get the next number of `database/id_registry.json`. The number of a deleted record is not used again. Commit the changes afterwards: `build_and_run` does not update while there are uncommitted ones.
