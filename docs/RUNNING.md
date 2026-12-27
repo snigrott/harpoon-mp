@@ -256,6 +256,8 @@ Use executable-specific process names:
 
 `--turns=GAME_MINUTES` plays in turns: time stops for everybody to plan, then runs for that long. `--deadline=MINUTES` limits the time to plan (5 by default, 0 for no limit). `--missed-deadline=standing-orders|wait|computer` says what happens to a side that is not ready in time; by default its units carry on with their standing orders. `--time-rate=1|2|5|10|30` fixes the speed of a live game. See [GR-065](../rules/GR-065-turns-and-deadlines.md).
 
+**Reports > Orders Given** (Ctrl+Shift+O) lists your side's orders and what became of them ([GR-066](../rules/GR-066-orders-given.md)).
+
 `--seed=NUMBER` repeats a game: the same scenario, seed and orders at the same game times give the same result. Without it every game gets its own seed, which the server log shows as `Random seed`. Do not tell it to players during a game. See [GR-062](../rules/GR-062-repeatable-games.md).
 
 `--resume=GAME_FILE` goes on with a game after the server stopped or crashed. The server saves every game under `games/` in the folder it was started from, and its log names the file (`Game file: …`). It keeps the scenario and seed of the game, so do not give those as well. Players join again as usual. The file shows both sides' orders, so keep it from the players. See [GR-063](../rules/GR-063-saved-games.md).

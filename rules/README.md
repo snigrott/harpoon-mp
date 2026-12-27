@@ -72,6 +72,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-063](GR-063-saved-games.md) | Every game is written to a file and can be resumed | Implemented |
 | [GR-064](GR-064-torpedo-attacks.md) | Torpedo hit chances, decoys, wake homing, second attacks | Implemented |
 | [GR-065](GR-065-turns-and-deadlines.md) | Play in turns, deadlines, messages for absent players | Implemented |
+| [GR-066](GR-066-orders-given.md) | A list of all orders and what became of them | Implemented |
 
 The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.4.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
 

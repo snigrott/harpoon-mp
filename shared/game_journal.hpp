@@ -114,8 +114,8 @@ public:
                     if (kind == "read") last_read[static_cast<size_t>(number_of_side)] = entry.at(2);
                     else if (kind == "notice") sim.queue_side_event(side, entry.at(2));
                     else if (kind == "order") sim.give_order(side, packet<CommandPacket>(entry.at(3)));
-                    else if (kind == "route") sim.order_route(side, packet<RoutePacket>(entry.at(3)));
-                    else if (kind == "strategy") sim.order_strategy(side, packet<StrategyPacket>(entry.at(3)));
+                    else if (kind == "route") sim.give_route(side, packet<RoutePacket>(entry.at(3)));
+                    else if (kind == "strategy") sim.give_strategy(side, packet<StrategyPacket>(entry.at(3)));
                     else throw std::runtime_error("unknown entry");
                 }
             } catch (const std::exception& error) {
