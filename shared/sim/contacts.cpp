@@ -269,26 +269,54 @@ void Simulation::settle_losses() {
             }
             // A ship has to be watched going down; a base can be photographed any time.
             if (contact && !e.land_base && !in_sight(side, e.id)) continue;
-            SunkMarker marker;
-            marker.time_sec = sim_time;
-            std::string label = e.name;
-            if (contact) {
-                contact->ended = true;
-                if (!contact->platform_identified) label = contact_designators.format(contact->contact_type, contact->track_number);
-                side_weapon_event(side, (e.land_base ? "DESTROYED: " + label : "SUNK: " + label + " was seen to go down"));
-            }
-            const std::string domain = own ? e.contact_type : contact->contact_type;
-            marker.id = own ? e.id : contact->public_handle;
-            marker.x_nm = static_cast<float>(own ? e.x_nm : contact->estimated_x_nm);
-            marker.y_nm = static_cast<float>(own ? e.y_nm : contact->estimated_y_nm);
-            marker.affiliation = own ? ContactAffiliation::Friendly : contact->affiliation;
-            marker.domain = e.land_base ? PlatformDomain::Land : own && e.is_submarine ? PlatformDomain::Subsurface :
-                domain == "subsurface" ? PlatformDomain::Subsurface : domain == "surface" ? PlatformDomain::Surface : PlatformDomain::Unknown;
-            std::snprintf(marker.label, sizeof(marker.label), "%s", label.c_str());
-            std::snprintf(marker.symbol, sizeof(marker.symbol), "%s", known_symbol(e, own, contact, domain).c_str());
-            if (auto& markers = sunk[side]; markers.size() < MAX_SUNK_MARKERS) markers.push_back(marker);
+            if (contact)
+                side_weapon_event(side, (e.land_base ? "DESTROYED: " : "SUNK: ") + sunk_name(e, *contact) + (e.land_base ? "" : " was seen to go down"));
+            mark_sunk(side, e, contact);
         }
+        if (!e.is_missile && !e.land_base && !e.flight.fitted() && e.vertical.domain != OperatingDomain::Air) game_sinking::go_down(e, sim_time);
     }
+}
+
+std::string Simulation::sunk_name(const Entity& e, const SideContact& contact) const {
+    return contact.platform_identified ? std::string(e.name) : contact_designators.format(contact.contact_type, contact.track_number);
+}
+
+// contact: as an enemy knows it. None for the unit's own side.
+void Simulation::mark_sunk(Side side, const Entity& e, SideContact* contact) {
+    SunkMarker marker;
+    marker.time_sec = sim_time;
+    const std::string label = contact ? sunk_name(e, *contact) : std::string(e.name);
+    const std::string domain = contact ? contact->contact_type : e.contact_type;
+    marker.id = contact ? contact->public_handle : e.id;
+    marker.x_nm = static_cast<float>(contact ? contact->estimated_x_nm : e.x_nm);
+    marker.y_nm = static_cast<float>(contact ? contact->estimated_y_nm : e.y_nm);
+    marker.affiliation = contact ? contact->affiliation : ContactAffiliation::Friendly;
+    marker.domain = e.land_base ? PlatformDomain::Land : !contact && e.is_submarine ? PlatformDomain::Subsurface :
+        domain == "subsurface" ? PlatformDomain::Subsurface : domain == "surface" ? PlatformDomain::Surface : PlatformDomain::Unknown;
+    std::snprintf(marker.label, sizeof(marker.label), "%s", label.c_str());
+    std::snprintf(marker.symbol, sizeof(marker.symbol), "%s", known_symbol(e, !contact, contact, domain).c_str());
+    if (contact) contact->ended = true;
+    if (auto& markers = sunk[side]; markers.size() < MAX_SUNK_MARKERS) markers.push_back(marker);
+}
+
+// GR-080: a hull was heard breaking up. If the side has a contact plotted on that bearing it
+// knows whose it was; otherwise it knows only where the noise came from.
+void Simulation::learn_of_sinking(const Entity& listener, const Entity& hull, const SonarObservation& heard) {
+    auto& contacts = contacts_of(listener.side);
+    const auto known = contacts.find(hull.id);
+    SideContact* contact = known == contacts.end() ? nullptr : &known->second;
+    if (contact && contact->ended) return;
+    if (contact && is_positional(contact->kind) && game_sinking::same_place(heard.measured_bearing_deg, heard.bearing_sigma_deg,
+            heading_to(listener, contact->estimated_x_nm, contact->estimated_y_nm),
+            std::hypot(contact->estimated_x_nm - listener.x_nm, contact->estimated_y_nm - listener.y_nm), contact->uncertainty_major_nm)) {
+        side_weapon_event(listener.side, "SUNK: " + sunk_name(hull, *contact) + " was heard breaking up by " + listener.name);
+        mark_sunk(listener.side, hull, contact);
+        return;
+    }
+    char text[160]{};
+    std::snprintf(text, sizeof(text), "SONAR: %s hears a hull breaking up, bearing %03d", listener.name,
+        static_cast<int>(std::lround(heard.measured_bearing_deg)) % 360);
+    side_weapon_event(listener.side, text);
 }
 
 Entity* Simulation::resolve_contact_target(Side viewer_side, uint64_t public_handle, bool allow_missiles) {

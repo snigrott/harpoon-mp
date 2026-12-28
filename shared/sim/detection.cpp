@@ -57,6 +57,7 @@ Simulation::DetectionEvidencePhase Simulation::collect_detection_evidence() {
         entities, platform_environment, sim_time);
     active_sonar_emissions = availability.sonar_emissions; // Intercept receivers still read it.
     find_masked_sonar_contacts(availability);
+    listen_for_sinking(availability);
     DetectionEvidencePhase reports;
     for (Side viewer_side : {Side::Blue, Side::Red, Side::Neutral}) {
         auto& side_reports = reports[viewer_side];

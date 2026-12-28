@@ -42,6 +42,7 @@ stay in [GR-018](GR-018-altitude-and-depth.md).
 - A pinging ship is heard at +8 in the same band and the next lower one.
 - A submarine launching a torpedo counts as Noisy for three minutes, and as
   Loud after a missile.
+- A hull that breaks up is Loud for three minutes ([GR-080](GR-080-breaking-up-noises.md)).
 - Of two contacts within 5°, the stronger hides the weaker.
 - Aircraft at 500 m or lower are very quiet contacts for VLF and LF arrays, if
   the listening ship makes 8 knots or less.

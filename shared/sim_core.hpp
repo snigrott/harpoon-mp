@@ -1,5 +1,6 @@
 #pragma once
 #include "entity.hpp"
+#include "game_sinking.hpp"
 #include "game_track_management.hpp"
 
 enum class TickPhase : uint8_t {
@@ -610,6 +611,7 @@ private:
     // ---- Sonar: sensors/sonar.cpp ----
     void sonar_conditions_between(const Entity& observer, const Entity& target, GameDetectionEnvironment& result) const;
     void find_masked_sonar_contacts(game_sensor_availability::Phase& availability) const;
+    void listen_for_sinking(const game_sensor_availability::Phase& availability);
     void remember_sonar_contact(uint32_t observer_id, uint32_t target_id,
                                 const game_sensor_detection::PairDetections& detected);
     RingRange sonar_ring(const Entity& e, const SonarSensorRuntime& sonar, bool active) const;
@@ -626,6 +628,9 @@ private:
                               std::map<uint32_t, SideContact>& contacts);
     void describe_threat(Side side, const SideContact& contact, TrackState& t) const;
     void settle_losses();
+    std::string sunk_name(const Entity& e, const SideContact& contact) const;
+    void mark_sunk(Side side, const Entity& e, SideContact* contact);
+    void learn_of_sinking(const Entity& listener, const Entity& hull, const SonarObservation& heard);
     std::map<uint32_t, SideContact>& contacts_of(Side side) { return side == Side::Blue ? blue_contacts : side == Side::Red ? red_contacts : neutral_contacts; }
     SideContact* contact_for_handle(Side viewer_side, uint64_t public_handle);
     Entity* resolve_contact_target(Side viewer_side, uint64_t public_handle, bool allow_missiles = false);

@@ -255,10 +255,64 @@ void losses() {
         CHECK(!shown(g, Side::Blue, followed.public_handle) && g.sim.build_snapshot(Side::Blue).sunk.empty());
     }
 }
+
+// GR-080: a hull that goes down is loud for a while. Sonar hears it by its usual rules.
+void breaking_up() {
+    const int krivak = ship_named("krivak_i_project_1135.json"), boat = ship_named("improved_los_angeles_class.json");
+    const auto told = [](Game& g, const char* text) {
+        int n = 0; for (const auto& event : g.sim.events_for_side(Side::Red)) n += event.text.find(text) != std::string::npos; return n; };
+    const auto game = [&](double range, double speed, bool plotted) {
+        Json sub = unit(2, boat, "BLUE", range, 0, 0, 5); sub["navigation"]["depth_m"] = 60;
+        Game g(Json::array({unit(1, krivak, "RED", 0, 0, 0, speed), sub}));
+        g.sim.tick(0.5);
+        CHECK(g.at(2).is_submarine && g.at(2).vertical.domain == OperatingDomain::Submerged);
+        g.sim.red_contacts.clear();
+        if (plotted) {
+            SideContact c{};
+            c.target_id = 2; c.public_handle = 0x600000000ull; c.track_number = 4; c.kind = ContactKind::SonarFix;
+            c.classified = true; c.contact_type = "subsurface"; c.affiliation = ContactAffiliation::Hostile;
+            c.estimated_x_nm = g.at(2).x_nm; c.estimated_y_nm = g.at(2).y_nm;
+            c.last_update_sec = c.last_evidence_sec = c.last_position_sec = g.sim.sim_time;
+            g.sim.red_contacts[2] = c;
+        }
+        g.at(2).dp = 0; g.at(2).alive = false;
+        return g;
+    };
+    const auto sunk = [](Game& g) { return g.sim.build_snapshot(Side::Red).sunk.size(); };
+    { // Heard where a contact was plotted: it is known whose hull that was. Said once.
+        Game g = game(1.0, 5.0, true);
+        g.run(170.0);
+        CHECK(told(g, "-004 was heard breaking up") == 1 && sunk(g) == 1);
+        CHECK(g.sim.build_snapshot(Side::Red).sunk[0].id == 0x600000000ull && g.sim.build_snapshot(Side::Blue).sunk.size() == 1);
+    }
+    { // Nobody was tracking it: a bearing, and no more.
+        Game g = game(1.0, 5.0, false);
+        g.run(170.0);
+        CHECK(told(g, "hears a hull breaking up, bearing 0") + told(g, "hears a hull breaking up, bearing 1") == 1 && sunk(g) == 0 && !g.sim.red_contacts.count(2));
+    }
+    { // Too fast to hear anything, and too far away.
+        Game deaf = game(1.0, 32.0, true); deaf.at(1).speed_kts = 32.0;
+        deaf.run(170.0);
+        CHECK(told(deaf, "breaking up") == 0 && sunk(deaf) == 0);
+        Game far = game(200.0, 5.0, true);
+        far.run(170.0);
+        CHECK(told(far, "breaking up") == 0 && sunk(far) == 0);
+    }
+    { // It falls silent.
+        Game g = game(200.0, 5.0, true);
+        g.run(170.0);
+        CHECK(game_sinking::breaking_up(g.at(2), g.sim.sim_time));
+        g.run(20.0);
+        CHECK(!game_sinking::breaking_up(g.at(2), g.sim.sim_time));
+        g.at(2).x_nm = 1.0; g.run(200.0);
+        CHECK(told(g, "breaking up") == 0);
+    }
+    CHECK(game_sinking::same_place(358.0, 1.0, 2.0, 5.0, 0.0) && !game_sinking::same_place(10.0, 1.0, 30.0, 5.0, 0.5));
+}
 } // namespace
 
 int main() {
-    command_guidance(); ship_torpedo(); refused_torpedoes(); mirrored_esm(); same_moment(); losses();
+    command_guidance(); ship_torpedo(); refused_torpedoes(); mirrored_esm(); same_moment(); losses(); breaking_up();
     std::puts("weapon guidance: ok");
     return 0;
 }
