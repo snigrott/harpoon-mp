@@ -2,7 +2,7 @@
 
 ## Just play
 
-Download **HarpoonMP-2.5-Setup.exe** from the [R2.5 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.5) and run it. It needs 64-bit Windows 10 version 1903 or newer, no administrator rights and no other software.
+Download **HarpoonMP-2.6-Setup.exe** from the [R2.6 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.6) and run it. It needs 64-bit Windows 10 version 1903 or newer, no administrator rights and no other software.
 
 Windows may warn about an unknown publisher, because the file is not signed: choose **More info**, then **Run anyway**. **Play Harpoon MP** in the Start menu opens the [start window](RUNNING.md#start-window): choose a scenario and a side, then **Start Game**. Logs are in `logs` in the game's folder, `%LOCALAPPDATA%\Programs\Harpoon MP`. A newer installer replaces the game and keeps [your own files](RUNNING.md#your-own-files) in the folder `player`; so does uninstalling.
 
@@ -154,6 +154,8 @@ Server logs are in `logs\`. If the server crashes, details are in `logs\harpoon-
 A build you made yourself reads scenarios, maps and data from the `harpoon-mp` folder, so run it from there.
 
 ## 8. Make the installer
+
+GitHub does this by itself. After every merge into `version-2.6` that changes the game, the [Windows installer workflow](https://github.com/snigrott/harpoon-mp/actions/workflows/windows-installer.yml) builds the installer, installs it on a clean Windows computer, starts a game, and only then replaces the file in the [R2.6 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.6). The last line there says which commit it was built from. The rest of that text is yours to edit. The steps below make an installer yourself.
 
 The installer is built on macOS or Linux; a Windows PC is not needed. Commit your changes first: the game data comes from the last commit.
 

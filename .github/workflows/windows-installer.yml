@@ -1,8 +1,24 @@
 # Builds the Windows installer, installs it on a clean Windows computer and starts it.
-# Run by hand with "publish", it also replaces the installer of the R2.6 release.
+# Every merge into version-2.6 that changes the game also replaces the installer of the R2.6
+# release, once it has passed. Run by hand, it does so only with "publish".
 name: Windows installer
 
 on:
+  push:
+    branches: [version-2.6]
+    paths: # What is in the installer or makes it.
+      - "assets/**"
+      - "client/**"
+      - "cmake/**"
+      - "config/**"
+      - "database/**"
+      - "maps/**"
+      - "scenarios/**"
+      - "server/**"
+      - "shared/**"
+      - "CMakeLists.txt"
+      - "packaging/windows/**"
+      - ".github/workflows/windows-installer.yml"
   pull_request:
     branches: [version-2.6]
     paths:
@@ -14,6 +30,12 @@ on:
         description: "Replace the installer of the R2.6 release"
         type: boolean
         default: false
+
+# One at a time, so that an older build never replaces a newer one. Of the merges that
+# come in while one runs, only the newest is built. Pull requests do not wait.
+concurrency:
+  group: windows-installer-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -107,7 +129,7 @@ jobs:
   publish:
     name: Publish
     needs: installer
-    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/version-2.6'
+    if: github.ref == 'refs/heads/version-2.6' && (github.event_name == 'push' || inputs.publish)
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -115,8 +137,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: HarpoonMP-2.6-Setup
-      - run: |
-          sha256sum HarpoonMP-2.6-Setup.exe
-          gh release upload R2.6 HarpoonMP-2.6-Setup.exe --clobber --repo "$GITHUB_REPOSITORY"
+      - name: Replace the installer, and the last line of the release's text
+        run: |
+          sha=$(sha256sum HarpoonMP-2.6-Setup.exe | cut -d ' ' -f 1)
+          gh release view R2.6 --json body --jq .body | tr -d '\r' | sed '/^Built from /,$d' > notes.md
+          echo "Built from \`$(echo "$GITHUB_SHA" | cut -c 1-7)\` on $(date -u '+%d %B %Y, %H:%M UTC'). SHA-256: \`$sha\`" >> notes.md
+          gh release upload R2.6 HarpoonMP-2.6-Setup.exe --clobber
+          gh release edit R2.6 --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
