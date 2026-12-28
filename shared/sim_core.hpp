@@ -3090,8 +3090,8 @@ public:
                         WeaponState info{};
                         info.weapon_id = static_cast<uint8_t>(3 + ent.inventory_only_weapons.size());
                         info.weapon_type = 3;
-                        info.ammo = static_cast<uint8_t>(std::clamp(quantity, 0, 255));
-                        info.max_ammo = static_cast<uint16_t>(std::clamp(quantity, 0, 65535));
+                        info.ammo = static_cast<uint32_t>(std::max(quantity, 0));
+                        info.max_ammo = static_cast<uint32_t>(std::max(quantity, 0));
                         info.ready = 0;
                         info.range_nm = static_cast<float>(optional_number(ga, "max_range_nm", 0.0));
                         std::snprintf(info.name, sizeof(info.name), "%s", wname.c_str());
@@ -6607,9 +6607,9 @@ private:
                 t.chaff_active = (friendly && e.chaff_timer_sec > 0.0) ? 1 : 0;
                 t.gun_cooldown_sec = static_cast<uint8_t>(friendly ? std::ceil(e.gun_cooldown_sec) : 0);
                 t.gun_range_nm = static_cast<float>(friendly ? gun_reach_nm(e) : 0.0);
-                t.missile_ammo = static_cast<uint8_t>(friendly ? e.ammo : 0);
-                t.alt_missile_ammo = static_cast<uint8_t>(friendly ? e.alt_ammo : 0);
-                t.gun_ammo = static_cast<uint16_t>(friendly ? e.gun_ammo : 0);
+                t.missile_ammo = static_cast<uint32_t>(friendly ? std::max(e.ammo, 0) : 0);
+                t.alt_missile_ammo = static_cast<uint32_t>(friendly ? std::max(e.alt_ammo, 0) : 0);
+                t.gun_ammo = static_cast<uint32_t>(friendly ? std::max(e.gun_ammo, 0) : 0);
                 t.salvo_cooldown_sec = static_cast<uint8_t>(friendly ? std::ceil(e.salvo_cooldown_sec) : 0);
                 t.weapon_range_nm = static_cast<float>(friendly ? anti_ship_reach_nm(e) : 0.0);
                 t.nominal_gun_range_nm = static_cast<float>(debug_truth ? e.gun_range_nm : 0.0);
@@ -6663,9 +6663,9 @@ private:
                         WeaponState& w = t.weapons[t.weapon_count++];
                         w.weapon_id = id;
                         w.weapon_type = type;
-                        w.ammo = static_cast<uint8_t>(std::clamp(ammo, 0, 255));
+                        w.ammo = static_cast<uint32_t>(std::max(ammo, 0));
                         w.ready = (ammo > 0 && cooldown <= 0.0) ? 1 : 0;
-                        w.max_ammo = static_cast<uint16_t>(std::clamp(max_ammo, 0, 65535));
+                        w.max_ammo = static_cast<uint32_t>(std::max(max_ammo, 0));
                         w.cooldown_sec = static_cast<uint8_t>(std::clamp(static_cast<int>(std::ceil(cooldown)), 0, 255));
                         w.range_nm = static_cast<float>(range);
                         w.speed_kts = static_cast<float>(speed);
@@ -6690,8 +6690,8 @@ private:
                         w.weapon_type = item.category == WeaponInventoryCategory::Gun ? 2 :
                                         item.category == WeaponInventoryCategory::Torpedo ? 4 :
                                         supported ? 1 : 3;
-                        w.ammo = static_cast<uint8_t>(std::clamp(item.quantity, 0, 255));
-                        w.max_ammo = static_cast<uint16_t>(std::clamp(item.max_quantity, 0, 65535));
+                        w.ammo = static_cast<uint32_t>(std::max(item.quantity, 0));
+                        w.max_ammo = static_cast<uint32_t>(std::max(item.max_quantity, 0));
                         w.ready = supported ? 1 : 0;
                         w.bearing_only_launch = supported && item.bearing_only_launch ? 1 : 0;
                         w.path_points = supported ? item.path_points : 0;
@@ -6726,8 +6726,8 @@ private:
                         WeaponState w{};
                         w.weapon_id = next_inventory_id++;
                         w.weapon_type = 5; // Defensive store / countermeasure.
-                        w.ammo = static_cast<uint8_t>(std::clamp(store.quantity, 0, 255));
-                        w.max_ammo = static_cast<uint16_t>(std::clamp(store.max_quantity, 0, 65535));
+                        w.ammo = static_cast<uint32_t>(std::max(store.quantity, 0));
+                        w.max_ammo = static_cast<uint32_t>(std::max(store.max_quantity, 0));
                         w.ready = 0;
                         std::snprintf(w.name, sizeof(w.name), "%s", store.name.c_str());
                         t.weapons[t.weapon_count++] = w;

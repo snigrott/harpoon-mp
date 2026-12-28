@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 71;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 72;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -340,9 +340,9 @@ enum class WeaponLimit : uint8_t { None = 0, FireControlRadar = 1, HeightRadar =
 struct WeaponState {
     uint8_t weapon_id;       // Stable per-platform inventory index
     uint8_t weapon_type;     // 1 = missile, 2 = gun, 3 = inventory-only, 4 = torpedo, 5 = defensive store
-    uint8_t ammo;
+    uint32_t ammo;           // Rounds left. Like max_ammo below, the real number: neither is capped.
     uint8_t ready;
-    uint16_t max_ammo;
+    uint32_t max_ammo;
     uint8_t cooldown_sec;
     float range_nm;
     float speed_kts;
@@ -580,9 +580,9 @@ struct TrackState {
     uint8_t chaff_active;
     uint8_t gun_cooldown_sec;
     float gun_range_nm;
-    uint8_t missile_ammo;
-    uint8_t alt_missile_ammo;
-    uint16_t gun_ammo;
+    uint32_t missile_ammo;
+    uint32_t alt_missile_ammo;
+    uint32_t gun_ammo;
     uint8_t salvo_cooldown_sec;
     float weapon_range_nm;
     float nominal_gun_range_nm;    // Catalogue ranges; truth view only.
