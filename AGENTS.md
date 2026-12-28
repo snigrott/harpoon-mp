@@ -13,6 +13,7 @@ Multiplayer naval combat sim: authoritative C++20 server and Qt 6 desktop client
 - Put each fix on its own branch and open a pull request into `version-2.6`. Do not push to `version-2.6` directly unless the owner says so.
 - Locally, build and run only the tests that cover the change, for example `cmake --build build --parallel --target test_core && ./build/test_core`. Nearly every test compiles all of `shared/sim_core.hpp`, so a full build is slow.
 - GitHub Actions (`.github/workflows/build.yml`) builds and runs the full suite on Linux, macOS and Windows for every pull request. Merge when it passes.
+- Intel Macs are not critical and never hold up a merge. `Setup on Intel Macs` (`old-mac.yml`) runs only by hand; do not start or wait for it unless the owner asks.
 
 ## Build & test
 

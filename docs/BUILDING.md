@@ -55,7 +55,7 @@ Homebrew has made no packages for Intel Macs since September 2026, no longer run
 - The tools go into `~/.harpoon-tools`, without an administrator password. Set `HARPOON_TOOLS_DIR` for another folder. Delete the folder to remove them, or to install them again.
 - Apple's Command Line Tools are still needed, for git and the macOS headers. The script opens their installer. If macOS says they are not available, get them from [Apple](https://developer.apple.com/download/all/); the script names the version for your macOS.
 - Apple silicon Macs keep using Homebrew.
-- The `Setup on Intel Macs` workflow runs this on macOS 15, also with the packages chosen for macOS 10.15 and 11. It has not been tried on those versions themselves.
+- The `Setup on Intel Macs` workflow, started by hand on GitHub, runs this on macOS 15, also with the packages chosen for macOS 10.15 and 11. It has not been tried on those versions themselves.
 
 The integrated launcher detects the Homebrew Qt prefix automatically.
 
