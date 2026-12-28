@@ -10,7 +10,8 @@ aircraft ([GR-050](GR-050-air-operations.md)).
 
 - **Everybody knows where bases are.** They are on every side's map from the start, by name. Sensors add
   nothing to that, except that the radar of a base is heard like any other. Detection itself has not changed.
-- **Weapons need `land` among their target domains.** At present these are ships' guns, the Iowa's batteries included, and the SS-N-21a.
+- **Weapons need `land` among their target domains.** At present these are ships' guns, the Iowa's batteries included, the Tomahawk TLAM-C
+  and the SS-N-21a, which no unit carries. A missile also needs a speed and a damage figure, and no seeker.
   Missiles with a seeker for ships are refused.
 - **Only by order.** Automatic fire and the computer leave bases alone.
 - **Damage.** A base has damage points and no critical hits. Each hit may destroy the radar; the chance is twice the
@@ -24,6 +25,7 @@ The default scenario has six bases on each side, and Iowa within gun range of An
 - The map is flat, so distances to the bases on the Kola peninsula are up to about 25% too long.
 - A gun reaches as far on land as at sea. Shelling a base uses the hit chances of [GR-069](GR-069-surface-gunnery.md).
 - PROVISIONAL: 300 damage points, 40 aircraft and 4 helicopter spots for every base, and the effects of damage.
+- A land-attack missile flies straight to the base and always arrives. Terrain on the way and defenses of the base are not modelled.
 - Bases are not repaired and have no air defences.
 - One symbol stands for the whole base: runways and radar cannot be aimed at separately.
 

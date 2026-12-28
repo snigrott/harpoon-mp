@@ -143,7 +143,8 @@
     },
     {"record": "sensors/sg_radar_wwii.json", "kind": "surface", "maximum_km": 29.1, "year": 1942},
     {"record": "sensors/type_284_radar.json", "kind": "surface", "maximum_km": 18.5, "year": 1941},
-    {"record": "sensors/fumo_23_seetakt.json", "kind": "surface", "medium_km": 11, "maximum_km": 22, "year": 1941}
+    {"record": "sensors/fumo_23_seetakt.json", "kind": "surface", "medium_km": 11, "maximum_km": 22, "year": 1941},
+    {"record": "sensors/sk_radar_wwii.json", "kind": "air", "medium_km": 160.9, "year": 1943}
   ],
   "missiles": [
     {
@@ -189,6 +190,14 @@
     {
       "record": "weapons/999000127_kh_23m_grom.json",
       "warhead_kg": 111
+    },
+    {
+      "record": "weapons/999000234_rgm_109b_tasm.json",
+      "warhead_kg": 454
+    },
+    {
+      "record": "weapons/999000235_rgm_109c_tlam_c.json",
+      "warhead_kg": 454
     }
   ],
   "torpedoes": [
@@ -545,6 +554,8 @@
     {"record": "weapons/999000191_12_7cm_50_3rd_year_twin.json", "caliber_mm": 127, "he_kg": 23, "rounds_per_minute": 7.5, "max_yd": 20100, "source": "http://www.navweaps.com/Weapons/WNJAP_5-50_3ns.php"},
     {"record": "weapons/999000192_12_7cm_50_3rd_year_single.json", "caliber_mm": 127, "he_kg": 23, "rounds_per_minute": 7.5, "max_yd": 20100, "source": "http://www.navweaps.com/Weapons/WNJAP_5-50_3ns.php"},
     {"record": "weapons/999000193_10cm_65_type_98.json", "caliber_mm": 100, "he_kg": 13, "rounds_per_minute": 17, "max_yd": 21325, "source": "http://www.navweaps.com/Weapons/WNJAP_39-65_t98.php"},
-    {"record": "weapons/999000226_8in_50_mk8.json", "caliber_mm": 203, "he_kg": 115.7, "ap_kg": 116.1, "ap_mps": 855, "ap_type": "SAP", "rounds_per_minute": 3.5, "max_yd": 30650, "source": "http://www.navweaps.com/Weapons/WNBR_8-50_mk8.php"}
+    {"record": "weapons/999000226_8in_50_mk8.json", "caliber_mm": 203, "he_kg": 115.7, "ap_kg": 116.1, "ap_mps": 855, "ap_type": "SAP", "rounds_per_minute": 3.5, "max_yd": 30650, "source": "http://www.navweaps.com/Weapons/WNBR_8-50_mk8.php"},
+    {"record": "weapons/999000236_40mm_56_bofors_quad.json", "caliber_mm": 40, "he_kg": 0.9, "rounds_per_minute": 85, "max_yd": 11019, "source": "http://www.navweaps.com/Weapons/WNUS_4cm-56_mk12.php"},
+    {"record": "weapons/999000237_20mm_70_oerlikon.json", "caliber_mm": 20, "he_kg": 0.123, "rounds_per_minute": 285, "max_yd": 4800, "source": "http://www.navweaps.com/Weapons/WNUS_2cm-70_mk234.php"}
   ]
 }

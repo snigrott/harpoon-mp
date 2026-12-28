@@ -2993,7 +2993,10 @@ public:
                             (item.category == WeaponInventoryCategory::Gun &&
                              surface_capable && item.max_range_nm > 0.0) ||
                             (item.category == WeaponInventoryCategory::Missile &&
-                             surface_capable && anti_ship_role && has_launch_performance);
+                             surface_capable && anti_ship_role && has_launch_performance) ||
+                            (item.category == WeaponInventoryCategory::Missile && // GR-052: against bases.
+                             game_weapon_employment::lists(item.target_domains, "land") && has_launch_performance &&
+                             !game_missile_guidance::has_modelled_seeker(game_missile_guidance::seeker_from_catalogue(ga, item.max_range_nm)));
                         item.bearing_only_launch = item.supported_by_current_employment_model &&
                             (item.category == WeaponInventoryCategory::Missile
                                 ? game_missile_guidance::supports_bearing_only_launch(ga, item.max_range_nm)

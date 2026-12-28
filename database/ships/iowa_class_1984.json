@@ -9,7 +9,7 @@
     "database_version": 519,
     "url": "https://cmo-db.com/en/cmo/ship/1169"
   },
-  "notes": "Representative late-service Iowa-class profile using CMO DB3000 platform record 1169 (1990 configuration). The full CMO launcher, magazine, sensor and datalink inventory is recorded separately in equipment_fit. Missile and defensive payloads without a verified catalogue weapon record remain unresolved rather than inferred. Research-only sensor-fit notes and redundant configuration prose removed; the 1990 equipment inventory is represented in equipment_fit. Iowa has helicopter operating capability but no permanently assigned helicopter detachment in the selected 1990 profile; embarked aircraft remain scenario-assigned. 2026-12-25 data review: linked the existing Phalanx Block 0 record; chaff and flares filled as 8 SRBOC mounts x 6 tubes, split evenly as on FFG 7. 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v. 2026-12-25 estimates (GR-032): 16 Harpoon, four in each of the four Mk141 launchers (Wikipedia, Iowa-class battleship); the record had one per launcher. The 32 Tomahawk stay unresolved. 2026-12-27: ammunition from NavWeaps: 1,220 rounds of 16-inch in all, and 5-inch as 450 for each of the 12 guns; the fixture had 90 and 120. Loadout guns: the same ship without Harpoon, for gunnery (GR-019). 2026-12-26 firing arcs (GR-036): estimated from the layout of the ship.",
+  "notes": "Representative late-service Iowa-class profile using CMO DB3000 platform record 1169 (1990 configuration). The full CMO launcher, magazine, sensor and datalink inventory is recorded separately in equipment_fit. Missile and defensive payloads without a verified catalogue weapon record remain unresolved rather than inferred. Research-only sensor-fit notes and redundant configuration prose removed; the 1990 equipment inventory is represented in equipment_fit. Iowa has helicopter operating capability but no permanently assigned helicopter detachment in the selected 1990 profile; embarked aircraft remain scenario-assigned. 2026-12-25 data review: linked the existing Phalanx Block 0 record; chaff and flares filled as 8 SRBOC mounts x 6 tubes, split evenly as on FFG 7. 2026-12-25 damage conversion (GR-026): damage points from the Damage Point Summary entry in harpoon_v. 2026-12-25 estimates (GR-032): 16 Harpoon, four in each of the four Mk141 launchers (Wikipedia, Iowa-class battleship); the record had one per launcher. 2026-12-27: ammunition from NavWeaps: 1,220 rounds of 16-inch in all, and 5-inch as 450 for each of the 12 guns; the fixture had 90 and 120. Loadout guns: the same ship without missiles, for gunnery (GR-019). 2026-12-26 firing arcs (GR-036): estimated from the layout of the ship. 2026-12-28: 32 Tomahawk in eight launchers (https://man.fas.org/dod-101/sys/ship/bb-61.htm), as 16 TASM and 16 TLAM-C; the split is PROVISIONAL. The ship of the Second World War is record 999000170.",
   "class_name": "Iowa",
   "hull_number": "BB 61",
   "ship_type": "Battleship",
@@ -193,6 +193,24 @@
       "mounts": 4
     },
     {
+      "weapon_id": 999000234,
+      "label": "RGM-109B Tomahawk TASM",
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
+      "quantity": 16,
+      "mounts": 4,
+      "notes": "Four of the eight Mk 143 armored box launchers. PROVISIONAL: the 32 missiles are split evenly between the two versions."
+    },
+    {
+      "weapon_id": 999000235,
+      "label": "RGM-109C Tomahawk TLAM-C",
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
+      "quantity": 16,
+      "mounts": 4,
+      "notes": "The other four launchers. PROVISIONAL split."
+    },
+    {
       "weapon_id": 2501,
       "label": "Mk214 Sea Gnat Chaff [Seduction]",
       "quantity": 24
@@ -235,8 +253,19 @@
     },
     {
       "label": "Mk44 ABL",
-      "weapons": [],
-      "notes": "Four-cell launcher group; Tomahawk payload variant/weapon ID unresolved."
+      "weapons": [
+        {
+          "weapon_id": 999000234,
+          "label": "RGM-109B Tomahawk TASM",
+          "quantity": 16
+        },
+        {
+          "weapon_id": 999000235,
+          "label": "RGM-109C Tomahawk TLAM-C",
+          "quantity": 16
+        }
+      ],
+      "notes": "Eight four-cell launchers, 32 Tomahawk; four launchers hold each version (PROVISIONAL)."
     },
     {
       "label": "Mk141 Harpoon Launcher",
@@ -374,7 +403,7 @@
             "model": "Tomahawk cruise missile",
             "original_id": null,
             "status": "unresolved",
-            "notes": "The platform record identifies the launcher; exact payload variant/weapon record not verified."
+            "notes": "The platform record identifies the launcher, not the versions carried. The game uses records 999000234 and 999000235."
           }
         ]
       },
@@ -589,8 +618,8 @@
   "loadouts": [
     {
       "id": "guns",
-      "name": "Guns only, Harpoon launchers empty",
-      "notes": "For gunnery: the same ship without her 16 Harpoon. Not a historical load.",
+      "name": "Guns only, missile launchers empty",
+      "notes": "For gunnery: the same ship without her 16 Harpoon and 32 Tomahawk. Not a historical load.",
       "weapons": [
         {
           "weapon_id": 999000003,
@@ -607,6 +636,66 @@
           "quantity": 5400,
           "label": "5-inch/38 Mk 12",
           "mounts": 6
+        },
+        {
+          "weapon_id": 2501,
+          "label": "Mk214 Sea Gnat Chaff [Seduction]",
+          "quantity": 24
+        },
+        {
+          "weapon_id": 2504,
+          "label": "Mk245 GIANT Flare",
+          "quantity": 24
+        },
+        {
+          "weapon_id": 999000020,
+          "firing_arc": "PW/SW/PA/SA",
+          "firing_arc_status": "estimated",
+          "label": "20mm/85 Mk15 Phalanx Blk 0 CIWS Burst [300 rnds]",
+          "quantity": 20,
+          "notes": "Four mounts x 5 ready bursts.",
+          "mounts": 4
+        }
+      ]
+    },
+    {
+      "id": "land_attack",
+      "name": "Tomahawk for land attack only",
+      "notes": "16 Harpoon, and TLAM-C in all 32 Tomahawk cells: no TASM. PROVISIONAL: not from a record of a real load.",
+      "weapons": [
+        {
+          "weapon_id": 999000003,
+          "firing_arc": "F/F/A",
+          "firing_arc_status": "estimated",
+          "quantity": 1220,
+          "label": "16-inch/50 Mk 7",
+          "mounts": 3
+        },
+        {
+          "weapon_id": 999000004,
+          "firing_arc": "P/S",
+          "firing_arc_status": "estimated",
+          "quantity": 5400,
+          "label": "5-inch/38 Mk 12",
+          "mounts": 6
+        },
+        {
+          "weapon_id": 1912,
+          "firing_arc": "P/S",
+          "firing_arc_status": "estimated",
+          "label": "RGM-84D Harpoon IC",
+          "quantity": 16,
+          "notes": "Four Mk141 quadruple launchers. Exact 1990 variant not confirmed.",
+          "mounts": 4
+        },
+        {
+          "weapon_id": 999000235,
+          "label": "RGM-109C Tomahawk TLAM-C",
+          "firing_arc": "ALL",
+          "firing_arc_status": "estimated",
+          "quantity": 32,
+          "mounts": 8,
+          "notes": "All eight Mk 143 armored box launchers."
         },
         {
           "weapon_id": 2501,

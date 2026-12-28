@@ -82,7 +82,7 @@ Detection, classification and identification change only where they break the ga
 - [ ] W6. Ballistic missiles and defense against them (8.2, 8.4.3)
 - [ ] W7. Defenses that destroy torpedoes; Shkval (10.4, 10.5)
 - [ ] W8. A submarine that carries the SS-N-21 (the missile has a record, no boat has it)
-- [ ] W9. The 1980s Iowa's Tomahawks and helicopter
+- [x] W9. The 1980s Iowa's Tomahawks and helicopter
 
 ### Strikes, mines
 

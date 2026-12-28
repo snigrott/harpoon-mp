@@ -5930,9 +5930,10 @@ int main() {
                 ? attributes.at("max_range_nm").get<double>() : 0.0;
             if (!game_missile_guidance::supports_bearing_only_launch(attributes, range)) continue;
             ++offered;
-            check(weapon.at("weapon_id") == 1912 || weapon.at("weapon_id") == 1840 || weapon.at("weapon_id") == 109);
+            check(weapon.at("weapon_id") == 1912 || weapon.at("weapon_id") == 1840 || weapon.at("weapon_id") == 109 ||
+                weapon.at("weapon_id") == 999000234);
         }
-        check(offered == 3); // Harpoon from ships and aircraft, and Granit.
+        check(offered == 4); // Harpoon from ships and aircraft, Granit and the Tomahawk TASM.
     }
     // GR-017: SAMs, torpedoes and anti-submarine weapons, using catalogue fits.
     {
