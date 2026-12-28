@@ -1,0 +1,41 @@
+# GR-075 — Captains in surface battles
+
+**Date:** 2026-12-27  
+**Status:** Implemented; live acceptance pending  
+**Source:** House rule. The setting follows the doctrine window of Command: Modern Operations.
+
+## Decision
+
+A new doctrine setting, **Aggressiveness**, for a side, a mission or a single ship ([GR-044](GR-044-missions-and-inheritance.md)). It works the same for every side, and also for the ships of a player where the computer acts for them.
+
+| | Cautious (default) | Normal | Press the attack |
+|---|---|---|---|
+| Fights with guns from | Keeps 40 nm away | 60% of its longest gun's range | 40% |
+| Torpedo run, with guns that reach less than 12 nm | No | To 3.6 nm | To 3 nm, at full speed |
+| When hit | Runs for 5 minutes, if *Evade* is on | Fights on | Fights on |
+| When a missile comes | Turns away, if *Evade* is on | The same | Ignores it |
+| Withdraws | Below *Withdraw below* | The same | The same |
+
+**Cautious is how every ship behaved before, so all other scenarios play as they did.** All distances are PROVISIONAL.
+
+## How a ship fights
+
+- **Far off** it heads for where it will meet the enemy.
+- **In gun range** it closes 40° off that line, so that the guns aft bear too.
+- **At its distance** it turns broadside, on whichever side it is already. Closer than 70% of the distance it opens a little.
+- **Light ships** go straight in while torpedoes are loaded, and back to gun distance while they reload. Automatic fire launches the spreads ([GR-072](GR-072-unguided-torpedoes.md)).
+- It never fights from farther than the rules allow (`range_surface`), and only on Tight or Free.
+
+This applies to ships **without anti-ship missiles, or with none left**. Ships with missiles fight from missile range as before ([GR-030](GR-030-computer-opponent.md)). A distance set by the side's doctrine style comes first.
+
+## In the scenarios
+
+Denmark Strait and both nights off Guadalcanal: *Normal* for both sides, and *Withdraw below* 25% instead of 40%.
+
+## Limits
+
+- No battle lines, shared targets or screens. Each ship picks the nearest enemy.
+- Ships of one side still collide now and then ([GR-035](GR-035-submarine-limits-and-collisions.md)).
+- Submarines and aircraft do not use the setting.
+
+Network protocol 70. Code: `shared/game_surface_tactics.hpp`, `fight` and `survive` in `shared/computer_commander.hpp`. Tests: `tests/test_surface_tactics.cpp`.

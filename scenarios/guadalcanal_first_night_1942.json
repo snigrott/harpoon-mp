@@ -48,7 +48,9 @@
         "weapons_subsurface": "free",
         "auto_guns": true,
         "radar": "active",
-        "sonar": "passive"
+        "sonar": "passive",
+        "withdraw_below": 25,
+        "aggressiveness": "normal"
       }
     },
     {
@@ -72,7 +74,9 @@
         "weapons_subsurface": "free",
         "auto_guns": true,
         "radar": "passive",
-        "sonar": "passive"
+        "sonar": "passive",
+        "withdraw_below": 25,
+        "aggressiveness": "normal"
       }
     }
   ],

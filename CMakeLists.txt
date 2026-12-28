@@ -224,6 +224,11 @@ if(BUILD_TESTING)
     target_compile_definitions(test_torpedo_wake PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME torpedo_wake COMMAND test_torpedo_wake)
 
+    add_executable(test_surface_tactics tests/test_surface_tactics.cpp)
+    target_link_libraries(test_surface_tactics PRIVATE sim_core)
+    target_compile_definitions(test_surface_tactics PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME surface_tactics COMMAND test_surface_tactics)
+
     add_executable(test_straight_torpedoes tests/test_straight_torpedoes.cpp)
     target_link_libraries(test_straight_torpedoes PRIVATE sim_core)
     target_compile_definitions(test_straight_torpedoes PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")

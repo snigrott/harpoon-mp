@@ -51,7 +51,7 @@ Automatic fire follows the side's rules of engagement, and also needs:
 - Torpedoes are harmless for the first 0.2 nm (PROVISIONAL).
 - Faulty torpedoes (American in 1942, early Type 93) are not modelled beyond the rulebook's cap of 85%.
 - A player cannot choose a smaller spread or a course other than the meeting point, except down a bearing.
-- **For the doctrine work:** computer captains mostly stay more than 4 nm away, so they seldom fire torpedoes.
+- Computer captains go in to torpedo range only if they are told to fight ([GR-075](GR-075-captains-in-surface-battles.md)).
 
 Network protocol 67: the client learns the tubes in a mount and how many mounts are loaded.
 
