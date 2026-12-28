@@ -1,6 +1,6 @@
 # AGENTS.md — Harpoon MP
 
-Multiplayer naval combat sim: authoritative C++20 server and Qt 6 desktop client, the only client. Header-heavy simulation lives in `shared/`.
+Multiplayer naval combat sim: authoritative C++20 server and Qt 6 desktop client, the only client. The game itself lives in `shared/`.
 
 ## Branch policy (non-negotiable)
 
@@ -12,7 +12,7 @@ Multiplayer naval combat sim: authoritative C++20 server and Qt 6 desktop client
 
 - Put each fix on its own branch and open a pull request into `version-2.6`. Do not push to `version-2.6` directly unless the owner says so.
 - Several people and agents work at once. Give each task its own clone or worktree (`git worktree add ../harpoon-<task> -b <task> origin/version-2.6`), so that nobody changes another's files or build folder.
-- Work with the `dev` build. It is hardly optimized, so it compiles several times faster; nearly every test compiles all of `shared/sim_core.hpp`. Build and run only the tests that cover the change:
+- Work with the `dev` build. It is hardly optimized, so it compiles several times faster. The game is compiled once, in `sim_core`, for the server and all tests. Build and run only the tests that cover the change:
   ```sh
   cmake --preset dev        # macOS: add -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
   cmake --build --preset dev --target test_core && ./build-dev/test_core
@@ -65,7 +65,11 @@ ctest --test-dir build --output-on-failure
 ## Architecture / code map
 
 - `server/main.cpp` — authoritative server, tick loop, side-scoped snapshots, dashboard, crash handling.
-- `shared/sim_core.hpp` — header-only `Simulation` core; the bulk of game logic. `shared/protocol.hpp` defines the wire structs and `NETWORK_PROTOCOL_VERSION`.
+- `shared/sim_core.hpp` — declares class `Simulation`: its state and its functions, grouped by part. What they do is in `shared/sim/`, one file for each part of the game:
+  - `turn` (order of a turn, clock, log), `setup` (loading a scenario), `orders`, `movement`, `flight`, `unmanned`, `detection`, `contacts` (what a side knows), `tactics` (reactions), `launch`, `missiles`, `torpedoes`, `gunnery`, `close_defence`, `damage`, `snapshot` (what a client is told).
+  - Put new code in the part it belongs to. Do not write function bodies in `sim_core.hpp`: a change there recompiles everything. A new file goes into `CMakeLists.txt`.
+  - The rules themselves (tables and formulas) are in the `shared/game_*.hpp` headers, without game state.
+- `shared/entity.hpp` — `Entity`, one unit and what it carries. `shared/protocol.hpp` defines the wire structs and `NETWORK_PROTOCOL_VERSION`.
 - `client/v2/` — Qt 6 desktop client (map layers, tactical plot, symbols). Display-independent logic for alerts, unit order and course plotting is in `StaffPicture.hpp`; it uses only side-owned snapshots and events. Shortcuts are listed in `MainWindow::showKeyboardShortcuts` and `docs/RUNNING.md`; keep both in step.
 - `database/` — ships/aircraft/sensors/weapons JSON catalogs + `schemas/` + `id_registry.json`.
 - `client/v2/ScenarioEditor`, `ScenarioLoader`, `OrdersWindow`, `OrderPanels.hpp` — GR-038 tools. The editor works on `shared/scenario_document.hpp`, which has no Qt; include it before any Qt header (`signals`).

@@ -48,4 +48,4 @@ is a separate field because the first one also decides what a seeker can detect,
 - A working jammer cannot be switched off alone and is not heard by ESM.
 - Being locked by a missile is enough for the jammer to work; the ship need not have seen it.
 
-Code: `shared/game_countermeasures.hpp`, `shared/sim_close_defence.inc`. Tests: `tests/test_close_defence.cpp`.
+Code: `shared/game_countermeasures.hpp`, `shared/sim/close_defence.cpp`. Tests: `tests/test_close_defence.cpp`.

@@ -59,15 +59,36 @@ if(UNIX AND NOT APPLE)
     target_link_libraries(harpoon_audio PRIVATE m)
 endif()
 
-add_library(sim_core INTERFACE)
-target_include_directories(sim_core INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
+# The game, compiled once for the server, the tools and every test: one file for each part (AGENTS.md).
+add_library(sim_core STATIC
+    shared/sim/turn.cpp
+    shared/sim/setup.cpp
+    shared/sim/orders.cpp
+    shared/sim/movement.cpp
+    shared/sim/flight.cpp
+    shared/sim/unmanned.cpp
+    shared/sim/detection.cpp
+    shared/sim/contacts.cpp
+    shared/sim/tactics.cpp
+    shared/sim/launch.cpp
+    shared/sim/missiles.cpp
+    shared/sim/torpedoes.cpp
+    shared/sim/gunnery.cpp
+    shared/sim/close_defence.cpp
+    shared/sim/damage.cpp
+    shared/sim/snapshot.cpp
+)
+if(NOT MSVC) # The tests play whole battles: too slow without any optimization.
+    target_compile_options(sim_core PRIVATE $<$<CONFIG:Debug>:-Og>)
+endif()
+target_include_directories(sim_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/shared)
 # Where maps, database and scenarios are when they are not in the current folder. An
 # installed copy uses "." because the source folder exists only on the build machine.
 set(HARPOON_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE STRING "Folder of the game data")
-target_compile_definitions(sim_core INTERFACE
+target_compile_definitions(sim_core PUBLIC
     HARPOON_SOURCE_DIR=\"${HARPOON_DATA_DIR}\"
 )
-target_link_libraries(sim_core INTERFACE nlohmann_json::nlohmann_json)
+target_link_libraries(sim_core PUBLIC nlohmann_json::nlohmann_json)
 
 # The release number is stated once, in project() above. The commit is added at build time.
 set(HARPOON_VERSION_HEADER "${CMAKE_CURRENT_BINARY_DIR}/generated/harpoon_version.hpp")
@@ -213,9 +234,6 @@ if(BUILD_TESTING)
 
     add_executable(test_computer tests/test_computer.cpp)
     target_link_libraries(test_computer PRIVATE sim_core)
-    if(NOT MSVC) # It plays whole battles: too slow without any optimization.
-        target_compile_options(test_computer PRIVATE $<$<CONFIG:Debug>:-Og>)
-    endif()
     target_compile_definitions(test_computer PRIVATE HARPOON_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\")
     add_test(NAME computer COMMAND test_computer)
 

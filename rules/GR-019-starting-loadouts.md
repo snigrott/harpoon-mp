@@ -38,6 +38,6 @@ game starts.
 ## Code and tests
 
 `Simulation::require_default_loadout` in
-[sim_core.hpp](../shared/sim_core.hpp).
+[sim/setup.cpp](../shared/sim/setup.cpp).
 [test_core.cpp](../tests/test_core.cpp) compares the starting stores of every
 ship record with the catalogue and checks each refused field.

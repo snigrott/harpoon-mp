@@ -3,7 +3,7 @@
 **Date:** 2026-12-24
 **Status:** Implemented for active-radar anti-ship missiles; live acceptance pending
 **Issue:** [#5](https://github.com/snigrott/harpoon-mp/issues/5)
-**Implementation:** [game_missile_guidance.hpp](../shared/game_missile_guidance.hpp), [sim_core.hpp](../shared/sim_core.hpp)
+**Implementation:** [game_missile_guidance.hpp](../shared/game_missile_guidance.hpp), [sim/launch.cpp](../shared/sim/launch.cpp), [sim/missiles.cpp](../shared/sim/missiles.cpp)
 
 ## Decision
 

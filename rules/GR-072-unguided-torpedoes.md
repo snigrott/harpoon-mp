@@ -56,4 +56,4 @@ Automatic fire follows the side's rules of engagement, and also needs:
 
 Network protocol 67: the client learns the tubes in a mount and how many mounts are loaded.
 
-Code: `shared/game_straight_torpedo.hpp`, `run_spread` in `shared/sim_core.hpp`. Tests: `tests/test_straight_torpedoes.cpp`.
+Code: `shared/game_straight_torpedo.hpp`, `run_spread` in `shared/sim/torpedoes.cpp`. Tests: `tests/test_straight_torpedoes.cpp`.

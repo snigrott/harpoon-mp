@@ -41,5 +41,5 @@ lines when zoomed in. The depth under the mouse is at the bottom left; that of a
 - The bottom is soft everywhere unless the scenario says otherwise. Tides are not included.
 - The distances of 1 and 2 nm ahead are provisional.
 
-Code: `shared/game_sea_depth.hpp`, `shared/sim_core.hpp` (`water_at`, `mind_sea_floor`),
+Code: `shared/game_sea_depth.hpp`, `shared/sim/movement.cpp` (`water_at`, `mind_sea_floor`),
 `client/v2/BathymetryMapLayer.cpp`. Tests: `tests/test_core.cpp`, `tests/test_geographic_map_layer.cpp`.

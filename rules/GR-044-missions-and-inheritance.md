@@ -101,5 +101,5 @@ given. Scenarios without missions work as before. `tests/scenarios/convoy.json` 
   mission starts.
 - In CMO a mission can be locked for the player; not here.
 
-Code: `shared/game_doctrine.hpp` (`level_of`, `inherit`), `shared/sim_core.hpp`
+Code: `shared/game_doctrine.hpp` (`level_of`, `inherit`), `shared/sim/orders.cpp`
 (`follow_orders`, `order_strategy`), `shared/computer_commander.hpp`. Tests: `tests/test_scenario_tools.cpp`.

@@ -60,4 +60,4 @@ without fuel. Cruise ranges are calculated from published ranges; each record sa
 - PROVISIONAL: loiter speed, turn rates, acceleration, the reserve and the Joker margin.
 - Dogfights are not modelled. For refuelling in the air see [GR-055](GR-055-refuelling-from-ships.md) and [GR-056](GR-056-tankers.md). For high ground and low flight see [GR-053](GR-053-low-flight.md).
 
-Code: `shared/game_flight.hpp`, `shared/sim_air_operations.inc`. Tests: `tests/test_air_operations.cpp`.
+Code: `shared/game_flight.hpp`, `shared/sim/flight.cpp`. Tests: `tests/test_air_operations.cpp`.

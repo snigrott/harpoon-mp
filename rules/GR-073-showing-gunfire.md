@@ -40,4 +40,4 @@ Positions are those the side knows, never the true ones of an enemy. Ships go by
 - The turn e-mails have the log lines, not the marks.
 - A mark that is lost on the network is not sent again.
 
-Network protocol 68, a new packet. Code: `shared/map_effect.hpp`, `shared/sim_fire_reports.inc`, `drawEffects` in `client/v2/TacticalPlotWidget.cpp`. Tests: `tests/test_fire_reports.cpp`, `tests/test_map_mouse.cpp`.
+Network protocol 68, a new packet. Code: `shared/map_effect.hpp`, `shared/sim/gunnery.cpp`, `drawEffects` in `client/v2/TacticalPlotWidget.cpp`. Tests: `tests/test_fire_reports.cpp`, `tests/test_map_mouse.cpp`.

@@ -27,4 +27,4 @@ for the other two it rests on the rulebook, which gives it to all Western helico
 - PROVISIONAL: the height, the distances, one at a time.
 - For tanker aircraft see [GR-056](GR-056-tankers.md).
 
-Code: `shared/game_flight.hpp`, `shared/sim_air_operations.inc`. Tests: `tests/test_air_operations.cpp`.
+Code: `shared/game_flight.hpp`, `shared/sim/flight.cpp`. Tests: `tests/test_air_operations.cpp`.

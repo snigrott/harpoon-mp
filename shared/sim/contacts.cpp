@@ -1,0 +1,312 @@
+// Contacts. What each side knows: fused reports, tracks, classification and names.
+// Part of class Simulation (sim_core.hpp).
+#include "sim_core.hpp"
+
+std::string Simulation::reported_name(Side side, uint32_t id) const {
+    const SideContact* contact = contact_for(side, id);
+    return contact ? contact_designators.format(contact->contact_type, contact->track_number) : "an unseen target";
+}
+
+// Block 3B: prepare side-owned reports and fused measurements globally.
+Simulation::SideKnowledgePhase Simulation::prepare_side_knowledge(const DetectionEvidencePhase& reports) const {
+    SideKnowledgePhase result;
+    for (Side side : {Side::Blue, Side::Red, Side::Neutral}) {
+        const auto& contacts = side == Side::Blue ? blue_contacts :
+            side == Side::Red ? red_contacts : neutral_contacts;
+        const auto logs = platform_contacts.find(side);
+        const PlatformEvidenceLogs empty;
+        result.emplace(side, game_side_knowledge::prepare(
+            reports.at(side), logs == platform_contacts.end() ? empty : logs->second,
+            contacts, entities, sim_time, CONTACT_DROP_SEC));
+    }
+    return result;
+}
+
+// Block 3C: delegate each side to the isolated track manager.
+void Simulation::process_side_contacts(const SideKnowledgePhase& reports) {
+    for (Side side : {Side::Blue, Side::Red, Side::Neutral}) {
+        auto& contacts = side == Side::Blue ? blue_contacts :
+            side == Side::Red ? red_contacts : neutral_contacts;
+        auto& number = side == Side::Blue ? next_blue_contact_number :
+            side == Side::Red ? next_red_contact_number : next_neutral_contact_number;
+        game_track_management::process(side, side_str(side), contacts, reports.at(side),
+            entities, sim_time, CONTACT_DROP_SEC, number, contact_designators,
+            [this](Side viewer, const char* client, const char* server) {
+                log_side_sensor_event(viewer, client, server);
+            },
+            [this]() { return allocate_public_handle(); });
+    }
+}
+
+void Simulation::trace_contact_reports(const SideKnowledgePhase& shared) {
+    if (!trace_contact_pipeline) return;
+    for (const auto& [side, reports] : shared) {
+        for (const auto& p : reports.targets) {
+            auto& count = contact_trace_counts[side][p.input->target->id];
+            const auto& fresh = p.input->fresh;
+            count.radar += fresh.radar.size();
+            count.esm += fresh.esm.size();
+            count.sonar += fresh.passive_sonar.size();
+            count.active_sonar += fresh.active_sonar.size();
+            count.esm_eligible = p.esm.eligible_observation_count;
+            count.esm_fused = p.esm.count;
+            count.radar_esm_candidates += p.radar_esm.candidates;
+            count.radar_esm_matched += p.radar_esm.matched;
+        }
+    }
+    if (sim_time < next_contact_trace_sec) return;
+    next_contact_trace_sec = sim_time + 15.0;
+    size_t emitted = 0;
+    for (const auto& [side, targets] : contact_trace_counts) {
+        const auto logs = platform_contacts.find(side);
+        for (const auto& [target, count] : targets) {
+            if (emitted >= 96) break; // Keep diagnostic volume bounded.
+            size_t records = 0;
+            if (logs != platform_contacts.end())
+                for (const auto& [observer, custody] : logs->second) {
+                    (void)observer;
+                    records += custody.count(target);
+                }
+            const auto* track = contact_for(side, target);
+            const double radar_track_age = track &&
+                track->kind == ContactKind::ActiveRadar &&
+                track->radar_track_started_sec >= 0.0
+                ? std::max(0.0, sim_time - track->radar_track_started_sec) : -1.0;
+            const size_t radar_track_sources = track
+                ? track->radar_sensor_tracks.size() : 0;
+            log_event("CONTACT TRACE [%s] target #%u fresh15s radar=%zu esm=%zu sonar=%zu active=%zu custody=%zu fusion ESM=%zu/%zu radar_esm=%zu/%zu track=%d quality=%d radar_age=%.1fs radar_sources=%zu",
+                side_str(side), target, count.radar, count.esm,
+                count.sonar, count.active_sonar, records,
+                count.esm_fused, count.esm_eligible,
+                count.radar_esm_matched, count.radar_esm_candidates,
+                track ? static_cast<int>(track->kind) : 0,
+                track ? static_cast<int>(track->fcs_quality) : 0,
+                radar_track_age, radar_track_sources);
+            ++emitted;
+        }
+    }
+    contact_trace_counts.clear();
+}
+
+// GR-005: the MIL-STD-2525 symbol of a unit, no more exact than its viewer has a right to know.
+std::string Simulation::known_symbol(const Entity& e, bool friendly, const SideContact* contact, const std::string& domain) const {
+    namespace symbol = game_map_symbol;
+    using Sound = game_auto_classification::Memory::Sound;
+    if (friendly && e.is_missile) {
+        if (e.munition.kind == Munition::Torpedo) return symbol::TORPEDO;
+        const Entity* launcher = find_by_id(e.missile_launcher_id);
+        return symbol::missile(!launcher ? 0 : launcher->vertical.domain == OperatingDomain::Air ? 1 : launcher->is_submarine ? 3 : 2,
+            e.munition.kind == Munition::Sam ? 1 : e.munition.kind == Munition::AswCarrier ? 3 : 2);
+    }
+    if (domain == "torpedo") return symbol::TORPEDO;
+    if (game_auto_classification::is_missile(domain)) return game_auto_classification::is_vampire(domain) ? symbol::missile(0, 2) : symbol::MISSILE;
+    if (friendly || (contact && contact->platform_identified)) return e.map_symbol;
+    if (!contact) return {};
+    const auto& known = contact->automatic;
+    if (domain == "subsurface" || domain == "submarine")
+        return known.sound == Sound::Nuclear ? symbol::NUCLEAR_SUBMARINE : known.sound == Sound::Diesel ? symbol::DIESEL_SUBMARINE
+            : known.sound == Sound::Submarine ? symbol::SUBMARINE : symbol::POSSIBLE_CONTACT;
+    if (domain == "air" && known.fixed_wing) return symbol::FIXED_WING;
+    if (domain == "surface" && (known.attacked_us || known.firing_seen_sec >= 0.0)) return symbol::COMBATANT;
+    return {};
+}
+
+// Attach Block 3B knowledge and announce each new classification once to
+// the owning side. Withdrawal to UNKNOWN is not announced.
+void Simulation::apply_side_knowledge(Side side, const game_side_knowledge::Assessments& knowledge,
+                          std::map<uint32_t, SideContact>& contacts) {
+    std::map<uint32_t, std::string> previous;
+    std::set<uint32_t> identified;
+    for (const auto& [id, contact] : contacts)
+        if (contact.platform_identified) identified.insert(id);
+    for (const auto& [id, contact] : contacts)
+        previous.emplace(id, contact.classified ? contact.contact_type : "unknown");
+    game_side_knowledge::apply(knowledge, contacts);
+    std::vector<game_auto_classification::OwnUnit> own, own_missiles;
+    for (const auto& e : entities)
+        if (e.alive && e.side == side && (!e.is_missile || e.munition.kind == Munition::AntiShip))
+            (e.is_missile ? own_missiles : own).push_back({e.x_nm, e.y_nm, std::sin(e.course_made_good_deg() * game_esm::rad) * e.speed_kts / 3600.0,
+                std::cos(e.course_made_good_deg() * game_esm::rad) * e.speed_kts / 3600.0, e.shelled_sec});
+    for (auto& [id, contact] : contacts)
+        if (contact.platform_identified && !contact.automatic.known_unarmed) {
+            const Entity* ship = find_by_id(id);
+            contact.automatic.known_unarmed = ship && ship->weapon_inventory.empty();
+        }
+    const auto acts = game_auto_classification::assess(contacts, platform_contacts[side], own, own_missiles, sim_time);
+    for (const auto& [id, contact] : contacts) {
+        if (!contact.classified || contact.contact_type == previous.at(id)) continue;
+        // The ESM acquisition event already reports an unidentified emitter.
+        if (contact.contact_type == "emitter") continue;
+        const std::string client_msg = std::string("CLASSIFIED [") + side_str(side) + "]: " +
+            contact_designators.format(contact.contact_type, contact.track_number) +
+            (game_auto_classification::is_missile(contact.contact_type) ? " (" + contact.automatic.reason + ")" : "");
+        const Entity* truth = find_by_id(id);
+        const std::string server_msg = client_msg + " [ENTITY #" + std::to_string(id) +
+            " TRUE: " + (truth ? truth->name : "UNKNOWN") + "]";
+        log_side_sensor_event(side, client_msg.c_str(), server_msg.c_str());
+    }
+    for (const auto& act : acts) {
+        const auto& contact = contacts.at(act.target_id);
+        const std::string message = std::string("AFFILIATION [") + side_str(side) + "]: " +
+            contact_designators.format(contact.contact_type, contact.track_number) + " assessed HOSTILE (" + act.reason + ")";
+        log_side_sensor_event(side, message.c_str(), (message + " [ENTITY #" + std::to_string(act.target_id) + "]").c_str());
+    }
+    // GR-029: whoever recognizes a ship also knows whose it is. An attack counts
+    // for more than that: hostility is between this side and that ship.
+    auto& remembered = attackers[side];
+    const auto views = relations.find(side);
+    for (auto& [id, contact] : contacts) {
+        const Entity* target = find_by_id(id);
+        if (!contact.platform_identified || !target) continue;
+        if (contact.affiliation_manually_assigned) { // The player knows better.
+            contact.automatic.identity_assessed = true;
+            if (contact.affiliation != ContactAffiliation::Hostile) remembered.erase(id);
+            continue;
+        }
+        if (contact.automatic.attacked_us && !contact.automatic.known_unarmed) remembered.insert(id);
+        if (contact.automatic.identity_assessed) continue;
+        contact.automatic.identity_assessed = true;
+        ContactAffiliation label = contact.affiliation;
+        if (views != relations.end())
+            if (const auto view = views->second.find(target->side); view != views->second.end()) label = view->second;
+        const bool attacker = remembered.count(id) != 0;
+        if (attacker) label = ContactAffiliation::Hostile;
+        if (contact.affiliation == label) continue;
+        contact.affiliation = label;
+        const std::string message = std::string("AFFILIATION [") + side_str(side) + "]: " +
+            contact_designators.format(contact.contact_type, contact.track_number) + " assessed " +
+            (label == ContactAffiliation::Hostile ? "HOSTILE" : label == ContactAffiliation::Neutral ? "NEUTRAL" : "FRIENDLY") +
+            (attacker ? " (attacked us before)" : " (identified)");
+        log_side_sensor_event(side, message.c_str(), (message + " [ENTITY #" + std::to_string(id) + "]").c_str());
+    }
+    for (const auto& [id, contact] : contacts) {
+        const Entity* target = find_by_id(id);
+        if (!contact.platform_identified || identified.count(id) || !target) continue;
+        const std::string message = std::string("IDENTIFIED [") + side_str(side) + "]: " +
+            contact_designators.format(contact.contact_type, contact.track_number) +
+            " is " + target->name + (target->class_name[0] && std::strcmp(target->class_name, target->name) != 0 ? std::string(" (") + target->class_name + ")" : std::string{});
+        log_side_sensor_event(side, message.c_str(),
+            (message + " [ENTITY #" + std::to_string(id) + "]").c_str());
+    }
+}
+
+// Which own unit a weapon contact threatens, and when it arrives. Uses only
+// the side's track and its own units.
+void Simulation::describe_threat(Side side, const SideContact& contact, TrackState& t) const {
+    namespace classify = game_auto_classification;
+    const bool missile = classify::is_missile(contact.contact_type);
+    if (!missile && contact.contact_type != "torpedo") return;
+    const bool vampire = classify::is_vampire(contact.contact_type);
+    const bool plotted = is_positional(contact.kind);
+    const auto& memory = contact.automatic;
+    const bool closing = !missile || vampire || (memory.closing_since_sec >= 0.0 &&
+        sim_time - memory.closing_since_sec >= classify::CLOSING_HOLD_SEC);
+    double nearest_miss = std::numeric_limits<double>::infinity();
+    double nearest_nm = std::numeric_limits<double>::infinity();
+    uint32_t in_range_of = 0;
+    for (const auto& unit : entities) {
+        if (!unit.alive || unit.is_missile || unit.side != side) continue;
+        if (!plotted) {
+            // A seeker on a steady bearing is coming at whoever hears it.
+            if (vampire && unit.id == memory.seeker_observer) {
+                t.inbound = InboundThreat::Inbound;
+                t.weapon_target_id = unit.id;
+            }
+            continue;
+        }
+        const double x = contact.estimated_x_nm - unit.x_nm, y = contact.estimated_y_nm - unit.y_nm;
+        const double range = std::hypot(x, y);
+        if (missile && range < nearest_nm && std::any_of(unit.weapon_inventory.begin(), unit.weapon_inventory.end(),
+                [&](const WeaponInventoryItem& w) { return w.surface_to_air && w.quantity > 0 && range <= air_launch_limit_nm(unit, w, contact); })) {
+            nearest_nm = range;
+            in_range_of = unit.id;
+        }
+        if (!closing || !contact.motion_known) continue;
+        const classify::OwnUnit own{unit.x_nm, unit.y_nm, std::sin(unit.course_made_good_deg() * game_esm::rad) * unit.speed_kts / 3600.0,
+            std::cos(unit.course_made_good_deg() * game_esm::rad) * unit.speed_kts / 3600.0};
+        if (!classify::on_collision_course(contact, own)) continue;
+        const double vx = contact.velocity_x - own.vx_nm_sec, vy = contact.velocity_y - own.vy_nm_sec;
+        const double seconds = -(x * vx + y * vy) / (vx * vx + vy * vy);
+        const double miss = std::hypot(x + vx * seconds, y + vy * seconds);
+        if (miss >= nearest_miss) continue;
+        nearest_miss = miss;
+        t.inbound = InboundThreat::Inbound;
+        t.weapon_target_id = unit.id;
+        t.missile_estimated_impact_sec = static_cast<float>(seconds);
+    }
+    // A course from passive fixes is too rough to call off the warning.
+    if (vampire && plotted && (!contact.motion_known || contact.passive_bias_nm > 0.0) && t.inbound == InboundThreat::None) t.inbound = InboundThreat::Inbound;
+    if (t.inbound == InboundThreat::None && in_range_of) {
+        t.inbound = InboundThreat::InWeaponRange;
+        t.weapon_target_id = in_range_of;
+    }
+}
+
+SideContact* Simulation::contact_for_handle(Side viewer_side, uint64_t public_handle) {
+    if (public_handle == 0) return nullptr;
+    auto& contacts = viewer_side == Side::Blue ? blue_contacts :
+        viewer_side == Side::Red ? red_contacts : neutral_contacts;
+    for (auto& [entity_id, contact] : contacts) {
+        (void)entity_id;
+        if (contact.public_handle == public_handle) return &contact;
+    }
+    return nullptr;
+}
+
+Entity* Simulation::resolve_contact_target(Side viewer_side, uint64_t public_handle, bool allow_missiles) {
+    SideContact* contact = contact_for_handle(viewer_side, public_handle);
+    if (!contact) return nullptr;
+    Entity* target = find_by_id(contact->target_id);
+    if (!target || !target->alive || (target->is_missile && !allow_missiles) || target->side == viewer_side)
+        return nullptr;
+    return target;
+}
+
+uint64_t Simulation::allocate_public_handle() {
+    // 64-bit random handles are independent of entity IDs and contact
+    // sequence numbers. The high word must be nonzero, so no 32-bit
+    // authoritative Entity.id can ever alias a public handle.
+    for (;;) {
+        const uint64_t handle = game_random();
+        if ((handle >> 32) == 0 || issued_contact_handles.count(handle))
+            continue;
+        issued_contact_handles.insert(handle);
+        return handle;
+    }
+}
+
+// Diagnostic output uses only observing-side contact knowledge. Never
+// include authoritative target position or hidden platform identity.
+void Simulation::log_contact_solution_rejection(const char* action, Side viewer_side,
+                                    uint32_t target_id) {
+    const SideContact* contact = contact_for(viewer_side, target_id);
+    if (!contact) {
+        log_event("%s: [%s] No positional track on target #%u | Solution=NONE FCS=NONE ESM_LOBs=0 SolutionAge=UNKNOWN",
+                  action, side_str(viewer_side), target_id);
+        return;
+    }
+    const char* solution = contact->kind == ContactKind::ActiveRadar ? "RADAR" :
+                           (contact->kind == ContactKind::PassiveFix || contact->kind == ContactKind::SonarFix) ? "PASSIVE_FIX" :
+                           contact->kind == ContactKind::EsmLob ? "ESM_LOB" : "NONE";
+    const char* quality = contact->fcs_quality == FireControlQuality::FireControl ? "FIRE_CONTROL" :
+                          contact->fcs_quality == FireControlQuality::Positional ? "POSITIONAL" :
+                          contact->fcs_quality == FireControlQuality::BearingOnly ? "BEARING_ONLY" : "NONE";
+    log_event("%s: [%s] No positional track on target #%u | Solution=%s FCS=%s ESM_LOBs=%u SolutionAge=%.1fs EvidenceAge=%.1fs TrackAge=%.1fs",
+              action, side_str(viewer_side), target_id, solution, quality,
+              static_cast<unsigned>(contact->esm_live_bearing_count),
+              std::max(0.0, sim_time - contact->last_update_sec),
+              std::max(0.0, sim_time - contact->last_evidence_sec),
+              std::max(0.0, sim_time - contact->created_sec));
+}
+
+FireControlQuality Simulation::side_fcs_quality(Side viewer_side, const Entity& target) const {
+    const SideContact* contact = contact_for(viewer_side, target.id);
+    return contact ? contact->fcs_quality : FireControlQuality::None;
+}
+
+double Simulation::contact_range_nm(Side viewer_side, const Entity& observer, const Entity& target) const {
+    const SideContact* contact = contact_for(viewer_side, target.id);
+    if (!contact) return std::numeric_limits<double>::infinity();
+    return std::hypot(contact->estimated_x_nm - observer.x_nm,
+                      contact->estimated_y_nm - observer.y_nm);
+}

@@ -23,4 +23,4 @@ The server writes down every order a player gives: number, game time, the player
 
 - A weapon that was fired counts as carried out. Whether it hit is in the messages.
 
-Code: `shared/order_log.hpp`, `give_order` in `shared/sim_core.hpp`. Tests: `tests/test_order_log.cpp`.
+Code: `shared/order_log.hpp`, `give_order` in `shared/sim/orders.cpp`. Tests: `tests/test_order_log.cpp`.

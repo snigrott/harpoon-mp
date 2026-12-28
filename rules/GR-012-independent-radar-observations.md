@@ -4,7 +4,7 @@
 
 **Decision date:** December 17, 2026  
 **Status:** Implemented; Debian/macOS CI, live multiplayer acceptance and model calibration pending  
-**Implementation:** `shared/sim_core.hpp`  
+**Implementation:** `shared/sim/detection.cpp`  
 **Regression coverage:** `tests/test_core.cpp`
 
 ## Decision

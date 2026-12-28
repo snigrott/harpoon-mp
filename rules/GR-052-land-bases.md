@@ -29,4 +29,4 @@ The default scenario has six bases on each side, and Iowa within gun range of An
 - Bases are not repaired and have no air defences.
 - One symbol stands for the whole base: runways and radar cannot be aimed at separately.
 
-Code: `shared/sim_air_operations.inc`, `shared/sim_core.hpp`. Tests: `tests/test_air_operations.cpp`.
+Code: `shared/sim/setup.cpp` (`chart_bases`), `shared/sim/damage.cpp` (`damage_base`). Tests: `tests/test_air_operations.cpp`.
