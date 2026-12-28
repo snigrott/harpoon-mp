@@ -67,5 +67,5 @@ no updates over the wire and no decoys. *Before* is the version without this rul
 
 - Aircraft lose no height or speed by evading, and always turn 90°.
 
-Code: `shared/computer_commander.hpp` (`survive`), `shared/sim_core.hpp` (`has_evaded`, `update_sam`),
+Code: `shared/computer_commander.hpp` (`survive`), `shared/sim/torpedoes.cpp` (`has_evaded`), `shared/sim/missiles.cpp` (`update_sam`),
 `shared/game_weapon_employment.hpp`. Tests: `tests/test_core.cpp`, `tests/test_computer.cpp`.

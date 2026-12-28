@@ -47,4 +47,4 @@ scenario has one with a boom at Keflavik and one with a drogue at Lossiemouth. T
 - Not modelled: tankers with several hoses, fuel stores under fighters, and changing the gear at a base during the game.
 - PROVISIONAL: how close it must be (0.5 nm, 150 m in height, 20 kt).
 
-Code: `shared/game_flight.hpp`, `shared/sim_air_operations.inc`. Tests: `tests/test_air_operations.cpp`.
+Code: `shared/game_flight.hpp`, `shared/sim/flight.cpp`. Tests: `tests/test_air_operations.cpp`.

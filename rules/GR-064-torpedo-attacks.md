@@ -44,4 +44,4 @@ Contact torpedoes always flood the ship. Those that explode below the keel do no
 - Hardkill defenses are not modelled; no such weapon is in the catalogue. Unguided torpedoes are in [GR-072](GR-072-unguided-torpedoes.md).
 - The computer turns away from a wake homer as from any other torpedo.
 
-Code: `attack_with_torpedo` in `shared/sim_core.hpp`, `shared/game_weapon_employment.hpp`. Tests: `tests/test_torpedo_attacks.cpp`.
+Code: `attack_with_torpedo` in `shared/sim/torpedoes.cpp`, `shared/game_weapon_employment.hpp`. Tests: `tests/test_torpedo_attacks.cpp`.

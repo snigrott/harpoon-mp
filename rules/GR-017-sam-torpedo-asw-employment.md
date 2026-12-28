@@ -2,7 +2,7 @@
 
 **Decision date:** December 25, 2026
 **Status:** Implemented (provisional game model); live multiplayer acceptance pending
-**Implementation:** [game_weapon_employment.hpp](../shared/game_weapon_employment.hpp), [sim_core.hpp](../shared/sim_core.hpp)
+**Implementation:** [game_weapon_employment.hpp](../shared/game_weapon_employment.hpp), [sim/launch.cpp](../shared/sim/launch.cpp), [sim/missiles.cpp](../shared/sim/missiles.cpp), [sim/torpedoes.cpp](../shared/sim/torpedoes.cpp)
 
 ## Decision
 

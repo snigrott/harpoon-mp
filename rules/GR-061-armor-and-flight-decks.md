@@ -61,4 +61,4 @@ No armor thickness was found for Kiev, so it has none.
 - A helicopter pad on another ship is hit as a weapon, not as a flight deck.
 - Not modelled: bombs, strafing, repair of flight decks after a battle, and slower flying after a bridge hit.
 
-Code: `shared/game_armor.hpp`, `shared/sim_armor.inc`. Tests: `tests/test_armor.cpp`.
+Code: `shared/game_armor.hpp`, `shared/sim/damage.cpp`. Tests: `tests/test_armor.cpp`.

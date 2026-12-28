@@ -18,4 +18,4 @@ Each game has one random seed. The same scenario, seed and orders, given at the 
 - The server records every game in a file and can go on from it: [GR-063](GR-063-saved-games.md).
 - Repeats are tested on one computer. Different processors or compilers may round differently.
 
-Code: `Simulation::use_seed` in `shared/sim_core.hpp`. Tests: `tests/test_repeatable.cpp`.
+Code: `Simulation::use_seed` in `shared/sim/setup.cpp`. Tests: `tests/test_repeatable.cpp`.

@@ -58,7 +58,7 @@ A change is made to the route as the player last saw it. If the unit has passed 
 
 Sources: [Harpoon walkthrough](https://discmaster.textfiles.com/view/22568/GAMBLERCD29B.BIN/README.TXT), [orders along a path](https://harpgamer.com/harpforum/topic/2912-just-getting-started-some-questions/), [Dangerous Waters manual](https://www.scribd.com/document/265367810/SCS-Dangerous-Waters-Manual-PC) and [quick reference](https://subguru.com/DW_missions/DW_Quick_reference.pdf), [CMO FAQ](https://command.matrixgames.com/?page_id=2920) and [manual addendum](https://command.matrixgames.com/?page_id=2697). They were read as search extracts, not played.
 
-The code is in [game_route.hpp](../shared/game_route.hpp) and `follow_route` in [sim_core.hpp](../shared/sim_core.hpp).
+The code is in [game_route.hpp](../shared/game_route.hpp) and `follow_route` in [sim/movement.cpp](../shared/sim/movement.cpp).
 
 ## Limitations
 

@@ -49,5 +49,5 @@ Only the weapon's own side sees its path, until the seeker takes over.
 - A missile with its own speed and height for the attack changes to them when its seeker starts, also when that is early.
 - Automatic fire and the computer do not plot paths.
 
-Code: [game_weapon_path.hpp](../shared/game_weapon_path.hpp), `plan_path` in [sim_core.hpp](../shared/sim_core.hpp), [game_missile_guidance.hpp](../shared/game_missile_guidance.hpp).
+Code: [game_weapon_path.hpp](../shared/game_weapon_path.hpp), `plan_path` in [sim/launch.cpp](../shared/sim/launch.cpp), [game_missile_guidance.hpp](../shared/game_missile_guidance.hpp).
 Tests: `tests/test_scenario_tools.cpp`, `tests/test_map_mouse.cpp`.

@@ -74,4 +74,4 @@ The Iowa's 16-inch guns now reach 20.5 nm instead of 12, and her 5-inch guns 9 n
 - Fire at aircraft by order keeps its older hit chance.
 - **For the doctrine work:** computer captains do not close to gun range on purpose, do not avoid firing near neutrals, and may give away a silent ship by firing by eye.
 
-Code: `shared/game_gunnery.hpp`, `shared/sim_gunnery.inc`. Tests: `tests/test_gunnery.cpp`.
+Code: `shared/game_gunnery.hpp`, `shared/sim/gunnery.cpp`. Tests: `tests/test_gunnery.cpp`.

@@ -62,4 +62,4 @@ Fragments cost no damage points. They cause half the critical hits of the missil
 - Armor stops fragments ([GR-061](GR-061-armor-and-flight-decks.md)).
 - As before, guns react to a missile whether or not the ship has seen it.
 
-Code: `shared/game_point_defense.hpp`, `shared/sim_close_defence.inc`. Tests: `tests/test_close_defence.cpp`.
+Code: `shared/game_point_defense.hpp`, `shared/sim/close_defence.cpp`. Tests: `tests/test_close_defence.cpp`.

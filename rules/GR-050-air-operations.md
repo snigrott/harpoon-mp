@@ -57,5 +57,5 @@ the hour: at a base with a single aircraft, and at one with only large ones, whi
 - PROVISIONAL: one aircraft a minute on a runway.
 - Not modelled: seaplanes, lifts, and helicopters larger than the deck.
 
-Code: `shared/game_air_operations.hpp`, `shared/sim_air_operations.inc`,
+Code: `shared/game_air_operations.hpp`, `shared/sim/flight.cpp`,
 `client/v2/AirOperationsWindow.hpp`. Tests: `tests/test_air_operations.cpp`.

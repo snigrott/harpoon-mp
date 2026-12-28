@@ -36,4 +36,4 @@ A ship with *Evade when attacked* on ([GR-048](GR-048-evading-and-withdrawing.md
 - Aircraft and submarines see no wakes. Drones have no lookouts.
 - Ships recognise a spread fired by their own side and get no warning of it.
 
-Network protocol 69. Code: `shared/game_torpedo_wake.hpp`, `shared/sim_torpedo_wake.inc`. Tests: `tests/test_torpedo_wake.cpp`.
+Network protocol 69. Code: `shared/game_torpedo_wake.hpp`, `shared/sim/detection.cpp`. Tests: `tests/test_torpedo_wake.cpp`.

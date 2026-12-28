@@ -65,5 +65,5 @@ What decides is the doctrine ([GR-038](GR-038-doctrine-and-scenario-tools.md)) t
 - The computer does not decide by itself to follow somebody. A scenario or a player does.
 - Unarmed ships do not investigate.
 
-Code: `shared/game_follow.hpp`, `shared/sim_core.hpp` (`follow_others`), `shared/computer_commander.hpp`.
+Code: `shared/game_follow.hpp`, `shared/sim/movement.cpp` (`follow_others`), `shared/computer_commander.hpp`.
 Tests: `tests/test_computer.cpp`.

@@ -32,5 +32,5 @@ Automatic fire uses a pop-up only where the weapon always makes one.
 - The pop-up gives no bonus to hit or to damage.
 - Torpedoes and anti-air missiles still turn at once.
 
-Code: `shared/game_missile_flight.hpp`, `shared/sim_air_operations.inc`, `steer_seeker_missile` in
-`shared/sim_core.hpp`. Tests: `tests/test_air_operations.cpp`.
+Code: `shared/game_missile_flight.hpp`, `shared/sim/flight.cpp`, `steer_seeker_missile` in
+`shared/sim/missiles.cpp`. Tests: `tests/test_air_operations.cpp`.

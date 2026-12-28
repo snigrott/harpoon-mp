@@ -54,4 +54,4 @@ If she cannot make 30 kt even into the wind, aeroplanes stay aboard, and those i
 - PROVISIONAL: the usual wind of each sea state, when the ship turns for a landing (10 miles, or 4 minutes before it), and the
   5 miles of sea room.
 
-Code: `shared/game_air_operations.hpp`, `shared/sim_air_operations.inc` (`mind_flight_deck`). Tests: `tests/test_air_operations.cpp`.
+Code: `shared/game_air_operations.hpp`, `shared/sim/flight.cpp` (`mind_flight_deck`). Tests: `tests/test_air_operations.cpp`.

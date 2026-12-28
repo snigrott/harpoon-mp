@@ -1,0 +1,637 @@
+// Snapshots. What a player's screen is told, with the range rings (GR-023).
+// Part of class Simulation (sim_core.hpp).
+#include "sim_core.hpp"
+
+void Simulation::describe_flight(const Entity& e, TrackState& t) const {
+    t.is_base = e.land_base ? 1 : 0;
+    if (e.host.fitted()) {
+        t.air_capacity = static_cast<uint8_t>(std::min(255, e.host.capacity));
+        t.air_aboard = static_cast<uint8_t>(std::min(255, aboard_count(e.id)));
+        t.helicopter_spots = static_cast<uint8_t>(std::min(255, e.host.spots));
+        t.runway_m = static_cast<float>(e.host.runway_m);
+        t.catapults = static_cast<uint8_t>(std::min(255, e.host.catapults));
+        t.arresting_gear = e.host.arresting_gear ? 1 : 0;
+        t.steers_for_flying = e.flying_course_deg >= 0.0 ? 1 : 0;
+        t.deck_wind_kts = static_cast<float>(e.land_base ? 0.0 : deck_wind(e));
+    }
+    const auto& f = e.flight;
+    if (!f.fitted()) return;
+    const double altitude = altitude_of(e);
+    const auto& band = f.spec.bands[game_flight::band_index(altitude)];
+    t.has_flight = 1;
+    t.throttle = static_cast<uint8_t>(game_flight::throttle(f.spec, e.speed_kts, altitude));
+    t.fuel_state = static_cast<uint8_t>(f.told);
+    t.drop_tanks = static_cast<uint8_t>(f.tanks);
+    t.fuel_nm = static_cast<float>(f.fuel_nm);
+    t.fuel_pct = static_cast<float>(100.0 * f.fuel_nm / f.capacity_nm());
+    t.endurance_min = static_cast<float>(f.hours_left(e.speed_kts, altitude) * 60.0);
+    t.home_nm = static_cast<float>(f.to_home_nm);
+    t.home_id = f.nearest_base;
+    t.returning_to = f.returning_to;
+    t.can_refuel = static_cast<uint8_t>((f.spec.refuel_from_ships ? game_flight::FROM_SHIP : 0) | f.spec.takes_fuel);
+    t.gives_fuel = f.gear;
+    t.fuel_to_give_kg = static_cast<float>(game_flight::to_give_nm(f) * f.spec.kg_per_nm);
+    t.refuel_from = f.refuel_from;
+    t.refuel_min = f.refuel_since_sec < 0.0 ? -1.0f : static_cast<float>(std::max(0.0, f.refuel_since_sec + f.refuel_hookup_sec + f.refuel_fill_sec - sim_time) / 60.0);
+    t.minimum_kts = static_cast<float>(minimum_kts(e));
+    t.ground_m = static_cast<float>(e.low.ground_m);
+    t.low_flight = static_cast<uint8_t>(e.low.where);
+    t.crash_risk_pct = e.flight.spec.rotary() ? 0.0f : static_cast<float>(e.low.pct(e.speed_kts, sim_time));
+    t.climbs_over_ground = e.low.floor_m > e.vertical.ordered_elevation_m.value_or(altitude) + 1.0 ? 1 : 0;
+    const double top = speed_limit_kts(e);
+    t.cruise_kts = static_cast<float>(std::min(top, band.cruise));
+    t.military_kts = static_cast<float>(std::min(top, band.military));
+    t.afterburner_kts = static_cast<float>(band.afterburner > 0.0 ? std::min(top, band.afterburner) : 0.0);
+}
+
+void Simulation::describe_aboard(Side side, SnapshotPacket& snap) const {
+    for (const auto& s : aboard) {
+        if (s.unit.side != side || snap.aircraft.size() >= MAX_AIRCRAFT_ABOARD) continue;
+        const Entity* host = find_by_id(s.host_id);
+        AircraftAboard a;
+        a.id = s.unit.id; a.host_id = s.host_id;
+        std::snprintf(a.name, sizeof(a.name), "%s", s.unit.name);
+        std::snprintf(a.class_name, sizeof(a.class_name), "%s", s.unit.class_name);
+        a.status = static_cast<uint8_t>(s.work.status);
+        a.armed = s.work.armed ? 1 : 0;
+        a.launch_ordered = s.work.launch ? 1 : 0;
+        a.rotary = s.unit.flight.spec.rotary() ? 1 : 0;
+        a.minutes = static_cast<float>(s.work.minutes_left(sim_time, s.unit.load, s.unit.flight.spec));
+        if (host) {
+            a.waits_for_wind = s.work.status == game_air_operations::Status::Launching && game_air_operations::needs_wind(host->host.way_up(s.unit.flight.spec)) &&
+                deck_wind(*host) < game_air_operations::DECK_WIND_KTS ? 1 : 0;
+            a.host_ready = host->air_operations_out() ? 0 : 1;
+            a.risk_pct = static_cast<uint8_t>(std::lround(100.0 * game_air_operations::crash_chance(sea_state, safe_sea_state(*host, s.unit.flight.spec, false))));
+        }
+        snap.aircraft.push_back(a);
+    }
+}
+
+SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_truth) const {
+    SnapshotPacket snap{};
+    if (debug_truth) snap.type = PacketType::DebugTruthSnapshot;
+    snap.sim_time_sec = sim_time;
+    snap.map_center_lat = map_center_lat;
+    if (wind_from_deg && wind_kts > 0.0) { snap.wind_from_deg = static_cast<float>(*wind_from_deg); snap.wind_kts = static_cast<float>(wind_kts); }
+    snap.scenario_depth_m = static_cast<float>(sonar_conditions.water_depth_m);
+    snap.map_center_lon = map_center_lon;
+    if (const auto rules = side_doctrine.find(viewer_side); !debug_truth && rules != side_doctrine.end())
+        snap.side_doctrine = rules->second;
+    if (const auto orders = side_strategy.find(viewer_side); !debug_truth && orders != side_strategy.end())
+        snap.side_strategy = orders->second;
+    if (const auto list = missions.find(viewer_side); !debug_truth && list != missions.end()) snap.missions = list->second;
+    if (!debug_truth) describe_aboard(viewer_side, snap);
+
+    const std::string& client_event =
+        viewer_side == Side::Blue ? blue_client_event_line :
+        viewer_side == Side::Red ? red_client_event_line : neutral_client_event_line;
+    if (!debug_truth && !client_event.empty()) {
+        std::snprintf(snap.recent_event, sizeof(snap.recent_event), "%s", client_event.c_str());
+    }
+
+    for (bool own_pass : {true, false})
+    for (const auto& e : entities) {
+        if (!e.alive || (debug_truth || e.side == viewer_side) != own_pass) continue;
+
+        bool friendly = debug_truth || e.side == viewer_side;
+        bool detected = friendly;
+        bool classified = friendly;
+        bool bearing_only = false;
+        double bearing_deg = 0.0;
+        double bearing_origin_x = 0.0;
+        double bearing_origin_y = 0.0;
+        double bearing2_deg = 0.0;
+        double bearing2_origin_x = 0.0;
+        double bearing2_origin_y = 0.0;
+        uint8_t esm_bearing_count = 0;
+        double esm_lob_max_range = 0.0;
+
+        const SideContact* persisted_contact = nullptr;
+        if (!friendly) {
+            persisted_contact = contact_for(viewer_side, e.id);
+            detected = persisted_contact != nullptr;
+            if (persisted_contact) {
+                classified = persisted_contact->classified;
+                bearing_only = !is_positional(persisted_contact->kind);
+                bearing_deg = persisted_contact->bearing_deg;
+                bearing_origin_x = persisted_contact->bearing_origin_x_nm;
+                bearing_origin_y = persisted_contact->bearing_origin_y_nm;
+                bearing2_deg = persisted_contact->bearing2_deg;
+                bearing2_origin_x = persisted_contact->bearing2_origin_x_nm;
+                bearing2_origin_y = persisted_contact->bearing2_origin_y_nm;
+                esm_bearing_count = persisted_contact->esm_bearing_count;
+                esm_lob_max_range = persisted_contact->esm_lob_max_range_nm;
+                // Another sensor's bearing is published without ESM
+                // provenance; retained ESM geometry stays server-side.
+                if (is_non_esm_bearing(persisted_contact->kind)) {
+                    bearing_deg = persisted_contact->lob_bearing_deg;
+                    bearing_origin_x = persisted_contact->lob_origin_x_nm;
+                    bearing_origin_y = persisted_contact->lob_origin_y_nm;
+                    bearing2_deg = bearing2_origin_x = bearing2_origin_y = 0.0;
+                    esm_bearing_count = 0;
+                    esm_lob_max_range = 0.0;
+                }
+            }
+        }
+
+        if (detected) {
+            ++snap.total_visible_tracks;
+            if (snap.track_count >= MAX_SNAPSHOT_TRACKS) continue;
+            if (snap.track_count >= snap.tracks.size()) snap.tracks.emplace_back();
+            TrackState& t = snap.tracks[snap.track_count++];
+            t.id = friendly ? static_cast<uint64_t>(e.id) : persisted_contact->public_handle;
+            // Hostile-side affiliation and platform type are not known
+            // merely because a sensor has detected an object.
+            t.side = friendly ? e.side : Side::Neutral;
+            t.affiliation = friendly ? ContactAffiliation::Friendly :
+                (persisted_contact ? persisted_contact->affiliation : ContactAffiliation::Unknown);
+            t.is_missile = friendly ? (e.is_missile ? 1 : 0) : 0;
+            // Platform-domain flags are sent only for own units; they must
+            // never reveal an unidentified foreign contact's true class.
+            t.is_submarine = friendly && e.is_submarine ? 1 : 0;
+            t.is_aircraft = friendly && e.contact_type == "air" ? 1 : 0;
+            // Foreign domains come from this side's sensor-assessed classification. A unit identified
+            // by name and class, also by its radar alone, is known to be what that class is (GR-005).
+            const std::string known_domain = friendly || (persisted_contact && persisted_contact->platform_identified) ? e.contact_type :
+                (persisted_contact && persisted_contact->classified
+                    ? persisted_contact->contact_type : std::string{});
+            if (friendly && sim_time <= e.guided_on_until_sec) {
+                t.missile_warning = 1;
+                t.missile_warning_deg = static_cast<float>(e.guided_on_deg);
+            }
+            if (friendly && sim_time <= e.wake_until_sec) {
+                t.wake_warning = 1;
+                t.wake_bearing_deg = static_cast<float>(e.wake_bearing_deg);
+                t.wake_track_deg = static_cast<float>(e.wake_track_deg);
+            }
+            t.known_torpedo = !friendly && known_domain == "torpedo" ? 1 : 0;
+            if (known_domain == "air") t.platform_domain = PlatformDomain::Air;
+            else if (known_domain == "subsurface" || known_domain == "submarine" || known_domain == "torpedo")
+                t.platform_domain = PlatformDomain::Subsurface;
+            else if (game_auto_classification::is_missile(known_domain)) t.platform_domain = PlatformDomain::Air;
+            else if (known_domain == "surface") t.platform_domain = PlatformDomain::Surface;
+            else if (known_domain == "land") t.platform_domain = PlatformDomain::Land;
+            else t.platform_domain = PlatformDomain::Unknown;
+            std::snprintf(t.symbol, sizeof(t.symbol), "%s", known_symbol(e, friendly, persisted_contact, known_domain).c_str());
+            t.radar_active = friendly ? (e.has_current_radar_emission() ? 1 : 0)
+                                      : (persisted_contact && persisted_contact->observed_radar_active ? 1 : 0);
+            t.radar_damaged = friendly && e.radar_damaged ? 1 : 0;
+            if (friendly) {
+                const auto percent = [](double value) { return static_cast<uint8_t>(std::clamp(std::ceil(value), 0.0, 100.0)); };
+                t.fire_pct = percent(e.damage.fire_pct); t.flood_pct = percent(e.damage.flood_pct);
+                t.steering = e.damage.rudder_jammed ? 1 : e.damage.rudder_disabled ? 2 : 0;
+                t.power_out = e.damage.power_out ? 1 : 0; t.bridge_out = e.damage.bridge_out ? 1 : 0;
+                t.abandoned = e.damage.abandoned() ? 1 : 0;
+                t.sensors_lost = static_cast<uint8_t>(std::clamp(e.damage.sensors_lost, 0, 255));
+            }
+            t.radar_emcon = EmconMode::Passive; // No commanded mode for foreign contacts.
+            t.classified = classified ? 1 : 0;
+            t.platform_identified = friendly || (persisted_contact && persisted_contact->platform_identified) ? 1 : 0;
+            if (t.platform_identified) {
+                std::snprintf(t.nationality, sizeof(t.nationality), "%s", e.nationality);
+                std::snprintf(t.class_name, sizeof(t.class_name), "%s", e.class_name);
+                t.catalog_id = static_cast<uint32_t>(e.platform_source_id);
+            }
+            t.motion_known = friendly ? 1 :
+                (persisted_contact && persisted_contact->motion_known ? 1 : 0);
+            t.solution = friendly ? ContactSolution::Exact :
+                (persisted_contact && bearing_only ? ContactSolution::BearingOnly :
+                 persisted_contact && (persisted_contact->kind == ContactKind::PassiveFix || persisted_contact->kind == ContactKind::SonarFix || persisted_contact->kind == ContactKind::VisualSighting) ? ContactSolution::PassiveFix :
+                 persisted_contact && persisted_contact->kind == ContactKind::ActiveSonarEcho ? ContactSolution::ActiveSonarEcho :
+                 ContactSolution::RadarTrack);
+            t.fcs_quality = persisted_contact ? persisted_contact->fcs_quality : FireControlQuality::None;
+            t.solution_age_sec = persisted_contact
+                ? static_cast<float>(std::max(0.0, sim_time - persisted_contact->last_update_sec))
+                : 0.0f;
+            t.bearing_deg = static_cast<float>(bearing_deg);
+            t.bearing_origin_x_nm = static_cast<float>(bearing_origin_x);
+            t.bearing_origin_y_nm = static_cast<float>(bearing_origin_y);
+            t.esm_bearing_count = esm_bearing_count;
+            t.esm_live_bearing_count = persisted_contact && esm_bearing_count
+                ? persisted_contact->esm_live_bearing_count : 0;
+            if (persisted_contact && esm_bearing_count >= 1) {
+                t.esm_observer1_id = persisted_contact->esm_sensor1_id;
+                t.esm_receiver1_id = persisted_contact->esm_receiver1_id;
+            }
+            if (persisted_contact && esm_bearing_count >= 2) {
+                t.esm_observer2_id = persisted_contact->esm_sensor2_id;
+                t.esm_receiver2_id = persisted_contact->esm_receiver2_id;
+            }
+            if (persisted_contact && esm_bearing_count >= 1)
+                t.esm_bearing_error_deg = static_cast<float>(persisted_contact->esm_bearing_error_deg);
+            if (persisted_contact && esm_bearing_count >= 2)
+                t.esm_bearing2_error_deg = static_cast<float>(persisted_contact->esm_bearing2_error_deg);
+            if (persisted_contact && esm_bearing_count >= 1)
+                std::snprintf(t.emitter, sizeof(t.emitter), "%s", persisted_contact->emitter.data());
+            t.esm_lob_max_range_nm = static_cast<float>(esm_lob_max_range);
+            t.esm_bearing2_deg = static_cast<float>(bearing2_deg);
+            t.esm_bearing2_origin_x_nm = static_cast<float>(bearing2_origin_x);
+            t.esm_bearing2_origin_y_nm = static_cast<float>(bearing2_origin_y);
+            if (bearing_only) {
+                // A LOB has a plot anchor only. Never reconstruct a fix from history.
+                t.x_nm = static_cast<float>(persisted_contact->estimated_x_nm);
+                t.y_nm = static_cast<float>(persisted_contact->estimated_y_nm);
+                t.uncertainty_major_nm = t.uncertainty_minor_nm = 0;
+            } else if (!friendly && persisted_contact) {
+                t.x_nm = static_cast<float>(persisted_contact->estimated_x_nm);
+                t.y_nm = static_cast<float>(persisted_contact->estimated_y_nm);
+                t.uncertainty_major_nm = static_cast<float>(persisted_contact->uncertainty_major_nm);
+                t.uncertainty_minor_nm = static_cast<float>(persisted_contact->uncertainty_minor_nm);
+            } else {
+                t.x_nm = static_cast<float>(e.x_nm);
+                t.y_nm = static_cast<float>(e.y_nm);
+            }
+            t.heading_deg = static_cast<float>(friendly ? e.heading_deg :
+                (persisted_contact && persisted_contact->motion_known
+                    ? persisted_contact->estimated_heading_deg : 0.0));
+            t.speed_kts = static_cast<float>(friendly ? e.speed_kts :
+                (persisted_contact && persisted_contact->motion_known
+                    ? persisted_contact->estimated_speed_kts : 0.0));
+            if (friendly && !e.is_missile) {
+                t.ordered_heading_deg = static_cast<float>(e.ordered_heading_deg.value_or(e.heading_deg));
+                t.ordered_speed_kts = static_cast<float>(e.ordered_speed_kts.value_or(e.astern ? -e.speed_kts : e.speed_kts));
+                t.speed_limit_kts = static_cast<float>(speed_limit_kts(e));
+                t.max_speed_kts = static_cast<float>(e.base_max_speed_kts);
+                t.sea_limited = e.handles_as_ship() && t.speed_limit_kts < static_cast<float>(e.max_speed_kts) &&
+                    sea_limit_kts(e) <= t.speed_limit_kts ? 1 : 0;
+                if (const auto water = e.vertical.domain == OperatingDomain::Air ? std::nullopt : water_at(e.x_nm, e.y_nm)) {
+                    t.water_from_m = static_cast<float>(water->from_m); t.water_to_m = static_cast<float>(water->to_m);
+                }
+                t.sea_limit_kts = e.handles_as_ship() ? static_cast<float>(sea_limit_kts(e)) : 0.0f;
+                t.press_on = e.press_on ? 1 : 0;
+                t.astern = e.astern ? 1 : 0;
+                t.helm = e.helm;
+                t.routes_finished = e.routes_finished;
+                describe_flight(e, t);
+                t.computer_commanded = e.computer_commanded ? 1 : 0;
+                t.follow_nm = static_cast<float>(e.follow_nm);
+                for (const uint32_t followed : e.following) {
+                    const Entity* unit = find_by_id(followed);
+                    const SideContact* contact = unit && unit->side != e.side ? contact_for(e.side, followed) : nullptr;
+                    if (t.follow_count < MAX_FOLLOWED && (contact || (unit && unit->side == e.side)))
+                        t.follow[t.follow_count++] = !contact || debug_truth ? followed : contact->public_handle;
+                }
+                if (const SideContact* prey = e.ramming_id ? contact_for(e.side, e.ramming_id) : nullptr)
+                    t.ram_target = debug_truth ? e.ramming_id : prey->public_handle;
+                t.aground_min = static_cast<float>(e.aground_until_sec >= 0.0 ? std::max(1.0, (e.aground_until_sec - sim_time) / 60.0) : 0.0);
+                t.unmanned_control = static_cast<uint8_t>(e.unmanned.control());
+                t.control_link = static_cast<uint8_t>(e.unmanned.via);
+                t.link_jammed = e.unmanned.jammed ? 1 : 0;
+                t.can_call_up = !e.unmanned.fitted || !can_call_up(e) ? 0 : e.unmanned.coming_up ? 2 : 1;
+                t.navigation_lost = e.unmanned.lost ? 1 : 0;
+                t.link_jammer = !e.link_jammer.fitted ? 0 : e.link_jammer.on ? 2 : 1;
+                t.take_over_min = static_cast<float>(e.unmanned.direct_at_sec >= 0.0 ? std::max(1.0, (e.unmanned.direct_at_sec - sim_time) / 60.0) : 0.0);
+                if (e.unmanned.waiting) { // Show the order that is waiting, not the one it replaces.
+                    t.ordered_heading_deg = e.unmanned.waiting->target_heading_deg;
+                    t.ordered_speed_kts = e.unmanned.waiting->target_speed_kts;
+                    if (e.unmanned.waiting->set_elevation) t.ordered_elevation_m = e.unmanned.waiting->target_elevation_m;
+                }
+                t.engine_readiness = static_cast<uint8_t>(e.readiness);
+                t.underway_min = static_cast<float>(e.underway_at_sec >= 0.0 ? std::max(1.0, (e.underway_at_sec - sim_time) / 60.0) : 0.0);
+                t.joined = !e.joined_id ? 0 : e.joined_as_striker ? 2 : 1;
+                t.route_loop = e.route_loop && !e.route.empty() ? 1 : 0;
+                t.route_passed = e.route_passed;
+                if (!e.route.empty() && e.route_hold_until_sec >= 0.0)
+                    t.route_hold_min = static_cast<float>(std::max(0.01, (e.route_hold_until_sec - sim_time) / 60.0));
+                for (const auto& point : e.route) {
+                    if (t.route_count == MAX_ROUTE_POINTS) break;
+                    t.route_x_nm[t.route_count] = static_cast<float>(point.x_nm);
+                    t.route_y_nm[t.route_count] = static_cast<float>(point.y_nm);
+                    t.route_orders[t.route_count++] = point.orders;
+                }
+            }
+            t.missile_estimated_impact_sec = -1.0f;
+            if (friendly && !e.is_missile && e.vertical.domain != OperatingDomain::Air) {
+                t.cavitating = e.acoustic_cavitating ? 1 : 0;
+                t.thermal_layer_m = static_cast<float>(game_acoustic_layer::layer_depth_m(thermal_layer));
+            }
+            if (friendly && !e.is_missile &&
+                (e.vertical_limits.controllable || e.vertical.altitude_m)) {
+                const double elevation = game_vertical_motion::elevation_m(e.vertical);
+                t.elevation_known = 1;
+                t.elevation_controllable = e.vertical_limits.controllable ? 1 : 0;
+                t.em_mast_deployed = e.vertical.em_mast_deployed ? 1 : 0;
+                t.can_crash_dive = e.can_crash_dive ? 1 : 0;
+                if (e.battery.fitted()) {
+                    namespace power = game_submarine_battery;
+                    const bool diesels = e.diesels_running() && !e.damage.power_out;
+                    const double rate = power::rate_per_hour(e.battery, e.speed_kts, e.base_max_speed_kts, diesels);
+                    t.battery_pct = static_cast<int8_t>(std::lround(e.battery.level() * 100.0));
+                    t.battery_rate_pct_per_hour = static_cast<float>(100.0 * rate / e.battery.capacity);
+                    t.battery_hours = static_cast<float>(power::hours_left(e.battery, rate));
+                    if (e.battery.aip_capacity > 0.0)
+                        t.aip_pct = static_cast<int8_t>(std::lround(100.0 * e.battery.aip_left / e.battery.aip_capacity));
+                    t.snorkel_deployed = e.vertical.snorkel_deployed ? 1 : 0;
+                    t.diesels_running = diesels ? 1 : 0;
+                }
+                t.elevation_m = static_cast<float>(elevation);
+                t.ordered_elevation_m = static_cast<float>(
+                    e.vertical.ordered_elevation_m.value_or(elevation));
+                t.vertical_rate_mps = static_cast<float>(e.vertical.vertical_rate_mps);
+                t.min_elevation_m = static_cast<float>(e.vertical_limits.min_elevation_m);
+                t.max_elevation_m = static_cast<float>(e.vertical_limits.max_elevation_m);
+            }
+            if (!friendly && persisted_contact && persisted_contact->height_time_sec >= 0.0 &&
+                sim_time - persisted_contact->height_time_sec <= CONTACT_HEIGHT_VALID_SEC) {
+                t.elevation_known = 1;
+                t.elevation_m = static_cast<float>(persisted_contact->height_m);
+            }
+            if (friendly && e.is_missile && e.vertical.domain == OperatingDomain::Air && e.vertical.altitude_m) {
+                t.elevation_known = 1; // For its map label.
+                t.elevation_m = static_cast<float>(*e.vertical.altitude_m);
+                t.vertical_rate_mps = static_cast<float>(e.vertical.vertical_rate_mps);
+            }
+            if (friendly && e.is_missile && e.speed_kts > 0.0) {
+                // Before lock, estimate to the launch aim point. A bearing-only
+                // launch has no range, so it has no estimate either.
+                const auto& launch = e.missile_launch;
+                const bool inertial = e.missile_guidance == MissileGuidance::Midcourse ||
+                    e.missile_guidance == MissileGuidance::Search;
+                if (inertial && !launch.bearing_only && !launch.aim_reached) {
+                    t.missile_estimated_impact_sec = static_cast<float>(
+                        game_missile_guidance::remaining_nm(launch, e.x_nm, e.y_nm) / e.speed_kts * 3600.0);
+                    if (!launch.path.empty()) { // GR-047: shown like the route of a ship.
+                        for (const auto& [x, y] : launch.path) {
+                            t.route_x_nm[t.route_count] = static_cast<float>(x);
+                            t.route_y_nm[t.route_count++] = static_cast<float>(y);
+                        }
+                        t.route_x_nm[t.route_count] = static_cast<float>(launch.aim_x_nm);
+                        t.route_y_nm[t.route_count++] = static_cast<float>(launch.aim_y_nm);
+                    }
+                } else if (const Entity* target = inertial ? nullptr : find_by_id(e.target_id);
+                           target && target->alive) {
+                    // A seeker sees its target. A SAM goes where the side's track is.
+                    const SideContact* track = e.munition.kind == Munition::Sam ? contact_for(e.side, target->id) : nullptr;
+                    const bool tracked = track && is_positional(track->kind);
+                    t.missile_estimated_impact_sec = static_cast<float>(game_missile_guidance::intercept_seconds(
+                        (tracked ? track->estimated_x_nm : target->x_nm) - e.x_nm,
+                        (tracked ? track->estimated_y_nm : target->y_nm) - e.y_nm,
+                        tracked ? track->estimated_heading_deg : target->course_made_good_deg(),
+                        tracked ? (track->motion_known ? track->estimated_speed_kts : 0.0) : target->speed_kts, e.speed_kts));
+                }
+            }
+            if (friendly && e.munition.kind == Munition::Torpedo && e.munition.fast.kts > 0.0) {
+                t.torpedo_speed = torpedo_speed_of(e);
+                t.torpedo_has_medium = e.munition.medium.kts > 0.0 ? 1 : 0;
+                t.on_wire = e.munition.wire_guided ? 1 : 0;
+            }
+            if (friendly && e.is_missile && e.fired_at_id) {
+                const SideContact* aimed = contact_for(e.side, e.fired_at_id);
+                t.weapon_target_id = debug_truth ? e.fired_at_id : aimed ? aimed->public_handle : 0;
+            }
+            if (!friendly && persisted_contact) describe_threat(viewer_side, *persisted_contact, t);
+            t.dp = static_cast<int16_t>(friendly ? e.dp : 0);
+            t.max_dp = static_cast<int16_t>(friendly ? e.max_dp : 0);
+            t.chaff_count = static_cast<uint8_t>(friendly ? e.chaff_count : 0);
+            t.chaff_active = (friendly && e.chaff_timer_sec > 0.0) ? 1 : 0;
+            t.gun_cooldown_sec = static_cast<uint8_t>(friendly ? std::ceil(e.gun_cooldown_sec) : 0);
+            t.gun_range_nm = static_cast<float>(friendly ? gun_reach_nm(e) : 0.0);
+            t.missile_ammo = static_cast<uint32_t>(friendly ? std::max(e.ammo, 0) : 0);
+            t.alt_missile_ammo = static_cast<uint32_t>(friendly ? std::max(e.alt_ammo, 0) : 0);
+            t.gun_ammo = static_cast<uint32_t>(friendly ? std::max(e.gun_ammo, 0) : 0);
+            t.salvo_cooldown_sec = static_cast<uint8_t>(friendly ? std::ceil(e.salvo_cooldown_sec) : 0);
+            t.weapon_range_nm = static_cast<float>(friendly ? anti_ship_reach_nm(e) : 0.0);
+            t.nominal_gun_range_nm = static_cast<float>(debug_truth ? e.gun_range_nm : 0.0);
+            t.nominal_weapon_range_nm = static_cast<float>(debug_truth ? std::max(e.weapon_range_nm, e.alt_weapon_range_nm) : 0.0);
+            if (friendly) {
+                auto add_sensor_state = [&](int id, SensorFamily family, EmconMode mode, bool emitting, bool controllable,
+                                            const char* name, const RingRange& ring, bool range_requires_emission) {
+                    if (id <= 0 || t.sensor_count >= MAX_TRACK_SENSORS) return;
+                    SensorState& state = t.sensors[t.sensor_count++]; state.sensor_id = static_cast<uint32_t>(id);
+                    state.family = family; state.mode = mode; state.emitting = emitting ? 1 : 0; state.controllable = controllable ? 1 : 0;
+                    std::snprintf(state.name, sizeof(state.name), "%s", name ? name : "Sensor");
+                    const auto positive = [](double nm) { return static_cast<float>(std::isfinite(nm) && nm > 0.0 ? nm : 0.0); };
+                    state.range_nm = positive(ring.current_nm);
+                    state.range_basis = ring.basis;
+                    state.nominal_range_nm = debug_truth ? positive(ring.nominal_nm) : 0.0f;
+                    state.range_requires_emission = range_requires_emission ? 1 : 0;
+                };
+                for (const auto& radar : e.radars) {
+                    add_sensor_state(radar.sensor_id, SensorFamily::Radar,
+                        radar.mode_overridden ? radar.operating_mode : e.emcon_mode,
+                        radar.mode_overridden ? radar.active_emitting : e.radar_active,
+                        !e.radar_damaged, radar.name, radar_ring(e, radar), true);
+                }
+                for (const auto& sonar : e.sonars) {
+                    const bool use_active_range = sonar.active_capable && sonar.active_emitting;
+                    const bool use_passive_range = !use_active_range && sonar.passive_capable;
+                    add_sensor_state(sonar.sensor_id, SensorFamily::Sonar,
+                        sonar.operating_mode, sonar.active_emitting, sonar.active_capable,
+                        sonar.name, sonar_ring(e, sonar, !use_passive_range), !use_passive_range);
+                }
+                for (const auto& receiver : e.esm_receivers) add_sensor_state(receiver.sensor_id, SensorFamily::ESM,
+                    EmconMode::Passive, false, false, receiver.name, RingRange{}, false);
+                for (size_t sig = 0; sig < 5; ++sig) {
+                    double best = 0.0;
+                    for (const auto& radar : e.radars)
+                        if (radar.surface_search)
+                            best = std::max(best, radar_ring_nm(e, radar, sig, false));
+                    t.surface_radar_range_nm[sig] = static_cast<float>(best);
+                }
+                t.active_sonar_range_nm = static_cast<float>(e.active_sonar_range_nm);
+                t.esm_range_nm = static_cast<float>(e.esm_range_nm);
+                t.radar_emcon = e.emcon_mode;
+            }
+            if (friendly) {
+                std::snprintf(t.weapon_name, sizeof(t.weapon_name), "%s", e.weapon_name);
+                std::snprintf(t.alt_weapon_name, sizeof(t.alt_weapon_name), "%s", e.alt_weapon_name);
+                auto add_weapon = [&](uint8_t id, uint8_t type, const char* name, int ammo,
+                                      int max_ammo, double range, double speed, int damage,
+                                      double cooldown) {
+                    if (!name || name[0] == '\0' || t.weapon_count >= MAX_TRACK_WEAPONS) return;
+                    WeaponState& w = t.weapons[t.weapon_count++];
+                    w.weapon_id = id;
+                    w.weapon_type = type;
+                    w.ammo = static_cast<uint32_t>(std::max(ammo, 0));
+                    w.ready = (ammo > 0 && cooldown <= 0.0) ? 1 : 0;
+                    w.max_ammo = static_cast<uint32_t>(std::max(max_ammo, 0));
+                    w.cooldown_sec = static_cast<uint8_t>(std::clamp(static_cast<int>(std::ceil(cooldown)), 0, 255));
+                    w.range_nm = static_cast<float>(range);
+                    w.speed_kts = static_cast<float>(speed);
+                    w.damage_dp = static_cast<int16_t>(damage);
+                    std::snprintf(w.name, sizeof(w.name), "%s", name);
+                };
+                // Publish the canonical catalogue-backed inventory. The
+                // legacy launch slots retain IDs 0/1/2 for the currently
+                // implemented anti-ship missile, alternate missile and gun.
+                // Weapons without usable performance data stay visible but
+                // are explicitly unavailable.
+                uint8_t next_inventory_id = 3;
+                for (const auto& item : e.weapon_inventory) {
+                    if (t.weapon_count >= MAX_TRACK_WEAPONS || next_inventory_id == 255) break;
+                    WeaponState w{};
+                    const bool primary = item.catalogue_id == e.weapon_catalogue_id;
+                    const bool alternate = item.catalogue_id == e.alt_weapon_catalogue_id;
+                    const bool gun = item.catalogue_id == e.gun_catalogue_id;
+                    const bool supported = item.supported_by_current_employment_model &&
+                                           item.quantity > 0;
+                    w.weapon_id = primary ? 0 : alternate ? 1 : gun ? 2 : next_inventory_id++;
+                    w.weapon_type = item.category == WeaponInventoryCategory::Gun ? 2 :
+                                    item.category == WeaponInventoryCategory::Torpedo ? 4 :
+                                    supported ? 1 : 3;
+                    w.ammo = static_cast<uint32_t>(std::max(item.quantity, 0));
+                    w.max_ammo = static_cast<uint32_t>(std::max(item.max_quantity, 0));
+                    w.ready = supported ? 1 : 0;
+                    w.bearing_only_launch = supported && item.bearing_only_launch ? 1 : 0;
+                    w.path_points = supported ? item.path_points : 0;
+                    if (item.payload.straight) { // GR-072: one launch empties one mount.
+                        for (const auto& mount : item.arcs) {
+                            w.spread = static_cast<uint8_t>(std::max<int>(w.spread, mount.tubes));
+                            w.spreads_ready += !mount.wrecked && mount.rounds > 0 && mount.ready_sec <= sim_time ? 1 : 0;
+                        }
+                        w.ready = supported && w.spreads_ready > 0 ? 1 : 0;
+                    }
+                    w.range_nm = static_cast<float>(item.max_range_nm);
+                    w.surface_range_nm = static_cast<float>(item.surface_reach_nm());
+                    const auto reach = weapon_reach(e, item);
+                    w.reach_nm = static_cast<float>(reach.nm);
+                    w.air_run_nm = item.surface_to_air ? static_cast<float>(air_run_nm(e, item)) : 0.0f;
+                    w.limit = reach.limit;
+                    w.popup = static_cast<uint8_t>(game_missile_flight::pop_up(item.catalogue_attributes));
+                    w.arc = item.arc_now(item.category == WeaponInventoryCategory::Gun ? std::max(1, item.rounds_per_salvo) : 1);
+                    w.speed_kts = static_cast<float>(item.speed_kts);
+                    w.fast_speed_kts = static_cast<float>(item.payload.fast.kts);
+                    w.fast_range_nm = static_cast<float>(item.payload.fast.range_nm);
+                    w.medium_speed_kts = static_cast<float>(item.payload.medium.kts);
+                    w.medium_range_nm = static_cast<float>(item.payload.medium.range_nm);
+                    w.damage_dp = static_cast<int16_t>(std::clamp(
+                        static_cast<int>(std::lround(item.damage_dp)), -32768, 32767));
+                    std::snprintf(w.name, sizeof(w.name), "%s", item.name.c_str());
+                    t.weapons[t.weapon_count++] = w;
+                }
+                // Countermeasures remain defensive stores, not weapon
+                // categories, but are published so the loadout is visible.
+                for (const auto& store : e.countermeasure_inventory) {
+                    if (t.weapon_count >= MAX_TRACK_WEAPONS || next_inventory_id == 255) break;
+                    WeaponState w{};
+                    w.weapon_id = next_inventory_id++;
+                    w.weapon_type = 5; // Defensive store / countermeasure.
+                    w.ammo = static_cast<uint32_t>(std::max(store.quantity, 0));
+                    w.max_ammo = static_cast<uint32_t>(std::max(store.max_quantity, 0));
+                    w.ready = 0;
+                    std::snprintf(w.name, sizeof(w.name), "%s", store.name.c_str());
+                    t.weapons[t.weapon_count++] = w;
+                }
+            }
+            t.doctrine = friendly ? e.doctrine : Doctrine{};
+            t.doctrine_own = friendly ? e.doctrine_own : 0;
+            t.mission = friendly && !debug_truth ? e.mission : 0;
+            const std::string display_name = friendly || t.platform_identified
+                ? std::string(e.name)
+                : contact_designators.format(
+                    persisted_contact ? persisted_contact->contact_type : std::string("unknown"),
+                    persisted_contact ? persisted_contact->track_number : 0);
+            std::snprintf(t.label, sizeof(t.label), "%s", display_name.c_str());
+        }
+    }
+    return snap;
+}
+
+GameDetectionEnvironment Simulation::ring_environment(const Entity& observer, const Entity& target) const {
+    auto result = evaluate_detection_environment(observer, target);
+    result.radar_terrain = result.esm_terrain = 1.0;
+    result.land_clutter = result.radar_size_step = 0;
+    result.relative_bearing_deg = 0.0;
+    return result;
+}
+
+double Simulation::radar_ring_nm(const Entity& e, const RadarSensorRuntime& radar, size_t signature, bool aircraft) const {
+    Entity target{};
+    target.side = e.side; target.x_nm = e.x_nm; target.y_nm = e.y_nm;
+    if (aircraft) {
+        target.vertical.domain = OperatingDomain::Air;
+        target.vertical.altitude_m = RING_AIRCRAFT_ALTITUDE_M;
+    }
+    const auto environment = ring_environment(e, target);
+    if (!environment.electromagnetic_path) return 0.0; // Submerged.
+    return game_sensor_detection::radar_reach(radar, signature, aircraft, environment)
+        .ground_nm(environment.height_difference_m);
+}
+
+Simulation::RingRange Simulation::radar_ring(const Entity& e, const RadarSensorRuntime& radar) const {
+    constexpr size_t medium = static_cast<size_t>(RadarSignature::Medium);
+    if (radar.surface_search && radar.surface_detection_nm[medium] > 0.0)
+        return {radar_ring_nm(e, radar, medium, false), radar.surface_detection_nm[medium], RangeBasis::Ship};
+    if (radar.air_search && radar.air_detection_nm[medium] > 0.0)
+        return {radar_ring_nm(e, radar, medium, true), radar.air_detection_nm[medium], RangeBasis::Aircraft};
+    // Directors: the weapon checks use this range unchanged.
+    return {e.vertical.electromagnetic_exposed() ? radar.nominal_range_nm : 0.0, radar.nominal_range_nm, RangeBasis::None};
+}
+
+// The range for a 50% chance, as the rulebook lists it.
+Simulation::RingRange Simulation::sonar_ring(const Entity& e, const SonarSensorRuntime& sonar, bool active) const {
+    if (e.damage.power_out) return {};
+    RingRange ring;
+    ring.basis = sonar.submarine_search ? RangeBasis::Submarine : RangeBasis::Ship;
+    ring.nominal_nm = active ? sonar.active_range_nm : sonar.acoustic_intercept ? 0.0 : sonar.passive_range_nm;
+    if (ring.nominal_nm <= 0.0 || !sonar_array_ready(e, sonar)) return ring;
+    Entity target{};
+    target.side = e.side; target.x_nm = e.x_nm; target.y_nm = e.y_nm;
+    target.heading_deg = 45.0; // Neither end-on nor broadside.
+    target.speed_kts = RING_CONTACT_KTS;
+    target.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Medium;
+    target.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Noisy;
+    if (ring.basis == RangeBasis::Submarine) {
+        target.is_submarine = true;
+        target.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Quiet;
+        target.vertical.domain = OperatingDomain::Submerged;
+        target.vertical.depth_m = game_acoustic_layer::array_depth_m(thermal_layer,
+            sonar_streamed(sonar.array_type), e.is_submarine, e.vertical.depth_m); // Same side of the layer.
+    }
+    const auto environment = ring_environment(e, target);
+    namespace detection = game_sensor_detection;
+    const double own_speed = detection::sonar_searcher_speed(e, sonar);
+    ring.current_nm = !active
+        ? detection::passive_look(e, target, sonar, 0.0, sim_time, environment, {}).half_range_nm
+        : game_sonar::blind(own_speed) ? 0.0
+        : detection::active_half_range_nm(e, target, sonar.active_range_nm, sonar.band,
+            sonar_streamed(sonar.array_type), own_speed, environment);
+    return ring;
+}
+
+Simulation::WeaponReach Simulation::weapon_reach(const Entity& ship, const WeaponInventoryItem& weapon) const {
+    if (ship.weapons_out() || weapon.mounts_left <= 0) return {0.0, WeaponLimit::Damaged};
+    const bool gun = weapon.category == WeaponInventoryCategory::Gun;
+    const bool torpedo = weapon.category == WeaponInventoryCategory::Torpedo;
+    if (weapon.quantity < (gun ? std::max(1, weapon.rounds_per_salvo) : 1) ||
+        (!gun && !weapon.supported_by_current_employment_model)) return {};
+    const bool under_water = ship.vertical.domain == OperatingDomain::Periscope ||
+        ship.vertical.domain == OperatingDomain::Submerged;
+    if (torpedo) {
+        if (ship.vertical.domain == OperatingDomain::Air &&
+            ship.vertical.altitude_m.value_or(0.0) > game_weapon_employment::TORPEDO_DROP_ALTITUDE_M)
+            return {0.0, WeaponLimit::TooHigh};
+    } else if (gun || weapon.surface_to_air || weapon.role == "asw") {
+        if (under_water) return {0.0, WeaponLimit::Submerged};
+    } else if (ship.vertical.depth_m > game_vertical_motion::MAX_MISSILE_LAUNCH_DEPTH_M) {
+        return {0.0, WeaponLimit::TooDeep};
+    }
+    WeaponReach reach{weapon.surface_to_air ? air_run_nm(ship, weapon) : weapon.max_range_nm};
+    const auto cap = [&](double nm, WeaponLimit limit) { if (nm < reach.nm) reach = {nm, limit}; };
+    if (weapon.surface_to_air && !has_working_height_radar(ship))
+        cap(game_radar_altitude::SAM_WITHOUT_HEIGHT_RADAR_NM, WeaponLimit::HeightRadar);
+    if (weapon.director_required)
+        cap(std::max(game_fire_control::director_reach_nm(ship, weapon.director_roles),
+            gun && (ship.optical_director || weapon.local_control) ? gun_sight_nm(ship) : 0.0), WeaponLimit::FireControlRadar);
+    return reach;
+}
+
+double Simulation::gun_reach_nm(const Entity& ship) const {
+    if (ship.weapon_inventory.empty()) return ship.gun_range_nm; // Units built without a catalogue.
+    double reach = 0.0;
+    for (const auto& weapon : ship.weapon_inventory)
+        if (weapon.category == WeaponInventoryCategory::Gun &&
+            game_weapon_employment::lists(weapon.target_domains, "surface"))
+            reach = std::max(reach, weapon_reach(ship, weapon).nm);
+    return reach;
+}
+
+double Simulation::anti_ship_reach_nm(const Entity& ship) const {
+    if (ship.weapon_inventory.empty()) return ship.weapon_range_nm;
+    double reach = 0.0;
+    for (const auto& weapon : ship.weapon_inventory)
+        if (weapon.category == WeaponInventoryCategory::Missile &&
+            (weapon.catalogue_id == ship.weapon_catalogue_id || weapon.catalogue_id == ship.alt_weapon_catalogue_id))
+            reach = std::max(reach, weapon_reach(ship, weapon).nm);
+    return reach;
+}

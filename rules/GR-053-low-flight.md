@@ -58,5 +58,5 @@ a band counts. The coastline decides whether an aircraft is over land. Without t
 - PROVISIONAL: the margins, how far ahead the crew looks, 5 kt for hovering and 40% of cruise speed.
 - No aircraft in the catalogue has terrain-following radar, which would take the risk away.
 
-Code: `shared/game_low_flight.hpp`, `shared/game_land_height.hpp`, `shared/sim_low_flight.inc`.
+Code: `shared/game_low_flight.hpp`, `shared/game_land_height.hpp`, `shared/sim/flight.cpp`.
 Tests: `tests/test_air_operations.cpp`.
