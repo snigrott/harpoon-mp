@@ -124,7 +124,7 @@
       "entity_type": "sensor",
       "path": "database/sensors/an_sps_49_iowa.json",
       "name": "AN/SPS-49 (Iowa; variant unverified)",
-      "purpose": "Bespoke sensor profile; not used by the selected 1990 fit."
+      "purpose": "Retired in 2.6; the record was removed and the ID is not used again. Bespoke sensor profile; not used by the selected 1990 fit."
     },
     {
       "id": 999000017,

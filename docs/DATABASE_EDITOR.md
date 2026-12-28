@@ -1,5 +1,7 @@
 # Database editor
 
+How to rate a new record from public facts: [Database formulas](DATABASE_FORMULAS.md).
+
 Shows and changes the ships, submarines, aircraft, weapons, sensors and land bases of the game.
 
 ## Starting it

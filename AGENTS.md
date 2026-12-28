@@ -78,6 +78,7 @@ ctest --test-dir build --output-on-failure
 - The loader takes the nearest folder above the scenario (up to three levels) that has `database/` and `config/`. Use `--data-root=PATH` for external scenarios.
 - Tests receive data paths via compile definitions (`HARPOON_TEST_DATABASE`, `HARPOON_TEST_PALETTE`); scenario-based tests resolve the repo root the same way.
 - Catalog IDs: use a verified CMO DB3000 ID, else a bespoke ID in `999000000–999999999` registered in `database/id_registry.json` (`harpoon_database --game-files` and its CSV import do this; without that option the editor writes a player's records, with IDs from 999500000, to `player/database/`). Never guess a CMO ID; never reuse/recycle IDs.
+- Rate new and changed records by `docs/DATABASE_FORMULAS.md` (`tools/harpoon_estimates.py`) and add their facts to `tools/data/public_facts.json`. A changed formula changes the script, that page and its rule together.
 - Do not hand-edit generated map data: `maps/regional/ne_10m_land.geojson` comes from `tools/map_import/generate_land.py`, and `maps/elevation/` from `tools/map_import/generate_elevation_tiles.py`.
 
 ## Gameplay rules

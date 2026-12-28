@@ -31,7 +31,7 @@ The gateway has no built-in authentication or TLS and must not be exposed direct
 - [Development workflow](docs/DEVELOPMENT_WORKFLOW.md)
 - [Gameplay rules index](rules/README.md) and [real-time processing order](docs/REALTIME_PROCESSING_ARCHITECTURE.md)
 - [Scenario JSON reference](docs/SCENARIO_JSON_REFERENCE.md)
-- [Database editor](docs/DATABASE_EDITOR.md)
+- [Database editor](docs/DATABASE_EDITOR.md) and [database formulas](docs/DATABASE_FORMULAS.md)
 
 Plans, audits and status reports of versions 2.2 to 2.4 are in the Git history (last in commit `0db6723`).
 
