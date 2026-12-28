@@ -1,0 +1,49 @@
+{
+  "sensor_id": 999000234,
+  "name": "AN/SPY-1D",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/AN/SPY-1"
+  },
+  "description": "Fixed four-face passive array of the Aegis system: air and surface search and tracking.",
+  "game_attributes": {
+    "max_range_nm": 200,
+    "active": true,
+    "passive": false,
+    "radar_generation": 4
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "capabilities": [
+      "air_search",
+      "3d",
+      "altitude_information",
+      "surface_search",
+      "air_tracking",
+      "surface_tracking"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "Public detection range spread over target sizes (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
+    "air_detection_range_nm": {
+      "large": 200,
+      "medium": 200,
+      "small": 142,
+      "very_small": 57,
+      "stealthy": 17
+    },
+    "surface_detection_range_nm": {
+      "large": 40,
+      "medium": 40,
+      "small": 25,
+      "very_small": 14,
+      "stealthy": 7.9
+    },
+    "notes": "Estimates, not published figures."
+  },
+  "notes": "ESTIMATED (GR-032). The public 370 km is taken as both the instrumented maximum and the range against a medium target, as for the Type 346A, so the two ships are rated the same way. Surface ranges are those of the Type 346A, PROVISIONAL. It tracks; the AN/SPG-62 illuminates."
+}

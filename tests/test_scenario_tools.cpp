@@ -689,6 +689,7 @@ int main() {
     // The files that come with the game: listed, loadable, and nothing else can be asked for.
     const auto list = scenario_files::list(root);
     CHECK(list.size() >= 6);
+    CHECK(list[0]["file"] == "tutorial_1_ships.json" && list[1]["file"] == "tutorial_2_submarines.json" && list[2]["file"] == "tutorial_3_helicopters.json");
     for (const auto& entry : list) {
         CHECK(!entry.contains("error") && !entry["title"].get<std::string>().empty());
         const auto path = scenario_files::find(root, entry["file"]);

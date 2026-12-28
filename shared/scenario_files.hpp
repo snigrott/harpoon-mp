@@ -109,7 +109,11 @@ inline Json list(const fs::path& root) {
         for (const auto& entry : fs::directory_iterator(folder(root, user), error))
             if (entry.is_regular_file(error) && entry.path().extension() == ".json")
                 found.push_back(summary(entry.path(), (user ? "user/" : "") + utf8(entry.path().filename()), user, catalog));
-        std::sort(found.begin(), found.end(), [](const Json& a, const Json& b) { return a["title"].get<std::string>() < b["title"].get<std::string>(); });
+        // The game's own tutorials come first, then everything by title.
+        const auto rank = [](const Json& item) {
+            return std::make_pair(item["file"].get<std::string>().rfind("tutorial_", 0) != 0, item["title"].get<std::string>());
+        };
+        std::sort(found.begin(), found.end(), [&](const Json& a, const Json& b) { return rank(a) < rank(b); });
         for (auto& item : found) result.push_back(std::move(item));
     }
     return result;

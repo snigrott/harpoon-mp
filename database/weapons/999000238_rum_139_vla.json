@@ -1,0 +1,56 @@
+{
+  "weapon_id": 999000238,
+  "name": "RUM-139 VL-ASROC [Mk46 Mod 5]",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/RUM-139_VL-ASROC"
+  },
+  "description": "Vertically launched anti-submarine rocket carrying a lightweight torpedo",
+  "game_attributes": {
+    "target_domains": [
+      "subsurface"
+    ],
+    "min_range_nm": 2,
+    "max_range_nm": 11.8,
+    "role": "asw",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": null,
+      "director_required": null,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "confidence": "low",
+      "notes": "Unguided rocket aimed at the sonar datum; no director is modelled."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "active_acoustic",
+        "passive_acoustic"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "low",
+      "notes": "The rocket has no seeker; the torpedo homes acoustically."
+    },
+    "speed_kts": 660,
+    "guidance": "Ballistic; releases a Mk46 torpedo",
+    "flight_altitude_m": 400,
+    "payload": {
+      "weapon_id": 2210,
+      "carrier_altitude_m": 400,
+      "run_nm": 6.0
+    },
+    "radar_signature": "very_small",
+    "damage_dp": 52
+  },
+  "notes": "ESTIMATED (GR-032). Range 22 km from Wikipedia. PROVISIONAL: smallest range, speed, height and torpedo run copy the RUR-5A. Damage is that of the torpedo. Minimum range raised to 2 nm after a check against America's Navy."
+}

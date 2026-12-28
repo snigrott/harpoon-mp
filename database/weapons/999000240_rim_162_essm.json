@@ -1,0 +1,55 @@
+{
+  "weapon_id": 999000240,
+  "name": "RIM-162 ESSM Blk 1",
+  "category": "missile",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://missilethreat.csis.org/?p=2580"
+  },
+  "description": "Medium-range self-defence missile, four to a launch cell.",
+  "notes": "ESTIMATED (GR-032). Damage by the formula from a 39 kg warhead. The Navy keeps range and speed secret. PROVISIONAL: 20 nm, because the commonly quoted 27 nm belongs to the later Block 2; speed as the SM-2; minimum range, altitude limit and hit chance as the Sea Sparrow; 3 s between launches. Made against sea-skimming missiles, so able to engage them. Checked against America's Navy.",
+  "game_attributes": {
+    "target_domains": [
+      "air"
+    ],
+    "min_range_nm": 0.8,
+    "max_range_nm": 20,
+    "speed_kts": 2250,
+    "damage_dp": 22,
+    "guidance": "Semi-active radar homing",
+    "role": "surface_to_air",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "air_tracking",
+        "radar_illumination"
+      ],
+      "post_launch_support": [
+        "continuous_radar_illumination"
+      ],
+      "terminal_seeker": [
+        "semi_active_radar"
+      ],
+      "confidence": "medium",
+      "notes": "Needs an illuminator until intercept."
+    },
+    "seeker_emission": {
+      "seeker_types": [
+        "semi_active_radar"
+      ],
+      "rf_emission_mode": "non_radiating",
+      "rf_emission_activation_phase": "never",
+      "confidence": "medium",
+      "notes": "Receives the energy of the ship's illuminator."
+    },
+    "hit_probability": 0.7,
+    "radar_signature": "very_small",
+    "reload_sec": 3,
+    "sea_skimmer_capable": true,
+    "target_altitude_max_m": 15000
+  }
+}

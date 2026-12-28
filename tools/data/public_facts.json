@@ -94,6 +94,7 @@
     {"record": "ships/tribal_1941.json", "standard_t": 1884},
     {"record": "ships/n_class_1941.json", "standard_t": 1801},
     {"record": "ships/norfolk_1941.json", "standard_t": 10084},
+    {"record": "ships/arleigh_burke_flight_i.json", "full_t": 8400},
     {"record": "ships/suffolk_1941.json", "standard_t": 9906}
   ],
   "radars": [
@@ -111,6 +112,7 @@
       "maximum_km": 300,
       "year": 2008
     },
+    {"record": "sensors/an_spy_1d.json", "kind": "air", "medium_km": 370, "maximum_km": 370, "year": 1991},
     {
       "record": "sensors/type_346a.json",
       "kind": "air",
@@ -170,6 +172,7 @@
       "record": "weapons/999000080_hhq_10.json",
       "warhead_kg": 3
     },
+    {"record": "weapons/999000240_rim_162_essm.json", "warhead_kg": 39},
     {
       "record": "weapons/999000081_yj_83.json",
       "warhead_kg": 190
@@ -426,6 +429,7 @@
         "LF"
       ]
     },
+    {"record": "sensors/an_sqs_53c.json", "type": "ship_bow_lmf", "generation": 5, "passive_bands": ["LMF", "MF"]},
     {
       "record": "sensors/sjd_9.json",
       "type": "hull_mf",
@@ -545,6 +549,7 @@
     {"record": "weapons/999000191_12_7cm_50_3rd_year_twin.json", "caliber_mm": 127, "he_kg": 23, "rounds_per_minute": 7.5, "max_yd": 20100, "source": "http://www.navweaps.com/Weapons/WNJAP_5-50_3ns.php"},
     {"record": "weapons/999000192_12_7cm_50_3rd_year_single.json", "caliber_mm": 127, "he_kg": 23, "rounds_per_minute": 7.5, "max_yd": 20100, "source": "http://www.navweaps.com/Weapons/WNJAP_5-50_3ns.php"},
     {"record": "weapons/999000193_10cm_65_type_98.json", "caliber_mm": 100, "he_kg": 13, "rounds_per_minute": 17, "max_yd": 21325, "source": "http://www.navweaps.com/Weapons/WNJAP_39-65_t98.php"},
+    {"record": "weapons/999000237_5in_54_mk45.json", "caliber_mm": 127, "he_kg": 31.1, "rounds_per_minute": 20, "max_yd": 25290, "source": "http://www.navweaps.com/Weapons/WNUS_5-54_mk45.php"},
     {"record": "weapons/999000226_8in_50_mk8.json", "caliber_mm": 203, "he_kg": 115.7, "ap_kg": 116.1, "ap_mps": 855, "ap_type": "SAP", "rounds_per_minute": 3.5, "max_yd": 30650, "source": "http://www.navweaps.com/Weapons/WNBR_8-50_mk8.php"}
   ]
 }

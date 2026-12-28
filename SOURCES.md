@@ -17,7 +17,8 @@ copyright; free to download does not mean public domain.
 | *Harpoon V* errata: [June 2021 printing](https://www.admiraltytrilogy.com/cic/Harpoon/H5_June2021printingErrata_frozen20231001.pdf), [December 2025 printing](https://www.admiraltytrilogy.com/cic/Harpoon/Hpn%20V%201%20Dec%202025%20Printing%20Errata%2028%20Jul%2026.pdf), 28 July 2026 | Publisher, free PDFs | None stated | Corrections in [GR-025](rules/GR-025-publisher-corrections.md) |
 | [Russia's Navy errata](https://www.admiraltytrilogy.com/cic/Harpoon/H5_Russias_Navy_Errata_20260810.pdf), 10 August 2026 | Publisher, free PDF | None stated | AK-130 anti-air strength; Osa ratings |
 | *Harpoon*, fifth edition, printing corrected to 26 October 2021, by Larry Bond and Chris Carlson | [Sold by the publisher](https://www.admiraltytrilogy.com/harpoon.php) | No reproduction without written permission | Basis of the rules in `rules/`. Buy it for the original text and tables |
-| *America's Navy*, 2020 | [Sold by the publisher](https://www.admiraltytrilogy.com/harpoon.php) | No reproduction without written permission | Used to fit and check the formulas in [GR-032](rules/GR-032-estimates.md). Its figures are not repeated here |
+| *America's Navy*, 2020 | [Sold by the publisher](https://www.admiraltytrilogy.com/harpoon.php) | No reproduction without written permission | Used to fit and check the formulas in [GR-032](rules/GR-032-estimates.md), and to check the Arleigh Burke and her missiles. Its figures are not repeated here |
+| *America's Navy* errata, 18 December 2026 | [Publisher](https://www.admiraltytrilogy.com/gamesupport.php) | None stated | Read for the Arleigh Burke; none of the corrections changes a figure in use |
 
 The publisher's [support page](https://www.admiraltytrilogy.com/gamesupport.php)
 lists corrections for each printing.

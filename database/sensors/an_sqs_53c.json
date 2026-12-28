@@ -1,0 +1,38 @@
+{
+  "sensor_id": 999000236,
+  "name": "AN/SQS-53C",
+  "category": "sonar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Arleigh_Burke-class_destroyer"
+  },
+  "description": "Bow-mounted active and passive sonar",
+  "game_attributes": {
+    "max_range_nm": 20,
+    "active": true,
+    "passive": true,
+    "bearing_error_deg": 1.0,
+    "sonar": {
+      "generation": 5,
+      "mounting": "bow",
+      "active_range_nm": 5.2,
+      "active_band": "LMF",
+      "passive_range_nm": {
+        "LMF": 2.3,
+        "MF": 2.3
+      },
+      "data_quality": "estimated"
+    }
+  },
+  "source_parameters": {
+    "scan_interval_sec": 15,
+    "capabilities": [
+      "submarine_search",
+      "surface_search",
+      "range_information",
+      "hull_mounted"
+    ]
+  },
+  "notes": "ESTIMATED (GR-032): ratings by the formula for bow arrays of ships. PROVISIONAL: generation 5, like the AN/SQS-56. The 20 nm display maximum and 15 s interval are those of the AN/SQS-26."
+}
