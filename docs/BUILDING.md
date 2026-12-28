@@ -15,7 +15,7 @@ For an existing checkout: `git switch version-2.5`, then `git pull --ff-only ori
 
 ## 2. Dependencies
 
-On macOS and Debian/Ubuntu, `./build_and_run.sh` installs everything the game needs. The commands below are for manual builds.
+On macOS and Debian/Ubuntu/Linux Mint, `./build_and_run.sh` installs everything the game needs. The commands below are for manual builds.
 
 | Dependency | Requirement | Used by |
 |---|---|---|
@@ -106,5 +106,7 @@ The gateway defaults to `127.0.0.1:8088` and simulation UDP `127.0.0.1:7777`. Se
 The main `Build and test 2.5` workflow builds/tests on Debian 13 (GCC/C++20), macOS 15 (Apple Clang/C++20, Homebrew Qt 6) and Windows Server 2022 (MSVC v143, Qt 6.8). The `Web Gateway build and checks` workflow builds the standalone gateway on Linux and Windows, runs its security regressions and checks browser JavaScript syntax. CI success does not replace live browser/server acceptance.
 
 ## 9. Clean rebuild and troubleshooting
+
+`Killed signal terminated program cc1plus` means that Linux ran out of memory. `./build_and_run.sh` compiles only as many files at a time as fit, about 2 GB each; `HARPOON_JOBS=1 ./build_and_run.sh` sets the number yourself. In a manual build, use `--parallel 2` instead of `--parallel`.
 
 When compiler, Qt, CMake configuration or fetched dependencies change, remove `build/` and `build-web-gateway/`, then repeat the platform configure/build/test commands. If Qt is not found on macOS, pass `-DCMAKE_PREFIX_PATH="$(brew --prefix qt)"`. If gateway OpenSSL is not found, install `openssl@3` and pass `-DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"`. If FetchContent fails, verify GitHub network access and retry after cleaning the affected build directory.
