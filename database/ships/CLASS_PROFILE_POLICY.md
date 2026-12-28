@@ -1,7 +1,5 @@
 # Ship Class Profile and Catalogue Identity Policy
 
-Branch: `version-2.4`
-
 ## Purpose
 
 The ship catalogue is a practical, game-ready representation of a vessel class. It is not intended to reproduce every historical refit or every year-specific database snapshot.

@@ -1,10 +1,7 @@
-> **Branch policy:** This rule is maintained on `version-2.4` only. Follow the [Development Workflow](../docs/DEVELOPMENT_WORKFLOW.md).
-
 # GR-013 — Sonar observations, acoustic detection and contact fusion
 
 **Decision date:** December 17, 2026  
 **Status:** Steps 1–6 implemented (provisional game model); presence-only presentation and advanced propagation pending; live acceptance pending  
-**Implementation branch:** `version-2.4`
 
 > **Superseded in part by [GR-022](GR-022-sonar-detection.md):** detection chances and ranges in Steps 3 and 5, and the intercept range in Step 6. Custody, scheduling, EMCON and fusion below still apply.
 
@@ -58,7 +55,7 @@ Sonar evaluation runs within the existing `DetectionAndContacts` phase after mov
 
 ## Implementation sequence
 
-See the sonar section in the [Harpoon V Combat Model Punch List](../docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md). The implementation is deliberately staged: runtime/catalog loading; acoustic target signatures; passive search and presence/LOB custody; passive multi-platform fix; active sonar and echo observations; AIR interception; characterization evidence; advanced propagation and array-specific behavior.
+The implementation is deliberately staged: runtime/catalog loading; acoustic target signatures; passive search and presence/LOB custody; passive multi-platform fix; active sonar and echo observations; AIR interception; characterization evidence; advanced propagation and array-specific behavior.
 
 ## Verification requirements
 

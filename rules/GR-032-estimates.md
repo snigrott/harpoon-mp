@@ -15,6 +15,9 @@ can be added the same way.
 A published figure always takes precedence. Estimated records say so in their
 notes.
 
+All formulas for records, with units and worked examples, are gathered in
+[Database formulas](../docs/DATABASE_FORMULAS.md).
+
 ## Formulas
 
 | Rating | Formula | Agreement with published figures |

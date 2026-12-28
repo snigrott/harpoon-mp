@@ -1,0 +1,268 @@
+# Database formulas
+
+How to turn public facts (Wikipedia, NavWeaps, navies, manufacturers, CMO database viewers) into the ratings of a
+database record. Use this page for every new or changed record, so that the same facts always give the same ratings.
+
+The formulas are in [harpoon_estimates.py](../tools/harpoon_estimates.py), which decides if this page and the code ever
+differ. Why each formula was chosen is in the rule files, mainly [GR-032](../rules/GR-032-estimates.md).
+
+## Which figure to use
+
+Take the first of these that exists:
+
+1. **Published Harpoon V figure**, with the source named in the record. The newest Jumpstart wins over older books.
+2. **Formula on this page**, from public facts. Mark it `ESTIMATED` with the rule number.
+3. **Copy of the nearest comparable record**, when no formula fits. Name the record copied.
+4. **Game default** or a judgement. Mark it `PROVISIONAL`.
+
+Never:
+
+- mix Harpoon damage points with CMO damage points. The scales are different, and ships and weapons must share one.
+- use a radar's instrument maximum as its range against a fighter, if a fighter range is known.
+- guess a CMO record number. Use a new ID from 999000000 up ([policy](../database/ships/CLASS_PROFILE_POLICY.md)).
+- copy whole tables from the Admiralty Trilogy books ([SOURCES.md](../SOURCES.md)).
+
+## Units
+
+| From | To | Rule |
+|---|---|---|
+| km | nautical miles | ÷ 1.852 |
+| km/h | knots | ÷ 1.852 |
+| Yards, public source | nautical miles | ÷ 2,025.4 |
+| Yards, Harpoon source | nautical miles | ÷ 2,000: Harpoon counts 2,000 yards to the mile |
+| Mach at sea level | knots | × 661 |
+| Mach at high altitude | knots | × 574 |
+| Long tons | tonnes | × 1.016 |
+| Pounds | kilograms | × 0.4536 |
+| Inches | centimetres | × 2.54 |
+
+Where a source gives a span, use its middle and say so.
+
+## Ships
+
+**Displacement** ([GR-024](../rules/GR-024-ship-size-classes.md)): use standard tonnes. If that is not known:
+
+| Known | Multiply by |
+|---|---|
+| Full load | 0.85 |
+| Light ship | 1.13 |
+| Gross tons | 0.75 |
+
+Submarines use submerged displacement as it is.
+
+**Damage points** ([GR-026](../rules/GR-026-damage.md)): 0.85 × tonnes^0.667 × (1 + modifiers)
+
+| Modifier | Value |
+|---|---|
+| Merchant | −0.50 |
+| Supertanker | −0.75 |
+| Submarine | −0.50 |
+| Aluminum superstructure | −0.15 |
+| Soviet surface ship, 1956–1989 | −0.10 |
+
+Modifiers are added together, but never below −0.75.
+
+**Size class:** A over 18,000 t, B over 5,500, C over 1,500, D over 350, E over 100, F over 20, otherwise G. The game works
+it out from the displacement. Give `radar_signature` only if shaping makes the ship look different from its size.
+
+| Rating | How to set it | Rule |
+|---|---|---|
+| Belt armor | Thickness of the main belt, with its backing plate | [GR-061](../rules/GR-061-armor-and-flight-decks.md), [GR-071](../rules/GR-071-eras-and-wwii-ships.md) |
+| Deck armor | Armored decks added together, without splinter decks | GR-061, GR-071 |
+| Torpedo protection | 19% of damage points for capital ships designed from the 1930s, 10% for older ones, to the nearest 5. PROVISIONAL | GR-071 |
+| Gunnery standard | 4, 5 or 6 for combat system generation 1, 2–3 or later. PROVISIONAL | [GR-069](../rules/GR-069-surface-gunnery.md) |
+| Jammer generation | American 3, Soviet 2, Type 054A 3, Type 052D 4. PROVISIONAL | [GR-059](../rules/GR-059-countermeasures.md) |
+| Battery of a diesel submarine | Submerged range in nm at 3 or 4 kt ÷ 2 | [GR-037](../rules/GR-037-diesel-submarines.md) |
+| Antenna height | By class of ship, from `game_horizon_classes.json` | [GR-003](../rules/GR-003-ship-class-heights.md) |
+| Firing arcs | From the layout: bow `F`, stern `A`, sides `P/S`, fixed forward `PB&SB` | [GR-036](../rules/GR-036-firing-arcs.md) |
+| Noise and echo | By judgement, marked `estimated` | [GR-013](../rules/GR-013-sonar-detection-and-contact-fusion.md) |
+
+## Equipment generation by year
+
+Generation = base + growth × (year in service − 1950), rounded, from 1 to 7
+
+| Equipment | Base | Growth per year |
+|---|---|---|
+| Radar | 2.25 | 0.0517 |
+| Combat system | 1.72 | 0.0576 |
+| ESM | 0.86 | 0.0373 |
+| ECM | 0.70 | 0.0491 |
+
+## Radar
+
+Start from one range and spread it over the target sizes with the ratios of the published radars
+([GR-020](../rules/GR-020-radar-and-esm-detection.md)):
+
+| Target | Large | Medium | Small | Very small | Stealthy |
+|---|---|---|---|---|---|
+| Surface | 1.28 | 1 | 0.57 | 0.32 | 0.18 |
+| Air | 1.2 | 1 | 0.713 | 0.287 | 0.085 |
+
+- **Range against a fighter known** (best): a fighter is a small target, so medium = fighter range ÷ 0.713.
+- **Range against a medium target known:** use it as it is.
+- **Only a maximum known:** ship and submarine radars take it as the range against a medium target, airborne radars as
+  against a large one. In the record this is `reference_size`.
+- If a fighter or medium range and a maximum are both known, no size goes beyond the maximum.
+
+Radars whose only range is a CMO maximum are calculated by `harpoon_database --game-files recalculate`. It leaves records
+marked `published` alone.
+
+## ESM
+
+| Rating | Rule |
+|---|---|
+| Generation | Standard (2) unless published ([GR-011](../rules/GR-011-passive-esm.md)) |
+| Bearing error | 15° for generation 1, then 2° better for each generation, to 5°. PROVISIONAL (GR-020) |
+| Missile targeting sets | 0.5°, published |
+| Scan interval | 20 s for ships, 5 s for aircraft, as for comparable CMO sets |
+
+## Sonar
+
+**By generation** (use this for new records): range in nm = base + slope × generation
+
+| Array | Active | Passive | Conformal |
+|---|---|---|---|
+| Submarine bow, low and medium frequency | 2.76 + 0.401 g | −0.03 + 0.756 g | 0.97 + 0.477 g |
+| Ship bow, low and medium frequency | 2.56 + 0.527 g | 1.02 + 0.254 g | |
+| Hull, medium frequency | 1.05 + 0.335 g | 0.51 + 0.129 g | |
+| Towed, short | | 1.53 + 0.573 g | |
+| Towed, long | | 4.14 + 0.697 g | |
+| Mine and obstacle avoidance | 0.27 + 0.150 g | | |
+
+**From a CMO maximum** (older records only, [sonar_base_ranges.py](../tools/sonar_base_ranges.py),
+[GR-022](../rules/GR-022-sonar-detection.md)):
+
+- Active hull sonar: 5.5 × (CMO maximum ÷ 40)^0.247
+- Passive hull sonar: 3.4 × (CMO maximum ÷ 70)^0.247. Low-frequency conformal array: 2.9 instead of 3.4
+- Towed bodies: × 0.82
+- Towed arrays: 4.3 × CMO maximum ÷ 70
+- Obstacle avoidance: CMO maximum ÷ 1.8
+
+## Missiles
+
+| Rating | Rule |
+|---|---|
+| Damage points | 6.5 × ∛(warhead kg) |
+| Armor penetration, cm | 0.22 × damage points; 0.15 × for missiles built against aircraft. PROVISIONAL. The game works it out if the record has none (GR-061) |
+| Active radar seeker range | By `seeker_generation`. Without one, a quarter of the missile's range ([GR-015](../rules/GR-015-missile-guidance.md)) |
+| Sea-skimming height | 4 m, unless published |
+| Hit chance of a surface-to-air missile | 70%, unless published ([GR-017](../rules/GR-017-sam-torpedo-asw-employment.md)) |
+| Time between launches | 5 s, unless published (GR-017) |
+| Against sea-skimmers | No rating, unless published ([GR-025](../rules/GR-025-publisher-corrections.md)) |
+
+## Torpedoes
+
+**TNT weight** = charge in kg × strength of the explosive:
+
+| TNT | HBX-3 | Soviet and Chinese mixtures | Torpex | PBXN-103 |
+|---|---|---|---|---|
+| 1.0 | 1.35 | 1.45 | 1.5 | 1.8 |
+
+| Damage points | Formula |
+|---|---|
+| Contact fuze | 12.1 × ∛(TNT kg) |
+| Under the keel, against a ship | 7.6 × √(TNT kg) |
+| Under the keel, against a submarine | 7.6 × √(TNT kg ÷ 2) |
+
+**Homing torpedoes** by the year this version entered service. A copy keeps the generation of its original.
+
+| Generation | From | Hit chance | Homing range, if none is published |
+|---|---|---|---|
+| 1 | before 1957 | 40% | 0.25 nm |
+| 2 | 1957 | 60% | 0.5 nm |
+| 3 | 1967 | 70% | 1 nm |
+| 4 | 1989 | 80% | 2 nm |
+
+**Range at another speed** = known range × (known speed ÷ other speed)^p, where p is 1.8 for electric, steam and
+peroxide, and 0.7 for modern thermal engines. There is no formula for range from nothing: find one published pair.
+
+**Depth and noise** follow no pattern. Use published depths; noise stays loud.
+
+**Unguided torpedoes** ([GR-072](../rules/GR-072-unguided-torpedoes.md)): contact damage, with the published speed settings
+and ranges.
+
+## Guns
+
+From [GR-069](../rules/GR-069-surface-gunnery.md). Shell weight in kg, velocity in m/s, rate of fire for each barrel.
+
+| Rating | Formula |
+|---|---|
+| Range bands, 150 mm and more | 20, 50, 80 and 100% of maximum range |
+| Range bands, below 150 mm | 30, 60, 80 and 100% |
+| High-explosive damage, short range | 2.6 × kg^0.40 × rounds per minute^0.26 |
+| … in the four bands | × 1, 0.84, 0.74, 0.65 |
+| Armor-piercing damage, short range | 4.55 × kg^0.31 × rounds per minute^0.09 |
+| … in the four bands | × 1, 0.78, 0.67, 0.58 |
+| Side penetration in cm, short range | 3.78 × (√kg × m/s ÷ calibre in m^0.75 ÷ 10,000)^1.84 |
+| … in the four bands | × 1, 0.68, 0.49, 0.375 |
+| Deck penetration, as a share of the same figure | 0, 0, 0.165, 0.31 |
+| Semi-armor-piercing, common shell | Penetration × 0.55, × 0.33 |
+
+Damage is for three minutes of fire by one or two barrels. The game gives each burst its share.
+
+**Anti-air strength** fits no formula. Copy the nearest published gun of the same calibre and say so.
+
+## Aircraft
+
+From [GR-049](../rules/GR-049-flight-and-fuel.md). Speeds, ceiling, climb, fuel and weights come from the source.
+
+| Rating | Rule |
+|---|---|
+| Range on internal fuel, if the source includes drop tanks | Published range × internal fuel ÷ (internal fuel + fuel in tanks) |
+| Added range of one tank | (Published range − internal range) ÷ number of tanks |
+| Range, if only endurance is known | Cruise speed × hours |
+| Cruise speed, if none is found | 0.75 × top speed |
+| Climb rate of a helicopter, if none is found | 7 m/s |
+| Damage points, radar size, maneuver rating, runway need | No formula. Compare with the aircraft in the table and say it is an estimate |
+
+| Compare with | Damage points | Radar size | Maneuver rating |
+|---|---|---|---|
+| Ka-25, small helicopter | 3 | small | 1.5 |
+| SH-3, large helicopter | 5 | small | 1.5 |
+| F-15C, fighter | 10 | medium | 4.5 |
+| MiG-31, heavy interceptor | 12 | medium | 2 |
+| P-3C, patrol aircraft | 20 | large | 0.5 |
+| KC-135R, tanker | 25 | large | 0.5 |
+
+**Air bases** ([GR-052](../rules/GR-052-land-bases.md)): position and runways from the source; 300 damage points, 40 aircraft and
+4 helicopter spots for every base. PROVISIONAL.
+
+## Worked examples
+
+The `estimates` test runs these commands and compares the results with this page.
+
+| Command after `python3 tools/harpoon_estimates.py` | Result |
+|---|---|
+| `ship --standard 46177` | `{"standard_t": 46177, "size_class": "A", "damage_points": 1098}` |
+| `ship --full 7570 --modifier soviet --modifier aluminum_superstructure` | `{"standard_t": 6434, "size_class": "B", "damage_points": 221}` |
+| `radar --kind air --fighter-km 230 --max-km 300 --year 1985` | `{"ranges_nm": {"large": 162, "medium": 162, "small": 124, "very_small": 50, "stealthy": 15}, "generation": 4}` |
+| `missile --warhead-kg 221` | `{"damage_dp": 39}` |
+| `torpedo --charge-kg 300 --explosive soviet --fuze influence` | `{"damage_dp": 159, "submarine_damage_dp": 112}` |
+| `torpedo --year 1989 --propulsion electric --speed-kts 43 --range-nm 9.7 --other-speed-kts 48` | `{"guidance_generation": 4, "hit_probability": 0.8, "acoustic_seeker_range_nm": 2.0, "range_nm": 8.0}` |
+| `sonar --type hull_mf --generation 4` | `{"active": 2.4, "passive": 1.0}` |
+| `battery --submerged-nm 400` | `{"charge_units": 200}` |
+| `generation --kind combat_system --year 1980` | `{"generation": 3}` |
+
+## Adding or changing a record
+
+1. Look for a published Harpoon V figure first.
+2. Collect the public facts and keep the links.
+3. Run the script for each rating. `--help` lists the options, also for guns.
+4. Write the record. Its `notes` say what is `ESTIMATED` or `PROVISIONAL`, by which rule, and from which source.
+5. Add the facts to [public_facts.json](../tools/data/public_facts.json). The `estimates` test then checks the record against
+   the formulas from then on.
+6. Run `python3 tools/harpoon_estimates.py check` and `harpoon_database check`.
+
+To change a formula, change the script, this page and the rule together, then update every record the check reports.
+
+## Older records that differ
+
+These came before the present formulas. Bring a record up to date when you next work on it.
+
+- **Radar generation by decade.** Records noted "GR-018 decade mapping" use: before 1950 1, 1950s–60s 2, 1970s 3, 1980s 4,
+  1990s 5, later 6, unknown 3. The formula above can give another generation, mostly for the 1950s and after 2000.
+- **Torpedo damage 13.7 × ∛(TNT kg)** in older notes has been replaced. The damage in those records is already the new one,
+  but record 1680 (65-76) still shows the old sum of 105 under `derived_attributes`, which the game does not read.
+- **Notes dated 2026-12-25** ("data review", "rules audit") tell what changed that day. The two reports they came from are
+  in the Git history (last in commit `0db6723`).
+- **Not every record has its facts in `public_facts.json`.** Only those that do are checked by the test.

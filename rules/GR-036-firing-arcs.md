@@ -2,7 +2,6 @@
 
 **Decision date:** December 26, 2026
 **Status:** Implemented; live acceptance pending
-**Branch:** `version-2.5`
 **Extends:** GR-017, GR-023, GR-027, GR-030
 
 A ship's own structure blocks some of its weapons. A mount fires only at targets

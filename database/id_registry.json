@@ -26,7 +26,7 @@
       "entity_type": "sensor",
       "path": "database/sensors/iowa_surface_search_test.json",
       "name": "Iowa surface search (test)",
-      "purpose": "Synthetic Harpoon-MP sensor fixture"
+      "purpose": "Retired in 2.6; the record was removed and the ID is not used again. Synthetic Harpoon-MP sensor fixture"
     },
     {
       "id": 999000003,
@@ -124,7 +124,7 @@
       "entity_type": "sensor",
       "path": "database/sensors/an_sps_49_iowa.json",
       "name": "AN/SPS-49 (Iowa; variant unverified)",
-      "purpose": "Bespoke sensor profile; not used by the selected 1990 fit."
+      "purpose": "Retired in 2.6; the record was removed and the ID is not used again. Bespoke sensor profile; not used by the selected 1990 fit."
     },
     {
       "id": 999000017,
@@ -173,7 +173,7 @@
       "entity_type": "sensor",
       "path": "database/sensors/helicopter_surface_search_test.json",
       "name": "Helicopter surface search (test)",
-      "purpose": "Synthetic helicopter radar EMCON and display fixture"
+      "purpose": "Retired in 2.6; the record was removed and the ID is not used again. Synthetic helicopter radar EMCON and display fixture"
     },
     {
       "id": 999000024,

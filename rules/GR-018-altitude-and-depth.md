@@ -2,7 +2,6 @@
 
 **Decision date:** December 25, 2026
 **Status:** Stages 1–3 implemented; live acceptance pending
-**Branch:** `version-2.5`
 **Extends:** GR-002
 
 ## Decision

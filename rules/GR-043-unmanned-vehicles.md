@@ -2,7 +2,6 @@
 
 **Decision date:** December 26, 2026
 **Status:** Implemented; live acceptance pending
-**Branch:** `version-2.5`
 **Rules:** Harpoon V 2.5. Vehicles: MQ-8B Fire Scout, MQ-4C Triton, Sea Hunter, Orca.
 
 An unmanned vehicle is controlled by one ship of its side. The scenario names the ship (`controller_id`), or it is the nearest one with room. A ship can control four vehicles: the one its operator flies, and three that fly by themselves. While the operator changes over, all of them fly by themselves.

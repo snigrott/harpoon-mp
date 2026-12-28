@@ -66,12 +66,11 @@ ctest --test-dir build --output-on-failure
 - "Doctrine" on screen is the side's strategy (`game_strategy.hpp`). Doctrines are data (`config/doctrines.json`, the player's in `player/doctrines.json`): never name one in code, add a setting instead. `game_doctrine.hpp` and `Doctrine` are the rules of engagement (GR-029). Every setting is looked up unit > mission > side (GR-044): change `side_doctrine`, a mission or `doctrine_own`, then call `follow_orders`; never write `Entity::doctrine` alone.
 - `scenarios/` — scenario JSON and authoring schema, `config/` — runtime catalogs (contact designators, map palette); `maps/` — committed GeoJSON; `tools/map_import/` — Python map generation.
 - `player/` — everything a player makes or chooses: scenarios, database records, doctrines, settings, saved games (`shared/player_folder.hpp`). Git ignores it. The game never writes into its own folders except `logs/`; client settings go through `client/v2/ClientSettings.hpp`, never plain `QSettings`. Tests run without it.
-- `rules/` — authoritative gameplay decision records (GR-001..GR-017); `docs/` — build/run/roadmap/status.
+- `rules/` — authoritative gameplay decision records (GR-NNN); `docs/` — build/run/roadmap/status.
 
 ## Gotchas that docs get wrong
 
-- Protocol versions quoted in 2.4 and earlier docs are stale; do not quote the number in current docs. Trust `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`. Server and desktop clients must be rebuilt together to match.
-- Many docs and `rules/README.md`, `docs/SCENARIO_JSON_REFERENCE.md`, `database/ships/CLASS_PROFILE_POLICY.md` still say `version-2.4`/2.4 in headers. The code and branch are `version-2.6`; verify against code, treat 2.2/2.3 docs as history.
+- Do not quote the protocol version number in docs. Trust `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`. Server and desktop clients must be rebuilt together to match.
 
 ## Data / scenario conventions
 
@@ -79,6 +78,7 @@ ctest --test-dir build --output-on-failure
 - The loader takes the nearest folder above the scenario (up to three levels) that has `database/` and `config/`. Use `--data-root=PATH` for external scenarios.
 - Tests receive data paths via compile definitions (`HARPOON_TEST_DATABASE`, `HARPOON_TEST_PALETTE`); scenario-based tests resolve the repo root the same way.
 - Catalog IDs: use a verified CMO DB3000 ID, else a bespoke ID in `999000000–999999999` registered in `database/id_registry.json` (`harpoon_database --game-files` and its CSV import do this; without that option the editor writes a player's records, with IDs from 999500000, to `player/database/`). Never guess a CMO ID; never reuse/recycle IDs.
+- Rate new and changed records by `docs/DATABASE_FORMULAS.md` (`tools/harpoon_estimates.py`) and add their facts to `tools/data/public_facts.json`. A changed formula changes the script, that page and its rule together.
 - Do not hand-edit generated map data: `maps/regional/ne_10m_land.geojson` comes from `tools/map_import/generate_land.py`, and `maps/elevation/` from `tools/map_import/generate_elevation_tiles.py`.
 
 ## Gameplay rules

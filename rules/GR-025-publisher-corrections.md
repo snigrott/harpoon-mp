@@ -2,7 +2,6 @@
 
 **Decision date:** December 25, 2026
 **Status:** Implemented; live acceptance pending
-**Branch:** `version-2.5`
 **Extends:** GR-015, GR-017, GR-018, GR-021, GR-022
 **Basis:** Admiralty Trilogy Group errata, listed in [SOURCES.md](../SOURCES.md)
 
