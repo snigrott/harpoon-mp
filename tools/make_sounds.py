@@ -90,9 +90,10 @@ def main():
                                (noise(2.0, 500, 0.9, r, attack=0.4), 0.7, 0.15)), 0.8),
         # Phalanx: 75 rounds a second, then the echo.
         "ciws": (drive(mix((gatling(1.2, 75, r), 1.0, 0), (noise(1.5, 900, 0.6, r, attack=0.05), 0.2, 0.1)), 1.8), 0.8),
-        # Standard: a sharp crack out of the launcher and a fast, bright rush.
-        "launch_standard": (mix((noise(0.2, 6000, 0.04, r), 1.0, 0), (thump(0.3, 200, 70, 0.07), 0.6, 0),
-                                (noise(1.6, 3500, 0.4, r, attack=0.06), 1.0, 0.04)), 0.8),
+        # Standard: a deep whump as the motor lights in its cell, then a rushing roar.
+        "launch_standard": (drive(mix((thump(0.7, 120, 42, 0.18), 1.0, 0), (noise(0.35, 900, 0.1, r), 0.8, 0),
+                                      (noise(1.9, 2400, 0.6, r, attack=0.12), 0.9, 0.06),
+                                      (noise(1.9, 450, 0.7, r, attack=0.15), 0.8, 0.06)), 1.6), 0.85),
         # Harpoon: the booster thumps, then a heavy roar that hangs on.
         "launch_harpoon": (drive(mix((thump(0.8, 110, 45, 0.2), 0.8, 0), (noise(0.25, 4000, 0.06, r), 0.6, 0),
                                      (noise(3.0, 1400, 1.0, r, attack=0.15), 1.0, 0.05),
@@ -107,7 +108,8 @@ def main():
     for name, (samples, level) in sounds.items():
         # Weapons that rush away come and go smoothly; guns and hits keep their bang.
         smooth = name == "ciws" or "launch" in name
-        save(folder / f"{name}.wav", samples, level, *((0.25, 0.75) if smooth else ()))
+        rise = 0.05 if name == "launch_standard" else 0.25  # Its ignition has to be felt.
+        save(folder / f"{name}.wav", samples, level, *((rise, 0.75) if smooth else ()))
 
 
 if __name__ == "__main__":
