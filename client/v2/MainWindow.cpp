@@ -1,6 +1,7 @@
 #include "../../shared/game_missile_reach.hpp" // Before Qt, whose macros clash with it.
 #include "ClientSettings.hpp"
 #include "MainWindow.hpp"
+#include "PictureFile.hpp"
 #include "RouteEditor.hpp"
 #include "AirOperationsWindow.hpp"
 #include "OrderListWindow.hpp"
@@ -2286,7 +2287,7 @@ void MainWindow::showContactMedia(const TrackState* track) {
     contactDescription_->clear(); contactDescription_->hide();
     if (!entry) return;
     if (!entry->picture.empty()) {
-        const QPixmap picture(QString::fromStdString(media::utf8(entry->picture)));
+        const QPixmap picture = QPixmap::fromImage(read_picture(QString::fromStdString(media::utf8(entry->picture))));
         if (!picture.isNull()) {
             contactPicture_->setPixmap(picture.scaled(300, 200, Qt::KeepAspectRatio, Qt::SmoothTransformation));
             contactPicture_->show();

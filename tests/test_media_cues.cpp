@@ -33,6 +33,8 @@ int main() {
     for (const char* name : {"cmo/Ship_123.jpg", "cmo/Ship_123.txt", "cmo/Aircraft_123.png", "Kongo.jpg", "odd name.jpg"})
         std::ofstream(folder / name) << "x";
     std::ofstream(folder / "index.csv") << "999000194,odd name.jpg\r\n";
+    std::filesystem::create_directories(folder / "CWDB");
+    for (const char* name : {"CWDB/Ship_123.txt", "CWDB/Ship_9.jpg", "Ship_7.webp"}) std::ofstream(folder / name) << "x";
     PictureLibrary library;
     library.load(folder);
     const auto ship123 = library.find(123, PlatformDomain::Surface, "Belknap");
@@ -40,6 +42,9 @@ int main() {
     CHECK(library.find(123, PlatformDomain::Air, "")->picture.filename() == "Aircraft_123.png");
     CHECK(library.find(999000111, PlatformDomain::Surface, "KONGO")->picture.filename() == "Kongo.jpg");
     CHECK(library.find(999000194, PlatformDomain::Surface, "Atlanta")->picture.filename() == "odd name.jpg");
+    CHECK(library.find(7, PlatformDomain::Surface, "")->picture.filename() == "Ship_7.webp");
+    CHECK(!library.find(9, PlatformDomain::Surface, ""));
+    CHECK(ship123->description.parent_path().filename() == "cmo");
     CHECK(!library.find(0, PlatformDomain::Surface, "Kongo")); // Not identified: nothing.
     CHECK(!library.find(5, PlatformDomain::Surface, ""));
     library.load(folder / "missing");

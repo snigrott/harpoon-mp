@@ -81,10 +81,12 @@ public:
         files_.clear(); index_.clear();
         std::error_code error;
         for (fs::recursive_directory_iterator it(folder, error), end; !error && it != end; it.increment(error)) {
+            // CMO's other database: its numbers mean other things.
+            if (it->is_directory(error) && plain(utf8(it->path().filename())) == "cwdb") { it.disable_recursion_pending(); continue; }
             if (!it->is_regular_file(error)) continue;
             const auto& file = it->path();
             const auto extension = plain(utf8(file.extension()));
-            const bool picture = extension == "jpg" || extension == "jpeg" || extension == "png";
+            const bool picture = extension == "jpg" || extension == "jpeg" || extension == "png" || extension == "webp";
             if (!picture && extension != "txt") continue;
             auto& entry = files_[plain(utf8(file.stem()))];
             (picture ? entry.picture : entry.description) = file;

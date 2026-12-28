@@ -24,6 +24,17 @@ find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 # One source file of ours compiles it, so its own build files are not used.
 FetchContent_Declare(miniaudio GIT_REPOSITORY https://github.com/mackron/miniaudio.git GIT_TAG 9634bedb5b5a2ca38c1ee7108a9358a4e233f14d SOURCE_SUBDIR no-build)
 FetchContent_MakeAvailable(miniaudio)
+# GR-074: contact pictures in WebP. Only the decoder, compiled in, so that no Qt plugin is needed.
+foreach(extra ANIM_UTILS CWEBP DWEBP GIF2WEBP IMG2WEBP VWEBP WEBPINFO LIBWEBPMUX WEBPMUX EXTRAS)
+    set(WEBP_BUILD_${extra} OFF CACHE BOOL "" FORCE)
+endforeach()
+FetchContent_Declare(libwebp GIT_REPOSITORY https://github.com/webmproject/libwebp.git GIT_TAG 4fa21912338357f89e4fd51cf2368325b59e9bd9)
+FetchContent_GetProperties(libwebp)
+if(NOT libwebp_POPULATED)
+    FetchContent_Populate(libwebp)
+    add_subdirectory(${libwebp_SOURCE_DIR} ${libwebp_BINARY_DIR} EXCLUDE_FROM_ALL) # Nothing of it is installed or built unused.
+endif()
+
 add_library(harpoon_audio STATIC client/v2/AudioPlayer.cpp)
 target_include_directories(harpoon_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/client/v2 PRIVATE ${miniaudio_SOURCE_DIR})
 find_package(Threads REQUIRED)
@@ -106,7 +117,8 @@ target_link_libraries(harpoon_database PRIVATE sim_core Qt6::Widgets)
 set_target_properties(sim_client PROPERTIES AUTOMOC ON)
 target_include_directories(sim_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
 target_link_libraries(sim_client PRIVATE sim_core enet Qt6::Widgets)
-target_link_libraries(sim_client PRIVATE harpoon_audio)
+target_link_libraries(sim_client PRIVATE harpoon_audio webpdecoder)
+target_include_directories(sim_client PRIVATE ${libwebp_SOURCE_DIR}/src)
 foreach(program sim_server sim_client)
     add_dependencies(${program} harpoon_version)
     target_include_directories(${program} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
@@ -325,7 +337,12 @@ if(BUILD_TESTING)
     target_compile_definitions(test_audio_player PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
     add_test(NAME audio_player COMMAND test_audio_player)
 
-    harpoon_windows_executable(test_connection test_staff_picture test_media_cues test_audio_player test_network_state test_units test_core test_display_history
+    add_executable(test_picture_file tests/test_picture_file.cpp)
+    target_include_directories(test_picture_file PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2 ${libwebp_SOURCE_DIR}/src)
+    target_link_libraries(test_picture_file PRIVATE webpdecoder Qt6::Gui)
+    add_test(NAME picture_file COMMAND test_picture_file)
+
+    harpoon_windows_executable(test_connection test_staff_picture test_media_cues test_audio_player test_picture_file test_network_state test_units test_core test_display_history
         test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_air_operations test_start_game test_local_server test_database_catalog test_database_editor)
 
     # What a player made must not decide whether the game's tests pass.

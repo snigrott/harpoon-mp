@@ -16,6 +16,8 @@ Sounds are played by [miniaudio](https://miniaud.io/), compiled into the client,
 
 The Contact Report shows a picture and a description once a contact is identified, never before. Put them in `player/images/` (folders inside it are read too):
 
+Pictures may be `.webp`, `.jpg` or `.png`. A folder named `CWDB` is skipped: its numbers belong to another database.
+
 | File name | Matches |
 |---|---|
 | `Ship_123.jpg`, `Aircraft_10.png`, `Submarine_5.jpg`, `Facility_7.jpg` | the database record with that number |
