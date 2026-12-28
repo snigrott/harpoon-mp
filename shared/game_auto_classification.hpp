@@ -1,8 +1,8 @@
 #pragma once
 
 #include <limits>
-#include "game_esm.hpp"
-#include "game_sonar.hpp"
+#include "sensors/esm_rules.hpp"
+#include "sensors/sonar_rules.hpp"
 #include "protocol.hpp"
 #include <algorithm>
 #include <cmath>

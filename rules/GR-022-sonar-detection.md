@@ -111,3 +111,5 @@ is reported as a torpedo.
 
 Sonobuoys, MAD, wake sensors, noise jammers, explosions, mobile decoys, passive
 ranging by flank arrays, and depth from an active echo.
+
+Code, in `shared/sensors/`: `sonar.hpp`, `sonar.cpp`, `sonar_rules.hpp`, `sonar_layers.hpp`.

@@ -198,42 +198,13 @@ void Simulation::follow_orders(Entity& e) {
     game_doctrine::inherit(e.doctrine, e.doctrine_own, orders_for(e.side, e.mission), side_doctrine[e.side]);
     // Only a change is acted on, so that a radar switched on under attack stays on.
     const auto radar = static_cast<EmconMode>(e.doctrine[DoctrineField::Radar]), sonar = static_cast<EmconMode>(e.doctrine[DoctrineField::Sonar]);
-    if (radar != e.radar_followed) set_radar_emcon(e, radar, false);
-    if (sonar != e.sonar_followed) set_sonar_emcon(e, sonar, false);
+    if (radar != e.radar_followed) radar_sensor::order_emcon(e, radar, false);
+    if (sonar != e.sonar_followed) sonar_sensor::order_emcon(e, sonar, false);
     e.radar_followed = radar; e.sonar_followed = sonar;
 }
 
 // An order to the whole unit also covers sensors that were set one by one; a
 // change further up leaves those alone.
-void Simulation::set_radar_emcon(Entity& ship, EmconMode mode, bool every_one) {
-    ship.radar_alarm = false;
-    const bool changed = mode != ship.emcon_mode;
-    ship.emcon_mode = mode;
-    if (changed && mode == EmconMode::Intermittent) ship.emcon_elapsed_sec = 0.0;
-    for (auto& radar : ship.radars) {
-        if (radar.mode_overridden && !every_one) continue;
-        radar.mode_overridden = false;
-        radar.operating_mode = mode;
-        radar.active_emitting = !ship.radar_damaged &&
-            (mode == EmconMode::Active ||
-             (mode == EmconMode::Intermittent && ship.emcon_duration_sec >= ship.emcon_period_sec));
-    }
-    if (mode != EmconMode::Intermittent) ship.radar_active = mode == EmconMode::Active && !ship.radar_damaged;
-    else if (changed) ship.radar_active = false;
-    if (ship.radar_damaged) ship.radar_active = false;
-}
-
-// Passive-only arrays remain passive receivers and are never rewritten.
-void Simulation::set_sonar_emcon(Entity& ship, EmconMode mode, bool every_one) {
-    for (auto& sonar : ship.sonars) {
-        if (!sonar.active_capable || (sonar.mode_overridden && !every_one)) continue;
-        sonar.mode_overridden = false;
-        if (sonar.operating_mode != mode) sonar.emcon_elapsed_sec = 0.0;
-        sonar.operating_mode = mode;
-        sonar.active_emitting = mode == EmconMode::Active ||
-            (mode == EmconMode::Intermittent && sonar.emcon_period_sec > 0.0 && sonar.emcon_duration_sec >= sonar.emcon_period_sec);
-    }
-}
 
 // GR-044: the unit's own from now on, above its mission and side, until told to
 // follow them again.
@@ -248,8 +219,8 @@ void Simulation::order_emcon(Entity& e, DoctrineField field, EmconModeOrder orde
         e.doctrine[field] = static_cast<uint8_t>(static_cast<uint8_t>(order) - 1);
     }
     const auto mode = static_cast<EmconMode>(e.doctrine[field]);
-    if (field == DoctrineField::Radar) { set_radar_emcon(e, mode, true); e.radar_followed = mode; }
-    else { set_sonar_emcon(e, mode, true); e.sonar_followed = mode; }
+    if (field == DoctrineField::Radar) { radar_sensor::order_emcon(e, mode, true); e.radar_followed = mode; }
+    else { sonar_sensor::order_emcon(e, mode, true); e.sonar_followed = mode; }
 }
 
 void Simulation::order_flight_speed(Entity& e, double knots, bool tell) {
@@ -508,8 +479,8 @@ void Simulation::apply_doctrine_order(Side side, const CommandPacket& cmd) {
     }
     if (orders) game_doctrine::tidy_rules(*orders);
     // A unit told so itself may have been switched by hand since.
-    if (unit && (cmd.doctrine_set & doctrine_bit(DoctrineField::Radar))) set_radar_emcon(*unit, static_cast<EmconMode>(unit->doctrine[DoctrineField::Radar]), true);
-    if (unit && (cmd.doctrine_set & doctrine_bit(DoctrineField::Sonar))) set_sonar_emcon(*unit, static_cast<EmconMode>(unit->doctrine[DoctrineField::Sonar]), true);
+    if (unit && (cmd.doctrine_set & doctrine_bit(DoctrineField::Radar))) radar_sensor::order_emcon(*unit, static_cast<EmconMode>(unit->doctrine[DoctrineField::Radar]), true);
+    if (unit && (cmd.doctrine_set & doctrine_bit(DoctrineField::Sonar))) sonar_sensor::order_emcon(*unit, static_cast<EmconMode>(unit->doctrine[DoctrineField::Sonar]), true);
     follow_orders(side);
 }
 
@@ -565,24 +536,13 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
         bool found = false;
         if (cmd.sensor_family == SensorFamily::Radar) {
             for (auto& sensor : ship->radars) if (sensor.sensor_id == cmd.sensor_id) {
-                // Re-selecting the effective mode never restarts an intermittent
-                // cycle; a new override continues the platform's cycle (GR-008).
-                const EmconMode previous = sensor.mode_overridden ? sensor.operating_mode : ship->emcon_mode;
-                if (!sensor.mode_overridden) sensor.emcon_elapsed_sec = ship->emcon_elapsed_sec;
-                // Back at what the whole unit does, it follows the unit again.
-                sensor.mode_overridden = cmd.sensor_emcon != ship->emcon_mode || cmd.sensor_emcon == EmconMode::Intermittent;
-                sensor.operating_mode = cmd.sensor_emcon;
-                if (previous == cmd.sensor_emcon) { found = true; break; }
-                sensor.emcon_elapsed_sec = 0.0;
-                sensor.active_emitting = cmd.sensor_emcon == EmconMode::Active || (cmd.sensor_emcon == EmconMode::Intermittent && sensor.emcon_duration_sec == sensor.emcon_period_sec);
+                radar_sensor::order_emcon(*ship, sensor, cmd.sensor_emcon);
                 found = true; break;
             }
         } else if (cmd.sensor_family == SensorFamily::Sonar) {
             for (auto& sensor : ship->sonars) if (sensor.sensor_id == cmd.sensor_id) {
-                sensor.mode_overridden = cmd.sensor_emcon != ship->sonar_followed;
-                if (sensor.operating_mode == cmd.sensor_emcon) { found = true; break; }
-                sensor.operating_mode = cmd.sensor_emcon; sensor.emcon_elapsed_sec = 0.0;
-                sensor.active_emitting = sensor.active_capable && cmd.sensor_emcon == EmconMode::Active; found = true; break;
+                sonar_sensor::order_emcon(*ship, sensor, cmd.sensor_emcon);
+                found = true; break;
             }
         }
         if (!found) return nullptr;
@@ -596,8 +556,8 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
             ship->doctrine[field] = static_cast<uint8_t>(mode);
             ship->doctrine_own |= doctrine_bit(field);
         }
-        set_radar_emcon(*ship, mode, true);
-        set_sonar_emcon(*ship, mode, true);
+        radar_sensor::order_emcon(*ship, mode, true);
+        sonar_sensor::order_emcon(*ship, mode, true);
         ship->radar_followed = ship->sonar_followed = mode;
         if (ship->radar_damaged && mode != EmconMode::Passive)
             log_event("SYSTEMS: [%s] %s search radar inoperable due to battle damage!", side_str(side), ship->name);

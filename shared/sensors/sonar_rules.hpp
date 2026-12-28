@@ -1,6 +1,6 @@
 #pragma once
 
-#include "game_acoustic_layer.hpp"
+#include "sonar_layers.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>

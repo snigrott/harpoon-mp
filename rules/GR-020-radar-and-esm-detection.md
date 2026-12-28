@@ -72,3 +72,5 @@ A calculated range starts from the one maximum the catalogue has. Published rada
 The maximum counts as the range against a **medium** target for ship and submarine radars, and against a **large** one for airborne radars. Checked against the five published radars that also have a catalogue maximum, this is within 25%. It replaces the first model, which counted every maximum as large and made ranges too short on both sides.
 
 ESM receivers are `standard` (generation 2) by default. The SLQ-32(V)2 and (V)3 and the Monolit-T are generation 3, from the same data sheets.
+
+Code, in `shared/sensors/`: `radar.hpp`, `radar.cpp`, `radar_rules.hpp`, `esm.hpp`, `esm_rules.hpp`.

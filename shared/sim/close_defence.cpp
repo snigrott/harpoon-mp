@@ -37,7 +37,7 @@ std::vector<int> Simulation::channels_guiding(const Entity& ship) const {
         for (size_t i = 0; i < ship.radars.size(); ++i)
             if (busy[i] < ship.radars[i].engagement_channels &&
                 game_fire_control::director_roles_match(ship.radars[i], shot.munition.director_roles, 0.0) &&
-                game_sensor_availability::radar_transmitting(ship, ship.radars[i])) { ++busy[i]; break; }
+                radar_sensor::transmitting(ship, ship.radars[i])) { ++busy[i]; break; }
     }
     return busy;
 }
@@ -106,7 +106,7 @@ void Simulation::defend_close_in(Entity& ship) {
     const auto busy = channels_guiding(ship);
     for (size_t i = 0; i < ship.radars.size(); ++i) {
         auto& radar = ship.radars[i];
-        if (!radar.fire_control_director || !game_sensor_availability::radar_transmitting(ship, radar) || ship.radar_damaged) continue;
+        if (!radar.fire_control_director || !radar_sensor::transmitting(ship, radar) || ship.radar_damaged) continue;
         radar.gun_shots.resize(static_cast<size_t>(std::max(1, radar.engagement_channels)));
         for (size_t channel = static_cast<size_t>(busy[i]); channel < radar.gun_shots.size(); ++channel) {
             if (!radar.gun_shots[channel].ready(sim_time, false)) continue;
@@ -189,7 +189,7 @@ size_t Simulation::free_directors(const Entity& ship, const std::vector<int>& bu
     size_t count = 0;
     for (size_t i = radar_index; i < ship.radars.size(); ++i) {
         const auto& radar = ship.radars[i];
-        if (!game_fire_control::director_roles_match(radar, {"gun"}, 0.0) || !game_sensor_availability::radar_transmitting(ship, radar)) continue;
+        if (!game_fire_control::director_roles_match(radar, {"gun"}, 0.0) || !radar_sensor::transmitting(ship, radar)) continue;
         for (int c = i == radar_index ? static_cast<int>(channel_index) + 1 : busy[i]; c < std::max(1, radar.engagement_channels); ++c)
             if (static_cast<size_t>(c) >= radar.gun_shots.size() || radar.gun_shots[static_cast<size_t>(c)].ready(sim_time, false)) ++count;
     }

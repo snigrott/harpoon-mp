@@ -286,57 +286,8 @@ void Simulation::tick(double dt_sec) {
         if (!ship.alive || ship.is_missile) continue;
         update_damage(ship, dt_sec);
         if (!ship.alive) continue;
-        for (auto& sonar : ship.sonars) {
-            if (!sonar.active_capable || ship.damage.power_out ||
-                sonar.operating_mode == EmconMode::Passive) {
-                sonar.active_emitting = false;
-                continue;
-            }
-            if (sonar.operating_mode == EmconMode::Active) {
-                sonar.active_emitting = true;
-                continue;
-            }
-            if (sonar.emcon_period_sec <= 0.0 ||
-                sonar.emcon_duration_sec <= 0.0) {
-                sonar.active_emitting = false;
-                continue;
-            }
-            sonar.emcon_elapsed_sec += dt_sec;
-            const double sonar_phase = std::fmod(
-                sonar.emcon_elapsed_sec, sonar.emcon_period_sec);
-            sonar.active_emitting = sonar_phase >=
-                std::max(0.0, sonar.emcon_period_sec - sonar.emcon_duration_sec);
-        }
-        if (ship.radar_damaged) {
-            ship.radar_active = false;
-            for (auto& radar : ship.radars) radar.active_emitting = false;
-            continue;
-        }
-        if (ship.emcon_mode == EmconMode::Intermittent &&
-            ship.emcon_period_sec > 0.0 && ship.emcon_duration_sec > 0.0) {
-            ship.emcon_elapsed_sec += dt_sec;
-            const double phase = std::fmod(ship.emcon_elapsed_sec, ship.emcon_period_sec);
-            ship.radar_active = phase >=
-                std::max(0.0, ship.emcon_period_sec - ship.emcon_duration_sec);
-        } else {
-            ship.radar_active = ship.emcon_mode == EmconMode::Active;
-        }
-        for (auto& radar : ship.radars) {
-            if (!radar.mode_overridden) {
-                radar.active_emitting = ship.radar_active;
-            } else if (radar.operating_mode == EmconMode::Passive) {
-                radar.active_emitting = false;
-            } else if (radar.operating_mode == EmconMode::Active) {
-                radar.active_emitting = true;
-            } else if (radar.emcon_period_sec > 0.0 && radar.emcon_duration_sec > 0.0) {
-                radar.emcon_elapsed_sec += dt_sec;
-                const double phase = std::fmod(radar.emcon_elapsed_sec, radar.emcon_period_sec);
-                radar.active_emitting = phase >=
-                    std::max(0.0, radar.emcon_period_sec - radar.emcon_duration_sec);
-            } else {
-                radar.active_emitting = false;
-            }
-        }
+        sonar_sensor::run_emcon(ship, dt_sec);
+        radar_sensor::run_emcon(ship, dt_sec);
     }
 
     constexpr double DEG2RAD = 3.14159265358979323846 / 180.0;
@@ -399,7 +350,7 @@ void Simulation::tick(double dt_sec) {
         e.vertical.mast_exposed_sec = e.vertical.em_mast_deployed || e.vertical.snorkel_deployed
             ? e.vertical.mast_exposed_sec + dt_sec : 0.0;
         e.acoustic_cavitating = e.vertical.domain != OperatingDomain::Air && (e.labouring || (!e.waterjet &&
-            game_acoustic_layer::cavitates(game_sensor_detection::acoustic_noise_rank(e.passive_acoustic_noise_class),
+            game_acoustic_layer::cavitates(sonar_sensor::noise_rank(e.passive_acoustic_noise_class),
                 e.speed_kts, e.vertical.depth_m)));
     }
 

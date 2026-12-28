@@ -222,7 +222,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             if (persisted_contact && esm_bearing_count >= 2)
                 t.esm_bearing2_error_deg = static_cast<float>(persisted_contact->esm_bearing2_error_deg);
             if (persisted_contact && esm_bearing_count >= 1)
-                std::snprintf(t.emitter, sizeof(t.emitter), "%s", persisted_contact->emitter.data());
+                std::snprintf(t.emitter, sizeof(t.emitter), "%.*s", static_cast<int>(sizeof(t.emitter)) - 1, persisted_contact->emitter.data());
             t.esm_lob_max_range_nm = static_cast<float>(esm_lob_max_range);
             t.esm_bearing2_deg = static_cast<float>(bearing2_deg);
             t.esm_bearing2_origin_x_nm = static_cast<float>(bearing2_origin_x);
@@ -533,60 +533,6 @@ GameDetectionEnvironment Simulation::ring_environment(const Entity& observer, co
     result.land_clutter = result.radar_size_step = 0;
     result.relative_bearing_deg = 0.0;
     return result;
-}
-
-double Simulation::radar_ring_nm(const Entity& e, const RadarSensorRuntime& radar, size_t signature, bool aircraft) const {
-    Entity target{};
-    target.side = e.side; target.x_nm = e.x_nm; target.y_nm = e.y_nm;
-    if (aircraft) {
-        target.vertical.domain = OperatingDomain::Air;
-        target.vertical.altitude_m = RING_AIRCRAFT_ALTITUDE_M;
-    }
-    const auto environment = ring_environment(e, target);
-    if (!environment.electromagnetic_path) return 0.0; // Submerged.
-    return game_sensor_detection::radar_reach(radar, signature, aircraft, environment)
-        .ground_nm(environment.height_difference_m);
-}
-
-Simulation::RingRange Simulation::radar_ring(const Entity& e, const RadarSensorRuntime& radar) const {
-    constexpr size_t medium = static_cast<size_t>(RadarSignature::Medium);
-    if (radar.surface_search && radar.surface_detection_nm[medium] > 0.0)
-        return {radar_ring_nm(e, radar, medium, false), radar.surface_detection_nm[medium], RangeBasis::Ship};
-    if (radar.air_search && radar.air_detection_nm[medium] > 0.0)
-        return {radar_ring_nm(e, radar, medium, true), radar.air_detection_nm[medium], RangeBasis::Aircraft};
-    // Directors: the weapon checks use this range unchanged.
-    return {e.vertical.electromagnetic_exposed() ? radar.nominal_range_nm : 0.0, radar.nominal_range_nm, RangeBasis::None};
-}
-
-// The range for a 50% chance, as the rulebook lists it.
-Simulation::RingRange Simulation::sonar_ring(const Entity& e, const SonarSensorRuntime& sonar, bool active) const {
-    if (e.damage.power_out) return {};
-    RingRange ring;
-    ring.basis = sonar.submarine_search ? RangeBasis::Submarine : RangeBasis::Ship;
-    ring.nominal_nm = active ? sonar.active_range_nm : sonar.acoustic_intercept ? 0.0 : sonar.passive_range_nm;
-    if (ring.nominal_nm <= 0.0 || !sonar_array_ready(e, sonar)) return ring;
-    Entity target{};
-    target.side = e.side; target.x_nm = e.x_nm; target.y_nm = e.y_nm;
-    target.heading_deg = 45.0; // Neither end-on nor broadside.
-    target.speed_kts = RING_CONTACT_KTS;
-    target.active_acoustic_target_strength_class = ActiveAcousticTargetStrengthClass::Medium;
-    target.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Noisy;
-    if (ring.basis == RangeBasis::Submarine) {
-        target.is_submarine = true;
-        target.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Quiet;
-        target.vertical.domain = OperatingDomain::Submerged;
-        target.vertical.depth_m = game_acoustic_layer::array_depth_m(thermal_layer,
-            sonar_streamed(sonar.array_type), e.is_submarine, e.vertical.depth_m); // Same side of the layer.
-    }
-    const auto environment = ring_environment(e, target);
-    namespace detection = game_sensor_detection;
-    const double own_speed = detection::sonar_searcher_speed(e, sonar);
-    ring.current_nm = !active
-        ? detection::passive_look(e, target, sonar, 0.0, sim_time, environment, {}).half_range_nm
-        : game_sonar::blind(own_speed) ? 0.0
-        : detection::active_half_range_nm(e, target, sonar.active_range_nm, sonar.band,
-            sonar_streamed(sonar.array_type), own_speed, environment);
-    return ring;
 }
 
 Simulation::WeaponReach Simulation::weapon_reach(const Entity& ship, const WeaponInventoryItem& weapon) const {

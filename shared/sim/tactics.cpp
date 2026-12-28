@@ -101,7 +101,7 @@ void Simulation::answer_attack(Entity& ship) {
     // The exception ends with the attack; then the unit's EMCON applies again.
     if (!attacked && ship.radar_alarm && sim_time - ship.attacked_sec > game_doctrine::ATTACK_OVER_SEC) {
         // Radars somebody has set one by one keep that, from during the attack or before it.
-        set_radar_emcon(ship, static_cast<EmconMode>(ship.doctrine[DoctrineField::Radar]), false);
+        radar_sensor::order_emcon(ship, static_cast<EmconMode>(ship.doctrine[DoctrineField::Radar]), false);
         for (auto& radar : ship.radars) if (!radar.mode_overridden && radar.own_mode_before_alarm) {
             radar.operating_mode = *radar.own_mode_before_alarm;
             radar.active_emitting = radar.operating_mode == EmconMode::Active && !ship.radar_damaged;
