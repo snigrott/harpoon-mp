@@ -6,6 +6,9 @@
 #include <cstdlib>
 #include <cstdio>
 #include <filesystem>
+#include <fstream>
+#include <map>
+#include <string>
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr,"network test line %d: %s\n",__LINE__,#x); std::abort(); } } while (false)
 int main() {
     for (unsigned count : {0u, 6u, 20u, 50u, 100u, 250u, 512u, 520u}) {
@@ -245,6 +248,60 @@ int main() {
         CHECK(std::strlen(t.label) == sizeof(t.label) - 1);
         CHECK(std::strlen(t.sensors[MAX_TRACK_SENSORS - 1].name) == sizeof(t.sensors[0].name) - 1);
         CHECK(std::strlen(t.weapons[MAX_TRACK_WEAPONS - 1].name) == sizeof(t.weapons[0].name) - 1);
+    }
+    // Players see the real number of rounds, however many the database gives (once capped at 255).
+    {
+        const auto root = scenario.parent_path().parent_path();
+        const auto read = [](const std::filesystem::path& file) { nlohmann::json j; std::ifstream(file) >> j; return j; };
+        std::map<int, std::string> weapon_names;
+        for (const auto& file : std::filesystem::directory_iterator(root / "database" / "weapons")) {
+            if (file.path().extension() != ".json") continue;
+            const auto record = read(file.path());
+            if (record.contains("weapon_id")) weapon_names[record.at("weapon_id").get<int>()] = record.at("name").get<std::string>();
+        }
+        std::map<uint32_t, std::map<std::string, uint32_t>> expected; // Unit, weapon as sent, rounds in the database.
+        auto file = read(scenario);
+        file["units"] = nlohmann::json::array();
+        for (auto& side : file["sides"]) side.erase("missions");
+        for (const auto& entry : std::filesystem::directory_iterator(root / "database" / "ships")) {
+            if (entry.path().extension() != ".json") continue;
+            const auto record = read(entry.path());
+            std::map<std::string, uint32_t> many;
+            for (const auto& weapon : record.value("weapons", nlohmann::json::array()))
+                if (weapon.at("quantity").get<int>() > 255) many[weapon_names.at(weapon.at("weapon_id").get<int>()).substr(0, sizeof(WeaponState::name) - 1)] += weapon.at("quantity").get<uint32_t>();
+            if (many.empty()) continue;
+            const uint32_t id = static_cast<uint32_t>(expected.size() + 1);
+            expected[id] = many;
+            file["units"].push_back({{"unit_id", id}, {"ship_id", record.at("ship_id")}, {"name", "Ship " + std::to_string(id)}, {"side", "BLUE"},
+                {"position", {{"x_nm", 5.0 * id}, {"y_nm", 0}}}, {"navigation", {{"heading_deg", 0}, {"speed_kts", 10}}}});
+        }
+        CHECK(expected.size() > 40);
+        Simulation sim;
+        CHECK(sim.load_scenario_json(file, root));
+        const auto received = [&] {
+            const auto wire = encode_snapshot(sim.build_snapshot(Side::Blue));
+            SnapshotPacket got;
+            CHECK(decode_snapshot(wire.data(), wire.size(), got));
+            return got;
+        };
+        const auto weapon_of = [](const SnapshotPacket& view, uint32_t id, const std::string& name) {
+            for (size_t i = 0; i < view.track_count; ++i)
+                for (size_t w = 0; view.tracks[i].id == id && w < view.tracks[i].weapon_count; ++w)
+                    if (view.tracks[i].weapons[w].name == name) return view.tracks[i].weapons[w];
+            std::fprintf(stderr, "unit %u: %s was not sent\n", id, name.c_str());
+            std::abort();
+        };
+        auto view = received();
+        for (const auto& [id, weapons] : expected)
+            for (const auto& [name, rounds] : weapons) {
+                const auto sent = weapon_of(view, id, name);
+                CHECK(sent.ammo == rounds && sent.max_ammo == rounds);
+            }
+        // Fired rounds count from the real number, and no size of magazine is too large.
+        auto& gun = sim.entities.front().weapon_inventory.front();
+        gun.quantity = 99999; gun.max_quantity = 100000;
+        const auto sent = weapon_of(received(), sim.entities.front().id, gun.name.substr(0, sizeof(WeaponState::name) - 1));
+        CHECK(sent.ammo == 99999 && sent.max_ammo == 100000);
     }
     {
         const auto start = RateLimiter::Clock::time_point{} + std::chrono::hours(1);
