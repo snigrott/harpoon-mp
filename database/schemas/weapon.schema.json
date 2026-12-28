@@ -517,6 +517,10 @@
           "minimum": 1,
           "description": "Inventory units used per gun salvo. Required for guns: a gun without it cannot fire."
         },
+        "wake": {
+          "enum": ["none", "faint", "visible"],
+          "description": "Torpedoes (GR-074): the track that lookouts can see. Omit for none; faint for one that burns oxygen."
+        },
         "gyro_angle_deg": {
           "type": "number",
           "minimum": 0,

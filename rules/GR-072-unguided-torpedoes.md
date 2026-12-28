@@ -47,11 +47,11 @@ Automatic fire follows the side's rules of engagement, and also needs:
 
 ## Limits
 
-- The side fired at sees no torpedo tracks. Only a sonar can hear them, and the WWII records have none.
+- Lookouts can see the tracks late ([GR-074](GR-074-torpedo-wakes.md)). Only a sonar gives a contact, and the WWII records have none.
 - Torpedoes are harmless for the first 0.2 nm (PROVISIONAL).
 - Faulty torpedoes (American in 1942, early Type 93) are not modelled beyond the rulebook's cap of 85%.
 - A player cannot choose a smaller spread or a course other than the meeting point, except down a bearing.
-- **For the doctrine work:** computer captains mostly stay more than 4 nm away, so they seldom fire torpedoes, and they do not turn away from them.
+- **For the doctrine work:** computer captains mostly stay more than 4 nm away, so they seldom fire torpedoes.
 
 Network protocol 67: the client learns the tubes in a mount and how many mounts are loaded.
 

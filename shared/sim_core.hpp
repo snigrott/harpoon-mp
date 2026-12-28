@@ -284,6 +284,8 @@ struct Entity {
     }
     double evading_missile_until_sec = -1.0; // GR-048, aircraft only.
     double guided_on_until_sec = -1.0, guided_on_deg = 0.0;
+    double wake_until_sec = -1.0, wake_bearing_deg = 0.0, wake_track_deg = 0.0, wake_range_nm = 0.0; // GR-074: torpedo tracks in sight.
+    uint32_t wake_spread_id = 0;
     bool throws_off_missile(double now_sec) const { return now_sec <= evading_missile_until_sec; }
     // Nobody aboard feels a missile coming, so a drone turns away without gaining anything by it.
     bool evades_missile(double now_sec) const { return throws_off_missile(now_sec) && !unmanned.fitted; }
@@ -1520,6 +1522,7 @@ public:
 #include "sim_low_flight.inc"
 #include "sim_gunnery.inc"
 #include "sim_fire_reports.inc"
+#include "sim_torpedo_wake.inc"
 #include "sim_close_defence.inc"
 
     // GR-033: the helm answers over time.
@@ -3381,6 +3384,7 @@ public:
         item.payload.submarine_damage_dp = number(ga, "submarine_damage_dp", 0.0);
         item.wire_guided = listed("post_launch_support", "wire_guidance");
         item.payload.straight = torpedo && listed("terminal_seeker", "none");
+        if (torpedo) item.payload.wake = game_torpedo_wake::parse(ga.value("wake", std::string("none")));
         if (const auto profile = ga.find("range_speed_profile"); torpedo && profile != ga.end() && !profile->is_null()) {
             // GR-040: two or three paired settings, and the record's own figures are the slowest.
             if (!profile->is_array() || profile->size() < 2 || profile->size() > 3) throw std::runtime_error("range_speed_profile needs two or three settings");
@@ -4228,6 +4232,7 @@ public:
     }
 
     void update_torpedo(Entity& torpedo, double dt_sec) {
+        look_for_wake(torpedo);
         if (torpedo.munition.straight) return run_spread(torpedo, dt_sec);
         namespace rules = game_weapon_employment;
         auto& launch = torpedo.missile_launch;
@@ -6371,6 +6376,11 @@ private:
                 if (friendly && sim_time <= e.guided_on_until_sec) {
                     t.missile_warning = 1;
                     t.missile_warning_deg = static_cast<float>(e.guided_on_deg);
+                }
+                if (friendly && sim_time <= e.wake_until_sec) {
+                    t.wake_warning = 1;
+                    t.wake_bearing_deg = static_cast<float>(e.wake_bearing_deg);
+                    t.wake_track_deg = static_cast<float>(e.wake_track_deg);
                 }
                 t.known_torpedo = !friendly && known_domain == "torpedo" ? 1 : 0;
                 if (known_domain == "air") t.platform_domain = PlatformDomain::Air;
