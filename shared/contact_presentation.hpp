@@ -1,4 +1,5 @@
 #pragma once
+#include "contact_aging.hpp"
 #include "protocol.hpp"
 #include <cmath>
 #include <iomanip>
@@ -101,13 +102,13 @@ struct ContactDisplayOptions {
     bool contributing_bearings = false;
     bool bearing_error_boundaries = false;
     bool course_vectors = true;
-    bool historical_contacts = false;
+    bool lost_contacts = true; // GR-078: those that have left the server's picture.
     bool gunfire = true; // GR-073.
     bool full_labels = false; // Otherwise details show for the selected or pointed-at unit.
 };
 
 inline bool show_historical_contact(bool current, const ContactDisplayOptions& options = {}) {
-    return !current && options.historical_contacts;
+    return !current && options.lost_contacts;
 }
 
 // A bearing-only contact from any other sensor has one line of bearing and no
@@ -132,11 +133,6 @@ inline const char* map_esm_suffix(const TrackState& track) {
     return (track.solution == ContactSolution::BearingOnly || track.solution == ContactSolution::PassiveFix)
         ? esm_presentation_suffix(esm_presentation_state(track)) : "";
 }
-inline bool radar_position_stale(const TrackState& track) {
-    // Match the existing 60 s radar continuity/aging threshold. No live
-    // status is inferred from emitter state or from between-scan snapshots.
-    return track.solution == ContactSolution::RadarTrack && track.solution_age_sec > 60.0f;
-}
 // GOBLIN is the observer-side designator for a subsurface contact. Keep
 // that domain when rendering the designation, even if a stale/partial
 // classification field on the snapshot disagrees.
@@ -149,24 +145,17 @@ inline PlatformDomain map_contact_domain(const TrackState& track) {
 }
 
 // Affiliation is expressed by the symbol and color, not a redundant suffix.
-inline std::string map_contact_name(const TrackState& track, bool historical = false) {
+// A lost contact says so in the same words whatever sensor held it (GR-078).
+inline std::string map_contact_name(const TrackState& track) {
     std::string name(track.label);
-    if (historical) name += "  [CONTACT LOST]";
-    else if (radar_position_stale(track)) name += "  [RADAR STALE]";
-    name += map_esm_suffix(track);
-    return name;
+    if (track.lost) return name + "  [" + contact_aging::text(track) + "]";
+    return name + map_esm_suffix(track);
 }
 
-// Short label for a unit that is neither selected nor under the pointer. A
-// position that is no longer being updated is still marked.
-inline std::string map_contact_short_name(const TrackState& track, bool historical = false) {
+// Short label for a unit that is neither selected nor under the pointer.
+inline std::string map_contact_short_name(const TrackState& track) {
     std::string name(track.label);
-    if (historical) return name + " (lost)";
-    const auto esm = esm_presentation_state(track);
-    if (radar_position_stale(track)) name += " (stale)";
-    else if (track.solution == ContactSolution::PassiveFix && esm == EsmPresentationState::FixHeld) name += " (held)";
-    else if (track.solution == ContactSolution::BearingOnly && esm == EsmPresentationState::BearingLost) name += " (held)";
-    return name;
+    return track.lost ? name + " (" + contact_aging::text(track) + ")" : name;
 }
 
 // GR-018: height or depth beside the name, as the side knows it: its own units, and
@@ -205,13 +194,12 @@ inline std::string map_range_ring_label(const char* category, double range_nm) {
     return std::string(category) + " " + distance + " nm";
 }
 
-inline bool show_position_uncertainty(const TrackState& track, bool historical = false,
+inline bool show_position_uncertainty(const TrackState& track,
                                      const ContactDisplayOptions& options = {}) {
     return options.uncertainty_areas && track.uncertainty_major_nm > 0.0f && track.uncertainty_minor_nm > 0.0f &&
         (track.solution == ContactSolution::PassiveFix ||
          track.solution == ContactSolution::ActiveSonarEcho ||
-         (track.solution == ContactSolution::RadarTrack &&
-          (historical || radar_position_stale(track))));
+         (track.solution == ContactSolution::RadarTrack && track.lost));
 }
 inline const char* esm_inspector_status(EsmPresentationState state) {
     switch (state) {

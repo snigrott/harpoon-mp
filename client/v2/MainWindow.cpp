@@ -766,7 +766,7 @@ void MainWindow::buildInterface() {
     displayToggle("Show Bearing-error Boundaries", "bearing_error_boundaries", &ContactDisplayOptions::bearing_error_boundaries);
     displayToggle("Show Course and Speed Vectors", "course_vectors", &ContactDisplayOptions::course_vectors);
     displayToggle("Show Gunfire", "gunfire", &ContactDisplayOptions::gunfire);
-    displayToggle("Show Historical Contacts", "historical_contacts", &ContactDisplayOptions::historical_contacts);
+    displayToggle("Show Lost Contacts", "lost_contacts", &ContactDisplayOptions::lost_contacts);
     displayToggle("Show Full Details on Every Label", "full_labels", &ContactDisplayOptions::full_labels);
     // A stored number from another version must not select a missing entry.
     const auto storedChoice = [&settings](const char* key, int fallback, int count) {
@@ -2382,7 +2382,7 @@ void MainWindow::refreshInspector() {
                                  passiveFix ? "PASSIVE FIX" :
                                   track->solution == ContactSolution::ActiveSonarEcho ? "ACTIVE SONAR ECHO" :
                                  track->solution == ContactSolution::RadarTrack ?
-                                     (radar_position_stale(*track) ? "RADAR TRACK (STALE)" : "RADAR TRACK") :
+                                     "RADAR TRACK" :
                                  "CONTACT";
 
     QString bearingRange = "Bearing: UNKNOWN<br>Range: UNKNOWN";
@@ -2413,7 +2413,7 @@ void MainWindow::refreshInspector() {
         details += QString("Own-unit ID: %1<br>").arg(static_cast<qulonglong>(track->id));
     details += QString("Affiliation: %1<br>Status: %2<br>Solution: %3<br>")
                    .arg(affiliation)
-                   .arg(historical ? "CONTACT LOST" : radar_position_stale(*track) ? "STALE POSITION" : "CURRENT")
+                   .arg(track->lost ? QString::fromStdString("CONTACT LOST, " + contact_aging::text(*track).substr(5) + " ago") : QString("CURRENT"))
                    .arg(solutionName);
     details += bearingRange + "<br>";
 
@@ -2422,8 +2422,8 @@ void MainWindow::refreshInspector() {
                        .arg(QString::fromLatin1(contact_quality_name(track->fcs_quality)));
         if (!historical)
             details += QString("%1<br>").arg(QString::fromLatin1(contact_quality_reason(track)));
-        details += QString("%1: %2 s<br>")
-                       .arg(historical ? "Solution age at last report" : "Solution age")
+        details += QString("%1: %2 s ago<br>")
+                       .arg("Last report")
                        .arg(track->solution_age_sec, 0, 'f', 1);
         const auto esmState = esm_presentation_state(*track);
         details += QString("ESM evidence: %1 (%2 live / %3 retained LOBs)<br>")
@@ -3406,11 +3406,12 @@ void MainWindow::refreshUnitList() {
             bearing = QString::number(line.bearing_deg, 'f', 0) + "°";
             range = QString::number(line.range_nm, 'f', 1);
         }
-        const QString cells[] = {QString::fromUtf8(track->label), bearing, range,
+        const QString cells[] = {QString::fromStdString(map_contact_short_name(*track)), bearing, range,
                                  track->motion_known ? QString::number(track->speed_kts, 'f', 0) : QString("—")};
-        const QColor color = friendly || track->affiliation == ContactAffiliation::Friendly ? theme::current().listFriendly
+        QColor color = friendly || track->affiliation == ContactAffiliation::Friendly ? theme::current().listFriendly
             : track->affiliation == ContactAffiliation::Hostile || staff::is_missile_contact(*track) ? theme::current().listHostile
             : track->affiliation == ContactAffiliation::Neutral ? theme::current().listNeutral : theme::current().listUnknown;
+        color.setAlphaF(color.alphaF() * std::max(0.5, contact_aging::opacity(*track))); // Dimmed as on the map.
         for (int column = 0; column < 4; ++column) {
             auto* item = unitTable_->item(row, column);
             if (!item) unitTable_->setItem(row, column, item = new QTableWidgetItem);

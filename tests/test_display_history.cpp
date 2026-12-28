@@ -191,43 +191,50 @@ int main() {
         motion.update(frame, 2000);
         assert(motion.position(t, 2000).x == 12);
     }
-    DisplayHistory h; SnapshotPacket s{}; s.sim_time_sec=1; s.track_count=1;
-    s.tracks[0].id=7; s.tracks[0].x_nm=4; s.tracks[0].max_dp=100; s.tracks[0].dp=50;
-    h.update(s); assert(!std::strcmp(h.status(h.records.at(7)),"DAMAGED"));
-    s.track_count=0; s.sim_time_sec=2; h.update(s);
-    assert(!h.records.at(7).current && h.records.at(7).track.x_nm==4);
-    assert(!std::strcmp(h.status(h.records.at(7)),"CONTACT LOST"));
-    s.track_count=1; s.sim_time_sec=3; s.tracks[0].x_nm=8; h.update(s);
-    assert(h.records.size()==1 && h.records.at(7).current && h.records.at(7).track.x_nm==8);
-    s.tracks[0].solution=ContactSolution::BearingOnly; s.tracks[0].dp=100; s.tracks[0].max_dp=100;
-    s.sim_time_sec=4; h.update(s);
-    assert(!std::strcmp(h.status(h.records.at(7)),"ESM BEARING"));
-    s.track_count=0; s.sim_time_sec=5; h.update(s);
-    assert(!std::strcmp(h.status(h.records.at(7)),"CONTACT LOST"));
-    // Loss after a bearing-only update falls back to the last positional
-    // track rather than leaving only the estimated ESM point.
-    assert(h.records.at(7).track.solution==ContactSolution::Exact);
-    // Passive fixes are positional display contacts and must survive history
-    // without being mistaken for a single bearing-only ESM observation.
-    s.track_count=1; s.sim_time_sec=5.5; s.tracks[0].solution=ContactSolution::PassiveFix;
-    s.tracks[0].esm_bearing_count=2; s.tracks[0].uncertainty_major_nm=1.5f;
-    s.tracks[0].uncertainty_minor_nm=0.4f; h.update(s);
-    assert(h.records.at(7).track.solution==ContactSolution::PassiveFix);
-    assert(h.records.at(7).track.x_nm==8);
-    s.tracks[0].dp=0; s.sim_time_sec=6; s.track_count=1; h.update(s); s.track_count=0; h.update(s);
-    assert(!std::strcmp(h.status(h.records.at(7)),"DESTROYED"));
-    s.sim_time_sec=0; h.update(s); assert(h.records.empty());
-
-    // Lost contacts fade progressively and expire at the configured timeout.
-    DisplayHistory fade(15.0); SnapshotPacket fstate{};
-    fstate.sim_time_sec=10; fstate.track_count=1; fstate.tracks[0].id=8;
-    fstate.tracks[0].solution=ContactSolution::RadarTrack; fade.update(fstate);
-    fstate.track_count=0; fstate.sim_time_sec=11; fade.update(fstate);
-    assert(fade.records.count(8)==1);
-    fstate.sim_time_sec=18.5; fade.update(fstate);
-    assert(fade.fadeAlpha(fade.records.at(8)) > 0.45 && fade.fadeAlpha(fade.records.at(8)) < 0.55);
-    fstate.sim_time_sec=26; fade.update(fstate);
-    assert(fade.records.count(8)==0);
+    // GR-078: a ship that the server has given up stays as a ghost for half an hour. It keeps
+    // its place, the area where it may be grows, and it says how old it is.
+    {
+        using contact_aging::Kind;
+        DisplayHistory h; SnapshotPacket s{};
+        const auto see = [&](Kind kind, double time, float x, uint64_t id = 7) {
+            s.sim_time_sec = time; s.track_count = s.total_visible_tracks = 1;
+            TrackState blank{};
+            auto& t = s.tracks[0]; t = blank;
+            t.id = id; t.x_nm = x; t.solution = ContactSolution::RadarTrack; t.aging = static_cast<uint8_t>(kind);
+            t.motion_known = 1; t.speed_kts = 30.0f; t.uncertainty_major_nm = t.uncertainty_minor_nm = 0.5f;
+            h.update(s);
+        };
+        const auto nothing = [&](double time) { s.sim_time_sec = time; s.track_count = s.total_visible_tracks = 0; h.update(s); };
+        see(Kind::Ship, 100, 4);
+        assert(!std::strcmp(h.status(h.records.at(7)), "CURRENT") && contact_aging::opacity(h.records.at(7).track) == 1.0);
+        nothing(101);
+        assert(!h.records.at(7).current && h.records.at(7).track.lost && h.records.at(7).track.x_nm == 4);
+        assert(!std::strcmp(h.status(h.records.at(7)), "CONTACT LOST"));
+        const double first = contact_aging::opacity(h.records.at(7).track);
+        nothing(101 + 1200);
+        const auto& ghost = h.records.at(7).track;
+        assert(ghost.x_nm == 4 && std::abs(ghost.uncertainty_major_nm - 10.5f) < 0.01f);
+        assert(contact_aging::opacity(ghost) < first && contact_aging::opacity(ghost) > 0.25);
+        assert(map_contact_short_name(ghost) == " (lost 20 min)" && show_position_uncertainty(ghost));
+        nothing(100 + 1801);
+        assert(h.records.empty());
+        // A submarine twice as long. A missile and an aircraft not at all: the server showed their end.
+        see(Kind::Submarine, 2000, 4); nothing(2000 + 3500); assert(h.records.size() == 1);
+        nothing(2000 + 3601); assert(h.records.empty());
+        for (const auto kind : {Kind::Missile, Kind::Aircraft, Kind::Torpedo}) {
+            see(kind, 7000, 4); nothing(7001); assert(h.records.empty());
+        }
+        // Found again where it may have got to: one symbol, not two. Elsewhere it is another ship.
+        see(Kind::Ship, 8000, 4); nothing(8001); nothing(8600);
+        see(Kind::Ship, 8601, 8, 9); assert(h.records.size() == 1 && h.records.count(9));
+        nothing(8602); see(Kind::Ship, 8700, 60, 11); assert(h.records.size() == 2);
+        nothing(8701); see(Kind::Submarine, 8702, 60, 12); assert(h.records.size() == 3); // Nor is it a submarine.
+        // Own units are never lost to their own side, and another game starts afresh.
+        h.clear(); s.track_count = s.total_visible_tracks = 1; s.sim_time_sec = 9000;
+        const TrackState own{}; s.tracks[0] = own; s.tracks[0].id = 1; s.tracks[0].solution = ContactSolution::Exact;
+        h.update(s); assert(h.records.empty());
+        see(Kind::Ship, 9001, 4); nothing(1); assert(h.records.empty());
+    }
 
     // A later bearing-only update may change knowledge without supplying
     // a new position. Loss must preserve the new knowledge and old geometry.
@@ -277,11 +284,10 @@ int main() {
         assert(history.records.at(42).current);
         assert(history.records.at(42).track.x_nm == 20);
         assert(history.records.at(42).track.affiliation == ContactAffiliation::Unknown);
-        assert(history.fadeAlpha(history.records.at(42)) == 1.0);
+        assert(contact_aging::opacity(history.records.at(42).track) == 1.0);
     }
 
-    // A pure bearing-only contact has no positional fallback; loss still
-    // clears its live ESM evidence so the map cannot advertise a live LOB.
+    // A bearing alone gives no place to remember, so it leaves no ghost.
     DisplayHistory lobHistory;
     SnapshotPacket lob{};
     lob.track_count = 1;
@@ -291,11 +297,9 @@ int main() {
     lob.tracks[0].esm_bearing_count = 1;
     lob.tracks[0].esm_live_bearing_count = 1;
     lobHistory.update(lob);
+    assert(lobHistory.records.size() == 1);
     lob.track_count = 0;
     lob.sim_time_sec = 2;
     lobHistory.update(lob);
-    assert(lobHistory.records.at(101).track.esm_live_bearing_count == 0);
-    assert(lobHistory.records.at(101).track.esm_bearing_count == 1);
-    assert(lobHistory.records.at(101).track.solution == ContactSolution::BearingOnly);
-    h.clear(); assert(h.records.empty());
+    assert(lobHistory.records.empty());
 }

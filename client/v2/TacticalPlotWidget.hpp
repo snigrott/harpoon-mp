@@ -144,7 +144,7 @@ private:
     void drawAreas(QPainter& painter);
     // Where the icon of a contact known only by direction goes, on its line.
     QPointF bearingAnchor(const QPointF& origin, const QPointF& end) const;
-    void drawTrack(QPainter& painter, const TrackState& track, bool historical, double fadeAlpha = 1.0);
+    void drawTrack(QPainter& painter, const TrackState& track, bool historical);
     void drawLabels(QPainter& painter);
 
     std::vector<MapArea> areas_{};
