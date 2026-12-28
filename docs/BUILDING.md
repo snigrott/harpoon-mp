@@ -56,6 +56,16 @@ Gateway build:
 - `cmake -S web-gateway -B build-web-gateway -DCMAKE_BUILD_TYPE=Release -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"`
 - `cmake --build build-web-gateway --parallel`
 
+### Older Intel Macs
+
+Homebrew has made no packages for Intel Macs since September 2026, no longer runs on macOS 10.15 and older, and [stops on Intel in September 2027](https://docs.brew.sh/Support-Tiers). On an Intel Mac, `./build_and_run.sh` therefore uses Homebrew only if everything needed is already there. Otherwise it installs the compiler, CMake, Qt 6 and OpenSSL from [conda-forge](https://conda-forge.org) with [micromamba](https://mamba.readthedocs.io/en/latest/user_guide/micromamba.html), about 200 MB to download.
+
+- It needs macOS 10.14 or newer. Each macOS gets the newest packages that run on it, for example Qt 6.6 on macOS 10.15.
+- The tools go into `~/.harpoon-tools`, without an administrator password. Set `HARPOON_TOOLS_DIR` for another folder. Delete the folder to remove them, or to install them again.
+- Apple's Command Line Tools are still needed, for git and the macOS headers. The script opens their installer. If macOS says they are not available, get them from [Apple](https://developer.apple.com/download/all/); the script names the version for your macOS.
+- Apple silicon Macs keep using Homebrew.
+- The `Setup on Intel Macs` workflow runs this on macOS 15, also with the packages chosen for macOS 10.15 and 11. It has not been tried on those versions themselves.
+
 The gateway requires OpenSSL 3. The integrated launcher detects Homebrew Qt and OpenSSL prefixes automatically.
 
 ## 5. Windows 11
