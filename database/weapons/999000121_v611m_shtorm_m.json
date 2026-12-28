@@ -8,14 +8,14 @@
     "url": "https://en.wikipedia.org/wiki/M-11_Shtorm"
   },
   "description": "Medium-range naval surface-to-air missile.",
-  "notes": "ESTIMATED (GR-032). Wikipedia (M-11 Shtorm): from 3 to 55 km, Mach 2 to 3 (1,650 kt is Mach 2.5 at sea level), up to 25,000 m, radio command guidance. The English article gives an 80 kg warhead, the Russian one 125 kg for the earlier missile; the damage is for 80 kg. The Russian article: 4 s between launches, two missiles at one target, and no target below 20 to 25 m, so it cannot engage sea-skimmers. PROVISIONAL: hit chance.",
+  "notes": "ESTIMATED (GR-032). Wikipedia (M-11 Shtorm): from 3 to 55 km, Mach 2 to 3, up to 25,000 m, radio command guidance. The English article gives an 80 kg warhead, the Russian one 125 kg for the earlier missile; the damage is for 80 kg. The Russian article: 4 s between launches, two missiles at one target, and no target below 20 to 25 m, so it cannot engage sea-skimmers. PROVISIONAL: hit chance. 2026-12-28 (GR-032): Mach 2.5 is now taken at height, like that of every missile with a ceiling above 11 km.",
   "game_attributes": {
     "target_domains": [
       "air"
     ],
     "min_range_nm": 1.6,
     "max_range_nm": 30,
-    "speed_kts": 1650,
+    "speed_kts": 1435,
     "damage_dp": 28,
     "guidance": "Radio command guidance",
     "role": "surface_to_air",

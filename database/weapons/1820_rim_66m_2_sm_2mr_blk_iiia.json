@@ -13,9 +13,10 @@
       "surface"
     ],
     "min_range_nm": 1.5,
-    "max_range_nm": 25,
-    "speed_kts": 2250,
-    "damage_dp": 25,
+    "max_range_nm": 90,
+    "surface_range_nm": 25,
+    "speed_kts": 2009,
+    "damage_dp": 26,
     "guidance": "Inertial mid-course + SARH",
     "role": "surface_to_air",
     "fire_control": {
@@ -53,5 +54,5 @@
     "target_altitude_max_m": 25000,
     "sea_skimmer_partial": true
   },
-  "notes": "2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; 70% hit chance and 5 s launch interval (GR-017); not rated for sea-skimmers (GR-017 default); altitude limit 25 km (Wikipedia, RIM-66 Standard). ESTIMATED: partly able to engage sea-skimmers (GR-025), like the earlier SM-1MR and SM-2ER. 2026-12-25 damage conversion (GR-026): damage the published figure for the SM-2ER, which has the same class of warhead; an estimate."
+  "notes": "2026-12-25 rules audit: very small radar size in flight, the value the engine used for every missile; 70% hit chance and 5 s launch interval (GR-017); not rated for sea-skimmers (GR-017 default); altitude limit 25 km (Wikipedia, RIM-66 Standard). ESTIMATED: partly able to engage sea-skimmers (GR-025), like the earlier SM-1MR and SM-2ER. 2026-12-25 damage conversion (GR-026): damage the published figure for the SM-2ER, which has the same class of warhead; an estimate. 2026-12-28 (GR-032, GR-054): range about 90 nm (CSIS), Mach 3.5 at height and a 62 kg warhead (Wikipedia, designation-systems.net), rated by the formulas; 25 nm against ships. The record had CMO's 25 nm for every target, 2,250 kt and the damage of the SM-2ER."
 }

@@ -10,10 +10,26 @@ differ. Why each formula was chosen is in the rule files, mainly [GR-032](../rul
 
 Take the first of these that exists:
 
-1. **Published Harpoon V figure**, with the source named in the record. The newest Jumpstart wins over older books.
-2. **Formula on this page**, from public facts. Mark it `ESTIMATED` with the rule number.
-3. **Copy of the nearest comparable record**, when no formula fits. Name the record copied.
+1. **Formula on this page**, from public facts. Mark it `ESTIMATED` with the rule number.
+2. **Published Harpoon V figure**, where no formula fits (anti-air strength, for example), with the source named in the
+   record. The newest Jumpstart wins over older books.
+3. **Copy of the nearest comparable record.** Name the record copied.
 4. **Game default** or a judgement. Mark it `PROVISIONAL`.
+
+Published figures are the yardstick, not the source ([GR-032](../rules/GR-032-estimates.md)). Facts come from many
+places; one set of formulas keeps the results alike, and the comparison shows whether they are right.
+**Older records still hold published figures.** They stay until somebody rates the record anew.
+
+### Comparing with the annexes
+
+`python3 tools/compare_annex.py "reference/Harpoon V - Americas Navy.pdf" --write` reads your own copy of the book and
+writes [ANNEX_COMPARISON.md](ANNEX_COMPARISON.md). That page holds our figures and the difference in percent.
+
+- Keep the PDF, and anything taken from it, in `reference/`. Git ignores that folder.
+- To add a record, name its row in [annex_rows.json](../tools/data/annex_rows.json).
+- If a formula figure is more than 10% off, look for a better fact first. Then see whether the formula is wrong for the
+  whole group. Never set a figure by hand to match. If the difference stays, say why in the record.
+- A single published figure may be quoted in a rule or a record as an example, with its source. Whole tables may not.
 
 Never:
 
@@ -182,6 +198,14 @@ for want of anything better. No published Chinese radar was available, so Chines
 | Time between launches | 5 s, unless published (GR-017) |
 | Against sea-skimmers | No rating, unless published ([GR-025](../rules/GR-025-publisher-corrections.md)) |
 
+**Missiles against aircraft** ([GR-054](../rules/GR-054-missile-reach.md)):
+
+| Rating | Rule |
+|---|---|
+| Speed | Mach × 574 if the ceiling is above 11,000 m, otherwise Mach × 661 |
+| Range against aircraft | The public range |
+| Range against ships, if it can be fired at them | The same, but no more than 25 nm unless it has its own radar |
+
 ## Torpedoes
 
 **TNT weight** = charge in kg × strength of the explosive:
@@ -270,6 +294,7 @@ The `estimates` test runs these commands and compares the results with this page
 | `radar --kind air --fighter-km 230 --max-km 300 --year 1985 --soviet` | `{"ranges_nm": {"large": 162, "medium": 162, "small": 124, "very_small": 50, "stealthy": 15}, "generation": 3}` |
 | `radar --kind air --target-km 200 --target-m2 19 --year 1981 --soviet` | `{"ranges_nm": {"large": 115, "medium": 95, "small": 68, "very_small": 27, "stealthy": 8.1}, "generation": 3}` |
 | `missile --warhead-kg 221` | `{"damage_dp": 39}` |
+| `sam --range-nm 90 --mach 3.5 --ceiling-m 25000 --warhead-kg 62` | `{"max_range_nm": 90.0, "surface_range_nm": 25, "speed_kts": 2009, "damage_dp": 26}` |
 | `torpedo --charge-kg 300 --explosive soviet --fuze influence` | `{"damage_dp": 159, "submarine_damage_dp": 112}` |
 | `torpedo --year 1989 --propulsion electric --speed-kts 43 --range-nm 9.7 --other-speed-kts 48` | `{"guidance_generation": 4, "hit_probability": 0.8, "acoustic_seeker_range_nm": 2.0, "range_nm": 8.0}` |
 | `sonar --type hull_mf --generation 4` | `{"active": 2.4, "passive": 1.0}` |
@@ -278,8 +303,8 @@ The `estimates` test runs these commands and compares the results with this page
 
 ## Adding or changing a record
 
-1. Look for a published Harpoon V figure first.
-2. Collect the public facts and keep the links.
+1. Collect the public facts and keep the links.
+2. Look for a published Harpoon V figure to compare with.
 3. Run the script for each rating. `--help` lists the options, also for guns.
 4. Write the record. Its `notes` say what is `ESTIMATED` or `PROVISIONAL`, by which rule, and from which source.
 5. Add the facts to [public_facts.json](../tools/data/public_facts.json). The `estimates` test then checks the record against

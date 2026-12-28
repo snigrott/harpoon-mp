@@ -1,6 +1,7 @@
 {
   "about": "Public facts behind the estimated records. Run tools/harpoon_estimates.py check to compare the records with the formulas (GR-032).",
   "ships": [
+    {"record": "ships/arleigh_burke_flight_i.json", "full_t": 8400},
     {
       "record": "ships/udaloy_project_1155.json",
       "standard_t": 6930,
@@ -97,6 +98,7 @@
     {"record": "ships/suffolk_1941.json", "standard_t": 9906}
   ],
   "radars": [
+    {"record": "sensors/an_spy_1d.json", "kind": "air", "medium_km": 370, "maximum_km": 370, "year": 1991},
     {
       "record": "sensors/top_plate_fregat_ma.json",
       "kind": "air",
@@ -464,6 +466,15 @@
       "warhead_kg": 454
     }
   ],
+  "sams": [
+    {"record": "weapons/1820_rim_66m_2_sm_2mr_blk_iiia.json", "range_nm": 90, "mach": 3.5, "ceiling_m": 25000, "warhead_kg": 62, "against_ships": true, "source": "https://missilethreat.csis.org/defsys/sm-2/"},
+    {"record": "weapons/999000050_rim_67_sm_2er_blk_ii.json", "range_nm": 40, "against_ships": true},
+    {"record": "weapons/999000245_rim_162_essm.json", "range_nm": 20, "mach": 4, "ceiling_m": 15000, "warhead_kg": 39, "source": "https://missilethreat.csis.org/?p=2580"},
+    {"record": "weapons/999000079_hhq_9b.json", "mach": 4, "ceiling_m": 50000, "source": "https://en.wikipedia.org/wiki/HQ-9"},
+    {"record": "weapons/999000121_v611m_shtorm_m.json", "mach": 2.5, "ceiling_m": 25000, "source": "https://en.wikipedia.org/wiki/M-11_Shtorm"},
+    {"record": "weapons/999000080_hhq_10.json", "mach": 2, "ceiling_m": 6000, "source": "https://en.wikipedia.org/wiki/HQ-10"},
+    {"record": "weapons/3698_sa_n_4b_gecko_9m33m3.json", "mach": 2.4, "ceiling_m": 6096, "source": "https://en.wikipedia.org/wiki/9K33_Osa"}
+  ],
   "torpedoes": [
     {
       "record": "weapons/999000218_mk15_torpedo.json",
@@ -690,6 +701,7 @@
     }
   ],
   "sonars": [
+    {"record": "sensors/an_sqs_53c.json", "type": "ship_bow_lmf", "generation": 5, "passive_bands": ["LMF", "MF"]},
     {
       "record": "sensors/h_sjg_206.json",
       "type": "towed_short",
@@ -776,6 +788,7 @@
     }
   ],
   "guns": [
+    {"record": "weapons/999000242_5in_54_mk45.json", "caliber_mm": 127, "he_kg": 31.1, "rounds_per_minute": 20, "max_yd": 25290, "source": "http://www.navweaps.com/Weapons/WNUS_5-54_mk45.php"},
     {"record": "weapons/9001_iowa_main_battery_test.json", "caliber_mm": 406, "he_kg": 862, "ap_kg": 1225, "ap_mps": 762, "ap_type": "AP", "rounds_per_minute": 2, "max_yd": 41604, "source": "http://www.navweaps.com/Weapons/WNUS_16-50_mk7.php"},
     {"record": "weapons/9002_iowa_secondary_battery_test.json", "caliber_mm": 127, "he_kg": 25, "ap_kg": 25, "ap_mps": 792, "ap_type": "SAP", "rounds_per_minute": 15, "max_yd": 18200, "source": "http://www.navweaps.com/Weapons/WNUS_5-38_mk12.php"},
     {"record": "weapons/999000130_16in_45_mk6.json", "caliber_mm": 406, "he_kg": 862, "ap_kg": 1225, "ap_mps": 701, "ap_type": "AP", "rounds_per_minute": 2, "max_yd": 36900, "source": "http://www.navweaps.com/Weapons/WNUS_16-45_mk6.php"},

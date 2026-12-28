@@ -1,0 +1,29 @@
+{
+  "sensor_id": 999000240,
+  "name": "AN/SPG-62",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/AN/SPG-62"
+  },
+  "description": "Aegis illuminator for the Standard missile and gun direction",
+  "game_attributes": {
+    "max_range_nm": 100,
+    "active": true,
+    "passive": false,
+    "radar_generation": 4,
+    "engagement_channels": 4
+  },
+  "source_parameters": {
+    "scan_interval_sec": 1,
+    "capabilities": [
+      "fire_control",
+      "weapon_director",
+      "air_tracking",
+      "surface_tracking",
+      "radar_illumination"
+    ]
+  },
+  "notes": "ESTIMATED. Wikipedia: it lights up targets for the last part of the flight only. PROVISIONAL: 100 nm, enough for the 90 nm of the SM-2; 4 targets for each of the three sets, which take turns between missiles."
+}

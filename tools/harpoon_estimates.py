@@ -10,7 +10,9 @@
     python3 tools/harpoon_estimates.py battery --submerged-nm 400
     python3 tools/harpoon_estimates.py check      compare the catalogue with tools/data/public_facts.json
 
-Results are estimates. A published Harpoon V figure always takes precedence.
+    python3 tools/harpoon_estimates.py sam --range-nm 90 --mach 3.5 --ceiling-m 25000 --warhead-kg 62
+
+The figures of the game come from these formulas. Published ones are the yardstick: see tools/compare_annex.py.
 """
 import argparse
 import json
@@ -58,6 +60,11 @@ SHELL_PENETRATION = {"AP": 1.0, "SAP": 0.55, "Common": 0.33}
 SOVIET_RADAR_LAG = 0.75
 # Radar cross-section of a small target, a fighter. The range grows with the fourth root of the size.
 FIGHTER_M2 = 3.0
+
+# Missiles against aircraft: Mach to knots, at height or, below the ceiling here, at sea level.
+KNOTS_PER_MACH, KNOTS_PER_MACH_LOW, HIGH_CEILING_M = 574, 661, 11000
+# Steered ones reach a ship no farther than their illuminator sees it (GR-054).
+STEERED_AT_SHIPS_NM = 25
 
 # Generation = value in 1950 + growth per year since.
 GENERATIONS = {"radar": (2.25, 0.0517), "combat_system": (1.72, 0.0576), "esm": (0.86, 0.0373), "ecm": (0.70, 0.0491)}
@@ -108,6 +115,15 @@ def radar_ranges(kind, fighter_nm=None, medium_nm=None, maximum_nm=None):
 
 def missile_damage(warhead_kg):
     return round(6.5 * warhead_kg ** (1 / 3))
+
+
+def sam_speed(mach, ceiling_m):
+    return round(mach * (KNOTS_PER_MACH if ceiling_m > HIGH_CEILING_M else KNOTS_PER_MACH_LOW))
+
+
+def sam_surface_range(range_nm, own_seeker=False):
+    """Range against a ship. A missile with its own radar needs nobody to light up the target."""
+    return range_nm if own_seeker else min(range_nm, STEERED_AT_SHIPS_NM)
 
 
 def gun_bands_nm(caliber_mm, max_yd):
@@ -188,6 +204,17 @@ def expected(kind, fact):
         return out
     if kind == "missiles":
         return {"game_attributes.damage_dp": missile_damage(fact["warhead_kg"])}
+    if kind == "sams":
+        out = {}
+        if "range_nm" in fact:
+            out["game_attributes.max_range_nm"] = fact["range_nm"]
+            if fact.get("against_ships"):
+                out["game_attributes.surface_range_nm"] = sam_surface_range(fact["range_nm"], fact.get("own_seeker", False))
+        if "mach" in fact:
+            out["game_attributes.speed_kts"] = sam_speed(fact["mach"], fact["ceiling_m"])
+        if "warhead_kg" in fact:
+            out["game_attributes.damage_dp"] = missile_damage(fact["warhead_kg"])
+        return out
     if kind == "guns":
         bands = gun_bands_nm(fact["caliber_mm"], fact["max_yd"])
         rate = fact["rounds_per_minute"]
@@ -298,6 +325,12 @@ def main():
     radar.add_argument("--soviet", action="store_true", help="a Soviet radar: its generation is later")
     missile = commands.add_parser("missile")
     missile.add_argument("--warhead-kg", type=float, required=True)
+    sam = commands.add_parser("sam", help="missile against aircraft")
+    sam.add_argument("--range-nm", type=float, required=True)
+    sam.add_argument("--mach", type=float, required=True)
+    sam.add_argument("--ceiling-m", type=float, required=True)
+    sam.add_argument("--warhead-kg", type=float, required=True)
+    sam.add_argument("--own-seeker", action="store_true", help="active radar homing")
     gun = commands.add_parser("gun")
     for name, text in (("caliber-mm", "bore"), ("he-kg", "high-explosive shell"), ("max-yd", "greatest range"), ("rounds-per-minute", "of each barrel")):
         gun.add_argument("--" + name, type=float, required=True, help=text)
@@ -344,6 +377,9 @@ def main():
             result["generation"] = generation("radar", args.year, args.soviet)
     elif args.command == "missile":
         result = {"damage_dp": missile_damage(args.warhead_kg)}
+    elif args.command == "sam":
+        result = {"max_range_nm": args.range_nm, "surface_range_nm": sam_surface_range(args.range_nm, args.own_seeker),
+                  "speed_kts": sam_speed(args.mach, args.ceiling_m), "damage_dp": missile_damage(args.warhead_kg)}
     elif args.command == "gun":
         fact = {key: value for key, value in vars(args).items() if key != "command" and value is not None}
         if ("ap_kg" in fact) != ("ap_mps" in fact):

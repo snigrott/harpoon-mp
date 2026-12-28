@@ -1,0 +1,64 @@
+{
+  "weapon_id": 999000242,
+  "name": "127mm/54 Mk45 HE Burst [2 rnds]",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WNUS_5-54_mk45.php"
+  },
+  "description": "Single 5-inch dual-purpose gun",
+  "game_attributes": {
+    "target_domains": [
+      "air",
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 12.5,
+    "damage_by_range": [
+      {
+        "to_nm": 3.7,
+        "damage_dp": 22
+      },
+      {
+        "to_nm": 7.5,
+        "damage_dp": 19
+      },
+      {
+        "to_nm": 10.0,
+        "damage_dp": 17
+      },
+      {
+        "to_nm": 12.5,
+        "damage_dp": 15
+      }
+    ],
+    "rounds_per_salvo": 2,
+    "reload_sec": 6,
+    "harpoon_aa_strength": 0.7,
+    "autonomous_ciws": false,
+    "sea_skimmer_capable": false,
+    "caliber_mm": 127,
+    "role": "gun",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "local_control": true,
+      "director_roles": [
+        "gun"
+      ],
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Director-controlled gunfire; not a guided projectile."
+    }
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): damage by the formula from the 31.1 kg shell and 20 rounds a minute on NavWeaps, for three minutes of fire. PROVISIONAL: anti-air strength is half that of the Mk 42, which fires twice as fast."
+}

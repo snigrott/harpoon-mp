@@ -1,0 +1,31 @@
+{
+  "about": "Which row of America's Navy each record is compared with by tools/compare_annex.py (GR-032). Names only: the figures stay in your own copy of the book.",
+  "D1": {
+    "weapons/1820_rim_66m_2_sm_2mr_blk_iiia.json": "RIM-66L SM2MR Blk IIIA",
+    "weapons/999000031_rim_66e6_sm_1mr_blk_vib.json": "RIM-66E SM1MR Blk Vib",
+    "weapons/999000050_rim_67_sm_2er_blk_ii.json": "RIM-67C Terrier/SM2ER Blk II",
+    "weapons/999000120_rim_7m_sea_sparrow.json": "RIM-7M NATO Sea Sparrow",
+    "weapons/999000245_rim_162_essm.json": "RIM-162 ESSM Blk I",
+    "weapons/1912_rgm_84d_harpoon_ic.json": "RGM/UGM-84D Harpoon IC"
+  },
+  "J1": {
+    "sensors/an_spy_1d.json": "SPY-1B/D",
+    "sensors/an_sps_48e.json": "SPS-48E/G",
+    "sensors/an_sps_49v2.json": "SPS-49(V)1-2",
+    "sensors/an_sps_49v4.json": "SPS-49(V)2-4",
+    "sensors/sps49v5_ntu_internal.json": "SPS-49(V)5-9",
+    "sensors/an_sps_40e.json": "SPS-40C/D/E",
+    "sensors/an_sps_55.json": "SPS-55",
+    "sensors/an_sps_59_ln66lp.json": "SPS-59/LN-66",
+    "sensors/an_sps_67v1.json": "SPS-67 (V)1, (V)2"
+  },
+  "K1": {
+    "sensors/an_sqs_53c.json": "SQS-53C",
+    "sensors/an_sqs_26.json": "SQS-26",
+    "sensors/an_sqs_56.json": "SQS-56",
+    "sensors/an_sqr_19_tactas.json": "SQR-19(V)2, (V)3"
+  },
+  "A": {
+    "ships/arleigh_burke_flight_i.json": "Arleigh Burke Flight I, II"
+  }
+}

@@ -1,0 +1,255 @@
+{
+  "ship_id": 999000244,
+  "name": "DDG 51 Arleigh Burke [Flight I]",
+  "year": 2020,
+  "era": "Modern",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Arleigh_Burke-class_destroyer"
+  },
+  "notes": "ESTIMATED (GR-032): equipment and dimensions from Wikipedia; damage points by the formula from 8,400 t full load. Fitted like USS Milius about 2020, checked against America's Navy and its errata of 18 December 2026. ESTIMATED load of the 90 cells: 50 SM-2, 32 ESSM in 8 cells, 4 VL-ASROC and 28 Tomahawk for land attack, which are not modelled; SM-3 and SM-6 count as SM-2. Flight I is the version with Harpoon. It has a flight deck but no hangar, so its helicopter stands on deck. Nearest records used: SM-2MR Blk IIIA, Mk46 for the Mk54 torpedo, SQR-19 for the TB-37 towed array, SPS-67(V)1 for the (V)3 and SLQ-32(V)3. Nulka is left out. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "Arleigh Burke",
+  "hull_number": null,
+  "ship_type": "Guided Missile Destroyer",
+  "map_symbol": "30120203",
+  "operator_country": "United States",
+  "characteristics": {
+    "displacement_full_t": 8400,
+    "length_m": 154,
+    "beam_m": 20,
+    "draft_m": 9.4,
+    "crew": 303,
+    "year_commissioned": 1991,
+    "propulsion": {
+      "name": "4 x LM2500 gas turbines",
+      "engine_count": 4,
+      "shaft_count": 2,
+      "controllable_pitch": true
+    }
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000239,
+      "label": "AN/SPY-1D",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 1606,
+      "label": "AN/SPS-67",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000240,
+      "label": "AN/SPG-62",
+      "quantity": 3
+    },
+    {
+      "sensor_id": 999000241,
+      "label": "AN/SQS-53C",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 4578,
+      "label": "AN/SQR-19 TACTAS",
+      "quantity": 1
+    },
+    {
+      "sensor_id": 999000018,
+      "label": "AN/SLQ-32(V)3 ESM",
+      "quantity": 1
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 1820,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
+      "label": "RIM-66M-2 SM-2MR Blk IIIA",
+      "quantity": 50
+    },
+    {
+      "weapon_id": 999000245,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
+      "label": "RIM-162 ESSM Blk 1",
+      "quantity": 32
+    },
+    {
+      "weapon_id": 999000243,
+      "firing_arc": "ALL",
+      "firing_arc_status": "estimated",
+      "label": "RUM-139 VL-ASROC [Mk46 Mod 5]",
+      "quantity": 4
+    },
+    {
+      "weapon_id": 1912,
+      "firing_arc": "PB/SQ",
+      "firing_arc_status": "estimated",
+      "label": "RGM-84D Harpoon IC",
+      "quantity": 8,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 999000242,
+      "firing_arc": "F",
+      "firing_arc_status": "estimated",
+      "label": "127mm/54 Mk45 HE Burst [2 rnds]",
+      "quantity": 680,
+      "notes": "Magazine in rounds, from NavWeaps."
+    },
+    {
+      "weapon_id": 1490,
+      "firing_arc": "F/A",
+      "firing_arc_status": "estimated",
+      "label": "20mm/85 Mk15 Phalanx Blk 1 Burst [300 rnds]",
+      "quantity": 10,
+      "mounts": 2,
+      "notes": "Two mounts, five bursts each."
+    },
+    {
+      "weapon_id": 2210,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "Mk46 NEARTIP Mod 5",
+      "quantity": 6,
+      "mounts": 2
+    },
+    {
+      "weapon_id": 2501,
+      "label": "Mk214 Sea Gnat Chaff [Seduction]",
+      "quantity": 12,
+      "notes": "Estimated load, as on the Perry."
+    },
+    {
+      "weapon_id": 2504,
+      "label": "Mk245 GIANT Flare",
+      "quantity": 12,
+      "notes": "Estimated load, as on the Perry."
+    }
+  ],
+  "mounts": [
+    {
+      "label": "90-cell Mk41 (SM-2)",
+      "weapons": [
+        {
+          "weapon_id": 1820,
+          "label": "RIM-66M-2 SM-2MR Blk IIIA",
+          "quantity": 50
+        }
+      ]
+    },
+    {
+      "label": "90-cell Mk41 (ESSM, four to a cell)",
+      "weapons": [
+        {
+          "weapon_id": 999000245,
+          "label": "RIM-162 ESSM Blk 1",
+          "quantity": 32
+        }
+      ]
+    },
+    {
+      "label": "90-cell Mk41 (VL-ASROC)",
+      "weapons": [
+        {
+          "weapon_id": 999000243,
+          "label": "RUM-139 VL-ASROC [Mk46 Mod 5]",
+          "quantity": 4
+        }
+      ]
+    },
+    {
+      "label": "Mk141 quad launchers (2)",
+      "weapons": [
+        {
+          "weapon_id": 1912,
+          "label": "RGM-84D Harpoon IC",
+          "quantity": 8
+        }
+      ]
+    },
+    {
+      "label": "Mk45 127mm/54",
+      "weapons": [
+        {
+          "weapon_id": 999000242,
+          "label": "127mm/54 Mk45 HE Burst [2 rnds]",
+          "quantity": 680
+        }
+      ]
+    },
+    {
+      "label": "Mk15 Phalanx (2)",
+      "weapons": [
+        {
+          "weapon_id": 1490,
+          "label": "20mm/85 Mk15 Phalanx Blk 1 Burst [300 rnds]",
+          "quantity": 10
+        }
+      ]
+    },
+    {
+      "label": "Mk32 triple torpedo tubes (2)",
+      "weapons": [
+        {
+          "weapon_id": 2210,
+          "label": "Mk46 NEARTIP Mod 5",
+          "quantity": 6
+        }
+      ]
+    },
+    {
+      "label": "Mk36 decoy launchers (chaff)",
+      "weapons": [
+        {
+          "weapon_id": 2501,
+          "label": "Mk214 Sea Gnat Chaff [Seduction]",
+          "quantity": 12
+        }
+      ]
+    },
+    {
+      "label": "Mk36 decoy launchers (flares)",
+      "weapons": [
+        {
+          "weapon_id": 2504,
+          "label": "Mk245 GIANT Flare",
+          "quantity": 12
+        }
+      ]
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 6,
+    "towed_torpedo_decoy": {
+      "name": "AN/SLQ-25 Nixie",
+      "generation": 2,
+      "basis": "estimated"
+    },
+    "electronic_countermeasures": {
+      "generation": 4,
+      "jammer": true,
+      "basis": "estimated"
+    },
+    "game_horizon_category": "destroyer",
+    "max_speed_kts": 31,
+    "damage_points": 316,
+    "acoustic_model": {
+      "passive_noise_class": "quiet",
+      "propulsion_type": "combined",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "Rated like the Luyang III. No measured value is asserted."
+    }
+  },
+  "aircraft": [
+    {
+      "aircraft_id": 7542,
+      "quantity": 1,
+      "role": "shipborne ASW",
+      "notes": "Stands on deck; there is no hangar. The SH-60B stands in for the MH-60R."
+    }
+  ],
+  "contact_type": "surface"
+}

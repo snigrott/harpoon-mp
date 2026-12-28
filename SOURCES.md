@@ -17,13 +17,15 @@ copyright; free to download does not mean public domain.
 | *Harpoon V* errata: [June 2021 printing](https://www.admiraltytrilogy.com/cic/Harpoon/H5_June2021printingErrata_frozen20231001.pdf), [December 2025 printing](https://www.admiraltytrilogy.com/cic/Harpoon/Hpn%20V%201%20Dec%202025%20Printing%20Errata%2028%20Jul%2026.pdf), 28 July 2026 | Publisher, free PDFs | None stated | Corrections in [GR-025](rules/GR-025-publisher-corrections.md) |
 | [Russia's Navy errata](https://www.admiraltytrilogy.com/cic/Harpoon/H5_Russias_Navy_Errata_20260810.pdf), 10 August 2026 | Publisher, free PDF | None stated | AK-130 anti-air strength; Osa ratings |
 | *Harpoon*, fifth edition, printing corrected to 26 October 2021, by Larry Bond and Chris Carlson | [Sold by the publisher](https://www.admiraltytrilogy.com/harpoon.php) | No reproduction without written permission | Basis of the rules in `rules/`. Buy it for the original text and tables |
-| *America's Navy*, 2020 | [Sold by the publisher](https://www.admiraltytrilogy.com/harpoon.php) | No reproduction without written permission | Used to fit and check the formulas in [GR-032](rules/GR-032-estimates.md). Its figures are not repeated here |
+| *America's Navy*, 2020 | [Sold by the publisher](https://www.admiraltytrilogy.com/harpoon.php) | No reproduction without written permission | Used to fit and check the formulas in [GR-032](rules/GR-032-estimates.md), and as the yardstick for our own ([comparison](docs/ANNEX_COMPARISON.md)). Its tables are not repeated here |
+| *America's Navy* errata, 18 December 2026 | [Publisher](https://www.admiraltytrilogy.com/gamesupport.php) | None stated | Read for the Arleigh Burke; none of the corrections changes a figure in use |
 
 The publisher's [support page](https://www.admiraltytrilogy.com/gamesupport.php)
 lists corrections for each printing.
 
 Only material the project uses is repeated here. Do not commit the PDFs, page
-images or whole tables. A new record that takes figures from one of these
+images, whole tables or text taken from them: they belong in `reference/`, which
+Git ignores. A new record that takes figures from one of these
 documents names it in `source` and `source_url` of its `harpoon_v` block.
 
 ## From the Jumpstart
@@ -83,6 +85,7 @@ Ship entries used, with damage points at 25, 50, 75, 90 and 100%:
   quoting export brochures. H/PJ-45 gun:
   [AFCEA Signal](https://www.afcea.org/signal-media/international/china-destroyer-consolidates-innovations-other-ship-advances).
 - **Radar years and ranges ([Database formulas](docs/DATABASE_FORMULAS.md)):** each is linked in `tools/data/public_facts.json`. Mainly Wikipedia (CC BY-SA 4.0), the US Navy fact files, [navypedia](https://www.navypedia.org/ships/russia/ru_cv_kiev.htm), [Military Periscope](https://www.militaryperiscope.com/weapons/electronics/naval-radars/owl-screech/overview/), [radartutorial.eu](https://www.radartutorial.eu/19.kartei/07.naval/karte046.en.html), the [Secret Projects list of Soviet radars](https://www.secretprojects.co.uk/threads/soviet-russian-radar-system-designations-list.42443/) and, for the N019, [MiG Alley](https://toad-design.com/migalley/?p=128). Ranges of the SPS-39/42, used only as a check: [America's Navy errata](https://admiraltytrilogy.com/cic/Harpoon/H5_Americas_Navy_Errata_3Jun24.pdf).
+- **Standard missile and ESSM ([GR-032](rules/GR-032-estimates.md)):** ranges and speeds from [CSIS on the SM-2](https://missilethreat.csis.org/defsys/sm-2/) and [the ESSM](https://missilethreat.csis.org/?p=2580); warhead, [designation-systems.net](https://designation-systems.net/dusrm/m-66.html); Mach 3.5 and ceiling, [Wikipedia](https://en.wikipedia.org/wiki/RIM-66_Standard) (CC BY-SA 4.0).
 - **Maps ([maps/README.md](maps/README.md)):** coastline from [Natural Earth 1:10m](https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/) (public domain); land heights ([GR-053](rules/GR-053-low-flight.md)) and sea depths ([GR-046](rules/GR-046-sea-depths.md)) from [NOAA ETOPO 2022](https://doi.org/10.25921/fd45-gt74). Chart colors: [GR-006](rules/GR-006-map-palette.md).
 - **Armor and flight decks ([GR-061](rules/GR-061-armor-and-flight-decks.md)):** *Harpoon V* 14.1.4–14.1.7 and the Expanded Critical Hit Tables. Armor of [Iowa](https://en.wikipedia.org/wiki/Iowa-class_battleship) and [Kirov](https://en.wikipedia.org/wiki/Kirov-class_battlecruiser): Wikipedia. Penetration of weapons is this project's own estimate.
 - **Point defense and countermeasures ([GR-058](rules/GR-058-point-defense.md), [GR-059](rules/GR-059-countermeasures.md)):** *Harpoon V* 8.1.3–8.1.5 and 8.4.1. The table of missile hit chances is not reproduced; the game uses a formula fitted to it. Jammers of ships without a data sheet are estimated from the Wikipedia articles on [AN/SLQ-32](https://en.wikipedia.org/wiki/AN/SLQ-32_electronic_warfare_suite) and the ship classes (CC BY-SA 4.0).

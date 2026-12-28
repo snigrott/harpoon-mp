@@ -115,6 +115,11 @@
           ],
           "minimum": 0
         },
+        "surface_range_nm": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Range against ships and land (GR-054). Omit it where it is max_range_nm; never more than that."
+        },
         "speed_kts": {
           "type": [
             "number",

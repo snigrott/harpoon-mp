@@ -951,9 +951,40 @@ void over_the_network() {
     CHECK(std::string(got.aircraft[0].name) == "BLUE2" && got.aircraft[0].status == static_cast<uint8_t>(game_air_operations::Status::Ready) && got.aircraft[0].host_ready);
     CHECK(!decode_snapshot(bytes.data(), bytes.size() - 1, got));
 }
+// GR-054: a missile that its ship must steer reaches 90 nm at aircraft, but only 25 nm at another ship.
+void standard_at_a_ship() {
+    constexpr int BURKE = 999000244;
+    const auto shoot = [](double distance) {
+        Json file = scenario(Json::array({unit(1, BURKE, "BLUE", 0, 0, 0, 10), unit(2, 999000001, "RED", distance, 0, 0, 10)}));
+        file["sides"][0]["rules_of_engagement"]["radar"] = "active";
+        Game g(file);
+        g.run(5);
+        const auto view = g.sim.build_snapshot(Side::Blue);
+        CommandPacket c{};
+        c.controlled_id = 1; c.fire_missile = 1; c.target_speed_kts = 10;
+        bool listed = false;
+        for (size_t i = 0; i < view.track_count; ++i) {
+            const auto& t = view.tracks[i];
+            if (t.id != 1) { c.target_contact_handle = t.id; continue; }
+            for (size_t w = 0; w < t.weapon_count; ++w)
+                if (std::string(t.weapons[w].name).find("SM-2MR") != std::string::npos) {
+                    listed = t.weapons[w].range_nm == 90.0f && t.weapons[w].surface_range_nm == 25.0f && t.weapons[w].air_run_nm == 90.0f;
+                    c.weapon_slot = t.weapons[w].weapon_id;
+                }
+        }
+        CHECK(listed && c.target_contact_handle);
+        g.send(Side::Blue, c);
+        for (const auto& e : g.sim.entities)
+            if (e.is_missile) { CHECK(std::abs(e.missile_initial_fuel_nm - 25.0) < 0.01); return true; }
+        CHECK(g.said("out of range"));
+        return false;
+    };
+    CHECK(shoot(20.0) && !shoot(25.6));
+}
 } // namespace
 
 int main() {
+    standard_at_a_ship();
     flight_rules();
     aeroplane();
     following();
