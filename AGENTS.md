@@ -8,6 +8,12 @@ Multiplayer naval combat sim: authoritative C++20 server, Qt 6 desktop client, s
 - Do not commit to `version-2.3`/`version-2.4`/`version-2.5` or `archive/*`; treat them as historical. PRs target `version-2.6`.
 - `build_and_run.sh` (`build_and_run.cmd` on Windows) enforces this: it refuses other branches, detached HEAD, local changes, or a branch ahead of origin.
 
+## How a change gets in
+
+- Put each fix on its own branch and open a pull request into `version-2.6`. Do not push to `version-2.6` directly unless the owner says so.
+- Locally, build and run only the tests that cover the change, for example `cmake --build build --parallel --target test_core && ./build/test_core`. Nearly every test compiles all of `shared/sim_core.hpp`, so a full build is slow.
+- GitHub Actions (`.github/workflows/build.yml`) builds and runs the full suite on Linux, macOS and Windows for every pull request. Merge when it passes.
+
 ## Build & test
 
 ```sh
