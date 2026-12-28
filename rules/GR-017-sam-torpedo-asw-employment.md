@@ -2,7 +2,6 @@
 
 **Decision date:** December 25, 2026
 **Status:** Implemented (provisional game model); live multiplayer acceptance pending
-**Branch:** `version-2.5`
 **Implementation:** [game_weapon_employment.hpp](../shared/game_weapon_employment.hpp), [sim_core.hpp](../shared/sim_core.hpp)
 
 ## Decision

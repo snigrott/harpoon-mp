@@ -20,26 +20,20 @@ The gateway remains a separate process and does not require changes to `sim_serv
 
 ## Current assessment
 
-The side-owned contact model, opaque handles, ordered game loop and radar baseline are implemented. EMCON and diagnostic-display stabilization has owner-reported acceptance. RADAR/ESM specialized acceptance, SONAR functional acceptance, evidence-driven classification/PID, deterministic replay, complete SI migration, weapons/defence fidelity, asynchronous multiplayer and geographic layers remain incomplete.
+What is built, what is open and what comes next is in the [punch list](docs/PUNCHLIST_4.5.md); each rule's state is in the [rules index](rules/README.md). Many rules are implemented and tested but still wait for people to try them in play.
 
-The browser gateway and UI are integrated and have successful CI build/syntax checks, but live runtime acceptance remains outstanding. The gateway has no built-in authentication or TLS and must not be exposed directly to an untrusted network.
+The gateway has no built-in authentication or TLS and must not be exposed directly to an untrusted network.
 
-For full project-wide status, completed work, outstanding acceptance gates, platform status and operational limitations, see [Project Status and Handoff](docs/PROJECT_STATUS_2.4.md).
+## Current documents
 
-## Current development documents
-
-- [2.4 implementation roadmap](docs/IMPLEMENTATION_ROADMAP_2.4.md)
-- [Master combat-model punch list](docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md)
-- [Codebase audit](docs/CODEBASE_AUDIT_2.4.md)
-- [Project-wide status and handoff](docs/PROJECT_STATUS_2.4.md)
 - [Punch list: all open work](docs/PUNCHLIST_4.5.md)
 - [Building](docs/BUILDING.md), [running](docs/RUNNING.md) and [Windows 11 guide](docs/WINDOWS.md)
 - [Development workflow](docs/DEVELOPMENT_WORKFLOW.md)
-- [Gameplay rules index](rules/README.md)
+- [Gameplay rules index](rules/README.md) and [real-time processing order](docs/REALTIME_PROCESSING_ARCHITECTURE.md)
 - [Scenario JSON reference](docs/SCENARIO_JSON_REFERENCE.md)
-- [Database editor](docs/DATABASE_EDITOR.md)
+- [Database editor](docs/DATABASE_EDITOR.md) and [database formulas](docs/DATABASE_FORMULAS.md)
 
-Documents labeled 2.2 or 2.3 are historical context unless explicitly referenced by a current rule or roadmap.
+Plans, audits and status reports of versions 2.2 to 2.4 are in the Git history (last in commit `0db6723`).
 
 ## Building and running
 

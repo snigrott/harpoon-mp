@@ -1,5 +1,3 @@
-> **Branch policy:** This document is maintained on the `version-2.4` branch only. All code, rules, tests, and documentation changes must target `version-2.4`. Follow [Development Workflow](../docs/DEVELOPMENT_WORKFLOW.md).
-
 # GR-009 — Measurement units and conversion standards
 
 **Date:** 2026-12-17  
@@ -57,4 +55,4 @@ values and source provenance; one conversion only at each boundary. Do not
 change game mechanics or calibrate real-world equipment as a consequence of
 renaming units. Update the wire version atomically with clients, server, logs
 and tests. Validate equivalence against legacy scenarios before proceeding to
-spherical geographic calculations. See [2.4 roadmap](../docs/IMPLEMENTATION_ROADMAP_2.4.md).
+spherical geographic calculations.

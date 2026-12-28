@@ -2,7 +2,6 @@
 
 **Decision date:** December 26, 2026
 **Status:** Implemented; live acceptance pending
-**Branch:** `version-2.5`
 **Rules:** Harpoon V 3.6.
 
 A scenario can start a ship, or a surfaced submarine, in port with its engines shut down. Set **Engines** in the scenario editor, or `engine_readiness` in the file:

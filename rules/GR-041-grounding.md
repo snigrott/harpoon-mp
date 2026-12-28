@@ -2,7 +2,6 @@
 
 **Decision date:** December 26, 2026
 **Status:** Implemented; live acceptance pending
-**Branch:** `version-2.5`
 **Rules:** Harpoon V 3.4. Uses the coastline described in [maps/README.md](../maps/README.md).
 
 A ship or submarine that reaches the coastline runs aground.

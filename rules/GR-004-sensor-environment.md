@@ -1,5 +1,3 @@
-> **Branch policy:** This document is maintained on the `version-2.4` branch only. All code, rules, tests, and documentation changes must target `version-2.4`. Follow [Development Workflow](../docs/DEVELOPMENT_WORKFLOW.md).
-
 # GR-004 — Game weather and terrain visibility
 
 > **Changed by [GR-020](GR-020-radar-and-esm-detection.md):** rain is now radar clutter that shortens range by radar generation, and it no longer affects ESM. The radar and ESM columns below are superseded; the visual column is superseded by [GR-021](GR-021-visual-detection.md).
@@ -65,7 +63,7 @@ Omitted or null game_sensor_environment, or a missing rain or terrain_screens fi
 
 For the initial acceptance milestone, keep the existing global rain category as the scenario-wide default. Small scenarios can use a uniform preset; a large ocean scenario should normally use clear global conditions and optional static regional weather areas once supported. The proposed next iteration adds closed latitude/longitude polygons with a rain category. For simplicity, use the observing unit's local region (receiver for ESM), with the global default outside areas, strongest overlapping category, and inclusive edges. This is a proposed game rule, not atmospheric propagation. Weather overlays may be visible on the tactical map; moving or live weather is deferred.
 
-Coastline vector polylines are a separate map-data work item: use standard geographic coordinates, explicit axis order and CRS, attributed data, and the same map transform as the tactical plot. Open polylines do not establish filled land areas or terrain elevations and must not be automatically substituted for the existing abstract game screens. See the [punch list](../docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md) for scope and acceptance.
+Coastline vector polylines are a separate map-data work item: use standard geographic coordinates, explicit axis order and CRS, attributed data, and the same map transform as the tactical plot. Open polylines do not establish filled land areas or terrain elevations and must not be automatically substituted for the existing abstract game screens.
 
 ## Acceptance
 

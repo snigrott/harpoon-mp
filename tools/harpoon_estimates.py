@@ -16,6 +16,8 @@ import argparse
 import json
 import math
 import pathlib
+import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -243,6 +245,19 @@ def check(facts_path, database):
     return 1 if wrong else 0
 
 
+def check_examples(page):
+    """The worked examples in the documentation must give what they say."""
+    examples = re.findall(r"^\| `([a-z][^`]*)` \| `(\{.*\})` \|$", page.read_text(encoding="utf-8"), re.MULTILINE)
+    wrong = 0
+    for command, wanted in examples:
+        run = subprocess.run([sys.executable, __file__, *command.split()], capture_output=True, text=True)
+        if run.returncode or json.loads(run.stdout) != json.loads(wanted):
+            wrong += 1
+            print(f"{page.name}: {command} gives {run.stdout or run.stderr}")
+    print(f"{len(examples)} examples checked, {wrong} different")
+    return 1 if wrong or not examples else 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -285,7 +300,7 @@ def main():
     args = parser.parse_args()
 
     if args.command == "check":
-        return check(ROOT / "tools/data/public_facts.json", ROOT / "database")
+        return check(ROOT / "tools/data/public_facts.json", ROOT / "database") | check_examples(ROOT / "docs/DATABASE_FORMULAS.md")
     if args.command == "ship":
         tonnes = standard_displacement(args.standard, args.full, args.light, args.gross)
         result = {"standard_t": round(tonnes), "size_class": size_class(tonnes),
