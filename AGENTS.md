@@ -19,7 +19,8 @@ Multiplayer naval combat sim: authoritative C++20 server and Qt 6 desktop client
   ```
 - Install `ccache` (`brew install ccache`, `apt install ccache`). CMake finds it, and unchanged code is then not compiled again, even after `build_and_run.sh` has deleted `build/`.
 - Before asking for a merge, merge `origin/version-2.6` into the branch. If both sides changed `shared/protocol.hpp`, raise `NETWORK_PROTOCOL_VERSION` above both.
-- GitHub Actions (`.github/workflows/build.yml`) first runs every test on the `dev` build, then the release builds on Linux, macOS and Windows. Merge when all pass.
+- GitHub Actions (`.github/workflows/build.yml`) first runs every test on the `dev` build, then the release builds on Linux and Windows. Merge when all pass.
+- The Mac check in `build.yml` runs only by hand for now (owner's decision, 2026-12-28), because GitHub often has no Mac free. Do not start or wait for it unless the owner asks. Mac problems show when the owner builds, so take extra care with changes to the build, Qt or anything specific to macOS.
 - Intel Macs are not critical and never hold up a merge. `Setup on Intel Macs` (`old-mac.yml`) runs only by hand; do not start or wait for it unless the owner asks.
 
 ## Build & test

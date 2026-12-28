@@ -21,7 +21,7 @@ env:
 
 jobs:
   # The first answer: everything compiled as in development, all tests run.
-  # The release builds, of which the Mac is the scarcest, start only when it passes.
+  # The release builds start only when it passes.
   quick:
     name: Quick check
     runs-on: ubuntu-24.04
@@ -74,7 +74,10 @@ jobs:
       - name: Run registered tests
         run: ctest --test-dir build --output-on-failure
 
+  # Only by hand (Actions > Build and test 2.6 > Run workflow): GitHub often has no Mac free.
+  # To run it for every change again, delete the "if" line.
   macos:
+    if: github.event_name == 'workflow_dispatch'
     needs: quick
     name: macOS / C++20
     runs-on: macos-15

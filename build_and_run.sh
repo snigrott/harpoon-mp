@@ -258,6 +258,33 @@ setup_linux() {
     fi
 }
 
+# Ninja and ccache only make building faster, so the game is built without them if need be.
+setup_faster_build() {
+    MISSING=""
+    command -v ninja >/dev/null 2>&1 || MISSING="ninja"
+    command -v ccache >/dev/null 2>&1 || MISSING="${MISSING:+$MISSING }ccache"
+    [ -n "$MISSING" ] || return 0
+    if [ "$OS" = Darwin ] && ! intel_mac; then
+        set -- brew install
+    elif [ "$OS" = Linux ] && command -v apt-get >/dev/null 2>&1; then
+        MISSING=$(echo "$MISSING" | sed 's/ninja/ninja-build/')
+        set -- apt-get install -y
+        if [ "$(id -u)" -ne 0 ]; then
+            command -v sudo >/dev/null 2>&1 || return 0
+            set -- sudo "$@"
+        fi
+    else
+        return 0
+    fi
+    if [ "${HARPOON_NO_INSTALL:-0}" = 1 ]; then
+        echo "Building would be faster with: $* $MISSING"
+        return 0
+    fi
+    announce_install "$MISSING, for faster building" "$* $MISSING"
+    # shellcheck disable=SC2086 # Separate package names.
+    "$@" $MISSING || echo "WARNING: $MISSING could not be installed. Building goes on without." >&2
+}
+
 echo
 echo "== Checking required software =="
 case "$OS" in
@@ -265,6 +292,7 @@ case "$OS" in
     Linux) setup_linux ;;
     *) echo "ERROR: Unsupported OS: $OS. On Windows, see docs/WINDOWS.md." >&2; exit 1 ;;
 esac
+setup_faster_build
 echo "All required software is installed."
 
 if [ "$BUILD_ONLY" -eq 0 ]; then
@@ -354,8 +382,10 @@ rm -rf -- "$SCRIPT_DIR/$BUILD_DIR"
 echo
 echo "== Configuring fresh Release build (tests: $TESTS) =="
 
+GENERATOR="Unix Makefiles"
+if command -v ninja >/dev/null 2>&1; then GENERATOR=Ninja; fi
 # Qt needs an explicit location on macOS.
-set -- -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release
+set -- -G "$GENERATOR" -DCMAKE_BUILD_TYPE=Release
 if [ "$OS" = Darwin ]; then
     set -- "$@" "-DCMAKE_PREFIX_PATH=$QT_PREFIX"
 fi

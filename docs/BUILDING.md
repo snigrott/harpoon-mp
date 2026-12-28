@@ -15,7 +15,7 @@ For an existing checkout: `git switch version-2.6`, then `git pull --ff-only ori
 
 ## 2. Dependencies
 
-On macOS and Debian/Ubuntu/Linux Mint, `./build_and_run.sh` installs everything the game needs. The commands below are for manual builds.
+On macOS and Debian/Ubuntu/Linux Mint, `./build_and_run.sh` installs everything the game needs, and Ninja and `ccache` for faster building. The commands below are for manual builds.
 
 | Dependency | Requirement | Used by |
 |---|---|---|
@@ -95,7 +95,7 @@ The simulation server uses UDP 7777. See [RUNNING.md](RUNNING.md) for environmen
 
 ## 8. Continuous integration
 
-The main `Build and test 2.6` workflow builds/tests on Debian 13 (GCC/C++20), macOS 15 (Apple Clang/C++20, Homebrew Qt 6) and Windows Server 2022 (MSVC v143, Qt 6.8). It also checks the syntax of both launchers. CI success does not replace trying the game.
+The main `Build and test 2.6` workflow builds/tests on Debian 13 (GCC/C++20) and Windows Server 2022 (MSVC v143, Qt 6.8). Its macOS 15 job (Apple Clang/C++20, Homebrew Qt 6) runs only when started by hand. It also checks the syntax of both launchers. CI success does not replace trying the game.
 
 ## 9. Clean rebuild and troubleshooting
 
