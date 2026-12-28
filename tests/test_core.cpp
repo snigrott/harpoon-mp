@@ -6857,6 +6857,26 @@ int main() {
             check(contacts[1].contact_type == "air");
             check(settle().size() == 1 && contacts[1].contact_type == "hostile_anti_ship_missile" &&
                   contacts[1].affiliation == ContactAffiliation::Hostile);
+            // First plotted far from any ship: its course leads back to the one that fired.
+            const auto trace = [&](double beside, auto adjust) {
+                reset();
+                contacts[1].contact_type = contacts[2].contact_type = "surface";
+                auto& ship = plot(1, 40.0, beside, 0.0, 0.0, "surface");
+                adjust(ship);
+                auto& missile = plot(2, 20.0, 0.0, 270.0, 550.0, "unknown_missile");
+                missile.created_sec = now - 5.0;
+                settle();
+                check(contacts[2].contact_type == "hostile_anti_ship_missile");
+                return contacts[1].affiliation == ContactAffiliation::Hostile;
+            };
+            const auto silent = [](SideContact&) {};
+            check(trace(0.0, silent) && !trace(6.0, silent) && !trace(-6.0, silent));
+            check(!trace(0.0, [](SideContact& c) { c.automatic.civil_radar_sec = 90.0; })); // Sounds like a merchant.
+            check(trace(0.0, [](SideContact& c) { c.automatic.civil_radar_sec = 90.0; c.automatic.other_radar = true; }));
+            check(!trace(0.0, [](SideContact& c) { c.automatic.known_unarmed = true; }));
+            check(!trace(0.0, [&](SideContact&) { plot(3, 45.0, 0.5, 0.0, 0.0, "surface"); })); // Two fit: neither.
+            check(!trace(0.0, [](SideContact& c) { c.last_position_sec = -1.0; c.estimated_x_nm = 0.0; }));
+            reset();
             // Crossing: only an aircraft, or a missile if very low.
             reset(); plot(1, 20.0, 0.0, 0.0, 480.0, "air"); settle();
             check(contacts[1].contact_type == "air" && contacts[1].affiliation == ContactAffiliation::Unknown);
@@ -8409,5 +8429,36 @@ int main() {
         check(moved_from - moved_to > 8.0); // It stood almost still when its fixes were discounted.
         check(speed > 400.0 && speed < 750.0); // It flies at about 560 kt.
         check(timed);
+    }
+
+    // GR-028, GR-029: ships attacked from beyond the range their orders allow, or by missiles
+    // first seen over the horizon, answer the ship that fired. As in a played game.
+    {
+        const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios" / "default.json";
+        Simulation sim;
+        check(sim.load_scenario(scenario.string().c_str()));
+        const auto unit = [&](uint32_t id) -> Entity& {
+            return *std::find_if(sim.entities.begin(), sim.entities.end(), [id](const Entity& e) { return e.id == id; });
+        };
+        bool new_jersey = false, slava = false;
+        for (int i = 0; i < 6500 && !(new_jersey && slava); ++i) {
+            sim.tick(0.1);
+            if (i == 660)
+                for (auto& weapon : unit(40).weapon_inventory)
+                    if (std::string(weapon.name).find("RGM-84") != std::string::npos) {
+                        check(sim.launch_single_missile(unit(40), unit(41), weapon, false));
+                        break;
+                    }
+            if (i == 4320)
+                for (const uint32_t id : {1u, 2u}) unit(id).doctrine.set_weapon_control(WeaponControlStatus::Free);
+            for (const auto& e : sim.entities) {
+                new_jersey |= e.is_missile && e.missile_launcher_id == 41 && e.munition.kind == Munition::AntiShip;
+                slava |= e.is_missile && e.missile_launcher_id == 4 && e.munition.kind == Munition::AntiShip;
+            }
+            for (const uint32_t merchant : {5u, 6u})
+                if (const auto held = sim.red_contacts.find(merchant); held != sim.red_contacts.end())
+                    check(held->second.affiliation != ContactAffiliation::Hostile);
+        }
+        check(new_jersey && slava);
     }
 }

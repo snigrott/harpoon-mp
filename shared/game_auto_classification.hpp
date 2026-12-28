@@ -30,6 +30,9 @@ inline constexpr double INTERCEPT_SEC = 60.0, INTERCEPT_NM = 0.5; // A SAM meeti
 inline constexpr double FIRING_AGE_SEC = 45.0;
 inline constexpr double BACK_BEARING_DEG = 5.0;
 inline constexpr int MISSILE_SCORE = 4;
+inline constexpr double TRACE_NM = 100.0;         // How far back a missile's course is followed to a ship.
+inline constexpr double TRACE_COURSE_DEG = 2.0;   // It must be known this well,
+inline constexpr double TRACE_MISS_NM = 4.0;      // and lead this close.
 
 inline bool is_missile(const std::string& type) {
     return type == "unknown_missile" || type == "hostile_anti_ship_missile";
@@ -42,6 +45,9 @@ inline std::string domain_of(const std::string& type) { return is_missile(type) 
 struct Memory {
     bool missile = false, vampire = false;
     bool shooter_wanted = false;   // Waits until the missile's course is known.
+    bool trace_wanted = false;     // No ship was near its first plot: waits until its course is exact.
+    double civil_radar_sec = -1.0; // Last heard with a navigation radar,
+    bool other_radar = false;      // and whether ever with another one.
     bool identity_assessed = false; // Label from relations between sides, given once.
     bool hostile_assessed = false; // Once only, so a player's later choice stands.
     bool attacked_us = false;      // Marked hostile for what it did, not for whose it is.
@@ -112,6 +118,19 @@ double distance_to_launch_nm(const Contact& missile, const Contact& other) {
     return std::hypot(x - along * bx, y - along * by);
 }
 
+// Does the missile's course, followed back, lead to this ship? How well the course is known decides how close.
+template<class Contact>
+bool course_leads_back_to(const Contact& missile, const Contact& ship) {
+    const double speed = std::hypot(missile.velocity_x, missile.velocity_y);
+    if (speed <= 0.0) return false;
+    const double x = ship.estimated_x_nm - missile.estimated_x_nm, y = ship.estimated_y_nm - missile.estimated_y_nm;
+    const double behind = -(x * missile.velocity_x + y * missile.velocity_y) / speed;
+    const double beside = std::abs(x * missile.velocity_y - y * missile.velocity_x) / speed;
+    const double flown = std::hypot(missile.estimated_x_nm - missile.automatic.origin_x_nm, missile.estimated_y_nm - missile.automatic.origin_y_nm);
+    return behind <= TRACE_NM && behind >= flown - missile.automatic.origin_sigma_nm - ship.uncertainty_major_nm &&
+        beside <= std::min(TRACE_MISS_NM, 1.0 + behind * std::tan(TRACE_COURSE_DEG * game_esm::rad) + ship.uncertainty_major_nm);
+}
+
 template<class Contact>
 bool on_back_bearing(const Contact& missile, const Contact& other) {
     const double x = other.estimated_x_nm - missile.automatic.origin_x_nm;
@@ -148,6 +167,10 @@ std::vector<HostileAct> assess(Contacts& contacts, const Logs& logs, const std::
             if (held == targets.end()) continue;
             for (const auto& bearing : held->second.esm_observations) {
                 const double heard = bearing.measurement_time_sec >= 0.0 ? bearing.measurement_time_sec : bearing.time_sec;
+                if (bearing.emitter[0] && !bearing.missile_seeker) {
+                    if (bearing.navigation_radar) memory.civil_radar_sec = std::max(memory.civil_radar_sec, heard);
+                    else memory.other_radar = true;
+                }
                 if (!bearing.missile_seeker || now - heard > EVIDENCE_AGE_SEC) continue;
                 seeker = true;
                 if (!line || (bearing.observer == memory.seeker_observer && line->observer != memory.seeker_observer)) line = &bearing;
@@ -250,7 +273,10 @@ std::vector<HostileAct> assess(Contacts& contacts, const Logs& logs, const std::
         if (!missile.automatic.shooter_wanted || !missile.motion_known) continue;
         missile.automatic.shooter_wanted = false;
         // Its first plot says where it came from only if it was plotted at once.
-        if (missile.automatic.origin_sec < 0.0 || missile.automatic.origin_sec - missile.created_sec > UNSEEN_FLIGHT_SEC) continue;
+        if (missile.automatic.origin_sec < 0.0 || missile.automatic.origin_sec - missile.created_sec > UNSEEN_FLIGHT_SEC) {
+            missile.automatic.trace_wanted = missile.automatic.origin_sec >= 0.0;
+            continue;
+        }
         uint32_t shooter = only(id, [&](const auto& c) {
             return distance_to_launch_nm(missile, c) <= std::min(MAX_ORIGIN_NM,
                 ORIGIN_NM + missile.automatic.origin_sigma_nm + c.uncertainty_major_nm);
@@ -260,6 +286,21 @@ std::vector<HostileAct> assess(Contacts& contacts, const Logs& logs, const std::
                 now - c.automatic.firing_seen_sec <= CLOSING_HORIZON_SEC && on_back_bearing(missile, c);
         });
         if (shooter) hostile(shooter, "missile came from it");
+        else missile.automatic.trace_wanted = true;
+    }
+    // A sea-skimmer is first seen when it comes over the horizon, long after it was fired.
+    // Its course still leads back to the ship. Merchants keep a navigation radar on, so one
+    // heard with nothing else is not taken for the shooter.
+    for (auto& [id, missile] : contacts) {
+        if (!missile.automatic.trace_wanted || !missile.motion_known || missile.passive_bias_nm > 0.0 ||
+            now - missile.last_position_sec > CLOSING_HOLD_SEC ||
+            speed_sigma_kts(missile) > missile.estimated_speed_kts * std::tan(TRACE_COURSE_DEG * game_esm::rad)) continue;
+        missile.automatic.trace_wanted = false;
+        const uint32_t shooter = only(id, [&](const auto& c) {
+            return c.contact_type == "surface" && c.affiliation != ContactAffiliation::Friendly && !c.automatic.known_unarmed &&
+                (c.automatic.other_radar || c.automatic.civil_radar_sec < 0.0) && course_leads_back_to(missile, c);
+        });
+        if (shooter) hostile(shooter, "missile's course leads back to it");
     }
     double shelled = -1.0;
     for (const auto& unit : units) shelled = std::max(shelled, unit.shelled_sec);
