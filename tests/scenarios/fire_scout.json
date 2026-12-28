@@ -3,7 +3,7 @@
   "scenario": {
     "id": "fire_scout",
     "title": "Fire Scout: Arabian Sea",
-    "description": "A frigate looks for one missile boat among merchant ships with two MQ-8B unmanned helicopters. One operator can fly one of them at a time; the other follows a route. Invented situation to try GR-043. The frigate's weapons are those of its older record."
+    "description": "For automated tests only, not for play. A frigate looks for one missile boat among merchant ships with two MQ-8B unmanned helicopters. One operator can fly one of them at a time; the other follows a route. Invented situation to try GR-043. The frigate's weapons are those of its older record."
   },
   "environment": {
     "sea_state": 2,

@@ -20,7 +20,7 @@ Entity& carrier(Simulation& sim, bool american) {
 }
 void load(Simulation& sim) {
     const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
-    CHECK(sim.load_scenario((root / "scenarios" / "two_carriers.json").string().c_str(), root));
+    CHECK(sim.load_scenario((root / "tests" / "scenarios" / "two_carriers.json").string().c_str(), root));
 }
 crit::Source missile(double dp, double penetration, bool deck) {
     crit::Source source{crit::Cause::Missile, dp};

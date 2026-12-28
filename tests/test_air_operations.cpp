@@ -662,7 +662,7 @@ void carriers() {
     CHECK(usual.sim.wind_kts == air::usual_wind_kts(4));
     // The example scenario loads and flies.
     Simulation two;
-    CHECK(two.load_scenario((root / "scenarios/two_carriers.json").string().c_str(), root));
+    CHECK(two.load_scenario((root / "tests/scenarios/two_carriers.json").string().c_str(), root));
 }
 
 // GR-018: a missile starts at the height of whatever launches it.

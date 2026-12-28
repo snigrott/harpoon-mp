@@ -5,7 +5,7 @@
 **Source:** Harpoon V 4.6.1 to 4.6.4; ships and aircraft from Wikipedia (listed in [SOURCES](../SOURCES.md))
 
 Two carriers are in the catalogue: USS Nimitz with Tomcats, Intruders and Sea Kings, and the Soviet Kiev with
-Forgers and Helix helicopters. `scenarios/two_carriers.json` sets them against each other.
+Forgers and Helix helicopters. `tests/scenarios/two_carriers.json` sets them against each other.
 
 ## Who can use which deck
 

@@ -1,9 +1,9 @@
 {
   "schema_version": "1.1",
   "scenario": {
-    "id": "twoship_sonar",
-    "title": "Two-Ship Passive Sonar Contact Test",
-    "description": "Prepared ASW fixture for the parallel sonar workstream: BLUE Krivak I and RED Victor III operate in open water at 5 nautical miles with radar passive and sonar intended to listen passively. Scenario sonar EMCON loading and per-array operating-state scheduling are now implemented. This fixture now exercises the provisional passive-sonar search model. At its current geometry, the fitted long-range Victor III arrays can detect the noisy Krivak; the Krivak's shorter-range arrays are not expected to detect the Victor III at 5 nm."
+    "id": "twoship",
+    "title": "Two-Ship Radar / ESM Contact Test",
+    "description": "For automated tests only, not for play. Two opposing surface combatants at 20 nautical miles. RED Slava transmits radar and should detect BLUE Perry; BLUE keeps its radar passive while its ESM listens for the Slava's radar emissions."
   },
   "time": {
     "start_time_utc": null,
@@ -42,7 +42,7 @@
       "id": "RED",
       "name": "Red",
       "rules_of_engagement": {
-        "radar": "passive",
+        "radar": "active",
         "sonar": "passive"
       }
     }
@@ -50,33 +50,32 @@
   "units": [
     {
       "unit_id": 1,
-      "ship_id": 664,
-      "name": "Krivak I",
+      "ship_id": 1769,
+      "name": "USS Perry",
       "side": "BLUE",
       "position": {
-        "x_nm": -2.5,
+        "x_nm": -10,
         "y_nm": 0
       },
       "navigation": {
         "course_deg": 90,
         "heading_deg": 90,
-        "speed_kts": 5
+        "speed_kts": 0
       }
     },
     {
       "unit_id": 2,
-      "ship_id": 130,
-      "operating_domain": "SUBMERGED",
-      "name": "Victor III",
+      "ship_id": 593,
+      "name": "Slava",
       "side": "RED",
       "position": {
-        "x_nm": 2.5,
+        "x_nm": 10,
         "y_nm": 0
       },
       "navigation": {
         "course_deg": 270,
         "heading_deg": 270,
-        "speed_kts": 5
+        "speed_kts": 0
       }
     }
   ]

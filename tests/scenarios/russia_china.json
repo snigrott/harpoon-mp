@@ -3,7 +3,7 @@
   "scenario": {
     "id": "russia_china",
     "title": "New Navies: Soviet and Chinese Warships",
-    "description": "A fictional test meeting in open ocean. BLUE has the Soviet destroyers Udaloy and Sovremenny; RED has a Chinese Jiangkai II frigate and Luyang III destroyer. All four ships, and most of their equipment, use figures estimated from public facts (GR-032)."
+    "description": "For automated tests only, not for play. A fictional test meeting in open ocean. BLUE has the Soviet destroyers Udaloy and Sovremenny; RED has a Chinese Jiangkai II frigate and Luyang III destroyer. All four ships, and most of their equipment, use figures estimated from public facts (GR-032)."
   },
   "time": {"start_time_utc": null, "elapsed_sec": 0, "duration_min": null, "tick_sec": null},
   "environment": {

@@ -505,7 +505,7 @@ int main() {
     }
     // A submarine changes depth and uses its sonar at a point.
     {
-        Simulation sim; CHECK(sim.load_scenario((std::string(HARPOON_SOURCE_DIR) + "/scenarios/kilo_patrol.json").c_str()));
+        Simulation sim; CHECK(sim.load_scenario((std::string(HARPOON_SOURCE_DIR) + "/tests/scenarios/kilo_patrol.json").c_str()));
         Entity& boat = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.is_submarine; });
         for (auto& e : sim.entities) if (e.id != boat.id) e.alive = false;
         boat.speed_kts = 5.0; boat.ordered_speed_kts = 5.0;

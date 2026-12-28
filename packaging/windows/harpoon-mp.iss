@@ -16,6 +16,10 @@ Compression=lzma2
 SolidCompression=yes
 UninstallDisplayIcon={app}\sim_client.exe
 
+[InstallDelete]
+; Scenarios of older versions that are no longer in the game. The player's own are in player\scenarios.
+Type: files; Name: "{app}\scenarios\*.json"
+
 [Files]
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 

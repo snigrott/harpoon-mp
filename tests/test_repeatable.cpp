@@ -19,7 +19,7 @@ Game play(uint64_t seed, const char* file, double seconds) {
     const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
     Simulation sim;
     sim.use_seed(seed);
-    CHECK(sim.load_scenario((root / "scenarios" / file).string().c_str(), root) && sim.seed() == seed);
+    CHECK(sim.load_scenario((root / "tests" / "scenarios" / file).string().c_str(), root) && sim.seed() == seed);
     ComputerPlayers computer(true);
     Game game;
     for (const auto& e : sim.entities) game.flags.push_back(e.nationality);
@@ -60,7 +60,7 @@ int main() {
     for (const uint64_t handle : other.handles) CHECK(!first.handles.count(handle));
     const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
     Simulation one, two;
-    CHECK(one.load_scenario((root / "scenarios" / "twoship.json").string().c_str(), root) && two.load_scenario((root / "scenarios" / "twoship.json").string().c_str(), root));
+    CHECK(one.load_scenario((root / "tests" / "scenarios" / "twoship.json").string().c_str(), root) && two.load_scenario((root / "tests" / "scenarios" / "twoship.json").string().c_str(), root));
     CHECK(one.seed() != two.seed());
     std::puts("repeatable: ok");
     return 0;
