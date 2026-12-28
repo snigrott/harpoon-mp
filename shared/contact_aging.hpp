@@ -34,6 +34,7 @@ inline Times times(Kind kind) {
     }
     return {15.0, 1800.0, 60.0}; // It may be an aircraft or a ship.
 }
+inline bool leaves_no_wreck(Kind kind) { return kind == Kind::Missile || kind == Kind::Aircraft || kind == Kind::Torpedo; }
 inline bool fast(Kind kind) { return kind == Kind::Missile || kind == Kind::Aircraft; }
 
 inline Kind kind_of(const std::string& type, bool missile, double measured_kts) {

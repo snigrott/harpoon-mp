@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 74;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 75;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -627,6 +627,19 @@ struct SideEventPacket {
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 
+// GR-079. A ship, submarine or base that the viewer's side knows to be destroyed.
+inline constexpr size_t MAX_SUNK_MARKERS = 512;
+#pragma pack(push, 1)
+struct SunkMarker {
+    uint64_t id = 0; // What its track had.
+    double time_sec = 0.0;
+    float x_nm = 0.0f, y_nm = 0.0f;
+    ContactAffiliation affiliation = ContactAffiliation::Unknown;
+    PlatformDomain domain = PlatformDomain::Surface;
+    char label[32]{}, symbol[13]{}; // As far as the side knew it.
+};
+#pragma pack(pop)
+
 // GR-050. One of the viewer's own aircraft on deck or on the ground.
 inline constexpr size_t MAX_AIRCRAFT_ABOARD = 512;
 struct AircraftAboard {
@@ -657,6 +670,7 @@ struct SnapshotWireHeader {
     Strategy side_strategy;
     uint8_t mission_count = 0; // Mission records after the tracks.
     uint16_t aircraft_count = 0; // AircraftAboard records after those.
+    uint16_t sunk_count = 0;     // SunkMarker records at the end.
     uint16_t game = 0; // Counts scenarios started by this server; matches GameInfo.
     uint8_t time_rate = 1, time_rate_wanted = 1; // GR-034: now, and asked for by the viewer's side.
     TurnPhase turn = TurnPhase::Live; // GR-065, and the rest of these.
@@ -706,6 +720,7 @@ struct SnapshotPacket : SnapshotWireHeader {
     std::vector<TrackState> tracks = std::vector<TrackState>(16);
     std::vector<Mission> missions; // GR-044: the viewer's own side's.
     std::vector<AircraftAboard> aircraft; // GR-050: the same.
+    std::vector<SunkMarker> sunk; // GR-079: own losses, and enemies seen to go down.
     // The orders a mission number stands for: the side's own for 0, or one that is gone.
     const Strategy& orders_of(uint8_t mission) const {
         for (const auto& m : missions) if (m.id == mission) return m.orders;
@@ -767,7 +782,7 @@ inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot,
         PacketType expected = PacketType::WorldSnapshot) {
     if (snapshot.track_count > MAX_SNAPSHOT_TRACKS ||
         snapshot.track_count > snapshot.tracks.size() ||
-        snapshot.total_visible_tracks < snapshot.track_count || snapshot.missions.size() > MAX_MISSIONS || snapshot.aircraft.size() > MAX_AIRCRAFT_ABOARD ||
+        snapshot.total_visible_tracks < snapshot.track_count || snapshot.missions.size() > MAX_MISSIONS || snapshot.aircraft.size() > MAX_AIRCRAFT_ABOARD || snapshot.sunk.size() > MAX_SUNK_MARKERS ||
         !std::isfinite(snapshot.sim_time_sec) || snapshot.sim_time_sec < 0 ||
         !std::isfinite(snapshot.map_center_lat) || snapshot.map_center_lat < -90.0 || snapshot.map_center_lat > 90.0 ||
         !std::isfinite(snapshot.map_center_lon) || snapshot.map_center_lon < -180.0 || snapshot.map_center_lon > 180.0 ||
@@ -778,14 +793,17 @@ inline std::vector<uint8_t> encode_snapshot(const SnapshotPacket& snapshot,
     const size_t payload = snapshot.track_count * sizeof(TrackState);
     const size_t missions = snapshot.missions.size() * sizeof(Mission);
     const size_t aircraft = snapshot.aircraft.size() * sizeof(AircraftAboard);
-    std::vector<uint8_t> bytes(sizeof(SnapshotWireHeader) + payload + missions + aircraft);
+    const size_t sunk = snapshot.sunk.size() * sizeof(SunkMarker);
+    std::vector<uint8_t> bytes(sizeof(SnapshotWireHeader) + payload + missions + aircraft + sunk);
     SnapshotWireHeader header = snapshot;
     header.mission_count = static_cast<uint8_t>(snapshot.missions.size());
     header.aircraft_count = static_cast<uint16_t>(snapshot.aircraft.size());
+    header.sunk_count = static_cast<uint16_t>(snapshot.sunk.size());
     std::memcpy(bytes.data(), &header, sizeof(header));
     if (payload) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader), snapshot.tracks.data(), payload);
     if (missions) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader) + payload, snapshot.missions.data(), missions);
     if (aircraft) std::memcpy(bytes.data() + sizeof(SnapshotWireHeader) + payload + missions, snapshot.aircraft.data(), aircraft);
+    if (sunk) std::memcpy(bytes.data() + bytes.size() - sunk, snapshot.sunk.data(), sunk);
     return bytes;
 }
 inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& output,
@@ -799,9 +817,9 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
         !std::isfinite(header.sim_time_sec) || header.sim_time_sec < 0 || !std::isfinite(header.turn_left_sec) || !std::isfinite(header.turn_end_sec) ||
         !std::isfinite(header.map_center_lat) || header.map_center_lat < -90.0 || header.map_center_lat > 90.0 ||
         !std::isfinite(header.map_center_lon) || header.map_center_lon < -180.0 || header.map_center_lon > 180.0 ||
-        header.mission_count > MAX_MISSIONS || header.aircraft_count > MAX_AIRCRAFT_ABOARD ||
+        header.mission_count > MAX_MISSIONS || header.aircraft_count > MAX_AIRCRAFT_ABOARD || header.sunk_count > MAX_SUNK_MARKERS ||
         length != sizeof(header) + header.track_count * sizeof(TrackState) + header.mission_count * sizeof(Mission) +
-            header.aircraft_count * sizeof(AircraftAboard)) return false;
+            header.aircraft_count * sizeof(AircraftAboard) + header.sunk_count * sizeof(SunkMarker)) return false;
     SnapshotPacket decoded;
     static_cast<SnapshotWireHeader&>(decoded) = header;
     decoded.tracks.resize(header.track_count);
@@ -813,6 +831,13 @@ inline bool decode_snapshot(const void* data, size_t length, SnapshotPacket& out
     decoded.aircraft.resize(header.aircraft_count);
     if (header.aircraft_count) std::memcpy(decoded.aircraft.data(), static_cast<const uint8_t*>(data) + sizeof(header) +
         header.track_count * sizeof(TrackState) + header.mission_count * sizeof(Mission), header.aircraft_count * sizeof(AircraftAboard));
+    decoded.sunk.resize(header.sunk_count);
+    if (header.sunk_count) std::memcpy(decoded.sunk.data(), static_cast<const uint8_t*>(data) + length -
+        header.sunk_count * sizeof(SunkMarker), header.sunk_count * sizeof(SunkMarker));
+    for (auto& marker : decoded.sunk) {
+        if (!std::isfinite(marker.x_nm) || !std::isfinite(marker.y_nm)) return false;
+        marker.label[sizeof(marker.label) - 1] = marker.symbol[sizeof(marker.symbol) - 1] = '\0';
+    }
     for (auto& plane : decoded.aircraft) plane.name[sizeof(plane.name) - 1] = plane.class_name[sizeof(plane.class_name) - 1] = '\0';
     const auto end_names = [](Strategy& s) { s.style.key[sizeof(s.style.key) - 1] = s.style.name[sizeof(s.style.name) - 1] = '\0'; };
     end_names(decoded.side_strategy);

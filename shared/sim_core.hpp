@@ -110,6 +110,7 @@ public:
     std::string scenario_title, scenario_description;
     std::map<Side, std::string> briefings;
     std::map<Side, std::map<Side, ContactAffiliation>> relations; // How a side regards ships it has identified.
+    std::map<Side, std::vector<SunkMarker>> sunk; // GR-079: what each side knows to be destroyed.
     std::map<Side, std::set<uint32_t>> attackers; // Identified ships that attacked a side, which does not forget them.
 
     std::set<std::pair<uint32_t, uint32_t>> passing_close;
@@ -624,6 +625,8 @@ private:
     void apply_side_knowledge(Side side, const game_side_knowledge::Assessments& knowledge,
                               std::map<uint32_t, SideContact>& contacts);
     void describe_threat(Side side, const SideContact& contact, TrackState& t) const;
+    void settle_losses();
+    std::map<uint32_t, SideContact>& contacts_of(Side side) { return side == Side::Blue ? blue_contacts : side == Side::Red ? red_contacts : neutral_contacts; }
     SideContact* contact_for_handle(Side viewer_side, uint64_t public_handle);
     Entity* resolve_contact_target(Side viewer_side, uint64_t public_handle, bool allow_missiles = false);
     uint64_t allocate_public_handle();

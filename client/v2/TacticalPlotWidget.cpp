@@ -451,6 +451,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
     for (const auto& [id, record] : history_.records) {
         if (show_historical_contact(record.current, contactDisplayOptions_)) drawTrack(p, record.track, true);
     }
+    if (contactDisplayOptions_.sunk_ships) for (const auto& marker : snapshot_.sunk) drawSunk(p, marker);
     // GR-074: torpedo tracks as the lookouts report them, a bearing without a range.
     for (size_t i = 0; i < snapshot_.track_count; ++i) {
         const auto& t = snapshot_.tracks[i];
@@ -887,6 +888,23 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     else if (!level.isEmpty()) lines << level;
     addLabel(pos, radius, lines, color);
     p.restore();
+}
+
+// GR-079: the place where a ship went down, or a base that is destroyed.
+void TacticalPlotWidget::drawSunk(QPainter& p, const SunkMarker& marker) {
+    const QPointF pos = worldToScreen(marker.x_nm, marker.y_nm);
+    if (!rect().adjusted(-40, -40, 40, 40).contains(pos.toPoint())) return;
+    TrackState was{};
+    was.id = marker.id; was.affiliation = marker.affiliation; was.platform_domain = marker.domain;
+    was.solution = marker.affiliation == ContactAffiliation::Friendly ? ContactSolution::Exact : ContactSolution::RadarTrack;
+    const QColor color = trackColor(was);
+    constexpr double radius = 14.0; // A little smaller than what is still afloat.
+    draw2525ContactSymbol(p, pos, radius, color, marker.affiliation, marker.domain, marker.symbol, symbolFill_ == SymbolFill::Line);
+    draw2525Destroyed(p, pos, radius, color);
+    if (!rect().contains(pos.toPoint())) return;
+    LabelRequest request;
+    request.id = marker.id; request.x = pos.x(); request.y = pos.y(); request.radius = radius;
+    labels_.push_back({request, {QString::fromUtf8(marker.label) + (marker.domain == PlatformDomain::Land ? " (destroyed)" : " (sunk)")}, color, false, false});
 }
 
 void TacticalPlotWidget::drawLabels(QPainter& p) {

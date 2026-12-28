@@ -520,7 +520,7 @@ Entity* Simulation::apply_order_state(Side side, const CommandPacket& cmd) {
     if (cmd.set_contact_affiliation) {
         SideContact* observed = contact_for_handle(side, cmd.target_contact_handle);
         Entity* observed_target = observed ? find_by_id(observed->target_id) : nullptr;
-        if (observed && observed_target && observed_target->alive &&
+        if (observed && observed_target && !observed->ended &&
             observed_target->side != side) {
             observed->affiliation = cmd.contact_affiliation;
             observed->affiliation_manually_assigned =

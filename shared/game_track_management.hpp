@@ -127,6 +127,7 @@ struct SideContact {
     // toggling a valid fix on/off every observation phase.
     double last_valid_esm_fix_sec = -1.0;
     double last_update_sec = 0.0; // Selected solution's observation time.
+    bool ended = false; // GR-079: this side knows that it is destroyed.
     double look_interval_sec = 0.0; // GR-078: until the sensor that made it looks again.
     // GR-014 Block 3C: maintained tactical track state. Sensor measurements
     // correct this state; Block 5 publishes it read-only.

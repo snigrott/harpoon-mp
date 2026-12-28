@@ -461,6 +461,7 @@ void Simulation::tick(double dt_sec) {
     }
 
     for (auto& torpedo : released) entities.push_back(std::move(torpedo));
+    settle_losses();
 
     // Publication remains in the server loop after tick returns. Timers
     // are aged once in the platform phase; newly initiated effects are

@@ -102,6 +102,7 @@ struct ContactDisplayOptions {
     bool contributing_bearings = false;
     bool bearing_error_boundaries = false;
     bool course_vectors = true;
+    bool sunk_ships = true; // GR-079.
     bool lost_contacts = true; // GR-078: those that have left the server's picture.
     bool gunfire = true; // GR-073.
     bool full_labels = false; // Otherwise details show for the selected or pointed-at unit.

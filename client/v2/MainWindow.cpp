@@ -767,6 +767,7 @@ void MainWindow::buildInterface() {
     displayToggle("Show Course and Speed Vectors", "course_vectors", &ContactDisplayOptions::course_vectors);
     displayToggle("Show Gunfire", "gunfire", &ContactDisplayOptions::gunfire);
     displayToggle("Show Lost Contacts", "lost_contacts", &ContactDisplayOptions::lost_contacts);
+    displayToggle("Show Sunk Ships", "sunk_ships", &ContactDisplayOptions::sunk_ships);
     displayToggle("Show Full Details on Every Label", "full_labels", &ContactDisplayOptions::full_labels);
     // A stored number from another version must not select a missing entry.
     const auto storedChoice = [&settings](const char* key, int fallback, int count) {

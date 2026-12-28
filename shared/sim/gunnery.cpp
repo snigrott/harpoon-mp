@@ -162,7 +162,7 @@ void Simulation::fire_surface_salvo(Entity& ship, Entity& target, WeaponInventor
         return sim_time - s.time_sec > game_damage::GUN_TURN_SEC || (s.shooter == ship.id && s.size == size); }), splashes.end());
     splashes.push_back({ship.id, size, sim_time});
 
-    const bool hit = defence_roll(ship) <= chance;
+    const bool hit = defence_roll(ship) <= chance && target.alive; // Nothing is there any more: GR-079.
     log_event("GUNFIRE %s%s: [%s] %s %s %s at %.1f nm (%d barrels, %s range, %s, %s, %.0f%%; Ammo: %d)",
               hit ? "HIT" : "MISS", automatic ? " [AUTO]" : "", side_str(ship.side), gun.name.c_str(),
               hit ? "scored direct hits on" : "bracketed", target.name, range_nm, barrels, g::BAND_NAMES[g::index(band)],
@@ -271,7 +271,7 @@ void Simulation::fire_gun_salvo(Entity& ship, Entity& enemy, WeaponInventoryItem
     enemy.shelled_sec = sim_time;
     const double range = weapon.max_range_nm;
     const double hit_prob = std::clamp(0.35 + (range > 0.0 ? 1.0 - d / (range * 1.25) : -1.0) * 0.50, 0.25, 0.85);
-    const bool hit = defence_roll(ship) <= hit_prob;
+    const bool hit = defence_roll(ship) <= hit_prob && enemy.alive;
     log_event("GUNFIRE %s%s: [%s] %s %s %s at %.1f nm (Ammo: %d)", hit ? "HIT" : "MISS",
               auto_triggered ? " [AUTO]" : "", side_str(ship.side), weapon.name.c_str(),
               hit ? "scored direct hits on" : "bracketed", enemy.name, d, weapon.quantity);

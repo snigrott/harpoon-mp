@@ -244,20 +244,59 @@ void Simulation::describe_threat(Side side, const SideContact& contact, TrackSta
 
 SideContact* Simulation::contact_for_handle(Side viewer_side, uint64_t public_handle) {
     if (public_handle == 0) return nullptr;
-    auto& contacts = viewer_side == Side::Blue ? blue_contacts :
-        viewer_side == Side::Red ? red_contacts : neutral_contacts;
-    for (auto& [entity_id, contact] : contacts) {
+    for (auto& [entity_id, contact] : contacts_of(viewer_side)) {
         (void)entity_id;
         if (contact.public_handle == public_handle) return &contact;
     }
     return nullptr;
 }
 
+// GR-079: who knows that something has been destroyed. Whoever does not keeps the contact,
+// which ages like any other that is no longer seen (GR-078).
+void Simulation::settle_losses() {
+    for (Entity& e : entities) {
+        if (e.alive || e.loss_settled) continue;
+        e.loss_settled = true;
+        for (const Side side : {Side::Blue, Side::Red, Side::Neutral}) {
+            const bool own = e.side == side;
+            const auto known = own ? contacts_of(side).end() : contacts_of(side).find(e.id);
+            SideContact* contact = known == contacts_of(side).end() ? nullptr : &known->second;
+            if (!own && !contact) continue;
+            if (e.is_missile || (!e.land_base && (e.flight.fitted() || e.vertical.domain == OperatingDomain::Air))) {
+                // Followed to the end, it is seen to be gone, whether or not anybody knew what it was. Nothing marks the place.
+                if (contact) contact->ended = !contact_aging::lost(*contact, sim_time);
+                continue;
+            }
+            // A ship has to be watched going down; a base can be photographed any time.
+            if (contact && !e.land_base && !in_sight(side, e.id)) continue;
+            SunkMarker marker;
+            marker.time_sec = sim_time;
+            std::string label = e.name;
+            if (contact) {
+                contact->ended = true;
+                if (!contact->platform_identified) label = contact_designators.format(contact->contact_type, contact->track_number);
+                side_weapon_event(side, (e.land_base ? "DESTROYED: " + label : "SUNK: " + label + " was seen to go down"));
+            }
+            const std::string domain = own ? e.contact_type : contact->contact_type;
+            marker.id = own ? e.id : contact->public_handle;
+            marker.x_nm = static_cast<float>(own ? e.x_nm : contact->estimated_x_nm);
+            marker.y_nm = static_cast<float>(own ? e.y_nm : contact->estimated_y_nm);
+            marker.affiliation = own ? ContactAffiliation::Friendly : contact->affiliation;
+            marker.domain = e.land_base ? PlatformDomain::Land : own && e.is_submarine ? PlatformDomain::Subsurface :
+                domain == "subsurface" ? PlatformDomain::Subsurface : domain == "surface" ? PlatformDomain::Surface : PlatformDomain::Unknown;
+            std::snprintf(marker.label, sizeof(marker.label), "%s", label.c_str());
+            std::snprintf(marker.symbol, sizeof(marker.symbol), "%s", known_symbol(e, own, contact, domain).c_str());
+            if (auto& markers = sunk[side]; markers.size() < MAX_SUNK_MARKERS) markers.push_back(marker);
+        }
+    }
+}
+
 Entity* Simulation::resolve_contact_target(Side viewer_side, uint64_t public_handle, bool allow_missiles) {
     SideContact* contact = contact_for_handle(viewer_side, public_handle);
     if (!contact || contact_aging::gone(*contact, sim_time)) return nullptr; // GR-078: what has left the picture is no target.
     Entity* target = find_by_id(contact->target_id);
-    if (!target || !target->alive || (target->is_missile && !allow_missiles) || target->side == viewer_side)
+    // Whether it still exists is only said to a side that knows (GR-079).
+    if (!target || contact->ended || (target->is_missile && !allow_missiles) || target->side == viewer_side)
         return nullptr;
     return target;
 }

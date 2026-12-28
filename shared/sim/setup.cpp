@@ -171,7 +171,7 @@ bool Simulation::load_scenario(const char* scenario_json_path, const std::filesy
 
 bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::path& project_root) {
     contact_trace_counts.clear(); next_contact_trace_sec = 15.0;
-    load_error.clear(); pending_orders.clear(); planned_actions.clear(); player_orders = {}; answer.reset(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); drone_records.clear(); aboard.clear(); as_loaded.clear(); next_id = 1;
+    load_error.clear(); pending_orders.clear(); planned_actions.clear(); player_orders = {}; answer.reset(); last_tick_phases.clear(); last_contact_phases.clear(); active_sonar_emissions.clear(); entities.clear(); blue_contacts.clear(); red_contacts.clear(); neutral_contacts.clear(); platform_contacts.clear(); sunk.clear(); drone_records.clear(); aboard.clear(); as_loaded.clear(); next_id = 1;
     next_blue_base_number = next_red_base_number = next_neutral_base_number = 1; landed.clear();
     next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
     event_log.clear(); last_event_line.clear();

@@ -81,6 +81,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
         snap.side_strategy = orders->second;
     if (const auto list = missions.find(viewer_side); !debug_truth && list != missions.end()) snap.missions = list->second;
     if (!debug_truth) describe_aboard(viewer_side, snap);
+    if (const auto known = sunk.find(viewer_side); !debug_truth && known != sunk.end()) snap.sunk = known->second;
 
     const std::string& client_event =
         viewer_side == Side::Blue ? blue_client_event_line :
@@ -91,7 +92,11 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
 
     for (bool own_pass : {true, false})
     for (const auto& e : entities) {
-        if (!e.alive || (debug_truth || e.side == viewer_side) != own_pass) continue;
+        if ((debug_truth || e.side == viewer_side) != own_pass) continue;
+        if (!e.alive) { // GR-079: a side that has not seen the end still has its contact.
+            const SideContact* believed = own_pass ? nullptr : contact_for(viewer_side, e.id);
+            if (!believed || believed->ended) continue;
+        }
 
         bool friendly = debug_truth || e.side == viewer_side;
         bool detected = friendly;
