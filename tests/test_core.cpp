@@ -8357,4 +8357,55 @@ int main() {
         }
         check(drawn.size() > 3);
     }
+
+    // GR-014: a sea-skimmer known only by its seeker. The plot must keep up with it,
+    // and the warning must hold. The ships and the shot are those of a played game.
+    {
+        const auto scenario = std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios" / "default.json";
+        Simulation sim;
+        check(sim.load_scenario(scenario.string().c_str()));
+        const auto unit = [&](uint32_t id) -> Entity& {
+            return *std::find_if(sim.entities.begin(), sim.entities.end(), [id](const Entity& e) { return e.id == id; });
+        };
+        unit(41).x_nm = unit(40).x_nm + 9.5; unit(41).y_nm = unit(40).y_nm + 17.3;
+        for (auto& receiver : unit(10).esm_receivers) receiver.scan_interval_sec = 5.0; // As the helicopter's in that game.
+        uint32_t missile = 0;
+        int plots = 0;
+        double moved_from = -1.0, moved_to = -1.0, speed = 0.0;
+        bool timed = false;
+        for (int i = 0; i < 1500; ++i) {
+            sim.tick(0.1);
+            // A helicopter off the line of fire, and every radar nearby silent.
+            unit(10).x_nm = unit(40).x_nm + 24.2; unit(10).y_nm = unit(40).y_nm - 10.1;
+            for (const uint32_t id : {10u, 40u}) { unit(id).emcon_mode = EmconMode::Passive; unit(id).radar_active = false; }
+            if (i == 600) {
+                auto& weapons = unit(41).weapon_inventory;
+                const auto harpoon = std::find_if(weapons.begin(), weapons.end(), [](const WeaponInventoryItem& w) {
+                    return std::string(w.name).find("RGM-84") != std::string::npos; });
+                check(harpoon != weapons.end() && sim.launch_single_missile(unit(41), unit(40), *harpoon, false));
+                missile = sim.entities.back().id;
+            }
+            const auto held = sim.blue_contacts.find(missile);
+            if (held == sim.blue_contacts.end() || held->second.kind != ContactKind::PassiveFix) continue;
+            const auto& c = held->second;
+            const Entity& target = unit(40);
+            ++plots;
+            // Bearing error may shift the plot, but not beyond what is published.
+            check(std::hypot(c.estimated_x_nm - unit(missile).x_nm, c.estimated_y_nm - unit(missile).y_nm) <= c.uncertainty_major_nm);
+            speed = c.estimated_speed_kts;
+            moved_to = std::hypot(c.estimated_x_nm - target.x_nm, c.estimated_y_nm - target.y_nm);
+            if (moved_from < 0.0) moved_from = moved_to;
+            if (!game_auto_classification::is_vampire(c.contact_type)) continue;
+            const auto& view = sim.build_snapshot(Side::Blue);
+            for (size_t t = 0; t < view.track_count; ++t) {
+                if (view.tracks[t].id != c.public_handle) continue;
+                check(view.tracks[t].inbound == InboundThreat::Inbound);
+                timed |= view.tracks[t].weapon_target_id == 40 && view.tracks[t].missile_estimated_impact_sec > 0.0f;
+            }
+        }
+        check(plots > 600);
+        check(moved_from - moved_to > 8.0); // It stood almost still when its fixes were discounted.
+        check(speed > 400.0 && speed < 750.0); // It flies at about 560 kt.
+        check(timed);
+    }
 }

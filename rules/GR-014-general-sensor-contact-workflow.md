@@ -103,6 +103,7 @@ A platform must not gain knowledge solely because another friendly platform dete
 - Course and speed are published only when resolved: one-sigma speed error within 10 kt or a quarter of the estimated speed. A 5-second radar needs roughly 45 seconds for a ship and 20 seconds for an aircraft.
 - A track is dead-reckoned for at most 60 seconds without a positional measurement. Its motion is then unknown, and its uncertainty keeps growing at the speed it might have.
 - A measurement beyond three sigma of the prediction means a manoeuvre or a fast target. The filter follows the measurement.
+- A contact recognized as a missile (GR-028) starts with the speed a missile may have, 600 kt one-sigma for each axis instead of 20 kt. Repeated ESM fixes of other contacts are discounted, because they share a slow bearing bias. Those of a missile are not: it outruns that bias, and its plot would stay behind. The shared error stays in its published uncertainty, and a quarter of it enters the filter as scatter.
 - A less precise family corrects the position but does not take over the published solution type until the better family has been silent for 60 seconds.
 - A bearing-only plot anchor is not a position and never seeds the filter.
 - Sonar bearings are stored and published apart from ESM bearings, without ESM receiver provenance.

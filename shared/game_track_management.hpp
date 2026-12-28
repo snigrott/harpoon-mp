@@ -78,6 +78,10 @@ struct SideContact {
     double position_velocity_cov = 0.0;
     double velocity_var = -1.0;
     double last_position_sec = -1.0;
+    bool missile_motion = false; // The filter expects a missile's speed, not a ship's.
+    // Error that repeated passive fixes of a missile have in common. It is part
+    // of the uncertainty, but says nothing about how the missile moves.
+    double passive_bias_nm = 0.0;
     // Precision and time of the measurement that set `kind`.
     double solution_sigma_nm = 0.0;
     double solution_measured_sec = -1.0;
@@ -179,10 +183,12 @@ inline std::pair<double, double> smooth_sensor_polar(
 // accuracy than they have. Provisional game values, not equipment data.
 inline constexpr double KTS_TO_NM_PER_SEC = 1.0 / 3600.0;
 inline constexpr double UNKNOWN_SPEED_SIGMA_KTS = 20.0; // Per axis, before motion is measured.
+inline constexpr double UNKNOWN_MISSILE_SPEED_SIGMA_KTS = 600.0; // The same for a contact known to be a missile.
 inline constexpr double MANOEUVRE_NOISE = 3.0e-8;       // nm^2/s^3; about 5 kt drift a minute.
 inline constexpr double MAX_COAST_SEC = 60.0;           // Dead-reckoning limit.
 inline constexpr double MOTION_KNOWN_SIGMA_KTS = 10.0;  // Or a quarter of the estimated speed.
 inline constexpr double ESM_BIAS_CORRELATION_SEC = 600.0; // A third of the bearing error drift period.
+inline constexpr double PASSIVE_SCATTER = 0.25;         // Share of a passive fix's error that is new each time.
 inline constexpr double MIN_POSITION_SIGMA_NM = 0.05;
 inline constexpr double MAX_POSITION_SIGMA_NM = 50.0;
 
@@ -191,18 +197,26 @@ inline void set_position_variance(SideContact& contact, double variance) {
         std::sqrt(std::max(0.0, variance)), MIN_POSITION_SIGMA_NM, MAX_POSITION_SIGMA_NM);
 }
 
-inline double unknown_velocity_var() {
-    const double sigma = UNKNOWN_SPEED_SIGMA_KTS * KTS_TO_NM_PER_SEC;
+inline double unknown_velocity_var(bool missile) {
+    const double sigma = (missile ? UNKNOWN_MISSILE_SPEED_SIGMA_KTS : UNKNOWN_SPEED_SIGMA_KTS) * KTS_TO_NM_PER_SEC;
     return sigma * sigma;
 }
 
 // Forget motion but keep the position: the target may now be doing anything
 // up to its last measured speed.
 inline void forget_motion(SideContact& contact) {
-    contact.velocity_var = std::max(unknown_velocity_var(),
+    contact.velocity_var = std::max(unknown_velocity_var(contact.missile_motion),
         contact.velocity_x * contact.velocity_x + contact.velocity_y * contact.velocity_y);
     contact.velocity_x = contact.velocity_y = contact.position_velocity_cov = 0.0;
     contact.motion_known = false;
+}
+
+// The side has just learned what the contact is. Until its motion is measured,
+// a missile may be far faster than the filter assumed.
+inline void expect_motion(SideContact& contact, bool missile) {
+    const bool learned = missile && !contact.missile_motion;
+    contact.missile_motion = missile;
+    if (learned && !contact.motion_known && contact.velocity_var >= 0.0) forget_motion(contact);
 }
 
 inline void correct_position(SideContact& contact, double measured_x,
@@ -223,7 +237,7 @@ inline void correct_position(SideContact& contact, double measured_x,
         set_position_variance(contact, measurement_var);
         return;
     }
-    if (contact.velocity_var < 0.0) contact.velocity_var = unknown_velocity_var();
+    if (contact.velocity_var < 0.0) contact.velocity_var = unknown_velocity_var(contact.missile_motion);
     double position_var = contact.uncertainty_major_nm * contact.uncertainty_major_nm;
     const double dx = measured_x - contact.estimated_x_nm;
     const double dy = measured_y - contact.estimated_y_nm;
@@ -266,12 +280,26 @@ inline void apply_measurement(SideContact& contact, ContactKind kind, double x_n
         contact.kind != ContactKind::ActiveRadar && kind != ContactKind::ActiveRadar &&
         contact.solution_measured_sec >= 0.0 && sigma_nm > contact.solution_sigma_nm &&
         sim_time - contact.solution_measured_sec <= MAX_COAST_SEC;
-    // Direction-finding error is a slow bias (GR-020): looks taken close
-    // together repeat the same error, so they add little accuracy.
-    const double elapsed = std::max(0.1, sim_time - contact.last_position_sec);
-    const double repeated = kind == ContactKind::PassiveFix && is_positional(contact.kind) &&
-        contact.last_position_sec >= 0.0 ? std::sqrt(std::max(1.0, ESM_BIAS_CORRELATION_SEC / elapsed)) : 1.0;
-    correct_position(contact, x_nm, y_nm, sigma_nm * repeated, sim_time);
+    if (kind == ContactKind::PassiveFix && contact.missile_motion && !keep_kind) {
+        // A missile outruns the slow direction-finding bias, so its fixes are not
+        // discounted: that would leave the plot behind. What they have in common
+        // is kept in the uncertainty, and only their scatter enters the filter.
+        const double scatter = sigma_nm * PASSIVE_SCATTER;
+        if (is_positional(contact.kind))
+            set_position_variance(contact, contact.uncertainty_major_nm * contact.uncertainty_major_nm -
+                contact.passive_bias_nm * contact.passive_bias_nm);
+        correct_position(contact, x_nm, y_nm, scatter, sim_time);
+        set_position_variance(contact, contact.uncertainty_major_nm * contact.uncertainty_major_nm + sigma_nm * sigma_nm);
+        contact.passive_bias_nm = sigma_nm;
+    } else {
+        // Direction-finding error is a slow bias (GR-020): looks taken close
+        // together repeat the same error, so they add little accuracy.
+        const double elapsed = std::max(0.1, sim_time - contact.last_position_sec);
+        const double repeated = kind == ContactKind::PassiveFix && is_positional(contact.kind) &&
+            contact.last_position_sec >= 0.0 ? std::sqrt(std::max(1.0, ESM_BIAS_CORRELATION_SEC / elapsed)) : 1.0;
+        correct_position(contact, x_nm, y_nm, sigma_nm * repeated, sim_time);
+        contact.passive_bias_nm = 0.0;
+    }
     if (keep_kind) return;
     contact.kind = kind;
     contact.solution_sigma_nm = sigma_nm;
@@ -316,7 +344,7 @@ inline void predict(std::map<uint32_t, SideContact>& contacts, double sim_time) 
         const double previous_age = contact.track_state_sec - contact.last_position_sec;
         contact.track_state_sec = sim_time;
         if (dt == 0.0 || !is_positional(contact.kind) || contact.last_position_sec < 0.0) continue;
-        if (contact.velocity_var < 0.0) contact.velocity_var = unknown_velocity_var();
+        if (contact.velocity_var < 0.0) contact.velocity_var = unknown_velocity_var(contact.missile_motion);
         if (previous_age <= MAX_COAST_SEC && sim_time - contact.last_position_sec > MAX_COAST_SEC)
             forget_motion(contact);
         contact.estimated_x_nm += contact.velocity_x * dt;
@@ -522,6 +550,8 @@ void process(Side viewer_side, const char* side_label,
         const bool existed = prior != contacts.end();
         SideContact& contact = existed ? prior->second : contacts[target.id];
         const ContactKind old_kind = contact.kind;
+        expect_motion(contact, contact.automatic.missile || std::any_of(fresh.esm.begin(), fresh.esm.end(),
+            [](const game_esm::Bearing& bearing) { return bearing.missile_seeker; }));
 
         // Smooth each ESM receiver's bearing for display and fix stability. The
         // track filter uses the unsmoothed geometry: smoothing both would lag.

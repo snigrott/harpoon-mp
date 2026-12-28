@@ -7464,7 +7464,8 @@ private:
             t.weapon_target_id = unit.id;
             t.missile_estimated_impact_sec = static_cast<float>(seconds);
         }
-        if (vampire && plotted && !contact.motion_known && t.inbound == InboundThreat::None) t.inbound = InboundThreat::Inbound;
+        // A course from passive fixes is too rough to call off the warning.
+        if (vampire && plotted && (!contact.motion_known || contact.passive_bias_nm > 0.0) && t.inbound == InboundThreat::None) t.inbound = InboundThreat::Inbound;
         if (t.inbound == InboundThreat::None && in_range_of) {
             t.inbound = InboundThreat::InWeaponRange;
             t.weapon_target_id = in_range_of;

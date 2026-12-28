@@ -180,7 +180,8 @@ std::vector<HostileAct> assess(Contacts& contacts, const Logs& logs, const std::
         if (!closing) memory.closing_since_sec = -1.0;
         else if (memory.closing_since_sec < 0.0) memory.closing_since_sec = now;
         bool steady = closing && now - memory.closing_since_sec >= CLOSING_HOLD_SEC;
-        // Without a range, a missile whose bearing does not change is coming here.
+        // A missile whose bearing does not change is coming here. A radar's course is
+        // better evidence; one worked out from passive fixes is not.
         if (!line) memory.seeker_since_sec = -1.0;
         else if (memory.seeker_since_sec < 0.0 || memory.seeker_observer != line->observer ||
                  std::abs(std::remainder(line->degrees - memory.seeker_bearing_deg, 360.0)) > std::max(STEADY_BEARING_DEG, line->error)) {
@@ -188,7 +189,7 @@ std::vector<HostileAct> assess(Contacts& contacts, const Logs& logs, const std::
             memory.seeker_bearing_deg = line->degrees;
             memory.seeker_since_sec = now;
         }
-        const bool steady_bearing = !moving && memory.seeker_since_sec >= 0.0 && now - memory.seeker_since_sec >= STEADY_BEARING_SEC;
+        const bool steady_bearing = (!moving || c.passive_bias_nm > 0.0) && memory.seeker_since_sec >= 0.0 && now - memory.seeker_since_sec >= STEADY_BEARING_SEC;
 
         if (seeker && !memory.missile) {
             memory.missile = true;

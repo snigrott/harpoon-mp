@@ -27,8 +27,9 @@ Points: 2 for 300 kt, 3 for 700 kt or 4 for 1,000 kt; 2 for a collision course h
 for five seconds; 2 for flying below 100 m. Slower tracks above 3,000 m lose 2, so an
 airliner overhead stays a BOGEY. Height counts only when a 3D radar has measured it.
 
-A seeker heard without a range becomes a VAMPIRE when its bearing holds for 15
-seconds. A weapon about to meet one of our own missiles is not counted as coming at
+A seeker heard without a range, or plotted only from ESM fixes, becomes a VAMPIRE when
+its bearing holds for 15 seconds. A course worked out from ESM fixes is too rough to
+cancel that warning. A weapon about to meet one of our own missiles is not counted as coming at
 us: it is probably a SAM.
 
 ## Who fired
