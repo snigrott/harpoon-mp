@@ -189,6 +189,8 @@ struct Entity {
     bool is_submarine = false; // Internal search-domain eligibility; never copied to contact knowledge.
     std::string contact_type = "surface";
     bool radar_active = false;
+    double went_down_sec = -1.0;        // GR-080: when a ship or submarine sank.
+    std::vector<uint32_t> heard_going_down; // Who has reported that already.
     bool loss_settled = false; // GR-079: every side has been told what it could know of the end.
     bool alive = true;
     // Missile-borne seeker emissions are independent of platform radar state.

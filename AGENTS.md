@@ -72,6 +72,7 @@ ctest --test-dir build --output-on-failure
   - The rules themselves (tables and formulas) are in the `shared/game_*.hpp` headers, without game state.
 - `shared/sensors/` — one self-contained module for each kind of sensor: `radar`, `esm`, `sonar`, `visual`. **Everything about a sensor goes through its module**: the set itself, when it scans and transmits (EMCON), conditions, reach, detection, range rings, and loading it from the database and the scenario.
 - `shared/contact_aging.hpp` — when a contact counts as lost, how it dims and when it leaves the map (GR-078). One rule for every sensor; no other file has its own times or words for it.
+- What the world does goes in a rules module of its own (`shared/game_*.hpp`), what a sensor makes of it in `shared/sensors/`, what a side then knows in `shared/sim/contacts.cpp`. Example: `game_sinking.hpp` says how loud a sinking hull is, `sonar.cpp` who hears it (GR-080).
   - `<sensor>.hpp` has the logic without `Simulation`; `<sensor>.cpp` the part that needs the game; `<sensor>_rules.hpp` the tables. `common.hpp` has what they share: the scan clock and the repeatable roll.
   - The detection phase only asks them in turn: `game_sensor_availability.hpp` (what works and what is on the air), `game_sensor_detection.hpp` (one unit's look at one target), `sim/detection.cpp` (all of them, and the evidence). Never put logic for one kind of sensor there, or in `sim/`.
   - Infrared sensors are in the database, but have no rules, so they detect nothing (GR-021). With rules they get a module of their own.

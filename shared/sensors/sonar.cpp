@@ -61,7 +61,7 @@ void Simulation::find_masked_sonar_contacts(game_sensor_availability::Phase& ava
             if (!sonar.scan_due || !sonar.passive_capable) continue;
             std::vector<Heard> contacts;
             for (const auto& other : entities) {
-                if (!other.alive || other.is_missile || other.id == sensor.id ||
+                if ((!other.alive && !game_sinking::breaking_up(other, sim_time)) || other.is_missile || other.id == sensor.id ||
                     other.vertical.domain == OperatingDomain::Air) continue;
                 const double range = distance(sensor, other);
                 const double chance = sonar_sensor::passive_look(sensor, other, sonar, range,
@@ -79,6 +79,28 @@ void Simulation::find_masked_sonar_contacts(game_sensor_availability::Phase& ava
                         availability.masked_sonar.insert({sensor.id, sonar.sensor_id, quiet.unit->id});
                         break;
                     }
+        }
+    }
+}
+
+// GR-080: who hears a hull go down, as any other noise in the water.
+void Simulation::listen_for_sinking(const game_sensor_availability::Phase& availability) {
+    for (Entity& hull : entities) {
+        if (!game_sinking::breaking_up(hull, sim_time)) continue;
+        for (const Entity& listener : entities) {
+            if (!listener.alive || listener.is_missile || listener.side == hull.side || listener.sonars.empty() ||
+                (listener.unmanned.fitted && (!listener.unmanned.link || !may_report(listener, hull.id))) ||
+                std::count(hull.heard_going_down.begin(), hull.heard_going_down.end(), listener.id)) continue;
+            const double range = distance(listener, hull);
+            const auto environment = evaluate_detection_environment(listener, hull);
+            const auto pair = game_sensor_availability::evaluate_pair(environment, hull.is_submarine);
+            for (const auto& sonar : listener.sonars)
+                if (const auto heard = sonar_sensor::detect_passive(listener, hull, sonar, range, sim_time,
+                        environment, pair, availability.sonar_emissions, availability.masked_sonar)) {
+                    hull.heard_going_down.push_back(listener.id);
+                    learn_of_sinking(listener, hull, *heard);
+                    break;
+                }
         }
     }
 }
