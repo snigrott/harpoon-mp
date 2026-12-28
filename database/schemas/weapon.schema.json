@@ -284,6 +284,7 @@
           ],
           "enum": [
             "anti_ship",
+            "land_attack",
             "surface_to_air",
             "air_to_air",
             "dual_role",

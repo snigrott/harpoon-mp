@@ -95,7 +95,9 @@ int main() {
         // Out of reach of each other's missiles.
         const auto apart = [&](const auto& some, const auto& others) { double nm = 1e9; for (auto a : some) for (auto b : others) nm = std::min(nm, std::hypot(at(a).x_nm - at(b).x_nm, at(a).y_nm - at(b).y_nm)); return nm; };
         CHECK(apart(first, carriers) > 300.0 && apart(first, battleships) > 300.0 && apart(carriers, battleships) > 300.0);
-        CHECK(rounds(40, "Harpoon") == -1 && rounds(41, "Harpoon") == -1 && rounds(40, "16-inch") == 1220);
+        CHECK(rounds(40, "Harpoon") == 16 && rounds(40, "TASM") == 16 && rounds(40, "TLAM") == 16 && rounds(40, "16-inch") == 1220);
+        CHECK(rounds(41, "Harpoon") == 16 && rounds(41, "TASM") == -1 && rounds(41, "TLAM") == 32); // GR-019: land attack.
+        CHECK(sim.find_aboard(372) && sim.find_aboard(372)->host_id == 40);
         CHECK(at(20).computer_commanded && !at(40).computer_commanded && !at(1).computer_commanded);
         ComputerPlayers computer(true);
         const int harpoons = rounds(1, "Harpoon"), sandbox = rounds(30, "SS-N-12");
@@ -124,6 +126,7 @@ int main() {
         CHECK(petrov && slava && ivanator); // The first fight goes on as before.
         CHECK(nimitz && rounds(30, "SS-N-12") < sandbox); // Kiev has fired at the Nimitz group.
         CHECK(iowa_hit && jersey_hit);
+        for (const auto& line : sim.event_log) CHECK(line.find("fired #") == std::string::npos || line.find("TLAM") == std::string::npos); // Against bases, and only by order.
     }
 
     // Who commands: only an empty side, only when somebody is there, and after a pause.
@@ -648,6 +651,7 @@ int main() {
             sim.tick(0.5);
             for (const auto& e : sim.entities) {
                 if (!e.is_missile || !seen.insert(e.id).second) continue;
+                if (e.missile_launcher_id == 40) continue; // Iowa: her mission is on Tight, not on Hold.
                 if (e.side == Side::Red && red_fired < 0.0) red_fired = sim.sim_time;
                 if (e.side == Side::Blue) (e.munition.kind == Munition::Sam ? blue_sam : blue_answered) = sim.sim_time;
                 if (e.side == Side::Blue) CHECK(red_fired >= 0.0); // Never opens fire by itself.

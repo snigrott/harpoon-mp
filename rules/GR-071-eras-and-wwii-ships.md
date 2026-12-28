@@ -92,8 +92,9 @@ In both night battles the place and hour are historical and the positions approx
 
 - PROVISIONAL: gunnery standard 4 for all; torpedo protection at 19% of the damage points for ships designed in the 1930s and 10% for older ones, after the Iowa and the Nimitz; firing arcs, from the layout of each ship; noise.
 - Unguided torpedoes are in [GR-072](GR-072-unguided-torpedoes.md).
-- Not modelled: fire at aircraft by guns of this period, searchlights, starshells. The ship records name the weapons that are left out.
-- Air-search radars are left out until there are aircraft of the period.
+- Not modelled: fire at aircraft by the rulebook for guns of this period (light guns use the general hit chance, and need a gun radar that transmits), searchlights, starshells. The ship records name the weapons that are left out.
+- Light guns and air-search radar are so far only in the Iowa 1943 record: 40 mm and 20 mm guns, and SK. The other ships of the period still lack them.
+- The Iowa has two records: `Iowa [1943]` (999000170) as built, and `BB 61 Iowa [1990 configuration]` (1169) after the refit of the 1980s, with missiles, Phalanx, fewer 5-inch guns and new radars.
 - The Scharnhorst's four single 15 cm guns count as two twin turrets.
 - **For the doctrine work:** no captain steers clear of a damaged ship ahead in the column, so ships of one side often collide ([GR-035](GR-035-submarine-limits-and-collisions.md)). How captains fight is in [GR-075](GR-075-captains-in-surface-battles.md).
 

@@ -1,0 +1,62 @@
+{
+  "weapon_id": 999000236,
+  "name": "40mm/56 Bofors quad [24 rnds]",
+  "category": "gun",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WNUS_4cm-56_mk12.php"
+  },
+  "description": "Anti-aircraft gun, quadruple mount",
+  "notes": "ESTIMATED (GR-032, GR-069): range and damage from NavWeaps by the formulas of harpoon_estimates.py. One inventory unit is one burst of one mount. A burst every 4 s is 90 rounds per minute for each barrel, the practical rate. No anti-air strength: no published gun of this calibre and period was found, so it does not fire at missiles. Aircraft are fired at with the general hit chance for guns, and only while a gun radar such as the Mark 4 transmits.",
+  "game_attributes": {
+    "target_domains": [
+      "air",
+      "surface",
+      "land"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 5.4,
+    "damage_by_range": [
+      {
+        "to_nm": 1.6,
+        "damage_dp": 8
+      },
+      {
+        "to_nm": 3.3,
+        "damage_dp": 7
+      },
+      {
+        "to_nm": 4.4,
+        "damage_dp": 6
+      },
+      {
+        "to_nm": 5.4,
+        "damage_dp": 5
+      }
+    ],
+    "caliber_mm": 40,
+    "role": "gun",
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "fire_control",
+      "bearing_only_launch": false,
+      "director_required": true,
+      "director_roles": [
+        "gun"
+      ],
+      "post_launch_support": [
+        "continuous_target_track"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed by a director or with the sights of the mount.",
+      "local_control": true
+    },
+    "rounds_per_salvo": 1,
+    "reload_sec": 4,
+    "barrels": 4
+  }
+}

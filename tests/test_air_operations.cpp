@@ -11,7 +11,7 @@
 namespace {
 using Json = nlohmann::json;
 const std::filesystem::path root = HARPOON_SOURCE_DIR;
-constexpr int EAGLE = 4674, ORION = 149, SEA_KING = 7, SEAHAWK = 7542, PERRY = 1769, SLAVA = 593, KEFLAVIK = 999000105, KILDINSTROY = 999000115;
+constexpr int EAGLE = 4674, ORION = 149, SEA_KING = 7, SEAHAWK = 7542, PERRY = 1769, SLAVA = 593, KEFLAVIK = 999000105, KILDINSTROY = 999000115, IOWA = 1169, IOWA_1943 = 999000170;
 
 Json unit(int id, int record, const char* side, double x, double y, double course = 0.0, double speed = 0.0) {
     return {{"unit_id", id}, {"ship_id", record}, {"name", std::string(side) + std::to_string(id)}, {"side", side},
@@ -873,6 +873,57 @@ void bases() {
     CHECK(g.said("BASE DESTROYED"));
 }
 
+// GR-052: a missile rated for land hits a base; one with a seeker for ships is refused, and so is a land missile at a ship.
+void land_attack() {
+    Game g(scenario(Json::array({unit(1, IOWA, "BLUE", 0, 0), unit(2, KILDINSTROY, "RED", 40, 0), unit(3, SLAVA, "RED", 0, 15)})));
+    g.run(30.0);
+    const auto fire = [&](const char* name, uint32_t target) {
+        CommandPacket c{};
+        c.controlled_id = 1; c.fire_missile = 1; c.target_contact_handle = g.sim.blue_contacts.at(target).public_handle;
+        const auto view = g.sim.build_snapshot(Side::Blue);
+        bool found = false;
+        for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 1)
+            for (size_t w = 0; w < view.tracks[i].weapon_count; ++w)
+                if (std::string(view.tracks[i].weapons[w].name).find(name) != std::string::npos) { c.weapon_slot = view.tracks[i].weapons[w].weapon_id; found = true; }
+        CHECK(found);
+        g.send(Side::Blue, c);
+    };
+    const auto left = [&](const char* name) { for (const auto& w : g.at(1).weapon_inventory) if (w.name.find(name) != std::string::npos) return w.quantity; return -1; };
+    fire("TASM", 2); fire("Harpoon", 2);
+    CHECK(left("TASM") == 16 && left("Harpoon") == 16);
+    fire("TLAM", 3);
+    CHECK(left("TLAM") == 16);
+    const int before = g.at(2).dp;
+    fire("TLAM", 2);
+    CHECK(left("TLAM") == 15);
+    g.run(600.0);
+    CHECK(g.at(2).dp == before - 50 && left("TLAM") == 15);
+}
+
+// GR-071: the Iowa of 1943 has guns only, and her light ones can be fired at an aircraft by order.
+void iowa_1943() {
+    Game g(scenario(Json::array({unit(1, IOWA_1943, "BLUE", 0, 0), flying(2, 1808, "RED", 1.5, 0, 0, 0, 150)})));
+    for (const auto& w : g.at(1).weapon_inventory) CHECK(w.category == WeaponInventoryCategory::Gun);
+    const auto has = [&](const char* name) { for (const auto& r : g.at(1).radars) if (std::string(r.name) == name) return true; return false; };
+    CHECK(g.at(1).weapon_inventory.size() == 4 && has("SK") && has("SG") && !has("AN/SPS-49(V)5 NTU"));
+    for (auto& r : g.at(1).radars) { r.mode_overridden = false; r.active_emitting = true; }
+    g.at(1).emcon_mode = EmconMode::Active; g.at(1).radar_active = true;
+    g.run(30.0);
+    const auto left = [&](const char* name) { for (const auto& w : g.at(1).weapon_inventory) if (w.name.find(name) != std::string::npos) return w.quantity; return -1; };
+    for (const char* name : {"Bofors", "Oerlikon"}) {
+        if (!g.find(2) || !g.at(2).alive) break;
+        const int before = left(name);
+        CommandPacket c{};
+        c.controlled_id = 1; c.fire_missile = 1; c.target_contact_handle = g.sim.blue_contacts.at(2).public_handle;
+        const auto view = g.sim.build_snapshot(Side::Blue);
+        for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == 1)
+            for (size_t w = 0; w < view.tracks[i].weapon_count; ++w)
+                if (std::string(view.tracks[i].weapons[w].name).find(name) != std::string::npos) c.weapon_slot = view.tracks[i].weapons[w].weapon_id;
+        g.send(Side::Blue, c);
+        CHECK(before > 0 && left(name) < before);
+    }
+}
+
 // GR-076: floatplanes have no runway in their record. They leave their ship, look and come back to her.
 void floatplanes() {
     for (const auto& [side, plane, ship] : {std::tuple{Side::Blue, 20u, 5u}, std::tuple{Side::Red, 27u, 4u}}) {
@@ -922,6 +973,8 @@ int main() {
     shipped_heights();
     missiles();
     bases();
+    land_attack();
+    iowa_1943();
     floatplanes();
     over_the_network();
     std::puts("air operations: ok");

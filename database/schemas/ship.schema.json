@@ -381,7 +381,7 @@
     },
     "loadouts": {
       "type": "array",
-      "description": "GR-043, GR-019. Sensors and weapons that a scenario can choose instead of the default ones: before launch for unmanned vehicles, guns only for the Iowa class. A list given here replaces the record's own.",
+      "description": "GR-043, GR-019. Sensors and weapons that a scenario can choose instead of the default ones: before launch for unmanned vehicles, guns only or land attack for the Iowa class. A list given here replaces the record's own.",
       "items": {
         "type": "object",
         "additionalProperties": false,

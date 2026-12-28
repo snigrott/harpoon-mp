@@ -22,10 +22,11 @@ Harpoon V 2.5.2 lets the payload of an unmanned vehicle be chosen before launch.
 Its record can list `loadouts`, and the scenario names one of them
 ([GR-043](GR-043-unmanned-vehicles.md)). It cannot change during the game.
 
-## Exception: Iowa class, guns only
+## Exception: Iowa class
 
-The Iowa record lists one loadout besides the default: `guns`, the same ship without her 16 Harpoon. It is
-for gunnery, and the default scenario uses it for both battleships. It is not a historical load. As with
+The Iowa record lists two loadouts besides the default. `land_attack` has the 16 Harpoon and TLAM-C in all 32
+Tomahawk cells; the default scenario uses it for New Jersey. `guns` is the same ship without her 16 Harpoon and
+32 Tomahawk. It is for gunnery, and no scenario of the game uses it. Neither is taken from a real load. As with
 unmanned vehicles, the record says what can be chosen and the scenario only names it.
 
 ## Later work

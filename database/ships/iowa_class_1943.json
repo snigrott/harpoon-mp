@@ -8,7 +8,7 @@
     "original_id": null,
     "url": "https://en.wikipedia.org/wiki/Iowa-class_battleship"
   },
-  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 46,177 t standard. Damage points and standard displacement from the Damage Point Summary entry for the class. The ship as built, before the missiles of the 1980s. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia article, with damage points by the formula from 46,177 t standard. Damage points and standard displacement from the Damage Point Summary entry for the class. The ship as built, before the missiles of the 1980s. Ammunition from NavWeaps. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship. 2026-12-28: light guns and radars of BB 61 in 1943 from https://www.navypedia.org/ships/usa/us_bb_iowa.htm. Later in the war she had 19 quadruple 40 mm mounts and 52 guns of 20 mm. The refitted ship of the 1980s is record 1169.",
   "class_name": "Iowa",
   "hull_number": null,
   "ship_type": "Battleship",
@@ -35,9 +35,14 @@
       "quantity": 4
     },
     {
+      "sensor_id": 999000238,
+      "label": "SK",
+      "quantity": 1
+    },
+    {
       "sensor_id": 999000162,
       "label": "SG",
-      "quantity": 1
+      "quantity": 2
     },
     {
       "sensor_id": 999000164,
@@ -48,6 +53,11 @@
       "sensor_id": 999000165,
       "label": "Mark 4 [FD]",
       "quantity": 4
+    },
+    {
+      "sensor_id": 999000163,
+      "label": "Mark 3 [FC]",
+      "quantity": 1
     }
   ],
   "weapons": [
@@ -66,6 +76,24 @@
       "label": "5-inch/38 Mk 12",
       "quantity": 9000,
       "mounts": 10
+    },
+    {
+      "weapon_id": 999000236,
+      "firing_arc": "P/S/P/S/A",
+      "firing_arc_status": "estimated",
+      "label": "40mm/56 Bofors quad [24 rnds]",
+      "quantity": 5000,
+      "mounts": 15,
+      "notes": "15 quadruple mounts, 2,000 rounds for each of the 60 barrels (NavWeaps)."
+    },
+    {
+      "weapon_id": 999000237,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "20mm/70 Oerlikon [20 rnds]",
+      "quantity": 6000,
+      "mounts": 60,
+      "notes": "60 single mounts. PROVISIONAL: 2,000 rounds for each gun; no figure was found."
     }
   ],
   "mounts": [
@@ -90,9 +118,24 @@
       ]
     },
     {
-      "label": "40 mm Bofors and 20 mm Oerlikon",
-      "weapons": [],
-      "notes": "Not in play: light guns against aircraft are not yet rated."
+      "label": "40 mm Bofors: 15 quadruple mounts",
+      "weapons": [
+        {
+          "weapon_id": 999000236,
+          "label": "40mm/56 Bofors quad [24 rnds]",
+          "quantity": 5000
+        }
+      ]
+    },
+    {
+      "label": "20 mm Oerlikon: 60 single mounts",
+      "weapons": [
+        {
+          "weapon_id": 999000237,
+          "label": "20mm/70 Oerlikon [20 rnds]",
+          "quantity": 6000
+        }
+      ]
     }
   ],
   "game_attributes": {
