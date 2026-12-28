@@ -139,6 +139,7 @@ void Simulation::engineering_hit(Entity& e, std::vector<std::string>& report) {
 // fractions add up until a whole point is lost.
 void Simulation::apply_hull_damage(Entity& tgt, double damage, const char* source_name,
                        game_critical_hits::Source source) {
+    if (!tgt.alive) return; // Fired at in the belief that it still is there (GR-079).
     using game_critical_hits::Cause;
     const bool aircraft = tgt.vertical.domain == OperatingDomain::Air && !tgt.is_missile;
     int dmg_dp = 0;

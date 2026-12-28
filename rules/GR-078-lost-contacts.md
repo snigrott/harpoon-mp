@@ -29,6 +29,6 @@ Ghosts are kept in the client's memory. They are gone after a restart. *Map → 
 ## Limits
 
 - A missile that was seen only once has no course. Its icon waits where it was seen until the next look, or until it leaves the map.
-- A ship or missile that has been destroyed still disappears at once.
+- What has been destroyed: [GR-079](GR-079-sunk-ships.md).
 
 Network protocol 74: a track says whether it is lost and how it ages. Rebuild server and clients together; games saved before cannot be loaded. Tests: `core`, `display_history`, `map_palette`.

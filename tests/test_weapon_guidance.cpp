@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <functional>
+#include <optional>
 
 #define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "CHECK failed line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
 
@@ -184,10 +185,80 @@ void same_moment() {
     }
     CHECK(seen > 0.0 && fired >= seen);
 }
+
+// GR-079: an enemy that goes down unseen stays a contact, and nothing says that it is gone.
+// Whoever watches it knows, and gets a mark on the map. Its own side always does.
+void losses() {
+    const int krivak = ship_named("krivak_i_project_1135.json"), tanker = ship_named("generic_large_oil_tanker.json");
+    const auto shown = [](Game& g, Side side, uint64_t handle) {
+        const auto picture = g.sim.build_snapshot(side);
+        const TrackState* found = nullptr;
+        for (size_t i = 0; i < picture.track_count; ++i) if (picture.tracks[i].id == handle) found = &picture.tracks[i];
+        return found ? std::optional<TrackState>(*found) : std::nullopt;
+    };
+    const auto game = [&](double range) {
+        Game g(Json::array({unit(1, krivak, "RED", 0, 0, 90, 0), unit(2, tanker, "BLUE", range, 0, 0, 12)}));
+        g.run(180.0);
+        CHECK(g.sim.red_contacts.count(2));
+        return g;
+    };
+    const auto sinks = [](Game& g) { g.at(2).dp = 0; g.at(2).alive = false; };
+    {
+        Game g = game(20.0); // On radar, beyond what lookouts see.
+        const uint64_t handle = g.sim.red_contacts.at(2).public_handle;
+        CHECK(shown(g, Side::Red, handle) && !g.sim.in_sight(Side::Red, 2));
+        sinks(g); g.run(10.0);
+        const auto still = shown(g, Side::Red, handle);
+        CHECK(still && !still->lost && g.sim.build_snapshot(Side::Red).sunk.empty() && !g.said("SUNK: "));
+        const auto own = g.sim.build_snapshot(Side::Blue);
+        CHECK(own.sunk.size() == 1 && std::string(own.sunk[0].label) == "BLUE2" && own.sunk[0].affiliation == ContactAffiliation::Friendly);
+        // Fired at, it takes no harm, and the order is not refused because of what nobody there knows.
+        g.sim.event_log.clear();
+        g.fire(Side::Red, 1, 2, 1136);
+        CHECK(g.weapon() && !g.said("unavailable contact"));
+        g.run(80.0);
+        CHECK(shown(g, Side::Red, handle)->lost && !g.at(2).alive && g.at(2).dp == 0 && !g.said("IMPACT"));
+        g.run(180.0);
+        CHECK(!shown(g, Side::Red, handle) && g.sim.build_snapshot(Side::Red).sunk.empty());
+    }
+    {
+        Game g = game(3.0);
+        const uint64_t handle = g.sim.red_contacts.at(2).public_handle;
+        CHECK(g.sim.in_sight(Side::Red, 2));
+        sinks(g); g.run(1.0);
+        const auto picture = g.sim.build_snapshot(Side::Red);
+        CHECK(!shown(g, Side::Red, handle) && picture.sunk.size() == 1 && picture.sunk[0].id == handle);
+        CHECK(std::hypot(picture.sunk[0].x_nm - 3.0, picture.sunk[0].y_nm - g.at(2).y_nm) < 1.0);
+        bool told = false;
+        for (const auto& event : g.sim.events_for_side(Side::Red)) told |= event.text.find("was seen to go down") != std::string::npos;
+        CHECK(told);
+        SnapshotPacket received;
+        const auto wire = encode_snapshot(picture);
+        CHECK(decode_snapshot(wire.data(), wire.size(), received) && received.sunk.size() == 1 && received.sunk[0].id == handle);
+        CHECK(!decode_snapshot(wire.data(), wire.size() - 1, received));
+        g.sim.event_log.clear();
+        g.fire(Side::Red, 1, 2, 1136);
+        CHECK(!g.weapon() && g.said("unavailable contact"));
+    }
+    {   // What flies and is followed to its end is gone at once, known or not. Nothing marks the place.
+        Game g(Json::array({unit(1, krivak, "RED", 0, 0, 90, 0), unit(2, tanker, "BLUE", 15, 0, 0, 12)}));
+        g.run(120.0);
+        g.fire(Side::Red, 1, 2, 1136);
+        const uint32_t shot = g.weapon()->id;
+        SideContact followed{};
+        followed.target_id = shot; followed.public_handle = 0x500000000ull; followed.kind = ContactKind::ActiveRadar;
+        followed.last_update_sec = followed.last_evidence_sec = followed.last_position_sec = g.sim.sim_time;
+        g.sim.blue_contacts[shot] = followed;
+        CHECK(shown(g, Side::Blue, followed.public_handle));
+        g.at(shot).alive = false;
+        g.sim.tick(0.5);
+        CHECK(!shown(g, Side::Blue, followed.public_handle) && g.sim.build_snapshot(Side::Blue).sunk.empty());
+    }
+}
 } // namespace
 
 int main() {
-    command_guidance(); ship_torpedo(); refused_torpedoes(); mirrored_esm(); same_moment();
+    command_guidance(); ship_torpedo(); refused_torpedoes(); mirrored_esm(); same_moment(); losses();
     std::puts("weapon guidance: ok");
     return 0;
 }

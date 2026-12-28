@@ -70,7 +70,7 @@ public:
                 record.track.solution_age_sec = static_cast<float>(age);
                 // The server has already shown the whole end of a missile or an aircraft,
                 // and a bearing alone gives no place to remember.
-                if (!record.has_positional_fix || contact_aging::fast(kind) || kind == contact_aging::Kind::Torpedo || age > contact_aging::times(kind).gone_sec) {
+                if (!record.has_positional_fix || contact_aging::leaves_no_wreck(kind) || age > contact_aging::times(kind).gone_sec) {
                     it = records.erase(it);
                     continue;
                 }
@@ -80,6 +80,7 @@ public:
             }
             ++it;
         }
+        for (const auto& marker : snapshot.sunk) records.erase(marker.id); // GR-079: it has its own mark.
         for (const uint64_t id : found) replace_ghost(records.at(id).track);
     }
     static const char* status(const Record& r) {
@@ -93,7 +94,7 @@ private:
     void replace_ghost(const TrackState& found) {
         using contact_aging::Kind;
         const auto kind = contact_aging::kind_of(found);
-        if (!is_positional_display_solution(found.solution) || contact_aging::fast(kind) || kind == Kind::Torpedo) return;
+        if (!is_positional_display_solution(found.solution) || contact_aging::leaves_no_wreck(kind)) return;
         auto best = records.end();
         double nearest = 0.0;
         for (auto it = records.begin(); it != records.end(); ++it) {

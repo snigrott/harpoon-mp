@@ -14,6 +14,7 @@ Draw the selected side-owned contact solution, not every contributing sensor rep
 | Passive fix | Estimated position | Live/held ESM label; contributing LOBs hidden by default | High-contrast passive uncertainty area |
 | Radar track | Estimated position | Suppressed even if ESM evidence is retained | No passive ellipse |
 | Lost, whatever saw it ([GR-078](GR-078-lost-contacts.md)) | Dimmed last position + how long it has been lost | None once it is only a ghost | Dimmed area that grows |
+| Sunk ([GR-079](GR-079-sunk-ships.md)) | Symbol with a cross | None | None |
 | Own exact position | Own-unit symbol | None | None |
 
 Radar merely being switched on does not change contact presentation. A new observation must actually change the selected solution. The map no longer shows an ESM suffix on radar-derived tracks; the selected contact inspector shows primary source, ESM status and live/retained LOB counts, uncertainty and solution age. The side-event log remains unchanged.

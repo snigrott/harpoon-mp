@@ -130,3 +130,15 @@ inline void draw2525ContactSymbol(QPainter& p, const QPointF& center, double r,
     }
     p.restore();
 }
+
+// The standard's mark for destroyed: a cross over the whole symbol.
+inline void draw2525Destroyed(QPainter& p, const QPointF& center, double r, const QColor& color) {
+    const double arm = r * 0.9;
+    p.save();
+    for (const auto& [ink, width] : {std::pair{QColor(6, 14, 19), 5.5}, std::pair{color, 2.8}}) { // The dark edge first.
+        p.setPen(QPen(ink, width, Qt::SolidLine, Qt::RoundCap));
+        p.drawLine(center + QPointF(-arm, -arm), center + QPointF(arm, arm));
+        p.drawLine(center + QPointF(-arm, arm), center + QPointF(arm, -arm));
+    }
+    p.restore();
+}
