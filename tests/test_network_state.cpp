@@ -212,7 +212,7 @@ int main() {
     CHECK(orders.pending_order_count() == 0);
     DisplayHistory history;
     SnapshotPacket first{}; first.track_count=1; first.total_visible_tracks=1;
-    first.tracks[0].id=1; history.update(first);
+    first.tracks[0].id=1; first.tracks[0].solution=ContactSolution::RadarTrack; history.update(first);
     SnapshotPacket truncated{}; truncated.total_visible_tracks=1; truncated.sim_time_sec=1;
     history.update(truncated);
     CHECK(history.records.at(1).current);

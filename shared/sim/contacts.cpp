@@ -255,7 +255,7 @@ SideContact* Simulation::contact_for_handle(Side viewer_side, uint64_t public_ha
 
 Entity* Simulation::resolve_contact_target(Side viewer_side, uint64_t public_handle, bool allow_missiles) {
     SideContact* contact = contact_for_handle(viewer_side, public_handle);
-    if (!contact) return nullptr;
+    if (!contact || contact_aging::gone(*contact, sim_time)) return nullptr; // GR-078: what has left the picture is no target.
     Entity* target = find_by_id(contact->target_id);
     if (!target || !target->alive || (target->is_missile && !allow_missiles) || target->side == viewer_side)
         return nullptr;
@@ -301,7 +301,7 @@ void Simulation::log_contact_solution_rejection(const char* action, Side viewer_
 
 FireControlQuality Simulation::side_fcs_quality(Side viewer_side, const Entity& target) const {
     const SideContact* contact = contact_for(viewer_side, target.id);
-    return contact ? contact->fcs_quality : FireControlQuality::None;
+    return contact && !contact_aging::gone(*contact, sim_time) ? contact->fcs_quality : FireControlQuality::None;
 }
 
 double Simulation::contact_range_nm(Side viewer_side, const Entity& observer, const Entity& target) const {

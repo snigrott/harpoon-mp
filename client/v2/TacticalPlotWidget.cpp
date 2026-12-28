@@ -449,8 +449,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
 
     drawAreas(p);
     for (const auto& [id, record] : history_.records) {
-        if (show_historical_contact(record.current, contactDisplayOptions_) && !record.track.is_missile)
-            drawTrack(p, record.track, true, history_.fadeAlpha(record));
+        if (show_historical_contact(record.current, contactDisplayOptions_)) drawTrack(p, record.track, true);
     }
     // GR-074: torpedo tracks as the lookouts report them, a bearing without a range.
     for (size_t i = 0; i < snapshot_.track_count; ++i) {
@@ -552,7 +551,7 @@ QPointF TacticalPlotWidget::bearingAnchor(const QPointF& origin, const QPointF& 
     return origin + step * nearest;
 }
 
-void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical, double fadeAlpha) {
+void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool historical) {
     const auto displayWorld = historical || debugView_
         ? DisplayMotion::Point{t.x_nm, t.y_nm}
         : displayMotion_.position(t, paintFrameMs_);
@@ -591,7 +590,7 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         request.priority = t.id == selectedId_ ? 4 : t.id == hoveredId_ ? 3 : t.id == controlledId_ ? 2 : t.is_missile ? 1 : 0;
         labels_.push_back({request, lines, ink, focus, t.is_missile && !fullLabel});
     };
-    const bool showArea = show_position_uncertainty(t, historical, contactDisplayOptions_);
+    const bool showArea = show_position_uncertainty(t, contactDisplayOptions_);
     const bool symbolVisible = rect().adjusted(-40, -40, 40, 40).contains(pos.toPoint());
     // An uncertainty area can remain visible even with its center off screen.
     const double areaRadius = std::max(10.0, static_cast<double>(
@@ -640,11 +639,11 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
         !contact_visible(t, symbolVisible || areaVisible, firstVisible, secondVisible, contactDisplayOptions_)) return;
 
     QColor color = trackColor(t);
-    if (historical) color.setAlphaF(std::clamp(fadeAlpha, 0.0, 1.0) * 0.65);
+    if (t.lost) color.setAlphaF(color.alphaF() * contact_aging::opacity(t)); // GR-078: symbol, lines, area and label alike.
 
     const double radius = t.is_missile ? 13.0 : 17.0;
     p.save();
-    p.setPen(QPen(color, historical ? 1.3 : 2.0));
+    p.setPen(QPen(color, 2.0));
     p.setBrush(Qt::NoBrush);
 
     const auto drawSymbol = [&](const QPointF& at) {
@@ -808,8 +807,8 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
             p.setBrush(Qt::NoBrush);
             drawSymbol(labelPos);
             if (selected) drawBrackets(labelPos);
-            QStringList lines{QString::fromStdString(fullLabel ? map_contact_name(t, historical)
-                                                               : map_contact_short_name(t, historical))};
+            QStringList lines{QString::fromStdString(fullLabel ? map_contact_name(t)
+                                                               : map_contact_short_name(t))};
             if (fullLabel) lines << QString("BRG %1°   RNG ---").arg(t.bearing_deg, 0, 'f', 0);
             addLabel(labelPos, radius + 2.0, lines, color);
             p.restore();
@@ -864,9 +863,9 @@ void TacticalPlotWidget::drawTrack(QPainter& p, const TrackState& t, bool histor
     // Only the primary positional solution controls the map label.
     const QString nameLine = (debugView_ ? QString("[%1 #%2] ").arg(QString::fromLatin1(player_side_name(t.side))).arg(static_cast<qulonglong>(t.id)) : QString{}) +
         (t.is_missile && fullLabel ? QString("#%1 ").arg(static_cast<qulonglong>(t.id)) : QString{}) +
-        (fullLabel ? QString::fromStdString(map_contact_name(t, historical)) +
+        (fullLabel ? QString::fromStdString(map_contact_name(t)) +
                      QString::fromLatin1(map_track_quality_suffix(t, historical))
-                   : QString::fromStdString(map_contact_short_name(t, historical)));
+                   : QString::fromStdString(map_contact_short_name(t)));
     const QString detailLine = t.is_missile
         ? QString("%1T  %2 kt").arg(t.heading_deg, 3, 'f', 0).arg(t.speed_kts, 0, 'f', 0)
         : bearingOnly

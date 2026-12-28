@@ -2279,7 +2279,6 @@ int main() {
                                   ContactAffiliation::Neutral, ContactAffiliation::Hostile}) {
         rendered.affiliation = affiliation;
         check(map_contact_name(rendered) == "CONTACT-TEST");
-        check(map_contact_name(rendered, true) == "CONTACT-TEST  [CONTACT LOST]");
     }
     check(map_range_ring_label("RING", 12.0) == "RING 12 nm");
     check(map_range_ring_label("RING", 3.5) == "RING 3.5 nm");
@@ -2288,15 +2287,14 @@ int main() {
     check(std::string(map_esm_suffix(rendered)).empty());
     check(!show_position_uncertainty(rendered));
     check(std::string(esm_inspector_status(esm_presentation_state(rendered))) == "LIVE PASSIVE FIX");
-    rendered.solution_age_sec = 60;
-    check(!radar_position_stale(rendered));
     rendered.solution_age_sec = 61;
-    check(radar_position_stale(rendered));
-    check(map_contact_name(rendered) == "CONTACT-TEST  [RADAR STALE]");
+    rendered.lost = 1;
+    check(map_contact_name(rendered) == "CONTACT-TEST  [lost 61 s]");
     check(show_position_uncertainty(rendered));
     check(!show_esm_geometry(rendered));
     rendered.solution_age_sec = 0;
-    check(show_position_uncertainty(rendered, true));
+    rendered.lost = 0;
+    check(!show_position_uncertainty(rendered));
     check(std::string(esm_presentation_suffix(esm_presentation_state(rendered))) ==
           " [ESM FIX LIVE]");
     rendered.esm_live_bearing_count = 0;
@@ -2308,11 +2306,10 @@ int main() {
     rendered.solution = ContactSolution::PassiveFix;
     check(esm_presentation_state(rendered) == EsmPresentationState::FixHeld);
     ContactDisplayOptions displayOptions;
-    check(!show_historical_contact(false));
+    check(show_historical_contact(false));
     check(!show_historical_contact(true));
-    displayOptions.historical_contacts = true;
-    check(show_historical_contact(false, displayOptions));
-    check(!show_historical_contact(true, displayOptions));
+    displayOptions.lost_contacts = false;
+    check(!show_historical_contact(false, displayOptions));
     check(!show_esm_geometry(rendered));
     check(show_position_uncertainty(rendered));
     displayOptions.contributing_bearings = true;
@@ -2321,7 +2318,7 @@ int main() {
     displayOptions.bearing_error_boundaries = true;
     check(show_bearing_error_boundaries(rendered, displayOptions));
     displayOptions.uncertainty_areas = false;
-    check(!show_position_uncertainty(rendered, false, displayOptions));
+    check(!show_position_uncertainty(rendered, displayOptions));
     displayOptions.uncertainty_areas = true;
     check(std::string(map_esm_suffix(rendered)) == " [ESM FIX HELD]");
     check(map_contact_name(rendered) == "CONTACT-TEST [ESM FIX HELD]");
@@ -2555,7 +2552,7 @@ int main() {
     check(initialRadarTrack->is_missile == 0);
     check(initialRadarTrack->motion_known == 0);
     check(initialRadarTrack->solution_age_sec == 0.0f);
-    check(!radar_position_stale(*initialRadarTrack));
+    check(!initialRadarTrack->lost);
     check(std::string(initialRadarTrack->label) == "CONTACT-001");
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).track_number == 1);
     check(radarTrackScenario.blue_contacts.at(radarTarget.id).public_handle == originalContactHandle);
@@ -2710,9 +2707,42 @@ int main() {
     const auto heldRadarSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
     const auto* heldRadarTrack = findRadarTrack(heldRadarSnapshot);
     check(heldRadarTrack && heldRadarTrack->solution_age_sec == 61.0f);
-    check(radar_position_stale(*heldRadarTrack));
-    check(show_position_uncertainty(*heldRadarTrack));
-    for (int second = 61; second < 181; ++second)
+    // GR-078: lost a minute after the radar should have looked again, not a minute after its last look.
+    const int next_look = static_cast<int>(radarTrackScenario.blue_contacts.at(radarTarget.id).look_interval_sec);
+    check(next_look >= 1 && !heldRadarTrack->lost);
+    for (int second = 0; second < next_look; ++second)
+        radarTrackScenario.tick(1.0);
+    const auto lostRadarSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
+    const auto* lostRadarTrack = findRadarTrack(lostRadarSnapshot);
+    check(lostRadarTrack && lostRadarTrack->lost);
+    check(show_position_uncertainty(*lostRadarTrack));
+    {   // The same silence means more for what is faster. Gone from the picture, it is no target either.
+        auto& held = radarTrackScenario.blue_contacts.at(radarTarget.id);
+        const std::string was = held.contact_type;
+        held.contact_type = "air";
+        const auto airSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
+        const auto* airTrack = findRadarTrack(airSnapshot);
+        check(airTrack && airTrack->lost && contact_aging::opacity(*airTrack) < contact_aging::opacity(*lostRadarTrack));
+        held.contact_type = "hostile_anti_ship_missile";
+        const auto missileSnapshot = radarTrackScenario.build_snapshot(Side::Blue);
+        check(findRadarTrack(missileSnapshot) == nullptr);
+        held.contact_type = was;
+    }
+    {   // GR-078: a missile. Counted from the next look; still heard, it stays and moves on.
+        SideContact m{};
+        m.classified = true; m.contact_type = "hostile_anti_ship_missile";
+        m.kind = ContactKind::ActiveRadar; m.last_update_sec = m.last_position_sec = 100.0; m.look_interval_sec = 20.0;
+        check(!contact_aging::lost(m, 125.0) && contact_aging::lost(m, 126.0) && !contact_aging::gone(m, 140.0) && contact_aging::gone(m, 141.0));
+        m.esm_live_bearing_count = 2;
+        check(!contact_aging::gone(m, 141.0));
+        m.motion_known = false;
+        check(!contact_aging::outrun(m, 125.0) && contact_aging::outrun(m, 126.0)); // No course to follow: the bearing is better.
+        m.motion_known = true;
+        check(!contact_aging::outrun(m, 160.0) && contact_aging::outrun(m, 161.0));
+        m.contact_type = "surface";
+        check(!contact_aging::outrun(m, 1000.0)); // A ship is still near where it was.
+    }
+    for (int second = 61 + next_look; second < 181; ++second)
         radarTrackScenario.tick(1.0);
     check(radarTrackScenario.blue_contacts.find(radarTarget.id) ==
           radarTrackScenario.blue_contacts.end());

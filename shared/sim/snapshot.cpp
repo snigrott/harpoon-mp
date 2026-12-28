@@ -109,7 +109,7 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
         const SideContact* persisted_contact = nullptr;
         if (!friendly) {
             persisted_contact = contact_for(viewer_side, e.id);
-            detected = persisted_contact != nullptr;
+            detected = persisted_contact != nullptr && !contact_aging::gone(*persisted_contact, sim_time); // GR-078.
             if (persisted_contact) {
                 classified = persisted_contact->classified;
                 bearing_only = !is_positional(persisted_contact->kind);
@@ -203,6 +203,8 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
             t.solution_age_sec = persisted_contact
                 ? static_cast<float>(std::max(0.0, sim_time - persisted_contact->last_update_sec))
                 : 0.0f;
+            t.lost = persisted_contact && contact_aging::lost(*persisted_contact, sim_time) ? 1 : 0;
+            t.aging = persisted_contact ? static_cast<uint8_t>(contact_aging::kind_of(*persisted_contact)) : 0;
             t.bearing_deg = static_cast<float>(bearing_deg);
             t.bearing_origin_x_nm = static_cast<float>(bearing_origin_x);
             t.bearing_origin_y_nm = static_cast<float>(bearing_origin_y);

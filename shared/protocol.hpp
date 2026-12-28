@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 73;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 74;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -457,6 +457,8 @@ struct TrackState {
     uint8_t motion_known;
     ContactSolution solution;
     FireControlQuality fcs_quality = FireControlQuality::None; // Server-assessed game track quality.
+    uint8_t lost = 0;  // GR-078: overdue, by the server's judgement; drawn dimmed whatever sensor held it.
+    uint8_t aging = 0; // contact_aging::Kind.
     float solution_age_sec; // Age of side-owned selected observation; presentation only
     float bearing_deg;
     float uncertainty_major_nm;

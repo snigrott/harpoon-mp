@@ -13,8 +13,7 @@ Draw the selected side-owned contact solution, not every contributing sensor rep
 | Bearing only | Icon and label on the LOB (2026-12-27); never a position | Solid live or retained bearing; optional error boundaries | No ellipse |
 | Passive fix | Estimated position | Live/held ESM label; contributing LOBs hidden by default | High-contrast passive uncertainty area |
 | Radar track | Estimated position | Suppressed even if ESM evidence is retained | No passive ellipse |
-| Stale radar position | Estimated position + RADAR STALE | Suppressed while radar remains selected | Unoriented conservative area |
-| Historical lost position | Faded saved position + CONTACT LOST | Bearing-only if selected; contributing passive LOBs optional | Faded area when available |
+| Lost, whatever saw it ([GR-078](GR-078-lost-contacts.md)) | Dimmed last position + how long it has been lost | None once it is only a ghost | Dimmed area that grows |
 | Own exact position | Own-unit symbol | None | None |
 
 Radar merely being switched on does not change contact presentation. A new observation must actually change the selected solution. The map no longer shows an ESM suffix on radar-derived tracks; the selected contact inspector shows primary source, ESM status and live/retained LOB counts, uncertainty and solution age. The side-event log remains unchanged.
@@ -33,9 +32,9 @@ The symbol and text encode the player's affiliation assessment, independent of t
 | Retained LOB | Contact affiliation, 55% opacity | 1.3 px solid |
 | Bearing guide | Contact affiliation, reduced opacity | 1 px dotted, optional |
 | Live passive area | Contact affiliation | 2 px solid, 7% fill |
-| Held/stale area | Contact affiliation, 65% opacity | 2 px solid, 7% fill |
+| Lost: symbol, lines, area and label | Contact affiliation, 60% falling to 30% opacity | As above |
 
-Historical elements fade by the existing client history policy. A passive fix with insufficient retained orientation is drawn as an unoriented conservative area. Selection uses corner brackets on positional contacts rather than a circle that could be mistaken for uncertainty. Unknown/neutral colors are corrected to the general affiliation hue convention. The display is not represented as a certified MIL-STD-2525 or GCCS implementation.
+Lost contacts dim by GR-078. A passive fix with insufficient retained orientation is drawn as an unoriented conservative area. Selection uses corner brackets on positional contacts rather than a circle that could be mistaken for uncertainty. Unknown/neutral colors are corrected to the general affiliation hue convention. The display is not represented as a certified MIL-STD-2525 or GCCS implementation.
 
 Reference context: [public MIL-STD-2525C section 5.7.2](https://www.jcs.mil/Portals/36/Documents/Doctrine/Other_Pubs/ms_2525c.pdf), [CMO user manual](https://www.matrixgames.com/amazon/PDF/CMO/CMO_manual_EBOOK.pdf), [Admiralty Trilogy SimPlot](https://admiraltytrilogy.com/simplot.php), and [Navy GCCS-M overview](https://www.secnav.navy.mil/rda/Pages/Programs/GCCSM.aspx).
 
@@ -66,13 +65,13 @@ Harpoon MP uses its own compact category + radius annotation in nautical miles.
 
 ## Presentation metadata and compatibility
 
-The snapshot includes the age of the already side-owned selected observation. Radar positions are marked stale after the existing 60-second continuity/aging threshold; this is not a claim of continuous live radar tracking between scans. A historical record must never claim a current ESM bearing. The underlying uncertainty is retained and shown in the inspector even when the normal map has no passive ellipse.
+The snapshot includes the age of the already side-owned selected observation. When a contact counts as lost is decided by GR-078; until then this is not a claim of continuous live tracking between scans. A historical record must never claim a current ESM bearing. The underlying uncertainty is retained and shown in the inspector even when the normal map has no passive ellipse.
 
 The original observation-age change advanced the network protocol to 4. Protocol 6 is current on 2.4; the decluttering follow-up does not modify packet layout. Server and all clients must be rebuilt together; older clients are incompatible. No simulation outcomes or event sequencing are altered.
 
 ## Acceptance
 
-Core tests exercise mixed radar/ESM suppression, off-screen hidden geometry, passive fallback, stale threshold, snapshot observation age, retained uncertainty, and historical ESM status. Display history tests exercise lost single-bearing contacts. Full Qt rendering/build and manual two-client acceptance remain pending.
+Core tests exercise mixed radar/ESM suppression, off-screen hidden geometry, passive fallback, lost threshold, snapshot observation age, retained uncertainty, and historical ESM status. Display history tests exercise lost single-bearing contacts. Full Qt rendering/build and manual two-client acceptance remain pending.
 
 ## 2.4 default contact display and controls
 
@@ -145,9 +144,8 @@ Presentation only. No detection, tracking, release, protocol or database change.
   sonar green, gun tan dash-dot, weapon limit orange. Yellow stays with unknown
   contacts and red with hostile ones.
 - **Labels** show the name only. The selected unit, and the one under the
-  pointer, also show course, speed, fix and quality text. Unselected positions
-  that are not being updated carry `(held)`, `(stale)` or `(lost)`, replacing
-  the longer bracketed text above. Show Full Details on Every Label restores it.
+  pointer, also show course, speed, fix and quality text. A lost contact carries
+  `(lost 45 s)` (GR-078). Show Full Details on Every Label restores it.
 - Labels are placed clear of symbols, course vectors, ring labels and each
   other, with a thin line when one has to sit further away. Missiles flying
   together share one counted label.

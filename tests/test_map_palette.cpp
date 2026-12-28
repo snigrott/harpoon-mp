@@ -188,8 +188,10 @@ int main() {
     std::snprintf(contact.label, sizeof(contact.label), "SKUNK-001");
     contact.solution = ContactSolution::RadarTrack;
     CHECK(map_contact_short_name(contact) == "SKUNK-001");
-    contact.solution_age_sec = 90.0f;
-    CHECK(map_contact_short_name(contact) == "SKUNK-001 (stale)");
+    contact.solution_age_sec = 90.0f; contact.lost = 1;
+    CHECK(map_contact_short_name(contact) == "SKUNK-001 (lost 90 s)");
+    contact.solution_age_sec = 750.0f;
+    CHECK(map_contact_short_name(contact) == "SKUNK-001 (lost 12 min)");
 
     // Height or depth beside the name, only when the side knows it.
     TrackState high{};

@@ -1,9 +1,11 @@
 #pragma once
 
+#include "contact_aging.hpp"
 #include "game_auto_classification.hpp"
 #include "game_side_knowledge.hpp"
 #include "contact_designator.hpp"
 #include <cstdio>
+#include <limits>
 #include <optional>
 
 // Shared tactical contact state. Keep existing public type/enum names and
@@ -125,6 +127,7 @@ struct SideContact {
     // toggling a valid fix on/off every observation phase.
     double last_valid_esm_fix_sec = -1.0;
     double last_update_sec = 0.0; // Selected solution's observation time.
+    double look_interval_sec = 0.0; // GR-078: until the sensor that made it looks again.
     // GR-014 Block 3C: maintained tactical track state. Sensor measurements
     // correct this state; Block 5 publishes it read-only.
     double track_state_sec = -1.0;
@@ -185,7 +188,7 @@ inline constexpr double KTS_TO_NM_PER_SEC = 1.0 / 3600.0;
 inline constexpr double UNKNOWN_SPEED_SIGMA_KTS = 20.0; // Per axis, before motion is measured.
 inline constexpr double UNKNOWN_MISSILE_SPEED_SIGMA_KTS = 600.0; // The same for a contact known to be a missile.
 inline constexpr double MANOEUVRE_NOISE = 3.0e-8;       // nm^2/s^3; about 5 kt drift a minute.
-inline constexpr double MAX_COAST_SEC = 60.0;           // Dead-reckoning limit.
+inline constexpr double MAX_COAST_SEC = 60.0;           // A better family that has been silent so long gives way to another.
 inline constexpr double MOTION_KNOWN_SIGMA_KTS = 10.0;  // Or a quarter of the estimated speed.
 inline constexpr double ESM_BIAS_CORRELATION_SEC = 600.0; // A third of the bearing error drift period.
 inline constexpr double PASSIVE_SCATTER = 0.25;         // Share of a passive fix's error that is new each time.
@@ -335,7 +338,7 @@ inline void select_bearing_only(SideContact& c) {
 
 // Advance positional tracks to the current tick before new measurements correct
 // them, growing uncertainty by the uncertainty in their motion. A track without
-// a positional measurement for MAX_COAST_SEC stops moving but keeps growing.
+// a positional measurement for its coasting time (GR-078) stops moving but keeps growing.
 inline void predict(std::map<uint32_t, SideContact>& contacts, double sim_time) {
     for (auto& [target_id, contact] : contacts) {
         (void)target_id;
@@ -345,7 +348,8 @@ inline void predict(std::map<uint32_t, SideContact>& contacts, double sim_time) 
         contact.track_state_sec = sim_time;
         if (dt == 0.0 || !is_positional(contact.kind) || contact.last_position_sec < 0.0) continue;
         if (contact.velocity_var < 0.0) contact.velocity_var = unknown_velocity_var(contact.missile_motion);
-        if (previous_age <= MAX_COAST_SEC && sim_time - contact.last_position_sec > MAX_COAST_SEC)
+        const double coast_sec = contact_aging::times(contact_aging::kind_of(contact)).coast_sec;
+        if (previous_age <= coast_sec && sim_time - contact.last_position_sec > coast_sec)
             forget_motion(contact);
         contact.estimated_x_nm += contact.velocity_x * dt;
         contact.estimated_y_nm += contact.velocity_y * dt;
@@ -446,7 +450,11 @@ void age_tracks(Side viewer_side, const char* side_label,
                 c.esm_lob_max_range_nm = 0;
                 c.emitter = {};
             }
-            if (age > contact_drop_sec && c.esm_bearing_count == 1 && c.kind != ContactKind::EsmLob)
+            // A bearing that is still heard replaces a position too old to be true.
+            // Missiles and aircraft outrun theirs soon (GR-078), be it one bearing that is
+            // still heard or two that no longer give a position.
+            const bool outrun = c.esm_live_bearing_count >= 1 && is_positional(c.kind) && contact_aging::outrun(c, sim_time);
+            if ((outrun || (age > contact_drop_sec && c.esm_bearing_count == 1)) && c.kind != ContactKind::EsmLob)
                 select_bearing_only(c);
             // A stale radar observation remains a positional track but
             // is no longer a fire-control-quality solution. Older
@@ -898,13 +906,15 @@ void process(Side viewer_side, const char* side_label,
                     best_measurement->y_nm, best_measurement->sigma_nm, sim_time);
                 contact.fcs_quality = FireControlQuality::Positional;
                 contact.last_update_sec = sim_time;
-            } else if (esm_count == 2) {
+            } else if (esm_count == 2 && (is_positional(contact.kind) || !contact_aging::fast(contact_aging::kind_of(contact)))) {
                 // Held geometry is not a new measurement. Apply it once if it
                 // takes over from radar or a bearing, then let it age. It never
-                // displaces a position that another passive or sonar source measured.
+                // displaces a position that another passive or sonar source measured, and
+                // a missile or an aircraft has long left it (GR-078).
                 const bool measured_position = is_positional(contact.kind) &&
                     contact.kind != ContactKind::ActiveRadar;
-                if (!hold_prior_fix && !measured_position && esm_position.count == 2)
+                if (!hold_prior_fix && !measured_position && esm_position.count == 2 &&
+                    !contact_aging::fast(contact_aging::kind_of(contact)))
                     apply_measurement(contact, ContactKind::PassiveFix, esm_position.x,
                         esm_position.y, std::max(esm_position.major, esm_position.minor), sim_time);
                 else
@@ -925,6 +935,37 @@ void process(Side viewer_side, const char* side_label,
             } else {
                 select_bearing_only(contact);
             }
+        }
+
+        // GR-078: when the sensors that saw it now look again. The first to do so counts.
+        if (contact.last_update_sec == sim_time) {
+            double interval = std::numeric_limits<double>::infinity();
+            // An intermittent radar or sonar is silent for a part of each period.
+            const auto silence_sec = [](const auto& fitted) {
+                if constexpr (requires { fitted.operating_mode; fitted.emcon_period_sec; })
+                    if (fitted.operating_mode == EmconMode::Intermittent)
+                        return std::max(0.0, fitted.emcon_period_sec - fitted.emcon_duration_sec);
+                return 0.0;
+            };
+            const auto looks_again = [&](uint32_t observer_id, int sensor_id, const auto& fitted_of) {
+                for (const auto& entity : entities)
+                    if (entity.id == observer_id)
+                        for (const auto& fitted : fitted_of(entity))
+                            if (fitted.sensor_id == sensor_id)
+                                interval = std::min(interval, fitted.scan_interval_sec + silence_sec(fitted));
+            };
+            const auto radars = [](const Entity& e) -> const auto& { return e.radars; };
+            const auto sonars = [](const Entity& e) -> const auto& { return e.sonars; };
+            const auto eyes = [](const Entity& e) -> const auto& { return e.visual_sensors; };
+            const auto receivers = [](const Entity& e) -> const auto& { return e.esm_receivers; };
+            for (const auto& seen : fresh.radar) looks_again(seen.observer_id, seen.sensor_id, radars);
+            if (!radar_detected) { // Beside radar the others may give no position, or a poor one.
+                for (const auto& heard : fresh.passive_sonar) looks_again(heard.observer_id, heard.sensor_id, sonars);
+                for (const auto& echo : fresh.active_sonar) looks_again(echo.observer_id, echo.sensor_id, sonars);
+                for (const auto& seen : fresh.visual) looks_again(seen.observer_id, seen.sensor_id, eyes);
+                for (const auto& heard : fresh.esm) looks_again(heard.observer, heard.receiver_sensor_id, receivers);
+            }
+            if (std::isfinite(interval)) contact.look_interval_sec = interval;
         }
 
         if (!existed) {
