@@ -19,7 +19,9 @@ Multiplayer naval combat sim: authoritative C++20 server, Qt 6 desktop client, s
   ```
 - Install `ccache` (`brew install ccache`, `apt install ccache`). CMake finds it, and unchanged code is then not compiled again, even after `build_and_run.sh` has deleted `build/`.
 - Before asking for a merge, merge `origin/version-2.6` into the branch. If both sides changed `shared/protocol.hpp`, raise `NETWORK_PROTOCOL_VERSION` above both.
-- GitHub Actions (`.github/workflows/build.yml`) first runs every test on the `dev` build, then the release builds on Linux, macOS and Windows. Merge when all pass.
+- GitHub Actions (`.github/workflows/build.yml`) runs every test once, on the `dev` build. **Merge when that quick check passes.**
+- The release builds on Linux, macOS and Windows take much longer. They run only when needed: for a change to `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `build.yml`, `server/`, the protocol or the code that starts the server and finds the player's folder; for a pull request labelled `full-tests`; every night after a merge; and by hand. Label a change that could behave differently on another system or without optimization, and run them by hand before a release. A nightly failure comes before new work.
+- When GitHub finds no free Mac ("not acquired by Runner"), nothing has failed. Merge if the rest passes; the nightly run tries again.
 
 ## Build & test
 
