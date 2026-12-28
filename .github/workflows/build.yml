@@ -27,6 +27,8 @@ jobs:
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             ca-certificates cmake g++ git make ninja-build python3 qt6-base-dev
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Check launcher shell syntax
+        run: sh -n build_and_run.sh
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
       - name: Build server, client, and test targets
@@ -53,6 +55,12 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Check launcher syntax with Windows PowerShell
+        shell: powershell
+        run: |
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\build_and_run.ps1", [ref]$null, [ref]$errors)
+          if ($errors) { $errors; exit 1 }
       - name: Install Qt 6 (MSVC kit)
         run: |
           python -m pip install aqtinstall==3.3.0
