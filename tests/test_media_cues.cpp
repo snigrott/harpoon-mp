@@ -32,12 +32,20 @@ int main() {
     auto& weapon = flight.tracks[0];
     weapon.id = 5; weapon.solution = ContactSolution::Exact; weapon.is_missile = 1; weapon.platform_domain = PlatformDomain::Air;
     LaunchWatch launches;
-    CHECK(!launches.update(flight)); // Already flying when we joined.
-    CHECK(!launches.update(flight));
-    weapon.id = 6; CHECK(launches.update(flight));
-    weapon.id = 7; weapon.platform_domain = PlatformDomain::Subsurface; CHECK(!launches.update(flight));
-    weapon.id = 8; weapon.platform_domain = PlatformDomain::Air; weapon.solution = ContactSolution::RadarTrack; CHECK(!launches.update(flight));
-    launches.clear(); weapon.solution = ContactSolution::Exact; CHECK(!launches.update(flight));
+    CHECK(launches.update(flight).empty()); // Already flying when we joined.
+    CHECK(launches.update(flight).empty());
+    weapon.id = 6; CHECK(launches.update(flight) == std::set<Cue>{Cue::MissileLaunch});
+    std::snprintf(weapon.label, sizeof(weapon.label), "RGM-84D Harpoon IC");
+    weapon.id = 9; CHECK(launches.update(flight) == std::set<Cue>{Cue::LaunchHarpoon});
+    weapon.id = 7; weapon.platform_domain = PlatformDomain::Subsurface; CHECK(launches.update(flight).empty());
+    weapon.id = 8; weapon.platform_domain = PlatformDomain::Air; weapon.solution = ContactSolution::RadarTrack; CHECK(launches.update(flight).empty());
+    launches.clear(); weapon.solution = ContactSolution::Exact; CHECK(launches.update(flight).empty());
+
+    CHECK(launch_cue("RIM-66M-2 SM-2MR Blk IIIA") == Cue::LaunchStandard);
+    CHECK(launch_cue("BGM-109 Tomahawk") == Cue::LaunchTomahawk);
+    CHECK(launch_cue("RIM-7M Sea Sparrow") == Cue::MissileLaunch);
+    CHECK(event_cue("[T+0012.0s] POINT DEFENSE: Iowa destroyed a missile with 20mm/85 Mk15 Phalanx Blk 0 CIWS") == Cue::Ciws);
+    CHECK(!event_cue("[T+0012.0s] POINT DEFENSE: Iowa destroyed a missile with 5in/38 Mk12"));
 
     const auto folder = std::filesystem::temp_directory_path() / "harpoon_media_test";
     std::filesystem::remove_all(folder);

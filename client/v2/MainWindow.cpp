@@ -1419,7 +1419,8 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     plot_->setWorldState(snapshot_, history_);
     for (const auto& alert : pictureWatch_.update(snapshot_)) postAlert(alert);
     if (hullWatch_.update(snapshot_) && !debugView_) sounds_->play(media::Cue::Explosion);
-    if (launchWatch_.update(snapshot_) && !debugView_) sounds_->play(media::Cue::MissileLaunch);
+    const auto launches = launchWatch_.update(snapshot_);
+    if (!debugView_) for (const auto cue : launches) sounds_->play(cue);
     staffPanel_->updateThreats(staff::inbound_threats(snapshot_));
     showAreas();
     orders_->update(snapshot_, canCommand());

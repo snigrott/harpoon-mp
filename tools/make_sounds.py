@@ -49,6 +49,12 @@ def drive(samples, amount):
     return [math.tanh(amount * x / peak) for x in samples]
 
 
+def gatling(seconds, rounds_per_sec, rng):
+    """So many shots a second that they run together into a buzz."""
+    shot = drive(mix((noise(0.012, 3500, 0.004, rng, attack=0.0002), 1.0, 0), (thump(0.012, 420, 200, 0.004), 0.8, 0)), 2.0)
+    return mix(*[(shot, 0.8 + 0.2 * rng.random(), i / rounds_per_sec) for i in range(int(seconds * rounds_per_sec))])
+
+
 def save(path, samples, peak_level):
     peak = max(abs(x) for x in samples)
     fade = int(0.02 * RATE)
@@ -82,6 +88,19 @@ def main():
         "missile_launch": (mix((noise(0.3, 5000, 0.08, r), 0.8, 0), (thump(0.5, 130, 50, 0.12), 0.7, 0),
                                (noise(2.4, 2200, 0.8, r, attack=0.25), 1.0, 0.05),
                                (noise(2.0, 500, 0.9, r, attack=0.4), 0.7, 0.15)), 0.8),
+        # Phalanx: 75 rounds a second, then the echo.
+        "ciws": (drive(mix((gatling(1.2, 75, r), 1.0, 0), (noise(1.5, 900, 0.6, r, attack=0.05), 0.2, 0.1)), 1.8), 0.8),
+        # Standard: a sharp crack out of the launcher and a fast, bright rush.
+        "launch_standard": (mix((noise(0.2, 6000, 0.04, r), 1.0, 0), (thump(0.3, 200, 70, 0.07), 0.6, 0),
+                                (noise(1.6, 3500, 0.4, r, attack=0.06), 1.0, 0.04)), 0.8),
+        # Harpoon: the booster thumps, then a heavy roar that hangs on.
+        "launch_harpoon": (drive(mix((thump(0.8, 110, 45, 0.2), 0.8, 0), (noise(0.25, 4000, 0.06, r), 0.6, 0),
+                                     (noise(3.0, 1400, 1.0, r, attack=0.15), 1.0, 0.05),
+                                     (noise(3.0, 300, 1.3, r, attack=0.3), 0.8, 0.1)), 1.6), 0.85),
+        # Tomahawk from a vertical cell: a deep cough, then a long climbing rumble.
+        "launch_tomahawk": (drive(mix((thump(1.2, 80, 35, 0.35), 0.9, 0), (noise(0.5, 1200, 0.15, r), 0.7, 0),
+                                      (noise(3.8, 800, 1.5, r, attack=0.6), 1.0, 0.25),
+                                      (noise(3.6, 200, 1.8, r, attack=0.8), 0.8, 0.35)), 1.5), 0.85),
     }
     folder = pathlib.Path(__file__).resolve().parent.parent / "assets" / "sounds"
     folder.mkdir(parents=True, exist_ok=True)

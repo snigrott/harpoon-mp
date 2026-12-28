@@ -10,6 +10,8 @@ Gunfire (light, medium, heavy), shells in the water, hits, an explosion for a cr
 
 *Staff Messages → Battle Sounds* (in the Panels menu) switches them off. A file of the same name in `player/sounds/` replaces one of `assets/sounds/`. `tools/make_sounds.py` writes the supplied ones.
 
+Launches sound by weapon: Standard (`launch_standard`), Harpoon (`launch_harpoon`), Tomahawk (`launch_tomahawk`; no Tomahawk is in the database yet) and `missile_launch` for the rest. A close-in gun (`ciws`) is heard only when it shoots a missile down, since bursts that miss are not sent to the side.
+
 Sounds are played by [miniaudio](https://miniaud.io/), compiled into the client, so there is nothing extra to install. Own files may be `.wav`, `.mp3` or `.flac`. Without a sound device the game runs silently.
 
 ## Pictures

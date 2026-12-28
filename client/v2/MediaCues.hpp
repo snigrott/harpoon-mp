@@ -3,6 +3,7 @@
 // GR-077. Which sound goes with what a side sees, and which picture goes with a contact.
 // Only what the player has already been sent is used. No Qt, so that it can be tested.
 #include "protocol.hpp"
+#include <algorithm>
 #include <cctype>
 #include <filesystem>
 #include <fstream>
@@ -15,17 +16,28 @@
 namespace media {
 namespace fs = std::filesystem;
 
-enum class Cue : uint8_t { GunLight, GunMedium, GunHeavy, ShellSplash, ShellHit, Explosion, Sinking, MissileLaunch };
-inline constexpr size_t CUES = 8;
+enum class Cue : uint8_t { GunLight, GunMedium, GunHeavy, ShellSplash, ShellHit, Explosion, Sinking, MissileLaunch,
+                           Ciws, LaunchStandard, LaunchHarpoon, LaunchTomahawk };
+inline constexpr size_t CUES = 12;
 inline const char* cue_name(Cue cue) { // The file is this name with .wav.
-    constexpr const char* names[CUES]{"gun_light", "gun_medium", "gun_heavy", "shell_splash", "shell_hit", "explosion", "sinking", "missile_launch"};
+    constexpr const char* names[CUES]{"gun_light", "gun_medium", "gun_heavy", "shell_splash", "shell_hit", "explosion", "sinking", "missile_launch",
+        "ciws", "launch_standard", "launch_harpoon", "launch_tomahawk"};
     return names[static_cast<size_t>(cue)];
 }
 
 inline Cue gun_cue(const MapEffect& e) { return e.size >= 2 ? Cue::GunHeavy : e.size == 1 ? Cue::GunMedium : Cue::GunLight; }
 inline Cue fall_cue(const MapEffect& e) { return e.hit ? Cue::ShellHit : Cue::ShellSplash; }
 
-// A critical hit or a loss, from a message "[T+...] DAMAGE: [SIDE] name: what".
+// Which launch sound a weapon makes, by the name in the database.
+inline Cue launch_cue(const std::string& weapon) {
+    const auto has = [&](const char* word) { return weapon.find(word) != std::string::npos; };
+    if (has("Tomahawk") || has("BGM-109")) return Cue::LaunchTomahawk;
+    if (has("Harpoon")) return Cue::LaunchHarpoon;
+    if (has("RIM-66") || has("RIM-67") || has("RIM-156") || has("RIM-174")) return Cue::LaunchStandard;
+    return Cue::MissileLaunch;
+}
+
+// A close-in gun that shot a missile down, a critical hit or a loss, from a message "[T+...] DAMAGE: [SIDE] name: what".
 inline std::optional<Cue> event_cue(const std::string& event) {
     std::string body = event;
     if (body.rfind("[T+", 0) == 0) {
@@ -33,6 +45,10 @@ inline std::optional<Cue> event_cue(const std::string& event) {
         if (end == std::string::npos) return std::nullopt;
         body.erase(0, end + 2);
     }
+    // Only a kill is told to the side, not every burst. Other guns have no sound of their own here.
+    if (body.rfind("POINT DEFENSE: ", 0) == 0)
+        for (const char* gun : {"CIWS", "Phalanx", "AK-630", "Goalkeeper"})
+            if (body.find(gun) != std::string::npos) return Cue::Ciws;
     if (body.rfind("IMPACT: ", 0) == 0 && body.find("SUNK") != std::string::npos) return Cue::Sinking;
     if (body.rfind("DAMAGE: ", 0) == 0 && body.find("ran aground") == std::string::npos) return Cue::Explosion;
     return std::nullopt;
@@ -63,13 +79,15 @@ private:
 // and make no such noise. Weapons already in flight when the player joins are not news.
 class LaunchWatch {
 public:
-    bool update(const SnapshotPacket& snapshot) {
+    // One sound for each kind of weapon that has just left.
+    std::set<Cue> update(const SnapshotPacket& snapshot) {
         std::set<uint64_t> now;
-        bool launched = false;
+        std::set<Cue> launched;
         for (size_t i = 0; i < snapshot.track_count; ++i) {
             const auto& t = snapshot.tracks[i];
             if (t.solution != ContactSolution::Exact || !t.is_missile || t.platform_domain == PlatformDomain::Subsurface) continue;
-            if (primed_ && !flying_.contains(t.id)) launched = true;
+            if (primed_ && !flying_.contains(t.id))
+                launched.insert(launch_cue(std::string(t.label, std::find(t.label, t.label + sizeof(t.label), '\0'))));
             now.insert(t.id);
         }
         flying_ = std::move(now);
