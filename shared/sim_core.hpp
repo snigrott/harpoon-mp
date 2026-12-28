@@ -134,6 +134,8 @@ struct WeaponInventoryItem {
     double min_range_nm = 0.0;
     bool rail_launched = false; // GR-053: can leave an aircraft that flies very low.
     double max_range_nm = 0.0;
+    double surface_range_nm = 0.0; // Against ships and land, if it differs (GR-054). Read it through surface_reach_nm().
+    double surface_reach_nm() const { return surface_range_nm > 0.0 ? surface_range_nm : max_range_nm; }
     double speed_kts = 0.0;
     std::optional<double> flight_altitude_m; // Game altitude (MSL); unset uses the Very Low profile.
     double terminal_speed_kts = 0.0; // Low-level attack profile; zero when the weapon has none.
@@ -2941,6 +2943,9 @@ public:
                         if (weapon_magazine_ids.count(weapon_id)) item.magazine_id = weapon_magazine_ids.at(weapon_id);
                         item.min_range_nm = optional_number(ga, "min_range_nm", 0.0);
                         item.max_range_nm = optional_number(ga, "max_range_nm", 0.0);
+                        item.surface_range_nm = optional_number(ga, "surface_range_nm", 0.0);
+                        if (!std::isfinite(item.surface_range_nm) || item.surface_range_nm < 0.0 || item.surface_range_nm > item.max_range_nm)
+                            throw std::runtime_error("invalid surface_range_nm for weapon " + std::to_string(weapon_id));
                         item.speed_kts = optional_number(ga, "speed_kts", 0.0);
                         item.damage_dp = optional_number(ga, "damage_dp", 0.0);
                         for (const auto& band : ga.value("damage_by_range", nlohmann::json::array())) {
@@ -3598,7 +3603,8 @@ public:
             return std::string("is not rated for ") + target_domain(target) + " targets";
         if (contact->fcs_quality < FireControlQuality::Positional) return "needs a positional track";
         const double range = contact_range_nm(ship.side, ship, target);
-        if (range > (kind == Munition::Sam ? air_launch_limit_nm(ship, weapon, *contact) : weapon.max_range_nm) + 0.01) return "is out of range";
+        if (range > (kind != Munition::Sam ? weapon.max_range_nm : target.vertical.domain == OperatingDomain::Air
+                ? air_launch_limit_nm(ship, weapon, *contact) : weapon.surface_reach_nm()) + 0.01) return "is out of range";
         if (kind != Munition::Torpedo && range + 0.01 < weapon.min_range_nm) return "is inside minimum range";
         if (kind == Munition::Sam) {
             if (ship.sam_cooldown_sec > 0.0) return "launcher is reloading";
@@ -3724,7 +3730,7 @@ public:
         // A fractional warhead value still counts as a hit.
         shot.missile_damage_dp = std::max(1, static_cast<int>(std::lround(weapon.damage_dp)));
         shot.fuel_remaining_nm = shot.missile_initial_fuel_nm =
-            kind == Munition::Sam ? air_run_nm(ship, weapon) : setting.range_nm; // 3.5.2 and 4.10: not a mile more.
+            kind != Munition::Sam ? setting.range_nm : target.vertical.domain == OperatingDomain::Air ? air_run_nm(ship, weapon) : weapon.surface_reach_nm(); // 3.5.2 and 4.10: not a mile more.
         shot.missile_launcher_id = ship.id;
         shot.fired_at_id = target.id;
         shot.munition = weapon.payload;
@@ -4535,7 +4541,7 @@ public:
 
         const double d = contact_range_nm(ship.side, ship, enemy);
         if (!bearing_only && (quality < FireControlQuality::Positional ||
-            d > weapon.max_range_nm + 0.01)) return false;
+            d > weapon.surface_reach_nm() + 0.01)) return false;
         if (!bearing_only && d + 0.01 < weapon.min_range_nm) {
             if (!auto_triggered)
                 log_event("LAUNCH REJECTED: [%s] %s is inside minimum range", side_str(ship.side), weapon.name.c_str());
@@ -4554,7 +4560,7 @@ public:
             return false;
         }
         const bool plotted = game_weapon_path::given(path);
-        if (const auto refusal = plotted ? plan_path(ship, weapon, contact, path, weapon.speed_kts, weapon.max_range_nm, solution)
+        if (const auto refusal = plotted ? plan_path(ship, weapon, contact, path, weapon.speed_kts, weapon.surface_reach_nm(), solution)
                                          : arc_refusal(ship, weapon, enemy.id); !refusal.empty()) {
             if (!auto_triggered)
                 log_event("LAUNCH REJECTED: [%s] %s %s", side_str(ship.side), weapon.name.c_str(), refusal.c_str());
@@ -4604,7 +4610,7 @@ public:
         missile.speed_kts = weapon.speed_kts;
         missile.missile_damage_dp = static_cast<int>(std::lround(weapon.damage_dp));
         missile.munition.penetration_cm = weapon.payload.penetration_cm;
-        missile.fuel_remaining_nm = weapon.max_range_nm;
+        missile.fuel_remaining_nm = weapon.surface_reach_nm();
         missile.missile_initial_fuel_nm = missile.fuel_remaining_nm;
         missile.missile_launcher_id = ship.id;
         missile.fired_at_id = enemy.id;
@@ -4866,7 +4872,7 @@ public:
                 // a target that is awake outruns the others.
                 const bool at_air = weapon.surface_to_air && candidate.kind == game_doctrine::TargetKind::Air;
                 const double reach = at_air ? air_launch_limit_nm(ship, weapon, *candidate.contact)
-                    : weapon.payload.fast.range_nm > 0.0 && !straight ? weapon.payload.fast.range_nm : weapon.max_range_nm; // GR-072 has its own limit.
+                    : weapon.payload.fast.range_nm > 0.0 && !straight ? weapon.payload.fast.range_nm : candidate.kind == game_doctrine::TargetKind::Air ? weapon.max_range_nm : weapon.surface_reach_nm(); // GR-072 has its own limit.
                 if (candidate.range > reach * range_fraction + 0.01 ||
                     !(at_air ? gets_there(ship, *candidate.contact, weapon.speed_kts, air_run_nm(ship, weapon) + 0.01)
                              : gets_there(ship, *candidate.contact, weapon))) continue;
@@ -5850,7 +5856,8 @@ private:
                 } else if (selected->quantity <= 0) {
                     log_event("LAUNCH REJECTED: [%s] %s out of ammunition",
                               side_str(side), selected->name.c_str());
-                } else if (!bearing_only && contact_range_nm(side, *ship, *target) > selected->max_range_nm) {
+                } else if (!bearing_only && contact_range_nm(side, *ship, *target) >
+                           (target->vertical.domain == OperatingDomain::Air ? selected->max_range_nm : selected->surface_reach_nm())) {
                     log_event("LAUNCH REJECTED: [%s] %s out of range",
                               side_str(side), selected->name.c_str());
                 } else {
@@ -6703,6 +6710,7 @@ private:
                             w.ready = supported && w.spreads_ready > 0 ? 1 : 0;
                         }
                         w.range_nm = static_cast<float>(item.max_range_nm);
+                        w.surface_range_nm = static_cast<float>(item.surface_reach_nm());
                         const auto reach = weapon_reach(e, item);
                         w.reach_nm = static_cast<float>(reach.nm);
                         w.air_run_nm = item.surface_to_air ? static_cast<float>(air_run_nm(e, item)) : 0.0f;

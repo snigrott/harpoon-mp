@@ -38,6 +38,17 @@ ring shows it.
 
 Automatic fire takes the doctrine's percentage of this distance. The Engage window shows it for the selected target.
 
+## Fired at a ship
+
+A ship lights up the target for a semi-active missile until it hits, and it must see the target to do so. Such missiles
+therefore reach ships from no farther than 25 nm, although they reach aircraft from much farther (December 28, 2026). A missile
+with its own radar keeps its full range.
+
+- A record gives this as `surface_range_nm`. Without it, `max_range_nm` counts for every target.
+- The weapon list shows both: `90.0 / 25.0 nm`. The Engage window uses the one for the selected target.
+- The factors above do not apply to it.
+- Until then the SM-2MR had 25 nm against aircraft too, and the SM-2ER 40 nm against ships.
+
 ## Limitations
 
 - The rulebook also halves the range of missiles on a direct path at ships and land targets when launched low. No weapon

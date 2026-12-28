@@ -14,7 +14,7 @@
     ],
     "min_range_nm": 3.2,
     "max_range_nm": 140,
-    "speed_kts": 2644,
+    "speed_kts": 2296,
     "damage_dp": 37,
     "guidance": "Track-via-missile",
     "role": "surface_to_air",
@@ -52,5 +52,5 @@
     "sea_skimmer_capable": true,
     "target_altitude_max_m": 50000
   },
-  "notes": "ESTIMATED (GR-032). Range 260 km, 50 km ceiling, Mach 4 and a 180 kg warhead (Wikipedia). The Mach number is taken at sea level. PROVISIONAL: 6 km minimum range; able to engage sea-skimmers."
+  "notes": "ESTIMATED (GR-032). Range 260 km, 50 km ceiling, Mach 4 and a 180 kg warhead (Wikipedia). PROVISIONAL: 6 km minimum range; able to engage sea-skimmers. 2026-12-28 (GR-032): the Mach number is now taken at height, like that of every missile with a ceiling above 11 km."
 }

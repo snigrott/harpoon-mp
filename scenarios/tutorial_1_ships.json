@@ -1,0 +1,94 @@
+{
+  "schema_version": "1.1",
+  "scenario": {
+    "id": "tutorial_1_ships",
+    "title": "Tutorial 1: Two Ships",
+    "description": "Start here, as BLUE. One destroyer on each side, 26 nm apart in the South China Sea: finding a ship, naming it, firing missiles and defending against them. About 10 minutes of game time. The engagement is invented."
+  },
+  "time": {
+    "start_time_utc": "2026-05-12T02:00:00Z"
+  },
+  "environment": {
+    "sea_state": 2,
+    "thermal_layer": "none",
+    "visibility_percent": 80,
+    "game_sensor_environment": {
+      "rain": "none",
+      "terrain_screens": []
+    },
+    "game_surface_horizon_scale_nm": 8.8
+  },
+  "map": {
+    "coordinate_system": "WGS84",
+    "center_lat": 16.5,
+    "center_lon": 117.0,
+    "distance_unit": "nm"
+  },
+  "sides": [
+    {
+      "id": "BLUE",
+      "name": "US Navy",
+      "briefing": "You command the destroyer USS Milius. Kunming, a Chinese destroyer, is about 26 nm to the west, with her radar on. Your weapons are on hold against ships and submarines: nothing leaves until you order it. Your ship shoots down missiles by herself.\n1. Click the contact in the west. Wait until it is named as Kunming, about 3 minutes.\n2. Fire all 8 Harpoons at her.\n3. Follow at once with SM-2s, one after another, until she sinks. They are much faster than Harpoon and reach a ship from 25 nm, though 90 nm against aircraft.\n4. Watch your own defences deal with her missiles.\nWaiting is dangerous: she fires too.",
+      "relations": {
+        "RED": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "free",
+        "weapons_surface": "hold",
+        "weapons_subsurface": "hold",
+        "radar": "active",
+        "sonar": "passive",
+        "return_fire": false
+      }
+    },
+    {
+      "id": "RED",
+      "name": "PLA Navy",
+      "briefing": "You command the destroyer Kunming. USS Milius is about 26 nm to the east with her radar on. So is yours. You carry 16 YJ-18A anti-ship missiles.",
+      "relations": {
+        "BLUE": "hostile",
+        "NEUTRAL": "neutral"
+      },
+      "rules_of_engagement": {
+        "weapons_air": "free",
+        "weapons_surface": "tight",
+        "weapons_subsurface": "tight",
+        "radar": "active",
+        "sonar": "passive"
+      }
+    }
+  ],
+  "units": [
+    {
+      "unit_id": 1,
+      "ship_id": 999000244,
+      "name": "USS Milius",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 0,
+        "y_nm": 0
+      },
+      "navigation": {
+        "course_deg": 270,
+        "heading_deg": 270,
+        "speed_kts": 15
+      }
+    },
+    {
+      "unit_id": 2,
+      "ship_id": 999000092,
+      "name": "CNS Kunming",
+      "side": "RED",
+      "position": {
+        "x_nm": -26,
+        "y_nm": 0
+      },
+      "navigation": {
+        "course_deg": 90,
+        "heading_deg": 90,
+        "speed_kts": 15
+      }
+    }
+  ]
+}

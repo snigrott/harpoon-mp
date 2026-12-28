@@ -179,7 +179,7 @@ StartWindow::StartWindow(std::filesystem::path root, QWidget* parent) : QWidget(
     host_->setText(settings.value("start/host").toString());
     joinSide_->setCurrentText(settings.value("start/joinSide", "RED").toString());
     restoreGeometry(settings.value("start/geometry").toByteArray());
-    readScenarios(settings.value("start/scenario", "default.json").toString());
+    readScenarios(settings.value("start/scenario", "tutorial_1_ships.json").toString());
     showPage(settings.value("start/page", 0).toInt() == Join ? Join : NewGame);
     if (root_.empty())
         giveUp("The game's files (scenarios, database and maps) were not found. Start the game from its own folder. You can still join a game on another computer.");

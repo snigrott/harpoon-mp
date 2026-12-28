@@ -74,6 +74,13 @@
 #include <cstring>
 
 namespace {
+// GR-054: "90.0 / 25.0 nm" when a missile reaches less far against ships than against aircraft.
+QString weaponRangeText(const WeaponState& weapon) {
+    if (weapon.range_nm <= 0.0f) return QString("—");
+    return weapon.air_run_nm > 0.0f && weapon.surface_range_nm < weapon.range_nm - 0.05f
+        ? QString("%1 / %2 nm").arg(weapon.range_nm, 0, 'f', 1).arg(weapon.surface_range_nm, 0, 'f', 1)
+        : QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1);
+}
 // Scrolls up and down only, so it is never narrower than what is in it.
 class PanelScroll : public QScrollArea {
 public:
@@ -1496,7 +1503,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                 nameItem->data(Qt::UserRole).toUInt() != weapon->weapon_id ||
                 nameItem->text() != QString::fromUtf8(weapon->name) ||
                 magazineItem->text() != magazine ||
-                rangeItem->text() != (weapon->range_nm > 0 ? QString("%1 nm").arg(weapon->range_nm, 0, 'f', 1) : QString("—")) ||
+                rangeItem->text() != weaponRangeText(*weapon) ||
                 statusItem->text() != status;
             ++compareRow;
         }
@@ -1543,9 +1550,9 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
                     new QTableWidgetItem(weapon.max_ammo > 0
                         ? QString("%1/%2").arg(weapon.ammo).arg(weapon.max_ammo)
                         : QString("—")));
-                weaponTable_->setItem(row, 2,
-                    new QTableWidgetItem(weapon.range_nm > 0
-                        ? QString("%1 nm").arg(weapon.range_nm, 0, 'f', 1) : QString("—")));
+                auto* rangeItem = new QTableWidgetItem(weaponRangeText(weapon));
+                if (rangeItem->text().contains('/')) rangeItem->setToolTip("Against aircraft and missiles / against ships");
+                weaponTable_->setItem(row, 2, rangeItem);
                 const QString status = weaponStatus(weapon);
                 auto* statusItem = new QTableWidgetItem(status);
                 if (status.startsWith("Turn")) statusItem->setToolTip("The ship's structure masks this weapon. Turn this far to fire at the selected contact.");
@@ -3134,7 +3141,11 @@ void MainWindow::allocateWeapons() {
     // How far it goes at a torpedo setting. Automatic can fall back on the slowest.
     const auto reachAt = [](const WeaponState& weapon, TorpedoSpeed speed) -> double {
         return speed == TorpedoSpeed::Fast && weapon.fast_range_nm > 0.0f ? weapon.fast_range_nm
-            : speed == TorpedoSpeed::Medium && weapon.medium_range_nm > 0.0f ? weapon.medium_range_nm : weapon.range_nm;
+            : speed == TorpedoSpeed::Medium && weapon.medium_range_nm > 0.0f ? weapon.medium_range_nm : weapon.air_run_nm > 0.0f ? weapon.surface_range_nm : weapon.range_nm;
+    };
+    // GR-054: a missile against aircraft that is aimed at a ship has a shorter range of its own.
+    const auto flying = [](const WeaponState& weapon, const TrackState& at) {
+        return weapon.air_run_nm > 0.0f && at.platform_domain != PlatformDomain::Surface && at.platform_domain != PlatformDomain::Land;
     };
     // GR-054: against aircraft it depends on how both move.
     const auto airReach = [](const WeaponState& weapon, const TrackState& ship, const TrackState& at) -> double {
@@ -3206,7 +3217,7 @@ void MainWindow::allocateWeapons() {
         const auto& weapon = own->weapons[i];
         if (!employable(weapon) || weapon.ammo == 0) continue;
         weaponChoice->addItem(QString::fromUtf8(weapon.name), static_cast<uint>(weapon.weapon_id));
-        const bool usable = weapon.ready && weapon_allows_engagement(target, &weapon) && targetRange <= (weapon.air_run_nm > 0.0f ? airReach(weapon, *own, *target) : weapon.range_nm);
+        const bool usable = weapon.ready && weapon_allows_engagement(target, &weapon) && targetRange <= (flying(weapon, *target) ? airReach(weapon, *own, *target) : reachAt(weapon, TorpedoSpeed::Automatic));
         if (chosen.isValid() && chosen.toUInt() == weapon.weapon_id) {
             weaponChoice->setCurrentIndex(weaponChoice->count() - 1);
             chosenUsable = usable;
@@ -3256,7 +3267,7 @@ void MainWindow::allocateWeapons() {
             if (medium && (wantedSpeed == TorpedoSpeed::Medium || (wantedSpeed == TorpedoSpeed::Automatic && within(weapon->medium_range_nm)))) return weapon->medium_speed_kts;
             return weapon->speed_kts;
         };
-        const double reach = !weapon ? 0.0 : weapon->air_run_nm > 0.0f && ship && contact ? airReach(*weapon, *ship, *contact) : reachAt(*weapon, wantedSpeed);
+        const double reach = !weapon ? 0.0 : ship && contact && flying(*weapon, *contact) ? airReach(*weapon, *ship, *contact) : reachAt(*weapon, wantedSpeed);
         const bool plots = weapon && weapon->path_points > 0 && contact && is_positional_display_solution(contact->solution);
         for (QWidget* part : {pathRow, searchRow}) { part->setVisible(plots); form->labelForField(part)->setVisible(plots); }
         popUp->setVisible(weapon && weapon->popup == 1);
@@ -3284,12 +3295,12 @@ void MainWindow::allocateWeapons() {
                 if (is_bearing_only_launch(contact, weapon))
                     outlook = weapon->spread ? "Fired down the bearing: it may hit any ship along the line." : "Bearing-only launch: the seeker may lock any ship along the line.";
                 else if (ranged && line.range_nm > reach)
-                    problem = QString(weapon->air_run_nm > 0.0f ? "Out of range: fire within %1 nm." : "Out of range: this weapon reaches %1 nm.").arg(reach, 0, 'f', 1);
+                    problem = QString(flying(*weapon, *contact) ? "Out of range: fire within %1 nm." : "Out of range: this weapon reaches %1 nm.").arg(reach, 0, 'f', 1);
                 else if (const std::string why = plots && path.count ? game_weapon_path::problem(path, way, weapon->path_points, reach,
                              weapon->weapon_type == 4 ? 0.0 : game_weapon_path::SHARPEST_TURN_DEG) : std::string(); !why.empty())
                     problem = QString::fromStdString("It " + why + ".");
                 else {
-                    outlook = QString(weapon->air_run_nm > 0.0f ? "Fire within %1 nm." : "Maximum range %1 nm.").arg(reach, 0, 'f', 1);
+                    outlook = QString(flying(*weapon, *contact) ? "Fire within %1 nm." : "Maximum range %1 nm.").arg(reach, 0, 'f', 1);
                     if (path.count && !plots) outlook += " This weapon goes straight there; the path is not used.";
                     const double run = plots && path.count ? way.length_nm : line.range_nm;
                     const double minutes = staff::travel_minutes(run, runSpeed(run));

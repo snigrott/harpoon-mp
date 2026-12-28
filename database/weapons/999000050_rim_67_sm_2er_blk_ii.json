@@ -14,6 +14,7 @@
     ],
     "min_range_nm": 3.5,
     "max_range_nm": 40,
+    "surface_range_nm": 25,
     "speed_kts": 1650,
     "damage_dp": 25,
     "guidance": "Inertial mid-course + SARH",
@@ -69,5 +70,5 @@
     "radar_size": "very_small",
     "altitude_envelope": "partial sea-skimmer to very high"
   },
-  "notes": "Range and speed: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. Guidance, hit chance, launch interval and altitude limit are taken from the catalogue's SM-2MR and SM-1MR. Partly able to engage sea-skimmers (GR-025), from the same data sheet. 2026-12-25 damage conversion (GR-026): damage published Harpoon V figure."
+  "notes": "Range and speed: Harpoon V Jumpstart, 1 March 2026 edition, Admiralty Trilogy Group, USS Biddle sheet. Guidance, hit chance, launch interval and altitude limit are taken from the catalogue's SM-2MR and SM-1MR. Partly able to engage sea-skimmers (GR-025), from the same data sheet. 2026-12-25 damage conversion (GR-026): damage published Harpoon V figure. 2026-12-28 (GR-054): 25 nm against ships."
 }

@@ -12,8 +12,17 @@ book. Public facts such as displacement, warhead weight and radar range are easy
 to find. These formulas turn them into Harpoon V ratings, so a ship of any navy
 can be added the same way.
 
-A published figure always takes precedence. Estimated records say so in their
-notes.
+**Formulas give the figures; published ones are the yardstick** (decided December 28, 2026; before, a published figure
+took precedence). The data comes from many sources. One set of formulas keeps it consistent and separate from the books,
+and the annexes show whether the result is right:
+
+- New and revised records are rated by formula. A published figure is used only where no formula fits.
+- [compare_annex.py](../tools/compare_annex.py) compares our figures with the player's own copy of *America's Navy*. The
+  book stays outside the repository; [the result](../docs/ANNEX_COMPARISON.md) holds our figures and the difference.
+- A few published figures may be quoted as examples, with their source. Tables are not copied.
+- Records rated before that date keep their published figures until they are rated anew.
+
+Estimated records say so in their notes.
 
 All formulas for records, with units and worked examples, are gathered in
 [Database formulas](../docs/DATABASE_FORMULAS.md).
@@ -26,6 +35,8 @@ All formulas for records, with units and worked examples, are gathered in
 | Size class | Displacement (GR-024) | 98% |
 | Radar range by target size | Range against one size, spread with the GR-020 ratios | Typically within 5% from a fighter-size range, but 17–40% from the instrument maximum |
 | Missile damage | 6.5 × ∛(warhead in kg) | Usually within 3 points; up to 10 off for a few |
+| Speed of missiles against aircraft | Mach × 574 with a ceiling above 11 km, otherwise × 661 | SM-2MR exact, ESSM 2% high |
+| Their range against ships | The range against aircraft, at most 25 nm unless they have their own radar | Every American one since the SM-1MR |
 | Torpedo, contact fuze | 12.1 × ∛(TNT kg) | Within one or two points |
 | Torpedo under the keel, against a ship | 7.6 × √(TNT kg) | Within one or two points |
 | Torpedo under the keel, against a submarine | 7.6 × √(TNT kg ÷ 2) | Within one or two points |
