@@ -1,7 +1,5 @@
 # Submarine Reference Import Notes
 
-Branch: `version-2.4`
-
 This note records the public references and the CMO DB3000 platform records used for the two submarine catalogue imports. CMO launcher/loadout rows are preserved as database records; they are not assumed to be a literal count of physical tubes.
 
 ## Improved Los Angeles / 688i — SSN 771 Columbia

@@ -1,7 +1,5 @@
 # Kirov / Project 1144 Orlan Import Notes
 
-Branch: `version-2.4`
-
 ## Platform identity and source reconciliation
 
 - CMO DB3000 [platform record 153 — RKR Kirov, Project 1144 Orlan](https://cmo-db.com/en/cmo/ship/153).

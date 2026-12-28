@@ -24,7 +24,7 @@ This policy applies to every contributor, automated agent, code change, test, ru
 
 - `archive/version-2.3` and `archive/version-2.4` are retained historical snapshots.
 - `version-2.3`, `version-2.4` and `version-2.5` are retired development lines. Do not commit to them, cherry-pick from them, or use them as active specifications unless the project owner explicitly requests historical investigation.
-- Version 2.2, 2.3, 2.4 and 2.5 documents are retained for provenance and historical context. Verify current 2.6 code, tests, rules, and roadmap before treating any older document as authoritative.
+- Plans and reports of versions 2.2 to 2.4 were removed from the 2.6 line; they are in the Git history and on the older branches. Verify current 2.6 code, tests, rules, and roadmap before treating any older document as authoritative.
 - The 2.6 development line was created on December 27, 2026 from `version-2.5` at `f2dfc17`. The R2.5 release was built from `460cb38`.
 - The 2.5 development baseline was created from the final 2.4 handoff commit. The archive branch preserves that baseline unchanged.
 

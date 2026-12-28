@@ -2,7 +2,6 @@
 
 **Decision date:** December 26, 2026
 **Status:** Implemented; live acceptance pending
-**Branch:** `version-2.5`
 **Extends:** GR-018, GR-033
 
 ## Submarines (Harpoon V 3.2.1)

@@ -1,5 +1,3 @@
-> **Branch policy:** This rule is maintained on `version-2.4` only. Follow the [Development Workflow](../docs/DEVELOPMENT_WORKFLOW.md).
-
 # GR-012 — Independent radar observations and fused contacts
 
 > **Changed by [GR-020](GR-020-radar-and-esm-detection.md):** surface contacts inside radar range are always detected, and rain is clutter instead of a probability factor.

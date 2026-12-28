@@ -1,5 +1,3 @@
-> **Branch policy:** This document is maintained on the `version-2.4` branch only. All code, rules, tests, and documentation changes must target `version-2.4`. Follow [Development Workflow](../docs/DEVELOPMENT_WORKFLOW.md).
-
 # GR-011 — Passive ESM and contact fusion
 
 > **Changed by [GR-020](GR-020-radar-and-esm-detection.md):** receiver multipliers, emitter modifiers, detection chance and bearing error now follow Harpoon V 5.3. The older values below are superseded; custody, fusion and fix stability still apply.

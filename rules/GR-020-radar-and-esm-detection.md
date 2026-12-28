@@ -2,7 +2,6 @@
 
 **Decision date:** December 25, 2026
 **Status:** Implemented; live acceptance pending
-**Branch:** `version-2.5`
 **Extends:** GR-004, GR-011, GR-012, GR-018
 **Basis:** Harpoon V sections 5.2 and 5.3
 

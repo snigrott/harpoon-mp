@@ -2,7 +2,6 @@
 
 **Decision date:** December 26, 2026
 **Status:** Implemented; live acceptance pending
-**Branch:** `version-2.5`
 **Extends:** [GR-015](GR-015-missile-guidance.md), [GR-017](GR-017-sam-torpedo-asw-employment.md), [GR-036](GR-036-firing-arcs.md). Harpoon V 7.4.8.
 
 A weapon can be given waypoints on its way to the target, drawn on the map like the route of a ship ([GR-034](GR-034-time-and-routes.md)). It is an option. **Without it, choosing a target and firing works as before:** the weapon goes straight there.

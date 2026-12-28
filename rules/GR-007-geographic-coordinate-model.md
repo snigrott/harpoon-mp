@@ -1,8 +1,6 @@
-> **Branch policy:** This document is maintained on the `version-2.4` branch only. All code, rules, tests, and documentation changes must target `version-2.4`. Follow [Development Workflow](../docs/DEVELOPMENT_WORKFLOW.md).
-
 # GR-007 — WGS 84 geographic coordinates and spherical game Earth
 
-Decision: 2026-12-17. Status: approved design; implementation and acceptance pending. Workstream: [GEO-01](../docs/GEOGRAPHIC_MAP_IMPLEMENTATION_PLAN.md).
+Decision: 2026-12-17. Status: approved design; implementation and acceptance pending.
 
 ## Coordinate standard
 - WGS 84 (EPSG:4326) is the horizontal geographic reference. Store authoritative positions in decimal-degree latitude and longitude, using named latitude/longitude fields and double precision; latitude north positive, longitude east positive. GeoJSON RFC 7946 uses longitude, latitude coordinate arrays. Latitude must be finite and within [-90, 90]; canonical longitude is [-180, 180), with wrap handled explicitly.

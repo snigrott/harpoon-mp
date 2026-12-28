@@ -4,7 +4,6 @@
 
 **Decision date:** December 25, 2026
 **Status:** Implemented (provisional game model); live multiplayer acceptance pending
-**Branch:** `version-2.5`
 **Issue:** #14
 
 ## Decision

@@ -1,6 +1,6 @@
 # GR-014 — General sensor, contact, combat, and plot workflow
 
-> **Branch policy:** This is the canonical high-level processing flow for `version-2.4`. Sensor-specific rules define how observations are generated; this rule defines when observations become knowledge and when that knowledge may be displayed.
+> This is the canonical high-level processing flow. Sensor-specific rules define how observations are generated; this rule defines when observations become knowledge and when that knowledge may be displayed.
 
 ## Architectural rule
 

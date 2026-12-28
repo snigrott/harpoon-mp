@@ -2,7 +2,6 @@
 
 **Decision date:** December 26, 2026
 **Status:** Implemented; live acceptance pending
-**Branch:** `version-2.5`
 **Extends:** GR-017. Harpoon V 3.5.
 
 Some torpedoes have two or three settings: the slower, the farther and the quieter.

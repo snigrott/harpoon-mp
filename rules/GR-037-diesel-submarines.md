@@ -2,7 +2,6 @@
 
 **Decision date:** December 26, 2026
 **Status:** Implemented; live acceptance pending
-**Branch:** `version-2.5`
 **Extends:** GR-018, GR-022, GR-027, GR-035
 
 Covers Harpoon V 3.2.1 (surfacing and submerging), 3.2.3 (crash dive), 3.2.4 (batteries) and 3.2.5 (air-independent power). Code: `shared/game_submarine_battery.hpp`.

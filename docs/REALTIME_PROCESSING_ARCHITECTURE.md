@@ -1,9 +1,6 @@
-> **Branch policy:** Current development occurs only on `version-2.4`. This 2.3 document is historical context, not an active implementation plan. Do not make changes on or derive current work from the 2.3 branch. Follow [Development Workflow](DEVELOPMENT_WORKFLOW.md).
-
-# Harpoon MP 2.3 — Real-Time Harpoon V Processing Architecture
+# Harpoon MP — Real-Time Harpoon V Processing Architecture
 
 Status: **Target architecture / implementation plan**  
-Branch: `version-2.3`  
 Rules authority: **Harpoon V**  
 Execution model: **continuous, server-authoritative real time**
 
@@ -265,6 +262,5 @@ Do not begin dependent implementation until the current issue's acceptance crite
 
 - One issue per independently testable workstream; use an umbrella issue to track the end-to-end pipeline.
 - Every issue states problem, required work, dependencies, acceptance criteria and validation evidence.
-- Keep this architecture document as the design authority; keep `DEVELOPMENT_PLAN_2.3.md` as the concise status/sequence index and the combat punch list as the detailed fidelity backlog.
+- Keep this architecture document as the design authority; keep [the punch list](PUNCHLIST_4.5.md) as the detailed fidelity backlog.
 - Do not mark a work item done because code compiles. Require regression tests, Debian/macOS CI, and live Qt inspection when UI behavior changes.
-- Keep `version-2.2` untouched; this plan applies to `version-2.3`.
