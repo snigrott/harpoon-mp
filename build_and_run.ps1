@@ -20,7 +20,7 @@ param([string]$QtPath = "", [ValidateSet("", "blue", "red", "neutral", "all")][s
 
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
-$Branch = "version-2.5"
+$Branch = "version-2.6"
 $Root = $PSScriptRoot
 $BuildDir = Join-Path $Root "build"
 $WebBuildDir = Join-Path $Root "build-web-gateway"
@@ -59,7 +59,7 @@ $GatewayAllowedHosts = Setting "WEB_GATEWAY_ALLOWED_HOSTS" ""
 $ServerBind = Setting "SIM_SERVER_BIND" "0.0.0.0"
 
 Set-Location $Root
-Write-Host "== Harpoon MP 2.5 update/clean-build/run (Windows) =="
+Write-Host "== Harpoon MP 2.6 update/clean-build/run (Windows) =="
 Write-Host "Repository: $Root"
 
 # --- Tools -------------------------------------------------------------------
@@ -107,7 +107,7 @@ if ($changes) {
 }
 $current = Get-GitText @("branch", "--show-current")
 if ($current -ne $Branch) {
-    Fail "Harpoon MP 2.5 builds must run from $Branch; current branch is '$current'. Switch with: git switch $Branch"
+    Fail "Harpoon MP 2.6 builds must run from $Branch; current branch is '$current'. Switch with: git switch $Branch"
 }
 Section "Updating current branch: $Branch"
 $before = Get-GitText @("hash-object", $PSCommandPath)

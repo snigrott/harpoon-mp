@@ -4,7 +4,7 @@
 # Install what is missing, update, clean-build, test, and launch Harpoon MP
 # with desktop clients and browser gateway. macOS and Debian/Ubuntu/Mint Linux.
 #
-#   ./build_and_run.sh               Get the latest version-2.5 and open the
+#   ./build_and_run.sh               Get the latest version-2.6 and open the
 #                                    start window to choose scenario and side.
 #   ./build_and_run.sh --side=blue   Play the default scenario at once as blue,
 #                                    red, neutral (watch) or all (one window for
@@ -43,7 +43,7 @@ SERVER_HOST="127.0.0.1"
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$SCRIPT_DIR"
 
-echo "== Harpoon MP 2.5 update/clean-build/run =="
+echo "== Harpoon MP 2.6 update/clean-build/run =="
 echo "Repository: $SCRIPT_DIR"
 
 BUILD_ONLY=0
@@ -287,7 +287,7 @@ if [ ! -e "$SCRIPT_DIR/.git" ]; then
     echo "This folder is not a git checkout, so it cannot be updated."
     if [ ! -e "$HARPOON_DIR" ]; then
         echo "Downloading Harpoon MP to $HARPOON_DIR"
-        git clone --branch version-2.5 https://github.com/snigrott/harpoon-mp.git "$HARPOON_DIR"
+        git clone --branch version-2.6 https://github.com/snigrott/harpoon-mp.git "$HARPOON_DIR"
     elif [ ! -f "$HARPOON_DIR/build_and_run.sh" ] || [ ! -e "$HARPOON_DIR/.git" ]; then
         echo "ERROR: $HARPOON_DIR exists but is not a Harpoon MP checkout. Set HARPOON_DIR to another folder." >&2
         exit 1
@@ -309,9 +309,9 @@ if [ -z "$BRANCH" ]; then
     echo "ERROR: This checkout is in detached-HEAD state. Switch to a branch first." >&2
     exit 1
 fi
-if [ "$BRANCH" != "version-2.5" ]; then
-    echo "ERROR: Harpoon MP 2.5 builds must run from version-2.5; current branch is $BRANCH." >&2
-    echo "Switch with: git switch version-2.5 && git pull --ff-only origin version-2.5" >&2
+if [ "$BRANCH" != "version-2.6" ]; then
+    echo "ERROR: Harpoon MP 2.6 builds must run from version-2.6; current branch is $BRANCH." >&2
+    echo "Switch with: git switch version-2.6 && git pull --ff-only origin version-2.6" >&2
     exit 1
 fi
 echo "== Updating current branch: $BRANCH =="
@@ -413,7 +413,7 @@ if [ ! -x "$BUILD_DIR/sim_server" ] || [ ! -x "$BUILD_DIR/sim_client" ]; then
 fi
 
 if [ ! -d web-gateway ] || [ ! -d web-ui ]; then
-    echo "ERROR: web-gateway/ or web-ui/ is missing from version-2.5. Check the checkout before building." >&2
+    echo "ERROR: web-gateway/ or web-ui/ is missing from version-2.6. Check the checkout before building." >&2
     exit 1
 fi
 

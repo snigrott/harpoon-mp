@@ -41,7 +41,7 @@ The Qt online installer also works; choose the **MSVC 2022 64-bit** kit. A MinGW
 ## 2. Get the source (once)
 
 ```powershell
-git clone --branch version-2.5 https://github.com/snigrott/harpoon-mp.git
+git clone --branch version-2.6 https://github.com/snigrott/harpoon-mp.git
 cd harpoon-mp
 ```
 
@@ -53,7 +53,7 @@ cd harpoon-mp
 
 Double-clicking `build_and_run.cmd` does the same. The launcher:
 
-1. updates `version-2.5` from GitHub;
+1. updates `version-2.6` from GitHub;
 2. closes any running copy of the game and deletes `build\` and `build-web-gateway\`;
 3. builds the server, desktop client and browser gateway, and runs the tests;
 4. starts the browser gateway and opens the [start window](RUNNING.md#start-window), where you choose scenario and side.
@@ -196,4 +196,4 @@ The installer is built on macOS or Linux; a Windows PC is not needed. Commit you
    wine "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DStage=$(winepath -w ~/hw/out/stage)" "/O$(winepath -w ~/hw/out)" "$(winepath -w packaging/windows/harpoon-mp.iss)"
    ```
 
-4. Install `HarpoonMP-2.5-Setup.exe`, on Windows if you can, and start a game before you give it to others.
+4. Install `HarpoonMP-2.6-Setup.exe`, on Windows if you can, and start a game before you give it to others.

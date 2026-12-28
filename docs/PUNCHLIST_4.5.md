@@ -186,6 +186,6 @@ For the doctrine and rules-of-engagement work:
 5. The same scenario, seed and orders give the same game, live or in turns.
 6. Catalogue records describe undamaged equipment. Damage and ammunition belong to the running game.
 7. The browser gateway stays a separate program.
-8. All work targets `version-2.5`.
+8. All work targets `version-2.6`.
 
 **A rule is done when** it cites its source, has tests including limits and bad data, runs in at least one scenario, passes on Linux and Windows, and its rule file names what is missing. An issue is closed only with the owner's word.
