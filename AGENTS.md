@@ -1,6 +1,6 @@
 # AGENTS.md — Harpoon MP
 
-Multiplayer naval combat sim: authoritative C++20 server, Qt 6 desktop client, standalone C++ browser gateway, and a self-contained browser UI. Header-heavy simulation lives in `shared/`.
+Multiplayer naval combat sim: authoritative C++20 server and Qt 6 desktop client, the only client. Header-heavy simulation lives in `shared/`.
 
 ## Branch policy (non-negotiable)
 
@@ -20,8 +20,10 @@ Multiplayer naval combat sim: authoritative C++20 server, Qt 6 desktop client, s
 - Install `ccache` (`brew install ccache`, `apt install ccache`). CMake finds it, and unchanged code is then not compiled again, even after `build_and_run.sh` has deleted `build/`.
 - Before asking for a merge, merge `origin/version-2.6` into the branch. If both sides changed `shared/protocol.hpp`, raise `NETWORK_PROTOCOL_VERSION` above both.
 - GitHub Actions (`.github/workflows/build.yml`) runs every test once, on the `dev` build. **Merge when that quick check passes.**
-- The release builds on Linux, macOS and Windows take much longer. They run only when needed: for a change to `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `build.yml`, `server/`, the protocol or the code that starts the server and finds the player's folder; for a pull request labelled `full-tests`; every night after a merge; and by hand. Label a change that could behave differently on another system or without optimization, and run them by hand before a release. A nightly failure comes before new work.
-- When GitHub finds no free Mac ("not acquired by Runner"), nothing has failed. Merge if the rest passes; the nightly run tries again.
+- The release builds on Linux and Windows take much longer. They run only when needed: for a change to `CMakeLists.txt`, `CMakePresets.json`, `cmake/`, `build.yml`, the launchers, `server/`, the protocol or the code that starts the server and finds the player's folder; for a pull request labelled `full-tests`; every night after a merge; and by hand. Label a change that could behave differently on another system or without optimization, and run them by hand before a release. A nightly failure comes before new work.
+- Every merge that changes the game reaches the play testers: `windows-installer.yml` builds and tests the Windows installer and replaces the one in the R2.6 release. Never upload it by hand. Merge only what a tester can play. After a merge, check that this workflow passed; if it failed, testers still have the old version.
+- The Mac check in `build.yml` runs only by hand for now (owner's decision, 2026-12-28), because GitHub often has no Mac free. Do not start or wait for it unless the owner asks. Mac problems show when the owner builds, so take extra care with changes to the build, Qt or anything specific to macOS.
+- Intel Macs are not critical and never hold up a merge. `Setup on Intel Macs` (`old-mac.yml`) runs only by hand; do not start or wait for it unless the owner asks.
 
 ## Build & test
 
@@ -49,21 +51,14 @@ ctest --test-dir build --output-on-failure
 ./build/sim_client                    # start window: scenario, side, starts its own server
 ```
 
-- Simulation: ENet/UDP 7777. Gateway: HTTP/WS/TCP 8088 (`/ws`, `/health`).
-- Do not run `./build_and_run.sh` casually from an agent: it deletes `build/` and `build-web-gateway/`, fast-forward-pulls origin, then launches GUI clients and a foreground server. Use `cmake`/`ctest` directly for verification.
+- Simulation: ENet/UDP 7777.
+- Do not run `./build_and_run.sh` casually from an agent: it deletes `build/`, fast-forward-pulls origin, then launches GUI clients and a foreground server. Use `cmake`/`ctest` directly for verification.
 - Server logs go to `logs/`; fatal diagnostics to `logs/harpoon-crash.log`.
-
-## Gateway (separate project)
-
-- Own CMake project and build dir: `cmake -S web-gateway -B build-web-gateway -DCMAKE_BUILD_TYPE=Release` then `cmake --build build-web-gateway --parallel`.
-- Requires OpenSSL 3 (WebSocket handshake) except on Windows, which uses the system's SHA-1; macOS needs `-DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"`.
-- It is an independent process that joins the sim as a normal ENet client and translates the packed protocol into browser JSON API v1. It must not require changes to `server/`, `shared/protocol.hpp`, or the Qt client. Keep the browser JSON contract stable/additive; put protocol translation in `web-gateway/`.
-- No built-in auth/TLS; binds localhost by default. Never expose its plain HTTP listener to untrusted networks.
 
 ## Windows
 
 - User-facing instructions live in `docs/WINDOWS.md`; keep them in step with `build_and_run.ps1` and CI.
-- Keep platform differences in `server/windows_support.hpp`, `web-gateway/src/platform.hpp` and `cmake/WindowsSupport.cmake`, not in `shared/`.
+- Keep platform differences in `server/windows_support.hpp` and `cmake/WindowsSupport.cmake`, not in `shared/`.
 - macOS and Linux come first: until both run out of the box, `build_and_run.ps1` need not follow every `build_and_run.sh` change (automatic dependency setup is not in it yet). Keep it ASCII and compatible with Windows PowerShell 5.1.
 - New executables need `harpoon_windows_executable(target)` (UTF-8 paths).
 - Close files before renaming or deleting them.
@@ -73,7 +68,6 @@ ctest --test-dir build --output-on-failure
 - `server/main.cpp` — authoritative server, tick loop, side-scoped snapshots, dashboard, crash handling.
 - `shared/sim_core.hpp` — header-only `Simulation` core; the bulk of game logic. `shared/protocol.hpp` defines the wire structs and `NETWORK_PROTOCOL_VERSION`.
 - `client/v2/` — Qt 6 desktop client (map layers, tactical plot, symbols). Display-independent logic for alerts, unit order and course plotting is in `StaffPicture.hpp`; it uses only side-owned snapshots and events. Shortcuts are listed in `MainWindow::showKeyboardShortcuts` and `docs/RUNNING.md`; keep both in step.
-- `web-gateway/src/main.cpp` + `web-ui/` — gateway and browser UI.
 - `database/` — ships/aircraft/sensors/weapons JSON catalogs + `schemas/` + `id_registry.json`.
 - `client/v2/ScenarioEditor`, `ScenarioLoader`, `OrdersWindow`, `OrderPanels.hpp` — GR-038 tools. The editor works on `shared/scenario_document.hpp`, which has no Qt; include it before any Qt header (`signals`).
 - `client/v2/DatabaseEditor` — the database editor (`docs/DATABASE_EDITOR.md`), used by `harpoon_database` and the client. Its core is `shared/database_catalog.hpp` (records, undo, CSV, saving) and `shared/json_schema.hpp`, without Qt or game code. Fields, limits and choices come only from `database/schemas/`: a new field or keyword goes there, never into the editor.

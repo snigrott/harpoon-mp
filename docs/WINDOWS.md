@@ -2,7 +2,7 @@
 
 ## Just play
 
-Download **HarpoonMP-2.5-Setup.exe** from the [R2.5 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.5) and run it. It needs 64-bit Windows 10 version 1903 or newer, no administrator rights and no other software.
+Download **HarpoonMP-2.6-Setup.exe** from the [R2.6 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.6) and run it. It needs 64-bit Windows 10 version 1903 or newer, no administrator rights and no other software.
 
 Windows may warn about an unknown publisher, because the file is not signed: choose **More info**, then **Run anyway**. **Play Harpoon MP** in the Start menu opens the [start window](RUNNING.md#start-window): choose a scenario and a side, then **Start Game**. Logs are in `logs` in the game's folder, `%LOCALAPPDATA%\Programs\Harpoon MP`. A newer installer replaces the game and keeps [your own files](RUNNING.md#your-own-files) in the folder `player`; so does uninstalling.
 
@@ -36,7 +36,7 @@ py -m pip install aqtinstall
 py -m aqt install-qt windows desktop 6.8.3 win64_msvc2022_64 --outputdir C:\Qt
 ```
 
-The Qt online installer also works; choose the **MSVC 2022 64-bit** kit. A MinGW kit does not work with this build. OpenSSL is not needed on Windows.
+The Qt online installer also works; choose the **MSVC 2022 64-bit** kit. A MinGW kit does not work with this build.
 
 ## 2. Get the source (once)
 
@@ -54,11 +54,11 @@ cd harpoon-mp
 Double-clicking `build_and_run.cmd` does the same. The launcher:
 
 1. updates `version-2.6` from GitHub;
-2. closes any running copy of the game and deletes `build\` and `build-web-gateway\`;
-3. builds the server, desktop client and browser gateway, and runs the tests;
-4. starts the browser gateway and opens the [start window](RUNNING.md#start-window), where you choose scenario and side.
+2. closes any running copy of the game and deletes `build\`;
+3. builds the server and desktop client, and runs the tests;
+4. opens the [start window](RUNNING.md#start-window), where you choose scenario and side.
 
-The first build takes several minutes. Close the game to end the session; the server and gateway close with it.
+The first build takes several minutes. Close the game to end the session; the server closes with it.
 
 To play the default scenario at once and see the server console, add `-Side blue`, `red`, `neutral` (watch) or `all` (no computer opponent). Press **Ctrl-C** in the server window to end that session.
 
@@ -78,14 +78,7 @@ cmake --build build --config Release --parallel
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-Browser gateway (optional):
-
-```powershell
-cmake -S web-gateway -B build-web-gateway -A x64
-cmake --build build-web-gateway --config Release --parallel
-```
-
-The programs are written directly to `build\` and `build-web-gateway\`, not to a `Release` subfolder. Debug and Release builds therefore replace each other; use a second build folder to keep both. The build copies the Qt files beside `sim_client.exe`.
+The programs are written directly to `build\`, not to a `Release` subfolder. Debug and Release builds therefore replace each other; use a second build folder to keep both. The build copies the Qt files beside `sim_client.exe`.
 
 After `git pull`, run the build commands again. The server and every desktop client must be built from the same version.
 
@@ -105,16 +98,10 @@ Start each client in its own window (`blue`, `red` or `neutral`):
 .\build\sim_client.exe blue 127.0.0.1
 ```
 
-To play in a browser, start the gateway and open <http://127.0.0.1:8088/>:
+Press Ctrl-C to stop the server. To close everything at once:
 
 ```powershell
-.\build-web-gateway\harpoon_web_gateway.exe
-```
-
-Press Ctrl-C to stop the server or gateway. To close everything at once:
-
-```powershell
-Stop-Process -Name sim_server, sim_client, harpoon_web_gateway -ErrorAction SilentlyContinue
+Stop-Process -Name sim_server, sim_client -ErrorAction SilentlyContinue
 ```
 
 All options are listed in [RUNNING.md](RUNNING.md).
@@ -135,7 +122,7 @@ The server PC must accept UDP port 7777. Allow it for **private networks** when 
 New-NetFirewallRule -DisplayName "Harpoon MP server" -Direction Inbound -Protocol UDP -LocalPort 7777 -Profile Private -Action Allow
 ```
 
-Anyone who can reach that port can join either side, and traffic is not encrypted. Play only on a network or VPN you trust. Read [Security limitations](RUNNING.md#security-limitations) before opening the browser gateway to other computers.
+Anyone who can reach that port can join either side, and traffic is not encrypted. Play only on a network or VPN you trust. Read [Security limitations](RUNNING.md#security-limitations) before opening the port to other computers.
 
 To change launcher settings, set the variable first. This limits the server to your own PC when you start with `-Side`:
 
@@ -160,13 +147,15 @@ $env:SIM_SERVER_BIND = "127.0.0.1"
 | "Failed to create ENet server on UDP port 7777" | Another server is running. Close it first. |
 | A client stays on "Connecting" | Check that the server is running, then the address and the firewall rule in step 6. |
 | A client reports a version mismatch | Update and rebuild both computers. |
-| Errors after changing Visual Studio or Qt | Delete `build\` and `build-web-gateway\`, then build again. |
+| Errors after changing Visual Studio or Qt | Delete `build\`, then build again. |
 
 Server logs are in `logs\`. If the server crashes, details are in `logs\harpoon-crash.log`.
 
 A build you made yourself reads scenarios, maps and data from the `harpoon-mp` folder, so run it from there.
 
 ## 8. Make the installer
+
+GitHub does this by itself. After every merge into `version-2.6` that changes the game, the [Windows installer workflow](https://github.com/snigrott/harpoon-mp/actions/workflows/windows-installer.yml) builds the installer, installs it on a clean Windows computer, starts a game, and only then replaces the file in the [R2.6 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.6). The last line there says which commit it was built from. The rest of that text is yours to edit. The steps below make an installer yourself.
 
 The installer is built on macOS or Linux; a Windows PC is not needed. Commit your changes first: the game data comes from the last commit.
 

@@ -104,4 +104,3 @@ keeps to a unit's `route`, and takes it up again after a fight, unless its side 
 - Land is not avoided, so place lines and areas at sea.
 - Escorts do not stay with a convoy.
 - There is no winner: no victory conditions, points or time limit.
-- The browser client can neither choose scenarios nor set doctrine.

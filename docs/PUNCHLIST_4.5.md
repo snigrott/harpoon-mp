@@ -127,12 +127,6 @@ For the doctrine and rules-of-engagement work:
 - [ ] P6. Delete or limit old saved-game files
 - [ ] P7. Decide: NATO names first for weapons too, as for ships and aircraft?
 
-### Browser client
-
-- [ ] B1. Try it against a live server: several sessions, reconnecting, the **Ready** button, the name field
-- [ ] B2. Add what only the desktop client has: routes, weapon paths, scenario choice, doctrine, the order list
-- [ ] B3. Encrypted access with a login before use over the internet
-
 ### Map, units of measure and data
 
 - [ ] G1. Positions on the globe (GR-007). The map is flat, so distances to the Kola bases are up to about 25% too long.
@@ -185,7 +179,7 @@ For the doctrine and rules-of-engagement work:
 4. Detection, classification, affiliation, identification, position and fire-control quality stay separate. An unknown contact is UNKNOWN, never NEUTRAL.
 5. The same scenario, seed and orders give the same game, live or in turns.
 6. Catalogue records describe undamaged equipment. Damage and ammunition belong to the running game.
-7. The browser gateway stays a separate program.
+7. The Qt desktop client is the only client.
 8. All work targets `version-2.6`.
 
 **A rule is done when** it cites its source, has tests including limits and bad data, runs in at least one scenario, passes on Linux and Windows, and its rule file names what is missing. An issue is closed only with the owner's word.

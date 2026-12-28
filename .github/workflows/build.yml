@@ -23,7 +23,7 @@ env:
   CCACHE_COMPILERCHECK: content # Each run installs the compiler anew.
 
 jobs:
-  # Decides whether the three release builds are needed. Most changes are game rules, data and
+  # Decides whether the release builds are needed. Most changes are game rules, data and
   # text, which behave alike everywhere: the quick check is enough for those.
   scope:
     name: What to build
@@ -52,7 +52,7 @@ jobs:
               if [ "$LABELED" = true ]; then full=true; fi
               # Code that differs between the systems, and what the builds are made of.
               files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files" --jq '.[].filename')
-              if echo "$files" | grep -qE '^(CMakeLists\.txt|CMakePresets\.json|cmake/|\.github/workflows/build\.yml|server/|shared/(protocol|start_game|turn_report|player_folder)\.hpp$|client/v2/LocalServer)'; then full=true; fi ;;
+              if echo "$files" | grep -qE '^(CMakeLists\.txt|CMakePresets\.json|cmake/|build_and_run\.|\.github/workflows/build\.yml|server/|shared/(protocol|start_game|turn_report|player_folder)\.hpp$|client/v2/LocalServer)'; then full=true; fi ;;
           esac
           echo "full=$full" >> "$GITHUB_OUTPUT"
           echo "Release builds: $full" >> "$GITHUB_STEP_SUMMARY"
@@ -102,6 +102,8 @@ jobs:
           path: .ccache
           key: ccache-debian-${{ github.sha }}
           restore-keys: ccache-debian-
+      - name: Check launcher shell syntax
+        run: sh -n build_and_run.sh
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
       - name: Build server, client, and test targets
@@ -109,9 +111,11 @@ jobs:
       - name: Run registered tests
         run: ctest --test-dir build --output-on-failure
 
+  # Only by hand (Actions > Build and test 2.6 > Run workflow): GitHub often has no Mac free.
+  # To run it for every change again, delete the "if" line.
   macos:
     needs: [scope, quick]
-    if: needs.scope.outputs.full == 'true'
+    if: github.event_name == 'workflow_dispatch'
     name: macOS / C++20
     runs-on: macos-15
     steps:
@@ -139,6 +143,12 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Check launcher syntax with Windows PowerShell
+        shell: powershell
+        run: |
+          $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\build_and_run.ps1", [ref]$null, [ref]$errors)
+          if ($errors) { $errors; exit 1 }
       - name: Install Qt 6 (MSVC kit)
         run: |
           python -m pip install aqtinstall==3.3.0

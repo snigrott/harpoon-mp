@@ -1,9 +1,8 @@
 name: Setup on Intel Macs
 
-# Runs build_and_run.sh as on a Mac that cannot use Homebrew. Only when the setup changes: it is slow.
+# Runs build_and_run.sh as on a Mac that cannot use Homebrew. Only by hand, from the Actions
+# page: it is slow, GitHub has few Intel Macs, and pull requests must not wait for it.
 on:
-  pull_request:
-    paths: [build_and_run.sh, .github/workflows/old-mac.yml]
   workflow_dispatch:
 
 permissions:

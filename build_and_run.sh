@@ -2,7 +2,7 @@
 #
 # build_and_run.sh
 # Install what is missing, update, clean-build, test, and launch Harpoon MP
-# with desktop clients and browser gateway. macOS and Debian/Ubuntu/Mint Linux.
+# with desktop clients. macOS and Debian/Ubuntu/Mint Linux.
 #
 #   ./build_and_run.sh               Get the latest version-2.6 and open the
 #                                    start window to choose scenario and side.
@@ -29,12 +29,6 @@
 set -eu
 
 BUILD_DIR="build"
-WEB_BUILD_DIR="build-web-gateway"
-WEB_GATEWAY_SERVER="${WEB_GATEWAY_SERVER:-127.0.0.1}"
-WEB_GATEWAY_BIND="${WEB_GATEWAY_BIND:-127.0.0.1}"
-WEB_GATEWAY_PORT="${WEB_GATEWAY_PORT:-8088}"
-WEB_GATEWAY_UDP_PORT="${WEB_GATEWAY_UDP_PORT:-7777}"
-WEB_GATEWAY_ALLOWED_HOSTS="${WEB_GATEWAY_ALLOWED_HOSTS:-}"
 SIM_SERVER_BIND="${SIM_SERVER_BIND:-0.0.0.0}"
 SCENARIO="scenarios/default.json"
 SERVER_HOST="127.0.0.1"
@@ -72,7 +66,6 @@ DESKTOP=1
 if [ "$OS" = Linux ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then DESKTOP=0; fi
 
 QT_PREFIX="${QT_PREFIX:-}"
-OPENSSL_PREFIX=""
 TOOLS_ENV="" # Set when the tools of old Macs are used.
 
 # Print what is about to be installed, or stop if the user manages packages.
@@ -142,13 +135,12 @@ compiler_is_new_enough() {
         '}' | c++ -std=c++20 -fsyntax-only -x c++ - >/dev/null 2>&1
 }
 
-# Compiler, CMake, Qt and OpenSSL from conda-forge, which still builds for Intel Macs and
+# Compiler, CMake and Qt from conda-forge, which still builds for Intel Macs and
 # keeps the packages of older macOS versions. Its installer, micromamba, is one file. It
 # chooses what runs on this macOS and checks each download.
 setup_intel_mac() {
     if find_brew && command -v cmake >/dev/null 2>&1 && find_macos_qt &&
-            brew list --versions openssl@3 >/dev/null 2>&1 && compiler_is_new_enough; then
-        OPENSSL_PREFIX=$(brew --prefix openssl@3)
+            compiler_is_new_enough; then
         return 0
     fi
     case "$MACOS_VERSION" in
@@ -163,11 +155,11 @@ setup_intel_mac() {
         *) echo "ERROR: HARPOON_TOOLS_DIR must be a full path." >&2; exit 1 ;;
     esac
     TOOLS_ENV="$TOOLS_DIR/env"
-    set -- "clangxx>=17,<20" cctools ld64 "cmake>=3.20" "qt6-main>=6.4" openssl
+    set -- "clangxx>=17,<20" cctools ld64 "cmake>=3.20" "qt6-main>=6.4"
     # Installed again when the list or macOS itself changes, or if it was interrupted.
     WANTED="$* on macOS ${MACOS_VERSION%%.*}"
     if [ "$(cat "$TOOLS_DIR/installed" 2>/dev/null || true)" != "$WANTED" ]; then
-        announce_install "compiler, CMake, Qt and OpenSSL for Intel Macs, in $TOOLS_DIR (200 MB download)" \
+        announce_install "compiler, CMake and Qt for Intel Macs, in $TOOLS_DIR (200 MB download)" \
             "micromamba create --prefix $TOOLS_ENV --channel conda-forge $*"
         mkdir -p "$TOOLS_DIR/micromamba"
         rm -f -- "$TOOLS_DIR/installed"
@@ -195,7 +187,6 @@ setup_intel_mac() {
     PATH="$TOOLS_DIR/bin:$PATH"
     export PATH
     QT_PREFIX="$TOOLS_ENV"
-    OPENSSL_PREFIX="$TOOLS_ENV"
 }
 
 setup_macos() {
@@ -223,31 +214,29 @@ setup_macos() {
     command -v cmake >/dev/null 2>&1 || MISSING="$MISSING cmake"
     # qtbase is all the client needs; the full qt package is far larger.
     find_macos_qt || MISSING="$MISSING qtbase"
-    brew list --versions openssl@3 >/dev/null 2>&1 || MISSING="$MISSING openssl@3"
     if [ -n "$MISSING" ]; then
         announce_install "${MISSING# }" "brew install$MISSING"
         # shellcheck disable=SC2086 # Separate package names.
         brew install $MISSING
     fi
     find_macos_qt || { echo "ERROR: Qt 6 was not found after installing it. Try: brew reinstall qtbase" >&2; exit 1; }
-    OPENSSL_PREFIX=$(brew --prefix openssl@3)
 }
 
 setup_linux() {
     if ! command -v apt-get >/dev/null 2>&1; then
         # Other distributions: check for the tools and say what to install.
-        for tool in git cmake make c++ curl pkill; do
+        for tool in git cmake make c++ pkill; do
             if ! command -v "$tool" >/dev/null 2>&1; then
                 echo "ERROR: $tool is missing. Automatic setup supports Debian, Ubuntu and Linux Mint only." >&2
-                echo "  Fedora: sudo dnf install gcc-c++ make cmake git curl procps-ng qt6-qtbase-devel openssl-devel" >&2
-                echo "  Arch:   sudo pacman -S --needed base-devel cmake git curl procps-ng qt6-base openssl" >&2
+                echo "  Fedora: sudo dnf install gcc-c++ make cmake git procps-ng qt6-qtbase-devel" >&2
+                echo "  Arch:   sudo pacman -S --needed base-devel cmake git procps-ng qt6-base" >&2
                 exit 1
             fi
         done
         return 0
     fi
     MISSING=""
-    for package in build-essential ca-certificates cmake curl git libgl-dev libssl-dev procps qt6-base-dev; do
+    for package in build-essential ca-certificates cmake git libgl-dev procps qt6-base-dev; do
         case "$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null || true)" in
             *"ok installed") ;;
             *) MISSING="$MISSING $package" ;;
@@ -264,9 +253,36 @@ setup_linux() {
     # shellcheck disable=SC2086 # Separate package names; SUDO may be empty.
     if ! $SUDO apt-get update || ! $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y $MISSING; then
         echo "ERROR: apt-get could not install the packages above." >&2
-        echo "Harpoon MP needs Debian 12, Ubuntu 22.04, Linux Mint 21 or newer for Qt 6 and OpenSSL 3." >&2
+        echo "Harpoon MP needs Debian 12, Ubuntu 22.04, Linux Mint 21 or newer for Qt 6." >&2
         exit 1
     fi
+}
+
+# Ninja and ccache only make building faster, so the game is built without them if need be.
+setup_faster_build() {
+    MISSING=""
+    command -v ninja >/dev/null 2>&1 || MISSING="ninja"
+    command -v ccache >/dev/null 2>&1 || MISSING="${MISSING:+$MISSING }ccache"
+    [ -n "$MISSING" ] || return 0
+    if [ "$OS" = Darwin ] && ! intel_mac; then
+        set -- brew install
+    elif [ "$OS" = Linux ] && command -v apt-get >/dev/null 2>&1; then
+        MISSING=$(echo "$MISSING" | sed 's/ninja/ninja-build/')
+        set -- apt-get install -y
+        if [ "$(id -u)" -ne 0 ]; then
+            command -v sudo >/dev/null 2>&1 || return 0
+            set -- sudo "$@"
+        fi
+    else
+        return 0
+    fi
+    if [ "${HARPOON_NO_INSTALL:-0}" = 1 ]; then
+        echo "Building would be faster with: $* $MISSING"
+        return 0
+    fi
+    announce_install "$MISSING, for faster building" "$* $MISSING"
+    # shellcheck disable=SC2086 # Separate package names.
+    "$@" $MISSING || echo "WARNING: $MISSING could not be installed. Building goes on without." >&2
 }
 
 echo
@@ -276,6 +292,7 @@ case "$OS" in
     Linux) setup_linux ;;
     *) echo "ERROR: Unsupported OS: $OS. On Windows, see docs/WINDOWS.md." >&2; exit 1 ;;
 esac
+setup_faster_build
 echo "All required software is installed."
 
 if [ "$BUILD_ONLY" -eq 0 ]; then
@@ -342,7 +359,6 @@ echo "== Stopping previous Harpoon MP instances before build =="
 # test diagnostics in this terminal.
 pkill -x sim_server 2>/dev/null || true
 pkill -x sim_client 2>/dev/null || true
-pkill -x harpoon_web_gateway 2>/dev/null || true
 sleep 1
 
 # Clear the old server dashboard before CMake writes compiler/test output.
@@ -361,15 +377,17 @@ if [ "$BUILD_DIR" != "build" ] || [ -z "$SCRIPT_DIR" ] || [ "$SCRIPT_DIR" = "/" 
     echo "ERROR: Refusing to remove unexpected build directory: $SCRIPT_DIR/$BUILD_DIR" >&2
     exit 1
 fi
-rm -rf -- "$SCRIPT_DIR/$BUILD_DIR" "$SCRIPT_DIR/$WEB_BUILD_DIR"
+rm -rf -- "$SCRIPT_DIR/$BUILD_DIR"
 
 echo
 echo "== Configuring fresh Release build (tests: $TESTS) =="
 
-# Qt and OpenSSL need explicit locations on macOS.
-set -- -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release
+GENERATOR="Unix Makefiles"
+if command -v ninja >/dev/null 2>&1; then GENERATOR=Ninja; fi
+# Qt needs an explicit location on macOS.
+set -- -G "$GENERATOR" -DCMAKE_BUILD_TYPE=Release
 if [ "$OS" = Darwin ]; then
-    set -- "$@" "-DCMAKE_PREFIX_PATH=$QT_PREFIX" "-DOPENSSL_ROOT_DIR=$OPENSSL_PREFIX"
+    set -- "$@" "-DCMAKE_PREFIX_PATH=$QT_PREFIX"
 fi
 if [ -n "$TOOLS_ENV" ]; then
     # Everything uses the C++ library that Qt here was built with, not the older one of macOS.
@@ -412,21 +430,6 @@ if [ ! -x "$BUILD_DIR/sim_server" ] || [ ! -x "$BUILD_DIR/sim_client" ]; then
     exit 1
 fi
 
-if [ ! -d web-gateway ] || [ ! -d web-ui ]; then
-    echo "ERROR: web-gateway/ or web-ui/ is missing from version-2.6. Check the checkout before building." >&2
-    exit 1
-fi
-
-echo
-echo "== Configuring and building browser gateway =="
-cmake -S web-gateway -B "$WEB_BUILD_DIR" "$@"
-cmake --build "$WEB_BUILD_DIR" --parallel "$JOBS"
-
-if [ ! -x "$WEB_BUILD_DIR/harpoon_web_gateway" ]; then
-    echo "ERROR: Web gateway executable was not produced." >&2
-    exit 1
-fi
-
 if [ "$BUILD_ONLY" -eq 1 ]; then
     echo
     if [ "$TESTS" = ON ]; then echo "Build and tests succeeded."; else echo "Build succeeded. The tests were skipped."; fi
@@ -435,54 +438,7 @@ fi
 
 echo
 mkdir -p logs
-echo "== Starting browser gateway =="
-WEB_LOG_STAMP=$(date +%Y%m%d-%H%M%S)
-"./$WEB_BUILD_DIR/harpoon_web_gateway" \
-    --server "$WEB_GATEWAY_SERVER" \
-    --udp-port "$WEB_GATEWAY_UDP_PORT" \
-    --bind "$WEB_GATEWAY_BIND" \
-    --http-port "$WEB_GATEWAY_PORT" \
-    --web-root "$SCRIPT_DIR/web-ui" \
-    --allowed-host "$WEB_GATEWAY_ALLOWED_HOSTS" \
-    >"logs/web-gateway-$WEB_LOG_STAMP.log" 2>&1 &
-WEB_GATEWAY_PID=$!
-
-case "$WEB_GATEWAY_BIND" in
-    0.0.0.0|127.0.0.1) WEB_HEALTH_HOST=127.0.0.1 ;;
-    *) WEB_HEALTH_HOST="$WEB_GATEWAY_BIND" ;;
-esac
-WEB_READY=0
-WEB_ATTEMPT=0
-while [ "$WEB_ATTEMPT" -lt 10 ]; do
-    if curl -fsS "http://$WEB_HEALTH_HOST:$WEB_GATEWAY_PORT/health" >/dev/null 2>&1; then
-        WEB_READY=1
-        break
-    fi
-    if ! kill -0 "$WEB_GATEWAY_PID" 2>/dev/null; then
-        break
-    fi
-    WEB_ATTEMPT=$((WEB_ATTEMPT + 1))
-    sleep 1
-done
-if [ "$WEB_READY" -ne 1 ]; then
-    echo "ERROR: Browser gateway did not become healthy. See logs/web-gateway-$WEB_LOG_STAMP.log" >&2
-    kill "$WEB_GATEWAY_PID" 2>/dev/null || true
-    exit 1
-fi
-
-echo
-echo "Browser gateway started."
-echo "  URL:       http://127.0.0.1:$WEB_GATEWAY_PORT/"
-echo "  PID:       $WEB_GATEWAY_PID"
-echo "  Log:       logs/web-gateway-$WEB_LOG_STAMP.log"
-echo "  Sim host:  $WEB_GATEWAY_SERVER:$WEB_GATEWAY_UDP_PORT/udp"
-echo "  Bind:      $WEB_GATEWAY_BIND"
-
 if [ "$DESKTOP" -eq 1 ] && [ -z "$SIDE" ]; then
-    trap 'kill "$WEB_GATEWAY_PID" 2>/dev/null || true' EXIT
-    trap 'exit 130' INT
-    trap 'exit 143' HUP TERM
-    echo
     echo "== Opening the start window =="
     echo "Choose a scenario and a side there. Closing the game ends this session."
     STATUS=0
@@ -494,7 +450,7 @@ fi
 CLIENT_LOG_STAMP=$(date +%Y%m%d-%H%M%S)
 CLIENT_PIDS=""
 if [ "$DESKTOP" -eq 0 ]; then
-    echo "No graphical desktop found: starting the server and browser gateway without desktop clients."
+    echo "No graphical desktop found: starting the server without desktop clients."
 else
     CLIENT_SIDES="$SIDE"
     [ "$SIDE" != all ] || CLIENT_SIDES="blue red neutral"
@@ -512,7 +468,7 @@ else
             echo "ERROR: A desktop client stopped immediately. Its log:" >&2
             tail -n 15 "logs/client-${CLIENT_SIDES%% *}-$CLIENT_LOG_STAMP.log" >&2
             # shellcheck disable=SC2086 # Separate process IDs.
-            kill "$WEB_GATEWAY_PID" $CLIENT_PIDS 2>/dev/null || true
+            kill $CLIENT_PIDS 2>/dev/null || true
             exit 1
         fi
     done
@@ -524,7 +480,7 @@ else
         all) echo "  All sides have a player: no computer opponent." ;;
         neutral) echo "  The computer commands BLUE and RED after 20 seconds." ;;
         *) echo "  You play $SIDE. The computer commands the other side after 20 seconds,"
-           echo "  unless somebody joins it from another computer or the browser." ;;
+           echo "  unless somebody joins it from another computer." ;;
     esac
 fi
 echo
@@ -538,11 +494,11 @@ echo "Local diagnostic mode enabled: press Ctrl+Shift+G in a client to toggle se
 
 cleanup() {
     echo
-    echo "Stopping browser gateway and desktop clients..."
+    echo "Stopping desktop clients..."
     # shellcheck disable=SC2086 # Separate process IDs.
-    kill "$WEB_GATEWAY_PID" $CLIENT_PIDS 2>/dev/null || true
+    kill $CLIENT_PIDS 2>/dev/null || true
     # shellcheck disable=SC2086
-    wait "$WEB_GATEWAY_PID" $CLIENT_PIDS 2>/dev/null || true
+    wait $CLIENT_PIDS 2>/dev/null || true
 }
 trap cleanup EXIT
 trap 'exit 130' INT

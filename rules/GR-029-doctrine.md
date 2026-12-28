@@ -60,6 +60,9 @@ first, then the closest.
   within 8 nm or on its own sonar, every unit of its side within 200 nm with this setting, submarines and drones included, treats Hold as
   Tight. Units further away are in another fight (PROVISIONAL distance). They fire only at contacts known to be HOSTILE, until five quiet minutes have
   passed. To keep a submarine out of it, switch this off for the submarine or its mission.
+- **Range under attack:** the setting for ships saves weapons for a sure shot. A surface ship that is itself
+  under attack, with return fire on, does not wait for that: it fires at HOSTILE ships within the
+  default 85% of its weapons' range, or more if the setting says so.
 - **Clear shot:** automatic missiles and torpedoes are not fired while a friendly, neutral
   or unknown ship could be within 5 nm of the target when they arrive, except on Free.
   The estimate allows for both ships moving.

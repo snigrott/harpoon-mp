@@ -100,7 +100,6 @@ given. Scenarios without missions work as before. `tests/scenarios/convoy.json` 
 - No strikes on a list of targets, no patrol of an area by turns, and no times at which a
   mission starts.
 - In CMO a mission can be locked for the player; not here.
-- The browser client shows a unit's rules in effect, but not its mission or where they come from.
 
 Code: `shared/game_doctrine.hpp` (`level_of`, `inherit`), `shared/sim_core.hpp`
 (`follow_orders`, `order_strategy`), `shared/computer_commander.hpp`. Tests: `tests/test_scenario_tools.cpp`.

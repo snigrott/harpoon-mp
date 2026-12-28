@@ -2,27 +2,23 @@
 
 > **ACTIVE DEVELOPMENT — `version-2.6` ONLY.** All 2.6 work, tests, rules and documentation changes are based on `version-2.6`. See [Development Workflow](docs/DEVELOPMENT_WORKFLOW.md).
 
-Harpoon MP is a multiplayer naval combat simulation with a Qt desktop client and an integrated, independently running browser gateway.
+Harpoon MP is a multiplayer naval combat simulation with an authoritative server and a Qt desktop client.
 
 ## Project status
 
-The `version-2.6` branch is the authoritative stabilization baseline. The Web Gateway and browser tactical UI were integrated into this repository by PR #19 (merge commit `749bd1a`). A fresh clone contains the complete project; no separate web module checkout is required.
+The `version-2.6` branch is the authoritative stabilization baseline. A fresh clone contains the complete project. The Qt desktop client is the only client; the browser client of earlier versions was removed in 2.6.
 
 Main components:
 - `server/` — authoritative multiplayer simulation server.
 - `client/v2/` — Qt 6 desktop tactical client.
-- `web-gateway/` — independent C++ HTTP/WebSocket gateway connected over ENet/UDP.
-- `web-ui/` — self-contained browser tactical interface.
 - `shared/`, `rules/`, `database/`, `scenarios/`, `maps/`, `config/` — simulation logic, gameplay rules, reference data, scenarios and map resources.
 - `tests/` and `.github/workflows/` — regression tests and CI.
 
-The gateway remains a separate process and does not require changes to `sim_server`, `shared/protocol.hpp`, or the Qt client. It translates the existing side-scoped simulation protocol into browser JSON API v1. The protocol version is `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`; rebuild the server and clients together so that they match.
+The protocol version is `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`; rebuild the server and clients together so that they match.
 
 ## Current assessment
 
 What is built, what is open and what comes next is in the [punch list](docs/PUNCHLIST_4.5.md); each rule's state is in the [rules index](rules/README.md). Many rules are implemented and tested but still wait for people to try them in play.
-
-The gateway has no built-in authentication or TLS and must not be exposed directly to an untrusted network.
 
 ## Current documents
 
@@ -37,7 +33,7 @@ Plans, audits and status reports of versions 2.2 to 2.4 are in the Git history (
 
 ## Building and running
 
-**Windows:** download the installer from the [R2.5 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.5), the latest one; 2.6 has no installer yet. [More about it](docs/WINDOWS.md#just-play).
+**Windows:** download the installer from the [R2.6 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.6). It is replaced after every change to the game. [More about it](docs/WINDOWS.md#just-play).
 
 **Quick start (macOS, Debian 12+, Ubuntu 22.04+, Linux Mint 21+):**
 
@@ -49,13 +45,13 @@ cd harpoon-mp
 
 The script installs missing software (it may ask for your password), gets the latest version, builds, tests and opens the [start window](docs/RUNNING.md#start-window), where you choose a scenario and a side. Run it again whenever you want to update and play.
 
-See [Building Harpoon MP](docs/BUILDING.md) for Debian/Linux and macOS dependencies, clean clone/build/test instructions and the separate gateway build. On Windows 11, follow [Compile and run on Windows 11](docs/WINDOWS.md).
+See [Building Harpoon MP](docs/BUILDING.md) for Debian/Linux and macOS dependencies and clean clone/build/test instructions. On Windows 11, follow [Compile and run on Windows 11](docs/WINDOWS.md).
 
-See [Running Harpoon MP](docs/RUNNING.md) for server/client commands, integrated launcher behavior, browser gateway options, local/remote multiplayer examples and security notes.
+See [Running Harpoon MP](docs/RUNNING.md) for server/client commands, integrated launcher behavior, local/remote multiplayer examples and security notes.
 
 The quick desktop build commands on Debian/Linux are: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON`, `cmake --build build --parallel`, and `ctest --test-dir build --output-on-failure`. macOS and Windows also need the Qt location; see the guides above.
 
-The integrated `./build_and_run.sh` launcher (`.\build_and_run.cmd` on Windows) also builds the gateway, runs CTest, starts the gateway and opens the start window. With `--side=blue` it starts the client and runs the simulation server in the foreground instead. It updates the `version-2.6` branch fast-forward-only and refuses to run with local modifications.
+The integrated `./build_and_run.sh` launcher (`.\build_and_run.cmd` on Windows) builds the game, runs CTest and opens the start window. With `--side=blue` it starts the client and runs the simulation server in the foreground instead. It updates the `version-2.6` branch fast-forward-only and refuses to run with local modifications.
 
 ## Game logic and rules reference
 
@@ -67,14 +63,11 @@ New combat behavior should be data-driven and reusable across platforms rather t
 
 Game rules and data draw on the Admiralty Trilogy Group's *Harpoon V* and other public references. See [Sources and credits](SOURCES.md) for links, terms and the figures used.
 
-## Network and browser security
+## Network security
 
 - Simulation server: UDP 7777.
-- Browser gateway: HTTP/WebSocket TCP 8088 by default, bound to localhost.
-- Browser sessions use normal server connection slots and side-scoped information.
-- Side selection is not authentication.
-- For remote browser use, place the gateway behind an authenticated HTTPS reverse proxy and restrict access with firewall/VPN controls. Do not expose its unauthenticated plain-HTTP listener to the public internet.
+- Side selection is not authentication, and traffic is not encrypted. Open the port only to people you trust.
 
 ## Platform support
 
-Debian 13/Linux and macOS are the primary build and test platforms. Windows 11 x64 (MSVC) is supported by the server, desktop client, browser gateway and launcher, and is checked by project CI; see the [Windows 11 guide](docs/WINDOWS.md).
+Debian 13/Linux and macOS are the primary build and test platforms. Windows 11 x64 (MSVC) is supported by the server, desktop client and launcher, and is checked by project CI; see the [Windows 11 guide](docs/WINDOWS.md).

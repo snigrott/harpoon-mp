@@ -4828,6 +4828,9 @@ public:
             candidates.push_back({&target, contact, permission.kind, contact_range_nm(ship.side, ship, target)});
         }
         if (candidates.empty()) return;
+        // GR-029: a ship that is itself under attack does not wait for a hostile ship to come closer.
+        const bool answers_far = ship.doctrine[DoctrineField::ReturnFire] && ship.contact_type == "surface" &&
+            ship.return_fire_sec >= 0.0 && sim_time - ship.return_fire_sec <= game_doctrine::ATTACK_OVER_SEC;
 
         // Contacts known to be hostile first, then the closest.
         std::sort(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) {
@@ -4859,7 +4862,9 @@ public:
         for (const auto& candidate : candidates) {
             Entity& target = *candidate.target;
             const int salvo_size = game_doctrine::rounds(ship.doctrine, candidate.kind);
-            const double range_fraction = game_doctrine::range_fraction(ship.doctrine, candidate.kind);
+            double range_fraction = game_doctrine::range_fraction(ship.doctrine, candidate.kind);
+            if (answers_far && candidate.kind == game_doctrine::TargetKind::Surface && candidate.contact->affiliation == ContactAffiliation::Hostile)
+                range_fraction = std::max(range_fraction, game_doctrine::range_fraction(Doctrine{}, candidate.kind));
             int fired = 0;
             for (auto& weapon : ship.weapon_inventory) {
                 if (weapon.category == WeaponInventoryCategory::Gun ||

@@ -39,7 +39,11 @@ A contact becomes HOSTILE when it is the only one that fits:
 - a VAMPIRE was first plotted within about 3 to 5 nm of it, as soon as it was detected, and it
   lies far enough back along the missile's course; or
 - its launch flash was seen and the VAMPIRE came from its direction; or
-- it was seen firing within 45 seconds of shells landing on or near our unit.
+- it was seen firing within 45 seconds of shells landing on or near our unit; or
+- the VAMPIRE first appeared far from any ship, as a sea-skimmer does when it comes over the
+  horizon, and its course on radar leads back to the ship: known to 2°, passing within 1 to 4 nm,
+  at most 100 nm away (PROVISIONAL). A ship heard with a navigation radar and never with
+  another is left out, because that is how merchants sound.
 
 If two contacts fit, neither is marked.
 
