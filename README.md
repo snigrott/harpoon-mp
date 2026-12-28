@@ -33,7 +33,7 @@ Plans, audits and status reports of versions 2.2 to 2.4 are in the Git history (
 
 ## Building and running
 
-**Windows:** download the installer from the [R2.5 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.5), the latest one; 2.6 has no installer yet. [More about it](docs/WINDOWS.md#just-play).
+**Windows:** download the installer from the [R2.6 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.6). It is replaced after every change to the game. [More about it](docs/WINDOWS.md#just-play).
 
 **Quick start (macOS, Debian 12+, Ubuntu 22.04+, Linux Mint 21+):**
 
