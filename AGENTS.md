@@ -4,15 +4,22 @@ Multiplayer naval combat sim: authoritative C++20 server and Qt 6 desktop client
 
 ## Branch policy (non-negotiable)
 
-- All work targets `version-2.6`. Verify before editing: `git branch --show-current`.
+- All work targets `version-2.6`: start a branch from it and return by pull request (next section). Verify before editing: `git branch --show-current`.
 - Do not commit to `version-2.3`/`version-2.4`/`version-2.5` or `archive/*`; treat them as historical. PRs target `version-2.6`.
 - `build_and_run.sh` (`build_and_run.cmd` on Windows) enforces this: it refuses other branches, detached HEAD, local changes, or a branch ahead of origin.
 
 ## How a change gets in
 
 - Put each fix on its own branch and open a pull request into `version-2.6`. Do not push to `version-2.6` directly unless the owner says so.
-- Locally, build and run only the tests that cover the change, for example `cmake --build build --parallel --target test_core && ./build/test_core`. Nearly every test compiles all of `shared/sim_core.hpp`, so a full build is slow.
-- GitHub Actions (`.github/workflows/build.yml`) builds and runs the full suite on Linux, macOS and Windows for every pull request. Merge when it passes.
+- Several people and agents work at once. Give each task its own clone or worktree (`git worktree add ../harpoon-<task> -b <task> origin/version-2.6`), so that nobody changes another's files or build folder.
+- Work with the `dev` build. It is hardly optimized, so it compiles several times faster; nearly every test compiles all of `shared/sim_core.hpp`. Build and run only the tests that cover the change:
+  ```sh
+  cmake --preset dev        # macOS: add -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+  cmake --build --preset dev --target test_core && ./build-dev/test_core
+  ```
+- Install `ccache` (`brew install ccache`, `apt install ccache`). CMake finds it, and unchanged code is then not compiled again, even after `build_and_run.sh` has deleted `build/`.
+- Before asking for a merge, merge `origin/version-2.6` into the branch. If both sides changed `shared/protocol.hpp`, raise `NETWORK_PROTOCOL_VERSION` above both.
+- GitHub Actions (`.github/workflows/build.yml`) first runs every test on the `dev` build, then the release builds on Linux, macOS and Windows. Merge when all pass.
 - Intel Macs are not critical and never hold up a merge. `Setup on Intel Macs` (`old-mac.yml`) runs only by hand; do not start or wait for it unless the owner asks.
 
 ## Build & test

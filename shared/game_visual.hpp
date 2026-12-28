@@ -114,7 +114,8 @@ inline double periscope_chance(int sea_state, bool feather, bool raised_whole_tu
     constexpr double still[7]{.75, .50, .35, .25, .15, .10, .05};
     constexpr double moving[7]{.95, .65, .45, .30, .20, .15, .10};
     if (sea_state > 6) return 0.0;
-    return std::min(1.0, (feather ? moving : still)[std::max(0, sea_state)] + (raised_whole_turn ? 0.20 : 0.0));
+    const int row = std::max(0, sea_state); // Apart: GCC 13 without optimization misreads it inside the choice.
+    return std::min(1.0, (feather ? moving : still)[row] + (raised_whole_turn ? 0.20 : 0.0));
 }
 
 // Move up or down the table's visibility rows, optionally only as far as a cap.

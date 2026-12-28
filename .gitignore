@@ -1,5 +1,6 @@
 build/
 build-*/
+.ccache/
 .DS_Store
 *.o
 *.obj

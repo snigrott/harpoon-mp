@@ -8,14 +8,45 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: harpoon-mp-2.6-${{ github.ref }}
-  cancel-in-progress: true
+  group: harpoon-mp-2.6-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  # A newer push replaces the run of its pull request, but every merge gets its own result.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
+env:
+  CCACHE_MAXSIZE: 1G
+  CCACHE_COMPILERCHECK: content # Each run installs the compiler anew.
+
 jobs:
+  # The first answer: everything compiled as in development, all tests run.
+  # The release builds, of which the Mac is the scarcest, start only when it passes.
+  quick:
+    name: Quick check
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Install build dependencies
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ccache ninja-build qt6-base-dev
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Keep the compiler cache in the workspace
+        run: echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .ccache
+          key: ccache-quick-${{ github.sha }}
+          restore-keys: ccache-quick-
+      - name: Configure
+        run: cmake --preset dev
+      - name: Build
+        run: cmake --build --preset dev --parallel 4
+      - name: Test
+        run: ctest --preset dev
+        env:
+          QT_QPA_PLATFORM: offscreen
+
   debian:
+    needs: quick
     name: Debian 13 / C++20
     runs-on: ubuntu-latest
     container:
@@ -25,24 +56,39 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            ca-certificates cmake g++ git make ninja-build python3 qt6-base-dev
+            ca-certificates ccache cmake g++ git make ninja-build python3 qt6-base-dev
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Keep the compiler cache in the workspace
+        run: echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .ccache
+          key: ccache-debian-${{ github.sha }}
+          restore-keys: ccache-debian-
       - name: Check launcher shell syntax
         run: sh -n build_and_run.sh
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
       - name: Build server, client, and test targets
-        run: cmake --build build --parallel 2
+        run: cmake --build build --parallel 4
       - name: Run registered tests
         run: ctest --test-dir build --output-on-failure
 
   macos:
+    needs: quick
     name: macOS / C++20
     runs-on: macos-15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Keep the compiler cache in the workspace
+        run: echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .ccache
+          key: ccache-macos-${{ github.sha }}
+          restore-keys: ccache-macos-
       - name: Install Qt 6
-        run: brew install qt ninja
+        run: brew install qt ninja ccache
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_PREFIX_PATH="$(brew --prefix qt)" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
       - name: Build server, client, and test targets
@@ -51,6 +97,7 @@ jobs:
         run: ctest --test-dir build --output-on-failure
 
   windows:
+    needs: quick
     name: Windows x64 / MSVC v143 / C++20
     runs-on: windows-2022
     steps:
