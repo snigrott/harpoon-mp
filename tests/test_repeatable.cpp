@@ -19,7 +19,7 @@ Game play(uint64_t seed, const char* file, double seconds) {
     const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
     Simulation sim;
     sim.use_seed(seed);
-    CHECK(sim.load_scenario((root / "scenarios" / file).string().c_str(), root) && sim.seed() == seed);
+    CHECK(sim.load_scenario((root / "tests" / "scenarios" / file).string().c_str(), root) && sim.seed() == seed);
     ComputerPlayers computer(true);
     Game game;
     for (const auto& e : sim.entities) game.flags.push_back(e.nationality);
