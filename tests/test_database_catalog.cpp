@@ -74,12 +74,13 @@ int main() {
         CHECK(game_era::of(Json{{"year", 1942}}) == "WWII" && game_era::of(Json{{"year", 1942}, {"era", "Modern"}}) == "Modern" && game_era::of(Json::object()).empty());
         CHECK(game_era::shows("", "WWII") && game_era::shows("WWII", "") && game_era::shows("WWII", "WWII") && !game_era::shows("WWII", "Modern"));
         const auto platforms = scenario_files::platforms(root);
-        int wartime = 0;
+        int wartime = 0, scouts = 0;
         for (const int kind : {SHIPS, AIRCRAFT}) for (const auto* record : all_of(catalog, kind)) {
             if (record->data.contains("year") || record->data.contains("era")) CHECK(record->data.at("era") == game_era::of_year(record->data.at("year")));
             else CHECK(record->data.at("operator_country") == "Civilian / Generic");
             CHECK(platforms.at(record->id()).era == game_era::of(record->data));
             if (game_era::of(record->data) != "WWII") continue;
+            if (kind == AIRCRAFT) { ++scouts; CHECK(load(root, record->id()).empty()); continue; } // They only look.
             ++wartime; // Each has guns and a way to aim them; all but destroyers have armor.
             const auto& ship = record->data;
             CHECK(ship.at("weapons").size() >= 1 && ship.at("game_attributes").at("gunnery_standard") == 4 && ship.at("game_attributes").contains("armor") == (ship.at("ship_type") != "Destroyer"));
@@ -87,7 +88,7 @@ int main() {
             for (const auto& s : ship.at("sensors")) aimed |= catalog.find(SENSORS, s.at("sensor_id").get<int>())->data.at("game_attributes").contains("optical_director");
             CHECK(aimed && load(root, record->id()).empty());
         }
-        CHECK(wartime == 41);
+        CHECK(wartime == 43 && scouts == 4);
     }
 
     // The rules of a field.

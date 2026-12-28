@@ -873,6 +873,23 @@ void bases() {
     CHECK(g.said("BASE DESTROYED"));
 }
 
+// GR-076: floatplanes have no runway in their record. They leave their ship, look and come back to her.
+void floatplanes() {
+    for (const auto& [side, plane, ship] : {std::tuple{Side::Blue, 20u, 5u}, std::tuple{Side::Red, 27u, 4u}}) {
+        Simulation sim;
+        CHECK(sim.load_scenario((root / "scenarios/denmark_strait_1941.json").string().c_str(), root));
+        std::erase_if(sim.entities, [side = side](const Entity& e) { return e.side != side; }); // Nobody to fight.
+        const auto run = [&](double minutes) { for (double t = 0.0; t < minutes * 60.0; t += 0.5) sim.tick(0.5); };
+        const auto flying = [&, id = plane] { return std::any_of(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id && e.alive; }); };
+        const auto order = [&, id = plane, whose = side](AirOrder what) { CommandPacket cmd{}; cmd.controlled_id = id; cmd.air_order = what; CHECK(sim.queue_command(whose, cmd)); };
+        CHECK(sim.find_aboard(plane) && sim.find_aboard(plane)->host_id == ship && !flying());
+        order(AirOrder::Launch); run(40.0); CHECK(!flying()); // 45 minutes to get ready.
+        run(10.0); CHECK(flying());
+        order(AirOrder::Return); run(30.0);
+        CHECK(!flying() && sim.find_aboard(plane) && sim.find_aboard(plane)->host_id == ship);
+    }
+}
+
 void over_the_network() {
     Game g(scenario(Json::array({unit(1, KEFLAVIK, "BLUE", 0, 0), parked(2, EAGLE, "BLUE", 1, "ready"), unit(3, PERRY, "RED", 300, 0)})));
     g.run(1.0);
@@ -905,6 +922,7 @@ int main() {
     shipped_heights();
     missiles();
     bases();
+    floatplanes();
     over_the_network();
     std::puts("air operations: ok");
 }

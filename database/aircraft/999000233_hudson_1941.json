@@ -1,0 +1,59 @@
+{
+  "aircraft_id": 999000233,
+  "name": "Hudson I",
+  "year": 1941,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "map_symbol": "01110110",
+  "operator_country": "United Kingdom",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Lockheed_Hudson"
+  },
+  "description": "Land-based patrol aircraft of RAF Coastal Command.",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. No source used says whether it had radar, so it has none. Bombs and depth charges are left out: no records of that time. The runway need is an estimate.",
+  "characteristics": {
+    "crew": 5,
+    "length_m": 13.51,
+    "wingspan_m": 19.96,
+    "height_m": 3.61,
+    "empty_weight_kg": 5275,
+    "max_takeoff_weight_kg": 7938,
+    "engine_model": "Wright GR-1820-G102A Cyclone",
+    "engine_count": 2
+  },
+  "game_attributes": {
+    "max_speed_kts": 214,
+    "max_range_nm": 1703,
+    "climb_rate_mps": 11.1,
+    "max_altitude_ft": 25000,
+    "damage_points": 6,
+    "agility": 2,
+    "radar_signature": "medium",
+    "role": "maritime_patrol",
+    "flight": {
+      "engine": "propeller",
+      "size": "medium",
+      "maneuver_rating": 1,
+      "speeds_kts": {
+        "low": {
+          "cruise": 191,
+          "full_military": 214
+        }
+      },
+      "cruise_range_nm": 1703,
+      "minimum_speed_kts": 75,
+      "runway_m": 1000,
+      "data_quality": "estimated"
+    }
+  },
+  "references": [
+    {
+      "title": "Wikipedia, Lockheed Hudson",
+      "url": "https://en.wikipedia.org/wiki/Lockheed_Hudson"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}

@@ -51,6 +51,8 @@ Cruisers and destroyers, with the damage points at which a ship has lost 25%, 50
 | Asashio [1942] | 2,408 | 153 | 39 / 77 / 115 | Asagumo |
 | Kagero [1942] | 2,032 | 137 | 35 / 69 / 103 | Kagero, Oyashio, Amatsukaze, Yukikaze |
 | Akizuki [1942] | 2,743 | 167 | 42 / 84 / 126 | Teruzuki |
+| Norfolk [1941] | 10,084 | 398 | 100 / 199 / 299 | Norfolk, Dorsetshire |
+| Suffolk [1941] | 9,906 | 393 | 99 / 197 / 295 | Suffolk |
 | Sheffield [1941] | 9,246 | 376 | 94 / 188 / 282 | Sheffield |
 | Tribal [1941] | 1,884 | 130 | 33 / 65 / 98 | Cossack, Maori, Mashona, Sikh, Tartar, Zulu |
 | N class [1941] | 1,801 | 126 | 32 / 63 / 95 | Piorun |
@@ -70,13 +72,17 @@ A gun radar aims the guns only if its bearing was good enough for that.
 |---|---|---|
 | Mark 3, 4 and 8 (US) | Aim the guns, also in the dark | Bearing to 2–4 mils |
 | Search radar only, or none (Mahan, Benham, Gridley, Porter, New Orleans, Portland) | Guns are aimed by eye | No gun radar in the sources used |
+| Fixed aerial (Norfolk, 1941) | Left out | No range found; it saw only ahead |
 | Type 284 (UK, 1941) | Finds ships; guns are aimed by eye | No lobe switching before the 284M |
 | FuMO 23 / 27 Seetakt (Germany) | Finds ships; guns are aimed by eye | "Not enough to directly lay the guns" |
 | None (Japan, France, Italy at these dates) | Guns are aimed by eye | |
 
 ## Scenarios
 
-- `denmark_strait_1941`: Hood and Prince of Wales against Bismarck and Prinz Eugen, by day. The range and bearing at the start are historical.
+- `denmark_strait_1941`: Hood, Prince of Wales, Norfolk and Suffolk against Bismarck and Prinz Eugen, by day. The range and bearing of the Germans from Hood at the start are historical.
+    - **Norfolk and Suffolk** start 15 miles east and north of Bismarck, the distance and directions that Tovey's despatch gives for the night. They have a mission to shadow from 15 miles, and the computer sails them until the player takes over.
+    - **A Sunderland of 201 Squadron and a Hudson of 269 Squadron** were there; their positions are approximate. The floatplanes aboard are in [GR-076](GR-076-floatplanes.md).
+    - **The six destroyers of the screen are left out:** Antelope and Anthony had left to refuel, and Electra, Echo, Icarus and Achates were searching to the north and did not fight.
 - `guadalcanal_1942`: the night of 14 to 15 November 1942. Washington, South Dakota and four destroyers against Kirishima, Atago, Takao, two light cruisers and nine destroyers. Kagero and Oyashio, which came late, are left out.
 - `guadalcanal_first_night_1942`: the night of 13 November 1942. Five American cruisers and eight destroyers against Hiei, Kirishima, Nagara and eleven destroyers, at short range.
 
@@ -86,7 +92,7 @@ In both night battles the place and hour are historical and the positions approx
 
 - PROVISIONAL: gunnery standard 4 for all; torpedo protection at 19% of the damage points for ships designed in the 1930s and 10% for older ones, after the Iowa and the Nimitz; firing arcs, from the layout of each ship; noise.
 - Unguided torpedoes are in [GR-072](GR-072-unguided-torpedoes.md).
-- Not modelled: fire at aircraft by guns of this period, searchlights, starshells, aircraft on catapults. The ship records name the weapons that are left out.
+- Not modelled: fire at aircraft by guns of this period, searchlights, starshells. The ship records name the weapons that are left out.
 - Air-search radars are left out until there are aircraft of the period.
 - The Scharnhorst's four single 15 cm guns count as two twin turrets.
 - **For the doctrine work:** no captain steers clear of a damaged ship ahead in the column, so ships of one side often collide ([GR-035](GR-035-submarine-limits-and-collisions.md)). How captains fight is in [GR-075](GR-075-captains-in-surface-battles.md).

@@ -50,7 +50,7 @@ Chapters 2 to 5 were compared with the code section by section. The later ones w
 - [ ] A4. Bombs, rockets, cluster bombs and strafing (9.6). The catalogue has no bombs.
 - [ ] A5. Depth charges from aircraft (9.7.2)
 - [ ] A6. Weight of weapons and its effect on range (needs weapon weights); choosing the load before a flight
-- [ ] A7. Moving parked aircraft on deck, lifts; seaplanes (none in the catalogue)
+- [ ] A7. Moving parked aircraft on deck, lifts; seaplanes landing on the water (floatplanes use any ship with room, GR-076)
 - [ ] A8. Stores and fuel aboard ships and at bases that run out
 
 ### Sensors

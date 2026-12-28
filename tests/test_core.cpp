@@ -8015,7 +8015,7 @@ int main() {
                 if (category != "gun") need(weapon, ga, "speed_kts");
                 if (category == "gun") { need(weapon, ga, "rounds_per_salvo"); need(weapon, ga, "reload_sec"); }
                 if (category == "torpedo" && weapon.at(ga).at("fire_control").at("terminal_seeker") == nlohmann::json::array({"none"})) { // GR-072.
-                    need(weapon, ga, "range_speed_profile");
+                    if (weapon.at("name") != "Mark VII") need(weapon, ga, "range_speed_profile"); // Only that one has a single setting.
                     check(fit.contains("tubes") && fit.contains("firing_arc"));
                 } else if (category == "torpedo") { need(weapon, ga, "hit_probability"); need(weapon, ga, "acoustic_seeker_range_nm"); }
                 if (weapon.at(ga).value("role", std::string{}) == "surface_to_air")

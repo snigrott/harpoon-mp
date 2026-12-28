@@ -38,6 +38,7 @@ Automatic fire follows the side's rules of engagement, and also needs:
 | 8th Year Type No. 2 | 10.8 at 27, 8.1 at 32, 5.4 at 38 | 85 | Nagara, Sendai |
 | Mark IX | 6.7 at 30, 5.2 at 36 | 84 | Sheffield, Tribal |
 | Mark IX** | 7.4 at 35, 5.4 at 41 | 83 | N class |
+| Mark VII (one setting) | 2.8 at 35 | 84 | Norfolk |
 | Mark IV | 6.7 at 25, 4.9 at 29, 3.9 at 35 | 75 | Hood |
 | G7a | 7.6 at 30, 4.3 at 40 | 79 | Prinz Eugen, Tirpitz |
 
