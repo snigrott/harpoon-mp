@@ -32,7 +32,7 @@ For full project-wide status, completed work, outstanding acceptance gates, plat
 - [Master combat-model punch list](docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md)
 - [Codebase audit](docs/CODEBASE_AUDIT_2.4.md)
 - [Project-wide status and handoff](docs/PROJECT_STATUS_2.4.md)
-- [4.5 development punchlist](docs/PUNCHLIST_4.5.md)
+- [Punch list: all open work](docs/PUNCHLIST_4.5.md)
 - [Building](docs/BUILDING.md), [running](docs/RUNNING.md) and [Windows 11 guide](docs/WINDOWS.md)
 - [Development workflow](docs/DEVELOPMENT_WORKFLOW.md)
 - [Gameplay rules index](rules/README.md)
