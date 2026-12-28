@@ -735,6 +735,7 @@ void MainWindow::buildInterface() {
     displayToggle("Show Contributing ESM Bearings", "contributing_bearings", &ContactDisplayOptions::contributing_bearings);
     displayToggle("Show Bearing-error Boundaries", "bearing_error_boundaries", &ContactDisplayOptions::bearing_error_boundaries);
     displayToggle("Show Course and Speed Vectors", "course_vectors", &ContactDisplayOptions::course_vectors);
+    displayToggle("Show Gunfire", "gunfire", &ContactDisplayOptions::gunfire);
     displayToggle("Show Historical Contacts", "historical_contacts", &ContactDisplayOptions::historical_contacts);
     displayToggle("Show Full Details on Every Label", "full_labels", &ContactDisplayOptions::full_labels);
     // A stored number from another version must not select a missing entry.
@@ -1056,6 +1057,8 @@ void MainWindow::pollNetwork() {
                     for (auto& track : truth.tracks) track.label[sizeof(track.label) - 1] = 0;
                     plot_->setDebugTruth(truth);
                 }
+            } else if (std::vector<MapEffect> effects; connected_ && decode_effects(event.packet->data, event.packet->dataLength, game_, effects)) {
+                plot_->addEffects(effects);
             } else if (connected_ && event.packet->dataLength == sizeof(SideEventPacket) &&
                        event.packet->data[0] == static_cast<uint8_t>(PacketType::SideEvent)) {
                 SideEventPacket incoming{};
@@ -1129,6 +1132,7 @@ void MainWindow::resetGame() {
     staffPanel_->clear();
     orderList_->clear();
     selectedId_ = controlledId_ = 0;
+    plot_->clearEffects();
     plot_->clearMeasurement();
     plot_->setTool(MapTool::Select);
     plot_->setFollowedId(0);

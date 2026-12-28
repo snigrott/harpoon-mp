@@ -124,6 +124,59 @@ void TacticalPlotWidget::setCadrgLand(bool on) {
     update();
 }
 
+void TacticalPlotWidget::addEffects(const std::vector<MapEffect>& effects) {
+    constexpr size_t AtOnce = 200;
+    for (const auto& effect : effects) effects_.push_back({effect, renderClock_.elapsed()});
+    if (effects_.size() > AtOnce) effects_.erase(effects_.begin(), effects_.end() - AtOnce);
+    update();
+}
+
+// GR-073. A salvo shows for a moment of real time, whatever the speed of the game: a flash at the
+// ship that fires, a line to where it aims, and there water columns or a burst.
+void TacticalPlotWidget::drawEffects(QPainter& p) {
+    constexpr double ShownMs = 1600.0, FlashMs = 450.0;
+    std::erase_if(effects_, [&](const ShownEffect& e) { return paintFrameMs_ - e.since_ms > ShownMs; });
+    if (!contactDisplayOptions_.gunfire) return;
+    p.save();
+    for (const auto& [effect, since] : effects_) {
+        const double age = std::max(0.0, paintFrameMs_ - since), left = 1.0 - age / ShownMs;
+        const double scale = 1.0 + 0.45 * effect.size;
+        const QPointF to = worldToScreen(effect.to_x_nm, effect.to_y_nm);
+        p.setBrush(Qt::NoBrush);
+        if (effect.from_known) {
+            const QPointF from = worldToScreen(effect.from_x_nm, effect.from_y_nm);
+            p.setPen(QPen(QColor(255, 206, 110, static_cast<int>(190 * left)), 0.8 + 0.4 * effect.size, Qt::DashLine));
+            p.drawLine(from, to);
+            if (age < FlashMs) {
+                const double fade = 1.0 - age / FlashMs;
+                p.setPen(Qt::NoPen);
+                p.setBrush(QColor(255, 150, 40, static_cast<int>(130 * fade)));
+                p.drawEllipse(from, 11.0 * scale, 11.0 * scale);
+                p.setBrush(QColor(255, 244, 200, static_cast<int>(240 * fade)));
+                p.drawEllipse(from, 5.0 * scale, 5.0 * scale);
+            }
+        }
+        if (effect.hit) {
+            p.setPen(QPen(QColor(255, 90, 40, static_cast<int>(255 * left)), 2.2));
+            for (int ray = 0; ray < 8; ++ray) {
+                const double a = ray * Pi / 4.0;
+                const QPointF out(std::cos(a), std::sin(a));
+                p.drawLine(to + out * 6.0 * scale, to + out * (9.0 + 7.0 * (1.0 - left)) * scale);
+            }
+        } else {
+            // The columns stand around the aim point; which side is only a picture.
+            const double turned = static_cast<double>(effect.sequence % 12) * Pi / 6.0;
+            p.setBrush(Qt::NoBrush);
+            p.setPen(QPen(QColor(225, 240, 250, static_cast<int>(235 * left)), 1.6));
+            for (int column = 0; column < 3; ++column) {
+                const double a = turned + (column - 1) * 0.55, r = (3.0 + 2.5 * (1.0 - left)) * scale;
+                p.drawEllipse(to + QPointF(std::cos(a), std::sin(a)) * 15.0 * scale, r, r);
+            }
+        }
+    }
+    p.restore();
+}
+
 void TacticalPlotWidget::setSymbolFill(SymbolFill fill) {
     symbolFill_ = fill;
     update();
@@ -399,6 +452,7 @@ void TacticalPlotWidget::paintEvent(QPaintEvent*) {
         if (show_historical_contact(record.current, contactDisplayOptions_) && !record.track.is_missile)
             drawTrack(p, record.track, true, history_.fadeAlpha(record));
     }
+    drawEffects(p); // Beneath the symbols, which stay readable.
     // Paint ordinary tracks first and missiles last. Missile symbols are small,
     // fast-moving and can otherwise be obscured by platform labels/range rings.
     for (size_t i = 0; i < snapshot_.track_count; ++i) {

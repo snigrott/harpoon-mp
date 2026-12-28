@@ -43,6 +43,8 @@ class TacticalPlotWidget final : public QWidget {
 public:
     explicit TacticalPlotWidget(QWidget* parent = nullptr);
     void setWorldState(const SnapshotPacket& snapshot, const DisplayHistory& history);
+    void addEffects(const std::vector<MapEffect>& effects); // GR-073: drawn for a moment.
+    void clearEffects() { effects_.clear(); }
     void setSelectedId(uint64_t id);
     void setDebugView(bool enabled);
     void setDebugTruth(const SnapshotPacket& snapshot);
@@ -127,6 +129,7 @@ private:
     void drawToolLine(QPainter& painter, const QPointF& fromNm, const QPointF& toNm, const QString& label) const;
     void drawTools(QPainter& painter);
     void drawRoutes(QPainter& painter);
+    void drawEffects(QPainter& painter);
     void drawRoute(QPainter& painter, const TrackState& unit, const RoutePacket& route);
     void drawWeaponPath(QPainter& painter);
     const TrackState* commandedUnit() const;
@@ -188,6 +191,8 @@ private:
     QTimer renderTimer_{};
     QElapsedTimer renderClock_{};
     double paintFrameMs_ = 0.0;
+    struct ShownEffect { MapEffect effect; qint64 since_ms; };
+    std::vector<ShownEffect> effects_{};
     DisplayDiagnosticSampler displayDiagnostics_{};
     uint64_t selectedId_{0};
     uint64_t controlledId_{0};

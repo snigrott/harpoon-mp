@@ -1519,6 +1519,7 @@ public:
 #include "sim_air_operations.inc"
 #include "sim_low_flight.inc"
 #include "sim_gunnery.inc"
+#include "sim_fire_reports.inc"
 #include "sim_close_defence.inc"
 
     // GR-033: the helm answers over time.
@@ -2156,7 +2157,7 @@ public:
         next_blue_contact_number = 1; next_red_contact_number = 1; next_neutral_contact_number = 1; sim_time = 0.0;
         event_log.clear(); last_event_line.clear();
         blue_client_event_line.clear(); red_client_event_line.clear(); neutral_client_event_line.clear();
-        damage_rolls = defence_rolls = 0; side_doctrine.clear(); side_strategy.clear(); missions.clear(); relations.clear(); briefings.clear(); scenario_title.clear(); scenario_description.clear(); attackers.clear(); client_event_history.clear(); routine_events.clear(); next_client_event_sequence.clear(); issued_contact_handles.clear();
+        damage_rolls = defence_rolls = 0; side_doctrine.clear(); side_strategy.clear(); missions.clear(); relations.clear(); briefings.clear(); scenario_title.clear(); scenario_description.clear(); attackers.clear(); client_event_history.clear(); map_effects.clear(); own_fire.clear(); enemy_fire.clear(); routine_events.clear(); next_client_event_sequence.clear(); issued_contact_handles.clear();
         game_radar_visibility_scale = 1.0;
         game_radar_visibility_limit_nm = std::numeric_limits<double>::infinity();
         game_surface_horizon_scale_nm = 0.0;
@@ -4460,6 +4461,7 @@ public:
         log_event("GUNFIRE %s%s: [%s] %s %s %s at %.1f nm (Ammo: %d)", hit ? "HIT" : "MISS",
                   auto_triggered ? " [AUTO]" : "", side_str(ship.side), weapon.name.c_str(),
                   hit ? "scored direct hits on" : "bracketed", enemy.name, d, weapon.quantity);
+        report_gunfire(ship, enemy, caliber, d, hit);
         if (!hit) return;
         game_critical_hits::Source source{game_critical_hits::Cause::Gun, weapon.damage_dp, caliber};
         source.penetration_cm = game_armor::shell(caliber, range > 0.0 ? d / range : 0.0).belt_cm;
@@ -6150,6 +6152,8 @@ public:
                 evaluate_offense_doctrine(e);
             }
         }
+
+        summarize_gunfire(); // GR-073.
 
         enter(TickPhase::WeaponResolution);
         for (size_t i = 0; i < initial_count; ++i) defend_close_in(entities[i]);

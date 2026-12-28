@@ -214,5 +214,31 @@ int main(int argc, char** argv) {
         press(plot, icon); release(plot, icon);
         CHECK(picked == 78);
     }
+
+    // GR-073: a salvo shows on the map, unless the player has switched that off.
+    {
+        TacticalPlotWidget quiet;
+        quiet.resize(400, 400);
+        quiet.setOverviewVisible(false);
+        quiet.centerOn({0.0, 0.0});
+        const auto lit = [&] {
+            const QImage image = quiet.grab().toImage();
+            int n = 0;
+            for (int y = 0; y < image.height(); ++y) for (int x = 0; x < image.width(); ++x) {
+                const QColor c = image.pixelColor(x, y);
+                n += c.red() > 200 && c.red() > c.blue() + 40;
+            }
+            return n;
+        };
+        const int before = lit();
+        MapEffect salvo;
+        salvo.from_known = 1; salvo.hit = 1; salvo.size = 2; salvo.from_x_nm = -10.0f; salvo.to_x_nm = 10.0f;
+        quiet.addEffects({salvo});
+        CHECK(lit() > before + 50);
+        ContactDisplayOptions options;
+        options.gunfire = false;
+        quiet.setContactDisplayOptions(options);
+        CHECK(lit() == before);
+    }
     return 0;
 }

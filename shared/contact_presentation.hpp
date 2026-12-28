@@ -102,6 +102,7 @@ struct ContactDisplayOptions {
     bool bearing_error_boundaries = false;
     bool course_vectors = true;
     bool historical_contacts = false;
+    bool gunfire = true; // GR-073.
     bool full_labels = false; // Otherwise details show for the selected or pointed-at unit.
 };
 

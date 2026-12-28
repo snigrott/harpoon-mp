@@ -7,6 +7,8 @@
 #include <utility>
 #include <string>
 #include <string_view>
+#include <algorithm>
+#include "map_effect.hpp"
 
 enum class Side : uint8_t { Neutral = 0, Blue = 1, Red = 2 };
 
@@ -67,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 67;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 68;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -88,6 +90,7 @@ enum class PacketType : uint8_t {
     PlayerName = 18,  // Before joining, or to change it.
     PlayerList = 19,  // Text packet: who is in the game. For everybody.
     OrderList = 17, // Text packet: the side's orders that are new or have changed.
+    MapEffects = 20,  // GR-073: what a side sees happen. Unreliable.
     ServerVersion = 8, // Sent before JoinResult. Older clients ignore it.
     SideEvent = 4 // Reliable, ordered side-scoped event stream on ENet channel 1
 };
@@ -658,6 +661,36 @@ struct SnapshotWireHeader {
     uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
 };
 #pragma pack(pop)
+
+// GR-073. Fixed header plus exactly count MapEffect records.
+#pragma pack(push, 1)
+struct MapEffectsHeader {
+    PacketType type = PacketType::MapEffects;
+    uint16_t protocol_version = NETWORK_PROTOCOL_VERSION;
+    uint16_t game = 0; // Matches GameInfo.
+    uint8_t count = 0;
+};
+#pragma pack(pop)
+inline std::vector<uint8_t> encode_effects(const MapEffect* effects, size_t count, uint16_t game) {
+    MapEffectsHeader header;
+    header.game = game;
+    header.count = static_cast<uint8_t>(std::min(count, map_effect::PER_PACKET));
+    std::vector<uint8_t> bytes(sizeof(header) + header.count * sizeof(MapEffect));
+    std::memcpy(bytes.data(), &header, sizeof(header));
+    if (header.count) std::memcpy(bytes.data() + sizeof(header), effects, header.count * sizeof(MapEffect));
+    return bytes;
+}
+inline bool decode_effects(const uint8_t* data, size_t size, uint16_t game, std::vector<MapEffect>& effects) {
+    MapEffectsHeader header;
+    if (size < sizeof(header) || data[0] != static_cast<uint8_t>(PacketType::MapEffects)) return false;
+    std::memcpy(&header, data, sizeof(header));
+    if (header.protocol_version != NETWORK_PROTOCOL_VERSION || header.game != game || header.count > map_effect::PER_PACKET ||
+        size != sizeof(header) + header.count * sizeof(MapEffect)) return false;
+    effects.resize(header.count);
+    if (header.count) std::memcpy(effects.data(), data + sizeof(header), header.count * sizeof(MapEffect));
+    return std::all_of(effects.begin(), effects.end(), [](const MapEffect& e) {
+        return std::isfinite(e.from_x_nm) && std::isfinite(e.from_y_nm) && std::isfinite(e.to_x_nm) && std::isfinite(e.to_y_nm); });
+}
 
 inline constexpr uint16_t MAX_SNAPSHOT_TRACKS = 512;
 inline constexpr size_t MAX_CONNECTIONS = 32;
