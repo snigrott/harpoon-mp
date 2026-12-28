@@ -1,4 +1,4 @@
-# Windows settings shared by the root and web-gateway projects.
+# Windows settings of the build.
 # Everything here is a no-op on other platforms.
 set(HARPOON_WINDOWS_SUPPORT_DIR ${CMAKE_CURRENT_LIST_DIR})
 

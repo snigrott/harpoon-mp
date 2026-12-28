@@ -66,4 +66,3 @@ The code is in [game_route.hpp](../shared/game_route.hpp) and `follow_route` in 
 - An underwater vehicle reports in when its route ends ([GR-043](GR-043-unmanned-vehicles.md)). On a repeated route it does so only when called.
 - Each unit has its own route; there are no formations.
 - Routes do not avoid land.
-- The browser client can change the speed of time but cannot set routes.
