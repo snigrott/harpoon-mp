@@ -30,6 +30,12 @@ On macOS and Debian/Ubuntu/Linux Mint, `./build_and_run.sh` installs everything 
 
 Initial CMake configuration needs network access to fetch ENet and nlohmann/json from GitHub.
 
+### Building while developing
+
+`cmake --preset dev`, `cmake --build --preset dev`, `ctest --preset dev`. This needs Ninja and CMake 3.21 (macOS: `brew install ninja ccache`, and add `-DCMAKE_PREFIX_PATH="$(brew --prefix qt)"` to the first command). It builds with little or no optimization in `build-dev/`, several times faster than a release build. Play the release build: `build_and_run.sh`, or the commands below.
+
+With `ccache` installed, unchanged source is not compiled twice, in any build folder of the same clone. `-DHARPOON_CCACHE=OFF` turns it off.
+
 ## 3. Debian 13 / Linux
 
 Install: `sudo apt update && sudo apt install -y build-essential ca-certificates cmake git python3 qt6-base-dev libssl-dev curl`.

@@ -13,11 +13,11 @@ This policy applies to every contributor, automated agent, code change, test, ru
   git fetch origin
   git switch version-2.6
   git pull --ff-only origin version-2.6
-  test "$(git branch --show-current)" = "version-2.6"
+  git switch -c <task>   # One branch for each fix; it returns by pull request.
   git status --short --branch
   ```
 - The root launchers (`build_and_run.sh`, and `build_and_run.cmd` on Windows) enforce this branch, fetch and fast-forward-pull it, and refuse detached HEAD, local modifications, divergent history, or any other branch.
-- When using GitHub APIs or other remote tools, every file read must explicitly specify `ref=version-2.6` and every write must explicitly specify `branch=version-2.6`. Never rely on the repository default branch until it has been switched and verified.
+- When using GitHub APIs or other remote tools, every file read must explicitly specify `ref=version-2.6` and every write must explicitly specify the task's branch. Never rely on the repository default branch until it has been switched and verified.
 - Pull requests for active development must target `version-2.6`. Do not commit directly to historical branches.
 
 ## Historical versions
@@ -33,12 +33,12 @@ This policy applies to every contributor, automated agent, code change, test, ru
 - Keep implementation, tests, and documentation synchronized in the same work package.
 - Update the relevant roadmap/punch-list status when work starts, changes scope, passes tests, or is deferred.
 - Record the exact commit, tests run, and known limitations when reporting completion.
-- Do not claim a change is implemented until it is committed to `version-2.6` and its relevant tests have passed.
+- Do not claim a change is implemented until it is merged into `version-2.6` and its relevant tests have passed.
 - New version work must preserve generalized, data-driven mechanics; avoid platform-, ship-, weapon-, or scenario-specific code exceptions.
 
 ## Branch verification before every write
 
-Confirm the destination is `version-2.6` before creating or updating any file. A commit to another branch is out of scope and must not be made.
+Confirm that the branch was started from `version-2.6` and belongs to this task. Changes reach `version-2.6` by pull request, once GitHub Actions passes; see [AGENTS.md](../AGENTS.md).
 
 ## Version number
 

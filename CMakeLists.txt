@@ -4,6 +4,22 @@ project(harpoon_mp VERSION 2.6 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Reuses what was compiled before from the same source, also in a new build folder. Used when installed.
+option(HARPOON_CCACHE "Compile through ccache when it is installed" ON)
+if(HARPOON_CCACHE AND NOT CMAKE_CXX_COMPILER_LAUNCHER AND NOT MSVC)
+    find_program(HARPOON_CCACHE_PROGRAM ccache)
+    if(HARPOON_CCACHE_PROGRAM)
+        set(CMAKE_C_COMPILER_LAUNCHER "${HARPOON_CCACHE_PROGRAM}")
+        set(CMAKE_CXX_COMPILER_LAUNCHER "${HARPOON_CCACHE_PROGRAM}")
+    endif()
+endif()
+
+# The dev build. GCC's -Og costs little time to compile, and the tests run about eight times
+# faster than without it. Clang has no such middle: its -Og takes minutes for the large tests.
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    add_compile_options($<$<CONFIG:Debug>:-Og>)
+endif()
+
 include(cmake/WindowsSupport.cmake)
 include(FetchContent)
 
@@ -197,6 +213,9 @@ if(BUILD_TESTING)
 
     add_executable(test_computer tests/test_computer.cpp)
     target_link_libraries(test_computer PRIVATE sim_core)
+    if(NOT MSVC) # It plays whole battles: too slow without any optimization.
+        target_compile_options(test_computer PRIVATE $<$<CONFIG:Debug>:-Og>)
+    endif()
     target_compile_definitions(test_computer PRIVATE HARPOON_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\")
     add_test(NAME computer COMMAND test_computer)
 
