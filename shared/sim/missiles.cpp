@@ -159,7 +159,7 @@ void Simulation::steer_seeker_missile(Entity& missile, double dt_sec) {
         else missile.heading_deg = game_flight::turn_towards(missile.heading_deg, course, most_turn);
     }
 
-    game_sensor_availability::schedule_scan(seeker, missile.missile_seeker_emitting, sim_time);
+    sensor_common::schedule_scan(seeker, missile.missile_seeker_emitting, sim_time);
     if (!seeker.scan_due) return;
     const auto look = [&](const Entity& ship) {
         return guidance::seeker_look(missile, ship,

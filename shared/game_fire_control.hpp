@@ -49,7 +49,7 @@ double director_reach_nm(const Platform& platform, const std::vector<std::string
     if (!platform.alive || platform.radar_damaged) return reach;
     for (const auto& radar : platform.radars)
         if (director_roles_match(radar, required_roles, 0.0, off_bow_deg) &&
-            game_sensor_availability::radar_transmitting(platform, radar))
+            radar_sensor::transmitting(platform, radar))
             reach = std::max(reach, radar.nominal_range_nm);
     return reach;
 }

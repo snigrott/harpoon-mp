@@ -68,6 +68,10 @@ add_library(sim_core STATIC
     shared/sim/flight.cpp
     shared/sim/unmanned.cpp
     shared/sim/detection.cpp
+    shared/sensors/radar.cpp
+    shared/sensors/esm.cpp
+    shared/sensors/sonar.cpp
+    shared/sensors/visual.cpp
     shared/sim/contacts.cpp
     shared/sim/tactics.cpp
     shared/sim/launch.cpp

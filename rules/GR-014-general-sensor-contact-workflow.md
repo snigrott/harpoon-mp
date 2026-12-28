@@ -58,6 +58,8 @@ Execute the four modules in order: Environment → Availability → Detection �
 
 **Stage 3 acceptance:** The project owner confirmed the native regression run passed on Viking.
 
+**Since 2.6:** what each kind of sensor does in stages 1 to 3 (conditions, cadence, EMCON, emission, detection) is in one module for each: `shared/sensors/` `radar`, `esm`, `sonar` and `visual`. The two headers above only ask them in turn. No rule changed.
+
 **Stage 4 implementation:** [game_sensor_evidence.hpp](../shared/game_sensor_evidence.hpp) records individual observations under the actual observer and target, replaces only that sensor's latest sample in its family, bounds custody history, expires stale records, and invalidates an ESM sample when its receiver scans without a replacement. Fresh observations remain separate from retained ESM geometry. Temporary compatibility copies of valid held samples are provided to the existing contact processor without mutating the recorded observation timestamps. Recording also uses a consistent creation-time sentinel for ESM-only custody and counts fresh active sonar echoes in the evidence freshness clock.
 
 **Stage 4 acceptance:** The project owner confirmed native regression pass on Viking.

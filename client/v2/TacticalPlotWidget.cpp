@@ -3,7 +3,7 @@
 #include "BathymetryMapLayer.hpp"
 #include "contact_presentation.hpp"
 #include "ContactSymbolRenderer.hpp"
-#include "game_esm.hpp"
+#include "sensors/esm_rules.hpp"
 #include "game_strategy.hpp"
 #include "StaffPicture.hpp"
 #include "game_route.hpp"

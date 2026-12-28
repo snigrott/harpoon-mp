@@ -373,18 +373,18 @@ int main() {
         inherited.scan_due = true;
         dual.scan_due = true;
         dual.active_scan_due = true; // Pings keep their own cadence.
-        check(!pair.radar_due(inherited) && !pair.esm_path);
-        check(pair.passive_sonar_due(dual) && pair.active_sonar_due(dual));
+        check(!radar_sensor::due(pair, inherited) && !pair.esm_path);
+        check(sonar_sensor::passive_due(pair, dual) && sonar_sensor::active_due(pair, dual));
         GameDetectionEnvironment air{OperatingDomain::Surface, OperatingDomain::Air,
             true, 1.0, 1.0, 10.0};
         pair = game_sensor_availability::evaluate_pair(air, false);
         overridden.scan_due = true;
-        check(pair.radar_due(overridden) && !pair.radar_due(inherited) && pair.esm_path);
-        check(!pair.passive_sonar_due(dual));
+        check(radar_sensor::due(pair, overridden) && !radar_sensor::due(pair, inherited) && pair.esm_path);
+        check(!sonar_sensor::passive_due(pair, dual));
         air.esm_terrain = 0.0;
         air.radar_terrain = 0.0;
         pair = game_sensor_availability::evaluate_pair(air, false);
-        check(!pair.radar_due(overridden) && !pair.esm_path);
+        check(!radar_sensor::due(pair, overridden) && !pair.esm_path);
     }
 
     // #7: intermittent/unavailable gaps preserve each sensor's configured
@@ -396,7 +396,7 @@ int main() {
         int scans = 0;
         double last_boundary = -1.0;
         auto step = [&](double time, bool available) {
-            game_sensor_availability::schedule_scan(intermittent, available, time);
+            sensor_common::schedule_scan(intermittent, available, time);
             if (intermittent.scan_due) {
                 ++scans;
                 last_boundary = intermittent.scheduled_scan_sec;
@@ -2114,11 +2114,11 @@ int main() {
         const GameDetectionEnvironment airEnvironment{OperatingDomain::Surface,
             OperatingDomain::Air, true, 1.0, 1.0, 100.0};
         const auto airPair = game_sensor_availability::evaluate_pair(airEnvironment, false);
-        check(!airPair.passive_sonar_due(sonar) && !airPair.active_sonar_due(sonar));
+        check(!sonar_sensor::passive_due(airPair, sonar) && !sonar_sensor::active_due(airPair, sonar));
         const GameDetectionEnvironment surfaceEnvironment{OperatingDomain::Surface,
             OperatingDomain::Surface, true, 1.0, 1.0, 100.0};
         const auto surfacePair = game_sensor_availability::evaluate_pair(surfaceEnvironment, false);
-        check(surfacePair.passive_sonar_due(sonar) && surfacePair.active_sonar_due(sonar));
+        check(sonar_sensor::passive_due(surfacePair, sonar) && sonar_sensor::active_due(surfacePair, sonar));
     }
 
     // GR-013 Step 4: passive sonar fix needs two fresh, forward-intersecting
@@ -3891,7 +3891,7 @@ int main() {
         ESMReceiverRuntime edge_receiver = receiver;
         edge_receiver.scan_due = true;
         for (const double edge_time : {2.0, 200.0, 2000.0}) {
-            const auto edge = game_sensor_detection::evaluate_esm(
+            const auto edge = esm_sensor::detect(
             observer, missile, edge_receiver, availability.radar_emissions.at(missile.id),
                 100.0, edge_time, esm_environment, pair_availability);
             check(edge.has_value() && edge->detection_probability == 1.0);
@@ -4140,7 +4140,7 @@ int main() {
         for (int scan = 1; scan <= 400; ++scan) {
             radar.scheduled_scan_sec = scan * 5.0;
             const auto look = [&](double now) {
-                return game_sensor_detection::evaluate_radar(
+                return radar_sensor::detect(
                     observer, target, radar, 20.0, now, open, pair);
             };
             const auto first = look(scan * 5.0), again = look(scan * 5.0 + 0.3);
@@ -4691,7 +4691,7 @@ int main() {
             air.ducted_horizon_nm = duct;
             const auto pair = game_sensor_availability::evaluate_pair(air, false);
             // A weapon radar is heard every time, which isolates range.
-            return game_sensor_detection::evaluate_esm(observer, target, receiver,
+            return esm_sensor::detect(observer, target, receiver,
                 {{2, 9, emission, true, "Test Radar"}}, range, 1.0, air, pair);
         };
         // Tarantul III and an Arleigh Burke: 42 nm, or 110 nm in an evaporative duct.
@@ -4723,7 +4723,7 @@ int main() {
                 bool last = false;
                 for (const double time : {1.0, 6.0, 11.0}) {
                     receiver.scheduled_scan_sec = time;
-                    const bool found = game_sensor_detection::evaluate_esm(observer, target, receiver,
+                    const bool found = esm_sensor::detect(observer, target, receiver,
                         {{target.id, 9, Emission::Standard, false, "Search"}}, 5.0, time, air, pair).has_value();
                     if (time == 1.0) hits += found; else changes += found != last;
                     last = found;
@@ -4734,7 +4734,7 @@ int main() {
             // A warning receiver ignores search radars and cannot name early weapon radars.
             receiver.warning_only = true; receiver.generation = Generation::Basic;
             const auto warn = [&](bool weapon) {
-                return game_sensor_detection::evaluate_esm(observer, target, receiver,
+                return esm_sensor::detect(observer, target, receiver,
                     {{target.id, 9, Emission::Standard, weapon, "Director"}}, 5.0, 1.0, air, pair);
             };
             check(!warn(false) && warn(true) && !warn(true)->emitter[0]);
@@ -4845,7 +4845,7 @@ int main() {
             flyer.x_nm = rassvet.x_nm + 10.0; flyer.y_nm = rassvet.y_nm;
             check(near_to(pair(rassvet, flyer).ducted_horizon_nm, 60.0) && near_to(pair(doyle, flyer).ducted_horizon_nm, 60.0));
             const auto reach = [&](const Entity& ship, const char* radar, size_t signature) {
-                return game_sensor_detection::radar_reach(set(ship, radar), signature, true, pair(ship, flyer)); };
+                return radar_sensor::reach_in(set(ship, radar), signature, true, pair(ship, flyer)); };
             check(near_to(reach(rassvet, "MPZ-301", 3).envelope_nm, 15.0)); // Harpoon.
             check(near_to(reach(doyle, "SPS-55", 2).envelope_nm, 38.0));    // P-120.
             flyer.vertical.altitude_m = 3000.0;
@@ -5136,7 +5136,6 @@ int main() {
     // GR-022: Harpoon V sonar tables and worked examples (5.4.6 and 5.4.7).
     {
         namespace so = game_sonar;
-        namespace det = game_sensor_detection;
         using B = AcousticBand;
         using L = ThermalLayer;
         const auto near = [](double a, double b) { return std::abs(a - b) < 1e-9; };
@@ -5197,17 +5196,17 @@ int main() {
             const auto environment = pair_environment(3, L::Moderate);
             const auto hull = array(SonarArrayType::Hull, 5.5, B::LMF, {}, 4);
             const auto towed = array(SonarArrayType::VariableDepth, 4.5, B::LMF, {}, 4);
-            check(near(det::active_half_range_nm(udaloy, la, 5.5, B::LMF, false, 12.0, environment), 1.65));
-            check(near(det::active_half_range_nm(udaloy, la, 4.5, B::LMF, true, 12.0, environment), 2.7));
-            check(det::active_chance(udaloy, la, hull, 4.2, environment) == 0.0);
-            const double chance = det::active_chance(udaloy, la, towed, 4.2, environment);
+            check(near(sonar_sensor::active_half_range_nm(udaloy, la, 5.5, B::LMF, false, 12.0, environment), 1.65));
+            check(near(sonar_sensor::active_half_range_nm(udaloy, la, 4.5, B::LMF, true, 12.0, environment), 2.7));
+            check(sonar_sensor::active_chance(udaloy, la, hull, 4.2, environment) == 0.0);
+            const double chance = sonar_sensor::active_chance(udaloy, la, towed, 4.2, environment);
             check(chance > 0.15 && chance < 0.25); // The book's rounded rows give 15%.
             // Page 5-18: the same pair by bottom bounce at 8.3 nm, broad aspect: 60%.
             auto deep = environment; deep.sonar.water_depth_m = 2800.0; deep.sonar.rocky_bottom = true;
             la.y_nm = 8.3; la.heading_deg = 90.0;
-            check(near(det::active_chance(udaloy, la, towed, 8.3, deep), 0.60));
+            check(near(sonar_sensor::active_chance(udaloy, la, towed, 8.3, deep), 0.60));
             deep.sonar.rocky_bottom = false;
-            check(det::active_chance(udaloy, la, towed, 8.3, deep) < 0.10);
+            check(sonar_sensor::active_chance(udaloy, la, towed, 8.3, deep) < 0.10);
         }
         { // Page 5-14: Sturgeon tracks a Victor III at 5.2 nm, both below a moderate layer.
             Entity sturgeon{}; sturgeon.id = 7701; sturgeon.is_submarine = true; sturgeon.speed_kts = 6.0;
@@ -5215,7 +5214,7 @@ int main() {
             const auto victor = boat(5.2, 75.0, 10.0, PassiveAcousticNoiseClass::Quiet);
             const auto environment = pair_environment(4, L::Moderate);
             const auto direct = [&](const SonarSensorRuntime& s) {
-                return det::passive_look(sturgeon, victor, s, 5.2, 0.0, environment, {}).direct;
+                return sonar_sensor::passive_look(sturgeon, victor, s, 5.2, 0.0, environment, {}).direct;
             };
             check(direct(array(SonarArrayType::Hull, 0, B::LMF, {{B::LMF, 3.4}}, 4)) == 0.0);
             const double conformal = direct(array(SonarArrayType::Hull, 0, B::LF, {{B::LF, 2.9}}, 4));
@@ -5225,7 +5224,7 @@ int main() {
         }
         { // Page 5-16: TB-23 against an Akula at 4 nm. The book finds 20% on its 2.5 nm row.
             Entity la{}; la.id = 7701; la.is_submarine = true; la.speed_kts = 8.0; la.vertical.depth_m = 75.0;
-            const auto look = det::passive_look(la, boat(4.0, 75.0, 8.0, PassiveAcousticNoiseClass::VeryQuiet),
+            const auto look = sonar_sensor::passive_look(la, boat(4.0, 75.0, 8.0, PassiveAcousticNoiseClass::VeryQuiet),
                 array(SonarArrayType::Towed, 0, B::VLF, {{B::VLF, 6.8}}, 5), 4.0, 0.0, pair_environment(4, L::Moderate), {});
             check(look.direct > 0.20 && look.direct < 0.30 && look.narrowband_direct == look.direct);
             check(so::classification_level(0.50, 0.49) == 3 && so::classification_level(0.50, 0.55) == 2);
@@ -5244,7 +5243,7 @@ int main() {
             environment.sonar.water_depth_m = 3000.0;
             const auto sonar = array(SonarArrayType::Hull, 0, B::LF, {{B::LF, 1.0}}, 4);
             const auto zone = [&](double range) {
-                return det::passive_look(ship, noisy, sonar, range, 0.0, environment, {}).zone;
+                return sonar_sensor::passive_look(ship, noisy, sonar, range, 0.0, environment, {}).zone;
             };
             check(near(zone(30.0), 0.65) && zone(20.0) == 0.0);
             check(zone(60.0) == 0.0); // An LF array reaches only the first zone here.
@@ -5256,23 +5255,23 @@ int main() {
             std::vector<ActiveSonarEmitter> pings(1);
             pings[0].emitter_id = quiet.id; pings[0].band = B::MF;
             const auto heard = [&](B band, bool pinging) {
-                return det::passive_look(ear, quiet, array(SonarArrayType::Hull, 0, band, {{band, 2.0}}, 4), 12.0, 0.0,
+                return sonar_sensor::passive_look(ear, quiet, array(SonarArrayType::Hull, 0, band, {{band, 2.0}}, 4), 12.0, 0.0,
                     pair_environment(2, L::None), pinging ? pings : std::vector<ActiveSonarEmitter>{}).direct > 0.0;
             };
             check(heard(B::MF, true) && heard(B::LMF, true) && !heard(B::LF, true) && !heard(B::HF, true) && !heard(B::MF, false));
             // Launch transients, silent running and own speed.
             auto sub = boat(5.0, 0.0, 3.0, PassiveAcousticNoiseClass::VeryQuiet);
-            check(*det::sonar_noise(sub, 10.0) == -4); // Silent by itself at 3 knots.
-            sub.vertical.snorkel_deployed = true; check(*det::sonar_noise(sub, 10.0) == -3); sub.vertical.snorkel_deployed = false;
-            sub.speed_kts = 3.5; check(*det::sonar_noise(sub, 10.0) == -3);
+            check(*sonar_sensor::noise_of(sub, 10.0) == -4); // Silent by itself at 3 knots.
+            sub.vertical.snorkel_deployed = true; check(*sonar_sensor::noise_of(sub, 10.0) == -3); sub.vertical.snorkel_deployed = false;
+            sub.speed_kts = 3.5; check(*sonar_sensor::noise_of(sub, 10.0) == -3);
             sub.make_launch_noise(3, 10.0);
-            check(*det::sonar_noise(sub, 189.0) == 3 && *det::sonar_noise(sub, 191.0) == -3);
+            check(*sonar_sensor::noise_of(sub, 189.0) == 3 && *sonar_sensor::noise_of(sub, 191.0) == -3);
             sub.speed_kts = 3.0; sub.acoustic_propulsion_type = AcousticPropulsionType::Nuclear;
-            check(*det::sonar_noise(sub, 200.0) == -4);
+            check(*sonar_sensor::noise_of(sub, 200.0) == -4);
             sub.acoustic_propulsion_type = AcousticPropulsionType::DieselElectric;
-            check(*det::sonar_noise(sub, 200.0) == -5);
+            check(*sonar_sensor::noise_of(sub, 200.0) == -5);
             sub.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Unknown;
-            check(!det::sonar_noise(sub, 200.0)); // Nothing is invented.
+            check(!sonar_sensor::noise_of(sub, 200.0)); // Nothing is invented.
             ear.speed_kts = 31.0;
             check(!heard(B::MF, true));
         }
@@ -5345,13 +5344,13 @@ int main() {
             auto old_set = array(SonarArrayType::Hull, 5.0, B::MF, {{B::MF, 5.0}}, 4);
             old_set.scan_due = old_set.active_emitting = true;
             const auto pair = game_sensor_availability::evaluate_pair(pair_environment(2, L::None), true);
-            check(!pair.passive_sonar_due(old_set));
-            old_set.generation = 5; check(pair.passive_sonar_due(old_set));
+            check(!sonar_sensor::passive_due(pair, old_set));
+            old_set.generation = 5; check(sonar_sensor::passive_due(pair, old_set));
             // Low aircraft are faintly audible to VLF and LF arrays from a slow ship.
             Entity ear{}; ear.id = 7701; Entity aircraft{}; aircraft.id = 7702; aircraft.y_nm = 1.0;
             auto overhead = pair_environment(2, L::None); overhead.target_domain = OperatingDomain::Air;
             const auto hears = [&](B band) {
-                return det::passive_look(ear, aircraft, array(SonarArrayType::Towed, 0, band, {{band, 4.0}}, 5), 1.0, 0.0, overhead, {}).direct > 0.0;
+                return sonar_sensor::passive_look(ear, aircraft, array(SonarArrayType::Towed, 0, band, {{band, 4.0}}, 5), 1.0, 0.0, overhead, {}).direct > 0.0;
             };
             check(hears(B::VLF) && !hears(B::MF));
             ear.speed_kts = 9.0; check(!hears(B::VLF));
@@ -5473,7 +5472,7 @@ int main() {
                 for (const auto& e : all) places.push_back(evaluate_platform_environment(e.vertical));
                 const auto phase = game_sensor_availability::prepare(all, places, 1.0);
                 const auto environment = pair_environment(2, L::None);
-                return det::evaluate_acoustic_intercept(all[0], all[1], all[0].sonars[0], phase.sonar_emissions, 1.5, 1.0,
+                return sonar_sensor::detect_intercept(all[0], all[1], all[0].sonars[0], phase.sonar_emissions, 1.5, 1.0,
                     environment, game_sensor_availability::evaluate_pair(environment, true));
             };
             check(!warned(MissileGuidance::Search));
@@ -5501,7 +5500,7 @@ int main() {
         SonarSensorRuntime sonar{};
         sonar.scan_interval_sec = 15.0;
         auto ping = [&](double now, bool emitting) {
-            game_sensor_availability::schedule_active_scan(sonar, emitting, now);
+            sonar_sensor::schedule_active_scan(sonar, emitting, now);
             return sonar.active_scan_due;
         };
         check(!ping(1.0, false) && ping(47.0, true) && !ping(50.0, true));
@@ -6708,11 +6707,11 @@ int main() {
                 change(command); sim.queue_command(sub.side, command); sim.tick(1.0);
             };
             const auto run = [&](int seconds) { for (int i = 0; i < seconds; ++i) sim.tick(1.0); };
-            const int quiet = *game_sensor_detection::sonar_noise(sub, sim.sim_time);
+            const int quiet = *sonar_sensor::noise_of(sub, sim.sim_time);
             run(1800); check(std::abs(sub.battery.charge - 118.0) < 0.1);
             order([](CommandPacket& c) { c.snorkel_order = MastOrder::Raise; });
             check(sub.diesels_running() && sub.vertical.mast_or_hull_exposed() && !sub.vertical.electromagnetic_exposed());
-            check(*game_sensor_detection::sonar_noise(sub, sim.sim_time) == quiet + 3);
+            check(*sonar_sensor::noise_of(sub, sim.sim_time) == quiet + 3);
             run(1800); check(std::abs(sub.battery.charge - 128.0) < 0.2);
             const auto own = sim.build_snapshot(sub.side), theirs = sim.build_snapshot(Side::Blue);
             check(own.tracks[0].battery_pct == 64 && own.tracks[0].snorkel_deployed && own.tracks[0].battery_rate_pct_per_hour > 0.0f);

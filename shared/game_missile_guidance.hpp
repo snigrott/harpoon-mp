@@ -266,7 +266,7 @@ std::optional<RadarObservation> seeker_look(const Missile& missile, const Target
     seeker.generation = seeker_clutter_generation(missile.missile_seeker);
     auto seen = environment;
     seen.target_domain = OperatingDomain::Surface; // A hovering helicopter looks like a small ship to it (GR-053).
-    return game_sensor_detection::evaluate_radar(missile, target, seeker, range, now_sec, seen,
+    return radar_sensor::detect(missile, target, seeker, range, now_sec, seen,
         game_sensor_availability::evaluate_pair(seen, false));
 }
 

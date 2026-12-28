@@ -1,7 +1,7 @@
 #pragma once
 
 #include "decision_windows.hpp"
-#include "game_visual.hpp"
+#include "sensors/visual_rules.hpp"
 #include "protocol.hpp"
 #include "scenario_files.hpp"
 #include <algorithm>

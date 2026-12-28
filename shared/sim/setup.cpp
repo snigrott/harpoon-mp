@@ -603,225 +603,24 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                 ent.anechoic_coating = acoustic.at("anechoic_coating").get<bool>();
             }
 
-            // Optional catalog numbers may explicitly be null when source data is unknown.
-            // Preserve the source record and use the same runtime fallback as an absent field.
-            auto optional_number = [](const nlohmann::json& obj, const char* key, auto fallback) {
-                const auto it = obj.find(key);
-                if (it == obj.end() || it->is_null()) return fallback;
-                if (!it->is_number())
-                    throw std::runtime_error(std::string("invalid numeric catalog field: ") + key);
-                return it->template get<decltype(fallback)>();
-            };
             // Minimal Harpoon V runtime fit: derive usable search/ESM ranges and
             // surface-combat weapons from the ship's referenced JSON records.
-            VisualSensorRuntime lookout{};
-            std::snprintf(lookout.name, sizeof(lookout.name), "Lookout");
-            if (!ship.contains("control_link")) ent.visual_sensors.push_back(lookout); // Nobody is aboard an unmanned vehicle.
+            if (!ship.contains("control_link")) visual_sensor::post_lookout(ent); // Nobody is aboard an unmanned vehicle.
             for (const auto& ref : ship.value("sensors", nlohmann::json::array())) {
                 const int sensor_id = ref.at("sensor_id").get<int>();
                 const auto it = sensors.find(sensor_id);
                 if (it == sensors.end()) throw std::runtime_error("ship " + std::to_string(ship_id) + " references missing sensor_id " + std::to_string(sensor_id) + why_missing("sensor_id", sensor_id));
                 const auto& sensor = it->second;
                 const auto ga = sensor.value("game_attributes", nlohmann::json::object());
-                const double range = optional_number(ga, "max_range_nm", 0.0);
                 const std::string category = sensor.value("category", std::string{});
-                if (category == "radar" && ga.value("active", false)) {
-                    const auto source = sensor.value("source_parameters", nlohmann::json::object());
-                    const auto capabilities = source.value("capabilities", nlohmann::json::array());
-                    auto has = [&](const char* value) {
-                        return std::find(capabilities.begin(), capabilities.end(), value) != capabilities.end();
-                    };
-                    RadarSensorRuntime runtime{};
-                    runtime.sensor_id = sensor_id;
-                    runtime.nominal_range_nm = range;
-                    runtime.surface_search = has("surface_search") || has("navigation");
-                    runtime.air_search = has("air_search");
-                    runtime.height_finding = has("3d") || has("altitude_information") || has("height_finding");
-                    if (source.contains("generation") && source["generation"].is_string())
-                        runtime.generation = game_radar_altitude::generation_from_text(
-                            source["generation"].get<std::string>());
-                    runtime.generation = optional_number(ga, "radar_generation", runtime.generation);
-                    if (runtime.generation < 1 || runtime.generation > 6)
-                        throw std::runtime_error("invalid radar_generation for sensor " + std::to_string(sensor_id));
-                    runtime.fire_control_director = has("fire_control") && has("weapon_director");
-                    runtime.navigation = has("navigation");
-                    runtime.low_altitude_search = has("low_altitude_search");
-                    runtime.targeting = has("targeting_complex");
-                    runtime.isar = has("isar");
-                    runtime.arc_deg = optional_number(ga, "arc_deg", 360.0);
-                    if (!std::isfinite(runtime.arc_deg) || runtime.arc_deg <= 0.0 || runtime.arc_deg > 360.0)
-                        throw std::runtime_error("invalid arc_deg for sensor " + std::to_string(sensor_id));
-                    auto add_role = [&](const char* role) {
-                        if (std::find(runtime.fire_control_roles.begin(),
-                                runtime.fire_control_roles.end(), role) == runtime.fire_control_roles.end())
-                            runtime.fire_control_roles.emplace_back(role);
-                    };
-                    const char* explicit_roles[] = {
-                        "surface_tracking", "air_tracking", "radar_illumination",
-                        "command_guidance", "gun", "asw_fire_control", "torpedo_control"
-                    };
-                    for (const char* role : explicit_roles)
-                        if (has(role)) add_role(role);
-                    if (has("surface_to_surface")) add_role("surface_tracking");
-                    if (has("surface_to_air")) add_role("air_tracking");
-                    if (has("gun_fire_control")) add_role("gun");
-                    runtime.emission = game_esm::emission(ga.value("esm_emission",
-                        std::string(has("navigation") ? "navigation"
-                            : runtime.air_search && range >= game_esm::LONG_RANGE_AIR_SEARCH_NM
-                                ? "long_range_air_search" : "standard")));
-                    const auto interval = source.find("scan_interval_sec");
-                    if (interval != source.end() && !interval->is_null())
-                        runtime.scan_interval_sec = interval->get<double>();
-                    if (!std::isfinite(runtime.scan_interval_sec) || runtime.scan_interval_sec <= 0.0)
-                        throw std::runtime_error("invalid radar scan interval for sensor " + std::to_string(sensor_id));
-                    const std::string sensor_name = sensor.value("name", std::string("Radar"));
-                    std::snprintf(runtime.name, sizeof(runtime.name), "%s", sensor_name.c_str());
-                    const auto derived = sensor.value("derived_attributes", nlohmann::json::object());
-                    const auto status = derived.value("status", std::string{});
-                    const bool rated = status == "calculated" || status == "published";
-                    const auto table = derived.value("surface_detection_range_nm", nlohmann::json::object());
-                    auto read_envelope = [&](const nlohmann::json& envelope, double (&ranges)[5]) {
-                        const char* names[] = {"large", "medium", "small", "very_small", "stealthy"};
-                        for (size_t k = 0; k < 5; ++k) {
-                            ranges[k] = envelope.at(names[k]).get<double>();
-                            if (!std::isfinite(ranges[k]) || ranges[k] < 0.0)
-                                throw std::runtime_error("invalid game radar envelope for sensor " + std::to_string(sensor_id));
-                        }
-                    };
-                    if (runtime.surface_search && rated && !table.empty()) {
-                        // Preserve the existing provisional gameplay envelope; do not recalibrate source data.
-                        read_envelope(table, runtime.surface_detection_nm);
-                    } else if (runtime.surface_search) {
-                        std::fprintf(stderr, "SENSOR DATA WARNING: ship %d (%s) carries %s without a surface detection envelope; it cannot find ships\n",
-                            ship_id, ent.name, runtime.name);
-                    }
-                    // Air and surface detection envelopes are both calculated
-                    // performance data. Keep them together under derived_attributes;
-                    // game_attributes contains operational settings only.
-                    if (runtime.air_search && rated &&
-                        derived.contains("air_detection_range_nm") &&
-                        derived["air_detection_range_nm"].is_object())
-                        read_envelope(derived["air_detection_range_nm"], runtime.air_detection_nm);
-                    else if (rated && derived.contains("low_altitude_detection_range_nm") && !runtime.air_search) {
-                        // 5.2.4: finds low and medium flyers, and sea-skimmers without extra clutter.
-                        read_envelope(derived["low_altitude_detection_range_nm"], runtime.air_detection_nm);
-                        runtime.air_search = runtime.low_altitude_search = true;
-                        runtime.air_ceiling_m = game_flight::MEDIUM_M;
-                    } else if (runtime.air_search)
-                        std::fprintf(stderr, "SENSOR DATA WARNING: ship %d (%s) carries %s without an air detection envelope; it cannot find aircraft\n",
-                            ship_id, ent.name, runtime.name);
-                    if (runtime.surface_search)
-                        ent.radar_range_nm = std::max(ent.radar_range_nm, runtime.surface_detection_nm[0]);
-                    // GR-017: one platform entry may stand for several identical
-                    // directors, each able to guide on several targets at once.
-                    const int channels = optional_number(ga, "engagement_channels", 1);
-                    if (channels < 1) throw std::runtime_error("invalid engagement_channels for sensor " + std::to_string(sensor_id));
-                    runtime.engagement_channels = channels * std::max(1, optional_number(ref, "quantity", 1));
-                    ent.radars.push_back(runtime);
-                }
-                if (category == "esm" && ga.value("passive", false)) {
-                    ESMReceiverRuntime receiver{};
-                    receiver.sensor_id = sensor_id;
-                    const auto esm_generation = ga.find("esm_generation");
-                    receiver.generation = esm_generation == ga.end() || esm_generation->is_null()
-                        ? game_esm::Generation::Standard
-                        : esm_generation->is_number_integer()
-                            ? game_esm::generation(esm_generation->get<int>())
-                            : game_esm::generation(esm_generation->get<std::string>());
-                    receiver.bearing_error_deg = optional_number(ga, "bearing_error_deg",
-                        game_esm::default_bearing_error_deg(receiver.generation));
-                    receiver.nominal_range_nm = range;
-                    const auto source = sensor.value("source_parameters", nlohmann::json::object());
-                    receiver.scan_interval_sec = optional_number(source, "scan_interval_sec", 1.0);
-                    if (!std::isfinite(receiver.bearing_error_deg) ||
-                        receiver.bearing_error_deg <= 0 || receiver.bearing_error_deg >= 90 ||
-                        !std::isfinite(range) || range < 0 ||
-                        !std::isfinite(receiver.scan_interval_sec) ||
-                        receiver.scan_interval_sec <= 0.0)
-                        throw std::runtime_error("invalid ESM range, bearing_error_deg, or scan interval for sensor " + std::to_string(sensor_id));
-                    const auto capabilities = source.value("capabilities", nlohmann::json::array());
-                    const auto listed = [&](const char* value) {
-                        return std::find(capabilities.begin(), capabilities.end(), value) != capabilities.end();
-                    };
-                    receiver.radar_band = !listed("hf_df") ||
-                        listed("radar_warning") || listed("emitter_detection");
-                    receiver.targeting = listed("targeting_complex");
-                    // Sets that also list emitter detection are full receivers.
-                    receiver.warning_only = listed("radar_warning") &&
-                        !listed("emitter_detection") && !listed("direction_finding");
-                    const std::string esm_name = sensor.value("name", std::string("ESM"));
-                    std::snprintf(receiver.name, sizeof(receiver.name), "%s", esm_name.c_str());
-                    ent.esm_receivers.push_back(receiver);
-                    // Retain the maximum only for legacy status/display fields.
-                    if (receiver.radar_band && range >= ent.esm_range_nm) {
-                        ent.esm_error_deg = receiver.bearing_error_deg;
-                        ent.esm_generation = receiver.generation;
-                        ent.esm_range_nm = range;
-                        std::snprintf(ent.esm_sensor_name, sizeof(ent.esm_sensor_name), "%s", esm_name.c_str());
-                    }
-                }
                 if (const std::string optics = ga.value("optical_director", std::string{}); !optics.empty()) {
                     if (optics != "optical" && optics != "electro_optical") throw std::runtime_error("invalid optical_director: " + optics);
                     ent.optical_director = std::max(ent.optical_director, optics == "optical" ? 1 : 2);
                 }
-                if (category == "electro_optical") {
-                    // Only general visual search; director cameras need a cue.
-                    const auto source = sensor.value("source_parameters", nlohmann::json::object());
-                    const auto capabilities = source.value("capabilities", nlohmann::json::array());
-                    if (std::find(capabilities.begin(), capabilities.end(), "visual_search") != capabilities.end()) {
-                        VisualSensorRuntime optic{};
-                        optic.sensor_id = sensor_id;
-                        optic.lookout = false;
-                        optic.night_vision = std::any_of(capabilities.begin(), capabilities.end(),
-                            [](const nlohmann::json& value) { return value == "lltv" || value == "llltv"; });
-                        optic.max_range_nm = range;
-                        optic.scan_interval_sec = optional_number(source, "scan_interval_sec", 10.0);
-                        if (!std::isfinite(range) || range < 0.0 ||
-                            !std::isfinite(optic.scan_interval_sec) || optic.scan_interval_sec <= 0.0)
-                            throw std::runtime_error("invalid optic range or scan interval for sensor " + std::to_string(sensor_id));
-                        std::snprintf(optic.name, sizeof(optic.name), "%s",
-                            sensor.value("name", std::string("Optic")).c_str());
-                        ent.visual_sensors.push_back(optic);
-                    }
-                }
-                if (category == "sonar") {
-                    SonarSensorRuntime runtime{};
-                    runtime.sensor_id = sensor_id;
-                    runtime.active_capable = ga.value("active", false);
-                    runtime.passive_capable = ga.value("passive", false);
-                    const auto source = sensor.value("source_parameters", nlohmann::json::object());
-                    const double interval = optional_number(source, "scan_interval_sec", 1.0);
-                    if (!std::isfinite(interval) || interval <= 0.0 ||
-                        !std::isfinite(range) || range < 0.0)
-                        throw std::runtime_error("invalid sonar range or scan interval for sensor " + std::to_string(sensor_id));
-                    runtime.scan_interval_sec = interval;
-                    runtime.bearing_error_deg = optional_number(ga, "bearing_error_deg", 1.0);
-                    if (!std::isfinite(runtime.bearing_error_deg) ||
-                        runtime.bearing_error_deg <= 0.0 || runtime.bearing_error_deg >= 90.0)
-                        throw std::runtime_error("invalid sonar bearing_error_deg for sensor " + std::to_string(sensor_id));
-                    const auto capabilities = source.value("capabilities", nlohmann::json::array());
-                    auto has_capability = [&](const char* value) {
-                        return std::find(capabilities.begin(), capabilities.end(), value) != capabilities.end();
-                    };
-                    runtime.surface_search = has_capability("surface_search");
-                    runtime.submarine_search = has_capability("submarine_search");
-                    runtime.acoustic_intercept = has_capability("acoustic_intercept");
-                    if (!runtime.surface_search && !runtime.submarine_search && !runtime.acoustic_intercept)
-                        throw std::runtime_error("sonar " + std::to_string(sensor_id) + " names nothing it can hear in source_parameters.capabilities");
-                    if (has_capability("hull_mounted")) runtime.array_type = SonarArrayType::Hull;
-                    else if (has_capability("towed_array")) runtime.array_type = SonarArrayType::Towed;
-                    else if (has_capability("flank_array")) runtime.array_type = SonarArrayType::Flank;
-                    else if (has_capability("variable_depth")) runtime.array_type = SonarArrayType::VariableDepth;
-                    else if (has_capability("dipping")) runtime.array_type = SonarArrayType::Dipping;
-                    else if (has_capability("sonobuoy")) runtime.array_type = SonarArrayType::Sonobuoy;
-                    read_sonar_ratings(ga, runtime);
-                    runtime.can_range_passively = ga.value("passive_ranging", false);
-                    const std::string sonar_name = sensor.value("name", std::string("Sonar"));
-                    std::snprintf(runtime.name, sizeof(runtime.name), "%s", sonar_name.c_str());
-                    ent.sonars.push_back(runtime);
-                    if (runtime.active_capable)
-                        ent.active_sonar_range_nm = std::max(ent.active_sonar_range_nm, runtime.active_range_nm);
-                }
+                if (category == "radar" && ga.value("active", false)) radar_sensor::fit(ent, ship_id, ref, sensor);
+                if (category == "esm" && ga.value("passive", false)) esm_sensor::fit(ent, sensor);
+                if (category == "electro_optical") visual_sensor::fit(ent, sensor);
+                if (category == "sonar") sonar_sensor::fit(ent, sensor);
             }
             // Database-owned magazine capacities and initial allocations; runtime tracks expenditure only.
             std::map<int, std::string> weapon_magazine_ids;
@@ -1150,85 +949,8 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
                 }
             }
             const auto emcon = unit.value("emcon", nlohmann::json::object());
-            const std::string radar = emcon.value("radar", std::string("passive"));
-            const auto radar_overrides = emcon.value("radars", nlohmann::json::object());
-            if (!radar_overrides.is_object())
-                throw std::runtime_error("emcon.radars must be an object keyed by physical sensor ID for unit " + name);
-            const std::string sonar_mode = emcon.value("sonar", std::string("passive"));
-            const double sonar_period = emcon.value("sonar_period_sec", 60.0);
-            const double sonar_on = emcon.value("sonar_on_sec", 30.0);
-            if (sonar_mode != "active" && sonar_mode != "passive" &&
-                sonar_mode != "intermittent")
-                throw std::runtime_error("invalid sonar EMCON mode for unit " + name + ": " + sonar_mode);
-            if (!std::isfinite(sonar_period) || !std::isfinite(sonar_on) ||
-                sonar_period <= 0.0 || sonar_on <= 0.0 || sonar_on > sonar_period)
-                throw std::runtime_error("invalid intermittent sonar timing for unit " + name);
-            const auto sonar_overrides = emcon.value("sonars", nlohmann::json::object());
-            if (!sonar_overrides.is_object())
-                throw std::runtime_error("emcon.sonars must be an object keyed by physical sensor ID for unit " + name);
-            auto parse_sonar_mode = [&](const std::string& mode) {
-                if (mode == "active") return EmconMode::Active;
-                if (mode == "passive") return EmconMode::Passive;
-                if (mode == "intermittent") return EmconMode::Intermittent;
-                throw std::runtime_error("invalid sonar EMCON mode for unit " + name + ": " + mode);
-            };
-            std::set<std::string> matched_sonar_overrides;
-            for (auto& sonar : ent.sonars) {
-                const std::string sensor_key = std::to_string(sonar.sensor_id);
-                const std::string selected_mode = sonar_overrides.value(
-                    sensor_key, sonar_mode);
-                if (sonar_overrides.contains(sensor_key))
-                    matched_sonar_overrides.insert(sensor_key);
-                const EmconMode sonar_operating_mode = parse_sonar_mode(selected_mode);
-                sonar.operating_mode = sonar_operating_mode;
-                sonar.mode_overridden = sonar_overrides.contains(sensor_key);
-                sonar.emcon_period_sec = sonar_period;
-                sonar.emcon_duration_sec = sonar_on;
-                sonar.emcon_elapsed_sec = 0.0;
-                sonar.active_emitting = sonar.active_capable &&
-                    (sonar_operating_mode == EmconMode::Active ||
-                     (sonar_operating_mode == EmconMode::Intermittent &&
-                      sonar_on == sonar_period));
-            }
-            if (matched_sonar_overrides.size() != sonar_overrides.size())
-                throw std::runtime_error("emcon.sonars references an unknown physical sonar ID for unit " + name);
-            ent.emcon_period_sec=emcon.value("radar_period_sec", 60.0);
-            ent.emcon_duration_sec=emcon.value("radar_on_sec", 30.0);
-            if (!std::isfinite(ent.emcon_period_sec) || !std::isfinite(ent.emcon_duration_sec) ||
-                ent.emcon_period_sec <= 0.0 || ent.emcon_duration_sec <= 0.0 ||
-                ent.emcon_duration_sec > ent.emcon_period_sec)
-                throw std::runtime_error("invalid intermittent radar timing for unit "+name);
-            auto parse_radar_mode = [&](const std::string& mode) {
-                if (mode == "active" || mode == "continuous") return EmconMode::Active;
-                if (mode == "passive" || mode == "off" || mode == "silent") return EmconMode::Passive;
-                if (mode == "intermittent") return EmconMode::Intermittent;
-                throw std::runtime_error("invalid radar EMCON mode for unit " + name + ": " + mode);
-            };
-            ent.emcon_mode = parse_radar_mode(radar);
-            ent.radar_active = ent.emcon_mode == EmconMode::Active ||
-                (ent.emcon_mode == EmconMode::Intermittent &&
-                 ent.emcon_duration_sec == ent.emcon_period_sec);
-            std::set<std::string> matched_radar_overrides;
-            for (auto& fitted_radar : ent.radars) {
-                const std::string sensor_key = std::to_string(fitted_radar.sensor_id);
-                fitted_radar.operating_mode = ent.emcon_mode;
-                fitted_radar.mode_overridden = radar_overrides.contains(sensor_key);
-                if (fitted_radar.mode_overridden) {
-                    matched_radar_overrides.insert(sensor_key);
-                    fitted_radar.operating_mode = parse_radar_mode(
-                        radar_overrides.at(sensor_key).get<std::string>());
-                }
-                fitted_radar.emcon_period_sec = ent.emcon_period_sec;
-                fitted_radar.emcon_duration_sec = ent.emcon_duration_sec;
-                fitted_radar.emcon_elapsed_sec = 0.0;
-                fitted_radar.active_emitting = fitted_radar.mode_overridden
-                    ? (fitted_radar.operating_mode == EmconMode::Active ||
-                       (fitted_radar.operating_mode == EmconMode::Intermittent &&
-                        fitted_radar.emcon_duration_sec == fitted_radar.emcon_period_sec))
-                    : ent.radar_active;
-            }
-            if (matched_radar_overrides.size() != radar_overrides.size())
-                throw std::runtime_error("emcon.radars references an unknown physical radar ID for unit " + name);
+            sonar_sensor::start_emcon(ent, emcon, name);
+            radar_sensor::start_emcon(ent, emcon, name);
             if (!std::isfinite(ent.x_nm)||!std::isfinite(ent.y_nm)||!std::isfinite(ent.heading_deg)||!std::isfinite(ent.speed_kts)||ent.heading_deg<0.0||ent.heading_deg>=360.0||ent.speed_kts<0.0) throw std::runtime_error("scenario unit has invalid position or navigation state: "+name);
             ent.doctrine_own = 0;
             for (const char* key : {"doctrine", "rules_of_engagement"}) // The first is the older name.
@@ -1254,8 +976,6 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             }
             // "emcon" says how the unit starts. Where that is what it is told anyway,
             // it goes on following its mission and side; otherwise it is its own.
-            ent.radar_followed = ent.emcon_mode;
-            ent.sonar_followed = parse_sonar_mode(sonar_mode);
             for (const auto& [field, given, mode] : {std::tuple{DoctrineField::Radar, emcon.contains("radar"), ent.radar_followed},
                                                      std::tuple{DoctrineField::Sonar, emcon.contains("sonar"), ent.sonar_followed}}) {
                 const auto value = static_cast<uint8_t>(mode);
@@ -1458,34 +1178,6 @@ bool Simulation::has_gr017_employment(const WeaponInventoryItem& item, bool has_
 }
 
 // GR-022: Harpoon V sonar ratings (Annex K) as recorded in the catalogue.
-void Simulation::read_sonar_ratings(const nlohmann::json& attributes, SonarSensorRuntime& runtime) {
-    const std::string which = "sonar " + std::to_string(runtime.sensor_id);
-    if (!attributes.contains("sonar") || !attributes.at("sonar").is_object())
-        throw std::runtime_error(which + " needs game_attributes.sonar (GR-022)");
-    const auto& ratings = attributes.at("sonar");
-    const auto positive = [&](const nlohmann::json& value) {
-        const double number = value.get<double>();
-        if (!std::isfinite(number) || number <= 0.0) throw std::runtime_error(which + " has an invalid range");
-        return number;
-    };
-    runtime.generation = ratings.at("generation").get<int>();
-    if (runtime.generation < 1 || runtime.generation > 7)
-        throw std::runtime_error(which + " generation must be 1 to 7");
-    runtime.mounting = game_sonar::parse_mounting(ratings.value("mounting", std::string("all_round")));
-    runtime.high_speed_array = ratings.value("high_speed_array", false);
-    if (runtime.active_capable) {
-        runtime.active_range_nm = positive(ratings.at("active_range_nm"));
-        runtime.band = game_sonar::parse_band(ratings.at("active_band").get<std::string>());
-    }
-    const auto passive = ratings.value("passive_range_nm", nlohmann::json::object());
-    for (const auto& [band, half_range] : passive.items()) {
-        runtime.passive_bands.push_back({game_sonar::parse_band(band), positive(half_range)});
-        runtime.passive_range_nm = std::max(runtime.passive_range_nm, runtime.passive_bands.back().half_range_nm);
-    }
-    if (runtime.passive_capable && !runtime.acoustic_intercept && runtime.passive_bands.empty())
-        throw std::runtime_error(which + " is passive but lists no passive_range_nm");
-    if (!runtime.active_capable && !runtime.passive_bands.empty()) runtime.band = runtime.passive_bands.front().band;
-}
 
 // Boats that the scenario placed below the real sea floor start above it.
 void Simulation::use_sea_depths(std::shared_ptr<const SeaDepths> map) {

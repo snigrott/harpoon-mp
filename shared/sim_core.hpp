@@ -208,7 +208,6 @@ public:
     static void load_employment_data(WeaponInventoryItem& item, const nlohmann::json& ga,
             const nlohmann::json& fire_control, const std::map<int, nlohmann::json>& weapons, bool);
     static bool has_gr017_employment(const WeaponInventoryItem& item, bool has_launch_performance);
-    static void read_sonar_ratings(const nlohmann::json& attributes, SonarSensorRuntime& runtime);
     void use_sea_depths(std::shared_ptr<const SeaDepths> map);
 
     // ---- Orders: sim/orders.cpp ----
@@ -222,8 +221,6 @@ public:
     bool order_strategy(Side side, const StrategyPacket& order);
     void follow_orders(Side side);
     void follow_orders(Entity& e);
-    void set_radar_emcon(Entity& ship, EmconMode mode, bool every_one);
-    void set_sonar_emcon(Entity& ship, EmconMode mode, bool every_one);
     void order_emcon(Entity& e, DoctrineField field, EmconModeOrder order);
     void order_flight_speed(Entity& e, double knots, bool tell = true);
     void order_refuel(Entity& e, const CommandPacket& cmd);
@@ -325,13 +322,19 @@ public:
     void assign_controllers();
 
     // ---- Detection: sim/detection.cpp ----
-    bool in_sight(Side side, uint32_t target_id) const;
-    void look_for_wake(const Entity& spread);
-    void set_water_between(game_sonar::Conditions& sonar, double x1, double y1, double x2, double y2) const;
-    bool sonar_array_ready(const Entity& platform, const SonarSensorRuntime& sonar) const;
     GameDetectionEnvironment evaluate_detection_environment(
             const Entity& observer, const Entity& target) const;
+
+    // ---- Radar: sensors/radar.cpp ----
     void mind_duct_weather();
+
+    // ---- Sonar: sensors/sonar.cpp ----
+    void set_water_between(game_sonar::Conditions& sonar, double x1, double y1, double x2, double y2) const;
+    bool sonar_array_ready(const Entity& platform, const SonarSensorRuntime& sonar) const;
+
+    // ---- Eyes: sensors/visual.cpp ----
+    void look_for_wake(const Entity& spread);
+    bool in_sight(Side side, uint32_t target_id) const;
 
     // ---- Contacts: sim/contacts.cpp ----
     std::string reported_name(Side side, uint32_t id) const;
@@ -594,12 +597,24 @@ private:
     void apply_planned_actions(Side side, const CommandPacket& cmd);
 
     // ---- Detection: sim/detection.cpp ----
-    void evaluate_sighting(const Entity& observer, const Entity& target, GameDetectionEnvironment& result) const;
+    DetectionEvidencePhase collect_detection_evidence();
+    void evaluate_sensors();
+
+    // ---- Radar: sensors/radar.cpp ----
+    void radar_conditions(const Entity& observer, const Entity& target, const GameHorizonPath& horizon,
+        GameDetectionEnvironment& result) const;
+    double radar_ring_nm(const Entity& e, const RadarSensorRuntime& radar, size_t signature, bool aircraft) const;
+    RingRange radar_ring(const Entity& e, const RadarSensorRuntime& radar) const;
+
+    // ---- Sonar: sensors/sonar.cpp ----
+    void sonar_conditions_between(const Entity& observer, const Entity& target, GameDetectionEnvironment& result) const;
     void find_masked_sonar_contacts(game_sensor_availability::Phase& availability) const;
     void remember_sonar_contact(uint32_t observer_id, uint32_t target_id,
                                 const game_sensor_detection::PairDetections& detected);
-    DetectionEvidencePhase collect_detection_evidence();
-    void evaluate_sensors();
+    RingRange sonar_ring(const Entity& e, const SonarSensorRuntime& sonar, bool active) const;
+
+    // ---- Eyes: sensors/visual.cpp ----
+    void sight_conditions(const Entity& observer, const Entity& target, bool land_clear, GameDetectionEnvironment& result) const;
 
     // ---- Contacts: sim/contacts.cpp ----
     SideKnowledgePhase prepare_side_knowledge(const DetectionEvidencePhase& reports) const;
@@ -625,9 +640,6 @@ private:
     // ---- Snapshots: sim/snapshot.cpp ----
     SnapshotPacket build_snapshot_impl(Side viewer_side, bool debug_truth) const;
     GameDetectionEnvironment ring_environment(const Entity& observer, const Entity& target) const;
-    double radar_ring_nm(const Entity& e, const RadarSensorRuntime& radar, size_t signature, bool aircraft) const;
-    RingRange radar_ring(const Entity& e, const RadarSensorRuntime& radar) const;
-    RingRange sonar_ring(const Entity& e, const SonarSensorRuntime& sonar, bool active) const;
     WeaponReach weapon_reach(const Entity& ship, const WeaponInventoryItem& weapon) const;
     double gun_reach_nm(const Entity& ship) const;
     double anti_ship_reach_nm(const Entity& ship) const;

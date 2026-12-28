@@ -19,7 +19,7 @@
 #include "game_route.hpp"
 #include "game_weapon_path.hpp"
 #include "game_vertical_motion.hpp"
-#include "game_visual.hpp"
+#include "sensors/visual_rules.hpp"
 #include "game_submarine_battery.hpp"
 #include "game_ship_handling.hpp"
 #include "game_collision.hpp"
@@ -34,7 +34,7 @@
 #include "scenario_units.hpp"
 #include "contact_designator.hpp"
 #include "game_horizon.hpp"
-#include "game_esm.hpp"
+#include "sensors/esm_rules.hpp"
 #include "game_sensor_environment.hpp"
 #include "game_sensor_availability.hpp"
 #include "game_fire_control.hpp"
@@ -407,7 +407,7 @@ struct Entity {
     // radar_active is the current emission state, not merely a requested mode.
     // The tick's pre-detection EMCON/damage phase clears it before sensors run.
     bool has_current_radar_emission() const {
-        return game_sensor_availability::has_current_radar_emission(*this);
+        return radar_sensor::has_current_radar_emission(*this);
     }
 
     // Activation remains latched once the seeker begins radiating and ends

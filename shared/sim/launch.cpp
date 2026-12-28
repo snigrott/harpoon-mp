@@ -53,7 +53,7 @@ bool Simulation::has_free_engagement_channel(const Entity& ship, const std::vect
     const auto relative = relative_bearing(ship, target_id);
     for (const auto& radar : ship.radars)
         if (game_fire_control::director_roles_match(radar, roles, range_nm, relative) &&
-            game_sensor_availability::radar_transmitting(ship, radar))
+            radar_sensor::transmitting(ship, radar))
             channels += radar.engagement_channels;
     std::set<uint32_t> engaged;
     for (const auto& e : entities)
@@ -196,14 +196,14 @@ bool Simulation::has_working_height_radar(const Entity& ship) {
     return !ship.radar_damaged && std::any_of(ship.radars.begin(), ship.radars.end(),
         [&](const RadarSensorRuntime& radar) {
             return radar.height_finding &&
-                game_sensor_availability::radar_transmitting(ship, radar);
+                radar_sensor::transmitting(ship, radar);
         });
 }
 
 void Simulation::mark_director_guiding(Entity& ship, const std::vector<std::string>& roles, double range_nm) {
     for (auto& radar : ship.radars)
         if (game_fire_control::director_roles_match(radar, roles, range_nm) &&
-            game_sensor_availability::radar_transmitting(ship, radar)) {
+            radar_sensor::transmitting(ship, radar)) {
             radar.guiding_until_sec = sim_time + DIRECTOR_EMISSION_HOLD_SEC;
             return;
         }

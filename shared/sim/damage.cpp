@@ -208,8 +208,8 @@ void Simulation::roll_critical_hits(Entity& tgt, double damage, const game_criti
 
     // 14.2.3: a hull opened by an underwater hit is noisy.
     if (underwater && damage * 10.0 >= tgt.max_dp &&
-        game_sensor_detection::acoustic_noise_rank(tgt.passive_acoustic_noise_class) <
-            game_sensor_detection::acoustic_noise_rank(PassiveAcousticNoiseClass::Noisy)) {
+        sonar_sensor::noise_rank(tgt.passive_acoustic_noise_class) <
+            sonar_sensor::noise_rank(PassiveAcousticNoiseClass::Noisy)) {
         tgt.passive_acoustic_noise_class = PassiveAcousticNoiseClass::Noisy;
         tgt.anechoic_coating = false;
     }

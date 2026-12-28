@@ -1,9 +1,9 @@
 #pragma once
 
 #include "game_horizon.hpp"
-#include "game_acoustic_layer.hpp"
-#include "game_sonar.hpp"
-#include "game_radar_altitude.hpp"
+#include "sensors/sonar_layers.hpp"
+#include "sensors/sonar_rules.hpp"
+#include "sensors/radar_rules.hpp"
 #include <algorithm>
 #include <optional>
 #include <limits>
