@@ -3,7 +3,7 @@
   "scenario": {
     "id": "guardian",
     "title": "Guardian: Norwegian Sea, May 1989",
-    "description": "Based on the example scenario in the Harpoon V Jumpstart (1 March 2026, Admiralty Trilogy Group). USS Doyle escorts USS Biddle south at 8 knots while two Nanuchka III rocket cutters close from the north. Unlike the original, Biddle starts undamaged, one of Doyle's helicopters is already flying, there is no coastline and the cutters start about 65 nm away. RED Rassvet transmits its Monolit-T radar."
+    "description": "For automated tests only, not for play. Based on the example scenario in the Harpoon V Jumpstart (1 March 2026, Admiralty Trilogy Group). USS Doyle escorts USS Biddle south at 8 knots while two Nanuchka III rocket cutters close from the north. Unlike the original, Biddle starts undamaged, one of Doyle's helicopters is already flying, there is no coastline and the cutters start about 65 nm away. RED Rassvet transmits its Monolit-T radar."
   },
   "time": {
     "start_time_utc": null,

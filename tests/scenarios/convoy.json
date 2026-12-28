@@ -3,7 +3,7 @@
   "scenario": {
     "id": "convoy",
     "title": "Convoy to Bergen",
-    "description": "Two supply ships must reach the approaches to Bergen. RED has sent a frigate, a missile boat and a submarine to stop them on the way. Shows the doctrines \"Reach an area\" and \"Attack shipping\"; about five hours of game time, so speed up the clock."
+    "description": "For automated tests only, not for play. Two supply ships must reach the approaches to Bergen. RED has sent a frigate, a missile boat and a submarine to stop them on the way. Shows the doctrines \"Reach an area\" and \"Attack shipping\"; about five hours of game time, so speed up the clock."
   },
   "time": {
     "start_time_utc": "1985-06-14T06:00:00Z"

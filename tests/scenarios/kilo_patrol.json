@@ -3,7 +3,7 @@
   "scenario": {
     "id": "kilo_patrol",
     "title": "Kilo Patrol",
-    "description": "RED's Kilo must close two BLUE escorts on its battery, or snorkel and risk being found. Try out batteries, snorkeling and depth."
+    "description": "For automated tests only, not for play. RED's Kilo must close two BLUE escorts on its battery, or snorkel and risk being found. Try out batteries, snorkeling and depth."
   },
   "time": {
     "start_time_utc": null,

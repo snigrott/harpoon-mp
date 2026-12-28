@@ -71,11 +71,11 @@ must not be treated as implemented.
 depth in metres; see [GR-018](../rules/GR-018-altitude-and-depth.md). `depth_m`
 must agree with `operating_domain` when both are given.
 
-`scenarios/twoship_sonar.json` is a prepared passive-sonar ASW fixture using a
+`tests/scenarios/twoship_sonar.json` is a prepared passive-sonar ASW fixture using a
 Krivak I and Victor III at 5 nm. It records the intended passive sonar EMCON
 settings, but is not yet an executable sonar test: sonar EMCON
 loading is not implemented in the current runtime. Keep it
-separate from `scenarios/twoship.json`, which remains the radar/ESM test.
+separate from `tests/scenarios/twoship.json`, which remains the radar/ESM test.
 
 Example of alternative navigation inputs (use one):
 

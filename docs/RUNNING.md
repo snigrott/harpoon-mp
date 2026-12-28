@@ -155,7 +155,7 @@ Aircraft climb over high ground by themselves and then return to the height you 
 
 **Tutorials:** three short modern battles in the South China Sea are at the top of the list. Play them as BLUE; each briefing says what to do. USS Milius (Arleigh Burke) and Kunming (Type 052D) start in the same places every time. `tutorial_1_ships.json` has only those two, `tutorial_2_submarines.json` adds a submarine on each side, and `tutorial_3_helicopters.json` a helicopter on each deck. The Chinese submarine uses the Kilo record of Project 877 for a Project 636M, and Kunming's helicopter the Ka-27's for a Ka-28. Both crews are as alert as in any other scenario, so you can lose.
 
-**Carriers:** `scenarios/two_carriers.json` sets USS Nimitz against the Soviet Kiev. Launch aircraft with F6 as from a base. Nimitz turns into the wind for them by herself and then goes back to the course you ordered ([GR-057](../rules/GR-057-carriers.md)).
+**Carriers:** launch aircraft with F6 as from a base. A carrier turns into the wind for them by herself and then goes back to the course you ordered ([GR-057](../rules/GR-057-carriers.md)).
 
 **Second World War:** `scenarios/denmark_strait_1941.json` sets Hood, Prince of Wales and the shadowing cruisers Norfolk and Suffolk against Bismarck and Prinz Eugen, with a Sunderland and a Hudson overhead, `scenarios/guadalcanal_1942.json` Washington, South Dakota and four destroyers against Kirishima and her escorts at night, and `scenarios/guadalcanal_first_night_1942.json` thirteen American cruisers and destroyers against Hiei, Kirishima and twelve escorts at short range. The guns fire by themselves; ships in a column do not steer clear of a damaged one ahead, so watch them; torpedoes run straight and hit whoever is in their way ([GR-072](../rules/GR-072-unguided-torpedoes.md)); turn to bring all turrets to bear, and choose the range ([GR-071](../rules/GR-071-eras-and-wwii-ships.md)). In both editors you can show the ships of one era.
 
@@ -167,7 +167,7 @@ Aircraft climb over high ground by themselves and then return to the height you 
 
 To tell a merchant from an enemy, fly a helicopter to the contact. By day it identifies any ship within about 6 nm in the default scenario's haze (small craft 4 nm), and about 13 nm in clear weather. At night it must come within 1 nm. The contact then gets its name and class, such as Krivak I or Large Container Ship, and becomes neutral or hostile ([GR-021](../rules/GR-021-visual-detection.md)).
 
-An unmanned helicopter takes a new route at once. For a direct course, speed or altitude order its operator first needs 3 minutes to take over ([GR-043](../rules/GR-043-unmanned-vehicles.md)). Try it in `scenarios/fire_scout.json`. In `scenarios/drone_jamming.json` the other side jams the control links. A unit with such a jammer has a **Jam control links** box under its orders. `scenarios/orca_patrol.json` has an underwater vehicle: it is out of touch while submerged, until it comes up or you call it with **Orders > Call Up to Report**.
+An unmanned helicopter takes a new route at once. For a direct course, speed or altitude order its operator first needs 3 minutes to take over ([GR-043](../rules/GR-043-unmanned-vehicles.md)). The other side may jam the control links. A unit with such a jammer has a **Jam control links** box under its orders. An underwater vehicle is out of touch while submerged, until it comes up or you call it with **Orders > Call Up to Report**.
 
 A ship that starts in port with its engines shut down needs time before it can move. Order a speed to begin ([GR-042](../rules/GR-042-getting-underway.md)).
 
@@ -309,7 +309,7 @@ As NEUTRAL you can attack either side. The side you attack marks your ship hosti
 
 **Game > Load Scenario** (Ctrl+O) starts another scenario, or the same one again, for everybody on the server. Choose your side there. Only a player on the server's own computer can do this.
 
-To begin with, try **Convoy to Bergen**: BLUE brings two supply ships to Bergen and RED tries to stop them. It lasts about five hours of game time, so speed up the clock. **Three Missions** is shorter and shows several missions at work on each side.
+To begin with, play the three tutorials at the top of the list, then **Norwegian Sea**.
 
 ### Making a scenario
 
@@ -347,7 +347,7 @@ Times are for ships left on their starting course, as BLUE with radars off. The 
 
 No Soviet battleship was in service in the 1980s, so a second ship of the Iowa class plays the RED one. Both are the refitted ship of the 1980s, with 16 Harpoon and 32 Tomahawk. New Jersey has the loadout `land_attack`, with TLAM-C in every Tomahawk cell: with TASM she would sink Iowa from 26 nm before the base falls. For a duel with guns alone, give both the loadout `guns` ([GR-019](../rules/GR-019-starting-loadouts.md)) in the scenario editor.
 
-With no scenario argument, the server loads `scenarios/default.json`. `scenarios/guardian.json` is a 1989 escort action with the Harpoon V data-sheet ships. `scenarios/russia_china.json` tries out the Udaloy, Sovremenny, Type 054A and Type 052D. `scenarios/kilo_patrol.json` sets a diesel submarine against two frigates. Use `--data-root=/path/to/harpoon-mp` for external scenarios that need project `database/` and `config/` resources.
+With no scenario argument, the server loads `scenarios/default.json`. Use `--data-root=/path/to/harpoon-mp` for external scenarios that need project `database/` and `config/` resources.
 
 ## Remote multiplayer
 

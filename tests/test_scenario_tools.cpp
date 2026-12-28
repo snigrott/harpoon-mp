@@ -626,8 +626,9 @@ int main() {
         sim.queue_command(Side::Blue, free); sim.tick(0.1);
         CHECK(entity(sim, 1).doctrine[DoctrineField::WeaponsSurface] == 2 && entity(sim, 2).doctrine[DoctrineField::WeaponsSurface] == 2);
     }
-    // In every scenario that comes with the game, a side's units differ from it only where the file says so.
-    for (const auto& entry : fs::directory_iterator(root / "scenarios")) {
+    // In every scenario, a side's units differ from it only where the file says so.
+    for (const auto& folder : {root / "scenarios", root / "tests" / "scenarios"})
+    for (const auto& entry : fs::directory_iterator(folder)) {
         if (entry.path().extension() != ".json") continue;
         std::ifstream input(entry.path());
         const Json file = Json::parse(input);
@@ -688,7 +689,10 @@ int main() {
 
     // The files that come with the game: listed, loadable, and nothing else can be asked for.
     const auto list = scenario_files::list(root);
-    CHECK(list.size() >= 6);
+    // Players see these seven. Scenarios made for tests belong in tests/scenarios/.
+    std::vector<std::string> listed;
+    for (const auto& entry : list) if (!entry["user"].get<bool>()) listed.push_back(entry["file"]);
+    CHECK(listed.size() == 7 && !scenario_files::find(root, "twoship.json"));
     CHECK(list[0]["file"] == "tutorial_1_ships.json" && list[1]["file"] == "tutorial_2_submarines.json" && list[2]["file"] == "tutorial_3_helicopters.json");
     for (const auto& entry : list) {
         CHECK(!entry.contains("error") && !entry["title"].get<std::string>().empty());

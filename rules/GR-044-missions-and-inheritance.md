@@ -92,7 +92,7 @@ weapons Tight, and no withdrawal. Our own default stays Hold and 40%.
 
 A mission is written like a side's `doctrine`, with a name that no other mission of the
 side has. Without `rules_of_engagement` it has those of its doctrine; with it, exactly those
-given. Scenarios without missions work as before. `scenarios/three_missions.json` is an example.
+given. Scenarios without missions work as before. `tests/scenarios/convoy.json` is an example.
 
 ## Limitations
 

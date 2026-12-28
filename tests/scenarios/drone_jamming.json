@@ -3,7 +3,7 @@
   "scenario": {
     "id": "drone_jamming",
     "title": "Jammed: drones in the Arabian Sea",
-    "description": "A frigate with four MQ-8B unmanned helicopters and a Triton flown from ashore look for a corvette that jams control links. Invented situation to try GR-043; the jammer is invented too. The frigate's weapons are those of its older record."
+    "description": "For automated tests only, not for play. A frigate with four MQ-8B unmanned helicopters and a Triton flown from ashore look for a corvette that jams control links. Invented situation to try GR-043; the jammer is invented too. The frigate's weapons are those of its older record."
   },
   "environment": {
     "sea_state": 2,

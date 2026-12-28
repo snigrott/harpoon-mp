@@ -17,7 +17,7 @@ bool near(double a, double b, double by = 0.006) { return std::abs(a - b) <= by;
 void load(Simulation& sim, int ship) {
     const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
     nlohmann::json scenario;
-    std::ifstream(root / "scenarios" / "twoship.json") >> scenario;
+    std::ifstream(root / "tests" / "scenarios" / "twoship.json") >> scenario;
     scenario["units"][0]["ship_id"] = ship;
     const auto path = std::filesystem::temp_directory_path() / "harpoon_close_defence.json";
     std::ofstream(path) << scenario.dump();

@@ -1922,7 +1922,7 @@ int main() {
     // GR-013 Step 2: target acoustic properties load independently of
     // sonar ranges; unknown anechoic fit remains explicitly unknown.
     Simulation sonarAcoustic;
-    const bool sonarScenarioLoaded = sonarAcoustic.load_scenario((projectRoot / "scenarios" / "twoship_sonar.json").string().c_str());
+    const bool sonarScenarioLoaded = sonarAcoustic.load_scenario((projectRoot / "tests" / "scenarios" / "twoship_sonar.json").string().c_str());
     if (!sonarScenarioLoaded) std::fprintf(stderr, "sonar scenario load error: %s\n", sonarAcoustic.load_error.c_str());
     check(sonarScenarioLoaded);
     check(sonarAcoustic.entities.size() == 2);
@@ -4826,7 +4826,7 @@ int main() {
         // The Jumpstart's own figures, from the ships of its example.
         {
             Simulation sim;
-            check(sim.load_scenario((std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios" / "guardian.json").string().c_str()));
+            check(sim.load_scenario((std::filesystem::path(HARPOON_SOURCE_DIR) / "tests" / "scenarios" / "guardian.json").string().c_str()));
             const auto named = [&](const char* name) -> Entity& {
                 for (auto& e : sim.entities) if (std::string(e.name).find(name) != std::string::npos) return e;
                 check(false); return sim.entities[0];
@@ -5545,7 +5545,7 @@ int main() {
         const std::filesystem::path root(HARPOON_SOURCE_DIR);
         const auto dir = std::filesystem::temp_directory_path() / "harpoon_core_sensor_regression";
         std::filesystem::create_directories(dir);
-        std::ifstream base_input(root / "scenarios" / "twoship.json");
+        std::ifstream base_input(root / "tests" / "scenarios" / "twoship.json");
         nlohmann::json base;
         base_input >> base;
         auto load = [&](Simulation& sim, const nlohmann::json& scenario) {
@@ -5940,7 +5940,7 @@ int main() {
         const std::filesystem::path root(HARPOON_SOURCE_DIR);
         const auto dir = std::filesystem::temp_directory_path() / "harpoon_core_gr017";
         std::filesystem::create_directories(dir);
-        std::ifstream base_input(root / "scenarios" / "twoship.json");
+        std::ifstream base_input(root / "tests" / "scenarios" / "twoship.json");
         nlohmann::json base;
         base_input >> base;
         // Unit 0 fires at unit 1. Both hold fire unless the test says otherwise.
@@ -6696,7 +6696,7 @@ int main() {
             power::lose_cells(cells, 0.25); check(cells.capacity == 150.0 && cells.charge == 127.5);
 
             Simulation sim;
-            check(sim.load_scenario((std::string(HARPOON_SOURCE_DIR) + "/scenarios/kilo_patrol.json").c_str()));
+            check(sim.load_scenario((std::string(HARPOON_SOURCE_DIR) + "/tests/scenarios/kilo_patrol.json").c_str()));
             Entity& kilo = *std::find_if(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.is_submarine; });
             const uint32_t id = kilo.id;
             std::erase_if(sim.entities, [&](const Entity& e) { return e.id != id; });
@@ -7187,7 +7187,8 @@ int main() {
             check(coastline->is_land(40.0, -100.0) && coastline->is_land(40.0, 260.0));
             check(coastline->is_land(-85.0, 0.0) && !coastline->is_land(20.0, 135.0));
             check(!coastline->is_land(42.0, 51.0)); // The Caspian is a hole in Asia.
-            for (const auto& file : std::filesystem::directory_iterator(root / "scenarios")) {
+            for (const auto& folder : {root / "scenarios", root / "tests" / "scenarios"})
+            for (const auto& file : std::filesystem::directory_iterator(folder)) {
                 if (file.path().extension() != ".json") continue;
                 Simulation sim;
                 check(sim.load_scenario(file.path().string().c_str()));
@@ -7274,7 +7275,8 @@ int main() {
             const auto within = [&](double lat, double lon, double metres) { const auto band = world->at(lat, lon); return band && band->from_m < metres && metres <= band->to_m; };
             check(within(61.28, 2.5, 306.0) && within(61.0, 0.0, 148.0) && within(66.0, 5.0, 958.0) && within(20.0, 135.0, 5760.0) && within(18.0, 115.0, 3728.0));
             check(world->at(11.37, 142.59)->to_m == 11000.0); // Challenger Deep.
-            for (const auto& file : std::filesystem::directory_iterator(std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios")) {
+            for (const auto& folder : {std::filesystem::path(HARPOON_SOURCE_DIR) / "scenarios", std::filesystem::path(HARPOON_SOURCE_DIR) / "tests" / "scenarios"})
+            for (const auto& file : std::filesystem::directory_iterator(folder)) {
                 if (file.path().extension() != ".json") continue;
                 Simulation game;
                 check(game.load_scenario(file.path().string().c_str()));
@@ -7372,7 +7374,7 @@ int main() {
             using game_unmanned::Control;
             const std::filesystem::path root = HARPOON_SOURCE_DIR;
             Simulation sim;
-            check(sim.load_scenario((root / "scenarios/fire_scout.json").string().c_str(), root));
+            check(sim.load_scenario((root / "tests/scenarios/fire_scout.json").string().c_str(), root));
             const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
             const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
             const auto steer = [&](uint32_t id, float course, float speed) {
@@ -7433,7 +7435,7 @@ int main() {
             using game_unmanned::Link;
             const std::filesystem::path root = HARPOON_SOURCE_DIR;
             Simulation sim;
-            check(sim.load_scenario((root / "scenarios/drone_jamming.json").string().c_str(), root));
+            check(sim.load_scenario((root / "tests/scenarios/drone_jamming.json").string().c_str(), root));
             const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
             const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
             const auto put = [&](uint32_t id, double x, double y) { at(id).x_nm = x; at(id).y_nm = y; at(id).speed_kts = 0.0; at(id).ordered_speed_kts = 0.0; at(id).route.clear(); };
@@ -7514,7 +7516,7 @@ int main() {
             using game_unmanned::Link;
             const std::filesystem::path root = HARPOON_SOURCE_DIR;
             Simulation sim;
-            check(sim.load_scenario((root / "scenarios/orca_patrol.json").string().c_str(), root));
+            check(sim.load_scenario((root / "tests/scenarios/orca_patrol.json").string().c_str(), root));
             const auto at = [&](uint32_t id) -> Entity& { return *std::find_if(sim.entities.begin(), sim.entities.end(), [&](const Entity& e) { return e.id == id; }); };
             const auto run = [&](double seconds) { for (double t = 0.0; t < seconds; t += 0.5) sim.tick(0.5); };
             const auto put = [&](uint32_t id, double x, double y) { at(id).x_nm = x; at(id).y_nm = y; at(id).speed_kts = 0.0; at(id).ordered_speed_kts = 0.0; at(id).route.clear(); };
@@ -8026,7 +8028,7 @@ int main() {
         check(missing == 0);
 
         // Behaviour: catalogue domains, ranges and IDs decide, not names or fixed values.
-        const auto base = read(root / "scenarios" / "twoship.json");
+        const auto base = read(root / "tests" / "scenarios" / "twoship.json");
         const auto load = [&](Simulation& sim, int first, int second) {
             auto scenario = base;
             scenario["units"][0]["ship_id"] = first;
@@ -8101,7 +8103,7 @@ int main() {
 
             { // The Harpoon V data-sheet platforms are complete enough to fight.
                 Simulation sim;
-                check(sim.load_scenario((root / "scenarios/guardian.json").string().c_str(), root));
+                check(sim.load_scenario((root / "tests/scenarios/guardian.json").string().c_str(), root));
                 check(sim.entities.size() == 5);
                 for (const Entity& unit : sim.entities) {
                     check(!unit.radars.empty() && !unit.esm_receivers.empty());
