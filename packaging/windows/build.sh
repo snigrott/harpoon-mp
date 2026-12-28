@@ -32,7 +32,7 @@ mkdir "$stage" # Must be new, so that nothing old gets in.
 "$pre-clang++" -std=c++20 -O2 -s -municode -mwindows -static "$here/play.cpp" "$out/play.o" -o "$stage/Play Harpoon MP.exe"
 cp "$qt"/bin/Qt6{Core,Gui,Widgets}.dll "$llvm"/x86_64-w64-mingw32/bin/{libc++,libunwind}.dll "$stage"
 mkdir "$stage/platforms" "$stage/styles" "$stage/imageformats"
-cp "$qt/plugins/imageformats/qjpeg.dll" "$stage/imageformats" # GR-074: contact pictures.
+cp "$qt/plugins/imageformats/qjpeg.dll" "$stage/imageformats" # GR-077: contact pictures.
 cp "$qt/plugins/platforms/qwindows.dll" "$stage/platforms"
 cp "$qt"/plugins/styles/*.dll "$stage/styles"
 (cd "$root" && git archive HEAD assets maps database scenarios config rules docs README.md SOURCES.md) | tar -x -C "$stage"

@@ -1,4 +1,4 @@
-# GR-074 — Battle sounds and contact pictures
+# GR-077 — Battle sounds and contact pictures
 
 **Date:** 2026-12-27
 **Status:** Implemented; live acceptance pending

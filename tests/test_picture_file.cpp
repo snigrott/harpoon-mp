@@ -1,4 +1,4 @@
-// GR-074: a WebP picture is read, a broken one is not.
+// GR-077: a WebP picture is read, a broken one is not.
 #include "PictureFile.hpp"
 #include <QTemporaryDir>
 #include <cstdio>

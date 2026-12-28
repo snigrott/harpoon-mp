@@ -1,6 +1,6 @@
 #pragma once
 
-// GR-074. Which sound goes with what a side sees, and which picture goes with a contact.
+// GR-077. Which sound goes with what a side sees, and which picture goes with a contact.
 // Only what the player has already been sent is used. No Qt, so that it can be tested.
 #include "protocol.hpp"
 #include <cctype>

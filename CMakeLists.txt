@@ -20,11 +20,11 @@ harpoon_configure_enet()
 
 find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 
-# GR-074: miniaudio plays the battle sounds with the system's own audio; nothing else to install.
+# GR-077: miniaudio plays the battle sounds with the system's own audio; nothing else to install.
 # One source file of ours compiles it, so its own build files are not used.
 FetchContent_Declare(miniaudio GIT_REPOSITORY https://github.com/mackron/miniaudio.git GIT_TAG 9634bedb5b5a2ca38c1ee7108a9358a4e233f14d SOURCE_SUBDIR no-build)
 FetchContent_MakeAvailable(miniaudio)
-# GR-074: contact pictures in WebP. Only the decoder, compiled in, so that no Qt plugin is needed.
+# GR-077: contact pictures in WebP. Only the decoder, compiled in, so that no Qt plugin is needed.
 foreach(extra ANIM_UTILS CWEBP DWEBP GIF2WEBP IMG2WEBP VWEBP WEBPINFO LIBWEBPMUX WEBPMUX EXTRAS)
     set(WEBP_BUILD_${extra} OFF CACHE BOOL "" FORCE)
 endforeach()

@@ -1,6 +1,6 @@
 #pragma once
 
-// GR-074. Reads a contact picture: WebP with libwebp, everything else with Qt.
+// GR-077. Reads a contact picture: WebP with libwebp, everything else with Qt.
 #include <QFile>
 #include <QImage>
 #include <webp/decode.h>

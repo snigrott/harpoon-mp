@@ -2276,7 +2276,7 @@ void MainWindow::inspectContact(uint64_t id) {
     showPanel(contactDock_);
 }
 
-// GR-074. A picture only once the server says what the contact is.
+// GR-077. A picture only once the server says what the contact is.
 void MainWindow::showContactMedia(const TrackState* track) {
     const auto entry = track && !track->is_missile
         ? pictures_.find(track->catalog_id, track->platform_domain, track->class_name) : std::nullopt;
