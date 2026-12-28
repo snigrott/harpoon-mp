@@ -578,7 +578,8 @@ int main() {
         file["sides"][0]["missions"] = Json::array({ {{"name", "All"}, {"strategy", "none"}, {"rules_of_engagement", {{"radar", "intermittent"}, {"rounds_air", 1}}}} });
         uint32_t id = 0;
         for (const auto& [number, platform] : platforms) {
-            Json one = unit(static_cast<int>(++id), number, "BLUE", 30.0 * (id % 6), 30.0 * (id / 6), 0, 0);
+            ++id;
+            Json one = unit(static_cast<int>(id), number, "BLUE", 30.0 * (id % 6), 30.0 * (id / 6), 0, 0);
             if (platform.domain == PlatformDomain::Air) { one["operating_domain"] = "AIR"; one["altitude_m"] = 300; one["navigation"]["speed_kts"] = std::min(60.0, platform.max_speed_kts); }
             file["units"].push_back(one);
         }
