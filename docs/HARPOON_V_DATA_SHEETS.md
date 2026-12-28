@@ -13,7 +13,7 @@ edition and overrides the October 2021 rulebook where they differ.
 | SH-60B Seahawk | 7542 | SH-60B form |
 
 Their radars, sonars, receivers and weapons are catalogued too. Try them with
-`scenarios/guardian.json`.
+`tests/scenarios/guardian.json`.
 
 ## The `harpoon_v` block
 

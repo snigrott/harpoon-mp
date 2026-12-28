@@ -1,18 +1,13 @@
 # Running Harpoon MP 2.6
 
-This guide covers the simulation server, Qt desktop clients and integrated browser gateway. Run commands from the repository root after following [BUILDING.md](BUILDING.md). Windows users can start with the [Windows 11 guide](WINDOWS.md); the `./build/...` commands below also work in PowerShell.
+This guide covers the simulation server and the Qt desktop client. Run commands from the repository root after following [BUILDING.md](BUILDING.md). Windows users can start with the [Windows 11 guide](WINDOWS.md); the `./build/...` commands below also work in PowerShell.
 
 ## Executables and ports
 
 - `build/sim_server` — authoritative simulation server.
 - `build/sim_client` — Qt desktop client.
-- `build-web-gateway/harpoon_web_gateway` — independent browser gateway.
-- On Windows these are `build\sim_server.exe`, `build\sim_client.exe` and `build-web-gateway\harpoon_web_gateway.exe`.
+- On Windows these are `build\sim_server.exe` and `build\sim_client.exe`.
 - Simulation server: ENet/UDP **7777**.
-- Browser gateway: HTTP/WebSocket/TCP **8088** by default.
-- Browser WebSocket endpoint: `/ws`; health endpoint: `/health`.
-
-The gateway connects as a normal ENet client. Each browser session consumes a normal simulation connection slot and selects BLUE, RED or NEUTRAL at join time.
 
 ## Start window
 
@@ -155,7 +150,7 @@ Aircraft climb over high ground by themselves and then return to the height you 
 
 **Tutorials:** three short modern battles in the South China Sea are at the top of the list. Play them as BLUE; each briefing says what to do. USS Milius (Arleigh Burke) and Kunming (Type 052D) start in the same places every time. `tutorial_1_ships.json` has only those two, `tutorial_2_submarines.json` adds a submarine on each side, and `tutorial_3_helicopters.json` a helicopter on each deck. The Chinese submarine uses the Kilo record of Project 877 for a Project 636M, and Kunming's helicopter the Ka-27's for a Ka-28. Both crews are as alert as in any other scenario, so you can lose.
 
-**Carriers:** `scenarios/two_carriers.json` sets USS Nimitz against the Soviet Kiev. Launch aircraft with F6 as from a base. Nimitz turns into the wind for them by herself and then goes back to the course you ordered ([GR-057](../rules/GR-057-carriers.md)).
+**Carriers:** launch aircraft with F6 as from a base. A carrier turns into the wind for them by herself and then goes back to the course you ordered ([GR-057](../rules/GR-057-carriers.md)).
 
 **Second World War:** `scenarios/denmark_strait_1941.json` sets Hood, Prince of Wales and the shadowing cruisers Norfolk and Suffolk against Bismarck and Prinz Eugen, with a Sunderland and a Hudson overhead, `scenarios/guadalcanal_1942.json` Washington, South Dakota and four destroyers against Kirishima and her escorts at night, and `scenarios/guadalcanal_first_night_1942.json` thirteen American cruisers and destroyers against Hiei, Kirishima and twelve escorts at short range. The guns fire by themselves; ships in a column do not steer clear of a damaged one ahead, so watch them; torpedoes run straight and hit whoever is in their way ([GR-072](../rules/GR-072-unguided-torpedoes.md)); turn to bring all turrets to bear, and choose the range ([GR-071](../rules/GR-071-eras-and-wwii-ships.md)). In both editors you can show the ships of one era.
 
@@ -167,7 +162,7 @@ Aircraft climb over high ground by themselves and then return to the height you 
 
 To tell a merchant from an enemy, fly a helicopter to the contact. By day it identifies any ship within about 6 nm in the default scenario's haze (small craft 4 nm), and about 13 nm in clear weather. At night it must come within 1 nm. The contact then gets its name and class, such as Krivak I or Large Container Ship, and becomes neutral or hostile ([GR-021](../rules/GR-021-visual-detection.md)).
 
-An unmanned helicopter takes a new route at once. For a direct course, speed or altitude order its operator first needs 3 minutes to take over ([GR-043](../rules/GR-043-unmanned-vehicles.md)). Try it in `scenarios/fire_scout.json`. In `scenarios/drone_jamming.json` the other side jams the control links. A unit with such a jammer has a **Jam control links** box under its orders. `scenarios/orca_patrol.json` has an underwater vehicle: it is out of touch while submerged, until it comes up or you call it with **Orders > Call Up to Report**.
+An unmanned helicopter takes a new route at once. For a direct course, speed or altitude order its operator first needs 3 minutes to take over ([GR-043](../rules/GR-043-unmanned-vehicles.md)). The other side may jam the control links. A unit with such a jammer has a **Jam control links** box under its orders. An underwater vehicle is out of touch while submerged, until it comes up or you call it with **Orders > Call Up to Report**.
 
 A ship that starts in port with its engines shut down needs time before it can move. Order a speed to begin ([GR-042](../rules/GR-042-getting-underway.md)).
 
@@ -198,38 +193,17 @@ While a torpedo is on its wire, right-click it and choose **Plot New Path**.
 
 Staff messages report new contacts, missiles, damage, weapon impacts and refused orders without pausing the game. Choose which ones appear, and turn on sound, under **Panels > Staff Messages**. The event log still records every message.
 
-## Browser gateway
-
-With the simulation server running, start the gateway:
-
-`./build-web-gateway/harpoon_web_gateway --server 127.0.0.1 --udp-port 7777 --bind 127.0.0.1 --http-port 8088 --web-root ./web-ui`
-
-Open `http://127.0.0.1:8088/` in a browser. Check `http://127.0.0.1:8088/health` for health status.
-
-Options:
-- `--server HOST` — simulation server address (default `127.0.0.1`).
-- `--udp-port PORT` — simulation ENet UDP port (default `7777`).
-- `--bind IPv4` — gateway listen address (default `127.0.0.1`).
-- `--http-port PORT` — browser HTTP/WebSocket port (default `8088`).
-- `--web-root PATH` — browser asset directory (defaults to repository `web-ui/`).
-- `--allowed-host NAME[,NAME...]` — extra hostnames browsers may use. IP addresses and `localhost` always work; any other `Host` gets HTTP 403, which blocks DNS-rebinding attacks. Required for a reverse proxy or LAN hostname.
-- `--help` — print command options.
-
-Limits: 16 browser sessions, 64 HTTP connections, 64 KiB per message, 20 messages/second per session (bursts of 40), and 15 seconds to join a side.
-
-Browser JSON envelope is API v1. Keep protocol-specific translation in `web-gateway/` and the browser-facing JSON contract stable/additive.
-
 ## Integrated local session
 
 On Debian/Linux and macOS, the recommended workflow is `./build_and_run.sh`; on Windows it is `.\build_and_run.cmd`. It:
 1. On macOS and Debian/Ubuntu/Linux Mint, installs any missing software with Homebrew or `apt-get`, showing the command first. [Older Intel Macs](BUILDING.md#older-intel-macs) that cannot use Homebrew get the tools in `~/.harpoon-tools` instead. Then requires a clean Git working tree on `version-2.6`; from an unpacked ZIP it makes a checkout in `~/harpoon-mp` (or `HARPOON_DIR`) and continues there.
 2. Fetches and fast-forward-pulls `version-2.6`; it refuses to run on another branch or a detached HEAD.
-3. Clean-builds desktop/server and standalone gateway.
+3. Clean-builds server and desktop client.
 4. Runs registered CTest regression tests.
-5. Starts the browser gateway and opens the start window. With `--side`, it starts the desktop clients and the server instead; the server remains in foreground for its dashboard.
+5. Opens the start window. With `--side`, it starts the desktop clients and the server instead; the server remains in foreground for its dashboard.
 6. Stops everything it started when the game, or the foreground server, ends.
 
-The launcher opens the [start window](#start-window), where you choose scenario and side; the server then runs in the background and the session ends when you close the game. To skip the window and play the default scenario with the server's dashboard in the terminal, name a side. The computer commands the others after 20 seconds, unless somebody joins them from another computer or the browser:
+The launcher opens the [start window](#start-window), where you choose scenario and side; the server then runs in the background and the session ends when you close the game. To skip the window and play the default scenario with the server's dashboard in the terminal, name a side. The computer commands the others after 20 seconds, unless somebody joins them from another computer:
 
 | Option | What opens |
 |---|---|
@@ -238,28 +212,19 @@ The launcher opens the [start window](#start-window), where you choose scenario 
 | `--side=neutral` | NEUTRAL; watch the computer command both |
 | `--side=all` | One client for each side, no computer opponent |
 
-`./build_and_run.sh --build-only` builds and tests the folder as it is, without updating or launching. `--skip-tests` leaves out building and running the tests, which is much faster. `HARPOON_NO_INSTALL=1` reports missing software instead of installing it. `HARPOON_JOBS=2` compiles two files at a time instead of as many as fit in memory. Without a graphical desktop, Linux starts only the server and browser gateway. On Windows, install Visual Studio and a Qt MSVC kit yourself. The launcher refuses to overwrite local work or silently reconcile divergent branches.
+`./build_and_run.sh --build-only` builds and tests the folder as it is, without updating or launching. `--skip-tests` leaves out building and running the tests, which is much faster. `HARPOON_NO_INSTALL=1` reports missing software instead of installing it. `HARPOON_JOBS=2` compiles two files at a time instead of as many as fit in memory. Without a graphical desktop, Linux starts only the server. On Windows, install Visual Studio and a Qt MSVC kit yourself. The launcher refuses to overwrite local work or silently reconcile divergent branches.
 
-Gateway environment overrides:
+Environment override:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `WEB_GATEWAY_SERVER` | `127.0.0.1` | Simulation server host |
-| `WEB_GATEWAY_UDP_PORT` | `7777` | Simulation ENet UDP port |
-| `WEB_GATEWAY_BIND` | `127.0.0.1` | Gateway listen address |
-| `WEB_GATEWAY_PORT` | `8088` | Browser HTTP/WebSocket port |
-| `WEB_GATEWAY_ALLOWED_HOSTS` | empty | Comma-separated extra browser hostnames |
 | `SIM_SERVER_BIND` | `0.0.0.0` | Simulation listen address with `--side`; `127.0.0.1` for this computer only. The start window has its own choice |
-
-For trusted LAN-only access, `WEB_GATEWAY_BIND=0.0.0.0 ./build_and_run.sh` listens on all interfaces. Restrict access with firewall/VPN policy. In PowerShell, set `$env:WEB_GATEWAY_BIND = "0.0.0.0"` before running `.\build_and_run.cmd`.
 
 ## Security limitations
 
-The gateway has no built-in user authentication or TLS. It requires same-origin WebSocket upgrades and binds to localhost by default. Do not expose its plain HTTP listener directly to the public internet. For remote browser access, use an authenticated HTTPS reverse proxy that preserves the public Host header and forwards WebSocket upgrades, protected by firewall/VPN policy.
-
 Simulation side selection is not authentication: anyone who can reach UDP 7777 can join any side, so restrict that port to people you trust. ENet traffic is not encrypted.
 
-God Mode (`--debug-view`) is a diagnostic truth view, offered only to clients on the server computer. `--debug-view-remote` offers it to every client and must not be used for competitive/public play. A gateway on the server computer never requests it.
+God Mode (`--debug-view`) is a diagnostic truth view, offered only to clients on the server computer. `--debug-view-remote` offers it to every client and must not be used for competitive/public play.
 
 The server disconnects peers that do not join within 20 seconds and drops input above 30 messages/second per client (bursts of 60).
 
@@ -268,8 +233,7 @@ The server disconnects peers that do not join within 20 seconds and drops input 
 Use executable-specific process names:
 - `pkill -x sim_server 2>/dev/null || true`
 - `pkill -x sim_client 2>/dev/null || true`
-- `pkill -x harpoon_web_gateway 2>/dev/null || true`
-- Windows PowerShell: `Stop-Process -Name sim_server, sim_client, harpoon_web_gateway -ErrorAction SilentlyContinue`
+- Windows PowerShell: `Stop-Process -Name sim_server, sim_client -ErrorAction SilentlyContinue`
 
 ## Server command line
 
@@ -309,7 +273,7 @@ As NEUTRAL you can attack either side. The side you attack marks your ship hosti
 
 **Game > Load Scenario** (Ctrl+O) starts another scenario, or the same one again, for everybody on the server. Choose your side there. Only a player on the server's own computer can do this.
 
-To begin with, try **Convoy to Bergen**: BLUE brings two supply ships to Bergen and RED tries to stop them. It lasts about five hours of game time, so speed up the clock. **Three Missions** is shorter and shows several missions at work on each side.
+To begin with, play the three tutorials at the top of the list, then **Norwegian Sea**.
 
 ### Making a scenario
 
@@ -347,11 +311,11 @@ Times are for ships left on their starting course, as BLUE with radars off. The 
 
 No Soviet battleship was in service in the 1980s, so a second ship of the Iowa class plays the RED one. Both are the refitted ship of the 1980s, with 16 Harpoon and 32 Tomahawk. New Jersey has the loadout `land_attack`, with TLAM-C in every Tomahawk cell: with TASM she would sink Iowa from 26 nm before the base falls. For a duel with guns alone, give both the loadout `guns` ([GR-019](../rules/GR-019-starting-loadouts.md)) in the scenario editor.
 
-With no scenario argument, the server loads `scenarios/default.json`. `scenarios/guardian.json` is a 1989 escort action with the Harpoon V data-sheet ships. `scenarios/russia_china.json` tries out the Udaloy, Sovremenny, Type 054A and Type 052D. `scenarios/kilo_patrol.json` sets a diesel submarine against two frigates. Use `--data-root=/path/to/harpoon-mp` for external scenarios that need project `database/` and `config/` resources.
+With no scenario argument, the server loads `scenarios/default.json`. Use `--data-root=/path/to/harpoon-mp` for external scenarios that need project `database/` and `config/` resources.
 
 ## Remote multiplayer
 
-On the server computer, run `./build/sim_server scenarios/default.json`. On desktop clients run `./build/sim_client blue SERVER_IP` and `./build/sim_client red SERVER_IP`. Permit UDP 7777 to the server. For browser clients on another machine, permit TCP 8088 only on a trusted LAN/VPN or terminate TLS/authentication at a reverse proxy.
+On the server computer, run `./build/sim_server scenarios/default.json`. On desktop clients run `./build/sim_client blue SERVER_IP` and `./build/sim_client red SERVER_IP`. Permit UDP 7777 to the server.
 
 On a Windows host, allow the server through Windows Defender Firewall when prompted, for private networks only. If no prompt appears, run this once in an administrator PowerShell: `New-NetFirewallRule -DisplayName "Harpoon MP server" -Direction Inbound -Protocol UDP -LocalPort 7777 -Profile Private -Action Allow`. Local play needs no rule.
 

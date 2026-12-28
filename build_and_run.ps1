@@ -5,8 +5,8 @@
     Windows counterpart of build_and_run.sh. Run build_and_run.cmd, or:
         powershell -ExecutionPolicy Bypass -File .\build_and_run.ps1
     It stops before launch if the update, configure, build, or tests fail.
-    The WEB_GATEWAY_* and SIM_SERVER_BIND environment variables work as
-    described in docs/RUNNING.md.
+    The SIM_SERVER_BIND environment variable works as described in
+    docs/RUNNING.md.
 .PARAMETER QtPath
     Qt MSVC kit, for example C:\Qt\6.8.3\msvc2022_64. Found automatically below
     C:\Qt when omitted.
@@ -23,7 +23,6 @@ $ProgressPreference = "SilentlyContinue"
 $Branch = "version-2.6"
 $Root = $PSScriptRoot
 $BuildDir = Join-Path $Root "build"
-$WebBuildDir = Join-Path $Root "build-web-gateway"
 
 function Fail([string]$Message) {
     Write-Host "ERROR: $Message" -ForegroundColor Red
@@ -51,11 +50,6 @@ function Start-Logged([string]$Program, [string[]]$Arguments, [string]$Log) {
         -RedirectStandardOutput "$Log.log" -RedirectStandardError "$Log.err.log"
 }
 
-$GatewayServer = Setting "WEB_GATEWAY_SERVER" "127.0.0.1"
-$GatewayBind = Setting "WEB_GATEWAY_BIND" "127.0.0.1"
-$GatewayPort = Setting "WEB_GATEWAY_PORT" "8088"
-$GatewayUdpPort = Setting "WEB_GATEWAY_UDP_PORT" "7777"
-$GatewayAllowedHosts = Setting "WEB_GATEWAY_ALLOWED_HOSTS" ""
 $ServerBind = Setting "SIM_SERVER_BIND" "0.0.0.0"
 
 Set-Location $Root
@@ -126,14 +120,12 @@ Invoke-Checked "git log" "git" @("log", "-1", "--oneline")
 # --- Build and test ----------------------------------------------------------
 Section "Stopping previous Harpoon MP instances before build"
 # Windows also refuses to replace a program that is still running.
-Get-Process -Name sim_server, sim_client, harpoon_web_gateway -ErrorAction SilentlyContinue |
+Get-Process -Name sim_server, sim_client -ErrorAction SilentlyContinue |
     Stop-Process -Force -ErrorAction SilentlyContinue
 Start-Sleep -Seconds 1
 
 Section "Removing existing local build"
-foreach ($directory in $BuildDir, $WebBuildDir) {
-    if (Test-Path $directory) { Remove-Item -LiteralPath $directory -Recurse -Force }
-}
+if (Test-Path $BuildDir) { Remove-Item -LiteralPath $BuildDir -Recurse -Force }
 
 Section "Configuring, building and testing server and desktop client"
 Invoke-Checked "Configure" $CMake @("-S", $Root, "-B", $BuildDir, "-A", "x64",
@@ -141,14 +133,9 @@ Invoke-Checked "Configure" $CMake @("-S", $Root, "-B", $BuildDir, "-A", "x64",
 Invoke-Checked "Build" $CMake @("--build", $BuildDir, "--config", "Release", "--parallel")
 Invoke-Checked "Regression tests" $CTest @("--test-dir", $BuildDir, "-C", "Release", "--output-on-failure")
 
-Section "Configuring and building browser gateway"
-Invoke-Checked "Gateway configure" $CMake @("-S", (Join-Path $Root "web-gateway"), "-B", $WebBuildDir, "-A", "x64")
-Invoke-Checked "Gateway build" $CMake @("--build", $WebBuildDir, "--config", "Release", "--parallel")
-
 $ServerExe = Join-Path $BuildDir "sim_server.exe"
 $ClientExe = Join-Path $BuildDir "sim_client.exe"
-$GatewayExe = Join-Path $WebBuildDir "harpoon_web_gateway.exe"
-foreach ($program in $ServerExe, $ClientExe, $GatewayExe) {
+foreach ($program in $ServerExe, $ClientExe) {
     if (-not (Test-Path $program)) { Fail "Expected program was not produced: $program" }
 }
 
@@ -159,30 +146,13 @@ $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
 $children = @()
 $serverExit = 1
 try {
-    Section "Starting browser gateway"
-    $gatewayArguments = @("--server", $GatewayServer, "--udp-port", $GatewayUdpPort, "--bind", $GatewayBind,
-        "--http-port", $GatewayPort, "--web-root", (Join-Path $Root "web-ui"))
-    if ($GatewayAllowedHosts) { $gatewayArguments += @("--allowed-host", $GatewayAllowedHosts) }
-    $gateway = Start-Logged $GatewayExe $gatewayArguments (Join-Path $logs "web-gateway-$stamp")
-    $children += $gateway
-    $healthHost = if ($GatewayBind -eq "0.0.0.0") { "127.0.0.1" } else { $GatewayBind }
-    $ready = $false
-    for ($attempt = 0; $attempt -lt 10 -and -not $ready -and -not $gateway.HasExited; ++$attempt) {
-        try {
-            $reply = Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 "http://${healthHost}:$GatewayPort/health"
-            $ready = $reply.StatusCode -eq 200
-        } catch { Start-Sleep -Seconds 1 }
-    }
-    if (-not $ready) { Fail "Browser gateway did not become healthy. See logs\web-gateway-$stamp.err.log" }
-    Write-Host "Browser gateway: http://${healthHost}:$GatewayPort/"
-
     # The start window asks for scenario and side and starts the server itself.
     if (-not $Side) {
         Section "Opening the start window"
         Write-Host "Choose a scenario and a side there. Closing the game ends this session."
         & $ClientExe --start | Out-Host
         $serverExit = $LASTEXITCODE
-        exit $serverExit # The finally block stops the gateway.
+        exit $serverExit
     }
 
     # PowerShell ignores case in names, so the loop needs another one than $Side.
@@ -201,7 +171,7 @@ try {
     $serverExit = $LASTEXITCODE
 } finally {
     # Also runs after Ctrl-C.
-    Write-Host "`nStopping browser gateway and desktop clients..."
+    Write-Host "`nStopping desktop clients..."
     $children | Where-Object { $_ -and -not $_.HasExited } | Stop-Process -Force -ErrorAction SilentlyContinue
 }
 exit $serverExit

@@ -42,7 +42,7 @@ Where Harpoon's figure is not known, charge units are **half the published subme
 | [Type 205](https://en.wikipedia.org/wiki/Type_205_submarine) | 228 nm at 4 kt | 114 | 114 |
 | [Type 209](https://en.wikipedia.org/wiki/Type_209_submarine) | 400 nm at 4 kt | 200 | 200 |
 
-The first diesel boat is the [Project 877 Kilo](https://en.wikipedia.org/wiki/Kilo-class_submarine): 400 nm at 3 knots gives 200 units. `scenarios/kilo_patrol.json` tries it out.
+The first diesel boat is the [Project 877 Kilo](https://en.wikipedia.org/wiki/Kilo-class_submarine): 400 nm at 3 knots gives 200 units. `tests/scenarios/kilo_patrol.json` tries it out.
 
 ## Limitations
 

@@ -74,7 +74,7 @@ Example, with a ratio of 0.5: a vehicle 40 nm from its ship is cut off within 20
 - Satellite links are not jammed.
 - With `navigation_nm`, it also jams satellite navigation within that range. A vehicle without a link then wanders: it follows no route and takes a random course every 3 minutes.
 
-`scenarios/fire_scout.json` tries out the control, `scenarios/drone_jamming.json` the jamming and the satellite link, `scenarios/orca_patrol.json` the underwater vehicle and the payloads.
+`tests/scenarios/fire_scout.json` tries out the control, `tests/scenarios/drone_jamming.json` the jamming and the satellite link, `tests/scenarios/orca_patrol.json` the underwater vehicle and the payloads.
 
 ## MQ-8B
 

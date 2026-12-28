@@ -6,7 +6,7 @@
 
 ## Decision
 
-Every connected player has a name. It is entered in the start window, remembered on that computer, and can be changed during the game with **Game > Your Name…**. The browser client has a field for it.
+Every connected player has a name. It is entered in the start window, remembered on that computer, and can be changed during the game with **Game > Your Name…**.
 
 - **Without a name** a player is called *Player 1*, *Player 2* and so on.
 - **The same name twice:** the second player gets a number, as in *Anna (2)*. Someone who comes back after losing the connection keeps the name.

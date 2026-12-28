@@ -116,7 +116,7 @@ The free Damage Point Summary lists all four, so the game uses its figures. The
 formula column comes from Wikipedia displacements and shows how close an estimate
 gets for ships that are not listed.
 
-`scenarios/russia_china.json` puts all four at sea.
+`tests/scenarios/russia_china.json` puts all four at sea.
 
 ## Corrections to older records
 

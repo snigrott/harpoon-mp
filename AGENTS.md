@@ -1,6 +1,6 @@
 # AGENTS.md — Harpoon MP
 
-Multiplayer naval combat sim: authoritative C++20 server, Qt 6 desktop client, standalone C++ browser gateway, and a self-contained browser UI. Header-heavy simulation lives in `shared/`.
+Multiplayer naval combat sim: authoritative C++20 server and Qt 6 desktop client, the only client. Header-heavy simulation lives in `shared/`.
 
 ## Branch policy (non-negotiable)
 
@@ -20,6 +20,7 @@ Multiplayer naval combat sim: authoritative C++20 server, Qt 6 desktop client, s
 - Install `ccache` (`brew install ccache`, `apt install ccache`). CMake finds it, and unchanged code is then not compiled again, even after `build_and_run.sh` has deleted `build/`.
 - Before asking for a merge, merge `origin/version-2.6` into the branch. If both sides changed `shared/protocol.hpp`, raise `NETWORK_PROTOCOL_VERSION` above both.
 - GitHub Actions (`.github/workflows/build.yml`) first runs every test on the `dev` build, then the release builds on Linux, macOS and Windows. Merge when all pass.
+- Intel Macs are not critical and never hold up a merge. `Setup on Intel Macs` (`old-mac.yml`) runs only by hand; do not start or wait for it unless the owner asks.
 
 ## Build & test
 
@@ -47,21 +48,14 @@ ctest --test-dir build --output-on-failure
 ./build/sim_client                    # start window: scenario, side, starts its own server
 ```
 
-- Simulation: ENet/UDP 7777. Gateway: HTTP/WS/TCP 8088 (`/ws`, `/health`).
-- Do not run `./build_and_run.sh` casually from an agent: it deletes `build/` and `build-web-gateway/`, fast-forward-pulls origin, then launches GUI clients and a foreground server. Use `cmake`/`ctest` directly for verification.
+- Simulation: ENet/UDP 7777.
+- Do not run `./build_and_run.sh` casually from an agent: it deletes `build/`, fast-forward-pulls origin, then launches GUI clients and a foreground server. Use `cmake`/`ctest` directly for verification.
 - Server logs go to `logs/`; fatal diagnostics to `logs/harpoon-crash.log`.
-
-## Gateway (separate project)
-
-- Own CMake project and build dir: `cmake -S web-gateway -B build-web-gateway -DCMAKE_BUILD_TYPE=Release` then `cmake --build build-web-gateway --parallel`.
-- Requires OpenSSL 3 (WebSocket handshake) except on Windows, which uses the system's SHA-1; macOS needs `-DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"`.
-- It is an independent process that joins the sim as a normal ENet client and translates the packed protocol into browser JSON API v1. It must not require changes to `server/`, `shared/protocol.hpp`, or the Qt client. Keep the browser JSON contract stable/additive; put protocol translation in `web-gateway/`.
-- No built-in auth/TLS; binds localhost by default. Never expose its plain HTTP listener to untrusted networks.
 
 ## Windows
 
 - User-facing instructions live in `docs/WINDOWS.md`; keep them in step with `build_and_run.ps1` and CI.
-- Keep platform differences in `server/windows_support.hpp`, `web-gateway/src/platform.hpp` and `cmake/WindowsSupport.cmake`, not in `shared/`.
+- Keep platform differences in `server/windows_support.hpp` and `cmake/WindowsSupport.cmake`, not in `shared/`.
 - macOS and Linux come first: until both run out of the box, `build_and_run.ps1` need not follow every `build_and_run.sh` change (automatic dependency setup is not in it yet). Keep it ASCII and compatible with Windows PowerShell 5.1.
 - New executables need `harpoon_windows_executable(target)` (UTF-8 paths).
 - Close files before renaming or deleting them.
@@ -71,13 +65,12 @@ ctest --test-dir build --output-on-failure
 - `server/main.cpp` — authoritative server, tick loop, side-scoped snapshots, dashboard, crash handling.
 - `shared/sim_core.hpp` — header-only `Simulation` core; the bulk of game logic. `shared/protocol.hpp` defines the wire structs and `NETWORK_PROTOCOL_VERSION`.
 - `client/v2/` — Qt 6 desktop client (map layers, tactical plot, symbols). Display-independent logic for alerts, unit order and course plotting is in `StaffPicture.hpp`; it uses only side-owned snapshots and events. Shortcuts are listed in `MainWindow::showKeyboardShortcuts` and `docs/RUNNING.md`; keep both in step.
-- `web-gateway/src/main.cpp` + `web-ui/` — gateway and browser UI.
 - `database/` — ships/aircraft/sensors/weapons JSON catalogs + `schemas/` + `id_registry.json`.
 - `client/v2/ScenarioEditor`, `ScenarioLoader`, `OrdersWindow`, `OrderPanels.hpp` — GR-038 tools. The editor works on `shared/scenario_document.hpp`, which has no Qt; include it before any Qt header (`signals`).
 - `client/v2/DatabaseEditor` — the database editor (`docs/DATABASE_EDITOR.md`), used by `harpoon_database` and the client. Its core is `shared/database_catalog.hpp` (records, undo, CSV, saving) and `shared/json_schema.hpp`, without Qt or game code. Fields, limits and choices come only from `database/schemas/`: a new field or keyword goes there, never into the editor.
 - `client/v2/StartWindow` — the first window. Its logic is in `shared/start_game.hpp` (no Qt); `LocalServer` runs `sim_server --stop-with-input` and reads its output. The texts `READY`, `PORT_IN_USE` and `BAD_SCENARIO` there must match what `server/main.cpp` prints. It must never show the other side's briefing or unit names (GR-038).
 - "Doctrine" on screen is the side's strategy (`game_strategy.hpp`). Doctrines are data (`config/doctrines.json`, the player's in `player/doctrines.json`): never name one in code, add a setting instead. `game_doctrine.hpp` and `Doctrine` are the rules of engagement (GR-029). Every setting is looked up unit > mission > side (GR-044): change `side_doctrine`, a mission or `doctrine_own`, then call `follow_orders`; never write `Entity::doctrine` alone.
-- `scenarios/` — scenario JSON and authoring schema, `config/` — runtime catalogs (contact designators, map palette); `maps/` — committed GeoJSON; `tools/map_import/` — Python map generation.
+- `scenarios/` — scenarios that players see, and the authoring schema; keep the list short. Scenarios for tests go in `tests/scenarios/`, which the game neither lists nor installs. `config/` — runtime catalogs (contact designators, map palette); `maps/` — committed GeoJSON; `tools/map_import/` — Python map generation.
 - `player/` — everything a player makes or chooses: scenarios, database records, doctrines, settings, saved games (`shared/player_folder.hpp`). Git ignores it. The game never writes into its own folders except `logs/`; client settings go through `client/v2/ClientSettings.hpp`, never plain `QSettings`. Tests run without it.
 - `rules/` — authoritative gameplay decision records (GR-NNN); `docs/` — build/run/roadmap/status.
 

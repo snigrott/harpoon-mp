@@ -18,7 +18,7 @@ static std::vector<json> lines(const fs::path& path) {
 int main() {
     const fs::path root = HARPOON_SOURCE_DIR;
     auto sim = std::make_unique<Simulation>();
-    if (!sim->load_scenario((root / "scenarios" / "russia_china.json").string().c_str(), root)) { std::fprintf(stderr, "%s\n", sim->load_error.c_str()); return 1; }
+    if (!sim->load_scenario((root / "tests" / "scenarios" / "russia_china.json").string().c_str(), root)) { std::fprintf(stderr, "%s\n", sim->load_error.c_str()); return 1; }
     const fs::path file = TurnReports::beside(fs::temp_directory_path() / "harpoon-turn-report-test.hgame");
     CHECK(file.filename() == "harpoon-turn-report-test.turns.jsonl");
     fs::remove(file);

@@ -3,7 +3,7 @@
   "scenario": {
     "id": "carriers",
     "title": "Two Carriers",
-    "description": "USS Nimitz and the Soviet carrier Kiev meet in the Norwegian Sea, each with two escorts and aircraft on deck. The groups start about 190 miles apart. Kiev has missiles that reach that far; Nimitz has aircraft that do. A computer player does not launch aircraft, so Kiev is best played by a person."
+    "description": "For automated tests only, not for play. USS Nimitz and the Soviet carrier Kiev meet in the Norwegian Sea, each with two escorts and aircraft on deck. The groups start about 190 miles apart. Kiev has missiles that reach that far; Nimitz has aircraft that do. A computer player does not launch aircraft, so Kiev is best played by a person."
   },
   "time": {
     "start_time_utc": "1987-06-14T06:00:00Z"
