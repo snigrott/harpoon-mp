@@ -8,16 +8,17 @@
 #include <fstream>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
 namespace media {
 namespace fs = std::filesystem;
 
-enum class Cue : uint8_t { GunLight, GunMedium, GunHeavy, ShellSplash, ShellHit, Explosion, Sinking };
-inline constexpr size_t CUES = 7;
+enum class Cue : uint8_t { GunLight, GunMedium, GunHeavy, ShellSplash, ShellHit, Explosion, Sinking, MissileLaunch };
+inline constexpr size_t CUES = 8;
 inline const char* cue_name(Cue cue) { // The file is this name with .wav.
-    constexpr const char* names[CUES]{"gun_light", "gun_medium", "gun_heavy", "shell_splash", "shell_hit", "explosion", "sinking"};
+    constexpr const char* names[CUES]{"gun_light", "gun_medium", "gun_heavy", "shell_splash", "shell_hit", "explosion", "sinking", "missile_launch"};
     return names[static_cast<size_t>(cue)];
 }
 
@@ -56,6 +57,29 @@ public:
     void clear() { hull_.clear(); }
 private:
     std::map<uint64_t, int> hull_;
+};
+
+// A missile of the side's own that was not there before. Torpedoes run under water
+// and make no such noise. Weapons already in flight when the player joins are not news.
+class LaunchWatch {
+public:
+    bool update(const SnapshotPacket& snapshot) {
+        std::set<uint64_t> now;
+        bool launched = false;
+        for (size_t i = 0; i < snapshot.track_count; ++i) {
+            const auto& t = snapshot.tracks[i];
+            if (t.solution != ContactSolution::Exact || !t.is_missile || t.platform_domain == PlatformDomain::Subsurface) continue;
+            if (primed_ && !flying_.contains(t.id)) launched = true;
+            now.insert(t.id);
+        }
+        flying_ = std::move(now);
+        primed_ = true;
+        return launched;
+    }
+    void clear() { flying_.clear(); primed_ = false; }
+private:
+    std::set<uint64_t> flying_;
+    bool primed_ = false;
 };
 
 // Letters and digits only, so that "Kongo", "kongo" and "KONGO.jpg" are the same.

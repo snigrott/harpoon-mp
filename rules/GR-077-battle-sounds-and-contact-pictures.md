@@ -6,7 +6,7 @@
 
 ## Sounds
 
-Gunfire (light, medium, heavy), shells in the water, hits, an explosion for a critical hit or the loss of a quarter of a ship's hull at once, and sinking. A side hears only what it is already shown: nothing about damage to the other side.
+Gunfire (light, medium, heavy), shells in the water, hits, an explosion for a critical hit or the loss of a quarter of a ship's hull at once, sinking, and the launch of the side's own missiles and SAMs (not torpedoes). A side hears only what it is already shown: nothing about damage to the other side.
 
 *Staff Messages → Battle Sounds* (in the Panels menu) switches them off. A file of the same name in `player/sounds/` replaces one of `assets/sounds/`. `tools/make_sounds.py` writes the supplied ones.
 

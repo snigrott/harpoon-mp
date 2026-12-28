@@ -43,6 +43,12 @@ def mix(*parts):
     return out
 
 
+def drive(samples, amount):
+    """Soft clipping: a louder body, and overtones that small speakers can play."""
+    peak = max(abs(x) for x in samples)
+    return [math.tanh(amount * x / peak) for x in samples]
+
+
 def save(path, samples, peak_level):
     peak = max(abs(x) for x in samples)
     fade = int(0.02 * RATE)
@@ -59,9 +65,12 @@ def main():
     r = random.Random(74)
     sounds = {
         "gun_light": (mix((noise(0.35, 3000, 0.05, r), 1.0, 0), (thump(0.3, 220, 90, 0.06), 0.5, 0)), 0.6),
-        "gun_medium": (mix((noise(0.8, 1800, 0.12, r), 1.0, 0), (thump(0.8, 150, 55, 0.2), 0.8, 0)), 0.75),
-        "gun_heavy": (mix((noise(1.8, 900, 0.35, r), 1.0, 0), (thump(1.6, 100, 32, 0.45), 1.0, 0),
-                          (noise(1.2, 300, 0.5, r), 0.5, 0.25)), 0.9),
+        # Big guns: most of the sound is low, but not so low that small speakers lose it.
+        "gun_medium": (drive(mix((noise(0.12, 2500, 0.02, r), 0.35, 0), (thump(1.1, 190, 65, 0.25), 1.0, 0),
+                                 (noise(1.1, 500, 0.2, r), 0.9, 0), (noise(1.1, 250, 0.35, r), 0.5, 0.08)), 2.0), 0.8),
+        "gun_heavy": (drive(mix((noise(0.18, 1500, 0.035, r), 0.4, 0), (thump(2.4, 140, 48, 0.6), 1.0, 0),
+                                (thump(2.0, 230, 90, 0.2), 0.45, 0), (noise(2.4, 260, 0.55, r), 1.0, 0.01),
+                                (noise(2.6, 160, 0.9, r, attack=0.2), 0.7, 0.3)), 2.6), 0.95),
         "shell_splash": (mix((noise(1.1, 4500, 0.28, r, attack=0.08), 1.0, 0), (noise(0.5, 500, 0.1, r), 0.6, 0)), 0.45),
         "shell_hit": (mix((noise(0.7, 2500, 0.1, r), 1.0, 0), (thump(0.6, 180, 45, 0.15), 0.9, 0),
                           (noise(0.3, 6000, 0.04, r), 0.5, 0.09)), 0.8),
@@ -69,6 +78,10 @@ def main():
                           (noise(1.5, 2500, 0.2, r), 0.6, 0.3), (noise(1.4, 600, 0.4, r), 0.6, 0.65)), 0.95),
         "sinking": (mix((noise(3.5, 500, 1.1, r), 1.0, 0), (thump(3.0, 70, 22, 1.2), 0.9, 0),
                         (noise(2.0, 3000, 0.8, r, attack=0.6), 0.3, 1.0)), 0.9),
+        # The booster lights, then the roar fades as the missile leaves.
+        "missile_launch": (mix((noise(0.3, 5000, 0.08, r), 0.8, 0), (thump(0.5, 130, 50, 0.12), 0.7, 0),
+                               (noise(2.4, 2200, 0.8, r, attack=0.25), 1.0, 0.05),
+                               (noise(2.0, 500, 0.9, r, attack=0.4), 0.7, 0.15)), 0.8),
     }
     folder = pathlib.Path(__file__).resolve().parent.parent / "assets" / "sounds"
     folder.mkdir(parents=True, exist_ok=True)

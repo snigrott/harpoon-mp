@@ -27,6 +27,18 @@ int main() {
     ship.dp = 90; CHECK(!watch.update(picture));
     ship.dp = 60; CHECK(watch.update(picture));
 
+    SnapshotPacket flight{};
+    flight.track_count = 1;
+    auto& weapon = flight.tracks[0];
+    weapon.id = 5; weapon.solution = ContactSolution::Exact; weapon.is_missile = 1; weapon.platform_domain = PlatformDomain::Air;
+    LaunchWatch launches;
+    CHECK(!launches.update(flight)); // Already flying when we joined.
+    CHECK(!launches.update(flight));
+    weapon.id = 6; CHECK(launches.update(flight));
+    weapon.id = 7; weapon.platform_domain = PlatformDomain::Subsurface; CHECK(!launches.update(flight));
+    weapon.id = 8; weapon.platform_domain = PlatformDomain::Air; weapon.solution = ContactSolution::RadarTrack; CHECK(!launches.update(flight));
+    launches.clear(); weapon.solution = ContactSolution::Exact; CHECK(!launches.update(flight));
+
     const auto folder = std::filesystem::temp_directory_path() / "harpoon_media_test";
     std::filesystem::remove_all(folder);
     std::filesystem::create_directories(folder / "cmo");

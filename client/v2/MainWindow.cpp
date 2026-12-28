@@ -1157,6 +1157,7 @@ void MainWindow::resetGame() {
     history_.clear();
     pictureDiagnostics_.clear();
     pictureWatch_.reset();
+    hullWatch_.clear(); launchWatch_.clear();
     staffPanel_->clear();
     orderList_->clear();
     selectedId_ = controlledId_ = 0;
@@ -1418,6 +1419,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     plot_->setWorldState(snapshot_, history_);
     for (const auto& alert : pictureWatch_.update(snapshot_)) postAlert(alert);
     if (hullWatch_.update(snapshot_) && !debugView_) sounds_->play(media::Cue::Explosion);
+    if (launchWatch_.update(snapshot_) && !debugView_) sounds_->play(media::Cue::MissileLaunch);
     staffPanel_->updateThreats(staff::inbound_threats(snapshot_));
     showAreas();
     orders_->update(snapshot_, canCommand());

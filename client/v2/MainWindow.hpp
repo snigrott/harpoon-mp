@@ -243,6 +243,7 @@ private:
     QLabel* contactDescription_{nullptr};
     media::PictureLibrary pictures_;
     media::HullWatch hullWatch_;
+    media::LaunchWatch launchWatch_;
     std::unique_ptr<BattleSounds> sounds_;
     QString shownPicture_;                // So that a picture is read once, not with every update.
     void showContactMedia(const TrackState* track);
