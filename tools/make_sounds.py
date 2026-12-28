@@ -55,15 +55,15 @@ def gatling(seconds, rounds_per_sec, rng):
     return mix(*[(shot, 0.8 + 0.2 * rng.random(), i / rounds_per_sec) for i in range(int(seconds * rounds_per_sec))])
 
 
-def save(path, samples, peak_level):
+def save(path, samples, peak_level, fade_in=0.0, fade_out=0.02):
     peak = max(abs(x) for x in samples)
-    fade = int(0.02 * RATE)
+    rise, fade = int(fade_in * RATE), int(fade_out * RATE)
     with wave.open(str(path), "wb") as f:
         f.setnchannels(1)
         f.setsampwidth(2)
         f.setframerate(RATE)
         f.writeframes(b"".join(struct.pack(
-            "<h", int(32767 * peak_level * x / peak * min(1.0, (len(samples) - i) / fade)))
+            "<h", int(32767 * peak_level * x / peak * min(1.0, i / rise if rise else 1.0, (len(samples) - i) / fade)))
             for i, x in enumerate(samples)))
 
 
@@ -105,7 +105,9 @@ def main():
     folder = pathlib.Path(__file__).resolve().parent.parent / "assets" / "sounds"
     folder.mkdir(parents=True, exist_ok=True)
     for name, (samples, level) in sounds.items():
-        save(folder / f"{name}.wav", samples, level)
+        # Weapons that rush away come and go smoothly; guns and hits keep their bang.
+        smooth = name == "ciws" or "launch" in name
+        save(folder / f"{name}.wav", samples, level, *((0.25, 0.75) if smooth else ()))
 
 
 if __name__ == "__main__":
