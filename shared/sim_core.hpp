@@ -6408,6 +6408,7 @@ private:
                 if (t.platform_identified) {
                     std::snprintf(t.nationality, sizeof(t.nationality), "%s", e.nationality);
                     std::snprintf(t.class_name, sizeof(t.class_name), "%s", e.class_name);
+                    t.catalog_id = static_cast<uint32_t>(e.platform_source_id);
                 }
                 t.motion_known = friendly ? 1 :
                     (persisted_contact && persisted_contact->motion_known ? 1 : 0);

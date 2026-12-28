@@ -34,7 +34,7 @@ cp "$qt"/bin/Qt6{Core,Gui,Widgets}.dll "$llvm"/x86_64-w64-mingw32/bin/{libc++,li
 mkdir "$stage/platforms" "$stage/styles"
 cp "$qt/plugins/platforms/qwindows.dll" "$stage/platforms"
 cp "$qt"/plugins/styles/*.dll "$stage/styles"
-(cd "$root" && git archive HEAD maps database scenarios config rules docs README.md SOURCES.md) | tar -x -C "$stage"
+(cd "$root" && git archive HEAD assets maps database scenarios config rules docs README.md SOURCES.md) | tar -x -C "$stage"
 cp "$here/THIRD-PARTY.txt" "$stage"
 cp "$out/build/_deps/enet-src/LICENSE" "$stage/ENet-LICENSE.txt"
 cp "$out/build/_deps/nlohmann_json-src/LICENSE.MIT" "$stage/nlohmann-json-LICENSE.txt"

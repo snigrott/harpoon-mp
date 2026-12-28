@@ -1,5 +1,7 @@
 #pragma once
 
+#include "BattleSounds.hpp"
+#include <memory>
 #include "game_doctrine.hpp"
 #include <array>
 #include <QToolBar>
@@ -237,6 +239,13 @@ private:
     QPushButton* contactEngage_{nullptr};
     QLabel* shipLabel_{nullptr};
     QLabel* inspectorText_{nullptr};
+    QLabel* contactPicture_{nullptr};     // GR-074.
+    QLabel* contactDescription_{nullptr};
+    media::PictureLibrary pictures_;
+    media::HullWatch hullWatch_;
+    std::unique_ptr<BattleSounds> sounds_;
+    QString shownPicture_;                // So that a picture is read once, not with every update.
+    void showContactMedia(const TrackState* track);
     QLabel* connectionLabel_{nullptr};
     QLabel* timeLabel_{nullptr};
     QLabel* toolLabel_{nullptr};

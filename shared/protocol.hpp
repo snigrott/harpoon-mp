@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 70;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 71;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -612,6 +612,7 @@ struct TrackState {
     char nationality[24]{}; // Own units, and contacts once identified. Empty when not given.
     char symbol[13]{};      // GR-005: MIL-STD-2525 code as far as it is known; empty for the frame alone.
     char class_name[32]{};  // NATO name of the class or type. Own units, and contacts once identified.
+    uint32_t catalog_id = 0; // GR-074: database record, for its picture. Sent like class_name.
 };
 
 // Reliable message stream independent from the lossy, high-frequency world

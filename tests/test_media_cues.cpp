@@ -1,0 +1,49 @@
+// GR-074: which sound and which picture.
+#include "MediaCues.hpp"
+#include <cstdio>
+#include <cstdlib>
+
+#define CHECK(x) do { if (!(x)) { std::fprintf(stderr, "FAIL line %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
+
+int main() {
+    using namespace media;
+    MapEffect e;
+    e.size = 2; CHECK(gun_cue(e) == Cue::GunHeavy && fall_cue(e) == Cue::ShellSplash);
+    e.size = 0; e.hit = 1; CHECK(gun_cue(e) == Cue::GunLight && fall_cue(e) == Cue::ShellHit);
+
+    CHECK(event_cue("[T+0012.0s] DAMAGE: [BLUE] Iowa: rudder jammed") == Cue::Explosion);
+    CHECK(event_cue("[T+0012.0s] IMPACT: [BLUE] Iowa: gunfire \xE2\x80\x94 SHIP SUNK!") == Cue::Sinking);
+    CHECK(!event_cue("[T+0012.0s] DAMAGE CONTROL: [BLUE] Iowa: power restored"));
+    CHECK(!event_cue("[T+0012.0s] WEAPON IMPACT: [BLUE] Missile struck SURFACE 1"));
+    CHECK(!event_cue("[T+0012.0s] DAMAGE: [BLUE] Iowa: ran aground, about 5 min to float free"));
+    CHECK(!event_cue("[T+"));
+
+    SnapshotPacket picture{};
+    picture.track_count = 1;
+    auto& ship = picture.tracks[0];
+    ship.id = 1; ship.solution = ContactSolution::Exact; ship.max_dp = 100; ship.dp = 100;
+    HullWatch watch;
+    CHECK(!watch.update(picture));
+    ship.dp = 90; CHECK(!watch.update(picture));
+    ship.dp = 60; CHECK(watch.update(picture));
+
+    const auto folder = std::filesystem::temp_directory_path() / "harpoon_media_test";
+    std::filesystem::remove_all(folder);
+    std::filesystem::create_directories(folder / "cmo");
+    for (const char* name : {"cmo/Ship_123.jpg", "cmo/Ship_123.txt", "cmo/Aircraft_123.png", "Kongo.jpg", "odd name.jpg"})
+        std::ofstream(folder / name) << "x";
+    std::ofstream(folder / "index.csv") << "999000194,odd name.jpg\r\n";
+    PictureLibrary library;
+    library.load(folder);
+    const auto ship123 = library.find(123, PlatformDomain::Surface, "Belknap");
+    CHECK(ship123 && ship123->picture.filename() == "Ship_123.jpg" && ship123->description.filename() == "Ship_123.txt");
+    CHECK(library.find(123, PlatformDomain::Air, "")->picture.filename() == "Aircraft_123.png");
+    CHECK(library.find(999000111, PlatformDomain::Surface, "KONGO")->picture.filename() == "Kongo.jpg");
+    CHECK(library.find(999000194, PlatformDomain::Surface, "Atlanta")->picture.filename() == "odd name.jpg");
+    CHECK(!library.find(0, PlatformDomain::Surface, "Kongo")); // Not identified: nothing.
+    CHECK(!library.find(5, PlatformDomain::Surface, ""));
+    library.load(folder / "missing");
+    CHECK(library.size() == 0);
+    std::filesystem::remove_all(folder);
+    return 0;
+}

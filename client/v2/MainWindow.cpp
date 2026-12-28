@@ -11,6 +11,7 @@
 #include "game_low_flight.hpp"
 #include "Theme.hpp"
 #include "PanelSection.hpp"
+#include <QFile>
 #include <QProgressBar>
 #include "harpoon_version.hpp"
 #include "../../shared/game_vertical_motion.hpp"
@@ -442,6 +443,18 @@ void MainWindow::buildInterface() {
     inspectorText_->setWordWrap(true);
     inspectorText_->setTextInteractionFlags(Qt::TextSelectableByMouse);
     contactLayout->addWidget(inspectorText_);
+    contactPicture_ = new QLabel(contactPanel);
+    contactPicture_->setAlignment(Qt::AlignCenter);
+    contactPicture_->hide();
+    contactLayout->insertWidget(0, contactPicture_);
+    contactDescription_ = new QLabel(contactPanel);
+    contactDescription_->setWordWrap(true);
+    contactDescription_->setTextFormat(Qt::PlainText); // A player's file, shown as it is.
+    contactDescription_->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    contactDescription_->hide();
+    contactLayout->addWidget(contactDescription_);
+    pictures_.load(player_folder::of(client_root()) / "images");
+    sounds_ = std::make_unique<BattleSounds>(this);
     contactEngage_ = new QPushButton("Engage Contact…", contactPanel);
     contactEngage_->setToolTip("Choose a weapon and quantity (F1, or double-click the contact)");
     connect(contactEngage_, &QPushButton::clicked, this, [this] { allocateWeapons(); });
@@ -692,6 +705,15 @@ void MainWindow::buildInterface() {
     staffOption("Refused Orders", "staff/refused", true, &StaffOptions::refused);
     staffMenu->addSeparator();
     staffOption("Sound for Missiles and Own Damage", "staff/sound", false, &StaffOptions::sound);
+    auto* battleSounds = staffMenu->addAction(BattleSounds::available() ? "Battle Sounds" : "Battle Sounds (needs Qt Multimedia)");
+    battleSounds->setCheckable(true);
+    battleSounds->setEnabled(BattleSounds::available());
+    sounds_->enabled = settings.value("sound/battle", true).toBool();
+    battleSounds->setChecked(BattleSounds::available() && sounds_->enabled);
+    connect(battleSounds, &QAction::toggled, this, [this](bool on) {
+        sounds_->enabled = on;
+        ClientSettings().setValue("sound/battle", on);
+    });
 
     auto* rangeMenu = mapMenu->addMenu("Range Rings");
     auto rangeToggle = [this, rangeMenu](const QString& text, const QString& key, bool RangeDisplayOptions::*field) {
@@ -1059,6 +1081,10 @@ void MainWindow::pollNetwork() {
                 }
             } else if (std::vector<MapEffect> effects; connected_ && decode_effects(event.packet->data, event.packet->dataLength, game_, effects)) {
                 plot_->addEffects(effects);
+                if (!debugView_) for (const auto& effect : effects) {
+                    if (effect.from_known) sounds_->play(media::gun_cue(effect));
+                    sounds_->play(media::fall_cue(effect), effect.from_known ? 700 : 0); // The shells take a moment.
+                }
             } else if (connected_ && event.packet->dataLength == sizeof(SideEventPacket) &&
                        event.packet->data[0] == static_cast<uint8_t>(PacketType::SideEvent)) {
                 SideEventPacket incoming{};
@@ -1072,6 +1098,7 @@ void MainWindow::pollNetwork() {
                     if (unread) newMessagesDue_ = false;
                     lastEventSequence_ = incoming.sequence;
                     appendEvent(QString::fromUtf8(incoming.text));
+                    if (const auto cue = unread && !debugView_ ? media::event_cue(incoming.text) : std::nullopt) sounds_->play(*cue);
                     if (auto alert = unread ? staff::alert_from_event(incoming.text) : std::nullopt) {
                         // Offer "Show" when the message names a held contact.
                         for (size_t i = 0; i < snapshot_.track_count && !alert->track_id; ++i) {
@@ -1389,6 +1416,7 @@ void MainWindow::handleSnapshot(const SnapshotPacket& incoming) {
     connectionLabel_->setText(joinedText());
     plot_->setWorldState(snapshot_, history_);
     for (const auto& alert : pictureWatch_.update(snapshot_)) postAlert(alert);
+    if (hullWatch_.update(snapshot_) && !debugView_) sounds_->play(media::Cue::Explosion);
     staffPanel_->updateThreats(staff::inbound_threats(snapshot_));
     showAreas();
     orders_->update(snapshot_, canCommand());
@@ -2247,6 +2275,32 @@ void MainWindow::inspectContact(uint64_t id) {
     showPanel(contactDock_);
 }
 
+// GR-074. A picture only once the server says what the contact is.
+void MainWindow::showContactMedia(const TrackState* track) {
+    const auto entry = track && !track->is_missile
+        ? pictures_.find(track->catalog_id, track->platform_domain, track->class_name) : std::nullopt;
+    const QString key = entry ? QString::fromStdString(media::utf8(entry->picture) + "|" + media::utf8(entry->description)) : QString{};
+    if (key == shownPicture_) return;
+    shownPicture_ = key;
+    contactPicture_->clear(); contactPicture_->hide();
+    contactDescription_->clear(); contactDescription_->hide();
+    if (!entry) return;
+    if (!entry->picture.empty()) {
+        const QPixmap picture(QString::fromStdString(media::utf8(entry->picture)));
+        if (!picture.isNull()) {
+            contactPicture_->setPixmap(picture.scaled(300, 200, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+            contactPicture_->show();
+        }
+    }
+    if (!entry->description.empty()) {
+        QFile file(QString::fromStdString(media::utf8(entry->description)));
+        if (file.open(QIODevice::ReadOnly)) {
+            contactDescription_->setText(QString::fromUtf8(file.read(8000)).trimmed());
+            contactDescription_->show();
+        }
+    }
+}
+
 const TrackState* MainWindow::findTrack(uint64_t id) const {
     for (size_t i = 0; i < snapshot_.track_count; ++i)
         if (snapshot_.tracks[i].id == id) return &snapshot_.tracks[i];
@@ -2285,7 +2339,7 @@ void MainWindow::refreshWeaponControls() {
 }
 
 void MainWindow::refreshInspector() {
-    if (!selectedId_ || !inspectorText_) return;
+    if (!selectedId_ || !inspectorText_) { showContactMedia(nullptr); return; }
     const TrackState* track = findTrack(selectedId_);
     bool historical = false;
     TrackState historicTrack{};
@@ -2297,6 +2351,7 @@ void MainWindow::refreshInspector() {
             historical = true;
         }
     }
+    showContactMedia(track);
     if (!track) {
         inspectorText_->setText("Contact is no longer available.");
         return;

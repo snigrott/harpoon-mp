@@ -1,0 +1,121 @@
+#pragma once
+
+// GR-074. Which sound goes with what a side sees, and which picture goes with a contact.
+// Only what the player has already been sent is used. No Qt, so that it can be tested.
+#include "protocol.hpp"
+#include <cctype>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace media {
+namespace fs = std::filesystem;
+
+enum class Cue : uint8_t { GunLight, GunMedium, GunHeavy, ShellSplash, ShellHit, Explosion, Sinking };
+inline constexpr size_t CUES = 7;
+inline const char* cue_name(Cue cue) { // The file is this name with .wav.
+    constexpr const char* names[CUES]{"gun_light", "gun_medium", "gun_heavy", "shell_splash", "shell_hit", "explosion", "sinking"};
+    return names[static_cast<size_t>(cue)];
+}
+
+inline Cue gun_cue(const MapEffect& e) { return e.size >= 2 ? Cue::GunHeavy : e.size == 1 ? Cue::GunMedium : Cue::GunLight; }
+inline Cue fall_cue(const MapEffect& e) { return e.hit ? Cue::ShellHit : Cue::ShellSplash; }
+
+// A critical hit or a loss, from a message "[T+...] DAMAGE: [SIDE] name: what".
+inline std::optional<Cue> event_cue(const std::string& event) {
+    std::string body = event;
+    if (body.rfind("[T+", 0) == 0) {
+        const auto end = body.find("] ");
+        if (end == std::string::npos) return std::nullopt;
+        body.erase(0, end + 2);
+    }
+    if (body.rfind("IMPACT: ", 0) == 0 && body.find("SUNK") != std::string::npos) return Cue::Sinking;
+    if (body.rfind("DAMAGE: ", 0) == 0 && body.find("ran aground") == std::string::npos) return Cue::Explosion;
+    return std::nullopt;
+}
+
+// Major damage without a critical hit: a quarter of the hull gone between two pictures.
+class HullWatch {
+public:
+    bool update(const SnapshotPacket& snapshot) {
+        bool major = false;
+        std::map<uint64_t, int> now;
+        for (size_t i = 0; i < snapshot.track_count; ++i) {
+            const auto& t = snapshot.tracks[i];
+            if (t.solution != ContactSolution::Exact || t.is_missile || t.max_dp <= 0) continue;
+            const auto before = hull_.find(t.id);
+            if (before != hull_.end() && (before->second - t.dp) * 4 >= t.max_dp) major = true;
+            now[t.id] = t.dp;
+        }
+        hull_ = std::move(now);
+        return major;
+    }
+    void clear() { hull_.clear(); }
+private:
+    std::map<uint64_t, int> hull_;
+};
+
+// Letters and digits only, so that "Kongo", "kongo" and "KONGO.jpg" are the same.
+inline std::string plain(const std::string& text) {
+    std::string out;
+    for (const unsigned char c : text)
+        if (c >= 0x80 || std::isalnum(c)) out += static_cast<char>(c < 0x80 ? std::tolower(c) : c);
+    return out;
+}
+inline std::string utf8(const fs::path& path) {
+    const auto text = path.u8string();
+    return std::string(text.begin(), text.end());
+}
+
+struct Entry { fs::path picture, description; };
+
+// The player's pictures and descriptions, from one folder and the folders in it.
+// A file is found by its name: CMO's kind and number (Ship_123, Aircraft_10), or
+// the class name. index.csv ("game number or class,file name") overrides that.
+class PictureLibrary {
+public:
+    void load(const fs::path& folder) {
+        files_.clear(); index_.clear();
+        std::error_code error;
+        for (fs::recursive_directory_iterator it(folder, error), end; !error && it != end; it.increment(error)) {
+            if (!it->is_regular_file(error)) continue;
+            const auto& file = it->path();
+            const auto extension = plain(utf8(file.extension()));
+            const bool picture = extension == "jpg" || extension == "jpeg" || extension == "png";
+            if (!picture && extension != "txt") continue;
+            auto& entry = files_[plain(utf8(file.stem()))];
+            (picture ? entry.picture : entry.description) = file;
+        }
+        std::ifstream index(folder / "index.csv");
+        for (std::string line; std::getline(index, line);) {
+            const auto comma = line.find(',');
+            if (comma == std::string::npos) continue;
+            const auto key = plain(line.substr(0, comma));
+            const auto name = plain(utf8(fs::path(std::u8string(line.begin() + comma + 1, line.end())).stem()));
+            if (!key.empty() && !name.empty()) index_[key] = name;
+        }
+    }
+    size_t size() const { return files_.size(); }
+
+    // catalog_id is zero for a contact that is not identified: it gets nothing.
+    std::optional<Entry> find(uint32_t catalog_id, PlatformDomain domain, const std::string& class_name) const {
+        if (!catalog_id) return std::nullopt;
+        const auto id = std::to_string(catalog_id);
+        const std::string kind = domain == PlatformDomain::Air ? "aircraft" : domain == PlatformDomain::Subsurface ? "submarine"
+            : domain == PlatformDomain::Land ? "facility" : "ship";
+        for (const auto& key : {id, plain(class_name)})
+            if (const auto named = index_.find(key); named != index_.end())
+                if (const auto file = files_.find(named->second); file != files_.end()) return file->second;
+        for (const auto& key : {kind + id, plain(class_name)})
+            if (const auto file = files_.find(key); !key.empty() && file != files_.end()) return file->second;
+        return std::nullopt;
+    }
+private:
+    std::map<std::string, Entry> files_;
+    std::map<std::string, std::string> index_;
+};
+
+} // namespace media
