@@ -181,6 +181,10 @@ def expected(kind, fact):
         return out
     if kind == "torpedoes":
         if fact.get("straight"):  # No seeker (GR-072). Settings: yards and knots, slowest first.
+            if len(fact["settings"]) == 1:
+                (yards, kts), = fact["settings"]
+                return {"game_attributes.damage_dp": torpedo_damage(fact["charge_kg"], fact["explosive"], fact["fuze"])[0],
+                        "game_attributes.max_range_nm": round(yards / 2025.4, 1), "game_attributes.speed_kts": kts}
             modes = ("slow", "medium", "attack") if len(fact["settings"]) == 3 else ("slow", "attack")
             return {"game_attributes.damage_dp": torpedo_damage(fact["charge_kg"], fact["explosive"], fact["fuze"])[0],
                     "game_attributes.range_speed_profile": [{"speed_kts": kts, "range_nm": round(yards / 2025.4, 1), "mode": mode}

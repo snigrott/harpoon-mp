@@ -1,4 +1,4 @@
-> **Branch policy:** This document is maintained on the `version-2.5` branch only. All code, rules, tests, and documentation changes must target `version-2.5`. Follow [Development Workflow](../docs/DEVELOPMENT_WORKFLOW.md).
+> **Branch policy:** This document is maintained on the `version-2.6` branch only. All code, rules, tests, and documentation changes must target `version-2.6`. Follow [Development Workflow](../docs/DEVELOPMENT_WORKFLOW.md).
 
 # Harpoon MP game logic and rules reference
 
@@ -82,6 +82,7 @@ This folder records game-design decisions, rationale, data ownership, and implem
 | [GR-073](GR-073-showing-gunfire.md) | Gunfire on the map and in the log | Implemented; live acceptance pending |
 | [GR-074](GR-074-torpedo-wakes.md) | Lookouts see the tracks of old torpedoes | Implemented; live acceptance pending |
 | [GR-075](GR-075-captains-in-surface-battles.md) | How captains fight with guns and torpedoes | Implemented; live acceptance pending |
+| [GR-076](GR-076-floatplanes.md) | Floatplanes, and the aircraft of the Denmark Strait | Implemented; live acceptance pending |
 
 The [implementation roadmap](../docs/IMPLEMENTATION_ROADMAP_2.4.md) tracks delivery and issue dependencies. The [real-time architecture](../docs/REALTIME_PROCESSING_ARCHITECTURE_2.3.md) remains the authority for phase order and clock behavior. A rule record should link to the relevant code, tests and issue rather than duplicating the roadmap.
 

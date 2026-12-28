@@ -1,12 +1,12 @@
-# Harpoon MP 2.5 (development)
+# Harpoon MP 2.6 (development)
 
-> **ACTIVE DEVELOPMENT — `version-2.5` ONLY.** All 2.5 work, tests, rules and documentation changes are based on `version-2.5`. See [Development Workflow](docs/DEVELOPMENT_WORKFLOW.md).
+> **ACTIVE DEVELOPMENT — `version-2.6` ONLY.** All 2.6 work, tests, rules and documentation changes are based on `version-2.6`. See [Development Workflow](docs/DEVELOPMENT_WORKFLOW.md).
 
 Harpoon MP is a multiplayer naval combat simulation with a Qt desktop client and an integrated, independently running browser gateway.
 
 ## Project status
 
-The `version-2.5` branch is the authoritative stabilization baseline. The Web Gateway and browser tactical UI were integrated into this repository by PR #19 (merge commit `749bd1a`). A fresh clone contains the complete project; no separate web module checkout is required.
+The `version-2.6` branch is the authoritative stabilization baseline. The Web Gateway and browser tactical UI were integrated into this repository by PR #19 (merge commit `749bd1a`). A fresh clone contains the complete project; no separate web module checkout is required.
 
 Main components:
 - `server/` — authoritative multiplayer simulation server.
@@ -32,7 +32,7 @@ For full project-wide status, completed work, outstanding acceptance gates, plat
 - [Master combat-model punch list](docs/HARPOON_V_COMBAT_MODEL_PUNCH_LIST.md)
 - [Codebase audit](docs/CODEBASE_AUDIT_2.4.md)
 - [Project-wide status and handoff](docs/PROJECT_STATUS_2.4.md)
-- [4.5 development punchlist](docs/PUNCHLIST_4.5.md)
+- [Punch list: all open work](docs/PUNCHLIST_4.5.md)
 - [Building](docs/BUILDING.md), [running](docs/RUNNING.md) and [Windows 11 guide](docs/WINDOWS.md)
 - [Development workflow](docs/DEVELOPMENT_WORKFLOW.md)
 - [Gameplay rules index](rules/README.md)
@@ -43,9 +43,9 @@ Documents labeled 2.2 or 2.3 are historical context unless explicitly referenced
 
 ## Building and running
 
-**Windows:** download the installer from the [R2.5 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.5). [More about it](docs/WINDOWS.md#just-play).
+**Windows:** download the installer from the [R2.5 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.5), the latest one; 2.6 has no installer yet. [More about it](docs/WINDOWS.md#just-play).
 
-**Quick start (macOS, Debian 12+, Ubuntu 22.04+):**
+**Quick start (macOS, Debian 12+, Ubuntu 22.04+, Linux Mint 21+):**
 
 ```sh
 git clone https://github.com/snigrott/harpoon-mp.git
@@ -61,7 +61,7 @@ See [Running Harpoon MP](docs/RUNNING.md) for server/client commands, integrated
 
 The quick desktop build commands on Debian/Linux are: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON`, `cmake --build build --parallel`, and `ctest --test-dir build --output-on-failure`. macOS and Windows also need the Qt location; see the guides above.
 
-The integrated `./build_and_run.sh` launcher (`.\build_and_run.cmd` on Windows) also builds the gateway, runs CTest, starts the gateway and opens the start window. With `--side=blue` it starts the client and runs the simulation server in the foreground instead. It updates the `version-2.5` branch fast-forward-only and refuses to run with local modifications.
+The integrated `./build_and_run.sh` launcher (`.\build_and_run.cmd` on Windows) also builds the gateway, runs CTest, starts the gateway and opens the start window. With `--side=blue` it starts the client and runs the simulation server in the foreground instead. It updates the `version-2.6` branch fast-forward-only and refuses to run with local modifications.
 
 ## Game logic and rules reference
 

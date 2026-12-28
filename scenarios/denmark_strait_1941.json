@@ -3,7 +3,7 @@
   "scenario": {
     "id": "denmark_strait_1941",
     "title": "Battle of the Denmark Strait, 1941",
-    "description": "24 May 1941, just before 06:00 ship's time, west of Iceland. HMS Hood and HMS Prince of Wales have found Bismarck and Prinz Eugen breaking out into the Atlantic, 15 miles off, and close at full speed. An hour in clear weather, fought by eye at about 13 miles and less. The cruisers that shadowed the Germans, HMS Norfolk and HMS Suffolk, are left out. Torpedoes run straight and hit whoever is in their way. Fire at aircraft is not in play."
+    "description": "24 May 1941, just before 06:00 ship's time, west of Iceland. HMS Hood and HMS Prince of Wales have found Bismarck and Prinz Eugen breaking out into the Atlantic, 15 miles off, and close at full speed. HMS Norfolk and HMS Suffolk, which shadowed the Germans through the night, follow them from the east and north, and a Sunderland and a Hudson of the RAF watch from the air. An hour in clear weather, fought by eye at about 13 miles and less. The six destroyers of the screen are left out: two had gone to refuel and four were searching to the north. Torpedoes run straight and hit whoever is in their way. Fire at aircraft is not in play."
   },
   "time": {
     "start_time_utc": "1941-05-24T03:46:00Z",
@@ -32,7 +32,7 @@
     {
       "id": "BLUE",
       "name": "Royal Navy",
-      "briefing": "Stop the German ships from reaching the Atlantic convoys. Sink Bismarck. Hood has thin decks: long range, where shells fall steeply, is dangerous for her.",
+      "briefing": "Stop the German ships from reaching the Atlantic convoys. Sink Bismarck. Hood has thin decks: long range, where shells fall steeply, is dangerous for her. Norfolk and Suffolk shadow the enemy from 15 miles by themselves, and two aircraft watch; give one a course and she is yours. The cruisers have thin armor: keep them away from Bismarck while her guns are in action. They carry Walrus aircraft (F6), which need 45 minutes to get ready.",
       "relations": {
         "RED": "hostile"
       },
@@ -53,12 +53,50 @@
         "sonar": "passive",
         "withdraw_below": 25,
         "aggressiveness": "normal"
-      }
+      },
+      "missions": [
+        {
+          "name": "Shadow the Germans",
+          "strategy": "cruiser_shadow",
+          "definition": {
+            "key": "cruiser_shadow",
+            "name": "Shadow from astern",
+            "shape": "anywhere",
+            "enemy": "shadow",
+            "look_first": "nobody",
+            "targets": "ships",
+            "keep_nm": 15
+          },
+          "rules_of_engagement": {
+            "weapons_surface": "tight",
+            "aggressiveness": "cautious",
+            "withdraw_below": 50
+          }
+        },
+        {
+          "name": "Watch from the air",
+          "strategy": "air_watch",
+          "definition": {
+            "key": "air_watch",
+            "name": "Watch from the air",
+            "shape": "circle",
+            "enemy": "shadow",
+            "targets": "ships",
+            "keep_nm": 8
+          },
+          "point": {
+            "x_nm": -5,
+            "y_nm": 14
+          },
+          "radius_nm": 20,
+          "pursuit_nm": 60
+        }
+      ]
     },
     {
       "id": "RED",
       "name": "Kriegsmarine",
-      "briefing": "Break through to the southwest. Two heavy ships are coming in from the southeast; fight them if you must.",
+      "briefing": "Break through to the southwest. Two heavy ships are coming in from the southeast; fight them if you must. The two cruisers that have shadowed you all night are still behind you, to the east and north. Both ships carry Arado aircraft (F6), which need 45 minutes to get ready.",
       "relations": {
         "BLUE": "hostile"
       },
@@ -142,6 +180,166 @@
         "heading_deg": 220,
         "speed_kts": 28
       }
+    },
+    {
+      "unit_id": 5,
+      "ship_id": 999000228,
+      "name": "HMS Norfolk",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 10,
+        "y_nm": 14.8
+      },
+      "navigation": {
+        "course_deg": 220,
+        "heading_deg": 220,
+        "speed_kts": 28
+      },
+      "mission": "Shadow the Germans",
+      "computer": true
+    },
+    {
+      "unit_id": 6,
+      "ship_id": 999000229,
+      "name": "HMS Suffolk",
+      "side": "BLUE",
+      "position": {
+        "x_nm": -5,
+        "y_nm": 29.8
+      },
+      "navigation": {
+        "course_deg": 220,
+        "heading_deg": 220,
+        "speed_kts": 28
+      },
+      "mission": "Shadow the Germans",
+      "computer": true
+    },
+    {
+      "unit_id": 7,
+      "ship_id": 999000232,
+      "name": "Sunderland 201 Sqn",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 16,
+        "y_nm": 8
+      },
+      "navigation": {
+        "course_deg": 280,
+        "heading_deg": 280,
+        "speed_kts": 155
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 900,
+      "mission": "Watch from the air",
+      "computer": true
+    },
+    {
+      "unit_id": 8,
+      "ship_id": 999000233,
+      "name": "Hudson 269 Sqn",
+      "side": "BLUE",
+      "position": {
+        "x_nm": 24,
+        "y_nm": -4
+      },
+      "navigation": {
+        "course_deg": 300,
+        "heading_deg": 300,
+        "speed_kts": 190
+      },
+      "operating_domain": "AIR",
+      "altitude_m": 900,
+      "mission": "Watch from the air",
+      "computer": true
+    },
+    {
+      "unit_id": 20,
+      "ship_id": 999000230,
+      "name": "Norfolk Walrus 1",
+      "side": "BLUE",
+      "based_on": 5,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 21,
+      "ship_id": 999000230,
+      "name": "Norfolk Walrus 2",
+      "side": "BLUE",
+      "based_on": 5,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 22,
+      "ship_id": 999000230,
+      "name": "Suffolk Walrus 1",
+      "side": "BLUE",
+      "based_on": 6,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 23,
+      "ship_id": 999000230,
+      "name": "Suffolk Walrus 2",
+      "side": "BLUE",
+      "based_on": 6,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 24,
+      "ship_id": 999000231,
+      "name": "Prinz Eugen Arado 1",
+      "side": "RED",
+      "based_on": 3,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 25,
+      "ship_id": 999000231,
+      "name": "Prinz Eugen Arado 2",
+      "side": "RED",
+      "based_on": 3,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 26,
+      "ship_id": 999000231,
+      "name": "Prinz Eugen Arado 3",
+      "side": "RED",
+      "based_on": 3,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 27,
+      "ship_id": 999000231,
+      "name": "Bismarck Arado 1",
+      "side": "RED",
+      "based_on": 4,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 28,
+      "ship_id": 999000231,
+      "name": "Bismarck Arado 2",
+      "side": "RED",
+      "based_on": 4,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 29,
+      "ship_id": 999000231,
+      "name": "Bismarck Arado 3",
+      "side": "RED",
+      "based_on": 4,
+      "aircraft_status": "parked"
+    },
+    {
+      "unit_id": 30,
+      "ship_id": 999000231,
+      "name": "Bismarck Arado 4",
+      "side": "RED",
+      "based_on": 4,
+      "aircraft_status": "parked"
     }
   ]
 }

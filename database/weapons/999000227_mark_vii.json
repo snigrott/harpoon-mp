@@ -1,0 +1,43 @@
+{
+  "weapon_id": 999000227,
+  "name": "Mark VII",
+  "category": "torpedo",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "http://www.navweaps.com/Weapons/WTBR_PreWWII.php"
+  },
+  "description": "Unguided torpedo of the Second World War.",
+  "notes": "ESTIMATED (GR-032, GR-072): damage by the formula for contact torpedoes from the charge on NavWeaps; range and speed from the same page, for the Mark VIIC. It has one setting. The time to reload a tube is the rulebook's for submarines (10.1), PROVISIONAL for ships. Built for oxygen-enriched air, but all were converted to natural air early in the war; the figure is taken for those.",
+  "game_attributes": {
+    "target_domains": [
+      "surface"
+    ],
+    "min_range_nm": 0,
+    "max_range_nm": 2.8,
+    "speed_kts": 35,
+    "damage_dp": 84,
+    "contact_fuze": true,
+    "caliber_mm": 533,
+    "role": "anti_ship",
+    "guidance": "None: runs straight, on a gyro angle set before launch.",
+    "gyro_angle_deg": 45,
+    "wake": "visible",
+    "reload_sec": 180,
+    "fire_control": {
+      "status": "partial",
+      "launch_solution": "positional",
+      "bearing_only_launch": true,
+      "director_required": false,
+      "director_roles": [],
+      "post_launch_support": [
+        "none"
+      ],
+      "terminal_seeker": [
+        "none"
+      ],
+      "confidence": "medium",
+      "notes": "Aimed at the point where it meets the target if that keeps its course."
+    }
+  }
+}

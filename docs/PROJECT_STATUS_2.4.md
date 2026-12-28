@@ -56,7 +56,7 @@ See [2.4 roadmap](IMPLEMENTATION_ROADMAP_2.4.md), [combat-model punch list](HARP
 - **macOS:** macOS 15 CI/build environment (Apple Clang, C++20, Homebrew Qt 6).
 - **Windows:** Windows 11 x64 build (MSVC v143, C++20, Qt 6 MSVC kit), built and tested by CI on Windows Server 2022. See [WINDOWS.md](WINDOWS.md). Play acceptance on a Windows 11 PC is outstanding.
 
-The integrated launcher (`build_and_run.sh`, or `build_and_run.cmd` on Windows) runs only on `version-2.5`, updates it using fast-forward-only Git operations, clean-builds the desktop project and gateway, runs CTest, and starts the gateway, desktop clients and server. It requires a clean working tree and does not switch branches. See [BUILDING.md](BUILDING.md) and [RUNNING.md](RUNNING.md).
+The integrated launcher (`build_and_run.sh`, or `build_and_run.cmd` on Windows) runs only on `version-2.6`, updates it using fast-forward-only Git operations, clean-builds the desktop project and gateway, runs CTest, and starts the gateway, desktop clients and server. It requires a clean working tree and does not switch branches. See [BUILDING.md](BUILDING.md) and [RUNNING.md](RUNNING.md).
 
 ## Security and operational limits
 

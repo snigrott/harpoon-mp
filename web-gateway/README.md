@@ -44,7 +44,7 @@ cmake --build build-web-gateway --config Release --parallel
 
 From the repository root, run `./build_and_run.sh`, or `.\build_and_run.cmd` on Windows.
 
-The launcher runs only on `version-2.5` with no local changes. It updates the branch (fast-forward only), clean-builds the main application and gateway, runs the regression tests, then starts the browser gateway, desktop clients, and simulation server. The gateway is stopped along with the clients when the server session exits.
+The launcher runs only on `version-2.6` with no local changes. It updates the branch (fast-forward only), clean-builds the main application and gateway, runs the regression tests, then starts the browser gateway, desktop clients, and simulation server. The gateway is stopped along with the clients when the server session exits.
 
 The browser gateway defaults to localhost-only at `http://127.0.0.1:8088/`. These environment variables can override its connection/listener settings:
 

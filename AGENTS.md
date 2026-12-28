@@ -4,8 +4,8 @@ Multiplayer naval combat sim: authoritative C++20 server, Qt 6 desktop client, s
 
 ## Branch policy (non-negotiable)
 
-- All work targets `version-2.5`. Verify before editing: `git branch --show-current`.
-- Do not commit to `version-2.3`/`version-2.4` or `archive/*`; treat them as historical. PRs target `version-2.5`.
+- All work targets `version-2.6`. Verify before editing: `git branch --show-current`.
+- Do not commit to `version-2.3`/`version-2.4`/`version-2.5` or `archive/*`; treat them as historical. PRs target `version-2.6`.
 - `build_and_run.sh` (`build_and_run.cmd` on Windows) enforces this: it refuses other branches, detached HEAD, local changes, or a branch ahead of origin.
 
 ## Build & test
@@ -71,7 +71,7 @@ ctest --test-dir build --output-on-failure
 ## Gotchas that docs get wrong
 
 - Protocol versions quoted in 2.4 and earlier docs are stale; do not quote the number in current docs. Trust `NETWORK_PROTOCOL_VERSION` in `shared/protocol.hpp`. Server and desktop clients must be rebuilt together to match.
-- Many docs and `rules/README.md`, `docs/SCENARIO_JSON_REFERENCE.md`, `database/ships/CLASS_PROFILE_POLICY.md` still say `version-2.4`/2.4 in headers. The code and branch are `version-2.5`; verify against code, treat 2.2/2.3 docs as history.
+- Many docs and `rules/README.md`, `docs/SCENARIO_JSON_REFERENCE.md`, `database/ships/CLASS_PROFILE_POLICY.md` still say `version-2.4`/2.4 in headers. The code and branch are `version-2.6`; verify against code, treat 2.2/2.3 docs as history.
 
 ## Data / scenario conventions
 

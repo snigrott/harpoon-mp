@@ -1,0 +1,59 @@
+{
+  "aircraft_id": 999000232,
+  "name": "Sunderland I",
+  "year": 1941,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "map_symbol": "01110110",
+  "operator_country": "United Kingdom",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Short_Sunderland"
+  },
+  "description": "Flying boat of RAF Coastal Command for patrols of up to 13 hours.",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Radar is left out: Wikipedia has it fitted from October 1941. Bombs and depth charges are left out: no records of that time. It needs sheltered water, for which the runway stands: it can use bases, not ships.",
+  "characteristics": {
+    "crew": 9,
+    "length_m": 26.01,
+    "wingspan_m": 34.38,
+    "height_m": 10.02,
+    "empty_weight_kg": 15649,
+    "max_takeoff_weight_kg": 26308,
+    "engine_model": "Bristol Pegasus XVIII",
+    "engine_count": 4
+  },
+  "game_attributes": {
+    "max_speed_kts": 182,
+    "max_range_nm": 1547,
+    "climb_rate_mps": 3.7,
+    "max_altitude_ft": 17200,
+    "damage_points": 12,
+    "agility": 1,
+    "radar_signature": "large",
+    "role": "maritime_patrol",
+    "flight": {
+      "engine": "propeller",
+      "size": "large",
+      "maneuver_rating": 0.5,
+      "speeds_kts": {
+        "low": {
+          "cruise": 155,
+          "full_military": 182
+        }
+      },
+      "cruise_range_nm": 1547,
+      "minimum_speed_kts": 75,
+      "runway_m": 1500,
+      "data_quality": "estimated"
+    }
+  },
+  "references": [
+    {
+      "title": "Wikipedia, Short Sunderland",
+      "url": "https://en.wikipedia.org/wiki/Short_Sunderland"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}

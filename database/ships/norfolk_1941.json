@@ -1,0 +1,131 @@
+{
+  "ship_id": 999000228,
+  "name": "Norfolk [1941]",
+  "year": 1941,
+  "era": "WWII",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/HMS_Norfolk_(78)"
+  },
+  "notes": "ESTIMATED (GR-032, GR-069): from the public facts in the Wikipedia articles on the ship and the County class, with damage points by the formula from 10,084 t standard. HMS Dorsetshire is of the same class. In May 1941 she had a radar with a fixed aerial, which found ships only ahead; no range was found for it, so it is left out. Ammunition for the 8-inch guns is the 150 rounds a gun that NavWeaps gives for Dorsetshire; for the 4-inch, that of the Sheffield record. Gunnery standard 4 (first generation) is PROVISIONAL. Firing arcs are estimated from the layout of the ship.",
+  "class_name": "County (Norfolk)",
+  "hull_number": null,
+  "ship_type": "Heavy Cruiser",
+  "map_symbol": "30120202",
+  "operator_country": "United Kingdom",
+  "characteristics": {
+    "year_commissioned": 1930,
+    "displacement_standard_t": 10084,
+    "displacement_full_t": 13670,
+    "length_m": 192.81,
+    "beam_m": 20,
+    "draft_m": 5.2,
+    "crew": 710,
+    "propulsion": {
+      "name": "Steam turbines",
+      "shaft_count": 4
+    },
+    "hypothetical": false
+  },
+  "sensors": [
+    {
+      "sensor_id": 999000161,
+      "label": "Optical gun directors (WWII)",
+      "quantity": 3
+    }
+  ],
+  "weapons": [
+    {
+      "weapon_id": 999000226,
+      "firing_arc": "F/F/A/A",
+      "firing_arc_status": "estimated",
+      "label": "8-inch/50 Mk VIII",
+      "quantity": 1200,
+      "mounts": 4
+    },
+    {
+      "weapon_id": 999000135,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "4-inch/45 Mk XVI",
+      "quantity": 1600,
+      "mounts": 4
+    },
+    {
+      "weapon_id": 999000227,
+      "firing_arc": "P/S",
+      "firing_arc_status": "estimated",
+      "label": "Mark VII",
+      "quantity": 8,
+      "mounts": 2,
+      "tubes": 4
+    }
+  ],
+  "mounts": [
+    {
+      "label": "Main battery: four twin turrets",
+      "weapons": [
+        {
+          "weapon_id": 999000226,
+          "label": "8-inch/50 Mk VIII",
+          "quantity": 1200
+        }
+      ]
+    },
+    {
+      "label": "Four twin 4-inch mounts",
+      "weapons": [
+        {
+          "weapon_id": 999000135,
+          "label": "4-inch/45 Mk XVI",
+          "quantity": 1600
+        }
+      ]
+    },
+    {
+      "label": "2-pounder pom-pom (2 octuple) and machine guns",
+      "weapons": [],
+      "notes": "Not in play: light guns against aircraft are not yet rated."
+    },
+    {
+      "label": "21-inch torpedo tubes (8)",
+      "weapons": [
+        {
+          "weapon_id": 999000227,
+          "label": "Mark VII",
+          "quantity": 8
+        }
+      ]
+    }
+  ],
+  "game_attributes": {
+    "gunnery_standard": 4,
+    "armor": {
+      "belt_cm": 2.5,
+      "deck_cm": 3.7,
+      "basis": "estimated",
+      "notes": "Side plating 1 in; lower deck 1.4 to 1.5 in, the middle is used (https://en.wikipedia.org/wiki/HMS_Norfolk_(78)). That article also names a 3.5 in belt, but the County class article gives it to HMS London alone, so it is left out. No torpedo protection is counted."
+    },
+    "game_horizon_category": "cruiser",
+    "max_speed_kts": 32.25,
+    "damage_points": 398,
+    "in_service_year": 1930,
+    "acoustic_model": {
+      "passive_noise_class": "loud",
+      "propulsion_type": "steam_turbine",
+      "anechoic_coating": null,
+      "data_quality": "estimated",
+      "notes": "PROVISIONAL: steam turbines and no quieting. Not a measured signature."
+    }
+  },
+  "contact_type": "surface",
+  "aircraft": [
+    {
+      "aircraft_id": 999000230,
+      "quantity": 2,
+      "role": "reconnaissance",
+      "notes": "Launched by catapult, lifted back aboard by crane (GR-076)."
+    }
+  ]
+}

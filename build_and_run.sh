@@ -2,15 +2,17 @@
 #
 # build_and_run.sh
 # Install what is missing, update, clean-build, test, and launch Harpoon MP
-# with desktop clients and browser gateway. macOS and Debian/Ubuntu Linux.
+# with desktop clients and browser gateway. macOS and Debian/Ubuntu/Mint Linux.
 #
-#   ./build_and_run.sh               Get the latest version-2.5 and open the
+#   ./build_and_run.sh               Get the latest version-2.6 and open the
 #                                    start window to choose scenario and side.
 #   ./build_and_run.sh --side=blue   Play the default scenario at once as blue,
 #                                    red, neutral (watch) or all (one window for
 #                                    each side and no computer opponent).
 #   ./build_and_run.sh --build-only  Build and test this folder exactly as it
 #                                    is: no update, no launch.
+#   ./build_and_run.sh --skip-tests  Do not build or run the tests: much faster.
+#                                    Works together with the options above.
 #
 # Works from a git checkout or from an unpacked GitHub ZIP. A ZIP cannot be
 # updated, so the script then makes a checkout in ~/harpoon-mp (or HARPOON_DIR)
@@ -21,6 +23,7 @@
 # no administrator password, and deleting that folder removes them again.
 #
 # Set HARPOON_NO_INSTALL=1 to be told what is missing instead of installing it.
+# Set HARPOON_JOBS=N to compile N files at a time instead of what fits this computer.
 # It exits before launch if the update, configure, build, or tests fail.
 
 set -eu
@@ -40,20 +43,26 @@ SERVER_HOST="127.0.0.1"
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 cd "$SCRIPT_DIR"
 
-echo "== Harpoon MP 2.5 update/clean-build/run =="
+echo "== Harpoon MP 2.6 update/clean-build/run =="
 echo "Repository: $SCRIPT_DIR"
 
 BUILD_ONLY=0
+TESTS=ON
 SIDE=""
 for argument in "$@"; do
     case "$argument" in
         --build-only) BUILD_ONLY=1 ;;
+        --skip-tests) TESTS=OFF ;;
         --side=blue|--side=red|--side=neutral|--side=all) SIDE="${argument#--side=}" ;;
         --side=*) echo "ERROR: Unknown side: ${argument#--side=} (blue, red, neutral or all)" >&2; exit 1 ;;
-        -h|--help) sed -n '3,23p' "$SCRIPT_DIR/build_and_run.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '3,26p' "$SCRIPT_DIR/build_and_run.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "ERROR: Unknown option: $argument (try --help)" >&2; exit 1 ;;
     esac
 done
+
+case "${HARPOON_JOBS:-1}" in
+    *[!0-9]*|0*) echo "ERROR: HARPOON_JOBS must be a number from 1: $HARPOON_JOBS" >&2; exit 1 ;;
+esac
 
 OS=$(uname -s)
 
@@ -229,7 +238,7 @@ setup_linux() {
         # Other distributions: check for the tools and say what to install.
         for tool in git cmake make c++ curl pkill; do
             if ! command -v "$tool" >/dev/null 2>&1; then
-                echo "ERROR: $tool is missing. Automatic setup supports Debian and Ubuntu only." >&2
+                echo "ERROR: $tool is missing. Automatic setup supports Debian, Ubuntu and Linux Mint only." >&2
                 echo "  Fedora: sudo dnf install gcc-c++ make cmake git curl procps-ng qt6-qtbase-devel openssl-devel" >&2
                 echo "  Arch:   sudo pacman -S --needed base-devel cmake git curl procps-ng qt6-base openssl" >&2
                 exit 1
@@ -255,7 +264,7 @@ setup_linux() {
     # shellcheck disable=SC2086 # Separate package names; SUDO may be empty.
     if ! $SUDO apt-get update || ! $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y $MISSING; then
         echo "ERROR: apt-get could not install the packages above." >&2
-        echo "Harpoon MP needs Debian 12, Ubuntu 22.04 or newer for Qt 6 and OpenSSL 3." >&2
+        echo "Harpoon MP needs Debian 12, Ubuntu 22.04, Linux Mint 21 or newer for Qt 6 and OpenSSL 3." >&2
         exit 1
     fi
 }
@@ -278,7 +287,7 @@ if [ ! -e "$SCRIPT_DIR/.git" ]; then
     echo "This folder is not a git checkout, so it cannot be updated."
     if [ ! -e "$HARPOON_DIR" ]; then
         echo "Downloading Harpoon MP to $HARPOON_DIR"
-        git clone --branch version-2.5 https://github.com/snigrott/harpoon-mp.git "$HARPOON_DIR"
+        git clone --branch version-2.6 https://github.com/snigrott/harpoon-mp.git "$HARPOON_DIR"
     elif [ ! -f "$HARPOON_DIR/build_and_run.sh" ] || [ ! -e "$HARPOON_DIR/.git" ]; then
         echo "ERROR: $HARPOON_DIR exists but is not a Harpoon MP checkout. Set HARPOON_DIR to another folder." >&2
         exit 1
@@ -300,9 +309,9 @@ if [ -z "$BRANCH" ]; then
     echo "ERROR: This checkout is in detached-HEAD state. Switch to a branch first." >&2
     exit 1
 fi
-if [ "$BRANCH" != "version-2.5" ]; then
-    echo "ERROR: Harpoon MP 2.5 builds must run from version-2.5; current branch is $BRANCH." >&2
-    echo "Switch with: git switch version-2.5 && git pull --ff-only origin version-2.5" >&2
+if [ "$BRANCH" != "version-2.6" ]; then
+    echo "ERROR: Harpoon MP 2.6 builds must run from version-2.6; current branch is $BRANCH." >&2
+    echo "Switch with: git switch version-2.6 && git pull --ff-only origin version-2.6" >&2
     exit 1
 fi
 echo "== Updating current branch: $BRANCH =="
@@ -355,7 +364,7 @@ fi
 rm -rf -- "$SCRIPT_DIR/$BUILD_DIR" "$SCRIPT_DIR/$WEB_BUILD_DIR"
 
 echo
-echo "== Configuring fresh Release build with tests =="
+echo "== Configuring fresh Release build (tests: $TESTS) =="
 
 # Qt and OpenSSL need explicit locations on macOS.
 set -- -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release
@@ -370,18 +379,33 @@ if [ -n "$TOOLS_ENV" ]; then
         "-DCMAKE_CXX_FLAGS=-D_LIBCPP_DISABLE_AVAILABILITY" \
         "-DCMAKE_EXE_LINKER_FLAGS=-L$TOOLS_ENV/lib -Wl,-rpath,$TOOLS_ENV/lib"
 fi
-cmake -S . -B "$BUILD_DIR" "$@" -DBUILD_TESTING=ON
+cmake -S . -B "$BUILD_DIR" "$@" "-DBUILD_TESTING=$TESTS"
 
 # Make's own default is an unlimited number of jobs, which can exhaust memory.
 JOBS=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
+# One job for each processor can too: GCC needs up to 1.9 GB for a file that includes
+# sim_core.hpp, and Linux kills it when memory runs out. Allow 2 GB of free memory a job.
+MEMORY_MB=$(awk '/^MemAvailable:/ { print int($2 / 1024) }' /proc/meminfo 2>/dev/null || true)
+if [ -n "$MEMORY_MB" ]; then
+    MEMORY_JOBS=$((MEMORY_MB / 2048))
+    [ "$MEMORY_JOBS" -ge 1 ] || MEMORY_JOBS=1
+    [ "$JOBS" -le "$MEMORY_JOBS" ] || JOBS=$MEMORY_JOBS
+fi
+JOBS="${HARPOON_JOBS:-$JOBS}"
 
 echo
 echo "== Building =="
+echo "Files compiled at a time: $JOBS${MEMORY_MB:+ ($MEMORY_MB MB of memory free)}"
+if [ "${MEMORY_MB:-2048}" -lt 2048 ]; then
+    echo "WARNING: Little memory is free. If the compiler is \"Killed\", close other programs and run this again." >&2
+fi
 cmake --build "$BUILD_DIR" --parallel "$JOBS"
 
-echo
-echo "== Running regression tests =="
-ctest --test-dir "$BUILD_DIR" --output-on-failure
+if [ "$TESTS" = ON ]; then
+    echo
+    echo "== Running regression tests =="
+    ctest --test-dir "$BUILD_DIR" --output-on-failure
+fi
 
 if [ ! -x "$BUILD_DIR/sim_server" ] || [ ! -x "$BUILD_DIR/sim_client" ]; then
     echo "ERROR: Expected build/sim_server and build/sim_client were not produced." >&2
@@ -389,7 +413,7 @@ if [ ! -x "$BUILD_DIR/sim_server" ] || [ ! -x "$BUILD_DIR/sim_client" ]; then
 fi
 
 if [ ! -d web-gateway ] || [ ! -d web-ui ]; then
-    echo "ERROR: web-gateway/ or web-ui/ is missing from version-2.5. Check the checkout before building." >&2
+    echo "ERROR: web-gateway/ or web-ui/ is missing from version-2.6. Check the checkout before building." >&2
     exit 1
 fi
 
@@ -405,7 +429,7 @@ fi
 
 if [ "$BUILD_ONLY" -eq 1 ]; then
     echo
-    echo "Build and tests succeeded."
+    if [ "$TESTS" = ON ]; then echo "Build and tests succeeded."; else echo "Build succeeded. The tests were skipped."; fi
     exit 0
 fi
 

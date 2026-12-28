@@ -12,7 +12,7 @@ The warning tells the bearing and which way the torpedo runs, each up to 5° off
 
 ## Which torpedoes
 
-`wake` in the weapon record: `visible`, `faint` or `none`. **Without it a torpedo leaves none, so all homing and modern torpedoes are as before.** The Type 93 burned oxygen and is `faint`. The other seven unguided ones ([GR-072](GR-072-unguided-torpedoes.md)) are `visible`.
+`wake` in the weapon record: `visible`, `faint` or `none`. **Without it a torpedo leaves none, so all homing and modern torpedoes are as before.** The Type 93 burned oxygen and is `faint`. The other eight unguided ones ([GR-072](GR-072-unguided-torpedoes.md)) are `visible`.
 
 ## How far (PROVISIONAL)
 

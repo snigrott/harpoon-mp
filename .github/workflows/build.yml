@@ -1,14 +1,14 @@
-name: Build and test 2.5
+name: Build and test 2.6
 
 on:
   push:
-    branches: [version-2.5]
+    branches: [version-2.6]
   pull_request:
-    branches: [version-2.5]
+    branches: [version-2.6]
   workflow_dispatch:
 
 concurrency:
-  group: harpoon-mp-2.5-${{ github.ref }}
+  group: harpoon-mp-2.6-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
