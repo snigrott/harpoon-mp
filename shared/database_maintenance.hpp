@@ -24,13 +24,13 @@ struct MaintenanceResult {
 // GR-020: published Harpoon V radars all share these ratios between target
 // sizes. A ship radar's CMO maximum matches its range against a medium target,
 // an airborne radar's its range against a large one.
-inline nlohmann::json calculate_detection_ranges(double maximum_nm, bool air, bool maximum_is_large) {
+inline nlohmann::ordered_json calculate_detection_ranges(double maximum_nm, bool air, bool maximum_is_large) {
     static constexpr const char* names[5] = {"large", "medium", "small", "very_small", "stealthy"};
     static constexpr double surface_ratio[5] = {1.28, 1.0, 0.57, 0.32, 0.18};
     static constexpr double air_ratio[5] = {1.2, 1.0, 0.713, 0.287, 0.085};
     const auto& ratio = air ? air_ratio : surface_ratio;
     const double medium_nm = maximum_is_large ? maximum_nm / ratio[0] : maximum_nm;
-    nlohmann::json ranges = nlohmann::json::object();
+    nlohmann::ordered_json ranges = nlohmann::ordered_json::object();
     for (int i = 0; i < 5; ++i) ranges[names[i]] = std::round(medium_nm * ratio[i] * 10.0 + 1e-6) / 10.0; // Halves round up.
     return ranges;
 }
@@ -46,7 +46,8 @@ inline MaintenanceResult recalculate_derived_radar_data(const std::filesystem::p
 
         std::ifstream input(entry.path());
         if (!input) throw std::runtime_error("Cannot read " + entry.path().string());
-        nlohmann::json data = nlohmann::json::parse(input, nullptr, false);
+        // Ordered, so that a file keeps its layout and only real changes show.
+        nlohmann::ordered_json data = nlohmann::ordered_json::parse(input, nullptr, false);
         if (!data.is_object()) { // One bad file does not stop the others.
             ++result.skipped;
             result.messages.push_back("SKIP " + entry.path().filename().string() + ": cannot be read");
@@ -67,25 +68,29 @@ inline MaintenanceResult recalculate_derived_radar_data(const std::filesystem::p
             continue;
         }
 
-        if (data.value("derived_attributes", nlohmann::json::object()).value("status", "") == "published") {
+        if (data.value("derived_attributes", nlohmann::ordered_json::object()).value("status", "") == "published") {
             ++result.skipped; // Data-sheet figures outrank calculated ones.
             continue;
         }
 
         const double reference_nm = data["source_parameters"]["max_detection_range_nm"].get<double>();
-        const auto previous = data.value("derived_attributes", nlohmann::json::object());
-        const auto capabilities = data["source_parameters"].value("capabilities", nlohmann::json::array());
+        const auto previous = data.value("derived_attributes", nlohmann::ordered_json::object());
+        const auto capabilities = data["source_parameters"].value("capabilities", nlohmann::ordered_json::array());
         const auto has = [&](const char* name) {
             return std::find(capabilities.begin(), capabilities.end(), name) != capabilities.end();
         };
+        if (!has("air_search") && !has("surface_search") && !has("navigation") &&
+            !previous.contains("air_detection_range_nm") && !previous.contains("surface_detection_range_nm")) {
+            ++result.skipped; // A director or beacon searches for nothing; its maximum is its tracking reach.
+            continue;
+        }
         const std::string reference = previous.value("reference_size", "medium");
-        nlohmann::json derived = {
-            {"status", "calculated"},
-            {"method", "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)"},
-            {"model_version", kRadarModelVersion},
-            {"reference_size", reference},
-            {"notes", "Harpoon-MP calculation, not CMO values."}
-        };
+        auto derived = previous; // Keeps the order of the fields.
+        derived["status"] = "calculated";
+        derived["method"] = "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)";
+        derived["model_version"] = kRadarModelVersion;
+        derived["reference_size"] = reference;
+        derived["notes"] = "Harpoon-MP calculation, not CMO values.";
         const bool air = has("air_search") || previous.contains("air_detection_range_nm");
         if (air) derived["air_detection_range_nm"] = calculate_detection_ranges(reference_nm, true, reference == "large");
         if (!air || has("surface_search") || has("navigation") || previous.contains("surface_detection_range_nm"))

@@ -23,15 +23,16 @@
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "80 km for a large ship; other sizes in the proportions of the AN/APS-124",
-    "model_version": "harpoon-v-2026-03",
+    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
+    "model_version": "harpoon-mp-radar-v2",
     "surface_detection_range_nm": {
-      "large": 43,
-      "medium": 33,
-      "small": 19,
-      "very_small": 11,
-      "stealthy": 6
+      "large": 43.0,
+      "medium": 33.6,
+      "small": 19.1,
+      "very_small": 10.8,
+      "stealthy": 6.0
     },
-    "notes": null
+    "notes": "Harpoon-MP calculation, not CMO values.",
+    "reference_size": "large"
   }
 }

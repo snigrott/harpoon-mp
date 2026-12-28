@@ -88,6 +88,16 @@ Generation = base + growth × (year in service − 1950), rounded, from 1 to 7
 | ESM | 0.86 | 0.0373 |
 | ECM | 0.70 | 0.0491 |
 
+**Soviet radars:** subtract 0.75 before rounding. PROVISIONAL.
+
+| Radar generation | 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|---|
+| In service from | – | – | 1955 | 1975 | 1994 | 2013 |
+| Soviet, from | – | 1950 | 1970 | 1989 | 2009 | – |
+
+Use the year the radar entered service. If it is not known, use the first ship or aircraft that carried it. A later version
+counts from its own year. Generation affects clutter only, so a year that is a little off matters only near a boundary.
+
 ## Radar
 
 Start from one range and spread it over the target sizes with the ratios of the published radars
@@ -99,13 +109,35 @@ Start from one range and spread it over the target sizes with the ratios of the 
 | Air | 1.2 | 1 | 0.713 | 0.287 | 0.085 |
 
 - **Range against a fighter known** (best): a fighter is a small target, so medium = fighter range ÷ 0.713.
+- **Range against a target of known size in m² (radar cross-section):** first convert it to a fighter of 3 m²:
+  fighter range = range × (3 ÷ m²)^¼
 - **Range against a medium target known:** use it as it is.
 - **Only a maximum known:** ship and submarine radars take it as the range against a medium target, airborne radars as
   against a large one. In the record this is `reference_size`.
 - If a fighter or medium range and a maximum are both known, no size goes beyond the maximum.
 
-Radars whose only range is a CMO maximum are calculated by `harpoon_database --game-files recalculate`. It leaves records
-marked `published` alone.
+- `max_range_nm` is the longest rating in the table. For a weapon director it is the range at which it can track.
+
+Radars whose only range is a CMO maximum are calculated by `harpoon_database --game-files recalculate`. It leaves alone
+records marked `published`, directors that do not search, and records whose `max_detection_range_nm` is empty. Empty that
+field when better facts replace the CMO maximum.
+
+### How well the radar formulas fit
+
+Checked on December 28, 2026 against figures that the publisher has made public:
+
+| Check | Result |
+|---|---|
+| Spread, AN/SPS-39/42 (publisher's errata): 115 medium, 82, 33, 10 | 0.713, 0.287, 0.087: the formula's own ratios |
+| Spread, the other published air-search radars | The same from medium down, within rounding |
+| Range against large targets | Published 1.10 to 1.39 times medium for air search, 1.07 to 1.52 for surface search: often cut off by the radar's maximum |
+| Missile targeting complexes (Dubrava, Monolit-T) | Small targets are seen about a third farther than the formula gives. Copy a published one instead |
+| Generation, five American radars from 1971 to 1987 | All exact |
+| Generation, four Soviet radars from 1969 to 1977 | One exact without the lag. With it three exact, and Pechora 1 one too high |
+| m² conversion, Zaslon: 200 km against 19 m² | Gives 71 km against 0.3 m²; a published figure is 65 km |
+
+The lag of Soviet radars rests on four sets from one class of small ships. It is used for Soviet aircraft radars as well,
+for want of anything better. No published Chinese radar was available, so Chinese ones have no lag.
 
 ## ESM
 
@@ -235,7 +267,8 @@ The `estimates` test runs these commands and compares the results with this page
 |---|---|
 | `ship --standard 46177` | `{"standard_t": 46177, "size_class": "A", "damage_points": 1098}` |
 | `ship --full 7570 --modifier soviet --modifier aluminum_superstructure` | `{"standard_t": 6434, "size_class": "B", "damage_points": 221}` |
-| `radar --kind air --fighter-km 230 --max-km 300 --year 1985` | `{"ranges_nm": {"large": 162, "medium": 162, "small": 124, "very_small": 50, "stealthy": 15}, "generation": 4}` |
+| `radar --kind air --fighter-km 230 --max-km 300 --year 1985 --soviet` | `{"ranges_nm": {"large": 162, "medium": 162, "small": 124, "very_small": 50, "stealthy": 15}, "generation": 3}` |
+| `radar --kind air --target-km 200 --target-m2 19 --year 1981 --soviet` | `{"ranges_nm": {"large": 115, "medium": 95, "small": 68, "very_small": 27, "stealthy": 8.1}, "generation": 3}` |
 | `missile --warhead-kg 221` | `{"damage_dp": 39}` |
 | `torpedo --charge-kg 300 --explosive soviet --fuze influence` | `{"damage_dp": 159, "submarine_damage_dp": 112}` |
 | `torpedo --year 1989 --propulsion electric --speed-kts 43 --range-nm 9.7 --other-speed-kts 48` | `{"guidance_generation": 4, "hit_probability": 0.8, "acoustic_seeker_range_nm": 2.0, "range_nm": 8.0}` |
@@ -259,10 +292,12 @@ To change a formula, change the script, this page and the rule together, then up
 
 These came before the present formulas. Bring a record up to date when you next work on it.
 
-- **Radar generation by decade.** Records noted "GR-018 decade mapping" use: before 1950 1, 1950s–60s 2, 1970s 3, 1980s 4,
-  1990s 5, later 6, unknown 3. The formula above can give another generation, mostly for the 1950s and after 2000.
+- **Radar generation by decade** (GR-018) is no longer used for new records. The game falls back on it only for a radar that
+  has a date in words and no `radar_generation`. On December 28, 2026 every radar with a sourced year was brought to the
+  formula. These have no sourced year yet and keep their old generation: AN/APG-63, AN/APQ-156, AN/AWG-9, AN/BPS-15A, AN/SPG-53E (Mk 68 GFCS radar), AN/SPQ-9 (Mk 86 GFCS, Iowa), AN/TPS-43, Cross Sword [3R95], Eye Bowl [Sprut], Furuno Radar, Generic Merchant X-Band Navigation Radar, Head Net C [MR-310U Angara-M], Eye Bowl [Sprut], Pop Group [MPZ-301], LN-66HP, Mk 25 (Mk 37 GFCS), Mark 3 [FC], Mark 4 [FD], Mark 8 [FH], Mk 95 (NATO Sea Sparrow), Mushroom [RPB-2K Initsiativa], Mushroom [RPB-2KM Initsiativa], Snoop Tray 2 [MRK-50 Kaskad], Tall King C [P-14], Type 344, Wet Eye [Berkut].
+- **Ranges from a CMO maximum** remain where no better public figure was found. Of the three that could be compared, one
+  was close (Su-27), one far too short (MiG-29) and one far too long (MiG-31), so replace them when a range against a known target is found.
 - **Torpedo damage 13.7 × ∛(TNT kg)** in older notes has been replaced. The damage in those records is already the new one,
   but record 1680 (65-76) still shows the old sum of 105 under `derived_attributes`, which the game does not read.
-- **Notes dated 2026-12-25** ("data review", "rules audit") tell what changed that day. The two reports they came from are
-  in the Git history (last in commit `0db6723`).
+- **Notes dated 2026-12-25** ("data review", "rules audit") tell what changed that day. The reports are in the Git history.
 - **Not every record has its facts in `public_facts.json`.** Only those that do are checked by the test.

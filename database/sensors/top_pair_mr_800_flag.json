@@ -8,7 +8,7 @@
   },
   "description": "3D long-range air-search radar",
   "game_attributes": {
-    "max_range_nm": 200,
+    "max_range_nm": 256.0,
     "active": true,
     "passive": false,
     "radar_generation": 3

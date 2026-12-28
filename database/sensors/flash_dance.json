@@ -8,18 +8,18 @@
     "url": "https://cmano-db.com/sensor/877/"
   },
   "description": "MiG-31 phased-array radar and fire control",
-  "notes": "Maximum range from the CMO record. Radar generation follows the decade it entered service (GR-018). Four targets at once, the published figure for the R-33. Scan interval and arc are estimates.",
+  "notes": "Four targets at once, the published figure for the R-33. Scan interval and arc are estimates. 2026-12-28 radar review: Ranges from a public figure, 200 km against 19 square metres (https://en.wikipedia.org/wiki/Zaslon); they replace those from the CMO maximum of 170 nm. Generation 3 (was 4) from its year in service, 1981, with the lag of Soviet sets (GR-032).",
   "game_attributes": {
-    "max_range_nm": 170,
+    "max_range_nm": 115,
     "active": true,
     "passive": false,
-    "radar_generation": 4,
+    "radar_generation": 3,
     "arc_deg": 140,
     "engagement_channels": 4
   },
   "source_parameters": {
     "scan_interval_sec": 2,
-    "max_detection_range_nm": 170,
+    "max_detection_range_nm": null,
     "capabilities": [
       "air_search",
       "3d",
@@ -31,15 +31,14 @@
   },
   "derived_attributes": {
     "status": "calculated",
-    "method": "CMO max_detection_range_nm spread over target sizes with the ratios found in published Harpoon V radars (GR-020)",
-    "model_version": "harpoon-mp-radar-v2",
-    "reference_size": "large",
+    "method": "Public detection range spread over target sizes (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
     "air_detection_range_nm": {
-      "large": 170.0,
-      "medium": 141.7,
-      "small": 101.0,
-      "very_small": 40.7,
-      "stealthy": 12.0
+      "large": 115,
+      "medium": 95,
+      "small": 68,
+      "very_small": 27,
+      "stealthy": 8.1
     },
     "notes": "Harpoon-MP calculation, not CMO values."
   }

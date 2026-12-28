@@ -10,7 +10,7 @@
   },
   "description": "Furuno surface-search and navigation radar fitted to the FFG-7 Oliver Hazard Perry record 1769.",
   "game_attributes": {
-    "max_range_nm": 20,
+    "max_range_nm": 25.6,
     "active": true,
     "passive": false,
     "radar_generation": 3

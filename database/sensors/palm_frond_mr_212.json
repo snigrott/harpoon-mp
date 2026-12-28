@@ -11,7 +11,7 @@
   },
   "description": "Surface-search and navigation radar fitted to the 1983 RKR Slava record.",
   "game_attributes": {
-    "max_range_nm": 25.0,
+    "max_range_nm": 32.0,
     "active": true,
     "passive": false,
     "radar_generation": 3

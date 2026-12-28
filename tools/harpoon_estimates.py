@@ -54,6 +54,11 @@ SONARS = {
 # Penetration compared with an armor-piercing shell of the same weight and speed.
 SHELL_PENETRATION = {"AP": 1.0, "SAP": 0.55, "Common": 0.33}
 
+# Published Soviet ship radars are behind American ones of the same year (GR-032). PROVISIONAL: four sets.
+SOVIET_RADAR_LAG = 0.75
+# Radar cross-section of a small target, a fighter. The range grows with the fourth root of the size.
+FIGHTER_M2 = 3.0
+
 # Generation = value in 1950 + growth per year since.
 GENERATIONS = {"radar": (2.25, 0.0517), "combat_system": (1.72, 0.0576), "esm": (0.86, 0.0373), "ecm": (0.70, 0.0491)}
 
@@ -82,9 +87,15 @@ def size_class(tonnes):
     return "G"
 
 
-def generation(kind, year):
+def generation(kind, year, soviet=False):
     base, growth = GENERATIONS[kind]
-    return min(7, max(1, round(base + growth * (year - 1950))))
+    lag = SOVIET_RADAR_LAG if soviet and kind == "radar" else 0.0
+    return min(7, max(1, round(base + growth * (year - 1950) - lag)))
+
+
+def fighter_range(known, target_m2):
+    """Range against a fighter, from the range against a target of another size (radar equation)."""
+    return known * (FIGHTER_M2 / target_m2) ** 0.25
 
 
 def radar_ranges(kind, fighter_nm=None, medium_nm=None, maximum_nm=None):
@@ -164,10 +175,16 @@ def expected(kind, fact):
         return out
     if kind == "radars":
         nm = {key: fact[key + "_km"] / KM_PER_NM for key in ("fighter", "medium", "maximum") if key + "_km" in fact}
-        ranges = radar_ranges(fact["kind"], nm.get("fighter"), nm.get("medium"), nm.get("maximum"))
-        out = {f"derived_attributes.{fact['kind']}_detection_range_nm": ranges}
-        if "year" in fact:
-            out["game_attributes.radar_generation"] = generation("radar", fact["year"])
+        if "target_m2" in fact:
+            nm["fighter"] = fighter_range(fact["target_km"], fact["target_m2"]) / KM_PER_NM
+        out = {}
+        if nm:
+            out[f"derived_attributes.{fact['kind']}_detection_range_nm"] = radar_ranges(
+                fact["kind"], nm.get("fighter"), nm.get("medium"), nm.get("maximum"))
+        if "published_generation" in fact:  # The record keeps the published figure; check() compares the formula with it.
+            out["game_attributes.radar_generation"] = fact["published_generation"]
+        elif "year" in fact:
+            out["game_attributes.radar_generation"] = generation("radar", fact["year"], fact.get("soviet", False))
         return out
     if kind == "missiles":
         return {"game_attributes.damage_dp": missile_damage(fact["warhead_kg"])}
@@ -232,6 +249,12 @@ def check(facts_path, database):
                 if abs(estimate / fact["published"] - 1) > 0.05:
                     wrong += 1
                     print(f"{fact['record']}: the formula gives {estimate}, published {fact['published']}")
+            if "published_generation" in fact:
+                estimate = generation("radar", fact["year"], fact.get("soviet", False))
+                count += 1
+                if abs(estimate - fact["published_generation"]) > 1:
+                    wrong += 1
+                    print(f"{fact['record']}: the formula gives generation {estimate}, published {fact['published_generation']}")
             record = json.loads((database / fact["record"]).read_text(encoding="utf-8"))
             for path, value in expected(kind, fact).items():
                 found = record
@@ -270,6 +293,9 @@ def main():
     for name in ("fighter", "medium", "max"):
         radar.add_argument(f"--{name}-km", type=float)
     radar.add_argument("--year", type=int, help="year in service")
+    radar.add_argument("--target-km", type=float, help="range against a target of --target-m2")
+    radar.add_argument("--target-m2", type=float, help="its radar cross-section in square metres")
+    radar.add_argument("--soviet", action="store_true", help="a Soviet radar: its generation is later")
     missile = commands.add_parser("missile")
     missile.add_argument("--warhead-kg", type=float, required=True)
     gun = commands.add_parser("gun")
@@ -296,6 +322,7 @@ def main():
     era = commands.add_parser("generation")
     era.add_argument("--kind", choices=GENERATIONS, required=True)
     era.add_argument("--year", type=int, required=True)
+    era.add_argument("--soviet", action="store_true", help="a Soviet radar")
     commands.add_parser("check")
     args = parser.parse_args()
 
@@ -306,12 +333,15 @@ def main():
         result = {"standard_t": round(tonnes), "size_class": size_class(tonnes),
                   "damage_points": ship_damage_points(tonnes, args.modifier)}
     elif args.command == "radar":
-        nm = [km / KM_PER_NM if km else None for km in (args.fighter_km, args.medium_km, args.max_km)]
+        if bool(args.target_km) != bool(args.target_m2):
+            parser.error("--target-km and --target-m2 go together")
+        fighter = fighter_range(args.target_km, args.target_m2) if args.target_km else args.fighter_km
+        nm = [km / KM_PER_NM if km else None for km in (fighter, args.medium_km, args.max_km)]
         if not any(nm):
             parser.error("give at least one range")
         result = {"ranges_nm": radar_ranges(args.kind, *nm)}
         if args.year:
-            result["generation"] = generation("radar", args.year)
+            result["generation"] = generation("radar", args.year, args.soviet)
     elif args.command == "missile":
         result = {"damage_dp": missile_damage(args.warhead_kg)}
     elif args.command == "gun":
@@ -338,7 +368,7 @@ def main():
     elif args.command == "sonar":
         result = sonar_ratings(args.type, args.generation)
     else:
-        result = {"generation": generation(args.kind, args.year)}
+        result = {"generation": generation(args.kind, args.year, args.soviet)}
     print(json.dumps(result, indent=2))
     return 0
 

@@ -34,7 +34,8 @@ All formulas for records, with units and worked examples, are gathered in
 | Torpedo homing range | 0.25, 0.5, 1 or 2 nm for generation 1 to 4, when no range is published | The rulebook's own figures, active |
 | Torpedo range at another speed | Known range × (known speed ÷ other speed)^p. p is 1.8 for electric, steam and peroxide, 0.7 for modern thermal engines | Usually within 10%, at worst 20%; one slow electric torpedo of 1948 is off by half |
 | Sonar range | A straight line by generation for each type of array | Typically 1–14%; 20% or more for medium-frequency hull sets |
-| Radar, combat system, ESM and ECM generation | A straight line by year in service | Within one generation for 95% or more |
+| Radar, combat system, ESM and ECM generation | A straight line by year in service; Soviet radars 0.75 of a generation later (PROVISIONAL) | Within one generation for 95% or more |
+| Radar range against a target of known size | × (3 ÷ m²)^¼ gives the range against a fighter | Within 10% for the one radar with two published ranges |
 
 TNT weight is the charge times 1.45 for Soviet and Chinese mixtures, 1.8 for
 PBXN-103, 1.5 for Torpex and 1.35 for HBX-3.
@@ -121,4 +122,5 @@ gets for ships that are not listed.
   Each record's notes mark what is PROVISIONAL.
 - Equipment with no public performance figures is left out and listed in the
   ship's notes: Strut Pair, MR-36A, Type 517B/518 and the Type 87 rockets.
-- CMO-based Soviet radars keep their older ranges.
+- CMO-based Soviet ship radars keep their older ranges. Zaslon, N001 and N019 now have public ones.
+- The lag of Soviet radars comes from four published sets of one class of small ships. See [Database formulas](../docs/DATABASE_FORMULAS.md).

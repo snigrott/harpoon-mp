@@ -9,7 +9,7 @@
   },
   "description": "Chinese low-altitude air and surface search radar.",
   "game_attributes": {
-    "max_range_nm": 68,
+    "max_range_nm": 75,
     "active": true,
     "passive": false,
     "radar_generation": 5
@@ -27,11 +27,11 @@
     "method": "Public detection range spread over target sizes (GR-032)",
     "model_version": "harpoon-mp-estimates-v1",
     "air_detection_range_nm": {
-      "large": 68,
-      "medium": 57,
-      "small": 40,
-      "very_small": 16,
-      "stealthy": 4.8
+      "large": 75,
+      "medium": 63,
+      "small": 45,
+      "very_small": 18,
+      "stealthy": 5.3
     },
     "surface_detection_range_nm": {
       "large": 56,
@@ -42,5 +42,5 @@
     },
     "notes": "Estimates, not published figures."
   },
-  "notes": "ESTIMATED (GR-032). Wikipedia gives 75 km against a 2 square metre aircraft. The surface range is assumed equal to that of the SPS-55 (25 nm against a small ship)."
+  "notes": "ESTIMATED (GR-032). Wikipedia gives 75 km against a 2 square metre aircraft. The surface range is assumed equal to that of the SPS-55 (25 nm against a small ship). 2026-12-28 radar review: Ranges from a public figure, 75 km against 2 square metres (https://en.wikipedia.org/wiki/Type_364_radar)."
 }

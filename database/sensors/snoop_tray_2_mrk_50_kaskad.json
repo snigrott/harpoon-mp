@@ -13,7 +13,7 @@
   },
   "description": "Short-range surface-search radar.",
   "game_attributes": {
-    "max_range_nm": 20,
+    "max_range_nm": 25.6,
     "active": true,
     "passive": false,
     "radar_generation": 3
