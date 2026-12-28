@@ -19,7 +19,18 @@ target_include_directories(enet PUBLIC ${enet_SOURCE_DIR}/include)
 harpoon_configure_enet()
 
 find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
-find_package(Qt6 6.2 QUIET OPTIONAL_COMPONENTS Multimedia) # GR-074: battle sounds.
+
+# GR-074: miniaudio plays the battle sounds with the system's own audio; nothing else to install.
+# One source file of ours compiles it, so its own build files are not used.
+FetchContent_Declare(miniaudio GIT_REPOSITORY https://github.com/mackron/miniaudio.git GIT_TAG 9634bedb5b5a2ca38c1ee7108a9358a4e233f14d SOURCE_SUBDIR no-build)
+FetchContent_MakeAvailable(miniaudio)
+add_library(harpoon_audio STATIC client/v2/AudioPlayer.cpp)
+target_include_directories(harpoon_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/client/v2 PRIVATE ${miniaudio_SOURCE_DIR})
+find_package(Threads REQUIRED)
+target_link_libraries(harpoon_audio PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+if(UNIX AND NOT APPLE)
+    target_link_libraries(harpoon_audio PRIVATE m)
+endif()
 
 add_library(sim_core INTERFACE)
 target_include_directories(sim_core INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/shared)
@@ -95,12 +106,7 @@ target_link_libraries(harpoon_database PRIVATE sim_core Qt6::Widgets)
 set_target_properties(sim_client PROPERTIES AUTOMOC ON)
 target_include_directories(sim_client PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
 target_link_libraries(sim_client PRIVATE sim_core enet Qt6::Widgets)
-if(TARGET Qt6::Multimedia)
-    target_link_libraries(sim_client PRIVATE Qt6::Multimedia)
-    target_compile_definitions(sim_client PRIVATE HARPOON_HAS_SOUND)
-else()
-    message(WARNING "Qt Multimedia not found: the client will have no battle sounds.")
-endif()
+target_link_libraries(sim_client PRIVATE harpoon_audio)
 foreach(program sim_server sim_client)
     add_dependencies(${program} harpoon_version)
     target_include_directories(${program} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
@@ -313,7 +319,13 @@ if(BUILD_TESTING)
     target_link_libraries(test_media_cues PRIVATE sim_core)
     add_test(NAME media_cues COMMAND test_media_cues)
 
-    harpoon_windows_executable(test_connection test_staff_picture test_media_cues test_network_state test_units test_core test_display_history
+    add_executable(test_audio_player tests/test_audio_player.cpp)
+    target_link_libraries(test_audio_player PRIVATE harpoon_audio sim_core)
+    target_include_directories(test_audio_player PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/client/v2)
+    target_compile_definitions(test_audio_player PRIVATE HARPOON_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    add_test(NAME audio_player COMMAND test_audio_player)
+
+    harpoon_windows_executable(test_connection test_staff_picture test_media_cues test_audio_player test_network_state test_units test_core test_display_history
         test_map_palette test_geographic_map_layer test_contact_symbols test_map_mouse test_theme test_platform_import test_computer test_scenario_tools test_air_operations test_start_game test_local_server test_database_catalog test_database_editor)
 
     # What a player made must not decide whether the game's tests pass.

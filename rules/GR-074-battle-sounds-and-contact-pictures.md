@@ -10,7 +10,7 @@ Gunfire (light, medium, heavy), shells in the water, hits, an explosion for a cr
 
 *Staff Messages → Battle Sounds* (in the Panels menu) switches them off. A file of the same name in `player/sounds/` replaces one of `assets/sounds/`. `tools/make_sounds.py` writes the supplied ones.
 
-Sounds need Qt Multimedia when building (Debian/Ubuntu: `sudo apt install qt6-multimedia-dev`). Without it the game builds and runs silently.
+Sounds are played by [miniaudio](https://miniaud.io/), compiled into the client, so there is nothing extra to install. Own files may be `.wav`, `.mp3` or `.flac`. Without a sound device the game runs silently.
 
 ## Pictures
 

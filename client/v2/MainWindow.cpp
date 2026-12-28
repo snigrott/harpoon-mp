@@ -705,11 +705,11 @@ void MainWindow::buildInterface() {
     staffOption("Refused Orders", "staff/refused", true, &StaffOptions::refused);
     staffMenu->addSeparator();
     staffOption("Sound for Missiles and Own Damage", "staff/sound", false, &StaffOptions::sound);
-    auto* battleSounds = staffMenu->addAction(BattleSounds::available() ? "Battle Sounds" : "Battle Sounds (needs Qt Multimedia)");
+    auto* battleSounds = staffMenu->addAction(sounds_->available() ? "Battle Sounds" : "Battle Sounds (no sound device)");
     battleSounds->setCheckable(true);
-    battleSounds->setEnabled(BattleSounds::available());
+    battleSounds->setEnabled(sounds_->available());
     sounds_->enabled = settings.value("sound/battle", true).toBool();
-    battleSounds->setChecked(BattleSounds::available() && sounds_->enabled);
+    battleSounds->setChecked(sounds_->available() && sounds_->enabled);
     connect(battleSounds, &QAction::toggled, this, [this](bool on) {
         sounds_->enabled = on;
         ClientSettings().setValue("sound/battle", on);
