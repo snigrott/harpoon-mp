@@ -5,7 +5,10 @@ on:
     branches: [version-2.6]
   pull_request:
     branches: [version-2.6]
-  workflow_dispatch:
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: "17 7 * * *" # Every night: the release builds, if anything was merged since the last.
+  workflow_dispatch: # By hand: always everything.
 
 concurrency:
   group: harpoon-mp-2.6-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
@@ -20,8 +23,41 @@ env:
   CCACHE_COMPILERCHECK: content # Each run installs the compiler anew.
 
 jobs:
-  # The first answer: everything compiled as in development, all tests run.
-  # The release builds start only when it passes.
+  # Decides whether the release builds are needed. Most changes are game rules, data and
+  # text, which behave alike everywhere: the quick check is enough for those.
+  scope:
+    name: What to build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: read
+    outputs:
+      full: ${{ steps.decide.outputs.full }}
+    steps:
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          LABELED: ${{ contains(github.event.pull_request.labels.*.name, 'full-tests') }}
+        run: |
+          full=false
+          case "$EVENT" in
+            workflow_dispatch) full=true ;;
+            schedule)
+              last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs?event=schedule&status=success&per_page=1" --jq '.workflow_runs[0].head_sha // ""')
+              [ "$last" = "$GITHUB_SHA" ] || full=true ;;
+            pull_request)
+              if [ "$LABELED" = true ]; then full=true; fi
+              # Code that differs between the systems, and what the builds are made of.
+              files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files" --jq '.[].filename')
+              if echo "$files" | grep -qE '^(CMakeLists\.txt|CMakePresets\.json|cmake/|build_and_run\.|\.github/workflows/build\.yml|server/|shared/(protocol|start_game|turn_report|player_folder)\.hpp$|client/v2/LocalServer)'; then full=true; fi ;;
+          esac
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "Release builds: $full" >> "$GITHUB_STEP_SUMMARY"
+
+  # The answer for every change: compiled as in development, all tests run.
   quick:
     name: Quick check
     runs-on: ubuntu-24.04
@@ -46,7 +82,8 @@ jobs:
           QT_QPA_PLATFORM: offscreen
 
   debian:
-    needs: quick
+    needs: [scope, quick]
+    if: needs.scope.outputs.full == 'true'
     name: Debian 13 / C++20
     runs-on: ubuntu-latest
     container:
@@ -77,8 +114,8 @@ jobs:
   # Only by hand (Actions > Build and test 2.6 > Run workflow): GitHub often has no Mac free.
   # To run it for every change again, delete the "if" line.
   macos:
+    needs: [scope, quick]
     if: github.event_name == 'workflow_dispatch'
-    needs: quick
     name: macOS / C++20
     runs-on: macos-15
     steps:
@@ -100,7 +137,8 @@ jobs:
         run: ctest --test-dir build --output-on-failure
 
   windows:
-    needs: quick
+    needs: [scope, quick]
+    if: needs.scope.outputs.full == 'true'
     name: Windows x64 / MSVC v143 / C++20
     runs-on: windows-2022
     steps:
