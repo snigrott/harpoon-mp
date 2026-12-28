@@ -125,5 +125,12 @@
     }
   },
   "contact_type": "surface",
-  "aircraft": []
+  "aircraft": [
+    {
+      "aircraft_id": 999000231,
+      "quantity": 4,
+      "role": "reconnaissance",
+      "notes": "Launched by catapult, lifted back aboard by crane (GR-076)."
+    }
+  ]
 }

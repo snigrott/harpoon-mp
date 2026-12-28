@@ -1,0 +1,58 @@
+{
+  "aircraft_id": 999000231,
+  "name": "Ar 196",
+  "year": 1941,
+  "era": "WWII",
+  "category": "fixed_wing",
+  "map_symbol": "01110110",
+  "operator_country": "Germany",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Arado_Ar_196"
+  },
+  "description": "Floatplane that German warships launched by catapult to scout.",
+  "notes": "Speeds, range, ceiling, climb and weights from Wikipedia. Estimates (GR-049): damage points, radar signature, maneuver rating and slowest speed. Finds ships by eye only. Cruise speed was not found: three quarters of the top speed is taken. Guns and bombs are left out: no records of that time. No runway is given, so it flies from any ship with room for it, one every three minutes (GR-076).",
+  "characteristics": {
+    "crew": 2,
+    "length_m": 11,
+    "wingspan_m": 12.4,
+    "height_m": 4.45,
+    "empty_weight_kg": 2990,
+    "max_takeoff_weight_kg": 3720,
+    "engine_model": "BMW 132W",
+    "engine_count": 1
+  },
+  "game_attributes": {
+    "max_speed_kts": 179,
+    "max_range_nm": 583,
+    "climb_rate_mps": 6,
+    "max_altitude_ft": 23000,
+    "damage_points": 3,
+    "agility": 2,
+    "radar_signature": "small",
+    "role": "reconnaissance",
+    "flight": {
+      "engine": "propeller",
+      "size": "small",
+      "maneuver_rating": 2,
+      "speeds_kts": {
+        "low": {
+          "cruise": 134,
+          "full_military": 179
+        }
+      },
+      "cruise_range_nm": 583,
+      "minimum_speed_kts": 60,
+      "data_quality": "estimated"
+    }
+  },
+  "references": [
+    {
+      "title": "Wikipedia, Arado Ar 196",
+      "url": "https://en.wikipedia.org/wiki/Arado_Ar_196"
+    }
+  ],
+  "sensors": [],
+  "weapons": []
+}

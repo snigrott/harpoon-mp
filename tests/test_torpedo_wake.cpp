@@ -93,7 +93,7 @@ void records() {
         CHECK(r["game_attributes"]["fire_control"]["terminal_seeker"] == Json::array({"none"}));
         (r["game_attributes"]["wake"] == "faint" ? faint : visible)++;
     }
-    CHECK(visible == 7 && faint == 1);
+    CHECK(visible == 8 && faint == 1);
 }
 } // namespace
 
