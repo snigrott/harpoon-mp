@@ -49,5 +49,5 @@ The game file ([GR-063](GR-063-saved-games.md)) keeps the turn, who is ready, an
 
 - Sides have no passwords. Whoever can reach the server can join any side and say it is ready.
 - What was read counts for the side, not for each of its players.
-- There is no e-mail or other notice outside the game.
+- Summaries by e-mail are in [GR-068](GR-068-turn-summaries-by-email.md).
 - Everybody can see which side is not ready yet, as with a chess clock.
