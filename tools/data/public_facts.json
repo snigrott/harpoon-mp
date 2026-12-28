@@ -102,7 +102,8 @@
       "kind": "air",
       "fighter_km": 230,
       "maximum_km": 300,
-      "year": 1985
+      "year": 1985,
+      "soviet": true
     },
     {
       "record": "sensors/type_382.json",
@@ -122,13 +123,16 @@
       "record": "sensors/type_346a.json",
       "kind": "surface",
       "fighter_km": 46.3,
-      "maximum_km": 74.1
+      "maximum_km": 74.1,
+      "year": 2014
     },
     {
       "record": "sensors/type_364.json",
       "kind": "air",
-      "fighter_km": 75,
-      "year": 2004
+      "year": 2004,
+      "target_km": 75,
+      "target_m2": 2,
+      "source": "https://en.wikipedia.org/wiki/Type_364_radar"
     },
     {
       "record": "sensors/type_364.json",
@@ -141,9 +145,264 @@
       "medium_km": 46.3,
       "year": 1990
     },
-    {"record": "sensors/sg_radar_wwii.json", "kind": "surface", "maximum_km": 29.1, "year": 1942},
-    {"record": "sensors/type_284_radar.json", "kind": "surface", "maximum_km": 18.5, "year": 1941},
-    {"record": "sensors/fumo_23_seetakt.json", "kind": "surface", "medium_km": 11, "maximum_km": 22, "year": 1941}
+    {
+      "record": "sensors/sg_radar_wwii.json",
+      "kind": "surface",
+      "maximum_km": 29.1,
+      "year": 1942
+    },
+    {
+      "record": "sensors/type_284_radar.json",
+      "kind": "surface",
+      "maximum_km": 18.5,
+      "year": 1941
+    },
+    {
+      "record": "sensors/fumo_23_seetakt.json",
+      "kind": "surface",
+      "medium_km": 11,
+      "maximum_km": 22,
+      "year": 1941
+    },
+    {
+      "record": "sensors/an_sps_55.json",
+      "year": 1971,
+      "published_generation": 3,
+      "source": "https://en.wikipedia.org/wiki/AN/SPS-55"
+    },
+    {
+      "record": "sensors/an_sps_49v2.json",
+      "year": 1975,
+      "published_generation": 4,
+      "source": "https://en.wikipedia.org/wiki/AN/SPS-49"
+    },
+    {
+      "record": "sensors/an_sps_67v1.json",
+      "year": 1983,
+      "published_generation": 4,
+      "source": "https://www.navy.mil/Resources/Fact-Files/Display-FactFiles/Article/2167975/ansps-67v-radar-set/"
+    },
+    {
+      "record": "sensors/an_sps_48e.json",
+      "year": 1987,
+      "published_generation": 4,
+      "source": "https://en.wikipedia.org/wiki/AN/SPS-48"
+    },
+    {
+      "record": "sensors/mk92_mod2_cas.json",
+      "year": 1978,
+      "published_generation": 4,
+      "source": "https://tpub.com/fcv2/18.htm"
+    },
+    {
+      "record": "sensors/mpz_301_baza.json",
+      "year": 1971,
+      "published_generation": 3,
+      "soviet": true,
+      "source": "https://www.secretprojects.co.uk/threads/soviet-russian-radar-system-designations-list.42443/"
+    },
+    {
+      "record": "sensors/dubrava.json",
+      "year": 1969,
+      "published_generation": 2,
+      "soviet": true,
+      "source": "https://en.wikipedia.org/wiki/Nanuchka-class_corvette"
+    },
+    {
+      "record": "sensors/monolit_t.json",
+      "year": 1977,
+      "published_generation": 3,
+      "soviet": true,
+      "source": "Nanuchka III, Harpoon V Jumpstart"
+    },
+    {
+      "record": "sensors/pechora_1.json",
+      "year": 1977,
+      "published_generation": 2,
+      "soviet": true,
+      "source": "Nanuchka III, Harpoon V Jumpstart"
+    },
+    {
+      "record": "sensors/an_aps_115.json",
+      "year": 1969,
+      "source": "https://man.fas.org/dod-101/sys/ac/p-3.htm"
+    },
+    {
+      "record": "sensors/an_spg_55b.json",
+      "year": 1961,
+      "source": "https://www.radartutorial.eu/19.kartei/07.naval/karte046.en.html"
+    },
+    {
+      "record": "sensors/mk13_gfcs.json",
+      "year": 1945,
+      "source": "https://www.navalgazing.net/Fire-Control-Part-2"
+    },
+    {
+      "record": "sensors/mk92_stir.json",
+      "year": 1978,
+      "source": "https://tpub.com/fcv2/18.htm"
+    },
+    {
+      "record": "sensors/mk92_mod6_cas_internal.json",
+      "year": 1978,
+      "source": "https://tpub.com/fcv2/18.htm (first version of the system)"
+    },
+    {
+      "record": "sensors/an_zpy_3.json",
+      "year": 2018,
+      "source": "MQ-4C in service"
+    },
+    {
+      "record": "sensors/rdr_1700b.json",
+      "year": 2009,
+      "source": "MQ-8B in service"
+    },
+    {
+      "record": "sensors/don_kay_volga_internal.json",
+      "year": 1969,
+      "soviet": true,
+      "source": "https://en.wikipedia.org/wiki/Kresta_II-class_cruiser"
+    },
+    {
+      "record": "sensors/don_2.json",
+      "year": 1969,
+      "soviet": true,
+      "source": "https://en.wikipedia.org/wiki/Kresta_II-class_cruiser"
+    },
+    {
+      "record": "sensors/mr_310_angara.json",
+      "year": 1969,
+      "soviet": true,
+      "source": "https://en.wikipedia.org/wiki/Kresta_II-class_cruiser"
+    },
+    {
+      "record": "sensors/head_lights_4r60.json",
+      "year": 1969,
+      "soviet": true,
+      "source": "https://en.wikipedia.org/wiki/Kresta_II-class_cruiser"
+    },
+    {
+      "record": "sensors/top_sail_mr_600.json",
+      "year": 1969,
+      "soviet": true,
+      "source": "https://en.wikipedia.org/wiki/Kresta_II-class_cruiser"
+    },
+    {
+      "record": "sensors/owl_screech_mr114_internal.json",
+      "year": 1961,
+      "soviet": true,
+      "source": "https://www.militaryperiscope.com/weapons/electronics/naval-radars/owl-screech/overview/"
+    },
+    {
+      "record": "sensors/mr_105_turel.json",
+      "year": 1961,
+      "soviet": true,
+      "source": "https://www.militaryperiscope.com/weapons/electronics/naval-radars/owl-screech/overview/"
+    },
+    {
+      "record": "sensors/kirov_1550.json",
+      "year": 1975,
+      "soviet": true,
+      "source": "https://en.wikipedia.org/wiki/Kiev-class_aircraft_carrier"
+    },
+    {
+      "record": "sensors/kirov_3410.json",
+      "year": 1975,
+      "soviet": true,
+      "source": "https://www.navypedia.org/ships/russia/ru_cv_kiev.htm"
+    },
+    {
+      "record": "sensors/palm_frond_mr_212.json",
+      "year": 1975,
+      "soviet": true,
+      "source": "https://www.navypedia.org/ships/russia/ru_cv_kiev.htm"
+    },
+    {
+      "record": "sensors/front_door_c_argon_1164.json",
+      "year": 1975,
+      "soviet": true,
+      "source": "https://www.navypedia.org/ships/russia/ru_cv_kiev.htm (Argon-1143)"
+    },
+    {
+      "record": "sensors/front_dome_mr_90.json",
+      "year": 1980,
+      "soviet": true,
+      "source": "https://www.secretprojects.co.uk/threads/soviet-russian-radar-system-designations-list.42443/"
+    },
+    {
+      "record": "sensors/kite_screech_b_radar_internal.json",
+      "year": 1980,
+      "soviet": true,
+      "source": "https://www.secretprojects.co.uk/threads/soviet-russian-radar-system-designations-list.42443/"
+    },
+    {
+      "record": "sensors/kirov_1478.json",
+      "year": 1980,
+      "soviet": true,
+      "source": "Kirov in service"
+    },
+    {
+      "record": "sensors/top_dome_3r41_volna_internal.json",
+      "year": 1980,
+      "soviet": true,
+      "source": "Kirov in service"
+    },
+    {
+      "record": "sensors/top_pair_mr_800_flag.json",
+      "year": 1980,
+      "soviet": true,
+      "source": "Kirov in service"
+    },
+    {
+      "record": "sensors/kirov_3331.json",
+      "year": 1980,
+      "soviet": true,
+      "source": "Kirov in service"
+    },
+    {
+      "record": "sensors/kirov_301.json",
+      "year": 1980,
+      "soviet": true,
+      "source": "Kirov in service"
+    },
+    {
+      "record": "sensors/kirov_3423.json",
+      "year": 1980,
+      "soviet": true,
+      "source": "Kirov in service"
+    },
+    {
+      "record": "sensors/band_stand_mineral.json",
+      "year": 1980,
+      "soviet": true,
+      "source": "Sovremenny in service"
+    },
+    {
+      "record": "sensors/flash_dance.json",
+      "year": 1981,
+      "kind": "air",
+      "target_km": 200,
+      "target_m2": 19,
+      "soviet": true,
+      "source": "https://en.wikipedia.org/wiki/Zaslon"
+    },
+    {
+      "record": "sensors/slot_back_n001.json",
+      "year": 1985,
+      "kind": "air",
+      "fighter_km": 100,
+      "maximum_km": 140,
+      "soviet": true,
+      "source": "https://en.wikipedia.org/wiki/Mech_radar"
+    },
+    {
+      "record": "sensors/slot_back_n019.json",
+      "year": 1983,
+      "kind": "air",
+      "fighter_km": 70,
+      "soviet": true,
+      "source": "https://toad-design.com/migalley/?p=128 (range); any year from 1970 to 1988 gives the same generation"
+    }
   ],
   "missiles": [
     {

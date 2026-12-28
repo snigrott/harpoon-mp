@@ -12,7 +12,7 @@
     "max_range_nm": 22,
     "active": true,
     "passive": false,
-    "radar_generation": 4,
+    "radar_generation": 3,
     "engagement_channels": 1
   },
   "source_parameters": {
@@ -25,5 +25,5 @@
       "radar_illumination"
     ]
   },
-  "notes": "ESTIMATED (GR-032). PROVISIONAL: no public range was found, so it reaches as far as the longest missile it guides here (HHQ-16, 40 km). One target for each illuminator."
+  "notes": "ESTIMATED (GR-032). PROVISIONAL: no public range was found, so it reaches as far as the longest missile it guides here (HHQ-16, 40 km). One target for each illuminator. 2026-12-28 radar review: Generation 3 (was 4) from its year in service, 1980, with the lag of Soviet sets (GR-032)."
 }

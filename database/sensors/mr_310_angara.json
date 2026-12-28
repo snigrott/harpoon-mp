@@ -8,7 +8,7 @@
   },
   "description": "Air and surface search radar",
   "game_attributes": {
-    "max_range_nm": 100,
+    "max_range_nm": 128.0,
     "active": true,
     "passive": false,
     "radar_generation": 2

@@ -10,7 +10,7 @@
   },
   "description": "CMO DB3000 sensor record 3789.",
   "game_attributes": {
-    "max_range_nm": 100,
+    "max_range_nm": 120.0,
     "active": true,
     "passive": false,
     "radar_generation": 3

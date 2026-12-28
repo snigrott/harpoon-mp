@@ -7,12 +7,12 @@
     "original_id": null
   },
   "description": "CMO platform 664 lists this director; a sensor-record ID could not be verified.",
-  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted. 2026-12-25 data review: tracking roles added for the dual-purpose gun director. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third).",
+  "notes": "Bespoke catalogue ID; source model is identified in the cited CMO platform profile, but no verified CMO sensor-record ID is asserted. 2026-12-25 data review: tracking roles added for the dual-purpose gun director. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third). 2026-12-28 radar review: Generation 2 (was 3) from its year in service, 1961, with the lag of Soviet sets (GR-032).",
   "game_attributes": {
     "max_range_nm": 18,
     "active": true,
     "passive": false,
-    "radar_generation": 3
+    "radar_generation": 2
   },
   "source_parameters": {
     "scan_interval_sec": 1,

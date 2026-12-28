@@ -12,7 +12,7 @@
     "max_range_nm": 162,
     "active": true,
     "passive": false,
-    "radar_generation": 4
+    "radar_generation": 3
   },
   "source_parameters": {
     "scan_interval_sec": 3,
@@ -35,5 +35,5 @@
     },
     "notes": "Estimates, not published figures."
   },
-  "notes": "ESTIMATED (GR-032). Fighter range 230 km and instrumented range 300 km are the export figures quoted for the Fregat-M2EM; the exact figures of the MR-760 are not public. The 3 s scan interval is that of the catalogue Fregat."
+  "notes": "ESTIMATED (GR-032). Fighter range 230 km and instrumented range 300 km are the export figures quoted for the Fregat-M2EM; the exact figures of the MR-760 are not public. The 3 s scan interval is that of the catalogue Fregat. 2026-12-28 radar review: Generation 3 (was 4) from its year in service, 1985, with the lag of Soviet sets (GR-032)."
 }

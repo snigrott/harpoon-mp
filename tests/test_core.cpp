@@ -8139,15 +8139,21 @@ int main() {
             scenario["units"][1]["ship_id"] = 593;
             std::ofstream(copy / "scenario.json") << scenario.dump();
             { // The maintenance tool leaves published ranges alone.
-                // It also gives the calculated ranges already in the catalogue.
+                // It also gives the calculated ranges already in the catalogue, and keeps the hand-made ones.
                 (void)database_maintenance::recalculate_derived_radar_data(copy / "database/sensors");
                 for (const auto& file : std::filesystem::directory_iterator(root / "database/sensors")) {
                     const auto before = read(file.path());
-                    const auto rating = before.value("derived_attributes", nlohmann::json::object());
-                    const auto status = rating.value("status", std::string{});
-                    if (status != "published" && (status != "calculated" || rating.value("model_version", std::string{}) !=
-                        database_maintenance::kRadarModelVersion)) continue;
                     check(read(copy / "database/sensors" / file.path().filename()) == before);
+                    if (before.value("category", std::string{}) != "radar") continue;
+                    // One meaning for max_range_nm: a search radar's longest rating. A director's is its tracking reach.
+                    double longest = 0.0;
+                    const auto rating = before.value("derived_attributes", nlohmann::json::object());
+                    for (const auto& [key, ranges] : rating.items())
+                        if (ranges.is_object() && key.ends_with("_range_nm"))
+                            for (const auto& [size, nm] : ranges.items()) longest = std::max(longest, nm.get<double>());
+                    const auto roles = before.value("source_parameters", nlohmann::json::object()).value("capabilities", nlohmann::json::array());
+                    const bool director = std::find(roles.begin(), roles.end(), "weapon_director") != roles.end();
+                    if (longest > 0.0 && !director) check(std::abs(before.at("game_attributes").at("max_range_nm").get<double>() - longest) < 0.6);
                 }
             }
             Simulation shaped;

@@ -11,7 +11,7 @@
     "max_range_nm": 48,
     "active": true,
     "passive": false,
-    "radar_generation": 3,
+    "radar_generation": 4,
     "engagement_channels": 1
   },
   "source_parameters": {
@@ -45,5 +45,5 @@
     },
     "notes": "Harpoon-MP calculation, not CMO values."
   },
-  "notes": "2026-12-25 data review: gun role added; STIR is part of the Mk 92 gun and missile fire-control system. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); one guidance channel (GR-017 default)."
+  "notes": "2026-12-25 data review: gun role added; STIR is part of the Mk 92 gun and missile fire-control system. 2026-12-25 rules audit: radar generation from the GR-018 decade mapping (unknown counts as third); one guidance channel (GR-017 default). 2026-12-28 radar review: Generation 4 (was 3) from its year in service, 1978 (GR-032)."
 }
