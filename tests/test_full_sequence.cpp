@@ -20,7 +20,9 @@ using Seats = std::array<int, 3>;
 
 void load(Simulation& sim, const std::string& battle) {
     sim.use_seed(16);
-    if (!sim.load_scenario((root / "scenarios" / (battle + ".json")).string().c_str(), root)) FAIL("%s", sim.load_error.c_str());
+    auto file = root / "scenarios" / (battle + ".json");
+    if (!std::filesystem::exists(file)) file = root / "tests" / "scenarios" / (battle + ".json");
+    if (!sim.load_scenario(file.string().c_str(), root)) FAIL("%s", sim.load_error.c_str());
 }
 const std::map<uint32_t, SideContact>& contacts(const Simulation& sim, Side side) {
     return side == Side::Blue ? sim.blue_contacts : side == Side::Red ? sim.red_contacts : sim.neutral_contacts;

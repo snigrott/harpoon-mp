@@ -12,7 +12,7 @@ const auto root = std::filesystem::path(HARPOON_SOURCE_DIR);
 
 void load(Simulation& sim, const char* scenario) {
     sim.use_seed(5);
-    if (!sim.load_scenario((root / "scenarios" / scenario).string().c_str(), root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
+    if (!sim.load_scenario((root / "tests" / "scenarios" / scenario).string().c_str(), root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
 }
 Entity& ship_of(Simulation& sim, Side side) { for (auto& e : sim.entities) if (e.side == side && e.handles_as_ship() && !e.is_submarine) return e; std::exit(2); }
 Record last(const Simulation& sim, Side side) { const auto all = sim.player_orders.since(side, 0); CHECK(!all.empty()); return all.back(); }

@@ -128,7 +128,7 @@ void speed() {
 struct Order { double at; Side side; CommandPacket packet; };
 void prepare(Simulation& sim) {
     sim.use_seed(77);
-    if (!sim.load_scenario((root / "scenarios" / "russia_china.json").string().c_str(), root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
+    if (!sim.load_scenario((root / "tests" / "scenarios" / "russia_china.json").string().c_str(), root)) { std::fprintf(stderr, "%s\n", sim.load_error.c_str()); std::exit(1); }
 }
 std::vector<Order> orders() {
     Simulation sim; prepare(sim);

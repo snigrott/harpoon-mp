@@ -21,34 +21,34 @@ int main() {
     // Search and the side to offer, on the scenarios that come with the game.
     const Json list = scenario_files::list(root);
     const auto entry = [&](const char* file) -> Json { for (const auto& s : list) if (s["file"] == file) return s; CHECK(false); return {}; };
-    const Json convoy = entry("convoy.json"), guardian = entry("guardian.json");
-    CHECK(matches(convoy, "") && matches(convoy, "  BERGEN convoy ") && !matches(convoy, "convoy carrier") && matches(convoy, "convoy.json"));
+    const Json submarines = entry("tutorial_2_submarines.json"), ships = entry("tutorial_1_ships.json");
+    CHECK(matches(submarines, "") && matches(submarines, "  SUBMARINES tutorial ") && !matches(submarines, "tutorial carrier") && matches(submarines, "tutorial_2_submarines.json"));
     CHECK(forces({{"forces", {{"RED", {{"ships", 1}, {"submarines", 2}, {"aircraft", 0}, {"bases", 1}}}}}}, Side::Red) == "1 ship, 2 submarines, 1 base");
-    CHECK(forces(convoy, Side::Blue) != "no units" && forces(guardian, Side::Neutral) == "no units");
-    CHECK(can_play(guardian, Side::Neutral) && playable_side(guardian, Side::Red) == Side::Red);
+    CHECK(forces(submarines, Side::Blue) == "1 ship, 1 submarine" && forces(ships, Side::Neutral) == "no units");
+    CHECK(can_play(ships, Side::Neutral) && playable_side(ships, Side::Red) == Side::Red);
     const Json red_only{{"forces", {{"RED", {{"ships", 1}}}}}};
     CHECK(!can_play(red_only, Side::Blue) && playable_side(red_only, Side::Blue) == Side::Red);
     CHECK(playable_side(Json::object(), Side::Blue) == Side::Neutral && !can_play({{"error", "broken"}}, Side::Neutral));
 
     // What a side is told: its own briefing only, and no names of the units.
-    const auto blue = details(root, "convoy.json", Side::Blue), red = details(root, "convoy.json", Side::Red);
-    CHECK(has(blue.briefing, "Northern Star") && has(red.briefing, "enemy convoy") && !has(blue.briefing, "enemy convoy"));
-    CHECK(details(root, "convoy.json", Side::Neutral).briefing.empty());
-    CHECK(blue.date == "14 June 1985, 06:00 UTC" && blue.place == "61°00′ N, 2°54′ E");
-    CHECK(blue.weather == "Day, visibility 70 %, sea state 2");
+    const auto blue = details(root, "tutorial_2_submarines.json", Side::Blue), red = details(root, "tutorial_2_submarines.json", Side::Red);
+    CHECK(has(blue.briefing, "USS Annapolis") && has(red.briefing, "Yuan Zheng 68") && !has(blue.briefing, "Yuan Zheng 68"));
+    CHECK(details(root, "tutorial_2_submarines.json", Side::Neutral).briefing.empty());
+    CHECK(blue.date == "12 May 2026, 02:00 UTC" && blue.place == "16°30′ N, 117°00′ E");
+    CHECK(blue.weather == "Day, visibility 80 %, sea state 2");
     CHECK(has(details(root, "default.json", Side::Blue).weather, "moderate rain") && details(root, "default.json", Side::Blue).date.empty());
     CHECK(degrees(-0.999, 'N', 'S') == "1°00′ S");
     CHECK(details(root, "../README.md", Side::Blue).place.empty() && details(root, "missing.json", Side::Blue).weather.empty());
     for (const auto& s : list) { CHECK(!s.contains("briefing")); CHECK(s["user"] == true || !details(root, s["file"], Side::Blue).place.empty()); }
 
     // The command line of the server.
-    Choice choice{"convoy.json", Side::Red};
+    Choice choice{"tutorial_2_submarines.json", Side::Red};
     const auto contains = [&](const char* option) {
         const auto arguments = server_arguments(choice, root);
         return std::find(arguments.begin(), arguments.end(), option) != arguments.end(); };
     CHECK(contains("--bind=127.0.0.1") && contains("--computer=on") && contains("--stop-with-input") && !contains("--debug-view"));
     const auto arguments = server_arguments(choice, root);
-    CHECK(arguments[arguments.size() - 2] == "--scenario" && fs::equivalent(scenario_files::from_utf8(arguments.back()), root / "scenarios" / "convoy.json"));
+    CHECK(arguments[arguments.size() - 2] == "--scenario" && fs::equivalent(scenario_files::from_utf8(arguments.back()), root / "scenarios" / "tutorial_2_submarines.json"));
     CHECK(!contains("--turns=0") && !contains("--deadline=5"));
     choice.turns = {10.0, 1440.0, DecisionWindows::Missed::Computer};
     CHECK(contains("--turns=10") && contains("--deadline=1440") && contains("--missed-deadline=computer"));

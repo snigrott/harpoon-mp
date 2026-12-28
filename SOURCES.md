@@ -33,7 +33,7 @@ documents names it in `source` and `source_url` of its `harpoon_v` block.
 *Harpoon V Jumpstart*, © Admiralty Trilogy Group, Larry Bond and Chris Carlson.
 The figures are in the `harpoon_v` blocks and `published` radar ranges;
 [HARPOON_V_DATA_SHEETS.md](docs/HARPOON_V_DATA_SHEETS.md) lists the records.
-`scenarios/guardian.json` is adapted from its example scenario.
+`tests/scenarios/guardian.json` is adapted from its example scenario.
 
 ## From the Damage Point Summary
 

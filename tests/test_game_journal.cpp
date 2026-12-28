@@ -77,7 +77,7 @@ int main() {
     constexpr int STOP = 2000, END = 3500;
 
     GameJournal::Start start{"russia_china.json", "test", {}, 18446744073709551615ull, true};
-    std::ifstream(root / "scenarios" / "russia_china.json") >> start.scenario;
+    std::ifstream(root / "tests" / "scenarios" / "russia_china.json") >> start.scenario;
     Table whole;
     whole.load(start);
     CHECK(whole.journal.create(file, start));
