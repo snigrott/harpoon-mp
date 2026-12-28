@@ -1,0 +1,40 @@
+name: Setup on Intel Macs
+
+# Runs build_and_run.sh as on a Mac that cannot use Homebrew. Only when the setup changes: it is slow.
+on:
+  pull_request:
+    paths: [build_and_run.sh, .github/workflows/old-mac.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    name: Intel Mac, packages for macOS ${{ matrix.packages }}
+    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        # GitHub has no older Intel Mac. The packages chosen for one run on this one too.
+        packages: ["10.15", "11.7", "15.7"]
+    env:
+      CONDA_OVERRIDE_OSX: ${{ matrix.packages }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install, build and test
+        run: ./build_and_run.sh --build-only
+      - name: Setup again finds everything
+        run: |
+          sed '/^echo "All required software is installed."/q' build_and_run.sh > check.sh
+          HARPOON_NO_INSTALL=1 sh check.sh
+      - name: Start the server and client
+        run: |
+          build/sim_server > server.txt 2>&1 & server=$!
+          sleep 5
+          build/sim_client blue 127.0.0.1 > client.txt 2>&1 & client=$!
+          sleep 10
+          head -n 40 server.txt; cat client.txt
+          kill -0 $server; kill -0 $client
+          kill $client $server
+          grep -q "BLUE .* JOINED" server.txt

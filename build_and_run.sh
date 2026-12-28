@@ -16,6 +16,10 @@
 # updated, so the script then makes a checkout in ~/harpoon-mp (or HARPOON_DIR)
 # and continues there.
 #
+# On a Mac with an Intel processor, Homebrew is used only if it has everything
+# already. Otherwise the tools go into ~/.harpoon-tools (or HARPOON_TOOLS_DIR):
+# no administrator password, and deleting that folder removes them again.
+#
 # Set HARPOON_NO_INSTALL=1 to be told what is missing instead of installing it.
 # It exits before launch if the update, configure, build, or tests fail.
 
@@ -46,7 +50,7 @@ for argument in "$@"; do
         --build-only) BUILD_ONLY=1 ;;
         --side=blue|--side=red|--side=neutral|--side=all) SIDE="${argument#--side=}" ;;
         --side=*) echo "ERROR: Unknown side: ${argument#--side=} (blue, red, neutral or all)" >&2; exit 1 ;;
-        -h|--help) sed -n '3,19p' "$SCRIPT_DIR/build_and_run.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '3,23p' "$SCRIPT_DIR/build_and_run.sh" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "ERROR: Unknown option: $argument (try --help)" >&2; exit 1 ;;
     esac
 done
@@ -60,6 +64,7 @@ if [ "$OS" = Linux ] && [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then DESKTOP=
 
 QT_PREFIX="${QT_PREFIX:-}"
 OPENSSL_PREFIX=""
+TOOLS_ENV="" # Set when the tools of old Macs are used.
 
 # Print what is about to be installed, or stop if the user manages packages.
 announce_install() {
@@ -94,7 +99,103 @@ find_macos_qt() {
     return 1
 }
 
+setup_apple_tools() {
+    # Apple's tools provide the compiler, make and git.
+    if ! xcode-select -p >/dev/null 2>&1; then
+        announce_install "Apple Command Line Tools" "xcode-select --install"
+        xcode-select --install >/dev/null 2>&1 || true
+        case "$MACOS_VERSION" in
+            10.14*) TOOLS_FOR=11.3.1 ;; 10.15*) TOOLS_FOR=12.4 ;; 11.*) TOOLS_FOR=13.2 ;; 12.*) TOOLS_FOR=14.2 ;; *) TOOLS_FOR="" ;;
+        esac
+        if [ -n "$TOOLS_FOR" ]; then
+            echo "If macOS says the software is not available, get \"Command Line Tools for Xcode $TOOLS_FOR\""
+            echo "from https://developer.apple.com/download/all/ (free Apple account) and install it."
+        fi
+        echo "Click Install in the window that opened. Waiting for it to finish (Ctrl-C to cancel)..."
+        until xcode-select -p >/dev/null 2>&1; do sleep 5; done
+    fi
+}
+
+# Homebrew makes no packages for Intel Macs since September 2026, runs only on macOS 11
+# and newer, and stops on Intel in September 2027: https://docs.brew.sh/Support-Tiers
+intel_mac() {
+    # A terminal under Rosetta says x86_64 on Apple silicon too.
+    [ "$(uname -m)" = x86_64 ] && [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" != 1 ]
+}
+
+# Apple's compilers before Xcode 15 do not know all of the C++20 used here.
+compiler_is_new_enough() {
+    printf '%s\n' '#include <bit>' '#include <numbers>' '#include <utility>' \
+        'int main() {' \
+        '    const auto [a, b] = std::pair{1, 2.0};' \
+        '    const auto f = [&] { return a + b * std::numbers::pi; };' \
+        '    return std::bit_cast<long long>(f()) == 0;' \
+        '}' | c++ -std=c++20 -fsyntax-only -x c++ - >/dev/null 2>&1
+}
+
+# Compiler, CMake, Qt and OpenSSL from conda-forge, which still builds for Intel Macs and
+# keeps the packages of older macOS versions. Its installer, micromamba, is one file. It
+# chooses what runs on this macOS and checks each download.
+setup_intel_mac() {
+    if find_brew && command -v cmake >/dev/null 2>&1 && find_macos_qt &&
+            brew list --versions openssl@3 >/dev/null 2>&1 && compiler_is_new_enough; then
+        OPENSSL_PREFIX=$(brew --prefix openssl@3)
+        return 0
+    fi
+    case "$MACOS_VERSION" in
+        10.[0-9]|10.[0-9].*|10.1[0-3]|10.1[0-3].*)
+            echo "ERROR: Harpoon MP needs macOS 10.14 or newer; this is $MACOS_VERSION." >&2
+            exit 1 ;;
+    esac
+    TOOLS_DIR="${HARPOON_TOOLS_DIR:-$HOME/.harpoon-tools}"
+    case "$TOOLS_DIR" in
+        *[[:space:]]*) echo "ERROR: The tools folder cannot have a space in its name: $TOOLS_DIR. Set HARPOON_TOOLS_DIR." >&2; exit 1 ;;
+        /*) ;;
+        *) echo "ERROR: HARPOON_TOOLS_DIR must be a full path." >&2; exit 1 ;;
+    esac
+    TOOLS_ENV="$TOOLS_DIR/env"
+    set -- "clangxx>=17,<20" cctools ld64 "cmake>=3.20" "qt6-main>=6.4" openssl
+    # Installed again when the list or macOS itself changes, or if it was interrupted.
+    WANTED="$* on macOS ${MACOS_VERSION%%.*}"
+    if [ "$(cat "$TOOLS_DIR/installed" 2>/dev/null || true)" != "$WANTED" ]; then
+        announce_install "compiler, CMake, Qt and OpenSSL for Intel Macs, in $TOOLS_DIR (200 MB download)" \
+            "micromamba create --prefix $TOOLS_ENV --channel conda-forge $*"
+        mkdir -p "$TOOLS_DIR/micromamba"
+        rm -f -- "$TOOLS_DIR/installed"
+        rm -rf -- "$TOOLS_ENV"
+        # The last version for macOS 10.13 and newer.
+        ARCHIVE="$TOOLS_DIR/micromamba.tar.bz2"
+        curl -fL --retry 3 -o "$ARCHIVE" https://conda.anaconda.org/conda-forge/osx-64/micromamba-2.5.0-1.tar.bz2
+        if ! echo "a3b4390290481d5ea22fe8014cb99c857117013beea05ad95fd9268239e04a26  $ARCHIVE" | shasum -a 256 -c - >/dev/null; then
+            echo "ERROR: The downloaded micromamba is damaged. Run this again." >&2
+            rm -f -- "$ARCHIVE"
+            exit 1
+        fi
+        tar -xjf "$ARCHIVE" -C "$TOOLS_DIR/micromamba" bin/micromamba
+        rm -f -- "$ARCHIVE"
+        # No settings of another conda on this Mac.
+        "$TOOLS_DIR/micromamba/bin/micromamba" create --yes --no-rc --no-env \
+            --root-prefix "$TOOLS_DIR/micromamba" --prefix "$TOOLS_ENV" \
+            --platform osx-64 --override-channels --channel conda-forge "$@"
+        rm -rf -- "$TOOLS_DIR/micromamba/pkgs" # The downloads.
+        echo "$WANTED" >"$TOOLS_DIR/installed"
+    fi
+    # Only these two go on PATH: the folder has many other programs.
+    mkdir -p "$TOOLS_DIR/bin"
+    ln -sf "$TOOLS_ENV/bin/cmake" "$TOOLS_ENV/bin/ctest" "$TOOLS_DIR/bin/"
+    PATH="$TOOLS_DIR/bin:$PATH"
+    export PATH
+    QT_PREFIX="$TOOLS_ENV"
+    OPENSSL_PREFIX="$TOOLS_ENV"
+}
+
 setup_macos() {
+    MACOS_VERSION=$(sw_vers -productVersion)
+    if intel_mac; then
+        setup_apple_tools
+        setup_intel_mac
+        return 0
+    fi
     if ! find_brew; then
         BREW_INSTALLER="https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh"
         announce_install "Homebrew, the macOS package manager (https://brew.sh)" \
@@ -108,13 +209,7 @@ setup_macos() {
         /bin/bash -c "$INSTALL_SCRIPT"
         find_brew || { echo "ERROR: Homebrew was not installed." >&2; exit 1; }
     fi
-    # Apple's tools provide the compiler, make and git.
-    if ! xcode-select -p >/dev/null 2>&1; then
-        announce_install "Apple Command Line Tools" "xcode-select --install"
-        xcode-select --install >/dev/null 2>&1 || true
-        echo "Click Install in the window that opened. Waiting for it to finish (Ctrl-C to cancel)..."
-        until xcode-select -p >/dev/null 2>&1; do sleep 5; done
-    fi
+    setup_apple_tools
     MISSING=""
     command -v cmake >/dev/null 2>&1 || MISSING="$MISSING cmake"
     # qtbase is all the client needs; the full qt package is far larger.
@@ -262,10 +357,18 @@ rm -rf -- "$SCRIPT_DIR/$BUILD_DIR" "$SCRIPT_DIR/$WEB_BUILD_DIR"
 echo
 echo "== Configuring fresh Release build with tests =="
 
-# Homebrew's Qt and OpenSSL need explicit locations on macOS.
+# Qt and OpenSSL need explicit locations on macOS.
 set -- -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release
 if [ "$OS" = Darwin ]; then
     set -- "$@" "-DCMAKE_PREFIX_PATH=$QT_PREFIX" "-DOPENSSL_ROOT_DIR=$OPENSSL_PREFIX"
+fi
+if [ -n "$TOOLS_ENV" ]; then
+    # Everything uses the C++ library that Qt here was built with, not the older one of macOS.
+    set -- "$@" "-DCMAKE_C_COMPILER=$TOOLS_ENV/bin/clang" "-DCMAKE_CXX_COMPILER=$TOOLS_ENV/bin/clang++" \
+        "-DCMAKE_OSX_SYSROOT=$(xcrun --sdk macosx --show-sdk-path)" \
+        "-DCMAKE_OSX_DEPLOYMENT_TARGET=$(echo "$MACOS_VERSION" | cut -d. -f1,2)" \
+        "-DCMAKE_CXX_FLAGS=-D_LIBCPP_DISABLE_AVAILABILITY" \
+        "-DCMAKE_EXE_LINKER_FLAGS=-L$TOOLS_ENV/lib -Wl,-rpath,$TOOLS_ENV/lib"
 fi
 cmake -S . -B "$BUILD_DIR" "$@" -DBUILD_TESTING=ON
 
