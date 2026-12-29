@@ -158,6 +158,7 @@ struct WeaponInventoryItem {
     double acoustic_seeker_range_nm = 0.0;
     bool wire_guided = false;
     uint8_t path_points = 0; // GR-047.
+    bool launcher_turns = false; // GR-088: heavy seas stop it earlier.
     bool wake_homing_only = false;
     bool own_radar = false; // GR-017: its own radar takes over at the end.
     bool sea_skimmer_capable = false, sea_skimmer_partial = false;

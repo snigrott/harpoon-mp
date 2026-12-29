@@ -133,11 +133,46 @@ std::string Simulation::by_way_of(const MissileLaunchSolution& solution) {
     return solution.path.empty() ? std::string() : ", by way of " + std::to_string(solution.path.size()) + (solution.path.size() == 1 ? " waypoint" : " waypoints");
 }
 
+// ---- GR-088: heavy seas, friendly ships beside the target, land behind it ----
+
+// 7.6. Torpedo tubes go on firing; guns have their own rule (GR-069).
+bool Simulation::sea_stops(const Entity& ship, const WeaponInventoryItem& weapon) const {
+    return weapon.category == WeaponInventoryCategory::Missile && !ship.land_base && ship.vertical.domain == OperatingDomain::Surface &&
+        weapon_rules.sea_stops(sea_state, ship.visual_size(), weapon.launcher_turns);
+}
+
+// 7.3: a missile at a low target could take a friendly ship on the same bearing instead.
+const Entity* Simulation::friendly_beside(const Entity& ship, const WeaponInventoryItem& sam, const Entity& target) const {
+    if (target.vertical.domain != OperatingDomain::Air || target.vertical.altitude_m.value_or(1.0e9) > weapon_rules.sam_low_m) return nullptr;
+    const double toward = heading_to(ship, target.x_nm, target.y_nm);
+    for (const Entity& other : entities)
+        if (other.id != ship.id && other.alive && other.side == ship.side && !other.is_missile && !other.land_base &&
+            other.vertical.domain == OperatingDomain::Surface && distance(ship, other) <= sam.max_range_nm &&
+            std::abs(std::remainder(heading_to(ship, other.x_nm, other.y_nm) - toward, 360.0)) <= weapon_rules.friendly_deg) return &other;
+    return nullptr;
+}
+
+// 7.4.4: whether an older radar seeker that looks from here sees land close to its target.
+bool Simulation::land_draws(const MissileSeekerRuntime& seeker, double from_x_nm, double from_y_nm, double heading_deg, double target_x_nm, double target_y_nm) const {
+    if (!coastline || !game_missile_guidance::has_modelled_seeker(seeker) ||
+        (seeker.generation > 0 ? seeker.generation : game_missile_guidance::DEFAULT_SEEKER_GENERATION) > weapon_rules.land_generation) return false;
+    for (int bearing = 0; bearing < 360; bearing += 10) {
+        const double sx = std::sin(bearing * game_esm::rad) * weapon_rules.land_nm, sy = std::cos(bearing * game_esm::rad) * weapon_rules.land_nm;
+        const auto shore = shore_between(target_x_nm, target_y_nm, target_x_nm + sx, target_y_nm + sy);
+        if (!shore) continue;
+        const double x = target_x_nm + sx * *shore - from_x_nm, y = target_y_nm + sy * *shore - from_y_nm;
+        if (std::hypot(x, y) <= seeker.detection_range_nm &&
+            std::abs(std::remainder(std::atan2(x, y) / game_esm::rad - heading_deg, 360.0)) <= game_missile_guidance::SEEKER_HALF_ANGLE_DEG) return true;
+    }
+    return false;
+}
+
 std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
                           const WeaponInventoryItem& weapon, Munition kind, bool bearing_only, bool plotted) const {
     namespace rules = game_weapon_employment;
     if (ship.crash_diving) return "cannot fire during a crash dive";
     if (ship.weapons_out() || weapon.mounts_left <= 0) return "is out of action";
+    if (sea_stops(ship, weapon)) return "cannot be fired in this sea";
     if (ship.throws_off_missile(sim_time)) return "cannot be aimed while evading a missile";
     if (weapon.quantity <= 0) return "is out of ammunition";
     if (!weapon.supported_by_current_employment_model) return "has no usable performance data";
@@ -187,6 +222,8 @@ std::string Simulation::gr017_refusal(const Entity& ship, const Entity& target,
             if (!has_free_engagement_channel(ship, weapon.director_roles, target.id, range))
                 return "has no free guidance channel";
         }
+        if (const Entity* friendly = friendly_beside(ship, weapon, target)) // Whoever guides it sees how low the target flies.
+            return std::string("cannot be fired at a low target so close to ") + friendly->name;
     }
     if (plotted || weapon.payload.straight) return {}; // It leaves along its path or to the meeting point, which is looked at separately.
     return arc_refusal(ship, weapon, target.id);
@@ -502,6 +539,15 @@ bool Simulation::launch_single_missile(Entity& ship, Entity& enemy,
         return false;
     };
     if (const char* low = low_launch_refusal(ship, weapon)) return reject(low);
+    if (sea_stops(ship, weapon)) return reject("cannot be fired in this sea");
+    if (!bearing_only && !plotted) { // GR-088, by what the side knows. A player may try all the same.
+        const double course = heading_to(ship, contact->estimated_x_nm, contact->estimated_y_nm), left = std::min(d, seeker.terminal_activation_range_nm);
+        if (land_draws(seeker, contact->estimated_x_nm - std::sin(course * game_esm::rad) * left, contact->estimated_y_nm - std::cos(course * game_esm::rad) * left,
+                course, contact->estimated_x_nm, contact->estimated_y_nm)) {
+            if (auto_triggered) return false;
+            side_weapon_event(ship.side, "CAUTION: land near the target can draw the seeker of " + weapon.name);
+        }
+    }
     if (enemy.land_base && game_missile_guidance::has_modelled_seeker(seeker)) return reject("has a seeker that only finds ships");
     if (!bearing_only && !game_missile_guidance::has_modelled_seeker(seeker) && !within_radio_horizon(ship, enemy))
         return reject("must be steered, and the target is beyond the horizon");

@@ -1,6 +1,7 @@
 #pragma once
 #include "fire_control_settings.hpp"
 #include "torpedo_settings.hpp"
+#include "weapon_settings.hpp"
 #include "entity.hpp"
 #include "game_sinking.hpp"
 #include "game_track_management.hpp"
@@ -347,6 +348,7 @@ public:
     game_comms::Settings comms;
     fire_control_settings::Settings tracking; // GR-083.
     torpedo_settings::Settings torpedo_rules; // GR-087.
+    weapon_settings::Settings weapon_rules; // GR-088.
     struct NetReport { double first_sec = -1.0, seen_sec = -1.0; game_comms::Link link = game_comms::Link::Voice; };
     struct Heard { game_comms::Link link = game_comms::Link::None; double seen_sec = -1.0e9; };
     std::map<Side, std::map<std::string, std::map<uint32_t, NetReport>>> nets; // By family of data links, "" for voice; then by target.
@@ -437,6 +439,9 @@ public:
     double interference_nm(const MunitionProfile& torpedo) const;
     std::string torpedo_ahead(const Entity& ship, const WeaponInventoryItem& weapon, Munition kind, double course_deg, double aim_x_nm, double aim_y_nm) const;
     bool meets_its_own_kind(Entity& torpedo);
+    bool sea_stops(const Entity& ship, const WeaponInventoryItem& weapon) const;
+    const Entity* friendly_beside(const Entity& ship, const WeaponInventoryItem& sam, const Entity& target) const;
+    bool land_draws(const MissileSeekerRuntime& seeker, double from_x_nm, double from_y_nm, double heading_deg, double target_x_nm, double target_y_nm) const;
     std::string aim_spread(const Entity& ship, uint32_t target_id, WeaponInventoryItem& weapon, const SideContact& contact, const TorpedoSetting& setting,
                            MissileLaunchSolution& solution, bool automatic, game_firing_arcs::Mount*& tubes) const;
     bool lane_blocked(const Entity& ship, uint32_t target_id, double course_deg, const TorpedoSetting& setting, int spread) const;
