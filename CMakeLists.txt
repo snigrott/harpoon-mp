@@ -44,12 +44,10 @@ FetchContent_MakeAvailable(miniaudio)
 foreach(extra ANIM_UTILS CWEBP DWEBP GIF2WEBP IMG2WEBP VWEBP WEBPINFO LIBWEBPMUX WEBPMUX EXTRAS)
     set(WEBP_BUILD_${extra} OFF CACHE BOOL "" FORCE)
 endforeach()
-FetchContent_Declare(libwebp GIT_REPOSITORY https://github.com/webmproject/libwebp.git GIT_TAG 4fa21912338357f89e4fd51cf2368325b59e9bd9)
-FetchContent_GetProperties(libwebp)
-if(NOT libwebp_POPULATED)
-    FetchContent_Populate(libwebp)
-    add_subdirectory(${libwebp_SOURCE_DIR} ${libwebp_BINARY_DIR} EXCLUDE_FROM_ALL) # Nothing of it is installed or built unused.
-endif()
+# "no-build" does not exist in it on purpose: this only downloads it, and add_subdirectory below adds it.
+FetchContent_Declare(libwebp GIT_REPOSITORY https://github.com/webmproject/libwebp.git GIT_TAG 4fa21912338357f89e4fd51cf2368325b59e9bd9 SOURCE_SUBDIR no-build)
+FetchContent_MakeAvailable(libwebp)
+add_subdirectory(${libwebp_SOURCE_DIR} ${libwebp_BINARY_DIR} EXCLUDE_FROM_ALL) # Nothing of it is installed or built unused.
 
 add_library(harpoon_audio STATIC client/v2/AudioPlayer.cpp)
 target_include_directories(harpoon_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/client/v2 PRIVATE ${miniaudio_SOURCE_DIR})
