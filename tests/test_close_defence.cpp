@@ -245,9 +245,47 @@ void deception() {
         CHECK(missed > 20 && second > 5);
     }
 }
+
+// GR-085: the player sees the jammer and what it does, and the other side's ESM hears it.
+void jammer_shown() {
+    const auto row = [](const Simulation& sim) -> std::optional<SensorState> {
+        const auto view = sim.build_snapshot(Side::Blue);
+        for (size_t i = 0; i < view.track_count; ++i) if (view.tracks[i].id == sim.entities[0].id)
+            for (size_t n = 0; n < view.tracks[i].sensor_count; ++n) if (view.tracks[i].sensors[n].family == SensorFamily::Jammer) return view.tracks[i].sensors[n];
+        return std::nullopt;
+    };
+    Simulation sim; load(sim, 1169); // Iowa.
+    sim.entities[0].doctrine.set_self_defense(DoctrinePosture::Free);
+    sim.tick(0.1);
+    CHECK(row(sim) && std::string(row(sim)->name) == "AN/SLQ-32(V)3" && row(sim)->mode == EmconMode::Active && !row(sim)->emitting);
+    const auto on_air = [&] {
+        radar_sensor::Emissions heard;
+        radar_sensor::prepare(sim.entities[0], true, sim.sim_time, heard);
+        for (const auto& e : heard[sim.entities[0].id]) if (e.name == "Deception jammer") return true;
+        return false;
+    };
+    CHECK(!on_air());
+    Entity& shot = attack(sim, 90.0, 20.0, 561.0);
+    shot.missile_guidance = MissileGuidance::Midcourse;
+    sim.run_jammers();
+    CHECK(!row(sim)->emitting); // On its way, but not locked on.
+    shot.missile_guidance = MissileGuidance::Terminal;
+    sim.run_jammers(); sim.run_jammers();
+    CHECK(row(sim)->emitting && on_air() && said(sim, "JAMMING: [") == 1); // Said once.
+    sim.entities[0].damage.power_out = true;
+    sim.run_jammers();
+    CHECK(!row(sim)->emitting && row(sim)->mode == EmconMode::Passive && !on_air());
+    sim.entities[0].damage.power_out = false;
+    sim.entities[0].doctrine.set_self_defense(DoctrinePosture::Hold);
+    sim.run_jammers();
+    CHECK(!row(sim)->emitting);
+    // The short-hull Perry has a set that only listens.
+    Simulation frigate; load(frigate, 1769);
+    CHECK(!row(frigate));
+}
 } // namespace
 
 int main() {
-    tables(); saturation(); debris(); deception();
+    tables(); saturation(); debris(); deception(); jammer_shown();
     std::puts("close defence: ok");
 }

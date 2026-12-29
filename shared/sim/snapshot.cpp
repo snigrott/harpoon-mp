@@ -452,6 +452,9 @@ SnapshotPacket Simulation::build_snapshot_impl(Side viewer_side, bool debug_trut
                 }
                 for (const auto& receiver : e.esm_receivers) add_sensor_state(receiver.sensor_id, SensorFamily::ESM,
                     EmconMode::Passive, false, false, receiver.name, RingRange{}, false);
+                // GR-085. Active: ready to work. It switches itself on.
+                if (e.jammer_fitted) add_sensor_state(JAMMER_ROW_ID, SensorFamily::Jammer,
+                    jammer_works(e) ? EmconMode::Active : EmconMode::Passive, e.jamming, false, e.jammer_name, RingRange{}, false);
                 for (size_t sig = 0; sig < 5; ++sig) {
                     double best = 0.0;
                     for (const auto& radar : e.radars)

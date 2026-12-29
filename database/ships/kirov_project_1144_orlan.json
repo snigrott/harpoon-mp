@@ -439,6 +439,7 @@
     "electronic_countermeasures": {
       "generation": 2,
       "jammer": true,
+      "name": "Rum Tub [MR-404]",
       "basis": "estimated"
     },
     "game_horizon_category": "cruiser",

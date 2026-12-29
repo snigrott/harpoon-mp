@@ -594,6 +594,7 @@ bool Simulation::load_scenario_json(nlohmann::json root, const std::filesystem::
             if (const auto ecm = attrs.find("electronic_countermeasures"); ecm != attrs.end() && ecm->is_object()) { // GR-059.
                 ent.ecm_generation = ecm->at("generation").get<int>();
                 ent.jammer_fitted = ecm->value("jammer", false);
+                std::snprintf(ent.jammer_name, sizeof(ent.jammer_name), "%s", ecm->value("name", std::string("Jammer")).c_str());
                 if (ent.ecm_generation < 1 || ent.ecm_generation > 4) throw std::runtime_error("invalid electronic_countermeasures generation");
             }
             // GR-024: size sets the radar and sonar echo unless the record gives an exception.

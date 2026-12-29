@@ -384,6 +384,7 @@ void Simulation::tick(double dt_sec) {
     summarize_gunfire(); // GR-073.
 
     enter(TickPhase::WeaponResolution);
+    run_jammers();
     for (size_t i = 0; i < initial_count; ++i) defend_close_in(entities[i]);
     std::vector<Entity> released;
     for (auto& e : entities) {

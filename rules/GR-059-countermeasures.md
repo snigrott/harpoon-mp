@@ -45,7 +45,7 @@ is a separate field because the first one also decides what a seeker can detect,
 
 - Missiles guided by command, laser or infrared are not deceived and always hit, as before: SS-N-14 against ships, Kh-23M and APKWS.
 - Flares have no effect yet, and there are no decoys that are towed or fly.
-- A working jammer cannot be switched off alone and is not heard by ESM.
+- A working jammer cannot be switched off alone. Since [GR-085](GR-085-ship-jammers.md) the player sees it, and ESM hears it.
 - Being locked by a missile is enough for the jammer to work; the ship need not have seen it.
 
 Code: `shared/game_countermeasures.hpp`, `shared/sim/close_defence.cpp`. Tests: `tests/test_close_defence.cpp`.
