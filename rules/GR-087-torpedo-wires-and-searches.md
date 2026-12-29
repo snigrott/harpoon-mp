@@ -1,4 +1,4 @@
-# GR-085 — Torpedo wires and searches
+# GR-087 — Torpedo wires and searches
 
 **Date:** 2026-12-29
 **Status:** Implemented; live acceptance pending

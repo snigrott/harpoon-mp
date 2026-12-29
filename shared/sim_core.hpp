@@ -346,7 +346,7 @@ public:
     // ---- Communications: sim/comms.cpp ----
     game_comms::Settings comms;
     fire_control_settings::Settings tracking; // GR-083.
-    torpedo_settings::Settings torpedo_rules; // GR-085.
+    torpedo_settings::Settings torpedo_rules; // GR-087.
     struct NetReport { double first_sec = -1.0, seen_sec = -1.0; game_comms::Link link = game_comms::Link::Voice; };
     struct Heard { game_comms::Link link = game_comms::Link::None; double seen_sec = -1.0e9; };
     std::map<Side, std::map<std::string, std::map<uint32_t, NetReport>>> nets; // By family of data links, "" for voice; then by target.

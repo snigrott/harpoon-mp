@@ -1,5 +1,5 @@
 {
-  "_comment": "Wires and seekers of homing torpedoes (GR-085). Read when a game is loaded. To change something, put only that in player/torpedoes.json.",
+  "_comment": "Wires and seekers of homing torpedoes (GR-087). Read when a game is loaded. To change something, put only that in player/torpedoes.json.",
   "wire": {
     "_comment": "Chances in per cent. One throw decides for each period_sec. The lists are for speeds of up to 10, up to 15, up to 20 and more knots: at that speed alone, and with a turn of more than turn_deg or another depth since the launch as well.",
     "breaks_at_launch_percent": 20,

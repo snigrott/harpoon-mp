@@ -85,10 +85,10 @@ Detection, classification and identification change only where they break the ga
 - [ ] W7. Defenses that destroy torpedoes; Shkval (10.4, 10.5)
 - [ ] W8. A submarine that carries the SS-N-21 (the missile has a record, no boat has it)
 - [x] W9. The 1980s Iowa's Tomahawks and helicopter
-- [x] W10. Wires break: 20% at launch, then each three minutes if the submarine goes faster than 10 kt, turns more than 45° or changes depth (7.5.4). (GR-085)
-- [x] W11. What a torpedo hears: shallow water and ice, anechoic coating and the target's own noise change its seeker range (7.5.6). (GR-085)
-- [x] W12. Two homing torpedoes of a kind close together find each other (7.5.2, 7.5.3); launches keep them apart (GR-085)
-- [ ] W13. The player chooses the depth of a search (7.5.2). Done: torpedoes dropped into the water search below and above the layer in turn (GR-085). Waits for the longer weapon paths, which change the same order.
+- [x] W10. Wires break: 20% at launch, then each three minutes if the submarine goes faster than 10 kt, turns more than 45° or changes depth (7.5.4). (GR-087)
+- [x] W11. What a torpedo hears: shallow water and ice, anechoic coating and the target's own noise change its seeker range (7.5.6). (GR-087)
+- [x] W12. Two homing torpedoes of a kind close together find each other (7.5.2, 7.5.3); launches keep them apart (GR-087)
+- [ ] W13. The player chooses the depth of a search (7.5.2). Done: torpedoes dropped into the water search below and above the layer in turn (GR-087). Waits for the longer weapon paths, which change the same order.
 - [ ] W14. A gun salvo that misses can hit a ship close behind the target (7.3). Friendly ships in front already stop the guns.
 - [ ] W15. No SAM at a low target within 5° of a friendly ship (7.3)
 - [ ] W16. Active seekers of generation 1 to 3 lock on to land within 5 nm of the target (7.4.4)

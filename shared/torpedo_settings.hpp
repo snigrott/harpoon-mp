@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <string>
 
-// GR-085: the values of config/torpedoes.json, with what player/torpedoes.json changes in them, and what they mean.
+// GR-087: the values of config/torpedoes.json, with what player/torpedoes.json changes in them, and what they mean.
 namespace torpedo_settings {
 
 struct Wire {

@@ -1,4 +1,4 @@
-// GR-085: wires that break, what a seeker hears, torpedoes that home on each other, searches above and below the layer.
+// GR-087: wires that break, what a seeker hears, torpedoes that home on each other, searches above and below the layer.
 #include "sim_core.hpp"
 #include <cstdio>
 #include <cstdlib>
@@ -133,5 +133,5 @@ int main() {
     wires();
     each_other();
     layers();
-    std::puts("GR-085 torpedo wires and searches: ok");
+    std::puts("GR-087 torpedo wires and searches: ok");
 }

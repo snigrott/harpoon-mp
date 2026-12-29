@@ -159,7 +159,7 @@ double Simulation::torpedo_reach_nm(const Entity& torpedo, const Entity& target)
         (game_acoustic_layer::cross_layer(thermal_layer, torpedo.vertical.depth_m, target.vertical.depth_m) ? 0.5 : 1.0);
 }
 
-// ---- GR-085: wires, and torpedoes that hear each other ----
+// ---- GR-087: wires, and torpedoes that hear each other ----
 
 void Simulation::lay_wire(Entity& torpedo, const Entity& launcher) {
     auto& profile = torpedo.munition;

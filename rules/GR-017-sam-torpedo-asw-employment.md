@@ -44,9 +44,9 @@ that would not reach the target on its present course. A shot ordered by hand is
 
 - They need a positional track, or a bearing when the record allows bearing-only launch and the ship holds its own bearing.
 - They start searching within twice their seeker range of the datum, or 0.5 nm after a bearing-only launch. At the datum they circle until they find something or run out.
-- Seeker range is `acoustic_seeker_range_nm` (default 1 nm), halved across the thermal layer (GR-025) and changed by noise, coating and shallow water ([GR-085](GR-085-torpedo-wires-and-searches.md)), 60 degrees either side of the heading, with a 50% chance to acquire on each one-second scan. What happens when they reach the target is in [GR-064](GR-064-torpedo-attacks.md).
+- Seeker range is `acoustic_seeker_range_nm` (default 1 nm), halved across the thermal layer (GR-025) and changed by noise, coating and shallow water ([GR-087](GR-087-torpedo-wires-and-searches.md)), 60 degrees either side of the heading, with a 50% chance to acquire on each one-second scan. What happens when they reach the target is in [GR-064](GR-064-torpedo-attacks.md).
 - The seeker has no identification. It may take a neutral or friendly ship. The launching ship is excluded.
-- Wire-guided torpedoes follow the side's updated track until they acquire or the wire breaks (GR-085). Wake homers find only surface ships moving at 5 kt or more.
+- Wire-guided torpedoes follow the side's updated track until they acquire or the wire breaks (GR-087). Wake homers find only surface ships moving at 5 kt or more.
 - An aircraft can drop a torpedo only at 150 m or lower (provisional). It needs a positional track, which any friendly unit may supply.
 - A torpedo in the water can be heard by enemy sonar.
 

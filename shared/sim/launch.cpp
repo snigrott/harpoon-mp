@@ -257,7 +257,7 @@ bool Simulation::launch_gr017_weapon(Entity& ship, Entity& target, WeaponInvento
         }
     }
     if (refusal.empty() && plotted) refusal = plan_path(ship, weapon, contact, path, setting.kts, setting.range_nm, solution);
-    if (refusal.empty() && (kind == Munition::Torpedo || kind == Munition::AswCarrier)) // GR-085.
+    if (refusal.empty() && (kind == Munition::Torpedo || kind == Munition::AswCarrier)) // GR-087.
         refusal = torpedo_ahead(ship, weapon, kind, bearing_only || plotted ? solution.bearing_deg : heading_to(ship, contact->estimated_x_nm, contact->estimated_y_nm),
             contact->estimated_x_nm, contact->estimated_y_nm);
     const bool straight = weapon.payload.straight;

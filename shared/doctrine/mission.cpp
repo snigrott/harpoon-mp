@@ -139,7 +139,7 @@ void ComputerCommander::sail(const TrackState& unit, Unit& memory) {
 void ComputerCommander::stalk(const TrackState& unit, Unit& memory) {
     // Quiet comes first: never faster than the propeller stays silent.
     if (unit.cavitating && unit.helm != HelmMode::Hard) memory.quiet_speed = std::max(4.0, std::min(memory.quiet_speed, unit.speed_kts - 1.5));
-    // A torpedo that may still be on its wire keeps it slow (GR-085).
+    // A torpedo that may still be on its wire keeps it slow (GR-087).
     const auto quiet = [&](double speed) { return std::min({speed, memory.quiet_speed, memory.waiting ? WIRE_KTS : speed}); };
     const double depth = memory.cruise_elevation;
     if (chased_too_far(unit)) { because(unit, doctrine::Stage::Mission, "chased far enough, goes back"); return hold_station(unit, memory, quiet(12.0), depth); }

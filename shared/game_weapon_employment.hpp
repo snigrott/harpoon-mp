@@ -43,7 +43,7 @@ struct MunitionProfile {
     double seeker_range_nm = 0.0;
     double next_seeker_scan_sec = 0.0;
     bool wire_guided = false;
-    // GR-085: what the launcher did when the wire was laid, and the throw for the present three minutes.
+    // GR-087: what the launcher did when the wire was laid, and the throw for the present three minutes.
     double wire_course_deg = 0.0, wire_throw = 1.0;
     int wire_depth_level = 0;
     long wire_period = -1;
