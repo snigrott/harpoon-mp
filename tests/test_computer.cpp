@@ -71,6 +71,28 @@ int main() {
         CHECK(forward >= 0.0 && std::abs(std::remainder(forward - 90.0, 360.0)) <= 90.0);
     }
 
+    // GR-081: every decision has a reason, said once. Decisions never look at the game itself.
+    {
+        ComputerCommander c;
+        const auto ship = own_ship(1, 0, 0), enemy = contact(0x100000009ULL, 50, 0, ContactAffiliation::Hostile);
+        const auto said = [](const std::vector<std::string>& reasons, const char* text) {
+            return std::count_if(reasons.begin(), reasons.end(), [&](const std::string& r) { return r.find(text) != std::string::npos; }); };
+        c.think(picture(0.0, {ship, enemy}));
+        CHECK(said(c.take_reasons(), "FIGHT: attacks SKUNK-") == 1);
+        c.think(picture(5.0, {ship, enemy}));
+        CHECK(said(c.take_reasons(), "attacks") == 0);
+        c.think(picture(10.0, {ship}));
+        CHECK(said(c.take_reasons(), "MISSION: carries out its orders") == 1);
+        int files = 0;
+        for (const auto& file : std::filesystem::directory_iterator(std::string(HARPOON_SOURCE_DIR) + "/shared/doctrine")) {
+            std::ifstream in(file.path());
+            const std::string text((std::istreambuf_iterator<char>(in)), {});
+            CHECK(!text.empty() && text.find("sim_core.hpp") == std::string::npos);
+            ++files;
+        }
+        CHECK(files >= 8);
+    }
+
     // Without an area, a fight far away is left to others, but not one its own missiles reach.
     {
         const auto goes_after = [](float nm, float reach) {

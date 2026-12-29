@@ -9,7 +9,7 @@
 The computer commands a side that has no player, as long as somebody else is in the
 game. It gets the same picture as a player's client and gives the same orders, so it
 cannot know or do anything a player in its place could not.
-`shared/computer_commander.hpp` makes the decisions; `shared/computer_players.hpp`
+`shared/doctrine/` makes the decisions; `shared/computer_players.hpp`
 decides when it plays. Neutral shipping keeps to its course.
 
 ## Positive identification

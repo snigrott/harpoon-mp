@@ -1,6 +1,6 @@
 // GR-074: lookouts who see the track of an unguided torpedo.
 #include "sim_core.hpp"
-#include "computer_commander.hpp"
+#include "doctrine/commander.hpp"
 #include <cstdio>
 #include <cstdlib>
 

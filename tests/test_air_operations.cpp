@@ -1,6 +1,6 @@
 // GR-049 flight and fuel, GR-050 aircraft aboard, GR-051 missile flight, GR-052 bases.
 #include "sim_core.hpp"
-#include "computer_commander.hpp"
+#include "doctrine/commander.hpp"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>

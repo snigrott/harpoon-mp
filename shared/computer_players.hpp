@@ -1,6 +1,6 @@
 #pragma once
 
-#include "computer_commander.hpp"
+#include "doctrine/commander.hpp"
 #include "sim_core.hpp"
 #include <algorithm>
 #include <array>
@@ -43,6 +43,7 @@ public:
             for (const auto& order : seat.commander->think(sim.build_snapshot(seat.side))) sim.queue_command(seat.side, order);
             for (const auto& route : seat.commander->take_routes()) sim.order_route(seat.side, route, true);
             seat.commander->take_notices(); // Nobody there to read them.
+            write_down(sim, seat.side, *seat.commander);
         }
     }
 
@@ -62,6 +63,7 @@ private:
         for (const auto& order : seat.guard->protect(sim.build_snapshot(seat.side))) sim.queue_command(seat.side, order);
         for (const auto& route : seat.guard->take_routes()) sim.order_route(seat.side, route, true);
         for (const auto& notice : seat.guard->take_notices()) sim.queue_side_event(seat.side, notice);
+        write_down(sim, seat.side, *seat.guard);
     }
 
     // GR-045: single units that a player has handed over.
@@ -74,7 +76,13 @@ private:
         for (const auto& order : seat.helper->think(sim.build_snapshot(seat.side), true)) sim.queue_command(seat.side, order);
         for (const auto& route : seat.helper->take_routes()) sim.order_route(seat.side, route, true);
         for (const auto& notice : seat.helper->take_notices()) sim.queue_side_event(seat.side, notice);
+        write_down(sim, seat.side, *seat.helper);
         if (!wanted) seat.helper.reset();
+    }
+
+    // GR-081: only in the server's log, never to a player.
+    static void write_down(Simulation& sim, Side side, ComputerCommander& commander) {
+        for (const auto& reason : commander.take_reasons()) sim.log_event("%s [%s]", reason.c_str(), player_side_name(side));
     }
 
     static void announce(Simulation& sim, const std::array<int, 3>& players, const std::string& text) {
