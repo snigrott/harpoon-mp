@@ -72,6 +72,12 @@ add_library(sim_core STATIC
     shared/sensors/esm.cpp
     shared/sensors/sonar.cpp
     shared/sensors/visual.cpp
+    shared/doctrine/commander.cpp
+    shared/doctrine/captain.cpp
+    shared/doctrine/survive.cpp
+    shared/doctrine/fight.cpp
+    shared/doctrine/identify.cpp
+    shared/doctrine/mission.cpp
     shared/sim/contacts.cpp
     shared/sim/tactics.cpp
     shared/sim/launch.cpp

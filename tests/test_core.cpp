@@ -6795,9 +6795,15 @@ int main() {
                 sim.evaluate_offense_doctrine(perry);
                 return std::any_of(sim.entities.begin(), sim.entities.end(), [](const Entity& e) { return e.is_missile; });
             };
-            check(!fires(WeaponControlStatus::Hold, ContactAffiliation::Hostile, 0.1));
+            const auto why = [&] { return sim.decisions[perry.id].first; }; // GR-081.
+            perry.doctrine[DoctrineField::ReturnFire] = 0;
+            check(!fires(WeaponControlStatus::Hold, ContactAffiliation::Hostile, 0.1) && why() == "weapons hold");
+            check(!fires(WeaponControlStatus::Tight, ContactAffiliation::Hostile, 20.0) && why() == "its position is too uncertain");
+            check(sim.event_log.back().find("DECISION: ") != std::string::npos);
+            for (const Side side : {Side::Blue, Side::Red}) // Nobody is told.
+                for (const auto& event : sim.events_for_side(side)) check(event.text.find("DECISION") == std::string::npos);
             check(!fires(WeaponControlStatus::Tight, ContactAffiliation::Unknown, 0.1));
-            check(fires(WeaponControlStatus::Tight, ContactAffiliation::Hostile, 0.1));
+            check(fires(WeaponControlStatus::Tight, ContactAffiliation::Hostile, 0.1) && why() == "fires at it");
             check(fires(WeaponControlStatus::Free, ContactAffiliation::Unknown, 0.1));
             check(!fires(WeaponControlStatus::Free, ContactAffiliation::Neutral, 0.1));
             check(!fires(WeaponControlStatus::Free, ContactAffiliation::Hostile, 20.0));

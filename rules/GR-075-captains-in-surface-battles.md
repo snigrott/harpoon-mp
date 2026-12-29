@@ -38,4 +38,4 @@ Denmark Strait and both nights off Guadalcanal: *Normal* for both sides, and *Wi
 - Ships of one side still collide now and then ([GR-035](GR-035-submarine-limits-and-collisions.md)).
 - Submarines and aircraft do not use the setting.
 
-Network protocol 70. Code: `shared/game_surface_tactics.hpp`, `fight` and `survive` in `shared/computer_commander.hpp`. Tests: `tests/test_surface_tactics.cpp`.
+Network protocol 70. Code: `shared/game_surface_tactics.hpp`, `fight` and `survive` in `shared/doctrine/`. Tests: `tests/test_surface_tactics.cpp`.

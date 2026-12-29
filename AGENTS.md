@@ -67,7 +67,7 @@ ctest --test-dir build --output-on-failure
 
 - `server/main.cpp` — authoritative server, tick loop, side-scoped snapshots, dashboard, crash handling.
 - `shared/sim_core.hpp` — declares class `Simulation`: its state and its functions, grouped by part. What they do is in `shared/sim/`, one file for each part of the game:
-  - `turn` (order of a turn, clock, log), `setup` (loading a scenario), `orders`, `movement`, `flight`, `unmanned`, `detection`, `contacts` (what a side knows), `tactics` (reactions), `launch`, `missiles`, `torpedoes`, `gunnery`, `close_defence`, `damage`, `snapshot` (what a client is told).
+  - `turn` (order of a turn, clock, log), `setup` (loading a scenario), `orders`, `movement`, `flight`, `unmanned`, `detection`, `contacts` (what a side knows), `tactics` (carries out what `doctrine/captain.cpp` decides), `launch`, `missiles`, `torpedoes`, `gunnery`, `close_defence`, `damage`, `snapshot` (what a client is told).
   - Put new code in the part it belongs to. Do not write function bodies in `sim_core.hpp`: a change there recompiles everything. A new file goes into `CMakeLists.txt`.
   - The rules themselves (tables and formulas) are in the `shared/game_*.hpp` headers, without game state.
 - `shared/sensors/` — one self-contained module for each kind of sensor: `radar`, `esm`, `sonar`, `visual`. **Everything about a sensor goes through its module**: the set itself, when it scans and transmits (EMCON), conditions, reach, detection, range rings, and loading it from the database and the scenario.
@@ -76,6 +76,7 @@ ctest --test-dir build --output-on-failure
   - `<sensor>.hpp` has the logic without `Simulation`; `<sensor>.cpp` the part that needs the game; `<sensor>_rules.hpp` the tables. `common.hpp` has what they share: the scan clock and the repeatable roll.
   - The detection phase only asks them in turn: `game_sensor_availability.hpp` (what works and what is on the air), `game_sensor_detection.hpp` (one unit's look at one target), `sim/detection.cpp` (all of them, and the evidence). Never put logic for one kind of sensor there, or in `sim/`.
   - Infrared sensors are in the database, but have no rules, so they detect nothing (GR-021). With rules they get a module of their own.
+- `shared/doctrine/` — **everything a unit decides by itself** (GR-081), for the computer and for a player's units: `survive`, `fight`, `identify`, `mission` (class `ComputerCommander`, a side's picture in, orders out) and `captain` (a ship's automatic fire and defense, through `OwnShip`). Never include `sim_core.hpp` there, and never decide anything in `sim/` or a sensor: they say what is so and carry out orders. Give each decision a reason with `because`. One question has one answer: look at the table in GR-081 first.
 - `shared/entity.hpp` — `Entity`, one unit and what it carries. `shared/protocol.hpp` defines the wire structs and `NETWORK_PROTOCOL_VERSION`.
 - `client/v2/` — Qt 6 desktop client (map layers, tactical plot, symbols). Display-independent logic for alerts, unit order and course plotting is in `StaffPicture.hpp`; it uses only side-owned snapshots and events. Shortcuts are listed in `MainWindow::showKeyboardShortcuts` and `docs/RUNNING.md`; keep both in step.
 - `database/` — ships/aircraft/sensors/weapons JSON catalogs + `schemas/` + `id_registry.json`.

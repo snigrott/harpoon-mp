@@ -341,13 +341,12 @@ public:
     // ---- Contacts: sim/contacts.cpp ----
     std::string reported_name(Side side, uint32_t id) const;
 
-    // ---- Tactics: sim/tactics.cpp ----
-    void evaluate_missile_defense(Entity& ship);
+    // ---- Tactics: sim/tactics.cpp. The decisions are in doctrine/captain.cpp ----
+    class ShipForCaptain;
+    std::map<uint32_t, std::pair<std::string, uint32_t>> decisions; // GR-081: each unit's last reason, and whom it was about.
     void evaluate_defense_doctrine(Entity& ship);
-    static double weapon_tolerance_nm(const WeaponInventoryItem& weapon);
     void answer_attack(Entity& ship);
-    bool may_return_fire(const Entity& ship) const;
-    bool bystander_near(const Entity& ship, uint32_t target_id, const SideContact& target, double range_nm, double weapon_speed_kts) const;
+    bool may_return_fire(Entity& ship);
     void evaluate_offense_doctrine(Entity& ship);
 
     // ---- Launching weapons: sim/launch.cpp ----
