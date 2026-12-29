@@ -3,7 +3,7 @@
   "scenario": {
     "id": "default",
     "title": "Norwegian Sea",
-    "description": "Two BLUE frigates, a Seahawk and the submarine Columbia meet a RED cruiser and frigate coming up from the southwest, with two neutral merchants nearby. The sides start outside each other's radar range: merchants appear first, the RED helicopter finds the frigates after about 7 minutes, the Seahawk goes to look by itself and both RED warships are located within 10, and Columbia hears the Victor III at about 14. Far to the north two carrier groups, Nimitz and Kiev, look for each other, and off Andoya the battleship Iowa lies within gun range of the base while another battleship comes to stop her. Neither fight reaches the first one in the opening hours. No Soviet battleship was in service in these years, so an Iowa-class ship, New Jersey, plays the RED one. Both sides also have air bases around the Norwegian Sea, with aircraft on the ground that can be launched."
+    "description": "Two BLUE frigates, a Seahawk and the submarine Columbia meet a RED cruiser and frigate coming up from the southwest, with two neutral merchants nearby. The sides start outside each other's radar range: merchants appear first, the RED helicopter finds the frigates after about 7 minutes, the Seahawk goes to look by itself and both RED warships are located within 10, and Columbia hears the Victor III at about 14. Far to the north two carrier groups, Nimitz and Kiev, look for each other, and off Andoya the battleship Iowa lies within gun range of the base while another battleship comes to stop her. Neither fight reaches the first one in the opening hours. No Soviet battleship was in service in these years, so an Iowa-class ship, New Jersey, plays the RED one. Backfire bombers at Severomorsk-1 come for Iowa when the computer plays RED and has been told where she is. Both sides also have air bases around the Norwegian Sea, with aircraft on the ground that can be launched."
   },
   "time": {
     "start_time_utc": null,
@@ -32,7 +32,7 @@
     {
       "id": "BLUE",
       "name": "Blue",
-      "briefing": "Three things happen at once. Press Ctrl+D for your missions.\n\n1. West of Norway: Smitty, Ivanator and Columbia meet a RED cruiser and frigate. Their weapons are on Hold until you say otherwise.\n\n2. The Nimitz group, 350 miles further north, has orders to find and sink the Kiev group. The computer sails it with weapons tight. Give one of its ships a course and she is yours. The aircraft on deck wait for you: press F6 to launch the Intruders, which carry Harpoon.\n\n3. Iowa is off Andoya, in gun range of the RED air base there. The guns fire at a base only when you order it: select Iowa, then double-click the base. The battleship New Jersey, sailing for RED, is on her way and arrives in gun range after about half an hour. Iowa has 16 Harpoon and 32 Tomahawk. The TASM version is for ships; the TLAM-C is for bases and only fires when you order it. At New Jersey she fires guns, Harpoon and TASM by herself. New Jersey has Harpoon too, but no TASM. She keeps it for 20 miles unless you attack her first; then she answers at once. Your Seasprite is ready on deck: press F6.",
+      "briefing": "Three things happen at once. Press Ctrl+D for your missions.\n\n1. West of Norway: Smitty, Ivanator and Columbia meet a RED cruiser and frigate. Their weapons are on Hold until you say otherwise.\n\n2. The Nimitz group, 350 miles further north, has orders to find and sink the Kiev group. The computer sails it with weapons tight. Give one of its ships a course and she is yours. The aircraft on deck wait for you: press F6 to launch the Intruders, which carry Harpoon.\n\n3. Iowa is off Andoya, in gun range of the RED air base there. The guns fire at a base only when you order it: select Iowa, then double-click the base. The battleship New Jersey, sailing for RED, is on her way and arrives in gun range after about half an hour. Iowa has 16 Harpoon and 32 Tomahawk. The TASM version is for ships; the TLAM-C is for bases and only fires when you order it. At New Jersey she fires guns, Harpoon and TASM by herself. New Jersey has Harpoon too, but no TASM. She keeps it for 20 miles unless you attack her first; then she answers at once. Your Seasprite is ready on deck: press F6. Once RED knows where Iowa is, expect Backfire bombers from the Kola peninsula: missile defense is on for all your ships unless you hold it.",
       "relations": {
         "RED": "hostile",
         "NEUTRAL": "neutral"
@@ -109,7 +109,7 @@
     {
       "id": "RED",
       "name": "Red",
-      "briefing": "Three things happen at once. Press Ctrl+D for your missions.\n\n1. West of Norway: Slava, Petrov and a Victor III meet two American frigates and a submarine.\n\n2. The Kiev group, 500 miles further north, has orders to find and sink the Nimitz group. The computer sails it with weapons tight. Give one of its ships a course and she is yours. Kiev's Sandbox missiles reach 300 miles but need to know where the enemy is. The Forgers on deck wait for you: press F6.\n\n3. The battleship Iowa lies in gun range of your base Andoya. New Jersey, an American ship that plays your battleship because no Soviet one was in service, is sailing to stop her. She has 16 Harpoon for ships and 32 Tomahawk TLAM-C, which are for bases and only fire when you order it.",
+      "briefing": "Three things happen at once. Press Ctrl+D for your missions.\n\n1. West of Norway: Slava, Petrov and a Victor III meet two American frigates and a submarine.\n\n2. The Kiev group, 500 miles further north, has orders to find and sink the Nimitz group. The computer sails it with weapons tight. Give one of its ships a course and she is yours. Kiev's Sandbox missiles reach 300 miles but need to know where the enemy is. The Forgers on deck wait for you: press F6.\n\n3. The battleship Iowa lies in gun range of your base Andoya. New Jersey, an American ship that plays your battleship because no Soviet one was in service, is sailing to stop her. She has 16 Harpoon for ships and 32 Tomahawk TLAM-C, which are for bases and only fire when you order it. Four Backfire bombers with AS-4 missiles stand at Severomorsk-1, two of them ready: press F6. The computer launches them by itself when it plays RED.",
       "rules_of_engagement": {
         "weapons_air": "tight",
         "weapons_surface": "tight",
@@ -1391,6 +1391,38 @@
       "side": "BLUE",
       "based_on": 40,
       "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 373,
+      "ship_id": 999000248,
+      "name": "Severomorsk Backfire 1",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 374,
+      "ship_id": 999000248,
+      "name": "Severomorsk Backfire 2",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "ready"
+    },
+    {
+      "unit_id": 375,
+      "ship_id": 999000248,
+      "name": "Severomorsk Backfire 3",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "armed"
+    },
+    {
+      "unit_id": 376,
+      "ship_id": 999000248,
+      "name": "Severomorsk Backfire 4",
+      "side": "RED",
+      "based_on": 204,
+      "aircraft_status": "parked"
     }
   ]
 }

@@ -69,7 +69,7 @@ inline const char* emcon_mode_name(EmconMode mode) {
     return "Unknown";
 }
 
-constexpr uint16_t NETWORK_PROTOCOL_VERSION = 81;
+constexpr uint16_t NETWORK_PROTOCOL_VERSION = 82;
 inline constexpr size_t MAX_FOLLOWED = 4; // GR-045.
 
 enum class PacketType : uint8_t {
@@ -680,6 +680,9 @@ struct AircraftAboard {
     uint8_t waits_for_wind = 0; // GR-057: too little wind over the deck yet.
     uint8_t host_ready = 0;   // Whether the ship or base can launch it now.
     float minutes = 0.0f;     // Until ready; while ready, until it stands down.
+    // GR-086. Reach of its missiles against ships and against aircraft, zero without any, and how far out it can work.
+    float strike_nm = 0.0f, intercept_nm = 0.0f, radius_nm = 0.0f;
+    double minutes_to_launch() const { return status >= 4 ? 0.0 : minutes; } // game_air_operations::Status::Ready.
 };
 
 // Fixed header plus exactly track_count TrackState, mission_count Mission and

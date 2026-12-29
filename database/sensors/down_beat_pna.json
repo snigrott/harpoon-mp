@@ -1,0 +1,38 @@
+{
+  "sensor_id": 999000246,
+  "name": "Down Beat [PNA]",
+  "category": "radar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://en.wikipedia.org/wiki/Tupolev_Tu-22M"
+  },
+  "description": "Tu-22M navigation and attack radar",
+  "game_attributes": {
+    "max_range_nm": 160,
+    "active": true,
+    "passive": false,
+    "radar_generation": 3,
+    "arc_deg": 120
+  },
+  "source_parameters": {
+    "scan_interval_sec": 4,
+    "capabilities": [
+      "surface_search"
+    ]
+  },
+  "derived_attributes": {
+    "status": "calculated",
+    "method": "1.6 times the catalogue's AN/APQ-156 (GR-032)",
+    "model_version": "harpoon-mp-estimates-v1",
+    "surface_detection_range_nm": {
+      "large": 160.0,
+      "medium": 125.1,
+      "small": 71.2,
+      "very_small": 40.0,
+      "stealthy": 22.6
+    },
+    "notes": "Estimates, not published figures."
+  },
+  "notes": "ESTIMATED (GR-032). Fit from Wikipedia. No range was found in public. PROVISIONAL: 160 nm against the largest ships, a judgement; 120 degrees ahead, generation 3 and a 4 s scan interval as for the AN/APQ-156."
+}

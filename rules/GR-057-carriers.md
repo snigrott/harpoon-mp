@@ -46,7 +46,7 @@ If she cannot make 30 kt even into the wind, aeroplanes stay aboard, and those i
 
 ## Limitations
 
-- Computer players do not launch aircraft. Their carriers do turn into the wind for a landing.
+- Computer players launch aircraft as in [GR-086](GR-086-computer-air-strikes.md). Their carriers do turn into the wind for a landing.
 - Not modelled: moving parked aircraft out of the way (14 to 19 minutes for every 12), the limit of one armed squadron aboard,
   lifts, a sideways wind, and helicopters or Forgers leaving into the wind.
 - The Forger has no radar and nothing that warns it of one. Its missile reaches 5 miles.

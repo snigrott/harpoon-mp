@@ -128,7 +128,7 @@ Detection, classification and identification change only where they break the ga
 
 For the doctrine and rules-of-engagement work:
 
-- [ ] C1. Launch aircraft, use tankers and refuel helicopters from ships
+- [ ] C1. Use tankers, refuel helicopters from ships, and launch patrols. Strikes and interceptions are built (GR-086).
 - [ ] C2. Shell bases
 - [ ] C3. Battle lines, shared targets and screens
 - [ ] C4. Keep clear of friendly ships, above all a slowed leader in a column
