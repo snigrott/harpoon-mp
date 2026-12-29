@@ -57,7 +57,7 @@ Sensors and weapons are chosen before launch and cannot be changed later. The re
 | Vehicle | Standard | Choices |
 |---|---|---|
 | MQ-8B | Camera | Camera and radar (RDR-1700B); camera and seven laser-guided rockets (APKWS) |
-| Orca | Passive sonar and mast camera | Radar warning receiver and mast camera |
+| Orca | Passive flank array, forward-looking sonar and mast camera | Radar warning receiver instead of the flank array |
 
 ## Jamming
 
@@ -86,7 +86,7 @@ Size, speed (320 kt), endurance and ceiling (56,000 ft) are from Wikipedia. The 
 
 ## Orca and Sea Hunter
 
-Orca's length and speed (8 kt) are from Wikipedia. Its weight (50 short tons) and depth (3,000 m) are those published for its forerunner, the Echo Voyager. Its sonar is invented, as none is published: 1.5 nm in the LF and LMF bands. Sea Hunter's size and speed (27 kt) are from Wikipedia; its radar and camera are stand-ins. Both have a satellite link and an estimated 20 nm line-of-sight link.
+Orca is the form with the payload section: 26 m and about 85 short tons. Its speed (8 kt) is published; its depth (3,000 m) is that of its forerunner, the Echo Voyager. It listens with the generic flank array that CMO gives the Echo Voyager (1.5 nm in the LF and LMF bands, an estimate; neither Boeing nor the Navy has published one). The forward-looking sonar for avoiding obstacles is published by Boeing, its 1 nm is an estimate, and it works only when active. Its camera and warning receiver are stand-ins. Sea Hunter's size and speed (27 kt) are from Wikipedia; its radar and camera are stand-ins. Both have a satellite link and an estimated 20 nm line-of-sight link.
 
 The rockets' range (0.6 to 2.7 nm) and speed are published. Their damage, 2 points each, is an estimate.
 

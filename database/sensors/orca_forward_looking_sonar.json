@@ -1,0 +1,38 @@
+{
+  "sensor_id": 999000258,
+  "name": "Orca forward-looking sonar",
+  "category": "sonar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://www.globalsecurity.org/military/systems/ship/xluuv-specs-2.htm"
+  },
+  "description": "Active obstacle-avoidance sonar of the Echo Voyager and Orca underwater vehicles.",
+  "game_attributes": {
+    "max_range_nm": 1.0,
+    "active": true,
+    "passive": false,
+    "bearing_error_deg": 1.0,
+    "sonar": {
+      "generation": 5,
+      "mounting": "bow",
+      "active_range_nm": 1.0,
+      "active_band": "HF",
+      "data_quality": "estimated"
+    }
+  },
+  "source_parameters": {
+    "scan_interval_sec": 15,
+    "min_detection_range_nm": 0,
+    "capabilities": [
+      "submarine_search",
+      "surface_search",
+      "mine_obstacle_search",
+      "range_information",
+      "heading_information",
+      "hull_mounted"
+    ],
+    "notes": "Scan interval as for the other obstacle-avoidance sonars."
+  },
+  "notes": "Boeing describes a precision forward and downward sonar for obstacle avoidance (https://www.boeing.com/resources/boeingdotcom/features/innovation-quarterly/2023/10/IQ_2023_XLUUV_space_to_sea.pdf); the source above calls it a forward-looking sonar. Neither names the model or a range. ESTIMATED (GR-032): 1.0 nm by the obstacle-avoidance line for generation 5. PROVISIONAL: the generation, high frequency, and scan interval and bearing error as for the AN/BQS-15. CMO gives the Echo Voyager a mine-hunting sonar instead, the SSAM, 1.1 km or 0.6 nm (https://command-index.com)."
+}

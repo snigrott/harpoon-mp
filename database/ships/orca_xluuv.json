@@ -7,7 +7,7 @@
     "system": "Harpoon-MP",
     "original_id": null
   },
-  "notes": "Large underwater vehicle, first delivered in December 2023. Length, speed (8 kt, usually 3) and payload are from Wikipedia. Weight (50 short tons) and depth (3,000 m) are those published for its forerunner, the Echo Voyager. Mast with communications: Boeing. Damage points from the Harpoon formula (GR-026). The modem range is the rulebook's. The 20 nm mast link, the sonar and the noise class are estimates. Endurance is weeks, so the battery is not counted.",
+  "notes": "Boeing's large underwater vehicle, first delivered to the US Navy in December 2023; in July 2026 one made its first passage of over 1,000 nm (https://nationalinterest.org/blog/buzz/us-navys-orca-drone-traveled-1000-miles-last-month-ps-081826). This is the form with the 34 ft payload section: 85 ft (26 m) long, about 85 short tons (77 t); without it 51 ft and 50 tons. Beam 8.5 ft, 8 kt, usually 2.5 to 3, and 6,500 nm. Depth of 3,000 m is that of its forerunner, the Echo Voyager; the Navy gives none (https://www.globalsecurity.org/military/systems/ship/xluuv-specs-2.htm). Forward-looking sonar, satellite and acoustic communications are published there. Damage points from the formula (GR-026). The modem range is the rulebook's. PROVISIONAL: the 20 nm mast link, the camera and the noise class. The passive flank array is from CMO (https://command-index.com), whose Echo Voyager of 2016 has 50 t and 5 kt; the published 8 kt is used. It can carry a PROSAS PS60 synthetic aperture sonar to map the sea bed, and is meant to lay mines; the game has neither. Endurance is weeks, so the battery is not counted.",
   "class_name": "Orca",
   "hull_number": null,
   "ship_type": "Unmanned Submarine",
@@ -15,9 +15,9 @@
   "operator_country": "United States",
   "characteristics": {
     "year_commissioned": 2023,
-    "length_m": 15.5,
+    "length_m": 26,
     "beam_m": 2.6,
-    "displacement_full_t": 45,
+    "displacement_full_t": 77,
     "crew": 0,
     "propulsion": {
       "name": "Diesel generator, lithium-ion battery, electric motor",
@@ -32,23 +32,35 @@
   "sensors": [
     {
       "sensor_id": 999000101,
-      "label": "Passive sonar payload",
+      "label": "Generic Sonar Flank Array",
       "quantity": 1,
-      "notes": "Assumed."
+      "notes": "As CMO lists for the Echo Voyager; not confirmed by Boeing or the Navy."
+    },
+    {
+      "sensor_id": 999000258,
+      "label": "Forward-looking sonar",
+      "quantity": 1,
+      "notes": "Obstacle avoidance. It works only when sonar is active."
     },
     {
       "sensor_id": 5851,
       "label": "Mast camera",
       "quantity": 1,
-      "notes": "Assumed; generic low-light periscope."
+      "notes": "Boeing gives sensor masts without details; the generic low-light periscope is a stand-in."
     }
   ],
   "loadouts": [
     {
       "id": "electronic_surveillance",
       "name": "Electronic surveillance",
-      "notes": "The Navy asked for electronic warfare payloads; the receiver is a stand-in.",
+      "notes": "Electronic warfare is one of the published missions, and CMO gives the Echo Voyager a generic advanced ESM receiver. The AN/BLQ-10 is a stand-in for it. PROVISIONAL: it takes the place of the flank array.",
       "sensors": [
+        {
+          "sensor_id": 999000258,
+          "label": "Forward-looking sonar",
+          "quantity": 1,
+          "notes": "Obstacle avoidance. It works only when sonar is active."
+        },
         {
           "sensor_id": 970,
           "label": "Mast ESM receiver",
@@ -59,7 +71,7 @@
           "sensor_id": 5851,
           "label": "Mast camera",
           "quantity": 1,
-          "notes": "Assumed."
+          "notes": "Boeing gives sensor masts without details; the generic low-light periscope is a stand-in."
         }
       ]
     }
@@ -69,7 +81,7 @@
   "aircraft": [],
   "contact_type": "subsurface",
   "game_attributes": {
-    "damage_points": 5,
+    "damage_points": 8,
     "max_depth_m": 3000,
     "max_speed_kts": 8,
     "single_shaft": true,

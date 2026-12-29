@@ -774,6 +774,11 @@
       ]
     },
     {
+      "record": "sensors/orca_forward_looking_sonar.json",
+      "type": "obstacle_avoidance",
+      "generation": 5
+    },
+    {
       "record": "sensors/an_bqs_15.json",
       "type": "obstacle_avoidance",
       "generation": 4

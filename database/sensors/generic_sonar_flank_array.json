@@ -1,0 +1,37 @@
+{
+  "sensor_id": 999000101,
+  "name": "Generic Sonar Flank Array",
+  "category": "sonar",
+  "source": {
+    "system": "Harpoon-MP",
+    "original_id": null,
+    "url": "https://command-index.com"
+  },
+  "description": "Passive flank array that CMO gives the Echo Voyager underwater vehicle.",
+  "game_attributes": {
+    "max_range_nm": 20,
+    "active": false,
+    "passive": true,
+    "bearing_error_deg": 2.0,
+    "sonar": {
+      "generation": 5,
+      "mounting": "flank",
+      "passive_range_nm": {
+        "LMF": 1.5,
+        "LF": 1.5
+      },
+      "data_quality": "estimated"
+    }
+  },
+  "source_parameters": {
+    "scan_interval_sec": 15,
+    "capabilities": [
+      "surface_search",
+      "submarine_search",
+      "flank_array"
+    ],
+    "notes": "Scan interval as for the other submarine sonars.",
+    "max_detection_range_nm": 20
+  },
+  "notes": "Listed by CMO for the Echo Voyager, forerunner of the Orca: hull sonar, passive-only ranging flank array, 37 km (Command: Index, https://command-index.com, read 2026-12-29; it shows no record numbers). Boeing and the Navy have published no listening sonar, so this is CMO's own generic assumption. The 20 nm maximum is an engine cut-off, not a detection range. ESTIMATED: ratings half those of the Kilo's bow sonar for a hull a quarter as long."
+}
