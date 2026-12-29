@@ -31,6 +31,8 @@ Both open the same window. `build_and_run` and **Play Harpoon MP** on Windows op
 - **Simple** shows the usual orders only. The game has the menus Game, Orders, Settings, Reports and Help; the editors, sensors by the piece, missions, doctrines and God Mode are out of the way.
 - **Advanced** shows everything described here.
 
+With Simple, a unit gets its orders by name: Stop, Creep, Cruise or Flank, the usual depths and altitudes, radar and sonar Active or Passive. An attack asks for the weapon and how many; the weapon finds its own way. **Whole side**, under Weapons, says when your units fire by themselves: Hold, Tight or Free. A unit that has more than that, for example a mission or rules of its own, says so under **Custom orders**; they stay in force. Hard rudder, pressing on in heavy seas and link jamming appear only while a unit has them, so that you can end them.
+
 Simple only hides things. No rule changes, units go on doing what their doctrine and missions say, and Simple and Advanced players can meet in one game. A new player starts with Simple; anybody who has played before stays with Advanced. In the game, **Game > Controls** changes it at any time. The tutorials always start with Simple, without changing your choice for other scenarios.
 
 The window remembers your choices. It shows how many ships, submarines, aircraft and bases each side has, but not which, and only the briefing of the side you choose.
