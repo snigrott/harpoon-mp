@@ -2,7 +2,7 @@
 
 ## Just play
 
-Download **HarpoonMP-2.6-Setup.exe** from the [R2.6 release](https://github.com/snigrott/harpoon-mp/releases/tag/R2.6) and run it. It needs 64-bit Windows 10 version 1903 or newer, no administrator rights and no other software.
+**[Download HarpoonMP-2.6-Setup.exe](https://github.com/snigrott/harpoon-mp/releases/download/R2.6/HarpoonMP-2.6-Setup.exe)** and run it. [What is new](https://github.com/snigrott/harpoon-mp/releases/tag/R2.6) is on the release page. It needs 64-bit Windows 10 version 1903 or newer, no administrator rights and no other software.
 
 Windows may warn about an unknown publisher, because the file is not signed: choose **More info**, then **Run anyway**. **Play Harpoon MP** in the Start menu opens the [start window](RUNNING.md#start-window): choose a scenario and a side, then **Start Game**. Logs are in `logs` in the game's folder, `%LOCALAPPDATA%\Programs\Harpoon MP`. A newer installer replaces the game and keeps [your own files](RUNNING.md#your-own-files) in the folder `player`; so does uninstalling.
 
